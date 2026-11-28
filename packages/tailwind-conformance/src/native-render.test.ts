@@ -1052,3 +1052,177 @@ test('and no cell renderer on iOS, because there is nothing to say it to', () =>
   assert.equal(tree?.props.accessibilityCollection, undefined)
   assert.equal(tree?.props.CellRendererComponent, undefined)
 })
+
+test('marker: on List and ListItem renders styled hidden Text markers beside items', () => {
+  const { StyleSheet } = require('react-native') as {
+    StyleSheet: { flatten: (style: unknown) => Record<string, unknown> }
+  }
+  const tree = renderNative(
+    `
+    import { List, ListItem } from '@hozo/core'
+    export function Items() {
+      return (
+        <List ordered className="marker:text-blue-500">
+          <ListItem>Alpha</ListItem>
+          <ListItem className="marker:content-['→_']">Beta</ListItem>
+          <ListItem className="marker:content-none">Gamma</ListItem>
+        </List>
+      )
+    }
+    `,
+    'Items',
+  )
+  assert.equal(tree?.type, 'View')
+  assert.equal(tree?.props.accessibilityRole, 'list')
+  const [first, second, third] = children(tree)
+  assert.equal(StyleSheet.flatten(first.props.style).flexDirection, 'row')
+  const [firstMarker, firstBody] = children(first)
+  assert.equal(firstMarker.type, 'Text')
+  assert.equal(firstMarker.props['aria-hidden'], true)
+  assert.deepEqual(firstMarker.children, ['1. '])
+  assert.equal(StyleSheet.flatten(firstMarker.props.style).color, '#2b7fff')
+  assert.deepEqual(firstBody.children, ['Alpha'])
+
+  const [secondMarker, secondBody] = children(second)
+  assert.deepEqual(secondMarker.children, ['→ '])
+  assert.equal(StyleSheet.flatten(secondMarker.props.style).color, '#2b7fff')
+  assert.deepEqual(secondBody.children, ['Beta'])
+
+  const thirdKids = children(third)
+  assert.equal(thirdKids.length, 1)
+  assert.deepEqual(thirdKids[0].children, ['Gamma'])
+})
+
+test('required:, invalid:, and user-invalid: drive TextInput styles on Native', () => {
+  const { StyleSheet } = require('react-native') as {
+    StyleSheet: { flatten: (style: unknown) => Record<string, unknown> }
+  }
+  const react = require('react')
+  const renderer = require('react-test-renderer')
+  const { Field } = loadNativeModule(`
+    import { TextInput } from '@hozo/core'
+    export function Field({ err }: { err: boolean }) {
+      return (
+        <TextInput
+          required
+          aria-invalid={err}
+          accessibilityLabel="Email"
+          className="required:p-4 invalid:bg-red-500 user-invalid:border-red-500 user-valid:border-green-500"
+        />
+      )
+    }
+  `)
+  let root: { toJSON: () => Tree; update: (el: unknown) => void; unmount: () => void } | undefined
+  try {
+    renderer.act(() => {
+      root = renderer.create(react.createElement(Field, { err: true }))
+    })
+    const before = root!.toJSON()
+    assert.equal(before.type, 'TextInput')
+    assert.equal(before.props.required, undefined)
+    const beforeStyle = StyleSheet.flatten(before.props.style)
+    assert.equal(beforeStyle.paddingTop, 16)
+    assert.equal(beforeStyle.backgroundColor, '#fb2c36')
+    // Before user interaction, user-invalid: is NOT applied.
+    assert.equal(beforeStyle.borderColor, undefined)
+
+    // Blur marks the input touched -> user-invalid: activates.
+    renderer.act(() => {
+      ;(before.props.onBlur as (e: unknown) => void)?.({})
+    })
+    const afterBlur = StyleSheet.flatten(root!.toJSON().props.style)
+    assert.equal(afterBlur.borderColor, '#fb2c36')
+
+    // Becoming valid while touched switches to user-valid:.
+    renderer.act(() => {
+      root!.update(react.createElement(Field, { err: false }))
+    })
+    const afterFix = StyleSheet.flatten(root!.toJSON().props.style)
+    assert.equal(afterFix.backgroundColor, undefined)
+    assert.equal(afterFix.borderColor, '#00c950')
+  } finally {
+    renderer.act(() => root?.unmount())
+  }
+})
+
+test('first-letter: styles static and dynamic Text drop caps on Native', () => {
+  const { StyleSheet } = require('react-native') as {
+    StyleSheet: { flatten: (style: unknown) => Record<string, unknown> }
+  }
+  const tree = renderNative(
+    `
+    import { View, Text } from '@hozo/core'
+    export function Caps() {
+      return (
+        <View>
+          <Text className="first-letter:text-3xl first-letter:bg-blue-500">"Hello"</Text>
+          <Text className="first-letter:font-bold first-letter:text-red-500">{title}</Text>
+        </View>
+      )
+    }
+    `,
+    'Caps',
+    { title: 'World' },
+  )
+  const [staticText, dynamicText] = children(tree)
+  const [staticCap] = children(staticText)
+  assert.equal(staticText.type, 'Text')
+  assert.equal(staticCap.type, 'Text')
+  assert.deepEqual(staticCap.children, ['"H'])
+  assert.equal(StyleSheet.flatten(staticCap.props.style).backgroundColor, '#2b7fff')
+  assert.equal(staticText.children?.[1], 'ello"')
+
+  const [dynamicCap] = children(dynamicText)
+  assert.equal(dynamicText.type, 'Text')
+  assert.equal(dynamicCap.type, 'Text')
+  assert.deepEqual(dynamicCap.children, ['W'])
+  assert.equal(StyleSheet.flatten(dynamicCap.props.style).color, '#fb2c36')
+  assert.equal(dynamicText.children?.[1], 'orld')
+})
+
+test('before: and after: synthesize hidden View/Text/HozoInteractionView children on Native', () => {
+  const { StyleSheet } = require('react-native') as {
+    StyleSheet: { flatten: (style: unknown) => Record<string, unknown> }
+  }
+  const react = require('react')
+  const renderer = require('react-test-renderer')
+  const { Card } = loadNativeModule(`
+    import { Pressable, View } from '@hozo/core'
+    export function Card() {
+      return (
+        <View>
+          <View className="before:w-2 before:bg-blue-500 after:content-['*'] after:text-red-500">Body</View>
+          <Pressable accessibilityRole="button" className="hover:before:bg-blue-500">Go</Pressable>
+        </View>
+      )
+    }
+  `)
+  let root: { toJSON: () => Tree; unmount: () => void } | undefined
+  try {
+    renderer.act(() => {
+      root = renderer.create(react.createElement(Card))
+    })
+    const [box, btn] = children(root!.toJSON())
+    const [beforeBox, bodyText, afterText] = children(box)
+    assert.equal(beforeBox.type, 'View')
+    assert.equal(beforeBox.props['aria-hidden'], true)
+    assert.equal(beforeBox.props.pointerEvents, 'none')
+    assert.equal(StyleSheet.flatten(beforeBox.props.style).backgroundColor, '#2b7fff')
+    assert.deepEqual(bodyText.children, ['Body'])
+    assert.equal(afterText.type, 'Text')
+    assert.equal(afterText.props['aria-hidden'], true)
+    assert.deepEqual(afterText.children, ['*'])
+    assert.equal(StyleSheet.flatten(afterText.props.style).color, '#fb2c36')
+
+    const [btnBefore] = children(btn)
+    assert.equal(StyleSheet.flatten(btnBefore.props.style).backgroundColor, undefined)
+    renderer.act(() => {
+      ;(btn.props.onHoverIn as (() => void) | undefined)?.()
+    })
+    const [, btnHovered] = children(root!.toJSON())
+    const [btnBeforeHovered] = children(btnHovered)
+    assert.equal(StyleSheet.flatten(btnBeforeHovered.props.style).backgroundColor, '#2b7fff')
+  } finally {
+    renderer.act(() => root?.unmount())
+  }
+})

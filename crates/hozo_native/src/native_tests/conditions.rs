@@ -2423,3 +2423,529 @@ fn enabled_text_goes_down_as_the_negation() {
         output.jsx
     );
 }
+
+#[test]
+fn marker_on_list_item_synthesizes_hidden_text_marker_with_row_layout() {
+    let source = r#"
+            import { List, ListItem } from '@hozo/core'
+            export function Demo() {
+              return (
+                <List>
+                  <ListItem className="marker:text-blue-500">One</ListItem>
+                </List>
+              )
+            }
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(
+        output.native_imports.contains(&"Text"),
+        "{:?}",
+        output.native_imports
+    );
+    assert!(
+        output
+            .jsx
+            .contains("<Text aria-hidden style={hozoStyles.hozo1_marker}>{'\\u2022 '}</Text>"),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output.styles.contains("flexDirection: 'row'"),
+        "{}",
+        output.styles
+    );
+    assert!(
+        output.styles.contains("color: '#2b7fff'"),
+        "{}",
+        output.styles
+    );
+}
+
+#[test]
+fn marker_on_ordered_list_forwards_to_list_items_with_ordinals() {
+    let source = r#"
+            import { List, ListItem } from '@hozo/core'
+            export function Demo() {
+              return (
+                <List ordered className="marker:text-blue-500">
+                  <ListItem>First</ListItem>
+                  <ListItem>Second</ListItem>
+                </List>
+              )
+            }
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(output.jsx.contains("{'1. '}"), "{}", output.jsx);
+    assert!(output.jsx.contains("{'2. '}"), "{}", output.jsx);
+}
+
+#[test]
+fn marker_supports_custom_content_and_content_none() {
+    let source = r#"
+            import { List, ListItem } from '@hozo/core'
+            export function Demo() {
+              return (
+                <List className="marker:text-blue-500">
+                  <ListItem className="marker:content-['→_']">Custom</ListItem>
+                  <ListItem className="marker:content-none">Hidden</ListItem>
+                </List>
+              )
+            }
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(output.jsx.contains("{'→ '}"), "{}", output.jsx);
+    assert_eq!(
+        output.jsx.matches("aria-hidden").count(),
+        1,
+        "{}",
+        output.jsx
+    );
+}
+
+#[test]
+fn marker_stacks_with_dark_first_group_hover_and_peer_hover() {
+    let source = r#"
+            import { Pressable, List, ListItem } from '@hozo/core'
+            export function Demo() {
+              return (
+                <Pressable className="group">
+                  <List>
+                    <Pressable className="peer" />
+                    <ListItem className="dark:marker:text-blue-500 group-hover:marker:bg-blue-500 peer-hover:marker:p-4">Item</ListItem>
+                  </List>
+                </Pressable>
+              )
+            }
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(output.jsx.contains("HozoPressable"), "{}", output.jsx);
+    assert!(
+        output.jsx.contains("HozoInteractionQuery"),
+        "{}",
+        output.jsx
+    );
+    assert!(output.jsx.contains("HozoPeerScope"), "{}", output.jsx);
+    assert!(output.jsx.contains("HozoPeerQuery"), "{}", output.jsx);
+    assert!(output.jsx.contains("__hozoDark"), "{}", output.jsx);
+    assert!(output.jsx.contains("__hozoGroup.hovered"), "{}", output.jsx);
+    assert!(
+        output.jsx.contains("__hozoPeer[0].hovered"),
+        "{}",
+        output.jsx
+    );
+}
+
+#[test]
+fn marker_refuses_on_non_list_and_on_web_only_marker_properties() {
+    let view_src = r#"
+            import { View } from '@hozo/core'
+            const el = <View className="marker:text-blue-500">x</View>
+            "#;
+    let view_parsed = hozo_parser::parse_tsx(view_src);
+    let view_out = lower(&view_parsed.roots[0].node, view_src, &Theme::default());
+    assert!(
+        view_out
+            .diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::NotWiredOnNative),
+        "{:?}",
+        view_out.diagnostics
+    );
+
+    let grid_src = r#"
+            import { List, ListItem } from '@hozo/core'
+            const el = <List><ListItem className="marker:grid">x</ListItem></List>
+            "#;
+    let grid_parsed = hozo_parser::parse_tsx(grid_src);
+    let grid_out = lower(&grid_parsed.roots[0].node, grid_src, &Theme::default());
+    assert!(
+        grid_out
+            .diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::WebOnlyPropertyOnNative),
+        "{:?}",
+        grid_out.diagnostics
+    );
+
+    let attr_src = r#"
+            import { List, ListItem } from '@hozo/core'
+            const el = <List><ListItem className="marker:content-[attr(data-n)]">x</ListItem></List>
+            "#;
+    let attr_parsed = hozo_parser::parse_tsx(attr_src);
+    let attr_out = lower(&attr_parsed.roots[0].node, attr_src, &Theme::default());
+    assert!(
+        !attr_out.diagnostics.is_empty(),
+        "{:?}",
+        attr_out.diagnostics
+    );
+}
+
+#[test]
+fn required_optional_invalid_valid_and_user_invalid_lower_on_text_input() {
+    let source = r#"
+            import { TextInput } from '@hozo/core'
+            export function Form({ err, req }) {
+              return (
+                <TextInput
+                  required={req}
+                  aria-invalid={err}
+                  accessibilityLabel="Email"
+                  className="required:p-4 optional:p-2 invalid:bg-red-500 valid:bg-green-500 user-invalid:border-red-500 user-valid:border-green-500"
+                />
+              )
+            }
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(output.jsx.contains("HozoTextInput"), "{}", output.jsx);
+    assert!(!output.jsx.contains("required="), "{}", output.jsx);
+    assert!(output.jsx.contains("Boolean(req)"), "{}", output.jsx);
+    assert!(output.jsx.contains("!(Boolean(req))"), "{}", output.jsx);
+    assert!(
+        output.jsx.contains("String((err)) === 'true'"),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output.jsx.contains("hozoStyle={({ touched }) => ["),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output
+            .jsx
+            .contains("(touched && (String((err)) === 'true'))"),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output
+            .jsx
+            .contains("(touched && !(String((err)) === 'true'))"),
+        "{}",
+        output.jsx
+    );
+}
+
+#[test]
+fn form_validation_variants_refuse_without_driver_props_and_support_peer() {
+    let missing_src = r#"
+            import { TextInput } from '@hozo/core'
+            const el = <TextInput accessibilityLabel="Name" className="required:p-4 invalid:p-2 user-invalid:p-1" />
+            "#;
+    let missing_parsed = hozo_parser::parse_tsx(missing_src);
+    let missing_out = lower(
+        &missing_parsed.roots[0].node,
+        missing_src,
+        &Theme::default(),
+    );
+    assert_eq!(
+        missing_out.diagnostics.len(),
+        3,
+        "{:?}",
+        missing_out.diagnostics
+    );
+
+    let peer_src = r#"
+            import { View, TextInput, Text } from '@hozo/core'
+            export function Field({ err }) {
+              return (
+                <View>
+                  <TextInput className="peer" required aria-invalid={err} accessibilityLabel="Email" />
+                  <Text className="peer-required:text-blue-500 peer-invalid:text-red-500">Hint</Text>
+                </View>
+              )
+            }
+            "#;
+    let peer_parsed = hozo_parser::parse_tsx(peer_src);
+    let peer_out = lower(&peer_parsed.roots[0].node, peer_src, &Theme::default());
+    assert!(
+        peer_out.diagnostics.is_empty(),
+        "{:?}",
+        peer_out.diagnostics
+    );
+    assert!(
+        peer_out.jsx.contains("String((err)) === 'true'"),
+        "{}",
+        peer_out.jsx
+    );
+    assert!(
+        peer_out.styles.contains("color: '#2b7fff'"),
+        "{}",
+        peer_out.styles
+    );
+}
+
+#[test]
+fn first_letter_splits_static_text_into_nested_text_without_runtime_wrapper() {
+    let source = r#"
+            import { Text } from '@hozo/core'
+            export function DropCap() {
+              return <Text className="first-letter:text-3xl first-letter:font-bold first-letter:text-blue-500">Hello</Text>
+            }
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(
+        output
+            .jsx
+            .contains("<Text style={hozoStyles.hozo0_first_letter}>H</Text>ello"),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        !output.runtime_imports.contains(&"HozoFirstLetter"),
+        "{:?}",
+        output.runtime_imports
+    );
+    assert!(output.styles.contains("fontSize: 30"), "{}", output.styles);
+    assert!(
+        output.styles.contains("fontWeight: '700'"),
+        "{}",
+        output.styles
+    );
+    assert!(
+        output.styles.contains("color: '#2b7fff'"),
+        "{}",
+        output.styles
+    );
+}
+
+#[test]
+fn first_letter_uses_hozo_first_letter_for_dynamic_text_and_refuses_box_layout() {
+    let dyn_src = r#"
+            import { Text } from '@hozo/core'
+            export function DynamicCap({ title }) {
+              return <Text className="first-letter:bg-blue-500">{title}</Text>
+            }
+            "#;
+    let dyn_parsed = hozo_parser::parse_tsx(dyn_src);
+    let dyn_out = lower(&dyn_parsed.roots[0].node, dyn_src, &Theme::default());
+    assert!(dyn_out.diagnostics.is_empty(), "{:?}", dyn_out.diagnostics);
+    assert!(
+        dyn_out.runtime_imports.contains(&"HozoFirstLetter"),
+        "{:?}",
+        dyn_out.runtime_imports
+    );
+    assert!(
+        dyn_out.jsx.contains(
+            "<HozoFirstLetter style={hozoStyles.hozo0_first_letter}>{title}</HozoFirstLetter>"
+        ),
+        "{}",
+        dyn_out.jsx
+    );
+
+    let box_src = r#"
+            import { Text } from '@hozo/core'
+            const el = <Text className="first-letter:flex first-letter:p-4">Hello</Text>
+            "#;
+    let box_parsed = hozo_parser::parse_tsx(box_src);
+    let box_out = lower(&box_parsed.roots[0].node, box_src, &Theme::default());
+    assert!(
+        box_out
+            .diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::WebOnlyPropertyOnNative),
+        "{:?}",
+        box_out.diagnostics
+    );
+
+    let view_src = r#"
+            import { View } from '@hozo/core'
+            const el = <View className="first-letter:bg-blue-500">Hello</View>
+            "#;
+    let view_parsed = hozo_parser::parse_tsx(view_src);
+    let view_out = lower(&view_parsed.roots[0].node, view_src, &Theme::default());
+    assert!(
+        view_out
+            .diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::NotWiredOnNative),
+        "{:?}",
+        view_out.diagnostics
+    );
+}
+
+#[test]
+fn before_and_after_synthesize_hidden_view_and_text_children_in_order() {
+    let source = r#"
+            import { View } from '@hozo/core'
+            export function Card() {
+              return <View className="before:w-2 before:bg-blue-500 after:content-['*'] after:text-red-500">Body</View>
+            }
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(
+        output.jsx.contains(
+            r#"<View aria-hidden pointerEvents="none" style={hozoStyles.hozo0_before} />"#
+        ),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output
+            .jsx
+            .contains("<Text aria-hidden style={hozoStyles.hozo0_after}>{'*'}</Text>"),
+        "{}",
+        output.jsx
+    );
+    let before_at = output.jsx.find("hozo0_before").unwrap();
+    let body_at = output.jsx.find("Body").unwrap();
+    let after_at = output.jsx.find("hozo0_after").unwrap();
+    assert!(before_at < body_at && body_at < after_at, "{}", output.jsx);
+}
+
+#[test]
+fn hover_before_on_pressable_upgrades_host_and_uses_interaction_view() {
+    let source = r#"
+            import { Pressable } from '@hozo/core'
+            export function Btn() {
+              return <Pressable accessibilityRole="button" className="hover:before:bg-blue-500 after:content-none">Go</Pressable>
+            }
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(output.jsx.contains("<HozoPressable"), "{}", output.jsx);
+    assert!(
+        output.jsx.contains(r#"<HozoInteractionView aria-hidden pointerEvents="none" style={({ pressed, hovered, focused }) => [hovered && hozoStyles.hozo0_before_hover]} />"#),
+        "{}",
+        output.jsx
+    );
+    assert!(!output.jsx.contains("hozo0_after"), "{}", output.jsx);
+}
+
+#[test]
+fn before_and_after_refuse_on_void_hosts_and_web_only_properties() {
+    let input_src = r#"
+            import { TextInput } from '@hozo/core'
+            const el = <TextInput accessibilityLabel="Field" className="before:bg-blue-500" />
+            "#;
+    let input_parsed = hozo_parser::parse_tsx(input_src);
+    let input_out = lower(&input_parsed.roots[0].node, input_src, &Theme::default());
+    assert!(
+        input_out
+            .diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::NotWiredOnNative),
+        "{:?}",
+        input_out.diagnostics
+    );
+
+    let grid_src = r#"
+            import { View } from '@hozo/core'
+            const el = <View className="before:grid">x</View>
+            "#;
+    let grid_parsed = hozo_parser::parse_tsx(grid_src);
+    let grid_out = lower(&grid_parsed.roots[0].node, grid_src, &Theme::default());
+    assert!(
+        grid_out
+            .diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::WebOnlyPropertyOnNative),
+        "{:?}",
+        grid_out.diagnostics
+    );
+
+    let attr_src = r#"
+            import { View } from '@hozo/core'
+            const el = <View className="before:content-[attr(data-x)]">x</View>
+            "#;
+    let attr_parsed = hozo_parser::parse_tsx(attr_src);
+    let attr_out = lower(&attr_parsed.roots[0].node, attr_src, &Theme::default());
+    assert!(
+        !attr_out.diagnostics.is_empty(),
+        "{:?}",
+        attr_out.diagnostics
+    );
+}
+
+#[test]
+fn supports_queries_evaluate_at_compile_time_against_native_capability() {
+    let source = r#"
+            import { View } from '@hozo/core'
+            export function FeatureBox() {
+              return (
+                <View className="supports-[display:flex]:p-4 supports-[gap:1px]:m-2 not-supports-[display:grid]:bg-blue-500 supports-[not_(display:grid)]:opacity-50 supports-[(display:grid)_or_(display:flex)]:rounded-lg">
+                  x
+                </View>
+              )
+            }
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(
+        output.styles.contains("paddingTop: 16"),
+        "{}",
+        output.styles
+    );
+    assert!(output.styles.contains("marginTop: 8"), "{}", output.styles);
+    assert!(
+        output.styles.contains("backgroundColor: '#2b7fff'"),
+        "{}",
+        output.styles
+    );
+    assert!(output.styles.contains("opacity: 0.5"), "{}", output.styles);
+    assert!(
+        output.styles.contains("borderRadius: 8"),
+        "{}",
+        output.styles
+    );
+}
+
+#[test]
+fn unsupported_supports_queries_warn_cleanly_and_selector_queries_error() {
+    let grid_src = r#"
+            import { View } from '@hozo/core'
+            export function GridFallback() {
+              return <View className="flex supports-[display:grid]:p-4 supports-[display:grid]:grid">x</View>
+            }
+            "#;
+    let grid_parsed = hozo_parser::parse_tsx(grid_src);
+    let grid_out = lower(&grid_parsed.roots[0].node, grid_src, &Theme::default());
+    assert!(
+        !grid_out.diagnostics.is_empty(),
+        "false supports branch must warn rather than drop silently"
+    );
+    assert!(
+        grid_out
+            .diagnostics
+            .iter()
+            .all(|d| d.severity == Severity::Warning),
+        "progressive enhancement should warn, not error: {:?}",
+        grid_out.diagnostics
+    );
+    assert!(
+        !grid_out.styles.contains("paddingTop: 16"),
+        "{}",
+        grid_out.styles
+    );
+
+    let sel_src = r#"
+            import { View } from '@hozo/core'
+            const el = <View className="supports-[selector(:has(*))]:p-4">x</View>
+            "#;
+    let sel_parsed = hozo_parser::parse_tsx(sel_src);
+    let sel_out = lower(&sel_parsed.roots[0].node, sel_src, &Theme::default());
+    assert!(
+        sel_out
+            .diagnostics
+            .iter()
+            .any(|d| d.severity == Severity::Error && d.code == DiagnosticCode::NotWiredOnNative),
+        "{:?}",
+        sel_out.diagnostics
+    );
+}
