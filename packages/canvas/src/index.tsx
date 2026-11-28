@@ -57,6 +57,7 @@ export {
 } from './hit-test.ts'
 export { type CanvasViewport, renderCanvas2D } from './render-canvas-2d.ts'
 export type {
+  CanvasBlendMode,
   CanvasDestination,
   CanvasInteractionProps,
   CanvasMeshTexture,

@@ -181,13 +181,34 @@ export function isGradient(
   return typeof paint === 'object' && paint !== null
 }
 
+/** Portable W3C blend modes backed by both Canvas 2D and Skia. */
+export type CanvasBlendMode =
+  | 'normal'
+  | 'multiply'
+  | 'screen'
+  | 'overlay'
+  | 'darken'
+  | 'lighten'
+  | 'color-dodge'
+  | 'color-burn'
+  | 'hard-light'
+  | 'soft-light'
+  | 'difference'
+  | 'exclusion'
+  | 'hue'
+  | 'saturation'
+  | 'color'
+  | 'luminosity'
+
 export interface CanvasPaintProps {
   /** Compiler input. Runtime drawing uses the explicit paint props below. */
   className?: string
   fill?: CanvasPaint
   stroke?: CanvasPaint
   strokeWidth?: number
+  strokeDash?: readonly number[]
   opacity?: number
+  blendMode?: CanvasBlendMode
   lineCap?: 'butt' | 'round' | 'square'
   lineJoin?: 'bevel' | 'round' | 'miter'
 }
@@ -252,6 +273,7 @@ export interface GroupProps {
   className?: string
   children?: ReactNode
   opacity?: number
+  blendMode?: CanvasBlendMode
   transform?: CanvasTransform
 }
 

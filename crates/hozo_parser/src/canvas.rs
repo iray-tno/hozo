@@ -68,6 +68,66 @@ fn supports_canvas_color(color: &hozo_ir::Color, theme: &hozo_ir::Theme) -> bool
         && hozo_ir::resolve_canvas_color(color, theme, true).is_some()
 }
 
+/// Portable W3C Compositing & Blending Level 1 modes supported by both HTML5
+/// Canvas 2D `globalCompositeOperation` and Skia `BlendMode`. `plus-darker`
+/// and `plus-lighter` are intentionally excluded because `plus-darker` is not
+/// a portable Canvas 2D mode.
+fn supports_canvas_blend_mode(mode: &str) -> bool {
+    matches!(
+        mode,
+        "normal"
+            | "multiply"
+            | "screen"
+            | "overlay"
+            | "darken"
+            | "lighten"
+            | "color-dodge"
+            | "color-burn"
+            | "hard-light"
+            | "soft-light"
+            | "difference"
+            | "exclusion"
+            | "hue"
+            | "saturation"
+            | "color"
+            | "luminosity"
+    )
+}
+
+/// Extracts a uniform all-sides border style (`border-solid`, `border-dashed`,
+/// `border-dotted`, `border-none`). `border-double` and `border-hidden` are
+/// refused because Canvas strokes do not model double borders.
+fn uniform_border_style(properties: &[StyleProperty]) -> Option<hozo_ir::BorderStyle> {
+    if properties.len() != 4 {
+        return None;
+    }
+    let mut top = None;
+    let mut right = None;
+    let mut bottom = None;
+    let mut left = None;
+    for property in properties {
+        match property {
+            StyleProperty::BorderTopStyle(s) => top = Some(*s),
+            StyleProperty::BorderRightStyle(s) => right = Some(*s),
+            StyleProperty::BorderBottomStyle(s) => bottom = Some(*s),
+            StyleProperty::BorderLeftStyle(s) => left = Some(*s),
+            _ => return None,
+        }
+    }
+    let (top, right, bottom, left) = (top?, right?, bottom?, left?);
+    if top != right || top != bottom || top != left {
+        return None;
+    }
+    matches!(
+        top,
+        hozo_ir::BorderStyle::Solid
+            | hozo_ir::BorderStyle::Dashed
+            | hozo_ir::BorderStyle::Dotted
+            | hozo_ir::BorderStyle::None
+    )
+    .then_some(top)
+}
+
 /// Extracts a uniform all-sides border width (`border`, `border-2`, `border-[3px]`)
 /// whose styles are all `Default` or `Solid`. Per-side widths (`border-t-2`)
 /// return `None` because Canvas shapes have only one uniform stroke.
@@ -148,6 +208,7 @@ fn accept_shape_properties(
             }
             let supported = properties.iter().all(|property| match property {
                 StyleProperty::Opacity(_) => true,
+                StyleProperty::MixBlendMode(mode) => supports_canvas_blend_mode(mode),
                 StyleProperty::TranslateX(dim) | StyleProperty::TranslateY(dim) => {
                     hozo_ir::resolve_canvas_dimension_px(dim, theme).is_some()
                 }
@@ -187,6 +248,9 @@ fn accept_shape_properties(
                     }
                     StyleProperty::Opacity(value) => {
                         normalized.push(StyleProperty::Opacity(value));
+                    }
+                    StyleProperty::MixBlendMode(mode) if supports_canvas_blend_mode(mode) => {
+                        normalized.push(StyleProperty::MixBlendMode(mode));
                     }
                     StyleProperty::StrokeWidth(width) if width.px(theme).is_some() => {
                         normalized.push(StyleProperty::StrokeWidth(width));
@@ -264,6 +328,14 @@ fn accept_shape_properties(
                     hozo_ir::StrokeWidth::Length(width),
                 )]);
             }
+            if let Some(style) = uniform_border_style(&properties) {
+                return Some(vec![match style {
+                    hozo_ir::BorderStyle::None => {
+                        StyleProperty::Stroke(hozo_ir::Color::Keyword("none"))
+                    }
+                    _ => StyleProperty::BorderTopStyle(style),
+                }]);
+            }
             let accepts_box_size =
                 matches!(shape, CanvasShapeKind::Rect | CanvasShapeKind::RoundedRect);
             let mut normalized = Vec::with_capacity(properties.len());
@@ -281,6 +353,9 @@ fn accept_shape_properties(
                     }
                     StyleProperty::Opacity(value) => {
                         normalized.push(StyleProperty::Opacity(value));
+                    }
+                    StyleProperty::MixBlendMode(mode) if supports_canvas_blend_mode(mode) => {
+                        normalized.push(StyleProperty::MixBlendMode(mode));
                     }
                     StyleProperty::StrokeWidth(width) if width.px(theme).is_some() => {
                         normalized.push(StyleProperty::StrokeWidth(width));

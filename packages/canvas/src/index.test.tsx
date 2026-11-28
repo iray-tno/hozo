@@ -194,3 +194,63 @@ test('a shape inside a path clip is no longer refused', () => {
     ),
   )
 })
+
+test('Canvas 2D rendering applies blendMode and strokeDash on shapes and groups', () => {
+  const calls: Array<readonly unknown[]> = []
+  const context = new Proxy(
+    {
+      globalAlpha: 1,
+      globalCompositeOperation: 'source-over',
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
+      lineJoin: 'miter',
+    } as Record<string, unknown>,
+    {
+      get(target, property) {
+        if (property in target) return target[property as string]
+        return (...args: unknown[]) => calls.push([property, ...args])
+      },
+      set(target, property, value) {
+        target[property as string] = value
+        calls.push([`set:${String(property)}`, value])
+        return true
+      },
+    },
+  ) as unknown as CanvasRenderingContext2D
+  const scene: CanvasScene = [
+    {
+      kind: 'group',
+      props: { blendMode: 'multiply' },
+      children: [
+        {
+          kind: 'rect',
+          props: {
+            width: 20,
+            height: 10,
+            stroke: '#2563eb',
+            strokeWidth: 2,
+            strokeDash: [6, 4],
+            blendMode: 'normal',
+          },
+        },
+      ],
+    },
+  ]
+
+  renderCanvas2D(context, scene, { width: 100, height: 100, pixelRatio: 1 })
+
+  assert.ok(
+    calls.some((call) => call[0] === 'set:globalCompositeOperation' && call[1] === 'multiply'),
+  )
+  assert.ok(
+    calls.some((call) => call[0] === 'set:globalCompositeOperation' && call[1] === 'source-over'),
+  )
+  assert.ok(
+    calls.some(
+      (call) =>
+        call[0] === 'setLineDash' && Array.isArray(call[1]) && call[1][0] === 6 && call[1][1] === 4,
+    ),
+  )
+})

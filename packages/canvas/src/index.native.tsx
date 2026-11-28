@@ -8,6 +8,7 @@ import {
   Canvas as SkiaCanvas,
   Circle as SkiaCircle,
   ColorMatrix as SkiaColorMatrix,
+  DashPathEffect as SkiaDashPathEffect,
   Group as SkiaGroup,
   ImageShader as SkiaImageShader,
   Line as SkiaLine,
@@ -48,6 +49,7 @@ import {
 } from './hit-test.ts'
 import {
   BoundedCache,
+  type CanvasBlendMode,
   type CanvasPaint,
   type CanvasPaintProps,
   type CanvasScene,
@@ -97,6 +99,7 @@ export {
   hitTestCanvas,
 } from './hit-test.ts'
 export type {
+  CanvasBlendMode,
   CanvasDestination,
   CanvasInteractionProps,
   CanvasMeshTexture,
@@ -140,6 +143,25 @@ export interface CanvasSize {
   width: number
   height: number
   pixelRatio: number
+}
+
+function skiaBlendMode(mode?: CanvasBlendMode): DrawingNodeProps['blendMode'] {
+  switch (mode) {
+    case undefined:
+      return undefined
+    case 'normal':
+      return 'srcOver'
+    case 'color-dodge':
+      return 'colorDodge'
+    case 'color-burn':
+      return 'colorBurn'
+    case 'hard-light':
+      return 'hardLight'
+    case 'soft-light':
+      return 'softLight'
+    default:
+      return mode
+  }
 }
 
 function transformFor(transform?: CanvasTransform): Transforms3d | undefined {
@@ -400,6 +422,7 @@ function paintLayers<Geometry extends object>(
   const layers: ReactNode[] = []
   const hasFill = paintFills(paint)
   const hasStroke = paintStrokes(paint)
+  const blendMode = skiaBlendMode(paint.blendMode)
   if (hasFill) {
     layers.push(
       <Shape
@@ -407,6 +430,7 @@ function paintLayers<Geometry extends object>(
         {...geometry}
         color={colorFor(paint.fill, 'black')}
         opacity={paint.opacity}
+        blendMode={blendMode}
         style="fill"
       >
         {gradientShader(paint.fill as CanvasPaint)}
@@ -414,18 +438,24 @@ function paintLayers<Geometry extends object>(
     )
   }
   if (hasStroke) {
+    const dash =
+      paint.strokeDash && paint.strokeDash.length >= 2 ? (
+        <SkiaDashPathEffect intervals={[...paint.strokeDash]} />
+      ) : null
     layers.push(
       <Shape
         key={`${key}:stroke`}
         {...geometry}
         color={colorFor(paint.stroke)}
         opacity={paint.opacity}
+        blendMode={blendMode}
         style="stroke"
         strokeWidth={paint.strokeWidth ?? 1}
         strokeCap={paint.lineCap}
         strokeJoin={paint.lineJoin}
       >
         {gradientShader(paint.stroke as CanvasPaint)}
+        {dash}
       </Shape>,
     )
   }
@@ -439,6 +469,8 @@ function renderNode(node: CanvasSceneNode, key: string): ReactNode {
         <SkiaGroup
           key={key}
           opacity={node.props.opacity}
+          blendMode={skiaBlendMode(node.props.blendMode)}
+          layer={node.props.blendMode !== undefined ? true : undefined}
           transform={transformFor(node.props.transform)}
           origin={
             node.props.transform

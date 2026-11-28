@@ -1,4 +1,5 @@
 import {
+  type CanvasBlendMode,
   type CanvasPaint,
   type CanvasPaintProps,
   type CanvasScene,
@@ -193,13 +194,21 @@ function paintStyle(
   return gradient
 }
 
+function canvas2DBlendMode(mode: CanvasBlendMode): GlobalCompositeOperation {
+  return mode === 'normal' ? 'source-over' : mode
+}
+
 function applyPaint(context: CanvasRenderingContext2D, paint: CanvasPaintProps) {
   context.globalAlpha *= paint.opacity ?? 1
+  if (paint.blendMode) context.globalCompositeOperation = canvas2DBlendMode(paint.blendMode)
   if (paint.fill && paint.fill !== 'none') context.fillStyle = paintStyle(context, paint.fill)
   if (paint.stroke && paint.stroke !== 'none') {
     context.strokeStyle = paintStyle(context, paint.stroke)
   }
   if (paint.strokeWidth !== undefined) context.lineWidth = paint.strokeWidth
+  if (paint.strokeDash !== undefined && typeof context.setLineDash === 'function') {
+    context.setLineDash([...paint.strokeDash])
+  }
   if (paint.lineCap) context.lineCap = paint.lineCap
   if (paint.lineJoin) context.lineJoin = paint.lineJoin
 }
@@ -411,6 +420,9 @@ function drawNode(
     switch (node.kind) {
       case 'group':
         context.globalAlpha *= node.props.opacity ?? 1
+        if (node.props.blendMode) {
+          context.globalCompositeOperation = canvas2DBlendMode(node.props.blendMode)
+        }
         applyTransform(context, node.props.transform)
         for (const child of node.children) drawNode(context, child, textureImage)
         return

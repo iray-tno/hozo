@@ -159,10 +159,12 @@ pub(super) fn lower_canvas_paints(
                         }
                         if paint.shape == CanvasShapeKind::Group {
                             let mut opacity = None;
+                            let mut blend_mode = None;
                             let mut transform = GroupTransform::default();
                             for property in paint.paint {
                                 match property {
                                     StyleProperty::Opacity(value) => opacity = Some(value),
+                                    StyleProperty::MixBlendMode(mode) => blend_mode = Some(mode),
                                     StyleProperty::TranslateX(dim) => {
                                         if let Some(px) =
                                             hozo_ir::resolve_canvas_dimension_px(&dim, theme)
@@ -243,6 +245,9 @@ pub(super) fn lower_canvas_paints(
                             if let Some(opacity) = opacity {
                                 attributes.push(format!("opacity={{{opacity}}}"));
                             }
+                            if let Some(mode) = blend_mode {
+                                attributes.push(format!("blendMode={}", js_string(mode)));
+                            }
                             if let Some(transform_prop) = transform.to_jsx_prop() {
                                 attributes.push(transform_prop);
                             }
@@ -278,6 +283,20 @@ pub(super) fn lower_canvas_paints(
                                     }
                                     StyleProperty::Opacity(opacity) => {
                                         attributes.push(format!("opacity={{{opacity}}}"))
+                                    }
+                                    StyleProperty::MixBlendMode(mode) => {
+                                        attributes.push(format!("blendMode={}", js_string(mode)));
+                                    }
+                                    StyleProperty::BorderTopStyle(style) => {
+                                        let dash = match style {
+                                            hozo_ir::BorderStyle::Solid => Some("[]"),
+                                            hozo_ir::BorderStyle::Dashed => Some("[6, 4]"),
+                                            hozo_ir::BorderStyle::Dotted => Some("[2, 2]"),
+                                            _ => None,
+                                        };
+                                        if let Some(dash) = dash {
+                                            attributes.push(format!("strokeDash={{{dash}}}"));
+                                        }
                                     }
                                     StyleProperty::BorderRadius(radius) => {
                                         if let Some(px) =
@@ -634,5 +653,44 @@ mod tests {
             r##"fill="#ff0000" strokeWidth={32} stroke="rgba(0, 255, 0, 0.25)" width={48} height={48} radius={8}"##
         );
         assert_eq!(native[2].diagnostics.len(), 1);
+    }
+
+    #[test]
+    fn lowers_blend_modes_and_stroke_dash_patterns_on_canvas() {
+        let source = r#"
+            import { Canvas } from '@hozo/canvas'
+            const rect = <Canvas.Rect className="mix-blend-multiply border-dashed border-2 border-blue-500" />
+            const solid = <Canvas.RoundedRect className="border-dashed border-solid mix-blend-color-dodge" />
+            const none = <Canvas.Rect className="border-blue-500 border-none border-dotted" />
+            const group = <Canvas.Group className="mix-blend-multiply mix-blend-screen opacity-50"><Canvas.Rect width={10} height={10} /></Canvas.Group>
+            const text = <Canvas.Text className="mix-blend-overlay text-blue-500" text="Hi" x={0} y={0} />
+            const refused = <Canvas.Rect className="mix-blend-plus-darker border-double border-hidden" />
+        "#;
+        let native = lower_canvas_paints(source, &Theme::default(), true);
+        assert_eq!(native.len(), 6);
+        assert!(native[0].diagnostics.is_empty());
+        assert_eq!(
+            native[0].replacement,
+            r##"blendMode="multiply" strokeDash={[6, 4]} strokeWidth={2} stroke="#2b7fff""##
+        );
+        assert!(native[1].diagnostics.is_empty());
+        assert_eq!(
+            native[1].replacement,
+            r#"strokeDash={[]} blendMode="color-dodge""#
+        );
+        assert!(native[2].diagnostics.is_empty());
+        assert_eq!(
+            native[2].replacement,
+            r#"stroke="none" strokeDash={[2, 2]}"#
+        );
+        assert!(native[3].diagnostics.is_empty());
+        assert_eq!(native[3].replacement, r#"opacity={0.5} blendMode="screen""#);
+        assert!(native[4].diagnostics.is_empty());
+        assert_eq!(
+            native[4].replacement,
+            r##"blendMode="overlay" fill="#2b7fff""##
+        );
+        assert_eq!(native[5].diagnostics.len(), 1);
+        assert_eq!(native[5].diagnostics[0].code, "CANVAS_CLASS_NOT_LOWERED");
     }
 }
