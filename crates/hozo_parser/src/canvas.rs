@@ -366,6 +366,32 @@ fn accept_shape_properties(
                     {
                         normalized.push(StyleProperty::MaxWidth(dim));
                     }
+                    StyleProperty::TextTransform(transform) => {
+                        normalized.push(StyleProperty::TextTransform(transform));
+                    }
+                    StyleProperty::TextDecorationLine(
+                        line @ ("none" | "underline" | "overline" | "line-through"),
+                    ) => {
+                        normalized.push(StyleProperty::TextDecorationLine(line));
+                    }
+                    StyleProperty::TextDecorationColor(color)
+                        if supports_canvas_color(&color, theme) =>
+                    {
+                        normalized.push(StyleProperty::TextDecorationColor(color));
+                    }
+                    StyleProperty::TextDecorationThickness(length)
+                        if hozo_ir::resolve_canvas_length_px(&length, theme)
+                            .is_some_and(|px| px >= 0.0) =>
+                    {
+                        normalized.push(StyleProperty::TextDecorationThickness(length));
+                    }
+                    StyleProperty::TextDecorationStyle(
+                        style @ (hozo_ir::DecorationStyle::Solid
+                        | hozo_ir::DecorationStyle::Dashed
+                        | hozo_ir::DecorationStyle::Dotted),
+                    ) => {
+                        normalized.push(StyleProperty::TextDecorationStyle(style));
+                    }
                     _ => return None,
                 }
             }

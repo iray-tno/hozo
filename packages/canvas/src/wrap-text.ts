@@ -1,4 +1,4 @@
-import type { TextProps } from './scene.tsx'
+import { type TextProps, transformCanvasText } from './scene.tsx'
 
 /**
  * Where a run of text may be broken, and how it is filled into lines.
@@ -151,7 +151,7 @@ export function wrapText(
  */
 export function textLines(props: TextProps, widthOf: (run: string) => number) {
   const height = (props.lineHeight ?? 1.2) * props.fontSize
-  const texts =
-    props.maxWidth === undefined ? [props.text] : wrapText(props.text, props.maxWidth, widthOf)
-  return texts.map((text, index) => ({ text, y: props.y + index * height }))
+  const text = transformCanvasText(props.text, props.textTransform)
+  const texts = props.maxWidth === undefined ? [text] : wrapText(text, props.maxWidth, widthOf)
+  return texts.map((line, index) => ({ text: line, y: props.y + index * height }))
 }

@@ -81,7 +81,9 @@ import {
   reportUnreadableText,
   type TextProps,
   TriangleMesh,
+  textDecorationSegment,
   textFontSpec,
+  transformCanvasText,
   triangleMeshColor,
   triangleMeshColorCss,
   triangleMeshIndices,
@@ -396,7 +398,11 @@ function colorFor(paint: CanvasPaint | undefined, fallback?: string) {
  */
 export function wrapCanvasText(props: TextProps, maxWidth: number): string[] | undefined {
   const font = fontFor(props)
-  return wrapText(props.text, maxWidth, (run) => font.measureText(run).width)
+  return wrapText(
+    transformCanvasText(props.text, props.textTransform),
+    maxWidth,
+    (run) => font.measureText(run).width,
+  )
 }
 
 /**
@@ -413,7 +419,7 @@ export function wrapCanvasText(props: TextProps, maxWidth: number): string[] | u
  * apart.
  */
 export function measureCanvasText(props: TextProps): CanvasTextMetrics | undefined {
-  const bounds = fontFor(props).measureText(props.text)
+  const bounds = fontFor(props).measureText(transformCanvasText(props.text, props.textTransform))
   return { width: bounds.width, ascent: -bounds.y, descent: bounds.y + bounds.height }
 }
 
@@ -615,8 +621,10 @@ function renderNode(node: CanvasSceneNode, key: string): ReactNode {
       // follows and the widths are this font's -- the one about to draw
       // them.
       const lines = textLines(node.props, (run) => font.measureText(run).width)
-      return lines.map((line, index) =>
-        paintLayers(
+      const hasDecoration =
+        node.props.textDecorationLine !== undefined && node.props.textDecorationLine !== 'none'
+      return lines.flatMap((line, index) => {
+        const layers = paintLayers(
           `${key}:${index}`,
           SkiaText,
           {
@@ -626,8 +634,33 @@ function renderNode(node: CanvasSceneNode, key: string): ReactNode {
             y: line.y,
           },
           node.props,
-        ),
-      )
+        )
+        if (!hasDecoration) return layers
+        const segment = textDecorationSegment(node.props, line.y, font.measureText(line.text).width)
+        if (!segment) return layers
+        return [
+          ...layers,
+          ...paintLayers(
+            `${key}:${index}:decoration`,
+            SkiaLine,
+            {
+              p1: { x: segment.x1, y: segment.y },
+              p2: { x: segment.x2, y: segment.y },
+            },
+            {
+              fill: 'none',
+              stroke: segment.color,
+              strokeWidth: segment.thickness,
+              strokeDash: segment.dash,
+              opacity: node.props.opacity,
+              blendMode: node.props.blendMode,
+              blur: node.props.blur,
+              shadow: node.props.shadow,
+              shadowColor: node.props.shadowColor,
+            },
+          ),
+        ]
+      })
     }
     case 'path':
       return paintLayers(

@@ -42,7 +42,7 @@ fn shape_dynamic_message(shape: CanvasShapeKind) -> &'static str {
             "A dynamic Canvas.RoundedRect `className` cannot be converted to shape props. Use dynamic `fill`, `stroke`, `strokeWidth`, `opacity`, `width`, `height` or `radius` props instead."
         }
         CanvasShapeKind::Text => {
-            "A dynamic Canvas.Text `className` cannot be converted to text props. Use dynamic `fill`, `stroke`, `strokeWidth`, `opacity`, `fontSize`, `fontFamily`, `fontStyle`, `fontWeight`, `textAlign`, `lineHeight` or `maxWidth` props instead."
+            "A dynamic Canvas.Text `className` cannot be converted to text props. Use dynamic `fill`, `stroke`, `strokeWidth`, `opacity`, `blendMode`, `blur`, `shadow`, `fontSize`, `fontFamily`, `fontStyle`, `fontWeight`, `textAlign`, `lineHeight`, `maxWidth`, `textTransform` or `textDecoration*` props instead."
         }
         CanvasShapeKind::Group => {
             "A dynamic Canvas.Group `className` cannot be converted to group props. Use dynamic `opacity` or `transform` props instead."
@@ -64,7 +64,7 @@ fn shape_remaining_message(shape: CanvasShapeKind, remaining: &[String]) -> Stri
             remaining.join(", ")
         ),
         CanvasShapeKind::Text => format!(
-            "These Canvas.Text classes do not map to text props and have no pixel target: {}. Canvas.Text accepts fill/text colour, stroke, stroke width, opacity, font size/family/style/weight, left/center/right text alignment, line-height ratio and pixel max-width utilities.",
+            "These Canvas.Text classes do not map to text props and have no pixel target: {}. Canvas.Text accepts fill/text colour, stroke, stroke width, opacity, blend-mode, blur, drop/text shadows, font size/family/style/weight, left/center/right text alignment, line-height ratio, pixel max-width, text transform and text decoration utilities.",
             remaining.join(", ")
         ),
         CanvasShapeKind::Group => format!(
@@ -563,6 +563,53 @@ pub(super) fn lower_canvas_paints(
                                             attributes.push(format!("maxWidth={{{px}}}"))
                                         }
                                     }
+                                    StyleProperty::TextTransform(transform) => {
+                                        let value = match transform {
+                                            hozo_ir::TextTransform::Uppercase => "uppercase",
+                                            hozo_ir::TextTransform::Lowercase => "lowercase",
+                                            hozo_ir::TextTransform::Capitalize => "capitalize",
+                                            hozo_ir::TextTransform::None => "none",
+                                        };
+                                        attributes
+                                            .push(format!("textTransform={}", js_string(value)));
+                                    }
+                                    StyleProperty::TextDecorationLine(line) => {
+                                        attributes.push(format!(
+                                            "textDecorationLine={}",
+                                            js_string(line)
+                                        ));
+                                    }
+                                    StyleProperty::TextDecorationColor(color) => {
+                                        if let Some(resolved) = canvas_color(&color, theme, native)
+                                        {
+                                            attributes.push(format!(
+                                                "textDecorationColor={}",
+                                                js_string(&resolved)
+                                            ));
+                                        }
+                                    }
+                                    StyleProperty::TextDecorationThickness(length) => {
+                                        if let Some(px) =
+                                            hozo_ir::resolve_canvas_length_px(&length, theme)
+                                        {
+                                            attributes
+                                                .push(format!("textDecorationThickness={{{px}}}"))
+                                        }
+                                    }
+                                    StyleProperty::TextDecorationStyle(style) => {
+                                        let value = match style {
+                                            hozo_ir::DecorationStyle::Solid => Some("solid"),
+                                            hozo_ir::DecorationStyle::Dashed => Some("dashed"),
+                                            hozo_ir::DecorationStyle::Dotted => Some("dotted"),
+                                            _ => None,
+                                        };
+                                        if let Some(value) = value {
+                                            attributes.push(format!(
+                                                "textDecorationStyle={}",
+                                                js_string(value)
+                                            ));
+                                        }
+                                    }
                                     _ => {}
                                 }
                             }
@@ -915,5 +962,38 @@ mod tests {
         );
         assert_eq!(native[6].diagnostics.len(), 1);
         assert_eq!(native[6].diagnostics[0].code, "CANVAS_CLASS_NOT_LOWERED");
+    }
+
+    #[test]
+    fn lowers_text_transform_and_decoration_on_canvas_text_only() {
+        let source = r#"
+            import { Canvas } from '@hozo/canvas'
+            const text = <Canvas.Text className="uppercase underline decoration-blue-500/50 decoration-2 decoration-dashed" text="Hi" x={0} y={0} />
+            const arb = <Canvas.Text className="capitalize line-through decoration-[#ff0000] decoration-[3px] decoration-dotted" text="Hi" x={0} y={0} />
+            const reset = <Canvas.Text className="normal-case no-underline decoration-solid" text="Hi" x={0} y={0} />
+            const refusedText = <Canvas.Text className="decoration-wavy decoration-double decoration-[50%]" text="Hi" x={0} y={0} />
+            const refusedRect = <Canvas.Rect className="uppercase underline decoration-blue-500" width={10} height={10} />
+        "#;
+        let native = lower_canvas_paints(source, &Theme::default(), true);
+        assert_eq!(native.len(), 5);
+        assert!(native[0].diagnostics.is_empty());
+        assert_eq!(
+            native[0].replacement,
+            r#"textTransform="uppercase" textDecorationLine="underline" textDecorationColor="rgba(43, 127, 255, 0.5)" textDecorationThickness={2} textDecorationStyle="dashed""#
+        );
+        assert!(native[1].diagnostics.is_empty());
+        assert_eq!(
+            native[1].replacement,
+            r##"textTransform="capitalize" textDecorationLine="line-through" textDecorationColor="#ff0000" textDecorationThickness={3} textDecorationStyle="dotted""##
+        );
+        assert!(native[2].diagnostics.is_empty());
+        assert_eq!(
+            native[2].replacement,
+            r#"textTransform="none" textDecorationLine="none" textDecorationStyle="solid""#
+        );
+        assert_eq!(native[3].diagnostics.len(), 1);
+        assert_eq!(native[3].diagnostics[0].code, "CANVAS_CLASS_NOT_LOWERED");
+        assert_eq!(native[4].diagnostics.len(), 1);
+        assert_eq!(native[4].diagnostics[0].code, "CANVAS_CLASS_NOT_LOWERED");
     }
 }

@@ -16,6 +16,7 @@ import {
   normalizedShadows,
   paintFills,
   paintStrokes,
+  textDecorationSegment,
   triangleMeshColor,
   triangleMeshColorCss,
   triangleMeshIndices,
@@ -574,10 +575,32 @@ function drawNode(
         // rasterise the glyphs. The font is set above, so the widths the
         // breaker asks for are the widths it will draw with.
         const lines = textLines(node.props, (run) => context.measureText(run).width)
+        const hasDecoration =
+          node.props.textDecorationLine !== undefined && node.props.textDecorationLine !== 'none'
         drawWithShadows(context, node.props, () => {
           for (const line of lines) {
             if (paintFills(node.props)) context.fillText(line.text, node.props.x, line.y)
             if (paintStrokes(node.props)) context.strokeText(line.text, node.props.x, line.y)
+            if (hasDecoration) {
+              const segment = textDecorationSegment(
+                node.props,
+                line.y,
+                context.measureText(line.text).width,
+              )
+              if (segment) {
+                context.save()
+                context.strokeStyle = segment.color
+                context.lineWidth = segment.thickness
+                if (segment.dash && typeof context.setLineDash === 'function') {
+                  context.setLineDash([...segment.dash])
+                }
+                context.beginPath()
+                context.moveTo(segment.x1, segment.y)
+                context.lineTo(segment.x2, segment.y)
+                context.stroke()
+                context.restore()
+              }
+            }
           }
         })
         return

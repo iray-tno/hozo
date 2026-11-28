@@ -286,6 +286,63 @@ export function cssFontShorthand(props: TextProps): string {
   return `${font.fontStyle} ${font.fontWeight} ${font.fontSize}px ${font.fontFamily}`
 }
 
+/** Applies `textTransform` before measurement, wrapping, rendering, and hit testing. */
+export function transformCanvasText(text: string, transform?: TextProps['textTransform']): string {
+  switch (transform) {
+    case 'uppercase':
+      return text.toUpperCase()
+    case 'lowercase':
+      return text.toLowerCase()
+    case 'capitalize':
+      return text.replace(/(^|\s)\S/g, (match) => match.toUpperCase())
+    default:
+      return text
+  }
+}
+
+export interface CanvasTextDecorationLine {
+  x1: number
+  x2: number
+  y: number
+  color: string
+  thickness: number
+  dash?: readonly number[]
+}
+
+/**
+ * Shared decoration segment geometry so Canvas 2D and Skia draw identical
+ * underline, overline, and line-through strokes for a measured run.
+ */
+export function textDecorationSegment(
+  props: TextProps,
+  lineY: number,
+  lineWidth: number,
+): CanvasTextDecorationLine | undefined {
+  const kind = props.textDecorationLine
+  if (!kind || kind === 'none' || lineWidth <= 0) return undefined
+  const align = props.textAlign ?? 'left'
+  const x1 =
+    align === 'center' ? props.x - lineWidth / 2 : align === 'right' ? props.x - lineWidth : props.x
+  const thickness = props.textDecorationThickness ?? Math.max(1, props.fontSize / 16)
+  if (thickness <= 0) return undefined
+  const y =
+    kind === 'underline'
+      ? lineY + Math.max(1.5, props.fontSize * 0.14)
+      : kind === 'line-through'
+        ? lineY - props.fontSize * 0.3
+        : lineY - props.fontSize * 0.85
+  const color =
+    props.textDecorationColor ??
+    (typeof props.fill === 'string' && props.fill !== 'none' ? props.fill : 'black')
+  const dash =
+    props.textDecorationStyle === 'dashed'
+      ? [thickness * 3, thickness * 2]
+      : props.textDecorationStyle === 'dotted'
+        ? [thickness, thickness]
+        : undefined
+  return { x1, x2: x1 + lineWidth, y, color, thickness, dash }
+}
+
 export interface CanvasTransform {
   translateX?: number
   translateY?: number
@@ -408,6 +465,16 @@ export interface TextProps extends CanvasPaintProps, CanvasInteractionProps {
    * is with no wrapping at all.
    */
   lineHeight?: number
+  /** Case transformation applied consistently to rendering, measurement, and hit testing. */
+  textTransform?: 'none' | 'uppercase' | 'lowercase' | 'capitalize'
+  /** Horizontal decoration line drawn relative to each line's baseline. */
+  textDecorationLine?: 'none' | 'underline' | 'overline' | 'line-through'
+  /** Colour for the decoration line; defaults to the text fill colour. */
+  textDecorationColor?: string
+  /** Stroke thickness in pixels for the decoration line. */
+  textDecorationThickness?: number
+  /** Stroke style for the decoration line. */
+  textDecorationStyle?: 'solid' | 'dashed' | 'dotted'
   /**
    * That these words are decoration rather than information.
    *
