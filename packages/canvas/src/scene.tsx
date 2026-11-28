@@ -293,6 +293,10 @@ export interface CanvasTransform {
   scaleY?: number
   /** Clockwise degrees. */
   rotate?: number
+  /** Horizontal skew in degrees. */
+  skewX?: number
+  /** Vertical skew in degrees. */
+  skewY?: number
   originX?: number
   originY?: number
 }

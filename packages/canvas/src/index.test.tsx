@@ -319,3 +319,43 @@ test('Canvas 2D rendering applies blur, single shadow, shadowColor tint, and mul
   // First rect fills once; second rect draws 2 shadow passes + 1 crisp foreground pass.
   assert.equal(calls.filter((call) => call[0] === 'fill').length, 4)
 })
+
+test('Canvas 2D rendering applies skewX and skewY transforms on Canvas.Group', () => {
+  const calls: Array<readonly unknown[]> = []
+  const context = new Proxy(
+    {
+      globalAlpha: 1,
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
+      lineJoin: 'miter',
+    } as Record<string, unknown>,
+    {
+      get(target, property) {
+        if (property in target) return target[property as string]
+        return (...args: unknown[]) => calls.push([property, ...args])
+      },
+      set(target, property, value) {
+        target[property as string] = value
+        calls.push([`set:${String(property)}`, value])
+        return true
+      },
+    },
+  ) as unknown as CanvasRenderingContext2D
+
+  const scene: CanvasScene = [
+    {
+      kind: 'group',
+      props: { transform: { skewX: 45, skewY: -45 } },
+      children: [{ kind: 'rect', props: { width: 10, height: 10, fill: '#2563eb' } }],
+    },
+  ]
+
+  renderCanvas2D(context, scene, { width: 100, height: 100, pixelRatio: 1 })
+
+  const transforms = calls.filter((call) => call[0] === 'transform')
+  assert.equal(transforms.length, 2)
+  assert.ok(Math.abs((transforms[0]![3] as number) - 1) < 1e-9)
+  assert.ok(Math.abs((transforms[1]![2] as number) + 1) < 1e-9)
+})

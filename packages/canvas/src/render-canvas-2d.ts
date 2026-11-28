@@ -164,6 +164,12 @@ function applyTransform(context: CanvasRenderingContext2D, transform?: CanvasTra
   if (originX !== 0 || originY !== 0) context.translate(originX, originY)
   if (transform.rotate) context.rotate((transform.rotate * Math.PI) / 180)
   context.scale(transform.scaleX ?? 1, transform.scaleY ?? 1)
+  if (transform.skewX) {
+    context.transform(1, 0, Math.tan((transform.skewX * Math.PI) / 180), 1, 0, 0)
+  }
+  if (transform.skewY) {
+    context.transform(1, Math.tan((transform.skewY * Math.PI) / 180), 0, 1, 0, 0)
+  }
   if (originX !== 0 || originY !== 0) context.translate(-originX, -originY)
 }
 

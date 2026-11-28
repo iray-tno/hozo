@@ -180,6 +180,8 @@ function transformFor(transform?: CanvasTransform): Transforms3d | undefined {
   if (transform.rotate) result.push({ rotate: (transform.rotate * Math.PI) / 180 })
   if (transform.scaleX !== undefined) result.push({ scaleX: transform.scaleX })
   if (transform.scaleY !== undefined) result.push({ scaleY: transform.scaleY })
+  if (transform.skewX) result.push({ skewX: (transform.skewX * Math.PI) / 180 })
+  if (transform.skewY) result.push({ skewY: (transform.skewY * Math.PI) / 180 })
   return result
 }
 

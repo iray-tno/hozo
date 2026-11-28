@@ -68,6 +68,12 @@ fn supports_canvas_color(color: &hozo_ir::Color, theme: &hozo_ir::Theme) -> bool
         && hozo_ir::resolve_canvas_color(color, theme, true).is_some()
 }
 
+/// Rejects non-finite and odd-multiples-of-90° skew angles where `tan(θ)` is
+/// singular.
+fn supports_canvas_skew_degrees(degrees: f64) -> bool {
+    degrees.is_finite() && (degrees - 90.0).rem_euclid(180.0).abs() > 1e-6
+}
+
 /// Portable W3C Compositing & Blending Level 1 modes supported by both HTML5
 /// Canvas 2D `globalCompositeOperation` and Skia `BlendMode`. `plus-darker`
 /// and `plus-lighter` are intentionally excluded because `plus-darker` is not
@@ -236,6 +242,9 @@ fn accept_shape_properties(
                         && values.iter().all(|scale| scale.ratio().is_some())
                 }
                 StyleProperty::Rotate(angle) => angle.degrees().is_some(),
+                StyleProperty::SkewX(angle) | StyleProperty::SkewY(angle) => {
+                    angle.degrees().is_some_and(supports_canvas_skew_degrees)
+                }
                 StyleProperty::TranslateNone
                 | StyleProperty::ScaleNone
                 | StyleProperty::RotateNone

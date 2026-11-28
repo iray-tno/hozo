@@ -43,6 +43,7 @@ test('Canvas conformance probes RoundedRect, Text, and Group shape-specific util
     ['translate-x-4', 'Canvas.Group', 'transform={{ translateX: 16 }}'],
     ['scale-110', 'Canvas.Group', 'transform={{ scaleX: 1.1, scaleY: 1.1 }}'],
     ['rotate-45', 'Canvas.Group', 'transform={{ rotate: 45 }}'],
+    ['skew-x-6', 'Canvas.Group', 'transform={{ skewX: 6 }}'],
   ] as const) {
     const native = compareCanvasCandidate(candidate, true)
     assert.equal(native.verdict, 'COVERED', candidate)
@@ -61,7 +62,7 @@ test('Canvas conformance probes RoundedRect, Text, and Group shape-specific util
     'leading-6',
     'max-w-full',
     'translate-x-1/2',
-    'skew-x-6',
+    'skew-x-90',
     'scale-z-50',
     'rotate-x-45',
   ]) {

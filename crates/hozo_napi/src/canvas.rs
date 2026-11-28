@@ -68,7 +68,7 @@ fn shape_remaining_message(shape: CanvasShapeKind, remaining: &[String]) -> Stri
             remaining.join(", ")
         ),
         CanvasShapeKind::Group => format!(
-            "These Canvas.Group classes do not map to group props and have no pixel target: {}. Canvas.Group accepts opacity and 2D translate, scale and rotate utilities.",
+            "These Canvas.Group classes do not map to group props and have no pixel target: {}. Canvas.Group accepts opacity, blend-mode, blur, drop-shadow and 2D translate, scale, rotate and skew utilities.",
             remaining.join(", ")
         ),
         _ => format!(
@@ -144,6 +144,8 @@ struct GroupTransform {
     scale_x: Option<f64>,
     scale_y: Option<f64>,
     rotate: Option<f64>,
+    skew_x: Option<f64>,
+    skew_y: Option<f64>,
 }
 
 impl GroupTransform {
@@ -163,6 +165,12 @@ impl GroupTransform {
         }
         if let Some(rotate) = self.rotate {
             fields.push(format!("rotate: {rotate}"));
+        }
+        if let Some(skew_x) = self.skew_x {
+            fields.push(format!("skewX: {skew_x}"));
+        }
+        if let Some(skew_y) = self.skew_y {
+            fields.push(format!("skewY: {skew_y}"));
         }
         (!fields.is_empty()).then(|| format!("transform={{{{ {} }}}}", fields.join(", ")))
     }
@@ -318,6 +326,16 @@ pub(super) fn lower_canvas_paints(
                                             transform.rotate = Some(degrees);
                                         }
                                     }
+                                    StyleProperty::SkewX(angle) => {
+                                        if let Some(degrees) = angle.degrees() {
+                                            transform.skew_x = Some(degrees);
+                                        }
+                                    }
+                                    StyleProperty::SkewY(angle) => {
+                                        if let Some(degrees) = angle.degrees() {
+                                            transform.skew_y = Some(degrees);
+                                        }
+                                    }
                                     StyleProperty::TranslateNone => {
                                         transform.translate_x = Some(0.0);
                                         transform.translate_y = Some(0.0);
@@ -335,6 +353,8 @@ pub(super) fn lower_canvas_paints(
                                         transform.scale_x = Some(1.0);
                                         transform.scale_y = Some(1.0);
                                         transform.rotate = Some(0.0);
+                                        transform.skew_x = Some(0.0);
+                                        transform.skew_y = Some(0.0);
                                     }
                                     _ => {}
                                 }
@@ -661,24 +681,30 @@ mod tests {
     fn lowers_opacity_and_2d_transforms_on_canvas_group() {
         let source = r#"
             import { Canvas } from '@hozo/canvas'
-            const a = <Canvas.Group className="opacity-50 translate-x-4 -translate-y-2 scale-110 scale-x-50 rotate-45"><Canvas.Rect width={10} height={10} /></Canvas.Group>
+            const a = <Canvas.Group className="opacity-50 translate-x-4 -translate-y-2 scale-110 scale-x-50 rotate-45 skew-x-6 -skew-y-3"><Canvas.Rect width={10} height={10} /></Canvas.Group>
             const b = <Canvas.Group className="rotate-45 rotate-none scale-110 scale-none"><Canvas.Rect width={10} height={10} /></Canvas.Group>
-            const c = <Canvas.Group className="fill-blue-500 translate-x-1/2 skew-x-6 scale-z-50 rotate-x-45"><Canvas.Rect width={10} height={10} /></Canvas.Group>
+            const c = <Canvas.Group className="skew-12 transform-none"><Canvas.Rect width={10} height={10} /></Canvas.Group>
+            const d = <Canvas.Group className="fill-blue-500 translate-x-1/2 skew-x-90 scale-z-50 rotate-x-45"><Canvas.Rect width={10} height={10} /></Canvas.Group>
         "#;
         let edits = lower_canvas_paints(source, &Theme::default(), true);
-        assert_eq!(edits.len(), 3);
+        assert_eq!(edits.len(), 4);
         assert!(edits[0].diagnostics.is_empty());
         assert_eq!(
             edits[0].replacement,
-            "opacity={0.5} transform={{ translateX: 16, translateY: -8, scaleX: 0.5, scaleY: 1.1, rotate: 45 }}"
+            "opacity={0.5} transform={{ translateX: 16, translateY: -8, scaleX: 0.5, scaleY: 1.1, rotate: 45, skewX: 6, skewY: -3 }}"
         );
         assert!(edits[1].diagnostics.is_empty());
         assert_eq!(
             edits[1].replacement,
             "transform={{ scaleX: 1, scaleY: 1, rotate: 0 }}"
         );
-        assert_eq!(edits[2].diagnostics.len(), 1);
-        assert_eq!(edits[2].diagnostics[0].code, "CANVAS_CLASS_NOT_LOWERED");
+        assert!(edits[2].diagnostics.is_empty());
+        assert_eq!(
+            edits[2].replacement,
+            "transform={{ translateX: 0, translateY: 0, scaleX: 1, scaleY: 1, rotate: 0, skewX: 0, skewY: 0 }}"
+        );
+        assert_eq!(edits[3].diagnostics.len(), 1);
+        assert_eq!(edits[3].diagnostics[0].code, "CANVAS_CLASS_NOT_LOWERED");
     }
 
     #[test]
