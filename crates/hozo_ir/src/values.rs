@@ -452,6 +452,240 @@ pub fn resolve_canvas_font_weight_literal(value: &str) -> Option<u16> {
     }
 }
 
+/// One resolved drop-shadow layer for `@hozo/canvas`, with pixel coordinates
+/// and a colour literal accepted by both HTML5 Canvas 2D and Skia.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CanvasShadow {
+    pub offset_x: f64,
+    pub offset_y: f64,
+    pub blur: f64,
+    pub color: String,
+}
+
+fn parse_canvas_css_length_px(raw: &str) -> Option<f64> {
+    const UNITS: &[(&str, f64)] = &[
+        ("px", 1.0),
+        ("rem", 16.0),
+        ("pt", 96.0 / 72.0),
+        ("pc", 16.0),
+        ("in", 96.0),
+        ("cm", 96.0 / 2.54),
+        ("mm", 96.0 / 25.4),
+    ];
+    let trimmed = raw.trim();
+    if trimmed == "0" {
+        return Some(0.0);
+    }
+    let (num_str, factor) = UNITS
+        .iter()
+        .find_map(|(suffix, factor)| trimmed.strip_suffix(suffix).map(|n| (n, *factor)))?;
+    let value = num_str.parse::<f64>().ok()?;
+    let px = round(value * factor);
+    px.is_finite().then_some(if px == 0.0 { 0.0 } else { px })
+}
+
+/// Resolves a `FilterFunction::Blur` CSS argument (`""` for `blur-none`,
+/// `"blur(12px)"`, `"blur(2rem)"`) to a non-negative pixel radius for Canvas.
+pub fn resolve_canvas_blur_px(css: &str) -> Option<f64> {
+    let trimmed = css.trim();
+    if trimmed.is_empty() {
+        return Some(0.0);
+    }
+    let inner = trimmed
+        .strip_prefix("blur(")
+        .and_then(|rest| rest.strip_suffix(')'))?
+        .trim();
+    parse_canvas_css_length_px(inner).filter(|px| *px >= 0.0)
+}
+
+fn normalize_canvas_shadow_color(token: &str) -> Option<String> {
+    let trimmed = token.trim();
+    if !native_color_literal_valid(trimmed) {
+        return None;
+    }
+    // Convert CSS Color 4 space-separated `rgb(r g b / a)` (which Tailwind's
+    // shadow presets emit) into `rgba(r, g, b, a)` so Skia's colour parser
+    // accepts the exact same literal as HTML5 Canvas 2D.
+    if let Some(args) = trimmed
+        .strip_prefix("rgb(")
+        .and_then(|rest| rest.strip_suffix(')'))
+    {
+        if !args.contains(',') {
+            if let Some((rgb_part, alpha_part)) = args.split_once('/') {
+                let channels: Vec<&str> = rgb_part.split_whitespace().collect();
+                let alpha_trimmed = alpha_part.trim();
+                let alpha = if let Some(pct) = alpha_trimmed.strip_suffix('%') {
+                    pct.parse::<f64>()
+                        .ok()
+                        .filter(|v| v.is_finite() && (0.0..=100.0).contains(v))
+                        .map(|v| round(v / 100.0))
+                } else {
+                    alpha_trimmed
+                        .parse::<f64>()
+                        .ok()
+                        .filter(|v| v.is_finite() && (0.0..=1.0).contains(v))
+                        .map(round)
+                };
+                if let Some(alpha) = alpha {
+                    if channels.len() == 3 && channels.iter().all(|c| c.parse::<f64>().is_ok()) {
+                        return Some(format!(
+                            "rgba({}, {}, {}, {alpha})",
+                            channels[0], channels[1], channels[2]
+                        ));
+                    }
+                }
+            } else {
+                let channels: Vec<&str> = args.split_whitespace().collect();
+                if channels.len() == 3 && channels.iter().all(|c| c.parse::<f64>().is_ok()) {
+                    return Some(format!(
+                        "rgb({}, {}, {})",
+                        channels[0], channels[1], channels[2]
+                    ));
+                }
+            }
+        }
+    }
+    Some(trimmed.to_string())
+}
+
+fn split_top_level(input: &str, delimiter: char) -> Option<Vec<&str>> {
+    let mut parts = Vec::new();
+    let mut depth = 0usize;
+    let mut start = 0usize;
+    for (idx, ch) in input.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => {
+                depth = depth.checked_sub(1)?;
+            }
+            c if c == delimiter && depth == 0 => {
+                parts.push(input[start..idx].trim());
+                start = idx + ch.len_utf8();
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    parts.push(input[start..].trim());
+    Some(parts)
+}
+
+fn split_top_level_whitespace(input: &str) -> Option<Vec<&str>> {
+    let mut tokens = Vec::new();
+    let mut depth = 0usize;
+    let mut start: Option<usize> = None;
+    for (idx, ch) in input.char_indices() {
+        match ch {
+            '(' => {
+                if start.is_none() {
+                    start = Some(idx);
+                }
+                depth += 1;
+            }
+            ')' => {
+                depth = depth.checked_sub(1)?;
+            }
+            c if c.is_ascii_whitespace() && depth == 0 => {
+                if let Some(begin) = start.take() {
+                    tokens.push(&input[begin..idx]);
+                }
+            }
+            _ => {
+                if start.is_none() {
+                    start = Some(idx);
+                }
+            }
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    if let Some(begin) = start {
+        tokens.push(&input[begin..]);
+    }
+    Some(tokens)
+}
+
+/// Resolves zero-spread, non-inset CSS shadow text (`drop-shadow(...)`,
+/// `box-shadow`, or `text-shadow`) into portable `CanvasShadow` layers.
+///
+/// Shadows with `inset`, non-zero spread radius, relative/dynamic lengths, or
+/// implicit `currentcolor` return `None` because neither Canvas 2D nor Skia's
+/// drop-shadow filter can express them without distorting the result.
+pub fn resolve_canvas_shadows_css(css: &str) -> Option<Vec<CanvasShadow>> {
+    let trimmed = css.trim();
+    if trimmed.is_empty() || trimmed == "none" {
+        return Some(Vec::new());
+    }
+    let body = if let Some(rest) = trimmed.strip_prefix("drop-shadow(") {
+        let inner = rest.strip_suffix(')')?;
+        // Ensure the outer `drop-shadow(...)` is one balanced call, not two
+        // adjacent calls like `drop-shadow(...) drop-shadow(...)`.
+        let mut depth = 0usize;
+        for ch in inner.chars() {
+            match ch {
+                '(' => depth += 1,
+                ')' => depth = depth.checked_sub(1)?,
+                _ => {}
+            }
+        }
+        if depth != 0 {
+            return None;
+        }
+        inner.trim()
+    } else {
+        trimmed
+    };
+
+    let mut result = Vec::new();
+    for layer in split_top_level(body, ',')? {
+        if layer.is_empty() {
+            return None;
+        }
+        let tokens = split_top_level_whitespace(layer)?;
+        if tokens.is_empty() {
+            return None;
+        }
+        let mut lengths: Vec<f64> = Vec::new();
+        let mut color: Option<String> = None;
+        let mut lengths_ended = false;
+        for token in tokens {
+            if token.eq_ignore_ascii_case("inset") {
+                return None;
+            }
+            if let Some(px) = parse_canvas_css_length_px(token) {
+                if lengths_ended {
+                    return None;
+                }
+                lengths.push(px);
+            } else {
+                if color.is_some() {
+                    return None;
+                }
+                if !lengths.is_empty() {
+                    lengths_ended = true;
+                }
+                color = Some(normalize_canvas_shadow_color(token)?);
+            }
+        }
+        let (offset_x, offset_y, blur) = match lengths.as_slice() {
+            [ox, oy] => (*ox, *oy, 0.0),
+            [ox, oy, blur] if *blur >= 0.0 => (*ox, *oy, *blur),
+            [ox, oy, blur, spread] if *blur >= 0.0 && *spread == 0.0 => (*ox, *oy, *blur),
+            _ => return None,
+        };
+        result.push(CanvasShadow {
+            offset_x,
+            offset_y,
+            blur,
+            color: color?,
+        });
+    }
+    Some(result)
+}
+
 /// The React Native style key and inset side an `env(safe-area-inset-*)`
 /// arbitrary value asks for, if it is one.
 ///

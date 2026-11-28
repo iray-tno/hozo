@@ -5,6 +5,7 @@ import {
   FilterMode,
   matchFont,
   Skia,
+  Blur as SkiaBlur,
   Canvas as SkiaCanvas,
   Circle as SkiaCircle,
   ColorMatrix as SkiaColorMatrix,
@@ -19,6 +20,7 @@ import {
   RadialGradient as SkiaRadialGradient,
   Rect as SkiaRect,
   RoundedRect as SkiaRoundedRect,
+  Shadow as SkiaShadow,
   SRGBToLinearGamma as SkiaSRGBToLinearGamma,
   Text as SkiaText,
   Vertices as SkiaVertices,
@@ -54,6 +56,7 @@ import {
   type CanvasPaintProps,
   type CanvasScene,
   type CanvasSceneNode,
+  type CanvasShadow,
   Text as CanvasText,
   type CanvasTextureWrap,
   type CanvasTransform,
@@ -69,6 +72,7 @@ import {
   Group,
   isGradient,
   Line,
+  normalizedShadows,
   Path,
   paintFills,
   paintStrokes,
@@ -107,6 +111,7 @@ export type {
   CanvasPressEvent,
   CanvasScene,
   CanvasSceneNode,
+  CanvasShadow,
   CanvasTextureSource,
   CanvasTextureWrap,
   CanvasTransform,
@@ -413,6 +418,38 @@ export function measureCanvasText(props: TextProps): CanvasTextMetrics | undefin
 /** Always defined here, and the hit test wants a total function. */
 const measureText = (props: TextProps): CanvasTextMetrics =>
   measureCanvasText(props) ?? { width: 0, ascent: 0, descent: 0 }
+function imageFiltersFor(
+  blur: number | undefined,
+  shadow: CanvasShadow | readonly CanvasShadow[] | undefined,
+  shadowColor: string | undefined,
+): ReactNode {
+  const shadows = normalizedShadows(shadow, shadowColor)
+  const hasBlur = blur !== undefined && blur > 0
+  if (shadows.length === 0 && !hasBlur) return null
+  const seen = new Map<string, number>()
+  return (
+    <>
+      {shadows.map((layer) => {
+        const signature = `${layer.offsetX}:${layer.offsetY}:${layer.blur}:${layer.color}`
+        const count = seen.get(signature) ?? 0
+        seen.set(signature, count + 1)
+        return (
+          // CSS `drop-shadow` / Canvas 2D `shadowBlur` defines blur radius as
+          // ~2x Gaussian sigma, while Skia's `Shadow` expects sigma directly.
+          <SkiaShadow
+            key={`shadow:${signature}:${count}`}
+            dx={layer.offsetX}
+            dy={layer.offsetY}
+            blur={layer.blur / 2}
+            color={layer.color}
+          />
+        )
+      })}
+      {hasBlur ? <SkiaBlur blur={blur} mode="clamp" /> : null}
+    </>
+  )
+}
+
 function paintLayers<Geometry extends object>(
   key: string,
   Shape: ComponentType<Geometry & DrawingNodeProps>,
@@ -423,6 +460,7 @@ function paintLayers<Geometry extends object>(
   const hasFill = paintFills(paint)
   const hasStroke = paintStrokes(paint)
   const blendMode = skiaBlendMode(paint.blendMode)
+  const filters = imageFiltersFor(paint.blur, paint.shadow, paint.shadowColor)
   if (hasFill) {
     layers.push(
       <Shape
@@ -434,6 +472,7 @@ function paintLayers<Geometry extends object>(
         style="fill"
       >
         {gradientShader(paint.fill as CanvasPaint)}
+        {filters}
       </Shape>,
     )
   }
@@ -456,6 +495,7 @@ function paintLayers<Geometry extends object>(
       >
         {gradientShader(paint.stroke as CanvasPaint)}
         {dash}
+        {filters}
       </Shape>,
     )
   }
@@ -464,13 +504,15 @@ function paintLayers<Geometry extends object>(
 
 function renderNode(node: CanvasSceneNode, key: string): ReactNode {
   switch (node.kind) {
-    case 'group':
+    case 'group': {
+      const filters = imageFiltersFor(node.props.blur, node.props.shadow, node.props.shadowColor)
+      const needsLayer = node.props.blendMode !== undefined || filters !== null
       return (
         <SkiaGroup
           key={key}
           opacity={node.props.opacity}
           blendMode={skiaBlendMode(node.props.blendMode)}
-          layer={node.props.blendMode !== undefined ? true : undefined}
+          layer={needsLayer ? true : undefined}
           transform={transformFor(node.props.transform)}
           origin={
             node.props.transform
@@ -478,9 +520,11 @@ function renderNode(node: CanvasSceneNode, key: string): ReactNode {
               : undefined
           }
         >
+          {filters}
           {node.children.map((child, index) => renderNode(child, `${key}.${index}`))}
         </SkiaGroup>
       )
+    }
     case 'clip': {
       const props = node.props as Omit<ClipProps, 'children'>
       const clip =

@@ -209,6 +209,16 @@ fn accept_shape_properties(
             let supported = properties.iter().all(|property| match property {
                 StyleProperty::Opacity(_) => true,
                 StyleProperty::MixBlendMode(mode) => supports_canvas_blend_mode(mode),
+                StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css) => {
+                    hozo_ir::resolve_canvas_blur_px(css).is_some()
+                }
+                StyleProperty::Filter(hozo_ir::FilterFunction::DropShadow, css) => {
+                    hozo_ir::resolve_canvas_shadows_css(css).is_some()
+                }
+                StyleProperty::DropShadowColor(color) | StyleProperty::ShadowColor(color) => {
+                    supports_canvas_color(color, theme)
+                }
+                StyleProperty::BoxShadow(css) => hozo_ir::resolve_canvas_shadows_css(css).is_some(),
                 StyleProperty::TranslateX(dim) | StyleProperty::TranslateY(dim) => {
                     hozo_ir::resolve_canvas_dimension_px(dim, theme).is_some()
                 }
@@ -251,6 +261,36 @@ fn accept_shape_properties(
                     }
                     StyleProperty::MixBlendMode(mode) if supports_canvas_blend_mode(mode) => {
                         normalized.push(StyleProperty::MixBlendMode(mode));
+                    }
+                    StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css)
+                        if hozo_ir::resolve_canvas_blur_px(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css));
+                    }
+                    StyleProperty::Filter(hozo_ir::FilterFunction::DropShadow, css)
+                        if hozo_ir::resolve_canvas_shadows_css(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::Filter(
+                            hozo_ir::FilterFunction::DropShadow,
+                            css,
+                        ));
+                    }
+                    StyleProperty::DropShadowColor(color)
+                        if supports_canvas_color(&color, theme) =>
+                    {
+                        normalized.push(StyleProperty::DropShadowColor(color));
+                    }
+                    StyleProperty::TextShadow(hozo_ir::TextShadowValue::Web(css))
+                        if hozo_ir::resolve_canvas_shadows_css(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::TextShadow(hozo_ir::TextShadowValue::Web(
+                            css,
+                        )));
+                    }
+                    StyleProperty::TextShadowColor(color)
+                        if supports_canvas_color(&color, theme) =>
+                    {
+                        normalized.push(StyleProperty::TextShadowColor(color));
                     }
                     StyleProperty::StrokeWidth(width) if width.px(theme).is_some() => {
                         normalized.push(StyleProperty::StrokeWidth(width));
@@ -356,6 +396,32 @@ fn accept_shape_properties(
                     }
                     StyleProperty::MixBlendMode(mode) if supports_canvas_blend_mode(mode) => {
                         normalized.push(StyleProperty::MixBlendMode(mode));
+                    }
+                    StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css)
+                        if hozo_ir::resolve_canvas_blur_px(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css));
+                    }
+                    StyleProperty::Filter(hozo_ir::FilterFunction::DropShadow, css)
+                        if hozo_ir::resolve_canvas_shadows_css(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::Filter(
+                            hozo_ir::FilterFunction::DropShadow,
+                            css,
+                        ));
+                    }
+                    StyleProperty::DropShadowColor(color)
+                        if supports_canvas_color(&color, theme) =>
+                    {
+                        normalized.push(StyleProperty::DropShadowColor(color));
+                    }
+                    StyleProperty::BoxShadow(css)
+                        if hozo_ir::resolve_canvas_shadows_css(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::BoxShadow(css));
+                    }
+                    StyleProperty::ShadowColor(color) if supports_canvas_color(&color, theme) => {
+                        normalized.push(StyleProperty::ShadowColor(color));
                     }
                     StyleProperty::StrokeWidth(width) if width.px(theme).is_some() => {
                         normalized.push(StyleProperty::StrokeWidth(width));

@@ -65,6 +65,7 @@ export type {
   CanvasPressEvent,
   CanvasScene,
   CanvasSceneNode,
+  CanvasShadow,
   CanvasTextureSource,
   CanvasTextureWrap,
   CanvasTransform,

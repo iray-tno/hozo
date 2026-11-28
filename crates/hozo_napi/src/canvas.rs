@@ -79,6 +79,65 @@ fn shape_remaining_message(shape: CanvasShapeKind, remaining: &[String]) -> Stri
 }
 
 #[derive(Default)]
+struct CanvasShadowAccumulator {
+    box_shadow: Option<Vec<hozo_ir::CanvasShadow>>,
+    box_shadow_color: Option<String>,
+    drop_shadow: Option<Vec<hozo_ir::CanvasShadow>>,
+    drop_shadow_color: Option<String>,
+    text_shadow: Option<Vec<hozo_ir::CanvasShadow>>,
+    text_shadow_color: Option<String>,
+    standalone_color: Option<String>,
+}
+
+impl CanvasShadowAccumulator {
+    fn format_layer(layer: &hozo_ir::CanvasShadow) -> String {
+        format!(
+            "{{ offsetX: {}, offsetY: {}, blur: {}, color: {} }}",
+            layer.offset_x,
+            layer.offset_y,
+            layer.blur,
+            js_string(&layer.color)
+        )
+    }
+
+    fn emit_attrs(self, attributes: &mut Vec<String>) {
+        let has_any_shadow =
+            self.box_shadow.is_some() || self.drop_shadow.is_some() || self.text_shadow.is_some();
+        if has_any_shadow {
+            let mut layers = Vec::new();
+            for (group, tint) in [
+                (self.box_shadow, self.box_shadow_color),
+                (self.drop_shadow, self.drop_shadow_color),
+                (self.text_shadow, self.text_shadow_color),
+            ] {
+                if let Some(group_layers) = group {
+                    for mut layer in group_layers {
+                        if let Some(ref color) = tint {
+                            layer.color = color.clone();
+                        }
+                        layers.push(layer);
+                    }
+                }
+            }
+            let prop = match layers.as_slice() {
+                [] => "shadow={[]}".to_string(),
+                [single] => format!("shadow={{{}}}", Self::format_layer(single)),
+                many => format!(
+                    "shadow={{[{}]}}",
+                    many.iter()
+                        .map(Self::format_layer)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            };
+            attributes.push(prop);
+        } else if let Some(color) = self.standalone_color {
+            attributes.push(format!("shadowColor={}", js_string(&color)));
+        }
+    }
+}
+
+#[derive(Default)]
 struct GroupTransform {
     translate_x: Option<f64>,
     translate_y: Option<f64>,
@@ -160,11 +219,49 @@ pub(super) fn lower_canvas_paints(
                         if paint.shape == CanvasShapeKind::Group {
                             let mut opacity = None;
                             let mut blend_mode = None;
+                            let mut blur = None;
+                            let mut shadows = CanvasShadowAccumulator::default();
                             let mut transform = GroupTransform::default();
                             for property in paint.paint {
                                 match property {
                                     StyleProperty::Opacity(value) => opacity = Some(value),
                                     StyleProperty::MixBlendMode(mode) => blend_mode = Some(mode),
+                                    StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css) => {
+                                        if let Some(px) = hozo_ir::resolve_canvas_blur_px(&css) {
+                                            blur = Some(px);
+                                        }
+                                    }
+                                    StyleProperty::Filter(
+                                        hozo_ir::FilterFunction::DropShadow,
+                                        css,
+                                    ) => {
+                                        if let Some(layers) =
+                                            hozo_ir::resolve_canvas_shadows_css(&css)
+                                        {
+                                            shadows.drop_shadow = Some(layers);
+                                        }
+                                    }
+                                    StyleProperty::DropShadowColor(color) => {
+                                        if let Some(resolved) = canvas_color(&color, theme, native)
+                                        {
+                                            shadows.drop_shadow_color = Some(resolved.clone());
+                                            shadows.standalone_color = Some(resolved);
+                                        }
+                                    }
+                                    StyleProperty::BoxShadow(css) => {
+                                        if let Some(layers) =
+                                            hozo_ir::resolve_canvas_shadows_css(&css)
+                                        {
+                                            shadows.box_shadow = Some(layers);
+                                        }
+                                    }
+                                    StyleProperty::ShadowColor(color) => {
+                                        if let Some(resolved) = canvas_color(&color, theme, native)
+                                        {
+                                            shadows.box_shadow_color = Some(resolved.clone());
+                                            shadows.standalone_color = Some(resolved);
+                                        }
+                                    }
                                     StyleProperty::TranslateX(dim) => {
                                         if let Some(px) =
                                             hozo_ir::resolve_canvas_dimension_px(&dim, theme)
@@ -248,10 +345,15 @@ pub(super) fn lower_canvas_paints(
                             if let Some(mode) = blend_mode {
                                 attributes.push(format!("blendMode={}", js_string(mode)));
                             }
+                            if let Some(blur_px) = blur {
+                                attributes.push(format!("blur={{{blur_px}}}"));
+                            }
+                            shadows.emit_attrs(&mut attributes);
                             if let Some(transform_prop) = transform.to_jsx_prop() {
                                 attributes.push(transform_prop);
                             }
                         } else {
+                            let mut shadows = CanvasShadowAccumulator::default();
                             let text_font_size_px = paint.paint.iter().find_map(|property| {
                                 if let StyleProperty::FontSize(length) = property {
                                     hozo_ir::resolve_canvas_length_px(length, theme)
@@ -286,6 +388,58 @@ pub(super) fn lower_canvas_paints(
                                     }
                                     StyleProperty::MixBlendMode(mode) => {
                                         attributes.push(format!("blendMode={}", js_string(mode)));
+                                    }
+                                    StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css) => {
+                                        if let Some(px) = hozo_ir::resolve_canvas_blur_px(&css) {
+                                            attributes.push(format!("blur={{{px}}}"));
+                                        }
+                                    }
+                                    StyleProperty::Filter(
+                                        hozo_ir::FilterFunction::DropShadow,
+                                        css,
+                                    ) => {
+                                        if let Some(layers) =
+                                            hozo_ir::resolve_canvas_shadows_css(&css)
+                                        {
+                                            shadows.drop_shadow = Some(layers);
+                                        }
+                                    }
+                                    StyleProperty::DropShadowColor(color) => {
+                                        if let Some(resolved) = canvas_color(&color, theme, native)
+                                        {
+                                            shadows.drop_shadow_color = Some(resolved.clone());
+                                            shadows.standalone_color = Some(resolved);
+                                        }
+                                    }
+                                    StyleProperty::BoxShadow(css) => {
+                                        if let Some(layers) =
+                                            hozo_ir::resolve_canvas_shadows_css(&css)
+                                        {
+                                            shadows.box_shadow = Some(layers);
+                                        }
+                                    }
+                                    StyleProperty::ShadowColor(color) => {
+                                        if let Some(resolved) = canvas_color(&color, theme, native)
+                                        {
+                                            shadows.box_shadow_color = Some(resolved.clone());
+                                            shadows.standalone_color = Some(resolved);
+                                        }
+                                    }
+                                    StyleProperty::TextShadow(hozo_ir::TextShadowValue::Web(
+                                        css,
+                                    )) => {
+                                        if let Some(layers) =
+                                            hozo_ir::resolve_canvas_shadows_css(&css)
+                                        {
+                                            shadows.text_shadow = Some(layers);
+                                        }
+                                    }
+                                    StyleProperty::TextShadowColor(color) => {
+                                        if let Some(resolved) = canvas_color(&color, theme, native)
+                                        {
+                                            shadows.text_shadow_color = Some(resolved.clone());
+                                            shadows.standalone_color = Some(resolved);
+                                        }
                                     }
                                     StyleProperty::BorderTopStyle(style) => {
                                         let dash = match style {
@@ -392,6 +546,7 @@ pub(super) fn lower_canvas_paints(
                                     _ => {}
                                 }
                             }
+                            shadows.emit_attrs(&mut attributes);
                         }
                         attributes.join(" ")
                     }
@@ -692,5 +847,47 @@ mod tests {
         );
         assert_eq!(native[5].diagnostics.len(), 1);
         assert_eq!(native[5].diagnostics[0].code, "CANVAS_CLASS_NOT_LOWERED");
+    }
+
+    #[test]
+    fn lowers_blur_drop_shadow_text_shadow_and_zero_spread_box_shadows() {
+        let source = r#"
+            import { Canvas } from '@hozo/canvas'
+            const rect = <Canvas.Rect className="blur-md drop-shadow-md drop-shadow-blue-500" />
+            const box = <Canvas.RoundedRect className="shadow-xs shadow-red-500/50 blur-[2rem]" />
+            const tintOnly = <Canvas.Rect className="drop-shadow-blue-500" />
+            const cleared = <Canvas.Rect className="blur-none drop-shadow-none" />
+            const text = <Canvas.Text className="text-shadow-xs text-shadow-green-500 blur-xs" text="Hi" x={0} y={0} />
+            const group = <Canvas.Group className="blur-sm drop-shadow-lg"><Canvas.Rect width={10} height={10} /></Canvas.Group>
+            const refused = <Canvas.Rect className="shadow-md shadow-inner blur-[1.5em] blur-[var(--x)] text-shadow-xs" />
+        "#;
+        let native = lower_canvas_paints(source, &Theme::default(), true);
+        assert_eq!(native.len(), 7);
+        assert!(native[0].diagnostics.is_empty());
+        assert_eq!(
+            native[0].replacement,
+            r##"blur={12} shadow={{ offsetX: 0, offsetY: 3, blur: 3, color: "#2b7fff" }}"##
+        );
+        assert!(native[1].diagnostics.is_empty());
+        assert_eq!(
+            native[1].replacement,
+            r#"blur={32} shadow={{ offsetX: 0, offsetY: 1, blur: 2, color: "rgba(251, 44, 54, 0.5)" }}"#
+        );
+        assert!(native[2].diagnostics.is_empty());
+        assert_eq!(native[2].replacement, r##"shadowColor="#2b7fff""##);
+        assert!(native[3].diagnostics.is_empty());
+        assert_eq!(native[3].replacement, "blur={0} shadow={[]}");
+        assert!(native[4].diagnostics.is_empty());
+        assert_eq!(
+            native[4].replacement,
+            r##"blur={4} shadow={{ offsetX: 0, offsetY: 1, blur: 1, color: "#00c950" }}"##
+        );
+        assert!(native[5].diagnostics.is_empty());
+        assert_eq!(
+            native[5].replacement,
+            r#"blur={8} shadow={{ offsetX: 0, offsetY: 4, blur: 4, color: "rgba(0, 0, 0, 0.15)" }}"#
+        );
+        assert_eq!(native[6].diagnostics.len(), 1);
+        assert_eq!(native[6].diagnostics[0].code, "CANVAS_CLASS_NOT_LOWERED");
     }
 }

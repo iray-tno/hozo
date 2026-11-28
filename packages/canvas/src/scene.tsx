@@ -200,6 +200,30 @@ export type CanvasBlendMode =
   | 'color'
   | 'luminosity'
 
+/** One drop-shadow layer, expressed in the scene's own coordinates. */
+export interface CanvasShadow {
+  offsetX: number
+  offsetY: number
+  /** Blur radius in CSS pixels (same unit as CSS `drop-shadow` / Canvas 2D `shadowBlur`). */
+  blur: number
+  color: string
+}
+
+/** Resolves a single or multi-layer shadow prop with an optional tint override. */
+export function normalizedShadows(
+  shadow: CanvasShadow | readonly CanvasShadow[] | undefined,
+  shadowColor?: string,
+): CanvasShadow[] {
+  if (!shadow) return []
+  const list = Array.isArray(shadow) ? shadow : [shadow]
+  return list.map((layer) => ({
+    offsetX: layer.offsetX,
+    offsetY: layer.offsetY,
+    blur: layer.blur,
+    color: shadowColor ?? layer.color,
+  }))
+}
+
 export interface CanvasPaintProps {
   /** Compiler input. Runtime drawing uses the explicit paint props below. */
   className?: string
@@ -209,6 +233,11 @@ export interface CanvasPaintProps {
   strokeDash?: readonly number[]
   opacity?: number
   blendMode?: CanvasBlendMode
+  shadow?: CanvasShadow | readonly CanvasShadow[]
+  /** Optional tint overriding every shadow layer's default colour. */
+  shadowColor?: string
+  /** Gaussian blur radius in pixels, matching CSS `filter: blur(Npx)`. */
+  blur?: number
   lineCap?: 'butt' | 'round' | 'square'
   lineJoin?: 'bevel' | 'round' | 'miter'
 }
@@ -274,6 +303,9 @@ export interface GroupProps {
   children?: ReactNode
   opacity?: number
   blendMode?: CanvasBlendMode
+  shadow?: CanvasShadow | readonly CanvasShadow[]
+  shadowColor?: string
+  blur?: number
   transform?: CanvasTransform
 }
 
