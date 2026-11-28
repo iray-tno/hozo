@@ -14,6 +14,9 @@ export const {
   PieChart,
   DonutChart,
   FunnelChart,
+  TreemapChart,
+  RadarChart,
+  RadialBarChart,
 } = createCharts(ChartBox, useSystemScheme, useReducedMotion, BrushBox)
 // The root's own name makes it one image on Web.
 export const Sparkline = createSparkline({}, useSystemScheme)
@@ -37,7 +40,10 @@ export type {
   FunnelChartProps,
   LineChartProps,
   PieChartProps,
+  RadarChartProps,
+  RadialBarChartProps,
   ScatterChartProps,
+  TreemapChartProps,
 } from './charts.tsx'
 export {
   type Funnel,
@@ -51,6 +57,7 @@ export {
 } from './funnel.ts'
 export {
   type AreaChartInput,
+  alignedSteps,
   areaChartModel,
   areaPath,
   BAR_MAX,
@@ -88,6 +95,22 @@ export {
   pieChartModel,
   shareFormat,
 } from './pie.ts'
+export {
+  type Radar,
+  type RadarChartInput,
+  type RadarLabel,
+  type RadarModel,
+  radarChartModel,
+  radarPath,
+} from './radar.ts'
+export {
+  type RadialBar,
+  type RadialBarChartInput,
+  type RadialBarModel,
+  radialBarChartModel,
+  SWEEP,
+  sweepPath,
+} from './radial-bar.ts'
 export {
   type BandOptions,
   type BandScale,
@@ -127,3 +150,16 @@ export {
   resolveTheme,
 } from './theme.tsx'
 export type { TimeZone } from './time.ts'
+export {
+  labelInk,
+  type Rect,
+  SHARE_LABEL,
+  squarify,
+  type Tree,
+  type TreeLabel,
+  type TreemapChartInput,
+  type TreemapModel,
+  type TreemapValue,
+  treemapChartModel,
+  treeStep,
+} from './treemap.ts'

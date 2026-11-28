@@ -21,16 +21,20 @@ import {
   barChartModel,
   type ChartInput,
   type ChartModel,
+  type ChartYAxis,
   type ComposedSeries,
   type Curve,
   categoriesOf,
   composedChartModel,
+  defaultFormat,
   lineChartModel,
   rowValue,
 } from './model.ts'
 import { useAnimatedModel } from './motion.ts'
 import { seriesColor } from './palette.ts'
 import { type PieValue, pieChartModel, shareFormat } from './pie.ts'
+import { radarChartModel } from './radar.ts'
+import { radialBarChartModel } from './radial-bar.ts'
 import { type ScatterName, type ScatterXAxis, scatterChartModel } from './scatter.ts'
 import { chartSummary, includesTable } from './summary.ts'
 import { useActiveDatum } from './sync.tsx'
@@ -40,6 +44,7 @@ import {
   type ResolvedChartTheme,
   useChartTheme,
 } from './theme.tsx'
+import { type TreemapValue, treemapChartModel, treemapSeries, treeStep } from './treemap.ts'
 
 type Common = Omit<ChartInput, 'width'> & {
   /**
@@ -93,6 +98,13 @@ export type LineChartProps = Common &
 
 export type AreaChartProps = LineChartProps & Pick<AreaChartInput, 'stacked'>
 
+export type RadarChartProps = Omit<Common, 'margin' | 'references'> & {
+  /** Draw a dot at each value. */
+  points?: boolean
+}
+
+export type RadialBarChartProps = Omit<Common, 'margin' | 'references'>
+
 export type ScatterChartProps = Omit<Common, 'x'> & {
   /** The numeric field along x; the rows are read in its order. */
   x: ScatterXAxis
@@ -102,8 +114,13 @@ export type ScatterChartProps = Omit<Common, 'x'> & {
 
 export type ComposedChartProps = Omit<Common, 'series'> &
   Brushable & {
-    /** Each series as bars (the default) or, with `type: 'line'`, a line. */
+    /**
+     * Each series as bars (the default) or, with `type: 'line'`, a line;
+     * `axis: 'right'` reads it against `y2`.
+     */
     series: readonly ComposedSeries[]
+    /** The right value axis: its label, format and domain, for series in other units. */
+    y2?: ChartYAxis
     /** Draw a dot at each value of the line series. */
     points?: boolean
     /** How the line series run between values. */
@@ -124,6 +141,20 @@ export type FunnelChartProps = Omit<Common, 'series' | 'y' | 'margin' | 'referen
   value: FunnelValue
 }
 
+export type TreemapChartProps = Omit<
+  Common,
+  'series' | 'y' | 'margin' | 'references' | 'legend'
+> & {
+  /** The field each leaf's size comes from, and what to call it when read. */
+  value: TreemapValue
+  /** The field holding a row's children; `'children'` by default. */
+  childrenKey?: string
+  /** What the whole is called, as the top level's group; `'All'` by default. */
+  rootLabel?: string
+  /** Colours by top-level group; the default palette fills the rest. */
+  colors?: readonly string[]
+}
+
 /** What the box wires to the platform's focus, keys, pointer and touch. */
 export interface ChartInteraction {
   /** The chart's name, on its one focusable element. */
@@ -135,6 +166,11 @@ export interface ChartInteraction {
   onLeave(): void
   /** A key (or a Native adjust action as one); true when it was used. */
   onKey(key: string): boolean
+  /**
+   * The data has levels, which Enter and Escape move between: Native then
+   * offers activate and escape actions for them.
+   */
+  levels?: boolean
 }
 
 export interface ChartBoxComponentProps {
@@ -265,8 +301,11 @@ export function createCharts(
         if (datum >= 0) setActive(datum)
       },
       onLeave: () => setActive(undefined),
+      levels: data.tree !== undefined,
       onKey: (key: string) => {
-        const next = nextDatum(key, active, count, data.horizontal)
+        const next = data.tree
+          ? treeStep(data.tree, key, active)
+          : nextDatum(key, active, count, data.horizontal)
         if (next === undefined) return false
         setActive(next)
         return true
@@ -417,14 +456,47 @@ export function createCharts(
     />
   ))
 
+  // A right-axis series is read in the right axis' format, in the table,
+  // the tooltip, the sentence and the summary, unless it names its own.
   const ComposedChart = brushable<ComposedChartProps>(({ points, ...props }, shown) => (
     <Chart
-      props={props}
+      props={{
+        ...props,
+        // Not in the left axis' format, which may be another unit altogether.
+        series: props.series.map((entry) =>
+          entry.axis === 'right'
+            ? { ...entry, format: entry.format ?? props.y2?.format ?? defaultFormat }
+            : entry,
+        ),
+      }}
       shown={shown}
       points={points}
       model={(width, theme) => composedChartModel({ ...props, width, bar: theme.bar })}
     />
   ))
+
+  // A radar reads as a line chart does, one row per spoke, clockwise from
+  // twelve o'clock, so the arrow keys go round it in the table's order.
+  function RadarChart({ points, ...props }: RadarChartProps) {
+    return (
+      <Chart
+        props={props}
+        points={points}
+        model={(width) => radarChartModel({ ...props, width })}
+      />
+    )
+  }
+
+  // Radial bars read as bars do: a row per ring, outermost first, with
+  // every series on it, Down and Up stepping inward and out.
+  function RadialBarChart(props: RadialBarChartProps) {
+    return (
+      <Chart
+        props={props}
+        model={(width, theme) => radialBarChartModel({ ...props, width, bar: theme.bar })}
+      />
+    )
+  }
 
   // The table's first column is the point's name, or its x value when
   // there is none; the model adds an x column after a name.
@@ -469,6 +541,22 @@ export function createCharts(
     )
   }
 
+  // A treemap is its nodes' values and, as a second series in the same
+  // table, each one's share of its group, as a funnel reads its stages.
+  function TreemapChart({ value, colors, childrenKey, rootLabel, ...props }: TreemapChartProps) {
+    return (
+      <Chart
+        props={{ ...props, series: treemapSeries(value) }}
+        colors={colors}
+        model={(width, theme) =>
+          treemapChartModel({ ...props, value, childrenKey, rootLabel, width }, (tone) =>
+            seriesColor(tone, colors?.[tone], theme.palette),
+          )
+        }
+      />
+    )
+  }
+
   return {
     BarChart,
     LineChart,
@@ -478,5 +566,8 @@ export function createCharts(
     PieChart,
     DonutChart,
     FunnelChart,
+    TreemapChart,
+    RadarChart,
+    RadialBarChart,
   }
 }

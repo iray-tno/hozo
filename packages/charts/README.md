@@ -1,6 +1,6 @@
 # @hozo/charts
 
-Bar, Line, Area, Composed (bars and lines), Scatter, Pie and Donut charts, and sparklines, that a screen reader, a keyboard and a finger can all use, drawn with
+Bar, Line, Area, Composed (bars and lines), Scatter, Pie, Donut, Funnel, Treemap, Radar and RadialBar charts, and sparklines, that a screen reader, a keyboard and a finger can all use, drawn with
 [`@hozo/svg`](https://www.npmjs.com/package/@hozo/svg) on the Web and React Native.
 
 ```tsx
@@ -101,6 +101,78 @@ summary lists it for every stage and ends with the last stage against the first.
 step down and up the stages. A stage with no value or a value of zero or less is not drawn, and
 the table still lists it.
 
+## RadialBar
+
+```tsx
+<RadialBarChart
+  accessibilityLabel="Goals met today, percent"
+  data={goals}
+  x={{ key: 'goal' }}
+  y={{ domain: [0, 100], format: (value) => `${value}%` }}
+  series={[{ key: 'done', label: 'Done' }]}
+  height={300}
+/>
+```
+
+One ring per row, the first outermost, each series a bar bent along its ring clockwise from twelve
+o'clock, as long in angle as its value. The axis is three quarters of a turn, so the longest bar
+never closes into a circle that hides where it ends, and each ring's full sweep is drawn faintly
+behind it as a track. The free quarter holds the rows' names, level with their rings, and the value
+ticks go round the outside. Two or more series share each ring side by side, with a key above. It
+reads as bars do; Down and Up step through the rings. A value of zero or less has no bar, and the
+table still lists it.
+
+## Radar
+
+```tsx
+<RadarChart
+  accessibilityLabel="Ratings by area"
+  data={ratings}
+  x={{ key: 'area' }}
+  y={{ domain: [0, 100] }}
+  series={[{ key: 'current', label: 'This release' }, { key: 'next', label: 'Next release' }]}
+  height={320}
+  points
+/>
+```
+
+One spoke per row, clockwise from twelve o'clock in data order, and one closed outline per series
+through its value on each spoke, filled lightly underneath. The centre is zero, or the lowest value
+when one is below it; rings mark the ticks, labelled beside the top spoke. It reads as a line chart
+does: each spoke with every series there, and each series' lowest and highest in the summary. The
+arrow keys go round in the table's order and stop at the last row. A gap breaks the outline, which
+then has no fill, rather than drawing across a value nobody gave.
+
+## Treemap
+
+```tsx
+<TreemapChart
+  accessibilityLabel="Budget by team"
+  data={[
+    { team: 'Hardware', children: [{ team: 'Phones', budget: 420 }, { team: 'Laptops', budget: 310 }] },
+    { team: 'Design', budget: 200 },
+  ]}
+  x={{ key: 'team', label: 'Team' }}
+  value={{ key: 'budget', label: 'Budget' }}
+  height={300}
+/>
+```
+
+Nested rows, each a rectangle whose area is its share of the whole, its children inside it, laid
+out squarified so that none is a sliver. A row's children are under `childrenKey` (`'children'`
+by default); a group's value is the sum of its children's. Only the leaves are drawn, coloured by
+their top-level group, with a key of the groups above them; `colors` sets one per group. A leaf's
+name and value sit inside it where they fit whole, in black or white, whichever reads better on
+its colour.
+
+Each rectangle is read with its groups and its share of its group: "Hardware, Laptops. Budget:
+$310. Share of its group: 42.5%." The table lists every row, groups before their children, with a
+Group column (`rootLabel`, `'All'` by default, for the top level) and the share as a second
+column. The summary reads the top level and the largest in each group. The arrows, Page Up and
+Down, Home and End move among the active rectangle's neighbours in data order; Enter goes into a
+group and Escape back out. On Native these are the adjustable element's swipes and its activate
+and escape actions. A pointer or finger picks the leaf under it.
+
 ## Sparklines
 
 ```tsx
@@ -171,6 +243,7 @@ every chart and announced by none, because the reader did not move there.
 | `animate` | `false` stops the marks moving to new data; they move over 300 ms by default, when `data` changes (a resize or a new theme redraws at once). Never when the reader asks for reduced motion (`prefers-reduced-motion` on Web, the system setting on Native). Pie and donut slices change at once. The table, summary and announcement describe the new data from the first frame. |
 | `references` | Every chart but Pie and Donut: `{ value, label }[]` draws a dashed line, for example a target, and `{ value, to, label }` shades a range. The axis widens to show them, and the summary reads each one after the series ("Target: $150."). |
 | `series[].type` | `ComposedChart`: `'line'` draws that series as a line over the bars; the rest are bars, side by side. |
+| `series[].axis`, `y2` | `ComposedChart`: `axis: 'right'` reads a series against a second value axis on the right, for a series in other units, such as a rate beside revenue. `y2` is that axis' `{ label?, format?, domain? }`. Its ticks are stepped so each sits level with one of the left axis', so one set of gridlines serves both; a line-only right axis need not start at zero, bars on it do. The key adds "(right axis)" to such a series, each value is read in `y2.format` (or plainly, never in the left axis' format), and the summary ends "On the right axis: Conversion." A reference's label moves out past the right axis' labels. Two scales invite reading one against the other, so prefer two charts when the series are not read together. |
 | `name` | `ScatterChart`: `{ key, label? }`, the field that names each point. Without it, a point is named by its x value. In `ScatterChart`, `x` is numeric (`{ key, label?, format?, domain? }`) and the rows are read in its order. |
 | `horizontal` | `BarChart`: bars run left to right, with the categories down the left side, for long labels and rankings. `y` still describes the values. Down and Up also step through the rows. |
 | `stacked` | `BarChart` and `AreaChart`: stack the series instead of grouping or overlapping them. A stacked area's top edge is the total; the table still reads each series' own value. |

@@ -1,4 +1,4 @@
-// Charts (RFC 015): Bar, Line, Area, Scatter, Pie, Donut and Funnel from @hozo/charts. Each is one
+// Charts (RFC 015): Bar, Line, Area, Scatter, Pie, Donut, Funnel, Treemap, Radar and RadialBar from @hozo/charts. Each is one
 // tab stop; the arrow keys, Home and End move along the data and a live region reads
 // every series there, the pointer does the same with a tooltip, and a
 // screen reader also has the table of the data, out of sight unless shown.
@@ -13,8 +13,11 @@ import {
   FunnelChart,
   LineChart,
   PieChart,
+  RadarChart,
+  RadialBarChart,
   ScatterChart,
   Sparkline,
+  TreemapChart,
 } from '@hozo/charts'
 import { Button, Text, View } from '@hozo/primitives'
 import { Section } from '@hozo/semantics'
@@ -183,6 +186,114 @@ export const Funnel: StoryObj<typeof meta> = {
   ),
 }
 
+const budget = [
+  {
+    team: 'Hardware',
+    children: [
+      { team: 'Phones', budget: 420000 },
+      { team: 'Laptops', budget: 310000 },
+      { team: 'Tablets', budget: 120000 },
+      { team: 'Watches', budget: 60000 },
+    ],
+  },
+  {
+    team: 'Software',
+    children: [
+      { team: 'Apps', budget: 380000 },
+      { team: 'Cloud', budget: 260000 },
+      { team: 'Security', budget: 90000 },
+    ],
+  },
+  {
+    team: 'Services',
+    children: [
+      { team: 'Support', budget: 180000 },
+      { team: 'Training', budget: 70000 },
+    ],
+  },
+]
+
+/**
+ * A treemap of a budget by group and team. Each rectangle is read with its
+ * groups and its share of its group; the arrows move among neighbours,
+ * Enter goes into a group and Escape comes back out.
+ */
+export const Treemap: StoryObj<typeof meta> = {
+  render: () => (
+    <View className="w-full max-w-2xl gap-2 p-6 text-slate-700">
+      <TreemapChart
+        accessibilityLabel="Budget by team"
+        data={budget}
+        x={{ key: 'team', label: 'Team' }}
+        value={{
+          key: 'budget',
+          label: 'Budget',
+          format: (value) => `$${value.toLocaleString('en-US')}`,
+        }}
+        height={300}
+      />
+    </View>
+  ),
+}
+
+const ratings = [
+  { area: 'Speed', current: 72, next: 85 },
+  { area: 'Reliability', current: 88, next: 90 },
+  { area: 'Ease of use', current: 64, next: 82 },
+  { area: 'Support', current: 70, next: 68 },
+  { area: 'Price', current: 80, next: 60 },
+  { area: 'Features', current: 58, next: 77 },
+]
+
+/**
+ * Two releases rated across six areas. Each spoke is a row of the table,
+ * clockwise from the top, and the arrow keys go round it in that order.
+ */
+export const Radar: StoryObj<typeof meta> = {
+  render: () => (
+    <View className="w-full max-w-2xl gap-2 p-6 text-slate-700">
+      <RadarChart
+        accessibilityLabel="Ratings by area, this release and the next"
+        data={ratings}
+        x={{ key: 'area', label: 'Area' }}
+        y={{ domain: [0, 100] }}
+        series={[
+          { key: 'current', label: 'This release' },
+          { key: 'next', label: 'Next release' },
+        ]}
+        height={320}
+        points
+      />
+    </View>
+  ),
+}
+
+const goals = [
+  { goal: 'Move', done: 82 },
+  { goal: 'Exercise', done: 64 },
+  { goal: 'Stand', done: 91 },
+  { goal: 'Sleep', done: 45 },
+]
+
+/**
+ * Four goals as bars bent round a centre, the first outermost. Each ring
+ * is a row of the table; Down and Up step through them as through bars.
+ */
+export const RadialBars: StoryObj<typeof meta> = {
+  render: () => (
+    <View className="w-full max-w-2xl gap-2 p-6 text-slate-700">
+      <RadialBarChart
+        accessibilityLabel="Goals met today, percent"
+        data={goals}
+        x={{ key: 'goal', label: 'Goal' }}
+        y={{ domain: [0, 100], format: (value) => `${value}%` }}
+        series={[{ key: 'done', label: 'Done' }]}
+        height={300}
+      />
+    </View>
+  ),
+}
+
 // 120 days of visits: a weekly rhythm on a slow rise, with a launch spike.
 const visits = Array.from({ length: 120 }, (_, i) => {
   const date = new Date(Date.UTC(2026, 0, 1 + i))
@@ -345,6 +456,40 @@ export const BarsAndLine: StoryObj<typeof meta> = {
         x={{ key: 'month', label: 'Month' }}
         y={dollars}
         series={[...series, { key: 'target', label: 'Target', type: 'line' }]}
+        height={240}
+        points
+      />
+    </View>
+  ),
+}
+
+const conversion = revenue.map((row, i) => ({
+  ...row,
+  rate: [0.021, 0.034, 0.028, 0.041, 0.047, 0.039][i],
+}))
+
+/**
+ * Revenue as bars on the left axis and the conversion rate as a line on
+ * the right, whose ticks sit level with the left's. Each value is read in
+ * its own axis' format, and the summary says which series is on the right.
+ */
+export const RightAxis: StoryObj<typeof meta> = {
+  render: () => (
+    <View className="w-full max-w-2xl gap-2 p-6 text-slate-700">
+      <Heading level={2}>Revenue and conversion</Heading>
+      <ComposedChart
+        accessibilityLabel="Online revenue and conversion rate by month"
+        data={conversion}
+        x={{ key: 'month', label: 'Month' }}
+        y={dollars}
+        y2={{
+          label: 'Conversion',
+          format: (value) => `${Number((value * 100).toFixed(1))}%`,
+        }}
+        series={[
+          { key: 'online', label: 'Online revenue' },
+          { key: 'rate', label: 'Conversion', type: 'line', axis: 'right' },
+        ]}
         height={240}
         points
       />
