@@ -69,6 +69,11 @@ export function datumRows(
 export function datumTitle(model: ChartModel, datum: number): string {
   // A treemap's node is read with its groups, so "Phones" is not taken for the whole.
   if (model.tree) return model.tree.path[datum] ?? ''
+  // A flow is named by both its ends, as the table's first two columns are.
+  if (model.sankey) {
+    const { nodes, from, to } = model.sankey
+    return `${nodes[from[datum] ?? -1]?.name ?? ''} to ${nodes[to[datum] ?? -1]?.name ?? ''}`
+  }
   const category = model.categories[datum] ?? ''
   const x = model.xColumn
   if (!x) return category
@@ -133,6 +138,18 @@ export function tooltipBox(
     const right = (model.radar.spokes[datum]?.x ?? 0) < model.radar.cx
     const x = right ? Math.max(0, model.width - width) : 0
     const y = Math.max(0, Math.min(model.plot.y, model.height - height))
+    return { x, y, width, height, lineHeight, padding }
+  }
+  if (model.sankey) {
+    // Above the flow's middle, or below it where there is no room, so the
+    // flow it describes stays in sight.
+    const flow = model.marks.find((mark) => mark.kind === 'flow' && mark.datum === datum)
+    const mid = flow?.kind === 'flow' ? (flow.y0 + flow.y1) / 2 : model.height / 2
+    const half = flow?.kind === 'flow' ? flow.width / 2 : 0
+    const above = mid - half - gap / 2 - height
+    const y =
+      above >= 0 ? above : Math.max(0, Math.min(mid + half + gap / 2, model.height - height))
+    const x = Math.max(0, Math.min(center - width / 2, model.width - width))
     return { x, y, width, height, lineHeight, padding }
   }
   if (model.horizontal) {

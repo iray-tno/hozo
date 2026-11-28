@@ -17,6 +17,7 @@ import {
 import { seriesColor } from './palette.ts'
 import { arcPath } from './pie.ts'
 import { sweepPath } from './radial-bar.ts'
+import { FLOW_OPACITY, flowPath } from './sankey.ts'
 import { DEFAULT_THEME, type ResolvedChartTheme } from './theme.tsx'
 
 // The frame recedes so the data is the loudest thing on the chart. Gridlines
@@ -193,6 +194,7 @@ const Drawing = memo(function Drawing({
         {radial ||
         model.funnel ||
         model.tree ||
+        model.sankey ||
         model.radar ||
         model.radialBar ? null : horizontal ? (
           <Line
@@ -321,6 +323,27 @@ const Drawing = memo(function Drawing({
               return <Path key={`t${mark.datum}`} d={mark.path} fill={color} />
             case 'sweep':
               return <Path key={`w${mark.series}-${mark.datum}`} d={sweepPath(mark)} fill={color} />
+            case 'flow':
+              return (
+                <Path
+                  key={`w${mark.datum}`}
+                  d={flowPath(mark)}
+                  fill={color}
+                  fillOpacity={FLOW_OPACITY}
+                />
+              )
+            case 'node':
+              return (
+                <Rect
+                  key={`n${mark.node}`}
+                  x={mark.x}
+                  y={mark.y}
+                  width={mark.width}
+                  height={mark.height}
+                  rx={2}
+                  fill={color}
+                />
+              )
             case 'cell':
               return (
                 <Rect
@@ -430,6 +453,22 @@ const Drawing = memo(function Drawing({
               y={label.y}
               fill={ink}
               fillOpacity={label.anchor === 'start' ? MUTED : 1}
+              fontSize={fontSize}
+              textAnchor={label.anchor}
+            >
+              {label.text}
+            </SvgText>
+          ))}
+        </G>
+      ) : null}
+      {model.sankey ? (
+        <G>
+          {model.sankey.labels.map((label) => (
+            <SvgText
+              key={`n${label.node}`}
+              x={label.x}
+              y={label.y}
+              fill={ink}
               fontSize={fontSize}
               textAnchor={label.anchor}
             >
@@ -738,6 +777,19 @@ function Tooltip({
           strokeOpacity={0.5}
           strokeWidth={2}
         />
+      ) : model.sankey ? (
+        model.marks.map((mark) =>
+          mark.kind === 'flow' && mark.datum === datum ? (
+            <Path
+              key="active"
+              d={flowPath(mark)}
+              fill={rows[0]?.color}
+              fillOpacity={1 - (1 - FLOW_OPACITY) / 2}
+              stroke={ink}
+              strokeWidth={1.5}
+            />
+          ) : null,
+        )
       ) : model.tree ? (
         outline ? (
           <Rect
@@ -812,7 +864,7 @@ function Tooltip({
         return (
           <G key={row.label}>
             {/* A funnel's or a treemap's share has no mark of its own, so no colour to match. */}
-            {(model.funnel || model.tree) && i > 0 ? null : (
+            {(model.funnel || model.tree || model.sankey) && i > 0 ? null : (
               <Rect
                 x={box.x + box.padding}
                 y={baseline - fontSize * 0.75}

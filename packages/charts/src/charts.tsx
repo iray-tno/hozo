@@ -35,6 +35,7 @@ import { seriesColor } from './palette.ts'
 import { type PieValue, pieChartModel, shareFormat } from './pie.ts'
 import { radarChartModel } from './radar.ts'
 import { radialBarChartModel } from './radial-bar.ts'
+import { type SankeyValue, sankeyChartModel, sankeySeries } from './sankey.ts'
 import { type ScatterName, type ScatterXAxis, scatterChartModel } from './scatter.ts'
 import { chartSummary, includesTable } from './summary.ts'
 import { useActiveDatum } from './sync.tsx'
@@ -153,6 +154,23 @@ export type TreemapChartProps = Omit<
   rootLabel?: string
   /** Colours by top-level group; the default palette fills the rest. */
   colors?: readonly string[]
+}
+
+export type SankeyChartProps = Omit<
+  Common,
+  'x' | 'series' | 'y' | 'margin' | 'references' | 'legend'
+> & {
+  /** The field naming the node a flow leaves; `'source'` by default. */
+  source?: string
+  /** The field naming the node a flow enters; `'target'` by default. */
+  target?: string
+  /** The field each flow's size comes from, and what to call it when read. */
+  value: SankeyValue
+  /**
+   * The nodes, in the order each column stacks them top to bottom;
+   * otherwise in the order the flows first name them.
+   */
+  nodes?: readonly string[]
 }
 
 /** What the box wires to the platform's focus, keys, pointer and touch. */
@@ -557,6 +575,22 @@ export function createCharts(
     )
   }
 
+  // A Sankey is read a flow at a time, in the table's order: each row
+  // names where it leaves and where it enters, its value, and its share of
+  // what leaves its source.
+  function SankeyChart({ value, source, target, nodes, ...props }: SankeyChartProps) {
+    return (
+      <Chart
+        props={{
+          ...props,
+          x: { key: source ?? 'source', label: 'From' },
+          series: sankeySeries(value),
+        }}
+        model={(width) => sankeyChartModel({ ...props, value, source, target, nodes, width })}
+      />
+    )
+  }
+
   return {
     BarChart,
     LineChart,
@@ -567,6 +601,7 @@ export function createCharts(
     DonutChart,
     FunnelChart,
     TreemapChart,
+    SankeyChart,
     RadarChart,
     RadialBarChart,
   }
