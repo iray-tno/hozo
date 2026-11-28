@@ -1,0 +1,49 @@
+chart, Where visitors went, 6 flows between 5 nodes. In: Visit 10,000. Out: Paid 1,400, Left 8,600. Largest flow: Visit to Left 5,800.
+table, Where visitors went
+rowgroup
+row, From To Users Share of its source
+columnheader, From
+columnheader, To
+columnheader, Users
+columnheader, Share of its source
+end of row, From To Users Share of its source
+end of rowgroup
+rowgroup
+row, Visit Signup 4,200 42%
+rowheader, Visit
+cell, Signup
+cell, 4,200
+cell, 42%
+end of row, Visit Signup 4,200 42%
+row, Visit Left 5,800 58%
+rowheader, Visit
+cell, Left
+cell, 5,800
+cell, 58%
+end of row, Visit Left 5,800 58%
+row, Signup Trial 3,100 73.8%
+rowheader, Signup
+cell, Trial
+cell, 3,100
+cell, 73.8%
+end of row, Signup Trial 3,100 73.8%
+row, Signup Left 1,100 26.2%
+rowheader, Signup
+cell, Left
+cell, 1,100
+cell, 26.2%
+end of row, Signup Left 1,100 26.2%
+row, Trial Paid 1,400 45.2%
+rowheader, Trial
+cell, Paid
+cell, 1,400
+cell, 45.2%
+end of row, Trial Paid 1,400 45.2%
+row, Trial Left 1,700 54.8%
+rowheader, Trial
+cell, Left
+cell, 1,700
+cell, 54.8%
+end of row, Trial Left 1,700 54.8%
+end of rowgroup
+end of table, Where visitors went

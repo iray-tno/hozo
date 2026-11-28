@@ -268,6 +268,13 @@ What is then left is decided afresh, not continued by default.
   the table's: clockwise from twelve o'clock in data order, Right and Left
   stepping and stopping at the ends, so going round the chart and down the
   table are one order.
+- A Sankey has since been added: one datum per flow, in data order, so
+  the table is a row per flow (from, to, value) and the arrow keys step
+  through the flows in that order, with each flow's share of what leaves
+  its source as a second series. Nodes stand in columns by the longest run
+  of flows into them and are not datums; a flow back to an earlier column
+  is listed but not drawn. Flows and nodes are `flow` and `node` marks
+  kept as numbers, so a change of value blends.
 - A treemap has since been added: one datum per row of a nested input,
   depth first, with each one's share of its group as a second series, as
   the funnel reads its drop. The arrow keys move among siblings and Enter

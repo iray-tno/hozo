@@ -1,6 +1,6 @@
 # @hozo/charts
 
-Bar, Line, Area, Composed (bars and lines), Scatter, Pie, Donut, Funnel, Treemap, Radar and RadialBar charts, and sparklines, that a screen reader, a keyboard and a finger can all use, drawn with
+Bar, Line, Area, Composed (bars and lines), Scatter, Pie, Donut, Funnel, Treemap, Sankey, Radar and RadialBar charts, and sparklines, that a screen reader, a keyboard and a finger can all use, drawn with
 [`@hozo/svg`](https://www.npmjs.com/package/@hozo/svg) on the Web and React Native.
 
 ```tsx
@@ -172,6 +172,36 @@ column. The summary reads the top level and the largest in each group. The arrow
 Down, Home and End move among the active rectangle's neighbours in data order; Enter goes into a
 group and Escape back out. On Native these are the adjustable element's swipes and its activate
 and escape actions. A pointer or finger picks the leaf under it.
+
+## Sankey
+
+```tsx
+<SankeyChart
+  accessibilityLabel="Where visitors went"
+  data={[
+    { source: 'Visit', target: 'Signup', users: 4200 },
+    { source: 'Visit', target: 'Left', users: 5800 },
+    { source: 'Signup', target: 'Paid', users: 1400 },
+    { source: 'Signup', target: 'Left', users: 2800 },
+  ]}
+  value={{ key: 'users', label: 'Users' }}
+  height={300}
+/>
+```
+
+Nodes in columns, joined by flows as thick as their value. Each row of `data` is a flow, from the
+node named by `source` to the one named by `target` (those fields by default). `nodes` gives the
+order each column stacks its nodes top to bottom; otherwise they come in the order the flows
+name them. A node stands one column right of the furthest node flowing into it, and nodes nothing
+leaves stand in the last column, so the outcomes line up. A flow back to its own column or an
+earlier one has no room in a left-to-right layout: it is listed in the table and named in the
+summary, but not drawn. Node names sit beside them, left of the last column.
+
+Each flow is read by both ends, its value and its share of what leaves its source: "Visit to
+Signup. Users: 4200. Share of its source: 42%." The table has a row per flow, with From and To
+columns. The summary reads what enters the chart, where it ends up and the largest flow: "4 flows
+between 4 nodes. In: Visit 10000. Out: Left 8600, Paid 1400. Largest flow: Visit to Left 5800." The arrow keys, Page Up and Down, Home and End step through the flows in the table's
+order. A pointer or finger picks the flow under it, or, on a node, that node's largest flow.
 
 ## Sparklines
 

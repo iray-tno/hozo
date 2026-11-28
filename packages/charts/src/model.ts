@@ -6,6 +6,7 @@ import type { Funnel } from './funnel.ts'
 import type { Radial } from './pie.ts'
 import type { Radar } from './radar.ts'
 import type { RadialBar } from './radial-bar.ts'
+import type { Sankey } from './sankey.ts'
 import {
   type BandScale,
   bandScale,
@@ -235,6 +236,30 @@ export type Mark =
       width: number
       height: number
     }
+  /**
+   * A Sankey flow: a band `width` thick from (`x0`, `y0`) to (`x1`, `y1`),
+   * its middle at each end, kept as numbers so a change of value blends.
+   */
+  | {
+      kind: 'flow'
+      series: number
+      datum: number
+      x0: number
+      x1: number
+      y0: number
+      y1: number
+      width: number
+    }
+  /** A Sankey node: not a datum, so `node` is its index among the nodes. */
+  | {
+      kind: 'node'
+      series: number
+      node: number
+      x: number
+      y: number
+      width: number
+      height: number
+    }
 
 export interface Tick {
   position: number
@@ -274,6 +299,8 @@ export interface ChartModel {
   radar?: Radar
   /** A treemap's levels, rectangles and labels; absent on other charts. */
   tree?: Tree
+  /** A Sankey's nodes, which flow joins which, and their names; absent on other charts. */
+  sankey?: Sankey
   /** The series key above the plot; absent or empty for one series and for a pie. */
   legend?: LegendKey[]
   /**

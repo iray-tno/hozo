@@ -4,8 +4,10 @@
 // per category is too many to list, it is what a reader has in place of the
 // table (docs/measurements/charts-scale.md).
 
+import { datumTitle } from './active.ts'
 import { KEPT_LABEL } from './funnel.ts'
 import type { ChartModel, ChartSeries } from './model.ts'
+import type { Sankey } from './sankey.ts'
 import type { Tree } from './treemap.ts'
 
 /**
@@ -85,6 +87,39 @@ function treeSummary(
 }
 
 /**
+ * "6 flows between 5 nodes. In: Visit 1,000. Out: Paid 120, Left 880.
+ * Largest flow: Visit to Left 500." A Sankey is read by what enters it,
+ * where it all ends up and its widest flow, which is what its bands show.
+ */
+function sankeySummary(model: ChartModel, sankey: Sankey, read: (value: number) => string): string {
+  const values = model.values[0] ?? []
+  const count = values.length
+  const { nodes } = sankey
+  const parts = [
+    `${count.toLocaleString('en-US')} ${count === 1 ? 'flow' : 'flows'} between ` +
+      `${nodes.length.toLocaleString('en-US')} ${nodes.length === 1 ? 'node' : 'nodes'}.`,
+  ]
+  const starts = nodes.filter((node) => node.in === 0 && node.out > 0)
+  const ends = nodes.filter((node) => node.out === 0 && node.in > 0)
+  if (starts.length) parts.push(`In: ${starts.map((n) => `${n.name} ${read(n.out)}`).join(', ')}.`)
+  if (ends.length) parts.push(`Out: ${ends.map((n) => `${n.name} ${read(n.in)}`).join(', ')}.`)
+  let largest = -1
+  for (let i = 0; i < count; i++)
+    if ((values[i] ?? Number.NEGATIVE_INFINITY) > (values[largest] ?? Number.NEGATIVE_INFINITY))
+      largest = i
+  if (largest >= 0)
+    parts.push(`Largest flow: ${datumTitle(model, largest)} ${read(values[largest] as number)}.`)
+  const gaps = values.filter((value) => value === undefined).length
+  if (gaps > 0) parts.push(`${gaps.toLocaleString('en-US')} without a value.`)
+  const back = sankey.back.length
+  if (back > 0)
+    parts.push(
+      `${back.toLocaleString('en-US')} ${back === 1 ? 'flow runs' : 'flows run'} back to an earlier node, listed but not drawn.`,
+    )
+  return parts.join(' ')
+}
+
+/**
  * "3 categories, Jan to Mar. Online: lowest $90 at Mar, highest $200 at
  * Feb. In store: lowest $60 at Mar, highest $80 at Jan, 1 without a value."
  */
@@ -97,13 +132,10 @@ export function chartSummary(
   const { categories } = model
   const count = categories.length
   if (count === 0) return 'No data.'
-  if (model.tree) {
-    const text = treeSummary(
-      model,
-      model.tree,
-      series[0]?.format ?? format,
-      series[1]?.format ?? format,
-    )
+  if (model.tree || model.sankey) {
+    const text = model.tree
+      ? treeSummary(model, model.tree, series[0]?.format ?? format, series[1]?.format ?? format)
+      : sankeySummary(model, model.sankey as Sankey, series[0]?.format ?? format)
     return tableOmitted
       ? `${text} Too many to list as a table; step through them on the chart.`
       : text

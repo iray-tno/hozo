@@ -1,4 +1,4 @@
-// Charts (RFC 015): Bar, Line, Area, Scatter, Pie, Donut, Funnel, Treemap, Radar and RadialBar from @hozo/charts. Each is one
+// Charts (RFC 015): Bar, Line, Area, Scatter, Pie, Donut, Funnel, Treemap, Sankey, Radar and RadialBar from @hozo/charts. Each is one
 // tab stop; the arrow keys, Home and End move along the data and a live region reads
 // every series there, the pointer does the same with a tooltip, and a
 // screen reader also has the table of the data, out of sight unless shown.
@@ -15,6 +15,7 @@ import {
   PieChart,
   RadarChart,
   RadialBarChart,
+  SankeyChart,
   ScatterChart,
   Sparkline,
   TreemapChart,
@@ -229,6 +230,37 @@ export const Treemap: StoryObj<typeof meta> = {
           key: 'budget',
           label: 'Budget',
           format: (value) => `$${value.toLocaleString('en-US')}`,
+        }}
+        height={300}
+      />
+    </View>
+  ),
+}
+
+const visitors = [
+  { source: 'Visit', target: 'Signup', users: 4200 },
+  { source: 'Visit', target: 'Left', users: 5800 },
+  { source: 'Signup', target: 'Trial', users: 3100 },
+  { source: 'Signup', target: 'Left', users: 1100 },
+  { source: 'Trial', target: 'Paid', users: 1400 },
+  { source: 'Trial', target: 'Left', users: 1700 },
+]
+
+/**
+ * Where a month's visitors went. Each flow is a row of the table, from,
+ * to and how many, and the arrow keys step through the flows in that order.
+ */
+export const Sankey: StoryObj<typeof meta> = {
+  render: () => (
+    <View className="w-full max-w-2xl gap-2 p-6 text-slate-700">
+      <SankeyChart
+        accessibilityLabel="Where visitors went"
+        data={visitors}
+        nodes={['Visit', 'Signup', 'Trial', 'Paid', 'Left']}
+        value={{
+          key: 'users',
+          label: 'Users',
+          format: (value) => value.toLocaleString('en-US'),
         }}
         height={300}
       />

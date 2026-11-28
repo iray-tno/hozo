@@ -15,6 +15,7 @@ export const {
   DonutChart,
   FunnelChart,
   TreemapChart,
+  SankeyChart,
   RadarChart,
   RadialBarChart,
 } = createCharts(ChartBox, useSystemScheme, useReducedMotion, BrushBox)
@@ -42,6 +43,7 @@ export type {
   PieChartProps,
   RadarChartProps,
   RadialBarChartProps,
+  SankeyChartProps,
   ScatterChartProps,
   TreemapChartProps,
 } from './charts.tsx'
@@ -111,6 +113,20 @@ export {
   SWEEP,
   sweepPath,
 } from './radial-bar.ts'
+export {
+  FLOW_OPACITY,
+  flowPath,
+  NODE_WIDTH,
+  SANKEY_SHARE_LABEL,
+  type Sankey,
+  type SankeyChartInput,
+  type SankeyLabel,
+  type SankeyModel,
+  type SankeyNode,
+  type SankeyValue,
+  sankeyChartModel,
+  sankeySeries,
+} from './sankey.ts'
 export {
   type BandOptions,
   type BandScale,

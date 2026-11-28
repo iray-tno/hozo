@@ -39,9 +39,9 @@ export function lerpPath(from: string, to: string, t: number): string {
 }
 
 function key(mark: Mark): string {
-  return 'datum' in mark
-    ? `${mark.kind}:${mark.series}:${mark.datum}`
-    : `${mark.kind}:${mark.series}`
+  if ('datum' in mark) return `${mark.kind}:${mark.series}:${mark.datum}`
+  if ('node' in mark) return `${mark.kind}:${mark.node}`
+  return `${mark.kind}:${mark.series}`
 }
 
 /** A bar that is new grows out of its baseline. */
@@ -69,8 +69,20 @@ function between(from: Mark | undefined, to: Mark, t: number): Mark {
             end: lerp(from.end, to.end, t),
           }
         : to
+    case 'flow':
+      return from?.kind === 'flow'
+        ? {
+            ...to,
+            x0: lerp(from.x0, to.x0, t),
+            x1: lerp(from.x1, to.x1, t),
+            y0: lerp(from.y0, to.y0, t),
+            y1: lerp(from.y1, to.y1, t),
+            width: lerp(from.width, to.width, t),
+          }
+        : to
+    case 'node':
     case 'cell':
-      return from?.kind === 'cell'
+      return (from?.kind === 'node' || from?.kind === 'cell') && from.kind === to.kind
         ? {
             ...to,
             x: lerp(from.x, to.x, t),

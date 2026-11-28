@@ -42,6 +42,11 @@ export function ChartTable({
               Group
             </HozoTableCell>
           ) : null}
+          {model.sankey ? (
+            <HozoTableCell head scope="col">
+              To
+            </HozoTableCell>
+          ) : null}
           {series.map((entry) => (
             <HozoTableCell key={entry.key} head scope="col">
               {entry.label}
@@ -63,6 +68,11 @@ export function ChartTable({
             {model.tree ? (
               <HozoTableCell>
                 {model.categories[model.tree.parent[datum] ?? -1] ?? model.tree.rootLabel}
+              </HozoTableCell>
+            ) : null}
+            {model.sankey ? (
+              <HozoTableCell>
+                {model.sankey.nodes[model.sankey.to[datum] ?? -1]?.name ?? ''}
               </HozoTableCell>
             ) : null}
             {series.map((entry, index) => {
