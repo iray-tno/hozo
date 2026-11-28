@@ -60,9 +60,9 @@ pub(super) fn width_variant(token: &str) -> Option<(Condition, &str)> {
 /// In px, as the viewport breakpoints are: these are Tailwind's own
 /// numbers rather than a length the author wrote, so resolving the name
 /// is Hozo's job and not the browser's. It is also what lets React Native
-/// answer them at all -- there is no root font size on a device, and an
-/// author who writes `@min-[40rem]:` is stating a CSS length and gets the
-/// CSS answer, which is that Native reports it.
+/// answer them without needing a root font size. An authored
+/// `@min-[40rem]:` retains its unit here: Web keeps the CSS length, while
+/// Native uses Hozo's fixed rem baseline.
 pub(super) const CONTAINER_SIZES: &[(&str, &str)] = &[
     ("7xl", "1280px"),
     ("6xl", "1152px"),

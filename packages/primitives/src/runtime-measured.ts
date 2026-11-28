@@ -20,8 +20,9 @@
 /**
  * How far a measurement has to move before it counts as having moved.
  *
- * Half a device pixel: below anything a track size or a container query can
- * express, and above the noise a Yoga pass produces.
+ * Half a logical pixel: small enough to ignore the noise a Yoga pass
+ * produces. A movement smaller than this can cross a query threshold
+ * without updating the stored layout width.
  */
 export const SETTLED = 0.5
 

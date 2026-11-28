@@ -760,8 +760,8 @@ test('negated ambient styles are complementary at exact boundaries and reuse coa
       export function C() {
         return <View>
           <View className="md:opacity-100 not-md:opacity-50" />
-          <View className="min-[500px]:opacity-100 not-min-[500px]:opacity-50" />
-          <View className="max-[500px]:opacity-50 not-max-[500px]:opacity-100" />
+          <View className="min-[31.28125rem]:opacity-100 not-min-[31.28125rem]:opacity-50" />
+          <View className="max-[500.5px]:opacity-50 not-max-[500.5px]:opacity-100" />
           <View className="dark:opacity-50 not-dark:opacity-100" />
         </View>
       }`)
@@ -783,7 +783,8 @@ test('negated ambient styles are complementary at exact boundaries and reuse coa
       children(root!.toJSON()).map((tree) => stub.StyleSheet.flatten(tree?.props.style).opacity)
     assert.deepEqual(opacities(), [0.5, 0.5, 0.5, 1])
     for (const [width, expected, expectedCommits] of [
-      [500, [0.5, 1, 1, 1], 1],
+      [500.49, [0.5, 0.5, 0.5, 1], 0],
+      [500.5, [0.5, 1, 1, 1], 1],
       [501, [0.5, 1, 1, 1], 0],
       [639, [0.5, 1, 1, 1], 0],
       // The existing named-breakpoint store tracks shared buckets: crossing
@@ -832,10 +833,10 @@ test('negated container queries keep missing scopes unknown and use the applicab
         </Profiler>
         <View className="@max-md:opacity-50 not-@max-md:opacity-100" />
         <View className="@container/inner opacity-100 not-@md/inner:opacity-25">
-          <View className="opacity-100 not-@min-[400px]/main:opacity-50" />
-          <View className="opacity-100 not-@min-[400px]/inner:opacity-50" />
-          <View className="opacity-100 not-@md/missing:opacity-50" />
-          <View className="opacity-100 not-not-@min-[400px]:opacity-50" />
+          <View className="opacity-100 not-@min-[25.015625rem]/main:opacity-50" />
+          <View className="opacity-100 @max-[25.015625rem]/inner:opacity-50" />
+          <View className="opacity-100 not-@min-[25.015625rem]/missing:opacity-50" />
+          <View className="opacity-100 not-not-@min-[25rem]:opacity-50" />
         </View>
       </View>
     }`)
@@ -881,10 +882,13 @@ test('negated container queries keep missing scopes unknown and use the applicab
     }
     for (const [outer, inner, expected] of [
       [399, 449, [1, 0.5, 0.5, 1, 0.5, 1, 1, 0.5]],
-      [400, 399, [1, 0.5, 0.5, 1, 1, 0.5, 1, 1]],
-      [447, 400, [1, 0.5, 0.5, 1, 1, 1, 1, 0.5]],
-      [448, 400, [1, 1, 1, 1, 1, 1, 1, 0.5]],
-      [449, 400, [1, 1, 1, 1, 1, 1, 1, 0.5]],
+      // Cross the threshold by the minimum delta accepted by the existing
+      // layout settling guard (0.5 logical pixels).
+      [399.75, 399, [1, 0.5, 0.5, 1, 0.5, 0.5, 1, 1]],
+      [400.25, 400.25, [1, 0.5, 0.5, 1, 1, 1, 1, 0.5]],
+      [447, 400.25, [1, 0.5, 0.5, 1, 1, 1, 1, 0.5]],
+      [448, 400.25, [1, 1, 1, 1, 1, 1, 1, 0.5]],
+      [449, 400.25, [1, 1, 1, 1, 1, 1, 1, 0.5]],
       // Zero is measured, not absent: the negative minimum must apply.
       [0, 0, [1, 0.5, 0.5, 1, 0.5, 0.5, 1, 1]],
     ] as const) {
@@ -894,7 +898,7 @@ test('negated container queries keep missing scopes unknown and use the applicab
     queryCommits = 0
     measure(0, 0)
     assert.equal(queryCommits, 0, 'unchanged measurements do not commit a new query tree')
-    assert.equal(authoredLayouts, 7, 'the author still receives every layout event')
+    assert.equal(authoredLayouts, 8, 'the author still receives every layout event')
   } finally {
     renderer.act(() => root?.unmount())
   }

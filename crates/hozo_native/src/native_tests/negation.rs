@@ -439,7 +439,7 @@ fn negated_ambient_targets_transition_and_compose_with_interactions() {
 
 #[test]
 fn negated_unresolvable_width_does_not_register_a_guessed_threshold() {
-    for variant in ["not-min-[40rem]", "not-max-[50vw]", "md:not-min-[40rem]"] {
+    for variant in ["not-min-[40em]", "not-max-[50vw]", "md:not-min-[40em]"] {
         let out = compile(&format!(r#"<View className="{variant}:p-4" />"#));
         assert!(
             out.diagnostics
@@ -524,9 +524,9 @@ fn container_text_styles_bind_the_query_even_when_only_raw_text_uses_it() {
 #[test]
 fn negated_container_unresolvable_units_remain_refused() {
     for variant in [
-        "not-@min-[40rem]",
+        "not-@min-[40em]",
         "md:not-@max-[50vw]",
-        "not-not-@min-[40rem]",
+        "not-not-@min-[40em]",
     ] {
         let out = compile(&format!(r#"<View className="{variant}:p-4" />"#));
         assert!(

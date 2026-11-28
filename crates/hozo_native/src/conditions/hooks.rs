@@ -2,6 +2,7 @@
 //! bindings its guards read them through.
 
 use super::*;
+use crate::environment::WidthThreshold;
 
 /// A React hook the generated component needs in order to observe an
 /// ambient condition -- one whose value is the same app-wide at any moment.
@@ -38,7 +39,7 @@ pub(crate) enum RuntimeHook {
     /// than the width, so React bails out on every resize that doesn't
     /// cross the threshold -- which is the same guarantee the buckets give
     /// by rounding.
-    WidthAtLeast(u32),
+    WidthAtLeast(WidthThreshold),
     /// One of Tailwind's four looping animations.
     ///
     /// Was `Spin` alone, because spin was the only one wired. The other
@@ -58,7 +59,7 @@ impl RuntimeHook {
         match self {
             RuntimeHook::Dark => "__hozoDark".to_string(),
             RuntimeHook::Breakpoint(bp) => format!("__hozoBp_{}", breakpoint_name(bp)),
-            RuntimeHook::WidthAtLeast(px) => format!("__hozoWidth_{px}"),
+            RuntimeHook::WidthAtLeast(px) => format!("__hozoWidth_{}", px.binding_suffix()),
             RuntimeHook::Viewport => "__hozoViewport".to_string(),
             RuntimeHook::SafeArea => "__hozoSafeArea".to_string(),
             RuntimeHook::Animation(name) => format!("__hozoAnim_{}", animation_name(*name)),

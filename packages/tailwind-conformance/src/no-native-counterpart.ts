@@ -25,7 +25,6 @@
 //     and `HozoTextInput`'s `touched` state.
 //   - `marker:`, `before:`, `after:`, `backdrop:`: synthesized on compatible
 //     Native primitives (`List`/`ListItem`, box containers, `Dialog`).
-//   - `max-[40rem]`: `rem` could be given a fixed size.
 //   - unwired `group-*` states (such as `group-open`, `group-data-*`) not
 //     carried by the ancestor's interaction context or modeled props.
 //   - `*-of-type`: refused by decision 003, since React Native has no tags.
