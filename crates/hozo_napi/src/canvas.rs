@@ -35,8 +35,11 @@ pub fn compile_canvas_paints(source: String, native: bool) -> Vec<CompiledCanvas
 
 fn shape_dynamic_message(shape: CanvasShapeKind) -> &'static str {
     match shape {
+        CanvasShapeKind::Rect => {
+            "A dynamic Canvas.Rect `className` cannot be converted to shape props. Use dynamic `fill`, `stroke`, `strokeWidth`, `opacity`, `width` or `height` props instead."
+        }
         CanvasShapeKind::RoundedRect => {
-            "A dynamic Canvas.RoundedRect `className` cannot be converted to shape props. Use dynamic `fill`, `stroke`, `strokeWidth`, `opacity` or `radius` props instead."
+            "A dynamic Canvas.RoundedRect `className` cannot be converted to shape props. Use dynamic `fill`, `stroke`, `strokeWidth`, `opacity`, `width`, `height` or `radius` props instead."
         }
         CanvasShapeKind::Text => {
             "A dynamic Canvas.Text `className` cannot be converted to text props. Use dynamic `fill`, `stroke`, `strokeWidth`, `opacity`, `fontSize`, `fontFamily`, `fontStyle`, `fontWeight`, `textAlign`, `lineHeight` or `maxWidth` props instead."
@@ -52,8 +55,12 @@ fn shape_dynamic_message(shape: CanvasShapeKind) -> &'static str {
 
 fn shape_remaining_message(shape: CanvasShapeKind, remaining: &[String]) -> String {
     match shape {
+        CanvasShapeKind::Rect => format!(
+            "These Canvas.Rect classes do not map to shape props and have no pixel target: {}. Canvas.Rect accepts fill/bg colour, stroke/uniform border, opacity and pixel width/height utilities.",
+            remaining.join(", ")
+        ),
         CanvasShapeKind::RoundedRect => format!(
-            "These Canvas.RoundedRect classes do not map to shape props and have no pixel target: {}. Canvas.RoundedRect accepts fill, stroke, stroke width, opacity and uniform border-radius utilities.",
+            "These Canvas.RoundedRect classes do not map to shape props and have no pixel target: {}. Canvas.RoundedRect accepts fill/bg colour, stroke/uniform border, opacity, pixel width/height and uniform border-radius utilities.",
             remaining.join(", ")
         ),
         CanvasShapeKind::Text => format!(
@@ -65,7 +72,7 @@ fn shape_remaining_message(shape: CanvasShapeKind, remaining: &[String]) -> Stri
             remaining.join(", ")
         ),
         _ => format!(
-            "These Canvas shape classes do not map to paint props and have no pixel target: {}. Canvas shapes currently accept fill, stroke, stroke width and opacity utilities.",
+            "These Canvas shape classes do not map to paint props and have no pixel target: {}. Canvas shapes currently accept fill/bg colour, stroke/uniform border and opacity utilities.",
             remaining.join(", ")
         ),
     }
@@ -277,6 +284,20 @@ pub(super) fn lower_canvas_paints(
                                             hozo_ir::resolve_canvas_radius_px(&radius, theme)
                                         {
                                             attributes.push(format!("radius={{{px}}}"))
+                                        }
+                                    }
+                                    StyleProperty::Width(dim) => {
+                                        if let Some(px) =
+                                            hozo_ir::resolve_canvas_dimension_px(&dim, theme)
+                                        {
+                                            attributes.push(format!("width={{{px}}}"))
+                                        }
+                                    }
+                                    StyleProperty::Height(dim) => {
+                                        if let Some(px) =
+                                            hozo_ir::resolve_canvas_dimension_px(&dim, theme)
+                                        {
+                                            attributes.push(format!("height={{{px}}}"))
                                         }
                                     }
                                     StyleProperty::FontSize(length) => {
@@ -576,5 +597,42 @@ mod tests {
             assert_eq!(edits[2].diagnostics.len(), 1);
             assert_eq!(edits[2].diagnostics[0].code, "CANVAS_CLASS_NOT_LOWERED");
         }
+    }
+
+    #[test]
+    fn lowers_bg_uniform_border_and_pixel_dimensions_on_canvas_rects() {
+        let source = r#"
+            import { Canvas } from '@hozo/canvas'
+            const a = <Canvas.Rect className="bg-blue-500/50 border-2 border-red-500 w-16 h-10" />
+            const b = <Canvas.RoundedRect className="bg-[#ff0000] border border-[2rem] border-[#00ff00]/25 size-12 rounded-lg" />
+            const c = <Canvas.Rect className="border-t-2 w-full h-1/2 size-[50%]" />
+        "#;
+        let web = lower_canvas_paints(source, &Theme::default(), false);
+        assert_eq!(web.len(), 3);
+        assert!(web[0].diagnostics.is_empty());
+        assert_eq!(
+            web[0].replacement,
+            r#"fill="oklch(62.3% 0.214 259.815 / 0.5)" strokeWidth={2} stroke="oklch(63.7% 0.237 25.331)" width={64} height={40}"#
+        );
+        assert!(web[1].diagnostics.is_empty());
+        assert_eq!(
+            web[1].replacement,
+            r##"fill="#ff0000" strokeWidth={32} stroke="rgba(0, 255, 0, 0.25)" width={48} height={48} radius={8}"##
+        );
+        assert_eq!(web[2].diagnostics.len(), 1);
+        assert_eq!(web[2].diagnostics[0].code, "CANVAS_CLASS_NOT_LOWERED");
+
+        let native = lower_canvas_paints(source, &Theme::default(), true);
+        assert!(native[0].diagnostics.is_empty());
+        assert_eq!(
+            native[0].replacement,
+            r##"fill="rgba(43, 127, 255, 0.5)" strokeWidth={2} stroke="#fb2c36" width={64} height={40}"##
+        );
+        assert!(native[1].diagnostics.is_empty());
+        assert_eq!(
+            native[1].replacement,
+            r##"fill="#ff0000" strokeWidth={32} stroke="rgba(0, 255, 0, 0.25)" width={48} height={48} radius={8}"##
+        );
+        assert_eq!(native[2].diagnostics.len(), 1);
     }
 }
