@@ -5,9 +5,11 @@ import {
   FilterMode,
   matchFont,
   Skia,
+  Blur as SkiaBlur,
   Canvas as SkiaCanvas,
   Circle as SkiaCircle,
   ColorMatrix as SkiaColorMatrix,
+  DashPathEffect as SkiaDashPathEffect,
   Group as SkiaGroup,
   ImageShader as SkiaImageShader,
   Line as SkiaLine,
@@ -18,6 +20,7 @@ import {
   RadialGradient as SkiaRadialGradient,
   Rect as SkiaRect,
   RoundedRect as SkiaRoundedRect,
+  Shadow as SkiaShadow,
   SRGBToLinearGamma as SkiaSRGBToLinearGamma,
   Text as SkiaText,
   Vertices as SkiaVertices,
@@ -48,10 +51,12 @@ import {
 } from './hit-test.ts'
 import {
   BoundedCache,
+  type CanvasBlendMode,
   type CanvasPaint,
   type CanvasPaintProps,
   type CanvasScene,
   type CanvasSceneNode,
+  type CanvasShadow,
   Text as CanvasText,
   type CanvasTextureWrap,
   type CanvasTransform,
@@ -67,6 +72,7 @@ import {
   Group,
   isGradient,
   Line,
+  normalizedShadows,
   Path,
   paintFills,
   paintStrokes,
@@ -75,7 +81,9 @@ import {
   reportUnreadableText,
   type TextProps,
   TriangleMesh,
+  textDecorationSegment,
   textFontSpec,
+  transformCanvasText,
   triangleMeshColor,
   triangleMeshColorCss,
   triangleMeshIndices,
@@ -97,6 +105,7 @@ export {
   hitTestCanvas,
 } from './hit-test.ts'
 export type {
+  CanvasBlendMode,
   CanvasDestination,
   CanvasInteractionProps,
   CanvasMeshTexture,
@@ -104,6 +113,7 @@ export type {
   CanvasPressEvent,
   CanvasScene,
   CanvasSceneNode,
+  CanvasShadow,
   CanvasTextureSource,
   CanvasTextureWrap,
   CanvasTransform,
@@ -142,6 +152,25 @@ export interface CanvasSize {
   pixelRatio: number
 }
 
+function skiaBlendMode(mode?: CanvasBlendMode): DrawingNodeProps['blendMode'] {
+  switch (mode) {
+    case undefined:
+      return undefined
+    case 'normal':
+      return 'srcOver'
+    case 'color-dodge':
+      return 'colorDodge'
+    case 'color-burn':
+      return 'colorBurn'
+    case 'hard-light':
+      return 'hardLight'
+    case 'soft-light':
+      return 'softLight'
+    default:
+      return mode
+  }
+}
+
 function transformFor(transform?: CanvasTransform): Transforms3d | undefined {
   if (!transform) return undefined
   // `Transforms3d` and not `Record<string, number>[]`: Skia's type is a
@@ -153,6 +182,8 @@ function transformFor(transform?: CanvasTransform): Transforms3d | undefined {
   if (transform.rotate) result.push({ rotate: (transform.rotate * Math.PI) / 180 })
   if (transform.scaleX !== undefined) result.push({ scaleX: transform.scaleX })
   if (transform.scaleY !== undefined) result.push({ scaleY: transform.scaleY })
+  if (transform.skewX) result.push({ skewX: (transform.skewX * Math.PI) / 180 })
+  if (transform.skewY) result.push({ skewY: (transform.skewY * Math.PI) / 180 })
   return result
 }
 
@@ -367,7 +398,11 @@ function colorFor(paint: CanvasPaint | undefined, fallback?: string) {
  */
 export function wrapCanvasText(props: TextProps, maxWidth: number): string[] | undefined {
   const font = fontFor(props)
-  return wrapText(props.text, maxWidth, (run) => font.measureText(run).width)
+  return wrapText(
+    transformCanvasText(props.text, props.textTransform),
+    maxWidth,
+    (run) => font.measureText(run).width,
+  )
 }
 
 /**
@@ -384,13 +419,45 @@ export function wrapCanvasText(props: TextProps, maxWidth: number): string[] | u
  * apart.
  */
 export function measureCanvasText(props: TextProps): CanvasTextMetrics | undefined {
-  const bounds = fontFor(props).measureText(props.text)
+  const bounds = fontFor(props).measureText(transformCanvasText(props.text, props.textTransform))
   return { width: bounds.width, ascent: -bounds.y, descent: bounds.y + bounds.height }
 }
 
 /** Always defined here, and the hit test wants a total function. */
 const measureText = (props: TextProps): CanvasTextMetrics =>
   measureCanvasText(props) ?? { width: 0, ascent: 0, descent: 0 }
+function imageFiltersFor(
+  blur: number | undefined,
+  shadow: CanvasShadow | readonly CanvasShadow[] | undefined,
+  shadowColor: string | undefined,
+): ReactNode {
+  const shadows = normalizedShadows(shadow, shadowColor)
+  const hasBlur = blur !== undefined && blur > 0
+  if (shadows.length === 0 && !hasBlur) return null
+  const seen = new Map<string, number>()
+  return (
+    <>
+      {shadows.map((layer) => {
+        const signature = `${layer.offsetX}:${layer.offsetY}:${layer.blur}:${layer.color}`
+        const count = seen.get(signature) ?? 0
+        seen.set(signature, count + 1)
+        return (
+          // CSS `drop-shadow` / Canvas 2D `shadowBlur` defines blur radius as
+          // ~2x Gaussian sigma, while Skia's `Shadow` expects sigma directly.
+          <SkiaShadow
+            key={`shadow:${signature}:${count}`}
+            dx={layer.offsetX}
+            dy={layer.offsetY}
+            blur={layer.blur / 2}
+            color={layer.color}
+          />
+        )
+      })}
+      {hasBlur ? <SkiaBlur blur={blur} mode="clamp" /> : null}
+    </>
+  )
+}
+
 function paintLayers<Geometry extends object>(
   key: string,
   Shape: ComponentType<Geometry & DrawingNodeProps>,
@@ -400,6 +467,8 @@ function paintLayers<Geometry extends object>(
   const layers: ReactNode[] = []
   const hasFill = paintFills(paint)
   const hasStroke = paintStrokes(paint)
+  const blendMode = skiaBlendMode(paint.blendMode)
+  const filters = imageFiltersFor(paint.blur, paint.shadow, paint.shadowColor)
   if (hasFill) {
     layers.push(
       <Shape
@@ -407,25 +476,34 @@ function paintLayers<Geometry extends object>(
         {...geometry}
         color={colorFor(paint.fill, 'black')}
         opacity={paint.opacity}
+        blendMode={blendMode}
         style="fill"
       >
         {gradientShader(paint.fill as CanvasPaint)}
+        {filters}
       </Shape>,
     )
   }
   if (hasStroke) {
+    const dash =
+      paint.strokeDash && paint.strokeDash.length >= 2 ? (
+        <SkiaDashPathEffect intervals={[...paint.strokeDash]} />
+      ) : null
     layers.push(
       <Shape
         key={`${key}:stroke`}
         {...geometry}
         color={colorFor(paint.stroke)}
         opacity={paint.opacity}
+        blendMode={blendMode}
         style="stroke"
         strokeWidth={paint.strokeWidth ?? 1}
         strokeCap={paint.lineCap}
         strokeJoin={paint.lineJoin}
       >
         {gradientShader(paint.stroke as CanvasPaint)}
+        {dash}
+        {filters}
       </Shape>,
     )
   }
@@ -434,11 +512,15 @@ function paintLayers<Geometry extends object>(
 
 function renderNode(node: CanvasSceneNode, key: string): ReactNode {
   switch (node.kind) {
-    case 'group':
+    case 'group': {
+      const filters = imageFiltersFor(node.props.blur, node.props.shadow, node.props.shadowColor)
+      const needsLayer = node.props.blendMode !== undefined || filters !== null
       return (
         <SkiaGroup
           key={key}
           opacity={node.props.opacity}
+          blendMode={skiaBlendMode(node.props.blendMode)}
+          layer={needsLayer ? true : undefined}
           transform={transformFor(node.props.transform)}
           origin={
             node.props.transform
@@ -446,9 +528,11 @@ function renderNode(node: CanvasSceneNode, key: string): ReactNode {
               : undefined
           }
         >
+          {filters}
           {node.children.map((child, index) => renderNode(child, `${key}.${index}`))}
         </SkiaGroup>
       )
+    }
     case 'clip': {
       const props = node.props as Omit<ClipProps, 'children'>
       const clip =
@@ -537,8 +621,10 @@ function renderNode(node: CanvasSceneNode, key: string): ReactNode {
       // follows and the widths are this font's -- the one about to draw
       // them.
       const lines = textLines(node.props, (run) => font.measureText(run).width)
-      return lines.map((line, index) =>
-        paintLayers(
+      const hasDecoration =
+        node.props.textDecorationLine !== undefined && node.props.textDecorationLine !== 'none'
+      return lines.flatMap((line, index) => {
+        const layers = paintLayers(
           `${key}:${index}`,
           SkiaText,
           {
@@ -548,8 +634,33 @@ function renderNode(node: CanvasSceneNode, key: string): ReactNode {
             y: line.y,
           },
           node.props,
-        ),
-      )
+        )
+        if (!hasDecoration) return layers
+        const segment = textDecorationSegment(node.props, line.y, font.measureText(line.text).width)
+        if (!segment) return layers
+        return [
+          ...layers,
+          ...paintLayers(
+            `${key}:${index}:decoration`,
+            SkiaLine,
+            {
+              p1: { x: segment.x1, y: segment.y },
+              p2: { x: segment.x2, y: segment.y },
+            },
+            {
+              fill: 'none',
+              stroke: segment.color,
+              strokeWidth: segment.thickness,
+              strokeDash: segment.dash,
+              opacity: node.props.opacity,
+              blendMode: node.props.blendMode,
+              blur: node.props.blur,
+              shadow: node.props.shadow,
+              shadowColor: node.props.shadowColor,
+            },
+          ),
+        ]
+      })
     }
     case 'path':
       return paintLayers(

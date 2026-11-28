@@ -68,6 +68,120 @@ fn supports_canvas_color(color: &hozo_ir::Color, theme: &hozo_ir::Theme) -> bool
         && hozo_ir::resolve_canvas_color(color, theme, true).is_some()
 }
 
+/// Rejects non-finite and odd-multiples-of-90° skew angles where `tan(θ)` is
+/// singular.
+fn supports_canvas_skew_degrees(degrees: f64) -> bool {
+    degrees.is_finite() && (degrees - 90.0).rem_euclid(180.0).abs() > 1e-6
+}
+
+/// Portable W3C Compositing & Blending Level 1 modes supported by both HTML5
+/// Canvas 2D `globalCompositeOperation` and Skia `BlendMode`. `plus-darker`
+/// and `plus-lighter` are intentionally excluded because `plus-darker` is not
+/// a portable Canvas 2D mode.
+fn supports_canvas_blend_mode(mode: &str) -> bool {
+    matches!(
+        mode,
+        "normal"
+            | "multiply"
+            | "screen"
+            | "overlay"
+            | "darken"
+            | "lighten"
+            | "color-dodge"
+            | "color-burn"
+            | "hard-light"
+            | "soft-light"
+            | "difference"
+            | "exclusion"
+            | "hue"
+            | "saturation"
+            | "color"
+            | "luminosity"
+    )
+}
+
+/// Extracts a uniform all-sides border style (`border-solid`, `border-dashed`,
+/// `border-dotted`, `border-none`). `border-double` and `border-hidden` are
+/// refused because Canvas strokes do not model double borders.
+fn uniform_border_style(properties: &[StyleProperty]) -> Option<hozo_ir::BorderStyle> {
+    if properties.len() != 4 {
+        return None;
+    }
+    let mut top = None;
+    let mut right = None;
+    let mut bottom = None;
+    let mut left = None;
+    for property in properties {
+        match property {
+            StyleProperty::BorderTopStyle(s) => top = Some(*s),
+            StyleProperty::BorderRightStyle(s) => right = Some(*s),
+            StyleProperty::BorderBottomStyle(s) => bottom = Some(*s),
+            StyleProperty::BorderLeftStyle(s) => left = Some(*s),
+            _ => return None,
+        }
+    }
+    let (top, right, bottom, left) = (top?, right?, bottom?, left?);
+    if top != right || top != bottom || top != left {
+        return None;
+    }
+    matches!(
+        top,
+        hozo_ir::BorderStyle::Solid
+            | hozo_ir::BorderStyle::Dashed
+            | hozo_ir::BorderStyle::Dotted
+            | hozo_ir::BorderStyle::None
+    )
+    .then_some(top)
+}
+
+/// Extracts a uniform all-sides border width (`border`, `border-2`, `border-[3px]`)
+/// whose styles are all `Default` or `Solid`. Per-side widths (`border-t-2`)
+/// return `None` because Canvas shapes have only one uniform stroke.
+fn uniform_border_width(
+    properties: &[StyleProperty],
+    theme: &hozo_ir::Theme,
+) -> Option<hozo_ir::Length> {
+    if properties.len() != 8 {
+        return None;
+    }
+    let mut top = None;
+    let mut right = None;
+    let mut bottom = None;
+    let mut left = None;
+    let mut styles = [false; 4];
+    for property in properties {
+        match property {
+            StyleProperty::BorderTopWidth(w) => top = Some(w),
+            StyleProperty::BorderRightWidth(w) => right = Some(w),
+            StyleProperty::BorderBottomWidth(w) => bottom = Some(w),
+            StyleProperty::BorderLeftWidth(w) => left = Some(w),
+            StyleProperty::BorderTopStyle(
+                hozo_ir::BorderStyle::Default | hozo_ir::BorderStyle::Solid,
+            ) => styles[0] = true,
+            StyleProperty::BorderRightStyle(
+                hozo_ir::BorderStyle::Default | hozo_ir::BorderStyle::Solid,
+            ) => styles[1] = true,
+            StyleProperty::BorderBottomStyle(
+                hozo_ir::BorderStyle::Default | hozo_ir::BorderStyle::Solid,
+            ) => styles[2] = true,
+            StyleProperty::BorderLeftStyle(
+                hozo_ir::BorderStyle::Default | hozo_ir::BorderStyle::Solid,
+            ) => styles[3] = true,
+            _ => return None,
+        }
+    }
+    if !styles.into_iter().all(|ok| ok) {
+        return None;
+    }
+    let (top, right, bottom, left) = (top?, right?, bottom?, left?);
+    if top != right || top != bottom || top != left {
+        return None;
+    }
+    hozo_ir::resolve_canvas_length_px(top, theme)
+        .filter(|px| *px >= 0.0)
+        .map(|_| top.clone())
+}
+
 fn accept_shape_properties(
     shape: CanvasShapeKind,
     properties: Vec<StyleProperty>,
@@ -100,6 +214,17 @@ fn accept_shape_properties(
             }
             let supported = properties.iter().all(|property| match property {
                 StyleProperty::Opacity(_) => true,
+                StyleProperty::MixBlendMode(mode) => supports_canvas_blend_mode(mode),
+                StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css) => {
+                    hozo_ir::resolve_canvas_blur_px(css).is_some()
+                }
+                StyleProperty::Filter(hozo_ir::FilterFunction::DropShadow, css) => {
+                    hozo_ir::resolve_canvas_shadows_css(css).is_some()
+                }
+                StyleProperty::DropShadowColor(color) | StyleProperty::ShadowColor(color) => {
+                    supports_canvas_color(color, theme)
+                }
+                StyleProperty::BoxShadow(css) => hozo_ir::resolve_canvas_shadows_css(css).is_some(),
                 StyleProperty::TranslateX(dim) | StyleProperty::TranslateY(dim) => {
                     hozo_ir::resolve_canvas_dimension_px(dim, theme).is_some()
                 }
@@ -117,6 +242,9 @@ fn accept_shape_properties(
                         && values.iter().all(|scale| scale.ratio().is_some())
                 }
                 StyleProperty::Rotate(angle) => angle.degrees().is_some(),
+                StyleProperty::SkewX(angle) | StyleProperty::SkewY(angle) => {
+                    angle.degrees().is_some_and(supports_canvas_skew_degrees)
+                }
                 StyleProperty::TranslateNone
                 | StyleProperty::ScaleNone
                 | StyleProperty::RotateNone
@@ -139,6 +267,39 @@ fn accept_shape_properties(
                     }
                     StyleProperty::Opacity(value) => {
                         normalized.push(StyleProperty::Opacity(value));
+                    }
+                    StyleProperty::MixBlendMode(mode) if supports_canvas_blend_mode(mode) => {
+                        normalized.push(StyleProperty::MixBlendMode(mode));
+                    }
+                    StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css)
+                        if hozo_ir::resolve_canvas_blur_px(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css));
+                    }
+                    StyleProperty::Filter(hozo_ir::FilterFunction::DropShadow, css)
+                        if hozo_ir::resolve_canvas_shadows_css(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::Filter(
+                            hozo_ir::FilterFunction::DropShadow,
+                            css,
+                        ));
+                    }
+                    StyleProperty::DropShadowColor(color)
+                        if supports_canvas_color(&color, theme) =>
+                    {
+                        normalized.push(StyleProperty::DropShadowColor(color));
+                    }
+                    StyleProperty::TextShadow(hozo_ir::TextShadowValue::Web(css))
+                        if hozo_ir::resolve_canvas_shadows_css(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::TextShadow(hozo_ir::TextShadowValue::Web(
+                            css,
+                        )));
+                    }
+                    StyleProperty::TextShadowColor(color)
+                        if supports_canvas_color(&color, theme) =>
+                    {
+                        normalized.push(StyleProperty::TextShadowColor(color));
                     }
                     StyleProperty::StrokeWidth(width) if width.px(theme).is_some() => {
                         normalized.push(StyleProperty::StrokeWidth(width));
@@ -205,24 +366,125 @@ fn accept_shape_properties(
                     {
                         normalized.push(StyleProperty::MaxWidth(dim));
                     }
+                    StyleProperty::TextTransform(transform) => {
+                        normalized.push(StyleProperty::TextTransform(transform));
+                    }
+                    StyleProperty::TextDecorationLine(
+                        line @ ("none" | "underline" | "overline" | "line-through"),
+                    ) => {
+                        normalized.push(StyleProperty::TextDecorationLine(line));
+                    }
+                    StyleProperty::TextDecorationColor(color)
+                        if supports_canvas_color(&color, theme) =>
+                    {
+                        normalized.push(StyleProperty::TextDecorationColor(color));
+                    }
+                    StyleProperty::TextDecorationThickness(length)
+                        if hozo_ir::resolve_canvas_length_px(&length, theme)
+                            .is_some_and(|px| px >= 0.0) =>
+                    {
+                        normalized.push(StyleProperty::TextDecorationThickness(length));
+                    }
+                    StyleProperty::TextDecorationStyle(
+                        style @ (hozo_ir::DecorationStyle::Solid
+                        | hozo_ir::DecorationStyle::Dashed
+                        | hozo_ir::DecorationStyle::Dotted),
+                    ) => {
+                        normalized.push(StyleProperty::TextDecorationStyle(style));
+                    }
                     _ => return None,
                 }
             }
             Some(normalized)
         }
         _ => {
-            let supported = properties.iter().all(|property| match property {
-                StyleProperty::Fill(color) | StyleProperty::Stroke(color) => {
-                    supports_canvas_color(color, theme)
+            if let Some(width) = uniform_border_width(&properties, theme) {
+                return Some(vec![StyleProperty::StrokeWidth(
+                    hozo_ir::StrokeWidth::Length(width),
+                )]);
+            }
+            if let Some(style) = uniform_border_style(&properties) {
+                return Some(vec![match style {
+                    hozo_ir::BorderStyle::None => {
+                        StyleProperty::Stroke(hozo_ir::Color::Keyword("none"))
+                    }
+                    _ => StyleProperty::BorderTopStyle(style),
+                }]);
+            }
+            let accepts_box_size =
+                matches!(shape, CanvasShapeKind::Rect | CanvasShapeKind::RoundedRect);
+            let mut normalized = Vec::with_capacity(properties.len());
+            for property in properties {
+                match property {
+                    StyleProperty::Fill(color) | StyleProperty::BackgroundColor(color)
+                        if supports_canvas_color(&color, theme) =>
+                    {
+                        normalized.push(StyleProperty::Fill(color));
+                    }
+                    StyleProperty::Stroke(color) | StyleProperty::BorderColor(color)
+                        if supports_canvas_color(&color, theme) =>
+                    {
+                        normalized.push(StyleProperty::Stroke(color));
+                    }
+                    StyleProperty::Opacity(value) => {
+                        normalized.push(StyleProperty::Opacity(value));
+                    }
+                    StyleProperty::MixBlendMode(mode) if supports_canvas_blend_mode(mode) => {
+                        normalized.push(StyleProperty::MixBlendMode(mode));
+                    }
+                    StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css)
+                        if hozo_ir::resolve_canvas_blur_px(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::Filter(hozo_ir::FilterFunction::Blur, css));
+                    }
+                    StyleProperty::Filter(hozo_ir::FilterFunction::DropShadow, css)
+                        if hozo_ir::resolve_canvas_shadows_css(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::Filter(
+                            hozo_ir::FilterFunction::DropShadow,
+                            css,
+                        ));
+                    }
+                    StyleProperty::DropShadowColor(color)
+                        if supports_canvas_color(&color, theme) =>
+                    {
+                        normalized.push(StyleProperty::DropShadowColor(color));
+                    }
+                    StyleProperty::BoxShadow(css)
+                        if hozo_ir::resolve_canvas_shadows_css(&css).is_some() =>
+                    {
+                        normalized.push(StyleProperty::BoxShadow(css));
+                    }
+                    StyleProperty::ShadowColor(color) if supports_canvas_color(&color, theme) => {
+                        normalized.push(StyleProperty::ShadowColor(color));
+                    }
+                    StyleProperty::StrokeWidth(width) if width.px(theme).is_some() => {
+                        normalized.push(StyleProperty::StrokeWidth(width));
+                    }
+                    StyleProperty::BorderRadius(radius)
+                        if shape == CanvasShapeKind::RoundedRect
+                            && hozo_ir::resolve_canvas_radius_px(&radius, theme).is_some() =>
+                    {
+                        normalized.push(StyleProperty::BorderRadius(radius));
+                    }
+                    StyleProperty::Width(dim)
+                        if accepts_box_size
+                            && hozo_ir::resolve_canvas_dimension_px(&dim, theme)
+                                .is_some_and(|px| px >= 0.0) =>
+                    {
+                        normalized.push(StyleProperty::Width(dim));
+                    }
+                    StyleProperty::Height(dim)
+                        if accepts_box_size
+                            && hozo_ir::resolve_canvas_dimension_px(&dim, theme)
+                                .is_some_and(|px| px >= 0.0) =>
+                    {
+                        normalized.push(StyleProperty::Height(dim));
+                    }
+                    _ => return None,
                 }
-                StyleProperty::Opacity(_) => true,
-                StyleProperty::StrokeWidth(width) => width.px(theme).is_some(),
-                StyleProperty::BorderRadius(radius) if shape == CanvasShapeKind::RoundedRect => {
-                    hozo_ir::resolve_canvas_radius_px(radius, theme).is_some()
-                }
-                _ => false,
-            });
-            supported.then_some(properties)
+            }
+            Some(normalized)
         }
     }
 }
@@ -450,6 +712,58 @@ mod tests {
                 "fill-[10px]",
                 "stroke-[auto]",
                 "stroke-[var(--x)]",
+            ]
+        );
+    }
+
+    #[test]
+    fn lowers_bg_uniform_border_and_box_dimensions_on_canvas_shapes() {
+        let source = r#"
+            import { Canvas } from '@hozo/canvas'
+            const rect = <Canvas.Rect className="bg-red-500 fill-blue-500 border-2 stroke-4 border-green-500 w-16 h-10 size-8 w-[10px] h-[2rem]" />
+            const circle = <Canvas.Circle className="bg-[#ff0000] border border-[3px] w-10" cx={5} cy={5} radius={5} />
+            const text = <Canvas.Text className="bg-blue-500 border-2 text-blue-500" text="Hi" x={0} y={0} />
+            const refused = <Canvas.Rect className="border-t-2 border-t-red-500 w-full h-1/2 size-[50%] w-[100vh]" />
+        "#;
+        let paints = parse_canvas_paints(source);
+        assert_eq!(paints.len(), 4);
+        assert!(paints[0].remaining.is_empty());
+        assert_eq!(
+            paints[0].paint,
+            vec![
+                StyleProperty::Fill(Color::Token("blue-500".to_string())),
+                StyleProperty::StrokeWidth(hozo_ir::StrokeWidth::Number(4.0)),
+                StyleProperty::Stroke(Color::Token("green-500".to_string())),
+                StyleProperty::Width(hozo_ir::Dimension::Length(hozo_ir::Length::Px(10.0))),
+                StyleProperty::Height(hozo_ir::Dimension::Length(hozo_ir::Length::Unit(
+                    2.0,
+                    hozo_ir::LengthUnit::Rem
+                ))),
+            ]
+        );
+        assert_eq!(paints[1].remaining, vec!["w-10"]);
+        assert_eq!(
+            paints[1].paint,
+            vec![
+                StyleProperty::Fill(Color::Css("#ff0000".to_string())),
+                StyleProperty::StrokeWidth(hozo_ir::StrokeWidth::Length(hozo_ir::Length::Px(3.0))),
+            ]
+        );
+        assert_eq!(paints[2].remaining, vec!["bg-blue-500", "border-2"]);
+        assert_eq!(
+            paints[2].paint,
+            vec![StyleProperty::Fill(Color::Token("blue-500".to_string()))]
+        );
+        assert!(paints[3].paint.is_empty());
+        assert_eq!(
+            paints[3].remaining,
+            vec![
+                "border-t-2",
+                "border-t-red-500",
+                "w-full",
+                "h-1/2",
+                "size-[50%]",
+                "w-[100vh]",
             ]
         );
     }

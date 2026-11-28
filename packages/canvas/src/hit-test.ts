@@ -64,6 +64,14 @@ function rotate(degrees: number): Matrix {
   return [cosine, sine, -sine, cosine, 0, 0]
 }
 
+function skewX(degrees: number): Matrix {
+  return [1, 0, Math.tan((degrees * Math.PI) / 180), 1, 0, 0]
+}
+
+function skewY(degrees: number): Matrix {
+  return [1, Math.tan((degrees * Math.PI) / 180), 0, 1, 0, 0]
+}
+
 function invert(matrix: Matrix): Matrix | undefined {
   const determinant = matrix[0] * matrix[3] - matrix[1] * matrix[2]
   if (!Number.isFinite(determinant) || Math.abs(determinant) < Number.EPSILON) return undefined
@@ -92,6 +100,8 @@ function groupMatrix(transform?: CanvasTransform): Matrix {
   if (originX !== 0 || originY !== 0) result = multiply(result, translate(originX, originY))
   if (transform.rotate) result = multiply(result, rotate(transform.rotate))
   result = multiply(result, scale(transform.scaleX ?? 1, transform.scaleY ?? 1))
+  if (transform.skewX) result = multiply(result, skewX(transform.skewX))
+  if (transform.skewY) result = multiply(result, skewY(transform.skewY))
   if (originX !== 0 || originY !== 0) result = multiply(result, translate(-originX, -originY))
   return result
 }

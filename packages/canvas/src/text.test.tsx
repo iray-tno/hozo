@@ -130,3 +130,78 @@ test('text refuses presses with no one to measure it', async () => {
   )
   assert.equal(hit, undefined)
 })
+
+test('textTransform rewrites the drawn run consistently across uppercase, lowercase, and capitalize', async () => {
+  const upper = await draw(
+    <Canvas.Text text="q1 sales" x={10} y={20} fontSize={12} textTransform="uppercase" />,
+  )
+  assert.deepEqual(find(upper, 'fillText'), ['fillText', 'Q1 SALES', 10, 20])
+
+  const lower = await draw(
+    <Canvas.Text text="Q1 Sales" x={10} y={20} fontSize={12} textTransform="lowercase" />,
+  )
+  assert.deepEqual(find(lower, 'fillText'), ['fillText', 'q1 sales', 10, 20])
+
+  const cap = await draw(
+    <Canvas.Text text="q1 sales" x={10} y={20} fontSize={12} textTransform="capitalize" />,
+  )
+  assert.deepEqual(find(cap, 'fillText'), ['fillText', 'Q1 Sales', 10, 20])
+})
+
+test('textDecorationLine draws underline, overline, and line-through with colour, thickness, and dash', async () => {
+  const { renderCanvas2D } = await import('./render-canvas-2d.ts')
+  const calls: [string, ...unknown[]][] = []
+  const state: Record<string, unknown> = {
+    globalAlpha: 1,
+    measureText: (run: string) => ({ width: run.length * 10 }),
+  }
+  const context = new Proxy(state, {
+    get: (target, property) =>
+      property in target
+        ? target[property as string]
+        : (...args: unknown[]) => calls.push([String(property), ...args]),
+    set: (target, property, value) => {
+      target[property as string] = value
+      calls.push([`set:${String(property)}`, value])
+      return true
+    },
+  }) as unknown as CanvasRenderingContext2D
+
+  renderCanvas2D(
+    context,
+    [
+      {
+        kind: 'text',
+        props: {
+          text: 'Jan',
+          x: 50,
+          y: 20,
+          fontSize: 16,
+          fill: '#111111',
+          textAlign: 'center',
+          textDecorationLine: 'underline',
+          textDecorationColor: '#2b7fff',
+          textDecorationThickness: 2,
+          textDecorationStyle: 'dashed',
+        },
+      },
+    ],
+    { width: 200, height: 100, pixelRatio: 1 },
+  )
+
+  assert.ok(calls.some((call) => call[0] === 'set:strokeStyle' && call[1] === '#2b7fff'))
+  assert.ok(calls.some((call) => call[0] === 'set:lineWidth' && call[1] === 2))
+  assert.ok(
+    calls.some(
+      (call) =>
+        call[0] === 'setLineDash' && Array.isArray(call[1]) && call[1][0] === 6 && call[1][1] === 4,
+    ),
+  )
+  // 'Jan' has width 30 centered at x=50 -> segment runs from x=35 to x=65 below baseline y=20.
+  const moveTo = calls.find((call) => call[0] === 'moveTo')
+  const lineTo = calls.find((call) => call[0] === 'lineTo')
+  assert.equal(moveTo?.[1], 35)
+  assert.equal(lineTo?.[1], 65)
+  assert.ok(typeof moveTo?.[2] === 'number' && moveTo[2] > 20)
+  assert.ok(calls.some((call) => call[0] === 'stroke'))
+})

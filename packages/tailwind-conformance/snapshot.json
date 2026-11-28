@@ -159,29 +159,29 @@
   },
   "canvas": {
     "candidates": 23286,
-    "covered": 1286,
-    "refused": 22000,
+    "covered": 3237,
+    "refused": 20049,
     "silent": 0,
     "unresolvable": 0
   },
   "canvasArbitrary": {
     "candidates": 2845,
-    "covered": 31,
-    "refused": 2814,
+    "covered": 49,
+    "refused": 2796,
     "silent": 0,
     "unresolvable": 0
   },
   "canvasNative": {
     "candidates": 23286,
-    "covered": 1286,
-    "refused": 22000,
+    "covered": 3237,
+    "refused": 20049,
     "silent": 0,
     "unresolvable": 0
   },
   "canvasArbitraryNative": {
     "candidates": 2845,
-    "covered": 31,
-    "refused": 2814,
+    "covered": 49,
+    "refused": 2796,
     "silent": 0,
     "unresolvable": 0
   },

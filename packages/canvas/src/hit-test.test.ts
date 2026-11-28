@@ -57,6 +57,39 @@ test('group translation, rotation, scale, and origin are inverted before geometr
   assert.ok(hit && Math.abs(hit.localPoint.y - 1) < 1e-9)
 })
 
+test('group skewX and skewY transforms are inverted accurately before geometry tests', () => {
+  // With skewX=45deg, local (5, 5) maps to (5 + 5*tan(45deg), 5) = (10, 5).
+  const skewedX: CanvasScene = [
+    {
+      kind: 'group',
+      props: { transform: { skewX: 45 } },
+      children: [{ id: 'target', kind: 'rect', props: { width: 10, height: 10 } }],
+    },
+  ]
+  const hitX = hitTestCanvas(skewedX, { x: 10, y: 5 }, { width: 100, height: 100 }, interactive)
+  assert.equal(hitX?.id, 'target')
+  assert.ok(hitX && Math.abs(hitX.localPoint.x - 5) < 1e-9)
+  assert.ok(hitX && Math.abs(hitX.localPoint.y - 5) < 1e-9)
+  // Unskewed corner (1, 9) maps to (10, 9), so (1, 9) in world space is now outside.
+  assert.equal(
+    hitTestCanvas(skewedX, { x: 1, y: 9 }, { width: 100, height: 100 }, interactive),
+    undefined,
+  )
+
+  // With skewY=45deg, local (4, 3) maps to (4, 3 + 4*tan(45deg)) = (4, 7).
+  const skewedY: CanvasScene = [
+    {
+      kind: 'group',
+      props: { transform: { skewY: 45 } },
+      children: [{ id: 'target', kind: 'rect', props: { width: 10, height: 10 } }],
+    },
+  ]
+  const hitY = hitTestCanvas(skewedY, { x: 4, y: 7 }, { width: 100, height: 100 }, interactive)
+  assert.equal(hitY?.id, 'target')
+  assert.ok(hitY && Math.abs(hitY.localPoint.x - 4) < 1e-9)
+  assert.ok(hitY && Math.abs(hitY.localPoint.y - 3) < 1e-9)
+})
+
 test('rectangle clips constrain descendants and path clips safely refuse portable hits', () => {
   const rectangleClip: CanvasScene = [
     {

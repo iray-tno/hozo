@@ -1,8 +1,10 @@
 import {
+  type CanvasBlendMode,
   type CanvasPaint,
   type CanvasPaintProps,
   type CanvasScene,
   type CanvasSceneNode,
+  type CanvasShadow,
   type CanvasTextureSource,
   type CanvasTextureWrap,
   type CanvasTransform,
@@ -11,8 +13,10 @@ import {
   canvasMeshTextureWrap,
   cssFontShorthand,
   isGradient,
+  normalizedShadows,
   paintFills,
   paintStrokes,
+  textDecorationSegment,
   triangleMeshColor,
   triangleMeshColorCss,
   triangleMeshIndices,
@@ -161,6 +165,12 @@ function applyTransform(context: CanvasRenderingContext2D, transform?: CanvasTra
   if (originX !== 0 || originY !== 0) context.translate(originX, originY)
   if (transform.rotate) context.rotate((transform.rotate * Math.PI) / 180)
   context.scale(transform.scaleX ?? 1, transform.scaleY ?? 1)
+  if (transform.skewX) {
+    context.transform(1, 0, Math.tan((transform.skewX * Math.PI) / 180), 1, 0, 0)
+  }
+  if (transform.skewY) {
+    context.transform(1, Math.tan((transform.skewY * Math.PI) / 180), 0, 1, 0, 0)
+  }
   if (originX !== 0 || originY !== 0) context.translate(-originX, -originY)
 }
 
@@ -193,15 +203,63 @@ function paintStyle(
   return gradient
 }
 
+function canvas2DBlendMode(mode: CanvasBlendMode): GlobalCompositeOperation {
+  return mode === 'normal' ? 'source-over' : mode
+}
+
 function applyPaint(context: CanvasRenderingContext2D, paint: CanvasPaintProps) {
   context.globalAlpha *= paint.opacity ?? 1
+  if (paint.blendMode) context.globalCompositeOperation = canvas2DBlendMode(paint.blendMode)
+  if (paint.blur !== undefined) {
+    context.filter = paint.blur > 0 ? `blur(${paint.blur}px)` : 'none'
+  }
   if (paint.fill && paint.fill !== 'none') context.fillStyle = paintStyle(context, paint.fill)
   if (paint.stroke && paint.stroke !== 'none') {
     context.strokeStyle = paintStyle(context, paint.stroke)
   }
   if (paint.strokeWidth !== undefined) context.lineWidth = paint.strokeWidth
+  if (paint.strokeDash !== undefined && typeof context.setLineDash === 'function') {
+    context.setLineDash([...paint.strokeDash])
+  }
   if (paint.lineCap) context.lineCap = paint.lineCap
   if (paint.lineJoin) context.lineJoin = paint.lineJoin
+}
+
+function drawWithShadows(
+  context: CanvasRenderingContext2D,
+  props: { shadow?: CanvasShadow | readonly CanvasShadow[]; shadowColor?: string },
+  draw: () => void,
+) {
+  const shadows = normalizedShadows(props.shadow, props.shadowColor)
+  if (shadows.length === 0) {
+    draw()
+    return
+  }
+  if (shadows.length === 1) {
+    const layer = shadows[0]!
+    context.shadowOffsetX = layer.offsetX
+    context.shadowOffsetY = layer.offsetY
+    context.shadowBlur = layer.blur
+    context.shadowColor = layer.color
+    draw()
+    return
+  }
+  for (const layer of shadows) {
+    context.save()
+    context.shadowOffsetX = layer.offsetX
+    context.shadowOffsetY = layer.offsetY
+    context.shadowBlur = layer.blur
+    context.shadowColor = layer.color
+    draw()
+    context.restore()
+  }
+  context.save()
+  context.shadowColor = 'transparent'
+  context.shadowBlur = 0
+  context.shadowOffsetX = 0
+  context.shadowOffsetY = 0
+  draw()
+  context.restore()
 }
 
 function paints(
@@ -411,8 +469,16 @@ function drawNode(
     switch (node.kind) {
       case 'group':
         context.globalAlpha *= node.props.opacity ?? 1
+        if (node.props.blendMode) {
+          context.globalCompositeOperation = canvas2DBlendMode(node.props.blendMode)
+        }
+        if (node.props.blur !== undefined) {
+          context.filter = node.props.blur > 0 ? `blur(${node.props.blur}px)` : 'none'
+        }
         applyTransform(context, node.props.transform)
-        for (const child of node.children) drawNode(context, child, textureImage)
+        drawWithShadows(context, node.props, () => {
+          for (const child of node.children) drawNode(context, child, textureImage)
+        })
         return
       case 'clip':
         pathForClip(context, node.props)
@@ -422,7 +488,7 @@ function drawNode(
         applyPaint(context, node.props)
         context.beginPath()
         context.rect(node.props.x ?? 0, node.props.y ?? 0, node.props.width, node.props.height)
-        paints(node.props, context)
+        drawWithShadows(context, node.props, () => paints(node.props, context))
         return
       }
       case 'rounded-rect': {
@@ -462,14 +528,14 @@ function drawNode(
           context.arcTo(x, y, x + node.props.width, y, radius)
           context.closePath()
         }
-        paints(node.props, context)
+        drawWithShadows(context, node.props, () => paints(node.props, context))
         return
       }
       case 'circle':
         applyPaint(context, node.props)
         context.beginPath()
         context.arc(node.props.cx, node.props.cy, node.props.radius, 0, Math.PI * 2)
-        paints(node.props, context)
+        drawWithShadows(context, node.props, () => paints(node.props, context))
         return
       case 'ellipse':
         applyPaint(context, node.props)
@@ -483,7 +549,7 @@ function drawNode(
           0,
           Math.PI * 2,
         )
-        paints(node.props, context)
+        drawWithShadows(context, node.props, () => paints(node.props, context))
         return
       case 'line':
         applyPaint(context, node.props)
@@ -492,7 +558,9 @@ function drawNode(
         context.lineTo(node.props.x2, node.props.y2)
         // A line is stroke-only; `fill` is accepted as part of the common
         // paint contract but intentionally has no geometrical meaning here.
-        if (node.props.stroke !== 'none' && (node.props.strokeWidth ?? 1) > 0) context.stroke()
+        if (node.props.stroke !== 'none' && (node.props.strokeWidth ?? 1) > 0) {
+          drawWithShadows(context, node.props, () => context.stroke())
+        }
         return
       case 'text': {
         // `textAlign` is set on the context rather than measured here:
@@ -507,10 +575,34 @@ function drawNode(
         // rasterise the glyphs. The font is set above, so the widths the
         // breaker asks for are the widths it will draw with.
         const lines = textLines(node.props, (run) => context.measureText(run).width)
-        for (const line of lines) {
-          if (paintFills(node.props)) context.fillText(line.text, node.props.x, line.y)
-          if (paintStrokes(node.props)) context.strokeText(line.text, node.props.x, line.y)
-        }
+        const hasDecoration =
+          node.props.textDecorationLine !== undefined && node.props.textDecorationLine !== 'none'
+        drawWithShadows(context, node.props, () => {
+          for (const line of lines) {
+            if (paintFills(node.props)) context.fillText(line.text, node.props.x, line.y)
+            if (paintStrokes(node.props)) context.strokeText(line.text, node.props.x, line.y)
+            if (hasDecoration) {
+              const segment = textDecorationSegment(
+                node.props,
+                line.y,
+                context.measureText(line.text).width,
+              )
+              if (segment) {
+                context.save()
+                context.strokeStyle = segment.color
+                context.lineWidth = segment.thickness
+                if (segment.dash && typeof context.setLineDash === 'function') {
+                  context.setLineDash([...segment.dash])
+                }
+                context.beginPath()
+                context.moveTo(segment.x1, segment.y)
+                context.lineTo(segment.x2, segment.y)
+                context.stroke()
+                context.restore()
+              }
+            }
+          }
+        })
         return
       }
       case 'path': {
@@ -523,8 +615,10 @@ function drawNode(
           node.props.fill !== 'none' &&
           (node.props.fill !== undefined || node.props.stroke === undefined)
         const hasStroke = node.props.stroke !== undefined && node.props.stroke !== 'none'
-        if (hasFill) context.fill(path, node.props.fillRule)
-        if (hasStroke) context.stroke(path)
+        drawWithShadows(context, node.props, () => {
+          if (hasFill) context.fill(path, node.props.fillRule)
+          if (hasStroke) context.stroke(path)
+        })
         return
       }
       case 'triangle-mesh': {

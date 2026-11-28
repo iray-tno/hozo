@@ -40,6 +40,7 @@ import {
   Text,
   type TextProps,
   TriangleMesh,
+  transformCanvasText,
   useCanvasScene,
 } from './scene.tsx'
 import { wrapText } from './wrap-text.ts'
@@ -57,6 +58,7 @@ export {
 } from './hit-test.ts'
 export { type CanvasViewport, renderCanvas2D } from './render-canvas-2d.ts'
 export type {
+  CanvasBlendMode,
   CanvasDestination,
   CanvasInteractionProps,
   CanvasMeshTexture,
@@ -64,6 +66,7 @@ export type {
   CanvasPressEvent,
   CanvasScene,
   CanvasSceneNode,
+  CanvasShadow,
   CanvasTextureSource,
   CanvasTextureWrap,
   CanvasTransform,
@@ -93,7 +96,7 @@ export { textLines, wrapText } from './wrap-text.ts'
 function measureWith(context: CanvasRenderingContext2D, props: TextProps): CanvasTextMetrics {
   context.save()
   context.font = cssFontShorthand(props)
-  const metrics = context.measureText(props.text)
+  const metrics = context.measureText(transformCanvasText(props.text, props.textTransform))
   context.restore()
   return {
     width: metrics.width,
@@ -150,9 +153,9 @@ export function wrapCanvasText(props: TextProps, maxWidth: number): string[] | u
   const context = sharedContext()
   if (!context) return undefined
   return wrapText(
-    props.text,
+    transformCanvasText(props.text, props.textTransform),
     maxWidth,
-    (run) => measureWith(context, { ...props, text: run }).width,
+    (run) => measureWith(context, { ...props, text: run, textTransform: 'none' }).width,
   )
 }
 

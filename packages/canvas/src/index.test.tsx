@@ -194,3 +194,168 @@ test('a shape inside a path clip is no longer refused', () => {
     ),
   )
 })
+
+test('Canvas 2D rendering applies blendMode and strokeDash on shapes and groups', () => {
+  const calls: Array<readonly unknown[]> = []
+  const context = new Proxy(
+    {
+      globalAlpha: 1,
+      globalCompositeOperation: 'source-over',
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
+      lineJoin: 'miter',
+    } as Record<string, unknown>,
+    {
+      get(target, property) {
+        if (property in target) return target[property as string]
+        return (...args: unknown[]) => calls.push([property, ...args])
+      },
+      set(target, property, value) {
+        target[property as string] = value
+        calls.push([`set:${String(property)}`, value])
+        return true
+      },
+    },
+  ) as unknown as CanvasRenderingContext2D
+  const scene: CanvasScene = [
+    {
+      kind: 'group',
+      props: { blendMode: 'multiply' },
+      children: [
+        {
+          kind: 'rect',
+          props: {
+            width: 20,
+            height: 10,
+            stroke: '#2563eb',
+            strokeWidth: 2,
+            strokeDash: [6, 4],
+            blendMode: 'normal',
+          },
+        },
+      ],
+    },
+  ]
+
+  renderCanvas2D(context, scene, { width: 100, height: 100, pixelRatio: 1 })
+
+  assert.ok(
+    calls.some((call) => call[0] === 'set:globalCompositeOperation' && call[1] === 'multiply'),
+  )
+  assert.ok(
+    calls.some((call) => call[0] === 'set:globalCompositeOperation' && call[1] === 'source-over'),
+  )
+  assert.ok(
+    calls.some(
+      (call) =>
+        call[0] === 'setLineDash' && Array.isArray(call[1]) && call[1][0] === 6 && call[1][1] === 4,
+    ),
+  )
+})
+
+test('Canvas 2D rendering applies blur, single shadow, shadowColor tint, and multi-layer shadows', () => {
+  const calls: Array<readonly unknown[]> = []
+  const context = new Proxy(
+    {
+      globalAlpha: 1,
+      filter: 'none',
+      shadowOffsetX: 0,
+      shadowOffsetY: 0,
+      shadowBlur: 0,
+      shadowColor: 'transparent',
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
+      lineJoin: 'miter',
+    } as Record<string, unknown>,
+    {
+      get(target, property) {
+        if (property in target) return target[property as string]
+        return (...args: unknown[]) => calls.push([property, ...args])
+      },
+      set(target, property, value) {
+        target[property as string] = value
+        calls.push([`set:${String(property)}`, value])
+        return true
+      },
+    },
+  ) as unknown as CanvasRenderingContext2D
+
+  const scene: CanvasScene = [
+    {
+      kind: 'rect',
+      props: {
+        width: 20,
+        height: 10,
+        fill: '#ffffff',
+        blur: 8,
+        shadow: { offsetX: 0, offsetY: 3, blur: 4, color: 'rgba(0, 0, 0, 0.12)' },
+        shadowColor: '#2b7fff',
+      },
+    },
+    {
+      kind: 'rect',
+      props: {
+        width: 10,
+        height: 10,
+        fill: '#000000',
+        shadow: [
+          { offsetX: 0, offsetY: 1, blur: 1, color: 'rgba(0, 0, 0, 0.1)' },
+          { offsetX: 0, offsetY: 2, blur: 4, color: 'rgba(0, 0, 0, 0.2)' },
+        ],
+      },
+    },
+  ]
+
+  renderCanvas2D(context, scene, { width: 100, height: 100, pixelRatio: 1 })
+
+  assert.ok(calls.some((call) => call[0] === 'set:filter' && call[1] === 'blur(8px)'))
+  assert.ok(calls.some((call) => call[0] === 'set:shadowOffsetY' && call[1] === 3))
+  assert.ok(calls.some((call) => call[0] === 'set:shadowBlur' && call[1] === 4))
+  assert.ok(calls.some((call) => call[0] === 'set:shadowColor' && call[1] === '#2b7fff'))
+  // First rect fills once; second rect draws 2 shadow passes + 1 crisp foreground pass.
+  assert.equal(calls.filter((call) => call[0] === 'fill').length, 4)
+})
+
+test('Canvas 2D rendering applies skewX and skewY transforms on Canvas.Group', () => {
+  const calls: Array<readonly unknown[]> = []
+  const context = new Proxy(
+    {
+      globalAlpha: 1,
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
+      lineJoin: 'miter',
+    } as Record<string, unknown>,
+    {
+      get(target, property) {
+        if (property in target) return target[property as string]
+        return (...args: unknown[]) => calls.push([property, ...args])
+      },
+      set(target, property, value) {
+        target[property as string] = value
+        calls.push([`set:${String(property)}`, value])
+        return true
+      },
+    },
+  ) as unknown as CanvasRenderingContext2D
+
+  const scene: CanvasScene = [
+    {
+      kind: 'group',
+      props: { transform: { skewX: 45, skewY: -45 } },
+      children: [{ kind: 'rect', props: { width: 10, height: 10, fill: '#2563eb' } }],
+    },
+  ]
+
+  renderCanvas2D(context, scene, { width: 100, height: 100, pixelRatio: 1 })
+
+  const transforms = calls.filter((call) => call[0] === 'transform')
+  assert.equal(transforms.length, 2)
+  assert.ok(Math.abs((transforms[0]![3] as number) - 1) < 1e-9)
+  assert.ok(Math.abs((transforms[1]![2] as number) + 1) < 1e-9)
+})
