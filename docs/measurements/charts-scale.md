@@ -280,3 +280,25 @@ then step median.
 At 20,000 values, Bar now draws as fast as Line. Of the cases measured here, only the emulator's
 20,000-cell heatmap (1.3 s) is still above half a second. Nothing measured calls for a Canvas
 renderer (#2337).
+
+## Then: a heatmap's rows named a line apart, and cells under a point merged
+
+Two things were left in the 20,000-cell heatmap, 834 rows of 24 columns:
+- Every row had its own name: 834 text elements, drawn over one another in 220 points.
+- Every cell was a quarter of a point tall.
+
+Row names now thin like the column names do, every k-th row so they are a line apart. Cells under
+a point merge, per series per point, at the mean of their strengths (`thinTiles` in `thin.ts`), and
+a corner radius under a point is dropped from the path. Only the drawing merges; the model, the
+table and the tooltip keep every cell. Measured in run
+[46320286572](https://github.com/iray-tno/hozo/actions/runs/46320286572); each cell is first draw,
+then step median, and "before" is the table above.
+
+| cells | Android before | Android after | iOS before | iOS after |
+| --- | ---: | ---: | ---: | ---: |
+| 5,000 | 322 / 46 ms | 141 / 55 ms | 100 / 33 ms | 50 / 33 ms |
+| 20,000 | 1,314 / 95 ms | 171 / 61 ms | 367 / 33 ms | 83 / 33 ms |
+
+Every case measured here now draws in under 0.35 s on both, most under 0.2 s. A step on the
+emulator is 35-61 ms, against a 33 ms frame on iOS. Nothing measured calls for a Canvas renderer
+(#2337).
