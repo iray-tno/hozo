@@ -272,6 +272,8 @@ What is then left is decided afresh, not continued by default.
   series named right of the plot, level with where it ends, the names
   spread a line apart where lines end together. The key stays, as it is
   where a reader starts; the names save matching a colour to it.
+  Composed charts name their lines too, past the right axis' labels;
+  their bars are not named, as a bar series ends at every band.
 - Textures have since been added, as the theme's `texture`, off by
   default: a pattern over each filled series after the first and a dash on
   each line after the first, by series in a fixed order, on the marks and

@@ -673,7 +673,8 @@ export const Textures: StoryObj<typeof meta> = {
 /**
  * `endLabels`: each line named where it ends, right of the plot, so it is
  * read without matching its colour to the key. Names of lines ending close
- * together are spread a line apart.
+ * together are spread a line apart. In a composed chart only the lines are
+ * named, past the right axis' labels; bars end at every band.
  */
 export const EndLabels: StoryObj<typeof meta> = {
   render: () => (
@@ -696,6 +697,23 @@ export const EndLabels: StoryObj<typeof meta> = {
         series={regionSeries}
         height={240}
         stacked
+        endLabels
+      />
+      <ComposedChart
+        accessibilityLabel="Online revenue, in-store revenue and conversion, the lines named"
+        data={conversion}
+        x={{ key: 'month', label: 'Month' }}
+        y={dollars}
+        y2={{
+          label: 'Conversion',
+          format: (value) => `${Number((value * 100).toFixed(1))}%`,
+        }}
+        series={[
+          { key: 'online', label: 'Online' },
+          { key: 'store', label: 'In store', type: 'line' },
+          { key: 'rate', label: 'Conversion', type: 'line', axis: 'right' },
+        ]}
+        height={240}
         endLabels
       />
     </View>

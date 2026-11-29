@@ -128,6 +128,8 @@ export type ComposedChartProps = Omit<Common, 'series'> &
     points?: boolean
     /** How the line series run between values. */
     curve?: Curve
+    /** Each line series' name right of the plot, level with where it ends. */
+    endLabels?: boolean
   }
 
 export type PieChartProps = Omit<Common, 'series' | 'y' | 'margin' | 'references' | 'legend'> & {

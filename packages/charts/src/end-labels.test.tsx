@@ -2,7 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { LineChart } from './index.tsx'
-import { areaChartModel, lineChartModel, type Mark, spreadLabels } from './model.ts'
+import {
+  areaChartModel,
+  composedChartModel,
+  lineChartModel,
+  type Mark,
+  spreadLabels,
+} from './model.ts'
 
 const data = [
   { month: 'Jan', a: 10, b: 40, c: 5 },
@@ -120,4 +126,48 @@ test('the rendered chart: a swatch and a name per series, and a reference label 
   assert.match(html, target)
   // The swatch beside Beta is dashed as Beta's line is.
   assert.equal(html.match(/stroke-dasharray="8 6"/g)?.length, 3, 'line, key and name')
+})
+
+test('composed: only the lines are named, past the right axis, each read against its own axis', () => {
+  const composed = {
+    data: [
+      { month: 'Jan', revenue: 120, margin: 0.2, cost: 90 },
+      { month: 'Feb', revenue: 150, margin: 0.25, cost: 100 },
+      { month: 'Mar', revenue: 180, margin: 0.3, cost: 110 },
+    ],
+    x: { key: 'month' },
+    series: [
+      { key: 'revenue', label: 'Revenue' },
+      { key: 'cost', label: 'Cost', type: 'line' as const },
+      { key: 'margin', label: 'Margin', type: 'line' as const, axis: 'right' as const },
+    ],
+    width: 480,
+    height: 240,
+  }
+  assert.equal(composedChartModel(composed).endLabels, undefined)
+  const model = composedChartModel({ ...composed, endLabels: true })
+  const end = model.endLabels
+  const axis = model.rightAxis
+  assert.ok(end && axis)
+  // Bars end at every band, so only the two lines get a name.
+  assert.deepEqual(
+    end.labels.map((label) => label.text),
+    ['Cost', 'Margin'],
+  )
+  const right = model.plot.x + model.plot.width
+  assert.equal(right + axis.width + end.width, model.width)
+  for (const label of end.labels) {
+    assert.equal(label.x, right + axis.width + 6)
+    const point = lastPoint(model.marks, label.series)
+    assert.ok(point?.kind === 'point')
+    assert.ok(Math.abs(label.y - point.cy) < 0.01, label.text)
+  }
+  // No right axis: the names sit just past the plot.
+  const left = composedChartModel({
+    ...composed,
+    series: composed.series.slice(0, 2),
+    endLabels: true,
+  })
+  assert.equal(left.endLabels?.labels[0]?.x, left.plot.x + left.plot.width + 6)
+  assert.equal(left.plot.x + left.plot.width + (left.endLabels?.width ?? 0), left.width)
 })
