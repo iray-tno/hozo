@@ -1354,6 +1354,9 @@ importers:
       '@hozo/engine':
         specifier: workspace:^
         version: link:../engine
+      '@shopify/react-native-skia':
+        specifier: '>=1.0.0'
+        version: 2.11.1(4e7a05c4fefc9e8c98700b7b5508557f)
     devDependencies:
       '@types/react':
         specifier: ^19.2.18

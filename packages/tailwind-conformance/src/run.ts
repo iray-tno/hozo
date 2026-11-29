@@ -83,10 +83,10 @@ const svgFilters = svgFilterScorecard()
 console.log(`== SVG filter API/compiler surface vs react-native-svg v${svgFilters.version} ==`)
 console.table(svgFilters.rows)
 console.log(
-  `Web: ${svgFilters.web.covered}/${svgFilters.web.total}; Native-backed: ${svgFilters.native.covered}/${svgFilters.native.total}; upstream Native stubs: ${svgFilters.native.upstreamStubs}`,
+  `Web: ${svgFilters.web.covered}/${svgFilters.web.total}; Native: ${svgFilters.native.covered}/${svgFilters.native.total} (${svgFilters.native.upstreamBacked} upstream, ${svgFilters.native.hozoSkiaBacked} Hozo Skia; upstream stubs: ${svgFilters.native.upstreamStubs})`,
 )
 console.log(
-  'Element/API routing only, not prop parity or pixel fidelity; no device rendering claim.\n',
+  'Element/API routing plus Skia filter DAG compilation, not prop parity or pixel fidelity; no device rendering claim.\n',
 )
 record('svgFilterWeb', svgFilters.web)
 record('svgFilterNative', svgFilters.native)

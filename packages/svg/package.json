@@ -57,13 +57,17 @@
   "peerDependencies": {
     "react": "^19.0.0",
     "react-native": ">=0.87",
-    "react-native-svg": ">=15.9.0"
+    "react-native-svg": ">=15.9.0",
+    "@shopify/react-native-skia": ">=1.0.0"
   },
   "peerDependenciesMeta": {
     "react-native": {
       "optional": true
     },
     "react-native-svg": {
+      "optional": true
+    },
+    "@shopify/react-native-skia": {
       "optional": true
     }
   },

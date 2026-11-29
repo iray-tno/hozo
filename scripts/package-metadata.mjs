@@ -289,7 +289,15 @@ const PACKAGES = {
     // Filter exports existed as stubs in early 15.x. FeComposite and
     // FeDropShadow were implemented in 15.9.0, so >=15 promises too much.
     // https://github.com/software-mansion/react-native-svg/releases/tag/v15.9.0
-    peerOverrides: { 'react-native-svg': '>=15.9.0' },
+    // `@shopify/react-native-skia` is optional: only SVGs that use Hozo's 16
+    // self-implemented extended filter primitives engage the Skia filter engine.
+    peerOverrides: {
+      'react-native-svg': '>=15.9.0',
+      '@shopify/react-native-skia': '>=1.0.0',
+    },
+    peerMetadataOverrides: {
+      '@shopify/react-native-skia': { optional: true },
+    },
     keywords: ['react-native', 'react', 'svg', 'vector', 'graphics'],
   },
   navigation: {
