@@ -70,6 +70,7 @@ function loadAdapter(platform = 'android') {
       if (name === 'react-native-svg') return native
       if (name === './blur-raster.ts') return evaluate('blur-raster.ts')
       if (name === './blur.native.tsx') return evaluate('blur.native.tsx')
+      if (name === './filter-elements.ts') return evaluate('filter-elements.ts')
       if (name === './svg-link.native.tsx') return { SvgLink: 'SvgLink' }
       // `Icon` draws with upstream elements directly and is not part of the
       // blur correction this file checks.
