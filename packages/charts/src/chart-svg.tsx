@@ -20,6 +20,7 @@ import { sweepPath } from './radial-bar.ts'
 import { FLOW_OPACITY, flowPath } from './sankey.ts'
 import { dashOf, TEXTURE_OPACITY, TEXTURE_SIZE, TEXTURES, textureOf } from './texture.ts'
 import { DEFAULT_THEME, type ResolvedChartTheme } from './theme.tsx'
+import { thinBars } from './thin.ts'
 import { labelInk } from './treemap.ts'
 
 /**
@@ -69,7 +70,7 @@ interface Batch {
  * after its line.
  */
 function batchMarks(
-  marks: ChartModel['marks'],
+  marks: readonly ChartModel['marks'][number][],
   series: readonly ChartSeries[],
   colors: readonly string[] | undefined,
   look: ResolvedChartTheme,
@@ -292,10 +293,10 @@ const Drawing = memo(function Drawing({
   const bottom = plot.y + plot.height
   // Gridlines run across the value axis: horizontal for upright charts,
   // vertical when the bars lie down. The category axis has none.
+  // Bars thinner than a point are drawn a column of points at a time.
+  const marks = thinBars(model.marks, horizontal)
   const batched =
-    model.marks.length >= BATCH_FROM
-      ? batchMarks(model.marks, series, colors, look, points)
-      : undefined
+    marks.length >= BATCH_FROM ? batchMarks(marks, series, colors, look, points) : undefined
   const body = (
     <>
       <G>
@@ -493,7 +494,7 @@ const Drawing = memo(function Drawing({
       </G>
       <G>
         {batched?.under}
-        {(batched?.rest ?? model.marks).map((mark) => {
+        {(batched?.rest ?? marks).map((mark) => {
           const solid = markColor(mark, series, colors, look.palette)
           const color = paint.fill(textureIndex(mark), solid)
           switch (mark.kind) {
