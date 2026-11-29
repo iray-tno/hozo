@@ -89,16 +89,70 @@ pub(super) fn uses_container_width(condition: &Condition) -> bool {
     }
 }
 
-/// The pixel threshold a `Condition::Width` names, if React Native can be
-/// asked about it.
-///
-/// `None` for a unit that has no fixed pixel value on a device -- `rem`
-/// has no root font size to resolve against, and a viewport unit compared
-/// against the viewport is a question that answers itself. Reported by
-/// name rather than approximated: guessing 16px per rem would silently
-/// disagree with the browser for anyone who changed their font size,
-/// which is precisely the reader this project is for.
-pub(super) fn width_threshold_px(value: &str) -> Option<u32> {
-    let digits = value.strip_suffix("px")?;
-    digits.parse::<f64>().ok().map(|px| px.round() as u32)
+/// A finite width in Native logical pixels. Store its canonical bits so
+/// equivalent thresholds share a hook even when spelled in different units.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct WidthThreshold(u64);
+
+impl WidthThreshold {
+    pub(crate) fn binding_suffix(self) -> String {
+        let px = f64::from_bits(self.0);
+        if px.fract() == 0.0 {
+            px.to_string()
+        } else {
+            format!("fraction_{:x}", self.0)
+        }
+    }
+}
+
+impl std::fmt::Display for WidthThreshold {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let px = f64::from_bits(self.0);
+        if px.fract() == 0.0 {
+            write!(f, "{px}")
+        } else {
+            // Debug uses scientific notation when that makes the JS literal shorter.
+            write!(f, "{px:?}")
+        }
+    }
+}
+
+/// Native uses Hozo's existing fixed rem baseline, not the device's font
+/// scale. Web retains the authored unit and honors the browser's settings.
+/// Keep fractional pixels: both window and onLayout widths can be fractional.
+pub(super) fn width_threshold_px(value: &str) -> Option<WidthThreshold> {
+    let (number, scale) = if let Some(number) = value.strip_suffix("rem") {
+        (number, hozo_ir::ROOT_FONT_SIZE_PX)
+    } else {
+        (value.strip_suffix("px")?, 1.0)
+    };
+    let px = number.parse::<f64>().ok()? * scale;
+    (0.0..=f64::from(u32::MAX))
+        .contains(&px)
+        .then(|| WidthThreshold((px + 0.0).to_bits()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn width_thresholds_share_exact_values_across_units() {
+        let threshold = width_threshold_px("25.03125rem").unwrap();
+        assert_eq!(Some(threshold), width_threshold_px("400.5px"));
+        assert_eq!(threshold.to_string(), "400.5");
+        assert_ne!(Some(threshold), width_threshold_px("401px"));
+        assert_eq!(width_threshold_px("-0rem"), width_threshold_px("0px"));
+        for unsupported in [
+            "1em",
+            "50vw",
+            "25%",
+            "-1rem",
+            "NaNpx",
+            "infrem",
+            "calc(1rem)",
+        ] {
+            assert_eq!(width_threshold_px(unsupported), None, "{unsupported}");
+        }
+    }
 }

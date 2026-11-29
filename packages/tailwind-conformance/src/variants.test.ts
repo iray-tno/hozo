@@ -13,6 +13,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { compile } from '@hozo/compiler'
 
 import { classNamesIn } from './extract.ts'
 import { buildVariantCatalog, classNamePattern, compareVariant, cssClassName } from './variants.ts'
@@ -71,6 +72,39 @@ test('negated container scopes and ordered stacks match Tailwind itself', async 
 test('hover complements preserve Tailwind capability branches in ordered stacks', async () => {
   const { cases, vars } = await buildVariantCatalog(['hover', 'not-hover', 'md', 'not-focus'])
   assert.ok(cases.some((testCase) => testCase.candidate === 'not-hover:flex'))
+  for (const testCase of cases) {
+    const result = compareVariant(testCase, vars)
+    assert.equal(result.verdict, 'MATCH', `${testCase.candidate}: ${JSON.stringify(result)}`)
+  }
+})
+
+test('Web preserves authored rem units for viewport and container ranges', async () => {
+  const variants = [
+    'min-[31.28125rem]',
+    'max-[31.28125rem]',
+    '@min-[25.015625rem]/main',
+    '@max-[25.015625rem]',
+  ]
+  const { cases, vars } = await buildVariantCatalog(variants)
+  const atRules = [
+    '@media (width >= 31.28125rem)',
+    '@media (width < 31.28125rem)',
+    '@container main (width >= 25.015625rem)',
+    '@container (width < 25.015625rem)',
+  ]
+  for (const [index, variant] of variants.entries()) {
+    const candidate = `${variant}:flex`
+    assert.ok(
+      cases.some((testCase) => testCase.candidate === candidate),
+      candidate,
+    )
+    const [compiled] = compile(
+      `import { View } from '@hozo/core'\nconst el = <View className="${candidate}" />\n`,
+    )
+    // The general comparator treats rem and px as equivalent at the default
+    // font size; here the authored unit itself must survive.
+    assert.ok(compiled?.css.includes(atRules[index]), compiled?.css)
+  }
   for (const testCase of cases) {
     const result = compareVariant(testCase, vars)
     assert.equal(result.verdict, 'MATCH', `${testCase.candidate}: ${JSON.stringify(result)}`)

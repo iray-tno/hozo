@@ -79,6 +79,9 @@ const ACKNOWLEDGED_REFUSALS: Record<string, string> = {
   'aspect-auto': `\`aspectRatio\` is typed \`number | string\`, so the types can't rule out
     \`auto\` -- but React Native has no auto aspect ratio, and passing the
     string makes it ignore the style rather than fall back to content size.`,
+  'transform-gpu': `Tailwind's translateZ(0) is a browser compositing hint.
+    React Native's transform array can express geometry but cannot preserve
+    this request to promote an element to a hardware compositing layer.`,
 }
 
 let cachedSurface: ReturnType<typeof reactNativeStyleKeys> | undefined

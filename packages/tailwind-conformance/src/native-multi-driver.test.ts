@@ -42,7 +42,7 @@ test('unwired and logically impossible variant combinations remain honestly refu
     'empty:has-hover:p-4',
     'empty:*:p-4',
     'hover:starting:bg-blue-500',
-    'max-[40rem]:p-4',
+    'max-[40em]:p-4',
     'contrast-less:p-4',
     'placeholder:flex',
     'selection:flex',

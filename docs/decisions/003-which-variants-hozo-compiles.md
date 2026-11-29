@@ -126,6 +126,14 @@ documented behaviour, and rule 2 is about selectors that *cannot* match
 rather than ones whose meaning has a dependency. On Native they are named
 absent, because there the tag was never chosen at all.
 
+An exact static subset would be possible if the compiler could prove
+the concrete **Web host tag** of the target and every direct DOM sibling.
+Hozo component identity is not a substitute: `Heading` at levels 2 and
+3 emits different tags, while a destination-bearing `Button` and a
+`Link` can both emit anchors. Opaque children and dynamic host choices
+invalidate that proof. Native keeps the diagnostic rather than counting
+Hozo primitives as types or building a runtime mirror of Web's DOM.
+
 `crates/hozo_parser/src/tailwind_variants.rs` is generated from Tailwind
 and holds all 83 names; the conformance suite compares 22446 single and
 stacked combinations against Tailwind's own output, with nothing
@@ -257,9 +265,17 @@ its cheap bucketed hook instead of a threshold.
 On Native, an arbitrary threshold gets `useHozoWidthAtLeast(500)`, and
 `max-…:` is that hook negated. It costs no more than the buckets do: the
 hook's snapshot is the predicate rather than the width, so React skips
-every resize that doesn't cross the threshold. A threshold in any unit but
-`px` is reported — `rem` has no root font size on a device, and guessing
-16 would disagree with the browser for anyone who changed theirs.
+every resize that doesn't cross the threshold. Native supports `px` and
+`rem` for both viewport and container thresholds, including fractional
+values. On Native, one rem is Hozo's fixed 16 logical pixels, as for other
+Native rem lengths; this is not scaled by the device's font settings.
+Web leaves authored `rem` thresholds to CSS, so browser font settings can
+move the boundary. Units without a supported Native reference remain
+diagnosed.
+
+Arbitrary thresholds are not rounded. Native container measurements still
+retain their existing settling tolerance: a change of less than 0.5 logical
+pixels from the stored layout width is ignored, even near a threshold.
 
 ## The container scale is not the viewport scale
 
@@ -303,12 +319,9 @@ negated width targets can use the existing `View` transition path. Text
 inherited onto a raw string needs the same query boundary, just as an
 explicit `Text` does. Unsupported units remain reported, not guessed.
 
-Both are resolved to px, as Tailwind's viewport breakpoints already were.
-These are Tailwind's own numbers rather than a length the author wrote,
-so resolving the name is Hozo's job and not the browser's — and it is
-what lets React Native answer them at all. An author who writes
-`@min-[40rem]:` is stating a CSS length and gets the CSS answer, which is
-that Native reports it.
+Named container sizes are resolved to px, as Tailwind's named viewport
+breakpoints already were. An authored `@min-[40rem]:` keeps its CSS unit
+on Web and uses the fixed rem baseline on Native.
 
 ## `*:` moves the styled element, and off the Web that loses something
 

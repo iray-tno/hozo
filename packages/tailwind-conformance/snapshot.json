@@ -109,9 +109,9 @@
   "refusalAudit": {
     "refusals": 10335,
     "checkable": 10001,
-    "confirmed": 10000,
+    "confirmed": 10001,
     "partial": 0,
-    "suspect": 1,
+    "suspect": 0,
     "uncheckable": 334
   },
   "nativeTypes": {
@@ -212,9 +212,9 @@
   },
   "nativeVariants": {
     "total": 29403,
-    "covered": 20365,
-    "restricted": 16831,
-    "refused": 9038,
+    "covered": 20872,
+    "restricted": 17131,
+    "refused": 8531,
     "noCounterpart": 4560,
     "silent": 0,
     "noOp": 0

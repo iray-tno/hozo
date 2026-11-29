@@ -277,7 +277,7 @@ pub(super) fn resolve(
             // max- is the same threshold read from the other side, so its
             // negation shares the min- hook too, including at the boundary.
             let px = width_threshold_px(value).ok_or_else(|| format!(
-                "`{value}` is not a pixel width, and React Native has nothing to resolve it against -- no root font size for `rem`, and a viewport unit compared against the viewport answers itself. Write the threshold in `px`. On Web the same class works."
+                "`{value}` is not a supported React Native viewport threshold. Use a non-negative width in `px` or `rem`."
             ))?;
             let hook = RuntimeHook::WidthAtLeast(px);
             let guard = if *at_least { hook.binding() } else { format!("!{}", hook.binding()) };
@@ -288,7 +288,7 @@ pub(super) fn resolve(
         // prop. The renderer discovers it through supported negations too.
         Condition::Container { name, at_least, value } => {
             let px = width_threshold_px(value).ok_or_else(|| format!(
-                "`{value}` is not a pixel width, and React Native has nothing to resolve it against -- no root font size for `rem`. Write the threshold in `px`, or use one of Tailwind's container sizes. On Web the same class works."
+                "`{value}` is not a supported React Native container threshold. Use a non-negative width in `px` or `rem`, or one of Tailwind's container sizes."
             ))?;
             let read = format!("__hozoCq[{:?}]", name.as_deref().unwrap_or(""));
             Ok(Guard::Scoped {

@@ -1302,20 +1302,54 @@ fn an_arbitrary_width_gets_its_own_hook_and_max_reuses_it() {
 }
 
 #[test]
+fn equivalent_rem_and_px_widths_reuse_the_same_hook() {
+    let source = r#"
+        import { View } from '@hozo/core'
+        const el = <View className="min-[25.03125rem]:p-4 max-[400.5px]:m-2" />
+        "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert_eq!(
+        output
+            .prelude
+            .iter()
+            .filter(|line| line.contains("useHozoWidthAtLeast("))
+            .count(),
+        1,
+        "{:?}",
+        output.prelude
+    );
+    let threshold = width_threshold_px("400.5px").unwrap();
+    let binding = format!("__hozoWidth_{}", threshold.binding_suffix());
+    assert!(output
+        .prelude
+        .iter()
+        .any(|line| line.contains("useHozoWidthAtLeast(400.5)")));
+    assert!(
+        output.jsx.contains(&format!("style={{[{binding} &&")),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output.jsx.contains(&format!("!{binding} &&")),
+        "{}",
+        output.jsx
+    );
+}
+
+#[test]
 fn a_threshold_react_native_cannot_resolve_is_named() {
-    // `rem` has no root font size on a device and a viewport unit
-    // compared against the viewport answers itself. Guessing 16px per
-    // rem would disagree with the browser for anyone who changed their
-    // font size, which is the reader this project is for.
+    // Other CSS units remain outside Native's width-threshold contract.
     let source = r#"
             import { View } from '@hozo/core'
-            const el = <View className="min-[40rem]:p-4">x</View>
+            const el = <View className="min-[40em]:p-4">x</View>
             "#;
     let parsed = hozo_parser::parse_tsx(source);
     let output = lower(&parsed.roots[0].node, source, &Theme::default());
     assert_eq!(output.diagnostics.len(), 1, "{:?}", output.diagnostics);
     assert!(
-        output.diagnostics[0].message.contains("40rem"),
+        output.diagnostics[0].message.contains("40em"),
         "{}",
         output.diagnostics[0].message
     );
