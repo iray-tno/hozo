@@ -236,6 +236,7 @@ checks.push([docsPages.length >= 70, `only ${docsPages.length} docs pages were f
 for (const [docPath, expectedText] of [
   ['guides/tailwind', 'loadProjectTheme'],
   ['guides/stylex', '505/522'],
+  ['graphics-and-media/charts', 'TABLE_ROW_LIMIT'],
   ['graphics-and-media/svg', 'FeGaussianBlur'],
   ['graphics-and-media/canvas', 'Canvas.TriangleMesh'],
   ['graphics-and-media/three', '@hozo/three/webgpu'],

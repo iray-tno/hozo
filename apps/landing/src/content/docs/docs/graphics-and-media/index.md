@@ -9,6 +9,7 @@ and can be installed separately.
 
 ## Choose a starting point
 
+- **[Charts](./charts/)** — turn data into accessible plots, with a summary and a data table.
 - **[SVG](./svg/)** — draw scalable icons, diagrams, and filtered vector graphics.
 - **[2D Canvas](./canvas/)** — draw and interact with a retained 2D scene on browser Canvas and Native Skia.
 - **[Three.js & 3D](./three/)** — choose portable projection or a GPU renderer for a Three.js scene.
