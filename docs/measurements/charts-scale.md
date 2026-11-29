@@ -229,3 +229,36 @@ more than Bar.
 
 At 5,000 elements, a first draw of 0.4–0.6 s is noticeable but usable. At 20,000, 1.4–2.5 s is not.
 A Canvas renderer for those charts is worth starting, measured against this table.
+
+## Then: dots and cells drawn as one path per fill
+
+The table above left one SVG element per value as the cost. So #2442 draws a scatter's dots as one
+path per series, and a heatmap's cells as one path per strength (32 steps), from 1,000 marks up.
+On React Native, each element had been its own native view. Measured in run
+[46260314432](https://github.com/iray-tno/hozo/actions/runs/46260314432); each cell is first draw,
+then step median.
+
+| case | Android before | Android after | iOS before | iOS after |
+| --- | ---: | ---: | ---: | ---: |
+| scatter 5,000 | 551 / 93 ms | 100 / 46 ms | 565 / 33 ms | 67 / 33 ms |
+| scatter 20,000 | 2,211 / 259 ms | 322 / 138 ms | 1,450 / 66 ms | 167 / 33 ms |
+| heatmap 5,000 | 1,271 / 80 ms | 322 / 46 ms | 382 / 33 ms | 100 / 33 ms |
+| heatmap 20,000 | 2,499 / 276 ms | 1,314 / 95 ms | 1,400 / 49 ms | 367 / 33 ms |
+
+**Bars were tried the same way and made worse.**
+- In one path, 1,000 bars took 491 ms per step on the Android emulator and 20,000 took 6 s, against
+  49 and 283 ms as separate rects.
+- Every bar spans the plot's height, so the path crosses each scanline once per bar, and the
+  emulator rasterizes on the CPU. iOS gained (434 ms at 20,000), but not by enough to keep it.
+- Bars stay an element each. Thousands of them are thinner than a point, and want thinning to the
+  drawing's width instead.
+
+### What this says about a Canvas renderer
+
+- **Scatter and Heatmap.** With their marks gathered, both draw 20,000 values in a third of a
+  second or less on iOS. On the emulator, Scatter takes 0.3 s and Heatmap 1.3 s. That is the
+  first-draw cost a Canvas renderer was wanted for, mostly removed inside SVG.
+- **What is left:**
+  - the emulator's 20,000-cell heatmap;
+  - Bar above a few thousand values, which thinning addresses.
+- Neither case is a reason to start Canvas. Measure again after thinning bars.
