@@ -115,7 +115,8 @@ export function heatmapChartModel(input: HeatmapChartInput): HeatmapModel {
   // Row names left of the grid, column names under it, the scale above.
   const gap = fontSize / 2
   const lineHeight = fontSize * 1.4
-  const left = Math.max(0, ...rows.map((text) => estimateTextWidth(text, fontSize))) + gap
+  // The width is an estimate; a gap more on the outside keeps a wide name off the edge.
+  const left = Math.max(0, ...rows.map((text) => estimateTextWidth(text, fontSize))) + gap * 2
   const top = lineHeight + gap
   const bottom = lineHeight
   const plot = {
