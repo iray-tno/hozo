@@ -74,7 +74,7 @@ export async function publishNew(packages, options = {}) {
   for (const { dir, manifest } of packages) {
     const id = `${manifest.name}@${manifest.version}`
     if (await isPublished(manifest.name, manifest.version, options.fetch)) {
-      log(`${id} is already on npm (published by bootstrap-publish), skipped`)
+      log(`${id} is already on npm, skipped`)
       skipped.push(id)
       continue
     }
@@ -94,5 +94,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const { published, skipped } = await publishNew(platformPackages(artifacts), {
     publish: dryRun ? (dir) => console.log(`would publish ${dir}`) : undefined,
   })
-  console.log(`${published.length} published, ${skipped.length} already on npm`)
+  console.log(
+    `${published.length} ${dryRun ? 'to publish' : 'published'}, ${skipped.length} already on npm`,
+  )
 }
