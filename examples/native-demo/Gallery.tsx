@@ -72,6 +72,7 @@ import {
   Aside,
   Avatar,
   Badge,
+  Breadcrumb,
   Button,
   Chip,
   Code,
@@ -217,6 +218,12 @@ export default function Gallery() {
             Link
           </Link>
         </Nav>
+
+        <Breadcrumb
+          ancestors={[{ label: 'Hozo', href: 'https://iray-tno.github.io/hozo/' }]}
+          current="Gallery"
+          testID="gallery-Breadcrumb"
+        />
 
         <Section className="gap-1" testID="gallery-Section">
           <Strong testID="gallery-Strong">Strong</Strong>

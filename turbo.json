@@ -153,6 +153,7 @@
         "$TURBO_ROOT$/crates/hozo_napi/src/prepared_module.rs",
         "$TURBO_ROOT$/scripts/style-slots/owner-shadow.json",
         "$TURBO_ROOT$/packages/*/src/**",
+        "$TURBO_ROOT$/examples/native-demo/Gallery.tsx",
         "$TURBO_ROOT$/crates/hozo_napi/src/*.rs",
         "$TURBO_ROOT$/crates/hozo_parser/src/lib.rs",
         "$TURBO_ROOT$/crates/hozo_parser/src/important.rs",

@@ -205,6 +205,7 @@ test('and it renders', () => {
   walk(tree)
 
   for (const name of [
+    'gallery-Breadcrumb',
     'gallery-Heading',
     'gallery-Ruby',
     'gallery-Summary',
