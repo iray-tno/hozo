@@ -268,6 +268,13 @@ What is then left is decided afresh, not continued by default.
   the table's: clockwise from twelve o'clock in data order, Right and Left
   stepping and stopping at the ends, so going round the chart and down the
   table are one order.
+- Textures have since been added, as the theme's `texture`, off by
+  default: a pattern over each filled series after the first and a dash on
+  each line after the first, by series in a fixed order, on the marks and
+  on every swatch. Colour then stops being the only way to match a key to
+  its marks (WCAG 1.4.1), which the table never covered for a sighted
+  reader. Patterns are `Svg.Pattern`, which Native draws through
+  react-native-svg.
 - A Sankey has since been added: one datum per flow, in data order, so
   the table is a row per flow (from, to, value) and the arrow keys step
   through the flows in that order, with each flow's share of what leaves

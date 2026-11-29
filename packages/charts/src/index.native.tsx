@@ -158,6 +158,14 @@ export {
 export { chartSummary, TABLE_ROW_LIMIT } from './summary.ts'
 export { ChartSync, type ChartSyncProps } from './sync.tsx'
 export {
+  dashOf,
+  TEXTURE_OPACITY,
+  TEXTURE_SIZE,
+  TEXTURES,
+  type Texture,
+  textureOf,
+} from './texture.ts'
+export {
   type ChartPalette,
   type ChartTheme,
   ChartThemeProvider,

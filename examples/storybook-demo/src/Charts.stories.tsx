@@ -609,6 +609,67 @@ export const Theming: StoryObj<typeof meta> = {
   ),
 }
 
+const regions = [
+  { quarter: 'Q1', north: 120, south: 90, east: 70, west: 50 },
+  { quarter: 'Q2', north: 140, south: 100, east: 85, west: 60 },
+  { quarter: 'Q3', north: 130, south: 115, east: 90, west: 75 },
+  { quarter: 'Q4', north: 160, south: 120, east: 105, west: 80 },
+]
+const regionSeries = [
+  { key: 'north', label: 'North' },
+  { key: 'south', label: 'South' },
+  { key: 'east', label: 'East' },
+  { key: 'west', label: 'West' },
+]
+
+/**
+ * `texture: true` in the theme: each filled series after the first wears a
+ * pattern and each line after the first a dash, in the key too, so a
+ * series is told apart without its colour, for colour-blind readers and
+ * in print. The first series stays plain.
+ */
+export const Textures: StoryObj<typeof meta> = {
+  render: () => (
+    <ChartThemeProvider theme={{ texture: true }}>
+      <View className="w-full max-w-2xl gap-8 p-6 text-slate-700">
+        <Section className="gap-2">
+          <Heading level={2}>Stacked bars</Heading>
+          <BarChart
+            accessibilityLabel="Sales by quarter and region, textured"
+            data={regions}
+            x={{ key: 'quarter', label: 'Quarter' }}
+            y={dollars}
+            series={regionSeries}
+            height={240}
+            stacked
+          />
+        </Section>
+        <Section className="gap-2">
+          <Heading level={2}>Lines</Heading>
+          <LineChart
+            accessibilityLabel="Sales by quarter and region, dashed"
+            data={regions}
+            x={{ key: 'quarter', label: 'Quarter' }}
+            y={dollars}
+            series={regionSeries}
+            height={240}
+          />
+        </Section>
+        <Section className="gap-2">
+          <Heading level={2}>Donut</Heading>
+          <DonutChart
+            accessibilityLabel="Revenue by channel, textured"
+            data={channels}
+            x={{ key: 'channel', label: 'Channel' }}
+            value={share}
+            height={240}
+          />
+        </Section>
+      </View>
+    </ChartThemeProvider>
+  ),
+}
+
 // A monotone curve bends through each value without passing it, so a peak
 // or a dip on the curve is one in the data. How the line runs is drawing
 // only: the table and the summary read the same values as a straight line.
