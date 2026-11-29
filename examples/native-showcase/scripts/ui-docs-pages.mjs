@@ -1,12 +1,13 @@
 // The /docs component pages captured on a device (#1159), by the story id
 // suffix and the page slug they share. `src/UiDocs.stories.tsx` has one story
-// per entry; `ui-docs-pages.test.mjs` keeps the two and the docs in step.
+// per entry; `ui-docs-evidence.test.mjs` keeps the two and the docs in step.
 export const UI_DOC_PAGES = [
   'accordion',
   'alert',
   'avatar',
   'badge',
   'bottom-sheet',
+  'breadcrumb',
   'button',
   'calendar',
   'card',

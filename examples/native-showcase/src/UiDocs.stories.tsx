@@ -138,6 +138,15 @@ export const BottomSheet: Story = {
     />
   ),
 }
+function BreadcrumbPreview() {
+  const { BreadcrumbDemo } = require('../../../apps/landing/src/examples/ui/BreadcrumbDemo.tsx')
+  // There is no docs router in the app; the parent links open the live site.
+  return <BreadcrumbDemo basePath="https://iray-tno.github.io/hozo" />
+}
+
+export const Breadcrumb: Story = {
+  render: () => <Preview page="breadcrumb" load={() => BreadcrumbPreview} />,
+}
 export const Button: Story = {
   render: () => (
     <Preview
