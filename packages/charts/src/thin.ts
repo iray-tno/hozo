@@ -1,0 +1,59 @@
+// Bars thinner than a point, thinned to the drawing's width. At 20,000 bars
+// across 360 points a bar is under 0.02 points wide, and a column of
+// pixels shows only how far the bars in it reach. Drawing one rect per
+// series per point column shows the same, from a few hundred elements
+// rather than thousands: on the devices 20,000 bars took 1.8-2.5 s to first
+// draw, and gathering them into one path made the Android emulator slower
+// still (docs/measurements/charts-scale.md).
+//
+// Only the drawing is thinned. The model keeps a mark per value, so the
+// table, the tooltip, hit testing and the active datum read every one.
+
+import type { Mark } from './model.ts'
+
+type Bar = Extract<Mark, { kind: 'bar' }>
+
+/** Narrower than this, in points, a bar is thinned with its neighbours. */
+export const THIN_BELOW = 1
+
+/**
+ * `marks` with every bar thinner than a point replaced by one bar per
+ * series per point column, reaching as far as the bars it stands for: the
+ * lowest top to the highest bottom, or across for horizontal bars. Other
+ * marks, and bars wide enough to see, are kept as they are and in order.
+ */
+export function thinBars(marks: readonly Mark[], horizontal = false): readonly Mark[] {
+  const thin = (mark: Mark): mark is Bar =>
+    mark.kind === 'bar' && (horizontal ? mark.height : mark.width) < THIN_BELOW
+  if (!marks.some(thin)) return marks
+  const columns = new Map<string, Bar>()
+  const out: Mark[] = []
+  for (const mark of marks) {
+    if (!thin(mark)) {
+      out.push(mark)
+      continue
+    }
+    const at = Math.floor(horizontal ? mark.y : mark.x)
+    const key = `${mark.series}|${at}`
+    const column = columns.get(key)
+    if (!column) {
+      // A whole point wide, square: a rounded end has no room at this size.
+      const bar: Bar = horizontal
+        ? { ...mark, y: at, height: THIN_BELOW, end: undefined }
+        : { ...mark, x: at, width: THIN_BELOW, end: undefined }
+      columns.set(key, bar)
+      out.push(bar)
+      continue
+    }
+    if (horizontal) {
+      const left = Math.min(column.x, mark.x)
+      column.width = Math.max(column.x + column.width, mark.x + mark.width) - left
+      column.x = left
+    } else {
+      const top = Math.min(column.y, mark.y)
+      column.height = Math.max(column.y + column.height, mark.y + mark.height) - top
+      column.y = top
+    }
+  }
+  return out
+}

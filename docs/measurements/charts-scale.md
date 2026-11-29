@@ -262,3 +262,21 @@ then step median.
   - the emulator's 20,000-cell heatmap;
   - Bar above a few thousand values, which thinning addresses.
 - Neither case is a reason to start Canvas. Measure again after thinning bars.
+
+## Then: bars thinned to the drawing's width
+
+Bars narrower than a point are drawn as one rect per series per point column, reaching as far as
+the bars in it (`thin.ts`). At 20,000 bars across 360 points that is at most 360 rects. The model,
+the table and the active datum still have a mark per value. Measured in run
+[46266079854](https://github.com/iray-tno/hozo/actions/runs/46266079854); each cell is first draw,
+then step median.
+
+| bars | Android before | Android after | iOS before | iOS after |
+| --- | ---: | ---: | ---: | ---: |
+| 1,000 | 256 / 49 ms | 105 / 35 ms | 117 / 33 ms | 48 / 33 ms |
+| 5,000 | 1,173 / 93 ms | 87 / 39 ms | 400 / 34 ms | 82 / 33 ms |
+| 20,000 | 2,457 / 283 ms | 177 / 44 ms | 1,817 / 51 ms | 181 / 33 ms |
+
+At 20,000 values, Bar now draws as fast as Line. Of the cases measured here, only the emulator's
+20,000-cell heatmap (1.3 s) is still above half a second. Nothing measured calls for a Canvas
+renderer (#2337).
