@@ -202,6 +202,18 @@ jobs:
         working-directory: examples/native-demo/android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
 
+      - name: Build the isolated RTL layout probe
+        working-directory: examples/native-demo/android
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          cp "$apk" "$RUNNER_TEMP/hozo-ordinary.apk"
+          trap 'cp "$RUNNER_TEMP/hozo-ordinary.apk" "$apk"' EXIT
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PhozoEntryFile=rtl.js --no-daemon
+          cp "$apk" "$RUNNER_TEMP/hozo-rtl.apk"
+
+      - name: Test the RTL receipt checker
+        run: node --test examples/native-demo/scripts/check-rtl-layout.test.mjs
+
       # The emulator needs hardware acceleration to be usable, and the
       # runner's KVM device is not world-accessible by default.
       - name: Enable KVM
@@ -230,7 +242,8 @@ jobs:
           # a diagnosis: it fits both facts and no other explanation fits
           # either, and one run settles it.
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
-          script: bash examples/native-demo/scripts/android-smoke.sh
+          script: |
+            bash examples/native-demo/scripts/android-smoke.sh && bash examples/native-demo/scripts/android-rtl-layout.sh "$RUNNER_TEMP/hozo-rtl.apk"
 
       # The comparison, against the tree that came off the emulator a
       # moment ago rather than against the checked-in one. Same functions
@@ -275,6 +288,15 @@ jobs:
             picker_dialog_dump.xml
             picker_dialog.png
             examples/native-demo/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Keep Android RTL layout measurements
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-rtl-layout
+          path: artifacts/native-rtl-layout/
           if-no-files-found: ignore
           retention-days: 14
 
