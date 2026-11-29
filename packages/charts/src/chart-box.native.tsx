@@ -9,9 +9,16 @@
 // table of the data stays readable beside it, out of sight unless
 // `showTable` asks for it; out of sight is a 1-point clipped box rather
 // than zero opacity, which iOS treats as gone.
+//
+// Out of sight, the table is mounted only while a screen reader is running,
+// the one thing that reads it. Each cell is a native view here, not a DOM
+// node: at 1,000 rows the hidden table took 2-3.5 s of a chart's first draw
+// on the Android emulator and the iOS simulator, against 50-100 ms for the
+// chart without it (docs/measurements/charts-scale.md). A reader turning
+// VoiceOver or TalkBack on over a chart already drawn gets the table then.
 
-import { useState } from 'react'
-import { Text, View, type ViewStyle } from 'react-native'
+import { useEffect, useState } from 'react'
+import { AccessibilityInfo, Text, View, type ViewStyle } from 'react-native'
 import type { ChartBoxComponentProps } from './charts.tsx'
 
 export type ChartBoxProps = ChartBoxComponentProps
@@ -31,6 +38,31 @@ const NATIVE_KEYS: Record<string, string> = {
   escape: 'Escape',
 }
 
+/**
+ * Whether a screen reader is running. Read asynchronously, so it counts as
+ * no until the answer arrives: the chart draws first, and the table follows
+ * for a reader who has one.
+ */
+function useScreenReader(): boolean {
+  const [running, setRunning] = useState(false)
+  useEffect(() => {
+    let live = true
+    AccessibilityInfo.isScreenReaderEnabled()
+      .then((value) => {
+        if (live) setRunning(value)
+      })
+      // Unknown is read as no: the summary is still there, and `showTable`
+      // still draws the table.
+      .catch(() => {})
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setRunning)
+    return () => {
+      live = false
+      subscription.remove()
+    }
+  }, [])
+  return running
+}
+
 export function ChartBox({
   width,
   height,
@@ -41,6 +73,7 @@ export function ChartBox({
   interaction,
 }: ChartBoxProps) {
   const [measured, setMeasured] = useState<number | undefined>(undefined)
+  const reading = useScreenReader()
   const resolved = width ?? measured
   return (
     <View style={{ width: width ?? '100%' }}>
@@ -93,7 +126,7 @@ export function ChartBox({
       </View>
       <View style={showTable ? undefined : VISUALLY_HIDDEN}>
         <Text>{summary}</Text>
-        {table}
+        {showTable || reading ? table : null}
       </View>
     </View>
   )
