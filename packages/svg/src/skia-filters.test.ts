@@ -6,9 +6,14 @@ import {
   type FeComponentTransferFunctionProps,
   type FeComponentTransferProps,
   type FeConvolveMatrixProps,
+  type FeDiffuseLightingProps,
   type FeDisplacementMapProps,
+  type FeDistantLightProps,
   type FeImageProps,
   type FeMorphologyProps,
+  type FePointLightProps,
+  type FeSpecularLightingProps,
+  type FeSpotLightProps,
   type FeTileProps,
   type FeTurbulenceProps,
 } from './filter-elements.ts'
@@ -18,7 +23,9 @@ import {
   buildComponentTransferSksl,
   buildSkiaFilterGraph,
   computeAspectRatioRect,
+  distantLightDirection,
   evaluateComponentTransfer,
+  renderSvgFilterSceneToPicture,
   SKIA_BLEND_MODE,
   SKIA_COLOR_CHANNEL,
   SKIA_TILE_MODE,
@@ -547,4 +554,164 @@ test('FeTile tiles the input subregion onto the target subregion and FeImage app
   const { skia: emptySkia, calls: emptyCalls } = createMockSkiaRuntime()
   buildSkiaFilterGraph(emptySkia, scene.filters.get('imgTile')!, { width: 100, height: 100 })
   assert.ok(emptyCalls.some((c) => c.op === 'ImageFilter.MakeEmpty'))
+})
+
+const NativeFeDiffuseLighting = createHozoFilterElement<FeDiffuseLightingProps>('FeDiffuseLighting')
+const NativeFeSpecularLighting =
+  createHozoFilterElement<FeSpecularLightingProps>('FeSpecularLighting')
+const NativeFeDistantLight = createHozoFilterElement<FeDistantLightProps>('FeDistantLight')
+const NativeFePointLight = createHozoFilterElement<FePointLightProps>('FePointLight')
+const NativeFeSpotLight = createHozoFilterElement<FeSpotLightProps>('FeSpotLight')
+
+test('distantLightDirection computes unit vectors from W3C azimuth and elevation degrees', () => {
+  const zenith = distantLightDirection(0, 90)
+  assert.ok(Math.abs(zenith.x) < 1e-9)
+  assert.ok(Math.abs(zenith.y) < 1e-9)
+  assert.ok(Math.abs(zenith.z - 1) < 1e-9)
+
+  const diag = distantLightDirection(45, 60)
+  const len = Math.hypot(diag.x, diag.y, diag.z)
+  assert.ok(Math.abs(len - 1) < 1e-9)
+  assert.ok(Math.abs(diag.z - Math.sin(Math.PI / 3)) < 1e-9)
+})
+
+test('FeDiffuseLighting and FeSpecularLighting compile distant, point, and spot lights into Skia', () => {
+  const scene = extractSvgFilterScene(
+    { width: 100, height: 100 },
+    createElement(
+      Svg.Defs,
+      {},
+      createElement(
+        Svg.Filter,
+        { id: 'lights' },
+        createElement(
+          NativeFeDiffuseLighting,
+          { in: 'SourceAlpha', surfaceScale: 3, diffuseConstant: 0.8, lightingColor: '#ffe4b5' },
+          createElement(NativeFeDistantLight, { azimuth: 45, elevation: 60 }),
+        ),
+        createElement(
+          NativeFeDiffuseLighting,
+          { surfaceScale: 2, diffuseConstant: 1.2, lightingColor: '#ffffff' },
+          createElement(NativeFePointLight, { x: 20, y: 30, z: 50 }),
+        ),
+        createElement(
+          NativeFeDiffuseLighting,
+          { surfaceScale: 1, diffuseConstant: 1 },
+          createElement(NativeFeSpotLight, {
+            x: 10,
+            y: 10,
+            z: 40,
+            pointsAtX: 50,
+            pointsAtY: 50,
+            pointsAtZ: 0,
+            specularExponent: 4,
+            limitingConeAngle: 30,
+          }),
+        ),
+        createElement(
+          NativeFeSpecularLighting,
+          { surfaceScale: 4, specularConstant: 0.9, specularExponent: 256 },
+          createElement(NativeFeDistantLight, { azimuth: 90, elevation: 45 }),
+        ),
+        createElement(
+          NativeFeSpecularLighting,
+          { surfaceScale: 2, specularConstant: 0.5, specularExponent: 0 },
+          createElement(NativeFePointLight, { x: 5, y: 6, z: 7 }),
+        ),
+        createElement(
+          NativeFeSpecularLighting,
+          { surfaceScale: 1, specularConstant: 1, specularExponent: 16 },
+          createElement(NativeFeSpotLight, {
+            x: 1,
+            y: 2,
+            z: 3,
+            pointsAtX: 4,
+            pointsAtY: 5,
+            pointsAtZ: 6,
+            specularExponent: 2,
+          }),
+        ),
+        createElement(NativeFeDiffuseLighting, { surfaceScale: 1 }),
+      ),
+    ),
+  )
+
+  const { skia, calls } = createMockSkiaRuntime()
+  buildSkiaFilterGraph(skia, scene.filters.get('lights')!, { width: 100, height: 100 })
+
+  const distDiff = calls.find((c) => c.op === 'ImageFilter.MakeDistantLitDiffuse')
+  assert.ok(distDiff)
+  assert.deepEqual(distDiff.args[1], { __color: '#ffe4b5' })
+  assert.equal(distDiff.args[2], 3)
+  assert.equal(distDiff.args[3], 0.8)
+
+  const ptDiff = calls.find((c) => c.op === 'ImageFilter.MakePointLitDiffuse')
+  assert.ok(ptDiff)
+  assert.deepEqual(ptDiff.args[0], { x: 20, y: 30, z: 50 })
+
+  const spotDiff = calls.find((c) => c.op === 'ImageFilter.MakeSpotLitDiffuse')
+  assert.ok(spotDiff)
+  assert.deepEqual(spotDiff.args[0], { x: 10, y: 10, z: 40 })
+  assert.deepEqual(spotDiff.args[1], { x: 50, y: 50, z: 0 })
+  assert.equal(spotDiff.args[2], 4)
+  assert.equal(spotDiff.args[3], 30)
+
+  // Shininess clamps to [1, 128] per W3C Filter Effects 1 §9.21.
+  const distSpec = calls.find((c) => c.op === 'ImageFilter.MakeDistantLitSpecular')
+  assert.ok(distSpec)
+  assert.equal(distSpec.args[4], 128)
+
+  const ptSpec = calls.find((c) => c.op === 'ImageFilter.MakePointLitSpecular')
+  assert.ok(ptSpec)
+  assert.equal(ptSpec.args[4], 1)
+
+  // Missing limitingConeAngle defaults to 180 degrees.
+  const spotSpec = calls.find((c) => c.op === 'ImageFilter.MakeSpotLitSpecular')
+  assert.ok(spotSpec)
+  assert.equal(spotSpec.args[3], 180)
+  assert.equal(spotSpec.args[7], 16)
+
+  // Lighting primitive without a light child compiles safely to MakeEmpty.
+  assert.ok(calls.some((c) => c.op === 'ImageFilter.MakeEmpty'))
+})
+
+test('renderSvgFilterSceneToPicture records unfiltered layers directly and filtered layers inside saveLayer', () => {
+  const scene = extractSvgFilterScene({ width: 120, height: 80, viewBox: '0 0 120 80' }, [
+    createElement(
+      Svg.Defs,
+      { key: 'defs' },
+      createElement(
+        Svg.Filter,
+        { id: 'lit' },
+        createElement(
+          NativeFeDiffuseLighting,
+          { in: 'SourceGraphic', surfaceScale: 2, diffuseConstant: 1 },
+          createElement(NativeFeDistantLight, { azimuth: 45, elevation: 60 }),
+        ),
+      ),
+    ),
+    createElement(Svg.Rect, { key: 'bg', width: 120, height: 80, fill: '#0f172a' }),
+    createElement(Svg.Circle, {
+      key: 'fg',
+      cx: 60,
+      cy: 40,
+      r: 24,
+      fill: '#38bdf8',
+      filter: 'url(#lit)',
+    }),
+  ])
+
+  const { skia, calls } = createMockSkiaRuntime()
+  const picture = renderSvgFilterSceneToPicture(skia, scene)
+  assert.ok(picture)
+
+  const ops = calls.map((c) => c.op)
+  assert.ok(ops.includes('ImageFilter.MakeDistantLitDiffuse'))
+  assert.ok(ops.includes('PictureRecorder.beginRecording'))
+  assert.equal(calls.filter((c) => c.op === 'SVG.MakeFromString').length, 2)
+  assert.equal(calls.filter((c) => c.op === 'Canvas.drawSvg').length, 2)
+  assert.equal(calls.filter((c) => c.op === 'Paint.setImageFilter').length, 1)
+  assert.equal(calls.filter((c) => c.op === 'Canvas.saveLayer').length, 1)
+  assert.equal(calls.filter((c) => c.op === 'Canvas.restore').length, 1)
+  assert.equal(ops[ops.length - 1], 'PictureRecorder.finish')
 })

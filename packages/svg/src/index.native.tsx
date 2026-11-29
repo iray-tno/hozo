@@ -2,7 +2,12 @@
 // `react-native-svg` already uses SVG's vocabulary, so the adapter is
 // naming, navigation and raster-unit adaptation rather than another renderer.
 
-import type { ComponentProps, JSXElementConstructor, RefAttributes } from 'react'
+import {
+  type ComponentProps,
+  forwardRef,
+  type JSXElementConstructor,
+  type RefAttributes,
+} from 'react'
 import { Platform } from 'react-native'
 import * as NativeSvg from 'react-native-svg'
 import { AndroidDropShadow, AndroidGaussianBlur, AndroidSvg } from './blur.native.tsx'
@@ -22,6 +27,8 @@ import {
   type FeTileProps,
   type FeTurbulenceProps,
 } from './filter-elements.ts'
+import { hasHozoSkiaFilter } from './filter-graph.ts'
+import { SkiaFilteredSvg } from './skia-svg.native.tsx'
 import { SvgLink } from './svg-link.native.tsx'
 
 type PropsOf<T> = T extends JSXElementConstructor<infer Props> ? Props : never
@@ -104,7 +111,20 @@ export const FeSpecularLighting =
 export const FeSpotLight = createHozoFilterElement<FeSpotLightProps>('FeSpotLight')
 export const FeTile = createHozoFilterElement<FeTileProps>('FeTile')
 export const FeTurbulence = createHozoFilterElement<FeTurbulenceProps>('FeTurbulence')
-const SvgRoot = Platform.OS === 'android' ? withClassName(AndroidSvg) : withClassName(NativeSvg.Svg)
+const SvgRootImpl = forwardRef<NativeSvg.Svg, NativeSvg.SvgProps & { className?: string }>(
+  (props, ref) => {
+    if (hasHozoSkiaFilter(props.children)) {
+      return <SkiaFilteredSvg {...props} ref={ref} />
+    }
+    return Platform.OS === 'android' ? (
+      <AndroidSvg {...props} ref={ref} />
+    ) : (
+      <NativeSvg.Svg {...props} ref={ref} />
+    )
+  },
+)
+SvgRootImpl.displayName = 'HozoSvg'
+const SvgRoot: AdaptedElement<NativeSvg.SvgProps, NativeSvg.Svg> = SvgRootImpl
 
 export type { SvgLinkProps } from './svg-link.native.tsx'
 /**

@@ -5,6 +5,7 @@ import {
   type ParsedTransferFunc,
   parseSvgNumber,
   type SvgFilterRect,
+  type SvgFilterScene,
 } from './filter-graph.ts'
 
 /** Numeric enum values matching `@shopify/react-native-skia`'s Skia C++ enums. */
@@ -837,6 +838,65 @@ export function computeAspectRatioRect(
   return { x: target.x + dx, y: target.y + dy, width: drawW, height: drawH }
 }
 
+/**
+ * Converts W3C SVG `feDistantLight` `(azimuth, elevation)` angles in degrees
+ * into the unit direction vector expected by Skia's `MakeDistantLit*`.
+ */
+export function distantLightDirection(
+  azimuthDeg: number,
+  elevationDeg: number,
+): { x: number; y: number; z: number } {
+  const az = (azimuthDeg * Math.PI) / 180
+  const el = (elevationDeg * Math.PI) / 180
+  const cosEl = Math.cos(el)
+  return {
+    x: Math.cos(az) * cosEl,
+    y: Math.sin(az) * cosEl,
+    z: Math.sin(el),
+  }
+}
+
+/**
+ * Records a parsed `SvgFilterScene` into an immutable `SkPicture`, drawing
+ * unfiltered layers directly via `SkSVGDOM` and wrapping filtered layers in a
+ * `saveLayer` paint holding the compiled `SkImageFilter` DAG.
+ */
+export function renderSvgFilterSceneToPicture(
+  skia: SkiaFilterRuntime,
+  scene: SvgFilterScene,
+  images?: ReadonlyMap<string, SkImageLike>,
+): unknown {
+  const width = Number.isFinite(scene.width) && scene.width > 0 ? scene.width : 100
+  const height = Number.isFinite(scene.height) && scene.height > 0 ? scene.height : 100
+  const compiledFilters = new Map<string, unknown | null>()
+  const context: SkiaFilterBuildContext = { width, height, images }
+  for (const [id, def] of scene.filters) {
+    compiledFilters.set(id, buildSkiaFilterGraph(skia, def, context))
+  }
+
+  const recorder = skia.PictureRecorder()
+  const canvas = recorder.beginRecording(skia.XYWHRect(0, 0, width, height))
+
+  for (const layer of scene.layers) {
+    const dom = skia.SVG.MakeFromString(layer.svgXml)
+    if (!dom) continue
+    if (layer.kind === 'filtered') {
+      const filter = compiledFilters.get(layer.filterId) ?? null
+      if (filter !== null) {
+        const paint = skia.Paint()
+        paint.setImageFilter(filter)
+        canvas.saveLayer(paint)
+        canvas.drawSvg(dom, width, height)
+        canvas.restore()
+        continue
+      }
+    }
+    canvas.drawSvg(dom, width, height)
+  }
+
+  return recorder.finishRecordingAsPicture()
+}
+
 function compileFilterPrimitive(
   skia: SkiaFilterRuntime,
   primitive: ParsedFilterPrimitive,
@@ -918,6 +978,46 @@ function compileFilterPrimitive(
         resolveInput(primitive.in),
         cropRect,
       )
+    case 'FeDiffuseLighting': {
+      if (!primitive.light) return skia.ImageFilter.MakeEmpty()
+      const lightColor = skia.Color(primitive.lightingColor)
+      const input = resolveInput(primitive.in)
+      if (primitive.light.kind === 'distant') {
+        return skia.ImageFilter.MakeDistantLitDiffuse(
+          distantLightDirection(primitive.light.azimuth, primitive.light.elevation),
+          lightColor,
+          primitive.surfaceScale,
+          primitive.diffuseConstant,
+          input,
+          cropRect,
+        )
+      }
+      if (primitive.light.kind === 'point') {
+        return skia.ImageFilter.MakePointLitDiffuse(
+          { x: primitive.light.x, y: primitive.light.y, z: primitive.light.z },
+          lightColor,
+          primitive.surfaceScale,
+          primitive.diffuseConstant,
+          input,
+          cropRect,
+        )
+      }
+      return skia.ImageFilter.MakeSpotLitDiffuse(
+        { x: primitive.light.x, y: primitive.light.y, z: primitive.light.z },
+        {
+          x: primitive.light.pointsAtX,
+          y: primitive.light.pointsAtY,
+          z: primitive.light.pointsAtZ,
+        },
+        primitive.light.specularExponent,
+        primitive.light.limitingConeAngle ?? 180,
+        lightColor,
+        primitive.surfaceScale,
+        primitive.diffuseConstant,
+        input,
+        cropRect,
+      )
+    }
     case 'FeDisplacementMap':
       return skia.ImageFilter.MakeDisplacementMap(
         channelToSkia(primitive.xChannelSelector),
@@ -999,6 +1099,51 @@ function compileFilterPrimitive(
         resolveInput(primitive.in),
         cropRect,
       )
+    case 'FeSpecularLighting': {
+      if (!primitive.light) return skia.ImageFilter.MakeEmpty()
+      const lightColor = skia.Color(primitive.lightingColor)
+      const input = resolveInput(primitive.in)
+      // W3C Filter Effects 1 §9.21 restricts specularExponent to [1, 128].
+      const shininess = Math.max(1, Math.min(128, primitive.specularExponent))
+      if (primitive.light.kind === 'distant') {
+        return skia.ImageFilter.MakeDistantLitSpecular(
+          distantLightDirection(primitive.light.azimuth, primitive.light.elevation),
+          lightColor,
+          primitive.surfaceScale,
+          primitive.specularConstant,
+          shininess,
+          input,
+          cropRect,
+        )
+      }
+      if (primitive.light.kind === 'point') {
+        return skia.ImageFilter.MakePointLitSpecular(
+          { x: primitive.light.x, y: primitive.light.y, z: primitive.light.z },
+          lightColor,
+          primitive.surfaceScale,
+          primitive.specularConstant,
+          shininess,
+          input,
+          cropRect,
+        )
+      }
+      return skia.ImageFilter.MakeSpotLitSpecular(
+        { x: primitive.light.x, y: primitive.light.y, z: primitive.light.z },
+        {
+          x: primitive.light.pointsAtX,
+          y: primitive.light.pointsAtY,
+          z: primitive.light.pointsAtZ,
+        },
+        primitive.light.specularExponent,
+        primitive.light.limitingConeAngle ?? 180,
+        lightColor,
+        primitive.surfaceScale,
+        primitive.specularConstant,
+        shininess,
+        input,
+        cropRect,
+      )
+    }
     case 'FeTile': {
       const src = resolveInputRegion(primitive.in)
       const dst = cropRect ?? filterRegion

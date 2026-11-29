@@ -43,13 +43,19 @@ import { Search } from 'lucide'                       // or the set's per-icon m
 
 ## Filters
 
-The fallback namespace and compiler expose the filter subset backed by Native upstream:
+The namespace and compiler expose all 26 W3C SVG filter elements:
 
-- `Svg.Filter`: definition and region.
-- `Svg.FeColorMatrix`, `Svg.FeGaussianBlur`: color transforms and blur.
-- `Svg.FeOffset`, `Svg.FeFlood`, `Svg.FeComposite`, `Svg.FeBlend`: position, paint, compositing and blending.
-- `Svg.FeMerge`, `Svg.FeMergeNode`: ordered input merging.
-- `Svg.FeDropShadow`: a compact shadow effect (upstream composes it from the other effects on Native).
+- **Core primitives** (backed by browser SVG on Web and `react-native-svg` on Native):
+  - `Svg.Filter`: definition and region.
+  - `Svg.FeColorMatrix`, `Svg.FeGaussianBlur`: color transforms and blur.
+  - `Svg.FeOffset`, `Svg.FeFlood`, `Svg.FeComposite`, `Svg.FeBlend`: position, paint, compositing and blending.
+  - `Svg.FeMerge`, `Svg.FeMergeNode`: ordered input merging.
+  - `Svg.FeDropShadow`: a compact shadow effect (upstream composes it from the other effects on Native).
+- **Extended primitives** (backed by browser SVG on Web and Hozo's optional `@shopify/react-native-skia` filter engine on Native):
+  - `Svg.FeMorphology`, `Svg.FeDisplacementMap`, `Svg.FeConvolveMatrix`: morphology, displacement mapping, and arbitrary convolution kernels.
+  - `Svg.FeComponentTransfer`, `Svg.FeFuncR`, `Svg.FeFuncG`, `Svg.FeFuncB`, `Svg.FeFuncA`: per-channel RGBA transfer functions (`identity`, `table`, `discrete`, `linear`, `gamma`) via SkSL `RuntimeEffect`.
+  - `Svg.FeTurbulence`, `Svg.FeTile`, `Svg.FeImage`: procedural Perlin noise, tiling, and external image inputs.
+  - `Svg.FeDiffuseLighting`, `Svg.FeSpecularLighting`, `Svg.FeDistantLight`, `Svg.FePointLight`, `Svg.FeSpotLight`: diffuse and specular surface lighting with distant, point, and spot light sources.
 
 Define effects inside `Svg.Defs` and reference the filter by its ID:
 
@@ -82,12 +88,23 @@ Use explicit shadow parameters for predictable output. To build your own graph, 
 `result` names and reference them through `in` and `in2`. Put `Svg.FeMergeNode` children inside
 `Svg.FeMerge`; their order determines the merge order, and their `in` values select the inputs.
 
-Web uses the browser's SVG filter implementation. Native delegates to `react-native-svg`
-(validated against 15.15.5), including its limitations: Gaussian blur's `edgeMode` is not
-implemented there; use the default `none`. Native `FeBlend` supports `normal`, `multiply`,
-`screen`, `darken` and `lighten`, not the full browser blend-mode vocabulary. Specify bounds
-large enough for the blur to avoid clipping at the filter region. Filters can allocate
-offscreen surfaces; apply them to the smallest useful region rather than the entire scene.
+Web uses the browser's SVG filter implementation for all 26 elements. On Native:
+
+- SVGs that use only the 10 core filter elements (or no filters) delegate directly to
+  `react-native-svg` (validated against 15.15.5) with zero Skia overhead. Gaussian blur's
+  `edgeMode` is not implemented there; use the default `none`. Upstream `FeBlend` supports
+  `normal`, `multiply`, `screen`, `darken` and `lighten`, not the full browser blend-mode
+  vocabulary.
+- SVGs that include any of the 16 extended filter elements (which `react-native-svg` 15.15.5
+  exposes only as warning stubs) automatically engage Hozo's Skia filter engine when optional
+  peer `@shopify/react-native-skia` (`>=1.0.0`) is installed. Hozo parses the `<Svg.Filter>`
+  DAG, compiles every primitive to native Skia `ImageFilter` / SkSL `RuntimeEffect` calls, and
+  renders the filtered layers via `SkPicture`. If `@shopify/react-native-skia` is not installed,
+  Hozo logs one actionable warning and renders the SVG through `react-native-svg` without
+  crashing or invoking upstream's stub warnings.
+
+Specify bounds large enough for the filter to avoid clipping at the filter region. Filters can
+allocate offscreen surfaces; apply them to the smallest useful region rather than the entire scene.
 
 Hozo compensates Android Gaussian blur and compact shadow blur for screen density,
 root `viewBox` scaling and the difference between SVG standard deviation and Android's
@@ -105,10 +122,10 @@ additional group transforms, or geometry changed imperatively without a React up
 cases and a multipass large-blur implementation remain separate work, rather than silently
 claiming full filter-property equivalence.
 
-The conformance report derives the filter-family denominator from upstream's public exports.
-Its Web and Native sections measure API, compiler and import routing, **not pixel equivalence
-or device rendering**. Upstream Native warning-only stubs are listed separately, not counted
-as implemented. Other filter-family members are not exposed by Hozo yet.
+The conformance report derives the filter-family denominator from upstream's public exports
+(26 elements). Its Web and Native sections verify API, compiler, import routing, and Skia filter
+graph compilation, **not pixel equivalence or device rendering**. Upstream Native warning-only
+stubs remain audited separately alongside Hozo's Skia-backed implementations.
 
 Run `pnpm --filter @hozo/tailwind-conformance report` from the repository root to reproduce it.
 
