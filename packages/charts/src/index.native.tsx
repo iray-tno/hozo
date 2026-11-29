@@ -80,6 +80,7 @@ export {
   type ComposedSeries,
   type Curve,
   composedChartModel,
+  type EndLabel,
   estimateTextWidth,
   type LegendKey,
   type LineChartInput,
@@ -88,6 +89,7 @@ export {
   type Margin,
   type Mark,
   rowValue,
+  spreadLabels,
   type Tick,
 } from './model.ts'
 export { NO_VALUE } from './no-value.ts'

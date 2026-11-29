@@ -670,6 +670,38 @@ export const Textures: StoryObj<typeof meta> = {
   ),
 }
 
+/**
+ * `endLabels`: each line named where it ends, right of the plot, so it is
+ * read without matching its colour to the key. Names of lines ending close
+ * together are spread a line apart.
+ */
+export const EndLabels: StoryObj<typeof meta> = {
+  render: () => (
+    <View className="w-full max-w-2xl gap-8 p-6 text-slate-700">
+      <LineChart
+        accessibilityLabel="Sales by quarter and region, named at the ends"
+        data={regions}
+        x={{ key: 'quarter', label: 'Quarter' }}
+        y={dollars}
+        series={regionSeries}
+        height={240}
+        endLabels
+        references={[{ value: 100, label: 'Target' }]}
+      />
+      <AreaChart
+        accessibilityLabel="Sales by quarter and region, stacked and named"
+        data={regions}
+        x={{ key: 'quarter', label: 'Quarter' }}
+        y={dollars}
+        series={regionSeries}
+        height={240}
+        stacked
+        endLabels
+      />
+    </View>
+  ),
+}
+
 // A monotone curve bends through each value without passing it, so a peak
 // or a dip on the curve is one in the data. How the line runs is drawing
 // only: the table and the summary read the same values as a straight line.

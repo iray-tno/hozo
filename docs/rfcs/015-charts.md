@@ -268,6 +268,10 @@ What is then left is decided afresh, not continued by default.
   the table's: clockwise from twelve o'clock in data order, Right and Left
   stepping and stopping at the ends, so going round the chart and down the
   table are one order.
+- End labels have since been added to Line and Area (`endLabels`): each
+  series named right of the plot, level with where it ends, the names
+  spread a line apart where lines end together. The key stays, as it is
+  where a reader starts; the names save matching a colour to it.
 - Textures have since been added, as the theme's `texture`, off by
   default: a pattern over each filled series after the first and a dash on
   each line after the first, by series in a fixed order, on the marks and
