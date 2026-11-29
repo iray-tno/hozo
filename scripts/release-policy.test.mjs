@@ -39,7 +39,7 @@ test('native showcase evidence and binaries are a pre-publication release gate',
   )
   assert.match(jobs.get('release-preflight'), /node scripts\/showcase-release.mjs check-notes/)
   assert.doesNotMatch(jobs.get('release-preflight'), /if:|continue-on-error/)
-  for (const name of ['build', 'showcase', 'native-integration', 'crates-dry-run']) {
+  for (const name of ['build', 'build-wasi', 'showcase', 'native-integration', 'crates-dry-run']) {
     assert.match(jobs.get(name), /^ {4}needs: release-preflight\r?$/m)
     assert.doesNotMatch(jobs.get(name), /^ {4}(?:if:.*always\(\)|continue-on-error:)/m)
   }
@@ -53,8 +53,12 @@ test('native showcase evidence and binaries are a pre-publication release gate',
   assert.match(jobs.get('native-integration'), /hozo-native-integration-bundles/)
   assert.doesNotMatch(jobs.get('native-integration'), /continue-on-error|\|\| true/)
   for (const name of ['publish', 'artifacts-dry-run']) {
-    assert.match(jobs.get(name), /needs: \[build, showcase-assets, native-integration\]/)
-    assert.match(jobs.get(name), /pattern: '\{x86_64,aarch64\}-\*'/)
+    assert.match(
+      jobs.get(name),
+      /needs: \[build, build-wasi, showcase-assets, native-integration\]/,
+    )
+    assert.match(jobs.get(name), /pattern: '\{x86_64,aarch64,wasm32\}-\*'/)
+    assert.match(jobs.get(name), /node scripts\/check-artifacts.mjs/)
     assert.doesNotMatch(jobs.get(name), /always\(\)|continue-on-error/)
   }
   assert.match(jobs.get('crates'), /needs: publish/)
@@ -100,7 +104,7 @@ test('only npm bootstrap jobs can attest provenance with OIDC', () => {
       ([, name, body]) => [name, body],
     ),
   )
-  for (const name of ['npm-workspace', 'npm-native']) {
+  for (const name of ['npm-workspace', 'npm-native', 'npm-wasi']) {
     const job = jobs.get(name)
     assert.ok(job, `${name} exists`)
     assert.match(job, /permissions:\s+contents: read\s+id-token: write/)

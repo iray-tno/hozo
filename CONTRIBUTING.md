@@ -260,5 +260,11 @@ Trusted Publisher immediately afterwards, delete the GitHub secret, and revoke
 the temporary registry token. Bootstrap is never a fallback for a broken normal
 release: tokens bootstrap identities; OIDC publishes releases.
 
+A new platform package, such as `@hozo/compiler-wasm32-wasi`, has to be published
+at the release version, because `@hozo/compiler` pins its bindings exactly.
+Bootstrap it after the version pull request merges and before pushing the tag, so
+it is built from the commit the tag names. The release then skips that one version
+(`packages/compiler/scripts/publish-platform-packages.mjs`).
+
 In the pull request, say what you measured. A claim that something works is
 worth as much as the command that showed it.
