@@ -105,6 +105,8 @@ const WORSE_WHEN_DOWN = new Set([
   'coverage',
   'fidelity',
   'covered',
+  'upstreamBacked',
+  'hozoSkiaBacked',
   'validCovered',
   'total',
   'comparable',

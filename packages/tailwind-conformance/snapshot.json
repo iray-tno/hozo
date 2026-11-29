@@ -6,11 +6,13 @@
   },
   "svgFilterWeb": {
     "total": 26,
-    "covered": 10
+    "covered": 26
   },
   "svgFilterNative": {
-    "total": 10,
-    "covered": 10,
+    "total": 26,
+    "covered": 26,
+    "upstreamBacked": 10,
+    "hozoSkiaBacked": 16,
     "upstreamStubs": 16
   },
   "svgFilterVersions": {
