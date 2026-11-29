@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import path from 'node:path'
+
+export async function checkDocsNavigation(browser, origin, artifacts) {
+  const docs = '/hozo/docs/'
+  const graphics = `${docs}graphics-and-media/`
+  const webview = `${graphics}webview/`
+  const messaging = `${webview}messaging/`
+  for (const width of [320, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } })
+    try {
+      await page.route('**/*', (route) =>
+        route.request().url().startsWith(origin) ? route.continue() : route.abort(),
+      )
+      await page.goto(origin + docs)
+      const menu = page.locator('button[popovertarget="starlight__sidebar"]')
+      const sidebar = page.locator('#starlight__sidebar')
+      const specialistGroup = sidebar
+        .locator('summary')
+        .filter({ hasText: /^Graphics & Embedded Content$/ })
+        .locator('..')
+      assert.equal(await specialistGroup.getAttribute('open'), null)
+      assert.equal(await page.getByRole('navigation', { name: 'Breadcrumb' }).count(), 0)
+      if (width === 320) await menu.click()
+      await sidebar.getByRole('link', { name: 'Button', exact: true }).click()
+      await page.waitForURL(`${origin}${docs}components/button/`)
+      assert.equal(await page.locator('h1#_top').textContent(), 'Button')
+      assert.equal(
+        await specialistGroup.getAttribute('open'),
+        null,
+        'Button must not open graphics',
+      )
+
+      if (width === 1280) {
+        // Deep pages must remain discoverable even while their group is closed.
+        await page.getByRole('button', { name: 'Search', exact: true }).click()
+        const search = page.getByRole('dialog', { name: 'Search' })
+        await search.locator('input').fill('WebView messaging')
+        await search.locator(`a[href="${messaging}"]`).first().click()
+        await page.waitForURL(origin + messaging)
+      } else {
+        // A direct visit must also work, without any prior menu state.
+        await page.goto(origin + messaging)
+      }
+      assert.notEqual(await specialistGroup.getAttribute('open'), null)
+      assert.equal(
+        await sidebar.locator(`a[href="${messaging}"]`).getAttribute('aria-current'),
+        'page',
+      )
+      const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
+      assert.deepEqual(
+        await breadcrumb.locator('a').evaluateAll((links) => links.map((link) => link.pathname)),
+        [docs, graphics, webview],
+      )
+      assert.equal(await breadcrumb.locator('[aria-current="page"]').textContent(), 'Messaging')
+      assert.equal(await page.locator('h1#_top').textContent(), 'WebView messaging')
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await breadcrumb.screenshot({ path: path.join(artifacts, `breadcrumb-${width}.png`) })
+      await breadcrumb.getByRole('link', { name: 'WebView', exact: true }).press('Enter')
+      await page.waitForURL(origin + webview)
+      await page.getByRole('main').getByRole('link', { name: 'WebView messaging' }).click()
+      await page.waitForURL(origin + messaging)
+      await breadcrumb.getByRole('link', { name: 'Graphics & Embedded Content' }).click()
+      await page.waitForURL(origin + graphics)
+      await page.getByRole('main').getByRole('link', { name: 'SVG', exact: true }).click()
+      await page.waitForURL(`${origin}${graphics}svg/`)
+    } finally {
+      await page.close()
+    }
+  }
+  console.log(
+    'Docs: Components, specialist navigation, Pagefind and breadcrumbs pass at 320/1280px',
+  )
+}
