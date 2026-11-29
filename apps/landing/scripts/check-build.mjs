@@ -244,6 +244,7 @@ for (const [docPath, expectedText] of [
   ['graphics-and-media/three', '@hozo/three/webgpu'],
   ['graphics-and-media/three/frame-updates', 'revision'],
   ['graphics-and-media/media', 'useWebVTTCaptions'],
+  ['graphics-and-media/media/bundled-assets', 'resolveExpoMediaAsset'],
   ['graphics-and-media/webview', 'react-native-webview'],
   ['reference/primitives', 'primitives, each compiled through both backends'],
   ['reference/patterns-and-form', 'CalendarDate'],

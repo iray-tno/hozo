@@ -71,7 +71,14 @@ export default defineConfig({
                 { slug: 'docs/graphics-and-media/three/frame-updates', label: 'Frame updates' },
               ],
             },
-            { slug: 'docs/graphics-and-media/media', label: 'Video & Audio' },
+            {
+              label: 'Video & Audio',
+              collapsed: true,
+              items: [
+                { slug: 'docs/graphics-and-media/media', label: 'Overview' },
+                { slug: 'docs/graphics-and-media/media/bundled-assets', label: 'Bundled assets' },
+              ],
+            },
             {
               label: 'WebView',
               collapsed: true,

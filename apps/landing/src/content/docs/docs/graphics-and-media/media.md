@@ -84,6 +84,9 @@ export function BundledSound({ clip }: { clip: string }) {
 }
 ```
 
+See [Bundled assets](./bundled-assets/) for an end-to-end example with a
+shared player, a Web URL, and a Native Metro asset ID.
+
 ## Shared controls and accessible seeking (`@hozo/media/seek`)
 
 Pass `controls={false}` to render headless media and pair it with `VideoControls`, `AudioControls`, or `useMediaSeek` + `@hozo/patterns`' `Slider`:
