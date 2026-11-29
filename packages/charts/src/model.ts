@@ -179,6 +179,11 @@ export interface ComposedChartInput extends ChartInput {
   curve?: Curve
   /** The right value axis, for the series that name it. */
   y2?: ChartYAxis
+  /**
+   * Each line series' name right of the plot, past the right axis' labels,
+   * level with its last value. Bars are not named: they end at every band.
+   */
+  endLabels?: boolean
 }
 
 export interface AreaChartInput extends LineChartInput {
@@ -909,8 +914,26 @@ export function composedChartModel(input: ComposedChartInput): ChartModel {
         ),
       }
     : input
-  const leftFrame = frame(keyed, extent(left.length ? left : [[0]], true))
-  const axis = right.length ? rightAxis(input, right, values, leftFrame) : undefined
+  const lines = input.series.flatMap((entry, i) => (entry.type === 'line' ? [i] : []))
+  const endRoom = input.endLabels
+    ? endLabelRoom(
+        lines.map((i) => input.series[i] as ComposedSeries),
+        fontSize,
+      )
+    : 0
+  // The names take the margin's place, past the right axis' labels; a
+  // reference's label goes beyond them both.
+  const framed = endRoom
+    ? {
+        ...keyed,
+        margin: {
+          ...input.margin,
+          right: input.margin?.right ?? endRoom + referenceRoom(input.references, fontSize),
+        },
+      }
+    : keyed
+  const leftFrame = frame(framed, extent(left.length ? left : [[0]], true))
+  const axis = right.length ? rightAxis(input, right, values, leftFrame, endRoom) : undefined
   const { plot, y, yTicks, references, legend } = axis
     ? frame(
         { ...keyed, margin: { ...input.margin, right: axis.margin } },
@@ -959,6 +982,26 @@ export function composedChartModel(input: ComposedChartInput): ChartModel {
     for (const [datum, point] of points.entries())
       if (point) marks.push({ kind: 'point', series, datum, cx: point[0], cy: point[1] })
   }
+  // Each line named level with its last value, read against its own axis.
+  const endLabels = endRoom
+    ? placeEndLabels(
+        lines.flatMap((series) => {
+          const column = values[series] ?? []
+          for (let datum = column.length - 1; datum >= 0; datum--) {
+            const value = column[datum]
+            if (value !== undefined)
+              return [
+                { series, y: scaleOf(series)(value), text: input.series[series]?.label ?? '' },
+              ]
+          }
+          return []
+        }),
+        plot,
+        fontSize,
+        axis?.width ?? 0,
+        endRoom,
+      )
+    : undefined
   return {
     width: input.width,
     height: input.height,
@@ -973,20 +1016,22 @@ export function composedChartModel(input: ComposedChartInput): ChartModel {
     centers,
     datumAt: nearest(centers),
     ...(axis ? { rightAxis: { ticks: axis.ticks(y), series: right, width: axis.width } } : {}),
+    ...(endLabels ? { endLabels } : {}),
   }
 }
 
 /**
  * The right axis: a domain for the series that name it, stepped so that
  * each of its ticks is level with one of the left axis', the room its
- * labels take, and a reference's label room beyond them, which then moves
- * out past the labels rather than over them.
+ * labels take, then `beyond` (end labels' room) and a reference's label
+ * room, which then moves out past them rather than over them.
  */
 function rightAxis(
   input: ComposedChartInput,
   right: number[],
   values: (number | undefined)[][],
   left: Frame,
+  beyond: number,
 ) {
   const fontSize = input.fontSize ?? 12
   const gap = fontSize / 2
@@ -1020,7 +1065,7 @@ function rightAxis(
   )
   return {
     width,
-    margin: input.margin?.right ?? width + referenceRoom(input.references, fontSize),
+    margin: input.margin?.right ?? width + beyond + referenceRoom(input.references, fontSize),
     /** The right scale over the left one's range: right values at left positions. */
     scale(y: ValueScale): ValueScale {
       const [d0, d1] = y.domain
@@ -1205,6 +1250,28 @@ function endLabelRoom(series: readonly ChartSeries[], fontSize: number): number 
 }
 
 /**
+ * The names at the heights wanted, spread a line apart inside the plot,
+ * their swatches starting a gap past the plot and `offset` (a right
+ * axis' labels).
+ */
+function placeEndLabels(
+  ends: readonly { series: number; y: number; text: string }[],
+  plot: { x: number; y: number; width: number; height: number },
+  fontSize: number,
+  offset: number,
+  width: number,
+): NonNullable<ChartModel['endLabels']> {
+  const at = spreadLabels(
+    ends.map((end) => end.y),
+    fontSize * 1.2,
+    plot.y,
+    plot.y + plot.height,
+  )
+  const x = round(plot.x + plot.width + offset + fontSize / 2)
+  return { labels: ends.map((end, i) => ({ ...end, x, y: at[i] as number })), width }
+}
+
+/**
  * `wanted` heights spread at least `spacing` apart, each as near its own as
  * that allows, inside `top` to `bottom`: two lines ending close together
  * get names a line apart rather than one over the other. Returned in the
@@ -1300,34 +1367,28 @@ function pointChart(input: LineChartInput, area: boolean | undefined): ChartMode
   // Each series named level with its last value, or a stacked band at the
   // middle of its last thickness, as its top edge is the next band's floor.
   // A series with no value has no name.
-  let endLabels: ChartModel['endLabels']
-  if (endRoom) {
-    const ends = spans.flatMap((column, series) => {
-      for (let datum = column.length - 1; datum >= 0; datum--) {
-        const span = column[datum]
-        if (span && Number.isFinite(centers[datum]))
-          return [
-            {
-              series,
-              y: area ? (y(span[0]) + y(span[1])) / 2 : y(span[1]),
-              text: input.series[series]?.label ?? '',
-            },
-          ]
-      }
-      return []
-    })
-    const at = spreadLabels(
-      ends.map((end) => end.y),
-      fontSize * 1.2,
-      plot.y,
-      plot.y + plot.height,
-    )
-    const x = round(plot.x + plot.width + fontSize / 2)
-    endLabels = {
-      labels: ends.map((end, i) => ({ ...end, x, y: at[i] as number })),
-      width: endRoom,
-    }
-  }
+  const endLabels = endRoom
+    ? placeEndLabels(
+        spans.flatMap((column, series) => {
+          for (let datum = column.length - 1; datum >= 0; datum--) {
+            const span = column[datum]
+            if (span && Number.isFinite(centers[datum]))
+              return [
+                {
+                  series,
+                  y: area ? (y(span[0]) + y(span[1])) / 2 : y(span[1]),
+                  text: input.series[series]?.label ?? '',
+                },
+              ]
+          }
+          return []
+        }),
+        plot,
+        fontSize,
+        0,
+        endRoom,
+      )
+    : undefined
   return {
     width: input.width,
     height: input.height,

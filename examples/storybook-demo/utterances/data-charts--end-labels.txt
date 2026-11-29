@@ -82,3 +82,52 @@ cell, $80
 end of row, Q4 $160 $120 $105 $80
 end of rowgroup
 end of table, Sales by quarter and region, stacked and named
+chart, Online revenue, in-store revenue and conversion, the lines named, 6 categories, Jan to Jun. Online: lowest $90 at Mar, highest $210 at May. In store: lowest $60 at Mar, highest $130 at Jun, 1 without a value. Conversion: lowest 2.1% at Jan, highest 4.7% at May. On the right axis: Conversion.
+table, Online revenue, in-store revenue and conversion, the lines named
+rowgroup
+row, Month Online In store Conversion
+columnheader, Month
+columnheader, Online
+columnheader, In store
+columnheader, Conversion
+end of row, Month Online In store Conversion
+end of rowgroup
+rowgroup
+row, Jan $120 $80 2.1%
+rowheader, Jan
+cell, $120
+cell, $80
+cell, 2.1%
+end of row, Jan $120 $80 2.1%
+row, Feb $200 No value 3.4%
+rowheader, Feb
+cell, $200
+cell, No value
+cell, 3.4%
+end of row, Feb $200 No value 3.4%
+row, Mar $90 $60 2.8%
+rowheader, Mar
+cell, $90
+cell, $60
+cell, 2.8%
+end of row, Mar $90 $60 2.8%
+row, Apr $160 $110 4.1%
+rowheader, Apr
+cell, $160
+cell, $110
+cell, 4.1%
+end of row, Apr $160 $110 4.1%
+row, May $210 $95 4.7%
+rowheader, May
+cell, $210
+cell, $95
+cell, 4.7%
+end of row, May $210 $95 4.7%
+row, Jun $180 $130 3.9%
+rowheader, Jun
+cell, $180
+cell, $130
+cell, 3.9%
+end of row, Jun $180 $130 3.9%
+end of rowgroup
+end of table, Online revenue, in-store revenue and conversion, the lines named
