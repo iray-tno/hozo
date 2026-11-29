@@ -1,0 +1,84 @@
+chart, Sales by quarter and region, named at the ends, 4 categories, Q1 to Q4. North: lowest $120 at Q1, highest $160 at Q4. South: lowest $90 at Q1, highest $120 at Q4. East: lowest $70 at Q1, highest $105 at Q4. West: lowest $50 at Q1, highest $80 at Q4. Target: $100.
+table, Sales by quarter and region, named at the ends
+rowgroup
+row, Quarter North South East West
+columnheader, Quarter
+columnheader, North
+columnheader, South
+columnheader, East
+columnheader, West
+end of row, Quarter North South East West
+end of rowgroup
+rowgroup
+row, Q1 $120 $90 $70 $50
+rowheader, Q1
+cell, $120
+cell, $90
+cell, $70
+cell, $50
+end of row, Q1 $120 $90 $70 $50
+row, Q2 $140 $100 $85 $60
+rowheader, Q2
+cell, $140
+cell, $100
+cell, $85
+cell, $60
+end of row, Q2 $140 $100 $85 $60
+row, Q3 $130 $115 $90 $75
+rowheader, Q3
+cell, $130
+cell, $115
+cell, $90
+cell, $75
+end of row, Q3 $130 $115 $90 $75
+row, Q4 $160 $120 $105 $80
+rowheader, Q4
+cell, $160
+cell, $120
+cell, $105
+cell, $80
+end of row, Q4 $160 $120 $105 $80
+end of rowgroup
+end of table, Sales by quarter and region, named at the ends
+chart, Sales by quarter and region, stacked and named, 4 categories, Q1 to Q4. North: lowest $120 at Q1, highest $160 at Q4. South: lowest $90 at Q1, highest $120 at Q4. East: lowest $70 at Q1, highest $105 at Q4. West: lowest $50 at Q1, highest $80 at Q4.
+table, Sales by quarter and region, stacked and named
+rowgroup
+row, Quarter North South East West
+columnheader, Quarter
+columnheader, North
+columnheader, South
+columnheader, East
+columnheader, West
+end of row, Quarter North South East West
+end of rowgroup
+rowgroup
+row, Q1 $120 $90 $70 $50
+rowheader, Q1
+cell, $120
+cell, $90
+cell, $70
+cell, $50
+end of row, Q1 $120 $90 $70 $50
+row, Q2 $140 $100 $85 $60
+rowheader, Q2
+cell, $140
+cell, $100
+cell, $85
+cell, $60
+end of row, Q2 $140 $100 $85 $60
+row, Q3 $130 $115 $90 $75
+rowheader, Q3
+cell, $130
+cell, $115
+cell, $90
+cell, $75
+end of row, Q3 $130 $115 $90 $75
+row, Q4 $160 $120 $105 $80
+rowheader, Q4
+cell, $160
+cell, $120
+cell, $105
+cell, $80
+end of row, Q4 $160 $120 $105 $80
+end of rowgroup
+end of table, Sales by quarter and region, stacked and named

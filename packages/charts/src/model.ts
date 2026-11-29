@@ -158,6 +158,19 @@ export type Curve = 'linear' | 'monotone'
 
 export interface LineChartInput extends ChartInput {
   curve?: Curve
+  /**
+   * Each series' name right of the plot, level with its last value, so a
+   * line is named where it ends rather than by matching its colour to the key.
+   */
+  endLabels?: boolean
+}
+
+/** A series' name right of the plot, at `y`, its swatch starting at `x`. */
+export interface EndLabel {
+  series: number
+  x: number
+  y: number
+  text: string
 }
 
 export interface ComposedChartInput extends ChartInput {
@@ -324,6 +337,11 @@ export interface ChartModel {
    * labels are, which a reference's label is placed beyond.
    */
   rightAxis?: { ticks: Tick[]; series: number[]; width: number }
+  /**
+   * Line and Area with `endLabels`: each series named right of the plot,
+   * and how wide they are, which a reference's label is placed beyond.
+   */
+  endLabels?: { labels: EndLabel[]; width: number }
 }
 
 /** A row's value: finite, or a gap. A string or null is a gap, not zero. */
@@ -1180,6 +1198,39 @@ export function monotoneSlopes(run: readonly Point[]): number[] {
 
 const round = (value: number) => Math.round(value * 100) / 100
 
+/** The room end labels take right of the plot: a gap, a swatch, a gap, the widest name and a gap. */
+function endLabelRoom(series: readonly ChartSeries[], fontSize: number): number {
+  const widest = Math.max(0, ...series.map((entry) => estimateTextWidth(entry.label, fontSize)))
+  return Math.ceil(fontSize * 2.25 + widest)
+}
+
+/**
+ * `wanted` heights spread at least `spacing` apart, each as near its own as
+ * that allows, inside `top` to `bottom`: two lines ending close together
+ * get names a line apart rather than one over the other. Returned in the
+ * order given.
+ */
+export function spreadLabels(
+  wanted: readonly number[],
+  spacing: number,
+  top: number,
+  bottom: number,
+): number[] {
+  const order = wanted.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y || a.i - b.i)
+  const placed = order.map((entry) => Math.min(Math.max(entry.y, top), bottom))
+  // Down from the top, each at least a line below the one above; then up
+  // from the bottom, so the last are not pushed out of the chart.
+  for (let k = 1; k < placed.length; k++)
+    placed[k] = Math.max(placed[k] as number, (placed[k - 1] as number) + spacing)
+  const last = placed.length - 1
+  if (last >= 0) placed[last] = Math.min(placed[last] as number, bottom)
+  for (let k = last - 1; k >= 0; k--)
+    placed[k] = Math.min(placed[k] as number, (placed[k + 1] as number) - spacing)
+  const out = new Array<number>(wanted.length)
+  for (const [k, entry] of order.entries()) out[entry.i] = round(placed[k] as number)
+  return out
+}
+
 export function lineChartModel(input: LineChartInput): ChartModel {
   return pointChart(input, undefined)
 }
@@ -1202,7 +1253,18 @@ function pointChart(input: LineChartInput, area: boolean | undefined): ChartMode
   const drawn = log ? positive(values) : values
   const domain =
     area === undefined ? extent(drawn, false) : area ? stackedExtent(values) : extent(values, true)
-  const { plot, y, yTicks, references, legend } = frame(input, domain, log)
+  const endRoom = input.endLabels ? endLabelRoom(input.series, fontSize) : 0
+  // The names take the margin's place; a reference's label goes beyond them.
+  const framed = endRoom
+    ? {
+        ...input,
+        margin: {
+          ...input.margin,
+          right: input.margin?.right ?? endRoom + referenceRoom(input.references, fontSize),
+        },
+      }
+    : input
+  const { plot, y, yTicks, references, legend } = frame(framed, domain, log)
   const placed = input.x.type === 'time' ? timeAxis(input, plot, fontSize) : undefined
   const x: BandScale<number> = pointScale(
     input.data.map((_, i) => i),
@@ -1235,6 +1297,37 @@ function pointChart(input: LineChartInput, area: boolean | undefined): ChartMode
     for (const [datum, point] of points.entries())
       if (point) marks.push({ kind: 'point', series, datum, cx: point[0], cy: point[1] })
   }
+  // Each series named level with its last value, or a stacked band at the
+  // middle of its last thickness, as its top edge is the next band's floor.
+  // A series with no value has no name.
+  let endLabels: ChartModel['endLabels']
+  if (endRoom) {
+    const ends = spans.flatMap((column, series) => {
+      for (let datum = column.length - 1; datum >= 0; datum--) {
+        const span = column[datum]
+        if (span && Number.isFinite(centers[datum]))
+          return [
+            {
+              series,
+              y: area ? (y(span[0]) + y(span[1])) / 2 : y(span[1]),
+              text: input.series[series]?.label ?? '',
+            },
+          ]
+      }
+      return []
+    })
+    const at = spreadLabels(
+      ends.map((end) => end.y),
+      fontSize * 1.2,
+      plot.y,
+      plot.y + plot.height,
+    )
+    const x = round(plot.x + plot.width + fontSize / 2)
+    endLabels = {
+      labels: ends.map((end, i) => ({ ...end, x, y: at[i] as number })),
+      width: endRoom,
+    }
+  }
   return {
     width: input.width,
     height: input.height,
@@ -1249,6 +1342,7 @@ function pointChart(input: LineChartInput, area: boolean | undefined): ChartMode
     centers,
     datumAt: nearest(centers),
     ...(log ? { log } : {}),
+    ...(endLabels ? { endLabels } : {}),
   }
 }
 

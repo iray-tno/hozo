@@ -95,6 +95,8 @@ export type LineChartProps = Common &
     points?: boolean
     /** Straight between values (the default), or a monotone curve through them. */
     curve?: Curve
+    /** Each series' name right of the plot, level with where its line ends. */
+    endLabels?: boolean
   }
 
 export type AreaChartProps = LineChartProps & Pick<AreaChartInput, 'stacked'>

@@ -516,6 +516,37 @@ const Drawing = memo(function Drawing({
           ) : null,
         )}
       </G>
+      {model.endLabels ? (
+        <G>
+          {/* Each name in the text colour, beside a swatch of its line that carries the colour. */}
+          {model.endLabels.labels.map((label) => {
+            const color = seriesColor(label.series, series[label.series]?.color, look.palette)
+            return (
+              <G key={`e${label.series}`}>
+                <Line
+                  x1={label.x}
+                  x2={label.x + fontSize}
+                  y1={label.y}
+                  y2={label.y}
+                  stroke={color}
+                  strokeWidth={look.line.width}
+                  strokeLinecap="round"
+                  strokeDasharray={look.texture ? dashOf(label.series, look.line.width) : undefined}
+                />
+                <SvgText
+                  x={label.x + fontSize * 1.5}
+                  y={label.y}
+                  dy={fontSize * 0.35}
+                  fill={ink}
+                  fontSize={fontSize}
+                >
+                  {label.text}
+                </SvgText>
+              </G>
+            )
+          })}
+        </G>
+      ) : null}
       {model.legend?.length ? (
         <SeriesLegend
           model={model}
@@ -774,8 +805,14 @@ function ReferenceLabel({ reference, model, ink, fontSize }: ReferenceProps) {
     </SvgText>
   ) : (
     <SvgText
-      // Past the right axis' labels when there is one, which the margin left room for.
-      x={plot.x + plot.width + (model.rightAxis?.width ?? 0) + fontSize / 2}
+      // Past the right axis' labels or the end labels, which the margin left room for.
+      x={
+        plot.x +
+        plot.width +
+        (model.rightAxis?.width ?? 0) +
+        (model.endLabels?.width ?? 0) +
+        fontSize / 2
+      }
       y={at}
       dy={fontSize * 0.35}
       fill={ink}
