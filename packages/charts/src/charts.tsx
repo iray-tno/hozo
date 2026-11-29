@@ -7,7 +7,7 @@
 // rather than this module importing one: an explicit `.tsx` import would
 // pick the Web half on Native too.
 
-import { type ComponentType, type ReactNode, useId, useMemo, useState } from 'react'
+import { type ComponentType, memo, type ReactNode, useId, useMemo, useRef, useState } from 'react'
 import { datumSentence, nextDatum } from './active.ts'
 import { type BrushModel, type BrushRange, brushModel, clampRange, rangeNote } from './brush.ts'
 import { BrushSvg } from './brush-svg.tsx'
@@ -243,6 +243,16 @@ function lastWidth(model: (width: number) => ChartModel): (width: number) => Cha
   }
 }
 
+/**
+ * The props without `brush`, which the brush reads and the chart does not:
+ * an options object written inline is new on every render, and would
+ * otherwise rebuild the chart with it.
+ */
+function withoutBrush<P extends Brushable>(props: P): Omit<P, 'brush'> {
+  const { brush: _brush, ...rest } = props
+  return rest
+}
+
 /** Light when the platform gives no way to ask, as in a test. */
 const noScheme = (): ColorScheme => 'light'
 /** Still when the platform gives no way to ask. */
@@ -252,13 +262,43 @@ const noMotion = () => true
  * The drawing, moving to a new model when `version` changes. It is the
  * data, so a resize or a new theme redraws at once and only new data moves.
  */
-function MovingSvg({
+const MovingSvg = memo(function MovingSvg({
   version,
   enabled,
   model,
   ...props
 }: ChartSvgProps & { version: unknown; enabled: boolean }) {
   return <ChartSvg {...props} model={useAnimatedModel(model, version, enabled)} />
+})
+
+/** Whether two props objects hold the same values, each compared by identity. */
+export function sameProps(a: object, b: object): boolean {
+  if (a === b) return true
+  const left = a as Record<string, unknown>
+  const right = b as Record<string, unknown>
+  const keys = Object.keys(left)
+  if (keys.length !== Object.keys(right).length) return false
+  return keys.every((key) => Object.hasOwn(right, key) && Object.is(left[key], right[key]))
+}
+
+/**
+ * `value`, or the one given last time when it holds the same values. A
+ * screen that re-renders passes its chart a new props object with the same
+ * data, series and axes in it; kept, it leaves the model, the table and the
+ * marks as they were rather than rebuilding them (docs/measurements/charts-scale.md).
+ */
+function useSameProps<T extends object>(value: T): T {
+  const kept = useRef(value)
+  if (!sameProps(kept.current, value)) kept.current = value
+  return kept.current
+}
+
+/** What a chart component makes of its props: the shared props, and its model. */
+interface Built {
+  props: Common
+  model: (width: number, theme: ResolvedChartTheme) => ChartModel
+  points?: boolean
+  colors?: readonly string[]
 }
 
 export function createCharts(
@@ -267,26 +307,31 @@ export function createCharts(
   useReducedMotion: () => boolean = noMotion,
   BrushBox?: ComponentType<BrushBoxComponentProps>,
 ) {
-  function Chart({
-    props,
-    model,
-    points,
-    colors,
+  /**
+   * One chart: `build` turns its props into the shared props and the model.
+   * Each `build` is made once, here, so it keeps its identity, and it runs
+   * again only when a prop changes value: the model it returns is what the
+   * layout, the table and the marks are kept against.
+   */
+  function Chart<P extends object>({
+    input,
+    build,
     shown,
   }: {
-    props: Common
-    model: (width: number, theme: ResolvedChartTheme) => ChartModel
-    points?: boolean
-    colors?: readonly string[]
+    input: P
+    build: (input: P) => Built
     shown?: Shown
   }) {
+    const same = useSameProps(input)
+    const { props, model, points, colors } = useMemo(() => build(same), [build, same])
     const { accessibilityLabel, width, textColor, showTable, height, fontSize, x, y } = props
     // The table does not depend on the width, so it is built once from a
     // model at any width rather than waiting for the box to be measured: a
     // screen reader and server rendering both get it on the first pass.
     // Moving the active datum re-renders this component and nothing above
-    // it, so `model` keeps its identity across those steps and the layout,
-    // the table and the marks are reused rather than rebuilt per key press.
+    // it, and a screen re-rendering around it passes props of the same
+    // values, so `model` keeps its identity across both and the layout, the
+    // table and the marks are reused rather than rebuilt.
     const theme = useChartTheme(props.theme, useSystemScheme)
     const reduced = useReducedMotion()
     const moves = (props.animate ?? true) && !reduced
@@ -445,107 +490,96 @@ export function createCharts(
     )
   }
 
-  /** `draw` as a chart that takes `brush`: drawn as it is without one. */
-  function brushable<P extends Common & Brushable>(draw: (props: P, shown?: Shown) => ReactNode) {
+  /** `build` as a chart that takes `brush`: drawn as it is without one. */
+  function brushable<P extends Common & Brushable>(build: (props: Omit<P, 'brush'>) => Built) {
+    const draw = (props: P, shown?: Shown) => (
+      <Chart input={withoutBrush(props)} build={build} shown={shown} />
+    )
     return (props: P) => (props.brush ? <BrushedChart props={props} draw={draw} /> : draw(props))
   }
 
-  const BarChart = brushable<BarChartProps>(({ stacked, horizontal, ...props }, shown) => (
-    <Chart
-      props={props}
-      shown={shown}
-      model={(width, theme) =>
-        barChartModel({ ...props, stacked, horizontal, width, bar: theme.bar })
-      }
-    />
-  ))
+  const BarChart = brushable<BarChartProps>(({ stacked, horizontal, ...props }) => ({
+    props,
+    model: (width, theme) =>
+      barChartModel({ ...props, stacked, horizontal, width, bar: theme.bar }),
+  }))
 
-  const LineChart = brushable<LineChartProps>(({ points, ...props }, shown) => (
-    <Chart
-      props={props}
-      shown={shown}
-      points={points}
-      model={(width) => lineChartModel({ ...props, width })}
-    />
-  ))
+  const LineChart = brushable<LineChartProps>(({ points, ...props }) => ({
+    props,
+    points,
+    model: (width) => lineChartModel({ ...props, width }),
+  }))
 
-  const AreaChart = brushable<AreaChartProps>(({ points, stacked, ...props }, shown) => (
-    <Chart
-      props={props}
-      shown={shown}
-      points={points}
-      model={(width) => areaChartModel({ ...props, stacked, width })}
-    />
-  ))
+  const AreaChart = brushable<AreaChartProps>(({ points, stacked, ...props }) => ({
+    props,
+    points,
+    model: (width) => areaChartModel({ ...props, stacked, width }),
+  }))
 
   // A right-axis series is read in the right axis' format, in the table,
   // the tooltip, the sentence and the summary, unless it names its own.
-  const ComposedChart = brushable<ComposedChartProps>(({ points, ...props }, shown) => (
-    <Chart
-      props={{
-        ...props,
-        // Not in the left axis' format, which may be another unit altogether.
-        series: props.series.map((entry) =>
-          entry.axis === 'right'
-            ? { ...entry, format: entry.format ?? props.y2?.format ?? defaultFormat }
-            : entry,
-        ),
-      }}
-      shown={shown}
-      points={points}
-      model={(width, theme) => composedChartModel({ ...props, width, bar: theme.bar })}
-    />
-  ))
+  const ComposedChart = brushable<ComposedChartProps>(({ points, ...props }) => ({
+    props: {
+      ...props,
+      // Not in the left axis' format, which may be another unit altogether.
+      series: props.series.map((entry) =>
+        entry.axis === 'right'
+          ? { ...entry, format: entry.format ?? props.y2?.format ?? defaultFormat }
+          : entry,
+      ),
+    },
+    points,
+    model: (width, theme) => composedChartModel({ ...props, width, bar: theme.bar }),
+  }))
 
   // A radar reads as a line chart does, one row per spoke, clockwise from
   // twelve o'clock, so the arrow keys go round it in the table's order.
-  function RadarChart({ points, ...props }: RadarChartProps) {
-    return (
-      <Chart
-        props={props}
-        points={points}
-        model={(width) => radarChartModel({ ...props, width })}
-      />
-    )
+  const radar = ({ points, ...props }: RadarChartProps): Built => ({
+    props,
+    points,
+    model: (width) => radarChartModel({ ...props, width }),
+  })
+  function RadarChart(props: RadarChartProps) {
+    return <Chart input={props} build={radar} />
   }
 
   // Radial bars read as bars do: a row per ring, outermost first, with
   // every series on it, Down and Up stepping inward and out.
+  const radialBar = (props: RadialBarChartProps): Built => ({
+    props,
+    model: (width, theme) => radialBarChartModel({ ...props, width, bar: theme.bar }),
+  })
   function RadialBarChart(props: RadialBarChartProps) {
-    return (
-      <Chart
-        props={props}
-        model={(width, theme) => radialBarChartModel({ ...props, width, bar: theme.bar })}
-      />
-    )
+    return <Chart input={props} build={radialBar} />
   }
 
   // The table's first column is the point's name, or its x value when
   // there is none; the model adds an x column after a name.
-  function ScatterChart({ x, name, ...props }: ScatterChartProps) {
-    return (
-      <Chart
-        props={{
-          ...props,
-          x: { key: name?.key ?? x.key, label: name ? (name.label ?? 'Name') : x.label },
-        }}
-        points
-        model={(width) => scatterChartModel({ ...props, x, name, width })}
-      />
-    )
+  const scatter = ({ x, name, ...props }: ScatterChartProps): Built => ({
+    props: {
+      ...props,
+      x: { key: name?.key ?? x.key, label: name ? (name.label ?? 'Name') : x.label },
+    },
+    points: true,
+    model: (width) => scatterChartModel({ ...props, x, name, width }),
+  })
+  function ScatterChart(props: ScatterChartProps) {
+    return <Chart input={props} build={scatter} />
   }
 
   // A pie is one series whose values are also read as shares of the
   // whole, so the table, the summary and the sentence say "$120 (40%)".
-  function PieChart({ value, colors, innerRadius, ...props }: PieChartProps) {
-    const format = shareFormat(props.data, value.key, value.format)
-    return (
-      <Chart
-        props={{ ...props, series: [{ key: value.key, label: value.label }], y: { format } }}
-        colors={colors}
-        model={(width) => pieChartModel({ ...props, value, innerRadius, width })}
-      />
-    )
+  const pie = ({ value, colors, innerRadius, ...props }: PieChartProps): Built => ({
+    props: {
+      ...props,
+      series: [{ key: value.key, label: value.label }],
+      y: { format: shareFormat(props.data, value.key, value.format) },
+    },
+    colors,
+    model: (width) => pieChartModel({ ...props, value, innerRadius, width }),
+  })
+  function PieChart(props: PieChartProps) {
+    return <Chart input={props} build={pie} />
   }
 
   function DonutChart({ innerRadius = 0.6, ...props }: PieChartProps) {
@@ -554,45 +588,47 @@ export function createCharts(
 
   // A funnel is the stage counts and, as a second series in the same table,
   // what each stage kept of the one before, each read in its own format.
-  function FunnelChart({ value, ...props }: FunnelChartProps) {
-    return (
-      <Chart
-        props={{ ...props, series: funnelSeries(value) }}
-        model={(width) => funnelChartModel({ ...props, value, width })}
-      />
-    )
+  const funnel = ({ value, ...props }: FunnelChartProps): Built => ({
+    props: { ...props, series: funnelSeries(value) },
+    model: (width) => funnelChartModel({ ...props, value, width }),
+  })
+  function FunnelChart(props: FunnelChartProps) {
+    return <Chart input={props} build={funnel} />
   }
 
   // A treemap is its nodes' values and, as a second series in the same
   // table, each one's share of its group, as a funnel reads its stages.
-  function TreemapChart({ value, colors, childrenKey, rootLabel, ...props }: TreemapChartProps) {
-    return (
-      <Chart
-        props={{ ...props, series: treemapSeries(value) }}
-        colors={colors}
-        model={(width, theme) =>
-          treemapChartModel({ ...props, value, childrenKey, rootLabel, width }, (tone) =>
-            seriesColor(tone, colors?.[tone], theme.palette),
-          )
-        }
-      />
-    )
+  const treemap = ({
+    value,
+    colors,
+    childrenKey,
+    rootLabel,
+    ...props
+  }: TreemapChartProps): Built => ({
+    props: { ...props, series: treemapSeries(value) },
+    colors,
+    model: (width, theme) =>
+      treemapChartModel({ ...props, value, childrenKey, rootLabel, width }, (tone) =>
+        seriesColor(tone, colors?.[tone], theme.palette),
+      ),
+  })
+  function TreemapChart(props: TreemapChartProps) {
+    return <Chart input={props} build={treemap} />
   }
 
   // A Sankey is read a flow at a time, in the table's order: each row
   // names where it leaves and where it enters, its value, and its share of
   // what leaves its source.
-  function SankeyChart({ value, source, target, nodes, ...props }: SankeyChartProps) {
-    return (
-      <Chart
-        props={{
-          ...props,
-          x: { key: source ?? 'source', label: 'From' },
-          series: sankeySeries(value),
-        }}
-        model={(width) => sankeyChartModel({ ...props, value, source, target, nodes, width })}
-      />
-    )
+  const sankey = ({ value, source, target, nodes, ...props }: SankeyChartProps): Built => ({
+    props: {
+      ...props,
+      x: { key: source ?? 'source', label: 'From' },
+      series: sankeySeries(value),
+    },
+    model: (width) => sankeyChartModel({ ...props, value, source, target, nodes, width }),
+  })
+  function SankeyChart(props: SankeyChartProps) {
+    return <Chart input={props} build={sankey} />
   }
 
   return {

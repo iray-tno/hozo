@@ -53,8 +53,8 @@
     "test": "node -e \"require('node:fs').rmSync('.test-build', { recursive: true, force: true })\" && tsc -p tsconfig.test.json && node --test .test-build/*.test.js"
   },
   "dependencies": {
-    "@hozo/svg": "workspace:^",
-    "@hozo/semantics": "workspace:^"
+    "@hozo/semantics": "workspace:^",
+    "@hozo/svg": "workspace:^"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -71,6 +71,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-native": "^0.87.1",
-    "react-native-svg": "^15.15.5"
+    "react-native-svg": "^15.15.5",
+    "react-test-renderer": "^19.2.8"
   }
 }
