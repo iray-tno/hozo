@@ -3,6 +3,9 @@ import { hozoViewBase, hozoViewClassName } from '@hozo/engine'
 import type { CSSProperties, ReactNode } from 'react'
 import { meterGauge } from './meter-gauge.ts'
 
+export { Breadcrumb, type BreadcrumbProps } from './breadcrumb.tsx'
+export type { BreadcrumbAncestor, BreadcrumbTextPart } from './breadcrumb-types.ts'
+
 export interface SemanticsUniversalProps {
   className?: string
   children?: ReactNode

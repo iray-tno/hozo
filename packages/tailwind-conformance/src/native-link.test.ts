@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { createCompiler } from '@hozo/compiler'
+import { lowerModule } from '@hozo/compiler/lower'
 import { HozoNavigationProvider } from '@hozo/engine/navigation'
+import { loadTheme } from '@hozo/tailwind'
 import { loadNativeModule, type Tree } from './native-render.ts'
 
 const require = createRequire(import.meta.url)
@@ -261,5 +266,114 @@ test('plain Link retains function children, pressed-only host styles, disabled a
   } finally {
     stub.Linking.openURL = previous
     renderer.act(() => root?.unmount())
+  }
+})
+
+test('themed Breadcrumb compiles on both platforms and keeps the same links and current page on Native', async () => {
+  const { Trail } = loadNativeModule(`
+    import { Breadcrumb, View } from '@hozo/core';
+    export function Trail(props) {
+      return <View className="p-4"><Breadcrumb {...props} /></View>;
+    }
+  `)
+  const { Breadcrumb } = require('@hozo/semantics')
+  const ui = new URL('../../ui/', import.meta.url)
+  const theme = await loadTheme(
+    '@import "tailwindcss"; @import "./src/theme.css";',
+    fileURLToPath(ui),
+  )
+  const file = fileURLToPath(new URL('src/breadcrumb.tsx', ui))
+  const root = fileURLToPath(new URL('../../', ui))
+  const source = readFileSync(file, 'utf8')
+  const compiler = createCompiler(theme)
+  const web = lowerModule(source, file, file, compiler, root)
+  assert.ok(web)
+  for (const token of ['hozo-accent-text', 'hozo-text', 'hozo-text-subtle']) {
+    assert.ok(web.css.includes(`color: var(--color-${token});`), token)
+    assert.ok(web.css.includes(`color: var(--color-${token}--dark);`), token)
+  }
+  const { Breadcrumb: Styled } = loadNativeModule(source, undefined, { root, compiler })
+  for (const component of [Trail, Breadcrumb, Styled]) {
+    const destinations: string[] = []
+    const adapter = {
+      navigate({ href }: { href: string }) {
+        destinations.push(href)
+        return true
+      },
+    }
+    let tree: ReturnType<typeof renderer.create>
+    try {
+      renderer.act(() => {
+        tree = renderer.create(
+          react.createElement(
+            HozoNavigationProvider,
+            { adapter },
+            react.createElement(component, {
+              testID: 'trail',
+              current: 'Button',
+              ancestors: [
+                { label: 'Docs', href: '/docs' },
+                { label: 'Components', href: '/docs/components' },
+              ],
+            }),
+          ),
+        )
+      })
+      const trail = tree.root.find(
+        (node: { type: unknown; props: { testID?: string } }) =>
+          node.type === 'View' && node.props.testID === 'trail',
+      ).props
+      assert.equal(trail.role, 'navigation')
+      assert.equal(trail.accessible, false)
+      assert.equal(trail.style[0].flexWrap, 'wrap')
+
+      const links = tree.root.findAllByType('Pressable')
+      assert.equal(links.length, 2)
+      for (const link of links) {
+        assert.equal(link.props.accessibilityRole, 'link')
+        link.props.onPress({ defaultPrevented: false })
+      }
+      assert.deepEqual(destinations, ['/docs', '/docs/components'])
+
+      const current = tree.root.findByProps({ accessibilityLabel: 'Button, current page' })
+      assert.equal(current.type, 'Text')
+      assert.equal(current.props.accessible, true)
+      assert.equal(current.props.onPress, undefined)
+      assert.equal(tree.root.findAllByProps({ 'aria-hidden': true }).length, 2)
+
+      if (component === Styled) {
+        // The theme colors must be present on the actual Native Text hosts,
+        // not only in the emitted styles or on an ancestor View.
+        const texts = tree.root
+          .findAllByType('Text')
+          .flatMap((text: { children: unknown[]; props: { style: unknown } }) =>
+            text.children.every((child) => typeof child === 'string')
+              ? [
+                  {
+                    label: text.children.join(''),
+                    color: stub.StyleSheet.flatten(text.props.style)?.color,
+                  },
+                ]
+              : [],
+          )
+        for (const [label, token] of [
+          ['Docs', 'hozo-accent-text'],
+          ['Button', 'hozo-text'],
+          ['/', 'hozo-text-subtle'],
+        ]) {
+          const color = theme.colors.find((entry) => entry.token === token)?.hex
+          assert.ok(color, token)
+          assert.ok(
+            texts.some(
+              (text: { label: string; color: unknown }) =>
+                text.label === label && text.color === color,
+            ),
+            `expected ${label} in ${color}; received ${JSON.stringify(texts)}`,
+          )
+        }
+      }
+    } finally {
+      renderer.act(() => tree?.unmount())
+    }
   }
 })

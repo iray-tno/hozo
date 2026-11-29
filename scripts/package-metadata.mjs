@@ -165,6 +165,7 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'design-system', 'tailwind', 'accessibility'],
   },
   semantics: {
+    dependencyOverrides: { '@hozo/primitives': 'workspace:^' },
     exports: { '.': './dist/index.js' },
     // Absent until now, and `index.native.tsx` was unreachable because of
     // it: Metro resolved the DOM build and rendered <div> on a phone.

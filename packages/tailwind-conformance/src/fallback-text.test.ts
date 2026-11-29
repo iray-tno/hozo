@@ -103,6 +103,7 @@ const NEEDS_MORE_THAN_CHILDREN = new Map([
   ['HozoAvatar', 'The same component under its other published name.'],
   ['Pagination', 'Draws numbered controls from its props; it takes no children.'],
   ['HozoPagination', 'The same component under its other published name.'],
+  ['Breadcrumb', 'Labels come from ancestors and current; it does not accept children.'],
   ['Stepper', 'Draws its steps from the `steps` prop; it takes no children.'],
   ['OtpInput', 'An input drawn as cells from its value; it takes no children.'],
   ['CommandPalette', 'Draws its commands from the `commands` prop; it takes no children.'],
