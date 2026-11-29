@@ -32,6 +32,13 @@ export interface ChartTheme {
   line?: { width?: number; pointRadius?: number }
   /** Gridlines and the baseline, as a fraction of the text colour. */
   frame?: { grid?: number; axis?: number }
+  /**
+   * A pattern over each filled series after the first and a dash on each
+   * line after the first, so series are told apart without their colours:
+   * for readers who cannot tell the colours apart, and for print. Off by
+   * default.
+   */
+  texture?: boolean
 }
 
 export interface ResolvedChartTheme {
@@ -40,6 +47,7 @@ export interface ResolvedChartTheme {
   bar: { radius: number; maxWidth: number; gap: number }
   line: { width: number; pointRadius: number }
   frame: { grid: number; axis: number }
+  texture: boolean
 }
 
 export const DEFAULT_THEME: ResolvedChartTheme = {
@@ -47,6 +55,7 @@ export const DEFAULT_THEME: ResolvedChartTheme = {
   bar: { radius: 4, maxWidth: 24, gap: 2 },
   line: { width: 2, pointRadius: 4 },
   frame: { grid: 0.1, axis: 0.3 },
+  texture: false,
 }
 
 /** `over` on top of `base`, field by field, so a theme can change one thing. */
@@ -57,6 +66,7 @@ export function mergeTheme(base: ChartTheme, over?: ChartTheme): ChartTheme {
     bar: { ...base.bar, ...over.bar },
     line: { ...base.line, ...over.line },
     frame: { ...base.frame, ...over.frame },
+    texture: over.texture ?? base.texture,
   }
 }
 
@@ -74,6 +84,7 @@ export function resolveTheme(theme: ChartTheme, scheme: ColorScheme): ResolvedCh
     bar: { ...DEFAULT_THEME.bar, ...defined(theme.bar) },
     line: { ...DEFAULT_THEME.line, ...defined(theme.line) },
     frame: { ...DEFAULT_THEME.frame, ...defined(theme.frame) },
+    texture: theme.texture ?? DEFAULT_THEME.texture,
   }
 }
 

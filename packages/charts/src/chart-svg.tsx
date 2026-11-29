@@ -4,8 +4,8 @@
 // carries no name: the box hides it from a screen reader, which reads the
 // table of the data instead.
 
-import { Circle, G, Line, Path, Rect, Svg, SvgText } from '@hozo/svg'
-import { memo } from 'react'
+import { Circle, Defs, G, Line, Path, Pattern, Rect, Svg, SvgText } from '@hozo/svg'
+import { memo, type ReactNode, useId } from 'react'
 import { datumRows, datumTitle, tooltipBox } from './active.ts'
 import {
   barPath,
@@ -18,7 +18,71 @@ import { seriesColor } from './palette.ts'
 import { arcPath } from './pie.ts'
 import { sweepPath } from './radial-bar.ts'
 import { FLOW_OPACITY, flowPath } from './sankey.ts'
+import { dashOf, TEXTURE_OPACITY, TEXTURE_SIZE, TEXTURES, textureOf } from './texture.ts'
 import { DEFAULT_THEME, type ResolvedChartTheme } from './theme.tsx'
+import { labelInk } from './treemap.ts'
+
+/**
+ * Fills that are a colour, or with the theme's `texture` on, a pattern
+ * over it. Each pattern is defined once, under ids starting `prefix`, by
+ * `defs()` once everything that uses one has asked for it.
+ */
+function texturer(prefix: string, on: boolean) {
+  const used = new Map<string, { id: string; color: string; index: number }>()
+  return {
+    fill(index: number, color: string): string {
+      if (!on || !textureOf(index)) return color
+      const key = `${index % TEXTURES.length}|${color}`
+      let entry = used.get(key)
+      if (!entry) {
+        entry = { id: `${prefix}${used.size}`, color, index }
+        used.set(key, entry)
+      }
+      return `url(#${entry.id})`
+    },
+    defs(): ReactNode {
+      if (used.size === 0) return null
+      return (
+        <Defs>
+          {[...used.values()].map(({ id, color, index }) => {
+            const texture = textureOf(index)
+            const ink = labelInk(color)
+            return (
+              <Pattern
+                key={id}
+                id={id}
+                width={TEXTURE_SIZE}
+                height={TEXTURE_SIZE}
+                patternUnits="userSpaceOnUse"
+              >
+                <Rect width={TEXTURE_SIZE} height={TEXTURE_SIZE} fill={color} />
+                {texture?.mode === 'fill' ? (
+                  <Path d={texture.d} fill={ink} fillOpacity={TEXTURE_OPACITY} />
+                ) : (
+                  <Path
+                    d={texture?.d}
+                    fill="none"
+                    stroke={ink}
+                    strokeOpacity={TEXTURE_OPACITY}
+                    strokeWidth={1.25}
+                  />
+                )}
+              </Pattern>
+            )
+          })}
+        </Defs>
+      )
+    },
+  }
+}
+
+/** Which texture a filled mark takes: its slice's or group's, else its series'. */
+function textureIndex(mark: ChartModel['marks'][number]): number {
+  if (mark.kind === 'arc' || mark.kind === 'cell') return mark.tone
+  if (mark.kind === 'bar' || mark.kind === 'area' || mark.kind === 'sweep') return mark.series
+  // A funnel's stages and a Sankey's flows are one series, plain.
+  return 0
+}
 
 // The frame recedes so the data is the loudest thing on the chart. Gridlines
 // and the baseline are a fraction of the surrounding text colour rather than
@@ -59,6 +123,7 @@ export function ChartSvg({
   look = DEFAULT_THEME,
 }: ChartSvgProps) {
   const ink = textColor ?? 'currentColor'
+  const id = `t${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   return (
     <Svg
       width={model.width}
@@ -74,6 +139,7 @@ export function ChartSvg({
         ink={ink}
         colors={colors}
         look={look}
+        id={id}
       />
       {active !== undefined && active >= 0 && active < model.categories.length ? (
         <Tooltip
@@ -86,6 +152,7 @@ export function ChartSvg({
           points={points}
           colors={colors}
           look={look}
+          id={`${id}t`}
         />
       ) : null}
     </Svg>
@@ -106,6 +173,7 @@ const Drawing = memo(function Drawing({
   ink,
   colors,
   look,
+  id,
 }: {
   model: ChartModel
   series: readonly ChartSeries[]
@@ -114,12 +182,17 @@ const Drawing = memo(function Drawing({
   ink: string
   look: ResolvedChartTheme
   colors?: readonly string[]
+  /** Starts the ids of this drawing's textures. */
+  id: string
 }) {
   const { plot, radial, horizontal } = model
+  const paint = texturer(`${id}m`, look.texture)
+  // A key's block, a little larger when textured so a whole tile shows.
+  const block = fontSize * (look.texture ? 1 : 0.75)
   const bottom = plot.y + plot.height
   // Gridlines run across the value axis: horizontal for upright charts,
   // vertical when the bars lie down. The category axis has none.
-  return (
+  const body = (
     <>
       <G>
         {model.yTicks.map((tick) => (
@@ -315,7 +388,8 @@ const Drawing = memo(function Drawing({
       </G>
       <G>
         {model.marks.map((mark) => {
-          const color = markColor(mark, series, colors, look.palette)
+          const solid = markColor(mark, series, colors, look.palette)
+          const color = paint.fill(textureIndex(mark), solid)
           switch (mark.kind) {
             case 'arc':
               return <Path key={`s${mark.datum}`} d={mark.path} fill={color} />
@@ -389,8 +463,9 @@ const Drawing = memo(function Drawing({
                   key={`l${mark.series}`}
                   d={mark.path}
                   fill="none"
-                  stroke={color}
+                  stroke={solid}
                   strokeWidth={look.line.width}
+                  strokeDasharray={look.texture ? dashOf(mark.series, look.line.width) : undefined}
                   strokeLinejoin="round"
                   strokeLinecap="round"
                 />
@@ -402,7 +477,7 @@ const Drawing = memo(function Drawing({
                   cx={mark.cx}
                   cy={mark.cy}
                   r={look.line.pointRadius}
-                  fill={color}
+                  fill={solid}
                 />
               ) : null
           }
@@ -442,7 +517,14 @@ const Drawing = memo(function Drawing({
         )}
       </G>
       {model.legend?.length ? (
-        <SeriesLegend model={model} series={series} fontSize={fontSize} ink={ink} look={look} />
+        <SeriesLegend
+          model={model}
+          series={series}
+          fontSize={fontSize}
+          ink={ink}
+          look={look}
+          id={`${id}k`}
+        />
       ) : null}
       {model.funnel ? (
         <G>
@@ -493,12 +575,15 @@ const Drawing = memo(function Drawing({
           {model.tree.legend.map((key) => (
             <G key={`k${key.series}`}>
               <Rect
-                x={key.x + fontSize * 0.125}
-                y={key.y + fontSize * 0.8 - fontSize * 0.375}
-                width={fontSize * 0.75}
-                height={fontSize * 0.75}
+                x={key.x + (fontSize - block) / 2}
+                y={key.y + fontSize * 0.8 - block / 2}
+                width={block}
+                height={block}
                 rx={2}
-                fill={seriesColor(key.series, colors?.[key.series], look.palette)}
+                fill={paint.fill(
+                  key.series,
+                  seriesColor(key.series, colors?.[key.series], look.palette),
+                )}
               />
               <SvgText
                 x={key.x + fontSize * 1.5}
@@ -522,7 +607,10 @@ const Drawing = memo(function Drawing({
                 y={entry.y + (fontSize * 1.6 - radial.swatch) / 2}
                 width={radial.swatch}
                 height={radial.swatch}
-                fill={seriesColor(entry.tone, colors?.[entry.datum], look.palette)}
+                fill={paint.fill(
+                  entry.tone,
+                  seriesColor(entry.tone, colors?.[entry.datum], look.palette),
+                )}
               />
               <SvgText
                 x={entry.x + radial.swatch + fontSize / 2}
@@ -538,6 +626,13 @@ const Drawing = memo(function Drawing({
       ) : null}
     </>
   )
+  // After the body, which registers each texture it uses as it is built.
+  return (
+    <>
+      {paint.defs()}
+      {body}
+    </>
+  )
 })
 
 /**
@@ -551,61 +646,69 @@ function SeriesLegend({
   fontSize,
   ink,
   look,
+  id,
 }: {
   model: ChartModel
   series: readonly ChartSeries[]
   fontSize: number
   ink: string
   look: ResolvedChartTheme
+  id: string
 }) {
+  const paint = texturer(id, look.texture)
   const shapes = new Map<number, 'bar' | 'line' | 'point'>()
   for (const mark of model.marks)
     if (mark.kind === 'bar' || mark.kind === 'line' || mark.kind === 'area')
       shapes.set(mark.series, mark.kind === 'bar' ? 'bar' : (shapes.get(mark.series) ?? 'line'))
     else if (mark.kind === 'point' && !shapes.has(mark.series)) shapes.set(mark.series, 'point')
   const middle = fontSize * 0.8
+  // A textured block is a little larger, so a whole tile of its pattern shows.
+  const block = fontSize * (look.texture ? 1 : 0.75)
+  const keys = (model.legend ?? []).map((key) => {
+    const color = seriesColor(key.series, series[key.series]?.color, look.palette)
+    const shape = shapes.get(key.series) ?? 'bar'
+    const cy = key.y + middle
+    return (
+      <G key={`k${key.series}`}>
+        {shape === 'line' ? (
+          <Line
+            x1={key.x}
+            x2={key.x + fontSize}
+            y1={cy}
+            y2={cy}
+            stroke={color}
+            strokeWidth={look.line.width}
+            strokeLinecap="round"
+            strokeDasharray={look.texture ? dashOf(key.series, look.line.width) : undefined}
+          />
+        ) : shape === 'point' ? (
+          <Circle cx={key.x + fontSize / 2} cy={cy} r={look.line.pointRadius} fill={color} />
+        ) : (
+          <Rect
+            x={key.x + (fontSize - block) / 2}
+            y={cy - block / 2}
+            width={block}
+            height={block}
+            rx={2}
+            fill={paint.fill(key.series, color)}
+          />
+        )}
+        <SvgText
+          x={key.x + fontSize * 1.5}
+          y={cy}
+          dy={fontSize * 0.35}
+          fill={ink}
+          fontSize={fontSize}
+        >
+          {key.label}
+        </SvgText>
+      </G>
+    )
+  })
   return (
     <G>
-      {(model.legend ?? []).map((key) => {
-        const color = seriesColor(key.series, series[key.series]?.color, look.palette)
-        const shape = shapes.get(key.series) ?? 'bar'
-        const cy = key.y + middle
-        return (
-          <G key={`k${key.series}`}>
-            {shape === 'line' ? (
-              <Line
-                x1={key.x}
-                x2={key.x + fontSize}
-                y1={cy}
-                y2={cy}
-                stroke={color}
-                strokeWidth={look.line.width}
-                strokeLinecap="round"
-              />
-            ) : shape === 'point' ? (
-              <Circle cx={key.x + fontSize / 2} cy={cy} r={look.line.pointRadius} fill={color} />
-            ) : (
-              <Rect
-                x={key.x + fontSize * 0.125}
-                y={cy - fontSize * 0.375}
-                width={fontSize * 0.75}
-                height={fontSize * 0.75}
-                rx={2}
-                fill={color}
-              />
-            )}
-            <SvgText
-              x={key.x + fontSize * 1.5}
-              y={cy}
-              dy={fontSize * 0.35}
-              fill={ink}
-              fontSize={fontSize}
-            >
-              {key.label}
-            </SvgText>
-          </G>
-        )
-      })}
+      {paint.defs()}
+      {keys}
     </G>
   )
 }
@@ -724,6 +827,7 @@ function Tooltip({
   points,
   colors,
   look,
+  id,
 }: {
   model: ChartModel
   series: readonly ChartSeries[]
@@ -734,15 +838,28 @@ function Tooltip({
   format?: (value: number) => string
   points: boolean
   colors?: readonly string[]
+  id: string
 }) {
   const title = datumTitle(model, datum)
   const tone = model.tree?.tone[datum]
+  const paint = texturer(id, look.texture)
   const rows = datumRows(model, series, datum, format, look.palette).map((row) =>
     model.radial
       ? { ...row, color: sliceColor(model, datum, colors, look.palette) ?? row.color }
       : tone !== undefined
         ? { ...row, color: seriesColor(tone, colors?.[tone], look.palette) }
         : row,
+  )
+  // Each swatch in its mark's texture: a slice's or group's, a filled
+  // series' own, and plain for a line, whose dash a block cannot show.
+  const slice = model.marks.find((mark) => mark.kind === 'arc' && mark.datum === datum)
+  const filled = new Set(
+    model.marks.flatMap((mark) =>
+      mark.kind === 'bar' || mark.kind === 'area' || mark.kind === 'sweep' ? [mark.series] : [],
+    ),
+  )
+  const swatches = rows.map((row, i) =>
+    paint.fill(slice?.kind === 'arc' ? slice.tone : (tone ?? (filled.has(i) ? i : 0)), row.color),
   )
   const outline = model.tree?.rects[datum]
   const box = tooltipBox(model, title, rows, fontSize, datum)
@@ -753,6 +870,7 @@ function Tooltip({
       : model.plot.width
   return (
     <G>
+      {paint.defs()}
       {model.radialBar ? (
         <Path
           d={arcPath(
@@ -870,7 +988,7 @@ function Tooltip({
                 y={baseline - fontSize * 0.75}
                 width={fontSize * 0.7}
                 height={fontSize * 0.7}
-                fill={row.color}
+                fill={swatches[i]}
               />
             )}
             <SvgText

@@ -236,6 +236,24 @@ another changes only what it names, a chart's `theme` prop goes on top, and a se
 over both. The key, the tick label contrast and the default palette's checks are not part of a
 theme.
 
+### Textures
+
+```tsx
+<ChartThemeProvider theme={{ texture: true }}>
+  <App />
+</ChartThemeProvider>
+```
+
+`texture: true` tells series apart by more than their colour, for a reader who cannot tell two
+colours apart, and for print. Each filled series after the first (bars, areas, radial bars, and a
+pie's, donut's or treemap's slices and groups) is overlaid with its own pattern: diagonals one way,
+then the other, dots, crosshatch, and lines across, down and both. The pattern's marks are black or
+white, whichever contrasts more with the colour. Each line after the first is dashed, then dotted,
+then dash-dotted. Every key, legend and tooltip swatch wears the same pattern or dash, so a swatch
+can be matched to its bars without telling colours apart. The first series stays plain, so a chart
+of one series looks the same either way. It is off by default: to a reader who sees the colours a
+pattern is noise, and a screen reader is served by the table either way.
+
 ## Synchronised charts
 
 Charts inside one `ChartSync` share the active category: pointing at or

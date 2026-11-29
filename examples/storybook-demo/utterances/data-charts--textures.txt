@@ -1,0 +1,122 @@
+heading, Stacked bars, level 2
+chart, Sales by quarter and region, textured, 4 categories, Q1 to Q4. North: lowest $120 at Q1, highest $160 at Q4. South: lowest $90 at Q1, highest $120 at Q4. East: lowest $70 at Q1, highest $105 at Q4. West: lowest $50 at Q1, highest $80 at Q4.
+table, Sales by quarter and region, textured
+rowgroup
+row, Quarter North South East West
+columnheader, Quarter
+columnheader, North
+columnheader, South
+columnheader, East
+columnheader, West
+end of row, Quarter North South East West
+end of rowgroup
+rowgroup
+row, Q1 $120 $90 $70 $50
+rowheader, Q1
+cell, $120
+cell, $90
+cell, $70
+cell, $50
+end of row, Q1 $120 $90 $70 $50
+row, Q2 $140 $100 $85 $60
+rowheader, Q2
+cell, $140
+cell, $100
+cell, $85
+cell, $60
+end of row, Q2 $140 $100 $85 $60
+row, Q3 $130 $115 $90 $75
+rowheader, Q3
+cell, $130
+cell, $115
+cell, $90
+cell, $75
+end of row, Q3 $130 $115 $90 $75
+row, Q4 $160 $120 $105 $80
+rowheader, Q4
+cell, $160
+cell, $120
+cell, $105
+cell, $80
+end of row, Q4 $160 $120 $105 $80
+end of rowgroup
+end of table, Sales by quarter and region, textured
+heading, Lines, level 2
+chart, Sales by quarter and region, dashed, 4 categories, Q1 to Q4. North: lowest $120 at Q1, highest $160 at Q4. South: lowest $90 at Q1, highest $120 at Q4. East: lowest $70 at Q1, highest $105 at Q4. West: lowest $50 at Q1, highest $80 at Q4.
+table, Sales by quarter and region, dashed
+rowgroup
+row, Quarter North South East West
+columnheader, Quarter
+columnheader, North
+columnheader, South
+columnheader, East
+columnheader, West
+end of row, Quarter North South East West
+end of rowgroup
+rowgroup
+row, Q1 $120 $90 $70 $50
+rowheader, Q1
+cell, $120
+cell, $90
+cell, $70
+cell, $50
+end of row, Q1 $120 $90 $70 $50
+row, Q2 $140 $100 $85 $60
+rowheader, Q2
+cell, $140
+cell, $100
+cell, $85
+cell, $60
+end of row, Q2 $140 $100 $85 $60
+row, Q3 $130 $115 $90 $75
+rowheader, Q3
+cell, $130
+cell, $115
+cell, $90
+cell, $75
+end of row, Q3 $130 $115 $90 $75
+row, Q4 $160 $120 $105 $80
+rowheader, Q4
+cell, $160
+cell, $120
+cell, $105
+cell, $80
+end of row, Q4 $160 $120 $105 $80
+end of rowgroup
+end of table, Sales by quarter and region, dashed
+heading, Donut, level 2
+chart, Revenue by channel, textured, 6 categories, Online to Events. Revenue: lowest $85 (4.1%) at Events, highest $960 (46.8%) at Online, 1 without a value.
+table, Revenue by channel, textured
+rowgroup
+row, Channel Revenue
+columnheader, Channel
+columnheader, Revenue
+end of row, Channel Revenue
+end of rowgroup
+rowgroup
+row, Online $960 (46.8%)
+rowheader, Online
+cell, $960 (46.8%)
+end of row, Online $960 (46.8%)
+row, In store $475 (23.2%)
+rowheader, In store
+cell, $475 (23.2%)
+end of row, In store $475 (23.2%)
+row, Partners $310 (15.1%)
+rowheader, Partners
+cell, $310 (15.1%)
+end of row, Partners $310 (15.1%)
+row, Phone No value
+rowheader, Phone
+cell, No value
+end of row, Phone No value
+row, Wholesale $220 (10.7%)
+rowheader, Wholesale
+cell, $220 (10.7%)
+end of row, Wholesale $220 (10.7%)
+row, Events $85 (4.1%)
+rowheader, Events
+cell, $85 (4.1%)
+end of row, Events $85 (4.1%)
+end of rowgroup
+end of table, Revenue by channel, textured
