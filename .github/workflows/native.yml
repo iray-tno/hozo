@@ -518,6 +518,15 @@ jobs:
             --tree ios-acceptance-tree.json \
             --source examples/native-demo/App.tsx
 
+      # The charts, which the acceptance screen above does not have: the
+      # same app rebuilt from the Canvas entry, as the Android Canvas job
+      # builds it, and a screenshot kept. After every step that reads the
+      # acceptance app, because it replaces that app's bundle. A picture for
+      # a reader rather than a check, so it does not fail the job.
+      - name: Draw the charts from the Canvas entry
+        continue-on-error: true
+        run: bash examples/native-demo/scripts/ios-charts.sh
+
       - name: Keep what it saw
         if: always()
         uses: actions/upload-artifact@v6
@@ -530,6 +539,8 @@ jobs:
             ios-acceptance-tree.json
             ios-gallery-tree.json
             ios-pickers-tree.json
+            ios-charts.png
+            ios-charts-build.log
           if-no-files-found: ignore
           retention-days: 14
 
