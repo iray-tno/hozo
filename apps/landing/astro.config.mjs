@@ -47,7 +47,14 @@ export default defineConfig({
           items: [
             { slug: 'docs/graphics-and-media', label: 'Overview' },
             { slug: 'docs/graphics-and-media/charts', label: 'Charts' },
-            { slug: 'docs/graphics-and-media/svg', label: 'SVG' },
+            {
+              label: 'SVG',
+              collapsed: true,
+              items: [
+                { slug: 'docs/graphics-and-media/svg', label: 'Overview' },
+                { slug: 'docs/graphics-and-media/svg/filters', label: 'Filters' },
+              ],
+            },
             { slug: 'docs/graphics-and-media/canvas', label: '2D Canvas' },
             { slug: 'docs/graphics-and-media/three', label: 'Three.js & 3D' },
             { slug: 'docs/graphics-and-media/media', label: 'Video & Audio' },
