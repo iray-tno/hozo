@@ -77,7 +77,7 @@ jobs:
         run: node scripts/pack-npm.mjs --target "$TARGET"
       - env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
-        run: npm publish artifacts/npm/*.tgz --access public --provenance
+        run: npm publish ./artifacts/npm/*.tgz --access public --provenance
       - env:
           TARGET: ${{ needs.validate.outputs.name }}
           VERSION: ${{ needs.validate.outputs.version }}
@@ -118,7 +118,7 @@ jobs:
           RUSTFLAGS: ${{ needs.validate.outputs.musl == 'true' && '-C target-feature=-crt-static' || '' }}
       - env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
-        run: npm publish "artifacts/${{ needs.validate.outputs.artifact }}" --access public --provenance
+        run: npm publish "./artifacts/${{ needs.validate.outputs.artifact }}" --access public --provenance
       - env:
           TARGET: ${{ needs.validate.outputs.name }}
           VERSION: ${{ needs.validate.outputs.version }}
@@ -162,7 +162,7 @@ jobs:
       - run: node packages/compiler/scripts/pack-native.mjs --target wasm32-wasip1-threads
       - env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
-        run: npm publish "artifacts/${{ needs.validate.outputs.artifact }}" --access public --provenance
+        run: npm publish "./artifacts/${{ needs.validate.outputs.artifact }}" --access public --provenance
       - env:
           TARGET: ${{ needs.validate.outputs.name }}
           VERSION: ${{ needs.validate.outputs.version }}

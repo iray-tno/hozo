@@ -117,3 +117,11 @@ test('only npm bootstrap jobs can attest provenance with OIDC', () => {
   }
   assert.doesNotMatch(bootstrap.split('jobs:')[0], /id-token: write/)
 })
+
+test('every directory npm publishes is named as a path, not a GitHub repository', () => {
+  // `npm publish artifacts/x` reads `artifacts/x` as GitHub's user/repo
+  // shorthand and tries to clone it; the first WASI bootstrap failed that way.
+  for (const [, target] of `${release}\n${bootstrap}`.matchAll(/npm publish "?([^\s"]+)/g)) {
+    assert.match(target, /^(?:\.\/|\/|\$)/, `npm publish ${target} is not a path`)
+  }
+})
