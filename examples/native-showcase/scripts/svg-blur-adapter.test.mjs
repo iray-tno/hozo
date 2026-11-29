@@ -71,6 +71,9 @@ function loadAdapter(platform = 'android') {
       if (name === './blur-raster.ts') return evaluate('blur-raster.ts')
       if (name === './blur.native.tsx') return evaluate('blur.native.tsx')
       if (name === './filter-elements.ts') return evaluate('filter-elements.ts')
+      if (name === './filter-graph.ts') return evaluate('filter-graph.ts')
+      if (name === './skia-filters.ts') return evaluate('skia-filters.ts')
+      if (name === './skia-svg.native.tsx') return evaluate('skia-svg.native.tsx')
       if (name === './svg-link.native.tsx') return { SvgLink: 'SvgLink' }
       // `Icon` draws with upstream elements directly and is not part of the
       // blur correction this file checks.
@@ -98,7 +101,19 @@ test('both namespace and compiled ABI use Android correction, while iOS retains 
   const ios = loadAdapter('ios')
   assert.equal(ios.facade.FeGaussianBlur, ios.native.FeGaussianBlur)
   assert.equal(ios.facade.FeDropShadow, ios.native.FeDropShadow)
-  assert.equal(ios.facade.Svg, ios.native.Svg)
+  const iosRef = react.createRef()
+  const iosPlain = ios.facade.Svg.render(
+    { width: 40, height: 40, children: react.createElement('SharedScene') },
+    iosRef,
+  )
+  assert.equal(iosPlain.type, ios.native.Svg)
+  assert.equal(iosPlain.props.ref, iosRef)
+  const iosSkia = ios.facade.Svg.render(
+    { width: 40, height: 40, children: react.createElement(ios.facade.FeTurbulence) },
+    iosRef,
+  )
+  assert.equal(iosSkia.type.displayName, 'HozoSkiaFilteredSvg')
+  assert.equal(iosSkia.props.ref, iosRef)
 })
 
 test('blur and compact shadow convert once, keep graph props, and forward their upstream refs', () => {
