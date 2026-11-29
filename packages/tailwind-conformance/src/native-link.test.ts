@@ -263,3 +263,64 @@ test('plain Link retains function children, pressed-only host styles, disabled a
     renderer.act(() => root?.unmount())
   }
 })
+
+test('Breadcrumb routes its parent links and exposes the current page as text', () => {
+  const { Trail } = loadNativeModule(`
+    import { Breadcrumb, View } from '@hozo/core';
+    export function Trail(props) {
+      return <View className="p-4"><Breadcrumb {...props} /></View>;
+    }
+  `)
+  const { Breadcrumb } = require('@hozo/semantics')
+  for (const component of [Trail, Breadcrumb]) {
+    const destinations: string[] = []
+    const adapter = {
+      navigate({ href }: { href: string }) {
+        destinations.push(href)
+        return true
+      },
+    }
+    let tree: ReturnType<typeof renderer.create>
+    try {
+      renderer.act(() => {
+        tree = renderer.create(
+          react.createElement(
+            HozoNavigationProvider,
+            { adapter },
+            react.createElement(component, {
+              testID: 'trail',
+              current: 'Button',
+              ancestors: [
+                { label: 'Docs', href: '/docs' },
+                { label: 'Components', href: '/docs/components' },
+              ],
+            }),
+          ),
+        )
+      })
+      const trail = tree.root.find(
+        (node: { type: unknown; props: { testID?: string } }) =>
+          node.type === 'View' && node.props.testID === 'trail',
+      ).props
+      assert.equal(trail.role, 'navigation')
+      assert.equal(trail.accessible, false)
+      assert.equal(trail.style[0].flexWrap, 'wrap')
+
+      const links = tree.root.findAllByType('Pressable')
+      assert.equal(links.length, 2)
+      for (const link of links) {
+        assert.equal(link.props.accessibilityRole, 'link')
+        link.props.onPress({ defaultPrevented: false })
+      }
+      assert.deepEqual(destinations, ['/docs', '/docs/components'])
+
+      const current = tree.root.findByProps({ accessibilityLabel: 'Button, current page' })
+      assert.equal(current.type, 'Text')
+      assert.equal(current.props.accessible, true)
+      assert.equal(current.props.onPress, undefined)
+      assert.equal(tree.root.findAllByProps({ 'aria-hidden': true }).length, 2)
+    } finally {
+      renderer.act(() => tree?.unmount())
+    }
+  }
+})

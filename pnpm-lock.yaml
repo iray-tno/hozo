@@ -1316,6 +1316,9 @@ importers:
       '@hozo/engine':
         specifier: workspace:^
         version: link:../engine
+      '@hozo/primitives':
+        specifier: workspace:^
+        version: link:../primitives
       react:
         specifier: ^19.0.0
         version: 19.2.8

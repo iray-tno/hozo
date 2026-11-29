@@ -41,6 +41,8 @@ export const hozoMessages = {
   'hozo.avatar.statusOnline': 'online',
   'hozo.badge.overflow': 'more than {max}',
   'hozo.bottomSheet.handle': 'Resize',
+  'hozo.breadcrumb.current': '{label}, current page',
+  'hozo.breadcrumb.label': 'Breadcrumb',
   'hozo.calendar.nextMonth': 'Next month',
   'hozo.calendar.previousMonth': 'Previous month',
   'hozo.calendar.rangeEnd': 'end of range',

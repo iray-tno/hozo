@@ -86,7 +86,8 @@
   },
   "dependencies": {
     "@hozo/behaviors": "workspace:^",
-    "@hozo/engine": "workspace:^"
+    "@hozo/engine": "workspace:^",
+    "@hozo/primitives": "workspace:^"
   },
   "peerDependencies": {
     "react": "^19.0.0",

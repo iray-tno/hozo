@@ -60,6 +60,7 @@ export function Layout({ children }) {
 - **`Aside`**: Complementary content / sidebar. Web lowers to `<aside>`; Native lowers to `<View role="complementary">`.
 - **`Search`**: Search landmark container. Web lowers to `<search>`; Native lowers to `<View role="search">`.
 - **`Nav`**: Navigation landmark. Web lowers to `<nav>`; Native lowers to `<View role="navigation">`.
+- **`Breadcrumb`**: An ordered trail of parent links ending in a non-interactive current page. Supply `ancestors` as `{ label, href }` entries and `current` as the page label. The trail wraps, and links use the same navigation adapter as `Link`.
 - **`Section`**: Thematic section of a document. Web lowers to `<section>`; Native lowers to `<View>`.
 - **`Article`**: Self-contained composition. Web lowers to `<article>`; Native lowers to `<View role="article">`.
 

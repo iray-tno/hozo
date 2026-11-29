@@ -21,6 +21,9 @@ import {
 import { HozoDetails, HozoSummary } from './disclosure.native.tsx'
 import { type MeterRegion, meterGauge } from './meter-gauge.ts'
 
+export { Breadcrumb, type BreadcrumbProps } from './breadcrumb.native.tsx'
+export type { BreadcrumbAncestor } from './breadcrumb-types.ts'
+
 export interface SemanticsNativeProps {
   /**
    * Tailwind classes, read by the compiler and gone by runtime.

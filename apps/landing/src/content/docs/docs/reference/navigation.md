@@ -30,6 +30,35 @@ Dedicated subpaths accept your framework's router structurally without bundling 
 
 Relative paths route through the provider; external URLs, `mailto:`, downloads, and modified clicks (Ctrl/Command-click, Shift-click, middle-click) keep their native browser behavior. Pass `shouldHandle` to intercept universal links that point to your own domain.
 
+### Breadcrumbs
+
+Use `Breadcrumb` from `@hozo/semantics` or `@hozo/core` to show where a page sits
+in your app. Pass the hierarchy rather than deriving it from the URL: a path
+segment is not always a page or its display name.
+
+```tsx
+import { Breadcrumb } from '@hozo/semantics'
+
+export function ProductTrail() {
+  return (
+    <Breadcrumb
+      ancestors={[
+        { label: 'Home', href: '/' },
+        { label: 'Products', href: '/products' },
+      ]}
+      current="Tea kettle"
+    />
+  )
+}
+```
+
+Parent links use the same adapter as `Link`; the current page is plain text.
+The trail wraps on narrow screens without hiding any parent links. Separators
+are decorative. The landmark label can be set with `accessibilityLabel`, or
+localized with `hozo.breadcrumb.label`; Native uses `hozo.breadcrumb.current`
+to label the current page for screen readers. Use `style` to adjust the outer
+container, or place it inside a styled `View`.
+
 ### `replace` and `prefetch`
 
 - **`replace`:** `<Button href="/signed-in" replace>` maps to `router.replace` on Next.js and Expo Router, and `navigate({ to, replace: true })` on TanStack Router.
