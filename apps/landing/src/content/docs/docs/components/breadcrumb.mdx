@@ -1,0 +1,25 @@
+---
+title: "Breadcrumb"
+description: "A themed trail of parent links and the current page, from @hozo/ui."
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { BreadcrumbDemo } from '../../../../examples/ui/BreadcrumbDemo.tsx'
+import source from '../../../../examples/ui/BreadcrumbDemo.tsx?raw'
+
+`Breadcrumb` shows where a page sits in your app. The parent links in this
+preview lead to real pages; the final label is the page you are already on.
+
+<UiExample source={source} file="BreadcrumbDemo.tsx">
+  <BreadcrumbDemo basePath={import.meta.env.BASE_URL.replace(/\/$/, '')} />
+</UiExample>
+
+Pass `ancestors` as `{ label, href }` entries, outermost first, and use
+`current` for the page label. The trail wraps on narrow screens and keeps all
+of its links. The separator is decorative. Set `accessibilityLabel` when there
+are several navigation regions to distinguish.
+
+On Web the preview is plain HTML and its links work without JavaScript. In an
+app, the links use the same [navigation adapter](../../reference/navigation/)
+as `Link`. For a trail without the UI theme, import `Breadcrumb` from
+`@hozo/semantics` or `@hozo/core`.

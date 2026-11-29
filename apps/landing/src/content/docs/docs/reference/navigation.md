@@ -59,8 +59,9 @@ localized with `hozo.breadcrumb.label`; Native uses `hozo.breadcrumb.current`
 to label the current page for screen readers. Use `style` to adjust the outer
 container, or place it inside a styled `View`.
 
-For the same trail with Hozo UI's theme colors, import `Breadcrumb` from
-`@hozo/ui` instead.
+For the same trail with Hozo UI's theme colors, see the
+[styled Breadcrumb preview](../../components/breadcrumb/) and import it from
+`@hozo/ui`.
 
 ### `replace` and `prefetch`
 

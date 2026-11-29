@@ -297,8 +297,29 @@ for (const [docPath, expectedText] of [
     [!/<astro-island/.test(guide), 'docs styles: the example shipped an island'],
   )
 }
-// The component pages are the opposite case: @hozo/ui previews a reader can
-// press and type into, so each is one island that hydrates when visible.
+// A breadcrumb already works as HTML. Its own named navigation landmark
+// must not be confused with the docs shell's navigation around the preview.
+{
+  const page = readFileSync(path.join(dist, 'docs/components/breadcrumb/index.html'), 'utf8')
+  const trail =
+    page.match(/<nav aria-label="Example documentation hierarchy"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ??
+    ''
+  const destinations = [...trail.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href)
+  checks.push(
+    [
+      destinations.join(' ') === '/hozo/docs/ /hozo/docs/components/',
+      'docs breadcrumb: parent links must be real, base-aware URLs in hierarchy order',
+    ],
+    [
+      /<span aria-current="page"[^>]*><span [^>]*>Breadcrumb<\/span><\/span>/.test(trail),
+      'docs breadcrumb: the current page is not marked as text',
+    ],
+    [GENERATED_CLASS.test(trail), 'docs breadcrumb: themed styles did not reach the preview'],
+    [!/<astro-island/.test(page), 'docs breadcrumb: the static preview shipped an island'],
+  )
+}
+// Component previews a reader can press and type into render as an island
+// that hydrates when visible.
 // It is also server-rendered, so the component is in the HTML before any
 // script runs -- the element each one lowers to is checked inside it.
 for (const [page, element] of [
