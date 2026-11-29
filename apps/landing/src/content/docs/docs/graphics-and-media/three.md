@@ -63,7 +63,7 @@ import { ThreeCanvas } from '@hozo/three/webgl'
   scene={scene}
   camera={camera}
   frameloop="always"
-  onFrame={(delta) => {
+  onFrame={({ delta }) => {
     mesh.rotation.y += delta
   }}
   onObjectPress={({ object }) => selectPart(object.name)}
@@ -72,6 +72,9 @@ import { ThreeCanvas } from '@hozo/three/webgl'
 
 - **Demand-driven by default:** `ThreeCanvas` renders only when props, size, or `revision` change, or when `ref.current.invalidate()` is called. Pass `frameloop="always"` for continuous `onFrame` animation without scheduling React re-renders.
 - **No silent fallback:** importing `/webgl` or `/webgpu` on React Native fails explicitly rather than silently degrading to the 2D projector.
+
+See [Frame updates](./frame-updates/) for examples of when to invalidate a
+mutated scene, use `revision`, or turn on continuous drawing.
 
 ## React Three Fiber (`@hozo/three/r3f` & `@hozo/three/r3f-native`)
 

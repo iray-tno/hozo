@@ -65,6 +65,9 @@ Texture mapping accepts `wrap: 'clamp' | 'repeat' | 'mirror'` (or axis-specific 
 
 ## Geometry hit-testing and interaction
 
+For drawing styles, see [Paint and className](./paint/): use static classes
+for theme-derived paint, and explicit props for values that change at runtime.
+
 Every Canvas leaf supports portable `onPress` and destination-bearing `href`:
 
 ```tsx

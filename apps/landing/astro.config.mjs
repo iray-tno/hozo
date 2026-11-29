@@ -47,10 +47,38 @@ export default defineConfig({
           items: [
             { slug: 'docs/graphics-and-media', label: 'Overview' },
             { slug: 'docs/graphics-and-media/charts', label: 'Charts' },
-            { slug: 'docs/graphics-and-media/svg', label: 'SVG' },
-            { slug: 'docs/graphics-and-media/canvas', label: '2D Canvas' },
-            { slug: 'docs/graphics-and-media/three', label: 'Three.js & 3D' },
-            { slug: 'docs/graphics-and-media/media', label: 'Video & Audio' },
+            {
+              label: 'SVG',
+              collapsed: true,
+              items: [
+                { slug: 'docs/graphics-and-media/svg', label: 'Overview' },
+                { slug: 'docs/graphics-and-media/svg/filters', label: 'Filters' },
+              ],
+            },
+            {
+              label: '2D Canvas',
+              collapsed: true,
+              items: [
+                { slug: 'docs/graphics-and-media/canvas', label: 'Overview' },
+                { slug: 'docs/graphics-and-media/canvas/paint', label: 'Paint and className' },
+              ],
+            },
+            {
+              label: 'Three.js & 3D',
+              collapsed: true,
+              items: [
+                { slug: 'docs/graphics-and-media/three', label: 'Overview' },
+                { slug: 'docs/graphics-and-media/three/frame-updates', label: 'Frame updates' },
+              ],
+            },
+            {
+              label: 'Video & Audio',
+              collapsed: true,
+              items: [
+                { slug: 'docs/graphics-and-media/media', label: 'Overview' },
+                { slug: 'docs/graphics-and-media/media/bundled-assets', label: 'Bundled assets' },
+              ],
+            },
             {
               label: 'WebView',
               collapsed: true,
