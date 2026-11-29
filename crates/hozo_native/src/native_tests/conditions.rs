@@ -59,7 +59,12 @@ fn pressed_condition_stays_unmerged_on_view_since_style_cannot_be_a_function_the
     let parsed = hozo_parser::parse_tsx(source);
     let output = lower(&parsed.roots[0].node, source, &Theme::default());
 
-    assert!(output.styles.contains("hozo0_pressed: {"));
+    // Nothing reads it, so there is no entry either.
+    assert!(
+        !output.styles.contains("hozo0_pressed"),
+        "{}",
+        output.styles
+    );
     assert!(output.jsx.contains("style={hozoStyles.hozo0}"));
     assert!(!output.jsx.contains("pressed"));
 }
@@ -68,15 +73,20 @@ fn pressed_condition_stays_unmerged_on_view_since_style_cannot_be_a_function_the
 fn disabled_condition_stays_unmerged_without_a_disabled_prop() {
     // Nothing drives "disabled-ness" here -- the className has a
     // disabled: variant but the component never actually received a
-    // `disabled` prop, so there's no guard to merge with. Computed,
-    // not silently dropped, but also not merged into anything.
+    // `disabled` prop, so there's no guard to merge with. Reported rather
+    // than silently dropped, and no StyleSheet entry is left that nothing
+    // reads.
     let source = r#"
             import { View } from '@hozo/core'
             const el = <View className="disabled:opacity-50" />
             "#;
     let parsed = hozo_parser::parse_tsx(source);
     let output = lower(&parsed.roots[0].node, source, &Theme::default());
-    assert!(output.styles.contains("hozo0_disabled: {"));
+    assert!(
+        !output.styles.contains("hozo0_disabled"),
+        "{}",
+        output.styles
+    );
     assert!(!output.jsx.contains("hozo0_disabled"));
 }
 
@@ -163,7 +173,7 @@ fn hover_and_focus_still_do_not_merge_into_anything() {
     };
     let output = lower(&node, "", &Theme::default());
     assert!(output.jsx.contains("style={hozoStyles.hozo0}"));
-    assert!(output.styles.contains("hozo0_hover: {"));
+    assert!(!output.styles.contains("hozo0_hover"), "{}", output.styles);
     assert!(!output.jsx.contains("hozo0_hover"));
 }
 
@@ -2303,7 +2313,11 @@ fn the_dark_copy_sorts_before_a_variant_that_would_outrank_it_on_web() {
     // the dark copy of an unconditional rule has to land *before* the
     // disabled entry, or a disabled control takes its enabled colour as soon
     // as the phone goes dark.
-    let output = lower_with_paired("bg-surface disabled:p-8");
+    // A real `disabled` prop, so the disabled entry is read and kept.
+    let source = "import { Pressable, Text } from '@hozo/core'
+const el = <Pressable disabled={busy} className=\"bg-surface disabled:p-8\"><Text>x</Text></Pressable>";
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &paired_theme());
     let dark_at = output.styles.find("hozo0_dark: {").expect("a dark entry");
     let disabled_at = output
         .styles
@@ -3022,5 +3036,35 @@ fn unsupported_supports_queries_warn_cleanly_and_selector_queries_error() {
             .any(|d| d.severity == Severity::Error && d.code == DiagnosticCode::NotWiredOnNative),
         "{:?}",
         sel_out.diagnostics
+    );
+}
+
+#[test]
+fn a_rule_nothing_reads_leaves_no_stylesheet_entry() {
+    // Reported (`md:first-of-type:`) or never true here (`first:` on the
+    // second child): the element reads neither, so an entry for either is
+    // dead weight in the bundle. The rule that does apply keeps its entry.
+    let source = r#"
+            import { View } from '@hozo/core'
+            const el = (
+              <View>
+                <View className="md:mt-1">a</View>
+                <View className="first:mt-2 md:first-of-type:mt-3 last:mt-4">b</View>
+              </View>
+            )
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(!output.styles.contains("marginTop: 8"), "{}", output.styles);
+    assert!(
+        !output.styles.contains("marginTop: 12"),
+        "{}",
+        output.styles
+    );
+    assert!(output.styles.contains("marginTop: 16"), "{}", output.styles);
+    assert!(
+        output.jsx.contains("hozoStyles.hozo2_last"),
+        "{}",
+        output.jsx
     );
 }
