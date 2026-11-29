@@ -56,6 +56,19 @@ test('private and unknown npm names are refused', () => {
   assert.throws(() => resolveNpmTarget('@hozo/missing', workspace, []), /not a package declared/)
 })
 
+test('the WASI fallback is a bootstrap target with its own job', () => {
+  const target = resolveNpmTarget('@hozo/compiler-wasm32-wasi', [], [])
+  assert.deepEqual(
+    { kind: target.kind, triple: target.triple, artifact: target.artifact, musl: target.musl },
+    {
+      kind: 'wasi',
+      triple: 'wasm32-wasip1-threads',
+      artifact: 'compiler-wasm32-wasi',
+      musl: false,
+    },
+  )
+})
+
 test('a declared native target carries the runner and triple into the plan', () => {
   const target = resolveNpmTarget(
     '@hozo/compiler-new-platform',

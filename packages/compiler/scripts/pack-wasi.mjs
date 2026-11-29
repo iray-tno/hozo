@@ -2,7 +2,8 @@
 // Reached through `pack-native.mjs --target wasm32-wasip1-threads`, so the
 // one packing command covers every binding.
 //
-// Not released yet: see `WASI_TARGET` in `src/native-targets.ts`.
+// Released beside the native packages by `release.yml`'s `build-wasi`; see
+// `WASI_TARGET` in `src/native-targets.ts`.
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'

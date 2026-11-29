@@ -63,7 +63,7 @@ test('finds the host target, including the libc split', () => {
 
 test('the published manifest lists every platform, pinned exactly', () => {
   // Generated at release time rather than committed: a manifest listing
-  // eight packages that do not exist on the registry yet makes
+  // nine packages that do not exist on the registry yet makes
   // `pnpm install` fail for anyone working in this repository. This is the
   // only place the generated shape is checked.
   const published = publishManifest({ name: '@hozo/compiler', version: '1.2.3', private: true })
@@ -76,29 +76,26 @@ test('the published manifest lists every platform, pinned exactly', () => {
       `${target.packageName} is not pinned to the release version`,
     )
   }
-  assert.equal(Object.keys(published.optionalDependencies).length, NATIVE_TARGETS.length)
+  assert.equal(published.optionalDependencies[WASI_TARGET.packageName], '1.2.3')
+  assert.equal(Object.keys(published.optionalDependencies).length, NATIVE_TARGETS.length + 1)
 })
 
-test('the WASI build is not released until emnapi v2 is stable', () => {
-  // The gate agreed in #1094: if emnapi v2 is still a pre-release when 0.5.0
-  // is cut, 0.5.0 ships without the WASI package. Releasing it means
-  // removing this test on purpose, not drifting past it.
+test('the WASI build is released as a fallback, outside the native matrix', () => {
+  // Released on emnapi v2's pre-release by the maintainer's choice (#1094).
+  // Outside `NATIVE_TARGETS`, because that table is the native build matrix
+  // and `os`/`cpu`/`libc` selection, and this package has neither.
   assert.ok(!NATIVE_TARGETS.some((target) => target.triple === WASI_TARGET.triple))
-  const published = publishManifest({ name: '@hozo/compiler', version: '1.2.3' })
-  assert.equal(
-    (published.optionalDependencies as Record<string, string>)[WASI_TARGET.packageName],
-    undefined,
-  )
+  // A pre-release may change what it exports, so nothing floats.
   for (const version of Object.values(WASI_RUNTIME_DEPENDENCIES)) {
     assert.match(version, /^\d+\.\d+\.\d+(?:-[\w.]+)?$/, `${version} is not an exact pin`)
   }
 })
 
-test('the packed consumer can declare the WASI build, pinned like the rest', () => {
-  const published = publishManifest({ name: '@hozo/compiler', version: '1.2.3' }, { wasi: true })
+test('the packed consumer can leave the WASI build out', () => {
+  const published = publishManifest({ name: '@hozo/compiler', version: '1.2.3' }, { wasi: false })
   const optional = published.optionalDependencies as Record<string, string>
-  assert.equal(optional[WASI_TARGET.packageName], '1.2.3')
-  assert.equal(Object.keys(optional).length, NATIVE_TARGETS.length + 1)
+  assert.equal(optional[WASI_TARGET.packageName], undefined)
+  assert.equal(Object.keys(optional).length, NATIVE_TARGETS.length)
 })
 
 test('the loader asks for the WASI package by the name it is packed under', () => {
