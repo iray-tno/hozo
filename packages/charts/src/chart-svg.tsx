@@ -20,7 +20,7 @@ import { sweepPath } from './radial-bar.ts'
 import { FLOW_OPACITY, flowPath } from './sankey.ts'
 import { dashOf, TEXTURE_OPACITY, TEXTURE_SIZE, TEXTURES, textureOf } from './texture.ts'
 import { DEFAULT_THEME, type ResolvedChartTheme } from './theme.tsx'
-import { thinBars } from './thin.ts'
+import { thinBars, thinTiles } from './thin.ts'
 import { labelInk } from './treemap.ts'
 
 /**
@@ -46,7 +46,8 @@ const r2 = (value: number) => Math.round(value * 100) / 100
 /** A rectangle as path data, its corners rounded by `radius` where it fits. */
 function rectPath(x: number, y: number, width: number, height: number, radius = 0): string {
   const r = Math.max(0, Math.min(radius, width / 2, height / 2))
-  if (r === 0) return `M${r2(x)},${r2(y)}h${r2(width)}v${r2(height)}h${r2(-width)}Z`
+  // Under a point a corner's arc cannot be seen, and costs four arcs to draw.
+  if (r < 1) return `M${r2(x)},${r2(y)}h${r2(width)}v${r2(height)}h${r2(-width)}Z`
   const w = r2(width - 2 * r)
   const h = r2(height - 2 * r)
   const a = (dx: number, dy: number) => `a${r2(r)},${r2(r)} 0 0 1 ${r2(dx)},${r2(dy)}`
@@ -294,7 +295,7 @@ const Drawing = memo(function Drawing({
   // Gridlines run across the value axis: horizontal for upright charts,
   // vertical when the bars lie down. The category axis has none.
   // Bars thinner than a point are drawn a column of points at a time.
-  const marks = thinBars(model.marks, horizontal)
+  const marks = thinTiles(thinBars(model.marks, horizontal))
   const batched =
     marks.length >= BATCH_FROM ? batchMarks(marks, series, colors, look, points) : undefined
   const body = (

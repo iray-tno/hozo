@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { BarChart } from './index.tsx'
+import { BarChart, HeatmapChart } from './index.tsx'
 import type { Mark } from './model.ts'
-import { thinBars } from './thin.ts'
+import { thinBars, thinTiles } from './thin.ts'
 
 const bar = (series: number, datum: number, x: number, y: number, height: number): Mark => ({
   kind: 'bar',
@@ -70,4 +70,63 @@ test('20,000 bars draw a few hundred rects, and the table still has every row', 
   const bars = [...svg.matchAll(/<rect [^>]*fill="#/g)].length
   assert.ok(bars > 100 && bars <= 360, `${bars} rects for 20,000 bars`)
   assert.equal([...html.matchAll(/<tr/g)].length, 20_001)
+})
+
+const tile = (datum: number, x: number, y: number, height: number, level: number): Mark => ({
+  kind: 'tile',
+  series: 0,
+  datum,
+  x,
+  y,
+  width: 12,
+  height,
+  level,
+})
+
+test('cells shorter than a point become one per column per point row, at their mean strength', () => {
+  const big = tile(9, 0, 40, 10, 0.5)
+  const thinned = thinTiles([
+    tile(0, 10, 5.1, 0.25, 0.2),
+    tile(1, 30, 5.1, 0.25, 1),
+    tile(2, 10, 5.35, 0.25, 0.6),
+    tile(3, 10, 6.1, 0.25, 0.3),
+    big,
+  ])
+  assert.deepEqual(thinned, [
+    { ...tile(0, 10, 5, 1, 0.4) },
+    { ...tile(1, 30, 5, 1, 1) },
+    { ...tile(3, 10, 6, 1, 0.3) },
+    big,
+  ])
+  const marks = [big]
+  assert.equal(thinTiles(marks), marks, 'nothing thin: the same array')
+})
+
+test('a 20,000-cell heatmap draws a few hundred paths and names, and the table still has every row', () => {
+  const columns = Array.from({ length: 24 }, (_, h) => ({ key: `h${h}`, label: `${h}:00` }))
+  const data = Array.from({ length: 834 }, (_, r) => {
+    const row: Record<string, unknown> = { x: `r${r}` }
+    for (let h = 0; h < 24; h++) row[`h${h}`] = 100 + 80 * Math.sin((r * 24 + h) / 7)
+    return row
+  })
+  const html = renderToStaticMarkup(
+    <HeatmapChart
+      accessibilityLabel="Cells"
+      data={data}
+      x={{ key: 'x' }}
+      columns={columns}
+      value={{ label: 'A' }}
+      width={360}
+      height={240}
+      showTable
+    />,
+  )
+  const svg = html.slice(html.indexOf('<svg'), html.indexOf('</svg>'))
+  const paths = [...svg.matchAll(/<path /g)].length
+  assert.ok(paths <= 40, `${paths} paths for 20,016 cells`)
+  const texts = [...svg.matchAll(/<text /g)].length
+  assert.ok(texts < 60, `${texts} names for 834 rows`)
+  const drawn = [...svg.matchAll(/Z/g)].length
+  assert.ok(drawn < 24 * 240, `${drawn} cells drawn`)
+  assert.equal([...html.matchAll(/<tr/g)].length, 835)
 })
