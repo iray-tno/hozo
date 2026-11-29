@@ -91,6 +91,9 @@ function between(from: Mark | undefined, to: Mark, t: number): Mark {
             height: lerp(from.height, to.height, t),
           }
         : to
+    // A cell stays where it is; its value's strength moves.
+    case 'tile':
+      return from?.kind === 'tile' ? { ...to, level: lerp(from.level, to.level, t) } : to
     case 'bar': {
       const start = from?.kind === 'bar' ? from : sprout(to)
       return {

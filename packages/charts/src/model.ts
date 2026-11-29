@@ -3,6 +3,7 @@
 // later Canvas renderer and the accessible table all read one answer.
 
 import type { Funnel } from './funnel.ts'
+import type { Grid } from './heatmap.ts'
 import type { Radial } from './pie.ts'
 import type { Radar } from './radar.ts'
 import type { RadialBar } from './radial-bar.ts'
@@ -255,6 +256,20 @@ export type Mark =
       height: number
     }
   /**
+   * A heatmap cell: its rectangle, and `level` how strong its value is
+   * drawn, 0 to 1 along the scale.
+   */
+  | {
+      kind: 'tile'
+      series: number
+      datum: number
+      level: number
+      x: number
+      y: number
+      width: number
+      height: number
+    }
+  /**
    * A Sankey flow: a band `width` thick from (`x0`, `y0`) to (`x1`, `y1`),
    * its middle at each end, kept as numbers so a change of value blends.
    */
@@ -317,6 +332,8 @@ export interface ChartModel {
   radar?: Radar
   /** A treemap's levels, rectangles and labels; absent on other charts. */
   tree?: Tree
+  /** A heatmap's rows, columns and scale; absent on other charts. */
+  grid?: Grid
   /** A Sankey's nodes, which flow joins which, and their names; absent on other charts. */
   sankey?: Sankey
   /** The series key above the plot; absent or empty for one series and for a pie. */
