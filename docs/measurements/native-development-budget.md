@@ -1,5 +1,46 @@
 # Native development bundle allowance
 
+## 562,000: Native subtree and peer variants
+
+Fresh iOS Metro development builds on Windows, same workspace path and
+dependency lockfile, with one logical CPU at Idle priority. The last green
+Pages run was [`87a602c9`](https://github.com/iray-tno/hozo/actions/runs/45937190651).
+The old 555,000 limit rejected both current main and the optimized branch.
+The metric is still the sum of Metro module lengths (UTF-16 code units).
+
+| iOS development build | Hozo modules | Metric |
+| --- | ---: | ---: |
+| Last green main, `87a602c9` | 155 | 554,002 |
+| Before, main `632a211e` | 158 | 562,902 |
+| After, subtree counter store no longer bundled by ordinary controls | 157 | 559,409 |
+
+All 8,900 units of growth before the fix were in `primitives`.
+The additions were the subtree store (3,077), subtree reporting context
+(2,092), and peer context (413). Existing modules grew for TextInput
+(2,070), Pressable and the group query adapter (1,167), plus layout and
+input-prop changes (81). No watched facade barrel or chart module appeared.
+
+The demo uses controls but not subtree queries. It previously included
+the counter store because those controls imported a runtime function
+from it to report transitions. The boundary now owns that calculation.
+The store is absent from the demo and the lightweight reporter shrinks by
+416 units, a combined reduction of **3,493**. A new bundle check rejects
+the store without a subtree scope; a render test checks focus and hover
+delivery through nested scopes. The remaining **5,407** over the last
+green build stays counted. The refreshed ceiling of **562,000** leaves
+2,591 units and still rejects the pre-fix bundle.
+
+Android production remains a separate minified, non-development build
+(`pnpm --filter @hozo/example-native-demo run measure:production`):
+
+| Android production output | Before raw / gzip bytes | After raw / gzip bytes |
+| --- | ---: | ---: |
+| Full demo | 1,113,480 / 275,134 | 1,112,160 / 274,722 |
+| Hozo increment for the matched screen | 5,998 / 1,331 | 5,998 / 1,331 |
+
+The matched screen and its 8,000 raw / 3,000 gzip ceilings are unchanged.
+These are bundle measurements, not device startup or frame-time results.
+
 ## 555,000: Native text metrics (#2285)
 
 Measured on Windows on 2026-11-26 at main `f139b36e`, with a rebuilt native

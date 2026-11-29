@@ -655,6 +655,35 @@ test('negated hover follows real owner events, not pressing or a fabricated capa
   }
 })
 
+test('nested Native subtree scopes still receive focus and hover from a Pressable', () => {
+  const snapshots = renderNativeWithEvents(
+    `import { Pressable, View } from '@hozo/core'
+     export function C() {
+       return <View className="opacity-100 focus-within:opacity-50">
+         <View className="opacity-100 has-hover:opacity-50">
+           <Pressable accessibilityRole="button" accessibilityLabel="Save" onPress={() => {}} />
+         </View>
+       </View>
+     }`,
+    'C',
+    ['onFocus', 'onHoverIn', 'onBlur', 'onHoverOut'],
+  )
+  const { flatten } = require('react-native').StyleSheet
+  assert.deepEqual(
+    snapshots.map((tree) => [
+      flatten(tree?.props.style).opacity,
+      flatten(children(tree)[0].props.style).opacity,
+    ]),
+    [
+      [1, 1],
+      [0.5, 1],
+      [0.5, 0.5],
+      [1, 0.5],
+      [1, 1],
+    ],
+  )
+})
+
 test('descendant-only hover negation binds explicit and inherited Text to the nearest owner', () => {
   const flatten = require('react-native').StyleSheet.flatten as (style: unknown) => {
     color?: string

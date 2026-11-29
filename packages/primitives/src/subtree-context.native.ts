@@ -1,11 +1,8 @@
 import { createContext, useContext, useLayoutEffect, useRef } from 'react'
 
-import {
-  computeSubtreeDelta,
-  type HozoSubtreeReporter,
-  type HozoSubtreeState,
-  IDLE_SUBTREE_STATE,
-} from './subtree-store.ts'
+// A control only reports to a boundary that already exists. A value import
+// here would make Metro include the counter store in every control bundle.
+import type { HozoSubtreeReporter, HozoSubtreeState } from './subtree-store.ts'
 
 export const HozoSubtreeContext = createContext<HozoSubtreeReporter | null>(null)
 
@@ -16,28 +13,26 @@ export const HozoSubtreeContext = createContext<HozoSubtreeReporter | null>(null
  */
 export function useReportSubtreeInteraction(state: HozoSubtreeState): void {
   const reporter = useContext(HozoSubtreeContext)
-  const prevRef = useRef<HozoSubtreeState>(IDLE_SUBTREE_STATE)
+  const prevRef = useRef<HozoSubtreeState | null>(null)
   const { pressed, hovered, focused, focusVisible } = state
 
   useLayoutEffect(() => {
     if (!reporter) {
-      prevRef.current = IDLE_SUBTREE_STATE
+      prevRef.current = null
       return
     }
     const next: HozoSubtreeState = { pressed, hovered, focused, focusVisible }
-    const delta = computeSubtreeDelta(prevRef.current, next)
-    if (delta) {
-      prevRef.current = next
-      reporter.report(delta)
-    }
+    const previous = prevRef.current
+    prevRef.current = next
+    reporter.reportTransition(previous, next)
   }, [reporter, pressed, hovered, focused, focusVisible])
 
   useLayoutEffect(() => {
     if (!reporter) return
     return () => {
-      const delta = computeSubtreeDelta(prevRef.current, IDLE_SUBTREE_STATE)
-      prevRef.current = IDLE_SUBTREE_STATE
-      if (delta) reporter.report(delta)
+      const previous = prevRef.current
+      prevRef.current = null
+      reporter.reportTransition(previous, null)
     }
   }, [reporter])
 }

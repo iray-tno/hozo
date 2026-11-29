@@ -194,6 +194,11 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // resolving percentage, em and relative line heights and tracking (#2285 and
 // the commits before it) account for it: engine +2,113, primitives +999,
 // patterns +915, behaviors +697. No barrel returned.
+//
+// Refreshed to 562 KB after Native subtree and peer variants: the last
+// green main was 554,002; current main reached 562,902. Keeping the subtree
+// counters out of normal controls takes it back to 559,409 on iOS. See the
+// measurement notes for attribution and the separate production gate.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
@@ -207,8 +212,8 @@ const hozoBytes = (() => {
 })()
 expect(hozoBytes > 0, "Hozo's own modules were found in the bundle by name")
 expect(
-  hozoBytes < 555_000,
-  `Hozo's modules stay below 555 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
+  hozoBytes < 562_000,
+  `Hozo's modules stay below 562 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
 )
 
 // The cause behind the six raises above, watched directly rather than
@@ -223,16 +228,29 @@ expect(
 // its facade is watched too: otherwise merely adding CodeLines loads it in
 // every app using a heading. `@hozo/engine` is
 // listed: its Native entry re-exports the Web one, DOM helpers and all.
-const barrels = [...bundle.matchAll(/,"([^"]+)"\);/g)]
-  .map((match) => match[1])
-  .filter((name) =>
-    /(^|[\\/])packages[\\/](core|engine|patterns|primitives|behaviors|form|typography)[\\/]dist[\\/]index(\.native)?\.js$/.test(
-      name,
-    ),
-  )
+const moduleNames = [...bundle.matchAll(/,"([^"]+)"\);/g)].map((match) => match[1])
+const barrels = moduleNames.filter((name) =>
+  /(^|[\\/])packages[\\/](core|engine|patterns|primitives|behaviors|form|typography)[\\/]dist[\\/]index(\.native)?\.js$/.test(
+    name,
+  ),
+)
 expect(
   barrels.length === 0,
   `no re-exporting Hozo barrel is in the bundle (found ${barrels.join(', ')})`,
+)
+
+// A control can publish to an opted-in ancestor without importing the
+// descendant counters. Check the Metro graph, where dead exports alone
+// do not stop the entire module from being bundled.
+const hasSubtreeStore = moduleNames.some((name) =>
+  /(^|[\\/])packages[\\/]primitives[\\/]dist[\\/]subtree-store\.js$/.test(name),
+)
+const hasSubtreeScope = moduleNames.some((name) =>
+  /(^|[\\/])packages[\\/]primitives[\\/]dist[\\/]runtime-subtree\.native\.js$/.test(name),
+)
+expect(
+  !hasSubtreeStore || hasSubtreeScope,
+  'subtree counters are bundled only with a subtree scope',
 )
 
 // And a coarse ceiling on the whole, for the regression this check began
