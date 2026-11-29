@@ -63,7 +63,14 @@ export default defineConfig({
                 { slug: 'docs/graphics-and-media/canvas/paint', label: 'Paint and className' },
               ],
             },
-            { slug: 'docs/graphics-and-media/three', label: 'Three.js & 3D' },
+            {
+              label: 'Three.js & 3D',
+              collapsed: true,
+              items: [
+                { slug: 'docs/graphics-and-media/three', label: 'Overview' },
+                { slug: 'docs/graphics-and-media/three/frame-updates', label: 'Frame updates' },
+              ],
+            },
             { slug: 'docs/graphics-and-media/media', label: 'Video & Audio' },
             {
               label: 'WebView',

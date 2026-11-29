@@ -242,6 +242,7 @@ for (const [docPath, expectedText] of [
   ['graphics-and-media/canvas', 'Canvas.TriangleMesh'],
   ['graphics-and-media/canvas/paint', 'CANVAS_CLASS_NOT_LOWERED'],
   ['graphics-and-media/three', '@hozo/three/webgpu'],
+  ['graphics-and-media/three/frame-updates', 'revision'],
   ['graphics-and-media/media', 'useWebVTTCaptions'],
   ['graphics-and-media/webview', 'react-native-webview'],
   ['reference/primitives', 'primitives, each compiled through both backends'],
