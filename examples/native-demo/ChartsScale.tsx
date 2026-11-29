@@ -5,7 +5,8 @@
 // Bar (one series, one rect per value), Line (two series, one path per
 // series) and Scatter (one series, one circle per value) at growing sizes,
 // the same data as the Chrome script, with Scatter's x the row's index and
-// its points named as the other two name their categories. For each:
+// its points named as the other two name their categories, and Heatmap
+// (one rect per cell) as a grid 24 columns wide with as many cells. For each:
 //
 // - first draw: from the render call to the second frame after React
 //   committed. On both platforms `requestAnimationFrame` is driven by the
@@ -28,13 +29,13 @@
 // screen. On iOS through `console.error`: a Release build passes only
 // errors from JavaScript to the system log, where the script reads them.
 
-import { BarChart, ChartSync, LineChart, ScatterChart } from '@hozo/charts'
+import { BarChart, ChartSync, HeatmapChart, LineChart, ScatterChart } from '@hozo/charts'
 import { Text, View } from '@hozo/core'
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 
 const SIZES = [100, 1_000, 5_000, 20_000]
-const KINDS = ['bar', 'line', 'scatter'] as const
+const KINDS = ['bar', 'line', 'scatter', 'heatmap'] as const
 const STEPS = 20
 const WIDTH = 360
 const HEIGHT = 240
@@ -43,6 +44,8 @@ const X_AXIS = { key: 'x' }
 const SCATTER_X = { key: 'i' }
 const SCATTER_NAME = { key: 'x' }
 const BAR_SERIES = [{ key: 'a', label: 'A' }]
+const HOURS = Array.from({ length: 24 }, (_, h) => ({ key: `h${h}`, label: `${h}:00` }))
+const HEAT_VALUE = { label: 'A' }
 const LINE_SERIES = [
   { key: 'a', label: 'A' },
   { key: 'b', label: 'B' },
@@ -77,6 +80,19 @@ function dataOf(n: number) {
     b: 60 + 40 * Math.cos(i / 11),
   }))
 }
+
+/** A grid 24 columns wide with `n` cells, the values the same wave as the rows'. */
+function gridOf(n: number) {
+  return Array.from({ length: Math.ceil(n / 24) }, (_, r) => {
+    const row: Record<string, unknown> = { x: `r${r}` }
+    for (let h = 0; h < 24; h++) row[`h${h}`] = 100 + 80 * Math.sin((r * 24 + h) / 7)
+    return row
+  })
+}
+
+/** The name of the `i`th datum, which `ChartSync` moves to: a cell is named by its row and hour. */
+const categoryAt = (kind: Kind, i: number) =>
+  kind === 'heatmap' ? `r${Math.floor(i / 24)}, ${i % 24}:00` : `d${i}`
 
 const log = (line: string) => {
   if (Platform.OS === 'ios') console.error(`[hozo-charts-scale] ${line}`)
@@ -130,7 +146,7 @@ export function ChartsScale() {
         const steps: number[] = []
         for (let i = 1; i <= STEPS; i++) {
           const at = performance.now()
-          stepTo?.(`d${Math.floor((i * n) / (STEPS + 1))}`)
+          stepTo?.(categoryAt(kind, Math.floor((i * n) / (STEPS + 1))))
           steps.push((await twoFrames()) - at)
         }
         const rerenders: number[] = []
@@ -167,7 +183,8 @@ export function ChartsScale() {
   // new array on every step would make each step rebuild the chart's model,
   // which is not what a reader moving the active datum costs.
   const n = run?.n ?? 0
-  const data = useMemo(() => dataOf(n), [n])
+  const heat = run?.kind === 'heatmap'
+  const data = useMemo(() => (heat ? gridOf(n) : dataOf(n)), [heat, n])
   const series = run?.kind === 'line' ? LINE_SERIES : BAR_SERIES
   const common = {
     accessibilityLabel: 'Scale',
@@ -190,7 +207,17 @@ export function ChartsScale() {
       ))}
       {run ? (
         <Stepper key={`${run.kind}${run.n}`}>
-          {run.kind === 'scatter' ? (
+          {run.kind === 'heatmap' ? (
+            <HeatmapChart
+              accessibilityLabel="Scale"
+              data={data}
+              x={X_AXIS}
+              columns={HOURS}
+              value={HEAT_VALUE}
+              width={WIDTH}
+              height={HEIGHT}
+            />
+          ) : run.kind === 'scatter' ? (
             <ScatterChart {...common} x={SCATTER_X} name={SCATTER_NAME} />
           ) : run.kind === 'line' ? (
             <LineChart {...common} x={X_AXIS} />
