@@ -1,4 +1,4 @@
-// A large chart draws its bars, dots and cells as a path per fill, not an
+// A large chart draws its dots and cells as a path per fill, not an
 // element each: on Native each element is a view, and 20,000 of them took
 // seconds to first draw (docs/measurements/charts-scale.md).
 
@@ -12,27 +12,21 @@ const svgOf = (html: string) => html.slice(html.indexOf('<svg'), html.indexOf('<
 const rows = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ i, x: `d${i}`, a: 100 + 80 * Math.sin(i / 7) }))
 
-test('below the threshold each bar is its own element; from it, one path per series', () => {
-  const draw = (n: number) =>
-    svgOf(
-      renderToStaticMarkup(
-        <BarChart
-          accessibilityLabel="Bars"
-          data={rows(n)}
-          x={{ key: 'x' }}
-          series={[{ key: 'a', label: 'A' }]}
-          width={360}
-          height={240}
-          animate={false}
-        />,
-      ),
-    )
-  const small = draw(BATCH_FROM - 1)
-  assert.equal([...small.matchAll(/<path d="M/g)].length, BATCH_FROM - 1)
-  const large = draw(BATCH_FROM)
-  const paths = [...large.matchAll(/<path d="(M[^"]*)"/g)].map((match) => match[1] ?? '')
-  assert.equal(paths.length, 1, 'every bar in one path')
-  assert.equal(paths[0]?.split('Z').length, BATCH_FROM + 1, 'a closed outline per bar')
+test('bars stay an element each, however many: one path of them is slow to raster', () => {
+  const svg = svgOf(
+    renderToStaticMarkup(
+      <BarChart
+        accessibilityLabel="Bars"
+        data={rows(BATCH_FROM)}
+        x={{ key: 'x' }}
+        series={[{ key: 'a', label: 'A' }]}
+        width={360}
+        height={240}
+        animate={false}
+      />,
+    ),
+  )
+  assert.equal([...svg.matchAll(/<(path|rect) [^>]*fill="#/g)].length >= BATCH_FROM, true)
 })
 
 test('a large scatter draws its dots as one path', () => {

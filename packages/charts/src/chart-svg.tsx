@@ -23,12 +23,18 @@ import { DEFAULT_THEME, type ResolvedChartTheme } from './theme.tsx'
 import { labelInk } from './treemap.ts'
 
 /**
- * From this many marks, the bars, the dots and a heatmap's cells are drawn
- * as one path per fill rather than one element each. Each element is a
- * native view on React Native, and at 20,000 of them a chart took 1.4-2.5 s
- * to first draw on the devices, against 0.2-0.35 s for a line through the
- * same values (docs/measurements/charts-scale.md). Below it each mark keeps
- * its own element, which is what a small chart's DOM is read and tested by.
+ * From this many marks, a scatter's dots and a heatmap's cells are drawn as
+ * one path per fill rather than one element each. Each element is a native
+ * view on React Native, and at 20,000 of them a chart took 1.4-2.5 s to
+ * first draw on the devices; gathered, 0.17-0.37 s on the iOS simulator
+ * (docs/measurements/charts-scale.md). Below it each mark keeps its own
+ * element, which is what a small chart's DOM is read and tested by.
+ *
+ * Bars are not gathered. Every bar spans the plot's height, so one path of
+ * thousands of them crosses each scanline thousands of times, and the
+ * Android emulator's CPU rasterizer then took 0.5-6 s to draw each frame
+ * (against 50-280 ms as separate rects). Thousands of bars are thinner
+ * than a point anyway; they want thinning to the drawing's width instead.
  */
 export const BATCH_FROM = 1000
 /** A batched cell's strength, in this many steps: a step is under 3% of opacity. */
@@ -58,16 +64,15 @@ interface Batch {
 }
 
 /**
- * The marks of a large chart, the ones drawn one per value gathered into a
- * path per fill: bars and cells to go under the rest, dots over it, as each
- * series' bars come before its lines and its dots after them.
+ * The marks of a large chart, the dots and cells gathered into a path per
+ * fill: cells to go under the rest, dots over it, as each series' dots come
+ * after its line.
  */
 function batchMarks(
   marks: ChartModel['marks'],
   series: readonly ChartSeries[],
   colors: readonly string[] | undefined,
   look: ResolvedChartTheme,
-  paint: ReturnType<typeof texturer>,
   points: boolean,
 ): { under: ReactNode[]; rest: ChartModel['marks']; over: ReactNode[] } {
   const under = new Map<string, Batch>()
@@ -86,16 +91,7 @@ function batchMarks(
   }
   for (const mark of marks) {
     const solid = markColor(mark, series, colors, look.palette)
-    if (mark.kind === 'bar')
-      add(
-        under,
-        `b${mark.series}`,
-        paint.fill(textureIndex(mark), solid),
-        mark.end
-          ? barPath(mark.x, mark.y, mark.width, mark.height, mark.end, look.bar.radius)
-          : rectPath(mark.x, mark.y, mark.width, mark.height),
-      )
-    else if (mark.kind === 'tile') {
+    if (mark.kind === 'tile') {
       const level = Math.round(mark.level * BATCH_LEVELS) / BATCH_LEVELS
       add(
         under,
@@ -298,7 +294,7 @@ const Drawing = memo(function Drawing({
   // vertical when the bars lie down. The category axis has none.
   const batched =
     model.marks.length >= BATCH_FROM
-      ? batchMarks(model.marks, series, colors, look, paint, points)
+      ? batchMarks(model.marks, series, colors, look, points)
       : undefined
   const body = (
     <>
