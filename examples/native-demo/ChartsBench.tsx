@@ -3,8 +3,13 @@
 // `onLayout` box). It lives in the optional-renderer entry beside Canvas,
 // so the main demo's bundle budget keeps measuring what Hozo costs an app
 // that does not install charts.
+//
+// Drawn with the theme's `texture` and the line's `endLabels`, so the
+// emulator's screenshot (`canvas-android.png`) shows react-native-svg
+// drawing a `Pattern` fill and a dashed line, which a type check cannot.
+// Both are drawing only: the tree TalkBack walks is the same.
 
-import { BarChart, DonutChart, LineChart, Sparkline } from '@hozo/charts'
+import { BarChart, ChartThemeProvider, DonutChart, LineChart, Sparkline } from '@hozo/charts'
 import { Text, View } from '@hozo/core'
 
 const sales = [
@@ -20,37 +25,40 @@ const series = [
 
 export function ChartsBench() {
   return (
-    <View className="gap-4 p-4" testID="charts-bench">
-      <Text className="text-lg font-semibold">Charts</Text>
-      <BarChart
-        accessibilityLabel="Native chart: revenue by month"
-        data={sales}
-        x={{ key: 'month' }}
-        series={series}
-        height={200}
-        textColor="#4b5563"
-      />
-      <LineChart
-        accessibilityLabel="Native chart: revenue trend"
-        data={sales}
-        x={{ key: 'month' }}
-        series={series}
-        height={200}
-        textColor="#4b5563"
-        points
-      />
-      <DonutChart
-        accessibilityLabel="Native chart: revenue by channel"
-        data={sales}
-        x={{ key: 'month' }}
-        value={{ key: 'online', label: 'Online' }}
-        height={200}
-        textColor="#4b5563"
-      />
-      <Sparkline
-        accessibilityLabel="Native sparkline: online revenue"
-        values={[120, 200, 90, 160]}
-      />
-    </View>
+    <ChartThemeProvider theme={{ texture: true }}>
+      <View className="gap-4 p-4" testID="charts-bench">
+        <Text className="text-lg font-semibold">Charts</Text>
+        <BarChart
+          accessibilityLabel="Native chart: revenue by month"
+          data={sales}
+          x={{ key: 'month' }}
+          series={series}
+          height={200}
+          textColor="#4b5563"
+        />
+        <LineChart
+          accessibilityLabel="Native chart: revenue trend"
+          data={sales}
+          x={{ key: 'month' }}
+          series={series}
+          height={200}
+          textColor="#4b5563"
+          points
+          endLabels
+        />
+        <DonutChart
+          accessibilityLabel="Native chart: revenue by channel"
+          data={sales}
+          x={{ key: 'month' }}
+          value={{ key: 'online', label: 'Online' }}
+          height={200}
+          textColor="#4b5563"
+        />
+        <Sparkline
+          accessibilityLabel="Native sparkline: online revenue"
+          values={[120, 200, 90, 160]}
+        />
+      </View>
+    </ChartThemeProvider>
   )
 }
