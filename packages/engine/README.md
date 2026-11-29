@@ -26,6 +26,16 @@ combined with `starting:`/exit animation frames, or used as independent
 `@keyframes` controls, remain explicitly unwired. Use explicit transform values
 for those animation endpoints.
 
+**Native `-of-type` variants.** `first-of-type:`, `last-of-type:`,
+`only-of-type:`, `nth-of-type-*:` and `nth-last-of-type-*:` work on Web and are
+reported on Native, alone, negated, stacked with a supported condition, or under
+`group-`/`peer-`, and their style is not applied there. They count siblings
+with the same HTML tag, and React Native has no tags; counting Hozo primitives
+instead would be wrong (`Heading` at levels 2 and 3 are different tags). Use
+`first:`, `last:`, `only:` or `nth-*:`, which count every sibling and select
+the same element wherever the siblings are all one kind. See
+[decision 003](../../docs/decisions/003-which-variants-hozo-compiles.md).
+
 **Native negated variants.** `not-disabled:`, `not-enabled:`, `not-aria-*:`,
 negated known sibling predicates such as `not-first:`/`not-last:`, and negated
 supported environment queries such as `not-motion-reduce:` reuse the positive

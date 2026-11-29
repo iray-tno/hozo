@@ -1763,6 +1763,47 @@ fn of_type_is_named_absent_rather_than_answered_wrongly() {
 }
 
 #[test]
+fn of_type_stays_refused_when_stacked_with_a_condition_native_supports() {
+    // A supported condition around it does not make the tag count
+    // answerable: the whole class is reported and the element never reads
+    // its style, rather than applying it under the other condition alone.
+    for class in [
+        "md:first-of-type:mt-0",
+        "first-of-type:md:mt-0",
+        "dark:last-of-type:mt-0",
+        "md:not-first-of-type:mt-0",
+        "dark:nth-of-type-2:mt-0",
+    ] {
+        let source = format!(
+            "import {{ View }} from '@hozo/core'
+const el = <View><View className=\"{class}\">a</View><View>b</View></View>
+"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let output = lower(&parsed.roots[0].node, &source, &Theme::default());
+        assert_eq!(
+            output.diagnostics.len(),
+            1,
+            "{class}: {:?}",
+            output.diagnostics
+        );
+        assert!(
+            output.diagnostics[0]
+                .message
+                .contains("React Native has no tags"),
+            "{class}: {}",
+            output.diagnostics[0].message
+        );
+        // Nothing on the element reads a style or a guard for it.
+        assert!(
+            !output.jsx.contains("hozoStyles") && !output.jsx.contains("__hozo"),
+            "{class}: {}",
+            output.jsx
+        );
+    }
+}
+
+#[test]
 fn of_type_is_refused_for_its_own_reason_where_the_position_is_known() {
     // Two plain Views, so `first:` here would resolve. The refusal used to
     // say the position could not be seen, which sent the author to
