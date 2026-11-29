@@ -115,6 +115,17 @@ test('names: rows left of the grid, columns under it, thinned where they would t
     width: 240,
     height: 80,
   })
+  const tall = heatmapChartModel({
+    data: Array.from({ length: 100 }, (_, i) => ({ day: `d${i}` })),
+    x: { key: 'day' },
+    columns: hours,
+    value: { label: 'Visits' },
+    width: 240,
+    height: 200,
+  })
+  const rows = tall.grid.rowLabels
+  assert.ok(rows.length < 20 && rows.length > 1, `${rows.length} of 100 row names fit`)
+  assert.ok((rows[1]?.y ?? 0) - (rows[0]?.y ?? 0) >= 12 * 1.4, 'a line apart')
   const shown = narrow.grid.columnLabels.map((label) => label.column)
   assert.ok(shown.length < 24 && shown.length > 1, `${shown.length} of 24 names fit`)
   assert.equal(shown[0], 0)

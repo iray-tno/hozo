@@ -53,7 +53,7 @@ export interface Grid {
   columns: string[]
   /** The value at each end of the scale. */
   domain: [number, number]
-  /** Each row's name, right-aligned left of its row. */
+  /** The rows' names, right-aligned left of their rows, every one that fits. */
   rowLabels: { row: number; x: number; y: number; text: string }[]
   /** The columns' names under the grid, every one that fits. */
   columnLabels: { column: number; x: number; y: number; text: string }[]
@@ -115,15 +115,21 @@ export function heatmapChartModel(input: HeatmapChartInput): HeatmapModel {
   // Row names left of the grid, column names under it, the scale above.
   const gap = fontSize / 2
   const lineHeight = fontSize * 1.4
-  // The width is an estimate; a gap more on the outside keeps a wide name off the edge.
-  const left = Math.max(0, ...rows.map((text) => estimateTextWidth(text, fontSize))) + gap * 2
   const top = lineHeight + gap
   const bottom = lineHeight
+  const plotHeight = Math.max(0, input.height - top - bottom)
+  // Every k-th row's name, k the fewest that keeps them a line apart: at
+  // hundreds of rows a name per row is a smear, and each is a text element
+  // to lay out on React Native.
+  const everyRow = rowCount > 0 ? Math.max(1, Math.ceil(lineHeight / (plotHeight / rowCount))) : 1
+  const named = rows.flatMap((text, row) => (row % everyRow === 0 ? [{ row, text }] : []))
+  // The width is an estimate; a gap more on the outside keeps a wide name off the edge.
+  const left = Math.max(0, ...named.map(({ text }) => estimateTextWidth(text, fontSize))) + gap * 2
   const plot = {
     x: round(left),
     y: round(top),
     width: Math.max(0, input.width - left),
-    height: Math.max(0, input.height - top - bottom),
+    height: plotHeight,
   }
   const cellWidth = columnCount > 0 ? plot.width / columnCount : 0
   const cellHeight = rowCount > 0 ? plot.height / rowCount : 0
@@ -153,7 +159,7 @@ export function heatmapChartModel(input: HeatmapChartInput): HeatmapModel {
       })
     }
 
-  const rowLabels = rows.map((text, row) => ({
+  const rowLabels = named.map(({ text, row }) => ({
     row,
     x: round(plot.x - gap),
     y: round(plot.y + (row + 0.5) * cellHeight + fontSize * 0.35),
