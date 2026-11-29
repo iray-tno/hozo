@@ -29,6 +29,7 @@ export default defineConfig({
       components: {
         Head: './src/components/DocsHead.astro',
         SiteTitle: './src/components/DocsSiteTitle.astro',
+        PageTitle: './src/components/DocsPageTitle.astro',
         Footer: './src/components/DocsFooter.astro',
       },
       customCss: ['./src/styles/docs.css'],
@@ -39,11 +40,26 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'docs/getting-started' } }],
         },
         { label: 'Guides', items: [{ autogenerate: { directory: 'docs/guides' } }] },
-        {
-          label: 'Graphics & Media',
-          items: [{ autogenerate: { directory: 'docs/graphics-and-media' } }],
-        },
         { label: 'Components', items: [{ autogenerate: { directory: 'docs/components' } }] },
+        {
+          label: 'Graphics & Embedded Content',
+          collapsed: true,
+          items: [
+            { slug: 'docs/graphics-and-media', label: 'Overview' },
+            { slug: 'docs/graphics-and-media/svg', label: 'SVG' },
+            { slug: 'docs/graphics-and-media/canvas', label: '2D Canvas' },
+            { slug: 'docs/graphics-and-media/three', label: 'Three.js & 3D' },
+            { slug: 'docs/graphics-and-media/media', label: 'Video & Audio' },
+            {
+              label: 'WebView',
+              collapsed: true,
+              items: [
+                { slug: 'docs/graphics-and-media/webview', label: 'Overview' },
+                { autogenerate: { directory: 'docs/graphics-and-media/webview', collapsed: true } },
+              ],
+            },
+          ],
+        },
         { label: 'Reference', items: [{ autogenerate: { directory: 'docs/reference' } }] },
         {
           label: 'Migration & Case Studies',
