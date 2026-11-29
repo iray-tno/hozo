@@ -796,6 +796,47 @@ export function buildSkiaFilterGraph(
   return lastResult
 }
 
+/**
+ * Computes the destination rectangle inside `target` for a source image of
+ * `(srcWidth, srcHeight)` under SVG's `preserveAspectRatio` specification.
+ */
+export function computeAspectRatioRect(
+  srcWidth: number,
+  srcHeight: number,
+  target: SkRectLike,
+  preserveAspectRatio: string,
+): SkRectLike {
+  const trimmed = preserveAspectRatio.trim()
+  if (
+    trimmed === 'none' ||
+    srcWidth <= 0 ||
+    srcHeight <= 0 ||
+    target.width <= 0 ||
+    target.height <= 0
+  ) {
+    return target
+  }
+  const parts = trimmed.split(/\s+/).filter(Boolean)
+  const align = parts[0] ?? 'xMidYMid'
+  const meetOrSlice = parts[1] === 'slice' ? 'slice' : 'meet'
+  const scaleX = target.width / srcWidth
+  const scaleY = target.height / srcHeight
+  const scale = meetOrSlice === 'slice' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY)
+  const drawW = srcWidth * scale
+  const drawH = srcHeight * scale
+  const dx = align.startsWith('xMin')
+    ? 0
+    : align.startsWith('xMax')
+      ? target.width - drawW
+      : (target.width - drawW) / 2
+  const dy = align.endsWith('YMin')
+    ? 0
+    : align.endsWith('YMax')
+      ? target.height - drawH
+      : (target.height - drawH) / 2
+  return { x: target.x + dx, y: target.y + dy, width: drawW, height: drawH }
+}
+
 function compileFilterPrimitive(
   skia: SkiaFilterRuntime,
   primitive: ParsedFilterPrimitive,
@@ -803,8 +844,8 @@ function compileFilterPrimitive(
   filterRegion: SkRectLike,
   resolveInput: (name: string | undefined) => unknown | null,
   resolveInputNonNull: (name: string | undefined) => unknown,
-  _resolveInputRegion: (name: string | undefined) => SkRectLike,
-  _context: SkiaFilterBuildContext,
+  resolveInputRegion: (name: string | undefined) => SkRectLike,
+  context: SkiaFilterBuildContext,
 ): unknown | null | undefined {
   switch (primitive.kind) {
     case 'FeBlend':
@@ -912,6 +953,26 @@ function compileFilterPrimitive(
         resolveInput(primitive.in),
         cropRect,
       )
+    case 'FeImage': {
+      const image = primitive.href ? context.images?.get(primitive.href) : undefined
+      if (!image) return skia.ImageFilter.MakeEmpty()
+      const srcWidth = image.width()
+      const srcHeight = image.height()
+      const target = cropRect ?? filterRegion
+      const fitted = computeAspectRatioRect(
+        srcWidth,
+        srcHeight,
+        target,
+        primitive.preserveAspectRatio,
+      )
+      return skia.ImageFilter.MakeImage(
+        image,
+        skia.XYWHRect(0, 0, srcWidth, srcHeight),
+        skia.XYWHRect(fitted.x, fitted.y, fitted.width, fitted.height),
+        SKIA_FILTER_MODE.Linear,
+        SKIA_MIPMAP_MODE.None,
+      )
+    }
     case 'FeMerge':
       return skia.ImageFilter.MakeMerge(
         primitive.nodes.map((node) => resolveInput(node.in)),
@@ -938,6 +999,35 @@ function compileFilterPrimitive(
         resolveInput(primitive.in),
         cropRect,
       )
+    case 'FeTile': {
+      const src = resolveInputRegion(primitive.in)
+      const dst = cropRect ?? filterRegion
+      return skia.ImageFilter.MakeTile(src, dst, resolveInput(primitive.in))
+    }
+    case 'FeTurbulence': {
+      const region = cropRect ?? filterRegion
+      const tileW = primitive.stitchTiles === 'stitch' ? Math.max(1, Math.round(region.width)) : 0
+      const tileH = primitive.stitchTiles === 'stitch' ? Math.max(1, Math.round(region.height)) : 0
+      const shader =
+        primitive.type === 'fractalNoise'
+          ? skia.Shader.MakeFractalNoise(
+              primitive.baseFrequency[0],
+              primitive.baseFrequency[1],
+              primitive.numOctaves,
+              primitive.seed,
+              tileW,
+              tileH,
+            )
+          : skia.Shader.MakeTurbulence(
+              primitive.baseFrequency[0],
+              primitive.baseFrequency[1],
+              primitive.numOctaves,
+              primitive.seed,
+              tileW,
+              tileH,
+            )
+      return skia.ImageFilter.MakeShader(shader, false, region)
+    }
     default:
       return undefined
   }

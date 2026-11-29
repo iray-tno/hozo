@@ -7,13 +7,17 @@ import {
   type FeComponentTransferProps,
   type FeConvolveMatrixProps,
   type FeDisplacementMapProps,
+  type FeImageProps,
   type FeMorphologyProps,
+  type FeTileProps,
+  type FeTurbulenceProps,
 } from './filter-elements.ts'
 import { extractSvgFilterScene, hasHozoSkiaFilter } from './filter-graph.ts'
 import { Svg } from './index.tsx'
 import {
   buildComponentTransferSksl,
   buildSkiaFilterGraph,
+  computeAspectRatioRect,
   evaluateComponentTransfer,
   SKIA_BLEND_MODE,
   SKIA_COLOR_CHANNEL,
@@ -433,4 +437,114 @@ test('FeComponentTransfer compiles all 5 transfer functions to SkSL and matches 
   // Compiling the same transfer twice reuses the cached SkRuntimeEffect.
   buildSkiaFilterGraph(skia, def, { width: 100, height: 100 })
   assert.equal(calls.filter((c) => c.op === 'RuntimeEffect.Make').length, 1)
+})
+
+const NativeFeTurbulence = createHozoFilterElement<FeTurbulenceProps>('FeTurbulence')
+const NativeFeTile = createHozoFilterElement<FeTileProps>('FeTile')
+const NativeFeImage = createHozoFilterElement<FeImageProps>('FeImage')
+
+test('FeTurbulence compiles fractalNoise and turbulence shaders with stitchTiles bounds', () => {
+  const scene = extractSvgFilterScene(
+    { width: 200, height: 100 },
+    createElement(
+      Svg.Defs,
+      {},
+      createElement(
+        Svg.Filter,
+        { id: 'noise', filterUnits: 'userSpaceOnUse', x: 0, y: 0, width: 80, height: 60 },
+        createElement(NativeFeTurbulence, {
+          type: 'fractalNoise',
+          baseFrequency: '0.04 0.08',
+          numOctaves: 3,
+          seed: 7,
+          stitchTiles: 'stitch',
+          result: 'f',
+        }),
+        createElement(NativeFeTurbulence, {
+          type: 'turbulence',
+          baseFrequency: '0.02',
+          numOctaves: 2,
+          seed: 1,
+          stitchTiles: 'noStitch',
+        }),
+      ),
+    ),
+  )
+
+  const { skia, calls } = createMockSkiaRuntime()
+  buildSkiaFilterGraph(skia, scene.filters.get('noise')!, { width: 200, height: 100 })
+
+  const fractal = calls.find((c) => c.op === 'Shader.MakeFractalNoise')
+  assert.ok(fractal)
+  assert.deepEqual(fractal.args, [0.04, 0.08, 3, 7, 80, 60])
+
+  const turb = calls.find((c) => c.op === 'Shader.MakeTurbulence')
+  assert.ok(turb)
+  assert.deepEqual(turb.args, [0.02, 0.02, 2, 1, 0, 0])
+
+  assert.equal(calls.filter((c) => c.op === 'ImageFilter.MakeShader').length, 2)
+})
+
+test('FeTile tiles the input subregion onto the target subregion and FeImage applies preserveAspectRatio', () => {
+  const scene = extractSvgFilterScene(
+    { width: 100, height: 100 },
+    createElement(
+      Svg.Defs,
+      {},
+      createElement(
+        Svg.Filter,
+        { id: 'imgTile', filterUnits: 'userSpaceOnUse', x: 0, y: 0, width: 100, height: 100 },
+        createElement(NativeFeImage, {
+          href: 'https://example.com/tile.png',
+          x: 0,
+          y: 0,
+          width: 20,
+          height: 20,
+          preserveAspectRatio: 'xMaxYMid meet',
+          result: 'stamp',
+        }),
+        createElement(NativeFeTile, {
+          in: 'stamp',
+          x: 0,
+          y: 0,
+          width: 100,
+          height: 100,
+        }),
+      ),
+    ),
+  )
+
+  assert.deepEqual(scene.imageHrefs, ['https://example.com/tile.png'])
+
+  // 10x20 image into 20x20 box with xMaxYMid meet -> 10x20 aligned to right edge (x=10).
+  const fitted = computeAspectRatioRect(
+    10,
+    20,
+    { x: 0, y: 0, width: 20, height: 20 },
+    'xMaxYMid meet',
+  )
+  assert.deepEqual(fitted, { x: 10, y: 0, width: 10, height: 20 })
+
+  const mockImage = { width: () => 10, height: () => 20 }
+  const { skia, calls } = createMockSkiaRuntime()
+  buildSkiaFilterGraph(skia, scene.filters.get('imgTile')!, {
+    width: 100,
+    height: 100,
+    images: new Map([['https://example.com/tile.png', mockImage]]),
+  })
+
+  const makeImage = calls.find((c) => c.op === 'ImageFilter.MakeImage')
+  assert.ok(makeImage)
+  assert.deepEqual(makeImage.args[1], { x: 0, y: 0, width: 10, height: 20 })
+  assert.deepEqual(makeImage.args[2], { x: 10, y: 0, width: 10, height: 20 })
+
+  const makeTile = calls.find((c) => c.op === 'ImageFilter.MakeTile')
+  assert.ok(makeTile)
+  assert.deepEqual(makeTile.args[0], { x: 0, y: 0, width: 20, height: 20 })
+  assert.deepEqual(makeTile.args[1], { x: 0, y: 0, width: 100, height: 100 })
+
+  // Without loaded image, FeImage degrades safely to MakeEmpty instead of throwing.
+  const { skia: emptySkia, calls: emptyCalls } = createMockSkiaRuntime()
+  buildSkiaFilterGraph(emptySkia, scene.filters.get('imgTile')!, { width: 100, height: 100 })
+  assert.ok(emptyCalls.some((c) => c.op === 'ImageFilter.MakeEmpty'))
 })
