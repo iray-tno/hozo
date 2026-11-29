@@ -1,4 +1,4 @@
-// Charts (RFC 015): Bar, Line, Area, Scatter, Pie, Donut, Funnel, Treemap, Sankey, Radar and RadialBar from @hozo/charts. Each is one
+// Charts (RFC 015): Bar, Line, Area, Scatter, Pie, Donut, Funnel, Treemap, Heatmap, Sankey, Radar and RadialBar from @hozo/charts. Each is one
 // tab stop; the arrow keys, Home and End move along the data and a live region reads
 // every series there, the pointer does the same with a tooltip, and a
 // screen reader also has the table of the data, out of sight unless shown.
@@ -11,8 +11,10 @@ import {
   ComposedChart,
   DonutChart,
   FunnelChart,
+  HeatmapChart,
   LineChart,
   PieChart,
+  pivotRows,
   RadarChart,
   RadialBarChart,
   SankeyChart,
@@ -232,6 +234,41 @@ export const Treemap: StoryObj<typeof meta> = {
           format: (value) => `$${value.toLocaleString('en-US')}`,
         }}
         height={300}
+      />
+    </View>
+  ),
+}
+
+const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+// A week of visits by hour: busier on weekdays, at lunch and in the evening.
+const weekVisits = pivotRows(
+  days.flatMap((day, d) =>
+    Array.from({ length: 24 }, (_, hour) => ({
+      day,
+      hour: `${hour}:00`,
+      visits: Math.round(
+        (d < 5 ? 1 : 0.6) *
+          (4 + 30 * Math.exp(-((hour - 12.5) ** 2) / 4) + 24 * Math.exp(-((hour - 20) ** 2) / 6)),
+      ),
+    })),
+  ),
+  { row: 'day', column: 'hour', value: 'visits' },
+)
+
+/**
+ * A week of visits by hour. Each cell is read with its day and hour, the
+ * arrow keys move a cell at a time, and the table is the grid itself.
+ */
+export const Heatmap: StoryObj<typeof meta> = {
+  render: () => (
+    <View className="w-full max-w-2xl gap-2 p-6 text-slate-700">
+      <HeatmapChart
+        accessibilityLabel="Visits by hour"
+        data={weekVisits.data}
+        x={{ key: 'day', label: 'Day' }}
+        columns={weekVisits.columns}
+        value={{ label: 'Visits' }}
+        height={240}
       />
     </View>
   ),

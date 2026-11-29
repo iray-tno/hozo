@@ -152,6 +152,17 @@ export function tooltipBox(
     const x = Math.max(0, Math.min(center - width / 2, model.width - width))
     return { x, y, width, height, lineHeight, padding }
   }
+  if (model.grid) {
+    // Below the cell's row if it fits, else above it, so the cell stays in sight.
+    const rows = Math.max(1, model.grid.rows.length)
+    const row = Math.floor(datum / Math.max(1, model.grid.columns.length))
+    const cell = model.plot.height / rows
+    const below = model.plot.y + (row + 1) * cell + gap / 2
+    const above = model.plot.y + row * cell - gap / 2 - height
+    const y = below + height <= model.height ? below : Math.max(0, above)
+    const x = Math.max(0, Math.min(center - width / 2, model.width - width))
+    return { x, y, width, height, lineHeight, padding }
+  }
   if (model.horizontal) {
     // Below the category's band if it fits, else above, at the plot's right.
     const half = model.plot.height / Math.max(1, model.centers.length) / 2

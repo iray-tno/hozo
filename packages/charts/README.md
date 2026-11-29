@@ -175,6 +175,38 @@ Down, Home and End move among the active rectangle's neighbours in data order; E
 group and Escape back out. On Native these are the adjustable element's swipes and its activate
 and escape actions. A pointer or finger picks the leaf under it.
 
+## Heatmap
+
+```tsx
+const { data, columns } = pivotRows(visits, { row: 'day', column: 'hour', value: 'visits' })
+
+<HeatmapChart
+  accessibilityLabel="Visits by hour"
+  data={data}
+  x={{ key: 'day', label: 'Day' }}
+  columns={columns}
+  value={{ label: 'Visits' }}
+  height={240}
+/>
+```
+
+A grid of cells: a row of the grid per row of `data`, named by `x`, and a column per entry of
+`columns` (`{ key, label }`, the field each row holds it in). Each cell is the palette's first
+colour at a strength along one scale, from the lowest value to the highest, or `value.domain`
+when given; a value beyond it is drawn at the nearer end and still read. The scale is drawn above
+the grid with its two ends, rows are named on the left and columns under the grid, every one that
+fits. A cell with no value is left empty. Data that arrives as one record per cell
+(`{ day, hour, visits }`) goes through `pivotRows`, which keeps rows and columns in the order
+they first appear.
+
+Each cell is read with its row and column: "Tue, 14:00. Visits: 42." The table is the grid, a
+column per column and a row per row, so a reader moves through it as the cells are laid out. The
+summary gives the grid's size and where its lowest and highest cells are. Right and Left move a
+cell at a time in reading order, running on into the next row, and Down and Up keep the column;
+Home and End go to the row's ends and Page Up and Down a tenth of the rows. On Native the
+adjustable element's swipes are Right and Left, so they visit every cell. The table counts cells
+against `TABLE_ROW_LIMIT`.
+
 ## Sankey
 
 ```tsx

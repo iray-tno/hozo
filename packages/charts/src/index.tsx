@@ -16,6 +16,7 @@ export const {
   FunnelChart,
   TreemapChart,
   SankeyChart,
+  HeatmapChart,
   RadarChart,
   RadialBarChart,
 } = createCharts(ChartBox, useSystemScheme, useReducedMotion, BrushBox)
@@ -39,6 +40,7 @@ export type {
   BrushOptions,
   ComposedChartProps,
   FunnelChartProps,
+  HeatmapChartProps,
   LineChartProps,
   PieChartProps,
   RadarChartProps,
@@ -57,6 +59,18 @@ export {
   KEPT_LABEL,
   keptFractions,
 } from './funnel.ts'
+export {
+  cellLevel,
+  type Grid,
+  gridStep,
+  type HeatmapChartInput,
+  type HeatmapColumn,
+  type HeatmapModel,
+  type HeatmapValue,
+  heatmapChartModel,
+  type PivotFields,
+  pivotRows,
+} from './heatmap.ts'
 export {
   type AreaChartInput,
   alignedSteps,
