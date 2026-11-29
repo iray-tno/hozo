@@ -25,10 +25,14 @@ export function Breadcrumb({
   current,
   accessibilityLabel,
   separator = '/',
+  renderText = (text) => text,
   style,
   testID,
 }: BreadcrumbProps) {
   const message = useHozoMessage()
+  const divider = separator ? (
+    <span aria-hidden="true">{renderText(separator, 'separator')}</span>
+  ) : null
   return (
     <nav
       aria-label={message('hozo.breadcrumb.label', {}, accessibilityLabel)}
@@ -38,16 +42,16 @@ export function Breadcrumb({
       <ol style={trail}>
         {ancestors.map(({ href, label, external }, index) => (
           <li key={href} style={item}>
-            {index > 0 && separator && <span aria-hidden="true">{separator}</span>}
+            {index > 0 && divider}
             <Link href={href} external={external} style={{ textDecoration: 'underline' }}>
-              {label}
+              {renderText(label, 'ancestor')}
             </Link>
           </li>
         ))}
         <li style={item}>
-          {ancestors.length > 0 && separator && <span aria-hidden="true">{separator}</span>}
+          {ancestors.length > 0 && divider}
           <span aria-current="page" style={{ fontWeight: 'bold' }}>
-            {current}
+            {renderText(current, 'current')}
           </span>
         </li>
       </ol>

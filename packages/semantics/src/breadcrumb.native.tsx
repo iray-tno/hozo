@@ -14,11 +14,14 @@ export function Breadcrumb({
   current,
   accessibilityLabel,
   separator = '/',
+  renderText = (text) => text,
   style,
   testID,
 }: BreadcrumbProps) {
   const message = useHozoMessage()
-  const divider = separator ? <Text aria-hidden={true}>{separator}</Text> : null
+  const divider = separator ? (
+    <Text aria-hidden={true}>{renderText(separator, 'separator')}</Text>
+  ) : null
   return (
     <View
       role="navigation"
@@ -32,7 +35,7 @@ export function Breadcrumb({
         <View key={href} style={item}>
           {index > 0 && divider}
           <Link href={href} external={external} style={shrink}>
-            <Text style={{ textDecorationLine: 'underline' }}>{label}</Text>
+            <Text style={{ textDecorationLine: 'underline' }}>{renderText(label, 'ancestor')}</Text>
           </Link>
         </View>
       ))}
@@ -44,7 +47,7 @@ export function Breadcrumb({
           accessibilityLabel={message('hozo.breadcrumb.current', { label: current })}
           style={[shrink, { fontWeight: 'bold' }]}
         >
-          {current}
+          {renderText(current, 'current')}
         </Text>
       </View>
     </View>

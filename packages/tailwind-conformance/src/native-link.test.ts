@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { createCompiler } from '@hozo/compiler'
+import { lowerModule } from '@hozo/compiler/lower'
 import { HozoNavigationProvider } from '@hozo/engine/navigation'
+import { loadTheme } from '@hozo/tailwind'
 import { loadNativeModule, type Tree } from './native-render.ts'
 
 const require = createRequire(import.meta.url)
@@ -264,7 +269,7 @@ test('plain Link retains function children, pressed-only host styles, disabled a
   }
 })
 
-test('Breadcrumb routes its parent links and exposes the current page as text', () => {
+test('themed Breadcrumb compiles on both platforms and keeps the same links and current page on Native', async () => {
   const { Trail } = loadNativeModule(`
     import { Breadcrumb, View } from '@hozo/core';
     export function Trail(props) {
@@ -272,7 +277,23 @@ test('Breadcrumb routes its parent links and exposes the current page as text', 
     }
   `)
   const { Breadcrumb } = require('@hozo/semantics')
-  for (const component of [Trail, Breadcrumb]) {
+  const ui = new URL('../../ui/', import.meta.url)
+  const theme = await loadTheme(
+    '@import "tailwindcss"; @import "./src/theme.css";',
+    fileURLToPath(ui),
+  )
+  const file = fileURLToPath(new URL('src/breadcrumb.tsx', ui))
+  const root = fileURLToPath(new URL('../../', ui))
+  const source = readFileSync(file, 'utf8')
+  const compiler = createCompiler(theme)
+  const web = lowerModule(source, file, file, compiler, root)
+  assert.ok(web)
+  for (const token of ['hozo-accent-text', 'hozo-text', 'hozo-text-subtle']) {
+    assert.ok(web.css.includes(`color: var(--color-${token});`), token)
+    assert.ok(web.css.includes(`color: var(--color-${token}--dark);`), token)
+  }
+  const { Breadcrumb: Styled } = loadNativeModule(source, undefined, { root, compiler })
+  for (const component of [Trail, Breadcrumb, Styled]) {
     const destinations: string[] = []
     const adapter = {
       navigate({ href }: { href: string }) {
@@ -319,6 +340,38 @@ test('Breadcrumb routes its parent links and exposes the current page as text', 
       assert.equal(current.props.accessible, true)
       assert.equal(current.props.onPress, undefined)
       assert.equal(tree.root.findAllByProps({ 'aria-hidden': true }).length, 2)
+
+      if (component === Styled) {
+        // The theme colors must be present on the actual Native Text hosts,
+        // not only in the emitted styles or on an ancestor View.
+        const texts = tree.root
+          .findAllByType('Text')
+          .flatMap((text: { children: unknown[]; props: { style: unknown } }) =>
+            text.children.every((child) => typeof child === 'string')
+              ? [
+                  {
+                    label: text.children.join(''),
+                    color: stub.StyleSheet.flatten(text.props.style)?.color,
+                  },
+                ]
+              : [],
+          )
+        for (const [label, token] of [
+          ['Docs', 'hozo-accent-text'],
+          ['Button', 'hozo-text'],
+          ['/', 'hozo-text-subtle'],
+        ]) {
+          const color = theme.colors.find((entry) => entry.token === token)?.hex
+          assert.ok(color, token)
+          assert.ok(
+            texts.some(
+              (text: { label: string; color: unknown }) =>
+                text.label === label && text.color === color,
+            ),
+            `expected ${label} in ${color}; received ${JSON.stringify(texts)}`,
+          )
+        }
+      }
     } finally {
       renderer.act(() => tree?.unmount())
     }

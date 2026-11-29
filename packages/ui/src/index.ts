@@ -21,6 +21,7 @@ export {
   type HozoBottomSheetProps as BottomSheetProps,
   type HozoBottomSheetProps,
 } from './bottom-sheet.tsx'
+export { Breadcrumb, type BreadcrumbProps } from './breadcrumb.tsx'
 export {
   HozoButton as Button,
   HozoButton,

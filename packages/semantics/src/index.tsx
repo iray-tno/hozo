@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { meterGauge } from './meter-gauge.ts'
 
 export { Breadcrumb, type BreadcrumbProps } from './breadcrumb.tsx'
-export type { BreadcrumbAncestor } from './breadcrumb-types.ts'
+export type { BreadcrumbAncestor, BreadcrumbTextPart } from './breadcrumb-types.ts'
 
 export interface SemanticsUniversalProps {
   className?: string

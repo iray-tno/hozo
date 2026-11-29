@@ -1,3 +1,7 @@
+import type { ReactNode } from 'react'
+
+export type BreadcrumbTextPart = 'ancestor' | 'current' | 'separator'
+
 export interface BreadcrumbAncestor {
   label: string
   href: string
@@ -13,6 +17,8 @@ export interface BreadcrumbOptions<Style> {
   accessibilityLabel?: string
   /** A decorative character or string, not announced. Defaults to "/". */
   separator?: string
+  /** Style the visible text, keeping the same label and returning no interactive content. */
+  renderText?: (text: string, part: BreadcrumbTextPart) => ReactNode
   style?: Style
   testID?: string
 }
