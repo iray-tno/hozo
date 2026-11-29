@@ -101,12 +101,18 @@ export const NATIVE_TARGETS: NativeTarget[] = [
  * Windows paths do not resolve inside its sandbox (Windows always has a
  * native package, so the loader never needs it there).
  *
- * Deliberately not in `NATIVE_TARGETS`. That table is the release matrix
- * and `@hozo/compiler`'s published optional dependencies, and this one is
- * not released yet: its link step needs emnapi v2, which is still a
- * pre-release. If emnapi v2 is not stable when 0.5.0 is cut, 0.5.0 ships
- * without it. Until then it is packed locally and exercised by CI and the
- * packed consumer only.
+ * Released beside the native packages and listed as an optional
+ * dependency of `@hozo/compiler`, but kept out of `NATIVE_TARGETS`:
+ *
+ * - It builds on its own toolchain (a pinned Rust and the emnapi archive),
+ *   not the native matrix's.
+ * - It is selected by `cpu: wasm32`, not by `os`/`cpu`/`libc`. npm and pnpm
+ *   skip it on every ordinary machine, so a native install never downloads it.
+ *
+ * Its link step needs emnapi v2, still a pre-release. The maintainer chose
+ * in #1094 to ship it on that pre-release rather than wait, because only a
+ * host with no native package ever loads it: a bug in emnapi can break
+ * StackBlitz, not a native install.
  */
 export interface WasiTarget {
   triple: 'wasm32-wasip1-threads'
@@ -181,14 +187,15 @@ export function npmPlatformConstraints(target: NativeTarget) {
 /** The manifest `@hozo/compiler` publishes, given the one it develops under. */
 export function publishManifest(
   current: Record<string, unknown> & { version: string },
-  // Only the packed consumer's WASI run asks for this; the release does not
-  // (see `WASI_TARGET`). Under pnpm's isolated linker the compiler can only
-  // resolve what it declares, so the fallback has to be declared here to be
-  // reachable at all.
+  // Declared by default, because under pnpm's isolated linker the compiler
+  // can only resolve what it declares, so the fallback is unreachable
+  // otherwise. Only the packed consumer turns it off: its native run
+  // installs local tarballs and has no WASI one to resolve.
   options: { wasi?: boolean } = {},
 ): Record<string, unknown> {
+  const wasi = options.wasi ?? true
   const optionalDependencies = Object.fromEntries(
-    [...NATIVE_TARGETS, ...(options.wasi ? [WASI_TARGET] : [])].map((target) => [
+    [...NATIVE_TARGETS, ...(wasi ? [WASI_TARGET] : [])].map((target) => [
       target.packageName,
       current.version,
     ]),

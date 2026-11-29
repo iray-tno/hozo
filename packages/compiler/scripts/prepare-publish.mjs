@@ -25,5 +25,5 @@ const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 writeFileSync(manifestPath, `${JSON.stringify(publishManifest(manifest), null, 2)}\n`)
 console.log(
   `prepared @hozo/compiler@${manifest.version} for publishing with ` +
-    `${NATIVE_TARGETS.length} optional platform dependencies`,
+    `${NATIVE_TARGETS.length} native and 1 WASI optional platform dependencies`,
 )

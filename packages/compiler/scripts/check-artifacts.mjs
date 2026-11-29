@@ -2,8 +2,9 @@
 //
 // The failure this prevents is quiet on the machine doing the publishing
 // and loud on someone else's: `@hozo/compiler` lists all eight platform
-// packages as *optional* dependencies, so npm skipping one it cannot find
-// is indistinguishable from npm skipping the seven it cannot use. The
+// packages and the WASI one as *optional* dependencies, so npm skipping one
+// it cannot find is indistinguishable from npm skipping the ones it cannot
+// use. The
 // install succeeds either way, and the first thing that happens on the
 // platform whose build failed is "no native addon could be loaded".
 //
@@ -14,7 +15,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { NATIVE_TARGETS, npmPlatformConstraints } from '../src/native-targets.ts'
+import { NATIVE_TARGETS, npmPlatformConstraints, WASI_TARGET } from '../src/native-targets.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const packageDir = path.resolve(here, '..')
@@ -49,8 +50,26 @@ if (!existsSync(artifacts)) {
   throw new Error(`no artifacts directory at ${artifacts}`)
 }
 
+// Every package `@hozo/compiler` will list, with what selects it. The WASI
+// one is chosen by `cpu: wasm32` alone and carries its module beside the
+// loader, so a package missing the module would install and fail to load.
+const expected = [
+  ...NATIVE_TARGETS.map((target) => ({
+    packageName: target.packageName,
+    triple: target.triple,
+    constraints: npmPlatformConstraints(target),
+    carries: [],
+  })),
+  {
+    packageName: WASI_TARGET.packageName,
+    triple: WASI_TARGET.triple,
+    constraints: { cpu: ['wasm32'] },
+    carries: [WASI_TARGET.wasm],
+  },
+]
+
 const problems = []
-for (const target of NATIVE_TARGETS) {
+for (const target of expected) {
   const dir = path.join(artifacts, target.packageName.replace('@hozo/', ''))
   if (!existsSync(dir)) {
     problems.push(`${target.packageName}: nothing was built for ${target.triple}`)
@@ -71,7 +90,7 @@ for (const target of NATIVE_TARGETS) {
   if (manifest.version !== version) {
     problems.push(`${target.packageName}: version ${manifest.version}, expected ${version}`)
   }
-  const constraints = npmPlatformConstraints(target)
+  const { constraints } = target
   for (const field of ['os', 'cpu', 'libc']) {
     if (JSON.stringify(manifest[field]) !== JSON.stringify(constraints[field])) {
       problems.push(
@@ -79,8 +98,9 @@ for (const target of NATIVE_TARGETS) {
       )
     }
   }
-  if (!existsSync(path.join(dir, manifest.main))) {
-    problems.push(`${target.packageName}: ${manifest.main} is missing`)
+  for (const file of [manifest.main, ...target.carries]) {
+    if (!existsSync(path.join(dir, file)))
+      problems.push(`${target.packageName}: ${file} is missing`)
   }
   if (manifest.repository?.url !== expectedRepository) {
     problems.push(
@@ -88,7 +108,7 @@ for (const target of NATIVE_TARGETS) {
     )
   }
 }
-// The same comparison for the package that lists the eight, so the check
+// The same comparison for the package that lists them, so the check
 // cannot pass by agreeing with a wrong `@hozo/compiler`.
 if (repository?.url !== expectedRepository) {
   problems.push(
@@ -100,7 +120,7 @@ const extra = existsSync(artifacts)
   ? readdirSync(artifacts, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => `@hozo/${entry.name}`)
-      .filter((name) => !NATIVE_TARGETS.some((target) => target.packageName === name))
+      .filter((name) => !expected.some((target) => target.packageName === name))
   : []
 for (const name of extra) {
   // Not fatal on its own, but it means the target table and whatever
@@ -112,4 +132,4 @@ if (problems.length > 0) {
   throw new Error(`release artifacts are incomplete:\n${problems.map((p) => `  ${p}`).join('\n')}`)
 }
 
-console.log(`all ${NATIVE_TARGETS.length} platform packages present at ${version}`)
+console.log(`all ${expected.length} platform packages present at ${version}`)

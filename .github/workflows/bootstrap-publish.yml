@@ -131,6 +131,49 @@ jobs:
           EOF
         shell: bash
 
+  # The WebAssembly fallback (#1094), on the toolchain release.yml's
+  # `build-wasi` uses. Run it after the version pull request merges and
+  # before the tag, so it publishes what the tag would: the release then
+  # skips this version (publish-platform-packages.mjs).
+  npm-wasi:
+    if: needs.validate.outputs.kind == 'wasi'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      # Pinned for the reason given in wasi.yml.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+          targets: wasm32-wasip1-threads
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: bootstrap-wasm32-wasip1-threads-1.99.1
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 25
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node packages/compiler/scripts/pack-native.mjs --target wasm32-wasip1-threads
+      - env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+        run: npm publish "artifacts/${{ needs.validate.outputs.artifact }}" --access public --provenance
+      - env:
+          TARGET: ${{ needs.validate.outputs.name }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          $TARGET@$VERSION was published for the first time.
+
+          Configure its npm Trusted Publisher for iray-tno/hozo and release.yml,
+          then delete NPM_BOOTSTRAP_TOKEN from GitHub and revoke it on npmjs.com.
+          EOF
+
   crate:
     if: needs.validate.outputs.kind == 'crate'
     needs: validate

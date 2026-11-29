@@ -13,7 +13,7 @@ import { appendFileSync, globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { NATIVE_TARGETS } from '../packages/compiler/src/native-targets.ts'
+import { NATIVE_TARGETS, WASI_TARGET } from '../packages/compiler/src/native-targets.ts'
 import { PACKAGE_NAMES, VERSION } from './package-metadata.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -35,6 +35,19 @@ export function resolveNpmTarget(
   packages = workspacePackages(),
   nativeTargets = NATIVE_TARGETS,
 ) {
+  // Built on its own pinned toolchain, so it gets its own job.
+  if (name === WASI_TARGET.packageName) {
+    return {
+      registry: 'npm',
+      kind: 'wasi',
+      name,
+      version: VERSION,
+      triple: WASI_TARGET.triple,
+      runner: 'ubuntu-latest',
+      artifact: WASI_TARGET.packageName.replace('@hozo/', ''),
+      musl: false,
+    }
+  }
   const native = nativeTargets.find((target) => target.packageName === name)
   if (native) {
     return {

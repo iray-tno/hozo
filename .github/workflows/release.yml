@@ -185,6 +185,38 @@ jobs:
           path: artifacts/
           if-no-files-found: error
 
+  # The WebAssembly fallback, for hosts no platform package fits, such as a
+  # StackBlitz WebContainer (#1094). Outside the matrix because it needs its
+  # own toolchain: see `wasi.yml`, which runs the compiler's suite and the
+  # packed consumer on this same build.
+  build-wasi:
+    needs: release-preflight
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Pinned below 1.100 for the emnapi link failure described in wasi.yml.
+      # Lift both pins together.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+          targets: wasm32-wasip1-threads
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: wasm32-wasip1-threads-1.99.1
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 25
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/pack-native.mjs --target wasm32-wasip1-threads
+        working-directory: packages/compiler
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wasm32-wasip1-threads
+          path: artifacts/
+          if-no-files-found: error
+
   # Tags only. `workflow_dispatch` runs `build` and stops, which is the
   # dry run this workflow needed: eight targets, of which this repository
   # has only ever built one, and the note at the top of this file says the
@@ -193,7 +225,7 @@ jobs:
   # hours and only while nothing depends on the package.
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, showcase-assets, native-integration]
+    needs: [build, build-wasi, showcase-assets, native-integration]
     runs-on: ubuntu-latest
     permissions:
       # npm trusted publishing, and the provenance attestation either way.
@@ -216,10 +248,10 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           path: artifacts
-          pattern: '{x86_64,aarch64}-*'
+          pattern: '{x86_64,aarch64,wasm32}-*'
           merge-multiple: true
 
-      # Fails if any of the eight is missing, rather than publishing a
+      # Fails if any of the nine is missing, rather than publishing a
       # `@hozo/compiler` whose optional dependency does not exist -- which
       # installs cleanly and then cannot load on that platform.
       - run: node scripts/check-artifacts.mjs
@@ -238,10 +270,10 @@ jobs:
       # `prepare-publish`, which is allowed to rewrite one of them.
       - run: node scripts/check-packages.mjs
 
-      - run: |
-          for dir in artifacts/*/; do
-            npm publish "$dir" --access public --provenance
-          done
+      # Skips a version already on npm, which is what a package created by
+      # `bootstrap-publish` for this release is; see the script.
+      - run: node scripts/publish-platform-packages.mjs
+        working-directory: packages/compiler
 
       # Writes the optional-dependency list, which is generated rather
       # than committed -- see scripts/prepare-publish.mjs.
@@ -315,7 +347,7 @@ jobs:
   # and builds each from its packaged sources alone, which is where a missing
   # `version` on a path dependency or a file outside the package shows up.
   # The npm half is packed too, through the same pnpm-to-npm handoff as a real
-  # release. The eight platform packages the build produced are checked with
+  # release. The platform packages the build produced are checked with
   # the same `check-artifacts.mjs` the publish job runs, but where a failure
   # costs a re-run instead of a deleted tag. The first `v0.1.0` built all
   # eight, and npm refused the first upload because none of them named its
@@ -323,7 +355,7 @@ jobs:
   # manifests until publishing.
   artifacts-dry-run:
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-    needs: [build, showcase-assets, native-integration]
+    needs: [build, build-wasi, showcase-assets, native-integration]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -336,9 +368,11 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           path: artifacts
-          pattern: '{x86_64,aarch64}-*'
+          pattern: '{x86_64,aarch64,wasm32}-*'
           merge-multiple: true
       - run: node scripts/check-artifacts.mjs
+        working-directory: packages/compiler
+      - run: node scripts/publish-platform-packages.mjs --dry-run
         working-directory: packages/compiler
       - run: pnpm turbo run build --filter='./packages/*'
       - run: node scripts/check-packages.mjs
