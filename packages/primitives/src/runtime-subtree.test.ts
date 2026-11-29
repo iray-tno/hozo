@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { computeSubtreeDelta, createHozoSubtreeStore, IDLE_SUBTREE_STATE } from './subtree-store.ts'
+import { createHozoSubtreeStore } from './subtree-store.ts'
 
 test('HozoSubtreeStore tracks overlapping descendants and notifies only on 0 <-> 1 crossings', () => {
   const store = createHozoSubtreeStore(null)
@@ -33,28 +33,25 @@ test('HozoSubtreeStore tracks overlapping descendants and notifies only on 0 <->
   unsub()
 })
 
-test('nested HozoSubtreeStores propagate focus upward and computeSubtreeDelta cleans up on unmount', () => {
+test('nested subtree reporters propagate transitions and clean up on unmount', () => {
   const outer = createHozoSubtreeStore(null)
   const inner = createHozoSubtreeStore(outer.reporter)
 
   const focused = { pressed: false, hovered: false, focused: true, focusVisible: true }
-  const enter = computeSubtreeDelta(IDLE_SUBTREE_STATE, focused)
-  assert.deepEqual(enter, { pressed: 0, hovered: 0, focused: 1, focusVisible: 1 })
-  assert.ok(enter)
-  inner.reporter.report(enter)
+  inner.reporter.reportTransition(null, focused)
 
   assert.equal(inner.getSnapshot().focused, true)
   assert.equal(outer.getSnapshot().focused, true)
   assert.equal(outer.getSnapshot().focusVisible, true)
 
+  const snapshot = outer.getSnapshot()
+  inner.reporter.reportTransition(focused, focused)
+  assert.equal(outer.getSnapshot(), snapshot)
+
   // Unmount cleanup restores both inner and outer to idle.
-  const leave = computeSubtreeDelta(focused, IDLE_SUBTREE_STATE)
-  assert.deepEqual(leave, { pressed: 0, hovered: 0, focused: -1, focusVisible: -1 })
-  assert.ok(leave)
-  inner.reporter.report(leave)
+  inner.reporter.reportTransition(focused, null)
 
   assert.equal(inner.getSnapshot().focused, false)
   assert.equal(outer.getSnapshot().focused, false)
   assert.equal(outer.getSnapshot().focusVisible, false)
-  assert.equal(computeSubtreeDelta(IDLE_SUBTREE_STATE, IDLE_SUBTREE_STATE), null)
 })

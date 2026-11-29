@@ -2,7 +2,7 @@ import type { HozoPressableInteractionState } from '@hozo/behaviors/pressable-in
 
 export type HozoSubtreeState = Readonly<HozoPressableInteractionState>
 
-export const IDLE_SUBTREE_STATE: HozoSubtreeState = Object.freeze({
+const IDLE_SUBTREE_STATE: HozoSubtreeState = Object.freeze({
   pressed: false,
   hovered: false,
   focused: false,
@@ -18,6 +18,7 @@ export interface HozoSubtreeDelta {
 
 export interface HozoSubtreeReporter {
   report(delta: HozoSubtreeDelta): void
+  reportTransition(previous: HozoSubtreeState | null, next: HozoSubtreeState | null): void
 }
 
 export interface HozoSubtreeStore {
@@ -27,7 +28,7 @@ export interface HozoSubtreeStore {
   setParent(parent: HozoSubtreeReporter | null): void
 }
 
-export function computeSubtreeDelta(
+function computeSubtreeDelta(
   prev: HozoSubtreeState,
   next: HozoSubtreeState,
 ): HozoSubtreeDelta | null {
@@ -58,6 +59,10 @@ export function createHozoSubtreeStore(
   const listeners = new Set<() => void>()
 
   const reporter: HozoSubtreeReporter = {
+    reportTransition(previous, next) {
+      const delta = computeSubtreeDelta(previous ?? IDLE_SUBTREE_STATE, next ?? IDLE_SUBTREE_STATE)
+      if (delta) reporter.report(delta)
+    },
     report(delta) {
       if (delta.pressed) counts.pressed = Math.max(0, counts.pressed + delta.pressed)
       if (delta.hovered) counts.hovered = Math.max(0, counts.hovered + delta.hovered)
