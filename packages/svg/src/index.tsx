@@ -141,15 +141,31 @@ export const Pattern = element<SVGPatternElement>('pattern')
 export const SvgSymbol = element<SVGSymbolElement>('symbol')
 export const SvgImage = element<SVGImageElement>('image')
 export const Filter = element<SVGFilterElement>('filter')
-export const FeColorMatrix = element<SVGFEColorMatrixElement>('feColorMatrix')
-export const FeGaussianBlur = element<SVGFEGaussianBlurElement>('feGaussianBlur')
 export const FeBlend = element<SVGFEBlendElement>('feBlend')
+export const FeColorMatrix = element<SVGFEColorMatrixElement>('feColorMatrix')
+export const FeComponentTransfer = element<SVGFEComponentTransferElement>('feComponentTransfer')
 export const FeComposite = element<SVGFECompositeElement>('feComposite')
+export const FeConvolveMatrix = element<SVGFEConvolveMatrixElement>('feConvolveMatrix')
+export const FeDiffuseLighting = element<SVGFEDiffuseLightingElement>('feDiffuseLighting')
+export const FeDisplacementMap = element<SVGFEDisplacementMapElement>('feDisplacementMap')
+export const FeDistantLight = element<SVGFEDistantLightElement>('feDistantLight')
 export const FeDropShadow = element<SVGFEDropShadowElement>('feDropShadow')
 export const FeFlood = element<SVGFEFloodElement>('feFlood')
+export const FeFuncA = element<SVGFEFuncAElement>('feFuncA')
+export const FeFuncB = element<SVGFEFuncBElement>('feFuncB')
+export const FeFuncG = element<SVGFEFuncGElement>('feFuncG')
+export const FeFuncR = element<SVGFEFuncRElement>('feFuncR')
+export const FeGaussianBlur = element<SVGFEGaussianBlurElement>('feGaussianBlur')
+export const FeImage = element<SVGFEImageElement>('feImage')
 export const FeMerge = element<SVGFEMergeElement>('feMerge')
 export const FeMergeNode = element<SVGFEMergeNodeElement>('feMergeNode')
+export const FeMorphology = element<SVGFEMorphologyElement>('feMorphology')
 export const FeOffset = element<SVGFEOffsetElement>('feOffset')
+export const FePointLight = element<SVGFEPointLightElement>('fePointLight')
+export const FeSpecularLighting = element<SVGFESpecularLightingElement>('feSpecularLighting')
+export const FeSpotLight = element<SVGFESpotLightElement>('feSpotLight')
+export const FeTile = element<SVGFETileElement>('feTile')
+export const FeTurbulence = element<SVGFETurbulenceElement>('feTurbulence')
 
 /**
  * The SVG root, and the namespace its elements live under.
@@ -196,14 +212,30 @@ export const Svg = Object.assign(Root, {
   // that name, and the namespace is what keeps the two from arguing.
   Image: SvgImage,
   Filter,
-  FeColorMatrix,
-  FeGaussianBlur,
   FeBlend,
+  FeColorMatrix,
+  FeComponentTransfer,
   FeComposite,
+  FeConvolveMatrix,
+  FeDiffuseLighting,
+  FeDisplacementMap,
+  FeDistantLight,
   FeDropShadow,
   FeFlood,
+  FeFuncA,
+  FeFuncB,
+  FeFuncG,
+  FeFuncR,
+  FeGaussianBlur,
+  FeImage,
   FeMerge,
   FeMergeNode,
+  FeMorphology,
   FeOffset,
+  FePointLight,
+  FeSpecularLighting,
+  FeSpotLight,
+  FeTile,
+  FeTurbulence,
 })
 export { Icon, type IconNode, type IconProps } from './icon.tsx'

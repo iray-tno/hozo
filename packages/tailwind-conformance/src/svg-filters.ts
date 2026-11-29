@@ -76,6 +76,7 @@ const PROBE_PROPS: Record<string, Record<string, string | number>> = {
   Filter: { id: 'effect', x: '-20%', y: '-20%', width: '140%', height: '140%' },
   FeBlend: { in: 'SourceGraphic', in2: 'SourceAlpha', mode: 'multiply', result: 'effect' },
   FeColorMatrix: { in: 'SourceGraphic', type: 'saturate', values: '0', result: 'effect' },
+  FeComponentTransfer: { in: 'SourceGraphic', result: 'effect' },
   FeComposite: {
     in: 'SourceGraphic',
     in2: 'SourceAlpha',
@@ -86,6 +87,27 @@ const PROBE_PROPS: Record<string, Record<string, string | number>> = {
     k4: 0,
     result: 'effect',
   },
+  FeConvolveMatrix: {
+    in: 'SourceGraphic',
+    order: '3 3',
+    kernelMatrix: '0 -1 0 -1 5 -1 0 -1 0',
+    result: 'effect',
+  },
+  FeDiffuseLighting: {
+    in: 'SourceGraphic',
+    surfaceScale: 2,
+    diffuseConstant: 1,
+    result: 'effect',
+  },
+  FeDisplacementMap: {
+    in: 'SourceGraphic',
+    in2: 'SourceAlpha',
+    scale: 8,
+    xChannelSelector: 'R',
+    yChannelSelector: 'G',
+    result: 'effect',
+  },
+  FeDistantLight: { azimuth: 45, elevation: 60 },
   FeDropShadow: {
     dx: 2,
     dy: 3,
@@ -95,10 +117,45 @@ const PROBE_PROPS: Record<string, Record<string, string | number>> = {
     result: 'effect',
   },
   FeFlood: { floodColor: '#2563eb', floodOpacity: 0.5, result: 'effect' },
+  FeFuncA: { type: 'linear', slope: 1, intercept: 0 },
+  FeFuncB: { type: 'linear', slope: 1, intercept: 0 },
+  FeFuncG: { type: 'linear', slope: 1, intercept: 0 },
+  FeFuncR: { type: 'linear', slope: 1.2, intercept: 0 },
   FeGaussianBlur: { in: 'SourceGraphic', stdDeviation: '2 3', result: 'effect' },
+  FeImage: {
+    href: 'https://example.com/tex.png',
+    preserveAspectRatio: 'xMidYMid meet',
+    result: 'effect',
+  },
   FeMerge: { result: 'effect' },
   FeMergeNode: { in: 'SourceGraphic' },
+  FeMorphology: { in: 'SourceGraphic', operator: 'dilate', radius: '2', result: 'effect' },
   FeOffset: { in: 'SourceGraphic', dx: 2, dy: 3, result: 'effect' },
+  FePointLight: { x: 20, y: 20, z: 40 },
+  FeSpecularLighting: {
+    in: 'SourceGraphic',
+    surfaceScale: 2,
+    specularConstant: 1,
+    specularExponent: 20,
+    result: 'effect',
+  },
+  FeSpotLight: {
+    x: 10,
+    y: 10,
+    z: 40,
+    pointsAtX: 50,
+    pointsAtY: 50,
+    pointsAtZ: 0,
+    limitingConeAngle: 30,
+  },
+  FeTile: { in: 'SourceGraphic', result: 'effect' },
+  FeTurbulence: {
+    type: 'fractalNoise',
+    baseFrequency: '0.05',
+    numOctaves: 2,
+    seed: 3,
+    result: 'effect',
+  },
 }
 
 export function svgFilterInventory(): string[] {
@@ -164,16 +221,43 @@ export function svgFilterScorecard() {
       ([key, value]) =>
         `${key}=${typeof value === 'string' ? JSON.stringify(value) : `{${value}}`}`,
     )
-    const children = name === 'FeMerge' ? '<Svg.FeMergeNode in="SourceGraphic" />' : ''
+    const children =
+      name === 'FeMerge'
+        ? '<Svg.FeMergeNode in="SourceGraphic" />'
+        : name === 'FeComponentTransfer'
+          ? '<Svg.FeFuncR type="linear" slope={1} intercept={0} />'
+          : name === 'FeDiffuseLighting' || name === 'FeSpecularLighting'
+            ? '<Svg.FeDistantLight azimuth={45} elevation={60} />'
+            : ''
     let effect = `<Svg.${name} ${attrs.join(' ')}>${children}</Svg.${name}>`
     let fallback = createElement(
       component,
       props,
-      name === 'FeMerge' ? createElement(Svg.FeMergeNode, { in: 'SourceGraphic' }) : undefined,
+      name === 'FeMerge'
+        ? createElement(Svg.FeMergeNode, { in: 'SourceGraphic' })
+        : name === 'FeComponentTransfer'
+          ? createElement(Svg.FeFuncR, { type: 'linear', slope: 1, intercept: 0 })
+          : name === 'FeDiffuseLighting' || name === 'FeSpecularLighting'
+            ? createElement(Svg.FeDistantLight, { azimuth: 45, elevation: 60 })
+            : undefined,
     )
     if (name === 'FeMergeNode') {
       effect = `<Svg.FeMerge>${effect}</Svg.FeMerge>`
       fallback = createElement(Svg.FeMerge, {}, fallback)
+    } else if (/^FeFunc[ABGR]$/.test(name)) {
+      effect = `<Svg.FeComponentTransfer in="SourceGraphic" result="effect">${effect}</Svg.FeComponentTransfer>`
+      fallback = createElement(
+        Svg.FeComponentTransfer,
+        { in: 'SourceGraphic', result: 'effect' },
+        fallback,
+      )
+    } else if (name === 'FeDistantLight' || name === 'FePointLight' || name === 'FeSpotLight') {
+      effect = `<Svg.FeDiffuseLighting in="SourceGraphic" surfaceScale={2} diffuseConstant={1} result="effect">${effect}</Svg.FeDiffuseLighting>`
+      fallback = createElement(
+        Svg.FeDiffuseLighting,
+        { in: 'SourceGraphic', surfaceScale: 2, diffuseConstant: 1, result: 'effect' },
+        fallback,
+      )
     }
     if (name !== 'Filter') {
       effect = `<Svg.Filter id="effect">${effect}</Svg.Filter>`
@@ -197,7 +281,15 @@ export function Effect() { return <Svg><Svg.Defs>${effect}</Svg.Defs><Svg.Rect f
         ? 'id="effect"'
         : name === 'FeMergeNode'
           ? 'in="SourceGraphic"'
-          : 'result="effect"'
+          : /^FeFunc[ABGR]$/.test(name)
+            ? 'type="linear"'
+            : name === 'FeDistantLight'
+              ? 'azimuth="45"'
+              : name === 'FePointLight'
+                ? 'z="40"'
+                : name === 'FeSpotLight'
+                  ? 'limitingConeAngle="30"'
+                  : 'result="effect"'
     const webTag = webOutput.match(new RegExp(`<${tag}\\b[^>]*>`))?.[0] ?? ''
     const nativeTag = nativeOutput?.jsx.match(new RegExp(`<${name}\\b[^>]*>`))?.[0] ?? ''
     const web =

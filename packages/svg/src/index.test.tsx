@@ -4,13 +4,29 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import {
   FeBlend,
   FeColorMatrix,
+  FeComponentTransfer,
   FeComposite,
+  FeConvolveMatrix,
+  FeDiffuseLighting,
+  FeDisplacementMap,
+  FeDistantLight,
   FeDropShadow,
   FeFlood,
+  FeFuncA,
+  FeFuncB,
+  FeFuncG,
+  FeFuncR,
   FeGaussianBlur,
+  FeImage,
   FeMerge,
   FeMergeNode,
+  FeMorphology,
   FeOffset,
+  FePointLight,
+  FeSpecularLighting,
+  FeSpotLight,
+  FeTile,
+  FeTurbulence,
   Filter,
   Svg,
 } from './index.tsx'
@@ -154,4 +170,115 @@ test('a named Svg is an image with that name without the compiler, as with it', 
   // No name, no role: what the compiled output does too.
   const unnamed = renderToStaticMarkup(<Svg viewBox="0 0 8 8" />)
   assert.equal(unnamed, '<svg viewBox="0 0 8 8"></svg>')
+})
+
+test('all 16 extended W3C SVG filter elements preserve namespace ABI and camelCase tags on Web', () => {
+  for (const [name, component] of Object.entries({
+    FeComponentTransfer,
+    FeConvolveMatrix,
+    FeDiffuseLighting,
+    FeDisplacementMap,
+    FeDistantLight,
+    FeFuncA,
+    FeFuncB,
+    FeFuncG,
+    FeFuncR,
+    FeImage,
+    FeMorphology,
+    FePointLight,
+    FeSpecularLighting,
+    FeSpotLight,
+    FeTile,
+    FeTurbulence,
+  })) {
+    assert.equal(Svg[name as keyof typeof Svg], component)
+  }
+
+  const html = renderToStaticMarkup(
+    <Svg viewBox="0 0 100 100">
+      <Svg.Defs>
+        <Svg.Filter id="extended">
+          <Svg.FeTurbulence
+            type="fractalNoise"
+            baseFrequency="0.05"
+            numOctaves={2}
+            seed={3}
+            result="noise"
+          />
+          <Svg.FeDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale={8}
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="warped"
+          />
+          <Svg.FeMorphology in="warped" operator="dilate" radius="2" result="thick" />
+          <Svg.FeConvolveMatrix
+            in="thick"
+            order="3 3"
+            kernelMatrix="0 -1 0 -1 5 -1 0 -1 0"
+            result="sharp"
+          />
+          <Svg.FeComponentTransfer in="sharp" result="toned">
+            <Svg.FeFuncR type="linear" slope={1.1} intercept={0} />
+            <Svg.FeFuncG type="gamma" amplitude={1} exponent={0.9} offset={0} />
+            <Svg.FeFuncB type="table" tableValues="0 0.5 1" />
+            <Svg.FeFuncA type="identity" />
+          </Svg.FeComponentTransfer>
+          <Svg.FeDiffuseLighting in="toned" surfaceScale={2} diffuseConstant={1} result="lit">
+            <Svg.FeDistantLight azimuth={45} elevation={60} />
+          </Svg.FeDiffuseLighting>
+          <Svg.FeSpecularLighting
+            in="lit"
+            surfaceScale={2}
+            specularConstant={1}
+            specularExponent={20}
+            result="spec"
+          >
+            <Svg.FePointLight x={20} y={20} z={40} />
+          </Svg.FeSpecularLighting>
+          <Svg.FeDiffuseLighting in="spec" surfaceScale={1} diffuseConstant={1} result="spot">
+            <Svg.FeSpotLight
+              x={10}
+              y={10}
+              z={40}
+              pointsAtX={50}
+              pointsAtY={50}
+              pointsAtZ={0}
+              limitingConeAngle={30}
+            />
+          </Svg.FeDiffuseLighting>
+          <Svg.FeImage
+            href="https://example.com/tex.png"
+            preserveAspectRatio="xMidYMid meet"
+            result="img"
+          />
+          <Svg.FeTile in="img" result="tiled" />
+        </Svg.Filter>
+      </Svg.Defs>
+      <Svg.Rect width={100} height={100} filter="url(#extended)" />
+    </Svg>,
+  )
+
+  for (const tag of [
+    'feTurbulence',
+    'feDisplacementMap',
+    'feMorphology',
+    'feConvolveMatrix',
+    'feComponentTransfer',
+    'feFuncR',
+    'feFuncG',
+    'feFuncB',
+    'feFuncA',
+    'feDiffuseLighting',
+    'feDistantLight',
+    'feSpecularLighting',
+    'fePointLight',
+    'feSpotLight',
+    'feImage',
+    'feTile',
+  ]) {
+    assert.match(html, new RegExp(`<${tag}\\b`), `missing <${tag}> in rendered SVG`)
+  }
 })

@@ -362,17 +362,33 @@ pub enum SvgElement {
     /// `react-native-svg` documents its own limits, which is why this is
     /// carried rather than described.
     ForeignObject,
-    /// Shared filter subset; element support does not imply prop parity.
+    /// SVG Filter Effects elements (full W3C 26-element surface).
     Filter,
-    FeColorMatrix,
-    FeGaussianBlur,
     FeBlend,
+    FeColorMatrix,
+    FeComponentTransfer,
     FeComposite,
+    FeConvolveMatrix,
+    FeDiffuseLighting,
+    FeDisplacementMap,
+    FeDistantLight,
     FeDropShadow,
     FeFlood,
+    FeFuncA,
+    FeFuncB,
+    FeFuncG,
+    FeFuncR,
+    FeGaussianBlur,
+    FeImage,
     FeMerge,
     FeMergeNode,
+    FeMorphology,
     FeOffset,
+    FePointLight,
+    FeSpecularLighting,
+    FeSpotLight,
+    FeTile,
+    FeTurbulence,
 }
 
 impl SvgElement {
@@ -406,15 +422,31 @@ impl SvgElement {
             SvgElement::Image => "Image",
             SvgElement::ForeignObject => "ForeignObject",
             SvgElement::Filter => "Filter",
-            SvgElement::FeColorMatrix => "FeColorMatrix",
-            SvgElement::FeGaussianBlur => "FeGaussianBlur",
             SvgElement::FeBlend => "FeBlend",
+            SvgElement::FeColorMatrix => "FeColorMatrix",
+            SvgElement::FeComponentTransfer => "FeComponentTransfer",
             SvgElement::FeComposite => "FeComposite",
+            SvgElement::FeConvolveMatrix => "FeConvolveMatrix",
+            SvgElement::FeDiffuseLighting => "FeDiffuseLighting",
+            SvgElement::FeDisplacementMap => "FeDisplacementMap",
+            SvgElement::FeDistantLight => "FeDistantLight",
             SvgElement::FeDropShadow => "FeDropShadow",
             SvgElement::FeFlood => "FeFlood",
+            SvgElement::FeFuncA => "FeFuncA",
+            SvgElement::FeFuncB => "FeFuncB",
+            SvgElement::FeFuncG => "FeFuncG",
+            SvgElement::FeFuncR => "FeFuncR",
+            SvgElement::FeGaussianBlur => "FeGaussianBlur",
+            SvgElement::FeImage => "FeImage",
             SvgElement::FeMerge => "FeMerge",
             SvgElement::FeMergeNode => "FeMergeNode",
+            SvgElement::FeMorphology => "FeMorphology",
             SvgElement::FeOffset => "FeOffset",
+            SvgElement::FePointLight => "FePointLight",
+            SvgElement::FeSpecularLighting => "FeSpecularLighting",
+            SvgElement::FeSpotLight => "FeSpotLight",
+            SvgElement::FeTile => "FeTile",
+            SvgElement::FeTurbulence => "FeTurbulence",
         }
     }
 
@@ -455,15 +487,31 @@ impl SvgElement {
             SvgElement::TextPath => "textPath",
             SvgElement::ForeignObject => "foreignObject",
             SvgElement::Filter => "filter",
-            SvgElement::FeColorMatrix => "feColorMatrix",
-            SvgElement::FeGaussianBlur => "feGaussianBlur",
             SvgElement::FeBlend => "feBlend",
+            SvgElement::FeColorMatrix => "feColorMatrix",
+            SvgElement::FeComponentTransfer => "feComponentTransfer",
             SvgElement::FeComposite => "feComposite",
+            SvgElement::FeConvolveMatrix => "feConvolveMatrix",
+            SvgElement::FeDiffuseLighting => "feDiffuseLighting",
+            SvgElement::FeDisplacementMap => "feDisplacementMap",
+            SvgElement::FeDistantLight => "feDistantLight",
             SvgElement::FeDropShadow => "feDropShadow",
             SvgElement::FeFlood => "feFlood",
+            SvgElement::FeFuncA => "feFuncA",
+            SvgElement::FeFuncB => "feFuncB",
+            SvgElement::FeFuncG => "feFuncG",
+            SvgElement::FeFuncR => "feFuncR",
+            SvgElement::FeGaussianBlur => "feGaussianBlur",
+            SvgElement::FeImage => "feImage",
             SvgElement::FeMerge => "feMerge",
             SvgElement::FeMergeNode => "feMergeNode",
+            SvgElement::FeMorphology => "feMorphology",
             SvgElement::FeOffset => "feOffset",
+            SvgElement::FePointLight => "fePointLight",
+            SvgElement::FeSpecularLighting => "feSpecularLighting",
+            SvgElement::FeSpotLight => "feSpotLight",
+            SvgElement::FeTile => "feTile",
+            SvgElement::FeTurbulence => "feTurbulence",
             other => match other {
                 SvgElement::G => "g",
                 SvgElement::Rect => "rect",
@@ -517,15 +565,31 @@ impl SvgElement {
             "Image" => SvgElement::Image,
             "ForeignObject" => SvgElement::ForeignObject,
             "Filter" => SvgElement::Filter,
-            "FeColorMatrix" => SvgElement::FeColorMatrix,
-            "FeGaussianBlur" => SvgElement::FeGaussianBlur,
             "FeBlend" => SvgElement::FeBlend,
+            "FeColorMatrix" => SvgElement::FeColorMatrix,
+            "FeComponentTransfer" => SvgElement::FeComponentTransfer,
             "FeComposite" => SvgElement::FeComposite,
+            "FeConvolveMatrix" => SvgElement::FeConvolveMatrix,
+            "FeDiffuseLighting" => SvgElement::FeDiffuseLighting,
+            "FeDisplacementMap" => SvgElement::FeDisplacementMap,
+            "FeDistantLight" => SvgElement::FeDistantLight,
             "FeDropShadow" => SvgElement::FeDropShadow,
             "FeFlood" => SvgElement::FeFlood,
+            "FeFuncA" => SvgElement::FeFuncA,
+            "FeFuncB" => SvgElement::FeFuncB,
+            "FeFuncG" => SvgElement::FeFuncG,
+            "FeFuncR" => SvgElement::FeFuncR,
+            "FeGaussianBlur" => SvgElement::FeGaussianBlur,
+            "FeImage" => SvgElement::FeImage,
             "FeMerge" => SvgElement::FeMerge,
             "FeMergeNode" => SvgElement::FeMergeNode,
+            "FeMorphology" => SvgElement::FeMorphology,
             "FeOffset" => SvgElement::FeOffset,
+            "FePointLight" => SvgElement::FePointLight,
+            "FeSpecularLighting" => SvgElement::FeSpecularLighting,
+            "FeSpotLight" => SvgElement::FeSpotLight,
+            "FeTile" => SvgElement::FeTile,
+            "FeTurbulence" => SvgElement::FeTurbulence,
             _ => return None,
         })
     }
@@ -561,15 +625,31 @@ mod svg_element_tests {
         assert_eq!(SvgElement::ClipPath.tag(), "clipPath");
         assert_eq!(SvgElement::TextPath.tag(), "textPath");
         assert_eq!(SvgElement::ForeignObject.tag(), "foreignObject");
-        assert_eq!(SvgElement::FeColorMatrix.tag(), "feColorMatrix");
-        assert_eq!(SvgElement::FeGaussianBlur.tag(), "feGaussianBlur");
         assert_eq!(SvgElement::FeBlend.tag(), "feBlend");
+        assert_eq!(SvgElement::FeColorMatrix.tag(), "feColorMatrix");
+        assert_eq!(SvgElement::FeComponentTransfer.tag(), "feComponentTransfer");
         assert_eq!(SvgElement::FeComposite.tag(), "feComposite");
+        assert_eq!(SvgElement::FeConvolveMatrix.tag(), "feConvolveMatrix");
+        assert_eq!(SvgElement::FeDiffuseLighting.tag(), "feDiffuseLighting");
+        assert_eq!(SvgElement::FeDisplacementMap.tag(), "feDisplacementMap");
+        assert_eq!(SvgElement::FeDistantLight.tag(), "feDistantLight");
         assert_eq!(SvgElement::FeDropShadow.tag(), "feDropShadow");
         assert_eq!(SvgElement::FeFlood.tag(), "feFlood");
+        assert_eq!(SvgElement::FeFuncA.tag(), "feFuncA");
+        assert_eq!(SvgElement::FeFuncB.tag(), "feFuncB");
+        assert_eq!(SvgElement::FeFuncG.tag(), "feFuncG");
+        assert_eq!(SvgElement::FeFuncR.tag(), "feFuncR");
+        assert_eq!(SvgElement::FeGaussianBlur.tag(), "feGaussianBlur");
+        assert_eq!(SvgElement::FeImage.tag(), "feImage");
         assert_eq!(SvgElement::FeMerge.tag(), "feMerge");
         assert_eq!(SvgElement::FeMergeNode.tag(), "feMergeNode");
+        assert_eq!(SvgElement::FeMorphology.tag(), "feMorphology");
         assert_eq!(SvgElement::FeOffset.tag(), "feOffset");
+        assert_eq!(SvgElement::FePointLight.tag(), "fePointLight");
+        assert_eq!(SvgElement::FeSpecularLighting.tag(), "feSpecularLighting");
+        assert_eq!(SvgElement::FeSpotLight.tag(), "feSpotLight");
+        assert_eq!(SvgElement::FeTile.tag(), "feTile");
+        assert_eq!(SvgElement::FeTurbulence.tag(), "feTurbulence");
     }
 
     #[test]
@@ -586,15 +666,31 @@ mod svg_element_tests {
                         | SvgElement::ClipPath
                         | SvgElement::TextPath
                         | SvgElement::ForeignObject
-                        | SvgElement::FeColorMatrix
-                        | SvgElement::FeGaussianBlur
                         | SvgElement::FeBlend
+                        | SvgElement::FeColorMatrix
+                        | SvgElement::FeComponentTransfer
                         | SvgElement::FeComposite
+                        | SvgElement::FeConvolveMatrix
+                        | SvgElement::FeDiffuseLighting
+                        | SvgElement::FeDisplacementMap
+                        | SvgElement::FeDistantLight
                         | SvgElement::FeDropShadow
                         | SvgElement::FeFlood
+                        | SvgElement::FeFuncA
+                        | SvgElement::FeFuncB
+                        | SvgElement::FeFuncG
+                        | SvgElement::FeFuncR
+                        | SvgElement::FeGaussianBlur
+                        | SvgElement::FeImage
                         | SvgElement::FeMerge
                         | SvgElement::FeMergeNode
+                        | SvgElement::FeMorphology
                         | SvgElement::FeOffset
+                        | SvgElement::FePointLight
+                        | SvgElement::FeSpecularLighting
+                        | SvgElement::FeSpotLight
+                        | SvgElement::FeTile
+                        | SvgElement::FeTurbulence
                 ),
                 "{:?} has tag {tag}",
                 element,
@@ -642,14 +738,30 @@ mod svg_element_tests {
         SvgElement::Image,
         SvgElement::ForeignObject,
         SvgElement::Filter,
-        SvgElement::FeColorMatrix,
-        SvgElement::FeGaussianBlur,
         SvgElement::FeBlend,
+        SvgElement::FeColorMatrix,
+        SvgElement::FeComponentTransfer,
         SvgElement::FeComposite,
+        SvgElement::FeConvolveMatrix,
+        SvgElement::FeDiffuseLighting,
+        SvgElement::FeDisplacementMap,
+        SvgElement::FeDistantLight,
         SvgElement::FeDropShadow,
         SvgElement::FeFlood,
+        SvgElement::FeFuncA,
+        SvgElement::FeFuncB,
+        SvgElement::FeFuncG,
+        SvgElement::FeFuncR,
+        SvgElement::FeGaussianBlur,
+        SvgElement::FeImage,
         SvgElement::FeMerge,
         SvgElement::FeMergeNode,
+        SvgElement::FeMorphology,
         SvgElement::FeOffset,
+        SvgElement::FePointLight,
+        SvgElement::FeSpecularLighting,
+        SvgElement::FeSpotLight,
+        SvgElement::FeTile,
+        SvgElement::FeTurbulence,
     ];
 }

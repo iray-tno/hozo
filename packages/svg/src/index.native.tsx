@@ -6,6 +6,22 @@ import type { ComponentProps, JSXElementConstructor, RefAttributes } from 'react
 import { Platform } from 'react-native'
 import * as NativeSvg from 'react-native-svg'
 import { AndroidDropShadow, AndroidGaussianBlur, AndroidSvg } from './blur.native.tsx'
+import {
+  createHozoFilterElement,
+  type FeComponentTransferFunctionProps,
+  type FeComponentTransferProps,
+  type FeConvolveMatrixProps,
+  type FeDiffuseLightingProps,
+  type FeDisplacementMapProps,
+  type FeDistantLightProps,
+  type FeImageProps,
+  type FeMorphologyProps,
+  type FePointLightProps,
+  type FeSpecularLightingProps,
+  type FeSpotLightProps,
+  type FeTileProps,
+  type FeTurbulenceProps,
+} from './filter-elements.ts'
 import { SvgLink } from './svg-link.native.tsx'
 
 type PropsOf<T> = T extends JSXElementConstructor<infer Props> ? Props : never
@@ -68,6 +84,26 @@ export const FeFlood = withClassName(NativeSvg.FeFlood)
 export const FeMerge = withClassName(NativeSvg.FeMerge)
 export const FeMergeNode = withClassName(NativeSvg.FeMergeNode)
 export const FeOffset = withClassName(NativeSvg.FeOffset)
+export const FeComponentTransfer =
+  createHozoFilterElement<FeComponentTransferProps>('FeComponentTransfer')
+export const FeConvolveMatrix = createHozoFilterElement<FeConvolveMatrixProps>('FeConvolveMatrix')
+export const FeDiffuseLighting =
+  createHozoFilterElement<FeDiffuseLightingProps>('FeDiffuseLighting')
+export const FeDisplacementMap =
+  createHozoFilterElement<FeDisplacementMapProps>('FeDisplacementMap')
+export const FeDistantLight = createHozoFilterElement<FeDistantLightProps>('FeDistantLight')
+export const FeFuncA = createHozoFilterElement<FeComponentTransferFunctionProps>('FeFuncA')
+export const FeFuncB = createHozoFilterElement<FeComponentTransferFunctionProps>('FeFuncB')
+export const FeFuncG = createHozoFilterElement<FeComponentTransferFunctionProps>('FeFuncG')
+export const FeFuncR = createHozoFilterElement<FeComponentTransferFunctionProps>('FeFuncR')
+export const FeImage = createHozoFilterElement<FeImageProps>('FeImage')
+export const FeMorphology = createHozoFilterElement<FeMorphologyProps>('FeMorphology')
+export const FePointLight = createHozoFilterElement<FePointLightProps>('FePointLight')
+export const FeSpecularLighting =
+  createHozoFilterElement<FeSpecularLightingProps>('FeSpecularLighting')
+export const FeSpotLight = createHozoFilterElement<FeSpotLightProps>('FeSpotLight')
+export const FeTile = createHozoFilterElement<FeTileProps>('FeTile')
+export const FeTurbulence = createHozoFilterElement<FeTurbulenceProps>('FeTurbulence')
 const SvgRoot = Platform.OS === 'android' ? withClassName(AndroidSvg) : withClassName(NativeSvg.Svg)
 
 export type { SvgLinkProps } from './svg-link.native.tsx'
@@ -106,14 +142,30 @@ export const Svg = Object.assign(SvgRoot, {
   Symbol: SvgSymbol,
   Image: SvgImage,
   Filter,
-  FeColorMatrix,
-  FeGaussianBlur,
   FeBlend,
+  FeColorMatrix,
+  FeComponentTransfer,
   FeComposite,
+  FeConvolveMatrix,
+  FeDiffuseLighting,
+  FeDisplacementMap,
+  FeDistantLight,
   FeDropShadow,
   FeFlood,
+  FeFuncA,
+  FeFuncB,
+  FeFuncG,
+  FeFuncR,
+  FeGaussianBlur,
+  FeImage,
   FeMerge,
   FeMergeNode,
+  FeMorphology,
   FeOffset,
+  FePointLight,
+  FeSpecularLighting,
+  FeSpotLight,
+  FeTile,
+  FeTurbulence,
 })
 export { Icon, type IconNode, type IconProps } from './icon.native.tsx'

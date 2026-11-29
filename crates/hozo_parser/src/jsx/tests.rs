@@ -29,15 +29,31 @@ fn svg_filter_members_are_not_foreign_components() {
     use hozo_ir::{Primitive, SvgElement};
     for (name, element) in [
         ("Filter", SvgElement::Filter),
-        ("FeColorMatrix", SvgElement::FeColorMatrix),
-        ("FeGaussianBlur", SvgElement::FeGaussianBlur),
         ("FeBlend", SvgElement::FeBlend),
+        ("FeColorMatrix", SvgElement::FeColorMatrix),
+        ("FeComponentTransfer", SvgElement::FeComponentTransfer),
         ("FeComposite", SvgElement::FeComposite),
+        ("FeConvolveMatrix", SvgElement::FeConvolveMatrix),
+        ("FeDiffuseLighting", SvgElement::FeDiffuseLighting),
+        ("FeDisplacementMap", SvgElement::FeDisplacementMap),
+        ("FeDistantLight", SvgElement::FeDistantLight),
         ("FeDropShadow", SvgElement::FeDropShadow),
         ("FeFlood", SvgElement::FeFlood),
+        ("FeFuncA", SvgElement::FeFuncA),
+        ("FeFuncB", SvgElement::FeFuncB),
+        ("FeFuncG", SvgElement::FeFuncG),
+        ("FeFuncR", SvgElement::FeFuncR),
+        ("FeGaussianBlur", SvgElement::FeGaussianBlur),
+        ("FeImage", SvgElement::FeImage),
         ("FeMerge", SvgElement::FeMerge),
         ("FeMergeNode", SvgElement::FeMergeNode),
+        ("FeMorphology", SvgElement::FeMorphology),
         ("FeOffset", SvgElement::FeOffset),
+        ("FePointLight", SvgElement::FePointLight),
+        ("FeSpecularLighting", SvgElement::FeSpecularLighting),
+        ("FeSpotLight", SvgElement::FeSpotLight),
+        ("FeTile", SvgElement::FeTile),
+        ("FeTurbulence", SvgElement::FeTurbulence),
     ] {
         let source = format!(
                 "import {{ Svg }} from '@hozo/svg'; const el = <Svg.{name} in=\"SourceGraphic\" result=\"effect\" />"
