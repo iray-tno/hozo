@@ -240,6 +240,7 @@ for (const [docPath, expectedText] of [
   ['graphics-and-media/svg', 'SVG filters'],
   ['graphics-and-media/svg/filters', 'FeMorphology'],
   ['graphics-and-media/canvas', 'Canvas.TriangleMesh'],
+  ['graphics-and-media/canvas/paint', 'CANVAS_CLASS_NOT_LOWERED'],
   ['graphics-and-media/three', '@hozo/three/webgpu'],
   ['graphics-and-media/media', 'useWebVTTCaptions'],
   ['graphics-and-media/webview', 'react-native-webview'],

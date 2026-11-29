@@ -55,7 +55,14 @@ export default defineConfig({
                 { slug: 'docs/graphics-and-media/svg/filters', label: 'Filters' },
               ],
             },
-            { slug: 'docs/graphics-and-media/canvas', label: '2D Canvas' },
+            {
+              label: '2D Canvas',
+              collapsed: true,
+              items: [
+                { slug: 'docs/graphics-and-media/canvas', label: 'Overview' },
+                { slug: 'docs/graphics-and-media/canvas/paint', label: 'Paint and className' },
+              ],
+            },
             { slug: 'docs/graphics-and-media/three', label: 'Three.js & 3D' },
             { slug: 'docs/graphics-and-media/media', label: 'Video & Audio' },
             {
