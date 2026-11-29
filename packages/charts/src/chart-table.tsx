@@ -25,6 +25,8 @@ export function ChartTable({
   categoryLabel = 'Category',
   format = String,
 }: ChartTableProps) {
+  if (model.grid)
+    return <GridTable {...{ model, series, accessibilityLabel, categoryLabel, format }} />
   return (
     <HozoTable accessibilityLabel={accessibilityLabel}>
       <HozoTableSection section="header">
@@ -80,6 +82,61 @@ export function ChartTable({
               return (
                 <HozoTableCell key={entry.key}>
                   {value === undefined ? NO_VALUE : (entry.format ?? format)(value)}
+                </HozoTableCell>
+              )
+            })}
+          </HozoTableRow>
+        ))}
+      </HozoTableSection>
+    </HozoTable>
+  )
+}
+
+/**
+ * A heatmap's table: the grid itself, a row per row and a column per
+ * column, so a reader moves through it as the cells are laid out and hears
+ * each cell with its row and column headers.
+ */
+function GridTable({
+  model,
+  series,
+  accessibilityLabel,
+  categoryLabel = 'Category',
+  format = String,
+}: ChartTableProps) {
+  const grid = model.grid
+  if (!grid) return null
+  const read = series[0]?.format ?? format
+  const cells = model.values[0] ?? []
+  const width = grid.columns.length
+  return (
+    <HozoTable accessibilityLabel={accessibilityLabel}>
+      <HozoTableSection section="header">
+        <HozoTableRow>
+          <HozoTableCell head scope="col">
+            {categoryLabel}
+          </HozoTableCell>
+          {grid.columns.map((column, c) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: columns follow the data's order
+            <HozoTableCell key={c} head scope="col">
+              {column}
+            </HozoTableCell>
+          ))}
+        </HozoTableRow>
+      </HozoTableSection>
+      <HozoTableSection section="body">
+        {grid.rows.map((row, r) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: rows follow the data's order
+          <HozoTableRow key={r}>
+            <HozoTableCell head scope="row">
+              {row}
+            </HozoTableCell>
+            {grid.columns.map((_, c) => {
+              const value = cells[r * width + c]
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: columns follow the data's order
+                <HozoTableCell key={c}>
+                  {value === undefined ? NO_VALUE : read(value)}
                 </HozoTableCell>
               )
             })}

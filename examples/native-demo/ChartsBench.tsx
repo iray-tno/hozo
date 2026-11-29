@@ -8,8 +8,18 @@
 // emulator's screenshot (`canvas-android.png`) shows react-native-svg
 // drawing a `Pattern` fill and a dashed line, which a type check cannot.
 // Both are drawing only: the tree TalkBack walks is the same.
+//
+// The heatmap is two rows of three, so its table adds a handful of stops
+// to the TalkBack walk that ends here rather than a lap's worth.
 
-import { BarChart, ChartThemeProvider, DonutChart, LineChart, Sparkline } from '@hozo/charts'
+import {
+  BarChart,
+  ChartThemeProvider,
+  DonutChart,
+  HeatmapChart,
+  LineChart,
+  Sparkline,
+} from '@hozo/charts'
 import { Text, View } from '@hozo/core'
 
 const sales = [
@@ -21,6 +31,16 @@ const sales = [
 const series = [
   { key: 'online', label: 'Online' },
   { key: 'store', label: 'In store' },
+]
+
+const shifts = [
+  { day: 'Sat', am: 4, mid: 12, pm: 9 },
+  { day: 'Sun', am: 2, mid: 7, pm: null },
+]
+const shiftColumns = [
+  { key: 'am', label: 'Morning' },
+  { key: 'mid', label: 'Midday' },
+  { key: 'pm', label: 'Evening' },
 ]
 
 export function ChartsBench() {
@@ -52,6 +72,15 @@ export function ChartsBench() {
           x={{ key: 'month' }}
           value={{ key: 'online', label: 'Online' }}
           height={200}
+          textColor="#4b5563"
+        />
+        <HeatmapChart
+          accessibilityLabel="Native chart: visits by shift"
+          data={shifts}
+          x={{ key: 'day', label: 'Day' }}
+          columns={shiftColumns}
+          value={{ label: 'Visits' }}
+          height={140}
           textColor="#4b5563"
         />
         <Sparkline

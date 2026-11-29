@@ -166,3 +166,66 @@ Before that, two cheaper fixes cover far more charts:
   re-rendering does not rebuild the chart.
 
 Measure again after both. Whatever cost is left at 20,000 bars is the case for a Canvas renderer.
+
+## On React Native, after the two fixes, with Scatter and Heatmap
+
+Measured again after #2430 kept the model across re-renders and #2431 mounted the hidden table on
+Native only while a screen reader runs. Scatter (#2434) and Heatmap (#2439) were added at the same
+time: Scatter with one series, so one circle per value as Bar has one rect, and Heatmap as a grid
+24 columns wide with `n` cells, one rect each.
+
+- **Run:** [46252010755](https://github.com/iray-tno/hozo/actions/runs/46252010755). The setup is
+  the same as above. TalkBack is off and no screen reader is running, so no chart mounts its table.
+- **Bar and Line:** the after-fix numbers agree with an earlier run of the fixes alone
+  ([46247112947](https://github.com/iray-tno/hozo/actions/runs/46247112947)), except Android's
+  20,000 bars. That run took 15.3 s to first draw, and this one 2.5 s; the emulator stays noisy at
+  that size.
+
+| kind | n | Android commit | Android first draw | Android step (median / max) | Android re-render | iOS commit | iOS first draw | iOS step (median / max) | iOS re-render |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| bar | 100 | 31 ms | 109 ms | 40 / 62 ms | 33 ms | 11 ms | 33 ms | 33 / 35 ms | 33 ms |
+| bar | 1,000 | 138 ms | 256 ms | 49 / 109 ms | 33 ms | 98 ms | 117 ms | 33 / 52 ms | 33 ms |
+| bar | 5,000 | 542 ms | 1,173 ms | 93 / 182 ms | 33 ms | 384 ms | 400 ms | 34 / 83 ms | 33 ms |
+| bar | 20,000 | 2,227 ms | 2,457 ms | 283 / 5,985 ms | 33 ms | 1,795 ms | 1,817 ms | 51 / 167 ms | 33 ms |
+| line | 100 | 11 ms | 68 ms | 40 / 63 ms | 33 ms | 9 ms | 35 ms | 33 / 183 ms | 33 ms |
+| line | 1,000 | 28 ms | 69 ms | 50 / 98 ms | 33 ms | 26 ms | 32 ms | 33 / 36 ms | 33 ms |
+| line | 5,000 | 73 ms | 143 ms | 67 / 161 ms | 33 ms | 53 ms | 83 ms | 33 / 36 ms | 33 ms |
+| line | 20,000 | 215 ms | 352 ms | 118 / 203 ms | 33 ms | 229 ms | 250 ms | 33 / 35 ms | 33 ms |
+| scatter | 100 | 19 ms | 43 ms | 38 / 63 ms | 33 ms | 18 ms | 33 ms | 33 / 35 ms | 33 ms |
+| scatter | 1,000 | 99 ms | 163 ms | 42 / 85 ms | 33 ms | 84 ms | 101 ms | 34 / 35 ms | 33 ms |
+| scatter | 5,000 | 505 ms | 551 ms | 93 / 584 ms | 33 ms | 536 ms | 565 ms | 33 / 35 ms | 33 ms |
+| scatter | 20,000 | 2,012 ms | 2,211 ms | 259 / 5,696 ms | 32 ms | 1,423 ms | 1,450 ms | 66 / 83 ms | 33 ms |
+| heatmap | 100 | 38 ms | 87 ms | 37 / 61 ms | 33 ms | 18 ms | 33 ms | 33 / 35 ms | 33 ms |
+| heatmap | 1,000 | 153 ms | 257 ms | 45 / 68 ms | 33 ms | 91 ms | 117 ms | 33 / 35 ms | 33 ms |
+| heatmap | 5,000 | 568 ms | 1,271 ms | 80 / 132 ms | 33 ms | 363 ms | 382 ms | 33 / 35 ms | 33 ms |
+| heatmap | 20,000 | 2,306 ms | 2,499 ms | 276 / 6,848 ms | 33 ms | 1,371 ms | 1,400 ms | 49 / 68 ms | 33 ms |
+
+### What it says
+
+**The two fixes did what they were for.**
+- Line at 1,000 values commits in 26–28 ms, against 3.1–3.5 s before. Bar at 1,000 commits in
+  98–138 ms, against 2.3–2.5 s.
+- A re-render of the screen is at the two-frame floor at every size on both platforms, against
+  200–930 ms before.
+
+**What is left is one SVG element per value, and it is the same for every chart that draws one.**
+- Bar, Scatter and Heatmap each draw a rect or a circle per value, and cost about the same:
+  - about 1 ms per 15 elements on iOS: 1.4–1.8 s at 20,000;
+  - 2.0–2.3 s at 20,000 on Android;
+  - 0.4–0.6 s at 5,000 on both.
+- Line draws a path per series, so it stays at 0.2–0.35 s at 20,000 values.
+- Android's step at 20,000 elements is 259–283 ms, with single steps of 6–7 s. iOS stays at one
+  to two frames.
+
+### What this says about a Canvas renderer
+
+The case is now the charts with one mark per value at thousands of values: Scatter and Heatmap
+more than Bar.
+- **Bar** has a cheaper way out. At 20,000 values over 360 points a bar is under 0.02 points wide,
+  so bars can be thinned to the drawing's width without changing what is seen.
+- **Scatter** cannot be thinned without losing the outliers it is read for, and 20,000 points is
+  ordinary data for it.
+- **Heatmap** at a year by the hour is 8,760 cells, and every cell is seen.
+
+At 5,000 elements, a first draw of 0.4–0.6 s is noticeable but usable. At 20,000, 1.4–2.5 s is not.
+A Canvas renderer for those charts is worth starting, measured against this table.

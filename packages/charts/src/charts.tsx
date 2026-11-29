@@ -15,6 +15,13 @@ import { ChartSvg, type ChartSvgProps } from './chart-svg.tsx'
 import { ChartTable } from './chart-table.tsx'
 import { type FunnelValue, funnelChartModel, funnelSeries } from './funnel.ts'
 import {
+  gridStep,
+  type HeatmapColumn,
+  type HeatmapValue,
+  heatmapChartModel,
+  heatmapSeries,
+} from './heatmap.ts'
+import {
   type AreaChartInput,
   areaChartModel,
   type BarChartInput,
@@ -158,6 +165,16 @@ export type TreemapChartProps = Omit<
   rootLabel?: string
   /** Colours by top-level group; the default palette fills the rest. */
   colors?: readonly string[]
+}
+
+export type HeatmapChartProps = Omit<
+  Common,
+  'series' | 'y' | 'margin' | 'references' | 'legend'
+> & {
+  /** The grid's columns, left to right: the field each row holds it in, and its name. */
+  columns: readonly HeatmapColumn[]
+  /** What a cell's number is, how it reads, and the scale's ends. */
+  value: HeatmapValue
 }
 
 export type SankeyChartProps = Omit<
@@ -372,7 +389,9 @@ export function createCharts(
       onKey: (key: string) => {
         const next = data.tree
           ? treeStep(data.tree, key, active)
-          : nextDatum(key, active, count, data.horizontal)
+          : data.grid
+            ? gridStep(key, active, data.grid.rows.length, data.grid.columns.length)
+            : nextDatum(key, active, count, data.horizontal)
         if (next === undefined) return false
         setActive(next)
         return true
@@ -616,6 +635,16 @@ export function createCharts(
     return <Chart input={props} build={treemap} />
   }
 
+  // A heatmap is read a cell at a time, "Tue, 14:00. Visits: 42.", and its
+  // table is the grid: a row per row, a column per column.
+  const heatmap = ({ columns, value, ...props }: HeatmapChartProps): Built => ({
+    props: { ...props, series: heatmapSeries(value), y: { format: value.format } },
+    model: (width) => heatmapChartModel({ ...props, columns, value, width }),
+  })
+  function HeatmapChart(props: HeatmapChartProps) {
+    return <Chart input={props} build={heatmap} />
+  }
+
   // A Sankey is read a flow at a time, in the table's order: each row
   // names where it leaves and where it enters, its value, and its share of
   // what leaves its source.
@@ -642,6 +671,7 @@ export function createCharts(
     FunnelChart,
     TreemapChart,
     SankeyChart,
+    HeatmapChart,
     RadarChart,
     RadialBarChart,
   }

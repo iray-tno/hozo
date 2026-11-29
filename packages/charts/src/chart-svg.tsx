@@ -94,6 +94,16 @@ function textureIndex(mark: ChartModel['marks'][number]): number {
  */
 const MUTED = 0.8
 
+/**
+ * How opaque a heatmap cell is at a level along its scale: the palette's
+ * first colour over the surface, so the weakest still shows as a cell and
+ * the ramp runs light to dark on a light page and dark to light on a dark
+ * one without a second set of colours.
+ */
+export function tileOpacity(level: number): number {
+  return Math.round((0.12 + 0.88 * level) * 1000) / 1000
+}
+
 export interface ChartSvgProps {
   model: ChartModel
   series: readonly ChartSeries[]
@@ -266,6 +276,7 @@ const Drawing = memo(function Drawing({
         ))}
         {radial ||
         model.funnel ||
+        model.grid ||
         model.tree ||
         model.sankey ||
         model.radar ||
@@ -416,6 +427,19 @@ const Drawing = memo(function Drawing({
                   height={mark.height}
                   rx={2}
                   fill={color}
+                />
+              )
+            case 'tile':
+              return (
+                <Rect
+                  key={`h${mark.datum}`}
+                  x={mark.x}
+                  y={mark.y}
+                  width={mark.width}
+                  height={mark.height}
+                  rx={2}
+                  fill={solid}
+                  fillOpacity={tileOpacity(mark.level)}
                 />
               )
             case 'cell':
@@ -588,6 +612,66 @@ const Drawing = memo(function Drawing({
               {label.text}
             </SvgText>
           ))}
+        </G>
+      ) : null}
+      {model.grid ? (
+        <G>
+          {model.grid.rowLabels.map((label) => (
+            <SvgText
+              key={`r${label.row}`}
+              x={label.x}
+              y={label.y}
+              fill={ink}
+              fontSize={fontSize}
+              textAnchor="end"
+            >
+              {label.text}
+            </SvgText>
+          ))}
+          {model.grid.columnLabels.map((label) => (
+            <SvgText
+              key={`c${label.column}`}
+              x={label.x}
+              y={label.y}
+              fill={ink}
+              fillOpacity={MUTED}
+              fontSize={fontSize}
+              textAnchor="middle"
+            >
+              {label.text}
+            </SvgText>
+          ))}
+          {/* The scale: its low end, its steps from weakest to strongest, its high end. */}
+          <SvgText
+            x={model.grid.scale.low.x}
+            y={model.grid.scale.y + fontSize * 0.85}
+            fill={ink}
+            fillOpacity={MUTED}
+            fontSize={fontSize}
+          >
+            {model.grid.scale.low.text}
+          </SvgText>
+          {model.grid.scale.steps.map((step) => (
+            <Rect
+              key={`s${step.level}`}
+              x={step.x}
+              y={model.grid?.scale.y ?? 0}
+              width={step.width}
+              height={model.grid?.scale.height ?? 0}
+              rx={2}
+              fill={seriesColor(0, series[0]?.color, look.palette)}
+              fillOpacity={tileOpacity(step.level)}
+            />
+          ))}
+          <SvgText
+            x={model.grid.scale.high.x}
+            y={model.grid.scale.y + fontSize * 0.85}
+            fill={ink}
+            fillOpacity={MUTED}
+            fontSize={fontSize}
+          >
+            {model.grid.scale.high.text}
+          </SvgText>
         </G>
       ) : null}
       {model.tree ? (
@@ -898,7 +982,14 @@ function Tooltip({
   const swatches = rows.map((row, i) =>
     paint.fill(slice?.kind === 'arc' ? slice.tone : (tone ?? (filled.has(i) ? i : 0)), row.color),
   )
-  const outline = model.tree?.rects[datum]
+  const tile = model.grid
+    ? model.marks.find((mark) => mark.kind === 'tile' && mark.datum === datum)
+    : undefined
+  const outline =
+    model.tree?.rects[datum] ??
+    (tile?.kind === 'tile'
+      ? { x: tile.x, y: tile.y, width: tile.width, height: tile.height }
+      : undefined)
   const box = tooltipBox(model, title, rows, fontSize, datum)
   const center = model.centers[datum] as number
   const band =
@@ -945,7 +1036,7 @@ function Tooltip({
             />
           ) : null,
         )
-      ) : model.tree ? (
+      ) : model.tree || model.grid ? (
         outline ? (
           <Rect
             x={outline.x - 1}

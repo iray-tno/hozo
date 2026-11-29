@@ -142,7 +142,16 @@ export function chartSummary(
   }
   const x = model.xColumn
   const parts: string[] = []
-  if (x) {
+  if (model.grid) {
+    const { rows, columns } = model.grid
+    const span = (names: string[]) =>
+      names.length === 1 ? names[0] : `${names[0]} to ${names[names.length - 1]}`
+    parts.push(
+      `${rows.length.toLocaleString('en-US')} ${rows.length === 1 ? 'row' : 'rows'} by ` +
+        `${columns.length.toLocaleString('en-US')} ${columns.length === 1 ? 'column' : 'columns'}, ` +
+        `${span(rows)} and ${span(columns)}.`,
+    )
+  } else if (x) {
     // Rows are in x order, so the first and last give the x range.
     const first = x.values[0] ?? ''
     const last = x.values[count - 1] ?? ''
