@@ -3,13 +3,18 @@ import test from 'node:test'
 import { createElement } from 'react'
 import {
   createHozoFilterElement,
+  type FeComponentTransferFunctionProps,
+  type FeComponentTransferProps,
+  type FeConvolveMatrixProps,
   type FeDisplacementMapProps,
   type FeMorphologyProps,
 } from './filter-elements.ts'
 import { extractSvgFilterScene, hasHozoSkiaFilter } from './filter-graph.ts'
 import { Svg } from './index.tsx'
 import {
+  buildComponentTransferSksl,
   buildSkiaFilterGraph,
+  evaluateComponentTransfer,
   SKIA_BLEND_MODE,
   SKIA_COLOR_CHANNEL,
   SKIA_TILE_MODE,
@@ -309,4 +314,123 @@ test('svgColorMatrixValues implements saturate, hueRotate, and luminanceToAlpha'
   assert.equal(luma[15], 0.2126)
   assert.equal(luma[16], 0.7152)
   assert.equal(luma[17], 0.0722)
+})
+
+const NativeFeConvolveMatrix = createHozoFilterElement<FeConvolveMatrixProps>('FeConvolveMatrix')
+const NativeFeComponentTransfer =
+  createHozoFilterElement<FeComponentTransferProps>('FeComponentTransfer')
+const NativeFeFuncR = createHozoFilterElement<FeComponentTransferFunctionProps>('FeFuncR')
+const NativeFeFuncG = createHozoFilterElement<FeComponentTransferFunctionProps>('FeFuncG')
+const NativeFeFuncB = createHozoFilterElement<FeComponentTransferFunctionProps>('FeFuncB')
+const NativeFeFuncA = createHozoFilterElement<FeComponentTransferFunctionProps>('FeFuncA')
+
+test('FeConvolveMatrix reverses kernel for W3C convolution, computes default divisor/target, and maps edgeMode/preserveAlpha', () => {
+  const scene = extractSvgFilterScene(
+    { width: 100, height: 100 },
+    createElement(
+      Svg.Defs,
+      {},
+      createElement(
+        Svg.Filter,
+        { id: 'conv' },
+        createElement(NativeFeConvolveMatrix, {
+          in: 'SourceGraphic',
+          order: '3 3',
+          kernelMatrix: '1 2 3 4 5 6 7 8 9',
+          bias: 0.1,
+          edgeMode: 'wrap',
+          preserveAlpha: true,
+        }),
+      ),
+      createElement(
+        Svg.Filter,
+        { id: 'edge' },
+        createElement(NativeFeConvolveMatrix, {
+          order: '3 1',
+          kernelMatrix: '-1 0 1',
+          targetX: 0,
+          edgeMode: 'none',
+        }),
+      ),
+    ),
+  )
+
+  const { skia, calls } = createMockSkiaRuntime()
+  buildSkiaFilterGraph(skia, scene.filters.get('conv')!, { width: 100, height: 100 })
+  const conv = calls.find((c) => c.op === 'ImageFilter.MakeMatrixConvolution')
+  assert.ok(conv)
+  assert.equal(conv.args[0], 3)
+  assert.equal(conv.args[1], 3)
+  assert.deepEqual(conv.args[2], [9, 8, 7, 6, 5, 4, 3, 2, 1])
+  assert.ok(Math.abs((conv.args[3] as number) - 1 / 45) < 1e-9)
+  assert.equal(conv.args[4], 0.1)
+  assert.equal(conv.args[5], 1)
+  assert.equal(conv.args[6], 1)
+  assert.equal(conv.args[7], SKIA_TILE_MODE.Repeat)
+  assert.equal(conv.args[8], false)
+
+  // Zero-sum kernel defaults divisor to 1 (gain = 1) rather than dividing by zero.
+  const { skia: skia2, calls: calls2 } = createMockSkiaRuntime()
+  buildSkiaFilterGraph(skia2, scene.filters.get('edge')!, { width: 100, height: 100 })
+  const edge = calls2.find((c) => c.op === 'ImageFilter.MakeMatrixConvolution')
+  assert.ok(edge)
+  assert.deepEqual(edge.args[2], [1, 0, -1])
+  assert.equal(edge.args[3], 1)
+  assert.equal(edge.args[5], 0)
+  assert.equal(edge.args[6], 0)
+  assert.equal(edge.args[7], SKIA_TILE_MODE.Decal)
+  assert.equal(edge.args[8], true)
+})
+
+test('FeComponentTransfer compiles all 5 transfer functions to SkSL and matches W3C RGBA math', () => {
+  const scene = extractSvgFilterScene(
+    { width: 100, height: 100 },
+    createElement(
+      Svg.Defs,
+      {},
+      createElement(
+        Svg.Filter,
+        { id: 'transfer' },
+        createElement(
+          NativeFeComponentTransfer,
+          { in: 'SourceGraphic', result: 'toned' },
+          createElement(NativeFeFuncR, { type: 'linear', slope: 0.5, intercept: 0.25 }),
+          createElement(NativeFeFuncG, { type: 'gamma', amplitude: 1, exponent: 2, offset: 0 }),
+          createElement(NativeFeFuncB, { type: 'table', tableValues: '0 0.2 1' }),
+          createElement(NativeFeFuncA, { type: 'discrete', tableValues: '0.25 0.75' }),
+        ),
+      ),
+    ),
+  )
+
+  const def = scene.filters.get('transfer')!
+  const prim = def.primitives[0]!
+  assert.equal(prim.kind, 'FeComponentTransfer')
+  if (prim.kind !== 'FeComponentTransfer') throw new Error('expected FeComponentTransfer')
+
+  const [r, g, b, a] = evaluateComponentTransfer([0.5, 0.5, 0.75, 0.2], prim.funcs)
+  assert.ok(Math.abs(r - 0.5) < 1e-6)
+  assert.ok(Math.abs(g - 0.25) < 1e-6)
+  // table [0, 0.2, 1] at 0.75 => midpoint between 0.2 and 1.0 = 0.6
+  assert.ok(Math.abs(b - 0.6) < 1e-6)
+  // discrete [0.25, 0.75] at 0.2 => bucket 0 = 0.25
+  assert.ok(Math.abs(a - 0.25) < 1e-6)
+
+  const sksl = buildComponentTransferSksl(prim.funcs)
+  assert.match(sksl, /uniform shader input;/)
+  assert.match(sksl, /transferR\(rgb\.r\)/)
+  assert.match(sksl, /pow\(x, 2\.0\)/)
+  assert.match(sksl, /mix\(0\.2, 1\.0/)
+
+  const { skia, calls } = createMockSkiaRuntime()
+  buildSkiaFilterGraph(skia, def, { width: 100, height: 100 })
+  assert.equal(calls.filter((c) => c.op === 'RuntimeEffect.Make').length, 1)
+  const runtimeCall = calls.find((c) => c.op === 'ImageFilter.MakeRuntimeShader')
+  assert.ok(runtimeCall)
+  assert.equal(runtimeCall.args[1], 'input')
+  assert.equal(runtimeCall.args[2], null)
+
+  // Compiling the same transfer twice reuses the cached SkRuntimeEffect.
+  buildSkiaFilterGraph(skia, def, { width: 100, height: 100 })
+  assert.equal(calls.filter((c) => c.op === 'RuntimeEffect.Make').length, 1)
 })

@@ -2,6 +2,7 @@ import type { SvgChannelSelector, SvgEdgeMode } from './filter-elements.ts'
 import {
   type ParsedFilterDef,
   type ParsedFilterPrimitive,
+  type ParsedTransferFunc,
   parseSvgNumber,
   type SvgFilterRect,
 } from './filter-graph.ts'
@@ -300,6 +301,188 @@ const IDENTITY_COLOR_MATRIX = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0
 const LUMINANCE_TO_ALPHA_MATRIX = [
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.2126, 0.7152, 0.0722, 0, 0,
 ]
+
+const COMPONENT_TRANSFER_EFFECT_CACHE = new WeakMap<
+  object,
+  Map<string, SkRuntimeEffectLike | null>
+>()
+const MAX_CACHED_TRANSFER_EFFECTS = 64
+
+function clamp01(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return value < 0 ? 0 : value > 1 ? 1 : value
+}
+
+function formatSkslFloat(value: number): string {
+  const safe = Number.isFinite(value) ? value : 0
+  const text = Object.is(safe, -0) ? '0' : String(safe)
+  return /[eE.]/.test(text) ? text : `${text}.0`
+}
+
+function resolveChannelFuncs(
+  funcs: readonly ParsedTransferFunc[],
+): Record<'R' | 'G' | 'B' | 'A', ParsedTransferFunc | undefined> {
+  const map: Record<'R' | 'G' | 'B' | 'A', ParsedTransferFunc | undefined> = {
+    R: undefined,
+    G: undefined,
+    B: undefined,
+    A: undefined,
+  }
+  // Per W3C Filter Effects 1 §9.3, when multiple transfer elements target the
+  // same channel inside one `feComponentTransfer`, the last one wins.
+  for (const fn of funcs) map[fn.channel] = fn
+  return map
+}
+
+function evaluateTransferChannel(value: number, fn: ParsedTransferFunc | undefined): number {
+  const c = clamp01(value)
+  if (!fn || fn.type === 'identity') return c
+  switch (fn.type) {
+    case 'linear':
+      return clamp01(fn.slope * c + fn.intercept)
+    case 'gamma':
+      return clamp01(
+        fn.amplitude * (c === 0 && fn.exponent === 0 ? 1 : c ** fn.exponent) + fn.offset,
+      )
+    case 'table': {
+      const vals = fn.tableValues
+      if (vals.length === 0) return c
+      if (vals.length === 1) return clamp01(vals[0]!)
+      if (c >= 1) return clamp01(vals[vals.length - 1]!)
+      const n = vals.length - 1
+      const scaled = c * n
+      const k = Math.min(n - 1, Math.floor(scaled))
+      const t = scaled - k
+      return clamp01(vals[k]! + t * (vals[k + 1]! - vals[k]!))
+    }
+    case 'discrete': {
+      const vals = fn.tableValues
+      if (vals.length === 0) return c
+      if (c >= 1) return clamp01(vals[vals.length - 1]!)
+      const k = Math.min(vals.length - 1, Math.floor(c * vals.length))
+      return clamp01(vals[k]!)
+    }
+  }
+}
+
+/**
+ * Pure reference evaluator for W3C `feComponentTransfer` in non-premultiplied
+ * `[0, 1]` RGBA space, matching the SkSL runtime shader emitted for Skia.
+ */
+export function evaluateComponentTransfer(
+  rgba: readonly [r: number, g: number, b: number, a: number],
+  funcs: readonly ParsedTransferFunc[],
+): [r: number, g: number, b: number, a: number] {
+  const byChannel = resolveChannelFuncs(funcs)
+  return [
+    evaluateTransferChannel(rgba[0], byChannel.R),
+    evaluateTransferChannel(rgba[1], byChannel.G),
+    evaluateTransferChannel(rgba[2], byChannel.B),
+    evaluateTransferChannel(rgba[3], byChannel.A),
+  ]
+}
+
+function emitSkslChannelFunction(name: string, fn: ParsedTransferFunc | undefined): string {
+  if (!fn || fn.type === 'identity') {
+    return `float ${name}(float c) { return clamp(c, 0.0, 1.0); }`
+  }
+  switch (fn.type) {
+    case 'linear':
+      return `float ${name}(float c) { return clamp(${formatSkslFloat(fn.slope)} * clamp(c, 0.0, 1.0) + ${formatSkslFloat(fn.intercept)}, 0.0, 1.0); }`
+    case 'gamma': {
+      const amp = formatSkslFloat(fn.amplitude)
+      const exp = formatSkslFloat(fn.exponent)
+      const off = formatSkslFloat(fn.offset)
+      if (fn.exponent === 0) {
+        return `float ${name}(float c) { return clamp(${amp} + ${off}, 0.0, 1.0); }`
+      }
+      return `float ${name}(float c) { float x = clamp(c, 0.0, 1.0); float p = x <= 0.0 ? 0.0 : pow(x, ${exp}); return clamp(${amp} * p + ${off}, 0.0, 1.0); }`
+    }
+    case 'table': {
+      const vals = fn.tableValues
+      if (vals.length === 0) return `float ${name}(float c) { return clamp(c, 0.0, 1.0); }`
+      if (vals.length === 1) {
+        return `float ${name}(float c) { return clamp(${formatSkslFloat(vals[0]!)}, 0.0, 1.0); }`
+      }
+      const n = vals.length - 1
+      const branches: string[] = [
+        `float x = clamp(c, 0.0, 1.0);`,
+        `if (x >= 1.0) return clamp(${formatSkslFloat(vals[n]!)}, 0.0, 1.0);`,
+        `float s = x * ${formatSkslFloat(n)};`,
+      ]
+      for (let k = 0; k < n; k += 1) {
+        const v0 = formatSkslFloat(vals[k]!)
+        const v1 = formatSkslFloat(vals[k + 1]!)
+        const cond = k === n - 1 ? '' : `if (s < ${formatSkslFloat(k + 1)}) `
+        branches.push(
+          `${cond}return clamp(mix(${v0}, ${v1}, s - ${formatSkslFloat(k)}), 0.0, 1.0);`,
+        )
+      }
+      return `float ${name}(float c) { ${branches.join(' ')} }`
+    }
+    case 'discrete': {
+      const vals = fn.tableValues
+      if (vals.length === 0) return `float ${name}(float c) { return clamp(c, 0.0, 1.0); }`
+      const n = vals.length
+      const branches: string[] = [
+        `float x = clamp(c, 0.0, 1.0);`,
+        `if (x >= 1.0) return clamp(${formatSkslFloat(vals[n - 1]!)}, 0.0, 1.0);`,
+        `float s = x * ${formatSkslFloat(n)};`,
+      ]
+      for (let k = 0; k < n; k += 1) {
+        const v = formatSkslFloat(vals[k]!)
+        const cond = k === n - 1 ? '' : `if (s < ${formatSkslFloat(k + 1)}) `
+        branches.push(`${cond}return clamp(${v}, 0.0, 1.0);`)
+      }
+      return `float ${name}(float c) { ${branches.join(' ')} }`
+    }
+  }
+}
+
+/**
+ * Generates an SkSL `RuntimeEffect` shader implementing W3C `feComponentTransfer`
+ * across all four RGBA channels in unpremultiplied space, returning premultiplied
+ * `half4` output for Skia's `MakeRuntimeShader`.
+ */
+export function buildComponentTransferSksl(funcs: readonly ParsedTransferFunc[]): string {
+  const byChannel = resolveChannelFuncs(funcs)
+  return [
+    'uniform shader input;',
+    emitSkslChannelFunction('transferR', byChannel.R),
+    emitSkslChannelFunction('transferG', byChannel.G),
+    emitSkslChannelFunction('transferB', byChannel.B),
+    emitSkslChannelFunction('transferA', byChannel.A),
+    'half4 main(float2 coord) {',
+    '  half4 p = input.eval(coord);',
+    '  float a = clamp(float(p.a), 0.0, 1.0);',
+    '  float3 rgb = a > 0.0001 ? clamp(float3(p.rgb) / a, 0.0, 1.0) : float3(0.0);',
+    '  float outR = transferR(rgb.r);',
+    '  float outG = transferG(rgb.g);',
+    '  float outB = transferB(rgb.b);',
+    '  float outA = transferA(a);',
+    '  return half4(half3(outR * outA, outG * outA, outB * outA), half(outA));',
+    '}',
+  ].join('\n')
+}
+
+function compileComponentTransferEffect(
+  skia: SkiaFilterRuntime,
+  sksl: string,
+): SkRuntimeEffectLike | null {
+  let bySource = COMPONENT_TRANSFER_EFFECT_CACHE.get(skia)
+  if (!bySource) {
+    bySource = new Map()
+    COMPONENT_TRANSFER_EFFECT_CACHE.set(skia, bySource)
+  }
+  if (bySource.has(sksl)) return bySource.get(sksl) ?? null
+  const compiled = skia.RuntimeEffect.Make(sksl)
+  if (bySource.size >= MAX_CACHED_TRANSFER_EFFECTS) {
+    const oldest = bySource.keys().next().value
+    if (oldest !== undefined) bySource.delete(oldest)
+  }
+  bySource.set(sksl, compiled)
+  return compiled
+}
 
 export function svgColorMatrixValues(
   type: 'matrix' | 'saturate' | 'hueRotate' | 'luminanceToAlpha',
@@ -637,6 +820,44 @@ function compileFilterPrimitive(
         resolveInput(primitive.in),
         cropRect,
       )
+    case 'FeComponentTransfer': {
+      const input = resolveInput(primitive.in)
+      const sksl = buildComponentTransferSksl(primitive.funcs)
+      const effect = compileComponentTransferEffect(skia, sksl)
+      if (!effect) return input
+      const builder = skia.RuntimeShaderBuilder(effect)
+      return skia.ImageFilter.MakeRuntimeShader(builder, 'input', input)
+    }
+    case 'FeConvolveMatrix': {
+      const [orderX, orderY] = primitive.order
+      const expected = orderX * orderY
+      const input = resolveInput(primitive.in)
+      if (primitive.kernelMatrix.length !== expected || expected === 0) return input
+      // W3C `feConvolveMatrix` indexes `kernelMatrix[orderX - j - 1, orderY - i - 1]`
+      // (true convolution), while Skia's `MakeMatrixConvolution` correlates directly;
+      // reversing the kernel with `(targetX, targetY)` as the kernel offset matches
+      // W3C Filter Effects 1 §9.5 for every kernel and target position.
+      const reversedKernel = [...primitive.kernelMatrix].reverse()
+      const kernelSum = primitive.kernelMatrix.reduce((acc, value) => acc + value, 0)
+      const rawDivisor =
+        primitive.divisor !== undefined ? primitive.divisor : kernelSum === 0 ? 1 : kernelSum
+      const divisor = rawDivisor === 0 ? 1 : rawDivisor
+      const targetX = Math.max(0, Math.min(orderX - 1, primitive.targetX ?? Math.floor(orderX / 2)))
+      const targetY = Math.max(0, Math.min(orderY - 1, primitive.targetY ?? Math.floor(orderY / 2)))
+      return skia.ImageFilter.MakeMatrixConvolution(
+        orderX,
+        orderY,
+        reversedKernel,
+        1 / divisor,
+        primitive.bias,
+        targetX,
+        targetY,
+        edgeModeToTileMode(primitive.edgeMode),
+        !primitive.preserveAlpha,
+        input,
+        cropRect,
+      )
+    }
     case 'FeComposite':
       if (primitive.operator === 'arithmetic') {
         return skia.ImageFilter.MakeArithmetic(
