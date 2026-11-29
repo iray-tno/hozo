@@ -9,9 +9,18 @@
 //   committed. On both platforms `requestAnimationFrame` is driven by the
 //   UI thread's frame clock, so a UI thread still busy mounting and drawing
 //   the SVG delays it, and the time includes that work, not only React's.
-// - step: the shared category moved one tenth of the data along through
-//   `ChartSync`, as a finger or a screen reader's swipe moves the active
-//   datum, then the second frame after.
+// - step: the shared category moved along through `ChartSync`, as a
+//   finger or a screen reader's swipe moves the active datum, then the
+//   second frame after. Its state sits in `Stepper`, below this screen,
+//   so a step re-renders the chart and nothing above it -- what a key
+//   press costs in the Chrome script.
+// - re-render: this screen re-rendered with the chart's props unchanged in
+//   value, as any state change in an app's screen does. Recorded apart,
+//   because the chart then rebuilds its model (the model function a chart
+//   component passes down is new on each render).
+//
+// A warm-up case runs first and is not recorded, so the first recorded
+// case does not carry Hermes compiling the chart code.
 //
 // Each result is logged as `[hozo-charts-scale] {json}` and shown on
 // screen. On iOS through `console.error`: a Release build passes only
@@ -19,7 +28,7 @@
 
 import { BarChart, ChartSync, LineChart } from '@hozo/charts'
 import { Text, View } from '@hozo/core'
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 
 const SIZES = [100, 1_000, 5_000, 20_000]
@@ -43,6 +52,7 @@ interface Result {
   firstDraw: number
   stepMedian: number
   stepMax: number
+  rerenderMedian: number
 }
 
 const frame = () =>
@@ -69,6 +79,14 @@ const log = (line: string) => {
 }
 
 let committed: (() => void) | undefined
+let stepTo: ((category: string | null) => void) | undefined
+
+/** The shared category's state, below the screen so a step re-renders only the chart. */
+function Stepper({ children }: { children: ReactNode }) {
+  const [category, setCategory] = useState<string | null>(null)
+  stepTo = setCategory
+  return <ChartSync category={category}>{children}</ChartSync>
+}
 
 /** Tells the driver React has committed the chart beside it. */
 function Committed() {
@@ -80,7 +98,7 @@ function Committed() {
 
 export function ChartsScale() {
   const [run, setRun] = useState<{ kind: Kind; n: number } | null>(null)
-  const [category, setCategory] = useState<string | null>(null)
+  const [, setTick] = useState(0)
   const [results, setResults] = useState<Result[]>([])
   const [done, setDone] = useState(false)
 
@@ -89,38 +107,49 @@ export function ChartsScale() {
     ;(async () => {
       // Let the first screen settle before the first case is timed.
       await twoFrames()
-      for (const kind of KINDS)
-        for (const n of SIZES) {
-          if (cancelled) return
-          const mounted = new Promise<void>((resolve) => {
-            committed = resolve
-          })
-          const start = performance.now()
-          setCategory(null)
-          setRun({ kind, n })
-          await mounted
-          committed = undefined
-          const commit = performance.now() - start
-          const firstDraw = (await twoFrames()) - start
-          const steps: number[] = []
-          for (let i = 1; i <= STEPS; i++) {
-            const at = performance.now()
-            setCategory(`d${Math.floor((i * n) / (STEPS + 1))}`)
-            steps.push((await twoFrames()) - at)
-          }
-          const result: Result = {
-            kind,
-            n,
-            commit: round(commit),
-            firstDraw: round(firstDraw),
-            stepMedian: round(median(steps)),
-            stepMax: round(Math.max(...steps)),
-          }
+      const cases = [
+        { kind: 'bar' as Kind, n: 100, warmUp: true },
+        ...KINDS.flatMap((kind) => SIZES.map((n) => ({ kind, n, warmUp: false }))),
+      ]
+      for (const { kind, n, warmUp } of cases) {
+        if (cancelled) return
+        const mounted = new Promise<void>((resolve) => {
+          committed = resolve
+        })
+        const start = performance.now()
+        setRun({ kind, n })
+        await mounted
+        committed = undefined
+        const commit = performance.now() - start
+        const firstDraw = (await twoFrames()) - start
+        const steps: number[] = []
+        for (let i = 1; i <= STEPS; i++) {
+          const at = performance.now()
+          stepTo?.(`d${Math.floor((i * n) / (STEPS + 1))}`)
+          steps.push((await twoFrames()) - at)
+        }
+        const rerenders: number[] = []
+        for (let i = 0; i < 5; i++) {
+          const at = performance.now()
+          setTick((tick) => tick + 1)
+          rerenders.push((await twoFrames()) - at)
+        }
+        const result: Result = {
+          kind,
+          n,
+          commit: round(commit),
+          firstDraw: round(firstDraw),
+          stepMedian: round(median(steps)),
+          stepMax: round(Math.max(...steps)),
+          rerenderMedian: round(median(rerenders)),
+        }
+        if (!warmUp) {
           log(JSON.stringify(result))
           setResults((previous) => [...previous, result])
-          setRun(null)
-          await twoFrames()
         }
+        setRun(null)
+        await twoFrames()
+      }
       log('done')
       setDone(true)
     })()
@@ -145,11 +174,11 @@ export function ChartsScale() {
       </Text>
       {results.map((result) => (
         <Text key={`${result.kind}${result.n}`} style={{ fontSize: 12 }}>
-          {`${result.kind} ${result.n}: commit ${result.commit} first ${result.firstDraw} step ${result.stepMedian}/${result.stepMax} ms`}
+          {`${result.kind} ${result.n}: commit ${result.commit} first ${result.firstDraw} step ${result.stepMedian}/${result.stepMax} re-render ${result.rerenderMedian} ms`}
         </Text>
       ))}
       {run ? (
-        <ChartSync category={category}>
+        <Stepper key={`${run.kind}${run.n}`}>
           <Chart
             key={`${run.kind}${run.n}`}
             accessibilityLabel="Scale"
@@ -160,7 +189,7 @@ export function ChartsScale() {
             height={HEIGHT}
           />
           <Committed />
-        </ChartSync>
+        </Stepper>
       ) : null}
     </View>
   )
