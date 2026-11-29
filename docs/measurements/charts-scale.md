@@ -82,3 +82,87 @@ Page Down move a tenth of the data at a time.
 
 At 20,000 bars, what remains is the 20,000 `rect`s. Line is down to its two paths. Sizes at or
 below 1,000 are unchanged.
+
+## On React Native: the Android emulator and the iOS simulator
+
+Measured for #2337, whose "When to start" asked for this measurement on a device. The same data as
+above, drawn 360 × 240 through `@hozo/charts`' Native entry (react-native-svg) in a Release build
+with Hermes.
+
+- **Screen:** `examples/native-demo/ChartsScale.tsx`, built from its own entry `charts-scale.js`
+  by `scripts/android-charts-scale.sh` and `scripts/ios-charts-scale.sh` in the `native`
+  workflow. The numbers below are from run
+  [46236720883](https://github.com/iray-tno/hozo/actions/runs/46236720883).
+- **Android:** the `canvas-android` job's emulator, API 36, pixel_6 profile, x86_64 with KVM. It
+  draws with SwiftShader, a CPU renderer, so a frame that draws a lot costs more here than on a
+  phone's GPU. Read the Android numbers as an upper bound.
+- **iOS:** the `ios` job's iPhone 16 simulator on a `macos-15` runner, which draws with the Mac's
+  CPU and GPU.
+- **Times:**
+  - `commit` is React committing the chart.
+  - `first draw` is the render call to the second frame after the commit.
+  - `step` is moving the active datum through `ChartSync` to the second frame after. The step's
+    state sits below the screen, so only the chart re-renders, as with a key press above.
+  - `re-render` is the screen around the chart re-rendering with the chart's props unchanged in
+    value, as any state change in an app's screen does.
+  - Both platforms draw at 60 Hz, so two frames, about 33 ms, is the floor of `first draw`,
+    `step` and `re-render`.
+- A warm-up case runs first and is not recorded.
+- Each number comes from one run on a shared CI runner. One earlier run gave Android's 20,000 bars
+  a first draw of 15.8 s, against 2.5 s here. Treat the emulator's large numbers as noisy.
+
+| kind | n | table cells | Android commit | Android first draw | Android step (median / max) | Android re-render | iOS commit | iOS first draw | iOS step (median / max) | iOS re-render |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| bar | 100 | 202 | 223 ms | 440 ms | 40 / 58 ms | 33 ms | 270 ms | 300 ms | 33 / 219 ms | 34 ms |
+| bar | 1,000 | 2,002 | 2,482 ms | 4,911 ms | 56 / 282 ms | 200 ms | 2,306 ms | 2,368 ms | 33 / 1,802 ms | 249 ms |
+| bar | 5,000 | 0 | 575 ms | 1,214 ms | 90 / 178 ms | 200 ms | 1,192 ms | 1,217 ms | 34 / 73 ms | 217 ms |
+| bar | 20,000 | 0 | 2,264 ms | 2,536 ms | 438 / 6,818 ms | 733 ms | 1,578 ms | 1,601 ms | 50 / 183 ms | 933 ms |
+| line | 100 | 303 | 282 ms | 592 ms | 38 / 80 ms | 33 ms | 424 ms | 451 ms | 33 / 33 ms | 34 ms |
+| line | 1,000 | 3,003 | 3,487 ms | 7,496 ms | 51 / 66 ms | 233 ms | 3,061 ms | 3,183 ms | 33 / 35 ms | 217 ms |
+| line | 5,000 | 0 | 94 ms | 158 ms | 59 / 101 ms | 67 ms | 52 ms | 83 ms | 33 / 35 ms | 67 ms |
+| line | 20,000 | 0 | 220 ms | 353 ms | 114 / 196 ms | 217 ms | 204 ms | 233 ms | 33 / 35 ms | 217 ms |
+
+### What it says
+
+**At or below 1,000 rows, the accessible table is the cost, much more than on Web.**
+- Line at 1,000 values commits in 3.1–3.5 s and at 5,000 values in 52–94 ms. The only difference is
+  that the 5,000-value chart leaves its 3,003-cell table out.
+- On Native each cell is a `View` and a `Text` in a hidden box, and React Native mounts every one.
+  Chrome built the same table in about 45 ms.
+- `TABLE_ROW_LIMIT` was chosen from the Chrome numbers. On Native, a chart of a few hundred rows
+  already pays seconds before it first appears.
+
+**A step costs one or two frames, except 20,000 bars on Android.**
+- On iOS every step's median is at the two-frame floor up to 20,000 values.
+- On Android, Line at 20,000 values takes 114 ms and Bar takes 438 ms. Each step redraws the whole
+  drawing, because the active highlight and the tooltip are in the same SVG, and SwiftShader draws
+  20,000 rects on the CPU.
+
+**The SVG elements themselves matter on Native at 20,000 bars.**
+- Without a table, Bar at 20,000 values commits in 1.6–2.3 s, against 204–220 ms for Line at the
+  same size. Line draws two paths and Bar 20,000 rects.
+- So creating 20,000 react-native-svg elements costs 1.4–2 s on Native. Chrome drew all 20,000 in
+  170 ms.
+
+**A re-render of the screen rebuilds the chart.**
+- Re-rendering the screen around a chart costs 200–930 ms from 1,000 values up, against a step's
+  33–56 ms on iOS.
+- Each chart component passes `Chart` a new model function on every render. The layout model and the
+  table are memoised on it, so they are rebuilt whenever anything above the chart re-renders. The
+  same holds on Web.
+
+### What this says about a Canvas renderer
+
+On Native, a Canvas renderer (Skia, through `@hozo/canvas`) could remove the 1.4–2 s that 20,000 bars
+cost to create, and Android's 438 ms step at that size. That is the first case in this document
+where SVG itself is the cost. It needs thousands of marks, though, and no chart in this repository
+draws that many.
+
+Before that, two cheaper fixes cover far more charts:
+- **The table on Native.** A few hundred rows already cost seconds. Possible fixes are a lower row
+  limit on Native, a table that mounts only when a screen reader or `showTable` asks for it, or a
+  windowed one.
+- **The model across re-renders.** Keep it when the props are the same, so that a screen
+  re-rendering does not rebuild the chart.
+
+Measure again after both. Whatever cost is left at 20,000 bars is the case for a Canvas renderer.

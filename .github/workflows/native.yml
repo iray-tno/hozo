@@ -135,7 +135,11 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
-          script: bash examples/native-demo/scripts/android-canvas.sh
+          # Then charts at scale (#2337) on the same device: timings for a
+          # reader, not a check, so a failure there is a warning.
+          script: |
+            bash examples/native-demo/scripts/android-canvas.sh
+            bash examples/native-demo/scripts/android-charts-scale.sh || echo "::warning::charts at scale did not finish; see charts-scale-android.txt"
 
       - name: Keep what it saw and heard
         if: always()
@@ -149,6 +153,8 @@ jobs:
             three-native-*.xml
             three-native-*.png
             three-native-corpus.json
+            charts-scale-android.txt
+            charts-scale-android.png
             examples/native-demo/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: ignore
           retention-days: 14
@@ -527,6 +533,12 @@ jobs:
         continue-on-error: true
         run: bash examples/native-demo/scripts/ios-charts.sh
 
+      # Charts at scale (#2337): timings for a reader, as above. Last,
+      # because it replaces the app's bundle once more.
+      - name: Time the charts at scale
+        continue-on-error: true
+        run: bash examples/native-demo/scripts/ios-charts-scale.sh
+
       - name: Keep what it saw
         if: always()
         uses: actions/upload-artifact@v6
@@ -541,6 +553,10 @@ jobs:
             ios-pickers-tree.json
             ios-charts.png
             ios-charts-build.log
+            charts-scale-ios.txt
+            charts-scale-ios.png
+            charts-scale-ios.log
+            charts-scale-ios-build.log
           if-no-files-found: ignore
           retention-days: 14
 
