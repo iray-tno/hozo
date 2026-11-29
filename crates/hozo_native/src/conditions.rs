@@ -427,8 +427,10 @@ pub(super) fn build_style_entries_with_measured(
             }
             other => Err(unwired::unwired_diagnostic(other, node)),
         };
-        let omitted_supports =
-            matches!(lands, Ok(lands::Lands::Nowhere)) && supports::mentions_supports(&condition);
+        // Whether anything on the element reads the StyleSheet entry. A
+        // rule that is reported, or can never apply, would otherwise leave
+        // an entry nothing references.
+        let mut referenced = true;
         match lands {
             Ok(lands::Lands::Base(prefix)) => {
                 base_parts.extend(guarded(&prefix));
@@ -457,8 +459,9 @@ pub(super) fn build_style_entries_with_measured(
                 }
             }
             Ok(lands::Lands::Exit(prefix)) => {
-                if let Some(frames) = frames.as_deref_mut() {
-                    frames.exit.extend(guarded(&prefix));
+                match frames.as_deref_mut() {
+                    Some(frames) => frames.exit.extend(guarded(&prefix)),
+                    None => referenced = false,
                 }
                 if self_measured.is_some() {
                     diagnostics.push(unwired_variant(
@@ -469,8 +472,9 @@ pub(super) fn build_style_entries_with_measured(
                 }
             }
             Ok(lands::Lands::Starting(prefix)) => {
-                if let Some(frames) = frames.as_deref_mut() {
-                    frames.starting.extend(guarded(&prefix));
+                match frames.as_deref_mut() {
+                    Some(frames) => frames.starting.extend(guarded(&prefix)),
+                    None => referenced = false,
                 }
                 if self_measured.is_some() {
                     diagnostics.push(unwired_variant(
@@ -481,6 +485,7 @@ pub(super) fn build_style_entries_with_measured(
                 }
             }
             Ok(lands::Lands::Nowhere) => {
+                referenced = false;
                 if supports::mentions_supports(&condition)
                     && !matches!(condition, Condition::All(_))
                 {
@@ -495,7 +500,10 @@ pub(super) fn build_style_entries_with_measured(
                     ));
                 }
             }
-            Err(diagnostic) => diagnostics.push(diagnostic),
+            Err(diagnostic) => {
+                referenced = false;
+                diagnostics.push(diagnostic);
+            }
         }
         if canonical_input {
             // These two buckets describe where a guard gets its value, not
@@ -511,7 +519,7 @@ pub(super) fn build_style_entries_with_measured(
         // new `Condition` fails to compile there rather than quietly joining
         // the set that gets computed and dropped. That is exactly how the
         // eight variants it now reports went unnoticed.
-        if !props.is_empty() && !omitted_supports {
+        if !props.is_empty() && referenced {
             // A rule that applies only in dark mode resolves its colours
             // against the dark palette -- whether it got here from a paired
             // token or from a `dark:` somebody wrote. Those two producing
