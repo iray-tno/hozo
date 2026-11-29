@@ -23,6 +23,100 @@ import { DEFAULT_THEME, type ResolvedChartTheme } from './theme.tsx'
 import { labelInk } from './treemap.ts'
 
 /**
+ * From this many marks, the bars, the dots and a heatmap's cells are drawn
+ * as one path per fill rather than one element each. Each element is a
+ * native view on React Native, and at 20,000 of them a chart took 1.4-2.5 s
+ * to first draw on the devices, against 0.2-0.35 s for a line through the
+ * same values (docs/measurements/charts-scale.md). Below it each mark keeps
+ * its own element, which is what a small chart's DOM is read and tested by.
+ */
+export const BATCH_FROM = 1000
+/** A batched cell's strength, in this many steps: a step is under 3% of opacity. */
+const BATCH_LEVELS = 32
+
+const r2 = (value: number) => Math.round(value * 100) / 100
+
+/** A rectangle as path data, its corners rounded by `radius` where it fits. */
+function rectPath(x: number, y: number, width: number, height: number, radius = 0): string {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2))
+  if (r === 0) return `M${r2(x)},${r2(y)}h${r2(width)}v${r2(height)}h${r2(-width)}Z`
+  const w = r2(width - 2 * r)
+  const h = r2(height - 2 * r)
+  const a = (dx: number, dy: number) => `a${r2(r)},${r2(r)} 0 0 1 ${r2(dx)},${r2(dy)}`
+  return `M${r2(x + r)},${r2(y)}h${w}${a(r, r)}v${h}${a(-r, r)}h${-w}${a(-r, -r)}v${-h}${a(r, -r)}Z`
+}
+
+/** A dot as path data: two half circles. */
+function dotPath(cx: number, cy: number, r: number): string {
+  return `M${r2(cx - r)},${r2(cy)}a${r},${r} 0 1 0 ${r2(2 * r)},0a${r},${r} 0 1 0 ${r2(-2 * r)},0Z`
+}
+
+interface Batch {
+  d: string[]
+  fill: string
+  opacity?: number
+}
+
+/**
+ * The marks of a large chart, the ones drawn one per value gathered into a
+ * path per fill: bars and cells to go under the rest, dots over it, as each
+ * series' bars come before its lines and its dots after them.
+ */
+function batchMarks(
+  marks: ChartModel['marks'],
+  series: readonly ChartSeries[],
+  colors: readonly string[] | undefined,
+  look: ResolvedChartTheme,
+  paint: ReturnType<typeof texturer>,
+  points: boolean,
+): { under: ReactNode[]; rest: ChartModel['marks']; over: ReactNode[] } {
+  const under = new Map<string, Batch>()
+  const over = new Map<string, Batch>()
+  const rest: ChartModel['marks'] = []
+  const add = (
+    into: Map<string, Batch>,
+    key: string,
+    fill: string,
+    d: string,
+    opacity?: number,
+  ) => {
+    const batch = into.get(key)
+    if (batch) batch.d.push(d)
+    else into.set(key, { d: [d], fill, opacity })
+  }
+  for (const mark of marks) {
+    const solid = markColor(mark, series, colors, look.palette)
+    if (mark.kind === 'bar')
+      add(
+        under,
+        `b${mark.series}`,
+        paint.fill(textureIndex(mark), solid),
+        mark.end
+          ? barPath(mark.x, mark.y, mark.width, mark.height, mark.end, look.bar.radius)
+          : rectPath(mark.x, mark.y, mark.width, mark.height),
+      )
+    else if (mark.kind === 'tile') {
+      const level = Math.round(mark.level * BATCH_LEVELS) / BATCH_LEVELS
+      add(
+        under,
+        `h${mark.series}-${level}`,
+        solid,
+        rectPath(mark.x, mark.y, mark.width, mark.height, 2),
+        tileOpacity(level),
+      )
+    } else if (mark.kind === 'point') {
+      if (points)
+        add(over, `p${mark.series}`, solid, dotPath(mark.cx, mark.cy, look.line.pointRadius))
+    } else rest.push(mark)
+  }
+  const draw = (batches: Map<string, Batch>) =>
+    [...batches].map(([key, batch]) => (
+      <Path key={key} d={batch.d.join('')} fill={batch.fill} fillOpacity={batch.opacity} />
+    ))
+  return { under: draw(under), rest, over: draw(over) }
+}
+
+/**
  * Fills that are a colour, or with the theme's `texture` on, a pattern
  * over it. Each pattern is defined once, under ids starting `prefix`, by
  * `defs()` once everything that uses one has asked for it.
@@ -202,6 +296,10 @@ const Drawing = memo(function Drawing({
   const bottom = plot.y + plot.height
   // Gridlines run across the value axis: horizontal for upright charts,
   // vertical when the bars lie down. The category axis has none.
+  const batched =
+    model.marks.length >= BATCH_FROM
+      ? batchMarks(model.marks, series, colors, look, paint, points)
+      : undefined
   const body = (
     <>
       <G>
@@ -398,7 +496,8 @@ const Drawing = memo(function Drawing({
         )}
       </G>
       <G>
-        {model.marks.map((mark) => {
+        {batched?.under}
+        {(batched?.rest ?? model.marks).map((mark) => {
           const solid = markColor(mark, series, colors, look.palette)
           const color = paint.fill(textureIndex(mark), solid)
           switch (mark.kind) {
@@ -507,6 +606,7 @@ const Drawing = memo(function Drawing({
           }
           return null
         })}
+        {batched?.over}
       </G>
       {/* A radar's ring values over the fills, which would otherwise hide them. */}
       {model.radar ? (
