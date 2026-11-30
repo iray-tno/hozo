@@ -1,4 +1,5 @@
 import { compile, compileNative } from '@hozo/compiler'
+import type { CompilerListingSource } from '../../lib/compiler-listings.ts'
 
 // Build-time evidence for the /stylex/ page: each sample is compiled through
 // both backends when the site is built, so the page shows what the compiler
@@ -7,13 +8,10 @@ import { compile, compileNative } from '@hozo/compiler'
 // The samples are compiled, never run. The site has no StyleX transform, and
 // `stylex.create` throws at runtime without one.
 
-export interface StylexSample {
+export interface StylexSample extends CompilerListingSource {
   id: string
   title: string
   summary: string
-  source: string
-  web: string
-  native: string
   diagnostics: { platform: string; severity: string; code: string; message: string }[]
 }
 
@@ -134,7 +132,7 @@ export function compileStylexSamples(): StylexSample[] {
       title,
       summary,
       source: body,
-      web: css ? `${web.jsx}\n\n${css}` : web.jsx,
+      web: { jsx: web.jsx, css },
       native: [
         ...native.prelude,
         ...(native.prelude.length ? [''] : []),

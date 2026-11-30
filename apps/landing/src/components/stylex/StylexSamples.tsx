@@ -1,11 +1,14 @@
 import { Paragraph, Text, View } from '@hozo/core'
 import { Tabs } from '@hozo/patterns'
+import type { CompilerListingLines, CompilerListingSource } from '../../lib/compiler-listings.ts'
 import { CompilerPanel } from '../CompilerListing.tsx'
 import type { StylexSample } from './compiled.ts'
 
 // The /stylex/ samples, one tab each. The outputs are compiled when the site
 // is built and handed in as props; this island only switches between them.
-export function StylexSamples({ samples }: { samples: StylexSample[] }) {
+type HighlightedSample = Omit<StylexSample, keyof CompilerListingSource> & CompilerListingLines
+
+export function StylexSamples({ samples }: { samples: HighlightedSample[] }) {
   return (
     <Tabs
       accessibilityLabel="StyleX samples"
@@ -21,16 +24,16 @@ export function StylexSamples({ samples }: { samples: StylexSample[] }) {
   )
 }
 
-function Sample({ sample }: { sample: StylexSample }) {
+function Sample({ sample }: { sample: HighlightedSample }) {
   return (
     <View className="gap-4">
       <Paragraph className="text-sm text-stone-300 leading-relaxed max-w-3xl">
         {sample.summary}
       </Paragraph>
-      <CompilerPanel title="Source" code={sample.source} />
+      <CompilerPanel title="Source" lines={sample.source} />
       <View className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <CompilerPanel title="Web" code={sample.web} />
-        <CompilerPanel title="iOS and Android" code={sample.native} />
+        <CompilerPanel title="Web" lines={sample.web} />
+        <CompilerPanel title="iOS and Android" lines={sample.native} />
       </View>
       {sample.diagnostics.length ? (
         <View className="gap-2">

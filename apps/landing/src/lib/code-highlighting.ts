@@ -38,7 +38,13 @@ export async function highlightCodeListings<T extends Record<string, string>>(
       },
       { scope: ['keyword', 'storage'], settings: { foreground: color('hinoki') } },
       {
-        scope: ['entity.name.function', 'entity.name.type', 'entity.name.tag'],
+        scope: [
+          'entity.name.function',
+          'entity.name.type',
+          'entity.name.tag',
+          'support.function',
+          'support.type.property-name.css',
+        ],
         settings: { foreground: color('hinoki-light') },
       },
       { scope: ['string'], settings: { foreground: color('tatami-code') } },

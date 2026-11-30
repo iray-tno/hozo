@@ -1,5 +1,6 @@
 import { Heading, Paragraph, View } from '@hozo/core'
 import { CodeBlock } from '@hozo/patterns'
+import type { CodeLine } from '@hozo/typography/code/model'
 import type { ReactNode } from 'react'
 
 // A titled box of compiler input or output, for the pages that show the
@@ -8,11 +9,11 @@ import type { ReactNode } from 'react'
 export function CompilerPanel({
   title,
   detail,
-  code,
+  lines,
 }: {
   title: string
   detail?: ReactNode
-  code: string
+  lines: CodeLine[]
 }) {
   return (
     <View className="min-w-0 rounded-xl border border-hinoki/18 bg-yakisugi-950 overflow-hidden">
@@ -22,12 +23,12 @@ export function CompilerPanel({
         </Heading>
         {detail ? <Paragraph className="text-[11px] text-stone-400">{detail}</Paragraph> : null}
       </View>
-      <CompilerListing title={title}>{code}</CompilerListing>
+      <CompilerListing title={title} lines={lines} />
     </View>
   )
 }
 
-export function CompilerListing({ title, children }: { title: string; children: string }) {
+function CompilerListing({ title, lines }: { title: string; lines: CodeLine[] }) {
   return (
     <View
       role="region"
@@ -35,7 +36,7 @@ export function CompilerListing({ title, children }: { title: string; children: 
       className="p-4 max-h-96 overflow-auto min-w-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hinoki"
     >
       <CodeBlock
-        lines={children}
+        lines={lines}
         title={title}
         wrap
         captionClassName="sr-only"

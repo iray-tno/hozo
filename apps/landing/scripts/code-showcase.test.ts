@@ -7,6 +7,7 @@ import { loadTheme } from '@hozo/tailwind'
 import { codeText, normalizeCodeLines } from '@hozo/typography/code/model'
 import { buildCodeShowcase, CODE_SHOWCASE_SOURCE } from '../src/lib/code-showcase.ts'
 import { buildCodeSnippet, CODE_SNIPPETS, type CodeSnippet } from '../src/lib/code-snippets.ts'
+import { highlightCompilerListings } from '../src/lib/compiler-listings.ts'
 
 const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8')
 const samples = await buildCodeShowcase(css)
@@ -22,6 +23,35 @@ test('authoring examples retain literal JSX, imports and whitespace through high
     assert.equal(snippet.code, source.code)
     assert.equal(codeText(snippet.lines), source.code)
   }
+})
+
+test('mixed compiler listings keep the source intact and highlight CSS independently of JSX', async () => {
+  const input = {
+    source: 'const Card = () => <View />',
+    web: { jsx: '<div className="card" />', css: '.card { color: red; }' },
+    native: "return <View style={{ color: 'red' }} />",
+  }
+  const [listed, withoutCss] = await highlightCompilerListings(
+    [input, { ...input, web: { ...input.web, css: '' } }],
+    css,
+  )
+  assert.ok(listed && withoutCss)
+  assert.equal(codeText(listed.source), input.source)
+  assert.equal(codeText(listed.native), input.native)
+  assert.equal(codeText(listed.web), `${input.web.jsx}\n\n${input.web.css}`)
+  assert.equal(codeText(withoutCss.web), input.web.jsx)
+  const tokens = normalizeCodeLines(listed.web).at(-1)!.tokens
+  const property = tokens.find((token) => token.text === 'color')
+  assert.ok(property?.color, 'the CSS property must have its own highlighted token')
+  assert.notEqual(property.color, tokens[0]?.color)
+})
+
+test('the installation snippet has shell highlighting', () => {
+  const install = snippets.find((snippet) => snippet.title === CODE_SNIPPETS.install.title)!
+  const colors = new Set(
+    normalizeCodeLines(install.lines).flatMap((line) => line.tokens.map((token) => token.color)),
+  )
+  assert.ok(colors.size >= 2, 'shell tokens must use more than one colour')
 })
 
 test('showcase tokens preserve the source and the actual Web/Native compiler output', async () => {

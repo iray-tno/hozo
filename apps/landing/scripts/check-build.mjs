@@ -636,7 +636,9 @@ checks.push(
   // quietly change an example while the highlighter's unit tests still pass.
   for (const [name, snippet] of Object.entries(CODE_SNIPPETS)) {
     const page =
-      name === 'philosophy' ? html : readFileSync(path.join(dist, name, 'index.html'), 'utf8')
+      name === 'philosophy' || name === 'install'
+        ? html
+        : readFileSync(path.join(dist, name, 'index.html'), 'utf8')
     const figure =
       [...page.matchAll(/<figure\b[^>]*>[\s\S]*?<\/figure>/g)]
         .map(([markup]) => markup)
@@ -665,11 +667,20 @@ checks.push(
       (page.match(/<astro-island\b/g) ?? []).length === islands,
       `${route}: unexpected island count for live listings`,
     ])
-    for (const title of titles)
-      checks.push([
-        page.includes(`>${title}</figcaption>`),
-        `${route}: missing named code figure ${title}`,
-      ])
+    for (const title of titles) {
+      const figure = [...page.matchAll(/<figure\b[^>]*>[\s\S]*?<\/figure>/g)]
+        .map(([markup]) => markup)
+        .find((markup) => markup.includes(`>${title}</figcaption>`))
+      const colors = new Set(
+        [...(figure ?? '').matchAll(/color:(#[\da-f]{6}|var\(--color-[\w-]+\))/gi)].map(
+          (match) => match[1],
+        ),
+      )
+      checks.push(
+        [Boolean(figure), `${route}: missing named code figure ${title}`],
+        [colors.size >= 2, `${route}: ${title} is unhighlighted in the initial HTML`],
+      )
+    }
   }
 }
 

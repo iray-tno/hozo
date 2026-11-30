@@ -1,7 +1,9 @@
 import { Button, Code, Heading, Paragraph, Text, View } from '@hozo/core'
 import { CodeBlock, RadioGroup, Slider } from '@hozo/patterns'
 import { Svg } from '@hozo/svg'
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
+import Prism from '../../lib/prism.ts'
+import { prismCodeLines } from '../../lib/prism-code-lines.ts'
 
 // The /svg/ filter studio, drawn with `@hozo/svg`.
 //
@@ -142,6 +144,12 @@ export function FilterStudio() {
   </Svg.Defs>
   <Svg.G filter="url(#shadow)">{/* the ${shape} */}</Svg.G>
 </Svg>`
+  // The snippet changes with the controls. Reuse the REPL tokenizer and
+  // pass plain styled text to CodeBlock on both the server and the client.
+  const sourceLines = useMemo(
+    () => prismCodeLines(Prism.tokenize(source, Prism.languages.tsx ?? Prism.languages.javascript)),
+    [source],
+  )
 
   return (
     <View className="mb-16 rounded-2xl border border-hinoki/18 bg-yakisugi-950 overflow-hidden shadow-2xl">
@@ -365,7 +373,7 @@ export function FilterStudio() {
           it into the REPL.
         </Paragraph>
         <CodeBlock
-          lines={source}
+          lines={sourceLines}
           title="SVG filter source"
           captionClassName="sr-only"
           className="rounded-xl border border-hinoki/18 bg-yakisugi-900 p-4 text-xs text-stone-300 min-w-0"

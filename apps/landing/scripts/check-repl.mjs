@@ -12,12 +12,7 @@ const dist = path.resolve(
   '..',
   process.argv[2] ?? 'dist',
 )
-if (!existsSync(path.join(dist, 'wasm/hozo_wasm_bg.wasm'))) {
-  console.log(
-    'repl: no browser binding in dist/wasm -- skipped.\n  node scripts/build-wasm.mjs, then build again.',
-  )
-  process.exit(0)
-}
+const hasWasm = existsSync(path.join(dist, 'wasm/hozo_wasm_bg.wasm'))
 const executablePath = [
   process.env.CHROME_PATH,
   process.env.PUPPETEER_EXECUTABLE_PATH,
@@ -68,13 +63,20 @@ try {
       route.request().url().startsWith(origin) ? route.continue() : route.abort(),
     )
     await page.goto(`${origin}/hozo/repl/`)
+    const editor = page.getByRole('textbox', { name: 'TSX to compile' })
+    // The editor's grammar must initialise even on a build without a compiler.
+    await editor.locator('.token.keyword').first().waitFor()
+    assert.equal(await editor.evaluate((node) => node.isContentEditable), true)
+    if (!hasWasm) {
+      assert.deepEqual(errors, [])
+      await page.close()
+      continue
+    }
     await page.waitForFunction(
       () => /^\d+ components?$/.test(document.getElementById('repl-status')?.textContent ?? ''),
       undefined,
       { timeout: 60_000 },
     )
-    const editor = page.getByRole('textbox', { name: 'TSX to compile' })
-    assert.equal(await editor.evaluate((node) => node.isContentEditable), true)
     const output = async (id) =>
       (await page.locator(`#${id} pre code > span`).allTextContents()).join('\n')
     assert.ok((await output('repl-web-jsx')).includes('<div'))
@@ -165,12 +167,16 @@ try {
     assert.deepEqual(errors, [])
     await page.close()
   }
-  assert.ok(requested.some((url) => url.endsWith('/hozo_wasm_bg.wasm')))
   const built = readFileSync(path.join(dist, 'repl/index.html'), 'utf8')
   assert.doesNotMatch(built, /<div[^>]*id="repl-source"[^>]*role="textbox"/)
-  console.log(
-    'repl: real WASM compile, four named CodeBlock outputs, edits/literal escaping/clearing, editor focus and keyboard scrolling pass at 320/1280px',
-  )
+  if (hasWasm) {
+    assert.ok(requested.some((url) => url.endsWith('/hozo_wasm_bg.wasm')))
+    console.log(
+      'repl: real WASM compile, four named CodeBlock outputs, edits/literal escaping/clearing, editor focus and keyboard scrolling pass at 320/1280px',
+    )
+  } else {
+    console.log('repl: editable highlighted source at 320/1280px; WASM checks skipped (no binding)')
+  }
 } finally {
   clearTimeout(overall)
   await browser?.close()

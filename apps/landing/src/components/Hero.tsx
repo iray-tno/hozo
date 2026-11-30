@@ -1,12 +1,14 @@
 import { Heading, Link, Paragraph, Section, Text, View } from '@hozo/core'
 import { CodeBlock } from '@hozo/patterns'
+import type { CodeSnippet } from '../lib/code-snippets.ts'
 import { HeroJoint } from './HeroJoint.tsx'
 
 export interface HeroProps {
   baseUrl?: string
+  install: CodeSnippet
 }
 
-export function Hero({ baseUrl = '' }: HeroProps) {
+export function Hero({ baseUrl = '', install }: HeroProps) {
   const cleanBase = baseUrl.replace(/\/$/, '')
 
   return (
@@ -84,8 +86,8 @@ export function Hero({ baseUrl = '' }: HeroProps) {
             className="w-full max-w-xl min-w-0 p-4 rounded-xl bg-yakisugi-950 border border-hinoki/18 text-xs text-shikkui-muted shadow-2xl text-left"
           >
             <CodeBlock
-              title="Install Hozo"
-              lines={'pnpm add @hozo/core\npnpm add -D @hozo/vite @hozo/compiler'}
+              title={install.title}
+              lines={install.lines}
               wrap
               captionClassName="sr-only"
               className="text-shikkui min-w-0"

@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { codeText } from '@hozo/typography/code/model'
-import Prism from 'prismjs'
-import 'prismjs/components/prism-jsx.js'
-import 'prismjs/components/prism-typescript.js'
-import 'prismjs/components/prism-tsx.js'
+import Prism from '../src/lib/prism.ts'
 import { prismCodeLines } from '../src/lib/prism-code-lines.ts'
 
 test('real Prism TSX/CSS tokens preserve literal source and blank lines without HTML', () => {

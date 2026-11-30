@@ -5,6 +5,20 @@ export async function compilerListingText(page, title) {
   return (await figure.locator('pre code > span').allTextContents()).join('\n')
 }
 
+export async function checkCodeColors(figure, title) {
+  const colorCount = await figure
+    .locator('pre code')
+    .evaluate(
+      (code) =>
+        new Set(
+          [...code.querySelectorAll('span')]
+            .filter((token) => token.childElementCount === 0 && token.textContent.trim())
+            .map((token) => getComputedStyle(token).color),
+        ).size,
+    )
+  assert.ok(colorCount >= 2, `${title}: listing lacks visible syntax colours`)
+}
+
 export async function checkCompilerListing(page, title, expectedOverflow) {
   const region = page.getByRole('region', { name: `${title} code`, exact: true })
   await region.scrollIntoViewIfNeeded()
@@ -20,6 +34,7 @@ export async function checkCompilerListing(page, title, expectedOverflow) {
     { node: await region.elementHandle(), overflow: geometry.overflow },
   )
   assert.equal(await region.getByRole('figure', { name: title, exact: true }).count(), 1)
+  await checkCodeColors(region.getByRole('figure', { name: title, exact: true }), title)
   assert.equal(await region.locator('button, [role="region"]').count(), 0)
   assert.equal(
     await region.locator('pre').evaluate((pre) => getComputedStyle(pre).whiteSpace),
