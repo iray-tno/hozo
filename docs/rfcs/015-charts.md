@@ -301,6 +301,17 @@ What is then left is decided afresh, not continued by default.
   their new place over 300 ms, interpolated in JavaScript so Web and Native
   move the same way, and not at all under reduced motion. The axes and
   everything read aloud change at once.
+- A heatmap has since been added ([#2436](https://github.com/iray-tno/hozo/issues/2436)):
+  one datum per cell in reading order, so the table is the grid itself and
+  each cell is read with its row and column. The arrow keys move a cell at
+  a time, Right and Left wrapping rows and Up and Down keeping the column.
+  A cell is a `tile` mark whose strength (0 to 1) blends, drawn in the
+  palette's first colour at that strength, with the scale above the grid.
+  Data comes wide, a row per grid row; `pivotRows` turns one record per
+  cell into it. At thousands of cells, rows are named a line apart and
+  cells under a point are merged in the drawing only; the model, table and
+  tooltip keep every cell
+  ([measured](../measurements/charts-scale.md)).
 - **Brushing and zoom.**
 
 ## 9. Open questions
