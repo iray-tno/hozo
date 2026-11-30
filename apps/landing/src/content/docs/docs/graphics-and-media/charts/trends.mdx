@@ -1,0 +1,68 @@
+---
+title: "Comparisons and trends"
+description: "Compare categories or show change with Bar, Line, Area, Composed, and Sparkline charts."
+---
+
+import ChartExample from '../../../../../components/docs/ChartExample.astro'
+import { DailyVisits } from '../../../../../examples/charts/DailyVisits.tsx'
+import dailyVisitsSource from '../../../../../examples/charts/DailyVisits.tsx?raw'
+import { SignupsByPlan } from '../../../../../examples/charts/SignupsByPlan.tsx'
+import signupsByPlanSource from '../../../../../examples/charts/SignupsByPlan.tsx?raw'
+import { DeliveriesAgainstTarget } from '../../../../../examples/charts/DeliveriesAgainstTarget.tsx'
+import deliveriesAgainstTargetSource from '../../../../../examples/charts/DeliveriesAgainstTarget.tsx?raw'
+import { VisitsTrend } from '../../../../../examples/charts/VisitsTrend.tsx'
+import visitsTrendSource from '../../../../../examples/charts/VisitsTrend.tsx?raw'
+
+Start with the [Charts overview](../) for installation. The overview's bar
+example and the basic line example here work with `@hozo/charts@0.5.1`.
+Area, Composed, Sparkline, and the newer options below describe `main`.
+
+## Bar layouts
+
+The [grouped bar example](../#install-and-draw-a-chart) compares each series
+side by side. On `main`, pass `horizontal` if long category labels read
+better down the left. Use `stacked` when both the total and its parts matter.
+The value axis is still configured with `y`, even in the horizontal layout.
+
+## Line chart
+
+Use a line for ordered observations. A missing value breaks the line;
+it does not plot a zero.
+
+<ChartExample source={dailyVisitsSource} file="DailyVisits.tsx">
+  <DailyVisits client:visible />
+</ChartExample>
+
+For unequal time intervals on `main`, sort the rows chronologically and use
+`x={{ key: 'date', type: 'time' }}` with timestamps or dates in that field.
+Without a time scale the categories are evenly spaced.
+
+## Stacked area chart
+
+Use a stacked area when the growing total and the contribution of each
+series both matter. The table still reports each series' own value.
+
+<ChartExample source={signupsByPlanSource} file="SignupsByPlan.tsx">
+  <SignupsByPlan client:visible />
+</ChartExample>
+
+## Bars and a line together
+
+Use `ComposedChart` when two series need to be read together, such as
+actual orders and the target in the same units. Set `type: 'line'` on the
+line series. If two series use different units, prefer separate charts
+unless comparing the two scales in a single plot is essential.
+
+<ChartExample source={deliveriesAgainstTargetSource} file="DeliveriesAgainstTarget.tsx">
+  <DeliveriesAgainstTarget client:visible />
+</ChartExample>
+
+## Sparkline
+
+Use a sparkline in a table cell or beside a number when only the shape of
+the trend matters. Its accessible image description summarizes the
+values; it does not add a tab stop or a data table.
+
+<ChartExample source={visitsTrendSource} file="VisitsTrend.tsx" staticPreview>
+  <VisitsTrend />
+</ChartExample>

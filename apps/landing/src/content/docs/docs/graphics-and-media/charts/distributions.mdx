@@ -1,0 +1,40 @@
+---
+title: "Scatter and heatmaps"
+description: "Plot numeric pairs with ScatterChart and row-column grids with HeatmapChart."
+---
+
+import ChartExample from '../../../../../components/docs/ChartExample.astro'
+import { ElevationAndTemperature } from '../../../../../examples/charts/ElevationAndTemperature.tsx'
+import elevationAndTemperatureSource from '../../../../../examples/charts/ElevationAndTemperature.tsx?raw'
+import { VisitsByHour } from '../../../../../examples/charts/VisitsByHour.tsx'
+import visitsByHourSource from '../../../../../examples/charts/VisitsByHour.tsx?raw'
+
+These examples use the chart exports on `main`. Start with the
+[Charts overview](../) for installation and release compatibility.
+
+## Scatter chart
+
+Use numeric x values when the distance between observations matters. Each
+series key names a numeric y value, and `name` identifies the observation
+in the tooltip and data table.
+
+<ChartExample source={elevationAndTemperatureSource} file="ElevationAndTemperature.tsx">
+  <ElevationAndTemperature client:visible />
+</ChartExample>
+
+## Heatmap chart
+
+Use a heatmap when observations occupy a grid. The colour scale represents
+magnitude, while both the active cell and the data table expose the value
+with its row and column.
+
+If heatmap data arrives as one record per cell, `pivotRows` produces the
+table it needs. Rows and columns keep first-seen order; omitted cells stay
+empty.
+
+<ChartExample source={visitsByHourSource} file="VisitsByHour.tsx">
+  <VisitsByHour client:visible />
+</ChartExample>
+
+Pass `columns` directly when the source is already one object per row.
+Each column names a field through `key` and a display heading through `label`.

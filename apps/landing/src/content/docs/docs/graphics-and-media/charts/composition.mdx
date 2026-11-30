@@ -1,0 +1,72 @@
+---
+title: "Parts, stages, and flows"
+description: "Model shares, steps, nested groups, flows, and radial comparisons with Hozo Charts."
+---
+
+import ChartExample from '../../../../../components/docs/ChartExample.astro'
+import { TrafficPie, TrafficDonut } from '../../../../../examples/charts/TrafficPie.tsx'
+import trafficPieSource from '../../../../../examples/charts/TrafficPie.tsx?raw'
+import { SignupFunnel } from '../../../../../examples/charts/SignupFunnel.tsx'
+import signupFunnelSource from '../../../../../examples/charts/SignupFunnel.tsx?raw'
+import { TeamBudget } from '../../../../../examples/charts/TeamBudget.tsx'
+import teamBudgetSource from '../../../../../examples/charts/TeamBudget.tsx?raw'
+import { VisitorFlows } from '../../../../../examples/charts/VisitorFlows.tsx'
+import visitorFlowsSource from '../../../../../examples/charts/VisitorFlows.tsx?raw'
+import { GoalProfiles, GoalProgress } from '../../../../../examples/charts/GoalProfiles.tsx'
+import goalProfilesSource from '../../../../../examples/charts/GoalProfiles.tsx?raw'
+
+These examples use the chart exports on `main`. See the
+[Charts overview](../) for platform setup and release compatibility.
+
+## Pie and donut
+
+Both charts read one value per category as its share of the positive total.
+Donut uses the same input with a central hole. Zero, negative, and missing
+values remain in the data table but do not produce a slice.
+
+<ChartExample source={trafficPieSource} file="TrafficPie.tsx">
+  <TrafficPie client:visible />
+  <TrafficDonut client:visible />
+</ChartExample>
+
+## Funnel
+
+The row order is the stage order. The chart reports each stage's value
+and how much of the previous stage it retained. Zero and missing values
+are not drawn, but the table still lists those stages.
+
+<ChartExample source={signupFunnelSource} file="SignupFunnel.tsx">
+  <SignupFunnel client:visible />
+</ChartExample>
+
+## Treemap
+
+Use a treemap for parts within groups. The `children` field holds nested
+rows, and a group gets its value from its descendants. On Web, Enter goes
+into the active group and Escape goes back out. Native exposes equivalent
+activate and escape accessibility actions.
+
+<ChartExample source={teamBudgetSource} file="TeamBudget.tsx">
+  <TeamBudget client:visible />
+</ChartExample>
+
+## Sankey
+
+Each row is a flow from `source` to `target`. The width shows its value.
+Keep the flow directed forward: edges that go back to an earlier or the
+same column are listed in the table and summary but not drawn.
+
+<ChartExample source={visitorFlowsSource} file="VisitorFlows.tsx">
+  <VisitorFlows client:visible />
+</ChartExample>
+
+## Radar and radial bars
+
+Radar compares profiles across the same dimensions, one spoke per row.
+Radial bars are separate rings; the length of each bar describes a value,
+not a share of the other rows. Here both examples use a fixed 0–100 domain.
+
+<ChartExample source={goalProfilesSource} file="GoalProfiles.tsx">
+  <GoalProfiles client:visible />
+  <GoalProgress client:visible />
+</ChartExample>

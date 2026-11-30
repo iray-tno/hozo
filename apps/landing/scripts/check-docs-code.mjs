@@ -7,6 +7,7 @@ import { gzipSync } from 'node:zlib'
 import { normalizeCodeLines } from '@hozo/typography/code/model'
 import { chromium } from 'playwright-core'
 import { htmlToHast, markdownToMdast, mdxToMdast } from 'satteri'
+import { checkDocsCharts } from './docs-chart-checks.mjs'
 import { checkDocsNavigation } from './docs-navigation-checks.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -36,7 +37,8 @@ for (const file of sourceFiles) {
   let expectedExamples = 0
   walk(file.endsWith('.mdx') ? mdxToMdast(source) : markdownToMdast(source), (node) => {
     if (node.type === 'code') fences.push(node.value)
-    if (node.type === 'mdxJsxFlowElement' && node.name === 'UiExample') expectedExamples++
+    if (node.type === 'mdxJsxFlowElement' && ['UiExample', 'ChartExample'].includes(node.name))
+      expectedExamples++
     if (node.type === 'mdxJsxFlowElement' && node.name === 'CompiledExample') expectedExamples += 5
   })
   const slug = file.replace(/\.mdx?$/, '').replace(/[/\\]index$/, '')
@@ -136,6 +138,7 @@ const payloads = []
 try {
   browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] })
   await checkDocsNavigation(browser, origin, artifacts)
+  await checkDocsCharts(browser, origin)
   for (const width of [320, 768, 1280]) {
     for (const route of ['getting-started/astro', 'components/code-block', '']) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: 'dark' })
