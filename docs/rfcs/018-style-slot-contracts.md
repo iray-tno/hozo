@@ -1,5 +1,7 @@
-# Style-slot contracts
+# RFC 018: Style-slot contracts
 
+Status: implemented (first slices); the slot catalog is now input F3 of
+[RFC 010](010-one-styling-fact-model.md). Recorded after implementation.
 Tracking: [#987](https://github.com/iray-tno/hozo/issues/987). Follow-up to #909
 and #985; these are successive slices, not a completed parity certification.
 

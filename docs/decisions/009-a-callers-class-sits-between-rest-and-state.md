@@ -53,7 +53,7 @@ copy, as JSX's last-wins says.
 ### 3. What the build can see, it compiles; the runtime resolver is the fallback
 
 There are two resolution engines: ahead-of-time compilation and the
-candidate resolver at run time (`docs/rfcs/style-slot-contracts.md`).
+candidate resolver at run time (`docs/rfcs/018-style-slot-contracts.md`).
 
 Compilation extracts the style structure the build can establish while
 preserving values and predicates that can change. A literal `text-fg` can

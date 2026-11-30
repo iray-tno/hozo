@@ -82,7 +82,7 @@ Native type acceptance of shared widget styling slots is not proof of their
 visual appearance. Native patterns now resolve class-name slots through the
 project's runtime resolver and share primitive interaction facts. Static
 interaction-slot support remains explicitly scoped: see
-[Native pattern state styles](rfcs/native-pattern-state-styles.md). This smoke
+[Native pattern state styles](rfcs/016-native-pattern-state-styles.md). This smoke
 checks a UI Button bundle, not every widget's styling on a device, nor the
 large-list initial-mount tradeoff tracked in #922.
 

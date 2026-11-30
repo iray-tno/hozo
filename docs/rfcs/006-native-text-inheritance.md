@@ -200,8 +200,8 @@ valid without claiming to have tested that boundary.
 Inherited resolved color is data, not an inherited interaction predicate.
 It must not make a decorative Text hoverable/focusable, grant unsupported
 conditions, or let a nested control borrow an outer control's own events.
-Keep the contracts in [style slots](style-slot-contracts.md) and
-[Native pattern state styles](native-pattern-state-styles.md).
+Keep the contracts in [style slots](018-style-slot-contracts.md) and
+[Native pattern state styles](016-native-pattern-state-styles.md).
 
 No new host Views/Text, native listeners, measurements or accessibility
 elements. Helper/component identity and hook order remain stable as classes,

@@ -81,17 +81,57 @@ without Copy. Unsupported languages fall back to text; ordinary fences retain
 the existing renderer. The no-script MDX probe covers nested fences and escaped
 markup. This is an application connection, not a published Markdown plugin.
 
-No virtualized renderer or physical-device frame budget is claimed. The
+No physical-device frame budget is claimed. The
 [bounded Android emulator measurement](../measurements/code-block-android.md)
 completed all 84 windows through 1000 lines. No tested long-block count
 established a smooth 60Hz envelope: the 1000-line mount/update medians were
 1189.840/939.431ms and long-block scroll frame p95 was about 119ms on the
-identified software-GPU emulator. Applications should keep Native snippets
+identified software-GPU emulator. Those blocks were mounted whole, before
+the windowing below existed. Applications should keep Native snippets
 small and avoid frame-rate whole-block updates. Rendering optimization is
 tracked separately in [#1289](https://github.com/iray-tno/hozo/issues/1289).
 The measurement includes missed budgets rather than claiming a pass. Envarly
 adoption is deferred until release and is outside the current Hozo work. Real
 device/reader checks and broader Markdown adoption remain follow-ups.
+
+### A bounded block mounts only the lines near the visible ones
+
+`maxHeight` makes the block its own scroller, and then it can window its
+lines: Native first ([#1376](https://github.com/iray-tno/hozo/issues/1376),
+[#1382](https://github.com/iray-tno/hozo/issues/1382)), and the Web after
+([#1380](https://github.com/iray-tno/hozo/issues/1380)). A `max-h-*` class
+bounds the frame too, but does not window, because the windowing has to know
+which element scrolls.
+
+- **Web.** `CodeLines` takes the scroller and reuses the Web `FlatList`'s
+  arithmetic (`windowRange` and `ListMetrics` from
+  `@hozo/primitives/windowing`): two viewports either side, up to 50 new
+  lines a pass, lines estimated at 20px until measured. The lines stay one
+  `<pre><code>` in the existing region rather than becoming a list, so what
+  is mounted is still code to a reader and the region still scrolls on both
+  axes. Unmounted lines are spacer height above and below. The first paint
+  has 40 lines, so server HTML shows the top of the block.
+- **Reading the whole text.** A screen reader's reading does not scroll the
+  block, so it would stop at the last mounted line
+  ([#1408](https://github.com/iray-tno/hozo/issues/1408)). The Web keeps the
+  whole text once more as visually hidden plain lines with their mark
+  prefixes. `content-visibility: auto` would be cheaper, but Chrome then
+  leaves the text out of the accessibility tree. On Native the block's name
+  gives its length instead ("Code, 4000 lines").
+- **When.** `windowing` is `'auto'` by default, which windows past 100
+  lines (`CODE_WINDOWING_AUTO_LINES`): on the Android emulator a 100-line
+  block took 77–164ms to mount whole and 38–57ms windowed, and 10 lines
+  showed no difference. `'on'` and `'off'` decide regardless of length.
+- **What it costs.** Select-all reaches only the mounted lines; the copy
+  button still copies everything. Find-in-page matches the hidden text, so
+  it can match a line it cannot show. Whether TalkBack and VoiceOver reach
+  the last line as the list scrolls is not yet verified on a device
+  ([#1643](https://github.com/iray-tno/hozo/issues/1643)).
+
+An unwrapped block keeps its scroll width with a hidden copy of its widest
+line. `packages/patterns/src/code-block.test.ts` server-renders a 1000-line
+Web block with `maxHeight`: it serves lines 0–39, holds the other 960 as
+19,200px of space, and keeps all 1000 in the readable copy.
 
 ## Completion evidence
 

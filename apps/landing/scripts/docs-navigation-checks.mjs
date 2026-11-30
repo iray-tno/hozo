@@ -87,7 +87,7 @@ export async function checkDocsNavigation(browser, origin, artifacts) {
         const concepts = `${origin}${docs}concepts/`
         await main.getByRole('link', { name: 'Architecture', exact: true }).click()
         await page.waitForURL(`${concepts}architecture/`)
-        await main.getByRole('link', { name: 'RFCs and design notes', exact: true }).click()
+        await main.getByRole('link', { name: 'RFCs', exact: true }).click()
         await page.waitForURL(`${concepts}rfcs/`)
         assert.equal(
           await main.getByRole('link', { name: 'RFC index', exact: true }).getAttribute('href'),
