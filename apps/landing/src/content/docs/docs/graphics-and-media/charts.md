@@ -8,10 +8,10 @@ It handles scales, axes, interaction, and what assistive technology reads.
 For custom vector artwork use [SVG](../svg/); for a custom drawing scene use
 [2D Canvas](../canvas/). Charts use SVG on both platforms and do not require Skia.
 
-`@hozo/charts@0.5.1` exports `BarChart` and `LineChart`. The first example
-below works with that release. The wider chart selection and the newer
-large-data behavior described below are from `main`; check your installed
-version before using those APIs.
+`@hozo/charts@0.5.1` exports `BarChart` and `LineChart`. The bar example below
+and the [basic line example](./trends/#line-chart) work with that release.
+The wider chart selection and the newer large-data behavior documented here
+are from `main`; check your installed version before using those APIs.
 
 ## Install and draw a chart
 
@@ -73,35 +73,12 @@ February has no store bar and the table says “No value”.
 - **Summarize in a small space:** use `Sparkline`. It exposes one image
   description, without a keyboard stop or table.
 
-If heatmap data arrives as one record per cell, `pivotRows` produces the
-table it needs. Rows and columns keep first-seen order; omitted cells stay
-empty.
+## Recipes
 
-```tsx
-import { HeatmapChart, pivotRows } from '@hozo/charts'
-
-const { data, columns } = pivotRows(
-  [
-    { day: 'Mon', hour: '09:00', visits: 18 },
-    { day: 'Mon', hour: '15:00', visits: 42 },
-    { day: 'Tue', hour: '09:00', visits: 25 },
-  ],
-  { row: 'day', column: 'hour', value: 'visits' },
-)
-
-export function VisitsByHour() {
-  return (
-    <HeatmapChart
-      accessibilityLabel="Visits by day and hour"
-      data={data}
-      x={{ key: 'day', label: 'Day' }}
-      columns={columns}
-      value={{ label: 'Visits' }}
-      height={220}
-    />
-  )
-}
-```
+- [Comparisons and trends](./trends/): bar layouts, Line, Area, Composed, and Sparkline.
+- [Scatter and heatmaps](./distributions/): numeric points and pivoted cells.
+- [Parts, stages, and flows](./composition/): Pie, Donut, Funnel, Treemap, Sankey, Radar, and RadialBar.
+- [Theme, sync, and range](./customize/): shared styles, linked charts, and a selectable row window.
 
 ## Accessibility and larger datasets
 

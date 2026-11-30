@@ -46,7 +46,26 @@ export default defineConfig({
           collapsed: true,
           items: [
             { slug: 'docs/graphics-and-media', label: 'Overview' },
-            { slug: 'docs/graphics-and-media/charts', label: 'Charts' },
+            {
+              label: 'Charts',
+              collapsed: true,
+              items: [
+                { slug: 'docs/graphics-and-media/charts', label: 'Overview' },
+                { slug: 'docs/graphics-and-media/charts/trends', label: 'Comparisons and trends' },
+                {
+                  slug: 'docs/graphics-and-media/charts/distributions',
+                  label: 'Scatter and heatmaps',
+                },
+                {
+                  slug: 'docs/graphics-and-media/charts/composition',
+                  label: 'Parts, stages, and flows',
+                },
+                {
+                  slug: 'docs/graphics-and-media/charts/customize',
+                  label: 'Theme, sync, and range',
+                },
+              ],
+            },
             {
               label: 'SVG',
               collapsed: true,
