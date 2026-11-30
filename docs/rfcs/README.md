@@ -27,7 +27,7 @@ While `docs/proposal.md` describes the foundational vision and `docs/decisions/`
 | [006](006-native-text-inheritance.md) | Native text inheritance with a measured static fast path | Compiler, primitives, engine, typography and patterns | **Superseded** for the default by [decision 013](../decisions/013-text-inheritance-compiled-where-visible.md) | [#2049](https://github.com/iray-tno/hozo/issues/2049) |
 | [007](007-canonical-tailwind-order.md) | One Tailwind ordering plan before platform lowering | Compiler, Tailwind, engine and build integrations | **Implemented** | #1230 |
 | [008](008-window-splitter.md) | Window splitter | Behaviors, patterns, core and UI | **Implemented (initial slice)** | #1191 |
-| [009](009-code-blocks.md) | Code blocks | Typography, patterns, core and UI | **Implemented (initial slice)** | #1189 |
+| [009](009-code-blocks.md) | Code blocks | Typography, patterns, core and UI | **Implemented (initial slice)**; a block with `maxHeight` windows its lines on Web and Native | #1189, #1380 |
 | [010](010-one-styling-fact-model.md) | One styling fact model | Compiler, engine, component contracts and build integrations | **Draft**; junctions and evidence gate decided in [decision 012](../decisions/012-where-the-styling-workstreams-meet.md) | [#1458](https://github.com/iray-tno/hozo/issues/1458) |
 | [011](011-hozo-cli.md) | One `hozo` command | New `@hozo/cli`; migration audit, compiler and navigation | **Implemented (steps 1–4)**; step 5 is measured on the release that ships step 1 | Not assigned |
 | [012](012-hozo-add.md) | `hozo add`: an `@hozo/ui` component as project source | `@hozo/cli`, `@hozo/ui` | **Implemented** | Not assigned |
@@ -42,7 +42,9 @@ still follows them.
 
 | Note | What it settles | Status | Tracking Issue |
 |---|---|---|---|
+| [Compiled tailwind-merge](compiled-tailwind-merge.md) | Which `twMerge` and `cn` calls compile, and why the rest keep the real merger | **Implemented** for known arguments and a verified merger | #1676 |
 | [Menu popup layer](menu-popup-layer.md) | Menu's popup goes to the top layer so a later stacking context cannot cover it | **Implemented** | #1035 |
+| [OTP virtual caret](../otp-virtual-caret.md) | Where the drawn caret of a one-real-input OTP field goes, and when it hides | **Implemented** | #931 |
 | [Native pattern state styles](native-pattern-state-styles.md) | Which pattern class props get interaction styles on Native, and from which owner | **Implemented**; the supported pairs are listed in `hozo_native::pattern` | Not assigned |
 | [Style-slot contracts](style-slot-contracts.md) | One routing for a component's class props, and detection of unregistered ones | **Implemented (first slices)**; the slot catalog is now input F3 of [RFC 010](010-one-styling-fact-model.md) | #987 |
 
