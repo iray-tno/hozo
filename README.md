@@ -67,6 +67,12 @@ you type.
 | Storybook | `@hozo/storybook` | [Storybook](https://iray-tno.github.io/hozo/docs/getting-started/storybook/) |
 | TanStack Start | `@hozo/vite` | [TanStack Start](https://iray-tno.github.io/hozo/docs/getting-started/tanstack-start/) |
 
+To try it without installing anything, open a template in StackBlitz:
+[a sales dashboard](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard)
+with charts and forms, or
+[the Vite guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/vite).
+Both are in [`templates/`](templates/), ready to copy with `npx degit`.
+
 On Vite, for example:
 
 ```sh

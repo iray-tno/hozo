@@ -23,10 +23,11 @@ export function TryShowcase({
             Try Hozo
           </Heading>
           <Paragraph className="text-shikkui-muted text-base sm:text-lg leading-relaxed">
-            Explore the components, SVG effects and 3D scenes in the browser or the native showcase.
+            Explore the components, SVG effects and 3D scenes in the browser or the native showcase,
+            or edit a working app online.
           </Paragraph>
         </View>
-        <View className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-6xl mx-auto">
+        <View className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full max-w-6xl mx-auto">
           <View className="p-6 rounded-2xl timber-panel flex flex-col gap-4">
             <Heading level={3} className="text-xl font-bold text-shikkui">
               Web
@@ -39,6 +40,20 @@ export function TryShowcase({
               className="showcase-action mt-auto inline-flex flex-row items-center justify-center rounded-lg px-4 py-3 bg-bengara hover:bg-bengara-hover text-shikkui text-sm font-semibold"
             >
               Open Web Storybook
+            </Link>
+          </View>
+          <View className="p-6 rounded-2xl timber-panel flex flex-col gap-4">
+            <Heading level={3} className="text-xl font-bold text-shikkui">
+              StackBlitz
+            </Heading>
+            <Paragraph className="text-sm text-shikkui-muted leading-relaxed">
+              A sales dashboard with charts and forms, to edit in the browser. No install needed.
+            </Paragraph>
+            <Link
+              href="https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard"
+              className="showcase-action mt-auto inline-flex flex-row items-center justify-center rounded-lg px-4 py-3 bg-yakisugi-800 border border-hinoki/18 hover:border-hinoki/35 text-hinoki-light text-sm font-semibold"
+            >
+              Open the dashboard
             </Link>
           </View>
           <View className="p-6 rounded-2xl timber-panel flex flex-col gap-4">

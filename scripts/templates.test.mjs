@@ -68,6 +68,15 @@ for (const name of templateNames()) {
     )
   })
 
+  test(`the repository README opens templates/${name} in StackBlitz`, () => {
+    // Its "Try it" is where a visitor on GitHub looks; a template missing
+    // from it is one nobody finds.
+    assert.ok(
+      readFileSync(new URL('../README.md', import.meta.url), 'utf8').includes(link),
+      `README.md does not link ${link}`,
+    )
+  })
+
   test(`templates/${name} names published versions`, () => {
     const { current, text } = applyTemplateMetadata(name)
     assert.equal(current, text, 'run node scripts/template-metadata.mjs')
