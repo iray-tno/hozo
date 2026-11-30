@@ -1,12 +1,13 @@
-// The templates are the guides, ready to open in StackBlitz. These checks
-// keep a template from drifting away from the guide it claims to be, which
+// The templates are projects ready to open in StackBlitz. Every one has to
+// install there, and one named after a getting-started guide is that guide's
+// project: these checks keep it from drifting away from the guide, which
 // would leave the "Open in StackBlitz" link showing a project the guide no
 // longer describes. Whether the guide's project builds is
 // `check-packed-consumer.mjs`'s job, against packed packages, with and
 // without WASI.
 
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 
@@ -20,9 +21,73 @@ import {
   withHozoVersions,
 } from './template-metadata.mjs'
 
+const guidePath = (name) =>
+  new URL(`../apps/landing/src/content/docs/docs/getting-started/${name}.md`, import.meta.url)
+
+/** The packages a template's sources import, by package name. */
+function importedPackages(dir) {
+  const names = new Set()
+  for (const file of readdirSync(path.join(dir, 'src'), { recursive: true })) {
+    if (!/\.tsx?$/.test(file)) continue
+    const source = readFileSync(path.join(dir, 'src', file), 'utf8')
+    for (const [, spec] of source.matchAll(/\bfrom '([^.'][^']*)'/g)) {
+      const parts = spec.split('/')
+      names.add(spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0])
+    }
+  }
+  return names
+}
+
 for (const name of templateNames()) {
   const dir = path.join(TEMPLATES_DIR, name)
   const manifest = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'))
+  // To `main`, so it works once the directory is merged and breaks if it is
+  // renamed; the tests below keep the links and the directory in step.
+  const link = `https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/${name}`
+
+  test(`templates/${name} declares every package its sources import`, () => {
+    // An undeclared one can still build here, hoisted in by another, and then
+    // fail in StackBlitz, which installs what the manifest names.
+    const declared = { ...manifest.dependencies, ...manifest.devDependencies }
+    for (const dep of importedPackages(dir)) {
+      assert.ok(declared[dep], `${dep} is imported but not declared`)
+    }
+  })
+
+  test(`templates/${name} installs the WASI compiler when StackBlitz starts it`, () => {
+    assert.match(
+      manifest.stackblitz?.startCommand ?? '',
+      /@hozo\/compiler-wasm32-wasi@\d+\.\d+\.\d+ && npm run dev$/,
+    )
+  })
+
+  test(`templates/${name}/README.md opens it in StackBlitz`, () => {
+    assert.ok(
+      readFileSync(path.join(dir, 'README.md'), 'utf8').includes(link),
+      `templates/${name}/README.md does not link ${link}`,
+    )
+  })
+
+  test(`templates/${name} names published versions`, () => {
+    const { current, text } = applyTemplateMetadata(name)
+    assert.equal(current, text, 'run node scripts/template-metadata.mjs')
+    for (const [dep, range] of Object.entries({
+      ...manifest.dependencies,
+      ...manifest.devDependencies,
+    })) {
+      assert.doesNotMatch(range, /^(?:workspace|file|link):/, `${dep} is not from npm`)
+    }
+  })
+
+  // A template named after a getting-started guide is that guide's project.
+  if (!existsSync(guidePath(name))) continue
+
+  test(`the ${name} guide opens templates/${name} in StackBlitz`, () => {
+    assert.ok(
+      readFileSync(guidePath(name), 'utf8').includes(link),
+      `the ${name} guide does not link ${link}`,
+    )
+  })
 
   test(`templates/${name} carries the ${name} guide's files as written`, () => {
     const guide = readGuide(name)
@@ -44,43 +109,7 @@ for (const name of templateNames()) {
       assert.ok(manifest.devDependencies?.[dep], `${dep} is a dev dependency in the guide`)
     }
   })
-
-  test(`the ${name} guide and the template's README open templates/${name} in StackBlitz`, () => {
-    // The link is to `main`, so it works once this directory is merged and
-    // breaks if it is renamed; this keeps the two in step.
-    const link = `https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/${name}`
-    const guide = readFileSync(
-      new URL(`../apps/landing/src/content/docs/docs/getting-started/${name}.md`, import.meta.url),
-      'utf8',
-    )
-    assert.ok(guide.includes(link), `the ${name} guide does not link ${link}`)
-    assert.ok(
-      readFileSync(path.join(dir, 'README.md'), 'utf8').includes(link),
-      `templates/${name}/README.md does not link ${link}`,
-    )
-  })
-
-  test(`templates/${name} names published versions`, () => {
-    const { current, text } = applyTemplateMetadata(name)
-    assert.equal(current, text, 'run node scripts/template-metadata.mjs')
-    for (const [dep, range] of Object.entries({
-      ...manifest.dependencies,
-      ...manifest.devDependencies,
-    })) {
-      assert.doesNotMatch(range, /^(?:workspace|file|link):/, `${dep} is not from npm`)
-    }
-  })
 }
-
-test('templates/vite installs the WASI compiler when StackBlitz starts it', () => {
-  const manifest = JSON.parse(
-    readFileSync(path.join(TEMPLATES_DIR, 'vite', 'package.json'), 'utf8'),
-  )
-  assert.match(
-    manifest.stackblitz?.startCommand ?? '',
-    /@hozo\/compiler-wasm32-wasi@\d+\.\d+\.\d+ && npm run dev$/,
-  )
-})
 
 test('templates are outside the pnpm workspace, so they install from npm', () => {
   const workspace = readFileSync(new URL('../pnpm-workspace.yaml', import.meta.url), 'utf8')
