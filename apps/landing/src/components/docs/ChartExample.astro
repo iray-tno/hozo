@@ -1,0 +1,46 @@
+---
+import DocsCodeBlock from './DocsCodeBlock.astro'
+
+interface Props {
+  /** The exact TSX module rendered in the slot, imported with `?raw`. */
+  source: string
+  file: string
+  staticPreview?: boolean
+}
+
+const { source, file, staticPreview = false } = Astro.props
+---
+
+<figure class="not-content hozo-chart-example" data-chart-example={file}>
+  <figcaption>Web preview</figcaption>
+  {!staticPreview && <noscript>Enable JavaScript to draw and explore this chart.</noscript>}
+  <slot />
+</figure>
+<DocsCodeBlock code={source.trim()} lang="tsx" title={file} />
+
+<style>
+  .hozo-chart-example {
+    /* The charts themselves follow the system scheme, not Starlight's toggle. */
+    color-scheme: light dark;
+    background: light-dark(#fff, #111827);
+    color: light-dark(#1f2937, #f3f4f6);
+    min-inline-size: 0;
+    margin-block: 1.5rem;
+    padding: clamp(0.5rem, 2vw, 1rem);
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 0.5rem;
+  }
+  figcaption {
+    font-size: var(--sl-text-sm);
+    margin-block-end: 0.5rem;
+  }
+  .hozo-chart-example :global(table) {
+    border-collapse: collapse;
+    font-size: var(--sl-text-sm);
+  }
+  .hozo-chart-example :global(th),
+  .hozo-chart-example :global(td) {
+    padding: 0.25em 0.5em;
+    border: 1px solid light-dark(#d1d5db, #4b5563);
+  }
+</style>

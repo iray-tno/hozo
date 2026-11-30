@@ -236,11 +236,6 @@ checks.push([docsPages.length >= 70, `only ${docsPages.length} docs pages were f
 for (const [docPath, expectedText] of [
   ['guides/tailwind', 'loadProjectTheme'],
   ['guides/stylex', '505/522'],
-  ['graphics-and-media/charts', 'TABLE_ROW_LIMIT'],
-  ['graphics-and-media/charts/trends', 'ComposedChart'],
-  ['graphics-and-media/charts/distributions', 'pivotRows'],
-  ['graphics-and-media/charts/composition', 'SankeyChart'],
-  ['graphics-and-media/charts/customize', 'ChartThemeProvider'],
   ['graphics-and-media/svg', 'SVG filters'],
   ['graphics-and-media/svg/filters', 'FeMorphology'],
   ['graphics-and-media/canvas', 'Canvas.TriangleMesh'],
@@ -268,6 +263,32 @@ for (const [docPath, expectedText] of [
       `docs/${docPath}: missing expected content (${expectedText})`,
     ],
     [!/<astro-island/.test(pageHtml), `docs/${docPath}: shipped an unexpected island`],
+  )
+}
+
+// Charts render the listed source as previews. Only the interactive examples
+// hydrate; Sparkline is already an SVG in the initial HTML.
+for (const [suffix, expectedText, examples, interactive] of [
+  ['', 'TABLE_ROW_LIMIT', 1, 1],
+  ['/trends', 'ComposedChart', 4, 3],
+  ['/distributions', 'pivotRows', 2, 2],
+  ['/composition', 'SankeyChart', 5, 7],
+  ['/customize', 'ChartThemeProvider', 3, 3],
+]) {
+  const docPath = `docs/graphics-and-media/charts${suffix}`
+  const page = readFileSync(path.join(dist, docPath, 'index.html'), 'utf8')
+  const islands = page.match(/<astro-island\b[^>]*>/g) ?? []
+  checks.push(
+    [page.includes(expectedText), `${docPath}: missing ${expectedText}`],
+    [
+      (page.match(/ data-chart-example=/g) ?? []).length === examples,
+      `${docPath}: wrong preview count`,
+    ],
+    [
+      islands.length === interactive &&
+        islands.every((island) => island.includes('client="visible"')),
+      `${docPath}: only the interactive previews should hydrate on visibility`,
+    ],
   )
 }
 

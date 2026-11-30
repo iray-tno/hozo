@@ -3,6 +3,10 @@ title: "Charts (@hozo/charts)"
 description: "Build accessible charts on Web and React Native, with keyboard and touch exploration, summaries, and data tables."
 ---
 
+import ChartExample from '../../../../components/docs/ChartExample.astro'
+import { MonthlyRevenue } from '../../../../examples/charts/MonthlyRevenue.tsx'
+import monthlyRevenueSource from '../../../../examples/charts/MonthlyRevenue.tsx?raw'
+
 Use `@hozo/charts` when you have **data** rather than drawing instructions.
 It handles scales, axes, interaction, and what assistive technology reads.
 For custom vector artwork use [SVG](../svg/); for a custom drawing scene use
@@ -15,6 +19,10 @@ are from `main`; check your installed version before using those APIs.
 
 ## Install and draw a chart
 
+The previews run in your browser. On the plot, use a pointer or touch to
+explore the data. With a keyboard, Tab to the plot and use the arrow keys.
+The code beneath each preview is the source used to render it.
+
 ```sh
 pnpm add @hozo/charts
 # In the React Native app only (Expo):
@@ -24,34 +32,9 @@ npx expo install react-native-svg
 The Native app must declare `react-native-svg` itself (15.9.0 or later), so
 the app's build can link it. Web needs no native dependency.
 
-```tsx
-import { BarChart } from '@hozo/charts'
-
-const revenue = [
-  { month: 'Jan', online: 120, store: 80 },
-  { month: 'Feb', online: 200, store: null },
-  { month: 'Mar', online: 90, store: 60 },
-]
-
-const series = [
-  { key: 'online', label: 'Online' },
-  { key: 'store', label: 'In store' },
-]
-
-export function MonthlyRevenue() {
-  return (
-    <BarChart
-      accessibilityLabel="Monthly revenue by channel"
-      data={revenue}
-      x={{ key: 'month', label: 'Month' }}
-      y={{ label: 'Revenue', format: (value) => `$${value}` }}
-      series={series}
-      height={240}
-      showTable
-    />
-  )
-}
-```
+<ChartExample source={monthlyRevenueSource} file="MonthlyRevenue.tsx">
+  <MonthlyRevenue client:visible />
+</ChartExample>
 
 The `x.key` names the category in each row; each series names a value field.
 `height` is required, and the chart measures its container unless you supply

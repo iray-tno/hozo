@@ -1,0 +1,53 @@
+---
+title: "Theme, sync, and range"
+description: "Share chart themes, synchronize the active category, and control the visible rows."
+---
+
+import ChartExample from '../../../../../components/docs/ChartExample.astro'
+import { ThemedOrders } from '../../../../../examples/charts/ThemedOrders.tsx'
+import themedOrdersSource from '../../../../../examples/charts/ThemedOrders.tsx?raw'
+import { LinkedCharts } from '../../../../../examples/charts/LinkedCharts.tsx'
+import linkedChartsSource from '../../../../../examples/charts/LinkedCharts.tsx?raw'
+import { VisitWindow } from '../../../../../examples/charts/VisitWindow.tsx'
+import visitWindowSource from '../../../../../examples/charts/VisitWindow.tsx?raw'
+
+These recipes use options on `main`. Start with the [Charts overview](../)
+for installation and release compatibility.
+
+## Theme a group of charts
+
+`ChartThemeProvider` sets defaults for the charts below it. A chart's
+`theme` overrides those defaults, and an explicit series `color` wins
+over the palette. Provide enough contrast in both schemes. Turn on
+`texture` to distinguish supported series by more than colour.
+
+<ChartExample source={themedOrdersSource} file="ThemedOrders.tsx">
+  <ThemedOrders client:visible />
+</ChartExample>
+
+## Link the active category
+
+`ChartSync` matches the active category by its label, not its row index.
+One chart can omit a month without shifting the others. Only the chart
+the reader is exploring announces the value. Use `category` and
+`onCategoryChange` if the app needs to control or display the selection.
+
+<ChartExample source={linkedChartsSource} file="LinkedCharts.tsx">
+  <LinkedCharts client:visible />
+</ChartExample>
+
+## Select a visible range
+
+Bar, Line, Area, and Composed accept a `brush` for selecting a consecutive
+window of rows. The start and end are **zero-based and inclusive**. Use
+`brush={true}` for an uncontrolled brush initially showing all rows, or
+`range` and `onRangeChange` to keep it in app state:
+
+<ChartExample source={visitWindowSource} file="VisitWindow.tsx">
+  <VisitWindow client:visible />
+</ChartExample>
+
+This starts with Tuesday through Thursday. The brush exposes two sliders
+on Web and two adjustable controls on Native. The chart's summary and
+table describe the displayed window. `ChartSync` shares the active
+category, not this window.
