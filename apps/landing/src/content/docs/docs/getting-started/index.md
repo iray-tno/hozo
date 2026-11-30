@@ -29,6 +29,9 @@ stack:
 | Storybook | `@hozo/storybook` | [Storybook](./storybook/) |
 | TanStack Start | `@hozo/vite` | [TanStack Start](./tanstack-start/) |
 
+To try Hozo without installing anything,
+[open the Vite page's project in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/vite).
+
 ## The one option most projects need
 
 Every integration takes the same options, and the only one most projects
