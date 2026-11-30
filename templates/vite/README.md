@@ -15,6 +15,6 @@ npm run dev
 
 ## How it runs in StackBlitz
 
-StackBlitz runs Node inside the browser, where a native addon cannot load. `@hozo/compiler` then falls back to `@hozo/compiler-wasm32-wasi`, the same compiler built for WebAssembly. Compiles are about half as fast there. On your machine, npm installs the native build for your platform instead.
+StackBlitz runs Node inside the browser, where a native addon cannot load. `@hozo/compiler` then falls back to `@hozo/compiler-wasm32-wasi`, the same compiler built for WebAssembly. Compiles are about half as fast there. StackBlitz's installer skips that package, so the `stackblitz.startCommand` in `package.json` installs it before `npm run dev`. On your machine, npm installs the native build for your platform instead, and that command is not used.
 
 This directory is kept in step with the guide by `scripts/templates.test.mjs` in the Hozo repository, and its `@hozo/*` versions are written by `scripts/template-metadata.mjs` at each release.

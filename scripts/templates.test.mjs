@@ -14,6 +14,7 @@ import { GUIDE_STARTERS } from './check-packed-consumer.mjs'
 import { readGuide } from './guide-snippets.mjs'
 import {
   applyTemplateMetadata,
+  stackblitzStartCommand,
   TEMPLATES_DIR,
   templateNames,
   withHozoVersions,
@@ -56,6 +57,16 @@ for (const name of templateNames()) {
   })
 }
 
+test('templates/vite installs the WASI compiler when StackBlitz starts it', () => {
+  const manifest = JSON.parse(
+    readFileSync(path.join(TEMPLATES_DIR, 'vite', 'package.json'), 'utf8'),
+  )
+  assert.match(
+    manifest.stackblitz?.startCommand ?? '',
+    /@hozo\/compiler-wasm32-wasi@\d+\.\d+\.\d+ && npm run dev$/,
+  )
+})
+
 test('templates are outside the pnpm workspace, so they install from npm', () => {
   const workspace = readFileSync(new URL('../pnpm-workspace.yaml', import.meta.url), 'utf8')
   assert.doesNotMatch(workspace, /^\s*-\s*["']?templates\b/m)
@@ -65,12 +76,14 @@ test('every @hozo dependency moves to the release version and nothing else does'
   assert.deepEqual(
     withHozoVersions(
       {
+        stackblitz: { startCommand: '' },
         dependencies: { '@hozo/core': '^0.1.0', react: '^19.0.0' },
         devDependencies: { '@hozo/vite': '0.1.0' },
       },
       '2.3.4',
     ),
     {
+      stackblitz: { startCommand: stackblitzStartCommand('2.3.4') },
       dependencies: { '@hozo/core': '^2.3.4', react: '^19.0.0' },
       devDependencies: { '@hozo/vite': '^2.3.4' },
     },

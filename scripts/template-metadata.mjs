@@ -25,6 +25,20 @@ export function templateNames(dir = TEMPLATES_DIR) {
     .sort()
 }
 
+/**
+ * What StackBlitz runs after its own install. Its installer skips
+ * `@hozo/compiler`'s `cpu: wasm32` optional dependency (it installs the
+ * linux-x64 packages, which a WebContainer cannot load), so this installs
+ * the WASI build by hand. The template cannot simply depend on it: npm
+ * refuses a direct dependency whose `cpu` does not match, with EBADPLATFORM,
+ * which would break `npm install` everywhere else. `--force` is what lets
+ * npm install it on a host that reports x64; `--no-save` keeps the
+ * manifest as it is. Exact version, so it matches `@hozo/compiler`.
+ */
+export function stackblitzStartCommand(version = VERSION) {
+  return `npm install --no-save --force @hozo/compiler-wasm32-wasi@${version} && npm run dev`
+}
+
 /** The manifest with every `@hozo/*` dependency at `^version`. */
 export function withHozoVersions(manifest, version = VERSION) {
   const next = structuredClone(manifest)
@@ -33,6 +47,7 @@ export function withHozoVersions(manifest, version = VERSION) {
       if (name.startsWith('@hozo/')) next[field][name] = `^${version}`
     }
   }
+  if (next.stackblitz) next.stackblitz.startCommand = stackblitzStartCommand(version)
   return next
 }
 

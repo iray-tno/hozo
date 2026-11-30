@@ -7,6 +7,9 @@
     "build": "vite build",
     "preview": "vite preview"
   },
+  "stackblitz": {
+    "startCommand": "npm install --no-save --force @hozo/compiler-wasm32-wasi@0.6.0 && npm run dev"
+  },
   "dependencies": {
     "@hozo/core": "^0.6.0",
     "react": "^19.2.8",
