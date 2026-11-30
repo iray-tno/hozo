@@ -20,9 +20,9 @@ npm install @hozo/core
 ```
 
 ```ts title="vite.config.ts"
+import { hozo } from '@hozo/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { hozo } from '@hozo/vite'
 
 export default defineConfig({
   // `hozo()` before `react()`: it has to see the original JSX, before
