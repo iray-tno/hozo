@@ -1,5 +1,30 @@
 # Native development bundle allowance
 
+## 565,000: Breadcrumb in the facade
+
+Raised with maintainer approval before the 0.6.0 release. The figure is
+read from the Pages runs on main, which print it when the gate fails:
+
+| Main | Pages run | Metric |
+| --- | --- | ---: |
+| `ce553b41` (#2410), accepted below | | 559,409 |
+| `91c437b3`, last green | [46249168250](https://github.com/iray-tno/hozo/actions/runs/46249168250) | under 562,000 |
+| `10ee895f` (#2433), first red | [46256590311](https://github.com/iray-tno/hozo/actions/runs/46256590311) | 562,197 |
+| `2f8348c7`, current | [46333753929](https://github.com/iray-tno/hozo/actions/runs/46333753929) | 562,197 |
+
+#2433 is the only merge between the last green run and the first red one, so
+it took the figure over 562,000. It adds `Breadcrumb` to `@hozo/semantics`
+and the `@hozo/core` facade, so every Native app loads its module whether or
+not it draws a trail. The growth since the accepted 559,409 is 2,788; a green
+run does not print its figure, so how much of that came before #2433 is not
+recorded. Every run from `10ee895f` to current main measured the same
+562,197, including the charts changes merged in between. The A2UI parity
+harness failed in the same runs until #2453 fixed it, so this gate's failure
+went unnoticed.
+
+The ceiling of **565,000** leaves 2,803 units. Keeping `Breadcrumb` out of
+apps that do not import it remains open as a follow-up.
+
 ## 562,000: Native subtree and peer variants
 
 Fresh iOS Metro development builds on Windows, same workspace path and

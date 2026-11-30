@@ -199,6 +199,13 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // green main was 554,002; current main reached 562,902. Keeping the subtree
 // counters out of normal controls takes it back to 559,409 on iOS. See the
 // measurement notes for attribution and the separate production gate.
+//
+// Raised to 565 KB with maintainer approval for the 0.6.0 release: main
+// measured 562,197 after #2433, which exports `Breadcrumb` from
+// `@hozo/semantics` and the `@hozo/core` facade, so every app loads it.
+// The growth over the 559,409 accepted above is 2,788. #2433 is the only merge
+// between the last green Pages run (91c437b3) and the first red one, and the
+// charts work merged after it left the figure unchanged.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
@@ -212,8 +219,8 @@ const hozoBytes = (() => {
 })()
 expect(hozoBytes > 0, "Hozo's own modules were found in the bundle by name")
 expect(
-  hozoBytes < 562_000,
-  `Hozo's modules stay below 562 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
+  hozoBytes < 565_000,
+  `Hozo's modules stay below 565 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
 )
 
 // The cause behind the six raises above, watched directly rather than
