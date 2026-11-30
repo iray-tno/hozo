@@ -1,5 +1,5 @@
 ---
-title: "RFCs and design notes"
+title: "RFCs"
 description: "Find Hozo's proposals, implementation trackers and settled design decisions by topic."
 sidebar:
   order: 4
@@ -9,12 +9,14 @@ Start here when you want to know **why a feature works this way** or
 where a proposed change is being discussed. For how to use a feature
 today, use its guide or reference page instead.
 
-- An **RFC** describes a design and what evidence would validate it. It can
-  be a draft, partially implemented, or superseded. Check the status and
-  tracker in the [RFC index](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/README.md).
-- A [**design decision**](../decisions/) records a decision the project
-  has made. If a later decision supersedes part of an RFC, follow that
-  decision for the affected scope.
+- An **RFC** is the living specification of one area: what it does now,
+  what has been verified, and what is still missing. It is updated with the
+  code, and can be a draft, partially implemented, or superseded. Check the
+  status and tracker in the [RFC index](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/README.md).
+- A [**design decision**](../decisions/) records why one question was
+  answered as it was: the evidence, what was rejected, and what would reopen
+  it. If a decision supersedes part of an RFC, follow that decision for the
+  affected scope.
 - The [**Conformance Matrix**](../../../conformance/) reports measured
   behaviour. An RFC or a closed tracker is not evidence that every
   scenario in the design has been verified.

@@ -1,6 +1,7 @@
-# Compiled tailwind-merge
+# RFC 020: Compiled tailwind-merge
 
-Status: implemented for known arguments. Tracking:
+Status: implemented for known arguments; proposed in its issue, recorded
+here after implementation. Tracking:
 [#1676](https://github.com/iray-tno/hozo/issues/1676); built in #1869, then
 narrowed by #1880 and #1916.
 

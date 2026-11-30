@@ -17,6 +17,20 @@ Each record states the decision, the evidence with file and line references so
 it can be re-checked, what was rejected and why, and what would make it worth
 reopening.
 
+A decision answers one question and does not track what the code currently
+supports; that belongs in the area's [RFC](../rfcs/README.md), which links
+here for the reasoning. Both READMEs use one test for where a sentence
+belongs: see [RFC or decision](../rfcs/README.md#rfc-or-decision).
+
+A record changes in two ways:
+
+- **Its evidence references are kept current.** When a file moves or is
+  split, update the paths and lines. That is upkeep, not a new decision.
+- **Its judgment changes only by amendment.** Add a dated section that says
+  what changed and why, and leave the original text readable. A decision
+  that is reversed rather than refined gets a new record, and the old one
+  says which replaced it.
+
 `proposal.md` is the design document — where Hozo is going. These are the
 smaller questions that came up on the way, and their answers.
 

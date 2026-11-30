@@ -1,4 +1,7 @@
-# OTP virtual caret
+# RFC 017: OTP virtual caret
+
+Status: implemented. Tracking: [#931](https://github.com/iray-tno/hozo/issues/931).
+Recorded after implementation.
 
 OTP/PIN still uses one real field for editing, paste and autofill. Its cells
 remain inaccessible decoration. A steady virtual bar now follows a reported

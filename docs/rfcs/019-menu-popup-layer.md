@@ -1,4 +1,7 @@
-# Menu popup layer (#1035)
+# RFC 019: Menu popup layer
+
+Status: implemented. Tracking: [#1035](https://github.com/iray-tno/hozo/issues/1035).
+Recorded after implementation.
 
 The Menu owner audit found a real hit-test failure: a later sibling stacking
 context intercepted the opened popup despite its positioner's `z-50`.

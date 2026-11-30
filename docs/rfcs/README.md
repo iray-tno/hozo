@@ -1,19 +1,49 @@
-# Hozo RFCs (Requests for Comments)
+# Hozo RFCs
 
-This directory houses technical specifications, architectural designs, and accessibility verification matrices for Hozo.
+An RFC is the living specification of one area of Hozo: a component family,
+a runtime behaviour, a compiler lowering or a build integration. It says what
+the area does now: its API, how each platform lowers it, what has been
+verified, and what is still missing. It changes with the code: a pull
+request that changes an area's behaviour updates its RFC in the same
+change.
 
-While `docs/proposal.md` describes the foundational vision and `docs/decisions/` records settled architectural decisions (ADRs), RFCs define the concrete specifications for component domains, runtime behaviors, compiler lowerings, and cross-platform integrations.
+An RFC does not argue for its choices at length. Where a choice took an
+investigation that should not be repeated, the reasoning is a
+[decision](../decisions/README.md), and the RFC links to it.
 
----
+## RFC or decision
 
-## RFC Lifecycle
+| | RFC | Decision |
+|---|---|---|
+| Unit | One area (charts, CodeBlock, the CLI) | One question (is a disabled control focusable?) |
+| Says | What the area does now | Why the answer is what it is: evidence, rejected options, what would reopen it |
+| Changes | Whenever the code does | Only when the judgment does, as an amendment or a new record |
+| Read when | "What does this do?" | "Why is it like this, and may I change it?" |
 
-1. **Draft**: Proposed specification under active design and community review.
-2. **Accepted**: Design agreed upon; ready for implementation.
-3. **Implemented**: Shipped in the codebase, with automated tests and documentation.
-4. **Superseded / Deferred**: Replaced by a newer specification or deferred for future milestones.
+When unsure where a sentence belongs:
 
----
+1. **Would it need editing when the code changes?** A support table, an API,
+   a status or a measurement belongs in an RFC.
+2. **Would deleting it make someone redo an investigation?** Then it belongs
+   in a decision, by the test in the decisions README.
+
+A decision usually spans areas (decision 009 applies to every component),
+so several RFCs link to one decision rather than each restating it.
+
+## Numbers and lifecycle
+
+Every RFC has a number, given when its file is created, never reused or
+changed. A proposal is discussed in an issue titled `rfc: …`; it becomes a
+file when work on it starts, or after the fact when the issue was the only
+record of a design that shipped. Where that matters, the Status line says
+so ("recorded after implementation"); the number does not.
+
+- **Draft**: work has started; the design may still change.
+- **Implemented**: shipped, with tests and documentation. An implemented RFC
+  keeps being updated; "(initial slice)" or a list of gaps says what is not
+  yet covered.
+- **Superseded**: replaced by another RFC or a decision, which the Status
+  line names.
 
 ## Index of RFCs
 
@@ -34,19 +64,11 @@ While `docs/proposal.md` describes the foundational vision and `docs/decisions/`
 | [013](013-hozo-init.md) | `hozo init`: Hozo added to an existing project | `@hozo/cli`, `@hozo/compiler` | **Implemented** | Not assigned |
 | [014](014-windowed-table.md) | Windowed Table | Patterns, core, semantics and primitives | **Implemented (declared-width, fixed-height slice)**; Native screen-reader speech is not yet verified on a device | [#1373](https://github.com/iray-tno/hozo/issues/1373), [#2130](https://github.com/iray-tno/hozo/issues/2130) |
 | [015](015-charts.md) | Charts: a shared scale, layout and mark layer with thin SVG and Canvas renderers | New `@hozo/charts`; `@hozo/svg`, `@hozo/canvas`, `@hozo/semantics` | **Implemented (phase 1: Bar and Line on SVG)**; pie, donut, area, scatter and sparklines added | [#154](https://github.com/iray-tno/hozo/issues/154) |
-
-### Unnumbered design notes
-
-These were written for one fix or feature, and are kept because the code
-still follows them.
-
-| Note | What it settles | Status | Tracking Issue |
-|---|---|---|---|
-| [Compiled tailwind-merge](compiled-tailwind-merge.md) | Which `twMerge` and `cn` calls compile, and why the rest keep the real merger | **Implemented** for known arguments and a verified merger | #1676 |
-| [Menu popup layer](menu-popup-layer.md) | Menu's popup goes to the top layer so a later stacking context cannot cover it | **Implemented** | #1035 |
-| [OTP virtual caret](../otp-virtual-caret.md) | Where the drawn caret of a one-real-input OTP field goes, and when it hides | **Implemented** | #931 |
-| [Native pattern state styles](native-pattern-state-styles.md) | Which pattern class props get interaction styles on Native, and from which owner | **Implemented**; the supported pairs are listed in `hozo_native::pattern` | Not assigned |
-| [Style-slot contracts](style-slot-contracts.md) | One routing for a component's class props, and detection of unregistered ones | **Implemented (first slices)**; the slot catalog is now input F3 of [RFC 010](010-one-styling-fact-model.md) | #987 |
+| [016](016-native-pattern-state-styles.md) | Native pattern state styles: which pattern class props get interaction styles, and from which owner | Native compiler, patterns | **Implemented**; the supported pairs are listed in `hozo_native::pattern` | Not assigned |
+| [017](017-otp-virtual-caret.md) | OTP virtual caret: where the drawn caret of a one-real-input field goes, and when it hides | `@hozo/patterns` | **Implemented** | #931 |
+| [018](018-style-slot-contracts.md) | Style-slot contracts: one routing for a component's class props, and detection of unregistered ones | Compiler, patterns, UI | **Implemented (first slices)**; the slot catalog is now input F3 of [RFC 010](010-one-styling-fact-model.md) | #987 |
+| [019](019-menu-popup-layer.md) | Menu popup layer: the popup goes to the top layer so a later stacking context cannot cover it | Behaviors, patterns | **Implemented** | #1035 |
+| [020](020-compiled-tailwind-merge.md) | Compiled tailwind-merge: which `twMerge` and `cn` calls compile, and why the rest keep the real merger | Parser, compiler, Vite | **Implemented** for known arguments and a verified merger | #1676 |
 
 ---
 
@@ -57,7 +79,7 @@ When creating a new RFC, follow this general structure:
 ```markdown
 # RFC [Number]: [Title]
 
-- **Status**: Draft | Accepted | Implemented
+- **Status**: Draft | Implemented | Superseded
 - **Authors**: [Name]
 - **Tracking Issue**: #[Issue Number]
 - **Target Package(s)**: `@hozo/...`

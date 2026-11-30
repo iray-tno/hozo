@@ -1,4 +1,7 @@
-# Native pattern state styles
+# RFC 016: Native pattern state styles
+
+Status: implemented; the supported pairs are listed in `hozo_native::pattern`.
+Recorded after implementation.
 
 Static pattern class props must consume the same facts as their runtime
 counterparts. A pattern is not itself a Pressable: its row, action, label
