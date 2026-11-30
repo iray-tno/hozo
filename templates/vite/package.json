@@ -8,13 +8,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@hozo/core": "^0.5.1",
+    "@hozo/core": "^0.6.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
-    "@hozo/compiler": "^0.5.1",
-    "@hozo/vite": "^0.5.1",
+    "@hozo/compiler": "^0.6.0",
+    "@hozo/vite": "^0.6.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@vitejs/plugin-react": "^6.0.5",
