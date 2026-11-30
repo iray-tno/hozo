@@ -19,9 +19,28 @@ export async function checkDocsMedia(browser, origin) {
     const seek = video.getByRole('slider', { name: 'Video position' })
     await seek.waitFor()
     assert.equal(await video.locator('video').evaluate((player) => player.paused), true)
-    await seek.press('ArrowRight')
-    await page.waitForFunction(() => document.querySelector('video')?.currentTime >= 0.95)
-    await seek.press('ArrowRight')
+    // Each key is relative to the slider's last observed value. The media
+    // element can change currentTime before the seek settles and React
+    // publishes the new slider value. Do not issue the next key that early.
+    // Check the caption inside its cue, not on the 2s boundary.
+    for (const seconds of [1, 2, 3]) {
+      await seek.press('ArrowRight')
+      await page.waitForFunction((target) => {
+        const preview = document.querySelector('[data-docs-preview="CaptionedVideo.tsx"]')
+        const player = preview?.querySelector('video')
+        const slider = preview?.querySelector('[role="slider"]')
+        const value = Number(slider?.getAttribute('aria-valuenow'))
+        const text = slider?.getAttribute('aria-valuetext')
+        return (
+          player?.paused &&
+          !player.seeking &&
+          Math.abs(player.currentTime - target) < 0.05 &&
+          Math.abs(value - target) < 0.05 &&
+          text &&
+          !text.startsWith('Seek to ')
+        )
+      }, seconds)
+    }
     await video
       .getByText('The purple square continues toward the right.', { exact: true })
       .waitFor()
@@ -32,7 +51,9 @@ export async function checkDocsMedia(browser, origin) {
       .getByText('紫の四角が右に向かって動き続けます。', { exact: true })
       .waitFor({ state: 'hidden' })
     assert.ok(
-      await video.locator('video').evaluate((player) => player.paused && player.currentTime >= 2),
+      await video
+        .locator('video')
+        .evaluate((player) => player.paused && Math.abs(player.currentTime - 3) < 0.05),
     )
 
     const audio = page.locator('[data-docs-preview="TonePlayer.tsx"]')
