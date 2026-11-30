@@ -1,5 +1,20 @@
 # @hozo/semantics
 
+## 0.6.0
+
+### Minor Changes
+
+- [#2429](https://github.com/iray-tno/hozo/pull/2429) [`f4a6286`](https://github.com/iray-tno/hozo/commit/f4a62860d7c36e781ec71d5fe6146c750f2acdef) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `Breadcrumb` to `@hozo/semantics` and the `@hozo/core` facade. Pass parent links and the current page to render a wrapping trail on Web and Native, with the existing Hozo navigation adapter handling link activation.
+  
+  `@hozo/ui` provides the same trail with themed parent links, current-page text, and separators.
+
+### Patch Changes
+
+- Updated dependencies [[`44a8f8c`](https://github.com/iray-tno/hozo/commit/44a8f8c100cf5bcc5eb2ebd46573891eca4264e9), [`ffba3d5`](https://github.com/iray-tno/hozo/commit/ffba3d5f258b839d78a704f53d608063f799d913), [`bace67a`](https://github.com/iray-tno/hozo/commit/bace67ab73e78d35dce0bf2e0a856f79e807d620), [`dd5e2b0`](https://github.com/iray-tno/hozo/commit/dd5e2b07654c656ec278c16cf7290e65df06471e), [`c511943`](https://github.com/iray-tno/hozo/commit/c511943cdde0aff8deb44af394b79ea88d99710a), [`4d7cd69`](https://github.com/iray-tno/hozo/commit/4d7cd69db6a3cd7aca172c6abfb57aa5272298d9), [`4793350`](https://github.com/iray-tno/hozo/commit/479335089239cb0eb5f6a7814f490af06ca1bc2e), [`9aa5245`](https://github.com/iray-tno/hozo/commit/9aa52454f4332e93409bb6c4a9a7f658398cfad6), [`9fabdd4`](https://github.com/iray-tno/hozo/commit/9fabdd4c0c2b03e7612d26a5ea41890918dd4450), [`09f13ad`](https://github.com/iray-tno/hozo/commit/09f13ad2eddfbd1d76a79533f67057df6cff5569), [`ec0aa3f`](https://github.com/iray-tno/hozo/commit/ec0aa3f460ce508b34d8dfb5429ebe1b0a2c17de), [`514676d`](https://github.com/iray-tno/hozo/commit/514676d9447bf70a5089137bb7f80d9faac71598)]:
+  - @hozo/engine@0.6.0
+  - @hozo/primitives@0.6.0
+  - @hozo/behaviors@0.6.0
+
 ## 0.5.1
 
 ### Patch Changes

@@ -1,5 +1,24 @@
 # @hozo/svg
 
+## 0.6.0
+
+### Minor Changes
+
+- [#2411](https://github.com/iray-tno/hozo/pull/2411) [`b366e9e`](https://github.com/iray-tno/hozo/commit/b366e9e32ea7b7fd1f7d77db94301825a0280a21) Thanks [@iray-tno](https://github.com/iray-tno)! - Expose and compile all 26 W3C SVG Filter Effects elements (`FeComponentTransfer`, `FeFuncR`/`G`/`B`/`A`, `FeConvolveMatrix`, `FeDiffuseLighting`, `FeSpecularLighting`, `FeDistantLight`, `FePointLight`, `FeSpotLight`, `FeDisplacementMap`, `FeImage`, `FeMorphology`, `FeTile`, and `FeTurbulence` alongside the existing 10 elements) on Web and the `@hozo/svg` ABI.
+
+- [#2411](https://github.com/iray-tno/hozo/pull/2411) [`dc338c1`](https://github.com/iray-tno/hozo/commit/dc338c12f9547f965b81f4a19b12b922a1e92823) Thanks [@iray-tno](https://github.com/iray-tno)! - Implement `FeConvolveMatrix` (via Skia `MakeMatrixConvolution` with W3C kernel reversal, default divisor/target, `edgeMode`, and `preserveAlpha`) and `FeComponentTransfer` with `FeFuncR`/`G`/`B`/`A` (all five W3C transfer functions compiled to a cached SkSL `RuntimeEffect`) in Hozo's Native Skia SVG filter engine.
+
+- [#2411](https://github.com/iray-tno/hozo/pull/2411) [`bc3a23a`](https://github.com/iray-tno/hozo/commit/bc3a23a0644c110f67ac5168c926a94c75bbcc1c) Thanks [@iray-tno](https://github.com/iray-tno)! - Add the SVG filter scene extractor (`extractSvgFilterScene`, `hasHozoSkiaFilter`) and core Skia `SkImageFilter` graph compiler (`buildSkiaFilterGraph`), including `FeMorphology` (`MakeErode`/`MakeDilate`), `FeDisplacementMap` (`MakeDisplacementMap`), `SourceAlpha`, and all 10 standard filter primitives, with `@shopify/react-native-skia` declared as an optional peer dependency.
+
+- [#2411](https://github.com/iray-tno/hozo/pull/2411) [`f4fc769`](https://github.com/iray-tno/hozo/commit/f4fc7697d0a6864cd5b561dc4708da23819eb29d) Thanks [@iray-tno](https://github.com/iray-tno)! - Implement `FeDiffuseLighting`, `FeSpecularLighting`, `FeDistantLight`, `FePointLight`, and `FeSpotLight` in the Skia filter engine, add `renderSvgFilterSceneToPicture`, and wire lazy optional `@shopify/react-native-skia` rendering into Native `<Svg>` whenever a tree contains extended Hozo filter primitives.
+
+- [#2411](https://github.com/iray-tno/hozo/pull/2411) [`b8bf5a4`](https://github.com/iray-tno/hozo/commit/b8bf5a4b07dd934e6b710deaa6445c32f1b4493a) Thanks [@iray-tno](https://github.com/iray-tno)! - Implement `FeTurbulence` (via Skia `MakeFractalNoise`/`MakeTurbulence` with `stitchTiles`), `FeTile` (`MakeTile` across input/target subregions), and `FeImage` (`MakeImage` with `preserveAspectRatio` geometry) in Hozo's Native Skia SVG filter engine.
+
+### Patch Changes
+
+- Updated dependencies [[`44a8f8c`](https://github.com/iray-tno/hozo/commit/44a8f8c100cf5bcc5eb2ebd46573891eca4264e9)]:
+  - @hozo/engine@0.6.0
+
 ## 0.5.1
 
 ### Patch Changes
