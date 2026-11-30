@@ -8,6 +8,7 @@ import { normalizeCodeLines } from '@hozo/typography/code/model'
 import { chromium } from 'playwright-core'
 import { htmlToHast, markdownToMdast, mdxToMdast } from 'satteri'
 import { checkDocsCharts } from './docs-chart-checks.mjs'
+import { checkDocsMedia } from './docs-media-checks.mjs'
 import { checkDocsNavigation } from './docs-navigation-checks.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -118,6 +119,7 @@ const types = {
   '.svg': 'image/svg+xml',
   '.wasm': 'application/wasm',
   '.json': 'application/json',
+  '.wav': 'audio/wav',
 }
 const server = createServer((req, res) => {
   const relative = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(
@@ -142,6 +144,7 @@ try {
   browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] })
   await checkDocsNavigation(browser, origin, artifacts)
   await checkDocsCharts(browser, origin)
+  await checkDocsMedia(browser, origin)
   for (const width of [320, 768, 1280]) {
     for (const route of ['getting-started/astro', 'components/code-block', '']) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: 'dark' })

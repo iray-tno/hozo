@@ -1,0 +1,49 @@
+---
+title: "Playback, seeking, and captions"
+description: "Play a local clip, move through it by keyboard or pointer, and switch its captions."
+---
+
+import PreviewExample from '../../../../../components/docs/PreviewExample.astro'
+import { CaptionedVideo } from '../../../../../examples/media/CaptionedVideo.tsx'
+import captionedSource from '../../../../../examples/media/CaptionedVideo.tsx?raw'
+import { TonePlayer } from '../../../../../examples/media/TonePlayer.tsx'
+import toneSource from '../../../../../examples/media/TonePlayer.tsx?raw'
+import clip from '../../../../../../../../examples/showcase/assets/hozo-video.mp4?url&inline'
+import tones from '../../../../../../../../examples/showcase/assets/hozo-audio.wav?url'
+
+These browser previews play the small media files bundled with the Hozo
+showcase. They do not autoplay or fetch media from a third party.
+See [Video & Audio](../) for installation and the Native dependencies.
+
+## Seek and switch video captions
+
+Play the silent animation, or leave it paused and move the **Video position**
+slider. The captions describe a purple square moving to the right.
+Tab to the slider and use the arrow keys, or select a point on the track.
+Choose **English**, **日本語**, or **Captions off** to change the caption
+without restarting playback.
+
+<PreviewExample source={captionedSource} file="CaptionedVideo.tsx">
+  <CaptionedVideo src={clip} client:visible />
+</PreviewExample>
+
+The slider reads the player's actual status. A seek requests a new
+position; the player reports the result. The captions take the same
+status and select the cue for that time. Here both cue lists are parsed
+from bundled WebVTT text; see [the captions reference](../#timed-captions-and-webvtt-hozomediacaptions-hozomediawebvtt)
+if your tracks are separate URLs.
+
+## Play audio without a video element
+
+This file contains three short rising tones. Try **Play audio**, or use the
+seek buttons to move by one second. Audio uses its own entry point and
+decoder; it does not require a hidden video player.
+
+<PreviewExample source={toneSource} file="TonePlayer.tsx">
+  <TonePlayer src={tones} client:visible />
+</PreviewExample>
+
+Each example takes a `src` so you can supply your own media. For Native
+bundled files, use the [Metro asset example](../bundled-assets/) to resolve
+the asset ID first. The previews here are browser examples, not Native
+playback evidence.

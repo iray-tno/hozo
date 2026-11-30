@@ -15,6 +15,9 @@ npx expo install expo-video expo-audio expo-asset
 
 The subpaths are strictly separated so Web bundles never import Expo or React Native, `@hozo/media` never imports `expo-audio`, and `@hozo/media/audio` never imports `expo-video`.
 
+Try the [playback examples](./playback/) to seek within a real clip, switch
+caption languages, and play bundled audio without a video element.
+
 ## `Video` and `Audio`
 
 ```tsx

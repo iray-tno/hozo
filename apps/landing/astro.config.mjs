@@ -95,6 +95,7 @@ export default defineConfig({
               collapsed: true,
               items: [
                 { slug: 'docs/graphics-and-media/media', label: 'Overview' },
+                { slug: 'docs/graphics-and-media/media/playback', label: 'Playback demo' },
                 { slug: 'docs/graphics-and-media/media/bundled-assets', label: 'Bundled assets' },
               ],
             },

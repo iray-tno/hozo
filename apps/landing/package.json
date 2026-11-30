@@ -21,6 +21,7 @@
     "@hozo/charts": "workspace:*",
     "@hozo/core": "workspace:*",
     "@hozo/example-three-kumimono": "workspace:*",
+    "@hozo/media": "workspace:*",
     "@hozo/patterns": "workspace:*",
     "@hozo/svg": "workspace:*",
     "@hozo/three": "workspace:*",
