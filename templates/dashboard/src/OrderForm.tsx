@@ -12,7 +12,7 @@ import {
   Stack,
   TextArea,
 } from '@hozo/ui'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { money, type Order, PRODUCTS, SHIPPING, type Shipping } from './data.ts'
 
@@ -33,6 +33,20 @@ function PlaceButton({ total }: { total: number }) {
   )
 }
 
+/**
+ * Submits once more after a failed attempt has rendered its errors. The errors
+ * are held back until the first attempt, so on that one `Form` found nothing
+ * marked invalid and called `onSubmit`; by the time this runs the fields carry
+ * `aria-invalid`, and `Form` focuses the first of them instead of submitting.
+ */
+function FocusFirstError({ attempt }: { attempt: number }) {
+  const submit = useFormSubmit()
+  useEffect(() => {
+    if (attempt > 0) submit()
+  }, [attempt, submit])
+  return null
+}
+
 export interface OrderFormProps {
   nextId: string
   onPlace: (order: Order) => void
@@ -49,6 +63,7 @@ export function OrderForm({ nextId, onPlace, onCancel }: OrderFormProps) {
   const [gift, setGift] = useState(false)
   const [notes, setNotes] = useState('')
   const [tried, setTried] = useState(false)
+  const [failed, setFailed] = useState(0)
 
   const chosen = PRODUCTS.find((option) => option.value === product)
   const units = Number(quantity)
@@ -73,7 +88,10 @@ export function OrderForm({ nextId, onPlace, onCancel }: OrderFormProps) {
 
   function submit() {
     setTried(true)
-    if (Object.values(errors).some(Boolean) || !chosen) return
+    if (Object.values(errors).some(Boolean) || !chosen) {
+      setFailed((n) => n + 1)
+      return
+    }
     onPlace({
       id: nextId,
       customer: customer.trim(),
@@ -163,6 +181,7 @@ export function OrderForm({ nextId, onPlace, onCancel }: OrderFormProps) {
 
         <Stack direction="row" gap="tight">
           <PlaceButton total={total} />
+          <FocusFirstError attempt={failed} />
           <Button tone="quiet" onPress={onCancel}>
             Cancel
           </Button>
