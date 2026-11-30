@@ -1,0 +1,32 @@
+---
+import DocsCodeBlock from './DocsCodeBlock.astro'
+
+interface Props {
+  /** The exact TSX module rendered in the slot, imported with `?raw`. */
+  source: string
+  file: string
+}
+
+const { source, file } = Astro.props
+---
+
+<figure class="not-content hozo-docs-preview" data-docs-preview={file}>
+  <figcaption>Web preview</figcaption>
+  <slot />
+</figure>
+<DocsCodeBlock code={source.trim()} lang="tsx" title={file} />
+
+<style>
+  .hozo-docs-preview {
+    min-inline-size: 0;
+    margin: 1.5rem 0;
+    padding: clamp(0.5rem, 2vw, 1rem);
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 0.5rem;
+  }
+  figcaption {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    margin-block-end: 0.5rem;
+  }
+</style>

@@ -3,6 +3,10 @@ title: "SVG filters"
 description: "Write SVG filter graphs and choose between react-native-svg and the optional Native Skia path."
 ---
 
+import PreviewExample from '../../../../../components/docs/PreviewExample.astro'
+import { FilterComparison } from '../../../../../examples/svg/FilterComparison.tsx'
+import source from '../../../../../examples/svg/FilterComparison.tsx?raw'
+
 Keep the same `Svg.Filter` graph on Web and Native. The renderer depends on
 which filter elements the graph needs.
 
@@ -17,23 +21,13 @@ Put the filter in `Svg.Defs`, name intermediate outputs with `result`, and
 refer to them with `in` or `in2`. Apply the filter using `url(#id)`.
 Give each filter a distinct ID when multiple instances share a Web page.
 
-```tsx
-import { Svg } from '@hozo/svg'
+All three circles below have the same source radius and colour. The middle
+one chains desaturation and blur; the right one grows the coloured edge
+without softening it. This is the browser rendering.
 
-export function SoftBadge({ filterId }: { filterId: string }) {
-  return (
-    <Svg width={80} height={80} viewBox="0 0 80 80" accessibilityLabel="Blurred badge">
-      <Svg.Defs>
-        <Svg.Filter id={filterId} x="-25%" y="-25%" width="150%" height="150%">
-          <Svg.FeColorMatrix in="SourceGraphic" type="saturate" values="0" result="gray" />
-          <Svg.FeGaussianBlur in="gray" stdDeviation="2" />
-        </Svg.Filter>
-      </Svg.Defs>
-      <Svg.Circle cx={40} cy={40} r={20} fill="#2563eb" filter={`url(#${filterId})`} />
-    </Svg>
-  )
-}
-```
+<PreviewExample source={source} file="FilterComparison.tsx">
+  <FilterComparison idPrefix="docs-badge" />
+</PreviewExample>
 
 The region bounds limit the area available to the effect. If an edge of the
 blur or shadow is cut off, enlarge the filter's region before changing its
@@ -42,15 +36,11 @@ as the effect needs.
 
 ## Use an extended filter on Native
 
-For example, replacing the two effects above with a morphology operation
-expands the coloured pixels rather than blurring them:
-
-```tsx
-<Svg.FeMorphology in="SourceGraphic" operator="dilate" radius="2" />
-```
-
-The browser handles this directly. For React Native, keep `react-native-svg`
-installed and add Skia to the app (Expo):
+The right-hand badge uses `FeMorphology`. The browser handles this directly.
+On Native, a single SVG containing an extended filter takes the Skia path:
+to keep the core example on `react-native-svg`, put it in a separate SVG.
+For the comparison as written, keep `react-native-svg` installed and add
+Skia to the app (Expo):
 
 ```sh
 npx expo install @shopify/react-native-skia

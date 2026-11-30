@@ -37,7 +37,10 @@ for (const file of sourceFiles) {
   let expectedExamples = 0
   walk(file.endsWith('.mdx') ? mdxToMdast(source) : markdownToMdast(source), (node) => {
     if (node.type === 'code') fences.push(node.value)
-    if (node.type === 'mdxJsxFlowElement' && ['UiExample', 'ChartExample'].includes(node.name))
+    if (
+      node.type === 'mdxJsxFlowElement' &&
+      ['UiExample', 'ChartExample', 'PreviewExample', 'DocsCodeBlock'].includes(node.name)
+    )
       expectedExamples++
     if (node.type === 'mdxJsxFlowElement' && node.name === 'CompiledExample') expectedExamples += 5
   })

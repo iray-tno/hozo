@@ -56,19 +56,51 @@ export async function checkDocsNavigation(browser, origin, artifacts) {
       assert.equal(await page.locator('h1#_top').textContent(), 'WebView messaging')
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       await breadcrumb.screenshot({ path: path.join(artifacts, `breadcrumb-${width}.png`) })
+      await page.locator('iframe[title="Embedded help panel"]').scrollIntoViewIfNeeded()
+      const send = page
+        .frameLocator('iframe[title="Embedded help panel"]')
+        .getByRole('button', { name: 'Send ready' })
+      const received = page.getByRole('status').filter({ hasText: 'Host received:' })
+      assert.equal(await received.textContent(), 'Host received: no messages yet')
+      await send.click()
+      await received.filter({ hasText: '1 ready' }).waitFor()
+      await send.click()
+      await received.filter({ hasText: '2 ready' }).waitFor()
       await breadcrumb.getByRole('link', { name: 'WebView', exact: true }).press('Enter')
       await page.waitForURL(origin + webview)
-      await page.getByRole('main').getByRole('link', { name: 'WebView messaging' }).click()
+      await page.locator('iframe[title="Help centre"]').scrollIntoViewIfNeeded()
+      const help = page.frameLocator('iframe[title="Help centre"]')
+      await help.getByText('Where are my saved items?', { exact: true }).click()
+      await help.getByText('Open Saved in the app to find your bookmarks.').waitFor()
+      await page
+        .getByRole('main')
+        .getByRole('link', { name: 'WebView messaging', exact: true })
+        .press('Enter')
       await page.waitForURL(origin + messaging)
       await breadcrumb.getByRole('link', { name: 'Graphics & Embedded Content' }).click()
       await page.waitForURL(origin + graphics)
       await page.getByRole('main').getByRole('link', { name: 'SVG', exact: true }).click()
       await page.waitForURL(`${origin}${graphics}svg/`)
+      if (width === 1280) {
+        await page.goto(origin + docs)
+        const main = page.getByRole('main')
+        const concepts = `${origin}${docs}concepts/`
+        await main.getByRole('link', { name: 'Architecture', exact: true }).click()
+        await page.waitForURL(`${concepts}architecture/`)
+        await main.getByRole('link', { name: 'RFCs and design notes', exact: true }).click()
+        await page.waitForURL(`${concepts}rfcs/`)
+        assert.equal(
+          await main.getByRole('link', { name: 'RFC index', exact: true }).getAttribute('href'),
+          'https://github.com/iray-tno/hozo/blob/main/docs/rfcs/README.md',
+        )
+        await main.getByRole('link', { name: 'design decision', exact: true }).click()
+        await page.waitForURL(`${concepts}decisions/`)
+      }
     } finally {
       await page.close()
     }
   }
   console.log(
-    'Docs: Components, specialist navigation, Pagefind and breadcrumbs pass at 320/1280px',
+    'Docs: navigation, live WebView and its bridge pass at 320/1280px; architecture leads to RFCs and decisions',
   )
 }

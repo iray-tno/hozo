@@ -236,6 +236,9 @@ checks.push([docsPages.length >= 70, `only ${docsPages.length} docs pages were f
 for (const [docPath, expectedText] of [
   ['guides/tailwind', 'loadProjectTheme'],
   ['guides/stylex', '505/522'],
+  ['concepts/architecture', 'What stays at runtime'],
+  ['concepts/rfcs', 'docs/rfcs/README.md'],
+  ['status', 'Native device and accessibility evidence'],
   ['graphics-and-media/svg', 'SVG filters'],
   ['graphics-and-media/svg/filters', 'FeMorphology'],
   ['graphics-and-media/canvas', 'Canvas.TriangleMesh'],
@@ -263,6 +266,50 @@ for (const [docPath, expectedText] of [
       `docs/${docPath}: missing expected content (${expectedText})`,
     ],
     [!/<astro-island/.test(pageHtml), `docs/${docPath}: shipped an unexpected island`],
+  )
+}
+
+{
+  const root = path.join(dist, 'docs/graphics-and-media/webview')
+  const overview = readFileSync(path.join(root, 'index.html'), 'utf8')
+  const messaging = readFileSync(path.join(root, 'messaging/index.html'), 'utf8')
+  const islands = messaging.match(/<astro-island\b[^>]*>/g) ?? []
+  checks.push(
+    [
+      /<iframe\b[^>]*title="Help centre"[^>]*loading="lazy"[^>]*sandbox=""/.test(overview),
+      'WebView overview: expected a static named and sandboxed frame',
+    ],
+    [
+      /<iframe\b[^>]*title="Embedded help panel"[^>]*sandbox="allow-scripts"/.test(messaging),
+      'WebView messaging: expected a named frame with only scripts enabled',
+    ],
+    [
+      islands.length === 1 && islands[0].includes('client="visible"'),
+      'WebView messaging: only the bridge should hydrate, when visible',
+    ],
+  )
+}
+
+{
+  const filters = readFileSync(
+    path.join(dist, 'docs/graphics-and-media/svg/filters/index.html'),
+    'utf8',
+  )
+  const preview =
+    filters.match(
+      /<figure[^>]*data-docs-preview="FilterComparison.tsx"[^>]*>[\s\S]*?<\/figure>/,
+    )?.[0] ?? ''
+  checks.push(
+    [
+      preview.includes('<feGaussianBlur') && preview.includes('<feMorphology'),
+      'SVG filter preview did not draw both graphs',
+    ],
+    [
+      (preview.match(/<circle\b/g) ?? []).length === 3 &&
+        preview.includes('filter="url(#docs-badge-soft)"') &&
+        preview.includes('filter="url(#docs-badge-expanded)"'),
+      'SVG filter preview must compare the original with both effects',
+    ],
   )
 }
 
