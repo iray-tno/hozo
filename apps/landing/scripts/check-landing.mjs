@@ -135,7 +135,13 @@ try {
       1,
     )
     assert.ok((await section.innerText()).includes('not an iPhone app or TestFlight build'))
-    assert.equal(await section.locator('.showcase-action').count(), 3)
+    assert.equal(
+      await section
+        .getByRole('link', { name: 'Open the dashboard', exact: true })
+        .getAttribute('href'),
+      'https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard',
+    )
+    assert.equal(await section.locator('.showcase-action').count(), 4)
     for (const action of await section.locator('.showcase-action').all()) {
       const box = await action.boundingBox()
       assert.ok(
