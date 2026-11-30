@@ -5,6 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { CODE_SNIPPETS } from '../src/lib/code-snippets.ts'
+import { checkCodeColors } from './compiler-listing-checks.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.resolve(root, process.argv[2] ?? 'dist')
@@ -178,10 +179,11 @@ try {
       await page.route('**/*', (route) =>
         route.request().url().startsWith(origin) ? route.continue() : route.abort(),
       )
-      const route = name === 'philosophy' ? '' : `${name}/`
+      const route = name === 'philosophy' || name === 'install' ? '' : `${name}/`
       await page.goto(`${origin}/hozo/${route}index.html`)
       const figure = page.getByRole('figure', { name: snippet.title, exact: true })
       assert.equal(await figure.count(), 1)
+      await checkCodeColors(figure, snippet.title)
       assert.equal(
         (await figure.locator('pre code > span').allTextContents()).join('\n'),
         snippet.code,

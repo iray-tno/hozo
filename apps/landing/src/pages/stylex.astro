@@ -12,11 +12,13 @@ import {
   StylexSamplesIntro,
 } from '../components/stylex/StylexPage.tsx'
 import { StylexSamples } from '../components/stylex/StylexSamples.tsx'
+import { highlightCompilerListings } from '../lib/compiler-listings'
+import codeThemeSource from '../styles/global.css?raw'
 import '../styles/global.css'
 import snapshot from '../../../../packages/tailwind-conformance/snapshot.json'
 
 const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
-const samples = compileStylexSamples()
+const samples = await highlightCompilerListings(compileStylexSamples(), codeThemeSource)
 ---
 
 <!doctype html>

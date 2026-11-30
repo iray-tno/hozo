@@ -5,13 +5,10 @@
 // fetched on load, because the editor starts with an example to compile.
 // See the `wasm` profile in the workspace `Cargo.toml` for what that number
 // was traded against.
-import { CodeJar } from 'codejar'
-import Prism from 'prismjs'
-import 'prismjs/components/prism-jsx'
-import 'prismjs/components/prism-typescript'
-import 'prismjs/components/prism-tsx'
 
 import { formatJsx } from '@hozo/compiler/format-jsx'
+import { CodeJar } from 'codejar'
+import Prism from '../lib/prism.ts'
 import { prismCodeLines } from '../lib/prism-code-lines.ts'
 import { createReplOutput } from './repl-output.tsx'
 

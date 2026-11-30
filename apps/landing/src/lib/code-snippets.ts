@@ -4,6 +4,11 @@ import { type HighlightedListing, highlightCodeListings } from './code-highlight
 // Source text stays data: lowering the surrounding page must not rewrite
 // identifiers or literal class names inside an example.
 export const CODE_SNIPPETS = {
+  install: {
+    title: 'Install Hozo',
+    code: 'pnpm add @hozo/core\npnpm add -D @hozo/vite @hozo/compiler',
+    language: 'bash',
+  },
   philosophy: {
     title: 'React Native imports',
     code: "import { View, Text } from 'react-native'",
@@ -85,6 +90,7 @@ export async function buildCodeSnippet(
   const { listing } = await highlightCodeListings(
     { listing: source.code },
     await loadTheme(themeSource, root),
+    'language' in source ? source.language : 'tsx',
   )
   return { title: source.title, ...listing }
 }

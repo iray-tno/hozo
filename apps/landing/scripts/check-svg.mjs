@@ -11,6 +11,7 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { checkCodeColors } from './compiler-listing-checks.mjs'
 
 const dist = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -111,6 +112,7 @@ try {
     await page.getByRole('radio', { name: 'Bengara', exact: true }).click()
     assert.equal(await shadow.getAttribute('flood-color'), '#9e3d31')
     assert.match(await sourceText(), /floodColor="#9e3d31"/)
+    await checkCodeColors(source, 'SVG filter source after a control change')
     assert.equal(await source.locator('button').count(), 0)
     const scroll = source.getByRole('region', {
       name: 'Code contents: SVG filter source',

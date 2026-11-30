@@ -17,6 +17,8 @@ import {
   TailwindTheme,
   TailwindVariants,
 } from '../components/tailwind/TailwindPage.tsx'
+import { highlightCompilerListings } from '../lib/compiler-listings'
+import codeThemeSource from '../styles/global.css?raw'
 import '../styles/global.css'
 import snapshot from '../../../../packages/tailwind-conformance/snapshot.json'
 
@@ -32,6 +34,11 @@ const nativeListing = [
   '// hozoStyles',
   compiled.native.styles,
 ].join('\n')
+const [listings] = await highlightCompilerListings(
+  [{ source: chipSource.trim(), web: compiled.web, native: nativeListing }],
+  codeThemeSource,
+)
+if (!listings) throw new Error('The Tailwind example did not produce a listing')
 const variants = probeVariants()
 const gaps = nativeGaps(snapshot.native)
 ---
@@ -59,12 +66,7 @@ const gaps = nativeGaps(snapshot.native)
       <TailwindIntro tailwind={snapshot.versions.tailwind} />
       <TailwindSampleIntro />
       <ChipDemo client:visible />
-      <TailwindListings
-        client:visible
-        source={chipSource.trim()}
-        web={`${compiled.web.jsx}\n\n${compiled.web.css}`}
-        native={nativeListing}
-      />
+      <TailwindListings client:visible {...listings} />
       <TailwindSample />
       <TailwindVariants rows={variants} />
       <TailwindMeasured numbers={snapshot} />
