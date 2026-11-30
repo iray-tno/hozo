@@ -1,5 +1,101 @@
 # Hozo changelog
 
+## 0.6.0
+
+Hozo 0.6.0 adds `@hozo/charts`, accessible charts for Web and React Native.
+It also lowers many more Tailwind variants and arbitrary values on Native,
+moves more of Tailwind onto `@hozo/canvas`, and renders the full set of SVG
+filter effects on Native through Skia. Public npm packages and Rust library
+crates still release together.
+
+### Upgrading from 0.5
+
+- **Arbitrary values that cannot resolve are now refused at build time.**
+  On Native, `var()`, `calc()` that cannot be evaluated, non-colour literals
+  and malformed filter, shadow or gradient strings used to be emitted as
+  inert strings. On Canvas shapes, unresolvable `fill-[...]` and
+  `stroke-[...]` colours used to become paint attributes with no effect,
+  and `fill-current` or `stroke-inherit` became unresolved variables. Each
+  is now reported (`CANVAS_CLASS_NOT_LOWERED` on Canvas). Nothing that used
+  to draw changes; remove or replace the class the diagnostic names.
+- **Extended SVG filters on Native need `@shopify/react-native-skia`.** It
+  is an optional peer of `@hozo/svg`, loaded only when a `<Svg>` tree
+  contains a filter primitive beyond the ten that existed before. Install it
+  if you use those primitives on Native; nothing else needs it.
+
+### Charts
+
+- `@hozo/charts` is published for the first time. It has Bar (grouped,
+  stacked, horizontal), Line, Area, Composed (bars and lines, with a right
+  axis), Scatter, Pie and Donut, Radar, Radial Bar, Funnel, Treemap, Sankey,
+  Heatmap and Sparkline.
+- Each chart is one named focus stop. Its active value moves by keys,
+  pointer, touch or screen-reader swipe and is read as a sentence. Every
+  chart has a summary of its range and extremes, and a table of its data
+  for screen readers; past 1,000 categories the table is left out unless
+  `showTable` asks for it. On Native the hidden table is mounted only while
+  a screen reader runs.
+- Series are told apart by more than colour: a key above the plot, direct
+  `endLabels`, and an optional theme `texture` of patterns and dashes.
+  `ChartThemeProvider` and `theme` set the palette (with light and dark
+  pairs), bars, lines and frame.
+- `references` draws targets and ranges, `brush` picks a run of rows,
+  `ChartSync` shares the active category between charts, `curve="monotone"`
+  smooths lines, `x.type: 'time'` and `y.scale: 'log'` add time and log
+  axes, and marks animate to new data unless the reader asks for reduced
+  motion.
+- Large charts stay fast: at 20,000 values every measured chart first draws
+  in 0.35 s or less on the Android emulator and the iOS simulator, and a step
+  of the active value takes about a frame. See
+  [the measurements](docs/measurements/charts-scale.md).
+
+### Native styling
+
+- **Variants.** `group-*` from an interactive ancestor (`HozoInteractionQuery`),
+  same-component `peer-*`, `focus-within:` and `has-*:`, `data-*` and
+  `group-data-*`, parent variants before `*:` and `**:`, form validation
+  (`required:`, `invalid:`, `user-invalid:` and the rest), and compile-time
+  `supports-[...]:` queries. Each opt-in scope adds no host `View`.
+- **Pseudo-elements.** `before:` and `after:` (with `content-[...]`),
+  `marker:` on lists, `first-letter:` on text, and conditional
+  `placeholder:`, `selection:` and `caret-*` colours on `TextInput`.
+- **Lengths and math.** Viewport units across every numeric length, `rem`
+  thresholds in viewport and container variants, `calc()`, `min()`, `max()`
+  and `clamp()` against the viewport, `@container` units, the box itself,
+  or a parent in the same component (`HozoMeasuredParent`). `%` grid rows
+  work in a grid of definite height. Where a `%`-mixed `calc()` cannot
+  measure its parent, the diagnostic names what to use instead.
+- **Arbitrary values.** `flex-1/2` fractions and `flex-[...]` lengths,
+  arbitrary scale and translate, percentage radius, padding and gap,
+  `sr-only`, `backdrop:backdrop-blur-*` on `Dialog`, and opacity modifiers
+  on arbitrary and palette colours (`bg-[#f00]/50`, `bg-blue-500/[0.35]`),
+  also on Web and Canvas.
+- Relative leading and tracking resolve against a known font size, also
+  when it is responsive or in `rem`. Unused `StyleSheet` entries and
+  interaction wrappers that can never apply are no longer emitted, and a
+  `HozoPressable` transition follows a prop or theme change.
+
+### Canvas and SVG
+
+- `@hozo/canvas` gains `blendMode`, `strokeDash`, `shadow`, `blur`, skew and
+  text transform and decoration, on Web Canvas 2D and Native Skia. The
+  compiler lowers the matching utilities, plus colours, borders, sizes,
+  radius, opacity, transforms and `Canvas.Text` typography.
+- `@hozo/svg` exposes all 26 SVG filter effect elements on Web, and renders
+  them on Native through Skia, including lighting, convolution, component
+  transfer, turbulence, tiles and images.
+
+### Components and tooling
+
+- `Breadcrumb` in `@hozo/semantics` and `@hozo/core`, and a themed one in
+  `@hozo/ui`.
+- `@hozo/compiler-wasm32-wasi` ships the compiler as WebAssembly, for hosts
+  that cannot load a native addon, such as a StackBlitz WebContainer. An
+  ordinary install does not download it. It is built on emnapi v2, which is
+  still a pre-release.
+- Project discovery reads only the `.gitignore` files that can apply to a
+  package, which made the example Vite build about 40% faster in a monorepo.
+
 ## 0.5.1
 
 Hozo 0.5.1 fixes regressions and overlay bugs that an app migrating from
