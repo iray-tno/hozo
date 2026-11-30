@@ -290,6 +290,29 @@ for (const [docPath, expectedText] of [
   )
 }
 
+{
+  const filters = readFileSync(
+    path.join(dist, 'docs/graphics-and-media/svg/filters/index.html'),
+    'utf8',
+  )
+  const preview =
+    filters.match(
+      /<figure[^>]*data-docs-preview="FilterComparison.tsx"[^>]*>[\s\S]*?<\/figure>/,
+    )?.[0] ?? ''
+  checks.push(
+    [
+      preview.includes('<feGaussianBlur') && preview.includes('<feMorphology'),
+      'SVG filter preview did not draw both graphs',
+    ],
+    [
+      (preview.match(/<circle\b/g) ?? []).length === 3 &&
+        preview.includes('filter="url(#docs-badge-soft)"') &&
+        preview.includes('filter="url(#docs-badge-expanded)"'),
+      'SVG filter preview must compare the original with both effects',
+    ],
+  )
+}
+
 // Charts render the listed source as previews. Only the interactive examples
 // hydrate; Sparkline is already an SVG in the initial HTML.
 for (const [suffix, expectedText, examples, interactive] of [

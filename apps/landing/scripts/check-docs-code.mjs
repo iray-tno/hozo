@@ -39,7 +39,7 @@ for (const file of sourceFiles) {
     if (node.type === 'code') fences.push(node.value)
     if (
       node.type === 'mdxJsxFlowElement' &&
-      ['UiExample', 'ChartExample', 'DocsCodeBlock'].includes(node.name)
+      ['UiExample', 'ChartExample', 'PreviewExample', 'DocsCodeBlock'].includes(node.name)
     )
       expectedExamples++
     if (node.type === 'mdxJsxFlowElement' && node.name === 'CompiledExample') expectedExamples += 5
