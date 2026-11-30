@@ -3,6 +3,10 @@
 **Status:** settled; every variant Tailwind defines is compiled or refused with a reason
 **Date:** 2026-08-24
 
+What each platform compiles today is
+[RFC 021](../rfcs/021-tailwind-variants.md). This record keeps the rules
+and why.
+
 ## Three rules
 
 They were arrived at one variant at a time and are worth stating together,
@@ -76,38 +80,12 @@ means nothing on a device. Both compile for Web and are reported on Native.
 The alternative — refusing to compile them anywhere — makes Hozo worse at
 Web to no one's benefit.
 
-## What is compiled today
+*Amended for `peer-*` (#2334).* A peer in the same component is a fact
+about the JSX tree, so `peer-*` now compiles on Native there, the way the
+structural variants below do. A peer the build cannot see is still
+reported. `print:` remains the example of a concept one platform lacks.
 
-| | |
-| --- | --- |
-| Interaction | `hover` `focus` `focus-visible` `focus-within` `active`/`pressed` `disabled` `enabled` |
-| Structure | `first` `last` `only` `empty` `odd` `even` `nth-*` `nth-last-*` and the `-of-type` spellings of all of these |
-| Breakpoints | `sm` `md` `lg` `xl` `2xl`, and `min-…`/`max-…` at a named breakpoint or an arbitrary length |
-| Container | `@3xs`…`@7xl`, `@min-…`/`@max-…`, arbitrary lengths, and the `/name` form of each |
-| Colour scheme | `dark` |
-| ARIA state | `aria-busy` `aria-checked` `aria-disabled` `aria-expanded` `aria-hidden` `aria-pressed` `aria-readonly` `aria-required` `aria-selected` |
-| Relational | `group-…` `peer-…` `in-…` `has-…`, wrapping any of the above |
-| Environment | `motion-safe` `motion-reduce` `portrait` `landscape` `inverted-colors` `ltr` `rtl` `contrast-more` `contrast-less` `forced-colors` `print` `noscript` `pointer-fine` `pointer-coarse` `pointer-none` `any-pointer-fine` `any-pointer-coarse` `any-pointer-none` |
-| Platform setting | `reduce-transparency` `bold-text` `grayscale` `screen-reader` — not Tailwind's; see below |
-| Compositional | `not-…` `data-…` `supports-…` |
-| Form state | `required` `optional` `valid` `invalid` `user-valid` `user-invalid` `in-range` `out-of-range` `read-only` `placeholder-shown` `autofill` |
-| Subtree | `*` `**` |
-| Pseudo-element | `before` `after` `placeholder` `selection` `marker` `first-letter` `first-line` `file` `backdrop` `details-content` |
-| Element state | `open` `checked` `indeterminate` `default` `inert` |
-| Document | `target` `visited` |
-| Transition | `starting` |
-| Arbitrary | `[&_p]:`, `[@supports…]:` |
-
-The platform-setting row is the one place Native compiles more than Web
-does: three of those four have no CSS query at all. Everywhere else it is
-the other way round, and Native compiles all of the above except `peer-…`,
-`in-…`, `has-…`, unsupported `not-…` predicates, `data-…`, `supports-…`, `focus-within`, `target`,
-`visited`, the `-of-type` family, the form states other than `read-only`,
-the element states, every pseudo-element, `contrast-less`, `forced-colors`, `print`,
-`noscript` and the pointer queries, and reports each one it cannot. Container queries it does compile, through a component
-that measures itself. `starting` it compiles on a `View` that also has a
-`transition-*` class, as the first frame `HozoAnimated` enters from
-(decision 007), and reports elsewhere.
+## Sibling position on Native
 
 The structural family is where the two platforms differ most interestingly.
 React Native has no selector engine, so `:nth-child()` cannot be asked at
@@ -134,10 +112,6 @@ Hozo component identity is not a substitute: `Heading` at levels 2 and
 invalidate that proof. Native keeps the diagnostic rather than counting
 Hozo primitives as types or building a runtime mirror of Web's DOM.
 
-`crates/hozo_parser/src/tailwind_variants.rs` is generated from Tailwind
-and holds all 83 names; the conformance suite compares 22446 single and
-stacked combinations against Tailwind's own output, with nothing
-unsupported and nothing mismatched.
 
 ## One variant can be more than one rule
 
@@ -434,25 +408,6 @@ media query wraps the rule and names nobody.
 Found by asking Tailwind rather than by reasoning, which is the pattern for
 everything in this file.
 
-## What is left
-
-Groups ② through ⑤ are done. None of Tailwind's 83 names is refused
-any more. `open`, then `checked`, `indeterminate` and `default`, were the
-last four, compiled in #1692 and #1752 (see rule 2).
-
-Container queries are a feature of their own and are done.
-
-This section used to say that, with `visited:` and `starting:` compiled,
-nothing was left unbuilt. That was not true when #1752 checked each name
-against the parser: nine were still carried. They were compiled in #1777,
-and asking the parser about every name Tailwind defines now finds none
-carried except the functional ones, which need an argument to be a variant
-at all.
-
-Some arguments are still carried and reported: `aria-[…]:` with anything
-other than `invalid=true`, such as `aria-[sort=ascending]:`, and a named
-group or peer, such as `group-hover/item:`. Each report names the compiled
-token it loses to. They are backlog, not decisions.
 
 ## `@starting-style` is an at-rule that is not a query
 
@@ -655,47 +610,14 @@ these should add the matching `@custom-variant` lines to its entry
 stylesheet; only `reduce-transparency` produces CSS on Web, so it is the
 only one where the difference is visible.
 
-## Compiler-synthesized Native variants
+## A JSX compiler can do what a stylesheet cannot
 
-Several variants originally listed as having no React Native counterpart are
-not impossible because the platform lacks the concept; they are impossible
-only for a *stylesheet* that cannot synthesize JSX or inspect props. Because
-Hozo is a JSX compiler, four families now lower genuinely on Native without
-faking browser engines:
-
-- **`marker:` on `<List>` and `<ListItem>`** synthesizes an `aria-hidden`
-  `<Text>` marker child beside each item's content (numbering ordered lists
-  when sibling ordinals are statically known, honouring string-literal
-  `content-[...]` and `content-none`, and refusing dynamic CSS `content`
-  functions or non-list elements).
-- **`required:`, `optional:`, `invalid:`, `valid:`, `user-invalid:`, and
-  `user-valid:` on `<TextInput>`** read authored `required` / `aria-required`
-  and `aria-invalid` props on `TextInput` (stripping `required` on Native
-  while emitting it on Web) and gate `user-invalid:` / `user-valid:` on
-  `HozoTextInput`'s `touched` state (set on blur or text change). Without an
-  authored driver prop they stay refused rather than guessing `false`.
-- **`first-letter:` on text primitives** splits static literal text at
-  compile time into an inline nested `<Text>` span (zero runtime wrapper),
-  and uses a dedicated `HozoFirstLetter` leaf for dynamic children. Only
-  properties React Native's inline nested `<Text>` actually supports
-  (typography, colour, background, decoration, text shadow, opacity) lower;
-  box/layout utilities (`flex`, padding, margin, borders) remain refused.
-- **`before:` and `after:` on box containers and text primitives** synthesize
-  leading/trailing `aria-hidden` `<View>` / `<Text>` / `<HozoInteractionView>`
-  / `<HozoText>` children with `pointerEvents="none"` for empty decorative
-  boxes and literal text for `content-['...']`. Void hosts (`TextInput`,
-  `Image`, `Svg`, `FlatList`, `Dialog`, `Progress`, `Meter`, `Separator`) and
-  dynamic CSS `content` functions remain refused.
-- **`supports-[...]:` and `not-supports-[...]:`** evaluate at compile time
-  against React Native's known Yoga / StyleSheet capability. Supported
-  capabilities (`supports-[display:flex]:`, `supports-[gap:1px]:`,
-  `not-supports-[display:grid]:`) apply with zero runtime overhead;
-  unsupported progressive-enhancement branches (`supports-[display:grid]:`)
-  omit the style with a non-blocking warning so cross-platform source builds
-  cleanly without silent drops; browser-only `selector(...)` / unknown
-  feature queries error.
-
-What remains in `NO_NATIVE_COUNTERPART` is the narrow set of eight variants
-whose underlying concept truly does not exist on React Native (`print`,
-`noscript`, `forced-colors`, `contrast-less`, `target`, `visited`,
-`autofill`, `file`).
+Several variants were first listed as having no React Native counterpart
+when the platform did have the concept: they were impossible only for a
+*stylesheet*, which cannot add elements or read props. Hozo compiles JSX,
+so `marker:`, `before:`, `after:`, `first-letter:`, the form states on
+`TextInput` and `supports-[…]:` lower on Native by writing children and
+props (RFC 021 lists how). A variant is called absent on Native only when
+what it asks about does not exist there, which
+`packages/tailwind-conformance/src/no-native-counterpart.ts` records with a
+reason for each.

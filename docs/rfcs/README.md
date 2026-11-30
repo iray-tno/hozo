@@ -69,6 +69,7 @@ so ("recorded after implementation"); the number does not.
 | [018](018-style-slot-contracts.md) | Style-slot contracts: one routing for a component's class props, and detection of unregistered ones | Compiler, patterns, UI | **Implemented (first slices)**; the slot catalog is now input F3 of [RFC 010](010-one-styling-fact-model.md) | #987 |
 | [019](019-menu-popup-layer.md) | Menu popup layer: the popup goes to the top layer so a later stacking context cannot cover it | Behaviors, patterns | **Implemented** | #1035 |
 | [020](020-compiled-tailwind-merge.md) | Compiled tailwind-merge: which `twMerge` and `cn` calls compile, and why the rest keep the real merger | Parser, compiler, Vite | **Implemented** for known arguments and a verified merger | #1676 |
+| [021](021-tailwind-variants.md) | Tailwind variants: what compiles on Web and on Native, and what drives each on Native | Parser, Web and Native compilers | **Implemented**; the rules and why are [decision 003](../decisions/003-which-variants-hozo-compiles.md) | Not assigned |
 
 ---
 
