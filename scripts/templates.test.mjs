@@ -45,6 +45,21 @@ for (const name of templateNames()) {
     }
   })
 
+  test(`the ${name} guide and the template's README open templates/${name} in StackBlitz`, () => {
+    // The link is to `main`, so it works once this directory is merged and
+    // breaks if it is renamed; this keeps the two in step.
+    const link = `https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/${name}`
+    const guide = readFileSync(
+      new URL(`../apps/landing/src/content/docs/docs/getting-started/${name}.md`, import.meta.url),
+      'utf8',
+    )
+    assert.ok(guide.includes(link), `the ${name} guide does not link ${link}`)
+    assert.ok(
+      readFileSync(path.join(dir, 'README.md'), 'utf8').includes(link),
+      `templates/${name}/README.md does not link ${link}`,
+    )
+  })
+
   test(`templates/${name} names published versions`, () => {
     const { current, text } = applyTemplateMetadata(name)
     assert.equal(current, text, 'run node scripts/template-metadata.mjs')

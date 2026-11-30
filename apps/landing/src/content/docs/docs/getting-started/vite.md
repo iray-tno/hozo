@@ -14,6 +14,14 @@ These steps start from Vite's React starter
 (`npm create vite@latest my-app -- --template react-ts`) and are built in CI
 exactly as written here, from packed packages.
 
+To see the result before setting anything up,
+[open the finished project in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/vite).
+It runs in the browser, on the WebAssembly build of the compiler, which
+StackBlitz needs because it cannot load a native addon; compiles there are
+about half as fast as on your machine. The same project is
+[on GitHub](https://github.com/iray-tno/hozo/tree/main/templates/vite) to
+copy with `npx degit iray-tno/hozo/templates/vite my-app`.
+
 ```sh
 npm install --save-dev @hozo/vite @hozo/compiler
 npm install @hozo/core
