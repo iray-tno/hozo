@@ -313,6 +313,25 @@ for (const [docPath, expectedText] of [
   )
 }
 
+{
+  const media = readFileSync(
+    path.join(dist, 'docs/graphics-and-media/media/playback/index.html'),
+    'utf8',
+  )
+  const islands = media.match(/<astro-island\b[^>]*>/g) ?? []
+  checks.push(
+    [
+      media.includes('data-docs-preview="CaptionedVideo.tsx"'),
+      'Media: the video preview is missing',
+    ],
+    [media.includes('data-docs-preview="TonePlayer.tsx"'), 'Media: the audio preview is missing'],
+    [
+      islands.length === 2 && islands.every((island) => island.includes('client="visible"')),
+      'Media: the two players should hydrate when visible',
+    ],
+  )
+}
+
 // Charts render the listed source as previews. Only the interactive examples
 // hydrate; Sparkline is already an SVG in the initial HTML.
 for (const [suffix, expectedText, examples, interactive] of [
