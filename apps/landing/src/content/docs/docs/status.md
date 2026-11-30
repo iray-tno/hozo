@@ -1,40 +1,50 @@
 ---
 title: "What Hozo does not do yet"
-description: "The honest list: what is partial, manual or untested."
+description: "Where to expect manual migration, styling differences and gaps in Native device evidence."
 ---
 
-- **Migration is mostly manual.** `npx @hozo/cli dry-fit . --fix`
-  moves the React Native APIs Hozo owns (`Platform`, `Keyboard`, …) to
-  `@hozo/rn-compat` in source; components and everything else are still
-  changed by hand.
-- **No physical-device validation.** The Native backend does run on an
-  Android emulator and an iOS simulator — `.github/workflows/native.yml`
-  boots both, drives the demo app, and compares the accessibility tree
-  each platform actually produces against what the compiler said it
-  would. What is untested is real hardware. Screen readers are partly
-  automated: NVDA and VoiceOver on the Web patterns and TalkBack on the
-  demo app's controls, weekly. iOS VoiceOver, and anything those runs do
-  not reach, is still read by hand.
-  CodeBlock and Splitter share this limitation: Native layout, touch/responder
-  delivery, CodeBlock's application-provided clipboard, and TalkBack/iOS
-  VoiceOver interactions have not been checked on physical devices
-  ([#1277](https://github.com/iray-tno/hozo/issues/1277)). The maintainer deferred
-  that validation on 2026-10-26; it does not block completion of RFCs 008/009.
-  Their Web NVDA/VoiceOver recordings and Android emulator performance
-  measurements are separate evidence, not physical-device certification.
-- **Long Native code blocks have no established smooth frame budget.** The
-  [pinned Android emulator measurement](https://github.com/iray-tno/hozo/blob/main/docs/measurements/code-block-android.md)
-  completed the 10–1000-line matrix, but no tested long-block count established
-  a 60Hz rendering/update/scroll envelope; the emulator misses it for plain
-  text too. Against plain text in the same run, scrolling costs the same and a
-  one-line edit takes under 100ms at 1000 lines, but mounting is 6x slower whole
-  and 12x windowed. Give long blocks a `maxHeight` so they window; mount cost
-  is tracked in [#1420](https://github.com/iray-tno/hozo/issues/1420).
-- **The Grid subset is partial**, and the Tailwind surface is wide but not
-  complete — `@hozo/tailwind-conformance` reports exactly which utilities
-  match the real engine. Its current numbers are committed at
-  [packages/tailwind-conformance/snapshot.json](https://github.com/iray-tno/hozo/blob/main/packages/tailwind-conformance/snapshot.json),
-  published live at the [Conformance Matrix](../../conformance/),
-  and CI fails if a change moves any of them without moving that file too.
-  They are not repeated here: a number copied into prose is a number that
-  can drift from the thing it describes.
+Use this page to decide what to check before adopting Hozo. For the
+measured coverage of a specific API or styling feature, start with the
+[Conformance Matrix](../../conformance/).
+
+## Migrating an existing app
+
+Hozo does not rewrite an entire React Native app. The
+[Migration Audit](../migration/migration-audit/) identifies migration work.
+`npx @hozo/cli dry-fit . --fix` prints a diff for supported import moves,
+such as moving `Platform` and `Keyboard` to `@hozo/rn-compat`. It does not
+edit the checkout unless you add `--write`. Components and dependencies
+outside that rewrite still need review.
+
+## Styling and layout
+
+Web and Native have different layout and rendering engines. Native Grid
+is a subset, and not every Tailwind utility or variant yields a Native
+style. Check the [Tailwind guide](../guides/tailwind/) and the matrix before
+depending on a Web-only effect. The matrix uses the
+[committed conformance snapshot](https://github.com/iray-tno/hozo/blob/main/packages/tailwind-conformance/snapshot.json),
+so this page does not keep a separate set of counts.
+
+## Native device and accessibility evidence
+
+Hozo's [Native integration workflow](https://github.com/iray-tno/hozo/blob/main/.github/workflows/native.yml)
+checks an Android emulator and an iOS simulator. Selected interactions
+also have automated speech evidence (Web NVDA/VoiceOver and Android
+TalkBack). A build, an accessibility-tree check and speech on real hardware
+are different checks. Test the device, input method and screen reader
+that your app needs; in particular, do not infer iOS VoiceOver speech
+from a simulator tree.
+
+Native CodeBlock and Splitter behaviour on physical devices remains
+unverified. That includes touch and responder delivery, screen-reader
+interactions, and CodeBlock's app-supplied clipboard.
+[#1277](https://github.com/iray-tno/hozo/issues/1277) was closed as a
+deferral, not as a validation pass.
+
+## Large Native code blocks
+
+Give long [CodeBlock](../components/code-block/) content a `maxHeight` so
+it can window. The [Android emulator measurement](https://github.com/iray-tno/hozo/blob/main/docs/measurements/code-block-android.md)
+did not establish a 60 Hz budget for long blocks. See the measurement
+for the tested counts and the comparison against plain text, and
+[#1420](https://github.com/iray-tno/hozo/issues/1420) for mount cost.

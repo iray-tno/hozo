@@ -25,6 +25,7 @@
     "@hozo/svg": "workspace:*",
     "@hozo/three": "workspace:*",
     "@hozo/ui": "workspace:*",
+    "@hozo/webview": "workspace:*",
     "@tailwindcss/vite": "^4.0.9",
     "astro": "^7.2.10",
     "codejar": "^4.3.0",

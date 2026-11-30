@@ -1,0 +1,51 @@
+---
+title: "RFCs and design notes"
+description: "Find Hozo's proposals, implementation trackers and settled design decisions by topic."
+sidebar:
+  order: 4
+---
+
+Start here when you want to know **why a feature works this way** or
+where a proposed change is being discussed. For how to use a feature
+today, use its guide or reference page instead.
+
+- An **RFC** describes a design and what evidence would validate it. It can
+  be a draft, partially implemented, or superseded. Check the status and
+  tracker in the [RFC index](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/README.md).
+- A [**design decision**](../decisions/) records a decision the project
+  has made. If a later decision supersedes part of an RFC, follow that
+  decision for the affected scope.
+- The [**Conformance Matrix**](../../../conformance/) reports measured
+  behaviour. An RFC or a closed tracker is not evidence that every
+  scenario in the design has been verified.
+
+## Compiler and styling
+
+- [RFC 007: Tailwind precedence](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/007-canonical-tailwind-order.md)
+  and [RFC 010: shared styling facts](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/010-one-styling-fact-model.md).
+  See [Architecture](../architecture/) for where those decisions apply.
+- [RFC 006: Native text inheritance](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/006-native-text-inheritance.md)
+  is useful background; [decision 013](https://github.com/iray-tno/hozo/blob/main/docs/decisions/013-text-inheritance-compiled-where-visible.md)
+  supersedes it for the default.
+
+## Components, navigation and graphics
+
+- [Runtime behaviors (001)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/001-universal-behaviors.md),
+  [Dialog (002)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/002-universal-dialog.md)
+  and [navigation (003)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/003-universal-navigation-and-links.md)
+  describe cross-platform interaction and accessibility contracts.
+- [3D renderer families (004)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/004-three-renderer-families.md),
+  [media (005)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/005-universal-media.md)
+  and [charts (015)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/015-charts.md)
+  describe which parts are shared and which belong to the platform.
+- [Splitter (008)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/008-window-splitter.md),
+  [Code blocks (009)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/009-code-blocks.md)
+  and [Windowed Table (014)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/014-windowed-table.md)
+  describe authoring, layout and interaction for specific components.
+
+## Tooling
+
+- [CLI (011)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/011-hozo-cli.md),
+  [add (012)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/012-hozo-add.md)
+  and [init (013)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/013-hozo-init.md)
+  cover adopting Hozo and bringing components into your app.

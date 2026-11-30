@@ -6,8 +6,24 @@ sidebar:
   order: 1
 ---
 
+import DocsCodeBlock from '../../../../../components/docs/DocsCodeBlock.astro'
+import { MessageFrame } from '../../../../../examples/webview/MessageFrame.tsx'
+import messageFrameSource from '../../../../../examples/webview/MessageFrame.tsx?raw'
+
 Start with a named [WebView](../). This example uses its bridge for a low-risk
 signal: tell the host when an embedded help panel is ready.
+
+## Try the browser bridge
+
+Press **Send ready** inside the frame and watch the host count the message.
+This demo permits scripts only in its own inline page. The sandbox gives it
+an opaque origin (`"null"`); that is an expected property of this demo, not
+a trusted origin for a hosted page. The sender targets the host page's
+own origin. The hosted example below checks the embedded site's real origin.
+Keep this inline document fixed; do not interpolate user-supplied HTML into it.
+
+<MessageFrame client:visible />
+<DocsCodeBlock code={messageFrameSource.trim()} lang="tsx" title="MessageFrame.tsx" />
 
 ## Send a message from the page
 
