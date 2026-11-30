@@ -548,9 +548,6 @@ pub(super) fn collect_from_expr<'a>(
             css::expr_ref_class(capture.reference),
             expr,
         )),
-        ConditionExpr::ClassConflict(conflict) => {
-            out.push((conflict.reference, css::conflict_ref_class(conflict), expr))
-        }
         ConditionExpr::Not(inner) => collect_from_expr(inner, out),
         ConditionExpr::And(a, b) | ConditionExpr::Or(a, b) => {
             collect_from_expr(a, out);

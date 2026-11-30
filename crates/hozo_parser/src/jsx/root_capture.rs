@@ -379,11 +379,6 @@ fn rebase_captures(condition: &mut Condition, from: SourceSpan, to: SourceSpan, 
     fn walk(expression: &mut ConditionExpr, from: SourceSpan, to: SourceSpan, by: usize) {
         match expression {
             ConditionExpr::Captured(capture) => rebase(capture, from, to, by),
-            ConditionExpr::ClassConflict(conflict) => {
-                if let Some(capture) = conflict.capture.as_mut() {
-                    rebase(capture, from, to, by);
-                }
-            }
             ConditionExpr::Not(inner) => walk(inner, from, to, by),
             ConditionExpr::And(a, b) | ConditionExpr::Or(a, b) => {
                 walk(a, from, to, by);

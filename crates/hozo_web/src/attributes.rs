@@ -118,17 +118,6 @@ pub(super) fn render_condition_expr(source: &str, expr: &hozo_ir::ConditionExpr)
             hozo_ir::ClassEvaluation::binding(source, capture.plan),
             capture.index
         ),
-        ConditionExpr::ClassConflict(conflict) => {
-            let value = match &conflict.capture {
-                Some(capture) => format!(
-                    "{}[{}]",
-                    hozo_ir::ClassEvaluation::binding(source, capture.plan),
-                    capture.index
-                ),
-                None => format!("({})", source_text(source, conflict.reference)),
-            };
-            format!("/{}/.test({})", conflict.pattern, value)
-        }
         ConditionExpr::RawJs(expr) => expr.clone(),
         ConditionExpr::Not(inner) => format!("!({})", render_condition_expr(source, inner)),
         ConditionExpr::And(a, b) => {

@@ -277,20 +277,6 @@ pub(super) fn render_stylex_condition(source: &str, condition: &ConditionExpr) -
                 capture.index
             )
         }
-        ConditionExpr::ClassConflict(conflict) => {
-            let value = match &conflict.capture {
-                Some(capture) => format!(
-                    "{}[{}]",
-                    ClassEvaluation::binding(source, capture.plan),
-                    capture.index
-                ),
-                None => source
-                    .get(conflict.reference.0.start as usize..conflict.reference.0.end as usize)
-                    .unwrap_or("false")
-                    .to_string(),
-            };
-            format!("/{}/.test({value})", conflict.pattern)
-        }
         ConditionExpr::RawJs(expr) => expr.clone(),
         ConditionExpr::Not(inner) => format!("!({})", render_stylex_condition(source, inner)),
         ConditionExpr::And(left, right) => format!(
