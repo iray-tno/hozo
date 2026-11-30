@@ -1,5 +1,37 @@
 # Native development bundle allowance
 
+## 561,000: semantics components out of the entry (#2462)
+
+`@hozo/semantics` defined its Native components in its entry, and
+`@hozo/metro` binds an import to the module that defines the name. So an
+app that drew one landmark, or whose compiled `Badge` or `Meter` leaf
+imported from the entry, loaded every re-export beside it: `Breadcrumb`
+and the `Link` it draws, `Table`, `Meter` and the disclosure. The entry now
+only re-exports; the components live in `elements.native`, `details.native`
+and `meter.native`, and the compiled `HozoBadge` and `HozoMeter` leaves
+import those directly. The bundle check now rejects the semantics entry as
+it does the other barrels.
+
+Measured on Windows with fresh package builds and the iOS development
+bundle, before (main `651afb73`) and after:
+
+| Entry | Before | After |
+| --- | ---: | ---: |
+| Census screen (`index.js`) | 562,197 | 558,606 |
+| A screen with one `Main` and one `Badge` | 111,848 | 67,377 |
+
+The census figure before matches the Pages runs below. The census draws a
+`Breadcrumb`, which #2433 added to it, so part of the 2,788 recorded below
+was the demo using the component rather than the facade carrying it; the
+module (2,500) is still in the census bundle after the change. What the
+census no longer loads is the 17,735-unit entry, in exchange for the
+11,069-unit `elements.native` and the 3,072-unit `meter.native`. The small
+screen shows the cost for an app that draws no trail and no table: those
+modules and their dependencies are gone.
+
+The ceiling of **561,000** leaves 2,394 and rejects the 562,197 before the
+change.
+
 ## 565,000: Breadcrumb in the facade
 
 Raised with maintainer approval before the 0.6.0 release. The figure is
