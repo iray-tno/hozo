@@ -1,5 +1,13 @@
 # @hozo/three
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies [[`44387c9`](https://github.com/iray-tno/hozo/commit/44387c99312117b1d10366af07c0b538ed5101f4), [`9e38f6d`](https://github.com/iray-tno/hozo/commit/9e38f6d2cba404085e3dee603c2e31503058dae8), [`ce6f865`](https://github.com/iray-tno/hozo/commit/ce6f8657f923303f2cc584208b60f41245ee8300), [`d9a681c`](https://github.com/iray-tno/hozo/commit/d9a681cce9d1127b587acae34790d5829ff49b13), [`8f8a2c1`](https://github.com/iray-tno/hozo/commit/8f8a2c159bd532e248572b4a8313bbd6a6b86189), [`44a8f8c`](https://github.com/iray-tno/hozo/commit/44a8f8c100cf5bcc5eb2ebd46573891eca4264e9)]:
+  - @hozo/canvas@0.6.0
+  - @hozo/engine@0.6.0
+
 ## 0.5.1
 
 ### Patch Changes

@@ -1,5 +1,24 @@
 # @hozo/canvas
 
+## 0.6.0
+
+### Minor Changes
+
+- [#2401](https://github.com/iray-tno/hozo/pull/2401) [`44387c9`](https://github.com/iray-tno/hozo/commit/44387c99312117b1d10366af07c0b538ed5101f4) Thanks [@iray-tno](https://github.com/iray-tno)! - Add portable `blendMode` (`CanvasBlendMode`) and `strokeDash` props to `@hozo/canvas` on both Web Canvas 2D and Native Skia, and lower `mix-blend-*` and uniform `border-solid`/`border-dashed`/`border-dotted`/`border-none` utilities in `@hozo/compiler`.
+
+- [#2401](https://github.com/iray-tno/hozo/pull/2401) [`9e38f6d`](https://github.com/iray-tno/hozo/commit/9e38f6d2cba404085e3dee603c2e31503058dae8) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `skewX` and `skewY` to `CanvasTransform` across Web Canvas 2D, Native Skia, and hit testing, and lower `skew-*`, `skew-x-*`, and `skew-y-*` utilities on `Canvas.Group` in `@hozo/compiler`.
+
+- [#2372](https://github.com/iray-tno/hozo/pull/2372) [`ce6f865`](https://github.com/iray-tno/hozo/commit/ce6f8657f923303f2cc584208b60f41245ee8300) Thanks [@iray-tno](https://github.com/iray-tno)! - Lower uniform `rounded-*` utilities to `radius` on `Canvas.RoundedRect` and lower `opacity-*` plus 2D `translate-*`, `scale-*`, and `rotate-*` utilities to `opacity` and `transform` props on `Canvas.Group` (with optional `className` typing on `GroupProps`).
+
+- [#2401](https://github.com/iray-tno/hozo/pull/2401) [`d9a681c`](https://github.com/iray-tno/hozo/commit/d9a681cce9d1127b587acae34790d5829ff49b13) Thanks [@iray-tno](https://github.com/iray-tno)! - Add portable `shadow` (`CanvasShadow`), `shadowColor`, and `blur` props to `@hozo/canvas` on both Web Canvas 2D and Native Skia, and lower `blur-*`, `drop-shadow-*`, `text-shadow-*`, and zero-spread `shadow-2xs`/`shadow-xs`/`shadow-none`/`shadow-<color>` utilities in `@hozo/compiler`.
+
+- [#2401](https://github.com/iray-tno/hozo/pull/2401) [`8f8a2c1`](https://github.com/iray-tno/hozo/commit/8f8a2c159bd532e248572b4a8313bbd6a6b86189) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `textTransform`, `textDecorationLine`, `textDecorationColor`, `textDecorationThickness`, and `textDecorationStyle` to `Canvas.Text` across Web Canvas 2D, Native Skia, text measurement/wrapping, and hit testing, and lower `uppercase`/`lowercase`/`capitalize`/`normal-case`, `underline`/`overline`/`line-through`/`no-underline`, and `decoration-*` utilities in `@hozo/compiler`.
+
+### Patch Changes
+
+- Updated dependencies [[`44a8f8c`](https://github.com/iray-tno/hozo/commit/44a8f8c100cf5bcc5eb2ebd46573891eca4264e9)]:
+  - @hozo/engine@0.6.0
+
 ## 0.5.1
 
 ### Patch Changes
