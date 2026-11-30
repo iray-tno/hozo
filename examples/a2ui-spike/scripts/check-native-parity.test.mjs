@@ -184,7 +184,8 @@ async function buildNativeCatalogHarness() {
             namespace: 'hozo-primitives-subset',
           }))
           builder.onLoad({ filter: /.*/, namespace: 'hozo-primitives-subset' }, () => ({
-            contents: `export { Button } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
+            // The semantics barrel used for Badge also loads Breadcrumb, which imports Link.
+            contents: `export { Button, Link } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
             loader: 'ts',
             resolveDir: repoRoot,
           }))
