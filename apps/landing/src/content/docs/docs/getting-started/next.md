@@ -8,6 +8,12 @@ sidebar:
 Works with both bundlers — Turbopack (the default from Next 16) and
 `next build --webpack`.
 
+To see the result before setting anything up,
+[open the finished project in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/next).
+It runs in the browser using the WebAssembly build of the compiler.
+The same project is [on GitHub](https://github.com/iray-tno/hozo/tree/main/templates/next)
+to copy with `npx degit iray-tno/hozo/templates/next my-app`.
+
 ```sh
 npm install --save-dev @hozo/next @hozo/compiler
 npm install @hozo/core

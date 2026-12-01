@@ -1,0 +1,27 @@
+{
+  "name": "hozo-next-starter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "stackblitz": {
+    "startCommand": "npm install --no-save --force @hozo/compiler-wasm32-wasi@0.6.0 && npm run dev"
+  },
+  "dependencies": {
+    "@hozo/core": "^0.6.0",
+    "next": "^16.4.6",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@hozo/compiler": "^0.6.0",
+    "@hozo/next": "^0.6.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "typescript": "^5.9.3"
+  }
+}
