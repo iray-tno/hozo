@@ -79,3 +79,36 @@ fn a_dialog_lowers_to_hozo_dialog_and_imports_from_runtime() {
         output.runtime_imports
     );
 }
+
+#[test]
+fn a_dialog_whose_props_arrive_in_a_spread_is_not_called_a_trap() {
+    // How a component library wraps one: the caller's `onClose` is in
+    // `rest`, and the warning would name a file nobody using it can edit.
+    let output = lower_source(
+        "import { Dialog } from '@hozo/core'\nexport function D(props) { const { tone, ...rest } = props; return <Dialog {...rest} accessibilityLabel=\"Modal\">x</Dialog> }\n",
+    );
+    assert!(
+        !output
+            .diagnostics
+            .iter()
+            .any(|d| d.code == hozo_ir::DiagnosticCode::A11yDialogWithoutDismiss),
+        "{:?}",
+        output.diagnostics
+    );
+}
+
+#[test]
+fn a_dialog_whose_spread_provably_lacks_on_close_still_is() {
+    // `onClose` taken out by name, so the spread cannot carry it.
+    let output = lower_source(
+        "import { Dialog } from '@hozo/core'\nexport function D({ onClose, ...rest }) { return <Dialog {...rest} accessibilityLabel=\"Modal\">x</Dialog> }\n",
+    );
+    assert!(
+        output
+            .diagnostics
+            .iter()
+            .any(|d| d.code == hozo_ir::DiagnosticCode::A11yDialogWithoutDismiss),
+        "{:?}",
+        output.diagnostics
+    );
+}

@@ -17,8 +17,36 @@ import type { CompileDiagnostic } from './index.ts'
 /** Where an integration sends a warning. */
 export type WarnFn = (message: string) => void
 
-export function formatDiagnostic(diagnostic: CompileDiagnostic): string {
-  return `[hozo] ${diagnostic.code}: ${diagnostic.message}`
+/**
+ * One line for a diagnostic, naming the file when there is one. Vite prints
+ * a plugin's warning without the module it came from, so a warning without
+ * the name was one nobody could find (#2491).
+ */
+export function formatDiagnostic(diagnostic: CompileDiagnostic, filename?: string): string {
+  const where = filename ? `${displayPath(filename)}: ` : ''
+  return `[hozo] ${where}${diagnostic.code}: ${diagnostic.message}`
+}
+
+/** Relative to where the build was started, when it is under it. */
+function displayPath(filename: string): string {
+  const file = filename.replaceAll('\\', '/')
+  const cwd = typeof process === 'undefined' ? '' : `${process.cwd().replaceAll('\\', '/')}/`
+  return cwd && file.startsWith(cwd) ? file.slice(cwd.length) : file
+}
+
+/**
+ * Whether a file belongs to an installed package rather than the project.
+ *
+ * A package that ships source, as `@hozo/ui` does, is compiled with the
+ * app, and its warnings are about code the app's author cannot edit: 58 of
+ * them on a build that used four of its components (#2491). They are its
+ * maintainers' to act on, where the package is built from its own repository,
+ * not under `node_modules`. In a workspace, a linked package resolves to its
+ * real path and still warns.
+ */
+export function isInstalledPackage(filename: string): boolean {
+  // Metro names files relative to the project root, with no leading slash.
+  return /(?:^|[\\/])node_modules[\\/]/.test(filename)
 }
 
 /**
@@ -41,7 +69,10 @@ export function reportDiagnostics(
       .join('\n')
     throw new Error(`[hozo] ${filename} cannot be compiled:\n${detail}`)
   }
+  // After the errors: an installed package that cannot be compiled still
+  // stops the build, which is a problem the app does have.
+  if (isInstalledPackage(filename)) return
   for (const diagnostic of diagnostics) {
-    warn(formatDiagnostic(diagnostic))
+    warn(formatDiagnostic(diagnostic, filename))
   }
 }

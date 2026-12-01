@@ -299,6 +299,18 @@ impl PropSet {
         Some(false)
     }
 
+    /// Whether a `Dialog` may have an `onClose`: written, or possibly in a
+    /// spread that does not provably leave it out. A wrapper that passes its
+    /// props on (`<Dialog {...rest} />`) is how a component library builds
+    /// its own dialog, and its caller supplies the `onClose`; saying the
+    /// modal is a trap there is a warning nobody reading the file can act on.
+    pub fn may_have_on_close(&self) -> bool {
+        self.has_on_close
+            || self.passthrough.iter().any(|prop| {
+                prop.is_spread && !prop.spread_excludes.iter().any(|key| key == "onClose")
+            })
+    }
+
     /// Whether anything on this element makes it a control.
     ///
     /// The modelled interaction props plus any passthrough one spelled
