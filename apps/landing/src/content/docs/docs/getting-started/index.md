@@ -30,7 +30,9 @@ stack:
 | TanStack Start | `@hozo/vite` | [TanStack Start](./tanstack-start/) |
 
 To try Hozo without installing anything,
-[open the Vite page's project in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/vite).
+[open the Vite page's project in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/vite),
+or [a sales dashboard](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard)
+with charts, a table and forms built from the published packages.
 
 ## The one option most projects need
 
