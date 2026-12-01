@@ -35,6 +35,10 @@ export const MODULAR_SOURCES = [
   '@hozo/typography',
   '@hozo/behaviors',
   '@hozo/form',
+  // Source-distributed, and the largest barrel of all: one `Button` from its
+  // entry loaded every component and the patterns behind them, 1,056,503
+  // units of Hozo code against 164,298 for the module that defines it.
+  '@hozo/ui',
 ] as const
 
 interface Origin {
