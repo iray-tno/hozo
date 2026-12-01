@@ -72,7 +72,11 @@ export function withHozo<T extends Record<string, unknown>>(
   // Turbopack resolves loader names against the *project* root, and in a
   // workspace this package is a symlink under a `node_modules/.pnpm` path
   // that a bare name doesn't reach.
-  const loader = createRequire(import.meta.url).resolve('../loader.js')
+  //
+  // The CommonJS entry, which webpack `require`s, rather than `loader.js`,
+  // which it would `import()`: in a WebContainer (StackBlitz) that
+  // `import()` fails. See `loader.cjs`.
+  const loader = createRequire(import.meta.url).resolve('../loader.cjs')
 
   // Deliberately no `as`: that field tells Turbopack the loader changed the
   // source kind. Hozo returns TSX as TSX and TS as TS; declaring `as` here
