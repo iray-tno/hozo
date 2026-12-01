@@ -313,3 +313,24 @@ fn static_list_and_items_keep_native_roles() {
         "<View accessibilityRole=\"list\"><View role=\"listitem\"><Text>First</Text></View></View>"
     );
 }
+
+#[test]
+fn a_dialog_whose_props_arrive_in_a_spread_is_not_called_a_trap() {
+    // Same as Web: a wrapper's caller supplies `onClose` through `rest`.
+    let source = r#"
+            import { Dialog } from '@hozo/core'
+            export function D({ tone, ...rest }) {
+              return <Dialog {...rest} accessibilityLabel="Confirm" />
+            }
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(
+        !output
+            .diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::A11yDialogWithoutDismiss),
+        "{:?}",
+        output.diagnostics
+    );
+}

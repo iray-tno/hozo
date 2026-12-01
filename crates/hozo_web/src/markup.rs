@@ -525,7 +525,7 @@ fn dialog_attrs(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'static
             span: node.span,
         });
     }
-    if !node.props.has_on_close {
+    if !node.props.may_have_on_close() {
         diagnostics.push(Diagnostic {
             code: DiagnosticCode::A11yDialogWithoutDismiss,
             severity: Severity::Warning,
