@@ -140,3 +140,37 @@ test("another Hozo package's import from the engine entry skips the DOM half", (
   )
   assert.match(out, /import \{ hozoPreflight \} from '@hozo\/engine\/project'/, out)
 })
+
+// `@hozo/ui` ships its source: `exports` names `./src/index.ts`, with no
+// `react-native` condition, and the leaves are `.tsx`. Its entry only
+// re-exports, so without the rewrite one `Button` loaded every component.
+const uiDir = path.join(root, 'node_modules', '@hozo', 'ui')
+mkdirSync(path.join(uiDir, 'src'), { recursive: true })
+writeFileSync(
+  path.join(uiDir, 'package.json'),
+  JSON.stringify({ name: '@hozo/ui', exports: { '.': './src/index.ts' } }),
+)
+writeFileSync(
+  path.join(uiDir, 'src', 'index.ts'),
+  [
+    'export {',
+    '  HozoButton as Button,',
+    '  HozoButton,',
+    '  type HozoButtonProps as ButtonProps,',
+    "} from './button.tsx'",
+    "export { Card } from './card.tsx'",
+  ].join('\n'),
+)
+writeFileSync(path.join(uiDir, 'src', 'button.tsx'), 'export function HozoButton() {}')
+writeFileSync(path.join(uiDir, 'src', 'card.tsx'), 'export function Card() {}')
+
+test('a source-distributed @hozo/ui import goes to the component that defines it', () => {
+  const out = rewrite("import { Button, type ButtonProps } from '@hozo/ui'\n")
+  assert.match(
+    out,
+    /^import \{ HozoButton as Button \} from "\.\.\/node_modules\/@hozo\/ui\/src\/button\.tsx"$/m,
+    out,
+  )
+  assert.match(out, /^import \{ type ButtonProps \} from '@hozo\/ui'$/m, out)
+  assert.doesNotMatch(out, /card\.tsx/, out)
+})
