@@ -214,3 +214,78 @@ test('an explicit override is authoritative and failures are actionable', () => 
       error.message.includes('HOZO_NATIVE_BINDING'),
   )
 })
+
+function notFound(specifier: string): Error {
+  return Object.assign(new Error(`Cannot find module '${specifier}'\nRequire stack:\n- x.js`), {
+    code: 'MODULE_NOT_FOUND',
+  })
+}
+
+test('says why each candidate failed, and what to install where a native addon cannot load', (t) => {
+  withoutOverride(t)
+  // StackBlitz: its installer picks the Linux package, which a WebContainer
+  // cannot load, and skips the WASI one.
+  let message = ''
+  try {
+    loadNativeBinding({
+      localPath: 'local.node',
+      platform: 'linux',
+      arch: 'x64',
+      libc: 'gnu',
+      require(specifier) {
+        if (specifier === '@hozo/compiler-linux-x64-gnu') {
+          throw new Error('Error loading shared library: dlopen is not supported\nmore detail')
+        }
+        throw notFound(specifier)
+      },
+    })
+  } catch (error) {
+    message = (error as Error).message
+  }
+  assert.match(message, /- local\.node: not installed\n/)
+  assert.match(
+    message,
+    /- @hozo\/compiler-linux-x64-gnu: Error loading shared library: dlopen is not supported\n/,
+  )
+  assert.ok(!message.includes('more detail'))
+  assert.match(message, /- @hozo\/compiler-wasm32-wasi: not installed\n/)
+  assert.match(message, /compiler-linux-x64-gnu is installed but could not be loaded/)
+  assert.ok(message.includes(`install ${WASI_PACKAGE_NAME}`))
+})
+
+test('a present package missing its own dependency is not reported as not installed', (t) => {
+  withoutOverride(t)
+  assert.throws(
+    () =>
+      loadNativeBinding({
+        localPath: 'local.node',
+        platform: 'darwin',
+        arch: 'arm64',
+        require(specifier) {
+          if (specifier === '@hozo/compiler-darwin-arm64') throw notFound('@emnapi/core')
+          throw notFound(specifier)
+        },
+      }),
+    (error: Error) =>
+      error.message.includes("- @hozo/compiler-darwin-arm64: Cannot find module '@emnapi/core'") &&
+      error.message.includes('is installed but could not be loaded'),
+  )
+})
+
+test('a missing platform package still says to install @hozo/compiler normally', (t) => {
+  withoutOverride(t)
+  assert.throws(
+    () =>
+      loadNativeBinding({
+        localPath: 'local.node',
+        platform: 'win32',
+        arch: 'x64',
+        require(specifier) {
+          throw notFound(specifier)
+        },
+      }),
+    (error: Error) =>
+      error.message.includes('- @hozo/compiler-win32-x64-msvc: not installed') &&
+      error.message.includes('Install @hozo/compiler normally'),
+  )
+})
