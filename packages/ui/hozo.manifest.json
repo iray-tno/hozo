@@ -1250,6 +1250,7 @@
     "max-h-80",
     "max-h-[85vh]",
     "max-w-[85vw]",
+    "max-w-full",
     "max-w-lg",
     "max-w-md",
     "max-w-xl",

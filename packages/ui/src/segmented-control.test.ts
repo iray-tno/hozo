@@ -103,3 +103,12 @@ test('a disabled segment keeps its place and says so', () => {
   assert.equal(disabled.length, 1)
   assert.match(disabled[0] as string, /tabindex="-1"/)
 })
+
+test('the strip is never wider than its container, so the segments can shrink (#2505)', () => {
+  // `inline-flex` takes its content's width, and `min-w-0` on the segments
+  // only helps if something caps the strip: three labels in a phone header
+  // pushed a 320px page 2px wide.
+  const strip = render().match(/<div[^>]*role="radiogroup"[^>]*>/)?.[0] ?? ''
+  assert.match(strip, /\binline-flex\b/)
+  assert.match(strip, /\bmax-w-full\b/)
+})
