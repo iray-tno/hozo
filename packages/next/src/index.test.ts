@@ -45,7 +45,9 @@ test("registers the loader with both of Next's bundlers", () => {
   }
 
   const rule = config.turbopack.rules['*.tsx']
-  assert.match(rule.loaders[0].loader, /loader\.js$/)
+  // The CommonJS entry: webpack would `import()` `loader.js`, which fails
+  // in a WebContainer.
+  assert.match(rule.loaders[0].loader, /loader\.cjs$/)
   // `as` means "the loader changed this module into that source kind".
   // Hozo preserves TS/TSX, and claiming otherwise makes an imported TSX
   // module re-enter Turbopack as `child.tsx.tsx`.
@@ -53,7 +55,7 @@ test("registers the loader with both of Next's bundlers", () => {
   assert.equal(config.turbopack.rules['*.ts'].as, undefined)
 
   const webpack = config.webpack({}, {})
-  assert.match(webpack.module.rules[0].use![0].loader, /loader\.js$/)
+  assert.match(webpack.module.rules[0].use![0].loader, /loader\.cjs$/)
 })
 
 test('passes unloweredReactNativeJsx policy to both Next bundlers', () => {
