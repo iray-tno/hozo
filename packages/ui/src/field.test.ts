@@ -1,6 +1,6 @@
 /**
- * The look, which is all `Field` adds here; the wiring is `@hozo/form`'s and
- * is tested there.
+ * The look is this package's; the wiring is `@hozo/form`'s. Exercise them
+ * together with the real Input, as the dashboard does.
  */
 
 import assert from 'node:assert/strict'
@@ -8,13 +8,13 @@ import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { Field, type FieldControl, type FieldProps } from './index.ts'
+import { Field, type FieldControl, type FieldProps, Input } from './index.ts'
 
 const render = (props: Partial<FieldProps> = {}) =>
   renderToStaticMarkup(
     createElement(Field, {
       label: 'Email',
-      children: (control: FieldControl) => createElement('input', { type: 'email', ...control }),
+      children: (control: FieldControl) => createElement(Input, { type: 'email', ...control }),
       ...props,
     } as FieldProps),
   )

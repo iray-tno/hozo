@@ -44,6 +44,24 @@ test('the compiled <textarea> matches the uncompiled multiline TextInput', () =>
   assert.deepEqual(attributes(compiled), attributes(fallback))
 })
 
+test('an input id survives when nativeID is absent or undefined; a supplied nativeID still wins', () => {
+  const cases: [{ id: string; nativeID?: string }, string][] = [
+    [{ id: 'field-control' }, 'field-control'],
+    [{ id: 'field-control', nativeID: undefined }, 'field-control'],
+    [{ id: 'field-control', nativeID: 'explicit-native-id' }, 'explicit-native-id'],
+  ]
+  for (const multiline of [false, true]) {
+    for (const [ids, expected] of cases) {
+      const compiled = renderToStaticMarkup(
+        createElement(multiline ? 'textarea' : 'input', hozoTextInputDomProps(ids, multiline)),
+      )
+      const fallback = renderToStaticMarkup(createElement(HozoTextInput, { ...ids, multiline }))
+      assert.equal(/\sid="([^"]+)"/.exec(fallback)?.[1], expected)
+      assert.deepEqual(attributes(compiled), attributes(fallback))
+    }
+  }
+})
+
 test('typing calls onChangeText with the text, and onChange with the event', () => {
   const seen: unknown[] = []
   const dom = hozoTextInputDomProps({
