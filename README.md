@@ -69,9 +69,10 @@ you type.
 
 To try it without installing anything, open a template in StackBlitz:
 [a sales dashboard](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard)
-with charts and forms, or
-[the Vite guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/vite).
-Both are in [`templates/`](templates/), ready to copy with `npx degit`.
+with charts and forms,
+[the Vite guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/vite),
+or [the Astro guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/astro).
+These projects are in [`templates/`](templates/), ready to copy with `npx degit`.
 
 On Vite, for example:
 

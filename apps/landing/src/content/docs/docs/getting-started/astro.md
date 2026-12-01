@@ -14,6 +14,12 @@ These steps start from Astro's minimal starter
 (`npm create astro@latest -- --template minimal`) and are built in CI
 exactly as written here, from packed packages.
 
+To see the result before setting anything up,
+[open the finished project in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/astro).
+It runs in the browser using the WebAssembly build of the compiler.
+The same project is [on GitHub](https://github.com/iray-tno/hozo/tree/main/templates/astro)
+to copy with `npx degit iray-tno/hozo/templates/astro my-app`.
+
 ```sh
 npm install --save-dev @hozo/vite @hozo/compiler
 npm install @hozo/core @astrojs/react react react-dom
