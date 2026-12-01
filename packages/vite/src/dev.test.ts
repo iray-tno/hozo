@@ -953,3 +953,39 @@ test('without Tailwind’s plugin, the same partial walk still reports the file 
     missing.join('\n'),
   )
 })
+
+// During dev Vite runs `buildStart` for the client environment only, and a
+// server that is not in middleware mode starts it when it listens. Astro loads
+// its content config through the SSR environment before it listens, so the
+// first transform the plugin saw arrived with no project scanned, threw, and
+// left the site's docs collection empty.
+test('a server-side transform before the server listens still compiles', async () => {
+  const root = project({
+    'App.tsx': `import { View } from '@hozo/core'\nexport const App = () => <View className="p-4" />\n`,
+    'Card.tsx': `import { View } from '@hozo/core'\nexport const Card = () => <View className="m-2" />\n`,
+    'accent.ts': "export const accent = () => 'bg-emerald-500'\n",
+  })
+  const server = await createServer({
+    root,
+    configFile: false,
+    logLevel: 'silent',
+    server: { watch: null, preTransformRequests: false },
+    resolve: {
+      alias: {
+        'react/jsx-dev-runtime': createRequire(import.meta.url).resolve('react/jsx-dev-runtime'),
+        ...generatedAliases(),
+      },
+    },
+    plugins: [hozo()],
+  })
+  servers.push(server)
+
+  const result = await server.environments.ssr.transformRequest('/App.tsx')
+  assert.match(result?.code ?? '', /hozo-view/)
+  // The scan ran: a class from a file no request has reached is a candidate.
+  assert.match(candidates(root), /\.bg-emerald-500/)
+  // The client's own start afterwards is not a second scan that fails.
+  await server.environments.client.pluginContainer.buildStart({})
+  const again = await server.environments.client.transformRequest('/Card.tsx')
+  assert.match(again?.code ?? '', /hozo-view/)
+})

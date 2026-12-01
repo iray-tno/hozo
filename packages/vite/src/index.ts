@@ -52,7 +52,7 @@ import {
   withOwnerPackageCandidates,
   writeFileIfChanged,
 } from '@hozo/compiler/project'
-import type { Plugin, ResolvedConfig } from 'vite'
+import type { Plugin, ResolvedConfig, Rollup } from 'vite'
 import { contentRevision, ViteCandidateInventory } from './candidate-inventory.ts'
 import { injectedDependencies } from './injected-deps.ts'
 import type { ViteOwnerCandidatePlan } from './owner-candidates.ts'
@@ -194,6 +194,11 @@ function configureHozo(
     async transform(code, id) {
       const file = scannableFile(id, admitted)
       if (!file || !accepts(file)) return
+      if (!started) {
+        startedLazily = true
+        started = startProject(this)
+      }
+      await started
 
       const request = Symbol(id)
       const checkOwnerEpoch = ownerSession.captureRequestGuard()
@@ -427,6 +432,110 @@ function configureHozo(
     ...pass(isTransformedSource),
   }
 
+  /**
+   * Scans the project and prepares the stylesheets: Rollup's `buildStart`.
+   *
+   * During dev Vite runs `buildStart` for the client environment alone, and
+   * a server that is not in middleware mode only when it listens. A
+   * transform can come first -- Astro loads its content config through the
+   * SSR environment before it listens -- so the transform starts the
+   * project itself when nothing has, and the later client start reuses it.
+   */
+  const startProject = async (context: Rollup.PluginContext) => {
+    ownerSession.reset()
+    stylesheets.invalidateEpoch()
+
+    const environment = context.environment?.name ?? 'default'
+    inventory =
+      resolvedConfig?.command === 'build'
+        ? new ViteCandidateInventory(environment, options.sources)
+        : undefined
+    if (inventory) {
+      // Retire old evidence before snapshot acquisition or scanning can
+      // fail, not only after those operations happen to succeed.
+      const directory = path.join(root, CACHE_DIR)
+      mkdirSync(directory, { recursive: true })
+      inventoryPath = path.join(
+        directory,
+        `candidate-inventory-${encodeURIComponent(environment)}.json`,
+      )
+      writeFileIfChanged(
+        inventoryPath,
+        JSON.stringify({ schema: 1, status: 'collecting', finalOrderingReady: false }),
+      )
+    }
+
+    const warn = (message: string) => context.warn(message)
+    const current = await stylesheets.currentEpoch(root, warn, stylexModules)
+    const discoveredProject = await ownerSession.initialize({
+      root,
+      options,
+      resolvedConfig,
+      current,
+      inventory,
+      resolve: (specifier, importer) => context.resolve(specifier, importer, { skipSelf: true }),
+      addWatchFile: (file) => context.addWatchFile(file),
+      warn,
+    })
+    for (const dependency of current.watchFiles) context.addWatchFile(dependency)
+
+    // The whole project, not just what the bundler happens to reach: a
+    // class can be produced by a module the graph never resolves
+    // statically.
+    const project =
+      (ownerSession.hasCarriers() ? undefined : discoveredProject) ??
+      scanProject(root, options.content, options.sources, ownerSession.carrierContributions())
+    const ownerContributions = ownerSession.ownerContributions()
+    const cache = ownerContributions
+      ? withOwnerPackageCandidates(project, ownerContributions, options.sources)
+      : project.cache
+    stylesheets.initProject(project.dir, cache)
+    stylexModules = project.stylexModules
+    facts = project.facts
+
+    // Ordering names from the scan's own records, not a second read
+    // (decision 014). Only the experimental inventory still wants source.
+    for (const file of project.files) {
+      if (inventory)
+        inventory.observeAuthored(
+          JSON.stringify(['authored', file]),
+          readFileSync(file, 'utf8'),
+          cache.exportFile(file),
+        )
+      stylesheets.rememberCandidates(
+        JSON.stringify(['lexical', file]),
+        file,
+        project.facts.get(file)?.order ?? [],
+      )
+    }
+    // The captured carriers' source, which this build compiles: in the
+    // ordering seed before the first transform, as the walk's files are.
+    for (const file of ownerSession.carrierSourceFiles())
+      stylesheets.rememberCandidates(
+        JSON.stringify(['lexical', file]),
+        file,
+        project.facts.get(file)?.order ?? [],
+      )
+    project.facts.persist()
+    stylesheets.updateUniverse()
+    await resolveStylexRequests(
+      stylexModules,
+      stylexModules.resolutionRequests(),
+      async (specifier, importer) => {
+        const resolved = await context.resolve(specifier, importer, { skipSelf: true })
+        return resolved?.id
+      },
+    )
+    current.compiler.setStylexModules(stylexModules.moduleSources())
+    includedFiles = new Set(project.files)
+    await refreshCandidates(warn)
+    if (options.debug) {
+      context.info(scanSummary(project.stats))
+    }
+  }
+  let started: Promise<void> | undefined
+  let startedLazily = false
+
   return [
     {
       name: 'hozo',
@@ -453,96 +562,14 @@ function configureHozo(
       },
 
       async buildStart() {
-        ownerSession.reset()
-        stylesheets.invalidateEpoch()
-
-        const environment = this.environment?.name ?? 'default'
-        inventory =
-          resolvedConfig?.command === 'build'
-            ? new ViteCandidateInventory(environment, options.sources)
-            : undefined
-        if (inventory) {
-          // Retire old evidence before snapshot acquisition or scanning can
-          // fail, not only after those operations happen to succeed.
-          const directory = path.join(root, CACHE_DIR)
-          mkdirSync(directory, { recursive: true })
-          inventoryPath = path.join(
-            directory,
-            `candidate-inventory-${encodeURIComponent(environment)}.json`,
-          )
-          writeFileIfChanged(
-            inventoryPath,
-            JSON.stringify({ schema: 1, status: 'collecting', finalOrderingReady: false }),
-          )
+        // The client starting after a transform already started the project
+        // would scan it a second time for nothing.
+        if (startedLazily) {
+          startedLazily = false
+          return started
         }
-
-        const warn = (message: string) => this.warn(message)
-        const current = await stylesheets.currentEpoch(root, warn, stylexModules)
-        const discoveredProject = await ownerSession.initialize({
-          root,
-          options,
-          resolvedConfig,
-          current,
-          inventory,
-          resolve: (specifier, importer) => this.resolve(specifier, importer, { skipSelf: true }),
-          addWatchFile: (file) => this.addWatchFile(file),
-          warn,
-        })
-        for (const dependency of current.watchFiles) this.addWatchFile(dependency)
-
-        // The whole project, not just what the bundler happens to reach: a
-        // class can be produced by a module the graph never resolves
-        // statically.
-        const project =
-          (ownerSession.hasCarriers() ? undefined : discoveredProject) ??
-          scanProject(root, options.content, options.sources, ownerSession.carrierContributions())
-        const ownerContributions = ownerSession.ownerContributions()
-        const cache = ownerContributions
-          ? withOwnerPackageCandidates(project, ownerContributions, options.sources)
-          : project.cache
-        stylesheets.initProject(project.dir, cache)
-        stylexModules = project.stylexModules
-        facts = project.facts
-
-        // Ordering names from the scan's own records, not a second read
-        // (decision 014). Only the experimental inventory still wants source.
-        for (const file of project.files) {
-          if (inventory)
-            inventory.observeAuthored(
-              JSON.stringify(['authored', file]),
-              readFileSync(file, 'utf8'),
-              cache.exportFile(file),
-            )
-          stylesheets.rememberCandidates(
-            JSON.stringify(['lexical', file]),
-            file,
-            project.facts.get(file)?.order ?? [],
-          )
-        }
-        // The captured carriers' source, which this build compiles: in the
-        // ordering seed before the first transform, as the walk's files are.
-        for (const file of ownerSession.carrierSourceFiles())
-          stylesheets.rememberCandidates(
-            JSON.stringify(['lexical', file]),
-            file,
-            project.facts.get(file)?.order ?? [],
-          )
-        project.facts.persist()
-        stylesheets.updateUniverse()
-        await resolveStylexRequests(
-          stylexModules,
-          stylexModules.resolutionRequests(),
-          async (specifier, importer) => {
-            const resolved = await this.resolve(specifier, importer, { skipSelf: true })
-            return resolved?.id
-          },
-        )
-        current.compiler.setStylexModules(stylexModules.moduleSources())
-        includedFiles = new Set(project.files)
-        await refreshCandidates(warn)
-        if (options.debug) {
-          this.info(scanSummary(project.stats))
-        }
+        started = startProject(this)
+        return started
       },
 
       async watchChange(id, change) {
