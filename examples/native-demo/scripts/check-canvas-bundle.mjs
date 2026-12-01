@@ -97,6 +97,16 @@ expect(
   !/charts[\\/]dist[\\/]chart-box\.js/.test(bundle),
   'the Web chart box stayed out of the Native bundle',
 )
+// Metro does not tree-shake, so each chart is made in a module of its own and
+// @hozo/metro sends an import to it: the fixture draws bars, lines, a donut, a
+// heatmap and a sparkline, and the other kinds' layouts stay out. Before
+// #2482, one chart from the entry loaded all of them.
+for (const kind of ['funnel', 'radar', 'radial-bar', 'sankey', 'scatter', 'treemap']) {
+  expect(
+    !new RegExp(`charts[\\\\/]dist[\\\\/]${kind}\\.js`).test(bundle),
+    `the ${kind} layout stayed out of a bundle that draws no ${kind} chart`,
+  )
+}
 
 if (failures.length > 0) {
   console.error('Canvas bundle check failed:')

@@ -1,27 +1,39 @@
 import { BrushBox } from './brush-box.tsx'
+import { areaChart, barChart, composedChart, lineChart } from './cartesian-charts.tsx'
 import { ChartBox } from './chart-box.tsx'
-import { createCharts } from './charts.tsx'
+import { createChartKit } from './charts.tsx'
 import { useSystemScheme } from './color-scheme.ts'
+import { funnelChart } from './funnel-chart.tsx'
+import { heatmapChart } from './heatmap-chart.tsx'
+import { donutChart, pieChart } from './pie-chart.tsx'
+import { radarChart } from './radar-chart.tsx'
+import { radialBarChart } from './radial-bar-chart.tsx'
 import { useReducedMotion } from './reduced-motion.ts'
+import { sankeyChart } from './sankey-chart.tsx'
+import { scatterChart } from './scatter-chart.tsx'
 import { createSparkline } from './sparkline.tsx'
+import { treemapChart } from './treemap-chart.tsx'
 
-export const {
-  BarChart,
-  LineChart,
-  AreaChart,
-  ComposedChart,
-  ScatterChart,
-  PieChart,
-  DonutChart,
-  FunnelChart,
-  TreemapChart,
-  SankeyChart,
-  HeatmapChart,
-  RadarChart,
-  RadialBarChart,
-} = createCharts(ChartBox, useSystemScheme, useReducedMotion, BrushBox)
+// Each chart is its own pure call, not one call that makes them all: a
+// bundler drops a call whose result nothing uses only when it is marked
+// pure and stands alone, so an app that draws one chart carries that
+// chart's layout and not the others' (#2482).
+const kit = /* @__PURE__ */ createChartKit(ChartBox, useSystemScheme, useReducedMotion, BrushBox)
+export const BarChart = /* @__PURE__ */ barChart(kit)
+export const LineChart = /* @__PURE__ */ lineChart(kit)
+export const AreaChart = /* @__PURE__ */ areaChart(kit)
+export const ComposedChart = /* @__PURE__ */ composedChart(kit)
+export const ScatterChart = /* @__PURE__ */ scatterChart(kit)
+export const PieChart = /* @__PURE__ */ pieChart(kit)
+export const DonutChart = /* @__PURE__ */ donutChart(kit)
+export const FunnelChart = /* @__PURE__ */ funnelChart(kit)
+export const TreemapChart = /* @__PURE__ */ treemapChart(kit)
+export const SankeyChart = /* @__PURE__ */ sankeyChart(kit)
+export const HeatmapChart = /* @__PURE__ */ heatmapChart(kit)
+export const RadarChart = /* @__PURE__ */ radarChart(kit)
+export const RadialBarChart = /* @__PURE__ */ radialBarChart(kit)
 // The root's own name makes it one image on Web.
-export const Sparkline = createSparkline({}, useSystemScheme)
+export const Sparkline = /* @__PURE__ */ createSparkline({}, useSystemScheme)
 export { datumSentence, datumTitle, nextDatum } from './active.ts'
 export {
   type BrushModel,

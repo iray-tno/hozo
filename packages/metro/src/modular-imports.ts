@@ -39,6 +39,9 @@ export const MODULAR_SOURCES = [
   // entry loaded every component and the patterns behind them, 1,056,503
   // units of Hozo code against 164,298 for the module that defines it.
   '@hozo/ui',
+  // Each group of charts is made in a module of its own, so one `LineChart`
+  // no longer loads every chart kind's layout (#2482).
+  '@hozo/charts',
 ] as const
 
 interface Origin {

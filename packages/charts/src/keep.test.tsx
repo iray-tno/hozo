@@ -7,7 +7,9 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import type { ReactNode } from 'react'
-import { type ChartBoxComponentProps, createCharts, sameProps } from './charts.tsx'
+import { barChart, lineChart } from './cartesian-charts.tsx'
+import { type ChartBoxComponentProps, createChartKit, sameProps } from './charts.tsx'
+import { pieChart } from './pie-chart.tsx'
 
 const require = createRequire(import.meta.url)
 const testRenderer = require('react-test-renderer') as {
@@ -29,7 +31,11 @@ function recordingCharts() {
       </>
     )
   }
-  return { seen, charts: createCharts(Box) }
+  const kit = createChartKit(Box)
+  return {
+    seen,
+    charts: { BarChart: barChart(kit), LineChart: lineChart(kit), PieChart: pieChart(kit) },
+  }
 }
 
 const data = [

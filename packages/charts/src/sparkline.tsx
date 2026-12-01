@@ -74,7 +74,7 @@ export interface SparklineProps {
 }
 
 /**
- * Built per platform by `createCharts`, which passes what makes an SVG one
+ * Built per platform by each entry, which passes what makes an SVG one
  * named image there: on Web the root's own `accessibilityLabel` does it,
  * on Native the view also needs to be `accessible` with the image role.
  */

@@ -1,30 +1,6 @@
-import { BrushBox } from './brush-box.native.tsx'
-import { ChartBox } from './chart-box.native.tsx'
-import { createCharts } from './charts.tsx'
-import { useSystemScheme } from './color-scheme.native.ts'
-import { useReducedMotion } from './reduced-motion.native.ts'
-import { createSparkline } from './sparkline.tsx'
+// Only re-exports: each chart is made in a module of its own, so that
+// @hozo/metro can send an import to the one module that makes it (#2482).
 
-export const {
-  BarChart,
-  LineChart,
-  AreaChart,
-  ComposedChart,
-  ScatterChart,
-  PieChart,
-  DonutChart,
-  FunnelChart,
-  TreemapChart,
-  SankeyChart,
-  HeatmapChart,
-  RadarChart,
-  RadialBarChart,
-} = createCharts(ChartBox, useSystemScheme, useReducedMotion, BrushBox)
-// react-native-svg takes the name as a view prop; the view must also be one element.
-export const Sparkline = createSparkline(
-  { accessible: true, accessibilityRole: 'image' },
-  useSystemScheme,
-)
 export { datumSentence, datumTitle, nextDatum } from './active.ts'
 export {
   type BrushModel,
@@ -36,6 +12,16 @@ export {
   moveEnd,
   rangeNote,
 } from './brush.ts'
+export { AreaChart, BarChart, ComposedChart, LineChart } from './chart-cartesian.native.tsx'
+export { FunnelChart } from './chart-funnel.native.tsx'
+export { HeatmapChart } from './chart-heatmap.native.tsx'
+export { DonutChart, PieChart } from './chart-pie.native.tsx'
+export { RadarChart } from './chart-radar.native.tsx'
+export { RadialBarChart } from './chart-radial-bar.native.tsx'
+export { SankeyChart } from './chart-sankey.native.tsx'
+export { ScatterChart } from './chart-scatter.native.tsx'
+export { Sparkline } from './chart-sparkline.native.tsx'
+export { TreemapChart } from './chart-treemap.native.tsx'
 export type {
   AreaChartProps,
   BarChartProps,

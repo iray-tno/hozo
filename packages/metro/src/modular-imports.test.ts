@@ -174,3 +174,29 @@ test('a source-distributed @hozo/ui import goes to the component that defines it
   assert.match(out, /^import \{ type ButtonProps \} from '@hozo\/ui'$/m, out)
   assert.doesNotMatch(out, /card\.tsx/, out)
 })
+
+// `@hozo/charts` makes each group of charts in a module of its own, from a
+// kit bound to the Native box, and its entry only re-exports them: one
+// `LineChart` from the entry loaded every chart kind's layout (#2482).
+pkg('@hozo/charts', {
+  'index.native.js': [
+    "export { AreaChart, BarChart, ComposedChart, LineChart } from './chart-cartesian.native.js';",
+    "export { DonutChart, PieChart } from './chart-pie.native.js';",
+  ].join('\n'),
+  'chart-cartesian.native.js': [
+    "import { lineChart } from './cartesian-charts.js';",
+    "import { kit } from './chart-kit.native.js';",
+    'export const LineChart = lineChart(kit);',
+  ].join('\n'),
+  'chart-pie.native.js': 'export const PieChart = pieChart(kit);',
+})
+
+test('a @hozo/charts import goes to the module that makes that chart', () => {
+  const out = rewrite("import { LineChart } from '@hozo/charts'\n")
+  assert.match(
+    out,
+    /^import \{ LineChart \} from "\.\.\/node_modules\/@hozo\/charts\/dist\/chart-cartesian\.native\.js"$/m,
+    out,
+  )
+  assert.doesNotMatch(out, /chart-pie/, out)
+})

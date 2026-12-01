@@ -15,13 +15,10 @@ import {
   type PlacedReference,
 } from './model.ts'
 import { seriesColor } from './palette.ts'
-import { arcPath } from './pie.ts'
-import { sweepPath } from './radial-bar.ts'
-import { FLOW_OPACITY, flowPath } from './sankey.ts'
+import { arcPath, FLOW_OPACITY, flowPath, labelInk, sweepPath } from './shape.ts'
 import { dashOf, TEXTURE_OPACITY, TEXTURE_SIZE, TEXTURES, textureOf } from './texture.ts'
 import { DEFAULT_THEME, type ResolvedChartTheme } from './theme.tsx'
 import { thinBars, thinTiles } from './thin.ts'
-import { labelInk } from './treemap.ts'
 
 /**
  * From this many marks, a scatter's dots and a heatmap's cells are drawn as

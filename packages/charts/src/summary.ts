@@ -5,9 +5,9 @@
 // table (docs/measurements/charts-scale.md).
 
 import { datumTitle } from './active.ts'
-import { KEPT_LABEL } from './funnel.ts'
 import type { ChartModel, ChartSeries } from './model.ts'
 import type { Sankey } from './sankey.ts'
+import { KEPT_LABEL } from './shape.ts'
 import type { Tree } from './treemap.ts'
 
 /**
