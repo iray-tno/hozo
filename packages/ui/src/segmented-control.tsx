@@ -61,9 +61,14 @@ export type { RadioOption as HozoSegmentedOption } from '@hozo/patterns'
  * `inline-flex` so the strip is as wide as its segments rather than as wide as
  * the form. `p-1` is the distance the segments' corners keep from the
  * track's, which is what `rounded-hozo-inset` is sized for.
+ *
+ * `max-w-full` so it is never wider than its container either. Without it,
+ * the segments' `min-w-0` had nothing to shrink against: an `inline-flex` box
+ * takes its content's width, and three labels in a phone header pushed the
+ * page 2px past a 320px screen (#2505).
  */
 const strip =
-  'inline-flex flex-row gap-1 rounded-hozo-control border border-hozo-border bg-hozo-surface-sunken p-1'
+  'inline-flex max-w-full flex-row gap-1 rounded-hozo-control border border-hozo-border bg-hozo-surface-sunken p-1'
 
 /**
  * `flex-auto` with `min-w-0`: each segment is as wide as its label, any width
