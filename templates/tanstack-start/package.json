@@ -1,0 +1,30 @@
+{
+  "name": "hozo-tanstack-start-starter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "node .output/server/index.mjs"
+  },
+  "stackblitz": {
+    "startCommand": "npm install --no-save --force @hozo/compiler-wasm32-wasi@0.6.0 && npm run dev"
+  },
+  "dependencies": {
+    "@hozo/core": "^0.6.0",
+    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-start": "^1.170.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@hozo/compiler": "^0.6.0",
+    "@hozo/vite": "^0.6.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "@vitejs/plugin-react": "^6.3.0",
+    "nitro": "^3.0.261103-rc",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0"
+  }
+}
