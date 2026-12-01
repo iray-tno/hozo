@@ -5,7 +5,13 @@ sidebar:
   order: 6
 ---
 
-TanStack Start builds with Vite, so it takes `@hozo/vite`:
+TanStack Start builds with Vite, so it takes `@hozo/vite`.
+
+To see the result before setting anything up,
+[open the finished project in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/tanstack-start).
+It runs in the browser using the WebAssembly build of the compiler.
+The same project is [on GitHub](https://github.com/iray-tno/hozo/tree/main/templates/tanstack-start)
+to copy with `npx degit iray-tno/hozo/templates/tanstack-start my-app`.
 
 ```sh
 npm install --save-dev @hozo/vite @hozo/compiler

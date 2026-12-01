@@ -109,7 +109,8 @@ for (const name of templateNames()) {
 
   test(`templates/${name} installs what the guide and its starter install`, () => {
     const guide = readGuide(name)
-    const starter = GUIDE_STARTERS[name]
+    // A guide the packed consumer does not build has no starter listed.
+    const starter = GUIDE_STARTERS[name] ?? { packages: [] }
     const declared = { ...manifest.dependencies, ...manifest.devDependencies }
     for (const dep of [...starter.packages, ...guide.dependencies, ...guide.devDependencies]) {
       assert.ok(declared[dep], `${dep} is installed by the guide but not declared by the template`)
