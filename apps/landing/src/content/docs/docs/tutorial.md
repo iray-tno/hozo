@@ -388,11 +388,6 @@ npm run build
 `dist/` now holds the page, ready for any static host: HTML, one stylesheet
 and the JavaScript. `npm run preview` serves it to check.
 
-The build prints warnings about class props inside `@hozo/ui`'s own
-components, such as `panelClassName`. They are about the library, not your
-code, and the page is styled correctly; they are tracked in
-[#2491](https://github.com/iray-tno/hozo/issues/2491).
-
 ## Where to go next
 
 - [The full dashboard](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard)

@@ -515,7 +515,15 @@ async function main() {
         }
         // A step with no files leaves the project as the last build saw it.
         if (index > 0 && step.files.length === 0) continue
-        pnpm(`build-tutorial-step-${index + 1}`, ['exec', 'vite', 'build'], app)
+        const name = `build-tutorial-step-${index + 1}`
+        pnpm(name, ['exec', 'vite', 'build'], app)
+        // The tutorial's code is all the reader wrote, and it is clean: a
+        // Hozo warning here is one about a package's own files, which the
+        // reader can neither find nor fix (#2491).
+        const warnings = readFileSync(path.join(output, `${name}.log`), 'utf8')
+          .split('\n')
+          .filter((line) => line.includes('[hozo]'))
+        assert.deepEqual(warnings, [], `${step.title}: the build prints Hozo warnings`)
       }
       const built = filesUnder(path.join(app, 'dist'))
         .filter((file) => /\.(?:js|css|html)$/.test(file))

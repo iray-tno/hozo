@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import path from 'node:path'
 import { test } from 'node:test'
 
-import { formatDiagnostic, reportDiagnostics } from './diagnostics.ts'
+import { formatDiagnostic, isInstalledPackage, reportDiagnostics } from './diagnostics.ts'
 
 const warning = {
   code: 'DYNAMIC_CLASS_NAME_NOT_RESOLVED',
@@ -21,7 +22,10 @@ const error = {
 test('warnings go to the caller, one line each', () => {
   const seen: string[] = []
   reportDiagnostics([warning, warning], 'Page.tsx', (message) => seen.push(message))
-  assert.deepEqual(seen, [formatDiagnostic(warning), formatDiagnostic(warning)])
+  assert.deepEqual(seen, [
+    formatDiagnostic(warning, 'Page.tsx'),
+    formatDiagnostic(warning, 'Page.tsx'),
+  ])
 })
 
 test('an error stops the build, whichever integration is asking', () => {
@@ -47,4 +51,39 @@ test('nothing to report is not an error', () => {
     called = true
   })
   assert.ok(!called)
+})
+
+test('a warning names its file, relative to where the build started', () => {
+  // Vite prints a plugin's warning without the module it came from (#2491).
+  const file = path.join(process.cwd(), 'src', 'App.tsx')
+  assert.equal(
+    formatDiagnostic(warning, file),
+    '[hozo] src/App.tsx: DYNAMIC_CLASS_NAME_NOT_RESOLVED: unreadable',
+  )
+  assert.equal(formatDiagnostic(warning), '[hozo] DYNAMIC_CLASS_NAME_NOT_RESOLVED: unreadable')
+  // Outside the project, the whole path: there is nothing to be relative to.
+  assert.match(formatDiagnostic(warning, '/elsewhere/App.tsx'), /\/elsewhere\/App\.tsx: /)
+})
+
+test("an installed package's warnings are its maintainers', not the app's", () => {
+  // @hozo/ui ships source and is compiled with the app: 58 warnings about
+  // files under node_modules on a build that used four of its components.
+  for (const file of [
+    '/app/node_modules/@hozo/ui/src/dialog.tsx',
+    'C:\\app\\node_modules\\@hozo\\ui\\src\\dialog.tsx',
+    // Metro's spelling, relative to the project root.
+    'node_modules/@hozo/ui/src/dialog.tsx',
+  ]) {
+    assert.ok(isInstalledPackage(file), file)
+    const seen: string[] = []
+    reportDiagnostics([warning], file, (message) => seen.push(message))
+    assert.deepEqual(seen, [], file)
+    // An error still stops the build: a dependency that cannot compile is
+    // the app's problem too.
+    assert.throws(() => reportDiagnostics([error], file, () => {}), /cannot be compiled/)
+  }
+  // A workspace package resolves to its real path, and its maintainers
+  // build it there.
+  assert.ok(!isInstalledPackage('/repo/packages/ui/src/dialog.tsx'))
+  assert.ok(!isInstalledPackage('/app/src/node_modules_helpers.ts'))
 })
