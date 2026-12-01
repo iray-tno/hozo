@@ -21,6 +21,11 @@ overrides:
   # GHSA-vc2v-76pw-4v95 (high), patched in 1.8.2. Pinned at 1.8.1 through the
   # Expo demo's dev server. Remove once Expo's range moves past it.
   compression@1: '>=1.8.2 <2'
+  # GHSA-ghv9-86vm-4v8m (critical): command injection on Windows when
+  # spawning batch files, patched in 7.1.0. Pinned at 7.0.6 through the Expo
+  # demo's CLI (`@expo/spawn-async`); 7.1.2 keeps 7.0's dependencies and
+  # engines. Remove once Expo's range moves past it.
+  cross-spawn@7: '>=7.1.2 <8'
   # Security patches for the workspace's Next/Vite fixtures. Keep the
   # existing major/minor lines; remove once their manifests require these
   # fixes (GHSA-2464-fhr4-w9xw, GHSA-673q-mjm6-r5xr, GHSA-p3m5-59mp-jv5r
