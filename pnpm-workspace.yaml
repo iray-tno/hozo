@@ -24,8 +24,10 @@ overrides:
   # Security patches for the workspace's Next/Vite fixtures. Keep the
   # existing major/minor lines; remove once their manifests require these
   # fixes (GHSA-2464-fhr4-w9xw, GHSA-673q-mjm6-r5xr, GHSA-p3m5-59mp-jv5r
-  # and GHSA-587h-7wmj-h5pm).
-  next@16: '16.4.1'
+  # and GHSA-587h-7wmj-h5pm). Next 16.4's `next build` itself refuses a
+  # version with a published advisory when it detects a coding agent, so
+  # keep this on the newest 16.4.x patch, not merely the first fixed one.
+  next@16: '16.4.6'
   vite@8: '8.2.4'
   # Storybook is also an auto-installed peer of the published preset.
   # Match the patched Web/Native fixtures until all peer resolutions agree.
