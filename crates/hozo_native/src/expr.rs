@@ -27,17 +27,6 @@ pub(super) fn render_condition_expr(source: &str, expr: &ConditionExpr) -> Strin
             hozo_ir::ClassEvaluation::binding(source, capture.plan),
             capture.index
         ),
-        ConditionExpr::ClassConflict(conflict) => {
-            let value = match &conflict.capture {
-                Some(capture) => format!(
-                    "{}[{}]",
-                    hozo_ir::ClassEvaluation::binding(source, capture.plan),
-                    capture.index
-                ),
-                None => format!("({})", source_text(source, conflict.reference)),
-            };
-            format!("/{}/.test({})", conflict.pattern, value)
-        }
         ConditionExpr::RawJs(expr) => expr.clone(),
         ConditionExpr::Not(inner) => format!("!({})", render_condition_expr(source, inner)),
         ConditionExpr::And(a, b) => {
@@ -85,17 +74,6 @@ pub(super) fn expr_key(expr: &ConditionExpr) -> String {
         ConditionExpr::StateDisabled(r) => format!("state_disabled_{}_{}", r.0.start, r.0.end),
         ConditionExpr::Captured(capture) => {
             format!("{}_{}", capture.reference.0.start, capture.reference.0.end)
-        }
-        ConditionExpr::ClassConflict(conflict) => {
-            let slug: String = conflict
-                .group
-                .chars()
-                .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
-                .collect();
-            format!(
-                "conflict_{}_{}_{}",
-                conflict.reference.0.start, conflict.reference.0.end, slug
-            )
         }
         ConditionExpr::RawJs(expr) => {
             let mut hash: u64 = 0xcbf29ce484222325;

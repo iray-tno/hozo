@@ -206,6 +206,12 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // The growth over the 559,409 accepted above is 2,788. #2433 is the only merge
 // between the last green Pages run (91c437b3) and the first red one, and the
 // charts work merged after it left the figure unchanged.
+//
+// Lowered to 561 KB when `@hozo/semantics` moved its Native components out
+// of its entry (#2462): 562,197 fell to 558,606 on the same census screen,
+// which still draws a Breadcrumb (#2433 added it to the census, so that
+// part of the growth was the demo, not the facade). The ceiling leaves
+// 2,394 and rejects the 562,197 before the move.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
@@ -219,8 +225,8 @@ const hozoBytes = (() => {
 })()
 expect(hozoBytes > 0, "Hozo's own modules were found in the bundle by name")
 expect(
-  hozoBytes < 565_000,
-  `Hozo's modules stay below 565 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
+  hozoBytes < 561_000,
+  `Hozo's modules stay below 561 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
 )
 
 // The cause behind the six raises above, watched directly rather than
@@ -229,15 +235,16 @@ expect(
 // `MODULAR_SOURCES`, a name the export table cannot follow, a compiled leaf
 // importing the facade -- and from then on every component behind it is
 // paid for again. The budget would show that eventually, after enough
-// components; this shows it the first time. `@hozo/semantics` still defines
-// its components in its entry.
+// components; this shows it the first time. `@hozo/semantics` defined its
+// components in its entry until #2462, so drawing a landmark loaded
+// Breadcrumb, Table, Meter and the disclosure; its entry only re-exports now.
 // `@hozo/typography` now keeps its semantic text definitions in a leaf, so
 // its facade is watched too: otherwise merely adding CodeLines loads it in
 // every app using a heading. `@hozo/engine` is
 // listed: its Native entry re-exports the Web one, DOM helpers and all.
 const moduleNames = [...bundle.matchAll(/,"([^"]+)"\);/g)].map((match) => match[1])
 const barrels = moduleNames.filter((name) =>
-  /(^|[\\/])packages[\\/](core|engine|patterns|primitives|behaviors|form|typography)[\\/]dist[\\/]index(\.native)?\.js$/.test(
+  /(^|[\\/])packages[\\/](core|engine|patterns|primitives|behaviors|form|semantics|typography)[\\/]dist[\\/]index(\.native)?\.js$/.test(
     name,
   ),
 )

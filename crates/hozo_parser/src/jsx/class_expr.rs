@@ -73,10 +73,9 @@ pub(super) fn has_authored_guard_expr(expression: &ConditionExpr) -> bool {
         ConditionExpr::And(a, b) | ConditionExpr::Or(a, b) => {
             has_authored_guard_expr(a) || has_authored_guard_expr(b)
         }
-        ConditionExpr::Static(_)
-        | ConditionExpr::StateDisabled(_)
-        | ConditionExpr::ClassConflict(_)
-        | ConditionExpr::RawJs(_) => false,
+        ConditionExpr::Static(_) | ConditionExpr::StateDisabled(_) | ConditionExpr::RawJs(_) => {
+            false
+        }
     }
 }
 

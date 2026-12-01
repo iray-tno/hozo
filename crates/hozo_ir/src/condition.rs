@@ -331,9 +331,6 @@ pub enum ConditionExpr {
     /// An authored class predicate evaluated once in its original branch.
     /// `reference` still keys Web's guard class; the value is closure-bound.
     Captured(Box<ClassPredicateCapture>),
-    /// True when a runtime class string contains a token conflicting with a
-    /// compiled `tailwind-merge` conflict group (#1676).
-    ClassConflict(Box<ClassConflictGuard>),
     /// Compiler-synthesized Native boolean guard expression forwarded from a
     /// parent's `*:`/`**:` condition (for example `__hozoSubtree.focused` or
     /// `(__hozoPeer[0].hovered)`). Never emitted on Web.
