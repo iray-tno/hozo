@@ -109,7 +109,8 @@ export function HozoTextInput({
   const shared = {
     ...props,
     autoCorrect: autoCorrect === undefined ? undefined : autoCorrect ? 'on' : 'off',
-    id: nativeID,
+    // Field hands its Web control an id. Keep it unless nativeID is supplied.
+    id: nativeID ?? props.id,
     value,
     readOnly: readOnly ?? (editable === undefined ? undefined : !editable),
     inputMode: inputMode ?? (keyboardType ? INPUT_MODES[keyboardType] : undefined),

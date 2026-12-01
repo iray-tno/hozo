@@ -78,7 +78,8 @@ export function hozoTextInputDomProps<T>(props: T, multiline = false): T {
   if (has('accessibilityHint')) out['aria-description'] = source.accessibilityHint
   if (has('accessibilityLabelledBy')) out['aria-labelledby'] = source.accessibilityLabelledBy
   if (has('testID')) out['data-testid'] = source.testID
-  if (has('nativeID')) out.id = source.nativeID
+  const nativeID = has('nativeID') ? source.nativeID : undefined
+  if (nativeID !== undefined && nativeID !== null) out.id = nativeID
 
   if (has('onChange') || has('onChangeText')) {
     const onChange = source.onChange as Handler
