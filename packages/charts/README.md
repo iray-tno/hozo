@@ -262,8 +262,9 @@ and is counted.
 ```
 
 A theme changes how charts look, not what they say. `palette` is one set for light and dark
-pages, or a `{ light, dark }` pair picked by the system colour scheme, or by the provider's
-`colorScheme` when the app has its own switch. `bar` sets the rounding, the thickest a bar gets and
+pages, or a `{ light, dark }` pair. On Web the pair follows the page's own `color-scheme` when
+the root declares just one (`light` or `dark`, as a site with a theme switch sets it), and the
+system colour scheme otherwise; the provider's `colorScheme` overrides both. `bar` sets the rounding, the thickest a bar gets and
 the gap between bars; `line` the stroke width and dot radius; `frame` how strongly gridlines and
 the baseline show, as a fraction of the text colour. Every field is optional. A provider inside
 another changes only what it names, a chart's `theme` prop goes on top, and a series' `color` wins
