@@ -113,8 +113,14 @@ export default function App() {
             <Card key={kpi.label}>
               <Stack gap="tight">
                 <Text className={muted}>{kpi.label}</Text>
-                <Text className="text-2xl font-bold text-hozo-text">{kpi.value}</Text>
-                <Sparkline accessibilityLabel={`${kpi.label}, trend`} values={kpi.trend} />
+                {/* A sparkline is word-sized, so it sits beside the number it
+                    explains. Four to a row, the cards are too narrow for a
+                    longer number and a line side by side, so every card
+                    stacks them alike rather than only the one that wraps. */}
+                <View className="flex flex-row flex-wrap items-end justify-between gap-x-4 gap-y-2 lg:flex-col lg:items-start">
+                  <Text className="text-2xl font-bold text-hozo-text">{kpi.value}</Text>
+                  <Sparkline accessibilityLabel={`${kpi.label}, trend`} values={kpi.trend} />
+                </View>
               </Stack>
             </Card>
           ))}
