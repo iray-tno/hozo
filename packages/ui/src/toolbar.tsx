@@ -24,9 +24,9 @@ export type HozoToolbarProps = ToolbarProps
 export type { ToolbarItem as HozoToolbarItem } from '@hozo/patterns'
 
 const HORIZONTAL =
-  'flex flex-row flex-wrap items-center gap-1 rounded-hozo-surface border border-hozo-border bg-hozo-surface p-1'
+  'flex flex-row flex-wrap items-center gap-1 rounded-hozo-surface border border-hozo-border bg-hozo-surface text-hozo-text-body p-1'
 const VERTICAL =
-  'flex flex-col items-stretch gap-1 rounded-hozo-surface border border-hozo-border bg-hozo-surface p-1'
+  'flex flex-col items-stretch gap-1 rounded-hozo-surface border border-hozo-border bg-hozo-surface text-hozo-text-body p-1'
 
 export function HozoToolbar({ className, orientation, ...rest }: HozoToolbarProps) {
   const own = orientation === 'vertical' ? VERTICAL : HORIZONTAL

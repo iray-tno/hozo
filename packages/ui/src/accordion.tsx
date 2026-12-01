@@ -57,7 +57,8 @@ type Styled<T> = T extends unknown
 export type HozoAccordionProps = Styled<AccordionProps>
 export type { AccordionItem as HozoAccordionItem }
 
-const shell = 'overflow-hidden rounded-hozo-surface border border-hozo-border bg-hozo-surface'
+const shell =
+  'overflow-hidden rounded-hozo-surface border border-hozo-border bg-hozo-surface text-hozo-text-body'
 
 const section = 'border-t border-hozo-border-subtle first:border-t-0'
 

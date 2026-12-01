@@ -22,8 +22,8 @@ export interface HozoCardProps {
 }
 
 const raised =
-  'rounded-hozo-panel border border-hozo-border bg-hozo-surface p-6 shadow-hozo-surface'
-const level = 'rounded-hozo-panel border border-hozo-border bg-hozo-surface p-6'
+  'rounded-hozo-panel border border-hozo-border bg-hozo-surface text-hozo-text-body p-6 shadow-hozo-surface'
+const level = 'rounded-hozo-panel border border-hozo-border bg-hozo-surface text-hozo-text-body p-6'
 
 export function HozoCard({ children, flat, className }: HozoCardProps) {
   return <View className={cx(flat ? level : raised, className)}>{children}</View>
