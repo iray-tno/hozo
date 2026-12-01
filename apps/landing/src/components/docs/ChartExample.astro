@@ -20,8 +20,10 @@ const { source, file, staticPreview = false } = Astro.props
 
 <style>
   .hozo-chart-example {
-    /* The charts themselves follow the system scheme, not Starlight's toggle. */
-    color-scheme: light dark;
+    /*
+     * light-dark() takes the page's color-scheme, which Starlight sets from
+     * its theme switch; the charts read the same value for their palette.
+     */
     background: light-dark(#fff, #111827);
     color: light-dark(#1f2937, #f3f4f6);
     min-inline-size: 0;
