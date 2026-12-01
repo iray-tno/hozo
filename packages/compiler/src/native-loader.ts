@@ -39,6 +39,22 @@ function detectLibc(): 'gnu' | 'musl' {
  */
 export const WASI_PACKAGE_NAME = '@hozo/compiler-wasm32-wasi'
 
+const NOT_INSTALLED = 'not installed'
+
+/**
+ * One line on why a candidate did not load. "Not installed" only when the
+ * candidate itself is what could not be found: a package that is present but
+ * misses one of its own dependencies also throws `MODULE_NOT_FOUND`, and that
+ * is the line somebody needs to see.
+ */
+function failureReason(candidate: string, error: unknown): string {
+  const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown }
+  const text = typeof message === 'string' ? message : String(error)
+  if (code === 'MODULE_NOT_FOUND' && text.includes(`'${candidate}'`)) return NOT_INSTALLED
+  const line = text.split('\n')[0]!.trim() || 'failed to load'
+  return line.length > 200 ? `${line.slice(0, 199)}…` : line
+}
+
 /** Loads a development addon, the matching platform package, or the WASI build. */
 export function loadNativeBinding<T>(options: NativeLoadOptions): T {
   const platform = options.platform ?? process.platform
@@ -54,6 +70,7 @@ export function loadNativeBinding<T>(options: NativeLoadOptions): T {
         (candidate): candidate is string => !!candidate,
       )
   const failures: unknown[] = []
+  const reasons = new Map<string, string>()
 
   for (const candidate of candidates) {
     try {
@@ -61,15 +78,26 @@ export function loadNativeBinding<T>(options: NativeLoadOptions): T {
       return ((loaded as { default?: T }).default ?? loaded) as T
     } catch (error) {
       failures.push(error)
+      reasons.set(candidate, failureReason(candidate, error))
     }
   }
 
-  const tried = candidates.map((candidate) => `  - ${candidate}`).join('\n') || '  - none'
+  const tried =
+    candidates.map((candidate) => `  - ${candidate}: ${reasons.get(candidate)}`).join('\n') ||
+    '  - none'
+  const platformPresent =
+    platformPackage !== undefined &&
+    reasons.has(platformPackage) &&
+    reasons.get(platformPackage) !== NOT_INSTALLED
   const hint = override
     ? `HOZO_NATIVE_BINDING points to ${override}, but it could not be loaded.`
-    : platformPackage
-      ? `Install @hozo/compiler normally so its optional ${platformPackage} dependency is present.`
-      : `Hozo does not yet ship a native compiler for ${platform}/${arch}; ${WASI_PACKAGE_NAME} runs anywhere WebAssembly does.`
+    : platformPresent
+      ? // Installed and still unloadable: a WebContainer such as StackBlitz,
+        // whose installer picks the Linux package but cannot load an addon.
+        `${platformPackage} is installed but could not be loaded. Where no native addon can load, install ${WASI_PACKAGE_NAME}, which runs anywhere WebAssembly does.`
+      : platformPackage
+        ? `Install @hozo/compiler normally so its optional ${platformPackage} dependency is present.`
+        : `Hozo does not yet ship a native compiler for ${platform}/${arch}; ${WASI_PACKAGE_NAME} runs anywhere WebAssembly does.`
   throw new Error(
     `@hozo/compiler: no native addon could be loaded for ${platform}/${arch}.\n` +
       `Tried:\n${tried}\n${hint}\n` +
