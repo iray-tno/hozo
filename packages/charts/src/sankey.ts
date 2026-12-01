@@ -6,8 +6,12 @@
 // its source. What only a Sankey has, its nodes and which flow joins which,
 // is in `sankey`.
 
-import { percent } from './funnel.ts'
 import { type ChartModel, type ChartSeries, type Mark, rowValue } from './model.ts'
+import { percent } from './shape.ts'
+
+export { FLOW_OPACITY, flowPath } from './shape.ts'
+
+type Flow = Extract<Mark, { kind: 'flow' }>
 
 export interface SankeyValue {
   /** The field of each flow that holds its value. */
@@ -86,33 +90,7 @@ export function sankeySeries(value: SankeyValue): ChartSeries[] {
 /** A node's width: as thin as reads as a bar, so the flows have the room. */
 export const NODE_WIDTH = 12
 
-/**
- * A flow's fill: translucent, so where flows cross both stay in sight and
- * the nodes read as the solid ends of them.
- */
-export const FLOW_OPACITY = 0.4
-
 const round = (value: number) => Math.round(value * 100) / 100
-
-type Flow = Extract<Mark, { kind: 'flow' }>
-
-/**
- * A flow as a filled band: its top and bottom edges each a cubic curve,
- * level where it leaves and where it enters, bending half way across.
- */
-export function flowPath(flow: Flow): string {
-  const { x0, x1, y0, y1, width } = flow
-  const mid = round((x0 + x1) / 2)
-  const half = width / 2
-  const a = round(y0 - half)
-  const b = round(y1 - half)
-  const c = round(y1 + half)
-  const d = round(y0 + half)
-  return (
-    `M${x0},${a}C${mid},${a} ${mid},${b} ${x1},${b}` +
-    `L${x1},${c}C${mid},${c} ${mid},${d} ${x0},${d}Z`
-  )
-}
 
 /** The flow's middle line at `x`, between its ends, or undefined outside them. */
 function centreAt(flow: Flow, x: number): number | undefined {

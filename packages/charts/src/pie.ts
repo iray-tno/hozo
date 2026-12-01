@@ -12,6 +12,9 @@ import {
   type Mark,
   rowValue,
 } from './model.ts'
+import { arcPath, at, TAU } from './shape.ts'
+
+export { arcPath } from './shape.ts'
 
 export interface PieValue {
   /** The field of each row that holds its value. */
@@ -53,46 +56,6 @@ export interface Radial {
 }
 
 export type PieModel = ChartModel & { radial: Radial }
-
-const TAU = Math.PI * 2
-const round = (value: number) => Math.round(value * 100) / 100
-
-/** A point on a circle, with 0 at twelve o'clock and angles clockwise. */
-function at(cx: number, cy: number, r: number, angle: number): [number, number] {
-  return [round(cx + r * Math.sin(angle)), round(cy - r * Math.cos(angle))]
-}
-
-/**
- * One slice from `a0` to `a1`, as a path. A whole circle is two half arcs,
- * since an SVG arc whose ends meet draws nothing. With an inner radius the
- * slice is a ring segment: out along the outer arc, back along the inner.
- */
-export function arcPath(
-  cx: number,
-  cy: number,
-  outer: number,
-  inner: number,
-  a0: number,
-  a1: number,
-): string {
-  if (a1 - a0 >= TAU - 1e-9) {
-    const half = a0 + Math.PI
-    const ring = (r: number, sweep: 0 | 1) => {
-      const [x0, y0] = at(cx, cy, r, a0)
-      const [x1, y1] = at(cx, cy, r, half)
-      return `M${x0},${y0}A${r},${r} 0 1 ${sweep} ${x1},${y1}A${r},${r} 0 1 ${sweep} ${x0},${y0}Z`
-    }
-    return inner > 0 ? ring(outer, 1) + ring(inner, 0) : ring(outer, 1)
-  }
-  const large = a1 - a0 > Math.PI ? 1 : 0
-  const [ox0, oy0] = at(cx, cy, outer, a0)
-  const [ox1, oy1] = at(cx, cy, outer, a1)
-  const outerArc = `M${ox0},${oy0}A${outer},${outer} 0 ${large} 1 ${ox1},${oy1}`
-  if (inner <= 0) return `${outerArc}L${round(cx)},${round(cy)}Z`
-  const [ix0, iy0] = at(cx, cy, inner, a0)
-  const [ix1, iy1] = at(cx, cy, inner, a1)
-  return `${outerArc}L${ix1},${iy1}A${inner},${inner} 0 ${large} 0 ${ix0},${iy0}Z`
-}
 
 /** Each value as a share of the positive total: "$120 (40%)". */
 export function shareFormat(

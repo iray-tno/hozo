@@ -18,8 +18,12 @@ import {
   rowValue,
   seriesLegend,
 } from './model.ts'
-import { arcPath } from './pie.ts'
 import { linearScale, niceDomain } from './scale.ts'
+import { at } from './shape.ts'
+
+export { sweepPath } from './shape.ts'
+
+const round = (value: number) => Math.round(value * 100) / 100
 
 export type RadialBarChartInput = Omit<ChartInput, 'margin' | 'references'>
 
@@ -51,18 +55,6 @@ export type RadialBarModel = ChartModel & { radialBar: RadialBar }
 export const SWEEP = Math.PI * 1.5
 /** Between rings, and between the series' bars on one ring, unless the theme's bar gap says otherwise. */
 const GAP = 2
-const round = (value: number) => Math.round(value * 100) / 100
-
-/** A point on a circle, with 0 at twelve o'clock and angles clockwise. */
-function at(cx: number, cy: number, r: number, angle: number): [number, number] {
-  return [round(cx + r * Math.sin(angle)), round(cy - r * Math.cos(angle))]
-}
-
-/** A bar bent along a ring, from `start` to `end`, as an SVG path. */
-export function sweepPath(mark: Extract<Mark, { kind: 'sweep' }>): string {
-  return arcPath(mark.cx, mark.cy, mark.outer, mark.inner, mark.start, mark.end)
-}
-
 export function radialBarChartModel(input: RadialBarChartInput): RadialBarModel {
   const fontSize = input.fontSize ?? 12
   const format = input.y?.format ?? defaultFormat

@@ -14,6 +14,9 @@ import {
   type Mark,
   rowValue,
 } from './model.ts'
+import { KEPT_LABEL, percent } from './shape.ts'
+
+export { KEPT_LABEL, percent } from './shape.ts'
 
 export interface FunnelValue {
   /** The field of each row that holds its stage's count. */
@@ -53,15 +56,7 @@ export interface Funnel {
 
 export type FunnelModel = ChartModel & { funnel: Funnel }
 
-/** The second series' label, read in the table and with each stage. */
-export const KEPT_LABEL = 'Kept from the stage before'
-
 const round = (value: number) => Math.round(value * 100) / 100
-
-/** A fraction as a percentage, to one decimal where it needs one: "40%", "12.5%". */
-export function percent(fraction: number): string {
-  return `${Number((fraction * 100).toFixed(1))}%`
-}
 
 /** Each value as a fraction of the one before it. */
 export function keptFractions(values: readonly (number | undefined)[]): (number | undefined)[] {
