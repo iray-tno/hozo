@@ -62,7 +62,7 @@ for (const name of templateNames()) {
   test(`templates/${name} installs the WASI compiler when StackBlitz starts it`, () => {
     assert.match(
       manifest.stackblitz?.startCommand ?? '',
-      /@hozo\/compiler-wasm32-wasi@\d+\.\d+\.\d+ && npm run dev$/,
+      /@hozo\/compiler-wasm32-wasi@\d+\.\d+\.\d+ && npm run dev(?: -- .+)?$/,
     )
   })
 
@@ -125,6 +125,16 @@ for (const name of templateNames()) {
     }
   })
 }
+
+test("a release moves a start command's WASI version and keeps the rest of it", () => {
+  const command = (version) =>
+    `npm install --no-save --force @hozo/compiler-wasm32-wasi@${version} && npm run dev -- --webpack`
+  assert.equal(
+    withHozoVersions({ stackblitz: { startCommand: command('0.6.0') } }, '2.3.4').stackblitz
+      .startCommand,
+    command('2.3.4'),
+  )
+})
 
 test('templates are outside the pnpm workspace, so they install from npm', () => {
   const workspace = readFileSync(new URL('../pnpm-workspace.yaml', import.meta.url), 'utf8')

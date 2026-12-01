@@ -39,6 +39,8 @@ export function stackblitzStartCommand(version = VERSION) {
   return `npm install --no-save --force @hozo/compiler-wasm32-wasi@${version} && npm run dev`
 }
 
+const WASI_INSTALL = /@hozo\/compiler-wasm32-wasi@\S+/
+
 /** The manifest with every `@hozo/*` dependency at `^version`. */
 export function withHozoVersions(manifest, version = VERSION) {
   const next = structuredClone(manifest)
@@ -47,7 +49,15 @@ export function withHozoVersions(manifest, version = VERSION) {
       if (name.startsWith('@hozo/')) next[field][name] = `^${version}`
     }
   }
-  if (next.stackblitz) next.stackblitz.startCommand = stackblitzStartCommand(version)
+  if (next.stackblitz) {
+    // Only the version moves when a command already installs the WASI
+    // build: what follows it is the template's, such as Next.js's
+    // `-- --webpack`, since Turbopack has no WebAssembly build.
+    const current = next.stackblitz.startCommand ?? ''
+    next.stackblitz.startCommand = WASI_INSTALL.test(current)
+      ? current.replace(WASI_INSTALL, `@hozo/compiler-wasm32-wasi@${version}`)
+      : stackblitzStartCommand(version)
+  }
   return next
 }
 

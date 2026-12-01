@@ -8,7 +8,7 @@
     "start": "next start"
   },
   "stackblitz": {
-    "startCommand": "npm install --no-save --force @hozo/compiler-wasm32-wasi@0.6.0 && npm run dev"
+    "startCommand": "npm install --no-save --force @hozo/compiler-wasm32-wasi@0.6.0 && npm run dev -- --webpack"
   },
   "dependencies": {
     "@hozo/core": "^0.6.0",
