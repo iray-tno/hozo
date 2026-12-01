@@ -12,6 +12,9 @@ on:
       - 'scripts/guide-snippets.mjs'
       # The guides it builds, so an edit to one is built before it lands.
       - 'apps/landing/src/content/docs/docs/getting-started/**'
+      # And the tutorial, every step of it, over the starter it begins from.
+      - 'apps/landing/src/content/docs/docs/tutorial.md'
+      - 'templates/vite/**'
   schedule:
     - cron: '15 4 * * 1'
 

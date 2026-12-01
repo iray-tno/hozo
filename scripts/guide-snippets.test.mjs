@@ -1,7 +1,20 @@
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import test from 'node:test'
-import { GUIDE_STARTERS, guideOutputProblems } from './check-packed-consumer.mjs'
-import { BUILT_GUIDES, parseGuide, readGuide } from './guide-snippets.mjs'
+import {
+  GUIDE_STARTERS,
+  guideOutputProblems,
+  tutorialOutputProblems,
+} from './check-packed-consumer.mjs'
+import {
+  BUILT_GUIDES,
+  parseGuide,
+  parseSteps,
+  readGuide,
+  readTutorial,
+  TUTORIAL_STARTER,
+} from './guide-snippets.mjs'
 
 test('a titled block is a file, an npm install block is a dependency, the rest is prose', () => {
   const guide = parseGuide(
@@ -81,4 +94,89 @@ test('guide output problems name what is missing', () => {
   )
   assert.equal(guideOutputProblems(good.slice(1)).length, 1)
   assert.equal(guideOutputProblems([good[0], good[2]]).length, 1)
+})
+
+test('a tutorial is its steps, each with the files and installs it adds', () => {
+  const steps = parseSteps(
+    [
+      'Intro, not a step.',
+      '```ts title="ignored.ts"',
+      'x',
+      '```',
+      '## 1. Start',
+      '```sh',
+      'npm install @hozo/ui',
+      '```',
+      '## 2. Change it',
+      '```ts title="a.ts"',
+      'one',
+      '```',
+      '## 3. Change it again',
+      '```ts title="a.ts"',
+      'two',
+      '```',
+    ].join('\n'),
+  )
+  assert.deepEqual(
+    steps.map((step) => [step.title, step.files, step.dependencies]),
+    [
+      ['1. Start', [], ['@hozo/ui']],
+      ['2. Change it', [{ path: 'a.ts', content: 'one\n' }], []],
+      ['3. Change it again', [{ path: 'a.ts', content: 'two\n' }], []],
+    ],
+  )
+})
+
+// Offline, like the guides above: the packed consumer builds every step, but
+// only weekly and on the PRs that touch it. These catch the slips that need
+// no build to see, on every change.
+test('every step of the tutorial imports only what the reader has by then', () => {
+  const steps = readTutorial()
+  assert.ok(steps.length >= 4, 'the tutorial lost its steps')
+  const starter = JSON.parse(readFileSync(path.join(TUTORIAL_STARTER, 'package.json'), 'utf8'))
+  const installed = new Set([
+    ...Object.keys(starter.dependencies),
+    ...Object.keys(starter.devDependencies),
+  ])
+  const files = new Map()
+  for (const step of steps) {
+    for (const dep of [...step.dependencies, ...step.devDependencies]) installed.add(dep)
+    for (const file of step.files) files.set(file.path, file.content)
+    for (const [at, content] of files) {
+      for (const [, spec] of content.matchAll(/\bfrom '([^']+)'/g)) {
+        if (spec.startsWith('.')) {
+          const target = path.posix.join(path.posix.dirname(at), spec)
+          assert.ok(
+            files.has(target) || existsSync(path.join(TUTORIAL_STARTER, target)),
+            `${step.title}: ${at} imports ${spec}, which no step has written yet`,
+          )
+        } else {
+          const parts = spec.split('/')
+          const name = spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
+          assert.ok(
+            installed.has(name),
+            `${step.title}: ${at} imports ${name} before a step installs it`,
+          )
+        }
+      }
+    }
+  }
+  // The starter's config is what makes the theme the tutorial edits count.
+  assert.match(
+    readFileSync(path.join(TUTORIAL_STARTER, 'vite.config.ts'), 'utf8'),
+    /hozo\(\{ css: 'src\/theme\.css' \}\)/,
+  )
+})
+
+test('tutorial output problems name what is missing', () => {
+  const page = {
+    file: 'a.js',
+    content:
+      'jsx("header");jsx("main");jsx("h1");jsx(`section`);jsx("table");jsx("th");"Revenue by month, online and in store"',
+  }
+  assert.deepEqual(tutorialOutputProblems([page]), [])
+  assert.deepEqual(
+    tutorialOutputProblems([{ ...page, content: page.content.replace('jsx("table");', '') }]),
+    ['no <table>: a primitive the tutorial names did not lower'],
+  )
 })

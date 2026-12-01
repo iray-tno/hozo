@@ -22,6 +22,32 @@ export function readGuide(name) {
   return parseGuide(readFileSync(`${GUIDES}${name}.md`, 'utf8'))
 }
 
+/** The project the tutorial starts from, and builds on step by step. */
+export const TUTORIAL_STARTER = fileURLToPath(new URL('../templates/vite/', import.meta.url))
+
+export function readTutorial() {
+  return parseSteps(
+    readFileSync(
+      new URL('../apps/landing/src/content/docs/docs/tutorial.md', import.meta.url),
+      'utf8',
+    ),
+  )
+}
+
+/**
+ * A tutorial, as the steps a reader takes. Each `## ` section is one, and
+ * its files replace the ones before them, the way a reader pastes over the
+ * file they already have: a step's project is the starter plus every file
+ * up to and including that step. Each is built, so no step leaves the reader
+ * with a project that does not.
+ */
+export function parseSteps(markdown) {
+  return markdown
+    .split(/^(?=## )/m)
+    .filter((section) => section.startsWith('## '))
+    .map((section) => ({ title: section.slice(3, section.indexOf('\n')), ...parseGuide(section) }))
+}
+
 export function parseGuide(markdown) {
   const files = []
   const dependencies = []
