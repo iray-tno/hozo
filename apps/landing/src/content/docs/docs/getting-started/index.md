@@ -35,6 +35,8 @@ open the project from [the Vite page](https://stackblitz.com/github/iray-tno/hoz
 or [the TanStack Start page](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/tanstack-start) in StackBlitz,
 or [a sales dashboard](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard)
 with charts, a table and forms built from the published packages.
+To build a smaller one yourself, step by step, follow
+[the tutorial](../tutorial/).
 
 ## The one option most projects need
 

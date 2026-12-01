@@ -25,7 +25,7 @@ import {
   publishManifest,
   WASI_TARGET,
 } from '../packages/compiler/src/native-targets.ts'
-import { BUILT_GUIDES, readGuide } from './guide-snippets.mjs'
+import { BUILT_GUIDES, readGuide, readTutorial, TUTORIAL_STARTER } from './guide-snippets.mjs'
 import { PACKAGE_NAMES } from './package-metadata.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -166,6 +166,20 @@ export function guideOutputProblems(files) {
   return problems
 }
 
+/** What the tutorial's finished page has to contain for the tutorial to be telling the truth. */
+export function tutorialOutputProblems(files) {
+  const text = files.map(({ content }) => content).join('\n')
+  const problems = []
+  // `jsx("h1", ...)` from Vite; the quote varies with the minifier.
+  for (const tag of ['header', 'main', 'h1', 'section', 'table', 'th']) {
+    if (!new RegExp(`["'\`]${tag}["'\`]`).test(text))
+      problems.push(`no <${tag}>: a primitive the tutorial names did not lower`)
+  }
+  if (!text.includes('Revenue by month, online and in store'))
+    problems.push("the chart's accessibilityLabel is not in the page")
+  return problems
+}
+
 async function main() {
   // `--wasi`: the Vite guide alone, on the WebAssembly binding alone, as a
   // StackBlitz WebContainer would install it (#1094). POSIX hosts only: the
@@ -194,7 +208,7 @@ async function main() {
     wasi,
     scope: wasi
       ? 'Local release tarballs with the WASI compiler binding as the only one installable (pnpm supportedArchitectures cpu: wasm32); the Vite getting-started guide built as written, and the binding that compiled it identified. Not a WebContainer itself, and not the other apps or guides.'
-      : 'Local release tarballs; compiler execution, SSR, Vite browser interaction, Android/iOS Metro, Android autolink/codegen, the Vite and Astro getting-started guides built as written, and `hozo init --write` over the Vite starter, built. Not registry authentication, Gradle compilation or device rendering.',
+      : 'Local release tarballs; compiler execution, SSR, Vite browser interaction, Android/iOS Metro, Android autolink/codegen, the Vite and Astro getting-started guides built as written, the tutorial built after each step, and `hozo init --write` over the Vite starter, built. Not registry authentication, Gradle compilation or device rendering.',
   }
   const env = consumerEnvironment(process.env)
   const save = () =>
@@ -273,8 +287,15 @@ async function main() {
       names.map((name) => [name, json(path.join(root, 'packages', name, 'package.json'))]),
     )
     const selected = consumerClosure(
-      // `cli` for `hozo init` over the Vite starter (RFC 013 step 5).
-      [...WEB_CONSUMER_PACKAGES, 'metro', 'native', 'behaviors', ...(wasi ? [] : ['cli'])],
+      // `cli` for `hozo init` over the Vite starter (RFC 013 step 5), and
+      // `charts` for the tutorial.
+      [
+        ...WEB_CONSUMER_PACKAGES,
+        'metro',
+        'native',
+        'behaviors',
+        ...(wasi ? [] : ['cli', 'charts']),
+      ],
       manifests,
     )
     const tarballs = {}
@@ -445,6 +466,64 @@ async function main() {
       })
       save()
       assert.deepEqual(problems, [], `the ${name} guide's build is wrong`)
+    }
+    // The tutorial, built after every step (`parseSteps`): a reader stops
+    // at each one to look, so each has to build, not only the last.
+    if (!wasi) {
+      const steps = readTutorial()
+      const starter = json(path.join(TUTORIAL_STARTER, 'package.json'))
+      const app = path.join(work, 'tutorial')
+      cpSync(TUTORIAL_STARTER, app, {
+        recursive: true,
+        filter: (from) => !/[\\/](?:node_modules|dist)$/.test(from),
+      })
+      const installed = (pick) => [
+        ...new Set(steps.flatMap((step) => pick(step)).filter((dep) => dep.startsWith('@hozo/'))),
+      ]
+      // Everything any step installs, up front: one install, then a build
+      // per step. Only the starter's runtime packages come from its manifest;
+      // its types and TypeScript play no part in `vite build`.
+      const specs = (names) =>
+        Object.fromEntries(names.map((dep) => [dep, tarballs[dep] ?? guideVersion(dep)]))
+      writeFileSync(
+        path.join(app, 'package.json'),
+        `${JSON.stringify(
+          {
+            name: 'packed-hozo-tutorial',
+            private: true,
+            type: 'module',
+            dependencies: specs([
+              ...GUIDE_STARTERS.vite.packages,
+              ...Object.keys(starter.dependencies).filter((dep) => dep.startsWith('@hozo/')),
+              ...installed((step) => step.dependencies),
+            ]),
+            devDependencies: specs([
+              ...Object.keys(starter.devDependencies).filter((dep) => dep.startsWith('@hozo/')),
+              ...installed((step) => step.devDependencies),
+            ]),
+          },
+          null,
+          2,
+        )}\n`,
+      )
+      writeFileSync(path.join(app, 'pnpm-workspace.yaml'), workspaceYaml(tarballs))
+      pnpm('install-tutorial', ['install', '--ignore-scripts'], app)
+      for (const [index, step] of steps.entries()) {
+        for (const file of step.files) {
+          mkdirSync(path.dirname(path.join(app, file.path)), { recursive: true })
+          writeFileSync(path.join(app, file.path), file.content)
+        }
+        // A step with no files leaves the project as the last build saw it.
+        if (index > 0 && step.files.length === 0) continue
+        pnpm(`build-tutorial-step-${index + 1}`, ['exec', 'vite', 'build'], app)
+      }
+      const built = filesUnder(path.join(app, 'dist'))
+        .filter((file) => /\.(?:js|css|html)$/.test(file))
+        .map((file) => ({ file, content: readFileSync(file, 'utf8') }))
+      const problems = tutorialOutputProblems(built)
+      evidence.checks.push({ name: 'output-tutorial', passed: problems.length === 0, problems })
+      save()
+      assert.deepEqual(problems, [], "the tutorial's last step builds the wrong page")
     }
     // `hozo init` over the Vite starter as it ships (RFC 013 step 5): the
     // starter's own config and stylesheet, the guide's App, and the packed

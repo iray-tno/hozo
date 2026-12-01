@@ -39,6 +39,7 @@ export default defineConfig({
           label: 'Getting started',
           items: [{ autogenerate: { directory: 'docs/getting-started' } }],
         },
+        { label: 'Tutorial: a dashboard', link: '/docs/tutorial/' },
         { label: 'Guides', items: [{ autogenerate: { directory: 'docs/guides' } }] },
         { label: 'Components', items: [{ autogenerate: { directory: 'docs/components' } }] },
         {
