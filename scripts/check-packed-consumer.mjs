@@ -208,7 +208,7 @@ async function main() {
     wasi,
     scope: wasi
       ? 'Local release tarballs with the WASI compiler binding as the only one installable (pnpm supportedArchitectures cpu: wasm32); the Vite getting-started guide built as written, and the binding that compiled it identified. Not a WebContainer itself, and not the other apps or guides.'
-      : 'Local release tarballs; compiler execution, SSR, Vite browser interaction, Android/iOS Metro, Android autolink/codegen, the Vite and Astro getting-started guides built as written, the tutorial built after each step, and `hozo init --write` over the Vite starter, built. Not registry authentication, Gradle compilation or device rendering.',
+      : 'Local release tarballs; compiler execution, SSR, Vite browser interaction, Next.js UI and CSS on both bundlers, Android/iOS Metro, Android autolink/codegen, the Vite and Astro getting-started guides built as written, the tutorial built after each step, and `hozo init --write` over the Vite starter, built. Not registry authentication, Gradle compilation or device rendering.',
   }
   const env = consumerEnvironment(process.env)
   const save = () =>
@@ -294,7 +294,7 @@ async function main() {
         'metro',
         'native',
         'behaviors',
-        ...(wasi ? [] : ['cli', 'charts']),
+        ...(wasi ? [] : ['cli', 'charts', 'next']),
       ],
       manifests,
     )
@@ -406,6 +406,36 @@ async function main() {
           if (existsSync(path.join(app, 'output')))
             cpSync(path.join(app, 'output'), path.join(output, 'native'), { recursive: true })
         }
+      }
+    }
+    if (!wasi) {
+      const app = path.join(work, 'next')
+      cpSync(path.join(fixtureRoot, 'next'), app, { recursive: true })
+      const dependencies = {
+        ...common,
+        'react-dom': webPeers['react-dom'],
+        '@types/react-dom': webPeers['@types/react-dom'],
+        '@types/node': installedVersion('examples/next-demo', '@types/node'),
+        // Exercise Next's default TypeScript API, without the TS 7 CLI opt-in.
+        typescript: '5.9.3',
+        next: installedVersion('examples/next-demo', 'next'),
+        ...Object.fromEntries(
+          ['@hozo/compiler', '@hozo/next', '@hozo/ui'].map((name) => [name, tarballs[name]]),
+        ),
+      }
+      writeFileSync(
+        path.join(app, 'package.json'),
+        `${JSON.stringify({ name: 'packed-hozo-next', private: true, type: 'module', dependencies }, null, 2)}\n`,
+      )
+      writeFileSync(path.join(app, 'pnpm-workspace.yaml'), workspaceYaml(tarballs))
+      pnpm('install-next', ['install', '--ignore-scripts'], app)
+      for (const [mode, bundler] of [
+        ['turbopack', 'turbopack'],
+        ['turbopack-warm', 'turbopack'],
+        ['webpack', 'webpack'],
+      ]) {
+        pnpm(`build-next-${mode}`, ['exec', 'next', 'build', `--${bundler}`], app)
+        command(`output-next-${mode}`, process.execPath, ['check.mjs'], app)
       }
     }
     // The getting-started guides, built from their own code blocks over a

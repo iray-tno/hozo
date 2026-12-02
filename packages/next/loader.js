@@ -12,6 +12,7 @@ import { statSync } from 'node:fs'
 import path from 'node:path'
 
 import { inspectStaticModuleImports } from '@hozo/compiler'
+import { reportDiagnostics } from '@hozo/compiler/diagnostics'
 import {
   lowerModule,
   lowerModuleOrPrepare,
@@ -33,7 +34,9 @@ import { nextTailwindProject } from './dist/tailwind-epoch.js'
 export default function hozoLoader(source) {
   const callback = this.async()
   const options = this.getOptions() ?? {}
-  const file = scannableFile(this.resourcePath)
+  const file = scannableFile(this.resourcePath, (absolute) =>
+    options.packageSources?.includes(absolute),
+  )
   if (!file) {
     callback(null, source)
     return
@@ -49,9 +52,12 @@ export default function hozoLoader(source) {
         // a class only a runtime expression produces stays covered while
         // `next dev` is running. The cache decides whether anything
         // actually changed.
+        const absoluteFile = path.resolve(file)
         const modifiedMs = statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0
-        const cacheId = `${path.resolve(file)}${this.resourceQuery ?? ''}`
-        const cacheChanged = state.cache.scanFile(cacheId, source, modifiedMs)
+        const cacheId = `${absoluteFile}${this.resourceQuery ?? ''}`
+        const cacheChanged =
+          !options.packageSources?.includes(absoluteFile) &&
+          state.cache.scanFile(cacheId, source, modifiedMs)
         if (cacheChanged) {
           state.candidateDirty = true
           // A project's first Tailwind class can arrive in a file compiled
@@ -61,7 +67,6 @@ export default function hozoLoader(source) {
           state.observe(state.cache.candidates())
         }
 
-        const absoluteFile = path.resolve(file)
         const stylexGraphChanged = state.stylexModules.scanFile(absoluteFile, source, modifiedMs)
         if (stylexGraphChanged) {
           state.stylexModules.persist()
@@ -154,23 +159,31 @@ export default function hozoLoader(source) {
           if (!state.session || emittedKey === state.universe.key) break
         }
         if (state.candidateDirty) {
-          writeFileIfChanged(
-            options.candidateCssPath,
-            state.cache.renderCss(state.theme, state.classOrder),
-          )
-          writePreflight(options, state.cache)
+          state.readCandidates((cache) => {
+            writeFileIfChanged(
+              options.candidateCssPath,
+              cache.renderCss(state.theme, state.classOrder),
+            )
+            writePreflight(options, cache)
+          })
           state.candidateDirty = false
         }
-        if (!lowered) {
+        // A page that renders only a library component may have no Hozo
+        // lowering of its own, but the package's runtime classes still need
+        // the candidate sheet in the graph. Keep TS definition modules out.
+        if (!lowered && !(options.packageCandidates && semanticModuleEligible(file, 'web'))) {
           callback(null, source)
           return
         }
-        for (const diagnostic of lowered.diagnostics) {
-          this.emitWarning(hozoWarning(diagnostic))
+        if (lowered) {
+          const serverOnly = serverComponentNeedingScript(this.resourcePath, source, lowered)
+          reportDiagnostics(
+            serverOnly ? [...lowered.diagnostics, serverOnly] : lowered.diagnostics,
+            absoluteFile,
+            (message) => this.emitWarning(hozoWarning(message)),
+          )
+          writeFileIfChanged(lowered.cssPath, lowered.css)
         }
-        const serverOnly = serverComponentNeedingScript(this.resourcePath, source, lowered)
-        if (serverOnly) this.emitWarning(hozoWarning(serverOnly))
-        writeFileIfChanged(lowered.cssPath, lowered.css)
         // Both stylesheets are imported from the module itself rather than
         // from one designated entry: the candidate sheet has to be present
         // whichever module the dynamic className lives in, and a bundler
@@ -181,15 +194,11 @@ export default function hozoLoader(source) {
           // is what decides the ties and there is no reason to leave them
           // to the graph.
           sideEffectImport(importSpecifier(file, options.preflightPath)) +
-          sideEffectImport(`./${lowered.cssFileName}`) +
+          (lowered ? sideEffectImport(`./${lowered.cssFileName}`) : '') +
           sideEffectImport(importSpecifier(file, options.candidateCssPath))
-        const edit = webModuleImportEdit(lowered.code, imports, absoluteFile)
-        callback(
-          null,
-          lowered.code.slice(0, edit.spanStart) +
-            edit.replacement +
-            lowered.code.slice(edit.spanEnd),
-        )
+        const code = lowered?.code ?? source
+        const edit = webModuleImportEdit(code, imports, absoluteFile)
+        callback(null, code.slice(0, edit.spanStart) + edit.replacement + code.slice(edit.spanEnd))
       } catch (error) {
         callback(error)
       } finally {
@@ -310,8 +319,8 @@ export function serverComponentNeedingScript(resourcePath, source, lowered) {
   }
 }
 
-function hozoWarning(diagnostic) {
-  const warning = new Error(`[hozo] ${diagnostic.code}: ${diagnostic.message}`)
+function hozoWarning(message) {
+  const warning = new Error(message)
   warning.name = 'HozoDiagnostic'
   warning.stack = warning.message
   return warning

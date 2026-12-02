@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const html = readFileSync('.next/server/app/index.html', 'utf8')
+const card = /class="[^"]*\b(hozo-[a-z0-9]+-r\d+-\d+)\b[^"]*"><h1>Installed Hozo UI<\/h1>/.exec(
+  html,
+)?.[1]
+assert.ok(card, 'the installed Card did not lower to a scoped host')
+assert.ok(
+  /class="[^"]*\bbg-hozo-surface-raised\b[^"]*">Ready<\/span>/.test(html),
+  'Badge has no runtime surface class',
+)
+
+// Only CSS the rendered page actually links; an unreferenced sidecar is not
+// shipped CSS, and literal class names in a script do not prove any style.
+const css = Array.from(
+  html.matchAll(/href="\/_next\/(static\/[^"?]+\.css)(?:\?[^"]*)?"/g),
+  ([, file]) => readFileSync(`.next/${file}`, 'utf8'),
+).join('\n')
+assert.ok(new RegExp(`\\.${card}[^{}]*\\{[^}]*border-radius:`).test(css), 'Card CSS is missing')
+assert.ok(
+  /\.bg-hozo-surface-raised\b[^{}]*\{[^}]*background-color:/.test(css),
+  'Badge manifest CSS is missing',
+)
+assert.ok(css.includes('--color-hozo-surface-raised:'), 'Badge theme token is missing')
+
+console.log('Installed @hozo/ui renders with its manifest CSS')

@@ -31,6 +31,17 @@ holds no `@import "tailwindcss"`: Hozo would read it, find no theme, and
 compile against Tailwind's defaults. Point `css` at a stylesheet that has
 the import, as the [Vite guide's](../vite/) `src/theme.css` does.
 
+## Using `@hozo/ui`
+
+Install `@hozo/ui` and add `@import "@hozo/ui/theme.css";` after Tailwind in
+the stylesheet passed to `withHozo`. The integration adds source-distributed
+Hozo packages such as `@hozo/ui` to Next's `transpilePackages` automatically.
+In your `tsconfig.json`, set `compilerOptions.allowImportingTsExtensions`
+to `true` so TypeScript can read the package's source imports.
+
+Use a `'use client'` component to import interactive UI from `@hozo/ui`.
+You can render that client component from a server page or layout.
+
 ## Tailwind already in the project
 
 If the project was created with Tailwind, `app/globals.css` already imports
