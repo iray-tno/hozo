@@ -135,10 +135,27 @@ export function upstream(project) {
   return { root, version: JSON.parse(readFileSync(file, 'utf8')).version }
 }
 
-/** Component names: `@hozo/ui`'s `.tsx` files, without the extension. */
+/**
+ * Component names: the `.tsx` files `@hozo/ui`'s index re-exports, without
+ * the extension. Not every `.tsx` file: one the components share and the
+ * package does not publish (`calendar-day.tsx`, the calendars' day cell) is
+ * copied with the component that reaches it, and is not one to add by name.
+ */
 function components(ui) {
-  return readdirSync(path.join(ui.root, 'src'))
-    .filter((name) => name.endsWith('.tsx') && !/\.test\.tsx?$/.test(name))
+  const files = readdirSync(path.join(ui.root, 'src')).filter(
+    (name) => name.endsWith('.tsx') && !/\.test\.tsx?$/.test(name),
+  )
+  let index
+  try {
+    index = readFileSync(path.join(ui.root, 'src', 'index.ts'), 'utf8')
+  } catch {
+    index = undefined
+  }
+  const published = index
+    ? new Set([...index.matchAll(/from '\.\/([^']+\.tsx)'/g)].map((match) => match[1]))
+    : undefined
+  return files
+    .filter((name) => !published || published.has(name))
     .map((name) => name.slice(0, -'.tsx'.length))
     .sort()
 }

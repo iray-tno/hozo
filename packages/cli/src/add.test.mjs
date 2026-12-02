@@ -122,11 +122,17 @@ test('a dry run writes nothing; --write copies the closure with its origin; a se
   assert.equal((await add(root, 'date-time-picker', '--write')).exit, 0)
   // The component and the relative files it reaches, and nothing else.
   assert.deepEqual(Object.keys(snapshot(dest)).sort(), [
+    'calendar-day.tsx',
     'calendar-look.ts',
     'date-time-picker.tsx',
     'time-picker.tsx',
   ])
-  for (const file of ['date-time-picker.tsx', 'calendar-look.ts', 'time-picker.tsx']) {
+  for (const file of [
+    'date-time-picker.tsx',
+    'calendar-day.tsx',
+    'calendar-look.ts',
+    'time-picker.tsx',
+  ]) {
     const copied = readFileSync(path.join(dest, file), 'utf8')
     const body = upstream(file)
     assert.equal(
@@ -241,7 +247,7 @@ test('--list gives each component and the state of each copy', async (t) => {
   assert.equal(state('status').state, 'upstream-newer')
   assert.equal(state('dialog').state, 'not copied')
   // Every component, and only components.
-  assert.ok(!rows.some((row) => row.name === 'calendar-look' || row.name === 'index'))
+  assert.ok(!rows.some((row) => ['calendar-day', 'calendar-look', 'index'].includes(row.name)))
 })
 
 test("a component's own name finds the file it is in", async (t) => {
