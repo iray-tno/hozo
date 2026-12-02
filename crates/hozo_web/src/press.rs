@@ -111,6 +111,18 @@ pub(crate) fn on_press_attrs(
                 ),
                 span: node.span,
             });
+        } else if node.primitive == Primitive::ListItem && !is_hozo_component {
+            // A row press (#2500): the click is the row's only when no
+            // control inside it took the press, as the responder decides it
+            // on Native. See `hozoRowPress`.
+            source_evidence::expression(
+                attrs,
+                attr_copies,
+                source,
+                &source_text(source, on_press),
+                &format!(" {name}={{hozoRowPress("),
+                ")}",
+            );
         } else {
             source_evidence::expression(
                 attrs,

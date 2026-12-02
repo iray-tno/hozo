@@ -60,6 +60,7 @@ export const GENERATED_ABI: Readonly<Record<string, string>> = {
   HozoRefreshControl: '@hozo/core/generated/refresh-control',
   HozoRelativeText: '@hozo/core/generated/text-size',
   hozoRelativeTextMetricStyles: '@hozo/core/generated/class-resolver',
+  hozoRowPress: '@hozo/core/generated/interactive',
   HozoRuby: '@hozo/core/generated/ruby',
   HozoRubyText: '@hozo/core/generated/ruby',
   hozoScrollable: '@hozo/core/generated/scrollable',

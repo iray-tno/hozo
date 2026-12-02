@@ -1,7 +1,7 @@
 import { useHozoMessage } from '@hozo/behaviors'
-import { hozoViewBase, hozoViewClassName } from '@hozo/engine'
+import { hozoRowPress, hozoViewBase, hozoViewClassName } from '@hozo/engine'
 import { type HozoDataProps, hozoDataProps } from '@hozo/primitives'
-import type { CSSProperties, ReactNode, Ref } from 'react'
+import type { CSSProperties, MouseEvent, ReactNode, Ref } from 'react'
 import { meterGauge } from './meter-gauge.ts'
 
 export { Breadcrumb, type BreadcrumbProps } from './breadcrumb.tsx'
@@ -148,11 +148,26 @@ export function List({ ordered = false, className, children, style, ...props }: 
   )
 }
 
-export function ListItem({ className, children, style, ...props }: SemanticsUniversalProps) {
+export interface ListItemProps extends SemanticsUniversalProps {
+  /**
+   * A press anywhere in the row that no control inside it took: a pointer
+   * and touch convenience beside the row's own controls, which stay the
+   * keyboard and screen reader path. The row stays a list item and is not a
+   * tab stop (#2500).
+   */
+  onPress?: (event: MouseEvent<HTMLElement>) => void
+}
+
+export function ListItem({ className, children, style, onPress, ...props }: ListItemProps) {
   return (
     <>
       {hozoViewBase()}
-      <li className={hozoViewClassName(className)} style={style} {...domProps(props)}>
+      <li
+        className={hozoViewClassName(className)}
+        style={style}
+        onClick={hozoRowPress(onPress)}
+        {...domProps(props)}
+      >
         {children}
       </li>
     </>

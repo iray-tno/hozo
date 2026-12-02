@@ -230,3 +230,18 @@ pub(super) fn collect_keyframes_into<'a>(node: &'a Node, found: &mut Vec<Require
         }
     }
 }
+
+/// Whether a `ListItem` in this tree takes a row press (#2500), whose
+/// `onClick` goes through `hozoRowPress`.
+pub(super) fn contains_row_press(node: &Node) -> bool {
+    if node.primitive == Primitive::ListItem && node.props.on_press.is_some() {
+        return true;
+    }
+    node.children.iter().any(|child| match child {
+        hozo_ir::Child::Node(child) => contains_row_press(child),
+        hozo_ir::Child::Verbatim { nested, .. } => {
+            nested.iter().any(|entry| contains_row_press(&entry.node))
+        }
+        hozo_ir::Child::Text(_) => false,
+    })
+}
