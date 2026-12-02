@@ -1,7 +1,7 @@
 import { useHozoMessage } from '@hozo/behaviors'
 import { hozoViewBase, hozoViewClassName } from '@hozo/engine'
 import { type HozoDataProps, hozoDataProps } from '@hozo/primitives'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, ReactNode, Ref } from 'react'
 import { meterGauge } from './meter-gauge.ts'
 
 export { Breadcrumb, type BreadcrumbProps } from './breadcrumb.tsx'
@@ -18,6 +18,11 @@ export interface SemanticsUniversalProps extends HozoDataProps {
   accessibilityHint?: string
   'aria-hidden'?: boolean
   'aria-label'?: string
+  /**
+   * The rendered element, as `View` hands it over: for a sortable item's
+   * `setNodeRef`, roving focus, or scrolling a row into view (#2500).
+   */
+  ref?: Ref<HTMLElement>
 }
 
 export interface TimeProps extends SemanticsUniversalProps {
@@ -27,6 +32,8 @@ export interface TimeProps extends SemanticsUniversalProps {
 
 function domProps(props: Omit<SemanticsUniversalProps, 'style' | 'className' | 'children'>) {
   return {
+    // The element type varies by component; each is an HTMLElement.
+    ref: props.ref as Ref<never> | undefined,
     'data-testid': props.testID,
     id: props.nativeID,
     role: props.role,

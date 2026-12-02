@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import {
@@ -162,4 +163,21 @@ test('semantic primitives write data-* attributes to the element', () => {
   assert.match(html, /<li [^>]*data-status="ok"/)
   assert.match(html, /<li [^>]*data-snapshot-id="7"/)
   assert.match(html, /<section [^>]*data-state="open"/)
+})
+
+// #2500: a sortable row's `setNodeRef`, or a roving-focus list's item refs,
+// need the element itself. The compiled `<li>` already carried the ref; the
+// uncompiled component hands it to the element it renders.
+test('semantic primitives hand their ref to the element they render', () => {
+  const ref = (_node: HTMLElement | null) => {}
+  // The element itself, under any fragment the component wraps it in.
+  const refsIn = (node: unknown): unknown[] => {
+    if (Array.isArray(node)) return node.flatMap(refsIn)
+    if (!node || typeof node !== 'object' || !('props' in node)) return []
+    const props = (node as ReactElement<{ ref?: unknown; children?: unknown }>).props
+    return [...(props.ref ? [props.ref] : []), ...refsIn(props.children)]
+  }
+  for (const Component of [ListItem, Section, Article, Nav]) {
+    assert.deepEqual(refsIn(Component({ ref, children: 'x' })), [ref], Component.name)
+  }
 })
