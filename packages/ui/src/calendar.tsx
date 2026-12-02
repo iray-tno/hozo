@@ -27,10 +27,10 @@
  * Those three attributes carried no CSS at all until #679.
  */
 
-import { Text } from '@hozo/core'
 import { Calendar as CalendarPattern, type CalendarProps } from '@hozo/form'
 
-import { CALENDAR, TODAY } from './calendar-look.ts'
+import { renderCalendarDay } from './calendar-day.tsx'
+import { CALENDAR } from './calendar-look.ts'
 
 /**
  * Distributed over the union, so `range: true` keeps the value type that goes
@@ -43,20 +43,6 @@ type Styled<P> = P extends unknown
 export type HozoCalendarProps = Styled<CalendarProps>
 export type { CalendarDay as HozoCalendarDay } from '@hozo/form'
 
-/**
- * The day's number, with today underlined.
- *
- * `renderDay` rather than a variant, because today is `aria-current="date"` and
- * that is not a boolean state Hozo compiles -- `calendar-look.ts` has the
- * detail. The component hands us `today`, which is the same fact the attribute
- * carries, so nothing here is a second source of truth.
- *
- * A caller who passes their own `renderDay` replaces the underline with it,
- * which is the bargain `Tree` makes for the same reason.
- */
-const day = ({ date, today }: { date: { day: number }; today: boolean }) =>
-  today ? <Text className={TODAY}>{date.day}</Text> : date.day
-
 export function HozoCalendar({ className, renderDay, ...rest }: HozoCalendarProps) {
   return (
     <CalendarPattern
@@ -68,7 +54,7 @@ export function HozoCalendar({ className, renderDay, ...rest }: HozoCalendarProp
       monthButtonClassName={CALENDAR.monthButton}
       gridClassName={CALENDAR.grid}
       dayClassName={rest.range === true ? CALENDAR.day.range : CALENDAR.day.single}
-      renderDay={renderDay ?? day}
+      renderDay={renderDay ?? renderCalendarDay}
     />
   )
 }

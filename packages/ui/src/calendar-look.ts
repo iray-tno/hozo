@@ -74,29 +74,3 @@ export const CALENDAR = {
   panel:
     'rounded-hozo-panel border border-hozo-border bg-hozo-surface p-2 shadow-hozo-surface text-hozo-text',
 } as const
-
-/**
- * Today's marker, which cannot be a variant.
- *
- * `@hozo/form` marks today with `aria-current="date"`, and that is not a
- * boolean: Tailwind spells it `aria-[current=date]:` and Hozo implements only
- * the boolean states, so the class would be reported rather than compiled
- * (which it now is -- the diagnostic learned the bracket form in #679). A
- * `data-hozo-today` attribute would be the other way, and it is `@hozo/form`'s
- * to add, not this package's.
- *
- * So the marker is drawn where the information already is: `renderDay` is
- * handed `today` by the component that knows. An underline rather than a ring,
- * so it reads on a cell that is also selected -- where a ring would be the
- * selected fill's own edge.
- *
- * It is a `::after`, so a reader hears nothing extra: `aria-current="date"`
- * already says it, in the one channel that carries it.
- *
- * Drawn as a border rather than as a 2px box, because 2px is not on this
- * package's grid of 4 and a hairline is ink rather than layout -- the
- * exemption `grid.test.ts` spells out. A zero-height element with a bottom
- * border is a 2px line whose height is 0.
- */
-export const TODAY =
-  "relative after:content-[''] after:absolute after:inset-x-2 after:bottom-0 after:h-0 after:border-b-2 after:border-hozo-accent"

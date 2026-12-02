@@ -10,7 +10,7 @@
  * would draw nothing on React Native, where there are no selectors.
  */
 
-import { Pagination, type PaginationProps } from '@hozo/core'
+import { cx, Pagination, type PaginationProps } from '@hozo/core'
 
 export type HozoPaginationProps = PaginationProps
 
@@ -34,13 +34,14 @@ function StyledPagination({
   return (
     <Pagination
       {...rest}
-      className={className ? `${row} ${className}` : row}
-      itemClassName={itemClassName ? `${item} ${itemClassName}` : item}
-      currentItemClassName={currentItemClassName ? `${current} ${currentItemClassName}` : current}
-      disabledItemClassName={
-        disabledItemClassName ? `${disabled} ${disabledItemClassName}` : disabled
-      }
-      ellipsisClassName={ellipsisClassName ? `${ellipsis} ${ellipsisClassName}` : ellipsis}
+      // `cx`, which the compiler reads through, rather than a template: a
+      // template assembles its value at run time, so the item list was
+      // reported as unresolved in every build (#2509).
+      className={cx(row, className)}
+      itemClassName={cx(item, itemClassName)}
+      currentItemClassName={cx(current, currentItemClassName)}
+      disabledItemClassName={cx(disabled, disabledItemClassName)}
+      ellipsisClassName={cx(ellipsis, ellipsisClassName)}
     />
   )
 }

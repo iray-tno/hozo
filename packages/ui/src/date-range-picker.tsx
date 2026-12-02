@@ -17,10 +17,10 @@
  * grids.
  */
 
-import { Text } from '@hozo/core'
 import { DateRangePicker as DateRangePickerPattern, type DateRangePickerProps } from '@hozo/form'
 
-import { CALENDAR, TODAY } from './calendar-look.ts'
+import { renderCalendarDay } from './calendar-day.tsx'
+import { CALENDAR } from './calendar-look.ts'
 
 export type HozoDateRangePickerProps = Omit<
   DateRangePickerProps,
@@ -32,9 +32,6 @@ export type HozoDateRangePickerProps = Omit<
   | 'gridClassName'
   | 'dayClassName'
 >
-
-const day = ({ date, today }: { date: { day: number }; today: boolean }) =>
-  today ? <Text className={TODAY}>{date.day}</Text> : date.day
 
 export function HozoDateRangePicker({ className, renderDay, ...rest }: HozoDateRangePickerProps) {
   return (
@@ -48,7 +45,7 @@ export function HozoDateRangePicker({ className, renderDay, ...rest }: HozoDateR
       monthButtonClassName={CALENDAR.monthButton}
       gridClassName={CALENDAR.grid}
       dayClassName={CALENDAR.day.range}
-      renderDay={renderDay ?? day}
+      renderDay={renderDay ?? renderCalendarDay}
     />
   )
 }

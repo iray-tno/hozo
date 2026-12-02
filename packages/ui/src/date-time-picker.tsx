@@ -22,10 +22,10 @@
  * Everything else is `calendar-look.ts`, shared with the three other grids.
  */
 
-import { Text } from '@hozo/core'
 import { DateTimePicker as DateTimePickerPattern, type DateTimePickerProps } from '@hozo/form'
 
-import { CALENDAR, TODAY } from './calendar-look.ts'
+import { renderCalendarDay } from './calendar-day.tsx'
+import { CALENDAR } from './calendar-look.ts'
 import { HozoTimePicker } from './time-picker.tsx'
 
 export type HozoDateTimePickerProps = Omit<
@@ -39,9 +39,6 @@ export type HozoDateTimePickerProps = Omit<
   | 'dayClassName'
   | 'doneClassName'
 >
-
-const day = ({ date, today }: { date: { day: number }; today: boolean }) =>
-  today ? <Text className={TODAY}>{date.day}</Text> : date.day
 
 /**
  * Done, which closes and confirms nothing.
@@ -84,7 +81,7 @@ export function HozoDateTimePicker({
       gridClassName={CALENDAR.grid}
       dayClassName={CALENDAR.day.single}
       doneClassName={done}
-      renderDay={renderDay ?? day}
+      renderDay={renderDay ?? renderCalendarDay}
     >
       {children ?? ((half) => <HozoTimePicker {...half} />)}
     </DateTimePickerPattern>

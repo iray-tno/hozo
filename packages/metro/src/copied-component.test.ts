@@ -85,8 +85,11 @@ test('an @hozo/ui file compiles the same as project code as it does in node_modu
     // Equal because both were compiled, not because neither was. The files
     // left as written hand their classes to a pattern (`accordion.tsx`,
     // `tabs.tsx`, …), which resolves them on device; 40 of 86 were lowered
-    // when this was written.
-    assert.ok(lowered >= 40, `${lowered} outputs differ from their source`)
+    // when this was written, and 36 of 90 since the four calendars' today
+    // marker moved into `calendar-day.tsx`, leaving them no primitive of
+    // their own to lower (#2509). A floor, so that "equal" cannot mean
+    // "neither compiled"; not a count to keep.
+    assert.ok(lowered >= 30, `${lowered} outputs differ from their source`)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

@@ -23,7 +23,7 @@
  * without `live`, and can say so.
  */
 
-import { Badge } from '@hozo/core'
+import { Badge, cx } from '@hozo/core'
 import { Alert as AlertPattern } from '@hozo/patterns'
 import type { ReactNode } from 'react'
 
@@ -81,13 +81,17 @@ function StyledBadge({
   tone = 'neutral',
   className,
 }: HozoBadgeProps) {
-  const own = tone === 'accent' ? badgeAccent : tone === 'danger' ? badgeDanger : badgeNeutral
   return (
     <Badge
       count={count}
       max={max}
       accessibilityLabel={accessibilityLabel}
-      className={className ? `${own} ${className}` : own}
+      // Written in place, through `cx`: the compiler reads a condition over
+      // constants, and not a template or a local it has to follow (#2509).
+      className={cx(
+        tone === 'accent' ? badgeAccent : tone === 'danger' ? badgeDanger : badgeNeutral,
+        className,
+      )}
     >
       {children}
     </Badge>

@@ -18,10 +18,10 @@
  * beside the reason.
  */
 
-import { Text } from '@hozo/core'
 import { DatePicker as DatePickerPattern, type DatePickerProps } from '@hozo/form'
 
-import { CALENDAR, TODAY } from './calendar-look.ts'
+import { renderCalendarDay } from './calendar-day.tsx'
+import { CALENDAR } from './calendar-look.ts'
 
 export type HozoDatePickerProps = Omit<
   DatePickerProps,
@@ -33,9 +33,6 @@ export type HozoDatePickerProps = Omit<
   | 'gridClassName'
   | 'dayClassName'
 >
-
-const day = ({ date, today }: { date: { day: number }; today: boolean }) =>
-  today ? <Text className={TODAY}>{date.day}</Text> : date.day
 
 export function HozoDatePicker({ className, renderDay, ...rest }: HozoDatePickerProps) {
   return (
@@ -49,7 +46,7 @@ export function HozoDatePicker({ className, renderDay, ...rest }: HozoDatePicker
       monthButtonClassName={CALENDAR.monthButton}
       gridClassName={CALENDAR.grid}
       dayClassName={CALENDAR.day.single}
-      renderDay={renderDay ?? day}
+      renderDay={renderDay ?? renderCalendarDay}
     />
   )
 }
