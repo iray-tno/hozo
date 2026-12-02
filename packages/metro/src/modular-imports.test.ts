@@ -200,3 +200,54 @@ test('a @hozo/charts import goes to the module that makes that chart', () => {
   )
   assert.doesNotMatch(out, /chart-pie/, out)
 })
+
+// `@hozo/svg`'s entry registers the Skia filter renderer; the module that
+// defines the elements does not reach Skia (#2503).
+pkg('@hozo/svg', {
+  'index.native.js': [
+    "import { registerSkiaFilteredSvg } from './skia-registry.native.js';",
+    "import { SkiaFilteredSvg } from './skia-svg.native.js';",
+    'registerSkiaFilteredSvg(SkiaFilteredSvg);',
+    "export { Icon } from './icon.native.js';",
+    "export * from './svg.native.js';",
+  ].join('\n'),
+  'svg.native.js': ['export const Rect = 1;', 'export const Svg = 2;'].join('\n'),
+  'icon.native.js': 'export function Icon() {}',
+})
+
+test('a file that only draws gets the @hozo/svg elements without the Skia entry', () => {
+  const out = rewrite("import { Rect, Svg } from '@hozo/svg'\n")
+  assert.match(
+    out,
+    /^import \{ Rect, Svg \} from "\.\.\/node_modules\/@hozo\/svg\/dist\/svg\.native\.js"$/m,
+    out,
+  )
+  assert.doesNotMatch(out, /from '@hozo\/svg'/, out)
+})
+
+test('a file that names a Skia-drawn filter keeps @hozo/svg on the entry that registers it', () => {
+  for (const code of [
+    "import { Svg } from '@hozo/svg'\nconst f = <Svg.FeTurbulence baseFrequency={0.1} />\n",
+    "import { FeTurbulence, Svg } from '@hozo/svg'\n",
+    "import { Svg } from '@hozo/svg'\nconst S = Svg\nconst f = <S.FeFuncR type='linear' />\n",
+  ]) {
+    const out = rewrite(code)
+    assert.match(out, /^import \{ [^}]*Svg[^}]* \} from '@hozo\/svg'$/m, out)
+    assert.doesNotMatch(out, /svg\.native\.js/, out)
+  }
+  // Only for @hozo/svg: the same file's other barrels are still split.
+  const mixed = rewrite(
+    "import { Dialog } from '@hozo/core'\nimport { Svg } from '@hozo/svg'\n<Svg.FeTile />\n",
+  )
+  assert.match(mixed, /dialog\.native\.js/, mixed)
+})
+
+test('the filter names Metro looks for are the ones @hozo/svg draws with Skia', async () => {
+  const { HOZO_SKIA_FILTER_NAMES } = await import('../../svg/src/filter-elements.ts')
+  const { SKIA_FILTER_NAME } = await import('./modular-imports.ts')
+  for (const name of HOZO_SKIA_FILTER_NAMES) assert.match(name, SKIA_FILTER_NAME, name)
+  // The ones react-native-svg draws itself do not load Skia.
+  for (const name of ['FeGaussianBlur', 'FeDropShadow', 'FeOffset', 'FeColorMatrix', 'FeBlend'])
+    assert.doesNotMatch(name, SKIA_FILTER_NAME, name)
+  assert.equal(HOZO_SKIA_FILTER_NAMES.length, 16)
+})

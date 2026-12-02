@@ -42,7 +42,22 @@ export const MODULAR_SOURCES = [
   // Each group of charts is made in a module of its own, so one `LineChart`
   // no longer loads every chart kind's layout (#2482).
   '@hozo/charts',
+  // Its entry registers the Skia filter renderer, which brings Skia's
+  // JavaScript, its reconciler and Reanimated wherever Skia is installed
+  // (#2503). The leaves draw without it; see `SKIA_FILTER_NAME`.
+  '@hozo/svg',
 ] as const
+
+/**
+ * The 16 filter elements `@hozo/svg` draws with Skia on Native
+ * (`HOZO_SKIA_FILTER_NAMES`). A file that names one keeps its `@hozo/svg`
+ * import on the entry, which is what registers the renderer they need. A name
+ * anywhere in the file counts -- `Svg.FeTurbulence` as much as an imported
+ * `FeTurbulence` -- so the check errs toward loading Skia, never toward a
+ * filter that silently does not draw.
+ */
+export const SKIA_FILTER_NAME =
+  /\bFe(?:ComponentTransfer|ConvolveMatrix|DiffuseLighting|DisplacementMap|DistantLight|Func[ABGR]|Image|Morphology|PointLight|SpecularLighting|SpotLight|Tile|Turbulence)\b/
 
 interface Origin {
   /** The module that declares the name. */
@@ -185,7 +200,9 @@ export function bindHozoImports(filename: string) {
   const entries = new Map<string, string | null>()
   return (code: string, observe?: ObserveModularBinding): string => {
     if (!MODULAR_SOURCES.some((source) => code.includes(source))) return code
+    const keepSvgEntry = SKIA_FILTER_NAME.test(code)
     return code.replace(IMPORT_RE, (statement, list: string, barrel: string) => {
+      if (barrel === '@hozo/svg' && keepSvgEntry) return statement
       if (!entries.has(barrel)) entries.set(barrel, packageEntry(barrel, path.dirname(filename)))
       const entry = entries.get(barrel)
       if (!entry) return statement
