@@ -285,8 +285,10 @@ const treeShakingProbes = [
   { owner: 'primitives', name: 'Text', maxRaw: 6_000 },
   { owner: 'primitives', name: 'Link', maxRaw: 3_000 },
   // 2,633 bytes once Button took accessibilityState and aria-controls (#1704):
-  // about 230 bytes of real props, not barrel weight.
-  { owner: 'primitives', name: 'Button', maxRaw: 2_700 },
+  // about 230 bytes of real props, not barrel weight. 2,706 once it forwarded
+  // a sortable handle's attributes and `aria-current` (#2501): 69 bytes, the
+  // four prop names in its forwarding list.
+  { owner: 'primitives', name: 'Button', maxRaw: 2_800 },
   // Windowing is real functionality rather than accidental barrel weight.
   { owner: 'primitives', name: 'FlatList', maxRaw: 24_000 },
   // 907 bytes until Dialog kept itself shown through its exit (#1715): that
