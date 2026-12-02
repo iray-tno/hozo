@@ -44,10 +44,22 @@ export interface HozoFieldControl {
   accessibilityLabelledBy: string
   /** The error, the description and whether it is required, in that order. */
   accessibilityHint: string | undefined
+  /**
+   * The caller's `controlId`, where one was given, so the control can be
+   * found by it. Absent otherwise: nothing on React Native points at a
+   * control by id, so there is nothing to make one for.
+   */
+  nativeID?: string
 }
 
 export interface HozoFieldProps {
   label: ReactNode
+  /**
+   * The control's id, where the caller already has one (#2478). On the Web it
+   * is what the label points at; here, where a label points at nothing, it is
+   * the control's `nativeID`.
+   */
+  controlId?: string
   /** The control's name where `label` is not a string. */
   accessibilityLabel?: string
   children: (control: HozoFieldControl) => ReactNode
@@ -79,6 +91,7 @@ let warned = false
 
 export function HozoField({
   label,
+  controlId,
   accessibilityLabel,
   children,
   description,
@@ -156,6 +169,7 @@ export function HozoField({
         accessibilityLabel: name,
         accessibilityLabelledBy: labelId,
         accessibilityHint: hint,
+        ...(controlId === undefined ? {} : { nativeID: controlId }),
       })}
       {error === undefined ? null : (
         <Text
