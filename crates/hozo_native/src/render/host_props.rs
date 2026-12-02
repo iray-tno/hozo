@@ -175,7 +175,24 @@ pub(super) fn write_host_props(
         cx.runtime.need_component("HozoLink");
     }
     if let Some(on_press) = node.props.on_press {
-        props_text.push_str(&format!(" onPress={{{}}}", source_text(source, on_press)));
+        let handler = source_text(source, on_press);
+        if node.primitive == Primitive::ListItem {
+            // A row press (#2500). The host is a plain `View`, which has no
+            // `onPress`, so the row takes the responder: a press anywhere in
+            // it that no control inside claimed first -- a `Pressable`
+            // deeper down is asked before the row -- and that a scroll
+            // around it did not take over. Unless the author is already
+            // driving the responder, whose handlers then win.
+            if node.props.on_start_should_set_responder.is_none()
+                && node.props.on_responder_release.is_none()
+            {
+                props_text.push_str(&format!(
+                    " onStartShouldSetResponder={{() => true}} onResponderRelease={{{handler}}}"
+                ));
+            }
+        } else {
+            props_text.push_str(&format!(" onPress={{{handler}}}"));
+        }
     }
     for (name, value) in [
         (

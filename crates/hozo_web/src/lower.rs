@@ -119,6 +119,9 @@ pub(super) fn lower_capturing(
     if contains_primitive(root, Primitive::Dialog) {
         runtime_imports.push("HozoDialog");
     }
+    if contains_row_press(root) {
+        runtime_imports.push("hozoRowPress");
+    }
     if contains_primitive(root, Primitive::Badge) {
         runtime_imports.push("HozoBadge");
     }

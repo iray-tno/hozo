@@ -857,3 +857,30 @@ fn a_spread_on_a_plain_element_primitive_is_translated_like_its_named_props() {
     assert_eq!(image.jsx, "<img {...hozoImageDomProps(rest)} />");
     assert!(image.runtime_imports.contains(&"hozoImageDomProps"));
 }
+
+#[test]
+fn a_row_press_is_a_click_that_leaves_the_rows_controls_alone() {
+    // #2500: not a tab stop and not a synthesized button -- a click on
+    // the row, minus clicks that landed on a control inside it.
+    let source = r#"
+        import { ListItem, Button } from '@hozo/core'
+        const el = <ListItem onPress={go}><Button onPress={open}>Row</Button></ListItem>
+        "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(
+        output.jsx.contains("onClick={hozoRowPress(go)}"),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        !output.jsx.contains("hozoInteractive(go)"),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output.runtime_imports.contains(&"hozoRowPress"),
+        "{:?}",
+        output.runtime_imports
+    );
+}

@@ -2,7 +2,7 @@ use hozo_ir::DiagnosticCode;
 
 fn codes(element: &str) -> Vec<DiagnosticCode> {
     let source = format!(
-            "import {{ View, Text, Pressable, Button, Heading }} from '@hozo/core'\nconst el = {element}\n"
+            "import {{ View, Text, Pressable, Button, Heading, ListItem }} from '@hozo/core'\nconst el = {element}\n"
         );
     crate::parse_tsx(&source)
         .diagnostics
@@ -89,4 +89,32 @@ fn two_elements_with_one_id_are_reported() {
         !codes(r#"<View><Text nativeID={id}>A</Text><Text nativeID={id}>B</Text></View>"#)
             .contains(&DiagnosticCode::A11yDuplicateId)
     );
+}
+
+#[test]
+fn a_row_press_is_not_a_control_its_controls_nest_in() {
+    // #2500: the row press is a pointer convenience beside the row's own
+    // control, so a Button in the row is not a button inside a button.
+    let with_control =
+        codes(r#"<ListItem onPress={go}><Button onPress={open}>Row</Button></ListItem>"#);
+    assert!(
+        !with_control.contains(&DiagnosticCode::A11yInteractiveNesting),
+        "{with_control:?}"
+    );
+    assert!(
+        !with_control.contains(&DiagnosticCode::A11yPressWithoutKeyboard),
+        "{with_control:?}"
+    );
+}
+
+#[test]
+fn a_row_press_with_no_control_in_the_row_is_reported() {
+    // Nothing in the row answers a keyboard, so the press is pointer-only.
+    assert!(
+        codes(r#"<ListItem onPress={go}><Text>Row</Text></ListItem>"#)
+            .contains(&DiagnosticCode::A11yPressWithoutKeyboard)
+    );
+    // Carried content may be the control, so nothing is claimed.
+    assert!(!codes(r#"<ListItem onPress={go}>{row}</ListItem>"#)
+        .contains(&DiagnosticCode::A11yPressWithoutKeyboard));
 }

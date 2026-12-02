@@ -334,3 +334,24 @@ fn a_dialog_whose_props_arrive_in_a_spread_is_not_called_a_trap() {
         output.diagnostics
     );
 }
+
+#[test]
+fn a_row_press_takes_the_responder_instead_of_becoming_a_pressable() {
+    // #2500: a control in the row asks for the responder first, so its
+    // press stays its own; the row stays a plain view with role listitem.
+    let source = r#"
+            import { ListItem, Button } from '@hozo/core'
+            const el = <ListItem onPress={go}><Button onPress={open}>Row</Button></ListItem>
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(
+        output
+            .jsx
+            .contains("onStartShouldSetResponder={() => true}")
+            && output.jsx.contains("onResponderRelease={go}"),
+        "{}",
+        output.jsx
+    );
+    assert!(!output.jsx.contains("onPress={go}"), "{}", output.jsx);
+}

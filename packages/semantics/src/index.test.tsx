@@ -181,3 +181,37 @@ test('semantic primitives hand their ref to the element they render', () => {
     assert.deepEqual(refsIn(Component({ ref, children: 'x' })), [ref], Component.name)
   }
 })
+
+// #2500: a row press is a click on the `<li>` -- no role, no tab stop --
+// and a click on a control in the row is left to that control.
+test('ListItem onPress is a click on the li that skips the controls inside it', () => {
+  let pressed = 0
+  const element = ListItem({
+    onPress: () => {
+      pressed += 1
+    },
+    children: 'row',
+  }) as ReactElement<{ children: unknown[] }>
+  const html = renderToStaticMarkup(element)
+  assert.doesNotMatch(html, /role=|tabindex=/i)
+
+  // The `<li>` under the fragment that brings the base rule.
+  const li = element.props.children.find(
+    (child) => (child as ReactElement | null)?.type === 'li',
+  ) as ReactElement<{ onClick?: (event: unknown) => void }>
+  const { onClick } = li.props
+  assert.ok(onClick)
+  const row = { closest: () => null, contains: () => true }
+  const global = globalThis as { Element?: unknown }
+  const saved = global.Element
+  // Any object stands for an element here; the stand-ins carry `closest`.
+  global.Element = Object
+  try {
+    onClick({ target: row, currentTarget: row })
+    const button = { closest: () => button, contains: () => false }
+    onClick({ target: button, currentTarget: row })
+  } finally {
+    global.Element = saved
+  }
+  assert.equal(pressed, 1)
+})

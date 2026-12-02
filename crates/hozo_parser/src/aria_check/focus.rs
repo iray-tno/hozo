@@ -13,7 +13,10 @@ pub(super) fn is_focusable(node: &Node) -> bool {
     if matches!(node.props.focusable, Some(ConditionExpr::Static(false))) {
         return false;
     }
-    if node.props.focusable.is_some() || node.props.on_press.is_some() {
+    // A row press is not a tab stop: see `interaction::is_row_press`.
+    if node.props.focusable.is_some()
+        || (node.props.on_press.is_some() && !super::interaction::is_row_press(node))
+    {
         return true;
     }
     matches!(literal(node, "tabIndex"), Some(value) if value != "-1")

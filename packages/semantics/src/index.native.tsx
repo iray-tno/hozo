@@ -30,6 +30,7 @@ export {
   Legend,
   List,
   ListItem,
+  type ListItemProps,
   type ListProps,
   Main,
   Nav,

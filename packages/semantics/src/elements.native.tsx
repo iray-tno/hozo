@@ -17,6 +17,7 @@ import React, { type ComponentRef, type ReactNode, type Ref } from 'react'
 // half through `react-dom/server`.
 import {
   type AccessibilityRole,
+  type GestureResponderEvent,
   type Role,
   type StyleProp,
   Text,
@@ -128,8 +129,20 @@ export function List({ ordered: _ordered, role = 'list', children, ...props }: L
   return React.createElement(View, { role, ...props }, hozoTextChildren(children))
 }
 
-export function ListItem({ role = 'listitem', children, ...props }: SemanticsNativeProps) {
-  return React.createElement(View, { role, ...props }, hozoTextChildren(children))
+export interface ListItemProps extends SemanticsNativeProps {
+  /**
+   * A press anywhere in the row that no control inside it took, as the
+   * Web half: the row takes the responder, and a `Pressable` inside is
+   * asked first (#2500).
+   */
+  onPress?: (event: GestureResponderEvent) => void
+}
+
+export function ListItem({ role = 'listitem', children, onPress, ...props }: ListItemProps) {
+  const press = onPress
+    ? { onStartShouldSetResponder: () => true, onResponderRelease: onPress }
+    : undefined
+  return React.createElement(View, { role, ...press, ...props }, hozoTextChildren(children))
 }
 
 export function Figure({ role = 'figure', children, ...props }: SemanticsNativeProps) {

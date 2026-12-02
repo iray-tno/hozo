@@ -1,7 +1,7 @@
 //! Interactive elements nested in each other, and press handlers with no
 //! keyboard equivalent.
 
-use hozo_ir::{AccessibilityRole, Diagnostic, DiagnosticCode, Node, Primitive, Severity};
+use hozo_ir::{AccessibilityRole, Child, Diagnostic, DiagnosticCode, Node, Primitive, Severity};
 
 /// What this element is, for the purpose of "can it be pressed".
 ///
@@ -21,7 +21,8 @@ pub(super) fn interactive_role(node: &Node) -> Option<&'static str> {
         Some(AccessibilityRole::Link) => return Some("link"),
         _ => {}
     }
-    if node.props.on_press.is_some() {
+    // A row press stays a list item: see `is_row_press`.
+    if node.props.on_press.is_some() && !is_row_press(node) {
         return Some("button");
     }
     if node
@@ -85,6 +86,10 @@ pub(super) fn check_interactive_nesting(
 /// `tabIndex` from the Web backend, and the role it is missing is already
 /// reported as `A11yInteractiveWithoutRole`.
 pub(super) fn check_press_without_keyboard(node: &Node, diagnostics: &mut Vec<Diagnostic>) {
+    if is_row_press(node) {
+        check_row_press_has_control(node, diagnostics);
+        return;
+    }
     if !matches!(node.primitive, Primitive::View | Primitive::Text) {
         return;
     }
@@ -118,6 +123,49 @@ pub(super) fn check_press_without_keyboard(node: &Node, diagnostics: &mut Vec<Di
         code: DiagnosticCode::A11yPressWithoutKeyboard,
         severity: Severity::Warning,
         message,
+        span: node.span,
+    });
+}
+
+/// `onPress` on a `ListItem`: the whole row as a pointer and touch target.
+///
+/// A list whose rows each hold a control -- the row's name as a button, a
+/// delete button beside it -- often selects the row on a press anywhere in
+/// it. That press is a convenience for a pointer and a finger: the keyboard
+/// and screen reader path is the control inside, which is why the row
+/// stays a `listitem`, is not put in the tab order, and is not a control
+/// that its own controls would be nested in (#2500). A `Pressable` filling
+/// the row would be all three.
+pub(super) fn is_row_press(node: &Node) -> bool {
+    node.primitive == Primitive::ListItem && node.props.on_press.is_some()
+}
+
+/// The convenience needs the path it is a convenience for.
+///
+/// Only a row whose whole content the compiler can read is judged: a
+/// component it does not model, or an expression, may well be the control,
+/// and nothing is claimed about what is only carried.
+fn check_row_press_has_control(node: &Node, diagnostics: &mut Vec<Diagnostic>) {
+    fn readable_without_control(node: &Node) -> bool {
+        node.children.iter().all(|child| match child {
+            Child::Text(_) => true,
+            Child::Verbatim { .. } => false,
+            Child::Node(child) => {
+                interactive_role(child).is_none() && readable_without_control(child)
+            }
+        })
+    }
+    if !readable_without_control(node) {
+        return;
+    }
+    diagnostics.push(Diagnostic {
+        code: DiagnosticCode::A11yPressWithoutKeyboard,
+        severity: Severity::Warning,
+        message: "This ListItem's `onPress` answers a pointer or a touch only: the row is not in \
+                  the tab order and announces as a list item, so a keyboard or screen reader \
+                  cannot press it. That is right when a control in the row does the same -- \
+                  this row has none. Put one in the row, or make the row's content a `Button`."
+            .to_string(),
         span: node.span,
     });
 }
