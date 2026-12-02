@@ -167,22 +167,17 @@ export default function CensusWalk() {
       </Heading>
       {/* @ts-expect-error -- the compiler passes `ref` through to the host element; the props types do not list it. */}
       <Paragraph ref={bind('paragraph')}>Elements a person reads but does not operate.</Paragraph>
-      {/* @ts-expect-error -- the compiler passes `ref` through to the host element; the props types do not list it. */}
       <Meter ref={bind('meter')} value={0.6} accessibilityLabel="Disk usage" />
       <Badge
-        // @ts-expect-error -- the compiler passes `ref` through to the host element; the props types do not list it.
         ref={bind('badge-count')}
         count={3}
         accessibilityLabel="3 unread messages"
         className="self-start rounded-full bg-red-600 px-2 text-white"
       />
-      {/* @ts-expect-error -- the compiler passes `ref` through to the host element; the props types do not list it. */}
       <Badge ref={bind('badge-word')} className="self-start rounded bg-slate-200 px-2">
         Draft
       </Badge>
-      {/* @ts-expect-error -- the compiler passes `ref` through to the host element; the props types do not list it. */}
       <Progress ref={bind('progress')} value={40} max={100} accessibilityLabel="Upload" />
-      {/* @ts-expect-error -- the compiler passes `ref` through to the host element; the props types do not list it. */}
       <Skeleton ref={bind('skeleton')} className="h-4 w-48 rounded bg-slate-200 animate-pulse" />
       <Table className="border border-slate-300">
         <TableHeader>
