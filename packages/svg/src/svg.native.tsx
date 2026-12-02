@@ -135,7 +135,7 @@ function warnUnregistered() {
   if (warned) return
   warned = true
   console.warn(
-    "[hozo] This Svg has a filter element that is drawn with Skia, and the Skia renderer was not loaded, so the filter is not applied. Import the filter element from '@hozo/svg' in the file that uses it, or import '@hozo/svg' once anywhere in the app.",
+    "[hozo] This Svg has a filter element that is drawn with Skia, and the Skia renderer was not loaded, so the filter is not applied. Import '@hozo/svg' once anywhere in the app, or import the filter element by name in the file that uses it.",
   )
 }
 const SvgRoot: AdaptedElement<NativeSvg.SvgProps, NativeSvg.Svg> = SvgRootImpl
