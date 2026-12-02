@@ -106,3 +106,20 @@ test('typography primitives write data-* attributes to the element', () => {
   // An absent `testID` does not erase the author's own `data-testid`.
   assert.match(html, /<h2 [^>]*data-testid="own"/)
 })
+
+// #2499: an inline validation message stays a paragraph and is announced.
+// The compiler already wrote `role` and `aria-live` onto the `<p>`.
+test('Paragraph and Heading take role and accessibilityLiveRegion', () => {
+  const html = renderToStaticMarkup(
+    <div>
+      <Paragraph role="alert" accessibilityLiveRegion="assertive">
+        invalid
+      </Paragraph>
+      <Heading level={2} role="status" accessibilityLiveRegion="none">
+        saved
+      </Heading>
+    </div>,
+  )
+  assert.match(html, /<p role="alert" aria-live="assertive">invalid<\/p>/)
+  assert.match(html, /<h2 role="status">saved<\/h2>/)
+})
