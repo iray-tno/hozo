@@ -1,6 +1,6 @@
 import { HozoTextSizeContext } from '@hozo/engine'
 import { hozoPreflight } from '@hozo/engine/project'
-import { Link, Text } from '@hozo/primitives'
+import { type HozoDataProps, Link, Text } from '@hozo/primitives'
 import React, { type ComponentProps, type ReactNode, useContext } from 'react'
 // The components rather than their names. These files used to render
 // `React.createElement('View')`, and React Native resolves a string tag
@@ -17,7 +17,7 @@ import { BARE_TEXT_SIZE_RATIOS, TEXT_SIZE_RATIOS } from './text-size.ts'
 export { BARE_TEXT_SIZE_RATIOS, TEXT_SIZE_RATIOS } from './text-size.ts'
 export { Link, Text }
 
-export interface TypographyNativeProps {
+export interface TypographyNativeProps extends HozoDataProps {
   /**
    * Tailwind classes, read by the compiler and gone by runtime.
    *

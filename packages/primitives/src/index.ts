@@ -1,3 +1,4 @@
+export { type HozoDataProps, hozoDataProps } from './data-props.ts'
 export {
   HozoFlatList,
   HozoFlatList as FlatList,

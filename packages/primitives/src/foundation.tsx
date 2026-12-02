@@ -31,6 +31,7 @@ import {
   buttonDataProps,
   buttonTriggerProps,
 } from './button-host-attributes.ts'
+import { type HozoDataProps, hozoDataProps } from './data-props.ts'
 import { HozoLink } from './link.ts'
 import { HozoPressable, type HozoPressableProps } from './pressable.ts'
 import { HozoTextInput, type HozoTextInputProps } from './text-input.ts'
@@ -56,7 +57,7 @@ export interface HozoLayoutEvent {
 
 export type HozoStyle = HozoDomStyle
 
-export interface UniversalProps {
+export interface UniversalProps extends HozoDataProps {
   role?: AriaRole
   style?: HozoStyle
   testID?: string
@@ -99,6 +100,8 @@ function universalDomProps(props: UniversalProps) {
       props.accessibilityLiveRegion === 'none' ? undefined : props.accessibilityLiveRegion,
     'aria-label': props.accessibilityLabel,
     'aria-description': props.accessibilityHint,
+    // Last, so an author's own `data-testid` is not erased by an absent `testID`.
+    ...hozoDataProps(props),
   } as const
 }
 

@@ -17,6 +17,8 @@ const props = {
   accessibilityValue: { min: 0, max: 10, now: 3, text: 'three' },
   accessibilityLiveRegion: 'polite',
   style: [{ opacity: 0.5 }, false, { marginTop: 4 }],
+  // #2498: the DOM's metadata channel, which tests and `data-[…]:` select on.
+  'data-status': 'ok',
 } as const
 
 // The attributes of the first `<tag ...>` in the markup, sorted, so the
