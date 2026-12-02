@@ -147,3 +147,19 @@ test('fallback boxes share one SSR stylesheet without overriding authored styles
   assert.match(html, /@layer base/)
   assert.match(html, /flex-direction:column|flex-direction: column/)
 })
+
+// #2498: what the compiler already writes through, the uncompiled
+// components write too, and TypeScript accepts it.
+test('semantic primitives write data-* attributes to the element', () => {
+  const html = renderToStaticMarkup(
+    <List>
+      <ListItem data-status="ok" data-snapshot-id={7}>
+        i
+      </ListItem>
+      <Section data-state="open">s</Section>
+    </List>,
+  )
+  assert.match(html, /<li [^>]*data-status="ok"/)
+  assert.match(html, /<li [^>]*data-snapshot-id="7"/)
+  assert.match(html, /<section [^>]*data-state="open"/)
+})

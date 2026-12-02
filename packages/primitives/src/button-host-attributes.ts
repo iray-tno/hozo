@@ -1,17 +1,9 @@
-/** The documented DOM metadata channel; never forward arbitrary leftover props. */
-export interface ButtonDataProps {
-  [name: `data-${string}`]: string | number | boolean | undefined
-}
+import { type HozoDataProps, hozoDataProps } from './data-props.ts'
 
-export function buttonDataProps(props: ButtonDataProps): ButtonDataProps {
-  const data: ButtonDataProps = {}
-  for (const name in props) {
-    if (Object.hasOwn(props, name) && name.startsWith('data-')) {
-      data[name as `data-${string}`] = props[name as `data-${string}`]
-    }
-  }
-  return data
-}
+/** The documented DOM metadata channel; never forward arbitrary leftover props. */
+export type ButtonDataProps = HozoDataProps
+
+export const buttonDataProps: (props: ButtonDataProps) => ButtonDataProps = hozoDataProps
 
 /**
  * What a wrapper hands a Button to make it a trigger, by platform.

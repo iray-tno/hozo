@@ -1,9 +1,16 @@
-import { Link, type LinkProps, Text, type TextProps } from '@hozo/primitives'
+import {
+  type HozoDataProps,
+  hozoDataProps,
+  Link,
+  type LinkProps,
+  Text,
+  type TextProps,
+} from '@hozo/primitives'
 import type { CSSProperties, ReactNode } from 'react'
 
 export { Link, type LinkProps, Text, type TextProps }
 
-export interface TypographyUniversalProps {
+export interface TypographyUniversalProps extends HozoDataProps {
   className?: string
   children?: ReactNode
   style?: CSSProperties
@@ -27,6 +34,7 @@ function domProps(props: Omit<TypographyUniversalProps, 'style' | 'className' | 
     'aria-label': props.accessibilityLabel,
     'aria-description': props.accessibilityHint,
     'aria-hidden': props['aria-hidden'],
+    ...hozoDataProps(props),
   }
 }
 

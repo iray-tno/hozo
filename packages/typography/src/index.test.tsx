@@ -86,3 +86,23 @@ test('typography primitives forward accessibility labels as aria-label', () => {
   )
   assert.ok(html.includes('aria-label="かんじ"'), 'Ruby forwards accessibilityLabel to aria-label')
 })
+
+// #2498: what the compiler already writes through, the uncompiled
+// components write too, and TypeScript accepts it.
+test('typography primitives write data-* attributes to the element', () => {
+  const html = renderToStaticMarkup(
+    <div>
+      <Paragraph data-status="error" testID="message">
+        p
+      </Paragraph>
+      <Heading level={2} data-state="open" data-testid="own">
+        h
+      </Heading>
+    </div>,
+  )
+  assert.match(html, /<p [^>]*data-status="error"/)
+  assert.match(html, /<p [^>]*data-testid="message"/)
+  assert.match(html, /<h2 [^>]*data-state="open"/)
+  // An absent `testID` does not erase the author's own `data-testid`.
+  assert.match(html, /<h2 [^>]*data-testid="own"/)
+})

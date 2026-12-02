@@ -1,12 +1,13 @@
 import { useHozoMessage } from '@hozo/behaviors'
 import { hozoViewBase, hozoViewClassName } from '@hozo/engine'
+import { type HozoDataProps, hozoDataProps } from '@hozo/primitives'
 import type { CSSProperties, ReactNode } from 'react'
 import { meterGauge } from './meter-gauge.ts'
 
 export { Breadcrumb, type BreadcrumbProps } from './breadcrumb.tsx'
 export type { BreadcrumbAncestor, BreadcrumbTextPart } from './breadcrumb-types.ts'
 
-export interface SemanticsUniversalProps {
+export interface SemanticsUniversalProps extends HozoDataProps {
   className?: string
   children?: ReactNode
   style?: CSSProperties
@@ -32,6 +33,7 @@ function domProps(props: Omit<SemanticsUniversalProps, 'style' | 'className' | '
     'aria-label': props['aria-label'] ?? props.accessibilityLabel,
     'aria-description': props.accessibilityHint,
     'aria-hidden': props['aria-hidden'],
+    ...hozoDataProps(props),
   }
 }
 

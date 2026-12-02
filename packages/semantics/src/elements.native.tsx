@@ -5,6 +5,7 @@
 // landmark also loaded Breadcrumb, Table, Meter and the disclosure (#2462).
 import { hozoTextChildren, useHozoMessage } from '@hozo/behaviors'
 import { hozoPreflight } from '@hozo/engine/project'
+import type { HozoDataProps } from '@hozo/primitives'
 import React, { type ReactNode } from 'react'
 // The components rather than their names. These files used to render
 // `React.createElement('View')`, and React Native resolves a string tag
@@ -24,7 +25,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 
-export interface SemanticsNativeProps {
+export interface SemanticsNativeProps extends HozoDataProps {
   /**
    * Tailwind classes, read by the compiler and gone by runtime.
    *
