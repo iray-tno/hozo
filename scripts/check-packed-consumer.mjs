@@ -549,10 +549,13 @@ async function main() {
         pnpm(name, ['exec', 'vite', 'build'], app)
         // The tutorial's code is all the reader wrote, and it is clean: a
         // Hozo warning here is one about a package's own files, which the
-        // reader can neither find nor fix (#2491).
+        // reader can neither find nor fix (#2491). The one line saying how
+        // many were left out is not one of them (#2508).
         const warnings = readFileSync(path.join(output, `${name}.log`), 'utf8')
           .split('\n')
-          .filter((line) => line.includes('[hozo]'))
+          .filter(
+            (line) => line.includes('[hozo]') && !line.includes('in installed packages not shown'),
+          )
         assert.deepEqual(warnings, [], `${step.title}: the build prints Hozo warnings`)
       }
       const built = filesUnder(path.join(app, 'dist'))

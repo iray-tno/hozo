@@ -29,7 +29,11 @@
 import { mkdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { scanTailwindOrderCandidates } from '@hozo/compiler'
-import { formatDiagnostic, reportDiagnostics } from '@hozo/compiler/diagnostics'
+import {
+  formatDiagnostic,
+  hiddenWarningsSummary,
+  reportDiagnostics,
+} from '@hozo/compiler/diagnostics'
 import { type LowerModuleOptions, sideEffectImport } from '@hozo/compiler/lower'
 import {
   CACHE_DIR,
@@ -163,6 +167,10 @@ function configureHozo(
   let inventory: ViteCandidateInventory | undefined
   let inventoryPath = ''
   const requests = new Map<string, { token: symbol; file: string }>()
+  // Installed packages' warnings left out, per environment, for the one
+  // line `buildEnd` prints instead of them (#2508). Per environment
+  // because each one ends its own build.
+  const hiddenWarnings = new Map<string, number>()
 
   const stylesheets = new ViteStylesheetSession(options)
   const ownerSession = new ViteOwnerSession({
@@ -355,7 +363,11 @@ function configureHozo(
         // The difference looked deliberate and wasn't -- every error Hozo
         // can emit today comes from the Native backend, so this had simply
         // never been handed one.
-        reportDiagnostics(lowered.diagnostics, file, warn)
+        const hidden = reportDiagnostics(lowered.diagnostics, file, warn)
+        if (hidden > 0) {
+          const environment = this.environment?.name ?? 'default'
+          hiddenWarnings.set(environment, (hiddenWarnings.get(environment) ?? 0) + hidden)
+        }
 
         writeFileIfChanged(lowered.cssPath, lowered.css)
         // Imported from every lowered file rather than from one designated
@@ -637,6 +649,13 @@ function configureHozo(
       },
 
       async buildEnd(error) {
+        const environment = this.environment?.name ?? 'default'
+        const hidden = hiddenWarnings.get(environment) ?? 0
+        hiddenWarnings.delete(environment)
+        // A build only: the dev server ends its "build" when it closes,
+        // when a count of everything it ever transformed helps nobody.
+        const summary = hiddenWarningsSummary(hidden)
+        if (summary && !error && resolvedConfig?.command === 'build') this.info(summary)
         stylesheets.persistCache()
         stylexModules?.persist()
         if (!inventory) return

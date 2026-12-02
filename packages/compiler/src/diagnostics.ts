@@ -50,7 +50,31 @@ export function isInstalledPackage(filename: string): boolean {
 }
 
 /**
- * Reports every diagnostic, throwing if any of them is an error.
+ * Set to `1` to see installed packages' warnings after all: a library's
+ * author checking it from inside an app is the one reader who can act on
+ * them (#2508).
+ */
+export const SHOW_INSTALLED_WARNINGS = 'HOZO_SHOW_DEPENDENCY_WARNINGS'
+
+function showInstalledWarnings(): boolean {
+  return typeof process !== 'undefined' && process.env[SHOW_INSTALLED_WARNINGS] === '1'
+}
+
+/**
+ * The line a build ends with when it left warnings out, or nothing when it
+ * left none. Dropping them without a trace gave no way to tell anything
+ * had been dropped, or how to see it (#2508).
+ */
+export function hiddenWarningsSummary(count: number): string | undefined {
+  if (count === 0) return undefined
+  const warnings = count === 1 ? '1 warning' : `${count} warnings`
+  return `[hozo] ${warnings} in installed packages not shown; set ${SHOW_INSTALLED_WARNINGS}=1 to show them`
+}
+
+/**
+ * Reports every diagnostic, throwing if any of them is an error, and
+ * returns how many warnings it left out because an installed package
+ * raised them, for the integration to sum over a build.
  *
  * Throwing rather than returning a flag: an integration that forgot to
  * check the flag would compile the module anyway, which is the failure this
@@ -61,7 +85,7 @@ export function reportDiagnostics(
   diagnostics: CompileDiagnostic[],
   filename: string,
   warn: WarnFn,
-): void {
+): number {
   const errors = diagnostics.filter((diagnostic) => diagnostic.severity === 'error')
   if (errors.length > 0) {
     const detail = errors
@@ -71,8 +95,9 @@ export function reportDiagnostics(
   }
   // After the errors: an installed package that cannot be compiled still
   // stops the build, which is a problem the app does have.
-  if (isInstalledPackage(filename)) return
+  if (isInstalledPackage(filename) && !showInstalledWarnings()) return diagnostics.length
   for (const diagnostic of diagnostics) {
     warn(formatDiagnostic(diagnostic, filename))
   }
+  return 0
 }
