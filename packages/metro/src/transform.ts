@@ -17,6 +17,7 @@
 import path from 'node:path'
 
 import {
+  type CompileDiagnostic,
   type CompiledNativeComponent,
   type CompiledNativeModule,
   type Compiler,
@@ -26,7 +27,7 @@ import {
   type StylexExternalBinding,
 } from '@hozo/compiler'
 import { lowerCanvasPaints } from '@hozo/compiler/canvas'
-import { reportDiagnostics } from '@hozo/compiler/diagnostics'
+import { isInstalledPackage, reportDiagnostics } from '@hozo/compiler/diagnostics'
 import {
   assertRuntimeImportsUnbound,
   composeNativeOwnerPreviews,
@@ -45,6 +46,7 @@ import type {
 import { importSpecifier, semanticModuleEligible } from '@hozo/compiler/project'
 import { namespaceHozoIdentifiers, namespaceNativeJsx } from './native-source-evidence.ts'
 import { candidateModulePath } from './project.ts'
+import { recordWithheld, type WithheldSite } from './withheld-warnings.ts'
 
 const HOZO_AUTHOR_IMPORT_RE =
   /import\s*\{([^}]*)\}\s*from\s*['"](@hozo\/(?:core|patterns|primitives|rn-compat|semantics|svg|typography))['"]\s*\n?/g
@@ -318,12 +320,7 @@ function transformWithModule<T>(
   const canvas = lowerCanvasPaints(code, compiler, true)
   if (canvas.changed) observe?.(code, canvas.edits)
   code = canvas.code
-  reportDiagnostics(
-    canvas.diagnostics,
-    filename,
-    // eslint-disable-next-line no-console
-    (message) => console.warn(message),
-  )
+  report(canvas.diagnostics, filename, projectRoot, 'canvas')
   // `sources` reaches the compiler rather than gating the file here. It
   // was `code.includes('@hozo/core')`, which skipped every Expo and React
   // Native project on the grounds that it had not been rewritten -- while
@@ -344,6 +341,25 @@ function transformWithModule<T>(
   )
 }
 
+/**
+ * The shared policy, plus a note of what it left out, for the summary a
+ * bundle ends with (`withheld-warnings.ts`).
+ */
+function report(
+  diagnostics: CompileDiagnostic[],
+  filename: string,
+  projectRoot: string | undefined,
+  site: WithheldSite,
+): void {
+  const withheld = reportDiagnostics(
+    diagnostics,
+    filename,
+    // eslint-disable-next-line no-console
+    (message) => console.warn(message),
+  )
+  recordWithheld(projectRoot, filename, site, withheld)
+}
+
 function finishNativeTransform(
   code: string,
   filename: string,
@@ -357,16 +373,23 @@ function finishNativeTransform(
   // only wears patterns lowers nothing and is exactly where these live. Not
   // for a dependency's files, whose classes the app's author cannot change;
   // a warning on every build that nobody can act on teaches people to stop
-  // reading them.
-  if (compiled && !/[\\/]node_modules[\\/]/.test(filename)) {
-    reportDiagnostics(
-      compiled.diagnostics,
+  // reading them. Those are counted, though, and shown on request, like
+  // every other installed package's warnings (#2508); only its errors stay
+  // ignored here, as they were.
+  if (compiled) {
+    report(
+      isInstalledPackage(filename)
+        ? compiled.diagnostics.filter((diagnostic) => diagnostic.severity !== 'error')
+        : compiled.diagnostics,
       filename,
-      // eslint-disable-next-line no-console
-      (message) => console.warn(message),
+      projectRoot,
+      'classes',
     )
   }
   if (!compiled || compiled.components.length === 0) {
+    // A count this site wrote for an earlier compile of the same file
+    // would otherwise still stand.
+    recordWithheld(projectRoot, filename, 'components', 0)
     return canvasTouched ? code : null
   }
   const components = compiled.components
@@ -377,11 +400,11 @@ function finishNativeTransform(
   // looks right on Web and is silently wrong on device. The policy itself
   // is shared with every other integration now; see
   // `@hozo/compiler/diagnostics` for why it stopped being Metro's alone.
-  reportDiagnostics(
+  report(
     components.flatMap((component) => component.diagnostics),
     filename,
-    // eslint-disable-next-line no-console
-    (message) => console.warn(message),
+    projectRoot,
+    'components',
   )
 
   // Names this file imports from a module the project does not trust, so
