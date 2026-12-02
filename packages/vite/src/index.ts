@@ -26,7 +26,8 @@
 // owns the project walk and the file-deletion signal, while the cache in
 // Rust owns scanning, staleness, and persistence.
 
-import { mkdirSync, readFileSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { scanTailwindOrderCandidates } from '@hozo/compiler'
 import {
@@ -58,6 +59,7 @@ import {
 } from '@hozo/compiler/project'
 import type { Plugin, ResolvedConfig, Rollup } from 'vite'
 import { contentRevision, ViteCandidateInventory } from './candidate-inventory.ts'
+import { pruneDeadClassRules, unreachedCandidates } from './candidate-prune.ts'
 import { injectedDependencies } from './injected-deps.ts'
 import type { ViteOwnerCandidatePlan } from './owner-candidates.ts'
 import {
@@ -171,6 +173,10 @@ function configureHozo(
   // line `buildEnd` prints instead of them (#2508). Per environment
   // because each one ends its own build.
   const hiddenWarnings = new Map<string, number>()
+  // Every file the transform scanned into the candidate cache, so a
+  // production build can tell which of them its chunks kept (#2483). Never
+  // cleared: in watch mode an unchanged module is not transformed again.
+  const scannedInBuild = new Set<string>()
 
   const stylesheets = new ViteStylesheetSession(options)
   const ownerSession = new ViteOwnerSession({
@@ -241,6 +247,7 @@ function configureHozo(
           // recorded twice under two spellings.
           const modifiedMs = statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0
           const cacheChanged = stylesheets.cache.scanFile(absoluteFile, code, modifiedMs)
+          scannedInBuild.add(absoluteFile)
           // Capture the facts belonging to this exact input before any await
           // can let another module revise the shared physical-file entry.
           if (inventory) {
@@ -711,5 +718,111 @@ function configureHozo(
       },
     },
     transformed,
+    pruneUnreachedCandidates(),
   ]
+
+  /**
+   * A production Web build's stylesheet, without the rules of candidates
+   * that only package files the chunks did not keep could put on the page
+   * (#2483; decision 012 point 4, as amended).
+   *
+   * The CSS asset is named for its content before this runs, so a pruned one
+   * is emitted again under a name for what it now holds, and every chunk's
+   * hash takes in what was pruned. Otherwise adding a component would ship
+   * a stylesheet missing its rules under the name a browser had cached.
+   */
+  function pruneUnreachedCandidates(): Plugin {
+    let dead: { names: Set<string>; digest: string } | undefined
+    const active = (environment: { config: { consumer: string } } | undefined) =>
+      resolvedConfig?.command === 'build' && environment?.config.consumer === 'client'
+    return {
+      name: 'hozo:prune-unreached-candidates',
+      renderStart() {
+        dead = undefined
+      },
+      renderChunk(_code, _chunk, _options, meta) {
+        if (dead || !active(this.environment)) return null
+        const rendered = new Set<string>()
+        const ids = new Map<string, string>()
+        for (const chunk of Object.values(meta.chunks))
+          for (const [id, module] of Object.entries(chunk.modules)) {
+            if (id.startsWith('\0') || module.renderedLength === 0) continue
+            const file = path.resolve(id.split('?')[0] as string)
+            rendered.add(file)
+            ids.set(file, id)
+          }
+        const owners = ownerSession.ownerContributions()
+        const names = unreachedCandidates({
+          contributions: ownerSession.carrierContributions(),
+          pinned: owners?.status === 'complete' ? owners.candidates : [],
+          cache: stylesheets.cache,
+          sources: options.sources,
+          scanned: [...includedFiles, ...scannedInBuild],
+          rendered,
+          renderedCode: (file) => this.getModuleInfo(ids.get(file) ?? file)?.code ?? null,
+          extra: [...this.getModuleIds()]
+            .filter((id) => id.endsWith('.html') && existsSync(id))
+            .map((id) => readFileSync(id, 'utf8')),
+        })
+        dead = {
+          names,
+          digest: createHash('sha256')
+            .update(JSON.stringify([...names].sort()))
+            .digest('hex'),
+        }
+        return null
+      },
+      augmentChunkHash() {
+        // Rolldown renders every chunk before it hashes any, which is what
+        // lets a name take in a removal decided across all of them.
+        if (!dead && active(this.environment))
+          throw new Error('[hozo] a chunk was hashed before any chunk was rendered')
+        return dead?.names.size ? dead.digest : undefined
+      },
+      generateBundle: {
+        // Before Vite writes the stylesheet's name into the HTML, the
+        // manifest and the preload lists, so they all see the new one.
+        order: 'pre',
+        handler(_options, bundle) {
+          if (!dead?.names.size || !active(this.environment)) return
+          const chunks = Object.values(bundle).filter((output) => output.type === 'chunk')
+          // Only a stylesheet a JavaScript chunk imports, which is where
+          // the candidate sheet lands; a pure CSS entry is named elsewhere.
+          const imported = new Set(
+            chunks
+              .filter((chunk) => !chunk.facadeModuleId?.endsWith('.css'))
+              .flatMap((chunk) => [...(chunk.viteMetadata?.importedCss ?? [])]),
+          )
+          const renamed = new Map<string, string>()
+          for (const fileName of imported) {
+            const asset = bundle[fileName]
+            if (asset?.type !== 'asset') continue
+            const source = String(asset.source)
+            // A source map would point into the rules this removes.
+            if (source.includes('sourceMappingURL')) continue
+            const pruned = pruneDeadClassRules(source, dead.names)
+            if (!pruned.removed) continue
+            const reference = this.emitFile({
+              type: 'asset',
+              name: asset.names[0],
+              originalFileName: asset.originalFileNames[0],
+              source: pruned.css,
+            })
+            delete bundle[fileName]
+            renamed.set(fileName, this.getFileName(reference))
+          }
+          if (!renamed.size) return
+          for (const chunk of chunks) {
+            const css = chunk.viteMetadata?.importedCss
+            if (css && [...css].some((name) => renamed.has(name))) {
+              const next = [...css].map((name) => renamed.get(name) ?? name)
+              css.clear()
+              for (const name of next) css.add(name)
+            }
+            for (const [from, to] of renamed) chunk.code = chunk.code.replaceAll(from, to)
+          }
+        },
+      },
+    }
+  }
 }

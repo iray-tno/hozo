@@ -1,6 +1,6 @@
 # 12. Where the styling workstreams meet: the fixed points, and what counts as enough evidence
 
-**Status:** decided; point 4 amended 2026-11-20 (#2047)
+**Status:** decided; point 4 amended 2026-11-20 (#2047) and 2026-12-03 (#2483)
 **Date:** 2026-11-17
 
 ## Why
@@ -150,7 +150,9 @@ is its measurement.
     --sources` writes v2, so an author can ship candidates; without the
     option it still writes v1.)
 - **What does not change.** The principle: no build ever uses part of the
-  candidates.
+  candidates. (Amended for #2483, below: the capture and the ordering still
+  use all of them; a production Web build may then drop rules from what it
+  emits.)
 - **What still walks sources.**
   - The experimental owner paths, which bring their own capture.
   - An explicit `content.packages`, which names the packages whose sources
@@ -163,6 +165,36 @@ is its measurement.
   - It still reads those files at startup, but only for the Tailwind ordering
     seed. Without them, the seed filled in while transforms ran, and
     `apps/landing`'s output changed from run to run.
+
+*Amended for #2483: a production Web build drops what its chunks did not keep.*
+A package that ships its source for the consumer to compile (`@hozo/ui`)
+contributes every class any of its components uses, whether or not the app
+renders that component. Which modules survive tree-shaking is known only once
+the chunks are rendered, long after the capture.
+- **What Vite does.** In a production client build, once the chunks are
+  rendered, it removes from the emitted stylesheet the rules whose classes
+  only such a package's unrendered files could put on the page.
+  - **Kept:** every candidate of the project's own files, of a package file
+    that kept code, of any other rendered module's code, of an HTML entry, and
+    of every package that does not ship its source.
+  - **Removed:** a rule whose selectors all need a class nothing kept can
+    produce. Only a class outside every pseudo-class argument counts.
+- **What does not change.** The capture, the candidate map and the ranks are
+  the whole universe's, as above. Rules are removed, never reordered or
+  re-ranked (point 3).
+- **Dev and production emit different sets.** Accepted, as for tree-shaken
+  JavaScript: dev keeps everything so lazy routes and HMR never miss a rule.
+- **The stylesheet is renamed** for what it holds after the removal, and every
+  chunk's hash takes in what was removed. The asset was named for its content
+  before rendering finished, so otherwise a build that starts rendering a
+  component would ship a stylesheet without its rules under a name a browser
+  had already cached.
+- **What it cannot see.** A class that reaches the page only from outside the
+  bundle, such as fetched data or a script in `public/`, and that only an
+  unrendered package file writes. Writing it anywhere in the project keeps it.
+- **Measured** on `templates/dashboard`: 14,087 → 9,405 bytes gzip, with the
+  same computed style for every element and pseudo-element in Chromium.
+- **Not yet in Next.js.** Metro emits no CSS, so it is unaffected.
 
 **Owner delivery in ordinary Vite.** The same startup capture supplies the
 audited owner contracts of `@hozo/patterns` and `@hozo/form`. The import
