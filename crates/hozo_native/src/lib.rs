@@ -96,7 +96,7 @@ use environment::{
     environment_name, environment_unwired_message, native_environment, uses_container_width,
     width_threshold_px,
 };
-use expr::{escape_jsx_text, native_flag, render_condition_expr, source_text};
+use expr::{authored_text, escape_jsx_text, native_flag, render_condition_expr, source_text};
 use layout::{
     is_safe_area_inset, is_viewport_sized, lower_inline_flex, safe_area_object,
     take_viewport_object,

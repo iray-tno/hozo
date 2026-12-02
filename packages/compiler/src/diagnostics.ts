@@ -72,6 +72,18 @@ export function hiddenWarningsSummary(count: number): string | undefined {
 }
 
 /**
+ * Diagnostics a build does not print. They are facts about the file for the
+ * audits (`hozo dry-fit`, `hozo show`) to list, with nothing in the file to
+ * change: a component handing on the class prop it was given is how a
+ * component takes classes. Printed, it was 21 of the 57 lines `@hozo/ui`
+ * raised in every build that compiled it (#2509).
+ *
+ * By code rather than by `info` severity: the reduced-motion hint is `info`
+ * too, and it does say what to write (decision 007).
+ */
+const AUDIT_ONLY = new Set(['CLASS_NAME_PASSED_THROUGH'])
+
+/**
  * Reports every diagnostic, throwing if any of them is an error, and
  * returns how many warnings it left out because an installed package
  * raised them, for the integration to sum over a build.
@@ -95,8 +107,9 @@ export function reportDiagnostics(
   }
   // After the errors: an installed package that cannot be compiled still
   // stops the build, which is a problem the app does have.
-  if (isInstalledPackage(filename) && !showInstalledWarnings()) return diagnostics.length
-  for (const diagnostic of diagnostics) {
+  const shown = diagnostics.filter((diagnostic) => !AUDIT_ONLY.has(diagnostic.code))
+  if (isInstalledPackage(filename) && !showInstalledWarnings()) return shown.length
+  for (const diagnostic of shown) {
     warn(formatDiagnostic(diagnostic, filename))
   }
   return 0

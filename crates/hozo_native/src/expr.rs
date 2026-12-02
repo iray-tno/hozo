@@ -10,6 +10,14 @@ pub(super) fn source_text(source: &str, expr_ref: ExprRef) -> std::borrow::Cow<'
     hozo_ir::attribute_capture::text(source, expr_ref.0.start as usize, expr_ref.0.end as usize)
 }
 
+/// The expression as the author wrote it, for a diagnostic. `source_text`
+/// reads a captured attribute's plan slot while its element renders
+/// (`__hozoClassPlan12[3]`), which is right for code and meaningless in a
+/// message, and which no diagnostic can classify (#2509).
+pub(super) fn authored_text(source: &str, expr_ref: ExprRef) -> &str {
+    &source[expr_ref.0.start as usize..expr_ref.0.end as usize]
+}
+
 /// Re-emits a `ConditionExpr` as a JS boolean expression by splicing the
 /// original source at each leaf `Ref`'s span, reconstructed with real
 /// `&&`/`||`/`!` matching the combinator structure the compiler built

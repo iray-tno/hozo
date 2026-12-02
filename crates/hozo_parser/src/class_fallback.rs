@@ -12,7 +12,7 @@
 //!
 //! Read from the expression's own syntax, not from bindings: the parse that
 //! carried it already decided it could not be read, and this only names why.
-use hozo_ir::DiagnosticCode;
+use hozo_ir::{DiagnosticCode, Severity};
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{BinaryOperator, Expression};
 use oxc_parser::Parser;
@@ -47,6 +47,22 @@ pub fn class_fallback_note(code: DiagnosticCode) -> &'static str {
              instead."
         }
         _ => "",
+    }
+}
+
+/// How a carried class expression is reported, by its code.
+///
+/// A component's own class prop passed on is how a component takes classes
+/// from its caller, not something its author can change, so it is `Info`:
+/// the audit lists it, and a build does not print it. As a warning it was
+/// 21 of the 57 lines `@hozo/ui` printed in every build that compiled it,
+/// each telling its maintainers to write a static string where there is
+/// none to write (#2509).
+pub fn class_fallback_severity(code: DiagnosticCode) -> Severity {
+    if code == DiagnosticCode::ClassNamePassedThrough {
+        Severity::Info
+    } else {
+        Severity::Warning
     }
 }
 

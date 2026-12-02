@@ -89,16 +89,16 @@ pub(crate) fn class_attribute(
         } else {
             for expr_ref in &node.class_name_fallback {
                 let code =
-                    hozo_parser::class_fallback_code(&source_text(source, *expr_ref), "className");
+                    hozo_parser::class_fallback_code(authored_text(source, *expr_ref), "className");
                 cx.diagnostics.push(hozo_ir::Diagnostic {
                     code,
-                    severity: hozo_ir::Severity::Warning,
+                    severity: hozo_parser::class_fallback_severity(code),
                     message: format!(
                         "`{}` can't be resolved at build time, so it's passed through and its CSS \
                      comes from the project-wide candidate stylesheet instead. Only classes \
                      whose text appears literally somewhere in the project are covered -- one \
                      assembled at runtime (`` `bg-${{color}}-500` ``) still won't be.",
-                        source_text(source, *expr_ref)
+                        authored_text(source, *expr_ref)
                     ) + hozo_parser::class_fallback_note(code),
                     span: node.span,
                 });
@@ -154,7 +154,7 @@ pub(crate) fn class_attribute(
         let code = hozo_parser::class_fallback_code(value, name);
         cx.diagnostics.push(hozo_ir::Diagnostic {
             code,
-            severity: hozo_ir::Severity::Warning,
+            severity: hozo_parser::class_fallback_severity(code),
             message: format!(
                 "`{}` can't be resolved at build time, so it's passed through and its CSS comes                  from the project-wide candidate stylesheet instead. Only classes whose text                  appears literally somewhere in the project are covered.",
                 name

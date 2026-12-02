@@ -37,12 +37,12 @@ pub(crate) fn class_slot_attrs(node: &Node, attrs: &mut String, cx: &mut WebRend
         if !slot.fallback.is_empty() || slot.evaluation.is_some() {
             for expr in &slot.fallback {
                 let code = hozo_parser::class_fallback_code(
-                    &source_text(source, *expr),
+                    authored_text(source, *expr),
                     slot.slot.class_prop,
                 );
                 cx.diagnostics.push(hozo_ir::Diagnostic {
                     code,
-                    severity: hozo_ir::Severity::Warning,
+                    severity: hozo_parser::class_fallback_severity(code),
                     message: format!("`{}` retains an opaque class expression; its CSS comes from the project-wide candidate stylesheet. Use a static string for build-time validation.{}", slot.slot.class_prop, hozo_parser::class_fallback_note(code)),
                     span: slot.span,
                 });

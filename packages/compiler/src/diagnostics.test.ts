@@ -130,3 +130,29 @@ test('the variable the summary names shows them', () => {
     else process.env[SHOW_INSTALLED_WARNINGS] = before
   }
 })
+
+test('a class prop handed on is for the audits, not the build', () => {
+  // A component passing on the className it was given has nothing to
+  // change; printed, it was 21 of @hozo/ui's 57 lines (#2509).
+  const handedOn = {
+    code: 'CLASS_NAME_PASSED_THROUGH',
+    message: 'className',
+    severity: 'info' as const,
+    line: 1,
+    column: 1,
+  }
+  const hint = { ...handedOn, code: 'MOTION_IGNORES_REDUCED_MOTION' }
+  const seen: string[] = []
+  assert.equal(
+    reportDiagnostics([handedOn, hint], 'src/Card.tsx', (message) => seen.push(message)),
+    0,
+  )
+  // The reduced-motion hint is info too, and still printed: it says what
+  // to write (decision 007).
+  assert.deepEqual(seen, [formatDiagnostic(hint, 'src/Card.tsx')])
+  // Nor is it counted among an installed package's hidden warnings.
+  assert.equal(
+    reportDiagnostics([handedOn], 'node_modules/@hozo/ui/src/card.tsx', () => {}),
+    0,
+  )
+})
