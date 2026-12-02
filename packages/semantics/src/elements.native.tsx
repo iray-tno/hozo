@@ -6,7 +6,7 @@
 import { hozoTextChildren, useHozoMessage } from '@hozo/behaviors'
 import { hozoPreflight } from '@hozo/engine/project'
 import type { HozoDataProps } from '@hozo/primitives'
-import React, { type ReactNode } from 'react'
+import React, { type ComponentRef, type ReactNode, type Ref } from 'react'
 // The components rather than their names. These files used to render
 // `React.createElement('View')`, and React Native resolves a string tag
 // through its view config registry, where the registered names are
@@ -57,6 +57,8 @@ export interface SemanticsNativeProps extends HozoDataProps {
   accessibilityLabel?: string
   accessibilityHint?: string
   accessible?: boolean
+  /** The host view, as `View` hands it over (#2500). */
+  ref?: Ref<ComponentRef<typeof View>>
 }
 
 // The public concept keeps one name across platform entry points even
@@ -64,8 +66,9 @@ export interface SemanticsNativeProps extends HozoDataProps {
 export type SemanticsUniversalProps = SemanticsNativeProps
 
 /** The same, for the ones that render text rather than a box. */
-export interface SemanticsTextNativeProps extends Omit<SemanticsNativeProps, 'style'> {
+export interface SemanticsTextNativeProps extends Omit<SemanticsNativeProps, 'style' | 'ref'> {
   style?: StyleProp<TextStyle>
+  ref?: Ref<ComponentRef<typeof Text>>
 }
 
 export interface TimeNativeProps extends SemanticsTextNativeProps {
