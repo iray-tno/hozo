@@ -43,6 +43,15 @@ import { Text, View } from '@hozo/core'
  * wide as the digits, which left a line 1px wide -- on the published docs,
  * today showed no mark at all.
  *
+ * The number's `Text` repeats the cell's `text-center text-sm leading-6`.
+ * On the Web the `<td>` already gives it those, so they change nothing
+ * there. On Native, `@hozo/form` styles a plain number itself but places an
+ * element as it is, so this `Text` gets none of the cell's typography. Without
+ * `leading-6` the number sat about 1.3dp above its neighbours, and without
+ * `text-center` it sat to the left of its own underline (Android, #2523).
+ * The colour is not repeated: on the Web the `<td>`'s colour follows
+ * selection and range state, and a colour set here would override it.
+ *
  * A caller who passes their own `renderDay` replaces the underline with it,
  * which is the bargain `Tree` makes for the same reason.
  */
@@ -57,7 +66,7 @@ export const renderCalendarDay = ({ date, today }: { date: { day: number }; toda
 function TodayMark({ children }: { children: number }) {
   return (
     <View className="relative after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0 after:border-b-2 after:border-hozo-accent">
-      <Text>{children}</Text>
+      <Text className="text-center text-sm leading-6">{children}</Text>
     </View>
   )
 }
