@@ -91,7 +91,7 @@ pub(super) fn class_fallback(
 /// primitives keep their existing callback/prop state path below.
 pub(super) fn warn_unresolved(node: &Node, source: &str, diagnostics: &mut Vec<Diagnostic>) {
     for expr_ref in &node.class_name_fallback {
-        let code = hozo_parser::class_fallback_code(&source_text(source, *expr_ref), "className");
+        let code = hozo_parser::class_fallback_code(authored_text(source, *expr_ref), "className");
         let message = if crate::pattern::interaction_slot(node.primitive, "className").is_some() {
             "`className` can't be resolved at build time. Its pattern slot resolves it on device \
              from the project-wide candidate map with that owner's available state. \
@@ -103,12 +103,12 @@ pub(super) fn warn_unresolved(node: &Node, source: &str, diagnostics: &mut Vec<D
                  project-wide candidate map. Conditional utilities (`hover:`, `md:`, `pressed:`) \
                  can't be carried that way and will warn at runtime -- write those as a static \
                  className so they compile to a real style variant.",
-                source_text(source, *expr_ref)
+                authored_text(source, *expr_ref)
             )
         };
         diagnostics.push(Diagnostic {
             code,
-            severity: Severity::Warning,
+            severity: hozo_parser::class_fallback_severity(code),
             message: message + hozo_parser::class_fallback_note(code),
             span: node.span,
         });

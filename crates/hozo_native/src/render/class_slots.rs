@@ -33,6 +33,17 @@ pub(super) fn class_slot_props<'n>(
             .and_then(|inner| inner.strip_suffix('}'))
             .map(|inner| hozo_ir::attribute_capture::slice(source, inner.trim()).into_owned())
     };
+    // The same value as the author wrote it, for a diagnostic: `prop_expr`
+    // reads a captured attribute's plan slot.
+    let authored_prop_expr = |prop: &hozo_ir::PassthroughProp| -> String {
+        let text = &source[prop.span.0.start as usize..prop.span.0.end as usize];
+        text.split_once('=')
+            .map(|(_, value)| value.trim())
+            .and_then(|value| value.strip_prefix('{')?.strip_suffix('}'))
+            .unwrap_or_default()
+            .trim()
+            .to_string()
+    };
     for slot in node.primitive.class_slots() {
         let mut parts: Vec<String> = Vec::new();
         // Project the author while it is still separate from compiled axes.
@@ -183,10 +194,10 @@ pub(super) fn class_slot_props<'n>(
             );
             for expr in &written.fallback {
                 let code =
-                    hozo_parser::class_fallback_code(&source_text(source, *expr), slot.class_prop);
+                    hozo_parser::class_fallback_code(authored_text(source, *expr), slot.class_prop);
                 cx.diagnostics.push(Diagnostic {
                     code,
-                    severity: Severity::Warning,
+                    severity: hozo_parser::class_fallback_severity(code),
                     message: format!("`{}` retains an opaque class expression resolved from the project-wide candidate map{}; use a static string for build-time validation.{}", slot.class_prop, if route.is_some() { " with its owner's available state" } else { "" }, hozo_parser::class_fallback_note(code)),
                     span: written.span,
                 });
@@ -245,10 +256,10 @@ pub(super) fn class_slot_props<'n>(
             let owned = crate::pattern::interaction_slot(node.primitive, slot.class_prop).is_some();
             let has_facts =
                 crate::pattern::constant_facts(node.primitive, slot.class_prop).is_some();
-            let code = hozo_parser::class_fallback_code(&expr, slot.class_prop);
+            let code = hozo_parser::class_fallback_code(&authored_prop_expr(prop), slot.class_prop);
             cx.diagnostics.push(Diagnostic {
                 code,
-                severity: Severity::Warning,
+                severity: hozo_parser::class_fallback_severity(code),
                 message: if owned || has_facts {
                     format!(
                         "`{}` can't be resolved at build time. Its pattern slot resolves it on device \

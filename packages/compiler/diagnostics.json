@@ -266,7 +266,7 @@
       "emitted": [
         {
           "backend": "native",
-          "severity": "warning",
+          "severity": "info",
           "message": "`className` can't be resolved at build time, so it's resolved on device from the project-wide candidate map. Conditional utilities (`hover:`, `md:`, `pressed:`) can't be carried that way and will warn at runtime -- write those as a static className so they compile to a real style variant. It is the component's own class prop passed on, so its classes compile where the caller writes them as a static string."
         }
       ]

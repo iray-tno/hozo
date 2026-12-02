@@ -9,7 +9,7 @@ mod rn_usage;
 #[rustfmt::skip]
 pub mod aria;
 mod class_fallback;
-pub use class_fallback::{class_fallback_code, class_fallback_note};
+pub use class_fallback::{class_fallback_code, class_fallback_note, class_fallback_severity};
 mod aria_check;
 mod canvas;
 mod class_helpers;
