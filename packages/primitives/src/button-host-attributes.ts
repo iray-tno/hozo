@@ -13,6 +13,10 @@ export const buttonDataProps: (props: ButtonDataProps) => ButtonDataProps = hozo
  * A Button that dropped them was a trigger nothing could hear (#1137).
  * `Toolbar` hands its items a roving `tabIndex` on the Web, and a Button
  * that dropped it left every item a tab stop of its own.
+ * A sortable list's drag handle spreads dnd-kit's `attributes` and
+ * `listeners` onto it, and a list of selectable rows marks the open one
+ * with `aria-current` (#2501): a handle that dropped them announced as a
+ * plain button and never started a pointer drag.
  * Still a list rather than "every leftover prop": the rule above stands,
  * and these are the ones a known wrapper writes.
  */
@@ -25,6 +29,10 @@ export const BUTTON_TRIGGER_PROPS_WEB = [
   'onPointerLeave',
   'aria-describedby',
   'tabIndex',
+  'onPointerDown',
+  'aria-roledescription',
+  'aria-pressed',
+  'aria-current',
 ] as const
 
 export const BUTTON_TRIGGER_PROPS_NATIVE = [

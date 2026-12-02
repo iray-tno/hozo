@@ -163,3 +163,38 @@ test('accessibilityState.disabled disables a Button as the disabled prop does', 
   const anchor = renderToStaticMarkup(createElement(Button, { ...state, href: '/x' }, 'Save'))
   assert.match(anchor, /aria-disabled="true"/)
 })
+
+// #2501: what a dnd-kit sortable handle spreads, and what marks the open row
+// in a list of buttons. The compiled <button> already kept them; the
+// uncompiled Button, which a spread like this one stays as, dropped them.
+test('the uncompiled Button keeps a sortable handle’s attributes and listeners', () => {
+  const onPointerDown = () => {}
+  const attributes = {
+    role: 'button',
+    tabIndex: 0,
+    'aria-disabled': false,
+    'aria-pressed': undefined,
+    'aria-roledescription': 'sortable',
+    'aria-describedby': 'dnd-help',
+  }
+  const listeners = { onPointerDown, onKeyDown: () => {} }
+  const html = renderToStaticMarkup(
+    createElement(Button, { ...attributes, ...listeners, 'aria-current': 'true' }, 'Drag'),
+  )
+  assert.match(html, /aria-roledescription="sortable"/)
+  assert.match(html, /aria-current="true"/)
+  assert.match(html, /aria-describedby="dnd-help"/)
+  // A toggle handle sets it once pressed.
+  const pressed = renderToStaticMarkup(createElement(Button, { 'aria-pressed': true }, 'x'))
+  assert.match(pressed, /aria-pressed="true"/)
+
+  // The handler, which markup does not show: on the element Button renders.
+  const handlers = (node: unknown): unknown[] => {
+    if (Array.isArray(node)) return node.flatMap(handlers)
+    if (!node || typeof node !== 'object' || !('props' in node)) return []
+    const { props, type } = node as { props: Record<string, unknown>; type: unknown }
+    if (typeof type === 'function') return handlers((type as (p: unknown) => unknown)(props))
+    return [...(props.onPointerDown ? [props.onPointerDown] : []), ...handlers(props.children)]
+  }
+  assert.deepEqual(handlers(Button({ ...listeners, children: 'Drag' })), [onPointerDown])
+})

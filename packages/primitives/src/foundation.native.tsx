@@ -184,6 +184,11 @@ export interface ButtonProps extends ButtonDataProps {
    * Native has no relationship between views to carry it (#1704).
    */
   'aria-controls'?: string
+  /** Accepted and dropped for the same reason: the Web half's sortable-handle and current-row attributes (#2501). */
+  onPointerDown?: unknown
+  'aria-roledescription'?: string
+  'aria-pressed'?: boolean | 'mixed' | 'true' | 'false'
+  'aria-current'?: boolean | 'page' | 'step' | 'location' | 'date' | 'time' | 'true' | 'false'
 }
 
 export type ButtonNativeProps = ButtonProps
