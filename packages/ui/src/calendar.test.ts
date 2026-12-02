@@ -90,10 +90,51 @@ test('range mode does not, because there it means every day between the ends', (
 
 test('today is underlined rather than announced twice', () => {
   // `aria-current="date"` already says it. The marker is a pseudo-element on a
-  // span, so a reader finds nothing extra -- and it is not `aria-[current=date]:`
-  // because Hozo compiles only the boolean ARIA states.
+  // box around the number, so a reader finds nothing extra -- and it is not
+  // `aria-[current=date]:` because Hozo compiles only the boolean ARIA states.
   const html = render()
   assert.match(html, /aria-current="date"/)
   assert.match(html, /after:border-b-2/)
   assert.doesNotMatch(html, /aria-\[current/)
+})
+
+/** Today's cell: from its `<td>` to the end of the number inside it. */
+const todayCell = (html: string): string => {
+  const start = html.indexOf('aria-current="date"')
+  return html.slice(html.lastIndexOf('<td', start), html.indexOf('</td>', start))
+}
+
+test("today's underline and number take the colour of the fill they sit on", () => {
+  // The number repeats the cell's colour, because on Native it gets nothing
+  // from the cell; on the accent fill an accent underline would vanish into
+  // it, so the line is `on-accent` there.
+  const cases: [string, Record<string, unknown>, RegExp, RegExp][] = [
+    ['unselected', {}, /after:border-hozo-accent"/, /text-hozo-text"/],
+    [
+      'selected',
+      { value: TODAY },
+      /after:border-hozo-on-accent"/,
+      /text-hozo-on-accent font-semibold/,
+    ],
+    [
+      'a range end',
+      { range: true, value: { start: TODAY, end: { year: 2026, month: 9, day: 26 } } },
+      /after:border-hozo-on-accent"/,
+      /text-hozo-on-accent font-semibold/,
+    ],
+    [
+      'the middle of a range',
+      {
+        range: true,
+        value: { start: { year: 2026, month: 9, day: 22 }, end: { year: 2026, month: 9, day: 26 } },
+      },
+      /after:border-hozo-accent"/,
+      /text-hozo-accent-text/,
+    ],
+  ]
+  for (const [name, props, line, number] of cases) {
+    const cell = todayCell(render(props))
+    assert.match(cell, line, `${name}: the underline`)
+    assert.match(cell, number, `${name}: the number`)
+  }
 })
