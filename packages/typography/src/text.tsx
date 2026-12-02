@@ -6,7 +6,7 @@ import {
   Text,
   type TextProps,
 } from '@hozo/primitives'
-import type { CSSProperties, ReactNode } from 'react'
+import type { AriaRole, CSSProperties, ReactNode } from 'react'
 
 export { Link, type LinkProps, Text, type TextProps }
 
@@ -18,6 +18,12 @@ export interface TypographyUniversalProps extends HozoDataProps {
   nativeID?: string
   accessibilityLabel?: string
   accessibilityHint?: string
+  /**
+   * `alert` or `status` makes an inline message announced, as on `View`;
+   * the element keeps its own semantics (#2499).
+   */
+  role?: AriaRole
+  accessibilityLiveRegion?: 'none' | 'polite' | 'assertive'
   'aria-hidden'?: boolean
 }
 
@@ -31,6 +37,9 @@ function domProps(props: Omit<TypographyUniversalProps, 'style' | 'className' | 
   return {
     'data-testid': props.testID,
     id: props.nativeID,
+    role: props.role,
+    'aria-live':
+      props.accessibilityLiveRegion === 'none' ? undefined : props.accessibilityLiveRegion,
     'aria-label': props.accessibilityLabel,
     'aria-description': props.accessibilityHint,
     'aria-hidden': props['aria-hidden'],

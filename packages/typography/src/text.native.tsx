@@ -10,7 +10,7 @@ import React, { type ComponentProps, type ReactNode, useContext } from 'react'
 // must be a function" on the first render. Nothing caught it because
 // nothing imported these files: the tests next to them render the Web
 // half through `react-dom/server`.
-import type { AccessibilityRole, StyleProp, TextStyle } from 'react-native'
+import type { AccessibilityRole, Role, StyleProp, TextStyle } from 'react-native'
 import { HozoRuby, HozoRubyText } from './ruby.native.tsx'
 import { BARE_TEXT_SIZE_RATIOS, TEXT_SIZE_RATIOS } from './text-size.ts'
 
@@ -43,6 +43,8 @@ export interface TypographyNativeProps extends HozoDataProps {
   accessibilityLabel?: string
   accessibilityHint?: string
   accessibilityRole?: AccessibilityRole
+  role?: Role
+  accessibilityLiveRegion?: 'none' | 'polite' | 'assertive'
   accessible?: boolean
   numberOfLines?: number
   ellipsizeMode?: 'head' | 'middle' | 'tail' | 'clip'
