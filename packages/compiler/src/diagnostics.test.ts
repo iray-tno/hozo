@@ -2,7 +2,13 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { formatDiagnostic, isInstalledPackage, reportDiagnostics } from './diagnostics.ts'
+import {
+  formatDiagnostic,
+  hiddenWarningsSummary,
+  isInstalledPackage,
+  reportDiagnostics,
+  SHOW_INSTALLED_WARNINGS,
+} from './diagnostics.ts'
 
 const warning = {
   code: 'DYNAMIC_CLASS_NAME_NOT_RESOLVED',
@@ -86,4 +92,41 @@ test("an installed package's warnings are its maintainers', not the app's", () =
   // build it there.
   assert.ok(!isInstalledPackage('/repo/packages/ui/src/dialog.tsx'))
   assert.ok(!isInstalledPackage('/app/src/node_modules_helpers.ts'))
+})
+
+test('the warnings it left out are counted, and the build says so once', () => {
+  // Dropped without a trace, nothing told a library's author that there
+  // was anything to see, or how to see it (#2508).
+  const hidden = 'node_modules/@hozo/ui/src/dialog.tsx'
+  assert.equal(
+    reportDiagnostics([warning, warning], hidden, () => {}),
+    2,
+  )
+  assert.equal(
+    reportDiagnostics([warning], 'src/App.tsx', () => {}),
+    0,
+  )
+  assert.equal(hiddenWarningsSummary(0), undefined)
+  assert.equal(
+    hiddenWarningsSummary(1),
+    `[hozo] 1 warning in installed packages not shown; set ${SHOW_INSTALLED_WARNINGS}=1 to show them`,
+  )
+  assert.match(hiddenWarningsSummary(57) ?? '', /^\[hozo\] 57 warnings in installed packages/)
+})
+
+test('the variable the summary names shows them', () => {
+  const file = 'node_modules/@hozo/ui/src/dialog.tsx'
+  const before = process.env[SHOW_INSTALLED_WARNINGS]
+  process.env[SHOW_INSTALLED_WARNINGS] = '1'
+  try {
+    const seen: string[] = []
+    assert.equal(
+      reportDiagnostics([warning], file, (message) => seen.push(message)),
+      0,
+    )
+    assert.deepEqual(seen, [formatDiagnostic(warning, file)])
+  } finally {
+    if (before === undefined) delete process.env[SHOW_INSTALLED_WARNINGS]
+    else process.env[SHOW_INSTALLED_WARNINGS] = before
+  }
 })
