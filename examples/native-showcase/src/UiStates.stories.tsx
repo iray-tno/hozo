@@ -26,3 +26,4 @@ export const Pagination: Story = { render: uiStateScenes.Pagination }
 export const Tree: Story = { render: uiStateScenes.Tree }
 export const Checkbox: Story = { render: uiStateScenes.Checkbox }
 export const Switch: Story = { render: uiStateScenes.Switch }
+export const Calendar: Story = { render: uiStateScenes.Calendar }

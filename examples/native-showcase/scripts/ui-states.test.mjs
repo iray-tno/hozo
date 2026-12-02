@@ -29,6 +29,7 @@ const names = [
   'Tree',
   'Checkbox',
   'Switch',
+  'Calendar',
 ]
 const ui = Object.fromEntries([...names, 'RadioGroup', 'Button'].map((name) => [name, `Ui${name}`]))
 function evaluate(code, load) {
@@ -56,7 +57,7 @@ async function mount(t, name) {
   return tree
 }
 
-test('both Storybook hosts publish the same ten real shared scene functions', () => {
+test('both Storybook hosts publish the same eleven real shared scene functions', () => {
   assert.deepEqual(Object.keys(uiStateScenes), names)
   assert.doesNotMatch(source, /from ['"](?:react-native|@storybook\/)|\b(?:window|document)\./)
   for (const host of ['src/UiStates.stories.tsx', '../storybook-demo/src/UiStates.stories.tsx']) {
