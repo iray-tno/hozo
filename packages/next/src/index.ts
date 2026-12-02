@@ -19,11 +19,14 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
+import { isInstalledPackage } from '@hozo/compiler/diagnostics'
 import { cssFileNameFor } from '@hozo/compiler/lower'
 import {
   carrierOwnerRoutes,
+  carrierSourceFiles,
   discoverTransformedSources,
   type HozoProjectOptions,
+  ownerPackageCandidateContribution,
   preflightCssPath,
   requireCarrierClosure,
   scanProject,
@@ -41,6 +44,12 @@ import { preflightCss } from '@hozo/tailwind'
  */
 export type HozoNextOptions = HozoProjectOptions
 
+/** Next copies loader options to the server config; keep build facts on disk. */
+interface LoaderSnapshot {
+  file: string
+  sha256: string
+}
+
 /** What the loader needs, resolved once so every worker gets the same answer. */
 export interface HozoLoaderOptions extends HozoNextOptions {
   root: string
@@ -49,8 +58,12 @@ export interface HozoLoaderOptions extends HozoNextOptions {
   /** Full ordering seed, separate from the runtime-only candidate cache. */
   orderingCandidates: readonly string[]
   orderingKey: string
+  /** Only the captured, source-distributed package files are eligible for lowering. */
+  packageSources?: readonly string[]
+  /** The manifest seed is not part of the persisted app scan cache. */
+  packageCandidates?: LoaderSnapshot
   /** Content-addressed owner inputs shared by webpack and Turbopack workers. */
-  ownerRoutes?: { file: string; sha256: string }
+  ownerRoutes?: LoaderSnapshot
 }
 
 /**
@@ -67,7 +80,24 @@ export function withHozo<T extends Record<string, unknown>>(
   options: HozoNextOptions = {},
 ): T {
   const root = options.root ?? process.cwd()
-  const loaderOptions = prepareProject(root, options)
+  const carriers = requireCarrierClosure(root, options.content, {
+    platform: 'web',
+    epoch: 'next-carriers-0',
+  })
+  const loaderOptions = prepareProject(root, options, carriers)
+  const packageSources = new Set(loaderOptions.packageSources)
+  const transpilePackages = new Set(
+    (nextConfig as { transpilePackages?: string[] }).transpilePackages,
+  )
+  if (carriers?.contributions.status === 'complete') {
+    const sourceInstances = new Set(
+      carriers.contributions.instances
+        .filter(({ data }) => data.compiledByConsumer)
+        .map(({ instance }) => instance),
+    )
+    for (const { name, instance } of carriers.carriers)
+      if (sourceInstances.has(instance)) transpilePackages.add(name)
+  }
   // Resolved to an absolute path rather than left as a bare specifier.
   // Turbopack resolves loader names against the *project* root, and in a
   // workspace this package is a symlink under a `node_modules/.pnpm` path
@@ -92,6 +122,7 @@ export function withHozo<T extends Record<string, unknown>>(
 
   return {
     ...nextConfig,
+    ...(transpilePackages.size > 0 && { transpilePackages: [...transpilePackages] }),
     turbopack: {
       ...(nextConfig.turbopack as Record<string, unknown> | undefined),
       rules: {
@@ -118,7 +149,8 @@ export function withHozo<T extends Record<string, unknown>>(
       config.module.rules.unshift({
         enforce: 'pre',
         test: /\.tsx?$/,
-        exclude: /node_modules/,
+        exclude: (file: string) =>
+          isInstalledPackage(file) && !packageSources.has(path.resolve(file)),
         use: [{ loader, options: loaderOptions }],
       })
       const user = (nextConfig as { webpack?: (c: WebpackConfig, x: unknown) => WebpackConfig })
@@ -204,13 +236,14 @@ const MDX_LOADER = /[\\/]@next[\\/]mdx[\\/]|[\\/]@mdx-js[\\/]loader/
  * stylesheet written after the first module was compiled would be a
  * stylesheet the first module didn't import.
  */
-function prepareProject(root: string, options: HozoNextOptions): HozoLoaderOptions {
-  // Packages contribute candidates from their manifests, captured here
+function prepareProject(
+  root: string,
+  options: HozoNextOptions,
+  carriers: ReturnType<typeof requireCarrierClosure>,
+): HozoLoaderOptions {
+  // Packages contribute candidates from their manifests, captured by withHozo
   // (#2047); an incomplete capture fails the build before anything is written.
-  const carriers = requireCarrierClosure(root, options.content, {
-    platform: 'web',
-    epoch: 'next-carriers-0',
-  })
+  const packageSources = carriers ? carrierSourceFiles(carriers) : []
   const project = scanProject(
     root,
     options.content,
@@ -219,37 +252,35 @@ function prepareProject(root: string, options: HozoNextOptions): HozoLoaderOptio
   )
   const candidateCssPath = path.join(project.dir, 'candidates.css')
   const preflightPath = preflightCssPath(project.dir)
+  const packageCandidates =
+    carriers?.contributions.status === 'complete' && carriers.contributions.candidates.length
+      ? writeSnapshot(
+          project.dir,
+          'package-candidates',
+          ownerPackageCandidateContribution(carriers.contributions, options.sources),
+        )
+      : undefined
   const snapshot =
     carriers && carrierOwnerRoutes(carriers, ['@hozo/patterns', '@hozo/form']).snapshot
-  let ownerRoutes: HozoLoaderOptions['ownerRoutes']
-  if (snapshot?.instances.length) {
-    const text = JSON.stringify(snapshot)
-    const sha256 = createHash('sha256').update(text).digest('hex')
-    const file = path.join(project.dir, `owner-routes-${sha256}.json`)
-    writeFileIfChanged(file, text)
-    ownerRoutes = { file, sha256 }
-  }
-  // Rendered with no theme: the theme is loaded asynchronously and this
-  // runs synchronously. The loader rewrites the file with the real theme
-  // before any module that imports it is compiled, and an empty file here
-  // is what makes the import resolve at all.
-  // Use built-in order while `next.config.ts` is evaluated synchronously;
-  // the loader replaces it with the project's order and theme.
-  writeFileIfChanged(candidateCssPath, project.cache.renderCss(undefined, undefined))
-  // And the base layer beside it, on the same terms and for the same
-  // reason: it has to be on disk before the first module imports it.
-  // Empty when the project uses no Tailwind classes, so the import stays
-  // one fixed edge in the graph rather than one that appears and
-  // disappears -- see `preflightCssFor`.
-  writeFileIfChanged(
-    preflightPath,
-    webBaseCssFor(
-      options.fontFaceCss,
-      options.preflight,
-      preflightCss(),
-      project.cache.usesTailwind,
-    ),
-  )
+  const ownerRoutes = snapshot?.instances.length
+    ? writeSnapshot(project.dir, 'owner-routes', snapshot)
+    : undefined
+  // Seed these paths on a clean build so CSS imports resolve. The loader
+  // publishes the real theme and order. On warm builds Turbopack can reuse
+  // every transformed module without running the loader again, so resetting
+  // them to an unthemed preview here silently drops custom runtime utilities.
+  if (!existsSync(candidateCssPath))
+    writeFileSync(candidateCssPath, project.cache.renderCss(undefined, undefined))
+  if (!existsSync(preflightPath))
+    writeFileSync(
+      preflightPath,
+      webBaseCssFor(
+        options.fontFaceCss,
+        options.preflight,
+        preflightCss(),
+        project.cache.usesTailwind,
+      ),
+    )
   // And the same treatment for the per-module stylesheets, for the same
   // reason one layer down. The loader writes a module's CSS beside it and
   // imports it from the code it returns; Turbopack resolves that import
@@ -265,7 +296,8 @@ function prepareProject(root: string, options: HozoNextOptions): HozoLoaderOptio
   // Empty, and only for the extension Turbopack's rule matches. The
   // loader fills them in, and a module that lowers to no CSS is left with
   // an empty file nobody imports.
-  for (const file of project.files) {
+  const inputFiles = new Set([...project.files, ...packageSources])
+  for (const file of inputFiles) {
     if (!file.endsWith('.tsx')) continue
     const sidecar = path.join(path.dirname(file), cssFileNameFor(file))
     if (!existsSync(sidecar)) writeFileSync(sidecar, '')
@@ -292,20 +324,32 @@ function prepareProject(root: string, options: HozoNextOptions): HozoLoaderOptio
     console.info(scanSummary(project.stats))
   }
   const orderingCandidates = new Set(project.cache.candidates())
-  // From the scan's own records, not a second read (decision 014).
-  for (const file of project.files) {
+  // Reuse authored scan records and seed ordering with the source packages
+  // this build compiles, rather than letting worker arrival order decide it.
+  for (const file of inputFiles) {
     for (const candidate of project.facts.get(file)?.order ?? []) orderingCandidates.add(candidate)
   }
+  project.facts.persist()
   const loaderOptions = {
     ...options,
     root,
     candidateCssPath,
     preflightPath,
     orderingCandidates: [...orderingCandidates].sort(),
+    ...(packageSources.length > 0 && { packageSources }),
+    ...(packageCandidates && { packageCandidates }),
     ...(ownerRoutes && { ownerRoutes }),
   }
   return {
     ...loaderOptions,
     orderingKey: createHash('sha256').update(JSON.stringify(loaderOptions)).digest('hex'),
   }
+}
+
+function writeSnapshot(dir: string, kind: string, value: unknown): LoaderSnapshot {
+  const text = JSON.stringify(value)
+  const sha256 = createHash('sha256').update(text).digest('hex')
+  const file = path.join(dir, `${kind}-${sha256}.json`)
+  writeFileIfChanged(file, text)
+  return { file, sha256 }
 }

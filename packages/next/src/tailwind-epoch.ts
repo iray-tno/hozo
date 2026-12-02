@@ -8,6 +8,7 @@ import path from 'node:path'
 import { createCompiler, openCandidateCache, type Theme } from '@hozo/compiler'
 import {
   CACHE_DIR,
+  type CandidateContribution,
   type CarrierOwnerSnapshot,
   readBoundedUtf8File,
   restoreCarrierOwnerRoutes,
@@ -60,11 +61,14 @@ function capturedFilesCurrent(snapshot: ProjectTailwindSnapshot, options: HozoLo
 
 type OwnerRoutes = ReturnType<typeof restoreCarrierOwnerRoutes>
 
-function readOwnerRoutes(reference: NonNullable<HozoLoaderOptions['ownerRoutes']>): OwnerRoutes {
+function readSnapshot(
+  reference: NonNullable<HozoLoaderOptions['ownerRoutes']>,
+  kind: string,
+): unknown {
   const text = readBoundedUtf8File(reference.file, 8_388_608)
   if (createHash('sha256').update(text).digest('hex') !== reference.sha256)
-    throw new Error('[hozo] Next owner snapshot hash mismatch; restart Next.js')
-  return restoreCarrierOwnerRoutes(JSON.parse(text) as CarrierOwnerSnapshot)
+    throw new Error(`[hozo] Next ${kind} snapshot hash mismatch; restart Next.js`)
+  return JSON.parse(text)
 }
 
 export class NextTailwindProject {
@@ -81,6 +85,7 @@ export class NextTailwindProject {
   candidateDirty = true
   universe: TailwindCandidateUniverse
   #snapshot: ProjectTailwindSnapshot | undefined
+  #packageCandidates: CandidateContribution | undefined
   #names: Set<string>
   #stamp: string
   #closed = false
@@ -96,12 +101,22 @@ export class NextTailwindProject {
   ) {
     this.#snapshot = snapshot
     this.theme = theme
-    this.ownerRoutes = options.ownerRoutes && readOwnerRoutes(options.ownerRoutes)
+    this.#packageCandidates =
+      options.packageCandidates &&
+      (readSnapshot(options.packageCandidates, 'package candidate') as CandidateContribution)
+    this.ownerRoutes =
+      options.ownerRoutes &&
+      restoreCarrierOwnerRoutes(readSnapshot(options.ownerRoutes, 'owner') as CarrierOwnerSnapshot)
     const cssInputs = snapshot?.watchFiles ?? discoveryPaths(options)
-    this.watchFiles =
-      this.ownerRoutes && options.ownerRoutes
-        ? [...new Set([...cssInputs, options.ownerRoutes.file, ...this.ownerRoutes.inputs.keys()])]
-        : cssInputs
+    this.watchFiles = [
+      ...new Set([
+        ...cssInputs,
+        ...(options.packageCandidates ? [options.packageCandidates.file] : []),
+        ...(this.ownerRoutes && options.ownerRoutes
+          ? [options.ownerRoutes.file, ...this.ownerRoutes.inputs.keys()]
+          : []),
+      ]),
+    ]
     this.missingFiles = new Set(
       this.watchFiles.filter((file) => !statSync(file, { throwIfNoEntry: false })),
     )
@@ -178,6 +193,21 @@ export class NextTailwindProject {
     return changed
   }
 
+  /** Overlay the frozen manifest only while reading the combined sheet.
+   * Keep it out of the mutable scan cache on disk, so removing a dependency
+   * cannot leave its classes behind on a warm build. No await in this scope.
+   */
+  readCandidates<T>(read: (cache: NextTailwindProject['cache']) => T): T {
+    const entry = this.#packageCandidates
+    if (!entry) return read(this.cache)
+    this.cache.importFile(entry.id, entry.record, 0)
+    try {
+      return read(this.cache)
+    } finally {
+      this.cache.forget(entry.id)
+    }
+  }
+
   private order(names: readonly string[]) {
     this.check()
     const key = JSON.stringify(names)
@@ -205,7 +235,7 @@ export class NextTailwindProject {
       const prepared = this.#snapshot ? await this.order(revision.candidates) : undefined
       const order = prepared
         ? prepared.classOrder(revision.candidates)
-        : await loadProjectClassOrder(options.root, this.cache.candidates(), {
+        : await loadProjectClassOrder(options.root, revision.candidates, {
             css: options.css,
             fresh: true,
           })

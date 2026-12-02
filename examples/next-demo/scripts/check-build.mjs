@@ -2,6 +2,7 @@
 // exited zero. A Turbopack build succeeds perfectly well with the loader
 // never having run.
 import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 
 function filesUnder(directory) {
@@ -55,6 +56,15 @@ const candidateRules = new Set(
     .split('\n')
     .map((line) => /^\.([a-zA-Z0-9_-]+)\s*\{/.exec(line)?.[1])
     .filter((name) => name !== undefined),
+)
+
+// Inspect authored candidates separately: an installed manifest can legitimately
+// supply a utility with the same name as an English word in the Markdown.
+const require = createRequire(import.meta.url)
+const requireFromNext = createRequire(require.resolve('@hozo/next/package.json'))
+const { openCandidateCache } = requireFromNext('@hozo/compiler')
+const authoredCandidates = new Set(
+  openCandidateCache(path.join('node_modules', '.hozo', 'candidates.json')).candidates(),
 )
 
 /**
@@ -126,20 +136,23 @@ const checks = [
   // for this reason -- on disk the file is Markdown, which does not parse,
   // and the scan would fall back to reading English.
   //
-  // Read from the candidate stylesheet rather than from every artifact:
-  // that file is what the claim is about, and `.table` as a substring of
-  // a minified bundle means nothing.
+  // Check the authored scan, not the union with package manifests: e.g.
+  // `.table` can come from a package even if MDX prose was not scanned.
   //
   // With the positive case first, because assertions that something is
   // absent all pass against an empty set, and an empty set is exactly what
   // a broken parse or a moved file would produce.
   [
     candidateRules.has('bg-emerald-500'),
-    'the candidate stylesheet parsed to nothing, so the checks below prove nothing',
+    'the authored dynamic class did not reach the candidate stylesheet',
+  ],
+  [
+    authoredCandidates.has('bg-emerald-500'),
+    'the authored candidate cache parsed to nothing, so the checks below prove nothing',
   ],
   ...proseWords.map((word) => [
-    !candidateRules.has(word),
-    `prose from the MDX page reached the stylesheet: .${word}`,
+    !authoredCandidates.has(word),
+    `prose from the MDX page reached the authored candidate cache: .${word}`,
   ]),
 ]
 

@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test, { type TestContext } from 'node:test'
-import { createCompiler } from '@hozo/compiler'
+import { createCompiler, openCandidateCache } from '@hozo/compiler'
+import { formatDiagnostic } from '@hozo/compiler/diagnostics'
 import { lowerModule } from '@hozo/compiler/lower'
 import { loadProjectClassOrder, loadProjectTailwindSnapshot } from '@hozo/tailwind'
 import { nextTailwindProject } from '../dist/tailwind-epoch.js'
@@ -64,6 +65,87 @@ function invoke(
   })
   return { work, dependencies, missing, warnings }
 }
+
+test('a declared source carrier is transpiled, and its runtime CSS survives loader rewrites', async (t) => {
+  const { root, file, entry, palette } = fixture(t)
+  writeFileSync(palette, '@theme { --color-package-accent: #123456; --spacing: 7px; }')
+  const name = '@example/source-ui'
+  const dir = path.join(root, 'node_modules', name)
+  const library = path.join(dir, 'index.tsx')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(
+    path.join(root, 'package.json'),
+    JSON.stringify({ name: 'test-app', dependencies: { [name]: '1.0.0' } }),
+  )
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ name, main: './index.tsx', hozo: { manifest: './hozo.manifest.json' } }),
+  )
+  const libraryCode =
+    'import { View } from "@hozo/core"; export const Card = () => <View className="p-16" />'
+  writeFileSync(library, libraryCode)
+  writeFileSync(
+    path.join(dir, 'hozo.manifest.json'),
+    JSON.stringify({
+      version: 2,
+      textForwarding: {},
+      textPublish: [],
+      compiledByConsumer: true,
+      helpers: [],
+      candidates: ['bg-package-accent'],
+      exports: [],
+      owners: null,
+    }),
+  )
+  const source = `'use client';\nimport { Card } from '${name}'; export const A = () => <Card />`
+  writeFileSync(file, source)
+  const config = withHozo({ transpilePackages: ['existing'] }, { root }) as unknown as {
+    transpilePackages: string[]
+    turbopack: { rules: { '*.tsx': { loaders: { options: HozoLoaderOptions }[] } } }
+    webpack: (
+      input: object,
+      context: object,
+    ) => {
+      module: { rules: { exclude: (file: string) => boolean }[] }
+    }
+  }
+  const options = config.turbopack.rules['*.tsx'].loaders[0]!.options
+  assert.deepEqual(config.transpilePackages, ['existing', name])
+  assert.ok(options.packageCandidates)
+  assert.deepEqual(Object.keys(options.packageCandidates).sort(), ['file', 'sha256'])
+  const { exclude } = config.webpack({}, {}).module.rules[0]!
+  const unrelated = path.join(root, 'node_modules', 'unrelated', 'index.tsx')
+  assert.equal(exclude(library), false)
+  assert.equal(exclude(unrelated), true)
+  assert.equal(readFileSync(`${library}.hozo.css`, 'utf8'), '')
+  const appCode = await invoke(options, source, file).work
+  assert.match(appCode, /^'use client';\s*import /)
+  assert.match(appCode, /candidates\.css/)
+  const themedCss = readFileSync(options.candidateCssPath, 'utf8')
+  assert.match(themedCss, /\.bg-package-accent\b/)
+  withHozo({ transpilePackages: ['existing'] }, { root })
+  assert.equal(readFileSync(options.candidateCssPath, 'utf8'), themedCss)
+  assert.match(await invoke(options, libraryCode, library).work, /<div\b/)
+  assert.equal(await invoke(options, libraryCode, unrelated).work, libraryCode)
+  assert.match(readFileSync(`${library}.hozo.css`, 'utf8'), /padding-top:\s*112px/)
+
+  const persistence = path.join(path.dirname(options.candidateCssPath), 'candidates.json')
+  assert.ok(!openCandidateCache(persistence).candidates().includes('bg-package-accent'))
+  const next = withHozo({}, { root, css: path.basename(entry), content: { packages: [] } })
+  assert.ok(!('transpilePackages' in next))
+  const withoutPackage = (next as unknown as typeof config).turbopack.rules['*.tsx'].loaders[0]!
+    .options
+  await invoke(withoutPackage, 'export const A = () => <div />', file).work
+  assert.doesNotMatch(
+    readFileSync(withoutPackage.candidateCssPath, 'utf8'),
+    /\.bg-package-accent\b/,
+  )
+  writeFileSync(options.packageCandidates.file, '{}')
+  await assert.rejects(
+    invoke(options, source, file).work,
+    /package candidate snapshot hash mismatch/,
+  )
+})
 
 test('the default Next loader uses the captured owner contract of the resolved package instance', async (t) => {
   const { root, file } = fixture(t)
@@ -420,7 +502,7 @@ export const A=()=> <View className="p-2"><Avatar fallbackClassName="font-bold t
   assert.equal(readFileSync(expected.cssPath, 'utf8'), expected.css)
   assert.deepEqual(
     actual.warnings.map((warning) => warning.message),
-    expected.diagnostics.map((diagnostic) => `[hozo] ${diagnostic.code}: ${diagnostic.message}`),
+    expected.diagnostics.map((diagnostic) => formatDiagnostic(diagnostic, file)),
   )
 })
 
