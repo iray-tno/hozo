@@ -40,12 +40,12 @@ import {
   MetroOwnerManifestWorker,
   writeMetroOwnerManifestTransfer,
 } from './owner-manifest-transfer.ts'
-
 import {
   candidateModulePath,
   type MetroTailwindReference,
   prepareCandidateModule,
 } from './project.ts'
+import { withheldWarningsHook } from './withheld-warnings.ts'
 
 const PROJECT_RUNTIME_MODULE = '@hozo/engine/project'
 
@@ -63,6 +63,9 @@ interface MetroConfigShape {
   projectRoot?: string
   resolver?: Record<string, unknown> & { resolveRequest?: MetroResolveRequest }
   transformer?: Record<string, unknown> & { babelTransformerPath?: string }
+  serializer?: Record<string, unknown> & {
+    experimentalSerializerHook?: Parameters<typeof withheldWarningsHook>[1]
+  }
   [key: string]: unknown
 }
 
@@ -502,6 +505,15 @@ async function configureHozo<T extends MetroConfigShape>(
     transformer: {
       ...config.transformer,
       babelTransformerPath: transformerPath,
+    },
+    // The one place every bundle passes once its modules are known, which
+    // is what the count of installed-package warnings needs (#2508).
+    serializer: {
+      ...config.serializer,
+      experimentalSerializerHook: withheldWarningsHook(
+        projectRoot,
+        config.serializer?.experimentalSerializerHook,
+      ),
     },
   }
 }
