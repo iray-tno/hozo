@@ -108,3 +108,19 @@ test('two fields on one page do not share an id', () => {
   assert.equal(ids.length, 2)
   assert.notEqual(ids[0], ids[1])
 })
+
+test('a control id the caller gives is the control id and what the label points at', () => {
+  // #2478: a wrapper that takes an `id` from its own caller. Setting it on
+  // the input alone would leave the label pointing at the generated one.
+  const html = render({ controlId: 'email-input', description: 'Work address', error: 'Bad' })
+  assert.equal(attribute(html, 'for'), 'email-input')
+  assert.match(html, /<input [^>]*id="email-input"/)
+  // The error and the description keep their own ids, and the control
+  // still names both, error first.
+  const describedBy = attribute(html, 'aria-describedby')?.split(' ') ?? []
+  assert.equal(describedBy.length, 2)
+  assert.match(describedBy[0] ?? '', /-error$/)
+  assert.match(describedBy[1] ?? '', /-hint$/)
+  for (const id of describedBy) assert.match(html, new RegExp(`id="${id}"`))
+  assert.equal(attribute(html, 'aria-invalid'), 'true')
+})

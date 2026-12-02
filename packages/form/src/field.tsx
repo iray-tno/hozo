@@ -51,6 +51,17 @@ export interface HozoFieldControl {
 export interface HozoFieldProps {
   label: ReactNode
   /**
+   * The control's id, where the caller already has one (#2478).
+   *
+   * A wrapper that takes an `id` from its own caller, or a test that finds
+   * the control by it, needs the label to point at that id and not at one
+   * made here. It becomes both the `id` handed to the control and the
+   * label's `for`, so the two cannot disagree. Left out, one is made with
+   * `useId`. The error and the description keep generated ids either way:
+   * nothing outside the field names them.
+   */
+  controlId?: string
+  /**
    * The control's name where `label` is not a string.
    *
    * Unused on the Web, where the `<label>` names the control whatever it
@@ -80,6 +91,7 @@ export interface HozoFieldProps {
 
 export function HozoField({
   label,
+  controlId,
   children,
   description,
   error,
@@ -91,7 +103,7 @@ export function HozoField({
   errorClassName,
 }: HozoFieldProps) {
   const base = useId()
-  const id = `${base}-control`
+  const id = controlId ?? `${base}-control`
   const describedBy =
     [
       error === undefined ? null : `${base}-error`,

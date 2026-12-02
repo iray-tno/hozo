@@ -73,3 +73,13 @@ test('a label that is an element takes its name from accessibilityLabel', () => 
   })
   assert.equal(control(root).props.accessibilityLabel, 'Work email')
 })
+
+test('a control id the caller gives becomes the control nativeID, and only then', () => {
+  // #2478: nothing on React Native points at a control by id, so the id is
+  // there for whoever finds the control by it; the label still names it.
+  const given = control(mount({ controlId: 'email-input' })).props
+  assert.equal(given.nativeID, 'email-input')
+  assert.equal(given.accessibilityLabel, 'Email')
+  assert.ok(given.accessibilityLabelledBy)
+  assert.equal('nativeID' in control(mount({})).props, false)
+})
