@@ -12,6 +12,7 @@ import {
   useResponderDomProps,
 } from '@hozo/engine'
 import {
+  type AriaAttributes,
   type AriaRole,
   type CSSProperties,
   type FocusEventHandler,
@@ -388,6 +389,15 @@ export interface ButtonProps extends ButtonDataProps {
   'aria-describedby'?: string
   /** A roving tab stop, as `Toolbar` hands its items. */
   tabIndex?: number
+  /**
+   * What a sortable handle spreads (dnd-kit's `attributes` and `listeners`)
+   * and what marks the open row in a list of buttons (#2501). Web only, as
+   * `aria-controls` is: React Native has no equivalent to put them in.
+   */
+  onPointerDown?: PointerEventHandler<HTMLElement>
+  'aria-roledescription'?: string
+  'aria-pressed'?: AriaAttributes['aria-pressed']
+  'aria-current'?: AriaAttributes['aria-current']
   /**
    * The same state `View` and `Pressable` take: a menu or disclosure trigger
    * says whether what it opens is open with `expanded` (#1704). Becomes
