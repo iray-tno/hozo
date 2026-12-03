@@ -178,8 +178,11 @@ function exportTable(file: string, seen: Set<string> = new Set()): ExportTable {
 }
 
 const IMPORT_RE = new RegExp(
-  `import\\s*\\{([^}]*)\\}\\s*from\\s*['"](${MODULAR_SOURCES.map((s) => s.replace('/', '\\/')).join('|')})['"];?[ \\t]*\\n?`,
-  'g',
+  // Only optimize standalone import lines. Inline prose in an installed
+  // module's comments can contain the same words; adding a newline there
+  // leaves the rest of the comment as invalid JavaScript.
+  `^[ \\t]*import\\s*\\{([^}]*)\\}\\s*from\\s*['"](${MODULAR_SOURCES.map((s) => s.replace('/', '\\/')).join('|')})['"];?[ \\t]*(?:\\r?\\n)?`,
+  'gm',
 )
 
 /**

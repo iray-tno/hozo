@@ -105,6 +105,13 @@ test('a namespace import is left on the barrel', () => {
   assert.equal(rewrite(code), code)
 })
 
+test('an inline import example in a comment stays intact when real imports are split', () => {
+  const example = "// Example: `import { Main } from '@hozo/core'` uses the facade.\n"
+  const out = rewrite(`${example}import { Table } from '@hozo/core'\n`)
+  assert.ok(out.startsWith(example), out)
+  assert.match(out, /import \{ HozoTable as Table \} from ".*table\.native\.js"/)
+})
+
 // Shaped like `@hozo/engine`: the Native entry re-exports the Web one with
 // `*` and overrides the names whose Web implementation touches the DOM.
 pkg('@hozo/engine', {
