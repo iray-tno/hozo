@@ -13,6 +13,9 @@ import type { RendererToAgentActionMessage, RendererToAgentErrorMessage } from '
 import { A2uiSurface } from './renderer.ts'
 
 export interface A2uiSpikeHandle {
+  /** Replaces what is on screen. */
+  load(messages: readonly unknown[]): RendererToAgentErrorMessage[]
+  send(messages: readonly unknown[]): RendererToAgentErrorMessage[]
   applyUnblock(): RendererToAgentErrorMessage[]
   loadVersion(version: '1.0' | 'v0.9.1' | 'form'): RendererToAgentErrorMessage[]
   sendInvalidClassName(): RendererToAgentErrorMessage[]
@@ -49,25 +52,29 @@ export function App() {
   })
 
   useEffect(() => {
+    const load: A2uiSpikeHandle['load'] = (messages) => {
+      state.actions.length = 0
+      state.errors.length = 0
+      if (state.store.getSurface(SURFACE_ID)) {
+        state.store.processMessage({
+          version: '1.0',
+          deleteSurface: { surfaceId: SURFACE_ID },
+        })
+      }
+      return state.store.processMessages(messages)
+    }
     const handle: A2uiSpikeHandle = {
+      load,
+      send: (messages) => state.store.processMessages(messages),
       applyUnblock: () => state.store.processMessages(deploymentUnblockUpdates),
-      loadVersion: (version) => {
-        state.actions.length = 0
-        state.errors.length = 0
-        if (state.store.getSurface(SURFACE_ID)) {
-          state.store.processMessage({
-            version: '1.0',
-            deleteSurface: { surfaceId: SURFACE_ID },
-          })
-        }
-        return state.store.processMessages(
+      loadVersion: (version) =>
+        load(
           version === 'form'
             ? rollbackFormMessages
             : version === '1.0'
               ? deploymentStatusV1Messages
               : deploymentStatusV091Messages,
-        )
-      },
+        ),
       sendInvalidClassName: () => state.store.processMessage(invalidClassNameMessage),
       getActions: () => [...state.actions],
       getErrors: () => [...state.errors],

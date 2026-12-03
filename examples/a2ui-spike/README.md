@@ -43,6 +43,29 @@ Keeping the renderer inside Hozo's own stack costs **1,057 lines** of TypeScript
 
 Not implemented: `sendDataModel`, client-side `checks`, and the other input types.
 
+## Can a model use the catalog?
+
+`scripts/agent-eval.mjs` gives a model the exported catalog schema and a short protocol summary, asks for a screen, then uses that screen in a browser: it fills fields, ticks boxes, presses buttons and compares the action that comes back. It calls the `claude` CLI, so it is not part of `test`.
+
+Two runs of 12 requests each, on 2026-12-03:
+
+| Model | Screens that worked |
+| --- | ---: |
+| Claude Haiku 5.5 | 23 of 24 |
+| Claude Sonnet 5.5 | 24 of 24 |
+
+The one failure was malformed JSON. The requests include a reply to a rejected form and adding a choice while the user is typing.
+
+Two more requests cannot be met by this catalog, and failed every time:
+
+- **A button that stays disabled until a box is ticked.** `disabled` can only be bound to a value, not to its opposite. A2UI's function calls (`@call`) cover this; they are not implemented here.
+- **One choice out of several, inside a form.** There is no radio or select component.
+
+Comparing with the published 1.0 schema on the same day also showed where this renderer has fallen behind it:
+
+- The schema names the component fields `@accessibility` and `@catalogId`. This renderer reads them without the `@`.
+- `hidden` hides a component from assistive technology only. This renderer does not render it at all.
+
 ## Measured verification
 
 Run from repository root:
