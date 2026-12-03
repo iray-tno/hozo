@@ -1,8 +1,8 @@
 // Tell search engines which docs pages a deploy changed, so they need not
 // wait for a crawl to find out.
 //
-//   node notify-search-engines.mjs prepare --built dist/sitemap.xml --live <url> --out <dir>
-//   node notify-search-engines.mjs submit --changes <dir>/changes.json [--dry-run]
+//   node notify-search-engines.mjs prepare --built dist/sitemap.xml --live <url> --out <dir> [--pending <file>]
+//   node notify-search-engines.mjs submit --changes <dir>/changes.json [--pending-out <file>] [--dry-run]
 //
 // `prepare` runs in the build, before the deploy replaces the live site: the
 // live sitemap is then the previous one, and comparing its `<lastmod>`s with
@@ -18,9 +18,13 @@
 //     postings and livestreams; for other pages it may ignore the request or
 //     withdraw access, which costs the notification and nothing else.
 //
+// What a run could not send -- pages over the cap, or left when Google's quota
+// ran out -- goes to `--pending-out`. The workflow keeps that file as an
+// artifact and hands it to the next run's `prepare`, which puts it first.
+//
 // Nothing here can fail a deploy: every problem is a warning and the exit
 // code is 0. The site is already live by the time this runs.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -49,21 +53,32 @@ export function parseSitemap(xml) {
 }
 
 /**
+ * @typedef {{ url: string, type: string, googleOnly?: boolean }} Change
+ * `googleOnly` marks a page IndexNow already has and Google's quota cut off.
+ */
+
+/**
  * What changed between the live sitemap and the new one.
  *
  * A page is updated when it is new or its `<lastmod>` moved; deleted when it
  * is gone. With no previous sitemap (`previous` null), only pages dated in the
  * last `FALLBACK_DAYS` count, so an unreachable site cannot turn one deploy
  * into a resubmission of everything. At most `max` are kept, newest first,
- * and the rest are reported as skipped rather than silently dropped.
+ * and the rest are returned as skipped, for the next run to send.
+ *
+ * `pending` is what earlier runs did not send. It goes first, so a backlog
+ * drains however much changes meanwhile. An entry the new sitemap contradicts
+ * (an update to a page that is gone, a delete of one that is back) is dropped,
+ * and a newer change to the same page replaces it.
  *
  * @param {Map<string, string | null> | null} previous
  * @param {Map<string, string | null>} next
- * @param {{ max?: number, now?: Date }} [options]
+ * @param {{ max?: number, now?: Date, pending?: Change[] }} [options]
  */
 export function diffSitemaps(previous, next, options = {}) {
   const max = options.max ?? MAX_PER_RUN
   const now = options.now ?? new Date()
+  const pending = options.pending ?? []
   const since = now.getTime() - FALLBACK_DAYS * 24 * 60 * 60 * 1000
   const updated = [...next]
     .filter(([loc, lastmod]) => {
@@ -76,14 +91,40 @@ export function diffSitemaps(previous, next, options = {}) {
     )
     .map(([loc]) => loc)
   const deleted = previous ? [...previous.keys()].filter((loc) => !next.has(loc)).sort() : []
-  const all = [
+  // A Map keeps the place of a key it already has, so a page that changes again
+  // while it waits is sent as its newest change without losing its turn.
+  const merged = new Map()
+  for (const change of [
+    ...pending.filter(({ url, type }) => next.has(url) === (type === 'URL_UPDATED')),
     ...deleted.map((url) => ({ url, type: 'URL_DELETED' })),
     ...updated.map((url) => ({ url, type: 'URL_UPDATED' })),
-  ]
+  ])
+    merged.set(change.url, change)
+  const all = [...merged.values()]
   return {
     basis: previous ? 'previous-sitemap' : `lastmod-within-${FALLBACK_DAYS}-days`,
     changes: all.slice(0, max),
-    skipped: all.slice(max).map(({ url }) => url),
+    skipped: all.slice(max),
+  }
+}
+
+/**
+ * The changes an earlier run left unsent; none when there is no file. A file
+ * that cannot be read costs the backlog, not this run's own changes.
+ *
+ * @param {string | undefined} file
+ * @returns {Change[]}
+ */
+export function readPending(file) {
+  if (!file || !existsSync(file)) return []
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')).filter(
+      ({ url, type }) =>
+        typeof url === 'string' && (type === 'URL_UPDATED' || type === 'URL_DELETED'),
+    )
+  } catch (error) {
+    console.log(`::warning::could not read the pending changes: ${error.message}`)
+    return []
   }
 }
 
@@ -126,11 +167,14 @@ export async function submitIndexNow(changes, key, fetcher = fetch) {
 
 /**
  * One call per URL: the batch endpoint is gone. A 429 means the day's quota
- * is spent, so the rest wait for the next deploy rather than fail one by one.
+ * is spent, so the rest are returned as `unsent` for the next deploy rather
+ * than fail one by one. Any other refusal is not retried: it would answer the
+ * same next time, and the backlog would never drain.
  *
- * @param {{ url: string, type: string }[]} changes
+ * @param {Change[]} changes
  * @param {string} token
  * @param {typeof fetch} fetcher
+ * @returns {Promise<{ message: string, unsent: Change[] }>}
  */
 export async function submitGoogle(changes, token, fetcher = fetch) {
   let sent = 0
@@ -138,15 +182,21 @@ export async function submitGoogle(changes, token, fetcher = fetch) {
     const response = await fetcher(GOOGLE_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(change),
+      body: JSON.stringify({ url: change.url, type: change.type }),
     })
     if (response.status === 429)
-      return `::warning::Google Indexing API quota reached after ${sent} of ${changes.length}`
+      return {
+        message: `::warning::Google Indexing API quota reached after ${sent} of ${changes.length}`,
+        unsent: changes.slice(sent),
+      }
     if (!response.ok)
-      return `::warning::Google Indexing API answered ${response.status} after ${sent} of ${changes.length}: ${(await response.text()).slice(0, 200)}`
+      return {
+        message: `::warning::Google Indexing API answered ${response.status} after ${sent} of ${changes.length}: ${(await response.text()).slice(0, 200)}`,
+        unsent: [],
+      }
     sent++
   }
-  return `Google Indexing API: ${sent} URL(s) sent`
+  return { message: `Google Indexing API: ${sent} URL(s) sent`, unsent: [] }
 }
 
 function option(args, name) {
@@ -167,7 +217,9 @@ async function prepare(args) {
   } catch (error) {
     console.log(`::warning::could not read the live sitemap: ${error.message}`)
   }
-  const result = diffSitemaps(previous, parseSitemap(readFileSync(built, 'utf8')))
+  const pending = readPending(option(args, '--pending'))
+  if (pending.length) console.log(`${pending.length} change(s) left over from earlier runs`)
+  const result = diffSitemaps(previous, parseSitemap(readFileSync(built, 'utf8')), { pending })
   mkdirSync(out, { recursive: true })
   writeFileSync(path.join(out, 'changes.json'), `${JSON.stringify(result, null, 2)}\n`)
   console.log(
@@ -181,19 +233,26 @@ async function submit(args) {
   const { changes, skipped } = JSON.parse(readFileSync(file, 'utf8'))
   if (skipped.length)
     console.log(
-      `::warning::${skipped.length} change(s) over the per-run limit were not sent: ${skipped.join(' ')}`,
+      `::warning::${skipped.length} change(s) over the per-run limit wait for the next deploy: ${skipped.map(({ url }) => url).join(' ')}`,
     )
   for (const { type, url } of changes) console.log(`${type} ${url}`)
   if (args.includes('--dry-run')) return console.log('dry run: nothing sent')
+  // Written before anything is sent, so a failed request below cannot lose it,
+  // and written when empty, so the next run does not find an older backlog.
+  const pendingOut = option(args, '--pending-out')
+  const keep = (pending) => pendingOut && writeFileSync(pendingOut, `${JSON.stringify(pending)}\n`)
+  keep(skipped)
   const publicDir = fileURLToPath(new URL('../public/', import.meta.url))
   const key = findIndexNowKey(publicDir)
+  const forIndexNow = changes.filter(({ googleOnly }) => !googleOnly)
   console.log(
-    key ? await submitIndexNow(changes, key) : '::warning::no IndexNow key file in public/',
+    key ? await submitIndexNow(forIndexNow, key) : '::warning::no IndexNow key file in public/',
   )
   const token = process.env.GOOGLE_ACCESS_TOKEN
-  console.log(
-    token ? await submitGoogle(changes, token) : 'Google Indexing API: not configured, skipped',
-  )
+  if (!token) return console.log('Google Indexing API: not configured, skipped')
+  const google = await submitGoogle(changes, token)
+  console.log(google.message)
+  keep([...google.unsent.map((change) => ({ ...change, googleOnly: true })), ...skipped])
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

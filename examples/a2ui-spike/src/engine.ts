@@ -8,6 +8,7 @@ import {
   bindingPath,
   type CatalogComponentSchemaEntry,
   type ChildList,
+  type DataBinding,
   encodePointerSegment,
   getAtPointer,
   isDataBinding,
@@ -37,6 +38,8 @@ export interface A2uiPresenterProps<
   readonly scopePath: string
   readonly renderChildren: (children: ChildList | undefined) => ReactNode
   readonly dispatch: (action: A2uiAction) => void
+  /** Writes what the user entered to the data the named prop is bound to. */
+  readonly write: (prop: string, value: string | number | boolean) => void
 }
 
 export interface A2uiCatalogComponent<
@@ -163,6 +166,13 @@ export interface A2uiStore {
     action: A2uiAction,
     scopePath: string,
   ): RendererToAgentActionMessage | undefined
+  /** Local only: the agent sees it in the next action whose context reads the same path. */
+  writeValue(
+    surfaceId: string,
+    binding: DataBinding,
+    scopePath: string,
+    value: string | number | boolean,
+  ): void
   reportError(
     code: RendererErrorCode,
     surfaceId: string,
@@ -588,6 +598,20 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
     return payload
   }
 
+  const writeValue: A2uiStore['writeValue'] = (surfaceId, binding, scopePath, value) => {
+    const surface = surfaces.get(surfaceId)
+    if (!surface) return
+    surfaces.set(surfaceId, {
+      ...surface,
+      dataModel: setAtPointer(
+        surface.dataModel,
+        resolvePointerPath(bindingPath(binding), scopePath),
+        value,
+      ),
+    })
+    notify()
+  }
+
   return {
     catalogs,
     processMessages,
@@ -600,6 +624,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
     resolveAccessibility,
     resolveChildren,
     dispatchAction,
+    writeValue,
     reportError,
     subscribe: (listener) => {
       listeners.add(listener)

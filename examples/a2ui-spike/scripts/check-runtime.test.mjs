@@ -301,7 +301,15 @@ test('exportCatalogJsonSchema emits JSON Schema 2020-12 with bounded semantic en
   assert.equal(doc.$schema, 'https://json-schema.org/draft/2020-12/schema')
   assert.equal(doc.catalogId, HOZO_A2UI_CATALOG_ID)
   assert.equal(doc.protocolVersion, '1.0')
-  assert.deepEqual(Object.keys(doc.components).sort(), ['Alert', 'Button', 'Card', 'Stack', 'Text'])
+  assert.deepEqual(Object.keys(doc.components).sort(), [
+    'Alert',
+    'Button',
+    'Card',
+    'CheckBox',
+    'Stack',
+    'Text',
+    'TextField',
+  ])
 
   for (const [name, schema] of Object.entries(doc.components)) {
     assert.equal(schema.additionalProperties, false, `${name} must reject unknown props`)

@@ -1051,6 +1051,120 @@ else
           fail "the app died dismissing the inner Modal with TalkBack on"
         fi
         echo "  the app survived dismissing the inner Modal"
+        # Where Back put the reader, which is the focus-return half of #762.
+        # What is said after the dialog goes is the window's title and then
+        # whatever has focus, so the trigger is looked for anywhere in it.
+        if printf '%s\n' "$new" | grep -q 'Departure, '; then
+          echo "  focus returned to the trigger that opened it"
+        else
+          echo "::warning::after Back, focus was not heard on the Departure trigger -- read the line above"
+        fi
+
+        # The range ends, which only a screen reader can confirm on this
+        # platform: `uiautomator` reports a node's label, and "start of range"
+        # travels in `accessibilityValue.text`, which TalkBack joins on at the
+        # moment it speaks. Inside a picker's dialog the walk goes through the
+        # month buttons and then every enabled day in order, so the 10th is
+        # the thirteenth step and the 12th the fifteenth. Thirty steps, the
+        # budget the dialog above needed to cross a month.
+        range_reached=
+        for _ in $(seq 1 12); do
+          advance || true
+          case "${new%%|*}" in "Dates of stay, "*) range_reached=1; break ;; esac
+        done
+        if [ -z "$range_reached" ]; then
+          echo "::warning::Tab never reached \"Dates of stay\", so the range ends were not heard"
+        else
+          adb shell input keyevent KEYCODE_ENTER || true
+          sleep 2
+          settle || true
+          collect || true
+          printf 'range open\t%s\n' "$new" >> "$pickers_file"
+          echo "  DateRangePicker opened: ${new:-(silent)}"
+          range_file="$(mktemp)"
+          for i in $(seq 1 30); do
+            advance || true
+            printf 'range %s\t%s\n' "$i" "$new" >> "$range_file"
+            echo "  range $i: ${new:-(silent)}"
+          done
+          range_said="$(cut -f2 "$range_file" | tr '|' '\n' | grep -v '^$' || true)"
+          range_heard() {
+            if printf '%s\n' "$range_said" | grep -qi -- "$2"; then
+              echo "  heard $1"
+            else
+              echo "::warning::the range grid never said $1 -- read talkback-speech.json"
+            fi
+          }
+          range_heard 'the start of the range on its day' 'september 10, 2026, start of range'
+          range_heard 'the end of the range on its day' 'september 12, 2026, end of range'
+          adb shell input keyevent KEYCODE_BACK || true
+          sleep 2
+          settle || true
+          collect || true
+          echo "  after Back: ${new:-(silent)}"
+          if [ -z "$(adb shell pidof "$package" | tr -d '\r' || true)" ]; then
+            echo '--- logcat, crash buffer ---'
+            adb logcat -d -b crash -v brief | tail -60 || true
+            fail "the app died dismissing the DateRangePicker with TalkBack on"
+          fi
+        fi
+
+        # And a choice, which closes the dialog by itself rather than by Back.
+        # The walk stops at the first day that is not the selected one (the
+        # 3rd, the first that `min` allows), and Enter chooses it. What is said
+        # next is where focus went when the dialog closed, and the trigger
+        # should now hold the chosen day.
+        date_reached=
+        for _ in $(seq 1 12); do
+          advance || true
+          case "${new%%|*}" in "Departure date, "*) date_reached=1; break ;; esac
+        done
+        if [ -z "$date_reached" ]; then
+          echo "::warning::Tab never reached \"Departure date\", so no day was chosen"
+        else
+          adb shell input keyevent KEYCODE_ENTER || true
+          sleep 2
+          settle || true
+          collect || true
+          echo "  DatePicker opened: ${new:-(silent)}"
+          # A day other than the 10th: its date is the first part of what is
+          # said, before ", today" or any other extra.
+          chosen_day=
+          for i in $(seq 1 6); do
+            advance || true
+            echo "  DatePicker $i: ${new:-(silent)}"
+            day_said="$(printf '%s\n' "$new" | tr '|' '\n' | grep -oE '^[A-Z][a-z]+day, [A-Z][a-z]+ [0-9]+, [0-9]{4}' | head -1 || true)"
+            if [ -n "$day_said" ] && [ "${day_said#*September 10,}" = "$day_said" ]; then
+              chosen_day="$day_said"
+              break
+            fi
+          done
+          if [ -z "$chosen_day" ]; then
+            echo "::warning::the walk reached no day besides the selected one, so none was chosen"
+            adb shell input keyevent KEYCODE_BACK || true
+          else
+            adb shell input keyevent KEYCODE_ENTER || true
+            sleep 2
+            settle || true
+            collect || true
+            echo "  chose $chosen_day; then: ${new:-(silent)}"
+            if [ -z "$(adb shell pidof "$package" | tr -d '\r' || true)" ]; then
+              echo '--- logcat, crash buffer ---'
+              adb logcat -d -b crash -v brief | tail -60 || true
+              fail "the app died choosing a day in the DatePicker with TalkBack on"
+            fi
+            # What is said once the dialog closes is the window's title and
+            # then whatever has focus, so this says both where focus went and,
+            # if it is the trigger, which day it now holds.
+            if printf '%s\n' "$new" | grep -qi "departure date, $chosen_day"; then
+              echo "  the dialog closed, focus returned to the trigger, and it holds the chosen day"
+            elif printf '%s\n' "$new" | grep -qi 'departure date, '; then
+              echo "::warning::focus returned to the trigger, but it was not heard holding $chosen_day"
+            else
+              echo "::warning::after the choice, focus was not heard on the DatePicker's trigger -- read the line above"
+            fi
+          fi
+        fi
       fi
 
       echo '  what the pickers screen said, in order:'

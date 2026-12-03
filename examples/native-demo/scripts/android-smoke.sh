@@ -601,6 +601,36 @@ else
         )
       ' ./pickers_dump.xml || true
 
+      # Stepping the time, which nothing had done: the fields were read at
+      # rest, and "typing and stepping" is the half of #762 that changes them.
+      # The screen holds its values in state, so a press is visible in the
+      # next dump -- the hour field should say 10:30 where it said 9:30.
+      if stepper="$(centre_of pickers_dump.xml 'Increase Hour' content-desc)"; then
+        # shellcheck disable=SC2086 -- two words, deliberately unquoted
+        adb shell input tap $stepper
+        sleep 2
+        adb shell uiautomator dump /sdcard/dump.xml > /dev/null 2>&1 || true
+        adb pull /sdcard/dump.xml ./pickers_stepped_dump.xml > /dev/null 2>&1 || true
+        node --eval '
+          const fs = require("node:fs")
+          const file = process.argv[1]
+          if (!fs.existsSync(file)) {
+            console.log("::warning::no dump after stepping the hour")
+            process.exit(0)
+          }
+          const xml = fs.readFileSync(file, "utf8")
+          const fields = [...xml.matchAll(/content-desc="((?:Hour|Minute|AM or PM)[^"]*)"/g)].map((m) => m[1])
+          console.log(`  after Increase Hour: ${fields.join(" | ") || "(no field described)"}`)
+          console.log(
+            fields.some((one) => one.includes("10:30"))
+              ? "  said the stepped time"
+              : "::warning::the time fields did not say 10:30 after Increase Hour",
+          )
+        ' ./pickers_stepped_dump.xml || true
+      else
+        echo "::warning::could not find Increase Hour, so the time was not stepped"
+      fi
+
       # And the tree inside a `Modal` that is inside a `Modal`.
       #
       # `android-talkback.sh` asks what the nested dialog *says* and gates on

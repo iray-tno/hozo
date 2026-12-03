@@ -25,6 +25,8 @@ import {
   deploymentStatusV1Messages,
   deploymentStatusV091Messages,
   deploymentUnblockUpdates,
+  rollbackFormMessages,
+  rollbackFormRejection,
   SURFACE_ID,
 } from '../src/fixtures.ts'
 import { A2uiSurface } from '../src/renderer.ts'
@@ -64,8 +66,11 @@ async function buildNativeCatalogHarness() {
   for (const rel of [
     'packages/ui/src/button.tsx',
     'packages/ui/src/card.tsx',
+    'packages/ui/src/field.tsx',
+    'packages/ui/src/input.tsx',
     'packages/ui/src/stack.tsx',
     'packages/ui/src/status.tsx',
+    'packages/ui/src/toggle.tsx',
     'examples/a2ui-spike/src/hozo-catalog.tsx',
   ]) {
     cache.scanFile(rel, readFileSync(path.join(repoRoot, rel), 'utf8'), 1)
@@ -175,6 +180,9 @@ async function buildNativeCatalogHarness() {
               `export { HozoCard as Card } from ${JSON.stringify(filename('packages/ui/src/card.tsx'))};`,
               `export { HozoStack as Stack } from ${JSON.stringify(filename('packages/ui/src/stack.tsx'))};`,
               `export { HozoAlert as Alert } from ${JSON.stringify(filename('packages/ui/src/status.tsx'))};`,
+              `export { HozoField as Field } from ${JSON.stringify(filename('packages/ui/src/field.tsx'))};`,
+              `export { HozoInput as Input } from ${JSON.stringify(filename('packages/ui/src/input.tsx'))};`,
+              `export { HozoCheckbox as Checkbox } from ${JSON.stringify(filename('packages/ui/src/toggle.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
@@ -185,7 +193,10 @@ async function buildNativeCatalogHarness() {
           }))
           builder.onLoad({ filter: /.*/, namespace: 'hozo-primitives-subset' }, () => ({
             // The semantics barrel used for Badge also loads Breadcrumb, which imports Link.
-            contents: `export { Button, Link } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
+            contents: [
+              `export { Button, Link } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
+              `export { HozoTextInput as TextInput } from ${JSON.stringify(filename('packages/primitives/src/text-input.native.tsx'))};`,
+            ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
           }))
@@ -194,9 +205,15 @@ async function buildNativeCatalogHarness() {
             namespace: 'hozo-patterns-subset',
           }))
           builder.onLoad({ filter: /.*/, namespace: 'hozo-patterns-subset' }, () => ({
-            contents: `export { HozoAlert as Alert } from ${JSON.stringify(filename('packages/patterns/src/alert.native.tsx'))};`,
+            contents: [
+              `export { HozoAlert as Alert } from ${JSON.stringify(filename('packages/patterns/src/alert.native.tsx'))};`,
+              `export { HozoCheckbox as Checkbox, HozoSwitch as Switch } from ${JSON.stringify(filename('packages/patterns/src/toggle.native.tsx'))};`,
+            ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
+          }))
+          builder.onResolve({ filter: /^@hozo\/form$/ }, () => ({
+            path: filename('packages/form/src/field.native.tsx'),
           }))
           builder.onResolve({ filter: /^@hozo\/behaviors$/ }, () => ({
             path: 'hozo-behaviors-subset',
@@ -247,7 +264,7 @@ async function buildNativeCatalogHarness() {
           builder.onResolve(
             {
               filter:
-                /^@hozo\/(?:core|primitives)\/generated\/(button-props|pressable|view|link|text|text-size|spaced|native-disabled|inherited-leaves)$/,
+                /^@hozo\/(?:core|primitives)\/generated\/(button-props|pressable|view|link|text|text-input|text-size|spaced|native-disabled|inherited-leaves)$/,
             },
             ({ path: specifier }) => {
               const leaf = specifier.split('/').at(-1)
@@ -266,10 +283,13 @@ async function buildNativeCatalogHarness() {
           builder.onLoad(
             {
               filter:
-                /[/\\](?:ui[/\\]src[/\\](?:button|card|stack|status)|a2ui-spike[/\\]src[/\\]hozo-catalog)\.tsx$/,
+                /[/\\](?:ui[/\\]src[/\\](?:button|card|field|input|stack|status|toggle)|a2ui-spike[/\\]src[/\\]hozo-catalog)\.tsx$/,
             },
             ({ path: file }) => ({
-              contents: transformHozoSource(readFileSync(file, 'utf8'), file, repoRoot, compiler),
+              // Null for a module with nothing to compile, such as `field.tsx`.
+              contents:
+                transformHozoSource(readFileSync(file, 'utf8'), file, repoRoot, compiler) ??
+                readFileSync(file, 'utf8'),
               loader: 'tsx',
               resolveDir: path.dirname(file),
             }),
@@ -287,6 +307,7 @@ async function buildNativeCatalogHarness() {
           View: NativeView,
           Text: NativeText,
           Pressable: NativePressable,
+          TextInput: (props) => React.createElement('NativeTextInput', props),
           Animated: nativeAnimated,
           Easing: {
             linear: (v) => v,
@@ -765,4 +786,79 @@ test('Web Chromium and Native produce matching resolved styles and identical A2U
   } finally {
     await page.close()
   }
+})
+
+test('A form collects the same input on Web and Native, and shows the agent its rejection', {
+  skip: !executablePath,
+}, async (t) => {
+  const actions = []
+  const store = createA2uiStore({
+    catalogs: [nativeHarness.hozoUiCatalog],
+    onAction: (action) => actions.push(action),
+    now: () => '2026-11-25T00:00:00.000Z',
+  })
+  assert.deepEqual(store.processMessages(rollbackFormMessages), [])
+  const [literal] = store.processMessage({
+    version: '1.0',
+    updateComponents: {
+      surfaceId: SURFACE_ID,
+      components: [{ id: 'reason', component: 'TextField', label: 'Reason', value: 'fixed' }],
+    },
+  })
+  assert.equal(literal.error.code, 'VALIDATION_FAILED', 'an unbound input could never change')
+  let tree
+  await act(() => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+  })
+  t.after(() => act(() => tree.unmount()))
+  const input = () => tree.root.findByType('NativeTextInput')
+  const boxes = () =>
+    tree.root
+      .findAllByType('NativePressable')
+      .filter((n) => n.props.accessibilityRole === 'checkbox')
+  const submit = () =>
+    tree.root.findAllByType('NativePressable').find((n) => n.props.accessibilityRole === 'button')
+
+  assert.equal(input().props.accessibilityLabel, 'Reason')
+  assert.deepEqual(
+    boxes().map((n) => n.props.accessibilityState.checked),
+    [false, true],
+  )
+  await act(() => input().props.onChangeText('Error rate'))
+  await act(() => boxes()[0].props.onPress())
+  assert.equal(input().props.value, 'Error rate')
+  assert.deepEqual(
+    boxes().map((n) => n.props.accessibilityState.checked),
+    [true, true],
+  )
+  await act(() => submit().props.onPress())
+  await act(() => store.processMessage(rollbackFormRejection))
+  assert.match(input().props.accessibilityHint, /Say which incident this is for/)
+  assert.equal(input().props.value, 'Error rate')
+
+  const page = await browser.newPage()
+  try {
+    await page.goto(baseUrl, { waitUntil: 'networkidle' })
+    assert.deepEqual(await page.evaluate(() => window.__a2uiSpike.loadVersion('form')), [])
+    const reason = page.getByRole('textbox', { name: 'Reason' })
+    await reason.pressSequentially('Eror rate')
+    // Typing in the middle: a value written back late would throw the caret to the end.
+    await reason.press('Home')
+    await reason.press('ArrowRight')
+    await reason.press('ArrowRight')
+    await reason.pressSequentially('r')
+    assert.equal(await reason.inputValue(), 'Error rate')
+    await page.getByRole('checkbox', { name: 'Web' }).click()
+    await page.getByRole('button', { name: 'Request rollback' }).click()
+    assert.deepEqual(await page.evaluate(() => window.__a2uiSpike.getActions()), actions)
+  } finally {
+    await page.close()
+  }
+  assert.deepEqual(actions[0].action.context, {
+    reason: 'Error rate',
+    targets: [
+      { name: 'Web', selected: true },
+      { name: 'Android', selected: true },
+    ],
+  })
 })

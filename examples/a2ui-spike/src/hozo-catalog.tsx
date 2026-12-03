@@ -1,12 +1,14 @@
 import { cx, Text } from '@hozo/core'
-import { Alert, Button, Card, Stack } from '@hozo/ui'
+import { Alert, Button, Card, Checkbox, Field, Input, Stack } from '@hozo/ui'
 import { defineA2uiCatalog, defineA2uiComponent } from './engine.ts'
 import {
   AlertSchema,
   ButtonSchema,
   CardSchema,
+  CheckBoxSchema,
   HOZO_A2UI_CATALOG_ID,
   StackSchema,
+  TextFieldSchema,
   TextSchema,
 } from './hozo-catalog-schemas.ts'
 import type { A2uiAction, ChildList } from './protocol.ts'
@@ -46,6 +48,12 @@ function A2uiText({
       {text}
     </Text>
   )
+}
+
+/** Bound data is whatever the agent sent; an empty string counts as absent. */
+function textOf(value: unknown): string | undefined {
+  if (typeof value === 'number') return String(value)
+  return typeof value === 'string' && value !== '' ? value : undefined
 }
 
 /**
@@ -129,6 +137,43 @@ export const hozoUiCatalog = defineA2uiCatalog({
           </Button>
         )
       },
+    }),
+    defineA2uiComponent({
+      name: 'TextField',
+      description: 'Labelled single-line text input, written back to the bound value.',
+      schema: TextFieldSchema,
+      presenter: ({ props, accessibility, write }) => (
+        <Field
+          label={textOf(props.label) ?? ''}
+          description={textOf(props.description)}
+          error={textOf(props.error)}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              {...(accessibility.label ? { accessibilityLabel: accessibility.label } : {})}
+              value={textOf(props.value) ?? ''}
+              onChangeText={(text) => write('value', text)}
+              disabled={props.disabled === true}
+            />
+          )}
+        </Field>
+      ),
+    }),
+    defineA2uiComponent({
+      name: 'CheckBox',
+      description: 'Labelled checkbox, written back to the bound value.',
+      schema: CheckBoxSchema,
+      presenter: ({ props, accessibility, write }) => (
+        <Checkbox
+          checked={props.value === true}
+          onCheckedChange={(checked) => write('value', checked)}
+          disabled={props.disabled === true}
+          accessibilityLabel={accessibility.label}
+        >
+          {textOf(props.label) ?? ''}
+        </Checkbox>
+      ),
     }),
   ],
 })

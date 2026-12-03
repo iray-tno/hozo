@@ -132,7 +132,151 @@ final class AccessibilityTreeTests: XCTestCase {
   func testPickersTree() throws {
     let app = XCUIApplication()
     app.launch()
+    try openPickers(app)
 
+    dumpTree(app, named: "pickers", byLabel: true)
+    reportPickers(app)
+  }
+
+  /// Each picker opened, used and closed, which `testPickersTree` never does.
+  ///
+  /// The tree above is the screen at rest: four triggers and a clock. What a
+  /// VoiceOver user meets after pressing one -- the grid, its cells' names and
+  /// values, whether a choice closes the dialog and reaches the trigger -- had
+  /// only ever been read on Android, and the Calendar's cells had never been
+  /// read on iOS at all (#762).
+  ///
+  /// Reported, not asserted, for the reason `testPickersTree` gives: the first
+  /// run that produces these lines is to be read by a person before any of
+  /// them becomes a contract. Only reaching the screen is required.
+  ///
+  /// What this cannot say is where VoiceOver's focus goes when a dialog
+  /// closes. XCUITest reads the accessibility hierarchy, not the screen
+  /// reader's cursor, and there is no VoiceOver in a simulator to ask.
+  func testPickersChosen() throws {
+    let app = XCUIApplication()
+    app.launch()
+    try openPickers(app)
+
+    // DatePicker: open, read the grid, choose the 17th.
+    let dateTrigger = app.buttons["Departure date"]
+    press(dateTrigger, "date.trigger")
+    let seventeenth = app.buttons["Thursday, September 17, 2026"]
+    print("HOZO_CHOSEN date.opened=\(seventeenth.waitForExistence(timeout: 8))")
+    dumpTree(app, named: "datePicker", byLabel: true)
+    reportCell(app, "date", "Thursday, September 10, 2026")
+    reportCell(app, "date", "Thursday, September 24, 2026")
+    reportCell(app, "date", "Wednesday, September 2, 2026")
+    if press(seventeenth, "date.day") {
+      print("HOZO_CHOSEN date.closed=\(waitForAbsence(seventeenth))")
+      print("HOZO_CHOSEN date.trigger=\(valueOf(dateTrigger))")
+    }
+
+    // DateRangePicker: the ends as they are, then a new range in two presses.
+    let rangeTrigger = app.buttons["Dates of stay"]
+    press(rangeTrigger, "range.trigger")
+    let fourteenth = app.buttons["Monday, September 14, 2026"]
+    print("HOZO_CHOSEN range.opened=\(fourteenth.waitForExistence(timeout: 8))")
+    dumpTree(app, named: "rangePicker", byLabel: true)
+    reportCell(app, "range", "Thursday, September 10, 2026")
+    reportCell(app, "range", "Friday, September 11, 2026")
+    reportCell(app, "range", "Saturday, September 12, 2026")
+    if press(fourteenth, "range.firstDay") {
+      // One press is a pending start: the dialog stays, and the 14th is the
+      // start of a range that has no end yet.
+      reportCell(app, "range.pending", "Monday, September 14, 2026")
+      let sixteenth = app.buttons["Wednesday, September 16, 2026"]
+      print("HOZO_CHOSEN range.stillOpen=\(sixteenth.exists)")
+      if press(sixteenth, "range.secondDay") {
+        print("HOZO_CHOSEN range.closed=\(waitForAbsence(sixteenth))")
+        print("HOZO_CHOSEN range.trigger=\(valueOf(rangeTrigger))")
+      }
+    }
+
+    // TimePicker: stepped with its own button, and the field read again.
+    //
+    // The button rather than the field's adjustable action: XCUIElement has
+    // `increment()` only on macOS, and on iOS `adjust(toNormalizedSliderPosition:)`
+    // is for a real `UISlider`. What a reader needs to know is the same either
+    // way -- whether the field says the new time after a step.
+    let hour = app.descendants(matching: .any)
+      .matching(NSPredicate(format: "label == %@", "Hour")).firstMatch
+    print("HOZO_CHOSEN time.type=\(hour.exists ? describe(hour.elementType) : "(absent)")")
+    print("HOZO_CHOSEN time.before=\(valueOf(hour))")
+    if press(app.buttons["Increase Hour"], "time.increaseHour") {
+      print("HOZO_CHOSEN time.afterIncrease=\(valueOf(hour))")
+    }
+
+    // DateTimePicker: a day does not close it, because the time is still to
+    // come; Done does.
+    let departure = app.buttons["Departure"]
+    press(departure, "datetime.trigger")
+    let twentyFifth = app.buttons["Friday, September 25, 2026"]
+    print("HOZO_CHOSEN datetime.opened=\(twentyFifth.waitForExistence(timeout: 8))")
+    dumpTree(app, named: "dateTimePicker", byLabel: true)
+    if press(twentyFifth, "datetime.day") {
+      let done = app.buttons["Done"]
+      print("HOZO_CHOSEN datetime.openAfterDay=\(done.exists)")
+      // The time half, so the trigger should end up holding both. The screen
+      // behind has a button of the same name, which XCUITest calls hittable
+      // although the backdrop covers it: tapping that one closes the dialog.
+      // The dialog's is below the day just pressed, and the other is above.
+      let steppers = app.buttons.matching(NSPredicate(format: "label == %@", "Increase Hour"))
+        .allElementsBoundByIndex
+      let dayBottom = twentyFifth.frame.maxY
+      let stepper = steppers.first { $0.frame.minY >= dayBottom && $0.isHittable }
+      print("HOZO_CHOSEN datetime.hourStepped=\(stepper != nil) of:\(steppers.count)")
+      stepper?.tap()
+      if press(done, "datetime.done") {
+        print("HOZO_CHOSEN datetime.closed=\(waitForAbsence(done))")
+      }
+      print("HOZO_CHOSEN datetime.trigger=\(valueOf(departure))")
+    }
+  }
+
+  /// One day cell, as VoiceOver is handed it: name, value and selection.
+  private func reportCell(_ app: XCUIApplication, _ scope: String, _ name: String) {
+    let cell = app.buttons[name]
+    guard cell.exists else {
+      print("HOZO_CHOSEN \(scope).cell[\(name)]=(absent)")
+      return
+    }
+    print(
+      "HOZO_CHOSEN \(scope).cell[\(name)]=value:\(valueOf(cell)) selected:\(cell.isSelected) enabled:\(cell.isEnabled)"
+    )
+  }
+
+  /// Taps an element if it can be tapped, and says so either way.
+  ///
+  /// `tap()` on an element that is absent or not hittable fails the test, and
+  /// here that is a finding -- a dialog that did not close leaves the next
+  /// trigger covered -- so it is printed, and the lines after it still run.
+  @discardableResult
+  private func press(_ element: XCUIElement, _ step: String) -> Bool {
+    guard element.exists && element.isHittable else {
+      print("HOZO_CHOSEN \(step).pressed=false exists:\(element.exists)")
+      return false
+    }
+    element.tap()
+    return true
+  }
+
+  private func valueOf(_ element: XCUIElement) -> String {
+    element.exists ? (element.value as? String ?? "") : "(absent)"
+  }
+
+  /// Whether an element left the tree within a few seconds -- a dialog's
+  /// `Modal` fades out rather than vanishing.
+  private func waitForAbsence(_ element: XCUIElement) -> Bool {
+    let gone = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "exists == false"),
+      object: element
+    )
+    return XCTWaiter.wait(for: [gone], timeout: 8) == .completed
+  }
+
+  /// From launch to the pickers screen, with the retry the gallery needs.
+  private func openPickers(_ app: XCUIApplication) throws {
     let list = app.descendants(matching: .any).matching(identifier: "smoke-list").firstMatch
     XCTAssertTrue(list.waitForExistence(timeout: 30), "smoke-list never appeared")
 
@@ -167,9 +311,6 @@ final class AccessibilityTreeTests: XCTestCase {
       stepper.exists,
       "the pickers screen did not open after \(attempts) attempts"
     )
-
-    dumpTree(app, named: "pickers", byLabel: true)
-    reportPickers(app)
   }
 
   /// The four questions Android has answers to, asked of this platform.
