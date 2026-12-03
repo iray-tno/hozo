@@ -158,19 +158,14 @@ fn own_pair(node: &Node, theme: &Theme, target: ContrastTarget) -> Option<(Strin
     let mut foreground = None;
     let mut background = None;
     for declaration in &node.style {
-        match &declaration.property {
-            // A duplicate requires a cascade proof this pass does not own.
-            StyleProperty::TextColor(color) => {
-                if foreground.replace(color).is_some() {
-                    return None;
-                }
-            }
-            StyleProperty::BackgroundColor(color) => {
-                if background.replace(color).is_some() {
-                    return None;
-                }
-            }
-            _ => {}
+        // A duplicate requires a cascade proof this pass does not own.
+        let duplicate = match &declaration.property {
+            StyleProperty::TextColor(color) => foreground.replace(color).is_some(),
+            StyleProperty::BackgroundColor(color) => background.replace(color).is_some(),
+            _ => false,
+        };
+        if duplicate {
+            return None;
         }
     }
     let foreground = resolved(foreground?, theme, target)?;
