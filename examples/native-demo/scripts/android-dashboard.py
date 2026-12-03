@@ -67,7 +67,7 @@ def swipe(x, y, dest_x, dest_y):
 def main():
     OUTPUT.mkdir(exist_ok=True)
     adb("install", "-r", "examples/native-demo/android/app/build/outputs/apk/release/app-release.apk")
-    adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity")
+    print(adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity").decode(), flush=True)
     start = snapshot(
         "figures", lambda tree: all(find(tree, name) is not None for name in
             ("Sales overview", "Revenue", "Online share", "Orders this week")),
@@ -107,4 +107,7 @@ if __name__ == "__main__":
     try:
         main()
     finally:
+        # UI dumps can generate enough log traffic to push the launch crash
+        # out of the last lines of the main buffer.
+        (OUTPUT / "crash.txt").write_bytes(adb("logcat", "-d", "-b", "crash"))
         (OUTPUT / "logcat.txt").write_bytes(adb("logcat", "-d", "-t", 2000))

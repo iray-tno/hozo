@@ -74,7 +74,7 @@ test('names reached through `export *`, defined in a barrel, or exported from a 
   const out = rewrite("import { Main, Table, Aliased as Thing } from '@hozo/core'\n")
   assert.match(
     out,
-    /import \{ Main, Local as Thing \} from "\.\.\/node_modules\/@hozo\/semantics\/dist\/index\.native\.js"/,
+    /import \{ Main, Aliased as Thing \} from "\.\.\/node_modules\/@hozo\/semantics\/dist\/index\.native\.js"/,
     out,
   )
   assert.match(
@@ -177,10 +177,15 @@ writeFileSync(
     '  type HozoButtonProps as ButtonProps,',
     "} from './button.tsx'",
     "export { Card } from './card.tsx'",
+    "export { HozoBadge as Badge } from './status.tsx'",
   ].join('\n'),
 )
 writeFileSync(path.join(uiDir, 'src', 'button.tsx'), 'export function HozoButton() {}')
 writeFileSync(path.join(uiDir, 'src', 'card.tsx'), 'export function Card() {}')
+writeFileSync(
+  path.join(uiDir, 'src', 'status.tsx'),
+  'function StyledBadge() {}\nexport { StyledBadge as Badge, StyledBadge as HozoBadge }\n',
+)
 
 test('a source-distributed @hozo/ui import goes to the component that defines it', () => {
   const out = rewrite("import { Button, type ButtonProps } from '@hozo/ui'\n")
@@ -191,6 +196,18 @@ test('a source-distributed @hozo/ui import goes to the component that defines it
   )
   assert.match(out, /^import \{ type ButtonProps \} from '@hozo\/ui'$/m, out)
   assert.doesNotMatch(out, /card\.tsx/, out)
+})
+
+test('a UI leaf that only exports aliases is imported by its public name', () => {
+  // The dashboard rendered undefined in Metro even though bundling succeeded:
+  // StyledBadge is local to the leaf, not an importable binding.
+  const out = rewrite("import { Badge as Status } from '@hozo/ui'\n")
+  assert.match(
+    out,
+    /^import \{ HozoBadge as Status \} from "\.\.\/node_modules\/@hozo\/ui\/src\/status\.tsx"$/m,
+    out,
+  )
+  assert.doesNotMatch(out, /StyledBadge|from '@hozo\/ui'/, out)
 })
 
 // `@hozo/charts` makes each group of charts in a module of its own, from a
