@@ -18,7 +18,7 @@
 // VoiceOver or TalkBack on over a chart already drawn gets the table then.
 
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, Text, View, type ViewStyle } from 'react-native'
+import { AccessibilityInfo, Platform, Text, View, type ViewStyle } from 'react-native'
 import type { ChartBoxComponentProps } from './charts.tsx'
 
 export type ChartBoxProps = ChartBoxComponentProps
@@ -75,15 +75,19 @@ export function ChartBox({
   const [measured, setMeasured] = useState<number | undefined>(undefined)
   const reading = useScreenReader()
   const resolved = width ?? measured
+  const { label, announcement } = interaction
+  const android = Platform.OS === 'android'
   return (
     <View style={{ width: width ?? '100%' }}>
       <View
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel={interaction.label}
-        accessibilityValue={
-          interaction.announcement ? { text: interaction.announcement } : undefined
-        }
+        // Android's BaseViewManager joins the label and any value text into
+        // one contentDescription, then clears it entirely when the value is
+        // removed. Compose the same description ourselves so releasing a
+        // pointer on the plot restores its name. Keep the separate iOS value.
+        accessibilityLabel={android && announcement ? `${label}, ${announcement}` : label}
+        accessibilityValue={!android && announcement ? { text: announcement } : undefined}
         accessibilityActions={[
           { name: 'increment' },
           { name: 'decrement' },

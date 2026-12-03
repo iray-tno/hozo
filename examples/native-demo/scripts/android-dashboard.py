@@ -55,9 +55,16 @@ def tap(node):
     adb("shell", "input", "tap", (x1 + x2) // 2, (y1 + y2) // 2)
 
 
-def checked(tree, label):
-    node = find(tree, label)
-    return node is not None and node.get("checked") == "true"
+def chart_range(tree, months, first_month):
+    radio = find(tree, f"{months} months")
+    if radio is None or radio.get("checked") != "true" or find(tree, CHART) is None:
+        return False
+    # The control's checked state alone does not prove the chart got new data.
+    return any(
+        node.get("package") == PACKAGE
+        and node.get("text", "").startswith(f"{months} categories, {first_month} to Dec.")
+        for node in tree.iter("node")
+    )
 
 
 def swipe(x, y, dest_x, dest_y):
@@ -69,16 +76,23 @@ def main():
     adb("install", "-r", "examples/native-demo/android/app/build/outputs/apk/release/app-release.apk")
     print(adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity").decode(), flush=True)
     start = snapshot(
-        "figures", lambda tree: all(find(tree, name) is not None for name in
-            ("Sales overview", "Revenue", "Online share", "Orders this week")),
+        "figures",
+        lambda tree: all(
+            find(tree, name) is not None
+            for name in ("Sales overview", "Revenue", "Online share", "Orders this week")
+        ) and chart_range(tree, 6, "Jul"),
     )
     _, _, width, height = bounds(next(start.iter("node")))
-    swipe(width // 2, height * 3 // 4, width // 2, height * 2 // 5)
-    six = snapshot("six-months", lambda tree: checked(tree, "6 months") and find(tree, CHART) is not None)
+    # Start on the plot: releasing its transient value must not erase its name.
+    left, top, right, bottom = bounds(find(start, CHART))
+    x = (left + right) // 2
+    y = top + (bottom - top) // 4
+    swipe(x, y, x, height * 2 // 5)
+    six = snapshot("six-months", lambda tree: chart_range(tree, 6, "Jul"))
     tap(find(six, "3 months"))
-    three = snapshot("three-months", lambda tree: checked(tree, "3 months") and find(tree, CHART) is not None)
+    three = snapshot("three-months", lambda tree: chart_range(tree, 3, "Oct"))
     tap(find(three, "6 months"))
-    snapshot("restored-six-months", lambda tree: checked(tree, "6 months") and find(tree, CHART) is not None)
+    snapshot("restored-six-months", lambda tree: chart_range(tree, 6, "Jul"))
 
     # Start in the gutter, not inside the interactive plot.
     swipe(width // 30, height * 4 // 5, width // 30, height // 3)
