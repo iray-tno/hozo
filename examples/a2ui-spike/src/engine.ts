@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
+import { a2uiFunctions, isFunctionCall } from './functions.ts'
 import {
   type A2uiAction,
   type AccessibilityAttributes,
@@ -112,7 +113,16 @@ export interface A2uiStoreOptions {
   readonly now?: () => string
 }
 
-const ENVELOPE_KEYS = new Set(['id', 'component', 'catalogId', 'accessibility'])
+const ENVELOPE_KEYS = new Set([
+  'id',
+  'component',
+  'catalogId',
+  'accessibility',
+  '@catalogId',
+  '@accessibility',
+  // Vendor extensions, none of which this renderer knows.
+  '@metadata',
+])
 
 function stripEnvelope(raw: RawComponent): Record<string, unknown> {
   const props: Record<string, unknown> = {}
@@ -232,7 +242,22 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
         continue
       }
 
-      const targetCatalogId = raw.catalogId ?? defaultCatalogId
+      const repeated = (['catalogId', 'accessibility'] as const).find(
+        (key) => raw[key] !== undefined && raw[`@${key}`] !== undefined,
+      )
+      if (repeated) {
+        errors.push(
+          reportError(
+            'VALIDATION_FAILED',
+            surfaceId,
+            `${basePath}/${repeated}`,
+            `Use "@${repeated}" alone, without "${repeated}".`,
+          ),
+        )
+        continue
+      }
+
+      const targetCatalogId = raw['@catalogId'] ?? raw.catalogId ?? defaultCatalogId
       const catalog = catalogs.get(targetCatalogId)
       if (!catalog) {
         errors.push(
@@ -281,7 +306,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
         component: raw.component,
         catalogId: targetCatalogId,
         props: parsed.data,
-        accessibility: raw.accessibility,
+        accessibility: raw['@accessibility'] ?? raw.accessibility,
       })
     }
 
@@ -485,6 +510,10 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
     if (isDataBinding(value)) {
       const absolute = resolvePointerPath(bindingPath(value), scopePath)
       return getAtPointer(surface.dataModel, absolute)
+    }
+    if (isFunctionCall(value)) {
+      const args = resolveDynamicValue(surface, value.args, scopePath)
+      return a2uiFunctions[value['@call']]?.run(args as Record<string, unknown>)
     }
     if (Array.isArray(value)) {
       return value.map((item) => resolveDynamicValue(surface, item, scopePath))

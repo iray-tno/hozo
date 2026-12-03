@@ -239,6 +239,64 @@ test('strict semantic schemas reject raw className, out-of-vocabulary tones, and
   assert.equal(reported.length, 4)
 })
 
+test('a component names its catalog with or without the @, but not both', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  const send = (fields) =>
+    store.processMessage({
+      version: '1.0',
+      updateComponents: {
+        surfaceId: SURFACE_ID,
+        components: [{ id: 'extra', component: 'Text', text: 'Hi', ...fields }],
+      },
+    })
+  store.processMessages(deploymentStatusV1Messages)
+  assert.deepEqual(send({ '@catalogId': HOZO_A2UI_CATALOG_ID }), [])
+  assert.deepEqual(send({ catalogId: HOZO_A2UI_CATALOG_ID }), [])
+  assert.equal(send({ '@catalogId': 'urn:other' })[0].error.code, 'UNKNOWN_CATALOG')
+  assert.match(
+    send({ '@accessibility': { label: 'A' }, accessibility: { label: 'B' } })[0].error.message,
+    /Use "@accessibility" alone/,
+  )
+})
+
+test('a button waits for conditions computed from what the user entered', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  const call = (name, args) => ({ '@call': name, args })
+  const deleteButton = (disabled) => ({
+    id: 'delete',
+    component: 'Button',
+    label: 'Delete',
+    disabled,
+  })
+  const send = (disabled) =>
+    store.processMessage({
+      version: '1.0',
+      updateComponents: { surfaceId: SURFACE_ID, components: [deleteButton(disabled)] },
+    })
+  store.processMessages(deploymentStatusV1Messages)
+  const ready = call('and', {
+    values: [{ '@path': '/understood' }, call('required', { value: { '@path': '/reason' } })],
+  })
+  assert.deepEqual(send(call('not', { value: ready })), [])
+  const disabled = () => {
+    const surface = store.getSurface(SURFACE_ID)
+    return store.resolveProps(surface, surface.components.get('delete'), '/').disabled
+  }
+  assert.equal(disabled(), true)
+  store.writeValue(SURFACE_ID, { '@path': '/understood' }, '/', true)
+  assert.equal(disabled(), true)
+  store.writeValue(SURFACE_ID, { '@path': '/reason' }, '/', 'Unused')
+  assert.equal(disabled(), false)
+
+  for (const wrong of [
+    call('eval', { value: true }),
+    call('not', {}),
+    call('not', { value: call('constructor', {}) }),
+  ]) {
+    assert.equal(send(wrong)[0].error.code, 'VALIDATION_FAILED')
+  }
+})
+
 test('A2uiSurface guards cyclic component graphs and enforces allowedChildren', async (t) => {
   const errors = []
   const store = createA2uiStore({
@@ -306,6 +364,7 @@ test('exportCatalogJsonSchema emits JSON Schema 2020-12 with bounded semantic en
     'Button',
     'Card',
     'CheckBox',
+    'RadioGroup',
     'Stack',
     'Text',
     'TextField',

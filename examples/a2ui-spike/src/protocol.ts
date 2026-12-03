@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { a2uiFunctions, FunctionCallSchema } from './functions.ts'
 
 export const SUPPORTED_PROTOCOL_VERSIONS = ['1.0', 'v0.9.1', 'v0.9'] as const
 export type ProtocolVersion = (typeof SUPPORTED_PROTOCOL_VERSIONS)[number]
@@ -32,7 +33,7 @@ export function bindingPath(binding: DataBinding): string {
 export const DynamicStringSchema = z.union([z.string(), DataBindingSchema])
 export type DynamicString = z.infer<typeof DynamicStringSchema>
 
-export const DynamicBooleanSchema = z.union([z.boolean(), DataBindingSchema])
+export const DynamicBooleanSchema = z.union([z.boolean(), DataBindingSchema, FunctionCallSchema])
 export type DynamicBoolean = z.infer<typeof DynamicBooleanSchema>
 
 export const DynamicNumberSchema = z.union([z.number(), DataBindingSchema])
@@ -45,8 +46,10 @@ export const DynamicValueSchema: z.ZodType<unknown> = z.lazy(() =>
     z.boolean(),
     z.null(),
     DataBindingSchema,
+    FunctionCallSchema,
     z.array(DynamicValueSchema),
-    z.record(z.string(), DynamicValueSchema),
+    // A key starting with `@` is a directive, never data.
+    z.record(z.string().regex(/^[^@]/), DynamicValueSchema),
   ]),
 )
 
@@ -98,11 +101,15 @@ export type A2uiAction = z.infer<typeof ActionSchema>
  * Raw component envelope as it arrives on the wire. Component-specific props
  * are validated separately against each catalog entry's strict Zod schema so
  * unknown props (such as raw `className` or `style`) are rejected cleanly.
+ *
+ * The bare names are v0.9's, which early v1.0 drafts also used.
  */
 export const RawComponentSchema = z
   .object({
     id: ComponentIdSchema,
     component: z.string().min(1),
+    '@catalogId': z.string().min(1).optional(),
+    '@accessibility': AccessibilityAttributesSchema.optional(),
     catalogId: z.string().min(1).optional(),
     accessibility: AccessibilityAttributesSchema.optional(),
   })
@@ -321,8 +328,8 @@ export function exportCatalogJsonSchema(catalog: {
     const properties = {
       id: { type: 'string', minLength: 1 },
       component: { const: name },
-      catalogId: { type: 'string', minLength: 1 },
-      accessibility: z.toJSONSchema(AccessibilityAttributesSchema, { target: 'draft-2020-12' }),
+      '@catalogId': { type: 'string', minLength: 1 },
+      '@accessibility': z.toJSONSchema(AccessibilityAttributesSchema, { target: 'draft-2020-12' }),
       ...((propsJson.properties as Record<string, unknown> | undefined) ?? {}),
     }
     const required = ['id', 'component', ...((propsJson.required as string[] | undefined) ?? [])]
@@ -336,12 +343,27 @@ export function exportCatalogJsonSchema(catalog: {
     anyComponent.push({ $ref: `#/components/${name}` })
   }
 
+  const functions: Record<string, unknown> = {}
+  for (const [name, { description, args }] of Object.entries(a2uiFunctions)) {
+    functions[name] = {
+      type: 'object',
+      description,
+      returnType: 'boolean',
+      properties: {
+        '@call': { const: name },
+        args: z.toJSONSchema(args, { target: 'draft-2020-12' }),
+      },
+      required: ['@call', 'args'],
+    }
+  }
+
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     catalogId: catalog.id,
     protocolVersion: '1.0',
     ...(catalog.description ? { description: catalog.description } : {}),
     components,
+    functions,
     $defs: {
       anyComponent: { oneOf: anyComponent },
     },

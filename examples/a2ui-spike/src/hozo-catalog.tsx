@@ -1,12 +1,14 @@
-import { cx, Text } from '@hozo/core'
-import { Alert, Button, Card, Checkbox, Field, Input, Stack } from '@hozo/ui'
-import { defineA2uiCatalog, defineA2uiComponent } from './engine.ts'
+import { cx, Text, View } from '@hozo/core'
+import { Alert, Button, Card, Checkbox, Field, Input, RadioGroup, Stack } from '@hozo/ui'
+import { type A2uiCatalogComponent, defineA2uiCatalog, defineA2uiComponent } from './engine.ts'
+import { toBoolean } from './functions.ts'
 import {
   AlertSchema,
   ButtonSchema,
   CardSchema,
   CheckBoxSchema,
   HOZO_A2UI_CATALOG_ID,
+  RadioGroupSchema,
   StackSchema,
   TextFieldSchema,
   TextSchema,
@@ -54,6 +56,19 @@ function A2uiText({
 function textOf(value: unknown): string | undefined {
   if (typeof value === 'number') return String(value)
   return typeof value === 'string' && value !== '' ? value : undefined
+}
+
+/** `hidden` is about assistive technology only: the component stays on screen. */
+function withHidden(component: A2uiCatalogComponent): A2uiCatalogComponent {
+  return {
+    ...component,
+    presenter: (args) =>
+      args.accessibility.hidden ? (
+        <View aria-hidden>{component.presenter(args)}</View>
+      ) : (
+        component.presenter(args)
+      ),
+  }
 }
 
 /**
@@ -124,7 +139,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
       schema: ButtonSchema,
       presenter: ({ props, accessibility, dispatch }) => {
         const action = props.action as A2uiAction | undefined
-        const disabled = Boolean(props.disabled)
+        const disabled = toBoolean(props.disabled)
         return (
           <Button
             tone={props.tone as 'accent' | 'neutral' | 'quiet' | 'danger' | undefined}
@@ -154,7 +169,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
               {...(accessibility.label ? { accessibilityLabel: accessibility.label } : {})}
               value={textOf(props.value) ?? ''}
               onChangeText={(text) => write('value', text)}
-              disabled={props.disabled === true}
+              disabled={toBoolean(props.disabled)}
             />
           )}
         </Field>
@@ -168,12 +183,37 @@ export const hozoUiCatalog = defineA2uiCatalog({
         <Checkbox
           checked={props.value === true}
           onCheckedChange={(checked) => write('value', checked)}
-          disabled={props.disabled === true}
+          disabled={toBoolean(props.disabled)}
           accessibilityLabel={accessibility.label}
         >
           {textOf(props.label) ?? ''}
         </Checkbox>
       ),
     }),
-  ],
+    defineA2uiComponent({
+      name: 'RadioGroup',
+      description: 'One choice out of several, written back to the bound value.',
+      schema: RadioGroupSchema,
+      presenter: ({ props, accessibility, write }) => {
+        const label = textOf(props.label) ?? ''
+        const options = props.options as readonly { label: unknown; value: string }[]
+        return (
+          <View className="flex flex-col gap-2">
+            <Text className="text-sm font-medium text-hozo-text">{label}</Text>
+            <RadioGroup
+              accessibilityLabel={accessibility.label ?? label}
+              options={options.map((option) => ({
+                label: textOf(option.label) ?? '',
+                value: option.value,
+                disabled: toBoolean(props.disabled),
+              }))}
+              // Never undefined, which would leave the group keeping its own choice.
+              value={textOf(props.value) ?? ''}
+              onValueChange={(value) => write('value', value)}
+            />
+          </View>
+        )
+      },
+    }),
+  ].map(withHidden),
 })

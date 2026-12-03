@@ -68,6 +68,7 @@ async function buildNativeCatalogHarness() {
     'packages/ui/src/card.tsx',
     'packages/ui/src/field.tsx',
     'packages/ui/src/input.tsx',
+    'packages/ui/src/radio.tsx',
     'packages/ui/src/stack.tsx',
     'packages/ui/src/status.tsx',
     'packages/ui/src/toggle.tsx',
@@ -182,6 +183,7 @@ async function buildNativeCatalogHarness() {
               `export { HozoAlert as Alert } from ${JSON.stringify(filename('packages/ui/src/status.tsx'))};`,
               `export { HozoField as Field } from ${JSON.stringify(filename('packages/ui/src/field.tsx'))};`,
               `export { HozoInput as Input } from ${JSON.stringify(filename('packages/ui/src/input.tsx'))};`,
+              `export { HozoRadioGroup as RadioGroup } from ${JSON.stringify(filename('packages/ui/src/radio.tsx'))};`,
               `export { HozoCheckbox as Checkbox } from ${JSON.stringify(filename('packages/ui/src/toggle.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
@@ -207,6 +209,7 @@ async function buildNativeCatalogHarness() {
           builder.onLoad({ filter: /.*/, namespace: 'hozo-patterns-subset' }, () => ({
             contents: [
               `export { HozoAlert as Alert } from ${JSON.stringify(filename('packages/patterns/src/alert.native.tsx'))};`,
+              `export { HozoRadioGroup as RadioGroup } from ${JSON.stringify(filename('packages/patterns/src/radio.native.tsx'))};`,
               `export { HozoCheckbox as Checkbox, HozoSwitch as Switch } from ${JSON.stringify(filename('packages/patterns/src/toggle.native.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
@@ -283,7 +286,7 @@ async function buildNativeCatalogHarness() {
           builder.onLoad(
             {
               filter:
-                /[/\\](?:ui[/\\]src[/\\](?:button|card|field|input|stack|status|toggle)|a2ui-spike[/\\]src[/\\]hozo-catalog)\.tsx$/,
+                /[/\\](?:ui[/\\]src[/\\](?:button|card|field|input|radio|stack|status|toggle)|a2ui-spike[/\\]src[/\\]hozo-catalog)\.tsx$/,
             },
             ({ path: file }) => ({
               // Null for a module with nothing to compile, such as `field.tsx`.
@@ -831,6 +834,13 @@ test('A form collects the same input on Web and Native, and shows the agent its 
     boxes().map((n) => n.props.accessibilityState.checked),
     [true, true],
   )
+  const radios = () =>
+    tree.root.findAllByType('NativePressable').filter((n) => n.props.accessibilityRole === 'radio')
+  await act(() => radios()[1].props.onPress())
+  assert.deepEqual(
+    radios().map((n) => n.props.accessibilityState.checked),
+    [false, true],
+  )
   await act(() => submit().props.onPress())
   await act(() => store.processMessage(rollbackFormRejection))
   assert.match(input().props.accessibilityHint, /Say which incident this is for/)
@@ -849,6 +859,7 @@ test('A form collects the same input on Web and Native, and shows the agent its 
     await reason.pressSequentially('r')
     assert.equal(await reason.inputValue(), 'Error rate')
     await page.getByRole('checkbox', { name: 'Web' }).click()
+    await page.getByRole('radio', { name: 'Tonight' }).click()
     await page.getByRole('button', { name: 'Request rollback' }).click()
     assert.deepEqual(await page.evaluate(() => window.__a2uiSpike.getActions()), actions)
   } finally {
@@ -860,5 +871,45 @@ test('A form collects the same input on Web and Native, and shows the agent its 
       { name: 'Web', selected: true },
       { name: 'Android', selected: true },
     ],
+    when: 'tonight',
   })
+})
+
+test('A hidden component stays on screen and leaves the accessibility tree', {
+  skip: !executablePath,
+}, async (t) => {
+  const hide = {
+    version: '1.0',
+    updateComponents: {
+      surfaceId: SURFACE_ID,
+      components: [
+        {
+          id: 'rollback_btn',
+          component: 'Button',
+          label: 'Undo',
+          '@accessibility': { hidden: true },
+        },
+      ],
+    },
+  }
+  const store = createA2uiStore({ catalogs: [nativeHarness.hozoUiCatalog] })
+  assert.deepEqual(store.processMessages([...deploymentStatusV1Messages, hide]), [])
+  let tree
+  await act(() => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+  })
+  t.after(() => act(() => tree.unmount()))
+  const hidden = tree.root.findAllByType('NativeView').filter((n) => n.props['aria-hidden'])
+  assert.equal(hidden.length, 1)
+  assert.equal(hidden[0].findAllByType('NativePressable').length, 1)
+
+  const page = await browser.newPage()
+  try {
+    await page.goto(baseUrl, { waitUntil: 'networkidle' })
+    assert.deepEqual(await page.evaluate((message) => window.__a2uiSpike.send([message]), hide), [])
+    await page.getByText('Undo').waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Undo' }).count(), 0)
+  } finally {
+    await page.close()
+  }
 })

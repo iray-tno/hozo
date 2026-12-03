@@ -83,7 +83,7 @@ export const deploymentStatusV1Messages: readonly AgentToRendererMessage[] = [
           tone: 'accent',
           size: 'md',
           disabled: { '@path': '/release/blocked' },
-          accessibility: {
+          '@accessibility': {
             label: { '@path': '/actions/approveA11y' },
           },
           action: {
@@ -349,7 +349,7 @@ export const rollbackFormMessages: readonly AgentToRendererMessage[] = [
       surfaceId: SURFACE_ID,
       catalogId: HOZO_A2UI_CATALOG_ID,
       components: [
-        { id: 'root', component: 'Stack', children: ['reason', 'targets', 'submit'] },
+        { id: 'root', component: 'Stack', children: ['reason', 'targets', 'when', 'submit'] },
         {
           id: 'reason',
           component: 'TextField',
@@ -370,6 +370,16 @@ export const rollbackFormMessages: readonly AgentToRendererMessage[] = [
           value: { '@path': 'selected' },
         },
         {
+          id: 'when',
+          component: 'RadioGroup',
+          label: 'When',
+          value: { '@path': '/form/when' },
+          options: [
+            { label: 'Now', value: 'now' },
+            { label: 'Tonight', value: 'tonight' },
+          ],
+        },
+        {
           id: 'submit',
           component: 'Button',
           label: 'Request rollback',
@@ -379,6 +389,7 @@ export const rollbackFormMessages: readonly AgentToRendererMessage[] = [
               context: {
                 reason: { '@path': '/form/reason' },
                 targets: { '@path': '/form/targets' },
+                when: { '@path': '/form/when' },
               },
             },
           },
@@ -387,6 +398,7 @@ export const rollbackFormMessages: readonly AgentToRendererMessage[] = [
       dataModel: {
         form: {
           reason: '',
+          when: 'now',
           targets: [
             { name: 'Web', selected: false },
             { name: 'Android', selected: true },

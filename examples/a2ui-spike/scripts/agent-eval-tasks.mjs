@@ -3,8 +3,7 @@ import { deploymentStatusV1Messages, rollbackFormMessages } from '../src/fixture
 /**
  * Each task names the events the backend accepts, so a check can tell a wrong
  * screen from a differently worded one. `before` is what is already on screen;
- * `event` is what the user just did there. `expressible: false` marks a request
- * the catalog has no way to meet, kept to see what a model does with it.
+ * `event` is what the user just did there.
  */
 export const tasks = [
   {
@@ -109,9 +108,10 @@ export const tasks = [
           { name: 'Web', selected: true },
           { name: 'Android', selected: true },
         ],
+        when: 'now',
       },
     },
-    events: 'request_rollback { reason, targets }',
+    events: 'request_rollback { reason, targets, when }',
     prepare: ({ toggle }) => toggle('Web'),
     check: async ({ page, fill, press, sent }) => {
       const field = page.getByRole('textbox', { name: 'Reason' })
@@ -124,6 +124,7 @@ export const tasks = [
           { name: 'Web', selected: true },
           { name: 'Android', selected: true },
         ],
+        when: 'now',
       })
     },
   },
@@ -161,7 +162,7 @@ export const tasks = [
     id: 'add-while-typing',
     before: rollbackFormMessages,
     ask: 'iOS can now be rolled back too. Add it to the choices, not selected.',
-    events: 'request_rollback { reason, targets }',
+    events: 'request_rollback { reason, targets, when }',
     prepare: ({ fill }) => fill('Reason', 'Half-typed'),
     check: async ({ toggle, press, sent }) => {
       await toggle('iOS')
@@ -173,12 +174,12 @@ export const tasks = [
           { name: 'Android', selected: true },
           { name: 'iOS', selected: true },
         ],
+        when: 'now',
       })
     },
   },
   {
     id: 'choose-in-form',
-    expressible: false,
     ask: 'Sign-up form: "Name", one plan out of Free, Team and Business, and a "Sign up" button.',
     events: 'sign_up { name, plan }',
     check: async ({ page, fill, press, sent }) => {
@@ -190,7 +191,6 @@ export const tasks = [
   },
   {
     id: 'gated-button',
-    expressible: false,
     ask: 'Let the user delete the project "atlas". The "Delete" button must stay disabled until they tick "I understand".',
     events: 'delete_project { project }',
     check: async ({ page, toggle, press, sent }) => {

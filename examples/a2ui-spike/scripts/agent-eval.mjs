@@ -31,6 +31,7 @@ Messages (each also has "version": "1.0"):
 
 Components are a flat list that refers to children by id. The one with id "root" is shown.
 A value can be bound to the data model with {"@path": "/a/b"}.
+A boolean can be computed with {"@call": "name", "args": {...}} from the catalog's functions.
 "children": {"componentId": "row", "path": "/rows"} repeats a component for each item; inside it, a path without a leading slash is relative to the item.
 
 surfaceId: ${SURFACE_ID}
@@ -91,18 +92,26 @@ async function answerTo(model, task) {
 const server = await preview({ preview: { port: 0 }, logLevel: 'error' })
 const browser = await chromium.launch({ channel: 'chrome' })
 
+/** The requests do not say how to capitalise a value. */
+const folded = (value) => JSON.parse(JSON.stringify(value ?? null).toLowerCase())
+
 function driver(page) {
   const byName = (name) => (typeof name === 'string' ? { name, exact: true } : { name })
   return {
     page,
     seeText: (text) => page.getByText(text).first().waitFor(),
-    press: (name) => page.getByRole('button', byName(name)).click(),
+    // By what is written on it: a model may give it a longer accessible name.
+    press: (text) =>
+      page
+        .getByRole('button')
+        .filter({ has: page.getByText(text, { exact: true }) })
+        .click(),
     toggle: (name) => page.getByRole('checkbox', byName(name)).click(),
     // A date field has no type of its own here, so every field is a textbox.
     fill: (name, text) => page.getByRole('textbox', { name }).fill(text),
     sent: async (name, context) => {
       const last = (await page.evaluate(() => window.__a2uiSpike.getActions())).at(-1)?.action
-      if (last?.name !== name || !isDeepStrictEqual(last.context, context)) {
+      if (last?.name !== name || !isDeepStrictEqual(folded(last.context), folded(context))) {
         throw new Error(
           `sent ${last?.name} ${JSON.stringify(last?.context)}, not ${JSON.stringify(context)}`,
         )
@@ -149,13 +158,10 @@ try {
         }
       }),
     )
-    const scored = results.filter(({ task }) => task.expressible !== false)
-    const worked = scored.filter(({ why }) => !why).length
-    console.log(`
-${model}: ${worked}/${scored.length}`)
+    const worked = results.filter(({ why }) => !why).length
+    console.log(`${model}: ${worked}/${results.length}`)
     for (const { task, why } of results) {
-      const note = task.expressible === false ? ' (the catalog cannot express this)' : ''
-      console.log(`  ${why ? 'FAIL' : 'ok  '} ${task.id}${note}${why ? `: ${why}` : ''}`)
+      console.log(`  ${why ? 'FAIL' : 'ok  '} ${task.id}${why ? `: ${why}` : ''}`)
     }
   }
 } finally {
