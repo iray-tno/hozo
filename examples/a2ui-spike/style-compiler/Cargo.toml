@@ -1,0 +1,33 @@
+[package]
+name = "hozo_style_spike"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Spike for #2524: compile a style on the device, as data, with no generated code to run."
+
+# A workspace of its own, so this throwaway crate stays out of the root
+# workspace's tests, formatting and lockfile. Deleting the directory removes it.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+hozo_ir = { path = "../../../crates/hozo_ir" }
+hozo_native = { path = "../../../crates/hozo_native" }
+hozo_parser = { path = "../../../crates/hozo_parser" }
+hozo_web = { path = "../../../crates/hozo_web" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.126"
+
+# The same trade as the REPL's binding (root `Cargo.toml`, `[profile.wasm]`),
+# so the size compared against it is like for like.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

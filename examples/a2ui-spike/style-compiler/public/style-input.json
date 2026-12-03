@@ -1,0 +1,5 @@
+{
+  "classes": "bg-[#7c3aed] disabled:opacity-50",
+  "offlineClasses": "bg-[#0e7490] disabled:opacity-50",
+  "theme": { "colors": {} }
+}
