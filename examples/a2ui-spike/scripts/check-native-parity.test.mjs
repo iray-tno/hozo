@@ -330,7 +330,8 @@ async function buildNativeCatalogHarness() {
         name === '@hozo/engine/generated/environment'
       ) {
         return {
-          useHozoDark: () => false,
+          // A real hook, as on a device: a call React cannot track has to fail here.
+          useHozoDark: () => React.useState(false)[0],
           useHozoEnvironment: () => false,
           useHozoViewport: () => ({ width: 400, height: 800 }),
         }
@@ -873,6 +874,22 @@ test('A form collects the same input on Web and Native, and shows the agent its 
     ],
     when: 'tonight',
   })
+})
+
+test('An agent can replace the components on a mounted Native screen', async (t) => {
+  // The form's components call hooks the first screen's do not.
+  const store = createA2uiStore({ catalogs: [nativeHarness.hozoUiCatalog] })
+  store.processMessages(deploymentStatusV1Messages)
+  let tree
+  await act(() => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+  })
+  t.after(() => act(() => tree.unmount()))
+  await act(() => {
+    store.processMessage({ version: '1.0', deleteSurface: { surfaceId: SURFACE_ID } })
+    store.processMessages(rollbackFormMessages)
+  })
+  assert.equal(tree.root.findAllByType('NativeTextInput').length, 1)
 })
 
 test('A hidden component stays on screen and leaves the accessibility tree', {
