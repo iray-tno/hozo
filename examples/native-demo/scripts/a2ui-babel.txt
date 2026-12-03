@@ -1,0 +1,9 @@
+const path = require('node:path')
+const transformer = require.resolve('@react-native/metro-babel-transformer')
+module.exports = {
+  presets: [require.resolve('@react-native/babel-preset', { paths: [transformer] })],
+  // zod 4 writes `export * as core from`, which React Native's preset leaves alone.
+  plugins: [
+    path.resolve(__dirname, '../../node_modules/.pnpm/node_modules/@babel/plugin-transform-export-namespace-from'),
+  ],
+}

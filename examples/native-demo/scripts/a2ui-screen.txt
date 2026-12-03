@@ -1,0 +1,43 @@
+import { ScrollView, View } from '@hozo/core'
+import { useState } from 'react'
+import { createA2uiStore } from './engine.ts'
+import {
+  deploymentStatusV1Messages,
+  deploymentUnblockUpdates,
+  rollbackFormMessages,
+  rollbackFormRejection,
+  SURFACE_ID,
+} from './fixtures.ts'
+import { hozoUiCatalog } from './hozo-catalog.tsx'
+import { A2uiSurface } from './renderer.ts'
+
+/** Answers as an agent would, so each reply has to update a mounted screen. */
+function startSession() {
+  const store = createA2uiStore({
+    catalogs: [hozoUiCatalog],
+    onError: (error) => console.info(`[a2ui] error ${JSON.stringify(error)}`),
+    onAction: (message) => {
+      console.info(`[a2ui] action ${JSON.stringify(message)}`)
+      const { name, context } = message.action
+      if (name === 'rollback_release') store.processMessages(deploymentUnblockUpdates)
+      if (name === 'approve_release') {
+        store.processMessage({ version: '1.0', deleteSurface: { surfaceId: SURFACE_ID } })
+        store.processMessages(rollbackFormMessages)
+      }
+      if (name === 'request_rollback' && !context?.reason) store.processMessage(rollbackFormRejection)
+    },
+  })
+  store.processMessages(deploymentStatusV1Messages)
+  return store
+}
+
+export function App() {
+  const [store] = useState(startSession)
+  return (
+    <ScrollView className="flex-1 bg-hozo-surface" keyboardShouldPersistTaps="handled">
+      <View className="px-4 pt-16 pb-8">
+        <A2uiSurface store={store} surfaceId={SURFACE_ID} />
+      </View>
+    </ScrollView>
+  )
+}

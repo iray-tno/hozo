@@ -1,0 +1,58 @@
+# Throwaway (#2251). This branch is not merged.
+name: a2ui-device
+on:
+  push:
+    branches: [spike/a2ui-device]
+concurrency:
+  group: a2ui-device
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HOZO_A2UI: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 25
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
+      - run: pnpm --filter @hozo/compiler build:native
+      - run: pnpm turbo run build --filter './packages/*'
+      - run: node examples/native-demo/scripts/prepare-a2ui.mjs
+      - run: node scripts/prepare-android-ndk.mjs
+      - working-directory: examples/native-demo/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PhozoEntryFile=a2ui-generated/index.js --no-daemon
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
+          script: node examples/native-demo/scripts/a2ui-android.mjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: a2ui-android
+          path: a2ui-android/
+          retention-days: 14

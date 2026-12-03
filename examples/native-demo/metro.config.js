@@ -45,8 +45,8 @@ config.serializer.getModulesRunBeforeMainModule = () => [
 // baseline, and the increment silently becomes Hozo-versus-Hozo.
 module.exports = withHozo(config, {
   root: projectRoot,
-  css: 'global.css',
+  css: process.env.HOZO_A2UI ? 'a2ui-generated/index.css' : 'global.css',
   // Bundle probes under scripts/ name fixture files that resemble utilities.
   content: { exclude: ['scripts/**'] },
-  sources: ['@hozo/core'],
+  ...(process.env.HOZO_A2UI ? {} : { sources: ['@hozo/core'] }),
 })
