@@ -7,7 +7,7 @@ const card = /class="[^"]*\b(hozo-[a-z0-9]+-r\d+-\d+)\b[^"]*"><h1>Installed Hozo
 )?.[1]
 assert.ok(card, 'the installed Card did not lower to a scoped host')
 assert.ok(
-  /class="[^"]*\bbg-hozo-surface-raised\b[^"]*">Ready<\/span>/.test(html),
+  /class="[^"]*\bbg-hozo-surface-sunken\b[^"]*">Ready<\/span>/.test(html),
   'Badge has no runtime surface class',
 )
 
@@ -19,9 +19,9 @@ const css = Array.from(
 ).join('\n')
 assert.ok(new RegExp(`\\.${card}[^{}]*\\{[^}]*border-radius:`).test(css), 'Card CSS is missing')
 assert.ok(
-  /\.bg-hozo-surface-raised\b[^{}]*\{[^}]*background-color:/.test(css),
+  /\.bg-hozo-surface-sunken\b[^{}]*\{[^}]*background-color:/.test(css),
   'Badge manifest CSS is missing',
 )
-assert.ok(css.includes('--color-hozo-surface-raised:'), 'Badge theme token is missing')
+assert.ok(css.includes('--color-hozo-surface-sunken:'), 'Badge theme token is missing')
 
 console.log('Installed @hozo/ui renders with its manifest CSS')

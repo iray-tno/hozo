@@ -2,4 +2,4 @@
 "@hozo/metro": patch
 ---
 
-Keep inline import examples in comments out of Metro's Hozo barrel rewrite. Native apps that draw a table no longer fail when a semantic dependency contains such a comment.
+Use parsed import declarations for Metro's Hozo barrel rewrite, so import examples in comments and strings stay untouched. Native apps that draw a table no longer fail when a semantic dependency contains such an example.
