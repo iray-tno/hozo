@@ -9,6 +9,7 @@
 pub mod attribute_capture;
 mod class_evaluation;
 mod colors;
+pub mod contrast;
 pub use class_evaluation::{
     ClassCaptureScope, ClassEvaluation, ClassEvaluationStep, ClassPredicateCapture,
 };

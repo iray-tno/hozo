@@ -294,6 +294,7 @@ dependencies = [
  "oxc_semantic",
  "oxc_span",
  "oxc_syntax",
+ "serde_json",
 ]
 
 [[package]]

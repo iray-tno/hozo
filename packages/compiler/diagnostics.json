@@ -393,6 +393,25 @@
         }
       ]
     },
+    "LOW_CONTRAST_TEXT_ON_SURFACE": {
+      "summary": "An explicit opaque text/surface pair is below 3:1, even for large text.\n\nOnly literal text with one unconditional foreground and background is checked. Unknown styling, alpha, effects, inheritance and state branches are not a passing result. Choose a more contrasting pair; this is not a WCAG certification and does not check the 4.5:1 normal-text threshold.",
+      "example": {
+        "jsx": "<Text className=\"bg-white text-white\">Unreadable</Text>",
+        "backend": "both"
+      },
+      "emitted": [
+        {
+          "backend": "web",
+          "severity": "warning",
+          "message": "The explicit text colour `#fff` on `#fff` has contrast 1.000:1, below the 3:1 minimum even for large text. Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."
+        },
+        {
+          "backend": "native",
+          "severity": "warning",
+          "message": "The explicit text colour `#fff` on `#fff` has contrast 1.000:1, below the 3:1 minimum even for large text. Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."
+        }
+      ]
+    },
     "MOTION_IGNORES_REDUCED_MOTION": {
       "summary": "An element that moves as it enters or leaves and says nothing about reduced motion: `starting:translate-y-4` or `data-[state=closed]:translate-y-4` with no `motion-safe:` or `motion-reduce:` on it.\n\nA hint, not a warning (decision 007). The animation is what the author wrote and plays the same on both platforms, as Tailwind's does; what is missing is a choice only the author can make, and `motion-safe:` is how they make it.",
       "example": {

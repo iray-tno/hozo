@@ -322,6 +322,16 @@ pub(super) fn lower_native_components(
             };
             let mut diagnostics = parser_diagnostics_for(parsed, &root.node, &offsets);
             diagnostics.extend(
+                hozo_parser::audit_static_text_contrast(
+                    root,
+                    theme,
+                    hozo_ir::contrast::ContrastTarget::Native,
+                )
+                .diagnostics
+                .into_iter()
+                .map(|d| to_js_diagnostic(d, &offsets)),
+            );
+            diagnostics.extend(
                 output
                     .diagnostics
                     .into_iter()

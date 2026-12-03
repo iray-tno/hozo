@@ -93,6 +93,10 @@ pub struct Root {
     /// The components written around this root, outermost first. See
     /// `hozo_ir::EnclosingComponent`.
     pub enclosing: Vec<EnclosingComponent>,
+    /// Includes intrinsic/member tags, which the forwarding manifest's
+    /// binding-only `enclosing` list does not represent. Their paint effects
+    /// cannot be proven by a diagnostic inspecting just this root.
+    pub has_unmodelled_ancestor: bool,
     /// Text styles they hand down, once a manifest has been applied (#950).
     pub forwarded: Vec<StyleDeclaration>,
 }
@@ -110,6 +114,7 @@ pub struct JsxCollector<'r, 'a> {
     hook_slot: Option<u32>,
     /// The components the walk is inside, outermost first.
     enclosing: Vec<EnclosingComponent>,
+    has_unmodelled_ancestor: bool,
     expression_container: bool,
     /// Set while entering a class method, so the function that is its body
     /// gets no hook slot. See `visit_method_definition`.
@@ -125,6 +130,7 @@ impl<'r, 'a> JsxCollector<'r, 'a> {
             consumed: Vec::new(),
             hook_slot: None,
             enclosing: Vec::new(),
+            has_unmodelled_ancestor: false,
             expression_container: false,
             method_body: false,
             scope,
@@ -160,6 +166,7 @@ impl<'r, 'a> Visit<'a> for JsxCollector<'r, 'a> {
                 tailwind_units: None,
                 hook_slot: self.hook_slot,
                 enclosing: self.enclosing.clone(),
+                has_unmodelled_ancestor: self.has_unmodelled_ancestor,
                 forwarded: Vec::new(),
             });
         } else {
@@ -181,9 +188,11 @@ impl<'r, 'a> Visit<'a> for JsxCollector<'r, 'a> {
             let component = enclosing_component(it);
             let pushed = component.is_some();
             self.enclosing.extend(component);
+            let ancestor = std::mem::replace(&mut self.has_unmodelled_ancestor, true);
             let previous = std::mem::replace(&mut self.expression_container, false);
             walk_jsx_element(self, it);
             self.expression_container = previous;
+            self.has_unmodelled_ancestor = ancestor;
             if pushed {
                 self.enclosing.pop();
             }

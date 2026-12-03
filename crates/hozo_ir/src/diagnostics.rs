@@ -43,6 +43,13 @@ pub enum Severity {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiagnosticCode {
+    /// An explicit opaque text/surface pair is below 3:1, even for large text.
+    ///
+    /// Only literal text with one unconditional foreground and background is
+    /// checked. Unknown styling, alpha, effects, inheritance and state branches
+    /// are not a passing result. Choose a more contrasting pair; this is not a
+    /// WCAG certification and does not check the 4.5:1 normal-text threshold.
+    LowContrastTextOnSurface,
     /// Interactive Pressable/Button with no accessible role (proposal §10.2).
     A11yInteractiveWithoutRole,
     /// A role only React Native has, on a target that is the DOM.
@@ -418,6 +425,7 @@ pub enum DiagnosticCode {
 impl DiagnosticCode {
     pub fn as_str(self) -> &'static str {
         match self {
+            DiagnosticCode::LowContrastTextOnSurface => "LOW_CONTRAST_TEXT_ON_SURFACE",
             DiagnosticCode::A11yInteractiveWithoutRole => "A11Y_INTERACTIVE_WITHOUT_ROLE",
             DiagnosticCode::RoleHasNoWebEquivalent => "ROLE_HAS_NO_WEB_EQUIVALENT",
             DiagnosticCode::AriaIncompletePattern => "ARIA_INCOMPLETE_PATTERN",

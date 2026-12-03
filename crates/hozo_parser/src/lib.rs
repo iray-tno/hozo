@@ -11,6 +11,8 @@ pub mod aria;
 mod class_fallback;
 pub use class_fallback::{class_fallback_code, class_fallback_note, class_fallback_severity};
 mod aria_check;
+mod contrast;
+pub use contrast::audit_static_text_contrast;
 mod canvas;
 mod class_helpers;
 mod class_literals;
