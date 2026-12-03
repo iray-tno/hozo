@@ -60,13 +60,16 @@ function textOf(value: unknown): string | undefined {
 
 /** `hidden` is about assistive technology only: the component stays on screen. */
 function withHidden(component: A2uiCatalogComponent): A2uiCatalogComponent {
+  const Presenter = component.presenter
   return {
     ...component,
     presenter: (args) =>
       args.accessibility.hidden ? (
-        <View aria-hidden>{component.presenter(args)}</View>
+        <View aria-hidden>
+          <Presenter {...args} />
+        </View>
       ) : (
-        component.presenter(args)
+        <Presenter {...args} />
       ),
   }
 }

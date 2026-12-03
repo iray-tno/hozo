@@ -57,7 +57,10 @@ function renderNode(
     )
   }
 
-  return entry.presenter({
+  // Each presenter is a component of its own. Called as a function, its hooks
+  // would belong to `A2uiSurface`, whose number of hooks then changes with what
+  // the agent sends; Hozo's Native compiler adds one for `dark:` styles.
+  return createElement(entry.presenter, {
     props,
     accessibility,
     surfaceId: surface.surfaceId,
