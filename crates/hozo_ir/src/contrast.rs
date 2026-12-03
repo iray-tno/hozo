@@ -228,6 +228,15 @@ pub fn opaque_contrast_ratio(foreground: &str, background: &str) -> Option<f64> 
     Some((a.max(b) + 0.05) / (a.min(b) + 0.05))
 }
 
+fn css_number(value: &str) -> Option<f64> {
+    // Rust accepts `1.` and `1.e2`; CSS number tokens require a digit after
+    // the decimal point. Invalid CSS could fall back to a different paint.
+    if value.split(['e', 'E']).next()?.ends_with('.') {
+        return None;
+    }
+    value.parse().ok()
+}
+
 fn luminance(value: &str) -> Option<f64> {
     let value = value.trim();
     let linear = if let Some(hex) = value.strip_prefix('#') {
@@ -254,18 +263,13 @@ fn luminance(value: &str) -> Option<f64> {
             .split_ascii_whitespace();
         let lightness = parts.next()?;
         let l = if let Some(percent) = lightness.strip_suffix('%') {
-            percent.parse::<f64>().ok()? / 100.0
+            css_number(percent)? / 100.0
         } else {
-            lightness.parse::<f64>().ok()?
+            css_number(lightness)?
         };
-        let c = parts.next()?.parse::<f64>().ok()?;
+        let c = css_number(parts.next()?)?;
         let hue = parts.next()?;
-        let h = hue
-            .strip_suffix("deg")
-            .unwrap_or(hue)
-            .parse::<f64>()
-            .ok()?
-            .to_radians();
+        let h = css_number(hue.strip_suffix("deg").unwrap_or(hue))?.to_radians();
         if parts.next().is_some()
             || !l.is_finite()
             || !c.is_finite()

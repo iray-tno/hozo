@@ -84,6 +84,11 @@ fn unsupported_or_unpaintable_colours_are_not_approximated() {
         "oklch(NaN 0 0)",
         "oklch(.5 -1 20)",
         "oklch(.5 0 20 / 1)",
+        "oklch(1. 0 0)",
+        "oklch(1.e0 0 0)",
+        "oklch(100.% 0 0)",
+        "oklch(1 0. 0)",
+        "oklch(1 0 0.deg)",
     ] {
         assert_eq!(opaque_contrast_ratio(value, "#000"), None, "{value}");
     }
