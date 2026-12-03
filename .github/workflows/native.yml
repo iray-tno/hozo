@@ -290,6 +290,7 @@ jobs:
             calendar.png
             pickers_opener_dump.xml
             pickers_dump.xml
+            pickers_stepped_dump.xml
             pickers.png
             picker_dialog_dump.xml
             picker_dialog.png
@@ -513,6 +514,9 @@ jobs:
             attempt
           fi
           node examples/native-demo/scripts/extract-trees.mjs ios-uitest.log
+          # What each picker did when it was opened and used (#762), on one
+          # screen of the log rather than spread through the test output.
+          grep -h "HOZO_CHOSEN" ios-uitest.log | sort -u || echo "::warning::the pickers were not opened and used: no HOZO_CHOSEN lines"
 
       # The same comparison as the Android job runs, through the other
       # adapter. See that step for why it is here rather than only offline.
@@ -551,6 +555,9 @@ jobs:
             ios-acceptance-tree.json
             ios-gallery-tree.json
             ios-pickers-tree.json
+            ios-datePicker-tree.json
+            ios-rangePicker-tree.json
+            ios-dateTimePicker-tree.json
             ios-charts.png
             ios-charts-build.log
             charts-scale-ios.txt

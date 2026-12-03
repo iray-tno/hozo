@@ -37,8 +37,25 @@
 // Every one of them carries `accessibilityLabel` for that reason: without a
 // name the button's name is its own text, and the bug only exists when a name
 // displaces it.
+//
+// Each value is held in state, starting from the pinned one, so that choosing
+// changes what the trigger says. The first version passed `value` with no
+// `onChange`, so a reader could open a picker and press a day and nothing
+// would follow from it -- "chooses and closes" (#762) had nothing to measure.
+// A run starts from the same values as before, so nothing read before the
+// first press moves.
 
-import { DatePicker, DateRangePicker, DateTimePicker, TimePicker } from '@hozo/form'
+import {
+  type CalendarDate,
+  type CalendarDateTime,
+  type CalendarRange,
+  type CalendarTime,
+  DatePicker,
+  DateRangePicker,
+  DateTimePicker,
+  TimePicker,
+} from '@hozo/form'
+import { useState } from 'react'
 import { Text, View } from 'react-native'
 
 const surface = { backgroundColor: '#ffffff', flex: 1, padding: 16 } as const
@@ -70,6 +87,19 @@ const trigger = {
 } as const
 
 export default function FormScreen() {
+  const [date, setDate] = useState<CalendarDate>({ year: 2026, month: 9, day: 10 })
+  const [time, setTime] = useState<CalendarTime>({ hour: 9, minute: 30 })
+  const [departure, setDeparture] = useState<CalendarDateTime>({
+    year: 2026,
+    month: 9,
+    day: 24,
+    hour: 9,
+    minute: 30,
+  })
+  const [stay, setStay] = useState<CalendarRange>({
+    start: { year: 2026, month: 9, day: 10 },
+    end: { year: 2026, month: 9, day: 12 },
+  })
   return (
     <View style={surface}>
       <Text accessibilityRole="header" style={heading}>
@@ -79,7 +109,8 @@ export default function FormScreen() {
       <Text style={label}>DatePicker</Text>
       <DatePicker
         accessibilityLabel="Departure date"
-        value={{ year: 2026, month: 9, day: 10 }}
+        value={date}
+        onChange={setDate}
         today={{ year: 2026, month: 9, day: 24 }}
         defaultMonth={{ year: 2026, month: 9 }}
         min={{ year: 2026, month: 9, day: 3 }}
@@ -91,7 +122,8 @@ export default function FormScreen() {
       <Text style={label}>TimePicker</Text>
       <TimePicker
         accessibilityLabel="Arrival time"
-        value={{ hour: 9, minute: 30 }}
+        value={time}
+        onChange={setTime}
         step={15}
         locale="en-US"
         hour12
@@ -103,7 +135,8 @@ export default function FormScreen() {
       <Text style={label}>DateTimePicker</Text>
       <DateTimePicker
         accessibilityLabel="Departure"
-        value={{ year: 2026, month: 9, day: 24, hour: 9, minute: 30 }}
+        value={departure}
+        onChange={setDeparture}
         today={{ year: 2026, month: 9, day: 24 }}
         defaultMonth={{ year: 2026, month: 9 }}
         min={{ year: 2026, month: 9, day: 24, hour: 9, minute: 0 }}
@@ -116,7 +149,8 @@ export default function FormScreen() {
       <Text style={label}>DateRangePicker</Text>
       <DateRangePicker
         accessibilityLabel="Dates of stay"
-        value={{ start: { year: 2026, month: 9, day: 10 }, end: { year: 2026, month: 9, day: 12 } }}
+        value={stay}
+        onChange={setStay}
         today={{ year: 2026, month: 9, day: 24 }}
         defaultMonth={{ year: 2026, month: 9 }}
         locale="en-US"
