@@ -112,3 +112,20 @@ fn a_dialog_whose_spread_provably_lacks_on_close_still_is() {
         output.diagnostics
     );
 }
+
+#[test]
+fn a_role_known_only_at_runtime_is_translated_there() {
+    // #2548: it reached the element as `accessibilityRole`, which the DOM
+    // does not have.
+    let source = "import { Text } from 'react-native'\nexport const C = () => <Text accessibilityRole={role}>x</Text>";
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &hozo_ir::Theme::default());
+    assert!(
+        output
+            .jsx
+            .contains("<span {...hozoViewDomProps({ accessibilityRole: role })}>"),
+        "{}",
+        output.jsx
+    );
+    assert!(output.runtime_imports.contains(&"hozoViewDomProps"));
+}

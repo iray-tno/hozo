@@ -458,3 +458,43 @@ fn only_the_unresolvable_leaf_falls_back() {
     // The parts that did compile aren't repeated in the fallback.
     assert!(!output.jsx.contains("'p-4'"));
 }
+
+#[test]
+fn a_texts_line_limit_is_an_attribute_the_base_rules_read() {
+    // #2547: these reached the `<span>` as written, where they did nothing.
+    let compile = |props: &str| {
+        let source = format!(
+            "import {{ Text }} from 'react-native'\nexport const C = () => <Text {props}>x</Text>"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default())
+    };
+
+    let output = compile("numberOfLines={lines} selectable={false} ellipsizeMode=\"tail\"");
+    assert!(
+        output
+            .jsx
+            .contains("<span data-hozo-lines={lines} data-hozo-selectable={false}>x"),
+        "{}",
+        output.jsx
+    );
+    assert!(output.css.contains(TEXT_BASE_CSS), "{}", output.css);
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+
+    // The last count with a rule, and the first without one.
+    assert!(TEXT_BASE_CSS.contains(&format!("-webkit-line-clamp: {MAX_LINES} }}")));
+    assert!(compile("numberOfLines={10}").diagnostics.is_empty());
+    for lost in ["numberOfLines={11}", "ellipsizeMode=\"middle\""] {
+        let diagnostics = compile(lost).diagnostics;
+        assert_eq!(diagnostics.len(), 1, "{lost}");
+        assert_eq!(
+            diagnostics[0].code,
+            hozo_ir::DiagnosticCode::NotWiredOnWeb,
+            "{lost}"
+        );
+    }
+
+    // A wrapper's props may carry them; other text does not pay for the rules.
+    assert!(compile("{...props}").css.contains(TEXT_BASE_CSS));
+    assert!(!compile("testID=\"t\"").css.contains(TEXT_BASE_CSS));
+}

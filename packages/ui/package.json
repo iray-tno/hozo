@@ -36,6 +36,7 @@
     "src",
     "!src/**/*.hozo.css",
     "hozo.manifest.json",
+    "COMPONENTS.md",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
     "!src/**/*.bench.ts"

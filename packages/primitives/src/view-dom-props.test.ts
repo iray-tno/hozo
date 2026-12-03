@@ -38,9 +38,26 @@ test('the compiled <div> matches the uncompiled View for the same props', () => 
 })
 
 test('the compiled <span> matches the uncompiled Text', () => {
-  const compiled = renderToStaticMarkup(createElement('span', hozoViewDomProps(props)))
-  const fallback = renderToStaticMarkup(createElement(Text, props as never))
+  // #2547: the limit is an attribute that base rules read.
+  const text = { ...props, numberOfLines: 2, ellipsizeMode: 'tail' }
+  const compiled = renderToStaticMarkup(createElement('span', hozoViewDomProps(text)))
+  const fallback = renderToStaticMarkup(createElement(Text, text as never))
   assert.deepEqual(attributes(compiled, 'span'), attributes(fallback, 'span'))
+  assert.match(compiled, / data-hozo-lines="2"/)
+  assert.match(fallback, /<style[^>]*>@layer base\{\[data-hozo-lines="2"\]\{.*line-clamp:2\}\}</)
+})
+
+test("React Native's role names become ARIA's, and an explicit role wins", () => {
+  for (const [props, role] of [
+    [{ accessibilityRole: 'header' }, 'heading'],
+    [{ accessibilityRole: 'button' }, 'button'],
+    [{ accessibilityRole: 'header', role: 'alert' }, 'alert'],
+  ] as const) {
+    const compiled = renderToStaticMarkup(createElement('span', hozoViewDomProps(props) as object))
+    const fallback = renderToStaticMarkup(createElement(Text, props))
+    assert.equal(compiled, `<span role="${role}"></span>`)
+    assert.equal(fallback, compiled)
+  }
 })
 
 test('the compiled <img> matches the uncompiled Image, with an object src', () => {

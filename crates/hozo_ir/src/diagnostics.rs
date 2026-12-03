@@ -190,6 +190,9 @@ pub enum DiagnosticCode {
     /// every variant Hozo compiled could be asked of a browser. Three of
     /// those four cannot, and one of them never will be -- see
     /// `Environment::web_gap_message`.
+    ///
+    /// Also a `Text` prop CSS cannot do: `ellipsizeMode` other than `tail`, or
+    /// a `numberOfLines` past the rules Hozo writes for it.
     NotWiredOnWeb,
     /// Two elements in one file with the same id.
     ///

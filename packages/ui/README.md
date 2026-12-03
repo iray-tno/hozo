@@ -76,6 +76,8 @@ Two decisions it makes for you, both written down in the source: the error comes
 
 ## What is here
 
+[`COMPONENTS.md`](./COMPONENTS.md), in the installed package too, has every component's props in one file. Point a coding agent at `node_modules/@hozo/ui/COMPONENTS.md`.
+
 | | |
 |---|---|
 | `Button` | four tones, two sizes, and a link when given an `href` |

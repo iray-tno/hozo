@@ -16,6 +16,7 @@ import {
   useEffect,
   useRef,
 } from 'react'
+import { webRole } from './web-role.ts'
 
 export interface HozoLayoutEvent {
   nativeEvent: { layout: { x: number; y: number; width: number; height: number } }
@@ -155,7 +156,7 @@ export function HozoView({
         className: hozoViewClassName(props.className),
         ...responder,
         ref: setRef,
-        role: accessibilityRole ?? role,
+        role: webRole(accessibilityRole) ?? role,
         style: hozoDomStyle(style),
         'data-testid': testID,
         id: nativeID,

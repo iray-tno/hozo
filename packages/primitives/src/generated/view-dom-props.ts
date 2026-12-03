@@ -27,6 +27,7 @@ import {
   RESPONDER_PROPS,
   type ResponderProps,
 } from '@hozo/engine'
+import { webRole } from '../web-role.ts'
 
 type Props = Record<string, unknown>
 type State = {
@@ -43,10 +44,14 @@ const UNIVERSAL = new Set([
   'accessibilityHint',
   'accessibilityLabel',
   'accessibilityLiveRegion',
+  'accessibilityRole',
   'accessibilityState',
   'accessibilityValue',
+  'ellipsizeMode',
   'nativeID',
+  'numberOfLines',
   'pointerEvents',
+  'selectable',
   'style',
   'testID',
 ])
@@ -171,10 +176,15 @@ function translate(source: Props, consumed: Set<string>, fallback?: string): Pro
   }
 
   if (has('accessibilityLabel')) out['aria-label'] = source.accessibilityLabel
+  if (has('accessibilityRole') && source.role == null) {
+    out.role = webRole(source.accessibilityRole as string | undefined)
+  }
   if (has('accessibilityHint')) out['aria-description'] = source.accessibilityHint
   if (has('testID')) out['data-testid'] = source.testID
   if (has('nativeID')) out.id = source.nativeID
   if (has('pointerEvents')) out['data-hozo-pointer-events'] = source.pointerEvents
+  if (has('numberOfLines')) out['data-hozo-lines'] = source.numberOfLines
+  if (has('selectable')) out['data-hozo-selectable'] = source.selectable
   if (has('accessibilityLiveRegion')) {
     const region = source.accessibilityLiveRegion
     out['aria-live'] = region === 'none' ? undefined : region

@@ -446,7 +446,7 @@
       ]
     },
     "NOT_WIRED_ON_WEB": {
-      "summary": "A Tailwind variant this platform cannot express, on Web.\n\nThe mirror of `NotWiredOnNative`, and the first diagnostic to point that way: until the React Native accessibility settings were added, every variant Hozo compiled could be asked of a browser. Three of those four cannot, and one of them never will be -- see `Environment::web_gap_message`.",
+      "summary": "A Tailwind variant this platform cannot express, on Web.\n\nThe mirror of `NotWiredOnNative`, and the first diagnostic to point that way: until the React Native accessibility settings were added, every variant Hozo compiled could be asked of a browser. Three of those four cannot, and one of them never will be -- see `Environment::web_gap_message`.\n\nAlso a `Text` prop CSS cannot do: `ellipsizeMode` other than `tail`, or a `numberOfLines` past the rules Hozo writes for it.",
       "example": {
         "jsx": "<View className=\"bold-text:p-4\">x</View>",
         "backend": "web"

@@ -159,7 +159,7 @@ const PACKAGES = {
     // belongs to that consumer's theme, not the source-distributed tarball.
     // The manifest is what a caller's build reads instead of the source
     // (#950); `scripts/component-manifests.mjs` keeps it current.
-    files: ['src', '!src/**/*.hozo.css', 'hozo.manifest.json'],
+    files: ['src', '!src/**/*.hozo.css', 'hozo.manifest.json', 'COMPONENTS.md'],
     hozo: { manifest: './hozo.manifest.json' },
     sideEffects: ['./src/**/*.css'],
     keywords: ['react-native', 'react', 'design-system', 'tailwind', 'accessibility'],

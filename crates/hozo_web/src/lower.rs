@@ -67,6 +67,9 @@ pub(super) fn lower_capturing(
     if uses_view_base {
         css.push_str(VIEW_BASE_CSS);
     }
+    if contains_prop(root, passthrough::reads_text_base) {
+        css.push_str(TEXT_BASE_CSS);
+    }
     if contains_primitive(root, Primitive::ScrollView) {
         css.push_str(SCROLL_VIEW_BASE_CSS);
     }
