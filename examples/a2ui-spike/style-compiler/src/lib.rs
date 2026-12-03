@@ -89,8 +89,14 @@ pub fn compile(classes: &str, theme_input: ThemeInput) -> Compiled {
             });
         }
     }
+    #[cfg(feature = "web")]
     let css = hozo_web::render_builtin_candidate_stylesheet(&names, &theme);
+    #[cfg(not(feature = "web"))]
+    let css = String::new();
+    #[cfg(feature = "native")]
     let module = hozo_native::render_candidate_module(&names, &theme);
+    #[cfg(not(feature = "native"))]
+    let module = String::new();
     let native = match native_tables(&module) {
         Ok(tables) => Some(tables),
         Err(reason) => {

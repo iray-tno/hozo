@@ -31,3 +31,9 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# One target per build, to measure what each platform alone pays.
+[features]
+default = ["web", "native"]
+web = []
+native = []
