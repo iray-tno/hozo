@@ -7,11 +7,13 @@ After each deploy of the docs site, `deploy-pages` tells search engines which pa
 1. **Every page in the sitemap has a `<lastmod>`.** It is the last commit date of the page's source, from `apps/landing/scripts/page-lastmod.mjs`. A shallow clone has no real dates, so its sitemap leaves out every `<lastmod>` rather than stating one wrong date for all pages.
 2. **The build job lists what changed, before it deploys** (`notify-search-engines.mjs prepare`).
    - At that point the live sitemap is still the previous one, so comparing the two gives the pages that are new, redated or removed.
-   - **At most 100 changes per run,** newest first. The rest are named in the log as skipped.
+   - **At most 100 changes per run,** newest first. The rest are named in the log and wait for the next deploy.
+   - **Changes left over from earlier deploys go first.** A leftover is dropped if the new sitemap contradicts it, and replaced if its page has changed again.
    - **If the live sitemap cannot be read,** only pages dated in the last 7 days are listed.
 3. **After a successful deploy of `main`, the `notify-search-engines` job sends the list** (`notify-search-engines.mjs submit`):
    - **IndexNow,** always. That reaches Bing, Yandex, Naver, Seznam and others, not Google.
    - **Google's Indexing API,** once it is set up as below. Until then the job logs `not configured, skipped`.
+4. **What was not sent is kept for the next deploy,** in the `search-notify-pending` artifact: changes over the limit, and those left when Google's daily quota ran out. The artifact lasts 30 days.
 
 Nothing in this can fail a deploy. Every problem is a workflow warning.
 
@@ -92,7 +94,7 @@ gh variable set GOOGLE_INDEXING_SERVICE_ACCOUNT --repo iray-tno/hozo \
 The next deploy of `main` that changes a page logs `Google Indexing API: N URL(s) sent` in the **Notify search engines** step of `notify-search-engines`. Common answers when it doesn't:
 
 - **`403`:** the service account is not an owner of the property (step 3).
-- **`::warning::... quota reached`:** the day's 200 calls are spent. The remaining pages are sent with the next deploy that changes them.
+- **`::warning::... quota reached`:** the day's 200 calls are spent. The remaining pages are sent with the next deploy.
 
 ## IndexNow
 
