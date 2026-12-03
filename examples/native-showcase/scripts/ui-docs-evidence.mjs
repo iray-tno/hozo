@@ -31,6 +31,7 @@ export const UI_STATE_SCENES = [
   'Tree',
   'Checkbox',
   'Switch',
+  'Calendar',
 ]
 export const uiStateStoryId = (scene) => `ui-shared-state-checks--${scene.toLowerCase()}`
 

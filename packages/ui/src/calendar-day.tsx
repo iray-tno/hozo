@@ -1,4 +1,4 @@
-import { Text, View } from '@hozo/core'
+import { cx, Text, View } from '@hozo/core'
 
 /**
  * The day's number, with today underlined: the `renderDay` all four calendars
@@ -49,24 +49,82 @@ import { Text, View } from '@hozo/core'
  * element as it is, so this `Text` gets none of the cell's typography. Without
  * `leading-6` the number sat about 1.3dp above its neighbours, and without
  * `text-center` it sat to the left of its own underline (Android, #2523).
- * The colour is not repeated: on the Web the `<td>`'s colour follows
- * selection and range state, and a colour set here would override it.
+ *
+ * For the same reason it repeats the cell's colour, worked out from the
+ * state `@hozo/form` styles the `<td>` by, as `calendar-look.ts` spells it.
+ * On the Web the `<td>` already gives the number that colour; on Native it is
+ * the only one the number gets, and without it a selected today stayed dark
+ * on the accent fill.
+ *
+ * On the accent fill -- the chosen day, or either end of a range -- the
+ * underline is `on-accent` too. In the accent it was the fill's own colour
+ * and could not be seen, which defeated choosing an underline over a ring so
+ * that it would read on a selected cell. In the middle of a range the fill
+ * is `accent-subtle`, and the accent line reads on it.
  *
  * A caller who passes their own `renderDay` replaces the underline with it,
  * which is the bargain `Tree` makes for the same reason.
  */
-export const renderCalendarDay = ({ date, today }: { date: { day: number }; today: boolean }) =>
-  today ? <TodayMark>{date.day}</TodayMark> : date.day
+export const renderCalendarDay = (day: CalendarDayFacts) =>
+  day.today ? <TodayMark {...day}>{day.date.day}</TodayMark> : day.date.day
+
+/** The parts of `HozoCalendarDay` a day cell's look depends on. */
+interface CalendarDayFacts {
+  date: { day: number }
+  today: boolean
+  selected: boolean
+  rangeStart: boolean
+  rangeEnd: boolean
+  inRange: boolean
+  outside: boolean
+  disabled: boolean
+}
 
 /**
  * A component of its own, with a block body: on Native the accent follows
  * the colour scheme, which takes a hook, and a hook cannot run in the
  * concise arrow above.
+ *
+ * `filled` is the cell `calendar-look.ts` paints with the accent: the
+ * `aria-selected` day in single mode, the two ends in range mode. A range
+ * sets `selected` on its middle as well, which is why `inRange` is excluded.
  */
-function TodayMark({ children }: { children: number }) {
-  return (
+function TodayMark({
+  children,
+  selected,
+  rangeStart,
+  rangeEnd,
+  inRange,
+  outside,
+  disabled,
+}: CalendarDayFacts & { children: number }) {
+  const filled = rangeStart || rangeEnd || (selected && !inRange)
+  const number = (
+    <Text
+      className={cx(
+        'text-center text-sm leading-6',
+        filled
+          ? 'text-hozo-on-accent font-semibold'
+          : inRange
+            ? 'text-hozo-accent-text'
+            : outside || disabled
+              ? 'text-hozo-text-subtle'
+              : 'text-hozo-text',
+      )}
+    >
+      {children}
+    </Text>
+  )
+  // Two Views rather than one with a condition in its class: the compiler
+  // cannot carry an `after:` class through a condition, and on Native one it
+  // cannot carry is not drawn at all.
+  return filled ? (
+    <View className="relative after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0 after:border-b-2 after:border-hozo-on-accent">
+      {number}
+    </View>
+  ) : (
     <View className="relative after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0 after:border-b-2 after:border-hozo-accent">
-      <Text className="text-center text-sm leading-6">{children}</Text>
+      {number}
     </View>
   )
 }

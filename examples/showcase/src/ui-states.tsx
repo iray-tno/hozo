@@ -4,6 +4,7 @@ import { Heading } from '@hozo/typography'
 import {
   Accordion,
   Button,
+  Calendar,
   Checkbox,
   Listbox,
   Menu,
@@ -257,6 +258,41 @@ function SwitchStates() {
   )
 }
 
+// Today on the accent fill and inside a range, which the docs demo, opened
+// with no day chosen, never shows: the underline and the number have to read
+// on both fills (#2523's follow-up).
+const today = { year: 2026, month: 9, day: 24 }
+const september = { year: 2026, month: 9 }
+
+function CalendarStates() {
+  const [day, setDay] = useState(today)
+  const [range, setRange] = useState({
+    start: { year: 2026, month: 9, day: 22 },
+    end: { year: 2026, month: 9, day: 26 },
+  })
+  return (
+    <Screen name="Calendar">
+      <Calendar
+        accessibilityLabel="Today chosen"
+        locale="en-US"
+        today={today}
+        defaultMonth={september}
+        value={day}
+        onChange={setDay}
+      />
+      <Calendar
+        range
+        accessibilityLabel="A range around today"
+        locale="en-US"
+        today={today}
+        defaultMonth={september}
+        value={range}
+        onChange={setRange}
+      />
+    </Screen>
+  )
+}
+
 const checkboxKeys = [
   'unchecked',
   'checked',
@@ -278,4 +314,5 @@ export const uiStateScenes = {
   Tree: TreeState,
   Checkbox: CheckboxStates,
   Switch: SwitchStates,
+  Calendar: CalendarStates,
 }
