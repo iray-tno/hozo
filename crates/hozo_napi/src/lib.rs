@@ -36,6 +36,7 @@ mod config;
 mod diagnostics;
 mod native;
 mod native_options;
+mod nitro_ui;
 mod react_native;
 mod stylex;
 mod text_forwarding;
@@ -58,6 +59,7 @@ pub use native::{
     CompiledOwnerStyle,
 };
 pub use native_options::NativeCompileOptions;
+pub use nitro_ui::{compile_nitro_ui, CompiledNitroUiComponent};
 pub use react_native::{
     analyze_react_native_usage, react_native_imports, ImportComment, ReactNativeBindingUsage,
     ReactNativeImportDeclaration, ReactNativeImportSpecifier, ReactNativeImports,
