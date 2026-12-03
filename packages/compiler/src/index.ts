@@ -461,6 +461,7 @@ interface NativeBinding {
   analyzeReactNativeUsage(source: string, sourceFile?: string): ReactNativeUsage
   compile(source: string): CompiledComponent[]
   compileNative(source: string): CompiledNativeComponent[]
+  compileNitroUi(source: string): CompiledNitroUiComponent[]
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
   moduleImports(source: string, module: string): string[]
   topLevelBindings(source: string): string[]
@@ -1157,6 +1158,23 @@ export function compile(source: string): CompiledComponent[] {
 /** The Native backend, against the default theme. See `compile`. */
 export function compileNative(source: string): CompiledNativeComponent[] {
   return loadNative().compileNative(source)
+}
+
+/** @internal Output of the experimental NitroUI (`nitro-ui-renderer@0.3.0`) lowering spike (#2532). */
+export interface CompiledNitroUiComponent {
+  jsx: string
+  prelude: string[]
+  nitroImports: string[]
+  reactImports: string[]
+  hookSlot: number | null | undefined
+  diagnostics: CompileDiagnostic[]
+  spanStart: number
+  spanEnd: number
+}
+
+/** @internal Experimental `hozo_ir` -> `nitro-ui-renderer@0.3.0` lowering spike (#2532). */
+export function compileNitroUi(source: string): CompiledNitroUiComponent[] {
+  return loadNative().compileNitroUi(source)
 }
 
 /** Canvas-specific paint edits; kept separate from semantic component IR. */

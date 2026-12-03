@@ -599,6 +599,34 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  examples/nitro-ui-spike:
+    dependencies:
+      '@hozo/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      react:
+        specifier: ^19.2.8
+        version: 19.3.0
+    devDependencies:
+      '@hozo/compiler':
+        specifier: workspace:*
+        version: link:../../packages/compiler
+      '@types/react':
+        specifier: ^19.2.18
+        version: 19.2.18
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      react-test-renderer:
+        specifier: ^19.2.8
+        version: 19.2.8(react@19.3.0)
+      tailwindcss:
+        specifier: ^4.3.3
+        version: 4.3.3
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   examples/screen-readers:
     devDependencies:
       '@guidepup/guidepup':
