@@ -14,6 +14,7 @@ on:
       - 'apps/landing/src/content/docs/docs/getting-started/**'
       # And the tutorial, every step of it, over the starter it begins from.
       - 'apps/landing/src/content/docs/docs/tutorial.md'
+      - 'apps/landing/src/content/docs/docs/tutorial-native.md'
       - 'templates/vite/**'
   schedule:
     - cron: '15 4 * * 1'

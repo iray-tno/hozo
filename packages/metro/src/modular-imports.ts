@@ -23,6 +23,7 @@
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
+import { type ConfigShape, configShape } from '@hozo/compiler'
 import { importSpecifier } from '@hozo/compiler/project'
 
 /** The barrels whose named imports are rewritten. */
@@ -201,8 +202,20 @@ export function bindHozoImports(filename: string) {
   return (code: string, observe?: ObserveModularBinding): string => {
     if (!MODULAR_SOURCES.some((source) => code.includes(source))) return code
     const keepSvgEntry = SKIA_FILTER_NAME.test(code)
-    return code.replace(IMPORT_RE, (statement, list: string, barrel: string) => {
+    let declarations: Map<number, ConfigShape['imports'][number]> | undefined
+    return code.replace(IMPORT_RE, (statement, list: string, barrel: string, at: number) => {
       if (barrel === '@hozo/svg' && keepSvgEntry) return statement
+      // The regex selects the import form we know how to split; only the
+      // parser can distinguish a declaration from prose in comments or
+      // strings. Parse lazily, at most once per source with a candidate match.
+      declarations ??= new Map(
+        configShape(code, filename)
+          .imports.filter(({ kind }) => kind === 'import')
+          .map((declaration) => [declaration.spanStart, declaration]),
+      )
+      const declaration = declarations.get(at)
+      if (declaration?.source !== barrel || declaration.spanEnd !== at + statement.trimEnd().length)
+        return statement
       if (!entries.has(barrel)) entries.set(barrel, packageEntry(barrel, path.dirname(filename)))
       const entry = entries.get(barrel)
       if (!entry) return statement

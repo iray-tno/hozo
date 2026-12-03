@@ -105,6 +105,24 @@ test('a namespace import is left on the barrel', () => {
   assert.equal(rewrite(code), code)
 })
 
+test('prose import examples stay intact and real imports on the same line are split', () => {
+  const examples = [
+    "// Example: `import { Main } from '@hozo/core'` uses the facade.",
+    '/*',
+    "import { Main } from '@hozo/core'",
+    '*/',
+    'const template = `',
+    "import { Main } from '@hozo/core'",
+    '`',
+    '',
+  ].join('\n')
+  const out = rewrite(
+    `${examples}import {View} from 'react-native';import { Table } from '@hozo/core'\n`,
+  )
+  assert.ok(out.startsWith(examples), out)
+  assert.match(out, /import \{ HozoTable as Table \} from ".*table\.native\.js"/)
+})
+
 // Shaped like `@hozo/engine`: the Native entry re-exports the Web one with
 // `*` and overrides the names whose Web implementation touches the DOM.
 pkg('@hozo/engine', {
