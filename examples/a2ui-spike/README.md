@@ -31,7 +31,7 @@ Keeping the renderer inside Hozo's own stack costs **1,057 lines** of TypeScript
 2. **`@hozo/ui` has no styled `Text` component yet.**
    `Button`, `Card`, `Stack`, and `Alert` all mapped cleanly from `@hozo/ui`, while `Text` required a thin `A2uiText` wrapper around `@hozo/core`'s `Text` with bounded `variant` (`heading | subheading | body | caption`) and `tone` (`body | subtle | accent | danger`) enums. A future `@hozo/a2ui` package (or `@hozo/ui` itself) needs a canonical semantic text surface so catalog authors do not duplicate typography tokens.
 3. **Accessibility maps onto Hozo props without DOM refs.**
-   A2UI `accessibility` (`label`, `live`, `hidden`) translates directly to `Button.accessibilityLabel`, `Alert.live`, and conditional rendering for `hidden` — no DOM `Element` ref (`accessibilityRef`) or Custom Element host is needed.
+   A2UI `accessibility` (`label`, `live`, `hidden`) translates directly to `Button.accessibilityLabel`, `Alert.live`, and a `View` with `aria-hidden` — no DOM `Element` ref (`accessibilityRef`) or Custom Element host is needed.
 4. **Strict schema boundaries enforce the design system at parse time.**
    Because every component schema uses `.strict()` without `className`/`style`, agent payloads containing arbitrary Tailwind classes (`bg-[#ff0044]`), out-of-vocabulary tones (`neon`), or the reserved `Surface` name fail validation and emit structured A2UI `VALIDATION_FAILED` errors rather than leaking into rendered props. The same schemas emit JSON Schema 2020-12 (`additionalProperties: false`) for agent prompts.
 5. **Real Native Hozo bug surfaced by live A2UI updates ([#2273](https://github.com/iray-tno/hozo/issues/2273), fixed in [#2284](https://github.com/iray-tno/hozo/pull/2284)).**
@@ -60,11 +60,6 @@ Two more requests cannot be met by this catalog, and failed every time:
 
 - **A button that stays disabled until a box is ticked.** `disabled` can only be bound to a value, not to its opposite. A2UI's function calls (`@call`) cover this; they are not implemented here.
 - **One choice out of several, inside a form.** There is no radio or select component.
-
-Comparing with the published 1.0 schema on the same day also showed where this renderer has fallen behind it:
-
-- The schema names the component fields `@accessibility` and `@catalogId`. This renderer reads them without the `@`.
-- `hidden` hides a component from assistive technology only. This renderer does not render it at all.
 
 ## Measured verification
 

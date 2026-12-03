@@ -1,6 +1,6 @@
-import { cx, Text } from '@hozo/core'
+import { cx, Text, View } from '@hozo/core'
 import { Alert, Button, Card, Checkbox, Field, Input, Stack } from '@hozo/ui'
-import { defineA2uiCatalog, defineA2uiComponent } from './engine.ts'
+import { type A2uiCatalogComponent, defineA2uiCatalog, defineA2uiComponent } from './engine.ts'
 import {
   AlertSchema,
   ButtonSchema,
@@ -54,6 +54,19 @@ function A2uiText({
 function textOf(value: unknown): string | undefined {
   if (typeof value === 'number') return String(value)
   return typeof value === 'string' && value !== '' ? value : undefined
+}
+
+/** `hidden` is about assistive technology only: the component stays on screen. */
+function withHidden(component: A2uiCatalogComponent): A2uiCatalogComponent {
+  return {
+    ...component,
+    presenter: (args) =>
+      args.accessibility.hidden ? (
+        <View aria-hidden>{component.presenter(args)}</View>
+      ) : (
+        component.presenter(args)
+      ),
+  }
 }
 
 /**
@@ -175,5 +188,5 @@ export const hozoUiCatalog = defineA2uiCatalog({
         </Checkbox>
       ),
     }),
-  ],
+  ].map(withHidden),
 })

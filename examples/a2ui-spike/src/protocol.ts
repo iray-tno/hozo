@@ -98,11 +98,15 @@ export type A2uiAction = z.infer<typeof ActionSchema>
  * Raw component envelope as it arrives on the wire. Component-specific props
  * are validated separately against each catalog entry's strict Zod schema so
  * unknown props (such as raw `className` or `style`) are rejected cleanly.
+ *
+ * The bare names are v0.9's, which early v1.0 drafts also used.
  */
 export const RawComponentSchema = z
   .object({
     id: ComponentIdSchema,
     component: z.string().min(1),
+    '@catalogId': z.string().min(1).optional(),
+    '@accessibility': AccessibilityAttributesSchema.optional(),
     catalogId: z.string().min(1).optional(),
     accessibility: AccessibilityAttributesSchema.optional(),
   })
@@ -321,8 +325,8 @@ export function exportCatalogJsonSchema(catalog: {
     const properties = {
       id: { type: 'string', minLength: 1 },
       component: { const: name },
-      catalogId: { type: 'string', minLength: 1 },
-      accessibility: z.toJSONSchema(AccessibilityAttributesSchema, { target: 'draft-2020-12' }),
+      '@catalogId': { type: 'string', minLength: 1 },
+      '@accessibility': z.toJSONSchema(AccessibilityAttributesSchema, { target: 'draft-2020-12' }),
       ...((propsJson.properties as Record<string, unknown> | undefined) ?? {}),
     }
     const required = ['id', 'component', ...((propsJson.required as string[] | undefined) ?? [])]

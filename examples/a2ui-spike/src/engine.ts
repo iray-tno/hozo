@@ -112,7 +112,16 @@ export interface A2uiStoreOptions {
   readonly now?: () => string
 }
 
-const ENVELOPE_KEYS = new Set(['id', 'component', 'catalogId', 'accessibility'])
+const ENVELOPE_KEYS = new Set([
+  'id',
+  'component',
+  'catalogId',
+  'accessibility',
+  '@catalogId',
+  '@accessibility',
+  // Vendor extensions, none of which this renderer knows.
+  '@metadata',
+])
 
 function stripEnvelope(raw: RawComponent): Record<string, unknown> {
   const props: Record<string, unknown> = {}
@@ -232,7 +241,22 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
         continue
       }
 
-      const targetCatalogId = raw.catalogId ?? defaultCatalogId
+      const repeated = (['catalogId', 'accessibility'] as const).find(
+        (key) => raw[key] !== undefined && raw[`@${key}`] !== undefined,
+      )
+      if (repeated) {
+        errors.push(
+          reportError(
+            'VALIDATION_FAILED',
+            surfaceId,
+            `${basePath}/${repeated}`,
+            `Use "@${repeated}" alone, without "${repeated}".`,
+          ),
+        )
+        continue
+      }
+
+      const targetCatalogId = raw['@catalogId'] ?? raw.catalogId ?? defaultCatalogId
       const catalog = catalogs.get(targetCatalogId)
       if (!catalog) {
         errors.push(
@@ -281,7 +305,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
         component: raw.component,
         catalogId: targetCatalogId,
         props: parsed.data,
-        accessibility: raw.accessibility,
+        accessibility: raw['@accessibility'] ?? raw.accessibility,
       })
     }
 

@@ -83,7 +83,7 @@ export const deploymentStatusV1Messages: readonly AgentToRendererMessage[] = [
           tone: 'accent',
           size: 'md',
           disabled: { '@path': '/release/blocked' },
-          accessibility: {
+          '@accessibility': {
             label: { '@path': '/actions/approveA11y' },
           },
           action: {

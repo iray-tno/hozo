@@ -862,3 +862,42 @@ test('A form collects the same input on Web and Native, and shows the agent its 
     ],
   })
 })
+
+test('A hidden component stays on screen and leaves the accessibility tree', {
+  skip: !executablePath,
+}, async (t) => {
+  const hide = {
+    version: '1.0',
+    updateComponents: {
+      surfaceId: SURFACE_ID,
+      components: [
+        {
+          id: 'rollback_btn',
+          component: 'Button',
+          label: 'Undo',
+          '@accessibility': { hidden: true },
+        },
+      ],
+    },
+  }
+  const store = createA2uiStore({ catalogs: [nativeHarness.hozoUiCatalog] })
+  assert.deepEqual(store.processMessages([...deploymentStatusV1Messages, hide]), [])
+  let tree
+  await act(() => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+  })
+  t.after(() => act(() => tree.unmount()))
+  const hidden = tree.root.findAllByType('NativeView').filter((n) => n.props['aria-hidden'])
+  assert.equal(hidden.length, 1)
+  assert.equal(hidden[0].findAllByType('NativePressable').length, 1)
+
+  const page = await browser.newPage()
+  try {
+    await page.goto(baseUrl, { waitUntil: 'networkidle' })
+    assert.deepEqual(await page.evaluate((message) => window.__a2uiSpike.send([message]), hide), [])
+    await page.getByText('Undo').waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Undo' }).count(), 0)
+  } finally {
+    await page.close()
+  }
+})

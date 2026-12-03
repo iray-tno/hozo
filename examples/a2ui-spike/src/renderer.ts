@@ -39,7 +39,6 @@ function renderNode(
   if (!entry) return null
 
   const accessibility = store.resolveAccessibility(surface, record.accessibility, scopePath)
-  if (accessibility.hidden === true) return null
 
   const nextAncestors = new Set(ancestors)
   nextAncestors.add(edgeKey)

@@ -239,6 +239,26 @@ test('strict semantic schemas reject raw className, out-of-vocabulary tones, and
   assert.equal(reported.length, 4)
 })
 
+test('a component names its catalog with or without the @, but not both', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  const send = (fields) =>
+    store.processMessage({
+      version: '1.0',
+      updateComponents: {
+        surfaceId: SURFACE_ID,
+        components: [{ id: 'extra', component: 'Text', text: 'Hi', ...fields }],
+      },
+    })
+  store.processMessages(deploymentStatusV1Messages)
+  assert.deepEqual(send({ '@catalogId': HOZO_A2UI_CATALOG_ID }), [])
+  assert.deepEqual(send({ catalogId: HOZO_A2UI_CATALOG_ID }), [])
+  assert.equal(send({ '@catalogId': 'urn:other' })[0].error.code, 'UNKNOWN_CATALOG')
+  assert.match(
+    send({ '@accessibility': { label: 'A' }, accessibility: { label: 'B' } })[0].error.message,
+    /Use "@accessibility" alone/,
+  )
+})
+
 test('A2uiSurface guards cyclic component graphs and enforces allowedChildren', async (t) => {
   const errors = []
   const store = createA2uiStore({
