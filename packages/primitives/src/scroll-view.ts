@@ -16,6 +16,7 @@ import {
   useRef,
 } from 'react'
 import type { HozoLayoutEvent } from './foundation.tsx'
+import { webRole } from './web-role.ts'
 
 export interface HozoScrollEvent {
   nativeEvent: {
@@ -286,7 +287,7 @@ export function HozoScrollView({
       className,
       id: nativeID,
       'data-testid': testID,
-      role: accessibilityRole ?? domProps.role,
+      role: webRole(accessibilityRole) ?? domProps.role,
       'data-hozo-pointer-events': pointerEvents,
       'data-hozo-disabled': accessibilityState?.disabled ? '' : undefined,
       'data-hozo-horizontal': horizontal ? '' : undefined,

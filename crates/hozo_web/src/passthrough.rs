@@ -193,6 +193,15 @@ pub(crate) fn emit(
         {
             continue;
         }
+        // A role read at build time is a `role` already. One only known at
+        // runtime may be React Native's name for it, which a spread translates.
+        if !is_hozo_component && prop.name.as_deref() == Some("accessibilityRole") {
+            attrs.push_str(&format!(
+                " {{...hozoViewDomProps({{ accessibilityRole: {} }})}}",
+                attribute_value_source(source, prop.span)
+            ));
+            continue;
+        }
         // React Native accepts a recursively nested StyleProp array; React
         // DOM accepts one object. Passing the array through does not throw:
         // React serializes its numeric indices as CSS property names and

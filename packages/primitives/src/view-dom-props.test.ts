@@ -47,6 +47,19 @@ test('the compiled <span> matches the uncompiled Text', () => {
   assert.match(fallback, /<style[^>]*>@layer base\{\[data-hozo-lines="2"\]\{.*line-clamp:2\}\}</)
 })
 
+test("React Native's role names become ARIA's, and an explicit role wins", () => {
+  for (const [props, role] of [
+    [{ accessibilityRole: 'header' }, 'heading'],
+    [{ accessibilityRole: 'button' }, 'button'],
+    [{ accessibilityRole: 'header', role: 'alert' }, 'alert'],
+  ] as const) {
+    const compiled = renderToStaticMarkup(createElement('span', hozoViewDomProps(props) as object))
+    const fallback = renderToStaticMarkup(createElement(Text, props))
+    assert.equal(compiled, `<span role="${role}"></span>`)
+    assert.equal(fallback, compiled)
+  }
+})
+
 test('the compiled <img> matches the uncompiled Image, with an object src', () => {
   const image = { ...props, src: [{ uri: 'a.png' }, { uri: 'b.png' }] }
   const compiled = renderToStaticMarkup(createElement('img', hozoImageDomProps(image)))

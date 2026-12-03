@@ -22,6 +22,7 @@ import {
 } from 'react'
 import { HozoLink, type HozoLinkProps } from './link.ts'
 import type { HozoLayoutEvent } from './view.ts'
+import { webRole } from './web-role.ts'
 
 export interface HozoPressableState {
   pressed: boolean
@@ -263,7 +264,7 @@ export function HozoPressable({
     ...props,
     ...dataAttributes(dataSet),
     ref: setRef,
-    role: accessibilityRole ?? role,
+    role: webRole(accessibilityRole) ?? role,
     style: resolvedStyle,
     id: nativeID,
     'data-testid': testID,

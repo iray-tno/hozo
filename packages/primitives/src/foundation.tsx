@@ -36,6 +36,7 @@ import { type HozoDataProps, hozoDataProps } from './data-props.ts'
 import { HozoLink } from './link.ts'
 import { HozoPressable, type HozoPressableProps } from './pressable.ts'
 import { HozoTextInput, type HozoTextInputProps } from './text-input.ts'
+import { webRole } from './web-role.ts'
 
 export type {
   HozoResponderEvent,
@@ -60,6 +61,8 @@ export type HozoStyle = HozoDomStyle
 
 export interface UniversalProps extends HozoDataProps {
   role?: AriaRole
+  /** React Native's name for `role`, which wins when both are given. */
+  accessibilityRole?: string
   style?: HozoStyle
   testID?: string
   nativeID?: string
@@ -82,7 +85,7 @@ function universalDomProps(props: UniversalProps) {
   const state = props.accessibilityState
   const value = props.accessibilityValue
   return {
-    role: props.role,
+    role: props.role ?? webRole(props.accessibilityRole),
     style: hozoDomStyle(props.style),
     'data-testid': props.testID,
     id: props.nativeID,
