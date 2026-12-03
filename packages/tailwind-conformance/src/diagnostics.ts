@@ -70,6 +70,10 @@ interface Provocation {
  * rather than that the fixture drifted into something elaborate.
  */
 const PROVOCATIONS: Record<string, Provocation> = {
+  LOW_CONTRAST_TEXT_ON_SURFACE: {
+    source: '<Text className="bg-white text-white">Unreadable</Text>',
+    backend: 'both',
+  },
   A11Y_INTERACTIVE_WITHOUT_ROLE: { source: '<Pressable onPress={go}>x</Pressable>' },
   ROLE_HAS_NO_WEB_EQUIVALENT: { source: '<View role="drawerlayout">x</View>', backend: 'web' },
   ARIA_INCOMPLETE_PATTERN: { source: '<View role="checkbox">x</View>' },

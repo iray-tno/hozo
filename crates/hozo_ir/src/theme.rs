@@ -350,6 +350,14 @@ impl Theme {
         })
     }
 
+    pub(crate) fn color_is_paired(&self, token: &str) -> bool {
+        self.dark_colors.contains_key(token)
+            || self
+                .web_colors
+                .get(token)
+                .is_some_and(|(_, dark)| dark.is_some())
+    }
+
     /// The same theme with every paired token switched to its dark value, or
     /// `None` when the project declared no pairs.
     ///

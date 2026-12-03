@@ -186,6 +186,16 @@ pub(super) fn emit_web(
             let emitted_offsets = evidence.then(|| Utf16Offsets::new(&output.jsx));
             let mut diagnostics = parser_diagnostics_for(parsed, &root.node, &offsets);
             diagnostics.extend(
+                hozo_parser::audit_static_text_contrast(
+                    root,
+                    theme,
+                    hozo_ir::contrast::ContrastTarget::Web,
+                )
+                .diagnostics
+                .into_iter()
+                .map(|d| to_js_diagnostic(d, &offsets)),
+            );
+            diagnostics.extend(
                 output
                     .diagnostics
                     .into_iter()

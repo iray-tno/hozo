@@ -80,7 +80,15 @@ pub fn compile_web(source: &str) -> String {
         .roots
         .iter()
         .map(|root| {
-            let output = hozo_web::lower(&root.node, source, &theme);
+            let mut output = hozo_web::lower(&root.node, source, &theme);
+            output.diagnostics.extend(
+                hozo_parser::audit_static_text_contrast(
+                    root,
+                    &theme,
+                    hozo_ir::contrast::ContrastTarget::Web,
+                )
+                .diagnostics,
+            );
             WebComponent {
                 jsx: output.jsx,
                 css: output.css,
@@ -105,7 +113,15 @@ pub fn compile_native(source: &str) -> String {
         .roots
         .iter()
         .map(|root| {
-            let output = hozo_native::lower(&root.node, source, &theme);
+            let mut output = hozo_native::lower(&root.node, source, &theme);
+            output.diagnostics.extend(
+                hozo_parser::audit_static_text_contrast(
+                    root,
+                    &theme,
+                    hozo_ir::contrast::ContrastTarget::Native,
+                )
+                .diagnostics,
+            );
             NativeComponent {
                 jsx: output.jsx,
                 styles: output.styles,
@@ -117,4 +133,42 @@ pub fn compile_native(source: &str) -> String {
         })
         .collect();
     serde_json::to_string(&components).unwrap_or_else(|_| "[]".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn contrast_warning_and_opaque_boundaries_match_on_both_targets() {
+        for compile in [super::compile_web, super::compile_native] {
+            for (jsx, expected) in [
+                ("<Text className=\"bg-white text-white\">Read me</Text>", 1),
+                ("<Text className=\"bg-white text-black\">Read me</Text>", 0),
+                (
+                    "<div><Text className=\"bg-white text-white\">Read me</Text></div>",
+                    0,
+                ),
+                (
+                    "<Wrapper><Text className=\"bg-white text-white\">Read me</Text></Wrapper>",
+                    0,
+                ),
+                // A previous opaque sibling must not poison a later closed tree.
+                (
+                    "<><div/><Text className=\"bg-white text-white\">Read me</Text></>",
+                    1,
+                ),
+            ] {
+                let source =
+                    format!("import {{ Text }} from '@hozo/core'; const Demo = () => {jsx}");
+                let output: serde_json::Value = serde_json::from_str(&compile(&source)).unwrap();
+                let count = output
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .flat_map(|c| c["diagnostics"].as_array().unwrap())
+                    .filter(|d| d["code"] == "LOW_CONTRAST_TEXT_ON_SURFACE")
+                    .count();
+                assert_eq!(count, expected, "{jsx}");
+            }
+        }
+    }
 }
