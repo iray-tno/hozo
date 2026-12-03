@@ -21,13 +21,14 @@ test('adds Hozo before Storybook framework plugins without replacing config', ()
 
   assert.equal(result.root, '/project')
   assert.deepEqual(result.resolve, config.resolve)
-  // `hozo()` is two plugins now -- one per bundler pass, see
-  // `hozo:transformed` -- and Vite flattens a nested array. What this
-  // asserts is unchanged: Hozo's plugins come first, and the framework's
-  // own are still there, untouched, after them.
+  // `hozo()` is several plugins now -- one per bundler pass (see
+  // `hozo:transformed`) and the production pruning pass -- and Vite
+  // flattens a nested array. What this asserts is unchanged: Hozo's
+  // plugins come first, and the framework's own are still there,
+  // untouched, after them.
   assert.deepEqual(
     flatten(result.plugins).map((plugin) => plugin.name),
-    ['hozo', 'hozo:transformed', 'storybook:framework'],
+    ['hozo', 'hozo:transformed', 'hozo:prune-unreached-candidates', 'storybook:framework'],
   )
   assert.equal(flatten(result.plugins).at(-1), frameworkPlugin)
 })
