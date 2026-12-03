@@ -193,17 +193,18 @@ final class AccessibilityTreeTests: XCTestCase {
       }
     }
 
-    // TimePicker: an adjustable field, moved the way VoiceOver moves it.
+    // TimePicker: stepped with its own button, and the field read again.
+    //
+    // The button rather than the field's adjustable action: XCUIElement has
+    // `increment()` only on macOS, and on iOS `adjust(toNormalizedSliderPosition:)`
+    // is for a real `UISlider`. What a reader needs to know is the same either
+    // way -- whether the field says the new time after a step.
     let hour = app.descendants(matching: .any)
       .matching(NSPredicate(format: "label == %@", "Hour")).firstMatch
-    // Only a slider can be incremented; on anything else `increment()` fails
-    // the test, and a field that did not become adjustable is a finding to
-    // print, not a reason to lose the lines after it.
     print("HOZO_CHOSEN time.type=\(hour.exists ? describe(hour.elementType) : "(absent)")")
-    if hour.exists && hour.elementType == .slider {
-      print("HOZO_CHOSEN time.before=\(valueOf(hour))")
-      hour.increment()
-      print("HOZO_CHOSEN time.afterIncrement=\(valueOf(hour))")
+    print("HOZO_CHOSEN time.before=\(valueOf(hour))")
+    if press(app.buttons["Increase Hour"], "time.increaseHour") {
+      print("HOZO_CHOSEN time.afterIncrease=\(valueOf(hour))")
     }
 
     // DateTimePicker: a day does not close it, because the time is still to
