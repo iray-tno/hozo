@@ -39,7 +39,7 @@ Keeping the renderer inside Hozo's own stack costs **1,057 lines** of TypeScript
 
 ## User input
 
-`TextField` and `CheckBox` (`@hozo/ui`'s `Field`, `Input` and `Checkbox`) write what the user enters to the data their `value` is bound to. The write is local. The agent receives it in the next action whose `context` reads the same path, and answers a rejected submit by setting the path `error` is bound to. `value` has to be a binding; a literal fails validation, because the control could never change.
+`TextField`, `CheckBox` and `RadioGroup` (`@hozo/ui`'s `Field`, `Input`, `Checkbox` and `RadioGroup`) write what the user enters to the data their `value` is bound to. The write is local. The agent receives it in the next action whose `context` reads the same path, and answers a rejected submit by setting the path `error` is bound to. `value` has to be a binding; a literal fails validation, because the control could never change.
 
 A boolean can be computed from that data with A2UI's function calls, so a button can wait for a box to be ticked: `disabled: { "@call": "not", "args": { "value": { "@path": "/understood" } } }`. `src/functions.ts` has `and`, `or`, `not` and `required`.
 
@@ -49,19 +49,21 @@ Not implemented: the other functions, `sendDataModel`, client-side `checks`, and
 
 `scripts/agent-eval.mjs` gives a model the exported catalog schema and a short protocol summary, asks for a screen, then uses that screen in a browser: it fills fields, ticks boxes, presses buttons and compares the action that comes back. It calls the `claude` CLI, so it is not part of `test`.
 
-Two runs of 12 requests each, on 2026-12-03:
+Two runs of 14 requests each, on 2026-12-04:
 
 | Model | Screens that worked |
 | --- | ---: |
-| Claude Haiku 5.5 | 23 of 24 |
-| Claude Sonnet 5.5 | 24 of 24 |
+| Claude Haiku 5.5 | 27 of 28 |
+| Claude Sonnet 5.5 | 28 of 28 |
 
-The one failure was malformed JSON. The requests include a reply to a rejected form and adding a choice while the user is typing.
+The requests include a reply to a rejected form, adding a choice while the user is typing, and a button that waits for a box to be ticked.
 
-Two more requests failed every time:
+What it changed in the catalog:
 
-- **A button that stays disabled until a box is ticked.** `disabled` could only be bound to a value, not to its opposite. Since function calls were added, both models have built it, in 4 attempts out of 4.
-- **One choice out of several, inside a form.** There is no radio or select component.
+- **Function calls and `RadioGroup` were added for requests that failed every time without them.**
+- **A component's description has to say what the component does not do.** Asked for a choice that is complete in one tap, Haiku used `RadioGroup` alone, which sends nothing. It did so in both runs. Once the description said so, it did so in one of two, which is the failure above.
+
+Malformed JSON is the other failure seen: 3 answers of the 224 asked for while working on this.
 
 ## Measured verification
 
@@ -75,10 +77,10 @@ node --test scripts/native-hosts.test.mjs scripts/turbo-source-inputs.test.mjs
 
 Measured results:
 
-- **`@hozo/example-a2ui-spike test`**: `vite build` succeeds (zero diagnostics from `hozo-catalog.tsx`), **10/10 tests pass**, `tsc -p . --noEmit` exits 0:
-  - `scripts/check-runtime.test.mjs` (**6/6**): DOM-free engine/renderer, v1.0 vs v0.9.1 equivalence, reactive `updateDataModel` + null deletion + action dispatch, strict rejection of `className`/invalid tones/`Surface`, cycle & `allowedChildren` guards, JSON Schema 2020-12 export.
+- **`@hozo/example-a2ui-spike test`**: `vite build` succeeds (zero diagnostics from `hozo-catalog.tsx`), **13/13 tests pass**, `tsc -p . --noEmit` exits 0:
+  - `scripts/check-runtime.test.mjs` (**8/8**): DOM-free engine/renderer, v1.0 vs v0.9.1 equivalence, reactive `updateDataModel` + null deletion + action dispatch, strict rejection of `className`/invalid tones/`Surface`, cycle & `allowedChildren` guards, JSON Schema 2020-12 export.
   - `scripts/check-web-a2ui.test.mjs` (**1/1**): real Vite production bundle in headless Chromium — verifies compiled Hozo DOM, zero `<a2ui-react-*>` custom elements, live `updateDataModel` unblock, click action dispatch, strict rejection, and `v0.9.1` compatibility.
-  - `scripts/check-native-parity.test.mjs` (**3/3**): compiles the exact same `hozo-catalog.tsx` + `@hozo/ui` sources with `transformHozoSource` and real `@hozo/ui/src/theme.css` (`HTMLElement === undefined`, `document === undefined`), and compares resolved styles against Chromium across all 5 components (`Card`, `Stack` col/row, `Text` heading/body/caption, `Alert`, `Button` locked + live in-place unlocked) plus identical dispatched `action` payloads (`approve_release`, `rollback_release`).
+  - `scripts/check-native-parity.test.mjs` (**4/4**): compiles the exact same `hozo-catalog.tsx` + `@hozo/ui` sources with `transformHozoSource` and real `@hozo/ui/src/theme.css` (`HTMLElement === undefined`, `document === undefined`), and compares resolved styles against Chromium across all 5 components (`Card`, `Stack` col/row, `Text` heading/body/caption, `Alert`, `Button` locked + live in-place unlocked) plus identical dispatched `action` payloads (`approve_release`, `rollback_release`).
 - **Security audit**: `pnpm audit --audit-level=high` exits 0 (0 high, 0 critical; zero changes to `pnpm-workspace.yaml`).
 - **Native host guardrail**: `scripts/native-hosts.test.mjs` confirms zero HTML elements in any module React Native can load.
 

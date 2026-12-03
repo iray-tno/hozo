@@ -364,6 +364,7 @@ test('exportCatalogJsonSchema emits JSON Schema 2020-12 with bounded semantic en
     'Button',
     'Card',
     'CheckBox',
+    'RadioGroup',
     'Stack',
     'Text',
     'TextField',

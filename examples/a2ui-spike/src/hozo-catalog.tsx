@@ -1,5 +1,5 @@
 import { cx, Text, View } from '@hozo/core'
-import { Alert, Button, Card, Checkbox, Field, Input, Stack } from '@hozo/ui'
+import { Alert, Button, Card, Checkbox, Field, Input, RadioGroup, Stack } from '@hozo/ui'
 import { type A2uiCatalogComponent, defineA2uiCatalog, defineA2uiComponent } from './engine.ts'
 import { toBoolean } from './functions.ts'
 import {
@@ -8,6 +8,7 @@ import {
   CardSchema,
   CheckBoxSchema,
   HOZO_A2UI_CATALOG_ID,
+  RadioGroupSchema,
   StackSchema,
   TextFieldSchema,
   TextSchema,
@@ -188,6 +189,31 @@ export const hozoUiCatalog = defineA2uiCatalog({
           {textOf(props.label) ?? ''}
         </Checkbox>
       ),
+    }),
+    defineA2uiComponent({
+      name: 'RadioGroup',
+      description: 'One choice out of several, written back to the bound value.',
+      schema: RadioGroupSchema,
+      presenter: ({ props, accessibility, write }) => {
+        const label = textOf(props.label) ?? ''
+        const options = props.options as readonly { label: unknown; value: string }[]
+        return (
+          <View className="flex flex-col gap-2">
+            <Text className="text-sm font-medium text-hozo-text">{label}</Text>
+            <RadioGroup
+              accessibilityLabel={accessibility.label ?? label}
+              options={options.map((option) => ({
+                label: textOf(option.label) ?? '',
+                value: option.value,
+                disabled: toBoolean(props.disabled),
+              }))}
+              // Never undefined, which would leave the group keeping its own choice.
+              value={textOf(props.value) ?? ''}
+              onValueChange={(value) => write('value', value)}
+            />
+          </View>
+        )
+      },
     }),
   ].map(withHidden),
 })

@@ -72,6 +72,18 @@ export const CheckBoxSchema = z
   })
   .strict()
 
+// Not A2UI's ChoicePicker, whose value is a list even when only one can be chosen.
+export const RadioGroupSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    options: z
+      .array(z.object({ label: DynamicStringSchema, value: z.string().min(1) }).strict())
+      .min(1),
+    disabled: DynamicBooleanSchema.optional(),
+  })
+  .strict()
+
 /**
  * Pure schema inventory for the semantic `@hozo/ui` catalog.
  *
@@ -136,6 +148,15 @@ export const hozoUiSchemaCatalog = {
         name: 'CheckBox',
         description: 'Labelled checkbox, written back to the bound value.',
         schema: CheckBoxSchema,
+      },
+    ],
+    [
+      'RadioGroup',
+      {
+        name: 'RadioGroup',
+        description:
+          'One choice out of several, written back to the bound value. Choosing sends nothing: a Button does. When one tap is the whole answer, use Buttons instead.',
+        schema: RadioGroupSchema,
       },
     ],
   ]),
