@@ -1,0 +1,114 @@
+name: native-dashboard
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/native-dashboard.yml'
+      - 'apps/landing/src/content/docs/docs/tutorial*.md'
+      - 'scripts/guide-snippets.mjs'
+      - 'examples/native-demo/scripts/*dashboard*'
+      - 'examples/native-demo/ios/HozoNativeDemoUITests/AccessibilityTreeTests.swift'
+
+concurrency:
+  group: native-dashboard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dashboard:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+          - platform: ios
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      HOZO_NATIVE_DASHBOARD: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 25
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
+      - run: pnpm --filter @hozo/compiler build:native
+      - run: pnpm turbo run build
+      - run: node examples/native-demo/scripts/prepare-dashboard.mjs
+
+      - uses: actions/setup-java@v5
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        if: matrix.platform == 'android'
+      - run: node scripts/prepare-android-ndk.mjs
+        if: matrix.platform == 'android'
+      - name: Build the dashboard release APK
+        if: matrix.platform == 'android'
+        working-directory: examples/native-demo/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -PhozoEntryFile=dashboard-generated/index.js --no-daemon
+      - name: Enable KVM
+        if: matrix.platform == 'android'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise the dashboard on Android
+        if: matrix.platform == 'android'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
+          script: python3 examples/native-demo/scripts/android-dashboard.py
+
+      - name: Install the iOS pods
+        if: matrix.platform == 'ios'
+        working-directory: examples/native-demo/ios
+        run: pod install
+      - name: Exercise the dashboard on iOS
+        if: matrix.platform == 'ios'
+        run: |
+          set -o pipefail
+          mkdir -p dashboard-ios
+          udid="$(xcrun simctl list devices available -j | node -e '
+            const { devices } = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+            const device = Object.values(devices).flat().find(({ name }) => name === "iPhone 16")
+            if (!device) throw new Error("No iPhone 16 simulator")
+            process.stdout.write(device.udid)
+          ')"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcodebuild test \
+            -workspace examples/native-demo/ios/HozoNativeDemo.xcworkspace \
+            -scheme HozoNativeDemo \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=${udid}" \
+            -parallel-testing-enabled NO \
+            -derivedDataPath examples/native-demo/ios/build \
+            -resultBundlePath "$PWD/dashboard-ios/dashboard.xcresult" \
+            -only-testing:HozoNativeDemoUITests/AccessibilityTreeTests/testDashboard \
+            CODE_SIGNING_ALLOWED=NO ENTRY_FILE=dashboard-generated/index.js \
+            | tee dashboard-ios/xcodebuild.log
+
+      - name: Keep the dashboard evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: dashboard-${{ matrix.platform }}
+          path: dashboard-${{ matrix.platform }}/
+          retention-days: 14

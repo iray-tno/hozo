@@ -43,6 +43,87 @@ final class AccessibilityTreeTests: XCTestCase {
     continueAfterFailure = false
   }
 
+  // Only run against the dashboard entry, not the default acceptance app.
+  func testDashboard() throws {
+    let app = XCUIApplication()
+    app.launch()
+    func element(_ label: String) -> XCUIElement {
+      app.descendants(matching: .any)
+        .matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+    func keep(_ name: String) {
+      let attachment = XCTAttachment(screenshot: app.screenshot())
+      attachment.name = name
+      attachment.lifetime = .keepAlways
+      add(attachment)
+      print("HOZO_DASHBOARD \(name)")
+    }
+    func drag(_ x: CGFloat, _ y: CGFloat, toX: CGFloat, toY: CGFloat) {
+      app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).press(
+        forDuration: 0.05,
+        thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: toX, dy: toY))
+      )
+    }
+
+    let title = element("Sales overview")
+    XCTAssertTrue(title.waitForExistence(timeout: 30), app.debugDescription)
+    for figure in ["Revenue", "Online share", "Orders this week"] {
+      XCTAssertTrue(element(figure).exists, app.debugDescription)
+    }
+    keep("figures")
+
+    let three = element("3 months")
+    let six = element("6 months")
+    let chart = element("Revenue by month, online and in store")
+    for _ in 0..<3 where !three.isHittable || !chart.isHittable {
+      drag(0.04, 0.74, toX: 0.04, toY: 0.42)
+    }
+    XCTAssertTrue(three.isHittable && six.isHittable && chart.isHittable, app.debugDescription)
+    let initialPlot = chart.screenshot().pngRepresentation
+    keep("six-months")
+    three.tap()
+    XCTAssertEqual(
+      XCTWaiter.wait(
+        for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+          chart.screenshot().pngRepresentation != initialPlot
+        }, object: nil)], timeout: 12
+      ), .completed, "Switching to three months did not change the chart pixels"
+    )
+    let shorterPlot = chart.screenshot().pngRepresentation
+    keep("three-months")
+    six.tap()
+    XCTAssertEqual(
+      XCTWaiter.wait(
+        for: [XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+          chart.screenshot().pngRepresentation != shorterPlot
+        }, object: nil)], timeout: 12
+      ), .completed, "Switching back to six months did not change the chart pixels"
+    )
+    keep("restored-six-months")
+
+    let order = element("Order")
+    let status = element("Status")
+    for _ in 0..<4 where !order.isHittable {
+      drag(0.04, 0.81, toX: 0.04, toY: 0.36)
+    }
+    XCTAssertTrue(order.isHittable, app.debugDescription)
+    let firstX = order.frame.minX
+    let tableY = (order.frame.midY - app.frame.minY) / app.frame.height
+    let firstY = order.frame.minY
+    keep("orders-before-swipe")
+    drag(0.82, tableY, toX: 0.22, toY: tableY)
+    XCTAssertTrue(status.isHittable, app.debugDescription)
+    XCTAssertTrue(!order.isHittable || order.frame.minX < firstX, "The table did not move")
+    keep("orders-after-swipe")
+    drag(0.5, tableY, toX: 0.5, toY: min(0.91, tableY + 0.24))
+    XCTAssertTrue(!status.isHittable || status.frame.minY > firstY, "The page did not move")
+    for _ in 0..<4 where !title.isHittable {
+      drag(0.04, 0.25, toX: 0.04, toY: 0.81)
+    }
+    XCTAssertTrue(title.isHittable, "Could not scroll back to the dashboard heading")
+    keep("back-to-figures")
+  }
+
   func testAccessibilityTree() throws {
     let app = XCUIApplication()
     app.launch()
