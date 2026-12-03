@@ -1,5 +1,6 @@
 import { ScrollView, View } from '@hozo/core'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Linking } from 'react-native'
 import { createA2uiStore } from './engine.ts'
 import {
   deploymentStatusV1Messages,
@@ -33,6 +34,19 @@ function startSession() {
 
 export function App() {
   const [store] = useState(startSession)
+  useEffect(() => {
+    // `a2ui://form/CheckBox` shows the form with that one control.
+    Linking.getInitialURL().then((url) => {
+      const only = url?.split('/').pop()
+      if (!only) return
+      console.info(`[a2ui] only ${only}`)
+      const message = JSON.parse(JSON.stringify(rollbackFormMessages[0]))
+      const ids: Record<string, string> = { TextField: 'reason', CheckBox: 'targets', RadioGroup: 'when' }
+      message.createSurface.components[0].children = [ids[only]]
+      store.processMessage({ version: '1.0', deleteSurface: { surfaceId: SURFACE_ID } })
+      store.processMessage(message)
+    })
+  }, [store])
   return (
     <ScrollView className="flex-1 bg-hozo-surface" keyboardShouldPersistTaps="handled">
       <View className="px-4 pt-16 pb-8">

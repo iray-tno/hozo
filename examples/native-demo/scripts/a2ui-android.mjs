@@ -121,14 +121,24 @@ try {
   const right = JSON.stringify(last?.context) === expected
   if (!right) failed++
   console.log(`${right ? 'PASS' : 'FAIL'}: the submitted values reach the agent`)
+
+  // Each control alone, so one that stops the app does not hide the others.
+  const texts = { TextField: 'Reason', CheckBox: 'Web', RadioGroup: 'Tonight' }
+  for (const [name, text] of Object.entries(texts)) {
+    adb('shell', 'am', 'force-stop', 'com.hozonativedemo')
+    adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', `a2ui://form/${name}`, '-n', 'com.hozonativedemo/.MainActivity')
+    await step(`${name} alone`, (n) => find(n, text), 20000)
+  }
 } finally {
   const text = log()
   writeFileSync(`${OUT}/logcat.txt`, text)
+  console.log(`CRASHES
+${adb('logcat', '-d', '-b', 'crash', '-v', 'brief').toString().slice(0, 12000)}`)
   console.log(
     text
       .split('\n')
-      .filter((l) => /ReactNative|AndroidRuntime|FATAL|a2ui/.test(l))
-      .slice(-60)
+      .filter((l) => /ReactNative|FATAL|a2ui|^[EF][/]/.test(l) && !/AndroidRuntime.*(RuntimeInit|uiautomator)/.test(l))
+      .slice(0, 200)
       .join('\n'),
   )
 }
