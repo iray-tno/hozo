@@ -175,6 +175,14 @@ fn own_pair(node: &Node, theme: &Theme, target: ContrastTarget) -> Option<(Strin
     }
     let foreground = resolved(foreground?, theme, target)?;
     let background = resolved(background?, theme, target)?;
+    // `ThemeColor.hex` is public input too. Do not measure a CSS-only or
+    // malformed value that Native's actual palette renderer cannot paint.
+    if matches!(target, ContrastTarget::Native)
+        && (crate::hex_rgb_channels(&foreground).is_none()
+            || crate::hex_rgb_channels(&background).is_none())
+    {
+        return None;
+    }
     let ratio = opaque_contrast_ratio(&foreground, &background)?;
     Some((foreground, background, ratio))
 }

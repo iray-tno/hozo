@@ -198,3 +198,32 @@ fn native_does_not_measure_an_authored_css_colour_it_cannot_draw() {
         1
     );
 }
+
+#[test]
+fn native_does_not_assume_the_public_theme_hex_field_is_renderable() {
+    for value in ["oklch(100% 0 0)", " #fff ", "#bad-hex"] {
+        let mut node = text();
+        node.style[0].property = StyleProperty::TextColor(Color::Token("ink".into()));
+        let theme = Theme::new(
+            HashMap::from([(
+                "ink".into(),
+                ThemeColor {
+                    oklch: "#fff".into(),
+                    hex: value.into(),
+                },
+            )]),
+            None,
+            true,
+        );
+        assert_eq!(
+            audit_static_text_contrast(&node, &theme, ContrastTarget::Web)
+                .diagnostics
+                .len(),
+            1
+        );
+        assert_eq!(
+            audit_static_text_contrast(&node, &theme, ContrastTarget::Native).unknown,
+            1
+        );
+    }
+}
