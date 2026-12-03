@@ -65,6 +65,15 @@ What it changed in the catalog:
 
 Malformed JSON is the other failure seen: 3 answers of the 224 asked for while working on this.
 
+## On a device
+
+On 2026-12-04 the same catalog and renderer ran in a React Native 0.87 release build on an Android 14 emulator, driven by real touches. A locked button opened when the agent updated the data, the agent replaced the screen with a form, and what was typed, ticked and chosen arrived in the submitted action. iOS and a physical device were not tried.
+
+It found two things the tests here could not:
+
+- **A catalog entry has to be rendered as a component, not called as a function.** Hozo's Native compiler can add a hook to it for `dark:` styles. Called as a function, it crashed the app when the agent replaced the screen.
+- **An app that uses React Native's own Babel preset cannot bundle zod 4** without `@babel/plugin-transform-export-namespace-from`. Expo's preset has it.
+
 ## Measured verification
 
 Run from repository root:
