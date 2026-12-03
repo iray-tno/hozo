@@ -1,0 +1,14 @@
+@layer base {
+  [data-hozo-lines]:not([data-hozo-lines="0"]) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical }
+  [data-hozo-lines="1"] { word-break: break-all; -webkit-line-clamp: 1 }
+  [data-hozo-lines="2"] { -webkit-line-clamp: 2 }
+  [data-hozo-lines="3"] { -webkit-line-clamp: 3 }
+  [data-hozo-lines="4"] { -webkit-line-clamp: 4 }
+  [data-hozo-lines="5"] { -webkit-line-clamp: 5 }
+  [data-hozo-lines="6"] { -webkit-line-clamp: 6 }
+  [data-hozo-lines="7"] { -webkit-line-clamp: 7 }
+  [data-hozo-lines="8"] { -webkit-line-clamp: 8 }
+  [data-hozo-lines="9"] { -webkit-line-clamp: 9 }
+  [data-hozo-lines="10"] { -webkit-line-clamp: 10 }
+  [data-hozo-selectable="false"] { -webkit-user-select: none; user-select: none }
+}

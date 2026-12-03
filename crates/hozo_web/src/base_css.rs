@@ -34,6 +34,16 @@
 // marker can be static. Zero specificity, so an authored `cursor-*` wins.
 pub(crate) const VIEW_BASE_CSS: &str = include_str!("view-base.css");
 
+/// `numberOfLines` and `selectable` on a `Text` (#2547), read off attributes.
+///
+/// A rule per count rather than an inline style: the element's `style` may come
+/// from a spread, which would replace one written here, and an inline `display`
+/// would beat `hidden`. `MAX_LINES` is where the rules stop. One line breaks
+/// inside a word, as React Native does, so a long one ends in an ellipsis.
+/// `@hozo/primitives`'s uncompiled `Text` writes the rule for its own count.
+pub(crate) const TEXT_BASE_CSS: &str = include_str!("text-base.css");
+pub(crate) const MAX_LINES: f64 = 10.0;
+
 /// The plain rule is zero-specificity for the same reason `.hozo-view`
 /// is. The two attribute-qualified rules below it are not: they answer a
 /// prop the author set, and `[data-hozo-horizontal]` has to beat the

@@ -45,8 +45,11 @@ const UNIVERSAL = new Set([
   'accessibilityLiveRegion',
   'accessibilityState',
   'accessibilityValue',
+  'ellipsizeMode',
   'nativeID',
+  'numberOfLines',
   'pointerEvents',
+  'selectable',
   'style',
   'testID',
 ])
@@ -175,6 +178,8 @@ function translate(source: Props, consumed: Set<string>, fallback?: string): Pro
   if (has('testID')) out['data-testid'] = source.testID
   if (has('nativeID')) out.id = source.nativeID
   if (has('pointerEvents')) out['data-hozo-pointer-events'] = source.pointerEvents
+  if (has('numberOfLines')) out['data-hozo-lines'] = source.numberOfLines
+  if (has('selectable')) out['data-hozo-selectable'] = source.selectable
   if (has('accessibilityLiveRegion')) {
     const region = source.accessibilityLiveRegion
     out['aria-live'] = region === 'none' ? undefined : region

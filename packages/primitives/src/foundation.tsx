@@ -185,18 +185,58 @@ export function View({ className, children, onLayout, ref, ...universal }: ViewP
   )
 }
 
+/** The compiled stylesheet's rule for `data-hozo-lines`, for this count alone. */
+function lineLimit(lines: number) {
+  const oneLine = lines === 1 ? ';word-break:break-all' : ''
+  return (
+    <style href={`hozo-lines-${lines}`} precedence="hozo-base">
+      {`@layer base{[data-hozo-lines="${lines}"]{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:${lines}${oneLine}}}`}
+    </style>
+  )
+}
+
 export interface TextProps extends UniversalProps {
   className?: string
   children?: ReactNode
+  /** Cuts the text after this many lines: up to 10 on the Web. 0 is no limit. */
+  numberOfLines?: number
+  /** Where cut text gets its ellipsis. The Web always cuts the end (`tail`). */
+  ellipsizeMode?: 'head' | 'middle' | 'tail' | 'clip'
+  /** `false` stops the text being selected on the Web, where it can be by default. */
+  selectable?: boolean
   ref?: Ref<HTMLSpanElement>
 }
 
-export function Text({ className, children, onLayout, ref, ...universal }: TextProps) {
+export function Text({
+  className,
+  children,
+  onLayout,
+  ref,
+  numberOfLines,
+  ellipsizeMode: _ellipsizeMode,
+  selectable,
+  style,
+  ...universal
+}: TextProps) {
   const { setRef } = useLayoutRef<HTMLSpanElement>(onLayout, ref)
   return (
-    <span ref={setRef} className={className} {...universalDomProps(universal)}>
-      {children}
-    </span>
+    <>
+      {numberOfLines !== undefined && numberOfLines > 0 && lineLimit(numberOfLines)}
+      <span
+        ref={setRef}
+        className={className}
+        data-hozo-lines={numberOfLines}
+        {...universalDomProps({
+          ...universal,
+          style:
+            selectable === false
+              ? [{ userSelect: 'none', WebkitUserSelect: 'none' }, style]
+              : style,
+        })}
+      >
+        {children}
+      </span>
+    </>
   )
 }
 

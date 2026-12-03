@@ -1,11 +1,11 @@
 //! The props Hozo does not model, re-emitted last, and `<a>`'s
 //! `external`, which decides the `target` and `rel` they must not undo.
 
-use hozo_ir::{Node, Primitive, SourceCopy};
+use hozo_ir::{Diagnostic, DiagnosticCode, Node, Primitive, Severity, SourceCopy};
 
 use crate::{
     attribute_value_slice, attribute_value_source, omit_later_names, render_verbatim,
-    source_evidence, source_text, spread_argument, Element, WebRenderContext,
+    source_evidence, source_text, spread_argument, Element, WebRenderContext, MAX_LINES,
 };
 
 /// `target` and `rel` for an `<a>`'s `external` prop or a hand-written
@@ -69,6 +69,62 @@ pub(crate) fn external_link(node: &Node, tag: &str, source: &str, attrs: &mut St
     external_target_consumed
 }
 
+/// Whether a `Text` needs `TEXT_BASE_CSS`. A spread may carry the props: a
+/// wrapper that hands its own on is how a design system writes its `Text`.
+pub(crate) fn reads_text_base(node: &Node) -> bool {
+    node.primitive == Primitive::Text
+        && node.props.passthrough.iter().any(|prop| {
+            prop.is_spread || matches!(prop.name.as_deref(), Some("numberOfLines" | "selectable"))
+        })
+}
+
+/// React Native's `Text` props the DOM has no attribute for (#2547), as the
+/// attributes `TEXT_BASE_CSS` selects on. False when `prop` is not one.
+fn text_prop(
+    prop: &hozo_ir::PassthroughProp,
+    source: &str,
+    attrs: &mut String,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> bool {
+    let mut not_on_web = |message: String| {
+        diagnostics.push(Diagnostic {
+            code: DiagnosticCode::NotWiredOnWeb,
+            severity: Severity::Warning,
+            message,
+            span: prop.span.0,
+        });
+    };
+    let attribute = match prop.name.as_deref() {
+        Some("numberOfLines") => {
+            let lines = prop.literal.as_deref().and_then(|text| text.parse().ok());
+            if lines.is_some_and(|lines: f64| lines > MAX_LINES) {
+                not_on_web(format!(
+                    "`numberOfLines` cuts text to at most {MAX_LINES} lines on Web, so this text is \
+                     shown whole there. `line-clamp-[n]` takes any number on both platforms."
+                ));
+            }
+            "data-hozo-lines"
+        }
+        Some("selectable") => "data-hozo-selectable",
+        Some("ellipsizeMode") => {
+            if prop.literal.as_deref() != Some("tail") {
+                not_on_web(
+                    "`ellipsizeMode` has no effect on Web: cut text always ends in an ellipsis \
+                     there, which is `tail`."
+                        .to_string(),
+                );
+            }
+            return true;
+        }
+        _ => return false,
+    };
+    attrs.push_str(&format!(
+        " {attribute}={{{}}}",
+        attribute_value_source(source, prop.span)
+    ));
+    true
+}
+
 /// Every passthrough prop, in source order, after the modeled ones.
 pub(crate) fn emit(
     element: Element<'_>,
@@ -130,6 +186,12 @@ pub(crate) fn emit(
                         &format!(" {}={{((value) => typeof value === 'string' ? value.replace(/\\S/, 'hozo-candidate-owner hozo-candidate-slot-owner $&') : value)(", slot.class_prop), ")}");
                 continue;
             }
+        }
+        if node.primitive == Primitive::Text
+            && !is_hozo_component
+            && text_prop(prop, source, attrs, cx.diagnostics)
+        {
+            continue;
         }
         // React Native accepts a recursively nested StyleProp array; React
         // DOM accepts one object. Passing the array through does not throw:
