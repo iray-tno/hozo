@@ -3,6 +3,7 @@ import {
   ActionSchema,
   type CatalogComponentSchemaEntry,
   ChildListSchema,
+  DataBindingSchema,
   DynamicBooleanSchema,
   DynamicStringSchema,
 } from './protocol.ts'
@@ -48,6 +49,26 @@ export const ButtonSchema = z
     size: z.enum(['sm', 'md']).optional(),
     disabled: DynamicBooleanSchema.optional(),
     action: ActionSchema.optional(),
+  })
+  .strict()
+
+// An input's `value` has to be a binding: a literal would leave what the user
+// enters nowhere to go, and the control would never change.
+export const TextFieldSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    disabled: DynamicBooleanSchema.optional(),
+  })
+  .strict()
+
+export const CheckBoxSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    disabled: DynamicBooleanSchema.optional(),
   })
   .strict()
 
@@ -99,6 +120,22 @@ export const hozoUiSchemaCatalog = {
         name: 'Button',
         description: 'Interactive button with bounded tone/size tokens and A2UI action dispatch.',
         schema: ButtonSchema,
+      },
+    ],
+    [
+      'TextField',
+      {
+        name: 'TextField',
+        description: 'Labelled single-line text input, written back to the bound value.',
+        schema: TextFieldSchema,
+      },
+    ],
+    [
+      'CheckBox',
+      {
+        name: 'CheckBox',
+        description: 'Labelled checkbox, written back to the bound value.',
+        schema: CheckBoxSchema,
       },
     ],
   ]),

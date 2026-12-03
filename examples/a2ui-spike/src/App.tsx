@@ -5,6 +5,7 @@ import {
   deploymentStatusV091Messages,
   deploymentUnblockUpdates,
   invalidClassNameMessage,
+  rollbackFormMessages,
   SURFACE_ID,
 } from './fixtures.ts'
 import { hozoUiCatalog } from './hozo-catalog.tsx'
@@ -13,7 +14,7 @@ import { A2uiSurface } from './renderer.ts'
 
 export interface A2uiSpikeHandle {
   applyUnblock(): RendererToAgentErrorMessage[]
-  loadVersion(version: '1.0' | 'v0.9.1'): RendererToAgentErrorMessage[]
+  loadVersion(version: '1.0' | 'v0.9.1' | 'form'): RendererToAgentErrorMessage[]
   sendInvalidClassName(): RendererToAgentErrorMessage[]
   getActions(): readonly RendererToAgentActionMessage[]
   getErrors(): readonly RendererToAgentErrorMessage[]
@@ -60,7 +61,11 @@ export function App() {
           })
         }
         return state.store.processMessages(
-          version === '1.0' ? deploymentStatusV1Messages : deploymentStatusV091Messages,
+          version === 'form'
+            ? rollbackFormMessages
+            : version === '1.0'
+              ? deploymentStatusV1Messages
+              : deploymentStatusV091Messages,
         )
       },
       sendInvalidClassName: () => state.store.processMessage(invalidClassNameMessage),

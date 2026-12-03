@@ -37,6 +37,12 @@ Keeping the renderer inside Hozo's own stack costs **1,057 lines** of TypeScript
 5. **Real Native Hozo bug surfaced by live A2UI updates ([#2273](https://github.com/iray-tno/hozo/issues/2273), fixed in [#2284](https://github.com/iray-tno/hozo/pull/2284)).**
    Running live `updateDataModel` updates across both platforms exposed a bug in `packages/primitives/src/pressable.native.tsx` where `TransitionPressable` cached initial `colorRanges` in a `useRef` and only updated them on pointer/focus callbacks — causing an in-place `disabled={true} -> false` flip on `<Button tone="accent" />` to turn the label `#ffffff` while leaving `backgroundColor` stuck at `#f1f5f9`. Fixed in [#2284](https://github.com/iray-tno/hozo/pull/2284); `scripts/check-native-parity.test.mjs` now asserts full in-place unlocked Web vs Native parity directly on the mounted Native tree.
 
+## User input
+
+`TextField` and `CheckBox` (`@hozo/ui`'s `Field`, `Input` and `Checkbox`) write what the user enters to the data their `value` is bound to. The write is local. The agent receives it in the next action whose `context` reads the same path, and answers a rejected submit by setting the path `error` is bound to. `value` has to be a binding; a literal fails validation, because the control could never change.
+
+Not implemented: `sendDataModel`, client-side `checks`, and the other input types.
+
 ## Measured verification
 
 Run from repository root:
@@ -49,10 +55,10 @@ node --test scripts/native-hosts.test.mjs scripts/turbo-source-inputs.test.mjs
 
 Measured results:
 
-- **`@hozo/example-a2ui-spike test`**: `vite build` succeeds (zero diagnostics from `hozo-catalog.tsx`), **9/9 tests pass**, `tsc -p . --noEmit` exits 0:
+- **`@hozo/example-a2ui-spike test`**: `vite build` succeeds (zero diagnostics from `hozo-catalog.tsx`), **10/10 tests pass**, `tsc -p . --noEmit` exits 0:
   - `scripts/check-runtime.test.mjs` (**6/6**): DOM-free engine/renderer, v1.0 vs v0.9.1 equivalence, reactive `updateDataModel` + null deletion + action dispatch, strict rejection of `className`/invalid tones/`Surface`, cycle & `allowedChildren` guards, JSON Schema 2020-12 export.
   - `scripts/check-web-a2ui.test.mjs` (**1/1**): real Vite production bundle in headless Chromium — verifies compiled Hozo DOM, zero `<a2ui-react-*>` custom elements, live `updateDataModel` unblock, click action dispatch, strict rejection, and `v0.9.1` compatibility.
-  - `scripts/check-native-parity.test.mjs` (**2/2**): compiles the exact same `hozo-catalog.tsx` + `@hozo/ui` sources with `transformHozoSource` and real `@hozo/ui/src/theme.css` (`HTMLElement === undefined`, `document === undefined`), and compares resolved styles against Chromium across all 5 components (`Card`, `Stack` col/row, `Text` heading/body/caption, `Alert`, `Button` locked + live in-place unlocked) plus identical dispatched `action` payloads (`approve_release`, `rollback_release`).
+  - `scripts/check-native-parity.test.mjs` (**3/3**): compiles the exact same `hozo-catalog.tsx` + `@hozo/ui` sources with `transformHozoSource` and real `@hozo/ui/src/theme.css` (`HTMLElement === undefined`, `document === undefined`), and compares resolved styles against Chromium across all 5 components (`Card`, `Stack` col/row, `Text` heading/body/caption, `Alert`, `Button` locked + live in-place unlocked) plus identical dispatched `action` payloads (`approve_release`, `rollback_release`).
 - **Security audit**: `pnpm audit --audit-level=high` exits 0 (0 high, 0 critical; zero changes to `pnpm-workspace.yaml`).
 - **Native host guardrail**: `scripts/native-hosts.test.mjs` confirms zero HTML elements in any module React Native can load.
 

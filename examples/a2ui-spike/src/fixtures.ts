@@ -340,3 +340,69 @@ export const cyclicGraphMessage = {
     ],
   },
 }
+
+/** A form: what the user enters comes back in the submit action's context. */
+export const rollbackFormMessages: readonly AgentToRendererMessage[] = [
+  {
+    version: '1.0',
+    createSurface: {
+      surfaceId: SURFACE_ID,
+      catalogId: HOZO_A2UI_CATALOG_ID,
+      components: [
+        { id: 'root', component: 'Stack', children: ['reason', 'targets', 'submit'] },
+        {
+          id: 'reason',
+          component: 'TextField',
+          label: 'Reason',
+          description: 'Shown in the release log.',
+          value: { '@path': '/form/reason' },
+          error: { '@path': '/form/reasonError' },
+        },
+        {
+          id: 'targets',
+          component: 'Stack',
+          children: { componentId: 'target', path: '/form/targets' },
+        },
+        {
+          id: 'target',
+          component: 'CheckBox',
+          label: { '@path': 'name' },
+          value: { '@path': 'selected' },
+        },
+        {
+          id: 'submit',
+          component: 'Button',
+          label: 'Request rollback',
+          action: {
+            event: {
+              name: 'request_rollback',
+              context: {
+                reason: { '@path': '/form/reason' },
+                targets: { '@path': '/form/targets' },
+              },
+            },
+          },
+        },
+      ],
+      dataModel: {
+        form: {
+          reason: '',
+          targets: [
+            { name: 'Web', selected: false },
+            { name: 'Android', selected: true },
+          ],
+        },
+      },
+    },
+  },
+]
+
+/** The agent's answer to a submit it rejects. */
+export const rollbackFormRejection: AgentToRendererMessage = {
+  version: '1.0',
+  updateDataModel: {
+    surfaceId: SURFACE_ID,
+    path: '/form/reasonError',
+    value: 'Say which incident this is for.',
+  },
+}
