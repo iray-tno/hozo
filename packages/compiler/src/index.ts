@@ -161,12 +161,16 @@ export interface CompiledNativeComponent {
   /// tag the author wrote and the compiler carried verbatim is not in
   /// here, which is the distinction a regular expression could not make.
   nativeImports: string[]
-  /// UTF-16 code-unit offset just inside the enclosing function's `{` -- the only safe
+  /// UTF-16 code-unit offset just inside the enclosing component's `{` -- the only safe
   /// place for `prelude`, since a hook must be called unconditionally and
   /// in the same order every render. Absent (`null`/`undefined` -- napi
   /// marshals a Rust `None` as `undefined`) when this JSX isn't inside a
   /// function body a statement can go in: module scope, or a concise arrow.
   hookSlot: number | null | undefined
+  /// Offsets just inside the `[` of each `useMemo`/`useCallback` dependency
+  /// list around this JSX. `prelude`'s bindings go there too, or the memoized
+  /// JSX keeps the first value it read.
+  hookDeps: number[]
   diagnostics: CompileDiagnostic[]
   spanStart: number
   spanEnd: number

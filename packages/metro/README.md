@@ -82,7 +82,9 @@ export function Card() {
 }
 ```
 
-The hook has to be a statement. Inlining the call into the JSX (`style={[a, useHozoDark() && b]}`) breaks the rules of hooks as soon as the element sits behind a conditional, so JSX at module scope or in a concise arrow body (`() => <View className="dark:..." />`) is a build error naming the fix.
+The hook has to be a statement. Inlining the call into the JSX (`style={[a, useHozoDark() && b]}`) breaks the rules of hooks as soon as the element sits behind a conditional, so JSX at module scope or in a component with a concise arrow body (`const Card = () => <View className="dark:..." />`) is a build error naming the fix.
+
+A `renderItem` or `.map` callback is not a component, so its hook goes to the component around it. If a `useMemo` or `useCallback` is in between, the value is added to its dependency list, and the rows follow a theme change. With no component around the callback, it is a build error too.
 
 `@hozo/engine` keeps **one** subscription per app, not one per component, and its snapshot is a coarse value — the breakpoint's name rather than the raw width. A resize that doesn't cross a breakpoint therefore re-renders nothing, and Android's keyboard-driven dimension events never reach it at all, since only width is an input.
 

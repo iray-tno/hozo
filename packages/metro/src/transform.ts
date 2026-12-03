@@ -456,6 +456,7 @@ function finishNativeTransform(
   // hook. The binding is function-scoped, so a second `const` would be a
   // redeclaration -- and a second call would change the hook order.
   const declaredPerSlot = new Map<number, Set<string>>()
+  const listedPerDeps = new Map<number, Set<string>>()
 
   components.forEach((component: CompiledNativeComponent, index: number) => {
     edits.push({
@@ -480,16 +481,26 @@ function finishNativeTransform(
     }
     if (component.hookSlot === null || component.hookSlot === undefined) {
       // A hook needs a statement position. There isn't one at module
-      // scope or in a concise arrow body, and inlining the call into the
-      // JSX would break the rules of hooks the moment the element sits
-      // behind a conditional. Nor in a class component's `render`, where
+      // scope or in a component's concise arrow body, and inlining the call
+      // into the JSX would break the rules of hooks the moment the element
+      // sits behind a conditional. Nor in a `renderItem` or `.map` callback
+      // with no component around it, which runs once per row (#2550). Nor in a class component's `render`, where
       // any hook is an invalid call (#1183).
       throw new Error(
         `[hozo] ${filename}: \`dark:\` and breakpoint variants need a React hook, which can ` +
           `only go inside a component function -- not at module scope, in a concise arrow body, ` +
-          `or in a class component's render. Move this JSX into a function component with a ` +
-          `block body (\`function C() { return <View .../> }\`).`,
+          `in a callback outside a component, or in a class component's render. Move this JSX ` +
+          `into a function component of its own with a block body ` +
+          `(\`function Row() { return <View .../> }\`) and render that (\`<Row />\`).`,
       )
+    }
+
+    for (const at of component.hookDeps) {
+      const listed = listedPerDeps.get(at) ?? new Set<string>()
+      for (const line of component.prelude) {
+        listed.add(line.slice('const '.length, line.indexOf(' =')))
+      }
+      listedPerDeps.set(at, listed)
     }
 
     const already = declaredPerSlot.get(component.hookSlot) ?? new Set<string>()
@@ -508,6 +519,10 @@ function finishNativeTransform(
       })
     }
   })
+
+  for (const [at, listed] of listedPerDeps) {
+    edits.push({ start: at, end: at, text: `${[...listed].join(', ')}, ` })
+  }
 
   let next = code
   for (const edit of [...edits].sort((a, b) => b.start - a.start)) {
