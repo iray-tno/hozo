@@ -45,7 +45,11 @@ function loadAdapter(platform = 'android') {
     useMemo: (fn) => fn(),
     useContext: () => context,
   }
+  // One instance per module, as Metro gives: the entry's registration has to
+  // reach the registry `svg.native.tsx` reads (#2503).
+  const modules = new Map()
   const evaluate = (file) => {
+    if (modules.has(file)) return modules.get(file)
     const input = readFileSync(svgRoot + file, 'utf8')
     const source = transformHozoSource(input, svgRoot + file) ?? input
     // The owner delegates to upstream, never back into its own corrected ABI.
@@ -73,13 +77,16 @@ function loadAdapter(platform = 'android') {
       if (name === './filter-elements.ts') return evaluate('filter-elements.ts')
       if (name === './filter-graph.ts') return evaluate('filter-graph.ts')
       if (name === './skia-filters.ts') return evaluate('skia-filters.ts')
+      if (name === './skia-registry.native.ts') return evaluate('skia-registry.native.ts')
       if (name === './skia-svg.native.tsx') return evaluate('skia-svg.native.tsx')
+      if (name === './svg.native.tsx') return evaluate('svg.native.tsx')
       if (name === './svg-link.native.tsx') return { SvgLink: 'SvgLink' }
       // `Icon` draws with upstream elements directly and is not part of the
       // blur correction this file checks.
       if (name === './icon.native.tsx') return { Icon: 'Icon' }
       throw new Error(`Unexpected dependency: ${name}`)
     }, module)
+    modules.set(file, module.exports)
     return module.exports
   }
   return {

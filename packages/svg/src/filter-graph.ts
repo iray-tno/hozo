@@ -9,6 +9,8 @@ import {
   type SvgNumberProp,
 } from './filter-elements.ts'
 
+export { hasHozoSkiaFilter } from './filter-elements.ts'
+
 export interface SvgFilterRect {
   x?: SvgNumberProp
   y?: SvgNumberProp
@@ -355,29 +357,6 @@ function svgElementKey(type: unknown): string | undefined {
     }
   }
   return undefined
-}
-
-/**
- * Returns `true` when an `<Svg>` tree contains any of Hozo's 16 self-implemented
- * extended SVG filter elements, so Native `<Svg>` engages the Skia filter
- * renderer only where needed and keeps ordinary SVGs on `react-native-svg`.
- */
-export function hasHozoSkiaFilter(children: ReactNode): boolean {
-  let found = false
-  const visit = (nodes: ReactNode) => {
-    if (found) return
-    Children.forEach(nodes, (child) => {
-      if (found || !isValidElement(child)) return
-      if (hozoSkiaFilterNameOf(child.type) !== undefined) {
-        found = true
-        return
-      }
-      const props = child.props as { children?: ReactNode }
-      if (props.children !== undefined) visit(props.children)
-    })
-  }
-  visit(children)
-  return found
 }
 
 function commonPrimitiveFields(props: Record<string, unknown>): ParsedFilterPrimitiveBase {

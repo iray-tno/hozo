@@ -221,21 +221,31 @@ function executeHozoSkiaProbe(name: HozoSkiaFilterName): boolean {
 }
 
 /**
- * Verifies both static Native wiring (`index.native.tsx` -> `SkiaFilteredSvg`)
+ * Verifies both static Native wiring (`svg.native.tsx` asks the registry for
+ * the renderer, and `index.native.tsx` registers `SkiaFilteredSvg` in it, #2503)
  * and dynamic Skia DAG compilation (`extractSvgFilterScene` -> `renderSvgFilterSceneToPicture`)
  * for each of Hozo's 16 self-implemented extended SVG filter primitives.
  */
-export function hozoSkiaFilterBacked(name: string, facade: string, skiaHost: string): boolean {
+export function hozoSkiaFilterBacked(
+  name: string,
+  facade: string,
+  skiaHost: string,
+  entry: string,
+): boolean {
   if (!Object.hasOwn(EXPECTED_SKIA_OP, name)) return false
   const skiaName = name as HozoSkiaFilterName
   const exported = facade.split(`export const ${name}`)[1]?.split(/\bexport const\b/)[0] ?? ''
   const staticWired =
     new RegExp(`createHozoFilterElement<[^>]+>\\('${name}'\\)`).test(exported) &&
     !new RegExp(`NativeSvg\\.${name}\\b`).test(exported) &&
-    /import \{[^}]*\bhasHozoSkiaFilter\b[^}]*\} from '\.\/filter-graph\.ts'/.test(facade) &&
-    /import \{[^}]*\bSkiaFilteredSvg\b[^}]*\} from '\.\/skia-svg\.native\.tsx'/.test(facade) &&
+    /import \{[^}]*\bhasHozoSkiaFilter\b[^}]*\} from '\.\/filter-elements\.ts'/.test(facade) &&
+    /import \{[^}]*\bskiaFilteredSvg\b[^}]*\} from '\.\/skia-registry\.native\.ts'/.test(facade) &&
     /if \(hasHozoSkiaFilter\(props\.children\)\)/.test(facade) &&
-    /<SkiaFilteredSvg \{\.\.\.props\} ref=\{ref\} \/>/.test(facade) &&
+    /const Filtered = skiaFilteredSvg\(\)/.test(facade) &&
+    /<Filtered \{\.\.\.props\} ref=\{ref\} \/>/.test(facade) &&
+    /import \{[^}]*\bSkiaFilteredSvg\b[^}]*\} from '\.\/skia-svg\.native\.tsx'/.test(entry) &&
+    /^registerSkiaFilteredSvg\(SkiaFilteredSvg\)$/m.test(entry) &&
+    /export \* from '\.\/svg\.native\.tsx'/.test(entry) &&
     /require\('@shopify\/react-native-skia'\)/.test(skiaHost) &&
     /extractSvgFilterScene\(/.test(skiaHost) &&
     /renderSvgFilterSceneToPicture\(/.test(skiaHost) &&
@@ -412,7 +422,8 @@ export function svgFilterScorecard() {
   for (const name of NATIVE_BACKED) {
     if (!names.includes(name)) throw new Error(`${name} disappeared from upstream's public API`)
   }
-  const nativeFacade = readFileSync(path.join(svgRoot, 'src/index.native.tsx'), 'utf8')
+  const nativeFacade = readFileSync(path.join(svgRoot, 'src/svg.native.tsx'), 'utf8')
+  const nativeEntry = readFileSync(path.join(svgRoot, 'src/index.native.tsx'), 'utf8')
   const nativeAdapters = readFileSync(path.join(svgRoot, 'src/blur.native.tsx'), 'utf8')
   const skiaHost = readFileSync(path.join(svgRoot, 'src/skia-svg.native.tsx'), 'utf8')
   const namespace = Svg as unknown as Record<string, ElementType | undefined>
@@ -515,7 +526,8 @@ export function Effect() { return <Svg><Svg.Defs>${effect}</Svg.Defs><Svg.Rect f
       ? 'none'
       : upstreamNative === 'backed' && svgFilterDelegates(name, nativeFacade, nativeAdapters)
         ? 'upstream'
-        : upstreamNative === 'stub' && hozoSkiaFilterBacked(name, nativeFacade, skiaHost)
+        : upstreamNative === 'stub' &&
+            hozoSkiaFilterBacked(name, nativeFacade, skiaHost, nativeEntry)
           ? 'hozo-skia'
           : 'none'
     const native = nativeBacking !== 'none'

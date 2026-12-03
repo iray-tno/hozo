@@ -7,7 +7,7 @@ import { hozoSkiaFilterBacked, svgFilterDelegates, svgFilterScorecard } from './
 test('reviewed blur adapters count delegation without hiding broken platform or graph wiring', () => {
   const require = createRequire(import.meta.url)
   const root = require.resolve('@hozo/svg/package.json').replace('package.json', 'src/')
-  const facade = readFileSync(`${root}index.native.tsx`, 'utf8')
+  const facade = readFileSync(`${root}svg.native.tsx`, 'utf8')
   const adapters = readFileSync(`${root}blur.native.tsx`, 'utf8')
   for (const [name, adapter] of [
     ['FeGaussianBlur', 'AndroidGaussianBlur'],
@@ -61,11 +61,12 @@ test('the optional Native SVG and Skia peers are declared optional and not runti
 test('hozoSkiaFilterBacked verifies Native Skia routing and fails on unwired facades', () => {
   const require = createRequire(import.meta.url)
   const root = require.resolve('@hozo/svg/package.json').replace('package.json', 'src/')
-  const facade = readFileSync(`${root}index.native.tsx`, 'utf8')
+  const facade = readFileSync(`${root}svg.native.tsx`, 'utf8')
+  const entry = readFileSync(`${root}index.native.tsx`, 'utf8')
   const skiaHost = readFileSync(`${root}skia-svg.native.tsx`, 'utf8')
 
-  assert.equal(hozoSkiaFilterBacked('FeTurbulence', facade, skiaHost), true)
-  assert.equal(hozoSkiaFilterBacked('FeGaussianBlur', facade, skiaHost), false)
+  assert.equal(hozoSkiaFilterBacked('FeTurbulence', facade, skiaHost, entry), true)
+  assert.equal(hozoSkiaFilterBacked('FeGaussianBlur', facade, skiaHost, entry), false)
   assert.equal(
     hozoSkiaFilterBacked(
       'FeTurbulence',
@@ -74,17 +75,26 @@ test('hozoSkiaFilterBacked verifies Native Skia routing and fails on unwired fac
         'NativeSvg.FeTurbulence',
       ),
       skiaHost,
+      entry,
     ),
     false,
   )
   assert.equal(
     hozoSkiaFilterBacked(
       'FeTurbulence',
-      facade.replace(
-        '<SkiaFilteredSvg {...props} ref={ref} />',
-        '<NativeSvg.Svg {...props} ref={ref} />',
-      ),
+      facade.replace('<Filtered {...props} ref={ref} />', '<NativeSvg.Svg {...props} ref={ref} />'),
       skiaHost,
+      entry,
+    ),
+    false,
+  )
+  // A root that asks a registry nobody fills draws no filter (#2503).
+  assert.equal(
+    hozoSkiaFilterBacked(
+      'FeTurbulence',
+      facade,
+      skiaHost,
+      entry.replace('registerSkiaFilteredSvg(SkiaFilteredSvg)', ''),
     ),
     false,
   )
@@ -93,6 +103,7 @@ test('hozoSkiaFilterBacked verifies Native Skia routing and fails on unwired fac
       'FeTurbulence',
       facade,
       skiaHost.replace('renderSvgFilterSceneToPicture(', 'noop('),
+      entry,
     ),
     false,
   )

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Children, isValidElement, type ReactNode } from 'react'
 
 export type SvgNumberProp = number | string
 export type SvgNumberArrayProp = number | string | readonly number[]
@@ -194,4 +194,27 @@ export function hozoSkiaFilterNameOf(type: unknown): HozoSkiaFilterName | undefi
   const record = type as { [HOZO_SKIA_FILTER_SYMBOL]?: unknown }
   const value = record[HOZO_SKIA_FILTER_SYMBOL]
   return typeof value === 'string' ? (value as HozoSkiaFilterName) : undefined
+}
+
+/**
+ * Returns `true` when an `<Svg>` tree contains any of Hozo's 16 self-implemented
+ * extended SVG filter elements, so Native `<Svg>` engages the Skia filter
+ * renderer only where needed and keeps ordinary SVGs on `react-native-svg`.
+ */
+export function hasHozoSkiaFilter(children: ReactNode): boolean {
+  let found = false
+  const visit = (nodes: ReactNode) => {
+    if (found) return
+    Children.forEach(nodes, (child) => {
+      if (found || !isValidElement(child)) return
+      if (hozoSkiaFilterNameOf(child.type) !== undefined) {
+        found = true
+        return
+      }
+      const props = child.props as { children?: ReactNode }
+      if (props.children !== undefined) visit(props.children)
+    })
+  }
+  visit(children)
+  return found
 }
