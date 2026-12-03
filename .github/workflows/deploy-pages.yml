@@ -85,6 +85,23 @@ jobs:
           mkdir -p apps/landing/dist/storybook
           cp -r examples/storybook-demo/storybook-static/* apps/landing/dist/storybook/
 
+      # What earlier deploys could not send. The newest file a run of main left,
+      # whichever run that was: a run that never deployed leaves none. A fork's
+      # branch can be called main too, so the repository is checked as well.
+      - name: Fetch the search notifications still to send
+        continue-on-error: true
+        run: |
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=search-notify-pending&per_page=100" --jq '
+            [.artifacts[] | select((.expired | not)
+              and .workflow_run.head_branch == "main"
+              and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name search-notify-pending --dir search-notify-pending
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       # Before the deploy, the live sitemap is still the previous one, so this
       # is the moment to list the pages the deploy changes. Never fails.
       - name: List changed pages for search engines
@@ -93,6 +110,7 @@ jobs:
           --built apps/landing/dist/sitemap.xml
           --live https://iray-tno.github.io/hozo/sitemap.xml
           --out search-notify
+          --pending search-notify-pending/pending.json
       - uses: actions/upload-artifact@v6
         with:
           name: search-notify
@@ -298,6 +316,19 @@ jobs:
           export_environment_variables: false
       - name: Notify search engines
         continue-on-error: true
-        run: node apps/landing/scripts/notify-search-engines.mjs submit --changes search-notify/changes.json
+        run: >-
+          node apps/landing/scripts/notify-search-engines.mjs submit
+          --changes search-notify/changes.json
+          --pending-out pending.json
         env:
           GOOGLE_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+      # For the next deploy's build job. Kept for a month because the only
+      # deploy in a quiet week is the scheduled one, seven days after the last.
+      - uses: actions/upload-artifact@v6
+        continue-on-error: true
+        with:
+          name: search-notify-pending
+          path: pending.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 30
