@@ -259,6 +259,44 @@ test('a component names its catalog with or without the @, but not both', () => 
   )
 })
 
+test('a button waits for conditions computed from what the user entered', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  const call = (name, args) => ({ '@call': name, args })
+  const deleteButton = (disabled) => ({
+    id: 'delete',
+    component: 'Button',
+    label: 'Delete',
+    disabled,
+  })
+  const send = (disabled) =>
+    store.processMessage({
+      version: '1.0',
+      updateComponents: { surfaceId: SURFACE_ID, components: [deleteButton(disabled)] },
+    })
+  store.processMessages(deploymentStatusV1Messages)
+  const ready = call('and', {
+    values: [{ '@path': '/understood' }, call('required', { value: { '@path': '/reason' } })],
+  })
+  assert.deepEqual(send(call('not', { value: ready })), [])
+  const disabled = () => {
+    const surface = store.getSurface(SURFACE_ID)
+    return store.resolveProps(surface, surface.components.get('delete'), '/').disabled
+  }
+  assert.equal(disabled(), true)
+  store.writeValue(SURFACE_ID, { '@path': '/understood' }, '/', true)
+  assert.equal(disabled(), true)
+  store.writeValue(SURFACE_ID, { '@path': '/reason' }, '/', 'Unused')
+  assert.equal(disabled(), false)
+
+  for (const wrong of [
+    call('eval', { value: true }),
+    call('not', {}),
+    call('not', { value: call('constructor', {}) }),
+  ]) {
+    assert.equal(send(wrong)[0].error.code, 'VALIDATION_FAILED')
+  }
+})
+
 test('A2uiSurface guards cyclic component graphs and enforces allowedChildren', async (t) => {
   const errors = []
   const store = createA2uiStore({

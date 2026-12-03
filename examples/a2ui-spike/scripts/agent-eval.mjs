@@ -31,6 +31,7 @@ Messages (each also has "version": "1.0"):
 
 Components are a flat list that refers to children by id. The one with id "root" is shown.
 A value can be bound to the data model with {"@path": "/a/b"}.
+A boolean can be computed with {"@call": "name", "args": {...}} from the catalog's functions.
 "children": {"componentId": "row", "path": "/rows"} repeats a component for each item; inside it, a path without a leading slash is relative to the item.
 
 surfaceId: ${SURFACE_ID}
@@ -96,7 +97,12 @@ function driver(page) {
   return {
     page,
     seeText: (text) => page.getByText(text).first().waitFor(),
-    press: (name) => page.getByRole('button', byName(name)).click(),
+    // By what is written on it: a model may give it a longer accessible name.
+    press: (text) =>
+      page
+        .getByRole('button')
+        .filter({ has: page.getByText(text, { exact: true }) })
+        .click(),
     toggle: (name) => page.getByRole('checkbox', byName(name)).click(),
     // A date field has no type of its own here, so every field is a textbox.
     fill: (name, text) => page.getByRole('textbox', { name }).fill(text),

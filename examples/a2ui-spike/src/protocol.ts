@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { a2uiFunctions, FunctionCallSchema } from './functions.ts'
 
 export const SUPPORTED_PROTOCOL_VERSIONS = ['1.0', 'v0.9.1', 'v0.9'] as const
 export type ProtocolVersion = (typeof SUPPORTED_PROTOCOL_VERSIONS)[number]
@@ -32,7 +33,7 @@ export function bindingPath(binding: DataBinding): string {
 export const DynamicStringSchema = z.union([z.string(), DataBindingSchema])
 export type DynamicString = z.infer<typeof DynamicStringSchema>
 
-export const DynamicBooleanSchema = z.union([z.boolean(), DataBindingSchema])
+export const DynamicBooleanSchema = z.union([z.boolean(), DataBindingSchema, FunctionCallSchema])
 export type DynamicBoolean = z.infer<typeof DynamicBooleanSchema>
 
 export const DynamicNumberSchema = z.union([z.number(), DataBindingSchema])
@@ -45,8 +46,10 @@ export const DynamicValueSchema: z.ZodType<unknown> = z.lazy(() =>
     z.boolean(),
     z.null(),
     DataBindingSchema,
+    FunctionCallSchema,
     z.array(DynamicValueSchema),
-    z.record(z.string(), DynamicValueSchema),
+    // A key starting with `@` is a directive, never data.
+    z.record(z.string().regex(/^[^@]/), DynamicValueSchema),
   ]),
 )
 
@@ -340,12 +343,27 @@ export function exportCatalogJsonSchema(catalog: {
     anyComponent.push({ $ref: `#/components/${name}` })
   }
 
+  const functions: Record<string, unknown> = {}
+  for (const [name, { description, args }] of Object.entries(a2uiFunctions)) {
+    functions[name] = {
+      type: 'object',
+      description,
+      returnType: 'boolean',
+      properties: {
+        '@call': { const: name },
+        args: z.toJSONSchema(args, { target: 'draft-2020-12' }),
+      },
+      required: ['@call', 'args'],
+    }
+  }
+
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     catalogId: catalog.id,
     protocolVersion: '1.0',
     ...(catalog.description ? { description: catalog.description } : {}),
     components,
+    functions,
     $defs: {
       anyComponent: { oneOf: anyComponent },
     },

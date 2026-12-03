@@ -1,6 +1,7 @@
 import { cx, Text, View } from '@hozo/core'
 import { Alert, Button, Card, Checkbox, Field, Input, Stack } from '@hozo/ui'
 import { type A2uiCatalogComponent, defineA2uiCatalog, defineA2uiComponent } from './engine.ts'
+import { toBoolean } from './functions.ts'
 import {
   AlertSchema,
   ButtonSchema,
@@ -137,7 +138,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
       schema: ButtonSchema,
       presenter: ({ props, accessibility, dispatch }) => {
         const action = props.action as A2uiAction | undefined
-        const disabled = Boolean(props.disabled)
+        const disabled = toBoolean(props.disabled)
         return (
           <Button
             tone={props.tone as 'accent' | 'neutral' | 'quiet' | 'danger' | undefined}
@@ -167,7 +168,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
               {...(accessibility.label ? { accessibilityLabel: accessibility.label } : {})}
               value={textOf(props.value) ?? ''}
               onChangeText={(text) => write('value', text)}
-              disabled={props.disabled === true}
+              disabled={toBoolean(props.disabled)}
             />
           )}
         </Field>
@@ -181,7 +182,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
         <Checkbox
           checked={props.value === true}
           onCheckedChange={(checked) => write('value', checked)}
-          disabled={props.disabled === true}
+          disabled={toBoolean(props.disabled)}
           accessibilityLabel={accessibility.label}
         >
           {textOf(props.label) ?? ''}

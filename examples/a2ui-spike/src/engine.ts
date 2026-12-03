@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
+import { a2uiFunctions, isFunctionCall } from './functions.ts'
 import {
   type A2uiAction,
   type AccessibilityAttributes,
@@ -509,6 +510,10 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
     if (isDataBinding(value)) {
       const absolute = resolvePointerPath(bindingPath(value), scopePath)
       return getAtPointer(surface.dataModel, absolute)
+    }
+    if (isFunctionCall(value)) {
+      const args = resolveDynamicValue(surface, value.args, scopePath)
+      return a2uiFunctions[value['@call']]?.run(args as Record<string, unknown>)
     }
     if (Array.isArray(value)) {
       return value.map((item) => resolveDynamicValue(surface, item, scopePath))

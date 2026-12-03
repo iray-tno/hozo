@@ -76,7 +76,10 @@ export const tasks = [
     events: 'choose_region { region }',
     check: async ({ press, sent }) => {
       await press('Frankfurt')
-      await sent('choose_region', { region: 'Frankfurt' })
+      // The request does not say how to spell the value.
+      await sent('choose_region', { region: 'Frankfurt' }).catch(() =>
+        sent('choose_region', { region: 'frankfurt' }),
+      )
     },
   },
   {
@@ -190,7 +193,6 @@ export const tasks = [
   },
   {
     id: 'gated-button',
-    expressible: false,
     ask: 'Let the user delete the project "atlas". The "Delete" button must stay disabled until they tick "I understand".',
     events: 'delete_project { project }',
     check: async ({ page, toggle, press, sent }) => {

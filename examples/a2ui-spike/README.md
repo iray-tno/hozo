@@ -41,7 +41,9 @@ Keeping the renderer inside Hozo's own stack costs **1,057 lines** of TypeScript
 
 `TextField` and `CheckBox` (`@hozo/ui`'s `Field`, `Input` and `Checkbox`) write what the user enters to the data their `value` is bound to. The write is local. The agent receives it in the next action whose `context` reads the same path, and answers a rejected submit by setting the path `error` is bound to. `value` has to be a binding; a literal fails validation, because the control could never change.
 
-Not implemented: `sendDataModel`, client-side `checks`, and the other input types.
+A boolean can be computed from that data with A2UI's function calls, so a button can wait for a box to be ticked: `disabled: { "@call": "not", "args": { "value": { "@path": "/understood" } } }`. `src/functions.ts` has `and`, `or`, `not` and `required`.
+
+Not implemented: the other functions, `sendDataModel`, client-side `checks`, and the other input types.
 
 ## Can a model use the catalog?
 
@@ -56,9 +58,9 @@ Two runs of 12 requests each, on 2026-12-03:
 
 The one failure was malformed JSON. The requests include a reply to a rejected form and adding a choice while the user is typing.
 
-Two more requests cannot be met by this catalog, and failed every time:
+Two more requests failed every time:
 
-- **A button that stays disabled until a box is ticked.** `disabled` can only be bound to a value, not to its opposite. A2UI's function calls (`@call`) cover this; they are not implemented here.
+- **A button that stays disabled until a box is ticked.** `disabled` could only be bound to a value, not to its opposite. Since function calls were added, both models have built it, in 4 attempts out of 4.
 - **One choice out of several, inside a form.** There is no radio or select component.
 
 ## Measured verification
