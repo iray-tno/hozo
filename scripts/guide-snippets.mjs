@@ -34,6 +34,28 @@ export function readTutorial() {
   )
 }
 
+/** The Native tutorial tells the reader to copy these files verbatim.
+ *  Build from the Web tutorial's actual code, not a second copy in the fixture.
+ */
+export function readNativeTutorial() {
+  const web = new Map(readTutorial().flatMap((step) => step.files.map((file) => [file.path, file])))
+  const native = parseSteps(
+    readFileSync(
+      new URL('../apps/landing/src/content/docs/docs/tutorial-native.md', import.meta.url),
+      'utf8',
+    ),
+  )
+  const shared = ['src/data.ts', 'src/RevenueChart.tsx']
+  return native.map((step, index) => {
+    const name = shared[index]
+    if (!name) return step
+    const file = web.get(name)
+    if (!file || step.files.some(({ path }) => path === name))
+      throw new Error(`${step.title}: expected ${name} only from the Web tutorial`)
+    return { ...step, files: [file, ...step.files] }
+  })
+}
+
 /**
  * A tutorial, as the steps a reader takes. Each `## ` section is one, and
  * its files replace the ones before them, the way a reader pastes over the

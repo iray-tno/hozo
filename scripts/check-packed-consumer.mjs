@@ -25,7 +25,13 @@ import {
   publishManifest,
   WASI_TARGET,
 } from '../packages/compiler/src/native-targets.ts'
-import { BUILT_GUIDES, readGuide, readTutorial, TUTORIAL_STARTER } from './guide-snippets.mjs'
+import {
+  BUILT_GUIDES,
+  readGuide,
+  readNativeTutorial,
+  readTutorial,
+  TUTORIAL_STARTER,
+} from './guide-snippets.mjs'
 import { PACKAGE_NAMES } from './package-metadata.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -374,7 +380,18 @@ async function main() {
       ? []
       : [
           ['web', webPeers, WEB_CONSUMER_PACKAGES],
-          ['native', nativePeers, ['core', 'compiler', 'metro', 'ui', 'native', 'behaviors']],
+          [
+            'native',
+            {
+              ...nativePeers,
+              'react-native-svg': installedVersion('examples/native-demo', 'react-native-svg'),
+              'react-native-safe-area-context': installedVersion(
+                'examples/native-demo',
+                'react-native-safe-area-context',
+              ),
+            },
+            ['core', 'compiler', 'metro', 'ui', 'native', 'behaviors', 'charts'],
+          ],
         ]) {
       const app = path.join(work, kind)
       cpSync(path.join(fixtureRoot, kind), app, { recursive: true })
@@ -402,6 +419,23 @@ async function main() {
       } else {
         try {
           command('metro-autolink-codegen', process.execPath, ['probe.mjs'], app)
+          // Reuse the installed RN project after verifying its original app.
+          // Each new config/Metro process sees exactly the files for that step.
+          for (const [index, step] of readNativeTutorial().entries()) {
+            for (const file of step.files) {
+              const dest = path.join(app, file.path)
+              mkdirSync(path.dirname(dest), { recursive: true })
+              writeFileSync(dest, file.content)
+            }
+            const stepNumber = String(index + 1)
+            pnpm(`typecheck-native-tutorial-step-${stepNumber}`, ['exec', 'tsc', '--noEmit'], app)
+            command(
+              `bundle-native-tutorial-step-${stepNumber}`,
+              process.execPath,
+              ['probe-dashboard.mjs', stepNumber],
+              app,
+            )
+          }
         } finally {
           if (existsSync(path.join(app, 'output')))
             cpSync(path.join(app, 'output'), path.join(output, 'native'), { recursive: true })

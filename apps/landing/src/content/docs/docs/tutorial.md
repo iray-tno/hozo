@@ -397,5 +397,5 @@ and the JavaScript. `npm run preview` serves it to check.
   [Charts](../graphics-and-media/charts/) every chart.
 - [How styles are resolved](../guides/styles/) explains what the build
   compiles and what it leaves to the runtime.
-- [Metro](../getting-started/metro/) sets up a React Native app, where the
-  same components run on iOS and Android.
+- [Build this dashboard on iOS and Android](../tutorial-native/) reuses the
+  data and chart in a React Native app.

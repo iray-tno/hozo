@@ -12,6 +12,7 @@ import {
   parseGuide,
   parseSteps,
   readGuide,
+  readNativeTutorial,
   readTutorial,
   TUTORIAL_STARTER,
 } from './guide-snippets.mjs'
@@ -179,4 +180,39 @@ test('tutorial output problems name what is missing', () => {
     tutorialOutputProblems([{ ...page, content: page.content.replace('jsx("table");', '') }]),
     ['no <table>: a primitive the tutorial names did not lower'],
   )
+})
+
+test('the Native dashboard keeps each numbered step and reuses the Web source', () => {
+  const steps = readNativeTutorial()
+  assert.equal(steps.length, 3)
+  const webFiles = readTutorial().flatMap((step) => step.files)
+  assert.deepEqual(
+    steps.map(({ files }) => files.map(({ path }) => path)),
+    [
+      [
+        'src/data.ts',
+        'metro.config.cjs',
+        'theme.css',
+        'App.tsx',
+        'src/KeyFigures.tsx',
+        'src/DashboardBody.tsx',
+      ],
+      ['src/RevenueChart.tsx', 'src/DashboardBody.tsx'],
+      ['src/RecentOrders.tsx', 'src/DashboardBody.tsx'],
+    ],
+  )
+  for (const [index, name] of ['src/data.ts', 'src/RevenueChart.tsx'].entries())
+    assert.deepEqual(
+      steps[index].files[0],
+      webFiles.find(({ path }) => path === name),
+    )
+
+  assert.deepEqual(steps[0].devDependencies, ['@hozo/metro', '@hozo/compiler'])
+  assert.deepEqual(steps[0].dependencies, [
+    '@hozo/core',
+    '@hozo/ui',
+    'react-native-safe-area-context',
+  ])
+  assert.deepEqual(steps[1].dependencies, ['@hozo/charts', 'react-native-svg'])
+  assert.match(steps[0].files[1].content, /withHozo\([\s\S]*css: 'theme\.css'/)
 })
