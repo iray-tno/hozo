@@ -1063,11 +1063,10 @@ else
         # The range ends, which only a screen reader can confirm on this
         # platform: `uiautomator` reports a node's label, and "start of range"
         # travels in `accessibilityValue.text`, which TalkBack joins on at the
-        # moment it speaks. Inside a picker's dialog the walk goes Next month,
-        # the selected day, and then along the row (the nested dialog above),
-        # so the 10th, the start, comes early and the 12th, the end, two steps
-        # after it. Thirty steps, the budget that dialog needed to cross a
-        # month.
+        # moment it speaks. Inside a picker's dialog the walk goes through the
+        # month buttons and then every enabled day in order, so the 10th is
+        # the thirteenth step and the 12th the fifteenth. Thirty steps, the
+        # budget the dialog above needed to cross a month.
         range_reached=
         for _ in $(seq 1 12); do
           advance || true
@@ -1111,10 +1110,10 @@ else
         fi
 
         # And a choice, which closes the dialog by itself rather than by Back.
-        # The walk goes on from the selected day, the 10th, to the first other
-        # day it reaches, and Enter chooses that one. What is said next is
-        # where focus went when the dialog closed, and the trigger should now
-        # hold the chosen day.
+        # The walk stops at the first day that is not the selected one (the
+        # 3rd, the first that `min` allows), and Enter chooses it. What is said
+        # next is where focus went when the dialog closed, and the trigger
+        # should now hold the chosen day.
         date_reached=
         for _ in $(seq 1 12); do
           advance || true

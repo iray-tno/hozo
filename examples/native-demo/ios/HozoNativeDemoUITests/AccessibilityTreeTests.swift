@@ -217,6 +217,14 @@ final class AccessibilityTreeTests: XCTestCase {
     if press(twentyFifth, "datetime.day") {
       let done = app.buttons["Done"]
       print("HOZO_CHOSEN datetime.openAfterDay=\(done.exists)")
+      // The time half, so the trigger should end up holding both. The screen
+      // behind has a button of the same name, and tapping a query that matches
+      // two elements fails the test; the dialog's is the one that can be hit.
+      let steppers = app.buttons.matching(NSPredicate(format: "label == %@", "Increase Hour"))
+        .allElementsBoundByIndex
+      let stepper = steppers.first { $0.isHittable }
+      print("HOZO_CHOSEN datetime.hourStepped=\(stepper != nil) of:\(steppers.count)")
+      stepper?.tap()
       if press(done, "datetime.done") {
         print("HOZO_CHOSEN datetime.closed=\(waitForAbsence(done))")
       }
