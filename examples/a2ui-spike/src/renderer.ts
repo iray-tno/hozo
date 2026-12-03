@@ -1,6 +1,6 @@
 import { createElement, Fragment, type ReactNode, useSyncExternalStore } from 'react'
 import type { A2uiStore, A2uiSurfaceSnapshot } from './engine.ts'
-import type { ChildList } from './protocol.ts'
+import { type ChildList, isDataBinding } from './protocol.ts'
 
 export interface A2uiSurfaceProps {
   readonly store: A2uiStore
@@ -67,6 +67,10 @@ function renderNode(
     renderChildren,
     dispatch: (action) => {
       store.dispatchAction(surface.surfaceId, record.id, action, scopePath)
+    },
+    write: (prop, value) => {
+      const binding = record.props[prop]
+      if (isDataBinding(binding)) store.writeValue(surface.surfaceId, binding, scopePath, value)
     },
   })
 }
