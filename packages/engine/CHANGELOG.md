@@ -1,5 +1,11 @@
 # @hozo/engine
 
+## 0.7.0
+
+### Minor Changes
+
+- [#2520](https://github.com/iray-tno/hozo/pull/2520) [`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f) Thanks [@iray-tno](https://github.com/iray-tno)! - `ListItem` takes an `onPress`: a press anywhere in the row, for a pointer or a finger, while the row stays a `listitem`, is not a tab stop and is not a button its own controls would be nested in. The keyboard and screen-reader path is a control inside the row; a press on that control is the control's and not the row's, on Native by the responder and on the Web by `hozoRowPress`. The compiler warns (`A11Y_PRESS_WITHOUT_KEYBOARD`) when a row it can read in full has a row press and no control.
+
 ## 0.6.0
 
 ### Patch Changes

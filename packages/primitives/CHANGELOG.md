@@ -1,5 +1,22 @@
 # @hozo/primitives
 
+## 0.7.0
+
+### Patch Changes
+
+- [#2552](https://github.com/iray-tno/hozo/pull/2552) [`10429e5`](https://github.com/iray-tno/hozo/commit/10429e5d7a77a20871d44ac083b0b4d7edcd2606) Thanks [@iray-tno](https://github.com/iray-tno)! - `View`, `Text` and `Image` from `@hozo/core` now take `accessibilityRole` in their Web types, which the compiler already accepted. On the Web, a role known only at runtime (`accessibilityRole={role}`, or one in a spread) now becomes `role`; it used to be copied onto the element as `accessibilityRole`.
+
+- [#2518](https://github.com/iray-tno/hozo/pull/2518) [`6759f8f`](https://github.com/iray-tno/hozo/commit/6759f8f1affb9cb6f99c7843572f8233882ca6f9) Thanks [@iray-tno](https://github.com/iray-tno)! - `Button` on the Web now forwards `onPointerDown`, `aria-roledescription`, `aria-pressed` and `aria-current`, so a dnd-kit sortable handle (`{...attributes} {...listeners}`) announces as sortable and starts a pointer drag, and a list of selectable buttons can mark the open row with `aria-current`. The compiled element already kept them; the uncompiled `Button`, which a spread stays as, dropped them. React Native accepts and drops them, as it does `aria-controls`.
+
+- [#2514](https://github.com/iray-tno/hozo/pull/2514) [`1a4ae8c`](https://github.com/iray-tno/hozo/commit/1a4ae8c36d07a60430b65a543583fb97d83327a2) Thanks [@iray-tno](https://github.com/iray-tno)! - `View`, `Text`, `Image`, the typography primitives (`Paragraph`, `Heading`, …) and the semantic primitives (`Section`, `List`, `ListItem`, …) now accept `data-*` attributes, as `Button` already did. The compiler already wrote them through to the element; TypeScript now accepts them, and the uncompiled components write them to the DOM as well. On Native they pass through to the host view as before.
+
+- [#2481](https://github.com/iray-tno/hozo/pull/2481) [`9537e9f`](https://github.com/iray-tno/hozo/commit/9537e9fc50b274fdea963cf77156a81e69c13eb9) Thanks [@iray-tno](https://github.com/iray-tno)! - Preserve a Web TextInput's `id` when no `nativeID` is supplied, so labels from `Field` stay associated with their inputs and textareas.
+
+- [#2552](https://github.com/iray-tno/hozo/pull/2552) [`fdbc72e`](https://github.com/iray-tno/hozo/commit/fdbc72ee173d418bcff8612fc776d13edfcc4c63) Thanks [@iray-tno](https://github.com/iray-tno)! - `numberOfLines` on a `Text` now cuts the text on the Web, up to 10 lines, and `selectable={false}` stops it being selected. Both used to be copied onto the `<span>`, where they did nothing. `ellipsizeMode` is no longer copied, and a value other than `tail` is reported, since the Web always cuts the end.
+- Updated dependencies [[`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f)]:
+  - @hozo/engine@0.7.0
+  - @hozo/behaviors@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

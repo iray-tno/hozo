@@ -8,18 +8,18 @@
     "preview": "astro preview"
   },
   "stackblitz": {
-    "startCommand": "npm install --no-save --force @hozo/compiler-wasm32-wasi@0.6.0 && npm run dev"
+    "startCommand": "npm install --no-save --force @hozo/compiler-wasm32-wasi@0.7.0 && npm run dev"
   },
   "dependencies": {
     "@astrojs/react": "^6.0.5",
-    "@hozo/core": "^0.6.0",
+    "@hozo/core": "^0.7.0",
     "astro": "^7.2.10",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
-    "@hozo/compiler": "^0.6.0",
-    "@hozo/vite": "^0.6.0",
+    "@hozo/compiler": "^0.7.0",
+    "@hozo/vite": "^0.7.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5"
   }

@@ -1,5 +1,23 @@
 # @hozo/semantics
 
+## 0.7.0
+
+### Minor Changes
+
+- [#2520](https://github.com/iray-tno/hozo/pull/2520) [`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f) Thanks [@iray-tno](https://github.com/iray-tno)! - `ListItem` takes an `onPress`: a press anywhere in the row, for a pointer or a finger, while the row stays a `listitem`, is not a tab stop and is not a button its own controls would be nested in. The keyboard and screen-reader path is a control inside the row; a press on that control is the control's and not the row's, on Native by the responder and on the Web by `hozoRowPress`. The compiler warns (`A11Y_PRESS_WITHOUT_KEYBOARD`) when a row it can read in full has a row press and no control.
+
+### Patch Changes
+
+- [#2514](https://github.com/iray-tno/hozo/pull/2514) [`1a4ae8c`](https://github.com/iray-tno/hozo/commit/1a4ae8c36d07a60430b65a543583fb97d83327a2) Thanks [@iray-tno](https://github.com/iray-tno)! - `View`, `Text`, `Image`, the typography primitives (`Paragraph`, `Heading`, …) and the semantic primitives (`Section`, `List`, `ListItem`, …) now accept `data-*` attributes, as `Button` already did. The compiler already wrote them through to the element; TypeScript now accepts them, and the uncompiled components write them to the DOM as well. On Native they pass through to the host view as before.
+
+- [#2473](https://github.com/iray-tno/hozo/pull/2473) [`2d3ef81`](https://github.com/iray-tno/hozo/commit/2d3ef818a589c83dfa74bd58ba09c801d315ebff) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, using one semantics component no longer loads the rest. `@hozo/semantics` defined its components in its entry, so an app that drew a `Main` or a `Badge` also bundled `Breadcrumb`, `Table`, `Meter` and the disclosure; a screen with one `Main` and one `Badge` drops from 111,848 to 67,377 units of Hozo code in the development bundle.
+
+- [#2516](https://github.com/iray-tno/hozo/pull/2516) [`b34b360`](https://github.com/iray-tno/hozo/commit/b34b36051404c6283aa0dd61fbfff23b3931c725) Thanks [@iray-tno](https://github.com/iray-tno)! - The semantic primitives (`ListItem`, `List`, `Section`, `Article`, …) now accept `ref`, handed to the element they render, as `View` does: a sortable row's `setNodeRef`, a roving-focus list's item refs and scroll-into-view work without dropping to a native `<li>`. The compiled element already carried the ref; TypeScript now accepts it, and the uncompiled components pass it on.
+- Updated dependencies [[`10429e5`](https://github.com/iray-tno/hozo/commit/10429e5d7a77a20871d44ac083b0b4d7edcd2606), [`6759f8f`](https://github.com/iray-tno/hozo/commit/6759f8f1affb9cb6f99c7843572f8233882ca6f9), [`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f), [`1a4ae8c`](https://github.com/iray-tno/hozo/commit/1a4ae8c36d07a60430b65a543583fb97d83327a2), [`9537e9f`](https://github.com/iray-tno/hozo/commit/9537e9fc50b274fdea963cf77156a81e69c13eb9), [`fdbc72e`](https://github.com/iray-tno/hozo/commit/fdbc72ee173d418bcff8612fc776d13edfcc4c63)]:
+  - @hozo/primitives@0.7.0
+  - @hozo/engine@0.7.0
+  - @hozo/behaviors@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

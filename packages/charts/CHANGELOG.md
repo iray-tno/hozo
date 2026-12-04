@@ -1,5 +1,20 @@
 # @hozo/charts
 
+## 0.7.0
+
+### Patch Changes
+
+- [#2560](https://github.com/iray-tno/hozo/pull/2560) [`986aeb9`](https://github.com/iray-tno/hozo/commit/986aeb9c60f00b4a03b7445372b2bf157ed2793e) Thanks [@iray-tno](https://github.com/iray-tno)! - A long category name no longer takes a chart's whole width. Names that do not fit are cut with an ellipsis, and the tooltip and the table still give them in full.
+
+- [#2492](https://github.com/iray-tno/hozo/pull/2492) [`c7747ea`](https://github.com/iray-tno/hozo/commit/c7747ea36cae2b4d68bd81aebaff903c79fe03cd) Thanks [@iray-tno](https://github.com/iray-tno)! - On Web, a `{ light, dark }` palette now follows the page's own `color-scheme` when the root declares one (`light` or `dark`, as a site with a theme switch sets it), and the system colour scheme only when the page offers both or says nothing. A chart on a page switched to light no longer draws its dark palette because the operating system prefers dark.
+
+- [#2493](https://github.com/iray-tno/hozo/pull/2493) [`ac9e4b6`](https://github.com/iray-tno/hozo/commit/ac9e4b6254e67b062e67a3f95d3b041339db2a7c) Thanks [@iray-tno](https://github.com/iray-tno)! - An app that draws one chart no longer bundles every chart kind's layout. Each chart is now made on its own: on Web, as a separate pure call that a bundler can drop, and on Native, in a module of its own that `@hozo/metro` sends the import to. A `LineChart`-only Web build goes from 106,888 to 68,995 bytes minified (31,659 to 20,886 gzip).
+
+- [#2549](https://github.com/iray-tno/hozo/pull/2549) [`6d6e09b`](https://github.com/iray-tno/hozo/commit/6d6e09b139c2abd33c5c901995b8cccd22806300) Thanks [@iray-tno](https://github.com/iray-tno)! - Keep the accessible name of a Native chart on Android after its transient pointer announcement clears.
+- Updated dependencies [[`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f), [`1a4ae8c`](https://github.com/iray-tno/hozo/commit/1a4ae8c36d07a60430b65a543583fb97d83327a2), [`2d3ef81`](https://github.com/iray-tno/hozo/commit/2d3ef818a589c83dfa74bd58ba09c801d315ebff), [`b34b360`](https://github.com/iray-tno/hozo/commit/b34b36051404c6283aa0dd61fbfff23b3931c725), [`e1f1548`](https://github.com/iray-tno/hozo/commit/e1f154838795d0a349df79d09232b5d6658d56b0)]:
+  - @hozo/semantics@0.7.0
+  - @hozo/svg@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

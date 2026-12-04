@@ -1,5 +1,27 @@
 # @hozo/ui
 
+## 0.7.0
+
+### Patch Changes
+
+- [#2557](https://github.com/iray-tno/hozo/pull/2557) [`2955deb`](https://github.com/iray-tno/hozo/commit/2955debd9255d3641d38fe374e46b23daf796fee) Thanks [@iray-tno](https://github.com/iray-tno)! - A `dark:` or breakpoint style in a `renderItem`, a `.map` callback or a `useMemo` no longer crashes a React Native app. The hook it needs was written into the callback, which React does not allow; it now goes to the component around it. The value is also added to the dependency list of a `useMemo` or `useCallback`, so the rows follow a theme change. A callback with no component around it is refused at build time.
+
+- [#2512](https://github.com/iray-tno/hozo/pull/2512) [`397c339`](https://github.com/iray-tno/hozo/commit/397c3397c182b6dd8ddbbfab412ef1bb2fb44f12) Thanks [@iray-tno](https://github.com/iray-tno)! - `SegmentedControl` is no longer wider than its container. Its segments were meant to shrink rather than push the strip past its container, but the strip took its content's width with nothing capping it, so three labels in a phone header pushed a 320px page 2px past the screen. The strip now has `max-w-full`; at its natural width nothing changes.
+
+- [#2526](https://github.com/iray-tno/hozo/pull/2526) [`d40d89d`](https://github.com/iray-tno/hozo/commit/d40d89d23817af18e111f8180f274d036fd38755) Thanks [@iray-tno](https://github.com/iray-tno)! - A selected today is readable in the calendars. Its underline is drawn in `on-accent` on the accent fill, where it used to be the fill's own colour and could not be seen, and on React Native the number takes the cell's colour for its state (on the fill, in a range, outside the month), as it already did on the Web.
+
+- [#2523](https://github.com/iray-tno/hozo/pull/2523) [`8cb8495`](https://github.com/iray-tno/hozo/commit/8cb84953c691c9b25a412f4defeaeacc7ce0e174) Thanks [@iray-tno](https://github.com/iray-tno)! - The calendars' underline for today is now drawn on React Native too. It used to be a class kept in another module, which Native resolved at run time and could not draw, and which every build reported as unresolved. It is now written where the day is drawn, on a `View` around the number: Native draws it, and the Web keeps the same underline. `Pagination` and `Badge` combine their classes through `cx`, so no `@hozo/ui` component raises a class warning any more.
+
+- [#2552](https://github.com/iray-tno/hozo/pull/2552) [`2329acf`](https://github.com/iray-tno/hozo/commit/2329acffa0cfef2feba7ae497cd5f6dbc44d345d) Thanks [@iray-tno](https://github.com/iray-tno)! - `@hozo/ui` now ships `COMPONENTS.md`, every component and its props in one file, for coding agents. Point yours at `node_modules/@hozo/ui/COMPONENTS.md`.
+
+- [#2510](https://github.com/iray-tno/hozo/pull/2510) [`1b9557c`](https://github.com/iray-tno/hozo/commit/1b9557ce67f99c6ad190f0672a4480a7ab00bfa8) Thanks [@iray-tno](https://github.com/iray-tno)! - `Card`, `Accordion`, `Toolbar`, `Tree`, and the popups of `Menu`, `Listbox` and `Combobox` now set their text colour (`text-hozo-text-body`) as well as their background, like `Dialog`, `Drawer` and `Popover` already did. In dark mode their background turns dark; text that sets no colour of its own, such as a chart's legend and axis labels, kept the page's colour, and on a page that set none that was black on dark: 1.14:1. A chart in a dark `Card` now reads at 9.55:1, and at 5.75:1 in light mode.
+- Updated dependencies [[`10429e5`](https://github.com/iray-tno/hozo/commit/10429e5d7a77a20871d44ac083b0b4d7edcd2606), [`6759f8f`](https://github.com/iray-tno/hozo/commit/6759f8f1affb9cb6f99c7843572f8233882ca6f9), [`ff9905e`](https://github.com/iray-tno/hozo/commit/ff9905e94397196d1027d00d0bcd53a0230d6414), [`1a4ae8c`](https://github.com/iray-tno/hozo/commit/1a4ae8c36d07a60430b65a543583fb97d83327a2), [`9537e9f`](https://github.com/iray-tno/hozo/commit/9537e9fc50b274fdea963cf77156a81e69c13eb9), [`fdbc72e`](https://github.com/iray-tno/hozo/commit/fdbc72ee173d418bcff8612fc776d13edfcc4c63), [`2b1adb0`](https://github.com/iray-tno/hozo/commit/2b1adb03f20481df688f537f3812c05f47d5c4f2)]:
+  - @hozo/primitives@0.7.0
+  - @hozo/form@0.7.0
+  - @hozo/typography@0.7.0
+  - @hozo/core@0.7.0
+  - @hozo/patterns@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

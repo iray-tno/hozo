@@ -1,5 +1,15 @@
 # @hozo/cli
 
+## 0.7.0
+
+### Patch Changes
+
+- Updated dependencies [[`10429e5`](https://github.com/iray-tno/hozo/commit/10429e5d7a77a20871d44ac083b0b4d7edcd2606), [`bc54835`](https://github.com/iray-tno/hozo/commit/bc548359553846a02e73d1b51daef68f57d24fbc), [`86ad847`](https://github.com/iray-tno/hozo/commit/86ad84723fff353e1d8a4108f4ff847a03c3e87b), [`c55e349`](https://github.com/iray-tno/hozo/commit/c55e34925465a8c5bdeaeb515e44eb0f2ce4d7e1), [`766df1b`](https://github.com/iray-tno/hozo/commit/766df1b314af9377639de6964296060ca3fe2a5d), [`f5932ee`](https://github.com/iray-tno/hozo/commit/f5932ee4eab47ab1b45b6cd86c52ac4f4ae1130b), [`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f), [`2955deb`](https://github.com/iray-tno/hozo/commit/2955debd9255d3641d38fe374e46b23daf796fee), [`58ef40f`](https://github.com/iray-tno/hozo/commit/58ef40fe2fe4cb4429c7b781fbf5824690a5ca25), [`232a173`](https://github.com/iray-tno/hozo/commit/232a17391ed3f269a8dba8e0c1194a131ac8c010), [`fdbc72e`](https://github.com/iray-tno/hozo/commit/fdbc72ee173d418bcff8612fc776d13edfcc4c63)]:
+  - @hozo/compiler@0.7.0
+  - @hozo/migration-audit@0.7.0
+  - @hozo/tailwind@0.7.0
+  - @hozo/navigation@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes
