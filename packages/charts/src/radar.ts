@@ -11,6 +11,7 @@ import {
   defaultFormat,
   estimateTextWidth,
   extent,
+  fitText,
   type Mark,
   rowValue,
   seriesLegend,
@@ -90,7 +91,11 @@ export function radarChartModel(input: RadarChartInput): RadarModel {
 
   // Room for the names outside the circle: the widest beside it, a line above and below.
   const top = legend.height
-  const nameWidth = Math.max(0, ...categories.map((name) => estimateTextWidth(name, fontSize)))
+  // At most 0.3 of the width on each side, so a long name leaves a circle to read.
+  const nameWidth = Math.min(
+    input.width * 0.3,
+    Math.max(0, ...categories.map((name) => estimateTextWidth(name, fontSize))),
+  )
   const plotHeight = Math.max(0, input.height - top)
   const radius = Math.max(
     0,
@@ -125,13 +130,15 @@ export function radarChartModel(input: RadarChartInput): RadarModel {
     const [x, y] = spoke(cx, cy, radius + gap, i, n)
     const sin = Math.sin(angle)
     const cos = Math.cos(angle)
+    const anchor = sin > 0.1 ? 'start' : sin < -0.1 ? 'end' : 'middle'
+    const room = anchor === 'start' ? input.width - x : anchor === 'end' ? x : input.width
     return {
       datum: i,
       x,
       // Above the top spoke, below the bottom one, level with the rest.
       y: round(y + (cos > 0.5 ? -fontSize * 0.3 : cos < -0.5 ? fontSize * 0.9 : fontSize * 0.35)),
-      text,
-      anchor: sin > 0.1 ? 'start' : sin < -0.1 ? 'end' : 'middle',
+      text: fitText(text, room, fontSize),
+      anchor,
     }
   })
 

@@ -9,6 +9,7 @@ import {
   type ChartModel,
   type ChartXAxis,
   estimateTextWidth,
+  fitText,
   type Mark,
   rowValue,
 } from './model.ts'
@@ -104,10 +105,11 @@ export function pieChartModel(input: PieChartInput): PieModel {
   const gap = fontSize
   const swatch = fontSize * 0.75
   const lineHeight = fontSize * 1.6
+  const names = sliced.map((datum) =>
+    fitText(categories[datum] ?? '', input.width - swatch - fontSize / 2, fontSize),
+  )
   const legendWidth =
-    swatch +
-    fontSize / 2 +
-    Math.max(0, ...sliced.map((datum) => estimateTextWidth(categories[datum] ?? '', fontSize)))
+    swatch + fontSize / 2 + Math.max(0, ...names.map((name) => estimateTextWidth(name, fontSize)))
   const legendHeight = sliced.length * lineHeight
   const beside = input.width - input.height >= legendWidth + gap
   const diameter = Math.max(
@@ -126,7 +128,7 @@ export function pieChartModel(input: PieChartInput): PieModel {
   const legend = sliced.map((datum, row) => ({
     datum,
     tone: tones[row] as number,
-    label: categories[datum] ?? '',
+    label: names[row] as string,
     x: legendX,
     y: legendY + row * lineHeight,
   }))

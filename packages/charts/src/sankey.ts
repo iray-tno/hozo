@@ -6,7 +6,7 @@
 // its source. What only a Sankey has, its nodes and which flow joins which,
 // is in `sankey`.
 
-import { type ChartModel, type ChartSeries, type Mark, rowValue } from './model.ts'
+import { type ChartModel, type ChartSeries, fitText, type Mark, rowValue } from './model.ts'
 import { percent } from './shape.ts'
 
 export { FLOW_OPACITY, flowPath } from './shape.ts'
@@ -293,21 +293,20 @@ export function sankeyChartModel(input: SankeyChartInput): SankeyModel {
   // Names right of their nodes, the last column's left of them, so every
   // name is inside the chart.
   const gap = fontSize / 2
-  const labels: SankeyLabel[] = nodes.flatMap((node, i) =>
-    node.height > 0 || node.in > 0 || node.out > 0
-      ? [
-          {
-            node: i,
-            x: round(
-              node.column === last && columns > 1 ? node.x - gap : node.x + node.width + gap,
-            ),
-            y: round(node.y + node.height / 2 + fontSize * 0.35),
-            text: node.name,
-            anchor: node.column === last && columns > 1 ? ('end' as const) : ('start' as const),
-          },
-        ]
-      : [],
-  )
+  const labels: SankeyLabel[] = nodes.flatMap((node, i) => {
+    if (node.height <= 0 && node.in <= 0 && node.out <= 0) return []
+    const before = node.column === last && columns > 1
+    const x = before ? node.x - gap : node.x + node.width + gap
+    return [
+      {
+        node: i,
+        x: round(x),
+        y: round(node.y + node.height / 2 + fontSize * 0.35),
+        text: fitText(node.name, before ? x : input.width - x, fontSize),
+        anchor: before ? ('end' as const) : ('start' as const),
+      },
+    ]
+  })
 
   const shares = values.map((value, i) => {
     const whole = outTotal[from[i] as number] ?? 0

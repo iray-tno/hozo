@@ -14,6 +14,7 @@ import {
   defaultFormat,
   estimateTextWidth,
   extent,
+  fitText,
   type Mark,
   rowValue,
   seriesLegend,
@@ -142,7 +143,7 @@ export function radialBarChartModel(input: RadialBarChartInput): RadialBarModel 
     datum,
     x: round(cx - gap),
     y: round(cy - (ring.outer + ring.inner) / 2 + fontSize * 0.35),
-    text: categories[datum] ?? '',
+    text: fitText(categories[datum] ?? '', cx - gap, fontSize),
   }))
 
   // The rings run top to bottom at twelve o'clock, as horizontal bars'

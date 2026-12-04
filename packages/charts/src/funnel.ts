@@ -11,6 +11,7 @@ import {
   type ChartXAxis,
   defaultFormat,
   estimateTextWidth,
+  fitText,
   type Mark,
   rowValue,
 } from './model.ts'
@@ -131,7 +132,7 @@ export function funnelChartModel(input: FunnelChartInput): FunnelModel {
       datum,
       x: plot.x - gap / 2,
       y: baseline,
-      text: categories[datum] ?? '',
+      text: fitText(categories[datum] ?? '', plot.x - gap / 2, fontSize),
       anchor: 'end',
     })
     if (valueText[datum])
