@@ -48,6 +48,10 @@ module.exports = withHozo(config, {
   root: projectRoot,
   css: dashboard ? 'dashboard-generated/theme.css' : 'global.css',
   // Bundle probes under scripts/ name fixture files that resemble utilities.
-  content: { exclude: dashboard ? ['scripts/**'] : ['scripts/**', 'dashboard-generated/**'] },
+  // `@hozo/ui` is installed for the dashboard alone. Its classes would put
+  // runtime the other screens never use into the bundles measured here.
+  content: dashboard
+    ? { exclude: ['scripts/**'] }
+    : { exclude: ['scripts/**', 'dashboard-generated/**'], packages: [] },
   ...(dashboard ? {} : { sources: ['@hozo/core'] }),
 })
