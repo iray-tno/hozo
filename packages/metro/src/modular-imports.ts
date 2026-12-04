@@ -63,7 +63,7 @@ export const SKIA_FILTER_NAME =
 interface Origin {
   /** The module that declares the name. */
   file: string
-  /** What that module calls it. */
+  /** The public name an import from that module must use. */
   name: string
 }
 
@@ -162,8 +162,10 @@ function exportTable(file: string, seen: Set<string> = new Set()): ExportTable {
   }
   // Exported from a local binding: `export { a as b }` with no `from`.
   for (const match of source.matchAll(/^export\s*\{([^}]*)\}\s*;?\s*$/gm)) {
-    for (const { imported, exported } of specifiers(match[1] as string)) {
-      if (!table.has(exported)) table.set(exported, { file, name: imported })
+    for (const { exported } of specifiers(match[1] as string)) {
+      // The local name need not be exported at all (e.g. StyledBadge as Badge).
+      // The leaf still owns the runtime binding, but imports must use its alias.
+      if (!table.has(exported)) table.set(exported, { file, name: exported })
     }
   }
   // `export * from '…'`: everything the target exports, except what is named here.

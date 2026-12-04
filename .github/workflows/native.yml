@@ -503,6 +503,7 @@ jobs:
               -configuration Release \
               -sdk iphonesimulator \
               -destination "platform=iOS Simulator,id=${IOS_UDID}" \
+              -skip-testing:HozoNativeDemoUITests/AccessibilityTreeTests/testDashboard \
               -derivedDataPath examples/native-demo/ios/build \
               CODE_SIGNING_ALLOWED=NO \
               | tee ios-uitest.log

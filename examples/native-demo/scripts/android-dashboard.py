@@ -1,0 +1,127 @@
+"""Drive the dashboard with real touches and retain screenshots and UI trees."""
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+PACKAGE = "com.hozonativedemo"
+CHART = "Revenue by month, online and in store"
+OUTPUT = Path("dashboard-android")
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", *map(str, args)], timeout=45)
+
+
+def bounds(node):
+    return tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+
+
+def find(tree, *labels):
+    for node in tree.iter("node"):
+        if node.get("package") == PACKAGE and any(
+            node.get(key) in labels for key in ("text", "content-desc")
+        ):
+            if len(bounds(node)) == 4:
+                return node
+    return None
+
+
+def snapshot(name, predicate, timeout=45):
+    until = time.monotonic() + timeout
+    while time.monotonic() < until:
+        try:
+            adb("shell", "rm", "-f", "/sdcard/hozo-dashboard.xml")
+            result = adb("shell", "uiautomator", "dump", "/sdcard/hozo-dashboard.xml")
+            print(result.decode(errors="replace").strip(), flush=True)
+            data = adb("exec-out", "cat", "/sdcard/hozo-dashboard.xml")
+            (OUTPUT / f"{name}.xml").write_bytes(data)
+            tree = ET.fromstring(data)
+        except (subprocess.SubprocessError, ET.ParseError):
+            time.sleep(0.5)
+            continue
+        if predicate(tree):
+            (OUTPUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+            print(f"PASS: {name}", flush=True)
+            return tree
+    (OUTPUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    raise AssertionError(f"{name} not observed; inspect retained hierarchy and screenshot")
+
+
+def tap(node):
+    x1, y1, x2, y2 = bounds(node)
+    adb("shell", "input", "tap", (x1 + x2) // 2, (y1 + y2) // 2)
+
+
+def chart_range(tree, months, first_month):
+    radio = find(tree, f"{months} months")
+    if radio is None or radio.get("checked") != "true" or find(tree, CHART) is None:
+        return False
+    # The control's checked state alone does not prove the chart got new data.
+    return any(
+        node.get("package") == PACKAGE
+        and node.get("text", "").startswith(f"{months} categories, {first_month} to Dec.")
+        for node in tree.iter("node")
+    )
+
+
+def swipe(x, y, dest_x, dest_y):
+    adb("shell", "input", "swipe", x, y, dest_x, dest_y, 450)
+
+
+def main():
+    OUTPUT.mkdir(exist_ok=True)
+    adb("install", "-r", "examples/native-demo/android/app/build/outputs/apk/release/app-release.apk")
+    print(adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity").decode(), flush=True)
+    start = snapshot(
+        "figures",
+        lambda tree: all(
+            find(tree, name) is not None
+            for name in ("Sales overview", "Revenue", "Online share", "Orders this week")
+        ) and chart_range(tree, 6, "Jul"),
+    )
+    _, _, width, height = bounds(next(start.iter("node")))
+    # Start on the plot: releasing its transient value must not erase its name.
+    left, top, right, bottom = bounds(find(start, CHART))
+    x = (left + right) // 2
+    y = top + (bottom - top) // 4
+    swipe(x, y, x, height * 2 // 5)
+    six = snapshot("six-months", lambda tree: chart_range(tree, 6, "Jul"))
+    tap(find(six, "3 months"))
+    three = snapshot("three-months", lambda tree: chart_range(tree, 3, "Oct"))
+    tap(find(three, "6 months"))
+    snapshot("restored-six-months", lambda tree: chart_range(tree, 6, "Jul"))
+
+    # Start in the gutter, not inside the interactive plot.
+    swipe(width // 30, height * 4 // 5, width // 30, height // 3)
+    table = snapshot("orders-before-swipe", lambda tree: find(tree, "Order") is not None)
+    x1, y1, _, y2 = bounds(find(table, "Order"))
+    y = (y1 + y2) // 2
+    swipe(width * 4 // 5, y, width // 5, y)
+    snapshot(
+        "orders-after-swipe",
+        lambda tree: find(tree, "Status") is not None
+        and (find(tree, "Order") is None or bounds(find(tree, "Order"))[0] < x1),
+    )
+
+    # A vertical swipe starting on the nested scroller must scroll the page.
+    swipe(width // 2, y, width // 2, min(height * 9 // 10, y + height // 4))
+    snapshot(
+        "orders-after-vertical-swipe",
+        lambda tree: find(tree, "Status") is None or bounds(find(tree, "Status"))[1] > y1,
+    )
+    for _ in range(3):
+        swipe(width // 30, height // 4, width // 30, height * 4 // 5)
+    snapshot("back-to-figures", lambda tree: find(tree, "Sales overview") is not None)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    finally:
+        # UI dumps can generate enough log traffic to push the launch crash
+        # out of the last lines of the main buffer.
+        (OUTPUT / "crash.txt").write_bytes(adb("logcat", "-d", "-b", "crash"))
+        (OUTPUT / "logcat.txt").write_bytes(adb("logcat", "-d", "-t", 2000))

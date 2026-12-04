@@ -85,6 +85,7 @@ local.properties
 !examples/native-demo/android/app/debug.keystore
 *.apk
 .cxx/
+examples/native-demo/dashboard-generated/
 
 # iOS. Same rule as Android above: the project under examples/native-demo is
 # checked in, and everything Xcode and CocoaPods write into it is not. The

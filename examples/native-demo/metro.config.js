@@ -15,6 +15,7 @@ const projectRoot = __dirname
 const workspaceRoot = path.resolve(projectRoot, '..', '..')
 
 const config = getDefaultConfig(projectRoot)
+const dashboard = process.env.HOZO_NATIVE_DASHBOARD === '1'
 
 // A pnpm workspace keeps dependencies outside the project directory, so
 // Metro has to be told to look there. Nothing Hozo-specific -- every
@@ -45,8 +46,8 @@ config.serializer.getModulesRunBeforeMainModule = () => [
 // baseline, and the increment silently becomes Hozo-versus-Hozo.
 module.exports = withHozo(config, {
   root: projectRoot,
-  css: 'global.css',
+  css: dashboard ? 'dashboard-generated/theme.css' : 'global.css',
   // Bundle probes under scripts/ name fixture files that resemble utilities.
-  content: { exclude: ['scripts/**'] },
-  sources: ['@hozo/core'],
+  content: { exclude: dashboard ? ['scripts/**'] : ['scripts/**', 'dashboard-generated/**'] },
+  ...(dashboard ? {} : { sources: ['@hozo/core'] }),
 })
