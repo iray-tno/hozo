@@ -897,6 +897,35 @@ const el = <View className="dark:bg-black" />
   )
 })
 
+test('declares a callback hook in the component around it, and lists it where memoized (#2550)', () => {
+  const source = `import { useCallback } from 'react'
+import { FlatList, Text, View } from 'react-native'
+export function Feed({ items }) {
+  const rows = items.map((i) => { return <Text key={i} className="dark:text-white">{i}</Text> })
+  const renderItem = useCallback(({ item }) => {
+    return item.big
+      ? <Text className="dark:text-white">{item.name}</Text>
+      : <Text className="dark:text-black md:p-2">{item.name}</Text>
+  }, [])
+  return <View>{rows}<FlatList data={items} renderItem={renderItem} /></View>
+}
+`
+  const output = transformHozoSource(source, '/app/src/Feed.tsx', '/app')!
+  assert.equal(output.match(/useHozoDark\(\)/g)?.length, 1, output)
+  assert.match(output, /function Feed\(\{ items \}\) \{\s*const __hozo/)
+  assert.match(output, /\}, \[__hozoDark, __hozoBp_md, \]\)/)
+})
+
+test('refuses a hook in a callback with no component around it (#2550)', () => {
+  const source = `import { Text } from '@hozo/core'
+export const renderItem = ({ item }) => { return <Text className="dark:text-white">{item}</Text> }
+`
+  assert.throws(
+    () => transformHozoSource(source, '/app/src/x.tsx', '/app'),
+    /in a callback outside a component/,
+  )
+})
+
 test("refuses a hook in a class component's render, where any hook is invalid (#1183)", () => {
   for (const body of ['render() {', 'render = () => {']) {
     const source = `import { Component } from 'react'

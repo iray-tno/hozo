@@ -374,6 +374,99 @@ fn a_nested_function_shadows_its_parent() {
 }
 
 #[test]
+fn a_callback_leaves_its_hook_to_the_component_around_it() {
+    // Each runs while something else renders: once per row, or inside
+    // FlatList's class component (#2550).
+    for callback in [
+        "const rows = items.map((i) => { return <View /> })",
+        "const rows = items.map((i) => <View />)",
+        "const renderItem = () => { return <View /> }",
+        "function renderItem() { return <View /> }",
+        "const row = function () { return <View /> }",
+        "const Rows = useMemo(() => { return <View /> }, [items])",
+        "const options = { header: () => { return <View /> } }",
+    ] {
+        for component in [
+            "export function List({ items }) {",
+            "const List = observer(({ items }) => {",
+            "export default memo(function ({ items }) {",
+            "function useRows(items) {",
+        ] {
+            let close = if component.contains("(function") || component.contains("observer") {
+                "})"
+            } else {
+                "}"
+            };
+            let source =
+                format!("import {{ View }} from '@hozo/core'\n{component} {callback}\n {close}\n");
+            let slot = parse_tsx(&source).roots[0].hook_slot;
+            let expected = source.find(component).unwrap() + component.len();
+            assert_eq!(slot, Some(expected as u32), "{source}");
+        }
+    }
+}
+
+#[test]
+fn a_callback_with_no_component_around_it_has_no_slot() {
+    for source in [
+        "const rows = items.map((i) => { return <View /> })",
+        "export const renderItem = () => { return <View /> }",
+        "const List = () => items.map((i) => { return <View /> })",
+        "class C extends Component { render() { return items.map((i) => { return <View /> }) } }",
+    ] {
+        let source = format!("import {{ View }} from '@hozo/core'\n{source}\n");
+        assert_eq!(parse_tsx(&source).roots[0].hook_slot, None, "{source}");
+    }
+}
+
+#[test]
+fn a_function_nothing_is_known_about_still_has_its_own_slot() {
+    // Components written without a telling name, which worked before
+    // callbacks were told apart.
+    for (source, brace) in [
+        ("const index = () => { return <View /> }", "=> {"),
+        (
+            "export default function index() { return <View /> }",
+            "() {",
+        ),
+        (
+            "createRoute({ component: () => { return <View /> } })",
+            "=> {",
+        ),
+        (
+            "const withCard = (C) => (props) => { return <View /> }",
+            "=> {",
+        ),
+        (
+            "function withCard(C) { return (props) => { return <View /> } }",
+            "=> {",
+        ),
+    ] {
+        let source = format!("import {{ View }} from '@hozo/core'\n{source}\n");
+        let expected = source.find(brace).unwrap() + brace.len();
+        assert_eq!(
+            parse_tsx(&source).roots[0].hook_slot,
+            Some(expected as u32),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn a_memoized_callback_reports_its_dependency_list() {
+    let source = "import { View } from '@hozo/core'\n\
+                  function List() {\n\
+                  const renderItem = useCallback(() => { return <View /> }, [open])\n\
+                  const Row = useCallback(() => { return <View /> })\n\
+                  const Cell = memo(() => { return <View /> }, [same])\n }\n";
+    let roots = parse_tsx(source).roots;
+    let list = source.find("[open").unwrap() as u32 + 1;
+    assert_eq!(roots[0].hook_deps, vec![list]);
+    assert!(roots[1].hook_deps.is_empty());
+    assert!(roots[2].hook_deps.is_empty());
+}
+
+#[test]
 fn jsx_text_entities_become_the_characters_they_name() {
     // `&lt;` in a JSX child is the character `<`; that is why an
     // author writes it. Re-emitting the text as a string literal skipped

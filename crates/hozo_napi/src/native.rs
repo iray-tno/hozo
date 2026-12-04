@@ -28,10 +28,13 @@ pub struct CompiledNativeComponent {
     /// Named imports `prelude` needs from `@hozo/engine`.
     pub runtime_imports: Vec<String>,
     pub native_imports: Vec<String>,
-    /// Byte offset just inside the enclosing function's `{`, the only safe
-    /// place for `prelude`. `None` when this JSX isn't inside a function
+    /// Byte offset just inside the enclosing component's `{`, the only safe
+    /// place for `prelude`. `None` when this JSX isn't inside a component
     /// body a statement can go in -- module scope, or a concise arrow.
     pub hook_slot: Option<u32>,
+    /// Where `prelude`'s bindings must be listed as dependencies, see
+    /// `hozo_parser::Root::hook_deps`.
+    pub hook_deps: Vec<u32>,
     pub diagnostics: Vec<CompileDiagnostic>,
     pub span_start: u32,
     pub span_end: u32,
@@ -394,6 +397,7 @@ pub(super) fn lower_native_components(
                 // A splice position like any other: `@hozo/metro` writes
                 // the hook statements at it.
                 hook_slot: root.hook_slot.map(|slot| offsets.at(slot)),
+                hook_deps: root.hook_deps.iter().map(|at| offsets.at(*at)).collect(),
                 diagnostics,
                 span_start: offsets.at(root.node.span.start),
                 span_end: offsets.at(root.node.span.end),
