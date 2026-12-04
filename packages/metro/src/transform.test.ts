@@ -926,6 +926,31 @@ export const renderItem = ({ item }) => { return <Text className="dark:text-whit
   )
 })
 
+test('names two custom animations in one component apart, and shares a repeated one (#2556)', () => {
+  const source = `import * as stylex from '@stylexjs/stylex'
+import { View } from '@hozo/core'
+const a1 = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
+const a2 = stylex.keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
+const s = stylex.create({
+  a: { animationName: a1, animationDuration: '1s' },
+  b: { animationName: a2, animationDuration: '1s' },
+})
+export function Feed({ kind }) {
+  if (kind === 1) return <View {...stylex.props(s.a)} />
+  if (kind === 2) return <View {...stylex.props(s.b)} />
+  return <View {...stylex.props(s.a)} />
+}
+`
+  const output = transformHozoSource(source, '/app/src/Feed.tsx', '/app')!
+  const declared = [...output.matchAll(/const (__hozoKeyframes_\w+) =/g)].map((match) => match[1])
+  const used = [...output.matchAll(/style=\{(__hozoKeyframes_\w+)\}/g)].map((match) => match[1])
+  assert.equal(declared.length, 2, output)
+  assert.equal(new Set(declared).size, 2, output)
+  assert.equal(used.length, 3, output)
+  assert.deepEqual(new Set(used), new Set(declared))
+  assert.equal(used[0], used[2])
+})
+
 test("refuses a hook in a class component's render, where any hook is invalid (#1183)", () => {
   for (const body of ['render() {', 'render = () => {']) {
     const source = `import { Component } from 'react'
