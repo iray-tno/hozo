@@ -232,7 +232,7 @@ pub(super) fn lower_forwarded_capturing(
     let prelude: Vec<String> = distinct
         .iter()
         .map(|hook| match hook {
-            RuntimeHook::Keyframes(index) => format!(
+            RuntimeHook::Keyframes { index, .. } => format!(
                 "const {} = useHozoKeyframes({})",
                 hook.binding(),
                 runtime.keyframes[*index]

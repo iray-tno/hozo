@@ -45,6 +45,11 @@ impl RuntimeNeeds {
     /// The hook for a keyframes spec, sharing one call between elements
     /// that run the same animation.
     pub(crate) fn keyframes_hook(&mut self, spec: String) -> RuntimeHook {
+        // FNV-1a: the name is in the output, so it has to be the same on every
+        // machine and toolchain, which the standard hasher does not promise.
+        let hash = spec.bytes().fold(0xcbf2_9ce4_8422_2325, |hash: u64, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+        });
         let index = match self.keyframes.iter().position(|known| *known == spec) {
             Some(index) => index,
             None => {
@@ -52,7 +57,7 @@ impl RuntimeNeeds {
                 self.keyframes.len() - 1
             }
         };
-        RuntimeHook::Keyframes(index)
+        RuntimeHook::Keyframes { index, hash }
     }
 
     pub(crate) fn need_native(&mut self, name: &'static str) {

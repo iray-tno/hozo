@@ -1051,7 +1051,7 @@ export const Card = () => <View {...stylex.props(styles.root)}>
   assert.equal(native.diagnostics.length, 0, JSON.stringify(native.diagnostics))
   assert.doesNotMatch(native.jsx, /stylex\.props/)
   assert.equal(
-    native.jsx.match(/<Animated\.View style=\{__hozoKeyframes_\d\}/g)?.length,
+    native.jsx.match(/<Animated\.View style=\{__hozoKeyframes_\w+\}/g)?.length,
     2,
     native.jsx,
   )

@@ -354,7 +354,7 @@ mod tests {
         );
         assert!(
             out.jsx
-                .starts_with("<Animated.View style={__hozoKeyframes_0}"),
+                .starts_with("<Animated.View style={__hozoKeyframes_"),
             "{}",
             out.jsx
         );
@@ -571,7 +571,7 @@ mod theme_animation_tests {
         let out = compile("motion-safe:animate-wiggle", &theme());
         assert!(
             out.jsx
-                .contains("__hozoEnv_motion_safe && __hozoKeyframes_0"),
+                .contains("__hozoEnv_motion_safe && __hozoKeyframes_"),
             "{}",
             out.jsx
         );

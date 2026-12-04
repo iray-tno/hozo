@@ -50,7 +50,14 @@ pub(crate) enum RuntimeHook {
     /// A project's own `@keyframes`, by its index in
     /// `RuntimeNeeds::keyframes` (decision 007, slice 3). The spec is
     /// written into the declaration there, since it is not `Copy`.
-    Keyframes(usize),
+    ///
+    /// Named by a hash of the spec, not by the index. The index counts within
+    /// one JSX root, and two roots in one component declare their hooks in
+    /// the same function, where a shared name does not parse (#2556).
+    Keyframes {
+        index: usize,
+        hash: u64,
+    },
 }
 
 impl RuntimeHook {
@@ -63,7 +70,7 @@ impl RuntimeHook {
             RuntimeHook::Viewport => "__hozoViewport".to_string(),
             RuntimeHook::SafeArea => "__hozoSafeArea".to_string(),
             RuntimeHook::Animation(name) => format!("__hozoAnim_{}", animation_name(*name)),
-            RuntimeHook::Keyframes(index) => format!("__hozoKeyframes_{index}"),
+            RuntimeHook::Keyframes { hash, .. } => format!("__hozoKeyframes_{hash:016x}"),
             RuntimeHook::Environment(query) => {
                 format!("__hozoEnv_{}", environment_name(*query).replace('-', "_"))
             }
@@ -77,7 +84,7 @@ impl RuntimeHook {
             RuntimeHook::Viewport => "useHozoViewport",
             RuntimeHook::SafeArea => "useHozoSafeArea",
             RuntimeHook::Animation(_) => "useHozoAnimation",
-            RuntimeHook::Keyframes(_) => "useHozoKeyframes",
+            RuntimeHook::Keyframes { .. } => "useHozoKeyframes",
             RuntimeHook::Environment(_) => "useHozoEnvironment",
             RuntimeHook::WidthAtLeast(_) => "useHozoWidthAtLeast",
         }
@@ -97,7 +104,7 @@ impl RuntimeHook {
             RuntimeHook::Viewport => format!("const {} = useHozoViewport()", self.binding()),
             RuntimeHook::SafeArea => format!("const {} = useHozoSafeArea()", self.binding()),
             // Written by the caller, which holds the spec.
-            RuntimeHook::Keyframes(_) => {
+            RuntimeHook::Keyframes { .. } => {
                 unreachable!("keyframes declarations are written from RuntimeNeeds")
             }
             RuntimeHook::Animation(name) => format!(
