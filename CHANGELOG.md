@@ -1,5 +1,75 @@
 # Hozo changelog
 
+## 0.7.0
+
+Hozo 0.7.0 fixes a crash in React Native lists, makes Web and Native builds
+smaller, and stops printing warnings about installed packages. It also fills
+gaps that building a whole dashboard found in the components. Public npm
+packages and Rust library crates still release together.
+
+### Upgrading from 0.6
+
+- **A themed or responsive style in a callback outside a component is refused
+  on Native.** A `dark:` or breakpoint style in a `renderItem` or `.map`
+  callback used to build and then crash. Inside a component it now works. A
+  callback declared at the top of a module, with no component around it, is a
+  build error: move it into the component that uses it.
+- **Text props that did nothing on the Web now work.** `numberOfLines` cuts
+  text, up to 10 lines, and `selectable={false}` stops selection. Check a
+  `Text` that already had either.
+- **There are new warnings to read.** A text and background colour below 3:1
+  contrast is reported when both are known at build time, and so is a
+  `ListItem` with an `onPress` and no control inside it.
+
+### Smaller builds
+
+- **Web.** A production Vite build leaves out the CSS of `@hozo/ui` components
+  the app does not draw. The dashboard template's CSS went from 14.1 to 9.4 KB
+  gzip. An app with one `LineChart` ships 20.9 KB gzip of JavaScript, down
+  from 31.7 KB.
+- **Native.** Importing one component from `@hozo/ui`, `@hozo/semantics` or
+  `@hozo/charts` no longer loads the others. Drawing with `@hozo/svg` no longer
+  bundles Skia unless a filter needs it. A `LineChart` alone went from 1.87 to
+  1.11 MB in a production iOS bundle.
+
+### Build output
+
+- Each warning names its file. Warnings about packages in `node_modules` are
+  left out and counted in one line at the end.
+  `HOZO_SHOW_DEPENDENCY_WARNINGS=1` shows them.
+- A component that hands on the class props it was given no longer warns.
+- When the compiler cannot load, the error says why for each binding it tried.
+
+### Components
+
+- `ListItem` takes `onPress`, for a press anywhere in the row beside the row's
+  own control. `Field` takes `controlId`.
+- Semantic primitives accept `ref`. `View`, `Text`, `Image`, typography and
+  semantic primitives accept `data-*`. Typography accepts `role` and
+  `accessibilityLiveRegion`, and the Web `View`, `Text` and `Image` types accept
+  `accessibilityRole`.
+- `Button` on the Web works as a dnd-kit drag handle.
+- `Card`, `Accordion`, `Toolbar`, `Tree` and the menu popups set their text
+  colour, so text inside them is readable in dark mode.
+- Today stays readable in a calendar when it is selected.
+- `@hozo/ui` ships `COMPONENTS.md`, every component and its props in one file,
+  for coding agents.
+
+### Charts
+
+- Long category names are cut to leave room for the drawing. The tooltip and
+  the table keep them whole.
+- A light and dark palette follows the page's own theme, not only the system's.
+- On Android, a chart keeps its accessible name after a touch.
+
+### Frameworks
+
+- **Next.js** builds `@hozo/ui` with Turbopack and webpack, and `next dev
+  --webpack` can load Hozo in StackBlitz.
+- **Astro** loads its content collections in `astro dev`.
+- **React Native** builds a component that shows two different custom
+  animations from separate returns.
+
 ## 0.6.0
 
 Hozo 0.6.0 adds `@hozo/charts`, accessible charts for Web and React Native.
