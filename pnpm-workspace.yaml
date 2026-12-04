@@ -48,8 +48,8 @@ overrides:
   # upstream dependency ranges exclude the vulnerable releases.
   # GHSA-gfr2-rv44-r23c / GHSA-r7fv-28h4-cvq7.
   markdown-it@14: '14.3.3'
-  # GHSA-cg2g-xh64-v4q7 / GHSA-mrv2-3pqr-j5jr.
-  dompurify@3: '3.4.17'
+  # GHSA-cg2g-xh64-v4q7 / GHSA-mrv2-3pqr-j5jr / GHSA-hrxw-jjj6-2g2j.
+  dompurify@3: '3.5.1'
   # GHSA-q3jh-wrc6-jgq8 / GHSA-8r9p-f939-6h3c / GHSA-mrwp-f3q8-3g9p.
   follow-redirects@1: '1.16.2'
   # GHSA-4528-x5fx-h6hg, through the React Native community CLI.
