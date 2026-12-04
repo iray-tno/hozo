@@ -401,6 +401,41 @@ export function estimateTextWidth(text: string, fontSize: number): number {
   return ems * fontSize
 }
 
+/** `text`, or as much of it as `width` holds and an ellipsis. Only drawn names are shortened. */
+export function fitText(text: string, width: number, fontSize: number): string {
+  if (estimateTextWidth(text, fontSize) <= width) return text
+  let out = ''
+  for (const char of text) {
+    if (estimateTextWidth(`${out}${char}…`, fontSize) > width) break
+    out += char
+  }
+  return `${out.trimEnd()}…`
+}
+
+/**
+ * Names in a row, centred `step` apart, and every how many of them to draw so
+ * that none overlap. One longer than a third of the chart would leave out
+ * nearly all the others (#2558), so each is then cut to its own step, or to a
+ * quarter of the chart where a step holds only a few letters.
+ */
+export function rowOfNames(
+  names: string[],
+  step: number,
+  fontSize: number,
+  width: number,
+  gap = fontSize,
+) {
+  const widest = (texts: string[]) =>
+    Math.max(0, ...texts.map((text) => estimateTextWidth(text, fontSize)))
+  let texts = names
+  if (widest(names) > width / 3) {
+    const room = names.length < 2 ? width : step >= fontSize * 5 ? step : width / 4
+    texts = names.map((text) => fitText(text, room - gap, fontSize))
+  }
+  const every = step > 0 ? Math.max(1, Math.ceil((widest(texts) + gap) / step)) : 1
+  return { texts, every }
+}
+
 export interface Frame {
   margin: Margin
   plot: ChartModel['plot']
@@ -426,12 +461,13 @@ export function seriesLegend(input: ChartInput): { keys: LegendKey[]; height: nu
   let x = gap
   let row = 0
   for (const [series, entry] of input.series.entries()) {
-    const width = fontSize + gap + estimateTextWidth(entry.label, fontSize)
+    const label = fitText(entry.label, input.width - fontSize - gap * 3, fontSize)
+    const width = fontSize + gap + estimateTextWidth(label, fontSize)
     if (x > gap && x + width > input.width - gap) {
       x = gap
       row++
     }
-    keys.push({ series, label: entry.label, x, y: row * lineHeight })
+    keys.push({ series, label, x, y: row * lineHeight })
     x += width + fontSize * 1.5
   }
   return { keys, height: (row + 1) * lineHeight + gap }
@@ -527,11 +563,10 @@ function xTicks(
   fontSize: number,
   width: number,
 ): Tick[] {
-  const widest = Math.max(0, ...categories.map((label) => estimateTextWidth(label, fontSize)))
-  const every = step > 0 ? Math.max(1, Math.ceil((widest + fontSize) / step)) : 1
+  const { texts, every } = rowOfNames(categories, step, fontSize, width)
   const out: Tick[] = []
-  for (let i = 0; i < categories.length; i += every)
-    out.push({ position: centers[i] as number, label: categories[i] as string })
+  for (let i = 0; i < texts.length; i += every)
+    out.push({ position: centers[i] as number, label: texts[i] as string })
   return edgeLabels(out, fontSize, width)
 }
 
@@ -1108,10 +1143,13 @@ function horizontalBars(
   const fontSize = input.fontSize ?? 12
   const format = input.y?.format ?? defaultFormat
   const gap = fontSize / 2
-  const widestCategory = Math.max(
-    0,
-    ...categories.map((label) => estimateTextWidth(label, fontSize)),
-  )
+  // At most half the chart, so a long name leaves room for the bars. A margin
+  // the caller set is theirs to fill.
+  const names =
+    input.margin?.left === undefined
+      ? categories.map((name) => fitText(name, input.width / 2, fontSize))
+      : categories
+  const widestCategory = Math.max(0, ...names.map((name) => estimateTextWidth(name, fontSize)))
   const left =
     input.margin?.left ?? Math.ceil(widestCategory + gap * 2 + (input.x.label ? fontSize + gap : 0))
   // The series key first, then reference labels above the plot, over their line.
@@ -1165,7 +1203,7 @@ function horizontalBars(
   const every = band.step > 0 ? Math.max(1, Math.ceil((fontSize * 1.2) / band.step)) : 1
   const yTicks: Tick[] = []
   for (let i = 0; i < categories.length; i += every)
-    yTicks.push({ position: centers[i] as number, label: categories[i] as string })
+    yTicks.push({ position: centers[i] as number, label: names[i] as string })
   return {
     width: input.width,
     height: input.height,

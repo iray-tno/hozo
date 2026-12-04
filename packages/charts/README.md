@@ -58,6 +58,8 @@ to declare it itself, because only a declared dependency is linked into the Andr
   hidden from assistive technology, because its ticks and shapes say less than the table. On
   Native the hidden table is mounted only while a screen reader is running, since every cell
   there is a native view.
+- **Long names.** A name too long for its place in the drawing ends in "…". The tooltip, the live
+  region and the table have all of it.
 - **A summary first.** The chart is described by one paragraph: how many categories, the
   range they cover, and each series' lowest and highest value, with any gaps counted. Above
   1,000 categories (`TABLE_ROW_LIMIT`) the table is left out unless `showTable` asks for it, and

@@ -14,7 +14,9 @@ import {
   categoriesOf,
   defaultFormat,
   estimateTextWidth,
+  fitText,
   type Mark,
+  rowOfNames,
   rowValue,
 } from './model.ts'
 
@@ -122,7 +124,9 @@ export function heatmapChartModel(input: HeatmapChartInput): HeatmapModel {
   // hundreds of rows a name per row is a smear, and each is a text element
   // to lay out on React Native.
   const everyRow = rowCount > 0 ? Math.max(1, Math.ceil(lineHeight / (plotHeight / rowCount))) : 1
-  const named = rows.flatMap((text, row) => (row % everyRow === 0 ? [{ row, text }] : []))
+  const named = rows.flatMap((name, row) =>
+    row % everyRow === 0 ? [{ row, text: fitText(name, input.width / 2, fontSize) }] : [],
+  )
   // The width is an estimate; a gap more on the outside keeps a wide name off the edge.
   const left = Math.max(0, ...named.map(({ text }) => estimateTextWidth(text, fontSize))) + gap * 2
   const plot = {
@@ -166,9 +170,8 @@ export function heatmapChartModel(input: HeatmapChartInput): HeatmapModel {
     text,
   }))
   // Every k-th column's name, k the fewest that keeps them a gap apart.
-  const widest = Math.max(0, ...columns.map((text) => estimateTextWidth(text, fontSize)))
-  const every = cellWidth > 0 ? Math.max(1, Math.ceil((widest + gap) / cellWidth)) : 1
-  const columnLabels = columns.flatMap((text, column) =>
+  const { texts, every } = rowOfNames(columns, cellWidth, fontSize, plot.width, gap)
+  const columnLabels = texts.flatMap((text, column) =>
     column % every === 0
       ? [
           {
