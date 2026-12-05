@@ -174,7 +174,8 @@ there is no fallback to debug signing for a published showcase.
 4. Only then may npm publish; crates.io follows npm. GitHub Release is created as
    a draft after both succeed. The two binaries and three supporting files are
    uploaded before the draft becomes public. Existing published releases are not
-   overwritten. The usual `0.x` prerelease designation is retained.
+   overwritten. Only a version with a pre-release part, such as `0.8.0-rc.1`, is
+   marked as a GitHub pre-release; a `0.x` release is the latest.
 
 Do not push another tag or rerun registry publication blindly after a failure.
 Build/evidence failure happens before registry writes. **Registry publication and

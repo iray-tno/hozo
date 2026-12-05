@@ -419,9 +419,9 @@ export function publishAssets(root, identity, run = execFileSync) {
         `Hozo ${identity.tag}`,
         '--notes-file',
         notes,
-        ...(identity.version.startsWith('0.') || identity.version.includes('-')
-          ? ['--prerelease']
-          : []),
+        // Only a version with a pre-release part (`0.8.0-rc.1`) is a GitHub
+        // pre-release. A `0.x` release is what npm installs, so it is the latest.
+        ...(identity.version.includes('-') ? ['--prerelease'] : []),
       ],
       { stdio: 'inherit' },
     )
