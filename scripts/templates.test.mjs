@@ -24,12 +24,17 @@ import {
 const guidePath = (name) =>
   new URL(`../apps/landing/src/content/docs/docs/getting-started/${name}.md`, import.meta.url)
 
-/** The packages a template's sources import, by package name. */
+/**
+ * The packages a template's sources import, by package name. Every source
+ * file outside what an install or a build writes, not only `src/`: Next.js
+ * keeps its pages in `app/`, and a config file imports the integration.
+ */
 function importedPackages(dir) {
   const names = new Set()
-  for (const file of readdirSync(path.join(dir, 'src'), { recursive: true })) {
-    if (!/\.tsx?$/.test(file)) continue
-    const source = readFileSync(path.join(dir, 'src', file), 'utf8')
+  for (const file of readdirSync(dir, { recursive: true })) {
+    if (!/\.(?:tsx?|mjs|astro)$/.test(file)) continue
+    if (/^(?:node_modules|\.next|dist)[\\/]/.test(file)) continue
+    const source = readFileSync(path.join(dir, file), 'utf8')
     for (const [, spec] of source.matchAll(/\bfrom '([^.'][^']*)'/g)) {
       const parts = spec.split('/')
       names.add(spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0])
@@ -57,7 +62,7 @@ for (const name of templateNames()) {
   test(`templates/${name} installs the WASI compiler when StackBlitz starts it`, () => {
     assert.match(
       manifest.stackblitz?.startCommand ?? '',
-      /@hozo\/compiler-wasm32-wasi@\d+\.\d+\.\d+ && npm run dev$/,
+      /@hozo\/compiler-wasm32-wasi@\d+\.\d+\.\d+ && npm run dev(?: -- .+)?$/,
     )
   })
 
@@ -120,6 +125,16 @@ for (const name of templateNames()) {
     }
   })
 }
+
+test("a release moves a start command's WASI version and keeps the rest of it", () => {
+  const command = (version) =>
+    `npm install --no-save --force @hozo/compiler-wasm32-wasi@${version} && npm run dev -- --webpack`
+  assert.equal(
+    withHozoVersions({ stackblitz: { startCommand: command('0.6.0') } }, '2.3.4').stackblitz
+      .startCommand,
+    command('2.3.4'),
+  )
+})
 
 test('templates are outside the pnpm workspace, so they install from npm', () => {
   const workspace = readFileSync(new URL('../pnpm-workspace.yaml', import.meta.url), 'utf8')
