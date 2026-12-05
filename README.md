@@ -72,6 +72,7 @@ To try it without installing anything, open a template in StackBlitz:
 with charts and forms,
 [the Vite guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/vite),
 [the Astro guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/astro),
+[the Next.js guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/next),
 or [the TanStack Start guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/tanstack-start).
 These projects are in [`templates/`](templates/), ready to copy with `npx degit`.
 
