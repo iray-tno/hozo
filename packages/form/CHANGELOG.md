@@ -1,5 +1,17 @@
 # @hozo/form
 
+## 0.7.0
+
+### Minor Changes
+
+- [#2522](https://github.com/iray-tno/hozo/pull/2522) [`ff9905e`](https://github.com/iray-tno/hozo/commit/ff9905e94397196d1027d00d0bcd53a0230d6414) Thanks [@iray-tno](https://github.com/iray-tno)! - `Field` takes `controlId`: an id the caller already has for the control. On the Web it is the `id` handed to the control and the label's `for`, so a wrapper that takes an `id` from its own caller keeps the label association; on React Native it is handed to the control as `nativeID`. Left out, the id is generated as before, and the error's and description's ids are generated either way.
+
+### Patch Changes
+
+- Updated dependencies [[`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f)]:
+  - @hozo/engine@0.7.0
+  - @hozo/behaviors@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

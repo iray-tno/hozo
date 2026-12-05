@@ -1,5 +1,13 @@
 # @hozo/navigation
 
+## 0.7.0
+
+### Patch Changes
+
+- Updated dependencies [[`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f)]:
+  - @hozo/engine@0.7.0
+  - @hozo/core@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

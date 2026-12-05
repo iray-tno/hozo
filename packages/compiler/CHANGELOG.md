@@ -1,5 +1,33 @@
 # @hozo/compiler
 
+## 0.7.0
+
+### Minor Changes
+
+- [#2520](https://github.com/iray-tno/hozo/pull/2520) [`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f) Thanks [@iray-tno](https://github.com/iray-tno)! - `ListItem` takes an `onPress`: a press anywhere in the row, for a pointer or a finger, while the row stays a `listitem`, is not a tab stop and is not a button its own controls would be nested in. The keyboard and screen-reader path is a control inside the row; a press on that control is the control's and not the row's, on Native by the responder and on the Web by `hozoRowPress`. The compiler warns (`A11Y_PRESS_WITHOUT_KEYBOARD`) when a row it can read in full has a row press and no control.
+
+### Patch Changes
+
+- [#2552](https://github.com/iray-tno/hozo/pull/2552) [`10429e5`](https://github.com/iray-tno/hozo/commit/10429e5d7a77a20871d44ac083b0b4d7edcd2606) Thanks [@iray-tno](https://github.com/iray-tno)! - `View`, `Text` and `Image` from `@hozo/core` now take `accessibilityRole` in their Web types, which the compiler already accepted. On the Web, a role known only at runtime (`accessibilityRole={role}`, or one in a spread) now becomes `role`; it used to be copied onto the element as `accessibilityRole`.
+
+- [#2521](https://github.com/iray-tno/hozo/pull/2521) [`bc54835`](https://github.com/iray-tno/hozo/commit/bc548359553846a02e73d1b51daef68f57d24fbc) Thanks [@iray-tno](https://github.com/iray-tno)! - A component that hands on the class props it was given, such as `className={cx(base, className)}` or `panelClassName={cx(panel, panelClassName)}`, no longer prints a warning in every build. It is reported as `CLASS_NAME_PASSED_THROUGH` at `info` severity, which `hozo dry-fit` and `hozo show` still list and builds do not print. There was nothing in that file to change: the classes are the caller's. A slot's own prop handed on through `cx` is now recognised as passed through too, where it used to be reported as an unresolved expression. Class warnings now quote the expression as written; some used to name an internal value such as `__hozoClassPlan265[0]`.
+
+- [#2484](https://github.com/iray-tno/hozo/pull/2484) [`86ad847`](https://github.com/iray-tno/hozo/commit/86ad84723fff353e1d8a4108f4ff847a03c3e87b) Thanks [@iray-tno](https://github.com/iray-tno)! - When no compiler binding loads, the error now says why each candidate failed: "not installed", or the first line of its load error. When the platform package is installed but cannot load, as in StackBlitz, it now says to install `@hozo/compiler-wasm32-wasi`, not to reinstall `@hozo/compiler`.
+
+- [#2495](https://github.com/iray-tno/hozo/pull/2495) [`c55e349`](https://github.com/iray-tno/hozo/commit/c55e34925465a8c5bdeaeb515e44eb0f2ce4d7e1) Thanks [@iray-tno](https://github.com/iray-tno)! - Hozo's build warnings now name the file they are about (`[hozo] src/App.tsx: CODE: message`), and files inside `node_modules` no longer warn. A package that ships source, such as `@hozo/ui`, is compiled with your app, and its warnings were about code you cannot edit: an app that used four `@hozo/ui` components printed 58 of them, with no file name to show they were not yours. An error in an installed package still stops the build. A workspace package linked into the project resolves to its own path and still warns there.
+
+- [#2495](https://github.com/iray-tno/hozo/pull/2495) [`766df1b`](https://github.com/iray-tno/hozo/commit/766df1b314af9377639de6964296060ca3fe2a5d) Thanks [@iray-tno](https://github.com/iray-tno)! - A `Dialog` whose props arrive in a spread (`<Dialog {...rest} />`) is no longer reported as having no `onClose`. The spread may carry it, and the warning named a modal as a trap in code that passes its caller's `onClose` on, which includes `@hozo/ui`'s own `Dialog`. A spread that provably leaves `onClose` out, as in `function D({ onClose, ...rest })`, still gets the warning.
+
+- [#2517](https://github.com/iray-tno/hozo/pull/2517) [`f5932ee`](https://github.com/iray-tno/hozo/commit/f5932ee4eab47ab1b45b6cd86c52ac4f4ae1130b) Thanks [@iray-tno](https://github.com/iray-tno)! - A Vite build that leaves out warnings about installed packages now says so in one line at the end: `[hozo] 58 warnings in installed packages not shown; set HOZO_SHOW_DEPENDENCY_WARNINGS=1 to show them`. A build that leaves none out prints nothing. Setting `HOZO_SHOW_DEPENDENCY_WARNINGS=1` shows those warnings again in Vite and Next.js, which helps when you work on a library from inside an app.
+
+- [#2557](https://github.com/iray-tno/hozo/pull/2557) [`2955deb`](https://github.com/iray-tno/hozo/commit/2955debd9255d3641d38fe374e46b23daf796fee) Thanks [@iray-tno](https://github.com/iray-tno)! - A `dark:` or breakpoint style in a `renderItem`, a `.map` callback or a `useMemo` no longer crashes a React Native app. The hook it needs was written into the callback, which React does not allow; it now goes to the component around it. The value is also added to the dependency list of a `useMemo` or `useCallback`, so the rows follow a theme change. A callback with no component around it is refused at build time.
+
+- [#2559](https://github.com/iray-tno/hozo/pull/2559) [`58ef40f`](https://github.com/iray-tno/hozo/commit/58ef40fe2fe4cb4429c7b781fbf5824690a5ca25) Thanks [@iray-tno](https://github.com/iray-tno)! - A React Native component that shows two different custom animations from separate `return`s now builds. Both were given the same variable name, so the compiled file did not parse.
+
+- [#2540](https://github.com/iray-tno/hozo/pull/2540) [`232a173`](https://github.com/iray-tno/hozo/commit/232a17391ed3f269a8dba8e0c1194a131ac8c010) Thanks [@iray-tno](https://github.com/iray-tno)! - Warn when an explicit, statically known opaque text/background pair is below 3:1 contrast on Web or Native. This conservative first check leaves dynamic styles, inherited colours, state variants, alpha and unsupported paint contexts unassessed; it does not certify WCAG conformance or check the normal-text 4.5:1 requirement.
+
+- [#2552](https://github.com/iray-tno/hozo/pull/2552) [`fdbc72e`](https://github.com/iray-tno/hozo/commit/fdbc72ee173d418bcff8612fc776d13edfcc4c63) Thanks [@iray-tno](https://github.com/iray-tno)! - `numberOfLines` on a `Text` now cuts the text on the Web, up to 10 lines, and `selectable={false}` stops it being selected. Both used to be copied onto the `<span>`, where they did nothing. `ellipsizeMode` is no longer copied, and a value other than `tail` is reported, since the Web always cuts the end.
+
 ## 0.6.0
 
 ### Minor Changes

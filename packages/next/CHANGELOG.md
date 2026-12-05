@@ -1,5 +1,20 @@
 # @hozo/next
 
+## 0.7.0
+
+### Patch Changes
+
+- [#2487](https://github.com/iray-tno/hozo/pull/2487) [`5b45c85`](https://github.com/iray-tno/hozo/commit/5b45c85cc8097c1accf0bc10c5b9def9de7df1c7) Thanks [@iray-tno](https://github.com/iray-tno)! - `withHozo` now registers a CommonJS loader entry, `loader.cjs`, which loads the same loader. webpack `import()`s a loader from an ES module package, and in a WebContainer such as StackBlitz that `import()` failed with "Failed to fetch dynamically imported module", so `next dev --webpack` could not compile any page there. Turbopack and webpack builds elsewhere are unchanged.
+
+- [#2513](https://github.com/iray-tno/hozo/pull/2513) [`994a35b`](https://github.com/iray-tno/hozo/commit/994a35b0fcfb6d78924d5e53362b73f7754c9253) Thanks [@iray-tno](https://github.com/iray-tno)! - Build source-distributed Hozo packages such as `@hozo/ui` on Next.js with both Turbopack and webpack, and keep their manifest-provided styles in the delivered CSS.
+- Updated dependencies [[`10429e5`](https://github.com/iray-tno/hozo/commit/10429e5d7a77a20871d44ac083b0b4d7edcd2606), [`6759f8f`](https://github.com/iray-tno/hozo/commit/6759f8f1affb9cb6f99c7843572f8233882ca6f9), [`bc54835`](https://github.com/iray-tno/hozo/commit/bc548359553846a02e73d1b51daef68f57d24fbc), [`86ad847`](https://github.com/iray-tno/hozo/commit/86ad84723fff353e1d8a4108f4ff847a03c3e87b), [`c55e349`](https://github.com/iray-tno/hozo/commit/c55e34925465a8c5bdeaeb515e44eb0f2ce4d7e1), [`766df1b`](https://github.com/iray-tno/hozo/commit/766df1b314af9377639de6964296060ca3fe2a5d), [`f5932ee`](https://github.com/iray-tno/hozo/commit/f5932ee4eab47ab1b45b6cd86c52ac4f4ae1130b), [`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f), [`2955deb`](https://github.com/iray-tno/hozo/commit/2955debd9255d3641d38fe374e46b23daf796fee), [`58ef40f`](https://github.com/iray-tno/hozo/commit/58ef40fe2fe4cb4429c7b781fbf5824690a5ca25), [`1a4ae8c`](https://github.com/iray-tno/hozo/commit/1a4ae8c36d07a60430b65a543583fb97d83327a2), [`232a173`](https://github.com/iray-tno/hozo/commit/232a17391ed3f269a8dba8e0c1194a131ac8c010), [`9537e9f`](https://github.com/iray-tno/hozo/commit/9537e9fc50b274fdea963cf77156a81e69c13eb9), [`fdbc72e`](https://github.com/iray-tno/hozo/commit/fdbc72ee173d418bcff8612fc776d13edfcc4c63)]:
+  - @hozo/compiler@0.7.0
+  - @hozo/primitives@0.7.0
+  - @hozo/engine@0.7.0
+  - @hozo/tailwind@0.7.0
+  - @hozo/patterns@0.7.0
+  - @hozo/rn-compat@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

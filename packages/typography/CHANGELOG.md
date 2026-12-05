@@ -1,5 +1,17 @@
 # @hozo/typography
 
+## 0.7.0
+
+### Patch Changes
+
+- [#2514](https://github.com/iray-tno/hozo/pull/2514) [`1a4ae8c`](https://github.com/iray-tno/hozo/commit/1a4ae8c36d07a60430b65a543583fb97d83327a2) Thanks [@iray-tno](https://github.com/iray-tno)! - `View`, `Text`, `Image`, the typography primitives (`Paragraph`, `Heading`, …) and the semantic primitives (`Section`, `List`, `ListItem`, …) now accept `data-*` attributes, as `Button` already did. The compiler already wrote them through to the element; TypeScript now accepts them, and the uncompiled components write them to the DOM as well. On Native they pass through to the host view as before.
+
+- [#2515](https://github.com/iray-tno/hozo/pull/2515) [`2b1adb0`](https://github.com/iray-tno/hozo/commit/2b1adb03f20481df688f537f3812c05f47d5c4f2) Thanks [@iray-tno](https://github.com/iray-tno)! - `Paragraph`, `Heading` and the other typography primitives now accept `role` and `accessibilityLiveRegion`, mapped as `View` maps them, so an inline validation message can be `<Paragraph role="alert">` and stay a paragraph. The compiler already wrote both through on the Web and on Native; TypeScript now accepts them, and the uncompiled Web components write `role` and `aria-live` too.
+- Updated dependencies [[`10429e5`](https://github.com/iray-tno/hozo/commit/10429e5d7a77a20871d44ac083b0b4d7edcd2606), [`6759f8f`](https://github.com/iray-tno/hozo/commit/6759f8f1affb9cb6f99c7843572f8233882ca6f9), [`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f), [`1a4ae8c`](https://github.com/iray-tno/hozo/commit/1a4ae8c36d07a60430b65a543583fb97d83327a2), [`9537e9f`](https://github.com/iray-tno/hozo/commit/9537e9fc50b274fdea963cf77156a81e69c13eb9), [`fdbc72e`](https://github.com/iray-tno/hozo/commit/fdbc72ee173d418bcff8612fc776d13edfcc4c63)]:
+  - @hozo/primitives@0.7.0
+  - @hozo/engine@0.7.0
+  - @hozo/behaviors@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

@@ -1,5 +1,24 @@
 # @hozo/vite
 
+## 0.7.0
+
+### Patch Changes
+
+- [#2527](https://github.com/iray-tno/hozo/pull/2527) [`30fa742`](https://github.com/iray-tno/hozo/commit/30fa742566bcdd7ceac08962fd27d75cd656db24) Thanks [@iray-tno](https://github.com/iray-tno)! - A production Web build no longer ships the CSS rules of `@hozo/ui` components the app does not render. The candidate stylesheet covered every class of every package that ships its source, because the candidates are captured before the module graph exists. Once the chunks are rendered, `@hozo/vite` now removes the rules whose classes only unrendered files of such a package use, and renames the stylesheet for its new content. On the dashboard template the CSS went from 14,087 to 9,405 bytes gzip, with the same computed styles in Chromium. Dev is unchanged. A class that reaches the page only from outside the bundle, such as fetched data, keeps its rule if it is written anywhere in the project.
+
+- [#2495](https://github.com/iray-tno/hozo/pull/2495) [`c55e349`](https://github.com/iray-tno/hozo/commit/c55e34925465a8c5bdeaeb515e44eb0f2ce4d7e1) Thanks [@iray-tno](https://github.com/iray-tno)! - Hozo's build warnings now name the file they are about (`[hozo] src/App.tsx: CODE: message`), and files inside `node_modules` no longer warn. A package that ships source, such as `@hozo/ui`, is compiled with your app, and its warnings were about code you cannot edit: an app that used four `@hozo/ui` components printed 58 of them, with no file name to show they were not yours. An error in an installed package still stops the build. A workspace package linked into the project resolves to its own path and still warns there.
+
+- [#2517](https://github.com/iray-tno/hozo/pull/2517) [`f5932ee`](https://github.com/iray-tno/hozo/commit/f5932ee4eab47ab1b45b6cd86c52ac4f4ae1130b) Thanks [@iray-tno](https://github.com/iray-tno)! - A Vite build that leaves out warnings about installed packages now says so in one line at the end: `[hozo] 58 warnings in installed packages not shown; set HOZO_SHOW_DEPENDENCY_WARNINGS=1 to show them`. A build that leaves none out prints nothing. Setting `HOZO_SHOW_DEPENDENCY_WARNINGS=1` shows those warnings again in Vite and Next.js, which helps when you work on a library from inside an app.
+
+- [#2502](https://github.com/iray-tno/hozo/pull/2502) [`03323ee`](https://github.com/iray-tno/hozo/commit/03323ee7a25701e2c5d0b0005bec4f4c0e3e9079) Thanks [@iray-tno](https://github.com/iray-tno)! - A transform that arrives before Vite has started the plugin now starts it instead of throwing. During dev, Vite runs `buildStart` only for the client environment, when the server listens; Astro loads its content config through the SSR environment before that, so `astro dev` failed with `Cannot read properties of undefined (reading 'reexportSpecifiers')` and every content collection, Starlight's docs included, was empty and served 404.
+- Updated dependencies [[`10429e5`](https://github.com/iray-tno/hozo/commit/10429e5d7a77a20871d44ac083b0b4d7edcd2606), [`6759f8f`](https://github.com/iray-tno/hozo/commit/6759f8f1affb9cb6f99c7843572f8233882ca6f9), [`bc54835`](https://github.com/iray-tno/hozo/commit/bc548359553846a02e73d1b51daef68f57d24fbc), [`86ad847`](https://github.com/iray-tno/hozo/commit/86ad84723fff353e1d8a4108f4ff847a03c3e87b), [`c55e349`](https://github.com/iray-tno/hozo/commit/c55e34925465a8c5bdeaeb515e44eb0f2ce4d7e1), [`766df1b`](https://github.com/iray-tno/hozo/commit/766df1b314af9377639de6964296060ca3fe2a5d), [`f5932ee`](https://github.com/iray-tno/hozo/commit/f5932ee4eab47ab1b45b6cd86c52ac4f4ae1130b), [`5e5b36b`](https://github.com/iray-tno/hozo/commit/5e5b36ba18801aa96b379f8350f709a9793e6d0f), [`2955deb`](https://github.com/iray-tno/hozo/commit/2955debd9255d3641d38fe374e46b23daf796fee), [`58ef40f`](https://github.com/iray-tno/hozo/commit/58ef40fe2fe4cb4429c7b781fbf5824690a5ca25), [`1a4ae8c`](https://github.com/iray-tno/hozo/commit/1a4ae8c36d07a60430b65a543583fb97d83327a2), [`232a173`](https://github.com/iray-tno/hozo/commit/232a17391ed3f269a8dba8e0c1194a131ac8c010), [`9537e9f`](https://github.com/iray-tno/hozo/commit/9537e9fc50b274fdea963cf77156a81e69c13eb9), [`fdbc72e`](https://github.com/iray-tno/hozo/commit/fdbc72ee173d418bcff8612fc776d13edfcc4c63)]:
+  - @hozo/compiler@0.7.0
+  - @hozo/primitives@0.7.0
+  - @hozo/engine@0.7.0
+  - @hozo/tailwind@0.7.0
+  - @hozo/patterns@0.7.0
+  - @hozo/rn-compat@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes
