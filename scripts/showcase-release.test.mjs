@@ -425,11 +425,8 @@ test('publication preserves curated changelog text and attaches all five files b
       ['release', 'edit'],
     ],
   )
-  assert.ok(
-    calls[1].includes('--draft') &&
-      calls[1].includes('--verify-tag') &&
-      calls[1].includes('--prerelease'),
-  )
+  assert.ok(calls[1].includes('--draft') && calls[1].includes('--verify-tag'))
+  assert.ok(!calls[1].includes('--prerelease'), 'a 0.x release is not a pre-release')
   assert.equal(calls[2].filter((arg) => arg.startsWith(output)).length, 5)
   assert.ok(calls[3].includes('--draft=false'))
   const notes = readFileSync(path.join(output, 'release-notes.md'), 'utf8')
