@@ -8,17 +8,17 @@
     "start": "next start"
   },
   "stackblitz": {
-    "startCommand": "npm install --no-save --force @hozo/compiler-wasm32-wasi@0.6.0 && npm run dev -- --webpack"
+    "startCommand": "npm install --no-save --force @hozo/compiler-wasm32-wasi@0.7.0 && npm run dev -- --webpack"
   },
   "dependencies": {
-    "@hozo/core": "^0.6.0",
+    "@hozo/core": "^0.7.0",
     "next": "^16.4.6",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
-    "@hozo/compiler": "^0.6.0",
-    "@hozo/next": "^0.6.0",
+    "@hozo/compiler": "^0.7.0",
+    "@hozo/next": "^0.7.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
