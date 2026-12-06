@@ -1,5 +1,21 @@
 # @hozo/cli
 
+## 0.8.0
+
+### Minor Changes
+
+- [#2590](https://github.com/iray-tno/hozo/pull/2590) [`513f165`](https://github.com/iray-tno/hozo/commit/513f165cbd812fb69856b8deea5c66018f266836) Thanks [@iray-tno](https://github.com/iray-tno)! - Add offline `hozo spec a2ui [Component] [--format text|json|md]` subcommand to export the `@hozo/a2ui` JSON Schema 2020-12 catalog and component reference without loading React or the compiler addon.
+
+- [#2575](https://github.com/iray-tno/hozo/pull/2575) [`2f29c39`](https://github.com/iray-tno/hozo/commit/2f29c3991ffea2aad332a439709a06ff847b11dc) Thanks [@iray-tno](https://github.com/iray-tno)! - Add offline `hozo spec [Component|tokens|types]` command (`--format text|json|md`, `--project <dir>`) reading `@hozo/ui/spec.json` without loading the compiler addon.
+
+### Patch Changes
+
+- Updated dependencies [[`5a6db88`](https://github.com/iray-tno/hozo/commit/5a6db88d7879e12538bb363850123a7a8f441020), [`58469d7`](https://github.com/iray-tno/hozo/commit/58469d7bc24a15c4f2282c559c4952fb4b16c957), [`8ed3242`](https://github.com/iray-tno/hozo/commit/8ed3242f91a6e36e9eaee521dbf0a25cd838b78f)]:
+  - @hozo/compiler@0.8.0
+  - @hozo/migration-audit@0.8.0
+  - @hozo/tailwind@0.8.0
+  - @hozo/navigation@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

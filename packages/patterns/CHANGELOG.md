@@ -1,5 +1,19 @@
 # @hozo/patterns
 
+## 0.8.0
+
+### Minor Changes
+
+- [#2582](https://github.com/iray-tno/hozo/pull/2582) [`5a6db88`](https://github.com/iray-tno/hozo/commit/5a6db88d7879e12538bb363850123a7a8f441020) Thanks [@iray-tno](https://github.com/iray-tno)! - Add optional `detail?: string` to `HozoCommand` (announced with the command label, excluded from ranking) and a matching `detailClassName` / `detailStyle` slot on `CommandPalette` across Web, Native, compiler style-slots lowering, and `@hozo/ui`.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @hozo/behaviors@0.8.0
+  - @hozo/engine@0.8.0
+  - @hozo/primitives@0.8.0
+  - @hozo/typography@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

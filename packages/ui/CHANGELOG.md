@@ -1,5 +1,25 @@
 # @hozo/ui
 
+## 0.8.0
+
+### Minor Changes
+
+- [#2582](https://github.com/iray-tno/hozo/pull/2582) [`5a6db88`](https://github.com/iray-tno/hozo/commit/5a6db88d7879e12538bb363850123a7a8f441020) Thanks [@iray-tno](https://github.com/iray-tno)! - Add optional `detail?: string` to `HozoCommand` (announced with the command label, excluded from ranking) and a matching `detailClassName` / `detailStyle` slot on `CommandPalette` across Web, Native, compiler style-slots lowering, and `@hozo/ui`.
+
+- [#2575](https://github.com/iray-tno/hozo/pull/2575) [`f002c79`](https://github.com/iray-tno/hozo/commit/f002c7984f5e769001aefeb04bb16d8ff98ba803) Thanks [@iray-tno](https://github.com/iray-tno)! - Export machine-readable component and theme token specifications at `@hozo/ui/spec.json`, and include `Markdown` (`@hozo/ui/markdown`) and semantic tokens in `COMPONENTS.md`.
+
+### Patch Changes
+
+- [#2570](https://github.com/iray-tno/hozo/pull/2570) [`75e1d13`](https://github.com/iray-tno/hozo/commit/75e1d1351a6bea6af62138d50e79e99efdfefaa8) Thanks [@iray-tno](https://github.com/iray-tno)! - `Markdown`'s paragraphs and list markers take their size and colour from the class on `Markdown`, so `className="text-sm text-hozo-text-subtle"` styles the whole text. A line break inside a paragraph now shows as a space on React Native, as it does on the Web, instead of breaking the line.
+
+- [#2567](https://github.com/iray-tno/hozo/pull/2567) [`2709bf6`](https://github.com/iray-tno/hozo/commit/2709bf635bc44544a63e1a4ce6914742de76bb63) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `Markdown`, imported from `@hozo/ui/markdown`. It draws Markdown that arrives while the app runs, such as an agent's reply, with Hozo components, the same on the Web and React Native. It supports headings, emphasis, strikethrough, inline code, lists (including task lists), quotes, rules and fenced code. Text cut off partway, as a stream delivers it, renders as far as it has arrived. Raw HTML is dropped, images show their alternative text, and links show their text without navigating yet. The parser (marked's lexer, about 17 KB gzipped) is bundled only by apps that import this entry point.
+- Updated dependencies [[`5a6db88`](https://github.com/iray-tno/hozo/commit/5a6db88d7879e12538bb363850123a7a8f441020)]:
+  - @hozo/patterns@0.8.0
+  - @hozo/core@0.8.0
+  - @hozo/form@0.8.0
+  - @hozo/primitives@0.8.0
+  - @hozo/typography@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes
