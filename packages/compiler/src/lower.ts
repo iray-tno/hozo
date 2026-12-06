@@ -34,8 +34,9 @@ import type {
   PreparedTailwindContext,
   ReactNativeImportSpecifier,
   StylexExternalBinding,
+  TopLevelBinding,
 } from './index.ts'
-import { inspectOwnerClassSlots, reactNativeImports, topLevelBindings } from './index.ts'
+import { inspectOwnerClassSlots, reactNativeImports, topLevelBindingDetails } from './index.ts'
 import { semanticModuleEligible, type UnloweredReactNativeJsxPolicy } from './project.ts'
 import { type SourceCopy, type SourceEdit, SourceProvenance } from './source-provenance.ts'
 import type { StylexModuleCache } from './stylex-project.ts'
@@ -96,6 +97,217 @@ export function generatedRuntimeImports(names: readonly string[]): string {
   )
 }
 
+const HOZO_AUTHORING_PACKAGES = new Set([
+  '@hozo/core',
+  '@hozo/patterns',
+  '@hozo/primitives',
+  '@hozo/rn-compat',
+  '@hozo/semantics',
+  '@hozo/svg',
+  '@hozo/typography',
+])
+
+/**
+ * Generated runtime hosts whose implementation differs from the uncompiled
+ * authoring component in `@hozo/primitives` / `@hozo/core`. Stripping an
+ * author's alias (`View as HozoView`) is safe only when no unlowered code
+ * outside lowered JSX still references that alias.
+ */
+const FOUNDATION_HOST_IMPORTS = new Set([
+  'HozoLink',
+  'HozoPressable',
+  'HozoText',
+  'HozoTextInput',
+  'HozoView',
+])
+
+/**
+ * Whether an import specifier `{ imported as runtimeName } from source` names
+ * the same Hozo runtime component that `GENERATED_ABI[runtimeName]` provides.
+ */
+export function isMatchingHozoRuntimeImport(
+  runtimeName: string,
+  source: string,
+  imported: string,
+): boolean {
+  if (!HOZO_AUTHORING_PACKAGES.has(source)) return false
+  if (imported === runtimeName) return true
+  return runtimeName.startsWith('Hozo') && imported === runtimeName.slice(4)
+}
+
+function identifierUsedIn(text: string, name: string): boolean {
+  return new RegExp(`(?<![\\w$])${name.replaceAll('$', '\\$')}(?![\\w$])`).test(text)
+}
+
+function runtimeCollisionError(
+  file: string,
+  colliding: readonly { name: string; binding: TopLevelBinding }[],
+): Error {
+  const first = colliding[0]!
+  const { name, binding } = first
+  const others =
+    colliding.length > 1
+      ? ` (also ${colliding
+          .slice(1)
+          .map((entry) => entry.name)
+          .join(', ')})`
+      : ''
+  const target = GENERATED_ABI[name] ?? 'a generated module'
+  const short = name.replace(/^Hozo/, '')
+  if (binding.kind === 'import') {
+    const fromSource = binding.source ? ` from '${binding.source}'` : ''
+    return new Error(
+      `[hozo] ${file}: RUNTIME_IMPORT_COLLISION: this module binds \`${name}\` via an import` +
+        `${fromSource}${others}, and the compiled output imports a runtime component under that ` +
+        `name (${target}), so the two would collide. Rename this import binding (for example, ` +
+        `\`import { … as Local${short} }${fromSource}\`) so the generated runtime import can ` +
+        `take \`${name}\`. (#670, #2573)`,
+    )
+  }
+  return new Error(
+    `[hozo] ${file}: RUNTIME_IMPORT_COLLISION: this module binds \`${name}\`${others}, and the ` +
+      `compiled output imports a runtime component under that name (${target}), ` +
+      `so the two would collide. Declare your component under another name and export it as ` +
+      `\`${name}\`: \`function Styled${short}(…) {…}\` and ` +
+      `\`export { Styled${short} as ${name} }\`. An export alias binds nothing, ` +
+      `so the import can take the name. (#670)`,
+  )
+}
+
+/**
+ * Reconciles generated runtime imports against the module's existing top-level
+ * bindings (#670, #2573).
+ *
+ * - If a binding already imports the exact generated leaf (`GENERATED_ABI[name]`),
+ *   it is reused as-is.
+ * - If a binding is a named Hozo authoring import of the same component
+ *   (e.g. `import { CommandPalette as HozoCommandPalette } from '@hozo/core'`),
+ *   that superseded specifier is stripped from the authoring import so the
+ *   generated leaf import can take the name cleanly without colliding.
+ * - Any other top-level binding (a local declaration or an unrelated import)
+ *   fails with `RUNTIME_IMPORT_COLLISION` and advice tailored to its kind.
+ */
+export function reconcileRuntimeImports(
+  code: string,
+  names: readonly string[],
+  file: string,
+  unloweredCode?: string,
+): { code: string; importsToAdd: string[]; edits: SourceEdit[] } {
+  if (names.length === 0) return { code, importsToAdd: [], edits: [] }
+  const report = topLevelBindingDetails(code)
+  const bindingsByName = new Map<string, TopLevelBinding[]>()
+  for (const binding of report.bindings) {
+    const list = bindingsByName.get(binding.name) ?? []
+    list.push(binding)
+    bindingsByName.set(binding.name, list)
+  }
+
+  const importsToAdd: string[] = []
+  const stripByImportIndex = new Map<number, Set<string>>()
+  const colliding: { name: string; binding: TopLevelBinding }[] = []
+
+  for (const name of names) {
+    const matches = bindingsByName.get(name)
+    if (!matches || matches.length === 0) {
+      importsToAdd.push(name)
+      continue
+    }
+    // Any local declaration under this name is always a true collision (#670).
+    const declaration = matches.find((entry) => entry.kind === 'declaration')
+    if (declaration) {
+      colliding.push({ name, binding: declaration })
+      continue
+    }
+    // Multiple imports binding the same local name is already invalid JS.
+    if (matches.length > 1) {
+      colliding.push({ name, binding: matches[0]! })
+      continue
+    }
+    const binding = matches[0]!
+    const targetSpecifier = GENERATED_ABI[name]
+    if (
+      targetSpecifier !== undefined &&
+      binding.source === targetSpecifier &&
+      binding.imported === name
+    ) {
+      // Already imports the exact generated leaf under the exact name.
+      continue
+    }
+    const importIndex = report.imports.findIndex(
+      (decl) =>
+        !decl.hasAttributes &&
+        decl.specifiers.some(
+          (spec) =>
+            !spec.typeOnly &&
+            spec.kind === 'named' &&
+            spec.local === name &&
+            isMatchingHozoRuntimeImport(name, decl.source, spec.imported),
+        ),
+    )
+    if (importIndex >= 0) {
+      if (FOUNDATION_HOST_IMPORTS.has(name) && unloweredCode !== undefined) {
+        const unloweredImports = topLevelBindingDetails(unloweredCode).imports
+        let rest = unloweredCode
+        for (const uDecl of [...unloweredImports].sort((a, b) => b.spanStart - a.spanStart)) {
+          rest = rest.slice(0, uDecl.spanStart) + rest.slice(uDecl.spanEnd)
+        }
+        if (identifierUsedIn(rest, name)) {
+          colliding.push({ name, binding })
+          continue
+        }
+      }
+      const stripSet = stripByImportIndex.get(importIndex) ?? new Set<string>()
+      stripSet.add(name)
+      stripByImportIndex.set(importIndex, stripSet)
+      importsToAdd.push(name)
+      continue
+    }
+    colliding.push({ name, binding })
+  }
+
+  if (colliding.length > 0) {
+    throw runtimeCollisionError(file, colliding)
+  }
+
+  if (stripByImportIndex.size === 0) {
+    return { code, importsToAdd, edits: [] }
+  }
+
+  let next = code
+  const edits: SourceEdit[] = []
+  const indices = [...stripByImportIndex.keys()].sort((a, b) => b - a)
+  for (const importIndex of indices) {
+    const decl = report.imports[importIndex]!
+    const toStrip = stripByImportIndex.get(importIndex)!
+    const remaining = decl.specifiers.filter(
+      (spec) => spec.typeOnly || spec.kind !== 'named' || !toStrip.has(spec.local),
+    )
+    const raw = (spec: { spanStart: number; spanEnd: number }) =>
+      code.slice(spec.spanStart, spec.spanEnd)
+    const comments = decl.comments.map(raw).join('\n')
+    let spanEnd = decl.spanEnd
+    let replacement: string
+    if (remaining.length === 0) {
+      if (code[spanEnd] === '\r' && code[spanEnd + 1] === '\n') spanEnd += 2
+      else if (code[spanEnd] === '\n') spanEnd += 1
+      replacement = comments ? `${comments}\n` : ''
+    } else {
+      const named = remaining.filter((spec) => spec.kind === 'named')
+      const others = remaining.filter((spec) => spec.kind !== 'named')
+      const parts = [
+        ...others.map(raw),
+        ...(named.length > 0 ? [`{ ${named.map(raw).join(', ')} }`] : []),
+      ]
+      const hadSemicolon = code.slice(decl.sourceEnd, decl.spanEnd).includes(';')
+      replacement = `${comments ? `${comments}\n` : ''}import ${parts.join(', ')} from ${code.slice(decl.sourceStart, decl.sourceEnd)}${hadSemicolon ? ';' : ''}`
+    }
+    next = next.slice(0, decl.spanStart) + replacement + next.slice(spanEnd)
+    edits.push({ spanStart: decl.spanStart, spanEnd, replacement })
+  }
+
+  return { code: next, importsToAdd, edits }
+}
+
 /**
  * Refuses a module that already binds a name lowering is about to import.
  *
@@ -107,11 +319,6 @@ export function generatedRuntimeImports(names: readonly string[]): string {
  * import instead would be worse: the emitted `<HozoDialog>` would resolve to
  * the author's component, which in the issue's repro renders the dialog that
  * renders itself.
- *
- * So the build stops here, naming the binding and the one-line way out: an
- * export alias is not a binding. Aliasing the import instead would need the
- * backends to write tag names they were told, which #670 weighed and set
- * aside for a case this rare.
  */
 export function assertRuntimeImportsUnbound(
   code: string,
@@ -119,23 +326,25 @@ export function assertRuntimeImportsUnbound(
   file: string,
 ): void {
   if (names.length === 0) return
-  const bound = new Set(topLevelBindings(code))
-  const taken = names.filter((name) => bound.has(name))
-  if (taken.length === 0) return
-  const name = taken[0]!
-  const others = taken.length > 1 ? ` (also ${taken.slice(1).join(', ')})` : ''
-  throw new Error(
-    `[hozo] ${file}: RUNTIME_IMPORT_COLLISION: this module binds \`${name}\`${others}, and the ` +
-      `compiled output imports a runtime component under that name (${GENERATED_ABI[name] ?? 'a generated module'}), ` +
-      `so the two would collide. Declare your component under another name and export it as ` +
-      `\`${name}\`: \`function Styled${name.replace(/^Hozo/, '')}(…) {…}\` and ` +
-      `\`export { Styled${name.replace(/^Hozo/, '')} as ${name} }\`. An export alias binds nothing, ` +
-      `so the import can take the name. (#670)`,
-  )
+  const report = topLevelBindingDetails(code)
+  const bindingsByName = new Map<string, TopLevelBinding>()
+  for (const binding of report.bindings) {
+    const existing = bindingsByName.get(binding.name)
+    if (!existing || binding.kind === 'declaration') {
+      bindingsByName.set(binding.name, binding)
+    }
+  }
+  const colliding: { name: string; binding: TopLevelBinding }[] = []
+  for (const name of names) {
+    const binding = bindingsByName.get(name)
+    if (binding) colliding.push({ name, binding })
+  }
+  if (colliding.length === 0) return
+  throw runtimeCollisionError(file, colliding)
 }
 
 const HOZO_AUTHORING_IMPORT_RE =
-  /import\s*\{[^}]*\}\s*from\s*['"](?:@hozo\/core|@hozo\/patterns|@hozo\/primitives|@hozo\/semantics|@hozo\/svg|@hozo\/typography)['"]\s*\n?/g
+  /import\s*\{[^}]*\}\s*from\s*['"](?:@hozo\/core|@hozo\/patterns|@hozo\/primitives|@hozo\/semantics|@hozo\/svg|@hozo\/typography)['"]\s*;?\s*\n?/g
 
 /** React Native value exports whose Web contract Hozo owns when checking unlowered JSX. */
 const RN_OWNED_RUNTIME_EXPORTS = new Set([
@@ -1285,15 +1494,40 @@ function lowerModuleUnchecked<T = never>(
     // turn a Next.js client module into a server module.
     const runtimeImports = [...new Set(components.flatMap((component) => component.runtimeImports))]
     if (runtimeImports.length > 0) {
-      assertRuntimeImportsUnbound(next, runtimeImports, file)
-      const edit = webModuleImportEdit(next, generatedRuntimeImports(runtimeImports.sort()), file)
-      options.observe?.({
-        stage: 'edits',
-        source: next,
-        diagnostics: [],
-        edits: [edit],
-      })
-      next = next.slice(0, edit.spanStart) + edit.replacement + next.slice(edit.spanEnd)
+      let unlowered: string | undefined
+      if (runtimeImports.some((name) => FOUNDATION_HOST_IMPORTS.has(name))) {
+        unlowered = canvas.code
+        for (const { component } of bySpanDescending) {
+          unlowered =
+            unlowered.slice(0, component.spanStart) +
+            ' '.repeat(component.spanEnd - component.spanStart) +
+            unlowered.slice(component.spanEnd)
+        }
+      }
+      const reconciled = reconcileRuntimeImports(next, runtimeImports, file, unlowered)
+      if (reconciled.edits.length > 0) {
+        options.observe?.({
+          stage: 'edits',
+          source: next,
+          diagnostics: [],
+          edits: reconciled.edits,
+        })
+        next = reconciled.code
+      }
+      if (reconciled.importsToAdd.length > 0) {
+        const edit = webModuleImportEdit(
+          next,
+          generatedRuntimeImports(reconciled.importsToAdd.sort()),
+          file,
+        )
+        options.observe?.({
+          stage: 'edits',
+          source: next,
+          diagnostics: [],
+          edits: [edit],
+        })
+        next = next.slice(0, edit.spanStart) + edit.replacement + next.slice(edit.spanEnd)
+      }
     }
 
     next = rehome(next, true)

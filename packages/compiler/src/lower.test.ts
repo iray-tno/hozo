@@ -200,6 +200,93 @@ test('a comment or a string naming the import is not a binding', () => {
   assert.ok(lowerModule(source, file, file, compiler, ROOT))
 })
 
+// #2573: importing a Hozo component under its own `Hozo*` name is the natural
+// way to wrap it while keeping the short public name for the wrapper.
+test('importing CommandPalette as HozoCommandPalette from @hozo/core compiles cleanly (#2573)', () => {
+  const source =
+    `import { CommandPalette as HozoCommandPalette } from "@hozo/core";\n\n` +
+    `export function CommandPalette(props) {\n` +
+    `  return <HozoCommandPalette {...props} className="p-4" />;\n` +
+    `}\n`
+  const lowered = lowerModule(source, file, file, compiler, ROOT)
+  assert.ok(lowered)
+  assert.match(
+    lowered.code,
+    /import \{ HozoCommandPalette \} from '@hozo\/core\/generated\/command-palette'/,
+  )
+  assert.doesNotMatch(lowered.code, /from ["']@hozo\/core["']/)
+  assert.equal(lowered.code.match(/import \{ HozoCommandPalette \}/g)?.length, 1)
+  assert.match(lowered.code, /<HozoCommandPalette\b/)
+})
+
+test('stripping a superseded Hozo* import alias preserves sibling and type specifiers (#2573)', () => {
+  const source =
+    `import { Alert as AlertPattern, CommandPalette as HozoCommandPalette, type CommandPaletteProps } from '@hozo/patterns';\n` +
+    `import { View } from '@hozo/core';\n` +
+    `export function CommandPalette(props: CommandPaletteProps) {\n` +
+    `  return (\n` +
+    `    <View className="p-2">\n` +
+    `      <AlertPattern>\n` +
+    `        <HozoCommandPalette {...props} className="p-4" />\n` +
+    `      </AlertPattern>\n` +
+    `    </View>\n` +
+    `  );\n` +
+    `}\n`
+  const lowered = lowerModule(source, file, file, compiler, ROOT)
+  assert.ok(lowered)
+  assert.match(
+    lowered.code,
+    /import \{ HozoCommandPalette \} from '@hozo\/core\/generated\/command-palette'/,
+  )
+  assert.match(
+    lowered.code,
+    /import \{ Alert as AlertPattern, type CommandPaletteProps \} from '@hozo\/patterns';/,
+  )
+  assert.doesNotMatch(lowered.code, /CommandPalette as HozoCommandPalette/)
+})
+
+test('importing Dialog as HozoDialog from @hozo/patterns compiles cleanly (#2573)', () => {
+  const source =
+    `import { Dialog as HozoDialog } from '@hozo/patterns'\n` +
+    `export function Dialog(props) {\n` +
+    `  return <HozoDialog {...props} className="p-4" />\n` +
+    `}\n`
+  const lowered = lowerModule(source, file, file, compiler, ROOT)
+  assert.ok(lowered)
+  assert.match(lowered.code, /import \{ HozoDialog \} from '@hozo\/core\/generated\/dialog'/)
+  assert.doesNotMatch(lowered.code, /from '@hozo\/patterns'/)
+})
+
+test('colliding non-Hozo or mismatched import alias gives import-rename guidance (#2573)', () => {
+  const foreign =
+    `import { OtherPalette as HozoCommandPalette } from './other-palette'\n` +
+    `import { CommandPalette } from '@hozo/core'\n` +
+    `export function Page(props) {\n` +
+    `  return <><HozoCommandPalette /><CommandPalette {...props} className="p-4" /></>\n` +
+    `}\n`
+  assert.throws(
+    () => lowerModule(foreign, file, file, compiler, ROOT),
+    (error: Error) =>
+      error.message.includes('RUNTIME_IMPORT_COLLISION') &&
+      error.message.includes('binds `HozoCommandPalette` via an import') &&
+      error.message.includes("from './other-palette'") &&
+      error.message.includes('Rename this import binding') &&
+      !error.message.includes('Declare your component under another name'),
+  )
+
+  const mismatched =
+    `import { Dialog as HozoCommandPalette, CommandPalette } from '@hozo/core'\n` +
+    `export function Page(props) {\n` +
+    `  return <><HozoCommandPalette open /><CommandPalette {...props} className="p-4" /></>\n` +
+    `}\n`
+  assert.throws(
+    () => lowerModule(mismatched, file, file, compiler, ROOT),
+    (error: Error) =>
+      error.message.includes('RUNTIME_IMPORT_COLLISION') &&
+      error.message.includes('Rename this import binding'),
+  )
+})
+
 test('lowers a component and namespaces its classes', () => {
   const source =
     `import { View } from '@hozo/core'\n` +

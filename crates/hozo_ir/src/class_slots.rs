@@ -34,6 +34,7 @@ impl Primitive {
                 ClassSlot { class_prop: "groupHeadingClassName", style_prop: "groupHeadingStyle" },
                 ClassSlot { class_prop: "itemClassName", style_prop: "itemStyle" },
                 ClassSlot { class_prop: "activeItemClassName", style_prop: "activeItemStyle" },
+                ClassSlot { class_prop: "detailClassName", style_prop: "detailStyle" },
                 ClassSlot { class_prop: "shortcutClassName", style_prop: "shortcutStyle" },
                 ClassSlot { class_prop: "emptyClassName", style_prop: "emptyStyle" },
             ],

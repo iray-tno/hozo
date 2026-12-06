@@ -469,6 +469,7 @@ interface NativeBinding {
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
   moduleImports(source: string, module: string): string[]
   topLevelBindings(source: string): string[]
+  topLevelBindingDetails(source: string): TopLevelBindingsReport
   foreignPrimitives(source: string, sources: string[]): string[]
   summarizeStylexModule(source: string, sourceFile?: string): StylexModuleSummary
   summarizeTextForwarding(source: string): TextForwardingSummary
@@ -1218,6 +1219,47 @@ export function moduleImports(source: string, module: string): string[] {
  */
 export function topLevelBindings(source: string): string[] {
   return loadNative().topLevelBindings(source)
+}
+
+export interface TopLevelBinding {
+  name: string
+  kind: 'import' | 'declaration'
+  source?: string
+  imported?: string
+}
+
+export interface TopLevelImportSpecifier {
+  imported: string
+  local: string
+  kind: 'named' | 'default' | 'namespace'
+  typeOnly: boolean
+  spanStart: number
+  spanEnd: number
+}
+
+export interface TopLevelImportDeclaration {
+  source: string
+  spanStart: number
+  spanEnd: number
+  sourceStart: number
+  sourceEnd: number
+  hasAttributes: boolean
+  specifiers: TopLevelImportSpecifier[]
+  comments: { spanStart: number; spanEnd: number }[]
+}
+
+export interface TopLevelBindingsReport {
+  bindings: TopLevelBinding[]
+  imports: TopLevelImportDeclaration[]
+}
+
+/**
+ * Detailed top-level runtime value bindings and value `import` declarations
+ * with UTF-16 spans, used to reconcile Hozo import aliases with generated
+ * runtime imports and report accurate collision guidance (#670, #2573).
+ */
+export function topLevelBindingDetails(source: string): TopLevelBindingsReport {
+  return loadNative().topLevelBindingDetails(source)
 }
 
 /** @internal Explicit caller inspection, not manifest trust or rewrite permission.

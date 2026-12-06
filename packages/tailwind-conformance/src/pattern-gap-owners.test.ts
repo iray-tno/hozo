@@ -104,6 +104,7 @@ const owners = [
   ['CommandPalette', 'groupHeadingClassName', 'groupHeadingStyle'],
   ['CommandPalette', 'itemClassName', 'itemStyle'],
   ['CommandPalette', 'activeItemClassName', 'activeItemStyle'],
+  ['CommandPalette', 'detailClassName', 'detailStyle'],
   ['CommandPalette', 'shortcutClassName', 'shortcutStyle'],
   ['CommandPalette', 'emptyClassName', 'emptyStyle', { commands: [] }],
   ['Slider', 'className', 'style'],
@@ -168,14 +169,14 @@ const owners = [
   focusInput,
   marker,
 })) as Owner[]
-assert.equal(owners.length, 94, 'include alternate presentations and class sources')
+assert.equal(owners.length, 95, 'include alternate presentations and class sources')
 assert.equal(
   new Set(owners.map(({ component, styleProp }) => `${component}.${styleProp}`)).size,
-  90,
+  91,
 )
 assert.equal(
   owners.reduce((total, { hosts = 1 }) => total + hosts, 0),
-  107,
+  108,
 )
 const interactiveSlots = new Set([
   'Chip.removeStyle',
@@ -286,7 +287,16 @@ const baseProps = {
   OtpInput: { length: 2, value: '1', accessibilityLabel: 'Code', showCaret: false },
   CommandPalette: {
     open: true,
-    commands: [{ id: 'a', label: 'Action', group: 'Group', shortcut: 'Ctrl+K', onSelect() {} }],
+    commands: [
+      {
+        id: 'a',
+        label: 'Action',
+        group: 'Group',
+        detail: 'User',
+        shortcut: 'Ctrl+K',
+        onSelect() {},
+      },
+    ],
   },
   Slider: { value: 40 },
   ColorPicker: {
@@ -493,7 +503,7 @@ test('raw patterns and compiled root/secondary slots project the author before c
       }
     }
   }
-  assert.equal(observations, 10272)
+  assert.equal(observations, 10368)
   assert.deepEqual(
     mismatches,
     [],

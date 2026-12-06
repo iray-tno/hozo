@@ -787,7 +787,7 @@ export const components = {
     },
   }),
   CommandPalette: slots(
-    'className scrimClassName panelClassName inputClassName listClassName groupHeadingClassName itemClassName activeItemClassName shortcutClassName emptyClassName',
+    'className scrimClassName panelClassName inputClassName listClassName groupHeadingClassName itemClassName activeItemClassName detailClassName shortcutClassName emptyClassName',
     {
       secondary: true,
       overrides: {
@@ -833,6 +833,13 @@ export const components = {
           events: 'unavailable',
           gate: 'each-ranked-named-group',
           composition: 'root/panel text inheritance; classes/explicit-style',
+        },
+        detailClassName: {
+          owner: 'non-control-detail-span',
+          profile: 'NonControl',
+          events: 'unavailable',
+          gate: 'ranked-command-with-detail',
+          composition: 'root/panel/option text inheritance; classes/explicit-style; split-box-text',
         },
         shortcutClassName: {
           owner: 'non-control-shortcut-span',

@@ -29,12 +29,13 @@ import {
 import { lowerCanvasPaints } from '@hozo/compiler/canvas'
 import { isInstalledPackage, reportDiagnostics } from '@hozo/compiler/diagnostics'
 import {
-  assertRuntimeImportsUnbound,
   composeNativeOwnerPreviews,
   generatedRuntimeImports,
+  isMatchingHozoRuntimeImport,
   matchingAuditedOwners,
   prepareAuditedOwnerBatch,
   previewAuditedOwnerBatch,
+  reconcileRuntimeImports,
   type SourceEdit,
   SourceProvenance,
 } from '@hozo/compiler/lower'
@@ -49,7 +50,7 @@ import { candidateModulePath } from './project.ts'
 import { recordWithheld, type WithheldSite } from './withheld-warnings.ts'
 
 const HOZO_AUTHOR_IMPORT_RE =
-  /import\s*\{([^}]*)\}\s*from\s*['"](@hozo\/(?:core|patterns|primitives|rn-compat|semantics|svg|typography))['"]\s*\n?/g
+  /import\s*\{([^}]*)\}\s*from\s*['"](@hozo\/(?:core|patterns|primitives|rn-compat|semantics|svg|typography))['"]\s*;?\s*\n?/g
 
 /** @internal Actual stage input and UTF-16 edits, not a reconstructed source map. */
 export type NativeRewriteObserver = (source: string, edits: readonly SourceEdit[]) => void
@@ -599,12 +600,18 @@ function finishNativeTransform(
   // Computed here rather than where the import was removed, because "still
   // standing" cannot be decided on the name alone: `View` and `Text` are in
   // the compiled output as React Native components under the same spelling,
-  // so a name test would re-import every file's primitives and declare each
-  // of them twice. What is left after subtracting the React Native bindings
-  // is the set the compiler carried and nothing defines.
+  // and `CommandPalette as HozoCommandPalette` is provided by the generated
+  // leaf import in `rest` (#2573). Subtracting both leaves only the bindings
+  // the compiler carried verbatim and nothing else defines.
+  const svg = [...runtimeImports].filter((name) => SVG_EXPORTS.has(name))
+  const rest = [...runtimeImports].filter((name) => !SVG_EXPORTS.has(name))
   const providedByNative = new Set([...needed, ...alreadyImported])
+  const providedByRuntime = new Set(rest)
   const carried = declaredByAuthor.filter(
-    ({ local }) => !providedByNative.has(local) && new RegExp(`\\b${local}\\b`).test(next),
+    ({ imported, local, source }) =>
+      !providedByNative.has(local) &&
+      !(providedByRuntime.has(local) && isMatchingHozoRuntimeImport(local, source, imported)) &&
+      new RegExp(`\\b${local}\\b`).test(next),
   )
   const carriedImports = new Map<string, string[]>()
   for (const { imported, local, source } of carried) {
@@ -623,17 +630,21 @@ function finishNativeTransform(
   // projects that draw SVG on Native. Merge compiler-emitted names with a
   // namespace binding the compiler carried so one file never declares the
   // same `Svg` binding twice.
-  const svg = [...runtimeImports].filter((name) => SVG_EXPORTS.has(name))
   const carriedSvg = carried
     .filter(({ source }) => source === '@hozo/svg')
     .map(({ imported, local }) => (imported === local ? imported : `${imported} as ${local}`))
   const svgSpecifiers = [...new Set([...svg, ...carriedSvg])]
-  const rest = [...runtimeImports].filter((name) => !SVG_EXPORTS.has(name))
   if (rest.length > 0) {
-    // The same refusal as the Web half (#670), asked of the module before
-    // anything is prepended to it.
-    assertRuntimeImportsUnbound(next, rest, filename)
-    next = prependNativeSource(next, generatedRuntimeImports(rest), observe)
+    // Reconcile against any remaining top-level binding and refuse true
+    // collisions (#670, #2573) before anything is prepended.
+    const reconciled = reconcileRuntimeImports(next, rest, filename)
+    if (reconciled.edits.length > 0) {
+      observe?.(next, reconciled.edits)
+      next = reconciled.code
+    }
+    if (reconciled.importsToAdd.length > 0) {
+      next = prependNativeSource(next, generatedRuntimeImports(reconciled.importsToAdd), observe)
+    }
   }
   if (svgSpecifiers.length > 0) {
     next = prependNativeSource(

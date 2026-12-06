@@ -18,6 +18,8 @@ export interface HozoCommand {
   group?: string
   /** Other words it is found by: "preferences" for "Settings". */
   keywords?: readonly string[]
+  /** Secondary text shown after the label; announced with it and not used for ranking. */
+  detail?: string
   /** Shown beside the label -- "⌘S". Hidden from a reader, who has the label. */
   shortcut?: string
   disabled?: boolean
@@ -43,6 +45,7 @@ export interface HozoCommandPaletteProps {
   itemClassName?: string
   /** Added to the command the arrow keys are on. */
   activeItemClassName?: string
+  detailClassName?: string
   shortcutClassName?: string
   emptyClassName?: string
   testID?: string
@@ -83,6 +86,7 @@ export function HozoCommandPalette({
   groupHeadingClassName,
   itemClassName,
   activeItemClassName,
+  detailClassName,
   shortcutClassName,
   emptyClassName,
   testID,
@@ -205,7 +209,21 @@ export function HozoCommandPalette({
                         }}
                         onClick={() => run(index)}
                       >
-                        {command.label}
+                        {command.detail ? (
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.5rem',
+                              minWidth: 0,
+                            }}
+                          >
+                            <span>{command.label}</span>{' '}
+                            <span className={detailClassName}>{command.detail}</span>
+                          </span>
+                        ) : (
+                          command.label
+                        )}
                         {command.shortcut ? (
                           <span aria-hidden className={shortcutClassName}>
                             {command.shortcut}

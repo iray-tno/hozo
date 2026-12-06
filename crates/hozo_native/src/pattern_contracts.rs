@@ -93,7 +93,7 @@ pub(super) fn semantic_binding(primitive: Primitive, class_prop: &str, condition
             _ => None,
         },
         // A non-editable, non-form decorative element is neither disabled nor enabled and carries none of these ARIA attributes. Parent events are unavailable, not false.
-        (Primitive::CommandPalette, "className" | "scrimClassName" | "panelClassName" | "listClassName" | "groupHeadingClassName" | "shortcutClassName" | "emptyClassName") => match condition {
+        (Primitive::CommandPalette, "className" | "scrimClassName" | "panelClassName" | "listClassName" | "groupHeadingClassName" | "detailClassName" | "shortcutClassName" | "emptyClassName") => match condition {
             Condition::Disabled => Some("false"),
             Condition::Enabled => Some("false"),
             Condition::FormState(FormState::ReadOnly) => Some("true"),
@@ -305,6 +305,7 @@ pub(super) fn events_unavailable(primitive: Primitive, class_prop: &str) -> bool
         |         (Primitive::CommandPalette, "panelClassName")
         |         (Primitive::CommandPalette, "listClassName")
         |         (Primitive::CommandPalette, "groupHeadingClassName")
+        |         (Primitive::CommandPalette, "detailClassName")
         |         (Primitive::CommandPalette, "shortcutClassName")
         |         (Primitive::CommandPalette, "emptyClassName")
         |         (Primitive::Dialog, "className")
@@ -337,6 +338,7 @@ pub(super) fn constant_facts(primitive: Primitive, class_prop: &str) -> Option<&
         (Primitive::CommandPalette, "panelClassName") => Some("{ disabled: false, enabled: false, readOnly: true, 'aria-disabled': false, 'aria-selected': false, 'aria-checked': false }"),
         (Primitive::CommandPalette, "listClassName") => Some("{ disabled: false, enabled: false, readOnly: true, 'aria-disabled': false, 'aria-selected': false, 'aria-checked': false }"),
         (Primitive::CommandPalette, "groupHeadingClassName") => Some("{ disabled: false, enabled: false, readOnly: true, 'aria-disabled': false, 'aria-selected': false, 'aria-checked': false }"),
+        (Primitive::CommandPalette, "detailClassName") => Some("{ disabled: false, enabled: false, readOnly: true, 'aria-disabled': false, 'aria-selected': false, 'aria-checked': false }"),
         (Primitive::CommandPalette, "shortcutClassName") => Some("{ disabled: false, enabled: false, readOnly: true, 'aria-disabled': false, 'aria-selected': false, 'aria-checked': false }"),
         (Primitive::CommandPalette, "emptyClassName") => Some("{ disabled: false, enabled: false, readOnly: true, 'aria-disabled': false, 'aria-selected': false, 'aria-checked': false }"),
         (Primitive::Dialog, "className") => Some("{ disabled: false, enabled: false, readOnly: true, 'aria-disabled': false, 'aria-selected': false, 'aria-checked': false }"),

@@ -321,12 +321,14 @@ the actual input selection independently of these class lists.
 Negated runtime state variants still report their existing unsupported-class
 diagnostics; this does not expand which variants compile on a virtual cell.
 
-`CommandPalette`'s `shortcutClassName` styles a decorative Web span / Native
-View, not another focusable command. Native shortcuts do not borrow an item's
-`focus:*` or `focus-visible:*`; unconditional shortcut decoration and explicit
-`shortcutStyle` remain available. This does not change the actual Native
+`CommandPalette`'s `detailClassName` and `shortcutClassName` style non-control
+Web spans / Native Views, not additional focusable commands. Neither borrows an
+item's `focus:*` or `focus-visible:*`; unconditional styling and explicit
+`detailStyle` / `shortcutStyle` remain available. `detail` is announced with
+the command's label (label first) and is not used for ranking; `shortcut` stays
+hidden from assistive technology. This does not change the actual Native
 button's focus handling, the Web input's active-descendant model, or which
-static shortcut variants the compiler accepts.
+static slot variants the compiler accepts.
 
 `Stepper`'s clickable step owns focus, not its indicator or description.
 Use `stepClassName` or its status-specific step class props for the button's

@@ -1262,6 +1262,40 @@ test('a module that binds a name the Native output imports is refused, naming it
   )
 })
 
+// #2573, on the Native half: importing a Hozo component under its own `Hozo*`
+// alias compiles cleanly to the leaf import, while unrelated import aliases get
+// import-rename guidance instead of component-declaration advice.
+test('importing CommandPalette as HozoCommandPalette compiles cleanly on Native (#2573)', () => {
+  const source =
+    `import { CommandPalette as HozoCommandPalette } from "@hozo/core";\n\n` +
+    `export function CommandPalette(props) {\n` +
+    `  return <HozoCommandPalette {...props} className="p-4" />;\n` +
+    `}\n`
+  const out = transformHozoSource(source, 'CommandPalette.tsx') as string
+  assert.match(
+    out,
+    /import \{ HozoCommandPalette \} from '@hozo\/core\/generated\/command-palette'/,
+  )
+  assert.doesNotMatch(out, /from ['"]@hozo\/core['"]/)
+  assert.doesNotMatch(out, /^;/m)
+})
+
+test('unrelated import alias colliding with a Native runtime import gives import-rename advice (#2573)', () => {
+  const source =
+    `import { CustomPalette as HozoCommandPalette } from './custom-palette'\n` +
+    `import { CommandPalette } from '@hozo/core'\n` +
+    `export function Page(props) {\n` +
+    `  return <><HozoCommandPalette /><CommandPalette {...props} className="p-4" /></>\n` +
+    `}\n`
+  assert.throws(
+    () => transformHozoSource(source, 'Page.tsx'),
+    (error: Error) =>
+      error.message.includes('RUNTIME_IMPORT_COLLISION') &&
+      error.message.includes('Rename this import binding') &&
+      !error.message.includes('Declare your component under another name'),
+  )
+})
+
 // #1166. A class list handed to a pattern goes to the runtime resolver,
 // which drops what React Native cannot draw; the build says so, at the prop.
 test('warns about a class React Native cannot draw in a pattern prop, but not in a dependency', (t) => {

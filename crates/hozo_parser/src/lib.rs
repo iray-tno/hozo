@@ -47,7 +47,10 @@ mod utility_identity;
 #[rustfmt::skip]
 pub(crate) mod tailwind_variants;
 
-pub use bindings::top_level_bindings;
+pub use bindings::{
+    top_level_binding_details, top_level_bindings, TopLevelBinding, TopLevelBindingsReport,
+    TopLevelImportDeclaration, TopLevelImportSpecifier,
+};
 pub use canvas::{
     parse_canvas_paints, parse_canvas_paints_with_theme, CanvasClassPaint, CanvasShapeKind,
 };
