@@ -57,7 +57,8 @@ const COMMANDS = {
     run: add,
   },
   spec: {
-    summary: 'Inspect @hozo/ui component props, slots, types, and theme tokens from spec.json',
+    summary:
+      'Inspect @hozo/ui component specs and tokens, or export the @hozo/a2ui JSON Schema catalog',
     run: spec,
   },
 }
@@ -195,7 +196,7 @@ async function add(argv, io) {
 
 async function spec(argv, io) {
   const { runSpec } = await import('./spec.mjs')
-  const { exit, error } = runSpec(argv, io)
+  const { exit, error } = await runSpec(argv, io)
   return error ? fail(io, 'hozo spec', new CliError(error.message, error.code), argv) : exit
 }
 

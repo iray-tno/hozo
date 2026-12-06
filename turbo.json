@@ -198,8 +198,13 @@
       ]
     },
     "@hozo/cli#test": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/fixtures/starters/**"]
+      "dependsOn": ["^build", "@hozo/a2ui#build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/fixtures/starters/**",
+        "$TURBO_ROOT$/packages/ui/spec.json",
+        "$TURBO_ROOT$/packages/a2ui/src/**"
+      ]
     },
     "@hozo/migration-audit#test": {
       "dependsOn": ["^build"],
@@ -400,15 +405,20 @@
         "$TURBO_ROOT$/packages/three/src/**"
       ]
     },
+    "@hozo/a2ui#test": {
+      "dependsOn": ["build", "^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/ui/spec.json",
+        "$TURBO_ROOT$/scripts/a2ui-spec-enums.mjs"
+      ]
+    },
     "@hozo/example-a2ui-spike#test": {
       "dependsOn": ["^build"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/packages/ui/src/theme.css",
-        "$TURBO_ROOT$/packages/ui/src/button.tsx",
-        "$TURBO_ROOT$/packages/ui/src/card.tsx",
-        "$TURBO_ROOT$/packages/ui/src/stack.tsx",
-        "$TURBO_ROOT$/packages/ui/src/status.tsx",
+        "$TURBO_ROOT$/packages/a2ui/src/**",
+        "$TURBO_ROOT$/packages/ui/src/**",
         "$TURBO_ROOT$/packages/metro/src/**",
         "$TURBO_ROOT$/packages/primitives/src/**",
         "$TURBO_ROOT$/packages/patterns/src/alert.native.tsx",

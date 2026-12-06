@@ -10,11 +10,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import {
+  exportCatalogJsonSchema,
+  HOZO_A2UI_CATALOG_ID,
+  hozoUiSchemaCatalog,
+} from '@hozo/a2ui/schemas'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { SURFACE_ID } from '../src/fixtures.ts'
-import { HOZO_A2UI_CATALOG_ID, hozoUiSchemaCatalog } from '../src/hozo-catalog-schemas.ts'
-import { exportCatalogJsonSchema } from '../src/protocol.ts'
 import { tasks } from './agent-eval-tasks.mjs'
 
 const [outDir, ...models] = process.argv.slice(2)

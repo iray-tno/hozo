@@ -30,7 +30,7 @@ export function bindingPath(binding: DataBinding): string {
   return '@path' in binding ? binding['@path'] : binding.path
 }
 
-export const DynamicStringSchema = z.union([z.string(), DataBindingSchema])
+export const DynamicStringSchema = z.union([z.string(), DataBindingSchema, FunctionCallSchema])
 export type DynamicString = z.infer<typeof DynamicStringSchema>
 
 export const DynamicBooleanSchema = z.union([z.boolean(), DataBindingSchema, FunctionCallSchema])
@@ -82,6 +82,17 @@ export interface ResolvedAccessibility {
   live?: 'off' | 'polite' | 'assertive'
   hidden?: boolean
 }
+
+export const CheckRuleSchema = z
+  .object({
+    condition: DynamicBooleanSchema,
+    message: DynamicStringSchema,
+  })
+  .strict()
+
+export type CheckRule = z.infer<typeof CheckRuleSchema>
+
+export const ChecksSchema = z.array(CheckRuleSchema)
 
 export const ActionSchema = z
   .object({
@@ -187,6 +198,8 @@ export interface RendererToAgentActionMessage {
     context: Record<string, unknown>
     userMessage?: string
   }
+  /** Included when `createSurface.sendDataModel` was set to `true`. */
+  dataModel?: Record<string, unknown>
 }
 
 export type RendererErrorCode =
@@ -270,6 +283,7 @@ export function setAtPointer(
   const segments = parseJsonPointer(pointer)
   const cloneAt = (node: unknown, depth: number): unknown => {
     const key = segments[depth]
+    if (key === undefined) return node
     const isLeaf = depth === segments.length - 1
 
     if (Array.isArray(node)) {
@@ -344,11 +358,11 @@ export function exportCatalogJsonSchema(catalog: {
   }
 
   const functions: Record<string, unknown> = {}
-  for (const [name, { description, args }] of Object.entries(a2uiFunctions)) {
+  for (const [name, { description, returnType, args }] of Object.entries(a2uiFunctions)) {
     functions[name] = {
       type: 'object',
       description,
-      returnType: 'boolean',
+      returnType,
       properties: {
         '@call': { const: name },
         args: z.toJSONSchema(args, { target: 'draft-2020-12' }),

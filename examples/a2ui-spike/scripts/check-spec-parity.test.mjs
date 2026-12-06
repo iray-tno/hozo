@@ -17,8 +17,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
-import { hozoUiSchemaCatalog } from '../src/hozo-catalog-schemas.ts'
-import { exportCatalogJsonSchema } from '../src/protocol.ts'
+import { exportCatalogJsonSchema, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas'
 
 const require = createRequire(import.meta.url)
 const specPath = require.resolve('@hozo/ui/spec.json')
@@ -31,11 +30,16 @@ const catalogJson = exportCatalogJsonSchema(hozoUiSchemaCatalog)
 const BACKING_COMPONENTS = {
   Stack: ['Stack'],
   Card: ['Card'],
-  Text: ['Text'],
+  Text: ['Text', 'Markdown'],
   Alert: ['Alert'],
+  Badge: ['Badge'],
+  // Separator is a `@hozo/core` semantic primitive (outside the 5 core layout entries in spec.json).
+  Separator: [],
+  Tabs: ['Tabs'],
   Button: ['Button'],
   TextField: ['Field', 'Input'],
   CheckBox: ['Checkbox'],
+  Switch: ['Switch'],
   RadioGroup: ['RadioGroup'],
 }
 
@@ -52,6 +56,8 @@ const ENUM_PARITY = [
     // A2UI JSON uses string `'off'` instead of mixed boolean `false`.
     mapA2uiToSpec: (value) => (value === 'off' ? false : value),
   },
+  { a2ui: 'Badge', ui: 'Badge', prop: 'tone' },
+  { a2ui: 'Tabs', ui: 'Tabs', prop: 'orientation' },
   { a2ui: 'Button', ui: 'Button', prop: 'tone' },
   { a2ui: 'Button', ui: 'Button', prop: 'size' },
 ]

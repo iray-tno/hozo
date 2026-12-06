@@ -115,7 +115,7 @@ for (const name of PACKAGE_NAMES) {
 
   // Things that must never ship.
   for (const file of files) {
-    if (name === 'ui' && file.endsWith('.hozo.css')) {
+    if ((name === 'ui' || name === 'a2ui') && file.endsWith('.hozo.css')) {
       fail(name, `${file} is consumer-generated CSS and should not ship`)
     }
     if (/\.test\.tsx?$/.test(file)) fail(name, `${file} is a test and should not ship`)

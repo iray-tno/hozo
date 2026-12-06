@@ -10,6 +10,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { A2uiSurface, createA2uiStore } from '@hozo/a2ui'
 import { createCompiler, openCandidateCache } from '@hozo/compiler'
 import { loadTheme } from '@hozo/tailwind'
 import { build, transformSync } from 'esbuild'
@@ -20,7 +21,6 @@ import * as classResolverRuntime from '../../../packages/engine/src/generated/cl
 import * as shadowRuntime from '../../../packages/engine/src/generated/shadow-slots.ts'
 import * as transformRuntime from '../../../packages/engine/src/generated/transform-slots.ts'
 import { transformHozoSource } from '../../../packages/metro/src/transform.ts'
-import { createA2uiStore } from '../src/engine.ts'
 import {
   deploymentStatusV1Messages,
   deploymentStatusV091Messages,
@@ -29,7 +29,6 @@ import {
   rollbackFormRejection,
   SURFACE_ID,
 } from '../src/fixtures.ts'
-import { A2uiSurface } from '../src/renderer.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -71,8 +70,9 @@ async function buildNativeCatalogHarness() {
     'packages/ui/src/radio.tsx',
     'packages/ui/src/stack.tsx',
     'packages/ui/src/status.tsx',
+    'packages/ui/src/tabs.tsx',
     'packages/ui/src/toggle.tsx',
-    'examples/a2ui-spike/src/hozo-catalog.tsx',
+    'packages/a2ui/src/hozo-catalog.tsx',
   ]) {
     cache.scanFile(rel, readFileSync(path.join(repoRoot, rel), 'utf8'), 1)
   }
@@ -157,7 +157,7 @@ async function buildNativeCatalogHarness() {
 
   const bundled = await build({
     stdin: {
-      contents: `export { hozoUiCatalog } from ${JSON.stringify(filename('examples/a2ui-spike/src/hozo-catalog.tsx'))};`,
+      contents: `export { hozoUiCatalog } from ${JSON.stringify(filename('packages/a2ui/src/hozo-catalog.tsx'))};`,
       resolveDir: repoRoot,
       loader: 'tsx',
     },
@@ -180,11 +180,12 @@ async function buildNativeCatalogHarness() {
               `export { HozoButton as Button } from ${JSON.stringify(filename('packages/ui/src/button.tsx'))};`,
               `export { HozoCard as Card } from ${JSON.stringify(filename('packages/ui/src/card.tsx'))};`,
               `export { HozoStack as Stack } from ${JSON.stringify(filename('packages/ui/src/stack.tsx'))};`,
-              `export { HozoAlert as Alert } from ${JSON.stringify(filename('packages/ui/src/status.tsx'))};`,
+              `export { HozoAlert as Alert, HozoBadge as Badge } from ${JSON.stringify(filename('packages/ui/src/status.tsx'))};`,
               `export { HozoField as Field } from ${JSON.stringify(filename('packages/ui/src/field.tsx'))};`,
               `export { HozoInput as Input } from ${JSON.stringify(filename('packages/ui/src/input.tsx'))};`,
               `export { HozoRadioGroup as RadioGroup } from ${JSON.stringify(filename('packages/ui/src/radio.tsx'))};`,
-              `export { HozoCheckbox as Checkbox } from ${JSON.stringify(filename('packages/ui/src/toggle.tsx'))};`,
+              `export { HozoCheckbox as Checkbox, HozoSwitch as Switch } from ${JSON.stringify(filename('packages/ui/src/toggle.tsx'))};`,
+              `export { HozoTabs as Tabs } from ${JSON.stringify(filename('packages/ui/src/tabs.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
@@ -229,6 +230,7 @@ async function buildNativeCatalogHarness() {
               `export { HozoAlert as Alert } from ${JSON.stringify(filename('packages/patterns/src/alert.native.tsx'))};`,
               `export { HozoRadioGroup as RadioGroup } from ${JSON.stringify(filename('packages/patterns/src/radio.native.tsx'))};`,
               `export { HozoCheckbox as Checkbox, HozoSwitch as Switch } from ${JSON.stringify(filename('packages/patterns/src/toggle.native.tsx'))};`,
+              `export { HozoTabs as Tabs } from ${JSON.stringify(filename('packages/patterns/src/tabs.native.tsx'))};`,
               `export { CodeBlock } from ${JSON.stringify(filename('packages/patterns/src/code-block.native.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
@@ -309,7 +311,7 @@ async function buildNativeCatalogHarness() {
           builder.onLoad(
             {
               filter:
-                /[/\\](?:ui[/\\]src[/\\](?:button|card|code-block|field|input|markdown|radio|stack|status|toggle)|a2ui-spike[/\\]src[/\\]hozo-catalog)\.tsx$/,
+                /[/\\](?:ui[/\\]src[/\\](?:button|card|code-block|field|input|markdown|radio|stack|status|tabs|toggle)|a2ui[/\\]src[/\\]hozo-catalog)\.tsx$/,
             },
             ({ path: file }) => ({
               // Null for a module with nothing to compile, such as `field.tsx`.
@@ -1043,6 +1045,212 @@ test("An agent's Markdown in a Text draws the same on Web and Native", {
     assert.deepEqual(native, web)
     assert.equal(web.items, 2)
     assert.equal(web.paragraph.fontSize, 14)
+  } finally {
+    await page.close()
+  }
+})
+
+test('Switch, Badge, Separator, Tabs, RadioGroup error/description, and client-side checks have Web and Native parity', {
+  skip: !executablePath,
+}, async (t) => {
+  const messages = [
+    {
+      version: '1.0',
+      createSurface: {
+        surfaceId: SURFACE_ID,
+        catalogId: 'urn:hozo:a2ui:ui:v1',
+        sendDataModel: true,
+        components: [
+          {
+            id: 'root',
+            component: 'Stack',
+            children: ['header_row', 'divider', 'tabs'],
+          },
+          {
+            id: 'header_row',
+            component: 'Stack',
+            direction: 'row',
+            gap: 'tight',
+            align: 'center',
+            children: ['status_badge', 'count_badge'],
+          },
+          {
+            id: 'status_badge',
+            component: 'Badge',
+            text: 'Canary',
+            tone: 'accent',
+          },
+          {
+            id: 'count_badge',
+            component: 'Badge',
+            count: 120,
+            max: 99,
+            tone: 'danger',
+            '@accessibility': { label: '120 warnings' },
+          },
+          {
+            id: 'divider',
+            component: 'Separator',
+            orientation: 'horizontal',
+          },
+          {
+            id: 'tabs',
+            component: 'Tabs',
+            '@accessibility': { label: 'Release sections' },
+            tabs: [
+              { label: 'Controls', child: 'controls_panel' },
+              { label: 'Notes', child: 'notes_panel' },
+            ],
+          },
+          {
+            id: 'controls_panel',
+            component: 'Stack',
+            gap: 'normal',
+            children: ['owner_email', 'canary_switch', 'region_group', 'send_btn'],
+          },
+          {
+            id: 'owner_email',
+            component: 'TextField',
+            label: 'Owner email',
+            value: { '@path': '/form/email' },
+            checks: [
+              {
+                condition: { '@call': 'email', args: { value: { '@path': '/form/email' } } },
+                message: 'Provide a valid email.',
+              },
+            ],
+          },
+          {
+            id: 'canary_switch',
+            component: 'Switch',
+            label: 'Enable canary',
+            value: { '@path': '/form/canary' },
+          },
+          {
+            id: 'region_group',
+            component: 'RadioGroup',
+            label: 'Region',
+            description: 'Target deployment cluster.',
+            value: { '@path': '/form/region' },
+            options: [
+              { label: 'US East', value: 'us-east' },
+              { label: 'Tokyo', value: 'ap-northeast' },
+            ],
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/form/region' } } },
+                message: 'Pick a target region.',
+              },
+            ],
+          },
+          {
+            id: 'send_btn',
+            component: 'Button',
+            label: 'Save settings',
+            action: {
+              event: {
+                name: 'save_settings',
+                context: {
+                  email: { '@path': '/form/email' },
+                  canary: { '@path': '/form/canary' },
+                  region: { '@path': '/form/region' },
+                },
+              },
+            },
+          },
+          {
+            id: 'notes_panel',
+            component: 'Text',
+            text: {
+              '@call': 'formatString',
+              args: { template: 'Owner: {email}', values: { email: { '@path': '/form/email' } } },
+            },
+          },
+        ],
+        dataModel: {
+          form: { email: 'invalid', canary: false, region: '' },
+        },
+      },
+    },
+  ]
+
+  // 1. Native run
+  const nativeActions = []
+  const store = createA2uiStore({
+    catalogs: [nativeHarness.hozoUiCatalog],
+    onAction: (action) => nativeActions.push(action),
+    now: () => '2026-11-25T00:00:00.000Z',
+  })
+  assert.deepEqual(store.processMessages(messages), [])
+  let tree
+  await act(() => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+  })
+  t.after(() => act(() => tree.unmount()))
+
+  const textOf = (node) =>
+    (node.children ?? [])
+      .map((child) => (typeof child === 'string' ? child : textOf(child)))
+      .join('')
+  const nativeTexts = () => tree.root.findAllByType('NativeText').map(textOf)
+  assert.ok(nativeTexts().includes('Canary'))
+  assert.ok(nativeTexts().includes('99+'))
+  assert.ok(nativeTexts().includes('Provide a valid email.'))
+  assert.ok(nativeTexts().includes('Target deployment cluster.'))
+  assert.ok(nativeTexts().includes('Pick a target region.'))
+  assert.ok(
+    tree.root.findAllByType('NativeView').some((node) => node.props.role === 'separator'),
+    'Native Separator carries role="separator"',
+  )
+
+  const nativeInput = () => tree.root.findByType('NativeTextInput')
+  const nativeSwitch = () =>
+    tree.root.findAllByType('NativePressable').find((n) => n.props.accessibilityRole === 'switch')
+  const nativeRadios = () =>
+    tree.root.findAllByType('NativePressable').filter((n) => n.props.accessibilityRole === 'radio')
+  const nativeTabs = () =>
+    tree.root.findAllByType('NativePressable').filter((n) => n.props.accessibilityRole === 'tab')
+  const nativeSave = () =>
+    tree.root.findAllByType('NativePressable').find((n) => n.props.accessibilityRole === 'button')
+
+  await act(() => nativeInput().props.onChangeText('alice@hozo.dev'))
+  await act(() => nativeSwitch().props.onPress())
+  await act(() => nativeRadios()[1].props.onPress())
+  assert.equal(nativeTexts().includes('Provide a valid email.'), false)
+  assert.equal(nativeTexts().includes('Pick a target region.'), false)
+  await act(() => nativeSave().props.onPress())
+  await act(() => nativeTabs()[1].props.onPress())
+  assert.ok(nativeTexts().includes('Owner: alice@hozo.dev'))
+
+  // 2. Web Chromium run on the exact same A2UI messages
+  const page = await browser.newPage()
+  try {
+    await page.goto(baseUrl, { waitUntil: 'networkidle' })
+    assert.deepEqual(
+      await page.evaluate((payload) => window.__a2uiSpike.load(payload), messages),
+      [],
+    )
+    await page.getByText('Canary', { exact: true }).waitFor()
+    await page.getByText('99+').waitFor()
+    assert.equal(await page.getByRole('separator').count(), 1)
+    await page.getByText('Provide a valid email.').waitFor()
+    await page.getByText('Target deployment cluster.').waitFor()
+    await page.getByText('Pick a target region.').waitFor()
+
+    await page.getByRole('textbox', { name: 'Owner email' }).fill('alice@hozo.dev')
+    await page.getByRole('switch', { name: 'Enable canary' }).click()
+    await page.getByRole('radio', { name: 'Tokyo' }).click()
+    assert.equal(await page.getByText('Provide a valid email.').count(), 0)
+    assert.equal(await page.getByText('Pick a target region.').count(), 0)
+    await page.getByRole('button', { name: 'Save settings' }).click()
+    await page.getByRole('tab', { name: 'Notes' }).click()
+    await page.getByText('Owner: alice@hozo.dev').waitFor()
+
+    const webActions = await page.evaluate(() => window.__a2uiSpike.getActions())
+    assert.deepEqual(webActions, nativeActions)
+    assert.deepEqual(webActions[0].dataModel, {
+      form: { email: 'alice@hozo.dev', canary: true, region: 'ap-northeast' },
+    })
   } finally {
     await page.close()
   }

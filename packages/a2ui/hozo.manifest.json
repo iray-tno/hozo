@@ -1,0 +1,36 @@
+{
+  "version": 2,
+  "exports": [
+    {
+      "name": "HOZO_A2UI_CATALOG_ID",
+      "owners": []
+    },
+    {
+      "name": "hozoUiCatalog",
+      "owners": []
+    }
+  ],
+  "owners": null,
+  "textPublish": [],
+  "textForwarding": {},
+  "candidates": [
+    "absolute",
+    "container",
+    "flex",
+    "font-bold",
+    "font-normal",
+    "font-semibold",
+    "hidden",
+    "inline",
+    "text-base",
+    "text-hozo-accent-text",
+    "text-hozo-danger-text",
+    "text-hozo-text-body",
+    "text-hozo-text-subtle",
+    "text-sm",
+    "text-xl",
+    "text-xs"
+  ],
+  "helpers": [],
+  "compiledByConsumer": true
+}

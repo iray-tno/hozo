@@ -153,7 +153,15 @@ export function carrierGuard(closure: CarrierClosure): (file: string) => Carrier
   const ownerOf = ownerLookup()
   return (file) => {
     const physical = file.split('?')[0]!
-    if (!path.isAbsolute(physical) || physical.includes('\0')) return undefined
+    // JSON metadata files (e.g. `package.json`, `spec.json`) hold no JSX or
+    // Tailwind classes, so reading them from a package with a manifest does
+    // not require capturing that package's candidate sheet.
+    if (
+      !path.isAbsolute(physical) ||
+      physical.includes('\0') ||
+      path.extname(physical).toLowerCase() === '.json'
+    )
+      return undefined
     const owner = ownerOf(path.dirname(physical))
     if (!owner?.manifest || allowed.has(owner.instance)) return undefined
     return Object.freeze({ instance: owner.instance, name: owner.name })

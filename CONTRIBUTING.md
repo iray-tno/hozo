@@ -28,6 +28,7 @@ itself (`pnpm docs:layout`).
 
 ```
 packages/
+  a2ui/                    DOM-free A2UI v1.0 renderer and strict semantic @hozo/ui catalog for Web and React Native.
   behaviors/               Hozo's accessibility and internationalisation behaviours (FocusScope, RovingFocus, LiveRegion, Portal, DismissableLayer, FloatingPositioner), shared by Web and React Native.
   canvas/                  A declarative Canvas scene for Hozo, rendered by Canvas 2D on Web and Skia on React Native.
   charts/                  Accessible Bar and Line charts for Hozo on Web and Native: one tab stop, a live region, and a table of the data.

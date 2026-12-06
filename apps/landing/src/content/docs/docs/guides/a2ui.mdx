@@ -1,0 +1,77 @@
+---
+title: "Agent-driven UI (A2UI)"
+description: "Render A2UI v1.0 messages on Web and React Native from one DOM-free renderer and strict @hozo/ui semantic catalog."
+sidebar:
+  order: 8
+---
+
+import { A2uiPlayground } from '../../../../components/A2uiPlayground.tsx'
+
+`@hozo/a2ui` lets an AI agent send declarative [A2UI](https://github.com/google/A2UI) v1.0 (and v0.9.1) JSON messages that render with your compiled `@hozo/ui` components on **both Web and React Native** — without Custom Elements, without `react-dom`, and without letting an agent inject arbitrary CSS or raw HTML.
+
+## Try it live
+
+Everything inside **Live A2UI Surface** below is rendered by `<A2uiSurface />` from `@hozo/a2ui` using the source-compiled `@hozo/a2ui/catalog`. Switch presets, edit the JSON payload, test client-side validation `checks`, or send an unapproved `className` to watch the strict schema reject it.
+
+<div class="not-content">
+  <A2uiPlayground client:visible />
+</div>
+
+## Install
+
+```sh
+pnpm add @hozo/a2ui @hozo/ui @hozo/core
+```
+
+`@hozo/a2ui` ships three entry points:
+
+- **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`), protocol schemas, JSON Pointer helpers, 9 built-in functions, and `<A2uiSurface />`.
+- **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
+- **`@hozo/a2ui/catalog`** — Source-distributed `@hozo/ui` semantic catalog (`hozoUiCatalog`), compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) build against your project's theme.
+
+## Render a surface
+
+```tsx
+import { A2uiSurface, createA2uiStore } from '@hozo/a2ui'
+import { hozoUiCatalog } from '@hozo/a2ui/catalog'
+
+const store = createA2uiStore({
+  catalogs: [hozoUiCatalog],
+  onAction: (action) => sendToAgent(action),
+  onError: (error) => reportAgentError(error),
+})
+
+store.processMessages(agentMessages)
+
+export function AgentPanel() {
+  return <A2uiSurface store={store} surfaceId="release-gate" />
+}
+```
+
+Because `<A2uiSurface />` uses only React (`useSyncExternalStore`, `createElement`, `Fragment`) and `@hozo/ui` components, the exact same store, catalog, and A2UI messages run identically on Web and React Native.
+
+## Export the catalog schema for your agent
+
+Use the offline CLI to dump the JSON Schema 2020-12 catalog for an agent system prompt or structured output validator without loading React or the Rust compiler addon:
+
+```sh
+npx @hozo/cli spec a2ui --format json
+npx @hozo/cli spec a2ui TextField --format md
+```
+
+Or import `@hozo/a2ui/schemas` directly on a backend:
+
+```ts
+import { exportCatalogJsonSchema, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas'
+
+const catalogSchema = exportCatalogJsonSchema(hozoUiSchemaCatalog)
+```
+
+## Security and design-system boundary
+
+Every component in `@hozo/a2ui/catalog` is validated by a strict Zod 4 schema (`additionalProperties: false`) whose bounded enums (`Button.tone`, `Button.size`, `Alert.tone`, `Badge.tone`, `Stack.gap`, `Tabs.orientation`, and so on) are generated directly from `@hozo/ui/spec.json`:
+
+- **No raw styling escape hatches**: `className`, `style`, and every `*ClassName` slot are absent from the schema and rejected with a structured `VALIDATION_FAILED` error, leaving the previously valid surface untouched.
+- **No arbitrary components or HTML**: unknown component names fail with `UNKNOWN_COMPONENT`, `Surface` is reserved, and `Text` Markdown renders only safe inline/block formatting (no raw HTML, links, or images).
+- **Client-side validation (`checks`)**: `TextField`, `CheckBox`, `Switch`, and `RadioGroup` evaluate `checks` locally using the 9 built-in functions (`and`, `or`, `not`, `required`, `regex`, `length`, `numeric`, `email`, `formatString`) with zero agent round-trips.
+- **Opt-in `sendDataModel`**: setting `createSurface.sendDataModel: true` attaches a cloned `dataModel` snapshot on dispatched actions.
