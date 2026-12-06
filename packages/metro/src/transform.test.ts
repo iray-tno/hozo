@@ -730,17 +730,23 @@ export function Card({ className, children }) {
     none!,
     /<HozoInheritedScope style=\{hozoClasses\(className\)\}>\{children\}<\/HozoInheritedScope>/,
   )
-  // Every child visible: nothing is published, as before.
-  const closed = transformHozoSource(
+  // A Text the build can see takes the container's own classes as a copy,
+  // so the caller's text fields follow that copy, without what the Text
+  // sets itself. Nothing is published: there is no child it cannot see.
+  const visible = transformHozoSource(
     `import { cx, Text, View } from '@hozo/core'
 export function Card({ className }) {
-  return <View className={cx('p-4', className)}><Text>Hi</Text></View>
+  return <View className={cx('p-4', className)}><Text className="text-sm">Hi</Text></View>
 }
 `,
     '/app/src/Card.tsx',
     '/app',
   )
-  assert.doesNotMatch(closed!, /HozoInheritedScope/)
+  assert.match(
+    visible!,
+    /<HozoInheritedLeafText style=\{\[hozoStyles\.hozo_r0_1, hozoCallerText\(hozoClasses\(className\), \['fontSize', 'lineHeight'\]\)\]\}>Hi</,
+  )
+  assert.doesNotMatch(visible!, /HozoInheritedScope/)
 })
 
 test('lowers static StyleX through the same Native StyleSheet path', () => {

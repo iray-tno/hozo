@@ -538,6 +538,9 @@ pub(super) fn render_nested(
         subtree_report,
         list_marker,
         list_ordered,
+        // Rendered away from its place in the tree: what encloses it there
+        // is not known here.
+        caller_text: &[],
     };
     render_node(
         &entry.node,

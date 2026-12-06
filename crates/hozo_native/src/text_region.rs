@@ -39,6 +39,27 @@ pub(super) fn protocol_scalar(declaration: &hozo_ir::StyleDeclaration, theme: &T
             .all(|(name, value)| FIELDS.contains(name) && scalar(name, value))
 }
 
+/// The protocol fields these declarations set unconditionally (#2569).
+pub(super) fn set_fields<'a>(
+    declarations: impl IntoIterator<Item = &'a hozo_ir::StyleDeclaration>,
+    theme: &Theme,
+) -> Vec<&'static str> {
+    let mut fields = Vec::new();
+    for declaration in declarations {
+        if declaration.condition != Condition::Always {
+            continue;
+        }
+        for (name, _) in super::style::property_and_value(&declaration.property, theme) {
+            if let Some(field) = FIELDS.iter().find(|field| **field == name) {
+                if !fields.contains(field) {
+                    fields.push(*field);
+                }
+            }
+        }
+    }
+    fields
+}
+
 /// Whether these declarations, written on or handed down to one Text, set
 /// every protocol field unconditionally. Then nothing an ancestor outside
 /// the file publishes can show through, and the Text needs no reader.

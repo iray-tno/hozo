@@ -199,6 +199,7 @@ pub(super) fn render_node(
         subtree_report,
         list_marker,
         list_ordered,
+        caller_text,
     } = ancestor;
     let source = cx.source;
     let theme = cx.theme;
@@ -661,6 +662,7 @@ pub(super) fn render_node(
         cx.diagnostics,
     );
 
+    let parts_before_fallback = style_array_parts.len();
     let (runtime_states, pattern_classes) = class_fallback::class_fallback(
         node,
         component,
@@ -670,6 +672,32 @@ pub(super) fn render_node(
         state_start,
         cx,
     );
+    // A caller's class on an enclosing View, after what the build copied
+    // here from that View and before this Text's own runtime class (#2569).
+    if renders_text(component) && !caller_text.is_empty() {
+        let own_fields = crate::text_region::set_fields(&node.style, theme);
+        let entries: Vec<String> = caller_text
+            .iter()
+            .map(|layer| {
+                let masked: Vec<String> = layer
+                    .masked
+                    .iter()
+                    .chain(own_fields.iter())
+                    .map(|field| format!("'{field}'"))
+                    .collect();
+                format!(
+                    "hozoCallerText({}, [{}])",
+                    layer.expression,
+                    masked.join(", ")
+                )
+            })
+            .collect();
+        if !entries.is_empty() {
+            cx.runtime.need_component("hozoCallerText");
+            let at = state_start.min(parts_before_fallback);
+            style_array_parts.splice(at..at, entries);
+        }
+    }
 
     let reports_subtree_pressable = interaction::owns_events(node)
         && (subtree_report.focus || subtree_report.hover || subtree_report.focus_visible);
@@ -1144,7 +1172,45 @@ pub(super) fn render_node(
     } else {
         list_ordered
     };
+    // What a caller's class on this View, or on one further out, owes the
+    // Text below it that the build can see (#2569). A Text passes nothing on:
+    // the Text inside it inherits from it natively. Neither does anything but
+    // a plain View, which renders its children as it is given them.
+    let child_caller_text: Vec<crate::context::CallerText> = if cx.text_unified
+        && matches!(component, "View" | "Animated.View")
+        && !forwards_label
+        && !is_text_primitive(node.primitive)
+        && !renders_text(component)
+    {
+        let nearer = crate::text_region::set_fields(&text_declarations, theme);
+        let mut layers: Vec<crate::context::CallerText> = caller_text
+            .iter()
+            .map(|layer| {
+                let mut layer = layer.clone();
+                for field in &nearer {
+                    if !layer.masked.contains(field) {
+                        layer.masked.push(field);
+                    }
+                }
+                layer
+            })
+            .collect();
+        if crate::pattern::interaction_slot(node.primitive, "className").is_none() {
+            layers.extend(
+                class_fallback::runtime_text_scope(node, cx)
+                    .into_iter()
+                    .map(|expression| crate::context::CallerText {
+                        expression,
+                        masked: Vec::new(),
+                    }),
+            );
+        }
+        layers
+    } else {
+        Vec::new()
+    };
     let for_children = AncestorContext {
+        caller_text: &child_caller_text,
         inherited: &descend,
         parent_font_size: current_font_size,
         parent_size_opaque: parent_size_opaque || opaque_here,

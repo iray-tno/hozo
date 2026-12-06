@@ -1,6 +1,7 @@
 // Decision 013's two runtime pieces. Nearly every Native file emits the
 // reader, and an app of any size has a scope somewhere, so they ship together.
 import {
+  HOZO_INHERITED_TEXT_FIELDS,
   HozoInheritedMetricsContext,
   HozoInheritedPaintContext,
   type HozoInheritedTextOwn,
@@ -80,4 +81,29 @@ export function HozoInheritedScope({
   const own = (StyleSheet.flatten(style) ?? EMPTY) as HozoInheritedTextOwn
   const frame = useHozoInheritedTextFrame(own)
   return <HozoInheritedTextScope frame={frame}>{children}</HozoInheritedTextScope>
+}
+
+/**
+ * @internal Generated ABI (#2569). The text fields of a caller's class on an
+ * enclosing View, for a Text the compiler can see. The container's own text
+ * classes are copied onto that Text at build time, so the caller's, known
+ * only at run time, are added after them, as they beat them on the Web
+ * (decision 009). `masked` names the fields something nearer sets itself --
+ * a container closer to the Text, or the Text -- which the caller's do not
+ * reach on the Web either.
+ */
+export function hozoCallerText(
+  style: StyleProp<TextStyle>,
+  masked: readonly string[],
+): TextStyle | undefined {
+  const flat = StyleSheet.flatten(style) as Record<string, unknown> | undefined
+  if (!flat) return undefined
+  let picked: Record<string, unknown> | undefined
+  for (const field of HOZO_INHERITED_TEXT_FIELDS) {
+    if (flat[field] !== undefined && !masked.includes(field)) {
+      picked ??= {}
+      picked[field] = flat[field]
+    }
+  }
+  return picked as TextStyle | undefined
 }

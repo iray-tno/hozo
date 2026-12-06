@@ -2,4 +2,4 @@
 '@hozo/compiler': patch
 ---
 
-On React Native, a caller's text classes on a component whose outermost element is a `View` now reach the text inside that the compiler cannot see, such as `{children}`. `<Card className="text-lg">{children}</Card>` styled the text on the Web and only the View on Native. Text written in the same file as the container still takes the container's own classes and not the caller's.
+On React Native, a caller's text classes on a component whose outermost element is a `View` now reach the text inside, as on the Web. `<Card className="text-lg">` styled Card's text on the Web and only its View on Native. They beat the component's own classes on that View and lose to anything nearer the text, as a class on the element does on the Web.

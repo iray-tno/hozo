@@ -171,6 +171,18 @@ pub(crate) struct AncestorContext<'a> {
     pub list_marker: &'a [StyleDeclaration],
     /// Whether the nearest enclosing `<List>` is `ordered`.
     pub list_ordered: Option<&'a hozo_ir::ConditionExpr>,
+    /// Callers' classes on enclosing Views, for the Text they contain (#2569).
+    pub caller_text: &'a [CallerText],
+}
+
+/// A caller's class on an enclosing View, resolved only at run time, and
+/// the text fields something nearer the Text sets itself, which the caller's
+/// class does not reach on the Web either (#2569).
+#[derive(Clone, Debug)]
+pub(crate) struct CallerText {
+    /// The resolver call, as on the View: `hozoClasses(className)`.
+    pub expression: String,
+    pub masked: Vec<&'static str>,
 }
 
 /// Declarations an ancestor handed down through `*:` or `**:`.
