@@ -54,6 +54,10 @@ React Native's `Text` breaks at every newline and keeps runs of spaces; a browse
 
 With neither, a newline in a string breaks on Native and becomes a space on the Web.
 
+## Links in a sentence
+
+A `Link` inside text on React Native is a nested `Text` with the link role, not a pressable box: it wraps with the line, and TalkBack and VoiceOver list it among the text's links. A nested `Text` has no hover or focus, so state classes such as `active:` read at rest there ([decision 016](https://github.com/iray-tno/hozo/blob/main/docs/decisions/016-breaks-and-links-inside-text.md)).
+
 ## Static font manifests (`@hozo/typography/fonts`)
 
 Font selection (`fontFamily`) and font registration are separate concerns. `@hozo/typography/fonts` lets you declare your font inventory once without side effects at module import time, and derive Web `@font-face` CSS, compiler diagnostics, Expo config plugin options, and bare React Native registration plans from that single manifest:
