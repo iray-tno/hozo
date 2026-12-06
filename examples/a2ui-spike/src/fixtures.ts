@@ -1,5 +1,5 @@
-import { HOZO_A2UI_CATALOG_ID } from './hozo-catalog-schemas.ts'
-import type { AgentToRendererMessage } from './protocol.ts'
+import type { AgentToRendererMessage } from '@hozo/a2ui'
+import { HOZO_A2UI_CATALOG_ID } from '@hozo/a2ui/schemas'
 
 export const SURFACE_ID = 'release-gate'
 

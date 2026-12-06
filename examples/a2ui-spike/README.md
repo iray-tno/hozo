@@ -1,6 +1,8 @@
 # A2UI Phase 1 Spike (`@hozo/example-a2ui-spike`)
 
-Phase 1 spike for [#2251](https://github.com/iray-tno/hozo/issues/2251): render the same [A2UI](https://github.com/google/A2UI) v1.0 (and v0.9.1) messages on **both Web and React Native** from one `@hozo/ui` semantic catalog, and record what the renderer contract needs from Hozo components.
+Verification harness for [#2251](https://github.com/iray-tno/hozo/issues/2251): feeds the same [A2UI](https://github.com/google/A2UI) v1.0 (and v0.9.1) messages through **`@hozo/a2ui`** (`packages/a2ui`) on **both Web and React Native** from one `@hozo/ui` semantic catalog, and records what the renderer contract needs from Hozo components.
+
+The DOM-free runtime, strict Zod 4 schemas, and `@hozo/ui` catalog originally prototyped here now live in [`packages/a2ui`](../../packages/a2ui/README.md) (`@hozo/a2ui`, `@hozo/a2ui/schemas`, `@hozo/a2ui/catalog`); this example consumes that package directly as its Web + Native parity and agent-eval harness.
 
 ## Why a custom DOM-free renderer instead of published A2UI adapters
 

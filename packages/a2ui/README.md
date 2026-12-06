@@ -1,0 +1,50 @@
+# `@hozo/a2ui`
+
+DOM-free [A2UI](https://github.com/google/A2UI) v1.0 (+ v0.9.1) renderer, strict Zod 4 protocol schemas, and semantic `@hozo/ui` component catalog for both **Web and React Native**.
+
+## Entry points
+
+- **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`), protocol schemas & JSON Pointer helpers, function evaluators, and `<A2uiSurface />`. Uses only React (`useSyncExternalStore`, `createElement`, `Fragment`) and `zod` — zero DOM globals, zero Custom Elements, zero `react-dom`.
+- **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, and `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
+- **`@hozo/a2ui/catalog`** — Source-distributed `@hozo/ui` semantic catalog (`hozoUiCatalog`). Like `@hozo/ui`, it is compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) Hozo build against your project's theme.
+
+## Usage
+
+```tsx
+import { A2uiSurface, createA2uiStore } from '@hozo/a2ui'
+import { hozoUiCatalog } from '@hozo/a2ui/catalog'
+
+const store = createA2uiStore({
+  catalogs: [hozoUiCatalog],
+  onAction: (action) => sendToAgent(action),
+  onError: (error) => reportAgentError(error),
+})
+
+store.processMessages(agentMessages)
+
+export function AgentPanel() {
+  return <A2uiSurface store={store} surfaceId="main" />
+}
+```
+
+## Exporting the catalog schema for an agent
+
+```ts
+import { exportCatalogJsonSchema, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas'
+
+const jsonSchema = exportCatalogJsonSchema(hozoUiSchemaCatalog)
+```
+
+Every component schema enforces `.strict()` (`additionalProperties: false`) and omits raw `className` and `style` props, so an agent chooses component meaning and bounded design-system tokens without stepping outside your Hozo theme.
+
+## React Native note
+
+`@hozo/a2ui` depends on `zod@4`. Expo's Babel preset bundles it out of the box; bare React Native projects using `@react-native/babel-preset` need `@babel/plugin-transform-export-namespace-from` enabled in `babel.config.js`.
+
+<!-- generated: package-footer -->
+
+---
+
+Part of [Hozo](https://iray-tno.github.io/hozo/), a universal UI framework for React Native, compiled by Rust, with native semantics on every platform, first-class accessibility, and diagnostics for humans and AI agents alike. Most applications install [`@hozo/core`](https://www.npmjs.com/package/@hozo/core) and one build integration; see [Getting started](https://iray-tno.github.io/hozo/docs/getting-started/). Source and issues: [github.com/iray-tno/hozo](https://github.com/iray-tno/hozo).
+
+<!-- /generated: package-footer -->

@@ -229,6 +229,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
 
     for (let index = 0; index < rawComponents.length; index++) {
       const raw = rawComponents[index]
+      if (!raw) continue
       const basePath = `/components/${index}`
       if (raw.component === 'Surface') {
         errors.push(
@@ -407,7 +408,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
           components,
         )
         if (result.errors.length > 0) return result.errors
-        validatedComponents = result.nextMap!
+        if (result.nextMap) validatedComponents = result.nextMap
       }
 
       surfaces.set(surfaceId, {
@@ -442,11 +443,11 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
         surface.components,
         components,
       )
-      if (result.errors.length > 0) return result.errors
+      if (result.errors.length > 0 || !result.nextMap) return result.errors
 
       surfaces.set(surfaceId, {
         ...surface,
-        components: result.nextMap!,
+        components: result.nextMap,
       })
       notify()
       return []

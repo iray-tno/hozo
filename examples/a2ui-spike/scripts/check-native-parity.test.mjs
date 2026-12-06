@@ -10,6 +10,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { A2uiSurface, createA2uiStore } from '@hozo/a2ui'
 import { createCompiler, openCandidateCache } from '@hozo/compiler'
 import { loadTheme } from '@hozo/tailwind'
 import { build, transformSync } from 'esbuild'
@@ -20,7 +21,6 @@ import * as classResolverRuntime from '../../../packages/engine/src/generated/cl
 import * as shadowRuntime from '../../../packages/engine/src/generated/shadow-slots.ts'
 import * as transformRuntime from '../../../packages/engine/src/generated/transform-slots.ts'
 import { transformHozoSource } from '../../../packages/metro/src/transform.ts'
-import { createA2uiStore } from '../src/engine.ts'
 import {
   deploymentStatusV1Messages,
   deploymentStatusV091Messages,
@@ -29,7 +29,6 @@ import {
   rollbackFormRejection,
   SURFACE_ID,
 } from '../src/fixtures.ts'
-import { A2uiSurface } from '../src/renderer.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -72,7 +71,7 @@ async function buildNativeCatalogHarness() {
     'packages/ui/src/stack.tsx',
     'packages/ui/src/status.tsx',
     'packages/ui/src/toggle.tsx',
-    'examples/a2ui-spike/src/hozo-catalog.tsx',
+    'packages/a2ui/src/hozo-catalog.tsx',
   ]) {
     cache.scanFile(rel, readFileSync(path.join(repoRoot, rel), 'utf8'), 1)
   }
@@ -157,7 +156,7 @@ async function buildNativeCatalogHarness() {
 
   const bundled = await build({
     stdin: {
-      contents: `export { hozoUiCatalog } from ${JSON.stringify(filename('examples/a2ui-spike/src/hozo-catalog.tsx'))};`,
+      contents: `export { hozoUiCatalog } from ${JSON.stringify(filename('packages/a2ui/src/hozo-catalog.tsx'))};`,
       resolveDir: repoRoot,
       loader: 'tsx',
     },
@@ -309,7 +308,7 @@ async function buildNativeCatalogHarness() {
           builder.onLoad(
             {
               filter:
-                /[/\\](?:ui[/\\]src[/\\](?:button|card|code-block|field|input|markdown|radio|stack|status|toggle)|a2ui-spike[/\\]src[/\\]hozo-catalog)\.tsx$/,
+                /[/\\](?:ui[/\\]src[/\\](?:button|card|code-block|field|input|markdown|radio|stack|status|toggle)|a2ui[/\\]src[/\\]hozo-catalog)\.tsx$/,
             },
             ({ path: file }) => ({
               // Null for a module with nothing to compile, such as `field.tsx`.

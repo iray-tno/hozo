@@ -2,10 +2,19 @@
 // A2UI v1.0 (+ v0.9.1) renderer spike (#2251).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import {
+  A2uiSurface,
+  createA2uiStore,
+  defineA2uiCatalog,
+  defineA2uiComponent,
+  exportCatalogJsonSchema,
+  getAtPointer,
+  setAtPointer,
+} from '@hozo/a2ui'
+import { HOZO_A2UI_CATALOG_ID, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas'
 import React, { act } from 'react'
 import { create } from 'react-test-renderer'
 import { z } from 'zod'
-import { createA2uiStore, defineA2uiCatalog, defineA2uiComponent } from '../src/engine.ts'
 import {
   cyclicGraphMessage,
   deploymentStatusV1Messages,
@@ -15,9 +24,6 @@ import {
   invalidToneMessage,
   SURFACE_ID,
 } from '../src/fixtures.ts'
-import { HOZO_A2UI_CATALOG_ID, hozoUiSchemaCatalog } from '../src/hozo-catalog-schemas.ts'
-import { exportCatalogJsonSchema, getAtPointer, setAtPointer } from '../src/protocol.ts'
-import { A2uiSurface } from '../src/renderer.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

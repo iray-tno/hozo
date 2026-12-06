@@ -11,6 +11,7 @@ test('every shipped manifest agrees with the compiled-in tables', () => {
     ['patterns', '@hozo/patterns'],
     ['form', '@hozo/form'],
     ['ui', '@hozo/ui'],
+    ['a2ui', '@hozo/a2ui'],
   ])
     assert.deepEqual(manifestDisagreements(name, read(dir)), [], name)
 })

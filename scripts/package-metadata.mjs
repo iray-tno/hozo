@@ -55,6 +55,44 @@ export const SITE = 'https://iray-tno.github.io/hozo/'
  * published shape never being the shape under test.
  */
 const PACKAGES = {
+  a2ui: {
+    dependencyOverrides: {
+      '@hozo/core': 'workspace:^',
+      '@hozo/ui': 'workspace:^',
+      zod: '4.6.6',
+    },
+    description:
+      'DOM-free A2UI v1.0 renderer and strict semantic @hozo/ui catalog for Web and React Native.',
+    exports: {
+      '.': './dist/index.js',
+      './schemas': './dist/schemas.js',
+      './catalog': './src/hozo-catalog.tsx',
+      './hozo.manifest.json': './hozo.manifest.json',
+    },
+    // `./catalog` ships as source so each consumer compiles it against its own theme,
+    // matching `@hozo/ui`. Generated `.hozo.css` belongs to the consumer, never the tarball.
+    files: ['dist', 'src', '!src/**/*.hozo.css', 'hozo.manifest.json'],
+    hozo: { manifest: './hozo.manifest.json' },
+    keywords: ['react-native', 'react', 'a2ui', 'agent-ui', 'design-system', 'zod'],
+    initial: {
+      name: '@hozo/a2ui',
+      type: 'module',
+      scripts: {
+        build: 'node ../../scripts/clean-package-dist.mjs && tsc -p .',
+        typecheck: 'tsc -p tsconfig.catalog.json --noEmit',
+        test: 'node --test --test-concurrency=1 src/*.test.ts && tsc -p tsconfig.catalog.json --noEmit',
+      },
+      peerDependencies: { react: '^19.0.0', 'react-native': '>=0.87' },
+      peerDependenciesMeta: { 'react-native': { optional: true } },
+      devDependencies: {
+        '@types/node': '26.2.0',
+        '@types/react': '^19.2.18',
+        react: '^19.2.8',
+        'react-native': '^0.87.1',
+        'react-test-renderer': '^19.2.8',
+      },
+    },
+  },
   canvas: {
     exports: { '.': './dist/index.js' },
     native: true,

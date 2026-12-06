@@ -8,7 +8,7 @@ import {
   DynamicStringSchema,
 } from './protocol.ts'
 
-export const HOZO_A2UI_CATALOG_ID = 'urn:hozo:a2ui:ui-spike:v1'
+export const HOZO_A2UI_CATALOG_ID = 'urn:hozo:a2ui:ui:v1'
 
 export const StackSchema = z
   .object({
@@ -114,7 +114,8 @@ export const hozoUiSchemaCatalog = {
       'Text',
       {
         name: 'Text',
-        description: 'Typographic text using bounded variant and semantic tone tokens.',
+        description:
+          'Text using bounded variant and semantic tone tokens. Supports simple Markdown: emphasis, strong, inline code, lists, quotes and fenced code. Links, images and HTML are not drawn.',
         schema: TextSchema,
       },
     ],

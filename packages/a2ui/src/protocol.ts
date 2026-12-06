@@ -270,6 +270,7 @@ export function setAtPointer(
   const segments = parseJsonPointer(pointer)
   const cloneAt = (node: unknown, depth: number): unknown => {
     const key = segments[depth]
+    if (key === undefined) return node
     const isLeaf = depth === segments.length - 1
 
     if (Array.isArray(node)) {

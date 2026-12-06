@@ -201,7 +201,8 @@ export const hozoUiCatalog = defineA2uiCatalog({
     }),
     defineA2uiComponent({
       name: 'RadioGroup',
-      description: 'One choice out of several, written back to the bound value.',
+      description:
+        'One choice out of several, written back to the bound value. Choosing sends nothing: a Button does. When one tap is the whole answer, use Buttons instead.',
       schema: RadioGroupSchema,
       presenter: ({ props, accessibility, write }) => {
         const label = textOf(props.label) ?? ''

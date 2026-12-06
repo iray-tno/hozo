@@ -7,7 +7,7 @@ export function toBoolean(value: unknown): boolean {
   return Boolean(value)
 }
 
-interface A2uiFunction {
+export interface A2uiFunction {
   readonly description: string
   readonly args: z.ZodObject<z.ZodRawShape>
   readonly run: (args: Record<string, unknown>) => boolean
@@ -20,8 +20,7 @@ const condition = z
 const conditions = z.object({ values: z.array(condition).min(2) }).strict()
 
 /**
- * The conditions of A2UI's basic catalog. Its formatting functions and those
- * that check what was typed are left out.
+ * The conditions of A2UI's basic catalog.
  */
 export const a2uiFunctions: Readonly<Record<string, A2uiFunction>> = {
   and: {

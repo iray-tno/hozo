@@ -1,5 +1,12 @@
+import {
+  type A2uiStore,
+  A2uiSurface,
+  createA2uiStore,
+  type RendererToAgentActionMessage,
+  type RendererToAgentErrorMessage,
+} from '@hozo/a2ui'
+import { hozoUiCatalog } from '@hozo/a2ui/catalog'
 import { useEffect, useState } from 'react'
-import { type A2uiStore, createA2uiStore } from './engine.ts'
 import {
   deploymentStatusV1Messages,
   deploymentStatusV091Messages,
@@ -8,9 +15,6 @@ import {
   rollbackFormMessages,
   SURFACE_ID,
 } from './fixtures.ts'
-import { hozoUiCatalog } from './hozo-catalog.tsx'
-import type { RendererToAgentActionMessage, RendererToAgentErrorMessage } from './protocol.ts'
-import { A2uiSurface } from './renderer.ts'
 
 export interface A2uiSpikeHandle {
   /** Replaces what is on screen. */

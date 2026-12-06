@@ -17,8 +17,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
-import { hozoUiSchemaCatalog } from '../src/hozo-catalog-schemas.ts'
-import { exportCatalogJsonSchema } from '../src/protocol.ts'
+import { exportCatalogJsonSchema, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas'
 
 const require = createRequire(import.meta.url)
 const specPath = require.resolve('@hozo/ui/spec.json')
