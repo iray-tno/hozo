@@ -32,7 +32,7 @@ export function Card() {
   assert.ok(typeof component.hookSlot === 'number')
 })
 
-test('compileNitroUi wires dark mode, safe area, tap gesture recognizer, and flags a11y gaps', () => {
+test('compileNitroUi wires dark mode, safe area, tap gesture recognizer, and accessibility', () => {
   const source = `
 import { Button, Text } from '@hozo/core'
 
@@ -60,7 +60,8 @@ export function Action({ onSave, busy }: { onSave: () => void; busy: boolean }) 
   assert.ok(component.prelude.some((line) => line.includes('new TapGestureRecognizer()')))
   assert.match(component.jsx, /gestureRecognizers=\{\[__hozoTap0\]\}/)
   assert.match(component.jsx, /isUserInteractionEnabled=\{!\(busy\)\}/)
-  assert.ok(component.diagnostics.some((d) => d.code === 'A11Y_NAME_NOT_FORWARDED'))
+  assert.match(component.jsx, /role="button" accessible aria-label=\{"Save"\}/)
+  assert.deepEqual(component.diagnostics, [])
 })
 
 test('compileNitroUi reports unsupported v0.4.0 properties and variants explicitly', () => {

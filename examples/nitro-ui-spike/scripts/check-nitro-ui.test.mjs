@@ -69,14 +69,14 @@ test('compiles sample-screen.tsx across Web, React Native, and NitroUI Rolldown 
   assert.ok(pluginResult, 'Rolldown plugin should transform .tsx importing @hozo/core')
   assert.equal(pluginResult.code, nitro.code)
 
-  // Zero error-severity diagnostics on the supported screen; only explicit a11y gap warnings.
-  const errors = nitro.diagnostics.filter((d) => d.severity === 'error')
-  assert.deepEqual(errors, [], `unexpected error diagnostics: ${JSON.stringify(errors)}`)
-  const a11yWarnings = nitro.diagnostics.filter((d) => d.code === 'A11Y_NAME_NOT_FORWARDED')
-  assert.ok(
-    a11yWarnings.length >= 3,
-    `expected explicit A11Y_NAME_NOT_FORWARDED warnings for Heading, TextInput, and Button; got ${JSON.stringify(nitro.diagnostics)}`,
-  )
+  // No diagnostics at all: every accessibility prop on the screen has a word in the
+  // proposed upstream API.
+  assert.deepEqual(nitro.diagnostics, [], JSON.stringify(nitro.diagnostics))
+  assert.match(nitro.code, /role="heading"/)
+  assert.match(nitro.code, /role="img" accessible aria-label=\{"Field note cover"\}/)
+  assert.match(nitro.code, /aria-label=\{"Note title"\}/)
+  assert.match(nitro.code, /role="button" accessible aria-label=\{"Save note"\}/)
+  assert.match(nitro.code, /aria-disabled=\{busy\}/)
 
   // Verify NitroUI import rewriting and 3-channel output
   assert.doesNotMatch(nitro.code, /from ['"]@hozo\/core['"]/)

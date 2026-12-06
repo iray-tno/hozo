@@ -11,8 +11,9 @@
 //!    `textAlign`, `numberOfLines`, `ellipsizeMode`).
 //!
 //! Every `StyleProperty` and `Condition` variant is matched explicitly so nothing drops
-//! silently (`silent: 0`). Unsupported `nitro-ui-renderer@0.4.0` features — including its
-//! current lack of accessibility props — emit actionable diagnostics.
+//! silently (`silent: 0`). Unsupported `nitro-ui-renderer@0.4.0` features emit actionable
+//! diagnostics. Accessibility props, which 0.4.0 does not have, are lowered to the API
+//! proposed upstream; see `accessibility`.
 
 use std::collections::BTreeSet;
 
@@ -25,6 +26,9 @@ use hozo_ir::{
 
 use crate::expr::{escape_jsx_text, render_condition_expr, source_text};
 use crate::style::{js_string, split_shadow_layers};
+use accessibility::lower_accessibility;
+
+mod accessibility;
 
 /// Output of lowering one parsed Hozo component root to `nitro-ui-renderer@0.4.0`.
 #[derive(Debug, Clone)]
@@ -194,26 +198,6 @@ fn host_kind(primitive: Primitive) -> Option<HostKind> {
     }
 }
 
-fn is_semantic_landmark_or_control(primitive: Primitive) -> bool {
-    matches!(
-        primitive,
-        Primitive::Button
-            | Primitive::Link
-            | Primitive::Heading
-            | Primitive::Nav
-            | Primitive::Main
-            | Primitive::Header
-            | Primitive::Footer
-            | Primitive::Aside
-            | Primitive::Search
-            | Primitive::Section
-            | Primitive::Article
-            | Primitive::Fieldset
-            | Primitive::List
-            | Primitive::ListItem
-    )
-}
-
 fn lower_node(node: &Node, source: &str, theme: &Theme, state: &mut LowerState) -> String {
     let Some(host) = host_kind(node.primitive) else {
         state.push_unsupported(
@@ -249,11 +233,10 @@ fn lower_node(node: &Node, source: &str, theme: &Theme, state: &mut LowerState) 
         }
     };
 
-    check_accessibility_gaps(node, state);
-
     let mut attrs: Vec<String> = Vec::new();
     lower_styles_for_node(node, host, source, theme, state, &mut attrs);
     lower_host_props(node, host, source, state, &mut attrs);
+    lower_accessibility(node, host, source, state, &mut attrs);
 
     if host == HostKind::Text {
         lower_text_children(node, source, state, tag, &attrs)
@@ -360,27 +343,6 @@ fn lower_verbatim(
     }
     out.push_str(&raw[cursor..]);
     out
-}
-
-fn check_accessibility_gaps(node: &Node, state: &mut LowerState) {
-    let props = &node.props;
-    let has_explicit_a11y = props.accessibility_label.is_some()
-        || props.accessibility_hint.is_some()
-        || props.accessibility_role.is_some()
-        || props.accessibility_state.is_some()
-        || props.accessibility_value.is_some()
-        || props.accessibility_live_region.is_some()
-        || props
-            .passthrough
-            .iter()
-            .any(|p| p.name.as_deref() == Some("alt"));
-
-    if has_explicit_a11y || is_semantic_landmark_or_control(node.primitive) {
-        state.push_a11y_gap(
-            node.span,
-            "nitro-ui-renderer@0.4.0 has no accessibilityLabel/role/accessibilityState props on native views; semantic and accessibility metadata is not forwarded to assistive technology.",
-        );
-    }
 }
 
 fn lower_host_props(
@@ -2515,7 +2477,7 @@ export function Hero() {
     }
 
     #[test]
-    fn wires_dark_mode_safe_area_and_tap_recognizer_and_flags_a11y_gap() {
+    fn wires_dark_mode_safe_area_tap_recognizer_and_accessibility() {
         let src = r#"
 import { Button, Text } from '@hozo/core'
 export function Save({ onSave, busy }: { onSave: () => void; busy: boolean }) {
@@ -2546,9 +2508,98 @@ export function Save({ onSave, busy }: { onSave: () => void; busy: boolean }) {
         assert!(out.jsx.contains("__hozoSafeArea.top"));
         assert!(out.jsx.contains("__hozoColorScheme === 'dark'"));
         assert!(out
-            .diagnostics
-            .iter()
-            .any(|d| d.code == DiagnosticCode::A11yNameNotForwarded));
+            .jsx
+            .contains("role=\"button\" accessible aria-label={\"Save note\"}"));
+        assert!(out.jsx.contains("aria-disabled={busy}"), "{}", out.jsx);
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    }
+
+    #[test]
+    fn lowers_accessibility_to_the_proposed_upstream_props() {
+        let one = |jsx: &str| {
+            compile(&format!(
+                "import {{ Heading, Image, Pressable, View }} from '@hozo/core'
+export function A({{ on, pct }}) {{
+  return {jsx}
+}}
+"
+            ))
+        };
+        let out = one(r#"<Heading level={2}>Inbox</Heading>"#);
+        assert!(out.jsx.contains("role=\"heading\""), "{}", out.jsx);
+
+        let out = one(r#"<Image src={on} alt="Cover" />"#);
+        assert!(
+            out.jsx
+                .contains("role=\"img\" accessible aria-label={\"Cover\"}"),
+            "{}",
+            out.jsx
+        );
+        // An image with no name is not announced as one.
+        assert!(!one("<Image src={on} />").jsx.contains("role="));
+
+        let out = one(
+            r#"<Pressable onPress={on} accessibilityRole="switch" accessibilityHint="Turns sync on" accessibilityState={{ checked: on }}><View /></Pressable>"#,
+        );
+        assert!(
+            out.jsx.contains("role=\"switch\" accessible"),
+            "{}",
+            out.jsx
+        );
+        assert!(
+            out.jsx.contains("accessibilityHint={\"Turns sync on\"}"),
+            "{}",
+            out.jsx
+        );
+        assert!(
+            out.jsx
+                .contains("aria-checked={({ checked: on })?.checked}"),
+            "{}",
+            out.jsx
+        );
+        // Keys the object literal does not write are not read.
+        assert!(!out.jsx.contains("aria-selected"), "{}", out.jsx);
+
+        let out =
+            one(r#"<View role="slider" accessibilityValue={{ min: 0, max: 100, now: pct }} />"#);
+        assert!(out.jsx.contains("role=\"slider\""), "{}", out.jsx);
+        assert!(out
+            .jsx
+            .contains("aria-valuenow={({ min: 0, max: 100, now: pct })?.now}"));
+        assert!(!out.jsx.contains("aria-valuetext"), "{}", out.jsx);
+
+        let out = one(r#"<View aria-hidden />"#);
+        assert!(out.jsx.contains("aria-hidden"), "{}", out.jsx);
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    }
+
+    #[test]
+    fn reports_what_the_proposed_accessibility_api_has_no_word_for() {
+        for (jsx, missing) in [
+            ("<Nav><View /></Nav>", "`navigation`"),
+            ("<Main><View /></Main>", "`main`"),
+            (r#"<View role="tabpanel" />"#, "`tabpanel`"),
+            (
+                r#"<View accessibilityLiveRegion="polite" />"#,
+                "live region",
+            ),
+        ] {
+            let out = compile(&format!(
+                "import {{ Main, Nav, View }} from '@hozo/core'
+export function A() {{
+  return {jsx}
+}}
+"
+            ));
+            assert!(
+                out.diagnostics
+                    .iter()
+                    .any(|d| d.code == DiagnosticCode::A11yNameNotForwarded
+                        && d.message.contains(missing)),
+                "{jsx}: {:?}",
+                out.diagnostics
+            );
+        }
     }
 
     #[test]

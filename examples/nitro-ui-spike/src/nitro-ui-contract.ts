@@ -134,7 +134,69 @@ export class TapGestureRecognizer {
   }
 }
 
-export interface BaseViewProps {
+/**
+ * Not in 0.4.0: the API proposed upstream in the stack of pull requests on
+ * margelo/nitro-ui#838 (#861 to #877), as of commit `1325fbf3`
+ * (`packages/nitro-ui-renderer/src/types/AccessibilityProps.ts` and `specs/View.nitro.ts`).
+ * Every host component takes it through `viewPropsSetters`.
+ */
+export type AccessibilityRole =
+  | 'alert'
+  | 'button'
+  | 'checkbox'
+  | 'combobox'
+  | 'dialog'
+  | 'grid'
+  | 'group'
+  | 'heading'
+  | 'img'
+  | 'link'
+  | 'list'
+  | 'listitem'
+  | 'menu'
+  | 'menubar'
+  | 'menuitem'
+  | 'progressbar'
+  | 'radio'
+  | 'radiogroup'
+  | 'scrollbar'
+  | 'searchbox'
+  | 'slider'
+  | 'spinbutton'
+  | 'switch'
+  | 'tab'
+  | 'tablist'
+  | 'timer'
+  | 'toolbar'
+
+export type Role = AccessibilityRole | 'none' | 'presentation'
+
+export interface AccessibilityAction {
+  name: string
+  label?: string
+}
+
+export interface AccessibilityProps {
+  accessible?: boolean
+  'aria-label'?: string
+  accessibilityHint?: string
+  role?: Role
+  'aria-disabled'?: boolean
+  'aria-selected'?: boolean
+  'aria-checked'?: boolean | 'mixed'
+  'aria-expanded'?: boolean
+  'aria-busy'?: boolean
+  'aria-hidden'?: boolean
+  'aria-valuemin'?: number
+  'aria-valuemax'?: number
+  'aria-valuenow'?: number
+  'aria-valuetext'?: string
+  accessibilityActions?: readonly AccessibilityAction[]
+  onAccessibilityAction?: (event: { actionName: string }) => void
+  'aria-modal'?: boolean
+}
+
+export interface BaseViewProps extends AccessibilityProps {
   layout?: LayoutStyleProps
   gestureRecognizers?: TapGestureRecognizer[]
   isUserInteractionEnabled?: boolean
