@@ -217,6 +217,8 @@ test('the guard trips only on a package with a manifest outside the capture', ()
     assert.equal(guard(path.join(kit, 'index.js')), undefined)
     assert.equal(guard(path.join(app, 'node_modules/plain/index.js')), undefined)
     assert.equal(guard('\0virtual:module'), undefined)
+    // JSON metadata (e.g. package.json / spec.json) carries no components or classes.
+    assert.equal(guard(path.join(behind, 'package.json')), undefined)
     // Reached only through `plain`: its candidates were never captured.
     const trip = guard(`${path.join(behind, 'dist', 'index.js')}?v=1`)
     assert.deepEqual(trip, { instance: behind, name: 'behind' })
