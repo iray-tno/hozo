@@ -63,19 +63,12 @@ whatever the text says, and the text cannot bring styles of its own.
 
 ## Styling the text
 
-`className` styles the box around the text: spacing, width, a background.
-`textClassName` styles the text itself, its size, weight and colour, and
-lands on every paragraph and list marker. Headings keep their own size.
+A size, weight or colour in `className` reaches every paragraph and list
+marker, on React Native as on the Web. Headings keep their own size.
 
 ```tsx
-<Markdown className="p-4" textClassName="text-sm text-hozo-text-subtle">
-  {reply}
-</Markdown>
+<Markdown className="p-4 text-sm text-hozo-text-subtle">{reply}</Markdown>
 ```
-
-They are two props because React Native does not pass text styles from a
-`View` down to the text inside it. A size given to `className` would reach
-the text on the Web and not on a phone.
 
 ## Web and React Native
 

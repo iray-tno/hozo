@@ -463,6 +463,7 @@ pub(super) fn render_node(
         descend,
         forwards_label,
         unified_scope,
+        runtime_scope,
     } = text_handoff::hand_down_text(node, component, &style, inherited, parent_font_size, cx);
 
     let (child_declarations, mut own_declarations, mixing) = effects::own_declarations(
@@ -1208,9 +1209,15 @@ pub(super) fn render_node(
     let inner = wrappers::peer_scope(inner, needs_peer_scope, cx);
     let inner = wrappers::subtree_boundary(inner, uses_subtree_scope, cx);
 
+    let runtime_scope_classes = if runtime_scope {
+        class_fallback::runtime_text_scope(node, cx)
+    } else {
+        Vec::new()
+    };
     let inner = wrappers::inherited_scope(
         inner,
         &unified_scope,
+        &runtime_scope_classes,
         &base_name,
         node,
         position,

@@ -81,6 +81,22 @@ pub(super) fn class_fallback(
     (runtime_states, pattern_classes)
 }
 
+/// The classes the source could not decompose, as plain resolver calls, for
+/// `HozoInheritedScope` to publish their text fields to children the build
+/// cannot see (#2569). Without state: a View tracks none.
+pub(super) fn runtime_text_scope(node: &Node, cx: &NativeRenderContext<'_>) -> Vec<String> {
+    node.class_name_fallback
+        .iter()
+        .map(|expr_ref| {
+            let value = node.root_class_evaluation().map_or_else(
+                || source_text(cx.source, *expr_ref).into_owned(),
+                |evaluation| evaluation.value(cx.source, *expr_ref),
+            );
+            format!("hozoClasses({value})")
+        })
+        .collect()
+}
+
 /// Web concatenates an unresolvable `className` back on and lets the
 /// browser's CSS engine match it. React Native has no className and no
 /// CSS engine, so the string is handed to the generated resolver

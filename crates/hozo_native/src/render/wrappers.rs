@@ -75,6 +75,7 @@ pub(super) fn place_children(
 pub(super) fn inherited_scope(
     inner: Rendered,
     unified_scope: &[StyleDeclaration],
+    runtime_classes: &[String],
     base_name: &str,
     node: &Node,
     position: SiblingPosition,
@@ -84,7 +85,7 @@ pub(super) fn inherited_scope(
     peers: &[PeerSibling<'_>],
     cx: &mut NativeRenderContext<'_>,
 ) -> Rendered {
-    if unified_scope.is_empty() {
+    if unified_scope.is_empty() && runtime_classes.is_empty() {
         inner
     } else {
         // Outside any grid or spacing wrapper, which must keep the authored
@@ -103,15 +104,19 @@ pub(super) fn inherited_scope(
         };
         let mut parts = Vec::new();
         let mut pressed = Vec::new();
-        build_style_entries(
-            unified_scope,
-            &format!("{base_name}_scope"),
-            &target,
-            &mut parts,
-            &mut pressed,
-            None,
-            cx,
-        );
+        if !unified_scope.is_empty() {
+            build_style_entries(
+                unified_scope,
+                &format!("{base_name}_scope"),
+                &target,
+                &mut parts,
+                &mut pressed,
+                None,
+                cx,
+            );
+        }
+        // Last, so the caller's classes beat the container's own (#2569).
+        parts.extend(runtime_classes.iter().cloned());
         let style = if parts.len() == 1 {
             parts.remove(0)
         } else {
