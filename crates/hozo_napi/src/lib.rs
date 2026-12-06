@@ -43,7 +43,10 @@ mod text_forwarding;
 mod theme;
 mod web;
 
-pub use bindings::{foreign_primitives, module_imports, top_level_bindings};
+pub use bindings::{
+    foreign_primitives, module_imports, top_level_binding_details, top_level_bindings,
+    TopLevelBinding, TopLevelBindingsReport, TopLevelImportDeclaration, TopLevelImportSpecifier,
+};
 pub use candidates::{scan_tailwind_order_candidates, CandidateCache};
 pub use canvas::{compile_canvas_paints, CompiledCanvasPaint};
 pub use classes::{
