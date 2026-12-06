@@ -1482,3 +1482,47 @@ fn a_refusal_names_the_variant_the_way_it_was_written() {
         );
     }
 }
+
+/// Decision 016: React Native's Text already keeps newlines and runs of
+/// spaces, so `whitespace-pre-wrap` is accepted with nothing emitted, on
+/// text and on a box whose text inherits it on the Web. `pre-line` asks for
+/// collapsed spaces, which Native cannot do, and its refusal names `pre-wrap`.
+#[test]
+fn whitespace_pre_wrap_is_what_native_text_already_does() {
+    for host in ["Text", "Paragraph", "View"] {
+        let src = format!(
+            "import {{ {host} }} from '@hozo/core'; function C({{ t }}) {{ return <{host} className=\"whitespace-pre-wrap\">{{t}}</{host}> }}"
+        );
+        let parsed = hozo_parser::parse_tsx(&src);
+        let output = lower(&parsed.roots[0].node, &src, &Theme::default());
+        assert!(
+            output.diagnostics.is_empty(),
+            "{host}: {:?}",
+            output.diagnostics
+        );
+        assert!(
+            !output.styles.contains("whiteSpace"),
+            "{host}:\n{}",
+            output.styles
+        );
+        assert!(
+            !output.jsx.contains("numberOfLines"),
+            "{host}:\n{}",
+            output.jsx
+        );
+    }
+
+    let src = "import { Text } from '@hozo/core'; function C({ t }) { return <Text className=\"whitespace-pre-line\">{t}</Text> }";
+    let parsed = hozo_parser::parse_tsx(src);
+    let output = lower(&parsed.roots[0].node, src, &Theme::default());
+    let refusal = output
+        .diagnostics
+        .iter()
+        .find(|d| d.severity == Severity::Error)
+        .expect("pre-line stays refused");
+    assert!(
+        refusal.message.contains("whitespace-pre-wrap"),
+        "{}",
+        refusal.message
+    );
+}

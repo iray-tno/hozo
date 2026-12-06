@@ -51,3 +51,4 @@ smaller questions that came up on the way, and their answers.
 | [013](013-text-inheritance-compiled-where-visible.md) | Native text inheritance: one rule, compiled where the build can see it, read at run time where it cannot |
 | [014](014-one-record-per-file.md) | What one file tells the build about itself is one record, read once; a new cross-file fact is a new field |
 | [015](015-parent-calc-stays-within-the-component.md) | Parent-relative `%` `calc()` stays within the component; cross-component layouts use `@container` |
+| [016](016-breaks-and-links-inside-text.md) | A line break and a link inside text: `whitespace-pre-wrap`, `LineBreak`, and a link that becomes text inside text |

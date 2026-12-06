@@ -51,18 +51,18 @@
     "silent": 0
   },
   "web": {
-    "candidates": 124,
-    "comparable": 124,
-    "coverage": 124,
-    "fidelity": 124,
+    "candidates": 126,
+    "comparable": 126,
+    "coverage": 126,
+    "fidelity": 126,
     "skipped": 0
   },
   "native": {
-    "candidates": 124,
+    "candidates": 126,
     "covered": 119,
-    "refused": 4,
+    "refused": 5,
     "silent": 0,
-    "noOp": 1
+    "noOp": 2
   },
   "nativeContextual": {
     "cases": 40,
@@ -109,9 +109,9 @@
     "inOrder": 22705
   },
   "refusalAudit": {
-    "refusals": 10335,
-    "checkable": 10001,
-    "confirmed": 10001,
+    "refusals": 10334,
+    "checkable": 10000,
+    "confirmed": 10000,
     "partial": 0,
     "suspect": 0,
     "uncheckable": 334
@@ -121,7 +121,7 @@
     "rejected": 0
   },
   "render": {
-    "rendered": 124,
+    "rendered": 126,
     "dangling": 0
   },
   "runtime": {

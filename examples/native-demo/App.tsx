@@ -2,7 +2,17 @@
 // manual VoiceOver/TalkBack and layout results reproducible.
 
 import { hasAccessibilityFocusMover } from '@hozo/behaviors/native'
-import { Dialog, FlatList, Image, Pressable, ScrollView, Text, TextInput, View } from '@hozo/core'
+import {
+  Dialog,
+  FlatList,
+  Image,
+  Link,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from '@hozo/core'
 import { PanResponder } from '@hozo/rn-compat'
 import { useEffect, useRef, useState } from 'react'
 // What a ref to a host component holds on this platform. React Native names
@@ -106,6 +116,17 @@ export default function App() {
         ListHeaderComponent={
           <View className="p-6 space-y-4">
             <Text className="text-2xl font-bold">Hozo device checks</Text>
+            {/* A link in a sentence is a nested Text with the link role, so
+                it wraps with the line and TalkBack lists it as a link
+                (decision 016). No testID: it is part of the sentence, and
+                the tree join is by testID. */}
+            <Text>
+              A sentence with{' '}
+              <Link href="https://github.com/iray-tno/hozo" className="text-blue-700 underline">
+                a link inside it
+              </Link>{' '}
+              that wraps with the line.
+            </Text>
 
             <Image
               className="w-20 h-20 rounded-lg object-cover"

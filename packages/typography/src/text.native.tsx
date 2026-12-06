@@ -250,3 +250,11 @@ export function RubyText({ style, children, ...props }: TypographyNativeProps) {
 // readable on its own, and a `<Text>` that meant the annotation would
 // not be. The compiler recognises the pair in `hozo_parser`.
 Ruby.RubyText = RubyText
+
+/**
+ * A line break inside text: the newline React Native's `Text` already breaks
+ * at. See the Web half for why it is a component (decision 016).
+ */
+export function LineBreak() {
+  return '\n'
+}

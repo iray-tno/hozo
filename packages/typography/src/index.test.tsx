@@ -8,6 +8,7 @@ import {
   Emphasis,
   Heading,
   Ins,
+  LineBreak,
   Mark,
   NoBreak,
   Paragraph,
@@ -122,4 +123,15 @@ test('Paragraph and Heading take role and accessibilityLiveRegion', () => {
   )
   assert.match(html, /<p role="alert" aria-live="assertive">invalid<\/p>/)
   assert.match(html, /<h2 role="status">saved<\/h2>/)
+})
+
+test('LineBreak is a <br> inside text on the Web (decision 016)', () => {
+  const html = renderToStaticMarkup(
+    <Paragraph>
+      one
+      <LineBreak />
+      two
+    </Paragraph>,
+  )
+  assert.equal(html, '<p>one<br/>two</p>')
 })

@@ -194,3 +194,16 @@ export function RubyText({ className, children, style, ...props }: TypographyUni
 // readable on its own, and a `<Text>` that meant the annotation would
 // not be. The compiler recognises the pair in `hozo_parser`.
 Ruby.RubyText = RubyText
+
+/**
+ * A line break inside text: `<br>` here, a `"\n"` on React Native.
+ *
+ * A component rather than something the compiler rewrites, so it works in
+ * inline children the build cannot see into text -- a function that returns
+ * them, as a Markdown renderer does (decision 016). Like a `<br>`, it belongs
+ * inside text; on React Native a newline outside a `Text` fails as any bare
+ * string does.
+ */
+export function LineBreak() {
+  return <br />
+}
