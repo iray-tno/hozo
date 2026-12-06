@@ -116,6 +116,11 @@ const NOT_ON_THE_SCREEN = new Map([
   ],
   ['HozoFlatList', 'The same component under its other published name.'],
   [
+    'LineBreak',
+    'A newline in its parent’s text, with no element of its own for the tree to name ' +
+      '(decision 016). Covered by the typography test.',
+  ],
+  [
     'Skeleton',
     'Hidden from assistive technology by design, so the census -- which reads the ' +
       'accessibility tree -- would only ever report it absent. Covered by the backends’ tests.',

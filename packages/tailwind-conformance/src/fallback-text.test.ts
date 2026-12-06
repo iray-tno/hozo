@@ -53,6 +53,10 @@ const core = require('../../core/src/index.native.ts') as Record<string, unknown
  * `@hozo/core`'s parity test.
  */
 const NEEDS_MORE_THAN_CHILDREN = new Map([
+  [
+    'LineBreak',
+    'Takes no children: a break inside its parent’s text (decision 016); covered by the typography test.',
+  ],
   ['CodeLines', 'Renders line/token data; covered by code-line and Native host tests.'],
   ['CodeBlock', 'Renders line/token data; covered by code-block host tests.'],
   ['WindowedTable', 'Renders row/column data, not children; covered by windowed-table host tests.'],
