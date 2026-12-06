@@ -38,12 +38,24 @@ import { CodeBlock } from './code-block.tsx'
 export interface HozoMarkdownProps {
   /** The Markdown source. Text cut off partway, as a stream leaves it, renders as far as it goes. */
   children: string
+  /** The box: spacing, width, a background. */
   className?: string
+  /**
+   * The text: size, weight and colour for every paragraph and list marker.
+   * Headings keep their own. A separate prop because React Native does not
+   * inherit text styles from a `View`, and a class handed to `className` at
+   * runtime reaches only the box there (#2569).
+   */
+  textClassName?: string
 }
 
-const root = 'flex flex-col gap-3 text-hozo-text-body'
-const paragraph = 'text-base leading-7'
-const marker = 'text-base leading-7 text-hozo-text-muted'
+/**
+ * The size and colour of body text are set once, here, and inherited by every
+ * paragraph and list marker, so a caller's `textClassName` on them is not
+ * fighting a size of their own.
+ */
+const root = 'flex flex-col gap-3 text-base text-hozo-text-body'
+const marker = 'text-hozo-text-muted'
 const quote = 'flex flex-col gap-3 border-s-4 border-hozo-border-strong ps-4 text-hozo-text-muted'
 const listItem = 'flex flex-row gap-2'
 const itemBody = 'flex min-w-0 flex-1 flex-col gap-2'
@@ -87,6 +99,11 @@ export function decodeEntities(text: string): string {
   })
 }
 
+/** Soft line breaks, with the indentation that follows them, as one space. */
+function softBreaks(text: string): string {
+  return text.replace(/[ \t]*\n[ \t]*/g, ' ')
+}
+
 /**
  * Each token with where it starts in the source, as its key. That offset is
  * a block's identity: text streaming in only appends, so what is already
@@ -107,11 +124,13 @@ function atOffsets<T extends { raw: string }>(
 function inline(tokens: readonly Token[] | undefined): ReactNode[] {
   return atOffsets(tokens, (token, key) => {
     switch (token.type) {
+      // A line break inside a paragraph is a space in Markdown. React Native
+      // would draw it as a break, so it becomes the space the Web shows.
       case 'text':
         return 'tokens' in token && token.tokens ? (
           <Fragment key={key}>{inline(token.tokens)}</Fragment>
         ) : (
-          decodeEntities(token.text)
+          softBreaks(decodeEntities(token.text))
         )
       case 'escape':
         return token.text
@@ -143,7 +162,17 @@ function inline(tokens: readonly Token[] | undefined): ReactNode[] {
   })
 }
 
-function listItems(list: Tokens.List): ReactNode[] {
+/**
+ * Components, not helpers, and the text's classes are their `className`:
+ * the compiler recognises a component's own class prop handed on by its name,
+ * and not a class passed as a function argument or under another name. On
+ * these two, `className` is the look of the text, never of a box.
+ */
+interface TextLook {
+  className?: string
+}
+
+function Items({ list, className }: TextLook & { list: Tokens.List }) {
   const start = typeof list.start === 'number' ? list.start : 1
   return atOffsets(list.items, (item, key, index) => {
     const body = item.tokens.filter((token) => token.type !== 'checkbox')
@@ -159,23 +188,27 @@ function listItems(list: Tokens.List): ReactNode[] {
     // it again, and "3." twice where a reader counts items itself.
     return (
       <ListItem key={key} className={listItem}>
-        <NoBreak aria-hidden className={marker}>
+        <NoBreak aria-hidden className={cx(marker, className)}>
           {mark}
         </NoBreak>
-        <View className={itemBody}>{blocks(body)}</View>
+        <View className={itemBody}>
+          <Blocks tokens={body} className={className} />
+        </View>
       </ListItem>
     )
   })
 }
 
-function blocks(tokens: readonly Token[] | undefined): ReactNode[] {
+function Blocks({ tokens, className }: TextLook & { tokens: readonly Token[] | undefined }) {
   return atOffsets(tokens, (token, key) => {
     switch (token.type) {
       case 'paragraph':
       case 'text':
         return (
-          <Paragraph key={key} className={paragraph}>
-            {'tokens' in token && token.tokens ? inline(token.tokens) : decodeEntities(token.text)}
+          <Paragraph key={key} className={className}>
+            {'tokens' in token && token.tokens
+              ? inline(token.tokens)
+              : softBreaks(decodeEntities(token.text))}
           </Paragraph>
         )
       case 'heading':
@@ -207,13 +240,13 @@ function blocks(tokens: readonly Token[] | undefined): ReactNode[] {
       case 'blockquote':
         return (
           <View key={key} className={quote}>
-            {blocks(token.tokens)}
+            <Blocks tokens={token.tokens} className={className} />
           </View>
         )
       case 'list':
         return (
           <List key={key} ordered={token.ordered}>
-            {listItems(token as Tokens.List)}
+            <Items list={token as Tokens.List} className={className} />
           </List>
         )
       case 'hr':
@@ -228,7 +261,7 @@ function blocks(tokens: readonly Token[] | undefined): ReactNode[] {
       // still readable, rather than vanishing.
       default:
         return (
-          <Paragraph key={key} className={paragraph}>
+          <Paragraph key={key} className={className}>
             {decodeEntities(token.raw.trim())}
           </Paragraph>
         )
@@ -241,8 +274,12 @@ export function parseMarkdown(source: string): Token[] {
   return Lexer.lex(source, { gfm: true })
 }
 
-export function HozoMarkdown({ children, className }: HozoMarkdownProps) {
-  return <View className={cx(root, className)}>{blocks(parseMarkdown(children))}</View>
+export function HozoMarkdown({ children, className, textClassName }: HozoMarkdownProps) {
+  return (
+    <View className={cx(root, className)}>
+      <Blocks tokens={parseMarkdown(children)} className={textClassName} />
+    </View>
+  )
 }
 
 export { HozoMarkdown as Markdown, type HozoMarkdownProps as MarkdownProps }

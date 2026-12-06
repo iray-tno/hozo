@@ -37,6 +37,12 @@ Keeping the renderer inside Hozo's own stack costs **1,057 lines** of TypeScript
 5. **Real Native Hozo bug surfaced by live A2UI updates ([#2273](https://github.com/iray-tno/hozo/issues/2273), fixed in [#2284](https://github.com/iray-tno/hozo/pull/2284)).**
    Running live `updateDataModel` updates across both platforms exposed a bug in `packages/primitives/src/pressable.native.tsx` where `TransitionPressable` cached initial `colorRanges` in a `useRef` and only updated them on pointer/focus callbacks — causing an in-place `disabled={true} -> false` flip on `<Button tone="accent" />` to turn the label `#ffffff` while leaving `backgroundColor` stuck at `#f1f5f9`. Fixed in [#2284](https://github.com/iray-tno/hozo/pull/2284); `scripts/check-native-parity.test.mjs` now asserts full in-place unlocked Web vs Native parity directly on the mounted Native tree.
 
+## Markdown in `Text`
+
+A2UI's `Text` carries simple Markdown. Here it is drawn by `@hozo/ui`'s `Markdown` ([#2566](https://github.com/iray-tno/hozo/issues/2566)), so `**bold**`, `inline code`, lists and fenced code appear as formatting rather than as the characters typed. Links, images and HTML are not drawn, which is what the A2UI basic catalog asks for. The text is parsed at runtime; the variant and tone are the `textClassName`, compiled with the catalog.
+
+`scripts/check-native-parity.test.mjs` sends a Markdown summary to both platforms and compares the paragraph's colour and size, the weight of the bold, the background of the inline code and the list items. It first failed: a class on `Markdown`'s box reached the text on the Web and not on Native, because React Native passes no text style down from a `View`. That is why `Markdown` takes the text's look as a separate `textClassName`.
+
 ## User input
 
 `TextField`, `CheckBox` and `RadioGroup` (`@hozo/ui`'s `Field`, `Input`, `Checkbox` and `RadioGroup`) write what the user enters to the data their `value` is bound to. The write is local. The agent receives it in the next action whose `context` reads the same path, and answers a rejected submit by setting the path `error` is bound to. `value` has to be a binding; a literal fails validation, because the control could never change.
