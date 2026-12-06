@@ -86,6 +86,11 @@ for (const { file, name, slots, source, variants, classes } of uiCases) {
       StyleSheet: { create: (styles) => styles },
       useHozoDark: () => false,
       hozoSpreadStyles,
+      // Decision 013's runtime pieces: a component that takes a caller's class
+      // and children publishes the caller's text fields to them (#2569).
+      HozoInheritedScope: 'HozoInheritedScope',
+      HozoInheritedLeafText: 'HozoInheritedLeafText',
+      hozoCallerText: () => undefined,
       // Observe the residual without dropping the generated resolver's
       // identity tables or the mixed boundary's selective deferral argument.
       hozoClasses: Object.assign((...args) => {
@@ -289,7 +294,11 @@ for (const { file, name, slots, source, variants, classes } of uiCases) {
               )
             }
           }
-          assert.equal(calls.length, slots.length + (name === 'ColorPicker' ? 1 : 0))
+          // One resolver call per slot, and one more for each scope that
+          // publishes the caller's text fields to the component's children.
+          const scopes = (native.match(/<HozoInheritedScope style=\{[^}]*hozoClasses\(/g) ?? [])
+            .length
+          assert.equal(calls.length, slots.length + (name === 'ColorPicker' ? 1 : 0) + scopes)
           assert.ok(
             calls.every((classes) => classes === extra),
             `${name}: only caller strings reach the Native resolver`,

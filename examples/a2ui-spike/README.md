@@ -39,9 +39,9 @@ Keeping the renderer inside Hozo's own stack costs **1,057 lines** of TypeScript
 
 ## Markdown in `Text`
 
-A2UI's `Text` carries simple Markdown. Here it is drawn by `@hozo/ui`'s `Markdown` ([#2566](https://github.com/iray-tno/hozo/issues/2566)), so `**bold**`, `inline code`, lists and fenced code appear as formatting rather than as the characters typed. Links, images and HTML are not drawn, which is what the A2UI basic catalog asks for. The text is parsed at runtime; the variant and tone are the `textClassName`, compiled with the catalog.
+A2UI's `Text` carries simple Markdown. Here it is drawn by `@hozo/ui`'s `Markdown` ([#2566](https://github.com/iray-tno/hozo/issues/2566)), so `**bold**`, `inline code`, lists and fenced code appear as formatting rather than as the characters typed. Links, images and HTML are not drawn, which is what the A2UI basic catalog asks for. The text is parsed at runtime; the variant and tone are the class on it, compiled with the catalog.
 
-`scripts/check-native-parity.test.mjs` sends a Markdown summary to both platforms and compares the paragraph's colour and size, the weight of the bold, the background of the inline code and the list items. It first failed: a class on `Markdown`'s box reached the text on the Web and not on Native, because React Native passes no text style down from a `View`. That is why `Markdown` takes the text's look as a separate `textClassName`.
+`scripts/check-native-parity.test.mjs` sends a Markdown summary to both platforms and compares the paragraph's colour and size, the weight of the bold, the background of the inline code and the list items. It first failed: a class on `Markdown`'s box reached the text on the Web and not on Native, because React Native passes no text style down from a `View`. The Native compiler now publishes a caller's class to the text it cannot see, as it already did the component's own ([#2569](https://github.com/iray-tno/hozo/issues/2569)).
 
 ## User input
 

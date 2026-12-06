@@ -38,20 +38,17 @@ import { CodeBlock } from './code-block.tsx'
 export interface HozoMarkdownProps {
   /** The Markdown source. Text cut off partway, as a stream leaves it, renders as far as it goes. */
   children: string
-  /** The box: spacing, width, a background. */
-  className?: string
   /**
-   * The text: size, weight and colour for every paragraph and list marker.
-   * Headings keep their own. A separate prop because React Native does not
-   * inherit text styles from a `View`, and a class handed to `className` at
-   * runtime reaches only the box there (#2569).
+   * The box, and the body text inside it: a size or colour here reaches every
+   * paragraph and list marker, on React Native as on the Web (#2569).
+   * Headings keep their own size.
    */
-  textClassName?: string
+  className?: string
 }
 
 /**
  * The size and colour of body text are set once, here, and inherited by every
- * paragraph and list marker, so a caller's `textClassName` on them is not
+ * paragraph and list marker, so a caller's text classes on the root are not
  * fighting a size of their own.
  */
 const root = 'flex flex-col gap-3 text-base text-hozo-text-body'
@@ -162,17 +159,7 @@ function inline(tokens: readonly Token[] | undefined): ReactNode[] {
   })
 }
 
-/**
- * Components, not helpers, and the text's classes are their `className`:
- * the compiler recognises a component's own class prop handed on by its name,
- * and not a class passed as a function argument or under another name. On
- * these two, `className` is the look of the text, never of a box.
- */
-interface TextLook {
-  className?: string
-}
-
-function Items({ list, className }: TextLook & { list: Tokens.List }) {
+function Items({ list }: { list: Tokens.List }) {
   const start = typeof list.start === 'number' ? list.start : 1
   return atOffsets(list.items, (item, key, index) => {
     const body = item.tokens.filter((token) => token.type !== 'checkbox')
@@ -188,24 +175,24 @@ function Items({ list, className }: TextLook & { list: Tokens.List }) {
     // it again, and "3." twice where a reader counts items itself.
     return (
       <ListItem key={key} className={listItem}>
-        <NoBreak aria-hidden className={cx(marker, className)}>
+        <NoBreak aria-hidden className={marker}>
           {mark}
         </NoBreak>
         <View className={itemBody}>
-          <Blocks tokens={body} className={className} />
+          <Blocks tokens={body} />
         </View>
       </ListItem>
     )
   })
 }
 
-function Blocks({ tokens, className }: TextLook & { tokens: readonly Token[] | undefined }) {
+function Blocks({ tokens }: { tokens: readonly Token[] | undefined }) {
   return atOffsets(tokens, (token, key) => {
     switch (token.type) {
       case 'paragraph':
       case 'text':
         return (
-          <Paragraph key={key} className={className}>
+          <Paragraph key={key}>
             {'tokens' in token && token.tokens
               ? inline(token.tokens)
               : softBreaks(decodeEntities(token.text))}
@@ -240,13 +227,13 @@ function Blocks({ tokens, className }: TextLook & { tokens: readonly Token[] | u
       case 'blockquote':
         return (
           <View key={key} className={quote}>
-            <Blocks tokens={token.tokens} className={className} />
+            <Blocks tokens={token.tokens} />
           </View>
         )
       case 'list':
         return (
           <List key={key} ordered={token.ordered}>
-            <Items list={token as Tokens.List} className={className} />
+            <Items list={token as Tokens.List} />
           </List>
         )
       case 'hr':
@@ -260,11 +247,7 @@ function Blocks({ tokens, className }: TextLook & { tokens: readonly Token[] | u
       // Anything else -- a table, for now -- shows its source, which is
       // still readable, rather than vanishing.
       default:
-        return (
-          <Paragraph key={key} className={className}>
-            {decodeEntities(token.raw.trim())}
-          </Paragraph>
-        )
+        return <Paragraph key={key}>{decodeEntities(token.raw.trim())}</Paragraph>
     }
   })
 }
@@ -274,10 +257,10 @@ export function parseMarkdown(source: string): Token[] {
   return Lexer.lex(source, { gfm: true })
 }
 
-export function HozoMarkdown({ children, className, textClassName }: HozoMarkdownProps) {
+export function HozoMarkdown({ children, className }: HozoMarkdownProps) {
   return (
     <View className={cx(root, className)}>
-      <Blocks tokens={parseMarkdown(children)} className={textClassName} />
+      <Blocks tokens={parseMarkdown(children)} />
     </View>
   )
 }

@@ -210,6 +210,7 @@ pub(super) fn lower_forwarded_capturing(
         subtree_report: SubtreeReport::default(),
         list_marker: &[],
         list_ordered: None,
+        caller_text: &[],
     };
     let jsx = render_node(
         root,

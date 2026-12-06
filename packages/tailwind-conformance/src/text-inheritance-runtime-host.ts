@@ -21,6 +21,7 @@ export const flattenRuntimeStyle = (style: unknown): Record<string, unknown> =>
 type Runtime = {
   HozoInheritedLeafText: ComponentType
   HozoInheritedScope: ComponentType
+  hozoCallerText: (style: unknown, masked: readonly string[]) => object | undefined
   HozoInheritedMetricsContext: Context<HozoInheritedTextMetrics>
   HozoInheritedPaintContext: Context<HozoInheritedTextPaint>
 }
@@ -32,7 +33,7 @@ export function loadTextInheritanceRuntime(
 ) {
   const runtime = buildSync({
     stdin: {
-      contents: `export {HozoInheritedLeafText,HozoInheritedScope} from '@hozo/core/generated/inherited-leaves';
+      contents: `export {HozoInheritedLeafText,HozoInheritedScope,hozoCallerText} from '@hozo/core/generated/inherited-leaves';
 export {HozoInheritedMetricsContext,HozoInheritedPaintContext} from '@hozo/engine/generated/text-inheritance-protocol';`,
       resolveDir: fileURLToPath(new URL('../../../', import.meta.url)),
       sourcefile: 'runtime-probe.ts',

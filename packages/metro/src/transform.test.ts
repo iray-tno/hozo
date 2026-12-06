@@ -700,6 +700,55 @@ export function Card({ children }) {
   assert.ok(edits.length > 0)
 })
 
+test("a caller's class on a container reaches the text it cannot see, after the container's own", () => {
+  // On the Web `<Card className="text-xl">` styles the text inside; React
+  // Native would put it on the View and drop it (#2569).
+  const own = transformHozoSource(
+    `import { cx, View } from '@hozo/core'
+export function Card({ className, children }) {
+  return <View className={cx('text-[#ff0000]', className)}>{children}</View>
+}
+`,
+    '/app/src/Card.tsx',
+    '/app',
+  )
+  assert.match(
+    own!,
+    /<HozoInheritedScope style=\{\[hozoStyles\.hozo_r0_0_scope, hozoClasses\(className\)\]\}>\{children\}<\/HozoInheritedScope>/,
+  )
+  // With no text classes of its own, the caller's are all there is to publish.
+  const none = transformHozoSource(
+    `import { cx, View } from '@hozo/core'
+export function Card({ className, children }) {
+  return <View className={cx('p-4', className)}>{children}</View>
+}
+`,
+    '/app/src/Card.tsx',
+    '/app',
+  )
+  assert.match(
+    none!,
+    /<HozoInheritedScope style=\{hozoClasses\(className\)\}>\{children\}<\/HozoInheritedScope>/,
+  )
+  // A Text the build can see takes the container's own classes as a copy,
+  // so the caller's text fields follow that copy, without what the Text
+  // sets itself. Nothing is published: there is no child it cannot see.
+  const visible = transformHozoSource(
+    `import { cx, Text, View } from '@hozo/core'
+export function Card({ className }) {
+  return <View className={cx('p-4', className)}><Text className="text-sm">Hi</Text></View>
+}
+`,
+    '/app/src/Card.tsx',
+    '/app',
+  )
+  assert.match(
+    visible!,
+    /<HozoInheritedLeafText style=\{\[hozoStyles\.hozo_r0_1, hozoCallerText\(hozoClasses\(className\), \['fontSize', 'lineHeight'\]\)\]\}>Hi</,
+  )
+  assert.doesNotMatch(visible!, /HozoInheritedScope/)
+})
+
 test('lowers static StyleX through the same Native StyleSheet path', () => {
   const source = `import * as stylex from '@stylexjs/stylex'
 import { View } from '@hozo/core'

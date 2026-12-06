@@ -1,5 +1,25 @@
 # Native development bundle allowance
 
+## 563,000: a caller's text classes on Native (#2569)
+
+Raised with maintainer approval. On React Native a caller's text classes on
+a component's outermost View reached only the View: `<Card className="text-lg">`
+styled Card's text on the Web and not on a phone. The fix publishes them to
+the children the build cannot see, through the existing `HozoInheritedScope`,
+and adds them after the copied container classes on each Text it can see,
+through a new runtime helper, `hozoCallerText`.
+
+Measured on Windows with the iOS development bundle, on the same branch with
+the compiler and runtime before the fix (`75e1d135`) and after:
+
+| Entry | Before | After |
+| --- | ---: | ---: |
+| Census screen (`index.js`) | 559,902 | 561,094 |
+
+The 1,192 is the helper in `inherited-leaves` and the scope and helper calls
+compiled into components that take a caller's class and render text. No
+barrel returned. The ceiling of **563,000** leaves 1,906.
+
 ## 561,000: semantics components out of the entry (#2462)
 
 `@hozo/semantics` defined its Native components in its entry, and

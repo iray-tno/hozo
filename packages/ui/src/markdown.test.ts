@@ -117,21 +117,18 @@ test('a line break inside a paragraph is a space, on Native as on the Web', () =
   assert.match(html, /<p[^>]*>Wrapped by the agent at forty columns\.<\/p>/)
 })
 
-test('textClassName styles every paragraph and marker, className only the box', () => {
-  // React Native inherits no text style from a View, so the text's look has to
-  // land on the text itself (#2566).
+test("a caller's text classes go on the root, for every paragraph to inherit", () => {
+  // Paragraphs and markers set no size or colour of their own, so they cannot
+  // beat the caller's. React Native gets the same through the compiler's
+  // inherited scope (#2569).
   const html = renderToStaticMarkup(
     createElement(
       Markdown,
-      { className: 'p-4', textClassName: 'text-xs text-hozo-danger-text' } as MarkdownProps,
+      { className: 'p-4 text-xs text-hozo-danger-text' } as MarkdownProps,
       'Small print.\n\n- one',
     ),
   ).replace(/<style[^>]*>.*?<\/style>/s, '')
-  assert.match(html, /<div class="[^"]*\bp-4\b[^"]*"/)
-  assert.doesNotMatch(html, /<div class="[^"]*\btext-xs\b/)
-  assert.match(
-    html,
-    /<p class="[^"]*\btext-xs\b[^"]*\btext-hozo-danger-text\b[^"]*">Small print\.<\/p>/,
-  )
-  assert.match(html, /<span[^>]*class="[^"]*\btext-xs\b[^"]*"[^>]*>•<\/span>/)
+  assert.match(html, /<div class="[^"]*\btext-xs\b[^"]*\btext-hozo-danger-text\b[^"]*"/)
+  assert.doesNotMatch(html, /<p class="[^"]*\btext-(xs|sm|base|lg)\b/)
+  assert.doesNotMatch(html, /class="[^"]*\btext-(xs|sm|base|lg)\b[^"]*"[^>]*>•/)
 })

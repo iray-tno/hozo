@@ -12,6 +12,8 @@ pub(super) struct TextHandoff {
     pub(super) descend: Vec<StyleDeclaration>,
     pub(super) forwards_label: bool,
     pub(super) unified_scope: Vec<StyleDeclaration>,
+    /// The caller's classes, resolved at run time, are published too (#2569).
+    pub(super) runtime_scope: bool,
 }
 
 pub(super) fn hand_down_text(
@@ -93,7 +95,7 @@ pub(super) fn hand_down_text(
     // pressable styling its label -- reads its direct children, and a scope
     // between them would hide every one of them from it. So would a
     // `ScrollView`'s `stickyHeaderIndices`, which count them.
-    let unified_scope: Vec<StyleDeclaration> = if cx.text_unified
+    let publishes = cx.text_unified
         && matches!(component, "View" | "Animated.View")
         && !forwards_label
         && !is_text_primitive(node.primitive)
@@ -101,8 +103,17 @@ pub(super) fn hand_down_text(
         && node
             .children
             .iter()
-            .any(|child| matches!(child, hozo_ir::Child::Verbatim { .. }))
-    {
+            .any(|child| matches!(child, hozo_ir::Child::Verbatim { .. }));
+    // A class the build could not read, typically the caller's `className`,
+    // may carry text styles too. On the Web they reach the text inside; here
+    // the View would take them and drop them. So they are published as well,
+    // after the container's own, which they beat as a caller's class does
+    // (decision 009). Only the seven protocol fields are read from them.
+    // Not through a pattern's class route, which resolves with its owner.
+    let runtime_scope = publishes
+        && !node.class_name_fallback.is_empty()
+        && crate::pattern::interaction_slot(node.primitive, "className").is_none();
+    let unified_scope: Vec<StyleDeclaration> = if publishes {
         descend
             .iter()
             .filter(|d| crate::text_region::protocol_scalar(d, cx.theme))
@@ -142,6 +153,7 @@ pub(super) fn hand_down_text(
         descend,
         forwards_label,
         unified_scope,
+        runtime_scope,
     }
 }
 

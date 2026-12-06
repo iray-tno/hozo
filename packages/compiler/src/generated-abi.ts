@@ -15,6 +15,7 @@ export const GENERATED_ABI: Readonly<Record<string, string>> = {
   HozoBadge: '@hozo/core/generated/badge',
   hozoButtonDomProps: '@hozo/core/generated/button-dom-props',
   hozoButtonProps: '@hozo/core/generated/button-props',
+  hozoCallerText: '@hozo/core/generated/inherited-leaves',
   HozoChip: '@hozo/core/generated/chip',
   HozoColorPicker: '@hozo/core/generated/color-picker',
   HozoCombobox: '@hozo/core/generated/combobox',

@@ -212,6 +212,13 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // which still draws a Breadcrumb (#2433 added it to the census, so that
 // part of the growth was the demo, not the facade). The ceiling leaves
 // 2,394 and rejects the 562,197 before the move.
+//
+// Raised to 563 KB with maintainer approval for #2569: a caller's text
+// classes on a component's View now reach its text on Native. The census
+// screen measured 559,902 with the compiler before the fix and 561,094 with
+// it, +1,192: the `hozoCallerText` runtime helper in `inherited-leaves`, and
+// the scope and helper calls compiled into components that take a caller's
+// class. No barrel returned. This leaves 1,906.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
@@ -225,8 +232,8 @@ const hozoBytes = (() => {
 })()
 expect(hozoBytes > 0, "Hozo's own modules were found in the bundle by name")
 expect(
-  hozoBytes < 561_000,
-  `Hozo's modules stay below 561 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
+  hozoBytes < 563_000,
+  `Hozo's modules stay below 563 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
 )
 
 // The cause behind the six raises above, watched directly rather than

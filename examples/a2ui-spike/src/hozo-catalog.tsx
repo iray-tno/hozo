@@ -22,9 +22,8 @@ export { HOZO_A2UI_CATALOG_ID }
 // tone statically on both Web and Native with zero runtime fallback warnings.
 //
 // A2UI's `Text` carries simple Markdown, so it is drawn by `Markdown`: the
-// agent's text is parsed at runtime, and the variant and tone are its
-// `textClassName`, set on every paragraph: a class on the box would not reach
-// the text on React Native (#2566).
+// agent's text is parsed at runtime, and the variant and tone are the class
+// on it, which every paragraph inherits, on React Native too (#2569).
 function A2uiText({
   text,
   variant = 'body',
@@ -36,7 +35,7 @@ function A2uiText({
 }) {
   return (
     <Markdown
-      textClassName={cx(
+      className={cx(
         variant === 'heading'
           ? 'text-xl font-bold'
           : variant === 'subheading'
