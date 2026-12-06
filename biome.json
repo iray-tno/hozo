@@ -37,6 +37,7 @@
       "!packages/tailwind-conformance/stylex-manifest.json",
       "!packages/tailwind-conformance/fixtures/tailwind-order-reference.json",
       "!packages/three/scene-conformance.json",
+      "!packages/ui/spec.json",
       "!**/hozo.manifest.json",
       "!scripts/style-slots/owner-shadow.json",
       "!scripts/fixtures/starters",

@@ -76,7 +76,7 @@ Two decisions it makes for you, both written down in the source: the error comes
 
 ## What is here
 
-[`COMPONENTS.md`](./COMPONENTS.md), in the installed package too, has every component's props in one file. Point a coding agent at `node_modules/@hozo/ui/COMPONENTS.md`.
+[`COMPONENTS.md`](./COMPONENTS.md) and [`spec.json`](./spec.json) (`@hozo/ui/spec.json`), both in the installed package, carry every component's props, styling slots, defaults, supporting types, and semantic theme tokens. Point a coding agent at `node_modules/@hozo/ui/COMPONENTS.md` or read `@hozo/ui/spec.json` programmatically.
 
 | | |
 |---|---|

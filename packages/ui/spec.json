@@ -1,0 +1,5654 @@
+{
+  "schemaVersion": 1,
+  "package": "@hozo/ui",
+  "components": [
+    {
+      "name": "Accordion",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/accordion.tsx",
+      "summary": "An accordion with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "items",
+          "optional": false,
+          "type": "readonly AccordionItem[]",
+          "kind": "prop"
+        },
+        {
+          "name": "multiple",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultExpanded",
+          "optional": true,
+          "type": "string | readonly string[]",
+          "kind": "prop"
+        },
+        {
+          "name": "expanded",
+          "optional": true,
+          "type": "string | readonly string[]",
+          "kind": "prop"
+        },
+        {
+          "name": "onExpandedChange",
+          "optional": true,
+          "type": "(expanded: string | null) => void | (expanded: string[]) => void",
+          "kind": "event"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "headingLevel",
+          "optional": true,
+          "type": "1 | 2 | 3 | 4 | 5 | 6",
+          "values": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "description": "The level of the element each header sits in, 1 to 6.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Alert",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/status.tsx",
+      "summary": "A badge and an alert: a word with a colour, and a sentence with a role.",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\" | \"neutral\"",
+          "values": [
+            "accent",
+            "danger",
+            "neutral"
+          ],
+          "default": "'neutral'",
+          "kind": "prop"
+        },
+        {
+          "name": "live",
+          "optional": true,
+          "type": "\"assertive\" | \"polite\" | false",
+          "values": [
+            "assertive",
+            false,
+            "polite"
+          ],
+          "default": "false",
+          "description": "Whether a reader announces it when it appears.",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "live"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Avatar",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/avatar.tsx",
+      "summary": "An avatar with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "size",
+          "optional": true,
+          "type": "\"lg\" | \"md\" | \"sm\"",
+          "values": [
+            "lg",
+            "md",
+            "sm"
+          ],
+          "default": "'md'",
+          "kind": "prop"
+        },
+        {
+          "name": "src",
+          "optional": true,
+          "type": "string",
+          "description": "The picture.",
+          "kind": "prop"
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string",
+          "description": "Who the avatar is: its accessible name, and where the initials come from.",
+          "kind": "prop"
+        },
+        {
+          "name": "initials",
+          "optional": true,
+          "type": "string",
+          "description": "Overrides the letters drawn from `name`; see `avatarInitials`.",
+          "kind": "prop"
+        },
+        {
+          "name": "fallback",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What is shown with neither a picture nor initials.",
+          "kind": "prop"
+        },
+        {
+          "name": "status",
+          "optional": true,
+          "type": "\"busy\" | \"offline\" | \"online\"",
+          "values": [
+            "busy",
+            "offline",
+            "online"
+          ],
+          "description": "A presence dot, which is read with the name: \"Ada Lovelace, online\".",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Overrides the whole accessible name, status included.",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "fallbackClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "imageClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "statusClassName",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Badge",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/status.tsx",
+      "summary": "A badge and an alert: a word with a colour, and a sentence with a role.",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "count",
+          "optional": true,
+          "type": "number",
+          "description": "A number to show instead of `children`; see `accessibilityLabel`.",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": true,
+          "type": "number",
+          "description": "Above this, the badge shows `99+`.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "What a count is read as -- \"3 unread messages\".",
+          "kind": "a11y"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\" | \"neutral\"",
+          "values": [
+            "accent",
+            "danger",
+            "neutral"
+          ],
+          "default": "'neutral'",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "BottomSheet",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/bottom-sheet.tsx",
+      "summary": "A bottom sheet with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The sheet's accessible name.",
+          "kind": "a11y"
+        },
+        {
+          "name": "open",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether the sheet is showing.",
+          "kind": "prop"
+        },
+        {
+          "name": "onClose",
+          "optional": true,
+          "type": "() => void",
+          "description": "Called when the sheet asks to go away: Escape, the scrim, or a drag down.",
+          "kind": "event"
+        },
+        {
+          "name": "accessibilityLabelledBy",
+          "optional": true,
+          "type": "string",
+          "description": "An id inside the sheet that names it, when the name is already on screen.",
+          "kind": "a11y"
+        },
+        {
+          "name": "detents",
+          "optional": true,
+          "type": "readonly number[]",
+          "description": "The resting heights, as fractions of the sheet that are showing.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultDetent",
+          "optional": true,
+          "type": "number",
+          "description": "Which detent it opens at.",
+          "kind": "prop"
+        },
+        {
+          "name": "dismissBelow",
+          "optional": true,
+          "type": "number",
+          "description": "The fraction below which a release dismisses.",
+          "kind": "prop"
+        },
+        {
+          "name": "handleAccessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The name of the drag handle, when there is more than one detent and it is therefore a button.",
+          "kind": "prop"
+        },
+        {
+          "name": "portal",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether the sheet is rendered into the portal host.",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [
+          "accessibilityLabel",
+          "accessibilityLabelledBy"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Breadcrumb",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/breadcrumb.tsx",
+      "summary": "Only the ink differs; the semantic trail still owns every link and label.",
+      "props": [
+        {
+          "name": "current",
+          "optional": false,
+          "type": "string",
+          "description": "Visible name of the current page.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Overrides the localized name of the breadcrumb navigation.",
+          "kind": "a11y"
+        },
+        {
+          "name": "ancestors",
+          "optional": true,
+          "type": "readonly BreadcrumbAncestor[]",
+          "description": "Parent pages with distinct destinations, outermost first.",
+          "kind": "prop"
+        },
+        {
+          "name": "separator",
+          "optional": true,
+          "type": "string",
+          "description": "A decorative character or string, not announced.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Button",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/button.tsx",
+      "summary": "A button with a look, wrapping the `Button` primitive and adding nothing.",
+      "props": [
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\" | \"neutral\" | \"quiet\"",
+          "values": [
+            "accent",
+            "danger",
+            "neutral",
+            "quiet"
+          ],
+          "default": "'neutral'",
+          "kind": "prop"
+        },
+        {
+          "name": "size",
+          "optional": true,
+          "type": "\"md\" | \"sm\"",
+          "values": [
+            "md",
+            "sm"
+          ],
+          "default": "'md'",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "onPress",
+          "optional": true,
+          "type": "() => void",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "href",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Calendar",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/calendar.tsx",
+      "summary": "A month grid with a look, wearing `@hozo/form`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "range",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "CalendarDate | CalendarRange",
+          "kind": "prop"
+        },
+        {
+          "name": "onChange",
+          "optional": true,
+          "type": "(date: CalendarDate) => void | (range: CalendarRange) => void",
+          "kind": "event"
+        },
+        {
+          "name": "defaultMonth",
+          "optional": true,
+          "type": "CalendarMonth",
+          "description": "The month shown first.",
+          "kind": "prop"
+        },
+        {
+          "name": "month",
+          "optional": true,
+          "type": "CalendarMonth",
+          "description": "The month shown, when the caller wants to own it.",
+          "kind": "prop"
+        },
+        {
+          "name": "onMonthChange",
+          "optional": true,
+          "type": "(month: CalendarMonth) => void",
+          "kind": "event"
+        },
+        {
+          "name": "min",
+          "optional": true,
+          "type": "CalendarDate",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": true,
+          "type": "CalendarDate",
+          "kind": "prop"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "string",
+          "description": "A BCP 47 tag for the month, weekday and day names.",
+          "kind": "prop"
+        },
+        {
+          "name": "firstDayOfWeek",
+          "optional": true,
+          "type": "0 | 1 | 2 | 3 | 4 | 5 | 6",
+          "values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "description": "Overrides what `locale` implies; see `firstDayOfWeek` in the rules.",
+          "kind": "prop"
+        },
+        {
+          "name": "today",
+          "optional": true,
+          "type": "CalendarDate",
+          "description": "Which day to mark as today.",
+          "kind": "prop"
+        },
+        {
+          "name": "weeks",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "autoFocus",
+          "optional": true,
+          "type": "boolean",
+          "description": "Put DOM focus on the focused day as soon as the grid mounts.",
+          "kind": "prop"
+        },
+        {
+          "name": "previousMonthLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The chrome's words, because Hozo does not own a message catalogue.",
+          "kind": "prop"
+        },
+        {
+          "name": "nextMonthLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "todayLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Carried and ignored, like `autoFocus` is on the Native half.",
+          "kind": "prop"
+        },
+        {
+          "name": "renderDay",
+          "optional": true,
+          "type": "(day: CalendarDay) => ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "rangeStartLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The words the ends are announced with, on top of their dates.",
+          "kind": "prop"
+        },
+        {
+          "name": "rangeEndLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Card",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/card.tsx",
+      "summary": "A surface with a border, a radius and a shadow.",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "flat",
+          "optional": true,
+          "type": "boolean",
+          "description": "Flat, for a card inside another surface where a shadow reads as dirt.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Checkbox",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/toggle.tsx",
+      "summary": "A checkbox and a switch with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Overrides the name `children` would compute.",
+          "kind": "a11y"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "The label, and the accessible name.",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "checked",
+          "optional": true,
+          "type": "\"mixed\" | boolean",
+          "values": [
+            false,
+            "mixed",
+            true
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "defaultChecked",
+          "optional": true,
+          "type": "\"mixed\" | boolean",
+          "values": [
+            false,
+            "mixed",
+            true
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "onCheckedChange",
+          "optional": true,
+          "type": "(checked: boolean) => void",
+          "description": "Called with what the control became, which is never `mixed`.",
+          "kind": "event"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "CodeBlock",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/code-block.tsx",
+      "props": [
+        {
+          "name": "lines",
+          "optional": false,
+          "type": "string | readonly CodeLine[]",
+          "kind": "prop"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "language",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "lineNumbers",
+          "optional": true,
+          "type": "boolean | { start: number; }",
+          "kind": "prop"
+        },
+        {
+          "name": "wrap",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "tabSize",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "theme",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "copy",
+          "optional": true,
+          "type": "boolean | { text: string; }",
+          "kind": "prop"
+        },
+        {
+          "name": "maxHeight",
+          "optional": true,
+          "type": "number",
+          "description": "The tallest the lines may be, in pixels, before they scroll inside the block instead of making it longer.",
+          "kind": "prop"
+        },
+        {
+          "name": "windowing",
+          "optional": true,
+          "type": "\"auto\" | \"off\" | \"on\"",
+          "values": [
+            "auto",
+            "off",
+            "on"
+          ],
+          "description": "Whether a block with `maxHeight` mounts only the lines near the visible ones.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "captionClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "copyClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "delClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "gutterClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "insClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "lineClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "markClassName",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "CodeClipboardProvider",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "../patterns/dist/code-clipboard.d.ts",
+      "summary": "Native applications supply expo-clipboard or another application-owned clipboard.",
+      "props": [
+        {
+          "name": "value",
+          "optional": false,
+          "type": "CodeClipboard",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": false,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "ColorPicker",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/color-picker.tsx",
+      "summary": "A colour picker with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": false,
+          "type": "string",
+          "description": "The whole control's name -- \"Primary theme colour\".",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "string",
+          "description": "A hex colour, `#rrggbb` -- or `#rrggbbaa` with `alpha`.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "onChange",
+          "optional": true,
+          "type": "(hex: string) => void",
+          "kind": "event"
+        },
+        {
+          "name": "presets",
+          "optional": true,
+          "type": "readonly string[]",
+          "description": "Swatches offered first, as hex.",
+          "kind": "prop"
+        },
+        {
+          "name": "alpha",
+          "optional": true,
+          "type": "boolean",
+          "description": "Adds an opacity slider, and the hex gains two digits.",
+          "kind": "prop"
+        },
+        {
+          "name": "showEyeDropper",
+          "optional": true,
+          "type": "boolean",
+          "description": "A button for the browser's eyedropper, where the browser has one.",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "The box around everything."
+        },
+        {
+          "name": "eyeDropperClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "inputClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "selectedSwatchClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Added to the swatch that is the current colour."
+        },
+        {
+          "name": "sliderClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Each slider's track."
+        },
+        {
+          "name": "swatchClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Every preset swatch."
+        },
+        {
+          "name": "thumbClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Each slider's thumb."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": true
+      }
+    },
+    {
+      "name": "Combobox",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/combobox.tsx",
+      "summary": "A combobox with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "options",
+          "optional": false,
+          "type": "readonly ComboboxOption<T>[]",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "T",
+          "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: T) => void",
+          "kind": "event"
+        },
+        {
+          "name": "autocomplete",
+          "optional": true,
+          "type": "\"both\" | \"list\" | \"none\"",
+          "values": [
+            "both",
+            "list",
+            "none"
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "match",
+          "optional": true,
+          "type": "\"contains\" | \"starts\"",
+          "values": [
+            "contains",
+            "starts"
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "placeholder",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "optional": true,
+          "type": "boolean",
+          "description": "The list open on mount, nothing active, as `Menu`'s and `Popover`'s can be.",
+          "kind": "prop"
+        },
+        {
+          "name": "aria-invalid",
+          "optional": true,
+          "type": "\"false\" | \"grammar\" | \"spelling\" | \"true\" | boolean",
+          "values": [
+            false,
+            "false",
+            "grammar",
+            "spelling",
+            true,
+            "true"
+          ],
+          "description": "Application validation state belongs to the editable field.",
+          "kind": "a11y"
+        },
+        {
+          "name": "emptyMessage",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel",
+          "aria-invalid"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "CommandPalette",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/command-palette.tsx",
+      "summary": "A command palette with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "commands",
+          "optional": false,
+          "type": "readonly Command[]",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The dialog's name, \"Command palette\" by default.",
+          "kind": "a11y"
+        },
+        {
+          "name": "open",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "portal",
+          "optional": true,
+          "type": "boolean",
+          "description": "False is for tests; see `Drawer`'s `portal`.",
+          "kind": "prop"
+        },
+        {
+          "name": "placeholder",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "onOpenChange",
+          "optional": true,
+          "type": "(open: boolean) => void",
+          "description": "Called with `false` when the palette asks to close: Escape, a press outside, a command run.",
+          "kind": "event"
+        }
+      ],
+      "slots": [
+        {
+          "name": "activeItemClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Added to the command the arrow keys are on."
+        },
+        {
+          "name": "emptyClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "groupHeadingClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "inputClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "itemClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "listClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "panelClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "shortcutClassName",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "DatePicker",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/date-picker.tsx",
+      "summary": "A date picker with a look, wearing `@hozo/form`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Names the button when the caller wants something other than its text.",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "CalendarDate",
+          "kind": "prop"
+        },
+        {
+          "name": "onChange",
+          "optional": true,
+          "type": "(date: CalendarDate) => void",
+          "kind": "event"
+        },
+        {
+          "name": "defaultMonth",
+          "optional": true,
+          "type": "CalendarMonth",
+          "kind": "prop"
+        },
+        {
+          "name": "month",
+          "optional": true,
+          "type": "CalendarMonth",
+          "description": "The month the grid shows, when the caller wants to own it.",
+          "kind": "prop"
+        },
+        {
+          "name": "onMonthChange",
+          "optional": true,
+          "type": "(month: CalendarMonth) => void",
+          "kind": "event"
+        },
+        {
+          "name": "min",
+          "optional": true,
+          "type": "CalendarDate",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": true,
+          "type": "CalendarDate",
+          "kind": "prop"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "string",
+          "description": "A BCP 47 tag for the month, weekday and day names.",
+          "kind": "prop"
+        },
+        {
+          "name": "firstDayOfWeek",
+          "optional": true,
+          "type": "0 | 1 | 2 | 3 | 4 | 5 | 6",
+          "values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "today",
+          "optional": true,
+          "type": "CalendarDate",
+          "description": "Which day the grid marks as today.",
+          "kind": "prop"
+        },
+        {
+          "name": "weeks",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "previousMonthLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "nextMonthLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "todayLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The word that marks today on Native; see `Calendar`.",
+          "kind": "prop"
+        },
+        {
+          "name": "renderDay",
+          "optional": true,
+          "type": "(day: CalendarDay) => ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "placeholder",
+          "optional": true,
+          "type": "string",
+          "description": "The chrome's words, because Hozo does not own a message catalogue.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "optional": true,
+          "type": "boolean",
+          "description": "Open when it mounts.",
+          "kind": "prop"
+        },
+        {
+          "name": "onOpenChange",
+          "optional": true,
+          "type": "(open: boolean) => void",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "formatValue",
+          "optional": true,
+          "type": "(date: CalendarDate, locale?: string) => string",
+          "description": "How the chosen date reads on the button.",
+          "kind": "prop"
+        },
+        {
+          "name": "dialogLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "DateRangePicker",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/date-range-picker.tsx",
+      "summary": "A date range picker with a look, wearing `@hozo/form`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Names the button when the caller wants something other than its text.",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "CalendarRange",
+          "kind": "prop"
+        },
+        {
+          "name": "onChange",
+          "optional": true,
+          "type": "(range: CalendarRange) => void",
+          "kind": "event"
+        },
+        {
+          "name": "defaultMonth",
+          "optional": true,
+          "type": "CalendarMonth",
+          "kind": "prop"
+        },
+        {
+          "name": "month",
+          "optional": true,
+          "type": "CalendarMonth",
+          "description": "The month the grid shows, when the caller wants to own it.",
+          "kind": "prop"
+        },
+        {
+          "name": "onMonthChange",
+          "optional": true,
+          "type": "(month: CalendarMonth) => void",
+          "kind": "event"
+        },
+        {
+          "name": "min",
+          "optional": true,
+          "type": "CalendarDate",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": true,
+          "type": "CalendarDate",
+          "kind": "prop"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "string",
+          "description": "A BCP 47 tag for the month, weekday and day names.",
+          "kind": "prop"
+        },
+        {
+          "name": "firstDayOfWeek",
+          "optional": true,
+          "type": "0 | 1 | 2 | 3 | 4 | 5 | 6",
+          "values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "today",
+          "optional": true,
+          "type": "CalendarDate",
+          "description": "Which day the grid marks as today.",
+          "kind": "prop"
+        },
+        {
+          "name": "weeks",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "previousMonthLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "nextMonthLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "todayLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The word that marks today on Native; see `Calendar`.",
+          "kind": "prop"
+        },
+        {
+          "name": "renderDay",
+          "optional": true,
+          "type": "(day: CalendarDay) => ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "rangeStartLabel",
+          "optional": true,
+          "type": "string",
+          "description": "What the two ends of the range are called; see `Calendar`.",
+          "kind": "prop"
+        },
+        {
+          "name": "rangeEndLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "placeholder",
+          "optional": true,
+          "type": "string",
+          "description": "The chrome's words, because Hozo does not own a message catalogue.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "optional": true,
+          "type": "boolean",
+          "description": "Open when it mounts.",
+          "kind": "prop"
+        },
+        {
+          "name": "onOpenChange",
+          "optional": true,
+          "type": "(open: boolean) => void",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "formatValue",
+          "optional": true,
+          "type": "(range: CalendarRange, locale?: string) => string",
+          "description": "How the chosen range reads on the button.",
+          "kind": "prop"
+        },
+        {
+          "name": "dialogLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "rangeSeparator",
+          "optional": true,
+          "type": "string",
+          "description": "Only reached when `Intl` will not write the range; see `rangeLabel`.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "DateTimePicker",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/date-time-picker.tsx",
+      "summary": "A day and a time in one dialog, with a look, wearing `@hozo/form`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Names the button when the caller wants something other than its text.",
+          "kind": "a11y"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "(time: DateTimeHalf) => ReactNode",
+          "description": "The time half.",
+          "kind": "prop"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "CalendarDateTime",
+          "kind": "prop"
+        },
+        {
+          "name": "onChange",
+          "optional": true,
+          "type": "(value: CalendarDateTime) => void",
+          "kind": "event"
+        },
+        {
+          "name": "defaultMonth",
+          "optional": true,
+          "type": "CalendarMonth",
+          "kind": "prop"
+        },
+        {
+          "name": "month",
+          "optional": true,
+          "type": "CalendarMonth",
+          "description": "The month the grid shows, when the caller wants to own it.",
+          "kind": "prop"
+        },
+        {
+          "name": "onMonthChange",
+          "optional": true,
+          "type": "(month: CalendarMonth) => void",
+          "kind": "event"
+        },
+        {
+          "name": "min",
+          "optional": true,
+          "type": "CalendarDateTime",
+          "description": "Whole values, so a bound can name a time on a day rather than a day.",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": true,
+          "type": "CalendarDateTime",
+          "kind": "prop"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "string",
+          "description": "A BCP 47 tag for the month, weekday, day and hour names.",
+          "kind": "prop"
+        },
+        {
+          "name": "firstDayOfWeek",
+          "optional": true,
+          "type": "0 | 1 | 2 | 3 | 4 | 5 | 6",
+          "values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "today",
+          "optional": true,
+          "type": "CalendarDate",
+          "description": "Which day the grid marks as today.",
+          "kind": "prop"
+        },
+        {
+          "name": "weeks",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "previousMonthLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "nextMonthLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "todayLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The word that marks today on Native; see `Calendar`.",
+          "kind": "prop"
+        },
+        {
+          "name": "renderDay",
+          "optional": true,
+          "type": "(day: CalendarDay) => ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "placeholder",
+          "optional": true,
+          "type": "string",
+          "description": "The chrome's words, because Hozo does not own a message catalogue.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "optional": true,
+          "type": "boolean",
+          "description": "Open when it mounts.",
+          "kind": "prop"
+        },
+        {
+          "name": "onOpenChange",
+          "optional": true,
+          "type": "(open: boolean) => void",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "formatValue",
+          "optional": true,
+          "type": "(value: CalendarDateTime, locale?: string) => string",
+          "description": "How the value reads on the button, and therefore how it is spoken.",
+          "kind": "prop"
+        },
+        {
+          "name": "dialogLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "hour12",
+          "optional": true,
+          "type": "boolean",
+          "description": "Overrides what the locale implies; see `usesTwelveHour`.",
+          "kind": "prop"
+        },
+        {
+          "name": "doneLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Dialog",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/dialog.tsx",
+      "summary": "A modal dialog with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "open",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether the dialog is showing.",
+          "kind": "prop"
+        },
+        {
+          "name": "onClose",
+          "optional": true,
+          "type": "() => void",
+          "description": "Called when the browser asks for the dialog to close -- Escape, or the form's own dismiss.",
+          "kind": "event"
+        },
+        {
+          "name": "closeOnBackdropPress",
+          "optional": true,
+          "type": "boolean",
+          "description": "Call `onClose` when the backdrop behind the panel is pressed (#1715).",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The dialog's accessible name.",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabelledBy",
+          "optional": true,
+          "type": "string",
+          "description": "The id of an element inside that names it, usually its heading, so the name is not written twice (#1715).",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityHint",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "restoreFocusTo",
+          "optional": true,
+          "type": "RefObject<HTMLElement | null>",
+          "description": "The control to return focus to when the dialog closes, when it should not be whatever had focus at the moment it opened.",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel",
+          "accessibilityLabelledBy",
+          "accessibilityHint"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Drawer",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/drawer.tsx",
+      "summary": "A drawer with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The drawer's accessible name.",
+          "kind": "a11y"
+        },
+        {
+          "name": "open",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether the drawer is showing.",
+          "kind": "prop"
+        },
+        {
+          "name": "onClose",
+          "optional": true,
+          "type": "() => void",
+          "description": "Called when the drawer asks to go away: Escape, or the scrim.",
+          "kind": "event"
+        },
+        {
+          "name": "accessibilityLabelledBy",
+          "optional": true,
+          "type": "string",
+          "description": "An id inside the drawer that names it, when the name is already on screen.",
+          "kind": "a11y"
+        },
+        {
+          "name": "portal",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether the drawer is rendered into the portal host.",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "side",
+          "optional": true,
+          "type": "\"end\" | \"left\" | \"right\" | \"start\"",
+          "values": [
+            "end",
+            "left",
+            "right",
+            "start"
+          ],
+          "default": "'left'",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [
+          "accessibilityLabel",
+          "accessibilityLabelledBy"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Field",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/field.tsx",
+      "summary": "A field with a look, wearing `@hozo/form`.",
+      "props": [
+        {
+          "name": "children",
+          "optional": false,
+          "type": "(control: FieldControl) => ReactNode",
+          "description": "The control, given what it has to carry.",
+          "kind": "prop"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The control's name where `label` is not a string.",
+          "kind": "a11y"
+        },
+        {
+          "name": "controlId",
+          "optional": true,
+          "type": "string",
+          "description": "The control's id, where the caller already has one (#2478).",
+          "kind": "prop"
+        },
+        {
+          "name": "description",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "The rules, the format, the example.",
+          "kind": "prop"
+        },
+        {
+          "name": "error",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What is wrong.",
+          "kind": "prop"
+        },
+        {
+          "name": "required",
+          "optional": true,
+          "type": "boolean",
+          "description": "Marks the label and tells a reader.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "descriptionClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "errorClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "labelClassName",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "FileDropzone",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/file-dropzone.tsx",
+      "summary": "A file dropzone with a look, wearing `@hozo/form`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": false,
+          "type": "string",
+          "description": "The control's name -- \"Upload profile photo\".",
+          "kind": "a11y"
+        },
+        {
+          "name": "onFilesSelected",
+          "optional": true,
+          "type": "(files: PickedFile[]) => void",
+          "description": "The files kept, after `accept`, the sizes and the count.",
+          "kind": "event"
+        },
+        {
+          "name": "onRejected",
+          "optional": true,
+          "type": "(rejections: FileRejection[]) => void",
+          "description": "The files refused, each with its reason.",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What the zone shows: the instruction, usually.",
+          "kind": "prop"
+        },
+        {
+          "name": "pickFiles",
+          "optional": true,
+          "type": "{}",
+          "description": "React Native only: a picker of the application's own.",
+          "kind": "prop"
+        },
+        {
+          "name": "accept",
+          "optional": true,
+          "type": "readonly string[]",
+          "kind": "prop"
+        },
+        {
+          "name": "maxSize",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "minSize",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "multiple",
+          "optional": true,
+          "type": "boolean",
+          "description": "One file unless true.",
+          "kind": "prop"
+        },
+        {
+          "name": "maxFiles",
+          "optional": true,
+          "type": "number",
+          "description": "With `multiple`, at most this many in one pick.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "activeClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Added while a file is dragged over the zone."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": true
+      }
+    },
+    {
+      "name": "Form",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/form.tsx",
+      "summary": "A form with a look, wearing `@hozo/form`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The form's accessible name, which is what makes it a landmark worth having.",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabelledBy",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "onSubmit",
+          "optional": true,
+          "type": "() => void",
+          "description": "Called when the form is submitted and nothing in it is marked invalid.",
+          "kind": "event"
+        },
+        {
+          "name": "focusInvalidOnSubmit",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether a submission with an invalid control in it moves focus there.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [
+          "accessibilityLabel",
+          "accessibilityLabelledBy"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Input",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/input.tsx",
+      "summary": "A text field with a look, wrapping the `TextInput` primitive.",
+      "props": [
+        {
+          "name": "multiline",
+          "optional": true,
+          "type": "boolean",
+          "description": "A textarea rather than a single line.",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "onChangeText",
+          "optional": true,
+          "type": "(text: string) => void",
+          "kind": "event"
+        },
+        {
+          "name": "placeholder",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Listbox",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/listbox.tsx",
+      "summary": "A listbox with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "options",
+          "optional": false,
+          "type": "readonly ListboxOption<T>[]",
+          "kind": "prop"
+        },
+        {
+          "name": "multiple",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "T | readonly T[]",
+          "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: T) => void | (value: T[]) => void",
+          "kind": "event"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "T | readonly T[]",
+          "kind": "prop"
+        },
+        {
+          "name": "orientation",
+          "optional": true,
+          "type": "\"both\" | \"horizontal\" | \"vertical\"",
+          "values": [
+            "both",
+            "horizontal",
+            "vertical"
+          ],
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Markdown",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui/markdown",
+      "sourceFile": "src/markdown.tsx",
+      "summary": "Markdown that arrives while the app runs -- an agent's reply, an A2UI `Text` -- drawn with Hozo components, the same on the Web and on Native.",
+      "props": [
+        {
+          "name": "children",
+          "optional": false,
+          "type": "string",
+          "description": "The Markdown source.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Menu",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/menu.tsx",
+      "summary": "A menu with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "items",
+          "optional": false,
+          "type": "readonly MenuItem[]",
+          "kind": "prop"
+        },
+        {
+          "name": "trigger",
+          "optional": false,
+          "type": "ReactNode",
+          "description": "The button that opens the menu.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The menu's accessible name.",
+          "kind": "a11y"
+        },
+        {
+          "name": "defaultOpen",
+          "optional": true,
+          "type": "boolean",
+          "description": "Open on mount, as `Popover`'s and `Tooltip`'s are, with the first item that can be chosen active.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "NativeSelect",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/native-select.tsx",
+      "summary": "A platform select with a look, wearing `@hozo/form`.",
+      "props": [
+        {
+          "name": "options",
+          "optional": false,
+          "type": "readonly NativeSelectOption[]",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabelledBy",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: string) => void",
+          "kind": "event"
+        },
+        {
+          "name": "placeholder",
+          "optional": true,
+          "type": "string",
+          "description": "The text shown when nothing is chosen, as an empty-valued option.",
+          "kind": "prop"
+        },
+        {
+          "name": "aria-invalid",
+          "optional": true,
+          "type": "boolean",
+          "kind": "a11y"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "id",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "aria-describedby",
+          "optional": true,
+          "type": "string",
+          "description": "The three a `Field` hands its control, spelled the way it spells them.",
+          "kind": "a11y"
+        },
+        {
+          "name": "aria-required",
+          "optional": true,
+          "type": "boolean",
+          "kind": "a11y"
+        },
+        {
+          "name": "onFocus",
+          "optional": true,
+          "type": "() => void",
+          "kind": "event"
+        },
+        {
+          "name": "onBlur",
+          "optional": true,
+          "type": "() => void",
+          "kind": "event"
+        },
+        {
+          "name": "cancelLabel",
+          "optional": true,
+          "type": "string",
+          "description": "What the Native fallback's dismiss says.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [
+          "accessibilityLabel",
+          "accessibilityLabelledBy",
+          "aria-invalid",
+          "aria-describedby",
+          "aria-required"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "OtpInput",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/otp-input.tsx",
+      "summary": "A code input with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": false,
+          "type": "string",
+          "description": "The field's name -- \"Verification code\".",
+          "kind": "a11y"
+        },
+        {
+          "name": "length",
+          "optional": true,
+          "type": "number",
+          "description": "How many characters the code has; 6 by default.",
+          "kind": "prop"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "onChange",
+          "optional": true,
+          "type": "(value: string) => void",
+          "kind": "event"
+        },
+        {
+          "name": "onComplete",
+          "optional": true,
+          "type": "(value: string) => void",
+          "description": "Called once the code is whole, with the code.",
+          "kind": "event"
+        },
+        {
+          "name": "type",
+          "optional": true,
+          "type": "\"number\" | \"text\"",
+          "values": [
+            "number",
+            "text"
+          ],
+          "description": "`'number'` keeps digits and brings up a number pad; `'text'` keeps letters too.",
+          "kind": "prop"
+        },
+        {
+          "name": "mask",
+          "optional": true,
+          "type": "boolean",
+          "description": "Draws a dot for each character and enters it as a password, for a PIN.",
+          "kind": "prop"
+        },
+        {
+          "name": "autoFocus",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "readOnly",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "showCaret",
+          "optional": true,
+          "type": "boolean",
+          "description": "A steady virtual caret follows the real field selection; false opts out.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "The box that holds the cells."
+        },
+        {
+          "name": "activeCellClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Added to the cell the next character goes into, while the field has focus."
+        },
+        {
+          "name": "cellClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Every cell."
+        },
+        {
+          "name": "filledCellClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Added to every cell holding a character."
+        },
+        {
+          "name": "inputClassName",
+          "optional": true,
+          "type": "string",
+          "description": "The input itself, which is the element that takes focus: where a `focus-visible:` ring goes."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": true
+      }
+    },
+    {
+      "name": "Pagination",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/pagination.tsx",
+      "summary": "Pagination with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "pageCount",
+          "optional": false,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "page",
+          "optional": true,
+          "type": "number",
+          "description": "The current page, counted from 1.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultPage",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "onPageChange",
+          "optional": true,
+          "type": "(page: number) => void",
+          "kind": "event"
+        },
+        {
+          "name": "siblingCount",
+          "optional": true,
+          "type": "number",
+          "description": "Pages shown either side of the current one; 1 by default.",
+          "kind": "prop"
+        },
+        {
+          "name": "boundaryCount",
+          "optional": true,
+          "type": "number",
+          "description": "Pages always shown at each end; 1 by default.",
+          "kind": "prop"
+        },
+        {
+          "name": "getPageHref",
+          "optional": true,
+          "type": "(page: number) => string",
+          "description": "Makes every page a link to this address instead of a button.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The navigation's name, \"Pagination\" by default.",
+          "kind": "a11y"
+        },
+        {
+          "name": "previousIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What the previous and next controls show; chevrons by default.",
+          "kind": "prop"
+        },
+        {
+          "name": "nextIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "The row of controls -- the list inside the `<nav>`."
+        },
+        {
+          "name": "currentItemClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Added to the current page's control."
+        },
+        {
+          "name": "disabledItemClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Added to previous or next when there is nowhere to go."
+        },
+        {
+          "name": "ellipsisClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "itemClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Every control: the pages, previous and next."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Popover",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/popover.tsx",
+      "summary": "A popover with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "trigger",
+          "optional": false,
+          "type": "ReactNode",
+          "description": "What the trigger button says.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The panel's accessible name.",
+          "kind": "a11y"
+        },
+        {
+          "name": "open",
+          "optional": true,
+          "type": "boolean",
+          "description": "Open, when the caller wants to own it.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabelledBy",
+          "optional": true,
+          "type": "string",
+          "description": "An id inside the panel that names it, when the name is already on screen.",
+          "kind": "a11y"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "The panel's contents, which are the caller's and may be anything.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "optional": true,
+          "type": "boolean",
+          "description": "Open when it mounts; uncontrolled after that.",
+          "kind": "prop"
+        },
+        {
+          "name": "onOpenChange",
+          "optional": true,
+          "type": "(open: boolean) => void",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "modal",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether the rest of the page is taken away while this is open.",
+          "kind": "prop"
+        },
+        {
+          "name": "placement",
+          "optional": true,
+          "type": "\"bottom-end\" | \"bottom-start\" | \"bottom\" | \"left-end\" | \"left-start\" | \"left\" | \"right-end\" | \"right-start\" | \"right\" | \"top-end\" | \"top-start\" | \"top\"",
+          "values": [
+            "bottom",
+            "bottom-end",
+            "bottom-start",
+            "left",
+            "left-end",
+            "left-start",
+            "right",
+            "right-end",
+            "right-start",
+            "top",
+            "top-end",
+            "top-start"
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "offset",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "triggerAccessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The trigger's own name, for a trigger with no words in it: an icon-only \"more options\" button (#1716).",
+          "kind": "prop"
+        },
+        {
+          "name": "triggerAccessibilityHint",
+          "optional": true,
+          "type": "string",
+          "description": "The trigger's description: `aria-description`, `accessibilityHint`.",
+          "kind": "prop"
+        },
+        {
+          "name": "triggerTestID",
+          "optional": true,
+          "type": "string",
+          "description": "The trigger's test id: `data-testid`, `testID`.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel",
+          "accessibilityLabelledBy"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "RadioGroup",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/radio.tsx",
+      "summary": "A radio group with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "options",
+          "optional": false,
+          "type": "readonly RadioOption<T>[]",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "T",
+          "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: T) => void",
+          "kind": "event"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "T",
+          "kind": "prop"
+        },
+        {
+          "name": "orientation",
+          "optional": true,
+          "type": "\"both\" | \"horizontal\" | \"vertical\"",
+          "values": [
+            "both",
+            "horizontal",
+            "vertical"
+          ],
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "ResizablePane",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/splitter.tsx",
+      "props": [
+        {
+          "name": "side",
+          "optional": false,
+          "type": "\"bottom\" | \"end\" | \"start\" | \"top\"",
+          "values": [
+            "bottom",
+            "end",
+            "start",
+            "top"
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": false,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "min",
+          "optional": false,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": false,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "size",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSize",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "onSizeChange",
+          "optional": true,
+          "type": "(size: number) => void",
+          "kind": "event"
+        },
+        {
+          "name": "onSizeCommit",
+          "optional": true,
+          "type": "(size: number) => void",
+          "kind": "event"
+        },
+        {
+          "name": "onSizeCancel",
+          "optional": true,
+          "type": "() => void",
+          "description": "A cancelled drag restores its starting size without committing it.",
+          "kind": "event"
+        },
+        {
+          "name": "step",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "bigStep",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "largeStep",
+          "optional": true,
+          "type": "number",
+          "description": "Alias of bigStep, matching the original RFC.",
+          "kind": "prop"
+        },
+        {
+          "name": "collapsible",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "collapsedSize",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "collapsed",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "onCollapsedChange",
+          "optional": true,
+          "type": "(collapsed: boolean) => void",
+          "kind": "event"
+        },
+        {
+          "name": "valueText",
+          "optional": true,
+          "type": "(size: number) => string",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "handleClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "paneClassName",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "SegmentedControl",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/segmented-control.tsx",
+      "summary": "A segmented control, which is a radio group and nothing else.",
+      "props": [
+        {
+          "name": "options",
+          "optional": false,
+          "type": "readonly RadioOption<T>[]",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "T",
+          "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: T) => void",
+          "kind": "event"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "T",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Skeleton",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/skeleton.tsx",
+      "summary": "A loading placeholder with a look, over `@hozo/semantics`' `Skeleton`.",
+      "props": [],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "The placeholder's size and shape: `h-4 w-48`, `size-10 rounded-full`."
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Slider",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/slider.tsx",
+      "summary": "A slider with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "min",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: number) => void",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "step",
+          "optional": true,
+          "type": "number",
+          "description": "The smallest change a key or a drag can make.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "orientation",
+          "optional": true,
+          "type": "\"horizontal\" | \"vertical\"",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "bigStep",
+          "optional": true,
+          "type": "number",
+          "description": "What PageUp and PageDown move by.",
+          "kind": "prop"
+        },
+        {
+          "name": "onValueCommit",
+          "optional": true,
+          "type": "(value: number) => void",
+          "description": "Called when a drag or a key press finishes.",
+          "kind": "event"
+        },
+        {
+          "name": "onValueCancel",
+          "optional": true,
+          "type": "() => void",
+          "description": "A canceled/capture-lost drag is not a committed value.",
+          "kind": "event"
+        },
+        {
+          "name": "valueText",
+          "optional": true,
+          "type": "(value: number) => string",
+          "description": "What the value is called, when the number is not the answer.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "On the track, which is the element a pointer presses."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Splitter",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/splitter.tsx",
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "controls",
+          "optional": false,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "min",
+          "optional": false,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": false,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "side",
+          "optional": true,
+          "type": "\"bottom\" | \"end\" | \"start\" | \"top\"",
+          "values": [
+            "bottom",
+            "end",
+            "start",
+            "top"
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "orientation",
+          "optional": true,
+          "type": "\"horizontal\" | \"vertical\"",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "size",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSize",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "onSizeChange",
+          "optional": true,
+          "type": "(size: number) => void",
+          "kind": "event"
+        },
+        {
+          "name": "onSizeCommit",
+          "optional": true,
+          "type": "(size: number) => void",
+          "kind": "event"
+        },
+        {
+          "name": "onSizeCancel",
+          "optional": true,
+          "type": "() => void",
+          "description": "A cancelled drag restores its starting size without committing it.",
+          "kind": "event"
+        },
+        {
+          "name": "step",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "bigStep",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "largeStep",
+          "optional": true,
+          "type": "number",
+          "description": "Alias of bigStep, matching the original RFC.",
+          "kind": "prop"
+        },
+        {
+          "name": "collapsible",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "collapsedSize",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "collapsed",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "onCollapsedChange",
+          "optional": true,
+          "type": "(collapsed: boolean) => void",
+          "kind": "event"
+        },
+        {
+          "name": "valueText",
+          "optional": true,
+          "type": "(size: number) => string",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Stack",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/stack.tsx",
+      "summary": "Children in a row or a column, with one gap between them.",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "direction",
+          "optional": true,
+          "type": "\"column\" | \"row\"",
+          "values": [
+            "column",
+            "row"
+          ],
+          "default": "'column'",
+          "kind": "prop"
+        },
+        {
+          "name": "gap",
+          "optional": true,
+          "type": "\"loose\" | \"none\" | \"normal\" | \"tight\"",
+          "values": [
+            "loose",
+            "none",
+            "normal",
+            "tight"
+          ],
+          "default": "'normal'",
+          "kind": "prop"
+        },
+        {
+          "name": "align",
+          "optional": true,
+          "type": "\"center\" | \"end\" | \"start\" | \"stretch\"",
+          "values": [
+            "center",
+            "end",
+            "start",
+            "stretch"
+          ],
+          "default": "'stretch'",
+          "description": "Cross-axis alignment, which is the one that is wanted often enough.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Stepper",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/stepper.tsx",
+      "summary": "A stepper with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "steps",
+          "optional": false,
+          "type": "readonly Step[]",
+          "kind": "prop"
+        },
+        {
+          "name": "activeStep",
+          "optional": false,
+          "type": "number",
+          "description": "The current step, counted from 0.",
+          "kind": "prop"
+        },
+        {
+          "name": "onStepPress",
+          "optional": true,
+          "type": "(index: number) => void",
+          "description": "Makes the steps buttons, for a process that can go back -- or jump ahead, if the application allows it.",
+          "kind": "event"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The list's name, \"Progress\" by default.",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "The list of steps."
+        },
+        {
+          "name": "completedIndicatorClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "completedStepClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "currentIndicatorClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "currentStepClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "descriptionClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "errorIndicatorClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "errorStepClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "indicatorClassName",
+          "optional": true,
+          "type": "string",
+          "description": "The number or mark beside each step's label."
+        },
+        {
+          "name": "stepClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Every step."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Switch",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/toggle.tsx",
+      "summary": "A checkbox and a switch with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Overrides the name `children` would compute.",
+          "kind": "a11y"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "The label, and the accessible name.",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "checked",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultChecked",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "onCheckedChange",
+          "optional": true,
+          "type": "(checked: boolean) => void",
+          "kind": "event"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Tabs",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/tabs.tsx",
+      "summary": "A tab strip with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "tabs",
+          "optional": false,
+          "type": "readonly Tab[]",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The strip's accessible name.",
+          "kind": "a11y"
+        },
+        {
+          "name": "orientation",
+          "optional": true,
+          "type": "\"both\" | \"horizontal\" | \"vertical\"",
+          "values": [
+            "both",
+            "horizontal",
+            "vertical"
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "defaultIndex",
+          "optional": true,
+          "type": "number",
+          "description": "The tab shown when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "index",
+          "optional": true,
+          "type": "number",
+          "description": "The tab shown, when the caller wants to own that.",
+          "kind": "prop"
+        },
+        {
+          "name": "onIndexChange",
+          "optional": true,
+          "type": "(index: number) => void",
+          "kind": "event"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "TextArea",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/text-area.tsx",
+      "summary": "An auto-growing multiline field with a look, wearing `@hozo/form`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The field's accessible name, when no `Field` is supplying one.",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabelledBy",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "placeholder",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "aria-invalid",
+          "optional": true,
+          "type": "boolean",
+          "kind": "a11y"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "readOnly",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "maxLength",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "id",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "aria-describedby",
+          "optional": true,
+          "type": "string",
+          "description": "The three attributes a `Field` hands its control, spelled the way it spells them so that `{...control}` works.",
+          "kind": "a11y"
+        },
+        {
+          "name": "aria-required",
+          "optional": true,
+          "type": "boolean",
+          "kind": "a11y"
+        },
+        {
+          "name": "onFocus",
+          "optional": true,
+          "type": "() => void",
+          "kind": "event"
+        },
+        {
+          "name": "onBlur",
+          "optional": true,
+          "type": "() => void",
+          "kind": "event"
+        },
+        {
+          "name": "onChangeText",
+          "optional": true,
+          "type": "(text: string) => void",
+          "kind": "event"
+        },
+        {
+          "name": "autoGrow",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether the field grows with its text.",
+          "kind": "prop"
+        },
+        {
+          "name": "minRows",
+          "optional": true,
+          "type": "number",
+          "description": "Never shorter than this many rows.",
+          "kind": "prop"
+        },
+        {
+          "name": "maxRows",
+          "optional": true,
+          "type": "number",
+          "description": "Never taller than this many rows; past it the field scrolls instead of growing.",
+          "kind": "prop"
+        },
+        {
+          "name": "formatCount",
+          "optional": true,
+          "type": "(remaining: number, maxLength: number) => string",
+          "description": "How the character count reads.",
+          "kind": "prop"
+        },
+        {
+          "name": "announceRemaining",
+          "optional": true,
+          "type": "number",
+          "description": "How few characters left is worth announcing unprompted.",
+          "kind": "prop"
+        },
+        {
+          "name": "rows",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [
+          "accessibilityLabel",
+          "accessibilityLabelledBy",
+          "aria-invalid",
+          "aria-describedby",
+          "aria-required"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "TimePicker",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/time-picker.tsx",
+      "summary": "A clock with a look, wearing `@hozo/form`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The chrome's words, because Hozo does not own a message catalogue.",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "CalendarTime",
+          "kind": "prop"
+        },
+        {
+          "name": "onChange",
+          "optional": true,
+          "type": "(time: CalendarTime) => void",
+          "kind": "event"
+        },
+        {
+          "name": "min",
+          "optional": true,
+          "type": "CalendarTime",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": true,
+          "type": "CalendarTime",
+          "kind": "prop"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "string",
+          "description": "A BCP 47 tag for the digits and the period.",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "hour12",
+          "optional": true,
+          "type": "boolean",
+          "description": "Overrides what the locale implies; see `usesTwelveHour`.",
+          "kind": "prop"
+        },
+        {
+          "name": "step",
+          "optional": true,
+          "type": "number",
+          "description": "Minutes the minute field steps by.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "CalendarTime",
+          "description": "The time the fields start on while uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "hourFieldLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "minuteFieldLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "periodFieldLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "periodLabels",
+          "optional": true,
+          "type": "{ am: string; pm: string; }",
+          "description": "The period markers, which `Intl` would supply if it could be asked.",
+          "kind": "prop"
+        },
+        {
+          "name": "increaseLabel",
+          "optional": true,
+          "type": "string",
+          "description": "What the arrows are called.",
+          "kind": "prop"
+        },
+        {
+          "name": "decreaseLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "emptyLabel",
+          "optional": true,
+          "type": "string",
+          "description": "What a field shows before anything is chosen.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Toolbar",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/toolbar.tsx",
+      "summary": "A toolbar with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "items",
+          "optional": false,
+          "type": "readonly ToolbarItem[]",
+          "kind": "prop"
+        },
+        {
+          "name": "orientation",
+          "optional": true,
+          "type": "\"both\" | \"horizontal\" | \"vertical\"",
+          "values": [
+            "both",
+            "horizontal",
+            "vertical"
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "wrap",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Tooltip",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/tooltip.tsx",
+      "summary": "A tooltip with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "content",
+          "optional": false,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode | ((props: { ref: RefObject<HTMLElement | null>; triggerProps: TriggerProps; isOpen: boolean; }) => ReactNode)",
+          "kind": "prop"
+        },
+        {
+          "name": "placement",
+          "optional": true,
+          "type": "\"bottom-end\" | \"bottom-start\" | \"bottom\" | \"left-end\" | \"left-start\" | \"left\" | \"right-end\" | \"right-start\" | \"right\" | \"top-end\" | \"top-start\" | \"top\"",
+          "values": [
+            "bottom",
+            "bottom-end",
+            "bottom-start",
+            "left",
+            "left-end",
+            "left-start",
+            "right",
+            "right-end",
+            "right-start",
+            "top",
+            "top-end",
+            "top-start"
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "offset",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "crossAxisOffset",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "flip",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "shift",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "portal",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "arrowPadding",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether the trigger is disabled",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "The bubble's look, on the box around the `role=\"tooltip\"` label."
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Tree",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/tree.tsx",
+      "summary": "A tree with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "nodes",
+          "optional": false,
+          "type": "readonly TreeNode[]",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultExpanded",
+          "optional": true,
+          "type": "readonly string[]",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "onSelect",
+          "optional": true,
+          "type": "(id: string) => void",
+          "kind": "event"
+        },
+        {
+          "name": "selectedId",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "renderRow",
+          "optional": true,
+          "type": "(row: { id: string; label: string; level: number; expanded: boolean; branch: boolean; toggle: () => void; }) => ReactNode",
+          "description": "The row's inside, when the default label is not enough.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Image",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "src",
+          "optional": false,
+          "type": "ImageSource",
+          "kind": "prop"
+        },
+        {
+          "name": "alt",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "width",
+          "optional": true,
+          "type": "number",
+          "description": "The image's intrinsic size, so the browser reserves its box before the file arrives (#1674).",
+          "kind": "prop"
+        },
+        {
+          "name": "height",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "AriaRole",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityRole",
+          "optional": true,
+          "type": "string",
+          "description": "React Native's name for `role`, which wins when both are given.",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityState",
+          "optional": true,
+          "type": "{ disabled?: boolean; selected?: boolean; checked?: boolean | \"mixed\"; busy?: boolean; expanded?: boolean; }",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "alt",
+          "accessibilityLabel",
+          "role",
+          "accessibilityRole",
+          "accessibilityState"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Pressable",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "summary": "A value-level Pressable for component props and animation wrappers.",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode | ((state: PressableState) => ReactNode)",
+          "kind": "prop"
+        },
+        {
+          "name": "onPress",
+          "optional": true,
+          "type": "() => void",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityRole",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityState",
+          "optional": true,
+          "type": "{ disabled?: boolean; selected?: boolean; checked?: boolean | \"mixed\"; busy?: boolean; expanded?: boolean; }",
+          "kind": "a11y"
+        },
+        {
+          "name": "href",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "AriaRole",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityRole",
+          "accessibilityLabel",
+          "accessibilityState",
+          "role"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "ScrollView",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "horizontal",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityRole",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityState",
+          "optional": true,
+          "type": "{ disabled?: boolean; selected?: boolean; checked?: boolean | \"mixed\"; busy?: boolean; expanded?: boolean; }",
+          "kind": "a11y"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "AriaRole",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel",
+          "accessibilityRole",
+          "accessibilityState",
+          "role"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Text",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "numberOfLines",
+          "optional": true,
+          "type": "number",
+          "description": "Cuts the text after this many lines: up to 10 on the Web.",
+          "kind": "prop"
+        },
+        {
+          "name": "selectable",
+          "optional": true,
+          "type": "boolean",
+          "description": "`false` stops the text being selected on the Web, where it can be by default.",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "AriaRole",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityRole",
+          "optional": true,
+          "type": "string",
+          "description": "React Native's name for `role`, which wins when both are given.",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityState",
+          "optional": true,
+          "type": "{ disabled?: boolean; selected?: boolean; checked?: boolean | \"mixed\"; busy?: boolean; expanded?: boolean; }",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "role",
+          "accessibilityRole",
+          "accessibilityState",
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "View",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "AriaRole",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityRole",
+          "optional": true,
+          "type": "string",
+          "description": "React Native's name for `role`, which wins when both are given.",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityState",
+          "optional": true,
+          "type": "{ disabled?: boolean; selected?: boolean; checked?: boolean | \"mixed\"; busy?: boolean; expanded?: boolean; }",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "role",
+          "accessibilityRole",
+          "accessibilityState",
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "AccordionItem",
+      "fields": [
+        {
+          "name": "id",
+          "optional": true,
+          "type": "string",
+          "description": "An identity of the caller's own."
+        },
+        {
+          "name": "header",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "name": "content",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "BreadcrumbAncestor",
+      "fields": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "href",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "external",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "CalendarDate",
+      "fields": [
+        {
+          "name": "year",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "month",
+          "optional": false,
+          "type": "number",
+          "description": "1-12."
+        },
+        {
+          "name": "day",
+          "optional": false,
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "CalendarDateTime",
+      "fields": [
+        {
+          "name": "year",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "month",
+          "optional": false,
+          "type": "number",
+          "description": "1-12."
+        },
+        {
+          "name": "day",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "hour",
+          "optional": false,
+          "type": "number",
+          "description": "0-23, always."
+        },
+        {
+          "name": "minute",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "second",
+          "optional": true,
+          "type": "number",
+          "description": "Optional, and zero when it is not there."
+        }
+      ]
+    },
+    {
+      "name": "CalendarDay",
+      "fields": [
+        {
+          "name": "date",
+          "optional": false,
+          "type": "CalendarDate"
+        },
+        {
+          "name": "outside",
+          "optional": false,
+          "type": "boolean",
+          "description": "From a neighbouring month, drawn so the weeks are whole."
+        },
+        {
+          "name": "selected",
+          "optional": false,
+          "type": "boolean",
+          "description": "Chosen, which for a range means anywhere in it including both ends."
+        },
+        {
+          "name": "rangeStart",
+          "optional": false,
+          "type": "boolean",
+          "description": "The first day of a range, and false in single mode."
+        },
+        {
+          "name": "rangeEnd",
+          "optional": false,
+          "type": "boolean",
+          "description": "The last day of a range, and false in single mode."
+        },
+        {
+          "name": "inRange",
+          "optional": false,
+          "type": "boolean",
+          "description": "Between the ends rather than at one, so a style can fill the middle."
+        },
+        {
+          "name": "today",
+          "optional": false,
+          "type": "boolean",
+          "description": "Today where the viewer is, or whatever `today` was set to."
+        },
+        {
+          "name": "disabled",
+          "optional": false,
+          "type": "boolean",
+          "description": "Outside `min`/`max`, so it cannot be chosen."
+        },
+        {
+          "name": "focused",
+          "optional": false,
+          "type": "boolean",
+          "description": "Holds the grid's single tab stop."
+        }
+      ]
+    },
+    {
+      "name": "CalendarMonth",
+      "fields": [
+        {
+          "name": "year",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "month",
+          "optional": false,
+          "type": "number",
+          "description": "1-12."
+        }
+      ]
+    },
+    {
+      "name": "CalendarRange",
+      "fields": [
+        {
+          "name": "start",
+          "optional": false,
+          "type": "CalendarDate"
+        },
+        {
+          "name": "end",
+          "optional": false,
+          "type": "CalendarDate"
+        }
+      ]
+    },
+    {
+      "name": "CalendarTime",
+      "fields": [
+        {
+          "name": "hour",
+          "optional": false,
+          "type": "number",
+          "description": "0-23, always."
+        },
+        {
+          "name": "minute",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "second",
+          "optional": true,
+          "type": "number",
+          "description": "Optional, and zero when it is not there."
+        }
+      ]
+    },
+    {
+      "name": "CodeClipboard",
+      "fields": [
+        {
+          "name": "writeText",
+          "optional": false,
+          "type": "(text: string) => void | Promise<void>"
+        }
+      ]
+    },
+    {
+      "name": "CodeLine",
+      "fields": [
+        {
+          "name": "tokens",
+          "optional": false,
+          "type": "string | readonly CodeToken[]"
+        },
+        {
+          "name": "mark",
+          "optional": true,
+          "type": "\"del\" | \"ins\" | \"mark\"",
+          "values": [
+            "del",
+            "ins",
+            "mark"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CodeToken",
+      "fields": [
+        {
+          "name": "text",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "color",
+          "optional": true,
+          "type": "string | Readonly<Record<string, string>>"
+        },
+        {
+          "name": "italic",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "bold",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "underline",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "ComboboxOption",
+      "fields": [
+        {
+          "name": "value",
+          "optional": false,
+          "type": "T"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "render",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "Command",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string",
+          "description": "Stable across renders; the option's identity."
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "group",
+          "optional": true,
+          "type": "string",
+          "description": "The heading it is listed under."
+        },
+        {
+          "name": "keywords",
+          "optional": true,
+          "type": "readonly string[]",
+          "description": "Other words it is found by: \"preferences\" for \"Settings\"."
+        },
+        {
+          "name": "shortcut",
+          "optional": true,
+          "type": "string",
+          "description": "Shown beside the label -- \"⌘S\"."
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "onSelect",
+          "optional": false,
+          "type": "() => void"
+        }
+      ]
+    },
+    {
+      "name": "DateTimeHalf",
+      "fields": [
+        {
+          "name": "value",
+          "optional": false,
+          "type": "CalendarTime",
+          "description": "`null` until a value exists, which is what an empty field shows."
+        },
+        {
+          "name": "onChange",
+          "optional": false,
+          "type": "(time: CalendarTime) => void"
+        },
+        {
+          "name": "min",
+          "optional": true,
+          "type": "CalendarTime",
+          "description": "The bound that applies *on the chosen day*; see `timeBoundsOn`."
+        },
+        {
+          "name": "max",
+          "optional": true,
+          "type": "CalendarTime"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "hour12",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "FieldControl",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string",
+          "description": "Put this on the control, so the label points at it."
+        },
+        {
+          "name": "aria-describedby",
+          "optional": false,
+          "type": "string",
+          "description": "Put this on the control; it names the error and the description."
+        },
+        {
+          "name": "aria-invalid",
+          "optional": false,
+          "type": "boolean",
+          "description": "True when there is an error, so a reader says the control is invalid."
+        },
+        {
+          "name": "aria-required",
+          "optional": false,
+          "type": "boolean",
+          "description": "True when the field is required, which is what a reader uses."
+        }
+      ]
+    },
+    {
+      "name": "FileRejection",
+      "fields": [
+        {
+          "name": "file",
+          "optional": false,
+          "type": "PickedFile"
+        },
+        {
+          "name": "reason",
+          "optional": false,
+          "type": "\"too-large\" | \"too-many\" | \"too-small\" | \"type\"",
+          "values": [
+            "too-large",
+            "too-many",
+            "too-small",
+            "type"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ImageSourceObject",
+      "fields": [
+        {
+          "name": "uri",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "default",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "ListboxOption",
+      "fields": [
+        {
+          "name": "id",
+          "optional": true,
+          "type": "string",
+          "description": "An identity of the caller's own, when the value has none."
+        },
+        {
+          "name": "value",
+          "optional": false,
+          "type": "T"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "render",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "MenuItem",
+      "fields": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "onSelect",
+          "optional": true,
+          "type": "() => void"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "NativeSelectOption",
+      "fields": [
+        {
+          "name": "value",
+          "optional": false,
+          "type": "string",
+          "description": "The value, which is a string and not a generic."
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "description": "The label, which is a string for the same kind of reason: an `<option>` can hold text and nothing else."
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "PickedFile",
+      "fields": [
+        {
+          "name": "name",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "size",
+          "optional": false,
+          "type": "number",
+          "description": "Bytes."
+        },
+        {
+          "name": "type",
+          "optional": false,
+          "type": "string",
+          "description": "The MIME type, or `''` when the platform gave none."
+        },
+        {
+          "name": "uri",
+          "optional": true,
+          "type": "string",
+          "description": "React Native: where the picker put the file."
+        },
+        {
+          "name": "file",
+          "optional": true,
+          "type": "File",
+          "description": "The Web: the `File` itself, for uploading."
+        }
+      ]
+    },
+    {
+      "name": "PressableState",
+      "fields": [
+        {
+          "name": "pressed",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "name": "hovered",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "name": "focused",
+          "optional": false,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "RadioOption",
+      "fields": [
+        {
+          "name": "id",
+          "optional": true,
+          "type": "string",
+          "description": "An identity of the caller's own, when the value has none."
+        },
+        {
+          "name": "value",
+          "optional": false,
+          "type": "T"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "Step",
+      "fields": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "optional": true,
+          "type": "\"completed\" | \"current\" | \"error\" | \"upcoming\"",
+          "values": [
+            "completed",
+            "current",
+            "error",
+            "upcoming"
+          ],
+          "description": "Overrides the status `activeStep` gives this step."
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "description": "With `onStepPress`, makes this one step not pressable."
+        }
+      ]
+    },
+    {
+      "name": "Tab",
+      "fields": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "ReactNode",
+          "description": "The tab's label."
+        },
+        {
+          "name": "content",
+          "optional": false,
+          "type": "ReactNode",
+          "description": "What the tab shows."
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "description": "Unavailable, but still present."
+        }
+      ]
+    },
+    {
+      "name": "ToolbarItem",
+      "fields": [
+        {
+          "name": "render",
+          "optional": false,
+          "type": "(props: ToolbarItemProps) => ReactNode"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "TreeNode",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string",
+          "description": "Stable across renders; the caller's own identity for the row."
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "readonly TreeNode[]"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "tokens": {
+    "stylesheet": "@hozo/ui/theme.css",
+    "colors": [
+      {
+        "name": "hozo-accent",
+        "cssVar": "--color-hozo-accent",
+        "group": "accent",
+        "light": {
+          "hex": "#4f39f6",
+          "css": "oklch(51.1% 0.262 276.966)"
+        },
+        "dark": {
+          "hex": "#7c86ff",
+          "css": "oklch(67.3% 0.182 276.935)"
+        }
+      },
+      {
+        "name": "hozo-accent-hover",
+        "cssVar": "--color-hozo-accent-hover",
+        "group": "accent",
+        "light": {
+          "hex": "#432dd7",
+          "css": "oklch(45.7% 0.24 277.023)"
+        },
+        "dark": {
+          "hex": "#a3b3ff",
+          "css": "oklch(78.5% 0.115 274.713)"
+        }
+      },
+      {
+        "name": "hozo-accent-subtle",
+        "cssVar": "--color-hozo-accent-subtle",
+        "group": "accent",
+        "light": {
+          "hex": "#eef2ff",
+          "css": "oklch(96.2% 0.018 272.314)"
+        },
+        "dark": {
+          "hex": "#1e1a4d",
+          "css": "oklch(25.7% 0.09 281.288)"
+        }
+      },
+      {
+        "name": "hozo-accent-text",
+        "cssVar": "--color-hozo-accent-text",
+        "group": "accent",
+        "light": {
+          "hex": "#432dd7",
+          "css": "oklch(45.7% 0.24 277.023)"
+        },
+        "dark": {
+          "hex": "#a3b3ff",
+          "css": "oklch(78.5% 0.115 274.713)"
+        }
+      },
+      {
+        "name": "hozo-border",
+        "cssVar": "--color-hozo-border",
+        "group": "border",
+        "light": {
+          "hex": "#e2e8f0",
+          "css": "oklch(92.9% 0.013 255.508)"
+        },
+        "dark": {
+          "hex": "#314158",
+          "css": "oklch(37.2% 0.044 257.287)"
+        }
+      },
+      {
+        "name": "hozo-border-strong",
+        "cssVar": "--color-hozo-border-strong",
+        "group": "border",
+        "light": {
+          "hex": "#cad5e2",
+          "css": "oklch(86.9% 0.022 252.894)"
+        },
+        "dark": {
+          "hex": "#45556c",
+          "css": "oklch(44.6% 0.043 257.281)"
+        }
+      },
+      {
+        "name": "hozo-border-subtle",
+        "cssVar": "--color-hozo-border-subtle",
+        "group": "border",
+        "light": {
+          "hex": "#f1f5f9",
+          "css": "oklch(96.8% 0.007 247.896)"
+        },
+        "dark": {
+          "hex": "#1d293d",
+          "css": "oklch(27.9% 0.041 260.031)"
+        }
+      },
+      {
+        "name": "hozo-code-delete",
+        "cssVar": "--color-hozo-code-delete",
+        "group": "code",
+        "light": {
+          "hex": "#9f0712",
+          "css": "oklch(44.4% 0.177 26.899)"
+        },
+        "dark": {
+          "hex": "#ffc9c9",
+          "css": "oklch(88.5% 0.062 18.334)"
+        }
+      },
+      {
+        "name": "hozo-code-delete-bg",
+        "cssVar": "--color-hozo-code-delete-bg",
+        "group": "code",
+        "light": {
+          "hex": "#fef2f2",
+          "css": "oklch(97.1% 0.013 17.38)"
+        },
+        "dark": {
+          "hex": "#460809",
+          "css": "oklch(25.8% 0.092 26.042)"
+        }
+      },
+      {
+        "name": "hozo-code-highlight",
+        "cssVar": "--color-hozo-code-highlight",
+        "group": "code",
+        "light": {
+          "hex": "#7b3306",
+          "css": "oklch(41.4% 0.112 45.904)"
+        },
+        "dark": {
+          "hex": "#fee685",
+          "css": "oklch(92.4% 0.12 95.746)"
+        }
+      },
+      {
+        "name": "hozo-code-highlight-bg",
+        "cssVar": "--color-hozo-code-highlight-bg",
+        "group": "code",
+        "light": {
+          "hex": "#fffbeb",
+          "css": "oklch(98.7% 0.022 95.277)"
+        },
+        "dark": {
+          "hex": "#461901",
+          "css": "oklch(27.9% 0.077 45.635)"
+        }
+      },
+      {
+        "name": "hozo-code-insert",
+        "cssVar": "--color-hozo-code-insert",
+        "group": "code",
+        "light": {
+          "hex": "#006045",
+          "css": "oklch(43.2% 0.095 166.913)"
+        },
+        "dark": {
+          "hex": "#a4f4cf",
+          "css": "oklch(90.5% 0.093 164.15)"
+        }
+      },
+      {
+        "name": "hozo-code-insert-bg",
+        "cssVar": "--color-hozo-code-insert-bg",
+        "group": "code",
+        "light": {
+          "hex": "#ecfdf5",
+          "css": "oklch(97.9% 0.021 166.113)"
+        },
+        "dark": {
+          "hex": "#002c22",
+          "css": "oklch(26.2% 0.051 172.552)"
+        }
+      },
+      {
+        "name": "hozo-danger",
+        "cssVar": "--color-hozo-danger",
+        "group": "danger",
+        "light": {
+          "hex": "#e7000b",
+          "css": "oklch(57.7% 0.245 27.325)"
+        },
+        "dark": {
+          "hex": "#ff6467",
+          "css": "oklch(70.4% 0.191 22.216)"
+        }
+      },
+      {
+        "name": "hozo-danger-subtle",
+        "cssVar": "--color-hozo-danger-subtle",
+        "group": "danger",
+        "light": {
+          "hex": "#fef2f2",
+          "css": "oklch(97.1% 0.013 17.38)"
+        },
+        "dark": {
+          "hex": "#460809",
+          "css": "oklch(25.8% 0.092 26.042)"
+        }
+      },
+      {
+        "name": "hozo-danger-text",
+        "cssVar": "--color-hozo-danger-text",
+        "group": "danger",
+        "light": {
+          "hex": "#c10007",
+          "css": "oklch(50.5% 0.213 27.518)"
+        },
+        "dark": {
+          "hex": "#ffa2a2",
+          "css": "oklch(80.8% 0.114 19.571)"
+        }
+      },
+      {
+        "name": "hozo-focus",
+        "cssVar": "--color-hozo-focus",
+        "group": "accent",
+        "light": {
+          "hex": "#4f39f6",
+          "css": "oklch(51.1% 0.262 276.966)"
+        },
+        "dark": {
+          "hex": "#7c86ff",
+          "css": "oklch(67.3% 0.182 276.935)"
+        }
+      },
+      {
+        "name": "hozo-marker-on-dark",
+        "cssVar": "--color-hozo-marker-on-dark",
+        "group": "other",
+        "light": {
+          "hex": "#ffffff",
+          "css": "#fff"
+        },
+        "dark": {
+          "hex": "#ffffff",
+          "css": "#fff"
+        }
+      },
+      {
+        "name": "hozo-marker-on-light",
+        "cssVar": "--color-hozo-marker-on-light",
+        "group": "other",
+        "light": {
+          "hex": "#000000",
+          "css": "#000"
+        },
+        "dark": {
+          "hex": "#000000",
+          "css": "#000"
+        }
+      },
+      {
+        "name": "hozo-on-accent",
+        "cssVar": "--color-hozo-on-accent",
+        "group": "accent",
+        "light": {
+          "hex": "#ffffff",
+          "css": "#fff"
+        },
+        "dark": {
+          "hex": "#020618",
+          "css": "oklch(12.9% 0.042 264.695)"
+        }
+      },
+      {
+        "name": "hozo-on-danger",
+        "cssVar": "--color-hozo-on-danger",
+        "group": "danger",
+        "light": {
+          "hex": "#ffffff",
+          "css": "#fff"
+        },
+        "dark": {
+          "hex": "#020618",
+          "css": "oklch(12.9% 0.042 264.695)"
+        }
+      },
+      {
+        "name": "hozo-presence",
+        "cssVar": "--color-hozo-presence",
+        "group": "other",
+        "light": {
+          "hex": "#009966",
+          "css": "oklch(59.6% 0.145 163.225)"
+        },
+        "dark": {
+          "hex": "#00d492",
+          "css": "oklch(76.5% 0.177 163.223)"
+        }
+      },
+      {
+        "name": "hozo-scrim",
+        "cssVar": "--color-hozo-scrim",
+        "group": "other",
+        "light": {
+          "hex": "#0f172b",
+          "css": "oklch(20.8% 0.042 265.755)"
+        },
+        "dark": {
+          "hex": "#020618",
+          "css": "oklch(12.9% 0.042 264.695)"
+        }
+      },
+      {
+        "name": "hozo-surface",
+        "cssVar": "--color-hozo-surface",
+        "group": "surface",
+        "light": {
+          "hex": "#ffffff",
+          "css": "#fff"
+        },
+        "dark": {
+          "hex": "#0f172b",
+          "css": "oklch(20.8% 0.042 265.755)"
+        }
+      },
+      {
+        "name": "hozo-surface-hover",
+        "cssVar": "--color-hozo-surface-hover",
+        "group": "surface",
+        "light": {
+          "hex": "#f8fafc",
+          "css": "oklch(98.4% 0.003 247.858)"
+        },
+        "dark": {
+          "hex": "#1d293d",
+          "css": "oklch(27.9% 0.041 260.031)"
+        }
+      },
+      {
+        "name": "hozo-surface-inverse",
+        "cssVar": "--color-hozo-surface-inverse",
+        "group": "surface",
+        "light": {
+          "hex": "#0f172b",
+          "css": "oklch(20.8% 0.042 265.755)"
+        },
+        "dark": {
+          "hex": "#ffffff",
+          "css": "#fff"
+        }
+      },
+      {
+        "name": "hozo-surface-raised",
+        "cssVar": "--color-hozo-surface-raised",
+        "group": "surface",
+        "light": {
+          "hex": "#f1f5f9",
+          "css": "oklch(96.8% 0.007 247.896)"
+        },
+        "dark": {
+          "hex": "#1d293d",
+          "css": "oklch(27.9% 0.041 260.031)"
+        }
+      },
+      {
+        "name": "hozo-surface-sunken",
+        "cssVar": "--color-hozo-surface-sunken",
+        "group": "surface",
+        "light": {
+          "hex": "#f8fafc",
+          "css": "oklch(98.4% 0.003 247.858)"
+        },
+        "dark": {
+          "hex": "#020618",
+          "css": "oklch(12.9% 0.042 264.695)"
+        }
+      },
+      {
+        "name": "hozo-text",
+        "cssVar": "--color-hozo-text",
+        "group": "text",
+        "light": {
+          "hex": "#0f172b",
+          "css": "oklch(20.8% 0.042 265.755)"
+        },
+        "dark": {
+          "hex": "#f8fafc",
+          "css": "oklch(98.4% 0.003 247.858)"
+        }
+      },
+      {
+        "name": "hozo-text-body",
+        "cssVar": "--color-hozo-text-body",
+        "group": "text",
+        "light": {
+          "hex": "#314158",
+          "css": "oklch(37.2% 0.044 257.287)"
+        },
+        "dark": {
+          "hex": "#e2e8f0",
+          "css": "oklch(92.9% 0.013 255.508)"
+        }
+      },
+      {
+        "name": "hozo-text-inverse",
+        "cssVar": "--color-hozo-text-inverse",
+        "group": "text",
+        "light": {
+          "hex": "#ffffff",
+          "css": "#fff"
+        },
+        "dark": {
+          "hex": "#0f172b",
+          "css": "oklch(20.8% 0.042 265.755)"
+        }
+      },
+      {
+        "name": "hozo-text-muted",
+        "cssVar": "--color-hozo-text-muted",
+        "group": "text",
+        "light": {
+          "hex": "#45556c",
+          "css": "oklch(44.6% 0.043 257.281)"
+        },
+        "dark": {
+          "hex": "#cad5e2",
+          "css": "oklch(86.9% 0.022 252.894)"
+        }
+      },
+      {
+        "name": "hozo-text-subtle",
+        "cssVar": "--color-hozo-text-subtle",
+        "group": "text",
+        "light": {
+          "hex": "#62748e",
+          "css": "oklch(55.4% 0.046 257.417)"
+        },
+        "dark": {
+          "hex": "#90a1b9",
+          "css": "oklch(70.4% 0.04 256.788)"
+        }
+      }
+    ],
+    "radii": [
+      {
+        "name": "hozo-control",
+        "cssVar": "--radius-hozo-control",
+        "px": 8
+      },
+      {
+        "name": "hozo-inset",
+        "cssVar": "--radius-hozo-inset",
+        "px": 4
+      },
+      {
+        "name": "hozo-panel",
+        "cssVar": "--radius-hozo-panel",
+        "px": 16
+      },
+      {
+        "name": "hozo-surface",
+        "cssVar": "--radius-hozo-surface",
+        "px": 12
+      }
+    ],
+    "shadows": [
+      {
+        "name": "hozo-surface",
+        "cssVar": "--shadow-hozo-surface",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)"
+      }
+    ]
+  }
+}
