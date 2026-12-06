@@ -734,6 +734,15 @@ impl StyleProperty {
             StyleProperty::AlignSelf(AlignSelf::Css(value)) => Some(format!(
                 "`self-{value}`: React Native's alignSelf values don't include it"
             )),
+            // React Native's Text already breaks at every newline and keeps
+            // runs of spaces, which is `pre-wrap`: accepted, with nothing to
+            // emit (decision 016). The others ask for what it cannot do.
+            StyleProperty::WhiteSpace(WhiteSpace::Css("pre-wrap")) => None,
+            StyleProperty::WhiteSpace(WhiteSpace::Css("pre-line")) => Some(
+                "`white-space: pre-line`: React Native's Text keeps runs of spaces and cannot \
+                 collapse them; `whitespace-pre-wrap` keeps newlines the same on both platforms"
+                    .to_string(),
+            ),
             StyleProperty::WhiteSpace(WhiteSpace::Css(value)) => Some(format!(
                 "`white-space: {value}`: React Native's Text has no white-space control beyond \
                  wrapping"

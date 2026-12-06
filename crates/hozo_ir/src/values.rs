@@ -1293,7 +1293,8 @@ pub enum WhiteSpace {
     /// `whitespace-nowrap` on a non-Text view stays refused).
     SrOnlyNoWrap,
     /// `pre`, `pre-line`, `pre-wrap`, `break-spaces`. React Native's Text
-    /// has no white-space control beyond wrapping, so these are refused.
+    /// has no white-space control beyond wrapping, so these are refused --
+    /// except `pre-wrap`, which is what that Text already does (decision 016).
     Css(&'static str),
 }
 
