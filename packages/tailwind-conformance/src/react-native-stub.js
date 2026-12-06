@@ -10,10 +10,15 @@
 // `{ type: 'View', props: { style } }`, so an assertion can be about what
 // Hozo put there rather than about what React Native did with it.
 
-import { createElement, useSyncExternalStore } from 'react'
+import { createContext, createElement, useSyncExternalStore } from 'react'
 
 export const View = 'View'
 export const Text = 'Text'
+// What `HozoLink` reads to become text inside text (decision 016). `Text`
+// above is a string and provides nothing, so a link renders as the
+// Pressable these trees were written against; `link-inside-text.test.ts`
+// is where the nested-Text path is measured.
+export const unstable_TextAncestorContext = createContext(false)
 // RN executes a render-function child before handing it to the host. A bare
 // string drops that child instead, hiding the OTP input/cells (#908). Keep
 // style callbacks intact so the existing shape checks still inspect what an
