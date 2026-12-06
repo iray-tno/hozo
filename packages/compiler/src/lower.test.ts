@@ -215,7 +215,8 @@ test('importing CommandPalette as HozoCommandPalette from @hozo/core compiles cl
     /import \{ HozoCommandPalette \} from '@hozo\/core\/generated\/command-palette'/,
   )
   assert.doesNotMatch(lowered.code, /from ["']@hozo\/core["']/)
-  assert.equal(lowered.code.match(/HozoCommandPalette/g)?.length, 2)
+  assert.equal(lowered.code.match(/import \{ HozoCommandPalette \}/g)?.length, 1)
+  assert.match(lowered.code, /<HozoCommandPalette\b/)
 })
 
 test('stripping a superseded Hozo* import alias preserves sibling and type specifiers (#2573)', () => {
