@@ -120,8 +120,19 @@ const NATIVE_GAPS = [
   { className: 'transition', element: 'View' },
   { className: 'duration-200', element: 'View' },
   { className: 'ease-in-out', element: 'View' },
-  { className: 'whitespace-normal', element: 'Text' },
-] as const
+  {
+    className: 'whitespace-normal',
+    element: 'Text',
+    already: "React Native's Text wraps by default, so this asks for what it already does.",
+  },
+  {
+    className: 'whitespace-pre-wrap',
+    element: 'Text',
+    already:
+      "React Native's Text already keeps newlines and runs of spaces, so this asks for what it already does.",
+  },
+  { className: 'whitespace-pre-line', element: 'Text' },
+] as const satisfies readonly { className: string; element: string; already?: string }[]
 
 export interface NativeGap {
   className: string
@@ -130,7 +141,8 @@ export interface NativeGap {
 }
 
 export function nativeGaps(expected: { refused: number; noOp: number }): NativeGap[] {
-  const rows = NATIVE_GAPS.map(({ className, element }): NativeGap => {
+  const rows = NATIVE_GAPS.map((gap): NativeGap => {
+    const { className, element } = gap
     const [native] = compileNative(
       `import { ${element} } from '@hozo/core'\nexport function C() {\n  return <${element} className="${className}">x</${element}>\n}\n`,
     )
@@ -140,7 +152,7 @@ export function nativeGaps(expected: { refused: number; noOp: number }): NativeG
       : {
           className,
           verdict: 'no-op',
-          message: "React Native's Text wraps by default, so this asks for what it already does.",
+          message: 'already' in gap ? gap.already : 'Nothing to emit on React Native.',
         }
   })
   const refused = rows.filter((row) => row.verdict === 'refused').length
