@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { decodeEntities, Markdown } from './markdown.tsx'
+import { decodeEntities, Markdown, type MarkdownProps } from './markdown.tsx'
 
 /** The rendered Markdown, without the View base stylesheet every render carries. */
 const render = (source: string) =>
@@ -35,10 +35,7 @@ test('headings keep their level and a look per level', () => {
 
 test('emphasis, strong, strikethrough and inline code nest inside a paragraph', () => {
   const html = render('Some **bold _and italic_** with ~~old~~ and `npm test`.')
-  assert.match(
-    html,
-    /<p class="[^"]*\btext-base\b[^"]*">Some <strong>bold <em>and italic<\/em><\/strong>/,
-  )
+  assert.match(html, /<p[^>]*>Some <strong>bold <em>and italic<\/em><\/strong>/)
   assert.match(html, /<del>old<\/del>/)
   // The narrow no-break spaces are the padding on Native, where a nested
   // Text takes none; the Web draws the same, plus corners.
@@ -112,4 +109,29 @@ test('rendering reports no missing keys', () => {
     console.error = original
   }
   assert.deepEqual(errors, [])
+})
+
+test('a line break inside a paragraph is a space, on Native as on the Web', () => {
+  // React Native draws a newline in a Text as a break; Markdown means a space.
+  const html = render('Wrapped by the agent\n  at forty columns.\n\nNext.')
+  assert.match(html, /<p[^>]*>Wrapped by the agent at forty columns\.<\/p>/)
+})
+
+test('textClassName styles every paragraph and marker, className only the box', () => {
+  // React Native inherits no text style from a View, so the text's look has to
+  // land on the text itself (#2566).
+  const html = renderToStaticMarkup(
+    createElement(
+      Markdown,
+      { className: 'p-4', textClassName: 'text-xs text-hozo-danger-text' } as MarkdownProps,
+      'Small print.\n\n- one',
+    ),
+  ).replace(/<style[^>]*>.*?<\/style>/s, '')
+  assert.match(html, /<div class="[^"]*\bp-4\b[^"]*"/)
+  assert.doesNotMatch(html, /<div class="[^"]*\btext-xs\b/)
+  assert.match(
+    html,
+    /<p class="[^"]*\btext-xs\b[^"]*\btext-hozo-danger-text\b[^"]*">Small print\.<\/p>/,
+  )
+  assert.match(html, /<span[^>]*class="[^"]*\btext-xs\b[^"]*"[^>]*>•<\/span>/)
 })

@@ -189,6 +189,24 @@ async function buildNativeCatalogHarness() {
             loader: 'ts',
             resolveDir: repoRoot,
           }))
+          // Markdown, which draws A2UI's `Text` (#2566), and its parser.
+          builder.onResolve({ filter: /^@hozo\/ui\/markdown$/ }, () => ({
+            path: filename('packages/ui/src/markdown.tsx'),
+          }))
+          builder.onResolve({ filter: /^marked$/ }, () => ({
+            path: createRequire(filename('packages/ui/package.json')).resolve('marked'),
+          }))
+          // The code block's lines, from source, as Metro would resolve them.
+          builder.onResolve(
+            { filter: /^@hozo\/typography\/code\/(model|lines\/native)$/ },
+            ({ path: specifier }) => ({
+              path: filename(
+                specifier.endsWith('model')
+                  ? 'packages/typography/src/code/model.ts'
+                  : 'packages/typography/src/code-lines.native.tsx',
+              ),
+            }),
+          )
           builder.onResolve({ filter: /^@hozo\/primitives$/ }, () => ({
             path: 'hozo-primitives-subset',
             namespace: 'hozo-primitives-subset',
@@ -196,7 +214,7 @@ async function buildNativeCatalogHarness() {
           builder.onLoad({ filter: /.*/, namespace: 'hozo-primitives-subset' }, () => ({
             // The semantics barrel used for Badge also loads Breadcrumb, which imports Link.
             contents: [
-              `export { Button, Link } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
+              `export { Button, Link, Text, View } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
               `export { HozoTextInput as TextInput } from ${JSON.stringify(filename('packages/primitives/src/text-input.native.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
@@ -211,6 +229,7 @@ async function buildNativeCatalogHarness() {
               `export { HozoAlert as Alert } from ${JSON.stringify(filename('packages/patterns/src/alert.native.tsx'))};`,
               `export { HozoRadioGroup as RadioGroup } from ${JSON.stringify(filename('packages/patterns/src/radio.native.tsx'))};`,
               `export { HozoCheckbox as Checkbox, HozoSwitch as Switch } from ${JSON.stringify(filename('packages/patterns/src/toggle.native.tsx'))};`,
+              `export { CodeBlock } from ${JSON.stringify(filename('packages/patterns/src/code-block.native.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
@@ -226,6 +245,7 @@ async function buildNativeCatalogHarness() {
             contents: [
               `export { useHozoMessage } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
               `export { hozoTextChildren } from ${JSON.stringify(filename('packages/behaviors/src/text-child.native.tsx'))};`,
+              `export { useAnnounce } from ${JSON.stringify(filename('packages/behaviors/src/live-region.native.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
@@ -248,6 +268,9 @@ async function buildNativeCatalogHarness() {
               `export { cx } from ${JSON.stringify(filename('packages/engine/src/cx.ts'))};`,
               `export { Badge } from ${JSON.stringify(filename('packages/semantics/src/index.native.tsx'))};`,
               `export { View, Text } from 'react-native';`,
+              // What Markdown draws with.
+              `export { List, ListItem, Separator } from ${JSON.stringify(filename('packages/semantics/src/elements.native.tsx'))};`,
+              `export { Code, Del, Emphasis, Heading, NoBreak, Paragraph, Strong } from ${JSON.stringify(filename('packages/typography/src/text.native.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
@@ -286,7 +309,7 @@ async function buildNativeCatalogHarness() {
           builder.onLoad(
             {
               filter:
-                /[/\\](?:ui[/\\]src[/\\](?:button|card|field|input|radio|stack|status|toggle)|a2ui-spike[/\\]src[/\\]hozo-catalog)\.tsx$/,
+                /[/\\](?:ui[/\\]src[/\\](?:button|card|code-block|field|input|markdown|radio|stack|status|toggle)|a2ui-spike[/\\]src[/\\]hozo-catalog)\.tsx$/,
             },
             ({ path: file }) => ({
               // Null for a module with nothing to compile, such as `field.tsx`.
@@ -606,13 +629,13 @@ test('Web Chromium and Native produce matching resolved styles and identical A2U
         const approve = buttons[0]
         const rollback = buttons[1]
         const actionsRow = approve.parentElement
-        const heading = Array.from(root.querySelectorAll('span')).find(
+        const heading = Array.from(root.querySelectorAll('p, span')).find(
           (el) => el.textContent === 'Release 0.5.2 Ready Check',
         )
-        const summary = Array.from(root.querySelectorAll('span')).find(
+        const summary = Array.from(root.querySelectorAll('p, span')).find(
           (el) => el.textContent === 'Waiting for the final browser check before promotion.',
         )
-        const checkItem = Array.from(root.querySelectorAll('span')).find(
+        const checkItem = Array.from(root.querySelectorAll('p, span')).find(
           (el) => el.textContent === 'lint: passed',
         )
 
@@ -926,6 +949,100 @@ test('A hidden component stays on screen and leaves the accessibility tree', {
     assert.deepEqual(await page.evaluate((message) => window.__a2uiSpike.send([message]), hide), [])
     await page.getByText('Undo').waitFor()
     assert.equal(await page.getByRole('button', { name: 'Undo' }).count(), 0)
+  } finally {
+    await page.close()
+  }
+})
+
+test("An agent's Markdown in a Text draws the same on Web and Native", {
+  skip: !executablePath,
+}, async (t) => {
+  // A2UI's Text carries simple Markdown (#2566). The summary is `body` and
+  // `subtle`: its tone and size have to reach the paragraph and the list on
+  // Native too, where a View passes no text style down.
+  const markdown = {
+    version: '1.0',
+    updateDataModel: {
+      surfaceId: SURFACE_ID,
+      path: '/release/summary',
+      value: '**Blocked** by `lint`,\nfor now:\n\n- one check\n- two checks',
+    },
+  }
+  const NNBSP = String.fromCodePoint(0x202f)
+  const hex = (color) => color?.toLowerCase()
+  const weight = (w) => (w === 'bold' ? '700' : w === 'normal' ? '400' : String(w))
+
+  const store = createA2uiStore({ catalogs: [nativeHarness.hozoUiCatalog] })
+  assert.deepEqual(store.processMessages([...deploymentStatusV1Messages, markdown]), [])
+  let tree
+  await act(() => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+  })
+  t.after(() => act(() => tree.unmount()))
+  const textOf = (node) =>
+    (node.children ?? [])
+      .map((child) => (typeof child === 'string' ? child : textOf(child)))
+      .join('')
+  const texts = tree.root.findAllByType('NativeText')
+  const find = (text) => texts.find((node) => textOf(node) === text)
+  const paragraph = find(`Blocked by ${NNBSP}lint${NNBSP}, for now:`)
+  const item = find('one check')
+  const native = {
+    paragraph: {
+      color: hex(flat(paragraph.props.style).color),
+      fontSize: flat(paragraph.props.style).fontSize,
+    },
+    strong: weight(flat(find('Blocked').props.style).fontWeight),
+    codeBackground: hex(flat(find(`${NNBSP}lint${NNBSP}`).props.style).backgroundColor),
+    items: texts.filter((node) => textOf(node) === '•').length,
+    item: {
+      color: hex(flat(item.props.style).color),
+      fontSize: flat(item.props.style).fontSize,
+    },
+  }
+
+  const page = await browser.newPage()
+  try {
+    await page.goto(baseUrl, { waitUntil: 'networkidle' })
+    assert.deepEqual(
+      await page.evaluate((message) => window.__a2uiSpike.send([message]), markdown),
+      [],
+    )
+    await page.getByText('one check').waitFor()
+    const web = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      const toHex = (cssColor) => {
+        ctx.clearRect(0, 0, 1, 1)
+        ctx.fillStyle = cssColor
+        ctx.fillRect(0, 0, 1, 1)
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+        return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`
+      }
+      const ps = Array.from(document.querySelectorAll('#root p'))
+      const paragraph = ps.find((p) => p.textContent.startsWith('Blocked'))
+      const item = ps.find((p) => p.textContent === 'one check')
+      const cs = (el) => getComputedStyle(el)
+      return {
+        text: paragraph.textContent,
+        paragraph: {
+          color: toHex(cs(paragraph).color),
+          fontSize: Number.parseFloat(cs(paragraph).fontSize),
+        },
+        strong: cs(paragraph.querySelector('strong')).fontWeight,
+        codeBackground: toHex(cs(paragraph.querySelector('code')).backgroundColor),
+        items: Array.from(document.querySelectorAll('#root li [aria-hidden="true"]')).filter(
+          (el) => el.textContent === '•',
+        ).length,
+        item: { color: toHex(cs(item).color), fontSize: Number.parseFloat(cs(item).fontSize) },
+      }
+    })
+    // The soft line break is a space on both platforms.
+    assert.equal(web.text, `Blocked by ${NNBSP}lint${NNBSP}, for now:`)
+    delete web.text
+    assert.deepEqual(native, web)
+    assert.equal(web.items, 2)
+    assert.equal(web.paragraph.fontSize, 14)
   } finally {
     await page.close()
   }

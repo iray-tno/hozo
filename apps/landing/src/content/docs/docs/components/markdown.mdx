@@ -46,6 +46,9 @@ whatever the text says, and the text cannot bring styles of its own.
   screen readers, because the list already says it is a list.
 - **Quotes**, **rules**, and **fenced code**, which renders as a
   [`CodeBlock`](../code-block/).
+- **A line break inside a paragraph** is a space, as Markdown says, on React
+  Native as on the Web. A hard break (two spaces at the end of a line) still
+  breaks the line on React Native; on the Web it shows as a space for now.
 - **Text cut off partway**, as a stream delivers it, draws as far as it has
   arrived. Press *Replay as a stream* in the example to watch it. An emphasis
   whose closing `**` has not arrived yet shows as typed until it does.
@@ -57,6 +60,22 @@ whatever the text says, and the text cannot bring styles of its own.
 - **Images** show their alternative text.
 - **Links** show their text and do not navigate yet.
 - **Tables** show their source as text for now.
+
+## Styling the text
+
+`className` styles the box around the text: spacing, width, a background.
+`textClassName` styles the text itself, its size, weight and colour, and
+lands on every paragraph and list marker. Headings keep their own size.
+
+```tsx
+<Markdown className="p-4" textClassName="text-sm text-hozo-text-subtle">
+  {reply}
+</Markdown>
+```
+
+They are two props because React Native does not pass text styles from a
+`View` down to the text inside it. A size given to `className` would reach
+the text on the Web and not on a phone.
 
 ## Web and React Native
 

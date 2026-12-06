@@ -1,5 +1,6 @@
 import { cx, Text, View } from '@hozo/core'
 import { Alert, Button, Card, Checkbox, Field, Input, RadioGroup, Stack } from '@hozo/ui'
+import { Markdown } from '@hozo/ui/markdown'
 import { type A2uiCatalogComponent, defineA2uiCatalog, defineA2uiComponent } from './engine.ts'
 import { toBoolean } from './functions.ts'
 import {
@@ -19,6 +20,11 @@ export { HOZO_A2UI_CATALOG_ID }
 
 // Inline ternaries inside `cx(...)` so Hozo compiles every bounded variant and
 // tone statically on both Web and Native with zero runtime fallback warnings.
+//
+// A2UI's `Text` carries simple Markdown, so it is drawn by `Markdown`: the
+// agent's text is parsed at runtime, and the variant and tone are its
+// `textClassName`, set on every paragraph: a class on the box would not reach
+// the text on React Native (#2566).
 function A2uiText({
   text,
   variant = 'body',
@@ -29,8 +35,8 @@ function A2uiText({
   tone?: 'body' | 'subtle' | 'accent' | 'danger'
 }) {
   return (
-    <Text
-      className={cx(
+    <Markdown
+      textClassName={cx(
         variant === 'heading'
           ? 'text-xl font-bold'
           : variant === 'subheading'
@@ -48,7 +54,7 @@ function A2uiText({
       )}
     >
       {text}
-    </Text>
+    </Markdown>
   )
 }
 
@@ -111,7 +117,8 @@ export const hozoUiCatalog = defineA2uiCatalog({
     }),
     defineA2uiComponent({
       name: 'Text',
-      description: 'Typographic text using bounded variant and semantic tone tokens.',
+      description:
+        'Text using bounded variant and semantic tone tokens. Supports simple Markdown: emphasis, strong, inline code, lists, quotes and fenced code. Links, images and HTML are not drawn.',
       schema: TextSchema,
       presenter: ({ props }) => (
         <A2uiText
