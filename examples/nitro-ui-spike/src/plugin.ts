@@ -1,6 +1,6 @@
-// Minimal `nitro-ui-bundler@0.3.0` Rolldown plugin prototype (#2532).
+// Minimal `nitro-ui-bundler@0.4.0` Rolldown plugin prototype (#2532).
 //
-// `packages/bundler/src/plugins.ts` in `margelo/nitro-ui@0.3.0` loads each
+// `packages/bundler/src/plugins.ts` in `margelo/nitro-ui@0.4.0` loads each
 // plugin listed in `app.json` (`bundler.plugins`) as a default export with the
 // signature `(context: { root, platform, mode }, options?) => RolldownPluginOption`.
 
@@ -35,7 +35,7 @@ export interface RolldownLikePlugin {
 }
 
 /**
- * Transforms a Hozo TSX source string into a `nitro-ui-renderer@0.3.0` TSX module.
+ * Transforms a Hozo TSX source string into a `nitro-ui-renderer@0.4.0` TSX module.
  *
  * Splices compiled JSX spans and hook preludes in descending UTF-16 offset order,
  * strips `@hozo/core` value imports whose primitives were lowered, and prepends
@@ -117,7 +117,7 @@ export function transformForNitroUi(
 }
 
 /**
- * `nitro-ui-bundler@0.3.0`-compatible Rolldown plugin factory (`app.json` -> `bundler.plugins`).
+ * `nitro-ui-bundler@0.4.0`-compatible Rolldown plugin factory (`app.json` -> `bundler.plugins`).
  */
 export default function hozoNitroUiPlugin(
   _context: NitroBundlerContext,

@@ -1,9 +1,9 @@
-// Full Tailwind v4.3.3 catalog compatibility measurement for NitroUI v0.3.0 (#2532).
+// Full Tailwind v4.3.3 catalog compatibility measurement for NitroUI v0.4.0 (#2532).
 //
 // Uses the exact same unfiltered `tailwindcss` design system catalog (`getClassList()`)
 // as `@hozo/tailwind-conformance`, checks every entry across View / Text / Image
 // hosts, verifies `silent === 0`, and runs `tsc` across every emitted NitroUI prop
-// object against `nitro-ui-contract.ts` (`nitro-ui-renderer@0.3.0`).
+// object against `nitro-ui-contract.ts` (`nitro-ui-renderer@0.4.0`).
 
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'

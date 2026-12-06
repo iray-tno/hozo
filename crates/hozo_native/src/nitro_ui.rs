@@ -1,4 +1,4 @@
-//! Experimental `hozo_ir` -> NitroUI (`nitro-ui-renderer@0.3.0`) lowering spike (#2532).
+//! Experimental `hozo_ir` -> NitroUI (`nitro-ui-renderer@0.4.0`) lowering spike (#2532).
 //!
 //! NitroUI splits styling across three separate channels rather than React Native's
 //! single `style` object:
@@ -11,7 +11,7 @@
 //!    `textAlign`, `numberOfLines`, `ellipsizeMode`).
 //!
 //! Every `StyleProperty` and `Condition` variant is matched explicitly so nothing drops
-//! silently (`silent: 0`). Unsupported `nitro-ui-renderer@0.3.0` features — including its
+//! silently (`silent: 0`). Unsupported `nitro-ui-renderer@0.4.0` features — including its
 //! current lack of accessibility props — emit actionable diagnostics.
 
 use std::collections::BTreeSet;
@@ -26,7 +26,7 @@ use hozo_ir::{
 use crate::expr::{escape_jsx_text, render_condition_expr, source_text};
 use crate::style::{js_string, split_shadow_layers};
 
-/// Output of lowering one parsed Hozo component root to `nitro-ui-renderer@0.3.0`.
+/// Output of lowering one parsed Hozo component root to `nitro-ui-renderer@0.4.0`.
 #[derive(Debug, Clone)]
 pub struct NitroUiLowerOutput {
     pub jsx: String,
@@ -129,7 +129,7 @@ impl LowerState {
     }
 }
 
-/// Lowers one `hozo_ir::Node` tree to `nitro-ui-renderer@0.3.0` JSX.
+/// Lowers one `hozo_ir::Node` tree to `nitro-ui-renderer@0.4.0` JSX.
 pub fn lower_nitro_ui(node: &Node, source: &str, theme: &Theme) -> NitroUiLowerOutput {
     let mut state = LowerState::default();
     let jsx = lower_node(node, source, theme, &mut state);
@@ -219,7 +219,7 @@ fn lower_node(node: &Node, source: &str, theme: &Theme, state: &mut LowerState) 
         state.push_unsupported(
             node.span,
             format!(
-                "Primitive `{:?}` has no NitroUI v0.3.0 host equivalent (nitro-ui-renderer exports only View, Text, TextInput, Image, ScrollView, List, MaskedView).",
+                "Primitive `{:?}` has no NitroUI v0.4.0 host equivalent (nitro-ui-renderer exports only View, Text, TextInput, Image, ScrollView, List, MaskedView).",
                 node.primitive
             ),
         );
@@ -306,7 +306,7 @@ fn lower_text_children(
             Child::Node(nested) => {
                 state.push_unsupported(
                     nested.span,
-                    "nitro-ui-renderer@0.3.0 `<Text>` only accepts `string | string[]` children; nested elements inside `<Text>` are not supported.",
+                    "nitro-ui-renderer@0.4.0 `<Text>` only accepts `string | string[]` children; nested elements inside `<Text>` are not supported.",
                 );
                 // Extract literal text if present so output still type-checks as string children.
                 for grandchild in &nested.children {
@@ -322,7 +322,7 @@ fn lower_text_children(
                 if !nested.is_empty() {
                     state.push_unsupported(
                         expr.0,
-                        "nitro-ui-renderer@0.3.0 `<Text>` only accepts `string | string[]` children; nested JSX elements inside `<Text>` are not supported.",
+                        "nitro-ui-renderer@0.4.0 `<Text>` only accepts `string | string[]` children; nested JSX elements inside `<Text>` are not supported.",
                     );
                 }
                 inner.push_str(&source_text(source, *expr));
@@ -378,7 +378,7 @@ fn check_accessibility_gaps(node: &Node, state: &mut LowerState) {
     if has_explicit_a11y || is_semantic_landmark_or_control(node.primitive) {
         state.push_a11y_gap(
             node.span,
-            "nitro-ui-renderer@0.3.0 has no accessibilityLabel/role/accessibilityState props on native views; semantic and accessibility metadata is not forwarded to assistive technology.",
+            "nitro-ui-renderer@0.4.0 has no accessibilityLabel/role/accessibilityState props on native views; semantic and accessibility metadata is not forwarded to assistive technology.",
         );
     }
 }
@@ -419,7 +419,7 @@ fn lower_host_props(
                     } else if matches!(name, "value") {
                         state.push_unsupported(
                             pass.span.0,
-                            "nitro-ui-renderer@0.3.0 `<TextInput>` is uncontrolled (`defaultValue` + `onBeforeTextChange`), not controlled `value`.",
+                            "nitro-ui-renderer@0.4.0 `<TextInput>` is uncontrolled (`defaultValue` + `onBeforeTextChange`), not controlled `value`.",
                         );
                     }
                 }
@@ -427,13 +427,13 @@ fn lower_host_props(
             if props.text_input.secure_text_entry.is_some() {
                 state.push_unsupported(
                     node.span,
-                    "nitro-ui-renderer@0.3.0 `<TextInput>` does not expose `secureTextEntry`.",
+                    "nitro-ui-renderer@0.4.0 `<TextInput>` does not expose `secureTextEntry`.",
                 );
             }
             if props.text_input.keyboard_type.is_some() || props.text_input.input_mode.is_some() {
                 state.push_unsupported(
                     node.span,
-                    "nitro-ui-renderer@0.3.0 `<TextInput>` does not expose `keyboardType`/`inputMode`.",
+                    "nitro-ui-renderer@0.4.0 `<TextInput>` does not expose `keyboardType`/`inputMode`.",
                 );
             }
         }
@@ -455,7 +455,7 @@ fn lower_host_props(
             if props.scroll_horizontal.is_some() {
                 state.push_unsupported(
                     node.span,
-                    "nitro-ui-renderer@0.3.0 `<ScrollView>` does not expose a `horizontal` axis prop.",
+                    "nitro-ui-renderer@0.4.0 `<ScrollView>` does not expose a `horizontal` axis prop.",
                 );
             }
         }
@@ -586,6 +586,19 @@ fn lower_styles_for_node(
                 text_keys.push(k.clone());
             }
         }
+    }
+    // A `Text` that is always one line can use iOS's cheaper `core-text`
+    // renderer (0.4.0). Only when nothing can change the line limit: the
+    // renderer is fixed when the view mounts, and asks for exactly one line.
+    let one_line_always = base
+        .text_props
+        .iter()
+        .any(|(k, v)| k == "numberOfLines" && v == "1")
+        && guarded_channels
+            .iter()
+            .all(|(_, ch)| ch.text_props.iter().all(|(k, _)| k != "numberOfLines"));
+    if host == HostKind::Text && one_line_always {
+        attrs.push("iosRenderer=\"core-text\"".to_string());
     }
     for key in text_keys {
         let base_val = base
@@ -724,7 +737,7 @@ fn resolve_nitro_condition(
             }
         }
         other => ConditionOutcome::Unsupported(format!(
-            "Variant `{other:?}` is not wired for NitroUI v0.3.0 lowering."
+            "Variant `{other:?}` is not wired for NitroUI v0.4.0 lowering."
         )),
     }
 }
@@ -809,13 +822,13 @@ fn compile_property_group(
             StyleProperty::Display(Display::None) => {
                 state.push_unsupported(
                     span,
-                    "`display: none` (`hidden`) has no layout prop in nitro-ui-renderer@0.3.0 (native View uses imperative `setHidden(true)`).",
+                    "`display: none` (`hidden`) has no layout prop in nitro-ui-renderer@0.4.0 (native View uses imperative `setHidden(true)`).",
                 );
             }
             StyleProperty::Display(other) => {
                 state.push_unsupported(
                     span,
-                    format!("`display: {other:?}` is not supported by nitro-ui-renderer@0.3.0 `LayoutStyleProps`."),
+                    format!("`display: {other:?}` is not supported by nitro-ui-renderer@0.4.0 `LayoutStyleProps`."),
                 );
             }
             StyleProperty::FlexDirection(dir) => {
@@ -849,7 +862,7 @@ fn compile_property_group(
                 | FlexShorthand::BasisPercent(_) => {
                     state.push_unsupported(
                         span,
-                        "`flex-basis` shorthand is not supported by nitro-ui-renderer@0.3.0 `LayoutStyleProps`.",
+                        "`flex-basis` shorthand is not supported by nitro-ui-renderer@0.4.0 `LayoutStyleProps`.",
                     );
                 }
             },
@@ -867,7 +880,7 @@ fn compile_property_group(
                 Align::Baseline => ChannelProps::set(&mut out.layout, "alignItems", "'baseline'".into()),
                 Align::Css(kw) => state.push_unsupported(
                     span,
-                    format!("`align-items: {kw}` is not accepted by nitro-ui-renderer@0.3.0 `LayoutStyleProps`."),
+                    format!("`align-items: {kw}` is not accepted by nitro-ui-renderer@0.4.0 `LayoutStyleProps`."),
                 ),
             },
             StyleProperty::AlignSelf(align) => match align {
@@ -879,7 +892,7 @@ fn compile_property_group(
                 AlignSelf::Baseline => ChannelProps::set(&mut out.layout, "alignSelf", "'baseline'".into()),
                 AlignSelf::Css(kw) => state.push_unsupported(
                     span,
-                    format!("`align-self: {kw}` is not accepted by nitro-ui-renderer@0.3.0 `LayoutStyleProps`."),
+                    format!("`align-self: {kw}` is not accepted by nitro-ui-renderer@0.4.0 `LayoutStyleProps`."),
                 ),
             },
             StyleProperty::JustifyContent(justify) => match justify {
@@ -891,7 +904,7 @@ fn compile_property_group(
                 Justify::Evenly => ChannelProps::set(&mut out.layout, "justifyContent", "'space-evenly'".into()),
                 other => state.push_unsupported(
                     span,
-                    format!("`justify-content: {other:?}` is not accepted by nitro-ui-renderer@0.3.0 `LayoutStyleProps`."),
+                    format!("`justify-content: {other:?}` is not accepted by nitro-ui-renderer@0.4.0 `LayoutStyleProps`."),
                 ),
             },
             StyleProperty::Position(pos) => match pos {
@@ -900,7 +913,7 @@ fn compile_property_group(
                 Position::Absolute => ChannelProps::set(&mut out.layout, "position", "'absolute'".into()),
                 Position::Css(kw) => state.push_unsupported(
                     span,
-                    format!("`position: {kw}` is not supported by nitro-ui-renderer@0.3.0 `LayoutStyleProps`."),
+                    format!("`position: {kw}` is not supported by nitro-ui-renderer@0.4.0 `LayoutStyleProps`."),
                 ),
             },
             // Box dimensions and gaps (`LayoutLength = number | `${number}%``)
@@ -965,7 +978,7 @@ fn compile_property_group(
                 Some(ratio) => ChannelProps::set(&mut out.layout, "aspectRatio", format_num(ratio)),
                 None => state.push_unsupported(
                     span,
-                    format!("`aspect-ratio: {raw}` cannot be resolved to a numeric ratio for nitro-ui-renderer@0.3.0."),
+                    format!("`aspect-ratio: {raw}` cannot be resolved to a numeric ratio for nitro-ui-renderer@0.4.0."),
                 ),
             },
             // Physical margins & block-axis margins (accepts `'auto' | LayoutLength`)
@@ -1099,7 +1112,7 @@ fn compile_property_group(
                 Overflow::Scroll => ChannelProps::set(&mut out.layout, "overflow", "'scroll'".into()),
                 Overflow::Css(kw) => state.push_unsupported(
                     span,
-                    format!("`overflow: {kw}` is not supported by nitro-ui-renderer@0.3.0 `LayoutStyleProps`."),
+                    format!("`overflow: {kw}` is not supported by nitro-ui-renderer@0.4.0 `LayoutStyleProps`."),
                 ),
             },
             // Visual paint channel (`style`)
@@ -1109,7 +1122,7 @@ fn compile_property_group(
                 }
                 None => state.push_unsupported(
                     span,
-                    format!("Background colour `{color:?}` cannot be resolved to a packed 0xRRGGBBAA colour for nitro-ui-renderer@0.3.0."),
+                    format!("Background colour `{color:?}` cannot be resolved to a packed 0xRRGGBBAA colour for nitro-ui-renderer@0.4.0."),
                 ),
             },
             StyleProperty::Opacity(alpha) => {
@@ -1126,7 +1139,7 @@ fn compile_property_group(
                 if !matches!(bs, BorderStyle::Solid | BorderStyle::Default) {
                     state.push_unsupported(
                         span,
-                        format!("`border-style: {bs:?}` is not supported by nitro-ui-renderer@0.3.0 (solid borders only)."),
+                        format!("`border-style: {bs:?}` is not supported by nitro-ui-renderer@0.4.0 (solid borders only)."),
                     );
                 }
             }
@@ -1137,7 +1150,7 @@ fn compile_property_group(
                 }
                 None => state.push_unsupported(
                     span,
-                    format!("Border colour `{color:?}` cannot be resolved to 0xRRGGBBAA for nitro-ui-renderer@0.3.0."),
+                    format!("Border colour `{color:?}` cannot be resolved to 0xRRGGBBAA for nitro-ui-renderer@0.4.0."),
                 ),
             },
             StyleProperty::BorderTopColor(color) => record_border_color(0, color, theme, span, state, &mut border_colors),
@@ -1151,7 +1164,7 @@ fn compile_property_group(
                 }
                 None => state.push_unsupported(
                     span,
-                    format!("`border-radius: {r:?}` cannot be lowered to numeric `cornerRadius` in nitro-ui-renderer@0.3.0."),
+                    format!("`border-radius: {r:?}` cannot be lowered to numeric `cornerRadius` in nitro-ui-renderer@0.4.0."),
                 ),
             },
             StyleProperty::BorderTopLeftRadius(r) => record_corner_radius(0, r, theme, span, state, &mut corner_radii, &mut uniform_radius),
@@ -1176,7 +1189,7 @@ fn compile_property_group(
                 } else {
                     state.push_unsupported(
                         span,
-                        format!("Gradient stop colour `{color:?}` cannot be resolved to 0xRRGGBBAA for nitro-ui-renderer@0.3.0."),
+                        format!("Gradient stop colour `{color:?}` cannot be resolved to 0xRRGGBBAA for nitro-ui-renderer@0.4.0."),
                     );
                 }
             }
@@ -1263,27 +1276,27 @@ fn compile_property_group(
             // Flat transforms
             StyleProperty::TranslateX(dim) => match dimension_px(dim, theme) {
                 Some(px) => translate_x = Some(px),
-                None => state.push_unsupported(span, "`translate-x` must resolve to points (no `%`) in nitro-ui-renderer@0.3.0."),
+                None => state.push_unsupported(span, "`translate-x` must resolve to points (no `%`) in nitro-ui-renderer@0.4.0."),
             },
             StyleProperty::TranslateY(dim) => match dimension_px(dim, theme) {
                 Some(px) => translate_y = Some(px),
-                None => state.push_unsupported(span, "`translate-y` must resolve to points (no `%`) in nitro-ui-renderer@0.3.0."),
+                None => state.push_unsupported(span, "`translate-y` must resolve to points (no `%`) in nitro-ui-renderer@0.4.0."),
             },
             StyleProperty::TranslateZ(dim) => match dimension_px(dim, theme) {
                 Some(px) => translate_z = Some(px),
-                None => state.push_unsupported(span, "`translate-z` must resolve to points in nitro-ui-renderer@0.3.0."),
+                None => state.push_unsupported(span, "`translate-z` must resolve to points in nitro-ui-renderer@0.4.0."),
             },
             StyleProperty::Translate(dims) => {
                 if let Some(d0) = dims.first() {
                     match dimension_px(d0, theme) {
                         Some(px) => translate_x = Some(px),
-                        None => state.push_unsupported(span, "`translate` X must resolve to points in nitro-ui-renderer@0.3.0."),
+                        None => state.push_unsupported(span, "`translate` X must resolve to points in nitro-ui-renderer@0.4.0."),
                     }
                 }
                 if let Some(d1) = dims.get(1) {
                     match dimension_px(d1, theme) {
                         Some(px) => translate_y = Some(px),
-                        None => state.push_unsupported(span, "`translate` Y must resolve to points in nitro-ui-renderer@0.3.0."),
+                        None => state.push_unsupported(span, "`translate` Y must resolve to points in nitro-ui-renderer@0.4.0."),
                     }
                 }
             }
@@ -1294,21 +1307,21 @@ fn compile_property_group(
             }
             StyleProperty::ScaleX(s) => match s.ratio() {
                 Some(r) => scale_x = Some(r),
-                None => state.push_unsupported(span, "`scale-x` must resolve to a numeric ratio in nitro-ui-renderer@0.3.0."),
+                None => state.push_unsupported(span, "`scale-x` must resolve to a numeric ratio in nitro-ui-renderer@0.4.0."),
             },
             StyleProperty::ScaleY(s) => match s.ratio() {
                 Some(r) => scale_y = Some(r),
-                None => state.push_unsupported(span, "`scale-y` must resolve to a numeric ratio in nitro-ui-renderer@0.3.0."),
+                None => state.push_unsupported(span, "`scale-y` must resolve to a numeric ratio in nitro-ui-renderer@0.4.0."),
             },
             StyleProperty::ScaleZ(s) => match s.ratio() {
                 Some(r) => scale_z = Some(r),
-                None => state.push_unsupported(span, "`scale-z` must resolve to a numeric ratio in nitro-ui-renderer@0.3.0."),
+                None => state.push_unsupported(span, "`scale-z` must resolve to a numeric ratio in nitro-ui-renderer@0.4.0."),
             },
             StyleProperty::Scale3d => explicit_scale_3d = true,
             StyleProperty::Scale(values) => {
                 let ratios: Vec<Option<f64>> = values.iter().map(|s| s.ratio()).collect();
                 if ratios.iter().any(Option::is_none) {
-                    state.push_unsupported(span, "`scale` must resolve to numeric ratios in nitro-ui-renderer@0.3.0.");
+                    state.push_unsupported(span, "`scale` must resolve to numeric ratios in nitro-ui-renderer@0.4.0.");
                 } else {
                     match ratios.as_slice() {
                         [Some(s)] => {
@@ -1336,7 +1349,7 @@ fn compile_property_group(
             }
             StyleProperty::Rotate(angle) | StyleProperty::RotateZ(angle) => match angle.degrees() {
                 Some(deg) => rotate_deg = Some(deg),
-                None => state.push_unsupported(span, "`rotate` must resolve to numeric degrees in nitro-ui-renderer@0.3.0."),
+                None => state.push_unsupported(span, "`rotate` must resolve to numeric degrees in nitro-ui-renderer@0.4.0."),
             },
             StyleProperty::RotateNone => rotate_deg = Some(0.0),
             StyleProperty::TransformNone => {
@@ -1352,11 +1365,11 @@ fn compile_property_group(
                     match func {
                         TransformFunction::TranslateX(d) => match dimension_px(d, theme) {
                             Some(px) => translate_x = Some(px),
-                            None => state.push_unsupported(span, "`translateX` must resolve to points in nitro-ui-renderer@0.3.0."),
+                            None => state.push_unsupported(span, "`translateX` must resolve to points in nitro-ui-renderer@0.4.0."),
                         },
                         TransformFunction::TranslateY(d) => match dimension_px(d, theme) {
                             Some(px) => translate_y = Some(px),
-                            None => state.push_unsupported(span, "`translateY` must resolve to points in nitro-ui-renderer@0.3.0."),
+                            None => state.push_unsupported(span, "`translateY` must resolve to points in nitro-ui-renderer@0.4.0."),
                         },
                         TransformFunction::Scale(s) => {
                             scale_x = Some(*s);
@@ -1366,11 +1379,11 @@ fn compile_property_group(
                         TransformFunction::ScaleY(s) => scale_y = Some(*s),
                         TransformFunction::Rotate(a) | TransformFunction::RotateZ(a) => match a.degrees() {
                             Some(deg) => rotate_deg = Some(deg),
-                            None => state.push_unsupported(span, "`rotate` must resolve to numeric degrees in nitro-ui-renderer@0.3.0."),
+                            None => state.push_unsupported(span, "`rotate` must resolve to numeric degrees in nitro-ui-renderer@0.4.0."),
                         },
                         other => state.push_unsupported(
                             span,
-                            format!("Transform function `{other:?}` is not supported by nitro-ui-renderer@0.3.0."),
+                            format!("Transform function `{other:?}` is not supported by nitro-ui-renderer@0.4.0."),
                         ),
                     }
                 }
@@ -1380,14 +1393,14 @@ fn compile_property_group(
                 if host != HostKind::Text {
                     state.push_unsupported(
                         span,
-                        "`text-<color>` belongs on `<Text>` in nitro-ui-renderer@0.3.0 (`View` does not inherit text props).",
+                        "`text-<color>` belongs on `<Text>` in nitro-ui-renderer@0.4.0 (`View` does not inherit text props).",
                     );
                 } else if let Some(packed) = resolve_nitro_color_u32(color, theme) {
                     ChannelProps::set(&mut out.text_props, "color", format_hex_u32(packed));
                 } else {
                     state.push_unsupported(
                         span,
-                        format!("Text colour `{color:?}` cannot be resolved to 0xRRGGBBAA for nitro-ui-renderer@0.3.0."),
+                        format!("Text colour `{color:?}` cannot be resolved to 0xRRGGBBAA for nitro-ui-renderer@0.4.0."),
                     );
                 }
             }
@@ -1395,19 +1408,19 @@ fn compile_property_group(
                 if host != HostKind::Text {
                     state.push_unsupported(
                         span,
-                        "`text-<size>` belongs on `<Text>` in nitro-ui-renderer@0.3.0.",
+                        "`text-<size>` belongs on `<Text>` in nitro-ui-renderer@0.4.0.",
                     );
                 } else if let Some(px) = length_px(len, theme) {
                     ChannelProps::set(&mut out.text_props, "fontSize", format_num(px));
                 } else {
-                    state.push_unsupported(span, "Non-pixel `font-size` is unsupported on nitro-ui-renderer@0.3.0.");
+                    state.push_unsupported(span, "Non-pixel `font-size` is unsupported on nitro-ui-renderer@0.4.0.");
                 }
             }
             StyleProperty::FontWeight(weight) => {
                 if host != HostKind::Text {
                     state.push_unsupported(
                         span,
-                        "`font-<weight>` belongs on `<Text>` in nitro-ui-renderer@0.3.0.",
+                        "`font-<weight>` belongs on `<Text>` in nitro-ui-renderer@0.4.0.",
                     );
                 } else {
                     match weight.native(theme) {
@@ -1417,7 +1430,7 @@ fn compile_property_group(
                         Some(700) => ChannelProps::set(&mut out.text_props, "fontWeight", "'bold'".into()),
                         other => state.push_unsupported(
                             span,
-                            format!("`font-weight: {other:?}` is not in nitro-ui-renderer@0.3.0's `FontWeight` union (`'regular' | 'medium' | 'semibold' | 'bold'`)."),
+                            format!("`font-weight: {other:?}` is not in nitro-ui-renderer@0.4.0's `FontWeight` union (`'regular' | 'medium' | 'semibold' | 'bold'`)."),
                         ),
                     }
                 }
@@ -1426,19 +1439,19 @@ fn compile_property_group(
                 if host != HostKind::Text {
                     state.push_unsupported(
                         span,
-                        "`leading-*` belongs on `<Text>` in nitro-ui-renderer@0.3.0.",
+                        "`leading-*` belongs on `<Text>` in nitro-ui-renderer@0.4.0.",
                     );
                 } else {
                     match lh {
                         LineHeight::Length(len) | LineHeight::FontDefault(len) => match length_px(len, theme) {
                             Some(px) => ChannelProps::set(&mut out.text_props, "lineHeight", format_num(px)),
-                            None => state.push_unsupported(span, "Non-pixel `line-height` is unsupported on nitro-ui-renderer@0.3.0."),
+                            None => state.push_unsupported(span, "Non-pixel `line-height` is unsupported on nitro-ui-renderer@0.4.0."),
                         },
                         LineHeight::Ratio(ratio) => match resolved_font_size {
                             Some(fs) => ChannelProps::set(&mut out.text_props, "lineHeight", format_num(fs * ratio)),
                             None => state.push_unsupported(
                                 span,
-                                "Unitless `leading-*` requires an explicit `text-<size>` on the same `<Text>` in nitro-ui-renderer@0.3.0.",
+                                "Unitless `leading-*` requires an explicit `text-<size>` on the same `<Text>` in nitro-ui-renderer@0.4.0.",
                             ),
                         },
                     }
@@ -1449,7 +1462,7 @@ fn compile_property_group(
                 if host != HostKind::Text {
                     state.push_unsupported(
                         span,
-                        "`text-left/center/right/justify` belongs on `<Text>` in nitro-ui-renderer@0.3.0.",
+                        "`text-left/center/right/justify` belongs on `<Text>` in nitro-ui-renderer@0.4.0.",
                     );
                 } else {
                     let val = match align {
@@ -1463,7 +1476,7 @@ fn compile_property_group(
                         Some(v) => ChannelProps::set(&mut out.text_props, "textAlign", v.to_string()),
                         None => state.push_unsupported(
                             span,
-                            format!("`text-align: {align:?}` is not supported by nitro-ui-renderer@0.3.0."),
+                            format!("`text-align: {align:?}` is not supported by nitro-ui-renderer@0.4.0."),
                         ),
                     }
                 }
@@ -1472,14 +1485,14 @@ fn compile_property_group(
                 if host != HostKind::Text {
                     state.push_unsupported(
                         span,
-                        "`line-clamp-*` belongs on `<Text>` in nitro-ui-renderer@0.3.0.",
+                        "`line-clamp-*` belongs on `<Text>` in nitro-ui-renderer@0.4.0.",
                     );
                 } else {
                     match clamp {
                         None => ChannelProps::set(&mut out.text_props, "numberOfLines", "0".into()),
                         Some(c) => match c.lines() {
                             Some(n) => ChannelProps::set(&mut out.text_props, "numberOfLines", n.to_string()),
-                            None => state.push_unsupported(span, "Arbitrary `line-clamp` is unsupported on nitro-ui-renderer@0.3.0."),
+                            None => state.push_unsupported(span, "Arbitrary `line-clamp` is unsupported on nitro-ui-renderer@0.4.0."),
                         },
                     }
                 }
@@ -1488,7 +1501,7 @@ fn compile_property_group(
                 if host != HostKind::Text {
                     state.push_unsupported(
                         span,
-                        "`truncate`/`text-ellipsis`/`text-clip` belongs on `<Text>` in nitro-ui-renderer@0.3.0.",
+                        "`truncate`/`text-ellipsis`/`text-clip` belongs on `<Text>` in nitro-ui-renderer@0.4.0.",
                     );
                 } else {
                     let val = match to {
@@ -1524,7 +1537,7 @@ fn compile_property_group(
                 }
                 other => state.push_unsupported(
                     span,
-                    format!("`flex-wrap: {other}` is not supported by nitro-ui-renderer@0.3.0."),
+                    format!("`flex-wrap: {other}` is not supported by nitro-ui-renderer@0.4.0."),
                 ),
             },
             // Safe-area insets (`pt-[env(safe-area-inset-top)]`, etc.) lower to `useSafeAreaInsets()`.
@@ -1540,7 +1553,7 @@ fn compile_property_group(
             other => {
                 state.push_unsupported(
                     span,
-                    format!("`{}` is not supported by nitro-ui-renderer@0.3.0.", describe_property(other)),
+                    format!("`{}` is not supported by nitro-ui-renderer@0.4.0.", describe_property(other)),
                 );
             }
         }
@@ -1604,7 +1617,7 @@ fn compile_property_group(
         (None, None, None, true) => {
             state.push_unsupported(
                 span,
-                "`scale-3d` without `scale-*` axes has no standalone transform target on nitro-ui-renderer@0.3.0.",
+                "`scale-3d` without `scale-*` axes has no standalone transform target on nitro-ui-renderer@0.4.0.",
             );
         }
         (Some(x), Some(y), None, false) if (x - y).abs() < 1e-9 => {
@@ -1669,7 +1682,7 @@ fn refuse_unpaired_inline(
         state.push_unsupported(
             span,
             format!(
-                "Directional logical `{css_name}` is not supported by nitro-ui-renderer@0.3.0 `LayoutStyleProps` (physical `left`/`right` and symmetric `px-*`/`mx-*`/`inset-x-*` only)."
+                "Directional logical `{css_name}` is not supported by nitro-ui-renderer@0.4.0 `LayoutStyleProps` (physical `left`/`right` and symmetric `px-*`/`mx-*`/`inset-x-*` only)."
             ),
         );
     }
@@ -1691,7 +1704,7 @@ fn set_layout_len(
             Some(px) => ChannelProps::set(&mut out.layout, nitro_key, format_num(px)),
             None => state.push_unsupported(
                 span,
-                format!("`{css_name}` length cannot be resolved statically to points for nitro-ui-renderer@0.3.0."),
+                format!("`{css_name}` length cannot be resolved statically to points for nitro-ui-renderer@0.4.0."),
             ),
         },
         Dimension::Percent(pct) => {
@@ -1707,14 +1720,14 @@ fn set_layout_len(
             } else {
                 state.push_unsupported(
                     span,
-                    format!("`{css_name}: {css}` is not supported by nitro-ui-renderer@0.3.0 `LayoutStyleProps`."),
+                    format!("`{css_name}: {css}` is not supported by nitro-ui-renderer@0.4.0 `LayoutStyleProps`."),
                 );
             }
         }
         other => {
             state.push_unsupported(
                 span,
-                format!("`{css_name}: {other:?}` is not accepted by nitro-ui-renderer@0.3.0 `LayoutStyleProps`."),
+                format!("`{css_name}: {other:?}` is not accepted by nitro-ui-renderer@0.4.0 `LayoutStyleProps`."),
             );
         }
     }
@@ -1732,7 +1745,7 @@ fn record_border_width(
         Some(px) => sides[side] = Some(px),
         None => state.push_unsupported(
             span,
-            "Non-pixel border width is unsupported on nitro-ui-renderer@0.3.0.",
+            "Non-pixel border width is unsupported on nitro-ui-renderer@0.4.0.",
         ),
     }
 }
@@ -1754,7 +1767,7 @@ fn finalize_border_widths(
     }
     state.push_unsupported(
         span,
-        "Per-side border widths (`border-t-*`, `border-b-*`, etc.) are not supported by nitro-ui-renderer@0.3.0 (`layout.borderWidth` is uniform only).",
+        "Per-side border widths (`border-t-*`, `border-b-*`, etc.) are not supported by nitro-ui-renderer@0.4.0 (`layout.borderWidth` is uniform only).",
     );
 }
 
@@ -1796,7 +1809,7 @@ fn finalize_border_colors(
     }
     state.push_unsupported(
         span,
-        "Per-side border colours are not supported by nitro-ui-renderer@0.3.0 (`style.borderColor` is uniform only).",
+        "Per-side border colours are not supported by nitro-ui-renderer@0.4.0 (`style.borderColor` is uniform only).",
     );
 }
 
@@ -1814,7 +1827,7 @@ fn record_corner_radius(
         Some(px) => corners[corner] = Some(px),
         None => state.push_unsupported(
             span,
-            format!("Corner radius `{radius:?}` cannot be lowered to numeric `cornerRadius` in nitro-ui-renderer@0.3.0."),
+            format!("Corner radius `{radius:?}` cannot be lowered to numeric `cornerRadius` in nitro-ui-renderer@0.4.0."),
         ),
     }
 }
@@ -1844,7 +1857,7 @@ fn finalize_corner_radii(
     if !all_equal {
         state.push_unsupported(
             span,
-            "Distinct per-corner radii are not supported by nitro-ui-renderer@0.3.0 (`cornerRadius` is scalar with `maskedCorners`).",
+            "Distinct per-corner radii are not supported by nitro-ui-renderer@0.4.0 (`cornerRadius` is scalar with `maskedCorners`).",
         );
         return;
     }
@@ -1882,14 +1895,14 @@ fn finalize_gradient(
     if !matches!(host, HostKind::View | HostKind::PressableView) {
         state.push_unsupported(
             span,
-            "`LinearGradientBackground` is supported on `<View>` only in nitro-ui-renderer@0.3.0.",
+            "`LinearGradientBackground` is supported on `<View>` only in nitro-ui-renderer@0.4.0.",
         );
         return;
     }
     if *gkind != GradientKind::Linear {
         state.push_unsupported(
             span,
-            format!("`{}` gradients are not supported by nitro-ui-renderer@0.3.0 (linear gradients only).", gkind.css()),
+            format!("`{}` gradients are not supported by nitro-ui-renderer@0.4.0 (linear gradients only).", gkind.css()),
         );
         return;
     }
@@ -1996,7 +2009,7 @@ fn finalize_shadows(
             // report explicitly so they are never silently dropped.
             state.push_unsupported(
                 span,
-                "Shadow or ring colour modifier without a matching shadow/ring width has no standalone target on nitro-ui-renderer@0.3.0.",
+                "Shadow or ring colour modifier without a matching shadow/ring width has no standalone target on nitro-ui-renderer@0.4.0.",
             );
         }
         return;
@@ -2004,7 +2017,7 @@ fn finalize_shadows(
     if !matches!(host, HostKind::View | HostKind::PressableView) {
         state.push_unsupported(
             span,
-            "`boxShadow` is supported on `<View>` (`ContainerView`) only in nitro-ui-renderer@0.3.0.",
+            "`boxShadow` is supported on `<View>` (`ContainerView`) only in nitro-ui-renderer@0.4.0.",
         );
         return;
     }
@@ -2451,6 +2464,29 @@ export function Card() {
         assert!(out.jsx.contains("fontSize={18}"));
         assert!(out.jsx.contains("fontWeight={'bold'}"));
         assert!(out.jsx.contains("textAlign={'center'}"));
+    }
+
+    #[test]
+    fn a_text_that_is_always_one_line_uses_the_core_text_renderer() {
+        let one = |class: &str| {
+            compile(&format!(
+                "import {{ Text }} from '@hozo/core'\nexport function T() {{\n  return <Text className=\"{class}\">x</Text>\n}}\n"
+            ))
+            .jsx
+        };
+        for class in ["truncate", "line-clamp-1", "whitespace-nowrap"] {
+            assert!(one(class).contains("iosRenderer=\"core-text\""), "{class}");
+        }
+        // The renderer is fixed at mount, so a line limit that can change,
+        // or one above 1, keeps the default.
+        for class in [
+            "line-clamp-2",
+            "truncate dark:line-clamp-2",
+            "dark:truncate",
+            "text-lg",
+        ] {
+            assert!(!one(class).contains("iosRenderer"), "{class}");
+        }
     }
 
     #[test]

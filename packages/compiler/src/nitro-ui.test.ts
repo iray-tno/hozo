@@ -63,7 +63,7 @@ export function Action({ onSave, busy }: { onSave: () => void; busy: boolean }) 
   assert.ok(component.diagnostics.some((d) => d.code === 'A11Y_NAME_NOT_FORWARDED'))
 })
 
-test('compileNitroUi reports unsupported v0.3.0 properties and variants explicitly', () => {
+test('compileNitroUi reports unsupported v0.4.0 properties and variants explicitly', () => {
   const source = `
 import { View, Text } from '@hozo/core'
 

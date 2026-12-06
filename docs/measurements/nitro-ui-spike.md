@@ -3,6 +3,17 @@
 Measured on `2026-12-03` against [`margelo/nitro-ui@0.3.0`](https://github.com/margelo/nitro-ui)
 (`nitro-ui-renderer@0.3.0`, `nitro-ui-bundler@0.3.0`, MIT) and `tailwindcss@4.3.3` on Hozo `main`.
 
+## Update: `0.4.0` (2026-12-06, #2586)
+
+The contract and the lowering now target `nitro-ui-renderer@0.4.0`. The catalog measurement below was run again against it, and every number in section 1 is unchanged: 0.4.0 closes none of the gaps listed in section 4. The latency in section 2 was not measured again; it is still the 0.3.0 run.
+
+What 0.4.0 changed that the lowering uses:
+
+- A `Text` that is always one line (`truncate`, `line-clamp-1`, `whitespace-nowrap`, with no condition on the line limit) gets `iosRenderer="core-text"`, the single-line iOS renderer 0.4.0 added. It is fixed when the view mounts, which is why a conditional line limit keeps the default.
+- The contract gained `onScroll` on `ScrollView`, `androidEnableHardwareBitmap` on `Image` and `androidBoxShadowRenderer` on `View`. The lowering emits none of them.
+
+Accessibility, the reason for the verdict, is still missing from 0.4.0. It is under review upstream as a stack of pull requests on margelo/nitro-ui#838.
+
 ## Verdict: **WAIT (technically viable, gated on upstream NitroUI accessibility API)**
 
 `hozo_ir` maps cleanly and faster to NitroUI's 3-channel prop model (`layout` / `style` / top-level `Text`

@@ -2,7 +2,7 @@
   "name": "@hozo/example-nitro-ui-spike",
   "private": true,
   "version": "0.0.0",
-  "description": "Spike harness measuring hozo_ir compatibility and Rolldown lowering for NitroUI v0.3.0 (#2532).",
+  "description": "Spike harness measuring hozo_ir compatibility and Rolldown lowering for NitroUI v0.4.0 (#2532).",
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p . --noEmit",

@@ -1164,7 +1164,7 @@ export function compileNative(source: string): CompiledNativeComponent[] {
   return loadNative().compileNative(source)
 }
 
-/** @internal Output of the experimental NitroUI (`nitro-ui-renderer@0.3.0`) lowering spike (#2532). */
+/** @internal Output of the experimental NitroUI (`nitro-ui-renderer@0.4.0`) lowering spike (#2532). */
 export interface CompiledNitroUiComponent {
   jsx: string
   prelude: string[]
@@ -1176,7 +1176,7 @@ export interface CompiledNitroUiComponent {
   spanEnd: number
 }
 
-/** @internal Experimental `hozo_ir` -> `nitro-ui-renderer@0.3.0` lowering spike (#2532). */
+/** @internal Experimental `hozo_ir` -> `nitro-ui-renderer@0.4.0` lowering spike (#2532). */
 export function compileNitroUi(source: string): CompiledNitroUiComponent[] {
   return loadNative().compileNitroUi(source)
 }
