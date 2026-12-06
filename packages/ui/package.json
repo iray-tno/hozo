@@ -30,6 +30,7 @@
     "./markdown": "./src/markdown.tsx",
     "./theme.css": "./src/theme.css",
     "./hozo.manifest.json": "./hozo.manifest.json",
+    "./spec.json": "./spec.json",
     "./package.json": "./package.json"
   },
   "files": [
@@ -38,6 +39,7 @@
     "!src/**/*.hozo.css",
     "hozo.manifest.json",
     "COMPONENTS.md",
+    "spec.json",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
     "!src/**/*.bench.ts"

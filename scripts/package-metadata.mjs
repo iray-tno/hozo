@@ -159,12 +159,13 @@ const PACKAGES = {
       './markdown': './src/markdown.tsx',
       './theme.css': './src/theme.css',
       './hozo.manifest.json': './hozo.manifest.json',
+      './spec.json': './spec.json',
     },
     // Local consumer builds can leave generated CSS next to the source. It
     // belongs to that consumer's theme, not the source-distributed tarball.
     // The manifest is what a caller's build reads instead of the source
     // (#950); `scripts/component-manifests.mjs` keeps it current.
-    files: ['src', '!src/**/*.hozo.css', 'hozo.manifest.json', 'COMPONENTS.md'],
+    files: ['src', '!src/**/*.hozo.css', 'hozo.manifest.json', 'COMPONENTS.md', 'spec.json'],
     hozo: { manifest: './hozo.manifest.json' },
     sideEffects: ['./src/**/*.css'],
     keywords: ['react-native', 'react', 'design-system', 'tailwind', 'accessibility'],
