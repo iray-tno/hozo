@@ -29,8 +29,8 @@ export function AgentPanel() {
 
 ## Catalog and protocol features
 
-- **16 semantic components** backed by `@hozo/ui` and `@hozo/core`: `Stack`, `Card`, `Text` (with safe Markdown), `Alert`, `Badge`, `Separator`, `Tabs`, `Button`, `TextField`, `TextArea`, `Select`, `MultiSelect`, `Slider`, `CheckBox`, `Switch`, and `RadioGroup`.
-- **Client-side validation (`checks`)** on `TextField`, `TextArea`, `Select`, `MultiSelect`, `Slider`, `CheckBox`, `Switch`, and `RadioGroup` with 9 built-in functions (`and`, `or`, `not`, `required`, `regex`, `length`, `numeric`, `email`, `formatString`) and tree-scoped `store.validateSurface(surfaceId, rootId?)`.
+- **19 semantic components** backed by `@hozo/ui` and `@hozo/core`: `Stack`, `Card`, `Text` (with safe Markdown), `Alert`, `Badge`, `Separator`, `Tabs`, `Accordion`, `Modal`, `Button`, `TextField`, `TextArea`, `Select`, `MultiSelect`, `Slider`, `DateTimeInput`, `CheckBox`, `Switch`, and `RadioGroup`.
+- **Client-side validation (`checks`)** on `TextField`, `TextArea`, `Select`, `MultiSelect`, `Slider`, `DateTimeInput`, `CheckBox`, `Switch`, and `RadioGroup` with 9 built-in functions (`and`, `or`, `not`, `required`, `regex`, `length`, `numeric`, `email`, `formatString`) and tree-scoped `store.validateSurface(surfaceId, rootId?)`.
 - **`sendDataModel`**: when `createSurface.sendDataModel` is `true`, dispatched actions include a cloned snapshot of the surface's `dataModel`.
 - **DOM-free JSONL / SSE streaming**: `createA2uiJsonlParser`, `createA2uiSseParser`, and `consumeA2uiStream(store, source, { format, signal })` work identically across Web, Node, and React Native (Hermes).
 - **Catalog extension**: layer domain-specific components onto `hozoUiCatalog` and `hozoUiSchemaCatalog` with `extendA2uiCatalog` / `extendA2uiSchemaCatalog`.

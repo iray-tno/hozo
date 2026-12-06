@@ -385,11 +385,14 @@ test('exportCatalogJsonSchema emits JSON Schema 2020-12 with bounded semantic en
   assert.equal(doc.catalogId, HOZO_A2UI_CATALOG_ID)
   assert.equal(doc.protocolVersion, '1.0')
   assert.deepEqual(Object.keys(doc.components).sort(), [
+    'Accordion',
     'Alert',
     'Badge',
     'Button',
     'Card',
     'CheckBox',
+    'DateTimeInput',
+    'Modal',
     'MultiSelect',
     'RadioGroup',
     'Select',

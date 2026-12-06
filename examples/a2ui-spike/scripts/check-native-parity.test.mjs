@@ -63,8 +63,14 @@ async function buildNativeCatalogHarness() {
   const compiler = createCompiler(theme)
   const cache = openCandidateCache()
   for (const rel of [
+    'packages/ui/src/accordion.tsx',
     'packages/ui/src/button.tsx',
+    'packages/ui/src/calendar-day.tsx',
+    'packages/ui/src/calendar-look.ts',
     'packages/ui/src/card.tsx',
+    'packages/ui/src/date-picker.tsx',
+    'packages/ui/src/date-time-picker.tsx',
+    'packages/ui/src/dialog.tsx',
     'packages/ui/src/field.tsx',
     'packages/ui/src/input.tsx',
     'packages/ui/src/listbox.tsx',
@@ -75,6 +81,7 @@ async function buildNativeCatalogHarness() {
     'packages/ui/src/status.tsx',
     'packages/ui/src/tabs.tsx',
     'packages/ui/src/text-area.tsx',
+    'packages/ui/src/time-picker.tsx',
     'packages/ui/src/toggle.tsx',
     'packages/a2ui/src/hozo-catalog.tsx',
   ]) {
@@ -181,8 +188,12 @@ async function buildNativeCatalogHarness() {
           }))
           builder.onLoad({ filter: /.*/, namespace: 'hozo-ui-subset' }, () => ({
             contents: [
+              `export { HozoAccordion as Accordion } from ${JSON.stringify(filename('packages/ui/src/accordion.tsx'))};`,
               `export { HozoButton as Button } from ${JSON.stringify(filename('packages/ui/src/button.tsx'))};`,
               `export { HozoCard as Card } from ${JSON.stringify(filename('packages/ui/src/card.tsx'))};`,
+              `export { HozoDatePicker as DatePicker } from ${JSON.stringify(filename('packages/ui/src/date-picker.tsx'))};`,
+              `export { HozoDateTimePicker as DateTimePicker } from ${JSON.stringify(filename('packages/ui/src/date-time-picker.tsx'))};`,
+              `export { Dialog } from ${JSON.stringify(filename('packages/ui/src/dialog.tsx'))};`,
               `export { HozoStack as Stack } from ${JSON.stringify(filename('packages/ui/src/stack.tsx'))};`,
               `export { HozoAlert as Alert, HozoBadge as Badge } from ${JSON.stringify(filename('packages/ui/src/status.tsx'))};`,
               `export { HozoField as Field } from ${JSON.stringify(filename('packages/ui/src/field.tsx'))};`,
@@ -194,6 +205,7 @@ async function buildNativeCatalogHarness() {
               `export { HozoCheckbox as Checkbox, HozoSwitch as Switch } from ${JSON.stringify(filename('packages/ui/src/toggle.tsx'))};`,
               `export { HozoTabs as Tabs } from ${JSON.stringify(filename('packages/ui/src/tabs.tsx'))};`,
               `export { HozoTextArea as TextArea } from ${JSON.stringify(filename('packages/ui/src/text-area.tsx'))};`,
+              `export { HozoTimePicker as TimePicker } from ${JSON.stringify(filename('packages/ui/src/time-picker.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
@@ -235,7 +247,9 @@ async function buildNativeCatalogHarness() {
           }))
           builder.onLoad({ filter: /.*/, namespace: 'hozo-patterns-subset' }, () => ({
             contents: [
+              `export { HozoAccordion as Accordion } from ${JSON.stringify(filename('packages/patterns/src/accordion.native.tsx'))};`,
               `export { HozoAlert as Alert } from ${JSON.stringify(filename('packages/patterns/src/alert.native.tsx'))};`,
+              `export { Dialog } from ${JSON.stringify(filename('packages/patterns/src/dialog.native.tsx'))};`,
               `export { HozoListbox as Listbox } from ${JSON.stringify(filename('packages/patterns/src/listbox.native.tsx'))};`,
               `export { HozoRadioGroup as RadioGroup } from ${JSON.stringify(filename('packages/patterns/src/radio.native.tsx'))};`,
               `export { HozoSlider as Slider } from ${JSON.stringify(filename('packages/patterns/src/slider.native.tsx'))};`,
@@ -252,9 +266,12 @@ async function buildNativeCatalogHarness() {
           }))
           builder.onLoad({ filter: /.*/, namespace: 'hozo-form-subset' }, () => ({
             contents: [
+              `export { HozoDatePicker as DatePicker } from ${JSON.stringify(filename('packages/form/src/date-picker.native.tsx'))};`,
+              `export { HozoDateTimePicker as DateTimePicker } from ${JSON.stringify(filename('packages/form/src/date-time-picker.native.tsx'))};`,
               `export { Field } from ${JSON.stringify(filename('packages/form/src/field.native.tsx'))};`,
               `export { HozoNativeSelect as NativeSelect } from ${JSON.stringify(filename('packages/form/src/native-select.native.tsx'))};`,
               `export { HozoTextArea as TextArea } from ${JSON.stringify(filename('packages/form/src/text-area.native.tsx'))};`,
+              `export { HozoTimePicker as TimePicker } from ${JSON.stringify(filename('packages/form/src/time-picker.native.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
@@ -268,9 +285,10 @@ async function buildNativeCatalogHarness() {
           }))
           builder.onLoad({ filter: /.*/, namespace: 'hozo-behaviors-subset' }, () => ({
             contents: [
-              `export { useHozoMessage } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
+              `export { useHozoI18n, useHozoMessage } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
               `export { hozoTextChildren } from ${JSON.stringify(filename('packages/behaviors/src/text-child.native.tsx'))};`,
               `export { useAnnounce } from ${JSON.stringify(filename('packages/behaviors/src/live-region.native.tsx'))};`,
+              `export { shouldRestoreFocus } from ${JSON.stringify(filename('packages/behaviors/src/focus-scope.native.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
@@ -349,7 +367,7 @@ async function buildNativeCatalogHarness() {
           builder.onLoad(
             {
               filter:
-                /[/\\](?:ui[/\\]src[/\\](?:button|card|code-block|field|input|listbox|markdown|native-select|radio|slider|stack|status|tabs|text-area|toggle)|a2ui[/\\]src[/\\]hozo-catalog)\.tsx$/,
+                /[/\\](?:ui[/\\]src[/\\](?:accordion|button|calendar-day|card|code-block|date-picker|date-time-picker|dialog|field|input|listbox|markdown|native-select|radio|slider|stack|status|tabs|text-area|time-picker|toggle)|a2ui[/\\]src[/\\]hozo-catalog)\.tsx$/,
             },
             ({ path: file }) => ({
               // Null for a module with nothing to compile, such as `field.tsx`.
@@ -388,7 +406,14 @@ async function buildNativeCatalogHarness() {
             inOut: (fn) => fn,
           },
           Platform: { OS: 'android' },
-          AccessibilityInfo: { announceForAccessibility: (msg) => announcements.push(msg) },
+          AppState: {
+            addEventListener: () => ({ remove: () => {} }),
+          },
+          findNodeHandle: (target) => (target ? 1 : null),
+          AccessibilityInfo: {
+            announceForAccessibility: (msg) => announcements.push(msg),
+            setAccessibilityFocus: () => {},
+          },
           I18nManager: { isRTL: false },
           StyleSheet: { flatten: flat, create: (styles) => styles },
         }
@@ -408,7 +433,10 @@ async function buildNativeCatalogHarness() {
         return { hozoClasses, hozoClassTransitions: {}, hozoPreflight: {} }
       }
       if (name === '@hozo/core/generated/animated' || name === '@hozo/engine/generated/animated') {
-        return { HozoAnimated: NativeView }
+        return {
+          HozoAnimated: NativeView,
+          PresenceContext: React.createContext(null),
+        }
       }
       if (name === 'react' || name === 'react/jsx-runtime' || name === 'zod') return require(name)
       throw new Error(`Unexpected external require in Native harness: ${name}`)
@@ -1532,6 +1560,236 @@ test('TextArea, Select, MultiSelect, and Slider have Web and Native parity', {
         channels: ['slack', 'pagerduty'],
         canary: 15,
       },
+    })
+  } finally {
+    await page.close()
+  }
+})
+
+test('DateTimeInput, Accordion, and Modal have Web and Native parity', {
+  skip: !executablePath,
+}, async (t) => {
+  const messages = [
+    {
+      version: '1.0',
+      createSurface: {
+        surfaceId: SURFACE_ID,
+        catalogId: 'urn:hozo:a2ui:ui:v1',
+        sendDataModel: true,
+        components: [
+          {
+            id: 'root',
+            component: 'Stack',
+            gap: 'normal',
+            children: ['release_date', 'release_time', 'audit_acc', 'confirm_modal'],
+          },
+          {
+            id: 'release_date',
+            component: 'DateTimeInput',
+            label: 'Release date',
+            mode: 'date',
+            value: { '@path': '/schedule/date' },
+            min: '2026-12-01',
+            max: '2026-12-31',
+            checks: [
+              {
+                condition: {
+                  '@call': 'regex',
+                  args: { value: { '@path': '/schedule/date' }, pattern: '^2026-12-1[5-9]$' },
+                },
+                message: 'Choose December 15 or later.',
+              },
+            ],
+          },
+          {
+            id: 'release_time',
+            component: 'DateTimeInput',
+            label: 'Window time',
+            mode: 'time',
+            value: { '@path': '/schedule/time' },
+          },
+          {
+            id: 'audit_acc',
+            component: 'Accordion',
+            items: [
+              { id: 'audit', title: 'Audit details', child: 'audit_body' },
+              { id: 'rollback', title: 'Rollback notes', child: 'rollback_body' },
+            ],
+          },
+          {
+            id: 'audit_body',
+            component: 'Text',
+            text: 'Signed by release CI.',
+          },
+          {
+            id: 'rollback_body',
+            component: 'Text',
+            text: 'Automatic rollback in 5m.',
+          },
+          {
+            id: 'confirm_modal',
+            component: 'Modal',
+            title: 'Confirm schedule',
+            triggerLabel: 'Review schedule',
+            triggerTone: 'accent',
+            closeLabel: 'Dismiss',
+            open: { '@path': '/modalOpen' },
+            content: 'modal_body',
+          },
+          {
+            id: 'modal_body',
+            component: 'Stack',
+            gap: 'tight',
+            children: ['modal_summary', 'confirm_btn'],
+          },
+          {
+            id: 'modal_summary',
+            component: 'Text',
+            text: {
+              '@call': 'formatString',
+              args: {
+                template: 'Scheduled {date} at {time}',
+                values: {
+                  date: { '@path': '/schedule/date' },
+                  time: { '@path': '/schedule/time' },
+                },
+              },
+            },
+          },
+          {
+            id: 'confirm_btn',
+            component: 'Button',
+            label: 'Confirm schedule',
+            tone: 'accent',
+            action: {
+              event: {
+                name: 'confirm_schedule',
+                context: {
+                  date: { '@path': '/schedule/date' },
+                  time: { '@path': '/schedule/time' },
+                },
+              },
+            },
+          },
+        ],
+        dataModel: {
+          schedule: { date: '2026-12-10', time: '09:30' },
+          modalOpen: false,
+        },
+      },
+    },
+  ]
+
+  // 1. Native run
+  const nativeActions = []
+  const store = createA2uiStore({
+    catalogs: [nativeHarness.hozoUiCatalog],
+    onAction: (action) => nativeActions.push(action),
+    now: () => '2026-11-25T00:00:00.000Z',
+  })
+  assert.deepEqual(store.processMessages(messages), [])
+  let tree
+  await act(() => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+  })
+  t.after(() => act(() => tree.unmount()))
+
+  const textOf = (node) =>
+    (node.children ?? [])
+      .map((child) => (typeof child === 'string' ? child : textOf(child)))
+      .join('')
+  const nativeTexts = () => tree.root.findAllByType('NativeText').map(textOf)
+
+  assert.ok(nativeTexts().includes('Choose December 15 or later.'))
+  assert.equal(nativeTexts().includes('Signed by release CI.'), false)
+
+  // Pick December 15 on Native DatePicker
+  const dateTrigger = tree.root
+    .findAllByType('NativePressable')
+    .find((n) => n.props.accessibilityLabel === 'Release date')
+  assert.ok(dateTrigger, 'Native DatePicker renders trigger')
+  await act(() => dateTrigger.props.onPress())
+  const day15 = tree.root.findAllByType('NativePressable').find((n) => textOf(n) === '15')
+  assert.ok(day15, 'Native calendar renders day 15')
+  await act(() => day15.props.onPress())
+  assert.equal(store.getSurface(SURFACE_ID)?.dataModel.schedule.date, '2026-12-15')
+  assert.equal(nativeTexts().includes('Choose December 15 or later.'), false)
+
+  // Increment hour on Native TimePicker (09:30 -> 10:30)
+  const incHour = tree.root
+    .findAllByType('NativePressable')
+    .find((n) => n.props.accessibilityLabel === 'Increase Hour')
+  assert.ok(incHour, 'Native TimePicker renders Increase Hour stepper')
+  await act(() => incHour.props.onPress())
+  assert.equal(store.getSurface(SURFACE_ID)?.dataModel.schedule.time, '10:30')
+
+  // Expand Accordion section on Native
+  const accTrigger = tree.root
+    .findAllByType('NativePressable')
+    .find((n) => textOf(n) === 'Audit details')
+  assert.ok(accTrigger, 'Native Accordion renders Audit details trigger')
+  await act(() => accTrigger.props.onPress())
+  assert.ok(nativeTexts().includes('Signed by release CI.'))
+
+  // Open Modal on Native via trigger, confirm action inside, then dismiss
+  const modalTrigger = tree.root
+    .findAllByType('NativePressable')
+    .find((n) => n.props.accessibilityRole === 'button' && textOf(n) === 'Review schedule')
+  assert.ok(modalTrigger, 'Native Modal renders trigger button')
+  await act(() => modalTrigger.props.onPress())
+  assert.equal(store.getSurface(SURFACE_ID)?.dataModel.modalOpen, true)
+  assert.ok(nativeTexts().includes('Scheduled 2026-12-15 at 10:30'))
+
+  const confirmBtn = tree.root
+    .findAllByType('NativePressable')
+    .find((n) => n.props.accessibilityRole === 'button' && textOf(n) === 'Confirm schedule')
+  assert.ok(confirmBtn, 'Native Modal renders inner confirm button')
+  await act(() => confirmBtn.props.onPress())
+
+  const dismissBtn = tree.root
+    .findAllByType('NativePressable')
+    .find((n) => n.props.accessibilityRole === 'button' && textOf(n) === 'Dismiss')
+  await act(() => dismissBtn.props.onPress())
+  assert.equal(store.getSurface(SURFACE_ID)?.dataModel.modalOpen, false)
+
+  // 2. Web Chromium run on the exact same A2UI messages
+  const page = await browser.newPage()
+  try {
+    await page.goto(baseUrl, { waitUntil: 'networkidle' })
+    assert.deepEqual(
+      await page.evaluate((payload) => window.__a2uiSpike.load(payload), messages),
+      [],
+    )
+    await page.getByText('Choose December 15 or later.').waitFor()
+
+    // Pick December 15 on Web DatePicker (locale-agnostic cell match)
+    await page.getByRole('button', { name: 'Release date' }).click()
+    await page.getByRole('gridcell').filter({ hasText: /^15$/ }).first().click()
+    assert.equal(await page.getByText('Choose December 15 or later.').count(), 0)
+
+    // Increment hour on Web TimePicker (09:30 -> 10:30)
+    const hourSpin = page.getByRole('spinbutton', { name: 'Hour' })
+    await hourSpin.focus()
+    await page.keyboard.press('ArrowUp')
+
+    // Expand Accordion section on Web
+    await page.getByRole('button', { name: 'Audit details' }).click()
+    await page.getByText('Signed by release CI.').waitFor()
+
+    // Open Modal on Web, verify content, dispatch action, dismiss
+    await page.getByRole('button', { name: 'Review schedule' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Confirm schedule' })
+    await dialog.waitFor()
+    await dialog.getByText('Scheduled 2026-12-15 at 10:30').waitFor()
+    await dialog.getByRole('button', { name: 'Confirm schedule' }).click()
+    await dialog.getByRole('button', { name: 'Dismiss' }).click()
+    await dialog.waitFor({ state: 'hidden' })
+
+    const webActions = await page.evaluate(() => window.__a2uiSpike.getActions())
+    assert.deepEqual(webActions, nativeActions)
+    assert.deepEqual(webActions[0].dataModel, {
+      schedule: { date: '2026-12-15', time: '10:30' },
+      modalOpen: true,
     })
   } finally {
     await page.close()

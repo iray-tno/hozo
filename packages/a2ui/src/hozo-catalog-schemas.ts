@@ -132,6 +132,51 @@ export const SliderSchema = z
   })
   .strict()
 
+export const DateTimeInputSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    mode: z.enum(['date', 'time', 'datetime']).optional(),
+    min: DynamicStringSchema.optional(),
+    max: DynamicStringSchema.optional(),
+    placeholder: DynamicStringSchema.optional(),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const AccordionItemSchema = z
+  .object({
+    id: z.string().min(1).optional(),
+    title: DynamicStringSchema,
+    child: ComponentIdSchema,
+    disabled: DynamicBooleanSchema.optional(),
+  })
+  .strict()
+
+export const AccordionSchema = z
+  .object({
+    items: z.array(AccordionItemSchema).min(1),
+    multiple: z.boolean().optional(),
+    defaultExpanded: z.array(z.string().min(1)).optional(),
+  })
+  .strict()
+
+export const ModalSchema = z
+  .object({
+    title: DynamicStringSchema,
+    triggerLabel: DynamicStringSchema,
+    triggerTone: z.enum(HOZO_UI_SPEC_ENUMS.Button.tone).optional(),
+    triggerSize: z.enum(HOZO_UI_SPEC_ENUMS.Button.size).optional(),
+    closeLabel: DynamicStringSchema.optional(),
+    open: DataBindingSchema.optional(),
+    defaultOpen: z.boolean().optional(),
+    content: ComponentIdSchema,
+  })
+  .strict()
+
 export const CheckBoxSchema = z
   .object({
     label: DynamicStringSchema,
@@ -269,6 +314,24 @@ export const hozoUiSchemaCatalog = {
       },
     ],
     [
+      'Accordion',
+      {
+        name: 'Accordion',
+        description:
+          'Collapsible sections revealing child component panels by ID (`items[].child`). Expanding or collapsing is local state and does not send an action.',
+        schema: AccordionSchema,
+      },
+    ],
+    [
+      'Modal',
+      {
+        name: 'Modal',
+        description:
+          'Accessible modal dialog opened by a trigger button (or controlled via an optional boolean `open` binding) that renders a single `content` component by ID.',
+        schema: ModalSchema,
+      },
+    ],
+    [
       'Button',
       {
         name: 'Button',
@@ -319,6 +382,15 @@ export const hozoUiSchemaCatalog = {
         description:
           'Numeric range slider with live value readout, written back as a number (`number`). Supports `min`, `max`, `step`, `orientation`, and `numeric` `checks`.',
         schema: SliderSchema,
+      },
+    ],
+    [
+      'DateTimeInput',
+      {
+        name: 'DateTimeInput',
+        description:
+          'Date, time, or date-time picker (`mode`: `"date"` | `"time"` | `"datetime"`, default `"date"`). Reads and writes civil ISO-8601 strings (`YYYY-MM-DD`, `HH:mm`, or `YYYY-MM-DDTHH:mm`). Supports `min`, `max`, and inline `checks`.',
+        schema: DateTimeInputSchema,
       },
     ],
     [

@@ -11,7 +11,13 @@ import {
   defineA2uiCatalog,
   defineA2uiComponent,
   extendA2uiCatalog,
+  formatIsoDate,
+  formatIsoDateTime,
+  formatIsoTime,
   getAtPointer,
+  parseIsoDate,
+  parseIsoDateTime,
+  parseIsoTime,
   type RendererToAgentActionMessage,
   type RendererToAgentErrorMessage,
   setAtPointer,
@@ -236,11 +242,14 @@ test('exportCatalogJsonSchema outputs JSON Schema 2020-12 with strict semantic s
   assert.equal(doc.catalogId, HOZO_A2UI_CATALOG_ID)
   assert.equal(doc.protocolVersion, '1.0')
   assert.deepEqual(Object.keys(doc.components).sort(), [
+    'Accordion',
     'Alert',
     'Badge',
     'Button',
     'Card',
     'CheckBox',
+    'DateTimeInput',
+    'Modal',
     'MultiSelect',
     'RadioGroup',
     'Select',
@@ -836,4 +845,135 @@ test('TextArea, Select, MultiSelect, and Slider schemas enforce strict props and
     },
   })
   assert.equal(badStep[0]?.error.code, 'VALIDATION_FAILED')
+})
+
+test('civil ISO-8601 helpers parse and format dates, times, and datetimes without timezone drift', () => {
+  assert.deepEqual(parseIsoDate('2024-02-29'), { year: 2024, month: 2, day: 29 })
+  assert.equal(parseIsoDate('2026-02-29'), null)
+  assert.equal(parseIsoDate('2026-13-01'), null)
+  assert.equal(parseIsoDate('not-a-date'), null)
+  assert.equal(formatIsoDate({ year: 2026, month: 7, day: 4 }), '2026-07-04')
+
+  assert.deepEqual(parseIsoTime('09:30'), { hour: 9, minute: 30 })
+  assert.deepEqual(parseIsoTime('23:59:45'), { hour: 23, minute: 59, second: 45 })
+  assert.equal(parseIsoTime('24:00'), null)
+  assert.equal(formatIsoTime({ hour: 8, minute: 5 }), '08:05')
+  assert.equal(formatIsoTime({ hour: 8, minute: 5, second: 30 }), '08:05:30')
+
+  assert.deepEqual(parseIsoDateTime('2026-12-10T14:30'), {
+    year: 2026,
+    month: 12,
+    day: 10,
+    hour: 14,
+    minute: 30,
+  })
+  assert.equal(parseIsoDateTime('2026-02-30T10:00'), null)
+  assert.equal(
+    formatIsoDateTime({ year: 2026, month: 12, day: 10, hour: 14, minute: 5 }),
+    '2026-12-10T14:05',
+  )
+})
+
+test('DateTimeInput, Accordion, and Modal schemas validate props, graph children, and checks', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  assert.deepEqual(
+    store.processMessage({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'stage3',
+        catalogId: HOZO_A2UI_CATALOG_ID,
+        components: [
+          { id: 'root', component: 'Stack', children: ['date_in', 'acc', 'modal'] },
+          {
+            id: 'date_in',
+            component: 'DateTimeInput',
+            label: 'Release date',
+            mode: 'date',
+            value: { '@path': '/date' },
+            min: '2026-12-01',
+            max: '2026-12-31',
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/date' } } },
+                message: 'Pick a release date.',
+              },
+            ],
+          },
+          {
+            id: 'acc',
+            component: 'Accordion',
+            multiple: true,
+            defaultExpanded: ['details'],
+            items: [{ id: 'details', title: 'Audit', child: 'acc_input' }],
+          },
+          {
+            id: 'acc_input',
+            component: 'DateTimeInput',
+            label: 'Window time',
+            mode: 'time',
+            value: { '@path': '/time' },
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/time' } } },
+                message: 'Pick a time.',
+              },
+            ],
+          },
+          {
+            id: 'modal',
+            component: 'Modal',
+            title: 'Confirm schedule',
+            triggerLabel: 'Open schedule modal',
+            triggerTone: 'accent',
+            closeLabel: 'Dismiss',
+            open: { '@path': '/modalOpen' },
+            content: 'modal_dt',
+          },
+          {
+            id: 'modal_dt',
+            component: 'DateTimeInput',
+            label: 'Cutover timestamp',
+            mode: 'datetime',
+            value: { '@path': '/cutover' },
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/cutover' } } },
+                message: 'Set a cutover timestamp.',
+              },
+            ],
+          },
+        ],
+        dataModel: { date: '', time: '', cutover: '', modalOpen: false },
+      },
+    }),
+    [],
+  )
+
+  assert.deepEqual(store.validateSurface('stage3'), {
+    date_in: ['Pick a release date.'],
+    acc_input: ['Pick a time.'],
+    modal_dt: ['Set a cutover timestamp.'],
+  })
+
+  store.writeValue('stage3', { '@path': '/date' }, '/', '2026-12-15')
+  store.writeValue('stage3', { '@path': '/time' }, '/', '10:30')
+  store.writeValue('stage3', { '@path': '/cutover' }, '/', '2026-12-15T10:30')
+  assert.deepEqual(store.validateSurface('stage3'), {})
+
+  const badMode = store.processMessage({
+    version: '1.0',
+    updateComponents: {
+      surfaceId: 'stage3',
+      components: [
+        {
+          id: 'bad_dt',
+          component: 'DateTimeInput',
+          label: 'X',
+          mode: 'week',
+          value: { '@path': '/date' },
+        },
+      ],
+    },
+  })
+  assert.equal(badMode[0]?.error.code, 'VALIDATION_FAILED')
 })
