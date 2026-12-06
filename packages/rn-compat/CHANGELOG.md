@@ -1,5 +1,13 @@
 # @hozo/rn-compat
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @hozo/engine@0.8.0
+  - @hozo/primitives@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

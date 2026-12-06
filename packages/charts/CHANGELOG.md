@@ -1,5 +1,13 @@
 # @hozo/charts
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @hozo/semantics@0.8.0
+  - @hozo/svg@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

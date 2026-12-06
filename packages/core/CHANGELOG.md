@@ -1,5 +1,17 @@
 # @hozo/core
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [[`5a6db88`](https://github.com/iray-tno/hozo/commit/5a6db88d7879e12538bb363850123a7a8f441020)]:
+  - @hozo/patterns@0.8.0
+  - @hozo/behaviors@0.8.0
+  - @hozo/engine@0.8.0
+  - @hozo/primitives@0.8.0
+  - @hozo/semantics@0.8.0
+  - @hozo/typography@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

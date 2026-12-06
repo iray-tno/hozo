@@ -1,5 +1,17 @@
 # @hozo/compiler
 
+## 0.8.0
+
+### Minor Changes
+
+- [#2582](https://github.com/iray-tno/hozo/pull/2582) [`5a6db88`](https://github.com/iray-tno/hozo/commit/5a6db88d7879e12538bb363850123a7a8f441020) Thanks [@iray-tno](https://github.com/iray-tno)! - Add optional `detail?: string` to `HozoCommand` (announced with the command label, excluded from ranking) and a matching `detailClassName` / `detailStyle` slot on `CommandPalette` across Web, Native, compiler style-slots lowering, and `@hozo/ui`.
+
+### Patch Changes
+
+- [#2580](https://github.com/iray-tno/hozo/pull/2580) [`58469d7`](https://github.com/iray-tno/hozo/commit/58469d7bc24a15c4f2282c559c4952fb4b16c957) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a caller's text classes on a component whose outermost element is a `View` now reach the text inside, as on the Web. `<Card className="text-lg">` styled Card's text on the Web and only its View on Native. They beat the component's own classes on that View and lose to anything nearer the text, as a class on the element does on the Web.
+
+- [#2582](https://github.com/iray-tno/hozo/pull/2582) [`8ed3242`](https://github.com/iray-tno/hozo/commit/8ed3242f91a6e36e9eaee521dbf0a25cd838b78f) Thanks [@iray-tno](https://github.com/iray-tno)! - Reconcile Hozo authoring import aliases such as `import { CommandPalette as HozoCommandPalette } from '@hozo/core'` against generated runtime imports instead of failing with `RUNTIME_IMPORT_COLLISION`, and tailor collision guidance when an unrelated import binding collides.
+
 ## 0.7.0
 
 ### Minor Changes

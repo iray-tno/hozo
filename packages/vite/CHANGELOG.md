@@ -1,5 +1,17 @@
 # @hozo/vite
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [[`5a6db88`](https://github.com/iray-tno/hozo/commit/5a6db88d7879e12538bb363850123a7a8f441020), [`58469d7`](https://github.com/iray-tno/hozo/commit/58469d7bc24a15c4f2282c559c4952fb4b16c957), [`8ed3242`](https://github.com/iray-tno/hozo/commit/8ed3242f91a6e36e9eaee521dbf0a25cd838b78f)]:
+  - @hozo/compiler@0.8.0
+  - @hozo/patterns@0.8.0
+  - @hozo/tailwind@0.8.0
+  - @hozo/engine@0.8.0
+  - @hozo/primitives@0.8.0
+  - @hozo/rn-compat@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes
