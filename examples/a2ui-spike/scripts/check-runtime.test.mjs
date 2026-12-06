@@ -406,9 +406,9 @@ test('exportCatalogJsonSchema emits JSON Schema 2020-12 with bounded semantic en
   }
   assert.deepEqual(doc.components.Button.properties.tone.enum, [
     'accent',
+    'danger',
     'neutral',
     'quiet',
-    'danger',
   ])
-  assert.deepEqual(doc.components.Stack.properties.gap.enum, ['none', 'tight', 'normal', 'loose'])
+  assert.deepEqual(doc.components.Stack.properties.gap.enum, ['loose', 'none', 'normal', 'tight'])
 })

@@ -41,6 +41,12 @@ import { exportCatalogJsonSchema, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas
 const jsonSchema = exportCatalogJsonSchema(hozoUiSchemaCatalog)
 ```
 
+Or export the same JSON Schema 2020-12 catalog offline from the CLI without loading React or the compiler addon:
+
+```sh
+npx @hozo/cli spec a2ui --format json
+```
+
 Every component schema enforces `.strict()` (`additionalProperties: false`) and omits raw `className` and `style` props, so an agent chooses component meaning and bounded design-system tokens without stepping outside your Hozo theme.
 
 ## React Native note

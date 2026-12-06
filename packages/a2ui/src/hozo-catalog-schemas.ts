@@ -10,14 +10,15 @@ import {
   DynamicNumberSchema,
   DynamicStringSchema,
 } from './protocol.ts'
+import { HOZO_UI_SPEC_ENUMS } from './spec-enums.ts'
 
 export const HOZO_A2UI_CATALOG_ID = 'urn:hozo:a2ui:ui:v1'
 
 export const StackSchema = z
   .object({
-    direction: z.enum(['row', 'column']).optional(),
-    gap: z.enum(['none', 'tight', 'normal', 'loose']).optional(),
-    align: z.enum(['start', 'center', 'end', 'stretch']).optional(),
+    direction: z.enum(HOZO_UI_SPEC_ENUMS.Stack.direction).optional(),
+    gap: z.enum(HOZO_UI_SPEC_ENUMS.Stack.gap).optional(),
+    align: z.enum(HOZO_UI_SPEC_ENUMS.Stack.align).optional(),
     children: ChildListSchema,
   })
   .strict()
@@ -40,16 +41,16 @@ export const TextSchema = z
 export const AlertSchema = z
   .object({
     text: DynamicStringSchema,
-    tone: z.enum(['neutral', 'accent', 'danger']).optional(),
-    live: z.enum(['off', 'polite', 'assertive']).optional(),
+    tone: z.enum(HOZO_UI_SPEC_ENUMS.Alert.tone).optional(),
+    live: z.enum(HOZO_UI_SPEC_ENUMS.Alert.live).optional(),
   })
   .strict()
 
 export const ButtonSchema = z
   .object({
     label: DynamicStringSchema,
-    tone: z.enum(['accent', 'neutral', 'quiet', 'danger']).optional(),
-    size: z.enum(['sm', 'md']).optional(),
+    tone: z.enum(HOZO_UI_SPEC_ENUMS.Button.tone).optional(),
+    size: z.enum(HOZO_UI_SPEC_ENUMS.Button.size).optional(),
     disabled: DynamicBooleanSchema.optional(),
     action: ActionSchema.optional(),
   })
@@ -108,7 +109,7 @@ export const BadgeSchema = z
     text: DynamicStringSchema.optional(),
     count: DynamicNumberSchema.optional(),
     max: z.number().int().min(1).optional(),
-    tone: z.enum(['neutral', 'accent', 'danger']).optional(),
+    tone: z.enum(HOZO_UI_SPEC_ENUMS.Badge.tone).optional(),
   })
   .strict()
 
@@ -130,7 +131,7 @@ export const TabItemSchema = z
 export const TabsSchema = z
   .object({
     tabs: z.array(TabItemSchema).min(1),
-    orientation: z.enum(['horizontal', 'vertical', 'both']).optional(),
+    orientation: z.enum(HOZO_UI_SPEC_ENUMS.Tabs.orientation).optional(),
     defaultIndex: z.number().int().min(0).optional(),
   })
   .strict()

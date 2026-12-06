@@ -7,22 +7,25 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const help = `Usage: hozo spec [options]
        hozo spec <Component> [options]
        hozo spec tokens [group|name] [options]
        hozo spec types [TypeName] [options]
+       hozo spec a2ui [Component] [options]
 
 Inspects @hozo/ui components, @hozo/core layout primitives, styling slots,
 supporting types, and @hozo/ui/theme.css semantic tokens from the installed
-@hozo/ui/spec.json. Reads JSON only: no compiler, no network.
+@hozo/ui/spec.json, or exports the @hozo/a2ui semantic catalog JSON Schema
+2020-12 from the installed @hozo/a2ui/schemas. Offline: no compiler, no network.
 
 Component names match exact PascalCase (Button, DatePicker), case-insensitive
 (button), kebab-case (date-picker), or Hozo-prefixed (HozoButton).
 
 Options:
   --format text|json|md  Output format (default: text)
-  --project <dir>        Project directory to resolve @hozo/ui from (default: cwd)
+  --project <dir>        Project directory to resolve packages from (default: cwd)
   --help                 Show this help`
 
 const normalizeKey = (name) =>
@@ -118,6 +121,220 @@ export function loadUiSpec(project) {
       code: 'missing-package',
     },
   }
+}
+
+/**
+ * Load `@hozo/a2ui/schemas` and export its JSON Schema 2020-12 catalog offline.
+ * Falls back to `<project>/packages/a2ui/dist/schemas.js` when run at the Hozo workspace root.
+ */
+export async function loadA2uiCatalog(project) {
+  let pkgFile
+  let schemasFile
+  const req = createRequire(path.join(project, 'package.json'))
+  try {
+    pkgFile = req.resolve('@hozo/a2ui/package.json')
+  } catch {
+    pkgFile = undefined
+  }
+
+  if (pkgFile) {
+    try {
+      schemasFile = req.resolve('@hozo/a2ui/schemas')
+    } catch {
+      const direct = path.join(path.dirname(pkgFile), 'dist', 'schemas.js')
+      if (existsSync(direct)) schemasFile = direct
+    }
+    const version = JSON.parse(readFileSync(pkgFile, 'utf8')).version
+    if (!schemasFile) {
+      return {
+        error: {
+          message: `@hozo/a2ui@${version} does not expose ./schemas; build or upgrade @hozo/a2ui`,
+          code: 'missing-spec',
+        },
+      }
+    }
+    const mod = await import(pathToFileURL(schemasFile).href)
+    return {
+      doc: mod.exportCatalogJsonSchema(mod.hozoUiSchemaCatalog),
+      version,
+      schemasFile,
+    }
+  }
+
+  const workspacePkg = path.join(project, 'packages', 'a2ui', 'package.json')
+  const workspaceSchemas = path.join(project, 'packages', 'a2ui', 'dist', 'schemas.js')
+  if (existsSync(workspacePkg) && existsSync(workspaceSchemas)) {
+    const manifest = JSON.parse(readFileSync(workspacePkg, 'utf8'))
+    if (manifest.name === '@hozo/a2ui') {
+      const mod = await import(pathToFileURL(workspaceSchemas).href)
+      return {
+        doc: mod.exportCatalogJsonSchema(mod.hozoUiSchemaCatalog),
+        version: manifest.version,
+        schemasFile: workspaceSchemas,
+      }
+    }
+  }
+
+  return {
+    error: {
+      message:
+        '@hozo/a2ui is not installed in this project; install @hozo/a2ui or pass --project <dir>',
+      code: 'missing-package',
+    },
+  }
+}
+
+function summarizeJsonSchemaProp(schema) {
+  if (!schema || typeof schema !== 'object') return 'unknown'
+  if (Array.isArray(schema.enum)) return schema.enum.map((v) => JSON.stringify(v)).join(' | ')
+  if (schema.const !== undefined) return JSON.stringify(schema.const)
+  if (Array.isArray(schema.anyOf)) {
+    const parts = schema.anyOf.map((branch) => {
+      if (branch.properties?.['@path']) return 'Binding'
+      if (branch.properties?.path) return null
+      if (branch.properties?.['@call']) return 'Call'
+      return summarizeJsonSchemaProp(branch)
+    })
+    return [...new Set(parts.filter(Boolean))].join(' | ')
+  }
+  if (schema.type === 'array') {
+    return `${summarizeJsonSchemaProp(schema.items)}[]`
+  }
+  return typeof schema.type === 'string' ? schema.type : 'object'
+}
+
+const A2UI_ENVELOPE_PROPS = new Set(['id', 'component', '@catalogId', '@accessibility'])
+
+function formatA2uiCatalog(doc, version, componentName, format) {
+  const componentEntries = Object.entries(doc.components ?? {})
+  const functionEntries = Object.entries(doc.functions ?? {})
+
+  if (componentName) {
+    const schema = doc.components[componentName]
+    if (format === 'json') {
+      return `${JSON.stringify(
+        {
+          $schema: doc.$schema,
+          catalogId: doc.catalogId,
+          protocolVersion: doc.protocolVersion,
+          package: '@hozo/a2ui',
+          version,
+          component: componentName,
+          schema,
+        },
+        null,
+        2,
+      )}\n`
+    }
+
+    const requiredSet = new Set(schema.required ?? [])
+    const props = Object.entries(schema.properties ?? {}).filter(
+      ([name]) => !A2UI_ENVELOPE_PROPS.has(name),
+    )
+
+    if (format === 'md') {
+      const lines = [
+        `## A2UI \`${componentName}\``,
+        '',
+        `Catalog: \`${doc.catalogId}\` (A2UI \`${doc.protocolVersion}\`, \`@hozo/a2ui@${version}\`)`,
+      ]
+      if (schema.description) lines.push('', schema.description)
+      lines.push('', '| Prop | Required | Schema |', '| --- | --- | --- |')
+      for (const [propName, propSchema] of props) {
+        lines.push(
+          `| \`${propName}\` | ${requiredSet.has(propName) ? 'yes' : 'no'} | \`${escapeCell(summarizeJsonSchemaProp(propSchema))}\` |`,
+        )
+      }
+      lines.push(
+        '',
+        'Strict schema (`additionalProperties: false`): raw `className` and `style` are rejected.',
+      )
+      return `${lines.join('\n')}\n`
+    }
+
+    const lines = [
+      `A2UI ${componentName}  (${doc.catalogId}, @hozo/a2ui@${version})`,
+      ...(schema.description ? ['', schema.description] : []),
+      '',
+      'Props:',
+    ]
+    const width = Math.max(
+      1,
+      ...props.map(([name]) => name.length + (requiredSet.has(name) ? 0 : 1)),
+    )
+    for (const [propName, propSchema] of props) {
+      const label = `${propName}${requiredSet.has(propName) ? '' : '?'}`.padEnd(width)
+      lines.push(`  ${label}  ${summarizeJsonSchemaProp(propSchema)}`)
+    }
+    lines.push('', 'Strict schema: additionalProperties = false (className and style rejected).')
+    return `${lines.join('\n')}\n`
+  }
+
+  if (format === 'json') {
+    return `${JSON.stringify(doc, null, 2)}\n`
+  }
+
+  if (format === 'md') {
+    const lines = [
+      `# @hozo/a2ui@${version} catalog (\`${doc.catalogId}\`)`,
+      '',
+      `Protocol: A2UI \`${doc.protocolVersion}\` — ${componentEntries.length} semantic components, ${functionEntries.length} built-in functions, \`additionalProperties: false\`.`,
+      '',
+      '## Components',
+      '',
+      '| Component | Required props | Optional props | Description |',
+      '| --- | --- | --- | --- |',
+    ]
+    for (const [name, schema] of componentEntries) {
+      const requiredSet = new Set(schema.required ?? [])
+      const propNames = Object.keys(schema.properties ?? {}).filter(
+        (key) => !A2UI_ENVELOPE_PROPS.has(key),
+      )
+      const req = propNames
+        .filter((key) => requiredSet.has(key))
+        .map((key) => `\`${key}\``)
+        .join(', ')
+      const opt = propNames
+        .filter((key) => !requiredSet.has(key))
+        .map((key) => `\`${key}\``)
+        .join(', ')
+      lines.push(
+        `| \`${name}\` | ${req || '—'} | ${opt || '—'} | ${escapeCell(schema.description ?? '')} |`,
+      )
+    }
+    lines.push(
+      '',
+      '## Functions (`@call`)',
+      '',
+      '| Function | Return type | Description |',
+      '| --- | --- | --- |',
+    )
+    for (const [name, fn] of functionEntries) {
+      lines.push(`| \`${name}\` | \`${fn.returnType}\` | ${escapeCell(fn.description ?? '')} |`)
+    }
+    return `${lines.join('\n')}\n`
+  }
+
+  const lines = [
+    `@hozo/a2ui@${version} (${doc.catalogId}, A2UI ${doc.protocolVersion})`,
+    `${componentEntries.length} semantic components, ${functionEntries.length} built-in functions (additionalProperties: false)`,
+    '',
+    'Components:',
+  ]
+  const compWidth = Math.max(1, ...componentEntries.map(([name]) => name.length))
+  for (const [name, schema] of componentEntries) {
+    lines.push(`  ${name.padEnd(compWidth)}  ${schema.description ?? ''}`.trimEnd())
+  }
+  lines.push('', 'Functions (@call):')
+  const fnWidth = Math.max(1, ...functionEntries.map(([name]) => name.length))
+  for (const [name, fn] of functionEntries) {
+    lines.push(`  ${name.padEnd(fnWidth)}  [${fn.returnType}]  ${fn.description ?? ''}`.trimEnd())
+  }
+  lines.push(
+    '',
+    'Run `hozo spec a2ui --format json` for the JSON Schema 2020-12 catalog, or `hozo spec a2ui <Component>` for details.',
+  )
+  return `${lines.join('\n')}\n`
 }
 
 /** Collect supporting types referenced by a component's prop types (including transitive refs). */
@@ -487,7 +704,7 @@ function formatTypes(spec, version, typeEntry, format) {
 /**
  * Exit codes as every `hozo` command; `spec` has no findings, so it is `0` or `2`.
  */
-export function runSpec(argv, io, cwd = process.cwd()) {
+export async function runSpec(argv, io, cwd = process.cwd()) {
   let format = 'text'
   let project = cwd
   const positionals = []
@@ -532,11 +749,36 @@ export function runSpec(argv, io, cwd = process.cwd()) {
     }
   }
 
+  const [target, subtarget] = positionals
+  if (target && target.toLowerCase() === 'a2ui') {
+    const loadedA2ui = await loadA2uiCatalog(project)
+    if (loadedA2ui.error) return { exit: 2, error: loadedA2ui.error }
+    const { doc, version } = loadedA2ui
+    if (!subtarget) {
+      io.stdout.write(formatA2uiCatalog(doc, version, undefined, format))
+      return { exit: 0 }
+    }
+    const componentNames = Object.keys(doc.components ?? {})
+    const wantedKey = normalizeKey(subtarget)
+    const matched = componentNames.find((name) => normalizeKey(name) === wantedKey)
+    if (!matched) {
+      const near = nearest(componentNames, subtarget)
+      return {
+        exit: 2,
+        error: {
+          message: `No A2UI catalog component ${subtarget}.${near.length ? ` Did you mean ${near.join(', ')}?` : ''} Run \`hozo spec a2ui\` for the list`,
+          code: 'unknown-component',
+        },
+      }
+    }
+    io.stdout.write(formatA2uiCatalog(doc, version, matched, format))
+    return { exit: 0 }
+  }
+
   const loaded = loadUiSpec(project)
   if (loaded.error) return { exit: 2, error: loaded.error }
   const { spec, version } = loaded
 
-  const [target, subtarget] = positionals
   if (!target) {
     io.stdout.write(formatIndex(spec, version, format))
     return { exit: 0 }

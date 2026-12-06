@@ -198,8 +198,13 @@
       ]
     },
     "@hozo/cli#test": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/fixtures/starters/**"]
+      "dependsOn": ["^build", "@hozo/a2ui#build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/fixtures/starters/**",
+        "$TURBO_ROOT$/packages/ui/spec.json",
+        "$TURBO_ROOT$/packages/a2ui/src/**"
+      ]
     },
     "@hozo/migration-audit#test": {
       "dependsOn": ["^build"],
@@ -401,7 +406,12 @@
       ]
     },
     "@hozo/a2ui#test": {
-      "dependsOn": ["build", "^build"]
+      "dependsOn": ["build", "^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/ui/spec.json",
+        "$TURBO_ROOT$/scripts/a2ui-spec-enums.mjs"
+      ]
     },
     "@hozo/example-a2ui-spike#test": {
       "dependsOn": ["^build"],
