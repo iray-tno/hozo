@@ -553,12 +553,123 @@ test('compiled command option semantics follow target, filtering and availabilit
   }
 })
 
+test('on the Web: detail renders after label without aria-hidden and keeps shortcut hidden (#2574)', () => {
+  const html = renderToStaticMarkup(
+    react.createElement(webPalette.HozoCommandPalette, {
+      open: true,
+      portal: false,
+      detailClassName: 'cmd-detail',
+      shortcutClassName: 'cmd-shortcut',
+      commands: [
+        {
+          id: 'java-user',
+          label: 'JAVA_HOME',
+          detail: 'User · staged',
+          shortcut: '⌘E',
+          onSelect: () => {},
+        },
+        {
+          id: 'java-sys',
+          label: 'JAVA_HOME',
+          detail: 'System',
+          onSelect: () => {},
+        },
+        {
+          id: 'plain',
+          label: 'Reload',
+          onSelect: () => {},
+        },
+      ],
+    }),
+  )
+  // Label comes before detail, space-separated so assistive technology reads both,
+  // and detail is never marked aria-hidden (unlike shortcut).
+  assert.match(
+    html,
+    /<span>JAVA_HOME<\/span> <span class="cmd-detail">User · staged<\/span><\/span><span aria-hidden="true" class="cmd-shortcut">⌘E<\/span>/,
+    html,
+  )
+  assert.match(
+    html,
+    /<span>JAVA_HOME<\/span> <span class="cmd-detail">System<\/span><\/span><\/div>/,
+    html,
+  )
+  assert.doesNotMatch(html, /aria-hidden="true"[^>]*class="cmd-detail"/)
+  // Commands without detail keep bare label markup.
+  assert.match(html, /role="option"[^>]*>Reload<\/div>/, html)
+})
+
+test('on Native: detail is announced after label and styled via detailClassName/detailStyle (#2574)', () => {
+  const { C } = loadNativeModule(`
+    import { CommandPalette } from '@hozo/core'
+    export function C({ commands, detailStyle }) {
+      return (
+        <CommandPalette
+          open
+          commands={commands}
+          itemClassName="text-sm font-bold text-slate-900"
+          detailClassName="text-xs text-slate-500"
+          detailStyle={detailStyle}
+        />
+      )
+    }
+  `)
+  const scopedCommands = [
+    {
+      id: 'java-user',
+      label: 'JAVA_HOME',
+      detail: 'User · staged',
+      shortcut: '⌘E',
+      onSelect: () => {},
+    },
+    { id: 'plain', label: 'Reload', onSelect: () => {} },
+  ]
+  let root: ReturnType<typeof renderer.create> | undefined
+  renderer.act(() => {
+    root = renderer.create(
+      react.createElement(C, {
+        commands: scopedCommands,
+        detailStyle: { fontWeight: '400', color: '#123456' },
+      }),
+    )
+  })
+  try {
+    const items = buttons(root)
+    assert.deepEqual(
+      items.map((node: Tree) => node.props.accessibilityLabel),
+      ['JAVA_HOME, User · staged', 'Reload'],
+    )
+    const texts = items[0].findAll((node: Tree) => node.type === 'Text')
+    assert.deepEqual(
+      texts.map((node: Tree) => node.props.children),
+      ['JAVA_HOME', 'User · staged', '⌘E'],
+    )
+    // Detail inherits item typography and applies detailStyle, while staying visible to a11y.
+    assert.equal(flat(texts[0]).fontWeight, '700')
+    assert.equal(flat(texts[1]).fontWeight, '400')
+    assert.equal(flat(texts[1]).color, '#123456')
+    const detailContainer = items[0].findAll(
+      (node: Tree) =>
+        node.type === 'View' &&
+        node.children?.some(
+          (child: Tree) => child.type === 'Text' && child.props.children === 'User · staged',
+        ),
+    )[0]
+    assert.ok(detailContainer)
+    assert.notEqual(detailContainer.props.accessibilityElementsHidden, true)
+    assert.notEqual(detailContainer.props.importantForAccessibility, 'no-hide-descendants')
+  } finally {
+    renderer.act(() => root?.unmount())
+  }
+})
+
 test('full lowering resolves decorative owners from their own known non-control facts', () => {
   for (const slot of [
     'className',
     'scrimClassName',
     'panelClassName',
     'listClassName',
+    'detailClassName',
     'shortcutClassName',
     'groupHeadingClassName',
     'emptyClassName',

@@ -33,6 +33,21 @@ test('keywords find a command, one step below a label match', () => {
   assert.deepEqual(labels('set'), ['Settings', 'Project settings'])
 })
 
+test('detail text is ignored during filtering and ranking (#2574)', () => {
+  const scoped = [
+    { label: 'JAVA_HOME', detail: 'User · staged' },
+    { label: 'JAVA_HOME', detail: 'System' },
+    { label: 'GOPATH', detail: 'User', keywords: ['go'] },
+  ]
+  assert.deepEqual(rankCommands(scoped, 'staged'), [], 'detail qualifiers must not match queries')
+  assert.deepEqual(rankCommands(scoped, 'System'), [], 'scope detail must not pollute ranking')
+  assert.deepEqual(
+    rankCommands(scoped, 'JAVA_HOME'),
+    [0, 1],
+    'commands with identical labels preserve input order regardless of detail',
+  )
+})
+
 test('case does not matter, and nothing matching is nothing', () => {
   assert.deepEqual(labels('SETTINGS'), ['Settings', 'Project settings'])
   assert.deepEqual(labels('zzz'), [])

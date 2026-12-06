@@ -24,7 +24,7 @@ Machine-readable spec: `packages/ui/spec.json` (`@hozo/ui/spec.json`). Targeted 
 | `CodeClipboardProvider` | `@hozo/ui` | `value`, `children` | — | Native applications supply expo-clipboard or another application-owned clipboard. |
 | `ColorPicker` | `@hozo/ui` | `accessibilityLabel` | `eyeDropperClassName`, `inputClassName`, `selectedSwatchClassName`, `sliderClassName`, `swatchClassName`, `thumbClassName` | A colour picker with a look, wearing `@hozo/patterns`. |
 | `Combobox` | `@hozo/ui` | `options` | — | A combobox with a look, wearing `@hozo/patterns`. |
-| `CommandPalette` | `@hozo/ui` | `commands` | `activeItemClassName`, `emptyClassName`, `groupHeadingClassName`, `inputClassName`, `itemClassName`, `listClassName`, `panelClassName`, `shortcutClassName` | A command palette with a look, wearing `@hozo/patterns`. |
+| `CommandPalette` | `@hozo/ui` | `commands` | `activeItemClassName`, `detailClassName`, `emptyClassName`, `groupHeadingClassName`, `inputClassName`, `itemClassName`, `listClassName`, `panelClassName`, `shortcutClassName` | A command palette with a look, wearing `@hozo/patterns`. |
 | `DatePicker` | `@hozo/ui` | — | — | A date picker with a look, wearing `@hozo/form`. |
 | `DateRangePicker` | `@hozo/ui` | — | — | A date range picker with a look, wearing `@hozo/form`. |
 | `DateTimePicker` | `@hozo/ui` | — | — | A day and a time in one dialog, with a look, wearing `@hozo/form`. |
@@ -343,7 +343,7 @@ A command palette with a look, wearing `@hozo/patterns`.
 | `placeholder?` | `string` | — |  |
 | `onOpenChange?` | `(open: boolean) => void` | — | Called with `false` when the palette asks to close: Escape, a press outside, a command run. |
 
-Styling slots: `activeItemClassName`, `emptyClassName`, `groupHeadingClassName`, `inputClassName`, `itemClassName`, `listClassName`, `panelClassName`, `shortcutClassName`
+Styling slots: `activeItemClassName`, `detailClassName`, `emptyClassName`, `groupHeadingClassName`, `inputClassName`, `itemClassName`, `listClassName`, `panelClassName`, `shortcutClassName`
 
 Accessibility props: `accessibilityLabel`
 
@@ -1115,7 +1115,7 @@ Portable building blocks that lower to native elements on Web and React Native.
 - `CodeLine`: `{ tokens: string \| readonly CodeToken[]; mark?: "del" \| "ins" \| "mark" }`
 - `CodeToken`: `{ text: string; color?: string \| Readonly<Record<string, string>>; italic?: boolean; bold?: boolean; underline?: boolean }`
 - `ComboboxOption`: `{ value: T; label: string; render?: ReactNode; disabled?: boolean }`
-- `Command`: `{ id: string; label: string; group?: string; keywords?: readonly string[]; shortcut?: string; disabled?: boolean; onSelect: () => void }`
+- `Command`: `{ id: string; label: string; group?: string; keywords?: readonly string[]; detail?: string; shortcut?: string; disabled?: boolean; onSelect: () => void }`
 - `DateTimeHalf`: `{ value: CalendarTime; onChange: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; hour12?: boolean; disabled?: boolean }`
 - `FieldControl`: `{ id: string; aria-describedby: string; aria-invalid: boolean; aria-required: boolean }`
 - `FileRejection`: `{ file: PickedFile; reason: "too-large" \| "too-many" \| "too-small" \| "type" }`

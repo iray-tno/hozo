@@ -88,7 +88,7 @@ CodeClipboard: { writeText: (text: string) => void | Promise<void> }
 CodeLine: { tokens: string | readonly CodeToken[]; mark?: "del" | "ins" | "mark" }
 CodeToken: { text: string; color?: string | Readonly<Record<string, string>>; italic?: boolean; bold?: boolean; underline?: boolean }
 ComboboxOption: { value: T; label: string; render?: ReactNode; disabled?: boolean }
-Command: { id: string; label: string; group?: string; keywords?: readonly string[]; shortcut?: string; disabled?: boolean; onSelect: () => void }
+Command: { id: string; label: string; group?: string; keywords?: readonly string[]; detail?: string; shortcut?: string; disabled?: boolean; onSelect: () => void }
 DateTimeHalf: { value: CalendarTime; onChange: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; hour12?: boolean; disabled?: boolean }
 FieldControl: { id: string; aria-describedby: string; aria-invalid: boolean; aria-required: boolean }
 FileRejection: { file: PickedFile; reason: "too-large" | "too-many" | "too-small" | "type" }

@@ -54,6 +54,7 @@ export interface HozoCommandPaletteProps {
   groupHeadingClassName?: string
   itemClassName?: string
   activeItemClassName?: string
+  detailClassName?: string
   shortcutClassName?: string
   emptyClassName?: string
   style?: Style
@@ -64,6 +65,7 @@ export interface HozoCommandPaletteProps {
   groupHeadingStyle?: Style
   itemStyle?: Style
   activeItemStyle?: Style
+  detailStyle?: Style
   shortcutStyle?: Style
   emptyStyle?: Style
   /** @internal Static pointer and semantic classes, evaluated by the item owner. */
@@ -104,6 +106,7 @@ export function HozoCommandPalette({
   groupHeadingClassName,
   itemClassName,
   activeItemClassName,
+  detailClassName,
   shortcutClassName,
   emptyClassName,
   style,
@@ -114,6 +117,7 @@ export function HozoCommandPalette({
   groupHeadingStyle,
   itemStyle,
   activeItemStyle,
+  detailStyle,
   shortcutStyle,
   emptyStyle,
   hozoItemStyle,
@@ -296,7 +300,9 @@ export function HozoCommandPalette({
                     <Pressable
                       key={command.id}
                       accessibilityRole="button"
-                      accessibilityLabel={command.label}
+                      accessibilityLabel={
+                        command.detail ? `${command.label}, ${command.detail}` : command.label
+                      }
                       accessibilityState={{ disabled: Boolean(command.disabled) }}
                       disabled={command.disabled}
                       onHoverIn={() => {
@@ -306,17 +312,32 @@ export function HozoCommandPalette({
                       style={(interaction) => [ROW, look(interaction)[0]]}
                     >
                       {(interaction) => {
-                        // A shortcut span owns none of the option's semantic
-                        // attributes or events. Inherited typography is separate
-                        // from matching a predicate on the shortcut itself.
+                        // Detail and shortcut spans own none of the option's
+                        // semantic attributes or events. Inherited typography is
+                        // separate from matching a predicate on the slot itself.
                         const [, itemText] = look(interaction)
+                        const [detailBox, detailText] = splitTextStyle([
+                          hozoClasses(detailClassName, nonControlSlotFacts),
+                          hozoAuthoredStyle(detailStyle),
+                        ])
                         const [shortcutBox, shortcutText] = splitTextStyle([
                           hozoClasses(shortcutClassName, nonControlSlotFacts),
                           hozoAuthoredStyle(shortcutStyle),
                         ])
                         return (
                           <>
-                            <Text style={[panelText, itemText]}>{command.label}</Text>
+                            {command.detail ? (
+                              <View style={LABEL_ROW}>
+                                <Text style={[panelText, itemText]}>{command.label}</Text>
+                                <View style={detailBox}>
+                                  <Text style={[panelText, itemText, detailText]}>
+                                    {command.detail}
+                                  </Text>
+                                </View>
+                              </View>
+                            ) : (
+                              <Text style={[panelText, itemText]}>{command.label}</Text>
+                            )}
                             {command.shortcut ? (
                               <View
                                 style={shortcutBox}
@@ -360,6 +381,12 @@ const ROW: ViewStyle = {
   flexDirection: 'row',
   alignItems: 'center',
   justifyContent: 'space-between',
+}
+const LABEL_ROW: ViewStyle = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 8,
+  flexShrink: 1,
 }
 
 export {

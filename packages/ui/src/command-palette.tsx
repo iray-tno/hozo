@@ -33,8 +33,9 @@ const heading = 'px-2 pt-3 pb-1 text-xs font-medium text-hozo-text-subtle'
 const item =
   'flex flex-row items-center justify-between rounded-hozo-control px-2 py-2 cursor-pointer'
 const active = 'bg-hozo-accent-subtle text-hozo-accent-text'
-// Muted, not subtle: the shortcut also sits on the active row's accent-subtle
-// fill, where subtle measured 4.26:1 at 12px in light.
+// Muted, not subtle: detail and shortcut text also sit on the active row's
+// accent-subtle fill, where subtle measured 4.26:1 at 12px in light.
+const detail = 'text-xs text-hozo-text-muted'
 const shortcut = 'text-xs text-hozo-text-muted'
 const empty = 'px-4 py-6 text-center text-hozo-text-subtle'
 
@@ -47,6 +48,7 @@ function StyledCommandPalette({
   groupHeadingClassName,
   itemClassName,
   activeItemClassName,
+  detailClassName,
   shortcutClassName,
   emptyClassName,
   ...rest
@@ -62,6 +64,7 @@ function StyledCommandPalette({
       groupHeadingClassName={cx(heading, groupHeadingClassName)}
       itemClassName={cx(item, itemClassName)}
       activeItemClassName={cx(active, activeItemClassName)}
+      detailClassName={cx(detail, detailClassName)}
       shortcutClassName={cx(shortcut, shortcutClassName)}
       emptyClassName={cx(empty, emptyClassName)}
     />

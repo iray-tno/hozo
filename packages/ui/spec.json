@@ -1169,6 +1169,11 @@
           "description": "Added to the command the arrow keys are on."
         },
         {
+          "name": "detailClassName",
+          "optional": true,
+          "type": "string"
+        },
+        {
           "name": "emptyClassName",
           "optional": true,
           "type": "string"
@@ -4812,6 +4817,12 @@
           "optional": true,
           "type": "readonly string[]",
           "description": "Other words it is found by: \"preferences\" for \"Settings\"."
+        },
+        {
+          "name": "detail",
+          "optional": true,
+          "type": "string",
+          "description": "Secondary text shown after the label; announced with it and not used for ranking."
         },
         {
           "name": "shortcut",
