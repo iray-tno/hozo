@@ -2295,7 +2295,8 @@
         {
           "name": "className",
           "optional": true,
-          "type": "string"
+          "type": "string",
+          "description": "The box, and the body text inside it: a size or colour here reaches every paragraph and list marker, on React Native as on the Web (#2569)."
         }
       ],
       "a11y": {
