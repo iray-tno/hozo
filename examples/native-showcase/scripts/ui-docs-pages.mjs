@@ -25,6 +25,7 @@ export const UI_DOC_PAGES = [
   'form',
   'input',
   'listbox',
+  'markdown',
   'menu',
   'native-select',
   'otp-input',
