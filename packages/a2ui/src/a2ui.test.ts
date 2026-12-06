@@ -10,6 +10,7 @@ import {
   createA2uiStore,
   defineA2uiCatalog,
   defineA2uiComponent,
+  extendA2uiCatalog,
   getAtPointer,
   type RendererToAgentActionMessage,
   type RendererToAgentErrorMessage,
@@ -17,6 +18,7 @@ import {
 } from '../dist/index.js'
 import {
   exportCatalogJsonSchema,
+  extendA2uiSchemaCatalog,
   HOZO_A2UI_CATALOG_ID,
   hozoUiSchemaCatalog,
 } from '../dist/schemas.js'
@@ -500,4 +502,218 @@ test('Tabs child IDs participate in allowedChildren validation and JSON Schema l
     },
   })
   assert.equal(errs[0]?.error.code, 'UNALLOWED_CHILD')
+})
+
+test('writeValue supports string arrays (cloned) and null clearing', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  assert.deepEqual(
+    store.processMessage({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'multi',
+        catalogId: HOZO_A2UI_CATALOG_ID,
+        components: [{ id: 'root', component: 'Text', text: 'ok' }],
+        dataModel: { tags: ['web'], date: '2026-12-07' },
+      },
+    }),
+    [],
+  )
+
+  const input = ['web', 'native']
+  store.writeValue('multi', { '@path': '/tags' }, '/', input)
+  input.push('mutated')
+  assert.deepEqual(store.getSurface('multi')?.dataModel.tags, ['web', 'native'])
+
+  store.writeValue('multi', { '@path': '/date' }, '/', null)
+  assert.equal(store.getSurface('multi')?.dataModel.date, undefined)
+})
+
+test('validateSurface walks reachable template scopes, ignores orphans, and handles composite child containers', () => {
+  const compositeCatalog = extendA2uiCatalog(probeCatalog, {
+    id: 'urn:hozo:test:composite',
+    components: [
+      defineA2uiComponent({
+        name: 'ModalBox',
+        schema: z.object({ content: z.string(), trigger: z.string().optional() }).strict(),
+        allowedChildren: ['TextField', 'Button'],
+        presenter: () => null,
+      }),
+      defineA2uiComponent({
+        name: 'AccordionBox',
+        schema: z.object({ items: z.array(z.object({ child: z.string() }).strict()) }).strict(),
+        allowedChildren: ['TextField'],
+        presenter: () => null,
+      }),
+    ],
+  })
+
+  const store = createA2uiStore({ catalogs: [compositeCatalog] })
+  assert.deepEqual(
+    store.processMessage({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'scoped',
+        catalogId: compositeCatalog.id,
+        components: [
+          { id: 'root', component: 'Stack', children: ['rows', 'modal', 'acc'] },
+          {
+            id: 'rows',
+            component: 'Stack',
+            children: { componentId: 'row_email', path: '/rows' },
+          },
+          {
+            id: 'row_email',
+            component: 'TextField',
+            label: 'Email',
+            value: { '@path': 'email' },
+            checks: [
+              {
+                condition: { '@call': 'email', args: { value: { '@path': 'email' } } },
+                message: 'Invalid row email.',
+              },
+            ],
+          },
+          { id: 'modal', component: 'ModalBox', content: 'modal_field' },
+          {
+            id: 'modal_field',
+            component: 'TextField',
+            label: 'Reason',
+            value: { '@path': '/reason' },
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/reason' } } },
+                message: 'Reason required.',
+              },
+            ],
+          },
+          { id: 'acc', component: 'AccordionBox', items: [{ child: 'acc_field' }] },
+          {
+            id: 'acc_field',
+            component: 'TextField',
+            label: 'Notes',
+            value: { '@path': '/notes' },
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/notes' } } },
+                message: 'Notes required.',
+              },
+            ],
+          },
+          {
+            id: 'orphan_field',
+            component: 'TextField',
+            label: 'Orphan',
+            value: { '@path': '/orphan' },
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/orphan' } } },
+                message: 'Should never be reported.',
+              },
+            ],
+          },
+        ],
+        dataModel: {
+          rows: [{ email: 'good@hozo.dev' }, { email: 'broken' }],
+          reason: '',
+          notes: '',
+          orphan: '',
+        },
+      },
+    }),
+    [],
+  )
+
+  assert.deepEqual(store.validateSurface('scoped'), {
+    'row_email@/rows/1': ['Invalid row email.'],
+    modal_field: ['Reason required.'],
+    acc_field: ['Notes required.'],
+  })
+  // Custom rootId validates only the subtree rooted at that component.
+  assert.deepEqual(store.validateSurface('scoped', 'modal'), {
+    modal_field: ['Reason required.'],
+  })
+  assert.deepEqual(store.validateSurface('scoped', 'missing-root'), {})
+
+  // Composite child containers (`content`, `items[].child`) enforce allowedChildren.
+  const modalErr = store.processMessage({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'bad-modal',
+      catalogId: compositeCatalog.id,
+      components: [
+        { id: 'root', component: 'ModalBox', content: 'bad' },
+        { id: 'bad', component: 'Text', text: 'Not allowed' },
+      ],
+    },
+  })
+  assert.equal(modalErr[0]?.error.code, 'UNALLOWED_CHILD')
+
+  const accErr = store.processMessage({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'bad-acc',
+      catalogId: compositeCatalog.id,
+      components: [
+        { id: 'root', component: 'AccordionBox', items: [{ child: 'bad' }] },
+        { id: 'bad', component: 'Text', text: 'Not allowed' },
+      ],
+    },
+  })
+  assert.equal(accErr[0]?.error.code, 'UNALLOWED_CHILD')
+})
+
+test('extendA2uiCatalog and extendA2uiSchemaCatalog layer custom components safely', () => {
+  const customSchema = z.object({ title: z.string() }).strict()
+  const extendedSchemas = extendA2uiSchemaCatalog(hozoUiSchemaCatalog, {
+    id: 'urn:example:a2ui:v1',
+    components: [{ name: 'MetricTile', description: 'Domain KPI tile.', schema: customSchema }],
+  })
+  assert.equal(extendedSchemas.id, 'urn:example:a2ui:v1')
+  assert.equal(extendedSchemas.components.has('MetricTile'), true)
+  assert.equal(hozoUiSchemaCatalog.components.has('MetricTile'), false)
+  const doc = exportCatalogJsonSchema(extendedSchemas) as {
+    catalogId: string
+    components: Record<string, unknown>
+  }
+  assert.equal(doc.catalogId, 'urn:example:a2ui:v1')
+  assert.ok(doc.components.MetricTile)
+  assert.ok(doc.components.Button)
+
+  assert.throws(
+    () =>
+      extendA2uiSchemaCatalog(hozoUiSchemaCatalog, {
+        id: 'urn:example:dup',
+        components: [{ name: 'Button', schema: customSchema }],
+      }),
+    /already exists/,
+  )
+  const replacedSchemas = extendA2uiSchemaCatalog(hozoUiSchemaCatalog, {
+    id: 'urn:example:replace',
+    replace: true,
+    components: [{ name: 'Button', schema: customSchema }],
+  })
+  assert.equal(replacedSchemas.components.get('Button')?.schema, customSchema)
+
+  const extendedRuntime = extendA2uiCatalog(probeCatalog, {
+    id: 'urn:example:a2ui:v1',
+    components: [
+      defineA2uiComponent({
+        name: 'MetricTile',
+        schema: customSchema,
+        presenter: () => null,
+      }),
+    ],
+  })
+  assert.equal(extendedRuntime.components.has('MetricTile'), true)
+  assert.equal(probeCatalog.components.has('MetricTile'), false)
+  assert.throws(
+    () =>
+      extendA2uiCatalog(probeCatalog, {
+        id: 'urn:example:reserved',
+        components: [
+          defineA2uiComponent({ name: 'Surface', schema: customSchema, presenter: () => null }),
+        ],
+      }),
+    /reserved/,
+  )
 })

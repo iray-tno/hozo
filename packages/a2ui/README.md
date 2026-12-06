@@ -4,8 +4,8 @@ DOM-free [A2UI](https://github.com/google/A2UI) v1.0 (+ v0.9.1) renderer, strict
 
 ## Entry points
 
-- **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`), protocol schemas & JSON Pointer helpers, function evaluators, and `<A2uiSurface />`. Uses only React (`useSyncExternalStore`, `createElement`, `Fragment`) and `zod` — zero DOM globals, zero Custom Elements, zero `react-dom`.
-- **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, and `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
+- **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`, `extendA2uiCatalog`), protocol schemas & JSON Pointer helpers, function evaluators, JSONL/SSE streaming parsers (`createA2uiJsonlParser`, `createA2uiSseParser`, `consumeA2uiStream`), and `<A2uiSurface />`. Uses only React (`useSyncExternalStore`, `createElement`, `Fragment`) and `zod` — zero DOM globals, zero Custom Elements, zero `react-dom`.
+- **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, `extendA2uiSchemaCatalog`, and `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
 - **`@hozo/a2ui/catalog`** — Source-distributed `@hozo/ui` semantic catalog (`hozoUiCatalog`). Like `@hozo/ui`, it is compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) Hozo build against your project's theme.
 
 ## Usage
@@ -30,8 +30,10 @@ export function AgentPanel() {
 ## Catalog and protocol features
 
 - **12 semantic components** backed by `@hozo/ui` and `@hozo/core`: `Stack`, `Card`, `Text` (with safe Markdown), `Alert`, `Badge`, `Separator`, `Tabs`, `Button`, `TextField`, `CheckBox`, `Switch`, and `RadioGroup`.
-- **Client-side validation (`checks`)** on `TextField`, `CheckBox`, `Switch`, and `RadioGroup` with 9 built-in functions (`and`, `or`, `not`, `required`, `regex`, `length`, `numeric`, `email`, `formatString`) and `store.validateSurface(surfaceId)`.
+- **Client-side validation (`checks`)** on `TextField`, `CheckBox`, `Switch`, and `RadioGroup` with 9 built-in functions (`and`, `or`, `not`, `required`, `regex`, `length`, `numeric`, `email`, `formatString`) and tree-scoped `store.validateSurface(surfaceId, rootId?)`.
 - **`sendDataModel`**: when `createSurface.sendDataModel` is `true`, dispatched actions include a cloned snapshot of the surface's `dataModel`.
+- **DOM-free JSONL / SSE streaming**: `createA2uiJsonlParser`, `createA2uiSseParser`, and `consumeA2uiStream(store, source, { format, signal })` work identically across Web, Node, and React Native (Hermes).
+- **Catalog extension**: layer domain-specific components onto `hozoUiCatalog` and `hozoUiSchemaCatalog` with `extendA2uiCatalog` / `extendA2uiSchemaCatalog`.
 
 ## Exporting the catalog schema for an agent
 

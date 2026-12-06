@@ -17,6 +17,8 @@ export {
 } from './hozo-catalog-schemas.ts'
 export {
   type A2uiAction,
+  type A2uiSchemaCatalog,
+  type A2uiWritableValue,
   type AccessibilityAttributes,
   AccessibilityAttributesSchema,
   ActionSchema,
@@ -41,6 +43,7 @@ export {
   DynamicStringSchema,
   DynamicValueSchema,
   exportCatalogJsonSchema,
+  extendA2uiSchemaCatalog,
   type ProtocolVersion,
   type RawComponent,
   RawComponentSchema,

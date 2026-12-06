@@ -314,6 +314,9 @@ export function setAtPointer(
   return cloneAt(root, 0) as Record<string, unknown>
 }
 
+/** Values an interactive A2UI control can write back to its bound data-model path. */
+export type A2uiWritableValue = string | number | boolean | null | readonly string[]
+
 export interface CatalogComponentSchemaEntry {
   readonly name: string
   readonly description?: string
@@ -322,15 +325,54 @@ export interface CatalogComponentSchemaEntry {
   readonly allowedChildren?: readonly string[]
 }
 
+export interface A2uiSchemaCatalog {
+  readonly id: string
+  readonly description?: string
+  readonly components: ReadonlyMap<string, CatalogComponentSchemaEntry>
+}
+
+/**
+ * Derives a new schema-only catalog by layering custom components onto `base`.
+ * Existing component names are preserved and protected unless `replace: true`.
+ */
+export function extendA2uiSchemaCatalog(
+  base: A2uiSchemaCatalog,
+  extension: {
+    readonly id: string
+    readonly description?: string
+    readonly components?: readonly CatalogComponentSchemaEntry[]
+    readonly replace?: boolean
+  },
+): A2uiSchemaCatalog {
+  const map = new Map<string, CatalogComponentSchemaEntry>(base.components)
+  const seen = new Set<string>()
+  for (const component of extension.components ?? []) {
+    if (component.name === 'Surface') {
+      throw new Error('Catalog cannot register the reserved component name "Surface"')
+    }
+    if (seen.has(component.name)) {
+      throw new Error(`Duplicate A2UI catalog component "${component.name}"`)
+    }
+    if (map.has(component.name) && !extension.replace) {
+      throw new Error(
+        `A2UI catalog component "${component.name}" already exists in "${base.id}"; pass replace: true to override it`,
+      )
+    }
+    seen.add(component.name)
+    map.set(component.name, component)
+  }
+  return {
+    id: extension.id,
+    description: extension.description ?? base.description,
+    components: map,
+  }
+}
+
 /**
  * Serializes a catalog into a JSON Schema 2020-12 document using Zod 4's
  * built-in `z.toJSONSchema()` — zero external schema-serializer dependency.
  */
-export function exportCatalogJsonSchema(catalog: {
-  readonly id: string
-  readonly description?: string
-  readonly components: ReadonlyMap<string, CatalogComponentSchemaEntry>
-}): Record<string, unknown> {
+export function exportCatalogJsonSchema(catalog: A2uiSchemaCatalog): Record<string, unknown> {
   const components: Record<string, unknown> = {}
   const anyComponent: Array<{ $ref: string }> = []
 
