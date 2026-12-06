@@ -13,6 +13,7 @@ import {
   Del,
   Emphasis,
   Heading,
+  LineBreak,
   Link,
   Mark,
   NoBreak,
@@ -43,6 +44,15 @@ On the Web, `<Ruby>` and `<RubyText>` compile to native `<ruby>` and `<rt>` elem
 ## Non-breaking runs (`NoBreak`)
 
 `<NoBreak>` compiles to `<span style={{ whiteSpace: 'nowrap' }}>` on the Web and automatically converts ASCII spaces into non-breaking Unicode spaces (`\u00A0`) on React Native so units and compound terms (`100 km/h`, `React Native`) stay together across line wraps.
+
+## Line breaks (`LineBreak` and `whitespace-pre-wrap`)
+
+React Native's `Text` breaks at every newline and keeps runs of spaces; a browser collapses both unless told otherwise. Two ways to make them agree ([decision 016](https://github.com/iray-tno/hozo/blob/main/docs/decisions/016-breaks-and-links-inside-text.md)):
+
+- **A break you write:** `<LineBreak />` inside text is a `<br>` on the Web and a newline on React Native. It is a component, so it also works in inline children built at run time.
+- **Newlines in data** -- an address, a multiline input's value shown back, an agent's reply: put `whitespace-pre-wrap` on the text. Native already behaves that way, so it emits nothing there. `whitespace-pre-line` is refused on Native, which cannot collapse spaces.
+
+With neither, a newline in a string breaks on Native and becomes a space on the Web.
 
 ## Static font manifests (`@hozo/typography/fonts`)
 

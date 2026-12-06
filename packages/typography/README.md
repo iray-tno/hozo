@@ -55,6 +55,7 @@ export function ArticlePreview() {
 - **`Code`**: Inline computer code. Web lowers to `<code>`; Native applies monospace font family.
 - **`Small`**: Side-comments / small print. Web lowers to `<small>`; Native lowers with reduced relative font size ratio.
 - **`Mark`**: Highlighted / marked text. Web lowers to `<mark>`; Native applies highlight background color.
+- **`LineBreak`**: A line break inside text. Web renders `<br>`; Native renders a newline, which its `Text` already breaks at. See [decision 016](https://github.com/iray-tno/hozo/blob/main/docs/decisions/016-breaks-and-links-inside-text.md).
 - **`NoBreak`**: Inline text with nowrap protection. Web lowers with `white-space: nowrap`; Native automatically converts ASCII spaces to non-breaking Unicode spaces (`\u00A0`).
 
 ### 3. Accessible CJK Ruby
