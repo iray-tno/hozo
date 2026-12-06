@@ -4,12 +4,28 @@ import {
   prefetchHozoNavigation,
   useHozoNavigation,
 } from '@hozo/engine/navigation'
-import { type ComponentPropsWithRef, type ElementType, type ReactNode, useRef } from 'react'
-import { Linking, Pressable, type PressableProps } from 'react-native'
+import {
+  type ComponentPropsWithRef,
+  createContext,
+  type ElementType,
+  type ReactNode,
+  useContext,
+  useRef,
+} from 'react'
+import {
+  Linking,
+  Pressable,
+  type PressableProps,
+  Text,
+  unstable_TextAncestorContext,
+} from 'react-native'
 import { nativeDisabledProps } from './native-disabled.ts'
 import type { HozoPressable } from './pressable.native.tsx'
 
 type LinkHost = typeof Pressable | typeof HozoPressable
+
+// `unstable_`: without it a link stays a Pressable (decision 016).
+const TextAncestor = unstable_TextAncestorContext ?? createContext(false)
 
 export type HozoLinkProps<Host extends LinkHost = typeof Pressable> =
   ComponentPropsWithRef<Host> & {
@@ -62,12 +78,16 @@ export function HozoLink<Host extends LinkHost = typeof Pressable>(input: HozoLi
     accessibilityRole = 'link',
     ...props
   } = nativeDisabledProps(input)
-  const Component: ElementType = hozoLinkComponent ?? Pressable
+  // Inside text a link is a nested Text, which wraps and is listed as a
+  // link; it has no state, so a state style is read at rest (decision 016).
+  const inText = useContext(TextAncestor) && typeof children !== 'function'
+  const Component: ElementType = inText ? Text : (hozoLinkComponent ?? Pressable)
+  const hostProps: Record<string, unknown> = inText ? textHostProps(props) : props
   const navigation = useHozoNavigation()
   const prefetchedHref = useRef<string | null>(null)
   return (
     <Component
-      {...props}
+      {...hostProps}
       disabled={disabled}
       accessibilityRole={accessibilityRole}
       onPressIn={(event: Parameters<NonNullable<PressableProps['onPressIn']>>[0]) => {
@@ -89,4 +109,18 @@ export function HozoLink<Host extends LinkHost = typeof Pressable>(input: HozoLi
       {typeof children === 'function' ? children : hozoTextChildren(children as ReactNode)}
     </Component>
   )
+}
+
+const AT_REST = { pressed: false, hovered: false, focused: false }
+
+function textHostProps(props: Record<string, unknown>): Record<string, unknown> {
+  const host: Record<string, unknown> = {}
+  for (const [name, value] of Object.entries(props)) {
+    if (name.startsWith('hozo')) continue
+    host[name] =
+      name === 'style' && typeof value === 'function'
+        ? (value as (state: typeof AT_REST) => unknown)(AT_REST)
+        : value
+  }
+  return host
 }
