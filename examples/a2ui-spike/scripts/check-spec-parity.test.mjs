@@ -30,11 +30,16 @@ const catalogJson = exportCatalogJsonSchema(hozoUiSchemaCatalog)
 const BACKING_COMPONENTS = {
   Stack: ['Stack'],
   Card: ['Card'],
-  Text: ['Text'],
+  Text: ['Text', 'Markdown'],
   Alert: ['Alert'],
+  Badge: ['Badge'],
+  // Separator is a `@hozo/core` semantic primitive (outside the 5 core layout entries in spec.json).
+  Separator: [],
+  Tabs: ['Tabs'],
   Button: ['Button'],
   TextField: ['Field', 'Input'],
   CheckBox: ['Checkbox'],
+  Switch: ['Switch'],
   RadioGroup: ['RadioGroup'],
 }
 
@@ -51,6 +56,8 @@ const ENUM_PARITY = [
     // A2UI JSON uses string `'off'` instead of mixed boolean `false`.
     mapA2uiToSpec: (value) => (value === 'off' ? false : value),
   },
+  { a2ui: 'Badge', ui: 'Badge', prop: 'tone' },
+  { a2ui: 'Tabs', ui: 'Tabs', prop: 'orientation' },
   { a2ui: 'Button', ui: 'Button', prop: 'tone' },
   { a2ui: 'Button', ui: 'Button', prop: 'size' },
 ]

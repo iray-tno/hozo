@@ -31,13 +31,21 @@ const probeCatalog = defineA2uiCatalog({
       name: entry.name,
       description: entry.description,
       schema: entry.schema,
-      presenter: ({ props, accessibility, componentId, renderChildren, dispatch }) =>
+      presenter: ({
+        props,
+        accessibility,
+        validationErrors,
+        componentId,
+        renderChildren,
+        dispatch,
+      }) =>
         React.createElement(
           `Probe${entry.name}`,
           {
             componentId,
             ...props,
             accessibility,
+            validationErrors,
             onPress: props.action ? () => dispatch(props.action as A2uiAction) : undefined,
           },
           renderChildren(props.children as ChildList | undefined),
@@ -227,11 +235,15 @@ test('exportCatalogJsonSchema outputs JSON Schema 2020-12 with strict semantic s
   assert.equal(doc.protocolVersion, '1.0')
   assert.deepEqual(Object.keys(doc.components).sort(), [
     'Alert',
+    'Badge',
     'Button',
     'Card',
     'CheckBox',
     'RadioGroup',
+    'Separator',
     'Stack',
+    'Switch',
+    'Tabs',
     'Text',
     'TextField',
   ])
@@ -271,6 +283,219 @@ test('exportCatalogJsonSchema outputs JSON Schema 2020-12 with strict semantic s
       components: [
         { id: 'root', component: 'Box', children: ['other'] },
         { id: 'other', component: 'Other' },
+      ],
+    },
+  })
+  assert.equal(errs[0]?.error.code, 'UNALLOWED_CHILD')
+})
+
+test('validation functions, formatString, client-side checks, and sendDataModel work end-to-end', async (t) => {
+  const actions: RendererToAgentActionMessage[] = []
+  const store = createA2uiStore({
+    catalogs: [probeCatalog],
+    onAction: (msg) => actions.push(msg),
+    now: () => '2026-12-06T00:00:00.000Z',
+  })
+
+  assert.deepEqual(
+    store.processMessage({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'validation',
+        catalogId: HOZO_A2UI_CATALOG_ID,
+        sendDataModel: true,
+        components: [
+          {
+            id: 'root',
+            component: 'Stack',
+            children: ['headline', 'email', 'retries', 'code', 'confirm', 'submit'],
+          },
+          {
+            id: 'headline',
+            component: 'Text',
+            text: {
+              '@call': 'formatString',
+              args: {
+                template: 'Deploy {service} ({constructor})',
+                values: { service: { '@path': '/service' } },
+              },
+            },
+          },
+          {
+            id: 'email',
+            component: 'TextField',
+            label: 'Owner email',
+            value: { '@path': '/form/email' },
+            checks: [
+              {
+                condition: { '@call': 'email', args: { value: { '@path': '/form/email' } } },
+                message: 'Enter a valid email address.',
+              },
+            ],
+          },
+          {
+            id: 'retries',
+            component: 'TextField',
+            label: 'Retries',
+            value: { '@path': '/form/retries' },
+            checks: [
+              {
+                condition: {
+                  '@call': 'numeric',
+                  args: { value: { '@path': '/form/retries' }, min: 1, max: 5 },
+                },
+                message: 'Retries must be between 1 and 5.',
+              },
+            ],
+          },
+          {
+            id: 'code',
+            component: 'TextField',
+            label: 'Ticket',
+            value: { '@path': '/form/ticket' },
+            checks: [
+              {
+                condition: {
+                  '@call': 'regex',
+                  args: { value: { '@path': '/form/ticket' }, pattern: '^INC-[0-9]+$' },
+                },
+                message: 'Use INC-<digits>.',
+              },
+              {
+                condition: {
+                  '@call': 'length',
+                  args: { value: { '@path': '/form/ticket' }, min: 5, max: 12 },
+                },
+                message: 'Ticket must be 5-12 characters.',
+              },
+            ],
+          },
+          {
+            id: 'confirm',
+            component: 'Switch',
+            label: 'Dry run',
+            value: { '@path': '/form/dryRun' },
+          },
+          {
+            id: 'submit',
+            component: 'Button',
+            label: 'Apply',
+            action: { event: { name: 'apply', context: { email: { '@path': '/form/email' } } } },
+          },
+        ],
+        dataModel: {
+          service: 'billing',
+          form: { email: 'not-an-email', retries: '9', ticket: 'bad', dryRun: false },
+        },
+      },
+    }),
+    [],
+  )
+
+  let tree: ReactTestRenderer | undefined
+  await act(() => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: 'validation' }))
+  })
+  t.after(async () => {
+    await act(() => tree?.unmount())
+  })
+
+  // formatString interpolates own keys and never leaks Object.prototype properties.
+  assert.equal(
+    tree!.root.findByType('ProbeText' as never).props.text,
+    'Deploy billing ({constructor})',
+  )
+  assert.deepEqual(store.validateSurface('validation'), {
+    email: ['Enter a valid email address.'],
+    retries: ['Retries must be between 1 and 5.'],
+    code: ['Use INC-<digits>.', 'Ticket must be 5-12 characters.'],
+  })
+
+  const field = (id: string) =>
+    tree!.root
+      .findAllByType('ProbeTextField' as never)
+      .find((node) => node.props.componentId === id)
+  assert.deepEqual(field('email')!.props.validationErrors, ['Enter a valid email address.'])
+
+  // Fixing the bound values clears validation errors reactively with zero round-trip.
+  await act(() => {
+    store.writeValue('validation', { '@path': '/form/email' }, '/', 'ops@hozo.dev')
+    store.writeValue('validation', { '@path': '/form/retries' }, '/', '3')
+    store.writeValue('validation', { '@path': '/form/ticket' }, '/', 'INC-402')
+    store.writeValue('validation', { '@path': '/form/dryRun' }, '/', true)
+  })
+  assert.deepEqual(store.validateSurface('validation'), {})
+  assert.deepEqual(field('email')!.props.validationErrors, [])
+
+  // sendDataModel: true attaches a cloned snapshot; mutating it must not touch store state.
+  await act(() => {
+    tree!.root.findByType('ProbeButton' as never).props.onPress()
+  })
+  assert.equal(actions.length, 1)
+  assert.deepEqual(actions[0]?.dataModel, {
+    service: 'billing',
+    form: { email: 'ops@hozo.dev', retries: '3', ticket: 'INC-402', dryRun: true },
+  })
+  ;(actions[0]!.dataModel as { service: string }).service = 'mutated'
+  assert.equal(store.getSurface('validation')?.dataModel.service, 'billing')
+
+  // Invalid regex patterns fail safely (false) instead of throwing.
+  const badRegex = store.resolveDynamicValue(
+    store.getSurface('validation')!,
+    { '@call': 'regex', args: { value: 'abc', pattern: '[unclosed' } },
+    '/',
+  )
+  assert.equal(badRegex, false)
+})
+
+test('Tabs child IDs participate in allowedChildren validation and JSON Schema lists function returnTypes', () => {
+  const doc = exportCatalogJsonSchema(hozoUiSchemaCatalog) as {
+    functions: Record<string, { returnType: string }>
+  }
+  assert.equal(doc.functions.email?.returnType, 'boolean')
+  assert.equal(doc.functions.formatString?.returnType, 'string')
+  assert.deepEqual(Object.keys(doc.functions).sort(), [
+    'and',
+    'email',
+    'formatString',
+    'length',
+    'not',
+    'numeric',
+    'or',
+    'regex',
+    'required',
+  ])
+
+  const tabCatalog = defineA2uiCatalog({
+    id: 'urn:hozo:test:tabs',
+    components: [
+      defineA2uiComponent({
+        name: 'Tabs',
+        schema: hozoUiSchemaCatalog.components.get('Tabs')!.schema,
+        allowedChildren: ['Panel'],
+        presenter: () => null,
+      }),
+      defineA2uiComponent({
+        name: 'Panel',
+        schema: z.object({}).strict(),
+        presenter: () => null,
+      }),
+      defineA2uiComponent({
+        name: 'Forbidden',
+        schema: z.object({}).strict(),
+        presenter: () => null,
+      }),
+    ],
+  })
+  const store = createA2uiStore({ catalogs: [tabCatalog] })
+  const errs = store.processMessage({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'tab-check',
+      catalogId: tabCatalog.id,
+      components: [
+        { id: 'root', component: 'Tabs', tabs: [{ label: 'One', child: 'bad' }] },
+        { id: 'bad', component: 'Forbidden' },
       ],
     },
   })

@@ -1,16 +1,32 @@
-import { cx, Text, View } from '@hozo/core'
-import { Alert, Button, Card, Checkbox, Field, Input, RadioGroup, Stack } from '@hozo/ui'
+import { cx, Separator, Text, View } from '@hozo/core'
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  Input,
+  RadioGroup,
+  Stack,
+  Switch,
+  Tabs,
+} from '@hozo/ui'
 import { Markdown } from '@hozo/ui/markdown'
 import { type A2uiCatalogComponent, defineA2uiCatalog, defineA2uiComponent } from './engine.ts'
 import { toBoolean } from './functions.ts'
 import {
   AlertSchema,
+  BadgeSchema,
   ButtonSchema,
   CardSchema,
   CheckBoxSchema,
   HOZO_A2UI_CATALOG_ID,
   RadioGroupSchema,
+  SeparatorSchema,
   StackSchema,
+  SwitchSchema,
+  TabsSchema,
   TextFieldSchema,
   TextSchema,
 } from './hozo-catalog-schemas.ts'
@@ -54,6 +70,43 @@ function A2uiText({
     >
       {text}
     </Markdown>
+  )
+}
+
+// Static branches on `orientation` and `decorative` so both Web and Native
+// compilers see literal props and emit the exact `role="separator"` /
+// `role="none"` and axis dimensions at build time.
+function A2uiSeparator({
+  orientation = 'horizontal',
+  decorative = false,
+  accessibilityLabel,
+}: {
+  orientation?: 'horizontal' | 'vertical'
+  decorative?: boolean
+  accessibilityLabel?: string
+}) {
+  if (orientation === 'vertical') {
+    return decorative ? (
+      <Separator
+        orientation="vertical"
+        decorative
+        className="w-px self-stretch bg-hozo-border border-0"
+      />
+    ) : (
+      <Separator
+        orientation="vertical"
+        accessibilityLabel={accessibilityLabel}
+        className="w-px self-stretch bg-hozo-border border-0"
+      />
+    )
+  }
+  return decorative ? (
+    <Separator decorative className="h-px w-full bg-hozo-border border-0" />
+  ) : (
+    <Separator
+      accessibilityLabel={accessibilityLabel}
+      className="h-px w-full bg-hozo-border border-0"
+    />
   )
 }
 
@@ -143,6 +196,59 @@ export const hozoUiCatalog = defineA2uiCatalog({
       },
     }),
     defineA2uiComponent({
+      name: 'Badge',
+      description:
+        'Compact status pill showing a short semantic label (`text`) or bounded numeric `count` with optional `max` overflow.',
+      schema: BadgeSchema,
+      presenter: ({ props, accessibility }) => (
+        <Badge
+          tone={props.tone as 'neutral' | 'accent' | 'danger' | undefined}
+          count={typeof props.count === 'number' ? props.count : undefined}
+          max={typeof props.max === 'number' ? props.max : undefined}
+          accessibilityLabel={accessibility.label}
+        >
+          {typeof props.count === 'number' ? undefined : textOf(props.text)}
+        </Badge>
+      ),
+    }),
+    defineA2uiComponent({
+      name: 'Separator',
+      description: 'Horizontal or vertical visual divider between sections.',
+      schema: SeparatorSchema,
+      presenter: ({ props, accessibility }) => (
+        <A2uiSeparator
+          orientation={props.orientation as 'horizontal' | 'vertical' | undefined}
+          decorative={props.decorative === true}
+          accessibilityLabel={accessibility.label}
+        />
+      ),
+    }),
+    defineA2uiComponent({
+      name: 'Tabs',
+      description:
+        'Accessible tab strip switching between child component panels by ID. Selecting a tab is local state and does not send an action.',
+      schema: TabsSchema,
+      presenter: ({ props, accessibility, renderChildren }) => {
+        const items = props.tabs as readonly {
+          label: unknown
+          child: string
+          disabled?: unknown
+        }[]
+        return (
+          <Tabs
+            accessibilityLabel={accessibility.label}
+            orientation={props.orientation as 'horizontal' | 'vertical' | 'both' | undefined}
+            defaultIndex={typeof props.defaultIndex === 'number' ? props.defaultIndex : undefined}
+            tabs={items.map((item) => ({
+              label: textOf(item.label) ?? '',
+              disabled: toBoolean(item.disabled),
+              content: renderChildren([item.child]),
+            }))}
+          />
+        )
+      },
+    }),
+    defineA2uiComponent({
       name: 'Button',
       description: 'Interactive button with bounded tone/size tokens and A2UI action dispatch.',
       schema: ButtonSchema,
@@ -164,13 +270,14 @@ export const hozoUiCatalog = defineA2uiCatalog({
     }),
     defineA2uiComponent({
       name: 'TextField',
-      description: 'Labelled single-line text input, written back to the bound value.',
+      description:
+        'Labelled single-line text input, written back to the bound value. Supports inline client-side validation `checks`.',
       schema: TextFieldSchema,
-      presenter: ({ props, accessibility, write }) => (
+      presenter: ({ props, accessibility, validationErrors, write }) => (
         <Field
           label={textOf(props.label) ?? ''}
           description={textOf(props.description)}
-          error={textOf(props.error)}
+          error={textOf(props.error) ?? validationErrors[0]}
         >
           {(control) => (
             <Input
@@ -186,30 +293,76 @@ export const hozoUiCatalog = defineA2uiCatalog({
     }),
     defineA2uiComponent({
       name: 'CheckBox',
-      description: 'Labelled checkbox, written back to the bound value.',
+      description:
+        'Labelled checkbox, written back to the bound value. Supports inline client-side validation `checks`.',
       schema: CheckBoxSchema,
-      presenter: ({ props, accessibility, write }) => (
-        <Checkbox
-          checked={props.value === true}
-          onCheckedChange={(checked) => write('value', checked)}
-          disabled={toBoolean(props.disabled)}
-          accessibilityLabel={accessibility.label}
-        >
-          {textOf(props.label) ?? ''}
-        </Checkbox>
-      ),
+      presenter: ({ props, accessibility, validationErrors, write }) => {
+        const errorText = textOf(props.error) ?? validationErrors[0]
+        const box = (
+          <Checkbox
+            checked={props.value === true}
+            onCheckedChange={(checked) => write('value', checked)}
+            disabled={toBoolean(props.disabled)}
+            accessibilityLabel={accessibility.label}
+          >
+            {textOf(props.label) ?? ''}
+          </Checkbox>
+        )
+        if (!errorText) return box
+        return (
+          <View className="flex flex-col gap-1">
+            {box}
+            <Text role="alert" className="text-sm font-medium text-hozo-danger-text">
+              {errorText}
+            </Text>
+          </View>
+        )
+      },
+    }),
+    defineA2uiComponent({
+      name: 'Switch',
+      description:
+        'Labelled on/off toggle switch, written back to the bound boolean value. Toggling is local: a Button sends an action.',
+      schema: SwitchSchema,
+      presenter: ({ props, accessibility, validationErrors, write }) => {
+        const errorText = textOf(props.error) ?? validationErrors[0]
+        const toggle = (
+          <Switch
+            checked={props.value === true}
+            onCheckedChange={(checked) => write('value', checked)}
+            disabled={toBoolean(props.disabled)}
+            accessibilityLabel={accessibility.label}
+          >
+            {textOf(props.label) ?? ''}
+          </Switch>
+        )
+        if (!errorText) return toggle
+        return (
+          <View className="flex flex-col gap-1">
+            {toggle}
+            <Text role="alert" className="text-sm font-medium text-hozo-danger-text">
+              {errorText}
+            </Text>
+          </View>
+        )
+      },
     }),
     defineA2uiComponent({
       name: 'RadioGroup',
       description:
-        'One choice out of several, written back to the bound value. Choosing sends nothing: a Button does. When one tap is the whole answer, use Buttons instead.',
+        'One choice out of several, written back to the bound value. Supports `description`, `error`, and client-side `checks`. Choosing sends nothing: a Button does. When one tap is the whole answer, use Buttons instead.',
       schema: RadioGroupSchema,
-      presenter: ({ props, accessibility, write }) => {
+      presenter: ({ props, accessibility, validationErrors, write }) => {
         const label = textOf(props.label) ?? ''
+        const description = textOf(props.description)
+        const errorText = textOf(props.error) ?? validationErrors[0]
         const options = props.options as readonly { label: unknown; value: string }[]
         return (
           <View className="flex flex-col gap-2">
             <Text className="text-sm font-medium text-hozo-text">{label}</Text>
+            {description ? (
+              <Text className="text-sm text-hozo-text-muted">{description}</Text>
+            ) : null}
             <RadioGroup
               accessibilityLabel={accessibility.label ?? label}
               options={options.map((option) => ({
@@ -221,6 +374,11 @@ export const hozoUiCatalog = defineA2uiCatalog({
               value={textOf(props.value) ?? ''}
               onValueChange={(value) => write('value', value)}
             />
+            {errorText ? (
+              <Text role="alert" className="text-sm font-medium text-hozo-danger-text">
+                {errorText}
+              </Text>
+            ) : null}
           </View>
         )
       },

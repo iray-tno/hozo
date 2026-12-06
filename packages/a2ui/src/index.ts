@@ -13,6 +13,7 @@ export {
 } from './engine.ts'
 export {
   type A2uiFunction,
+  type A2uiFunctionReturnType,
   a2uiFunctions,
   type FunctionCall,
   FunctionCallSchema,
@@ -28,6 +29,9 @@ export {
   AgentToRendererMessageSchema,
   bindingPath,
   type CatalogComponentSchemaEntry,
+  type CheckRule,
+  CheckRuleSchema,
+  ChecksSchema,
   type ChildList,
   ChildListSchema,
   ComponentIdSchema,

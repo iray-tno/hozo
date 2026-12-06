@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
-import { a2uiFunctions, isFunctionCall } from './functions.ts'
+import { a2uiFunctions, isFunctionCall, toBoolean } from './functions.ts'
 import {
   type A2uiAction,
   type AccessibilityAttributes,
@@ -8,6 +8,7 @@ import {
   AgentToRendererMessageSchema,
   bindingPath,
   type CatalogComponentSchemaEntry,
+  type CheckRule,
   type ChildList,
   type DataBinding,
   encodePointerSegment,
@@ -34,6 +35,8 @@ export interface A2uiPresenterProps<
 > {
   readonly props: Readonly<Props>
   readonly accessibility: ResolvedAccessibility
+  /** Messages of any client-side `checks` currently failing for this component. */
+  readonly validationErrors: readonly string[]
   readonly surfaceId: string
   readonly componentId: string
   readonly scopePath: string
@@ -144,6 +147,14 @@ function extractChildIds(props: Readonly<Record<string, unknown>>): string[] {
     if (typeof id === 'string') ids.push(id)
   }
   if (typeof props.child === 'string') ids.push(props.child)
+  if (Array.isArray(props.tabs)) {
+    for (const tab of props.tabs) {
+      if (typeof tab === 'object' && tab !== null && 'child' in tab) {
+        const childId = (tab as { child?: unknown }).child
+        if (typeof childId === 'string') ids.push(childId)
+      }
+    }
+  }
   return ids
 }
 
@@ -170,6 +181,12 @@ export interface A2uiStore {
     children: ChildList | undefined,
     scopePath: string,
   ): readonly ResolvedChildRef[]
+  evaluateChecks(
+    surface: A2uiSurfaceSnapshot,
+    checks: readonly CheckRule[] | undefined,
+    scopePath: string,
+  ): readonly string[]
+  validateSurface(surfaceId: string): Readonly<Record<string, readonly string[]>>
   dispatchAction(
     surfaceId: string,
     sourceComponentId: string,
@@ -597,6 +614,38 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
     })
   }
 
+  const evaluateChecks = (
+    surface: A2uiSurfaceSnapshot,
+    checks: readonly CheckRule[] | undefined,
+    scopePath: string,
+  ): readonly string[] => {
+    if (!checks || checks.length === 0) return []
+    const failed: string[] = []
+    for (const rule of checks) {
+      const ok = toBoolean(resolveDynamicValue(surface, rule.condition, scopePath))
+      if (!ok) {
+        const resolvedMsg = resolveDynamicValue(surface, rule.message, scopePath)
+        if (typeof resolvedMsg === 'string' && resolvedMsg.length > 0) {
+          failed.push(resolvedMsg)
+        }
+      }
+    }
+    return failed
+  }
+
+  const validateSurface = (surfaceId: string): Readonly<Record<string, readonly string[]>> => {
+    const surface = surfaces.get(surfaceId)
+    if (!surface) return {}
+    const results: Record<string, readonly string[]> = {}
+    for (const record of surface.components.values()) {
+      const checks = record.props.checks as readonly CheckRule[] | undefined
+      if (!checks || checks.length === 0) continue
+      const failed = evaluateChecks(surface, checks, '/')
+      if (failed.length > 0) results[record.id] = failed
+    }
+    return results
+  }
+
   const dispatchAction = (
     surfaceId: string,
     sourceComponentId: string,
@@ -623,6 +672,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
         context: resolvedContext,
         ...(typeof resolvedMessage === 'string' ? { userMessage: resolvedMessage } : {}),
       },
+      ...(surface.sendDataModel ? { dataModel: structuredClone(surface.dataModel) } : {}),
     }
     options.onAction?.(payload)
     return payload
@@ -653,6 +703,8 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
     resolveProps,
     resolveAccessibility,
     resolveChildren,
+    evaluateChecks,
+    validateSurface,
     dispatchAction,
     writeValue,
     reportError,

@@ -27,6 +27,12 @@ export function AgentPanel() {
 }
 ```
 
+## Catalog and protocol features
+
+- **12 semantic components** backed by `@hozo/ui` and `@hozo/core`: `Stack`, `Card`, `Text` (with safe Markdown), `Alert`, `Badge`, `Separator`, `Tabs`, `Button`, `TextField`, `CheckBox`, `Switch`, and `RadioGroup`.
+- **Client-side validation (`checks`)** on `TextField`, `CheckBox`, `Switch`, and `RadioGroup` with 9 built-in functions (`and`, `or`, `not`, `required`, `regex`, `length`, `numeric`, `email`, `formatString`) and `store.validateSurface(surfaceId)`.
+- **`sendDataModel`**: when `createSurface.sendDataModel` is `true`, dispatched actions include a cloned snapshot of the surface's `dataModel`.
+
 ## Exporting the catalog schema for an agent
 
 ```ts

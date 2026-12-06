@@ -2,9 +2,12 @@ import { z } from 'zod'
 import {
   ActionSchema,
   type CatalogComponentSchemaEntry,
+  ChecksSchema,
   ChildListSchema,
+  ComponentIdSchema,
   DataBindingSchema,
   DynamicBooleanSchema,
+  DynamicNumberSchema,
   DynamicStringSchema,
 } from './protocol.ts'
 
@@ -61,6 +64,7 @@ export const TextFieldSchema = z
     description: DynamicStringSchema.optional(),
     error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
   })
   .strict()
 
@@ -68,7 +72,19 @@ export const CheckBoxSchema = z
   .object({
     label: DynamicStringSchema,
     value: DataBindingSchema,
+    error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const SwitchSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    error: DynamicStringSchema.optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
   })
   .strict()
 
@@ -80,7 +96,42 @@ export const RadioGroupSchema = z
     options: z
       .array(z.object({ label: DynamicStringSchema, value: z.string().min(1) }).strict())
       .min(1),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const BadgeSchema = z
+  .object({
+    text: DynamicStringSchema.optional(),
+    count: DynamicNumberSchema.optional(),
+    max: z.number().int().min(1).optional(),
+    tone: z.enum(['neutral', 'accent', 'danger']).optional(),
+  })
+  .strict()
+
+export const SeparatorSchema = z
+  .object({
+    orientation: z.enum(['horizontal', 'vertical']).optional(),
+    decorative: z.boolean().optional(),
+  })
+  .strict()
+
+export const TabItemSchema = z
+  .object({
+    label: DynamicStringSchema,
+    child: ComponentIdSchema,
+    disabled: DynamicBooleanSchema.optional(),
+  })
+  .strict()
+
+export const TabsSchema = z
+  .object({
+    tabs: z.array(TabItemSchema).min(1),
+    orientation: z.enum(['horizontal', 'vertical', 'both']).optional(),
+    defaultIndex: z.number().int().min(0).optional(),
   })
   .strict()
 
@@ -128,6 +179,32 @@ export const hozoUiSchemaCatalog = {
       },
     ],
     [
+      'Badge',
+      {
+        name: 'Badge',
+        description:
+          'Compact status pill showing a short semantic label (`text`) or bounded numeric `count` with optional `max` overflow.',
+        schema: BadgeSchema,
+      },
+    ],
+    [
+      'Separator',
+      {
+        name: 'Separator',
+        description: 'Horizontal or vertical visual divider between sections.',
+        schema: SeparatorSchema,
+      },
+    ],
+    [
+      'Tabs',
+      {
+        name: 'Tabs',
+        description:
+          'Accessible tab strip switching between child component panels by ID. Selecting a tab is local state and does not send an action.',
+        schema: TabsSchema,
+      },
+    ],
+    [
       'Button',
       {
         name: 'Button',
@@ -139,7 +216,8 @@ export const hozoUiSchemaCatalog = {
       'TextField',
       {
         name: 'TextField',
-        description: 'Labelled single-line text input, written back to the bound value.',
+        description:
+          'Labelled single-line text input, written back to the bound value. Supports inline client-side validation `checks`.',
         schema: TextFieldSchema,
       },
     ],
@@ -147,8 +225,18 @@ export const hozoUiSchemaCatalog = {
       'CheckBox',
       {
         name: 'CheckBox',
-        description: 'Labelled checkbox, written back to the bound value.',
+        description:
+          'Labelled checkbox, written back to the bound value. Supports inline client-side validation `checks`.',
         schema: CheckBoxSchema,
+      },
+    ],
+    [
+      'Switch',
+      {
+        name: 'Switch',
+        description:
+          'Labelled on/off toggle switch, written back to the bound boolean value. Toggling is local: a Button sends an action.',
+        schema: SwitchSchema,
       },
     ],
     [
@@ -156,7 +244,7 @@ export const hozoUiSchemaCatalog = {
       {
         name: 'RadioGroup',
         description:
-          'One choice out of several, written back to the bound value. Choosing sends nothing: a Button does. When one tap is the whole answer, use Buttons instead.',
+          'One choice out of several, written back to the bound value. Supports `description`, `error`, and client-side `checks`. Choosing sends nothing: a Button does. When one tap is the whole answer, use Buttons instead.',
         schema: RadioGroupSchema,
       },
     ],

@@ -106,6 +106,24 @@ test('Web bundle renders A2UI v1.0 surface with compiled Hozo DOM, live updates,
     await approveBtn.click()
     await rollbackBtn.click()
     const actions = await page.evaluate(() => window.__a2uiSpike.getActions())
+    const expectedDataModel = {
+      release: {
+        version: '0.5.2',
+        title: 'Release 0.5.2 Ready Check',
+        summary: 'Waiting for the final browser check before promotion.',
+        notice: 'All checks passed. Release 0.5.2 can be approved.',
+        blocked: false,
+      },
+      checks: [
+        { label: 'lint: passed' },
+        { label: 'rust-tests: 1224 passed' },
+        { label: 'browser-audit: passed' },
+      ],
+      actions: {
+        approveLabel: 'Approve release',
+        approveA11y: 'Approve release 0.5.2 for production',
+      },
+    }
     assert.deepEqual(actions, [
       {
         version: '1.0',
@@ -120,6 +138,7 @@ test('Web bundle renders A2UI v1.0 surface with compiled Hozo DOM, live updates,
             environment: 'production',
           },
         },
+        dataModel: expectedDataModel,
       },
       {
         version: '1.0',
@@ -132,6 +151,7 @@ test('Web bundle renders A2UI v1.0 surface with compiled Hozo DOM, live updates,
             version: '0.5.2',
           },
         },
+        dataModel: expectedDataModel,
       },
     ])
 

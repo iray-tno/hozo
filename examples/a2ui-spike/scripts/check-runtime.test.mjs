@@ -159,7 +159,8 @@ test('A2uiSurface renders reactively through updateDataModel, null deletion, and
     'browser-audit: passed',
   ])
 
-  // Press dispatches a spec-compliant A2UI v1.0 action with resolved context & userMessage.
+  // Press dispatches a spec-compliant A2UI v1.0 action with resolved context,
+  // userMessage, and dataModel snapshot (because createSurface.sendDataModel is true).
   await act(() => {
     approve().props.onPress()
   })
@@ -175,6 +176,24 @@ test('A2uiSurface renders reactively through updateDataModel, null deletion, and
         context: {
           version: '0.5.2',
           environment: 'production',
+        },
+      },
+      dataModel: {
+        release: {
+          version: '0.5.2',
+          title: 'Release 0.5.2 Ready Check',
+          summary: 'Waiting for the final browser check before promotion.',
+          notice: 'All checks passed. Release 0.5.2 can be approved.',
+          blocked: false,
+        },
+        checks: [
+          { label: 'lint: passed' },
+          { label: 'rust-tests: 1224 passed' },
+          { label: 'browser-audit: passed' },
+        ],
+        actions: {
+          approveLabel: 'Approve release',
+          approveA11y: 'Approve release 0.5.2 for production',
         },
       },
     },
@@ -367,11 +386,15 @@ test('exportCatalogJsonSchema emits JSON Schema 2020-12 with bounded semantic en
   assert.equal(doc.protocolVersion, '1.0')
   assert.deepEqual(Object.keys(doc.components).sort(), [
     'Alert',
+    'Badge',
     'Button',
     'Card',
     'CheckBox',
     'RadioGroup',
+    'Separator',
     'Stack',
+    'Switch',
+    'Tabs',
     'Text',
     'TextField',
   ])
