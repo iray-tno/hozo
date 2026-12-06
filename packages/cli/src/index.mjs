@@ -56,6 +56,10 @@ const COMMANDS = {
     summary: 'Copy an @hozo/ui component into the project as source, to own and edit',
     run: add,
   },
+  spec: {
+    summary: 'Inspect @hozo/ui component props, slots, types, and theme tokens from spec.json',
+    run: spec,
+  },
 }
 
 // Names a later RFC specifies (RFC 011 §7). Reserved so no other command
@@ -187,6 +191,12 @@ async function add(argv, io) {
     return exit
   }
   return fail(io, 'hozo add', new CliError(error.message, error.code), argv)
+}
+
+async function spec(argv, io) {
+  const { runSpec } = await import('./spec.mjs')
+  const { exit, error } = runSpec(argv, io)
+  return error ? fail(io, 'hozo spec', new CliError(error.message, error.code), argv) : exit
 }
 
 /** Run `hozo` with `argv` (no `node`, no script path). Resolves to the exit code. */
