@@ -1,0 +1,69 @@
+---
+title: "Markdown"
+description: "Markdown that arrives at runtime, such as an agent's reply, drawn with Hozo components on the Web and React Native, from @hozo/ui."
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { MarkdownDemo } from '../../../../examples/ui/MarkdownDemo.tsx'
+import source from '../../../../examples/ui/MarkdownDemo.tsx?raw'
+
+`Markdown` draws a Markdown string with Hozo's own components: headings,
+paragraphs, lists, quotes and code blocks, the same on the Web and on React
+Native. It is for text the app receives while it runs, such as an agent's
+reply, an A2UI `Text` or release notes fetched from a server.
+
+```tsx
+import { Markdown } from '@hozo/ui/markdown'
+
+<Markdown>{reply}</Markdown>
+```
+
+It has its own entry point, `@hozo/ui/markdown`, because it brings a parser
+([marked](https://github.com/markedjs/marked)'s lexer, about 17 KB gzipped).
+An app that imports only `@hozo/ui` does not bundle it. That matters on React
+Native, because Metro does not tree-shake.
+
+<UiExample source={source} file="MarkdownDemo.tsx">
+  <MarkdownDemo client:visible />
+</UiExample>
+
+## Where the work happens
+
+The text is data. It is parsed in the app, at runtime, because the compiler
+never sees it. What each kind of element looks like is decided at build time:
+every class in `Markdown` is written out in its source and compiled with the
+rest of `@hozo/ui`, against your theme. So a heading looks like a heading
+whatever the text says, and the text cannot bring styles of its own.
+
+## What it draws
+
+- **Headings** keep their level: `<h1>`–`<h6>` on the Web, a header on React
+  Native.
+- **Emphasis**, **strong**, ~~strikethrough~~ and `inline code` nest inside a
+  paragraph.
+- **Lists**, ordered and unordered, numbered from where the source starts.
+  Task-list items show a ticked or empty box. Each marker is hidden from
+  screen readers, because the list already says it is a list.
+- **Quotes**, **rules**, and **fenced code**, which renders as a
+  [`CodeBlock`](../code-block/).
+- **Text cut off partway**, as a stream delivers it, draws as far as it has
+  arrived. Press *Replay as a stream* in the example to watch it. An emphasis
+  whose closing `**` has not arrived yet shows as typed until it does.
+
+## What it leaves out
+
+- **Raw HTML is dropped, never drawn.** The text may come from a model, and
+  HTML is the one part of Markdown that can do more than format.
+- **Images** show their alternative text.
+- **Links** show their text and do not navigate yet.
+- **Tables** show their source as text for now.
+
+## Web and React Native
+
+Inline code has padding on both platforms. On React Native, a `Text` inside a
+line takes a background but no padding, and a `View` cannot wrap across a
+line. So the padding is a narrow no-break space on each side, inside the code,
+and the Web uses the same. Only the Web draws the rounded corners.
+
+On React Native a heading is announced as a heading without its level. Both
+iOS and Android present headings that way.

@@ -295,6 +295,14 @@ export const Listbox: Story = {
     />
   ),
 }
+export const Markdown: Story = {
+  render: () => (
+    <Preview
+      page="markdown"
+      load={() => require('../../../apps/landing/src/examples/ui/MarkdownDemo.tsx').MarkdownDemo}
+    />
+  ),
+}
 export const Menu: Story = {
   render: () => (
     <Preview

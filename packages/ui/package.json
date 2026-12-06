@@ -27,6 +27,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./markdown": "./src/markdown.tsx",
     "./theme.css": "./src/theme.css",
     "./hozo.manifest.json": "./hozo.manifest.json",
     "./package.json": "./package.json"
@@ -54,7 +55,8 @@
     "@hozo/form": "workspace:^",
     "@hozo/patterns": "workspace:^",
     "@hozo/primitives": "workspace:^",
-    "@hozo/typography": "workspace:^"
+    "@hozo/typography": "workspace:^",
+    "marked": "^18.4.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",

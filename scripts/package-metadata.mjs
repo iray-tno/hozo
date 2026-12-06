@@ -148,10 +148,15 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'form', 'date-picker', 'calendar', 'accessibility'],
   },
   ui: {
+    // Markdown's parser. Only `./markdown` imports it: Metro does not
+    // tree-shake, so an app that never renders Markdown must not reach it
+    // through `.`.
+    dependencyOverrides: { marked: '^18.4.0' },
     // The consumer compiles these components against its own theme. A dist
     // entry would bypass that compilation; CSS imports must survive shaking.
     exports: {
       '.': './src/index.ts',
+      './markdown': './src/markdown.tsx',
       './theme.css': './src/theme.css',
       './hozo.manifest.json': './hozo.manifest.json',
     },
