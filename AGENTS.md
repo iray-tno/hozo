@@ -15,6 +15,13 @@ Local tool versions are declared in [`.mise.toml`](.mise.toml) (`node = "25"`, `
 `pnpm` (`11.21.0`) is pinned by `packageManager` in `package.json` and runs through mise's shims.
 If tools (`node`, `pnpm`, `cargo`) are missing from your `PATH` in a subshell, ensure mise shims are loaded or run through `mise exec -- <command>`.
 
+### Local concurrency on a shared machine
+
+When multiple agents are working on the same machine, each agent must limit
+local concurrency to **1**. Run builds, tests, and other compute-heavy commands
+one at a time, including across terminals. Set the tool's own job and worker
+counts to 1 as well, where supported. This rule does not change hosted CI.
+
 ## Before you open a pull request
 
 Run, from the repository root, in this order:
