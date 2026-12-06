@@ -93,6 +93,11 @@ generated version branch alone cannot detect a missing release note. Keep the
 root changelog's release summary and breaking/report-schema migration steps in
 the same preparation work.
 
+Write each prose paragraph or list item in the release entry on one source line.
+GitHub Releases can display source wraps as visible breaks, and the publisher
+copies this entry as Markdown. Keep real paragraph breaks and code blocks, and
+preview the rendered notes before publishing.
+
 If the version workflow reports that GitHub Actions cannot create pull requests,
 its generated `changeset-release/main` branch may still exist. Either enable that
 repository setting or create the version PR manually after reviewing the branch.
