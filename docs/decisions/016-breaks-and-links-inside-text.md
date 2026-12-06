@@ -93,10 +93,12 @@ a paragraph on Native at all.
 
 ## Enough evidence
 
-- **`whitespace-pre-wrap` and `LineBreak`:**
-  - the compiler output on both platforms;
-  - a probe in `examples/native-demo` whose text the Android boot check
-    reads back from the device tree.
+- **`whitespace-pre-wrap` and `LineBreak`:** the compiler output and a
+  render on both platforms, and the conformance numbers. Neither changes
+  what React Native draws: `pre-wrap` emits nothing there, and `LineBreak`
+  is the `"\n"` a string already carries. So the device behaviour is React
+  Native's own, cited above, and a device run would measure React Native
+  rather than Hozo.
 - **The link inside text:** TalkBack on the Android emulator (the `talkback`
   job) lists it as a link. iOS rests on the source cited above until an
   iOS screen reader run exists.
