@@ -2295,7 +2295,14 @@
         {
           "name": "className",
           "optional": true,
-          "type": "string"
+          "type": "string",
+          "description": "The box: spacing, width, a background."
+        },
+        {
+          "name": "textClassName",
+          "optional": true,
+          "type": "string",
+          "description": "The text: size, weight and colour for every paragraph and list marker."
         }
       ],
       "a11y": {

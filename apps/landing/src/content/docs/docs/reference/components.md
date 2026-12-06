@@ -40,7 +40,7 @@ Machine-readable spec: `packages/ui/spec.json` (`@hozo/ui/spec.json`). Targeted 
 | `Form` | `@hozo/ui` | — | — | A form with a look, wearing `@hozo/form`. |
 | `Input` | `@hozo/ui` | — | — | A text field with a look, wrapping the `TextInput` primitive. |
 | `Listbox` | `@hozo/ui` | `options` | — | A listbox with a look, wearing `@hozo/patterns`. |
-| `Markdown` | `@hozo/ui/markdown` | `children` | — | Markdown that arrives while the app runs -- an agent's reply, an A2UI `Text` -- drawn with Hozo components, the same on the Web and on Native. |
+| `Markdown` | `@hozo/ui/markdown` | `children` | `textClassName` | Markdown that arrives while the app runs -- an agent's reply, an A2UI `Text` -- drawn with Hozo components, the same on the Web and on Native. |
 | `Menu` | `@hozo/ui` | `items`, `trigger` | — | A menu with a look, wearing `@hozo/patterns`. |
 | `NativeSelect` | `@hozo/ui` | `options` | — | A platform select with a look, wearing `@hozo/form`. |
 | `OtpInput` | `@hozo/ui` | `accessibilityLabel` | `activeCellClassName`, `cellClassName`, `filledCellClassName`, `inputClassName` | A code input with a look, wearing `@hozo/patterns`. |
@@ -609,7 +609,7 @@ Markdown that arrives while the app runs -- an agent's reply, an A2UI `Text` -- 
 | --- | --- | --- | --- |
 | `children` | `string` | — | The Markdown source. |
 
-Styling slots: `className`
+Styling slots: `className`, `textClassName`
 
 ### `Menu`
 
