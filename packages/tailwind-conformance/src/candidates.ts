@@ -81,6 +81,8 @@ export const CANDIDATE_GROUPS: Record<string, string[]> = {
     'uppercase',
     'whitespace-nowrap',
     'whitespace-normal',
+    'whitespace-pre-wrap',
+    'whitespace-pre-line',
   ],
   color: [
     'bg-blue-500',
