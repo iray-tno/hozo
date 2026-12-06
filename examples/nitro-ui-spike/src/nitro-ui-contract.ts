@@ -1,4 +1,4 @@
-// Contract types extracted from `margelo/nitro-ui@0.3.0`
+// Contract types extracted from `margelo/nitro-ui@0.4.0`
 // (`packages/nitro-ui-renderer/src/types/LayoutStyleProps.ts`, `StylePropSetters.ts`,
 // `ViewPropSetters.ts`, `ColorValue.ts`, and `components/{View,Text,TextInput,Image,ScrollView}`),
 // paired with a deterministic mock React host runtime so compiled NitroUI TSX can be both
@@ -25,7 +25,7 @@ export type AlignItems = 'flex-start' | 'flex-end' | 'center' | 'stretch' | 'bas
 export type AlignSelf = 'auto' | AlignItems
 export type Overflow = 'visible' | 'hidden' | 'scroll'
 
-/** Exact 43-property `LayoutStyleProps` surface from `nitro-ui-renderer@0.3.0`. */
+/** Exact 43-property `LayoutStyleProps` surface from `nitro-ui-renderer@0.4.0`. */
 export interface LayoutStyleProps {
   position?: Position
   top?: LayoutLength
@@ -134,7 +134,69 @@ export class TapGestureRecognizer {
   }
 }
 
-export interface BaseViewProps {
+/**
+ * Not in 0.4.0: the API proposed upstream in the stack of pull requests on
+ * margelo/nitro-ui#838 (#861 to #877), as of commit `1325fbf3`
+ * (`packages/nitro-ui-renderer/src/types/AccessibilityProps.ts` and `specs/View.nitro.ts`).
+ * Every host component takes it through `viewPropsSetters`.
+ */
+export type AccessibilityRole =
+  | 'alert'
+  | 'button'
+  | 'checkbox'
+  | 'combobox'
+  | 'dialog'
+  | 'grid'
+  | 'group'
+  | 'heading'
+  | 'img'
+  | 'link'
+  | 'list'
+  | 'listitem'
+  | 'menu'
+  | 'menubar'
+  | 'menuitem'
+  | 'progressbar'
+  | 'radio'
+  | 'radiogroup'
+  | 'scrollbar'
+  | 'searchbox'
+  | 'slider'
+  | 'spinbutton'
+  | 'switch'
+  | 'tab'
+  | 'tablist'
+  | 'timer'
+  | 'toolbar'
+
+export type Role = AccessibilityRole | 'none' | 'presentation'
+
+export interface AccessibilityAction {
+  name: string
+  label?: string
+}
+
+export interface AccessibilityProps {
+  accessible?: boolean
+  'aria-label'?: string
+  accessibilityHint?: string
+  role?: Role
+  'aria-disabled'?: boolean
+  'aria-selected'?: boolean
+  'aria-checked'?: boolean | 'mixed'
+  'aria-expanded'?: boolean
+  'aria-busy'?: boolean
+  'aria-hidden'?: boolean
+  'aria-valuemin'?: number
+  'aria-valuemax'?: number
+  'aria-valuenow'?: number
+  'aria-valuetext'?: string
+  accessibilityActions?: readonly AccessibilityAction[]
+  onAccessibilityAction?: (event: { actionName: string }) => void
+  'aria-modal'?: boolean
+}
+
+export interface BaseViewProps extends AccessibilityProps {
   layout?: LayoutStyleProps
   gestureRecognizers?: TapGestureRecognizer[]
   isUserInteractionEnabled?: boolean
@@ -143,6 +205,7 @@ export interface BaseViewProps {
 
 export interface ViewProps extends BaseViewProps {
   style?: StyleProps
+  androidBoxShadowRenderer?: 'renderEffect'
   children?: ReactNode
 }
 
@@ -150,18 +213,29 @@ export type FontWeight = 'regular' | 'medium' | 'semibold' | 'bold'
 export type TextAlign = 'start' | 'center' | 'end' | 'justify'
 export type EllipsizeMode = 'tail' | 'clip'
 
-export interface TextProps extends BaseViewProps {
+/** `label` is the default and supports any line limit. */
+interface LabelRendererProps {
+  iosRenderer?: 'label'
+  numberOfLines?: number
+}
+
+/** Draws one line on iOS, at a lower cost than `label`. Fixed once the `Text` mounts. */
+interface CoreTextRendererProps {
+  iosRenderer: 'core-text'
+  numberOfLines: 1
+}
+
+export type TextProps = BaseViewProps & {
   style?: SharedStyleProps
   color?: ColorValue
   fontSize?: number
   fontWeight?: FontWeight
   lineHeight?: number
   textAlign?: TextAlign
-  numberOfLines?: number
   ellipsizeMode?: EllipsizeMode
   font?: string
   children?: string | string[]
-}
+} & (LabelRendererProps | CoreTextRendererProps)
 
 export interface TextInputChange {
   text: string
@@ -182,12 +256,18 @@ export interface ImageProps extends BaseViewProps {
   style?: SharedStyleProps
   image?: unknown
   resizeMode?: ImageResizeMode
+  androidEnableHardwareBitmap?: boolean
+}
+
+export interface ScrollEvent {
+  contentOffset: { x: number; y: number }
 }
 
 export interface ScrollViewProps extends BaseViewProps {
   style?: SharedStyleProps
   showsVerticalScrollIndicator?: boolean
   showsHorizontalScrollIndicator?: boolean
+  onScroll?: (event: ScrollEvent) => void
   children?: ReactNode
 }
 
@@ -229,7 +309,8 @@ export function View(props: ViewProps) {
 }
 
 export function Text(props: TextProps) {
-  return createElement('nitro-text', props, props.children)
+  // The mock host only records props; React's overloads cannot take the renderer union.
+  return createElement('nitro-text', props as Record<string, unknown>, props.children)
 }
 
 export function TextInput(props: TextInputProps) {

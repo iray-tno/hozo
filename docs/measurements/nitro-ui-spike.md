@@ -3,6 +3,42 @@
 Measured on `2026-12-03` against [`margelo/nitro-ui@0.3.0`](https://github.com/margelo/nitro-ui)
 (`nitro-ui-renderer@0.3.0`, `nitro-ui-bundler@0.3.0`, MIT) and `tailwindcss@4.3.3` on Hozo `main`.
 
+## Update: `0.4.0` (2026-12-06, #2586)
+
+The contract and the lowering now target `nitro-ui-renderer@0.4.0`. The catalog measurement below was run again against it, and every number in section 1 is unchanged: 0.4.0 closes none of the gaps listed in section 4. The latency in section 2 was not measured again; it is still the 0.3.0 run.
+
+What 0.4.0 changed that the lowering uses:
+
+- A `Text` that is always one line (`truncate`, `line-clamp-1`, `whitespace-nowrap`, with no condition on the line limit) gets `iosRenderer="core-text"`, the single-line iOS renderer 0.4.0 added. It is fixed when the view mounts, which is why a conditional line limit keeps the default.
+- The contract gained `onScroll` on `ScrollView`, `androidEnableHardwareBitmap` on `Image` and `androidBoxShadowRenderer` on `View`. The lowering emits none of them.
+
+Accessibility, the reason for the verdict, is still missing from 0.4.0. It is under review upstream as a stack of pull requests on margelo/nitro-ui#838.
+
+## Accessibility against the proposed upstream API (#2586)
+
+The lowering now writes accessibility props in the shape proposed on margelo/nitro-ui#838, pinned at commit `1325fbf3` of the stack (#861 to #877). The props use web names, the vocabulary `hozo_ir` already keeps, so most of the work is a rename. The code is in [`crates/hozo_native/src/nitro_ui/accessibility.rs`](../../crates/hozo_native/src/nitro_ui/accessibility.rs); the contract's `AccessibilityProps` is copied from that commit.
+
+| Hozo | Proposed NitroUI prop |
+| --- | --- |
+| `Heading`, `Button`, `Link`, `List`, `ListItem`, `Fieldset`, a named `Image` | `role`: `heading`, `button`, `link`, `list`, `listitem`, `group`, `img` |
+| `role` / `accessibilityRole` | `role`, when the proposal has that role |
+| `accessibilityLabel`, `aria-label`, an `Image`'s `alt` | `aria-label` |
+| `accessibilityHint` | `accessibilityHint` |
+| `accessibilityState` and `disabled` | `aria-disabled`, `aria-selected`, `aria-checked`, `aria-expanded`, `aria-busy` |
+| `accessibilityValue` | `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` |
+| A pressable, a named `Image` | `accessible`, so it reads as one element |
+
+What the proposal has no word for is reported with `A11Y_NAME_NOT_FORWARDED` rather than dropped:
+
+- **Landmarks:** `Nav`, `Main`, `Header`, `Footer`, `Aside`, `Article` and `Figure` (`navigation`, `main`, `banner`, `contentinfo`, `complementary`, `article`, `figure`). The proposed role list has none of them.
+- **Other ARIA roles** outside the list, such as `tabpanel`, `option` and `listbox`.
+- **Live regions** (`accessibilityLiveRegion`). Announcements are a separate issue upstream, margelo/nitro-ui#1021.
+- **A heading's level.** The proposal has `role="heading"` and no level, so this is not reported; screen readers say "heading" without the number.
+
+The sample screen, with a heading, a named image, a labelled text field and a button, now compiles with no diagnostics, where 0.3.0 gave a warning on each. Its output type-checks against the proposed props.
+
+**When the stack merges**, replace the contract's `AccessibilityProps` with the released types and run `pnpm --filter @hozo/example-nitro-ui-spike test`. A renamed prop then fails `tsc` on the sample screen. The verdict stays WAIT until then.
+
 ## Verdict: **WAIT (technically viable, gated on upstream NitroUI accessibility API)**
 
 `hozo_ir` maps cleanly and faster to NitroUI's 3-channel prop model (`layout` / `style` / top-level `Text`

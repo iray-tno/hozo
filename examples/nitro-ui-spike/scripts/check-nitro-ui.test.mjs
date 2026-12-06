@@ -69,14 +69,14 @@ test('compiles sample-screen.tsx across Web, React Native, and NitroUI Rolldown 
   assert.ok(pluginResult, 'Rolldown plugin should transform .tsx importing @hozo/core')
   assert.equal(pluginResult.code, nitro.code)
 
-  // Zero error-severity diagnostics on the supported screen; only explicit a11y gap warnings.
-  const errors = nitro.diagnostics.filter((d) => d.severity === 'error')
-  assert.deepEqual(errors, [], `unexpected error diagnostics: ${JSON.stringify(errors)}`)
-  const a11yWarnings = nitro.diagnostics.filter((d) => d.code === 'A11Y_NAME_NOT_FORWARDED')
-  assert.ok(
-    a11yWarnings.length >= 3,
-    `expected explicit A11Y_NAME_NOT_FORWARDED warnings for Heading, TextInput, and Button; got ${JSON.stringify(nitro.diagnostics)}`,
-  )
+  // No diagnostics at all: every accessibility prop on the screen has a word in the
+  // proposed upstream API.
+  assert.deepEqual(nitro.diagnostics, [], JSON.stringify(nitro.diagnostics))
+  assert.match(nitro.code, /role="heading"/)
+  assert.match(nitro.code, /role="img" accessible aria-label=\{"Field note cover"\}/)
+  assert.match(nitro.code, /aria-label=\{"Note title"\}/)
+  assert.match(nitro.code, /role="button" accessible aria-label=\{"Save note"\}/)
+  assert.match(nitro.code, /aria-disabled=\{busy\}/)
 
   // Verify NitroUI import rewriting and 3-channel output
   assert.doesNotMatch(nitro.code, /from ['"]@hozo\/core['"]/)
@@ -87,7 +87,7 @@ test('compiles sample-screen.tsx across Web, React Native, and NitroUI Rolldown 
   assert.match(nitro.code, /new TapGestureRecognizer\(\)/)
 })
 
-test('transformed NitroUI TSX type-checks cleanly against nitro-ui-renderer@0.3.0 contract types', () => {
+test('transformed NitroUI TSX type-checks cleanly against nitro-ui-renderer@0.4.0 contract types', () => {
   const nitro = transformForNitroUi(sampleSource)
   const good = runTscOnSnippet({ 'screen.tsx': nitro.code })
   assert.equal(good.ok, true, `tsc rejected compiled NitroUI output:\n${good.output}`)
@@ -105,7 +105,7 @@ export function Bad() {
 }
 `,
   })
-  assert.equal(bad.ok, false, 'negative control must fail tsc against nitro-ui-renderer@0.3.0')
+  assert.equal(bad.ok, false, 'negative control must fail tsc against nitro-ui-renderer@0.4.0')
   assert.match(bad.output, /borderTopWidth|backgroundColor|accessibilityLabel/)
 })
 
@@ -154,7 +154,7 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
       renderer = TestRenderer.create(
         React.createElement(FieldNotesScreen, {
           title: 'Tokyo Field Notes',
-          subtitle: 'Measured directly against nitro-ui-renderer@0.3.0',
+          subtitle: 'Measured directly against nitro-ui-renderer@0.4.0',
           heroImage: 'https://example.com/hero.jpg',
           busy: false,
           onTitleChange: (next) => {
@@ -231,7 +231,7 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
       renderer.update(
         React.createElement(FieldNotesScreen, {
           title: 'Tokyo Field Notes',
-          subtitle: 'Measured directly against nitro-ui-renderer@0.3.0',
+          subtitle: 'Measured directly against nitro-ui-renderer@0.4.0',
           heroImage: 'https://example.com/hero.jpg',
           busy: true,
           onTitleChange: (next) => {
@@ -261,7 +261,7 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
   }
 })
 
-test('refuses unsupported nitro-ui-renderer@0.3.0 utilities and controlled TextInput explicitly', () => {
+test('refuses unsupported nitro-ui-renderer@0.4.0 utilities and controlled TextInput explicitly', () => {
   const source = `
 import { View, Text, TextInput } from '@hozo/core'
 export function Unsupported({ value }: { value: string }) {

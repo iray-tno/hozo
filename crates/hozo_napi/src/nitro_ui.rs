@@ -1,4 +1,4 @@
-//! Experimental N-API binding for the NitroUI (`nitro-ui-renderer@0.3.0`) spike (#2532).
+//! Experimental N-API binding for the NitroUI (`nitro-ui-renderer@0.4.0`) spike (#2532).
 
 use hozo_ir::{Theme, Utf16Offsets};
 use napi_derive::napi;
@@ -17,7 +17,7 @@ pub struct CompiledNitroUiComponent {
     pub span_end: u32,
 }
 
-/// Experimental `hozo_ir` -> `nitro-ui-renderer@0.3.0` lowering for spike #2532.
+/// Experimental `hozo_ir` -> `nitro-ui-renderer@0.4.0` lowering for spike #2532.
 #[napi]
 pub fn compile_nitro_ui(source: String) -> Vec<CompiledNitroUiComponent> {
     let theme = Theme::default();
