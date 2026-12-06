@@ -38,6 +38,10 @@ const BACKING_COMPONENTS = {
   Tabs: ['Tabs'],
   Button: ['Button'],
   TextField: ['Field', 'Input'],
+  TextArea: ['Field', 'TextArea'],
+  Select: ['Field', 'NativeSelect'],
+  MultiSelect: ['Listbox'],
+  Slider: ['Slider'],
   CheckBox: ['Checkbox'],
   Switch: ['Switch'],
   RadioGroup: ['RadioGroup'],
@@ -58,6 +62,7 @@ const ENUM_PARITY = [
   },
   { a2ui: 'Badge', ui: 'Badge', prop: 'tone' },
   { a2ui: 'Tabs', ui: 'Tabs', prop: 'orientation' },
+  { a2ui: 'Slider', ui: 'Slider', prop: 'orientation' },
   { a2ui: 'Button', ui: 'Button', prop: 'tone' },
   { a2ui: 'Button', ui: 'Button', prop: 'size' },
 ]

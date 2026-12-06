@@ -7,10 +7,14 @@ import {
   Checkbox,
   Field,
   Input,
+  Listbox,
+  NativeSelect,
   RadioGroup,
+  Slider,
   Stack,
   Switch,
   Tabs,
+  TextArea,
 } from '@hozo/ui'
 import { Markdown } from '@hozo/ui/markdown'
 import { type A2uiCatalogComponent, defineA2uiCatalog, defineA2uiComponent } from './engine.ts'
@@ -22,11 +26,15 @@ import {
   CardSchema,
   CheckBoxSchema,
   HOZO_A2UI_CATALOG_ID,
+  MultiSelectSchema,
   RadioGroupSchema,
+  SelectSchema,
   SeparatorSchema,
+  SliderSchema,
   StackSchema,
   SwitchSchema,
   TabsSchema,
+  TextAreaSchema,
   TextFieldSchema,
   TextSchema,
 } from './hozo-catalog-schemas.ts'
@@ -114,6 +122,16 @@ function A2uiSeparator({
 function textOf(value: unknown): string | undefined {
   if (typeof value === 'number') return String(value)
   return typeof value === 'string' && value !== '' ? value : undefined
+}
+
+function stringArrayOf(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is string => typeof item === 'string')
+}
+
+function numberOf(value: unknown, fallback: number): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  return fallback
 }
 
 /** `hidden` is about assistive technology only: the component stays on screen. */
@@ -290,6 +308,151 @@ export const hozoUiCatalog = defineA2uiCatalog({
           )}
         </Field>
       ),
+    }),
+    defineA2uiComponent({
+      name: 'TextArea',
+      description:
+        'Labelled auto-growing multiline text input, written back to the bound string value. Use for notes, incident summaries, or multi-sentence input. Supports `minRows`, `maxRows`, `maxLength`, and inline `checks`.',
+      schema: TextAreaSchema,
+      presenter: ({ props, accessibility, validationErrors, write }) => (
+        <Field
+          label={textOf(props.label) ?? ''}
+          description={textOf(props.description)}
+          error={textOf(props.error) ?? validationErrors[0]}
+        >
+          {(control) => (
+            <TextArea
+              {...control}
+              {...(accessibility.label ? { accessibilityLabel: accessibility.label } : {})}
+              value={textOf(props.value) ?? ''}
+              onChangeText={(text) => write('value', text)}
+              placeholder={textOf(props.placeholder)}
+              minRows={typeof props.minRows === 'number' ? props.minRows : undefined}
+              maxRows={typeof props.maxRows === 'number' ? props.maxRows : undefined}
+              maxLength={typeof props.maxLength === 'number' ? props.maxLength : undefined}
+              disabled={toBoolean(props.disabled)}
+            />
+          )}
+        </Field>
+      ),
+    }),
+    defineA2uiComponent({
+      name: 'Select',
+      description:
+        'Dropdown choosing one value from a list (use when there are 5+ options; use `RadioGroup` for 2–4 visible options). Written back as a single string (`string`). Set `placeholder` for an unselected initial state.',
+      schema: SelectSchema,
+      presenter: ({ props, accessibility, validationErrors, write }) => {
+        const options = props.options as readonly {
+          label: unknown
+          value: string
+          disabled?: unknown
+        }[]
+        return (
+          <Field
+            label={textOf(props.label) ?? ''}
+            description={textOf(props.description)}
+            error={textOf(props.error) ?? validationErrors[0]}
+          >
+            {(control) => (
+              <NativeSelect
+                {...control}
+                {...(accessibility.label ? { accessibilityLabel: accessibility.label } : {})}
+                options={options.map((option) => ({
+                  label: textOf(option.label) ?? '',
+                  value: option.value,
+                  disabled: toBoolean(option.disabled),
+                }))}
+                value={textOf(props.value) ?? ''}
+                placeholder={textOf(props.placeholder)}
+                onValueChange={(value) => write('value', value)}
+                disabled={toBoolean(props.disabled)}
+              />
+            )}
+          </Field>
+        )
+      },
+    }),
+    defineA2uiComponent({
+      name: 'MultiSelect',
+      description:
+        'Accessible list choosing zero or more options, written back as a string array (`string[]`). Use `RadioGroup` or `Select` for a single choice. Supports `required` and `length` `checks`.',
+      schema: MultiSelectSchema,
+      presenter: ({ props, accessibility, validationErrors, write }) => {
+        const label = textOf(props.label) ?? ''
+        const description = textOf(props.description)
+        const errorText = textOf(props.error) ?? validationErrors[0]
+        const options = props.options as readonly {
+          label: unknown
+          value: string
+          disabled?: unknown
+        }[]
+        const allDisabled = toBoolean(props.disabled)
+        return (
+          <View className="flex flex-col gap-2">
+            <Text className="text-sm font-medium text-hozo-text">{label}</Text>
+            {description ? (
+              <Text className="text-sm text-hozo-text-muted">{description}</Text>
+            ) : null}
+            <Listbox
+              multiple
+              accessibilityLabel={accessibility.label ?? label}
+              options={options.map((option) => ({
+                label: textOf(option.label) ?? '',
+                value: option.value,
+                disabled: allDisabled || toBoolean(option.disabled),
+              }))}
+              value={stringArrayOf(props.value)}
+              onValueChange={(selected) => write('value', selected)}
+            />
+            {errorText ? (
+              <Text role="alert" className="text-sm font-medium text-hozo-danger-text">
+                {errorText}
+              </Text>
+            ) : null}
+          </View>
+        )
+      },
+    }),
+    defineA2uiComponent({
+      name: 'Slider',
+      description:
+        'Numeric range slider with live value readout, written back as a number (`number`). Supports `min`, `max`, `step`, `orientation`, and `numeric` `checks`.',
+      schema: SliderSchema,
+      presenter: ({ props, accessibility, validationErrors, write }) => {
+        const label = textOf(props.label) ?? ''
+        const description = textOf(props.description)
+        const errorText = textOf(props.error) ?? validationErrors[0]
+        const min = typeof props.min === 'number' ? props.min : 0
+        const max = typeof props.max === 'number' ? props.max : 100
+        const step = typeof props.step === 'number' ? props.step : 1
+        const current = numberOf(props.value, min)
+        return (
+          <View className="flex flex-col gap-2">
+            <View className="flex flex-row items-center justify-between gap-2">
+              <Text className="text-sm font-medium text-hozo-text">{label}</Text>
+              <Text className="text-sm font-mono text-hozo-text-muted">{String(current)}</Text>
+            </View>
+            {description ? (
+              <Text className="text-sm text-hozo-text-muted">{description}</Text>
+            ) : null}
+            <Slider
+              accessibilityLabel={accessibility.label ?? label}
+              value={current}
+              min={min}
+              max={max}
+              step={step}
+              orientation={props.orientation as 'horizontal' | 'vertical' | undefined}
+              disabled={toBoolean(props.disabled)}
+              onValueChange={(next) => write('value', next)}
+            />
+            {errorText ? (
+              <Text role="alert" className="text-sm font-medium text-hozo-danger-text">
+                {errorText}
+              </Text>
+            ) : null}
+          </View>
+        )
+      },
     }),
     defineA2uiComponent({
       name: 'CheckBox',

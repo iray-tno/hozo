@@ -67,10 +67,14 @@ async function buildNativeCatalogHarness() {
     'packages/ui/src/card.tsx',
     'packages/ui/src/field.tsx',
     'packages/ui/src/input.tsx',
+    'packages/ui/src/listbox.tsx',
+    'packages/ui/src/native-select.tsx',
     'packages/ui/src/radio.tsx',
+    'packages/ui/src/slider.tsx',
     'packages/ui/src/stack.tsx',
     'packages/ui/src/status.tsx',
     'packages/ui/src/tabs.tsx',
+    'packages/ui/src/text-area.tsx',
     'packages/ui/src/toggle.tsx',
     'packages/a2ui/src/hozo-catalog.tsx',
   ]) {
@@ -183,9 +187,13 @@ async function buildNativeCatalogHarness() {
               `export { HozoAlert as Alert, HozoBadge as Badge } from ${JSON.stringify(filename('packages/ui/src/status.tsx'))};`,
               `export { HozoField as Field } from ${JSON.stringify(filename('packages/ui/src/field.tsx'))};`,
               `export { HozoInput as Input } from ${JSON.stringify(filename('packages/ui/src/input.tsx'))};`,
+              `export { HozoListbox as Listbox } from ${JSON.stringify(filename('packages/ui/src/listbox.tsx'))};`,
+              `export { HozoNativeSelect as NativeSelect } from ${JSON.stringify(filename('packages/ui/src/native-select.tsx'))};`,
               `export { HozoRadioGroup as RadioGroup } from ${JSON.stringify(filename('packages/ui/src/radio.tsx'))};`,
+              `export { HozoSlider as Slider } from ${JSON.stringify(filename('packages/ui/src/slider.tsx'))};`,
               `export { HozoCheckbox as Checkbox, HozoSwitch as Switch } from ${JSON.stringify(filename('packages/ui/src/toggle.tsx'))};`,
               `export { HozoTabs as Tabs } from ${JSON.stringify(filename('packages/ui/src/tabs.tsx'))};`,
+              `export { HozoTextArea as TextArea } from ${JSON.stringify(filename('packages/ui/src/text-area.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
@@ -228,7 +236,9 @@ async function buildNativeCatalogHarness() {
           builder.onLoad({ filter: /.*/, namespace: 'hozo-patterns-subset' }, () => ({
             contents: [
               `export { HozoAlert as Alert } from ${JSON.stringify(filename('packages/patterns/src/alert.native.tsx'))};`,
+              `export { HozoListbox as Listbox } from ${JSON.stringify(filename('packages/patterns/src/listbox.native.tsx'))};`,
               `export { HozoRadioGroup as RadioGroup } from ${JSON.stringify(filename('packages/patterns/src/radio.native.tsx'))};`,
+              `export { HozoSlider as Slider } from ${JSON.stringify(filename('packages/patterns/src/slider.native.tsx'))};`,
               `export { HozoCheckbox as Checkbox, HozoSwitch as Switch } from ${JSON.stringify(filename('packages/patterns/src/toggle.native.tsx'))};`,
               `export { HozoTabs as Tabs } from ${JSON.stringify(filename('packages/patterns/src/tabs.native.tsx'))};`,
               `export { CodeBlock } from ${JSON.stringify(filename('packages/patterns/src/code-block.native.tsx'))};`,
@@ -237,7 +247,20 @@ async function buildNativeCatalogHarness() {
             resolveDir: repoRoot,
           }))
           builder.onResolve({ filter: /^@hozo\/form$/ }, () => ({
-            path: filename('packages/form/src/field.native.tsx'),
+            path: 'hozo-form-subset',
+            namespace: 'hozo-form-subset',
+          }))
+          builder.onLoad({ filter: /.*/, namespace: 'hozo-form-subset' }, () => ({
+            contents: [
+              `export { Field } from ${JSON.stringify(filename('packages/form/src/field.native.tsx'))};`,
+              `export { HozoNativeSelect as NativeSelect } from ${JSON.stringify(filename('packages/form/src/native-select.native.tsx'))};`,
+              `export { HozoTextArea as TextArea } from ${JSON.stringify(filename('packages/form/src/text-area.native.tsx'))};`,
+            ].join('\n'),
+            loader: 'ts',
+            resolveDir: repoRoot,
+          }))
+          builder.onResolve({ filter: /^@hozo\/behaviors\/native$/ }, () => ({
+            path: filename('packages/behaviors/src/native.ts'),
           }))
           builder.onResolve({ filter: /^@hozo\/behaviors$/ }, () => ({
             path: 'hozo-behaviors-subset',
@@ -292,6 +315,21 @@ async function buildNativeCatalogHarness() {
           builder.onResolve(
             {
               filter:
+                /^@hozo\/(?:core|patterns)\/generated\/(avatar|chip|color-picker|combobox|command-palette|dialog|listbox|menu|otp-input|pagination|stepper|windowed-table)$/,
+            },
+            ({ path: specifier }) => {
+              const leaf = specifier.split('/').at(-1)
+              const nativePath = filename(`packages/patterns/src/generated/${leaf}.native.ts`)
+              return {
+                path: existsSync(nativePath)
+                  ? nativePath
+                  : filename(`packages/patterns/src/generated/${leaf}.ts`),
+              }
+            },
+          )
+          builder.onResolve(
+            {
+              filter:
                 /^@hozo\/(?:core|primitives)\/generated\/(button-props|pressable|view|link|text|text-input|text-size|spaced|native-disabled|inherited-leaves)$/,
             },
             ({ path: specifier }) => {
@@ -311,7 +349,7 @@ async function buildNativeCatalogHarness() {
           builder.onLoad(
             {
               filter:
-                /[/\\](?:ui[/\\]src[/\\](?:button|card|code-block|field|input|markdown|radio|stack|status|tabs|toggle)|a2ui[/\\]src[/\\]hozo-catalog)\.tsx$/,
+                /[/\\](?:ui[/\\]src[/\\](?:button|card|code-block|field|input|listbox|markdown|native-select|radio|slider|stack|status|tabs|text-area|toggle)|a2ui[/\\]src[/\\]hozo-catalog)\.tsx$/,
             },
             ({ path: file }) => ({
               // Null for a module with nothing to compile, such as `field.tsx`.
@@ -335,6 +373,11 @@ async function buildNativeCatalogHarness() {
           View: NativeView,
           Text: NativeText,
           Pressable: NativePressable,
+          ScrollView: (props) => React.createElement('NativeScrollView', props, props.children),
+          Modal: ({ visible, children, ...props }) =>
+            visible ? React.createElement('NativeModal', { visible, ...props }, children) : null,
+          ActionSheetIOS: { showActionSheetWithOptions: () => {} },
+          PanResponder: { create: (config) => ({ panHandlers: config }) },
           TextInput: (props) => React.createElement('NativeTextInput', props),
           Animated: nativeAnimated,
           Easing: {
@@ -1250,6 +1293,245 @@ test('Switch, Badge, Separator, Tabs, RadioGroup error/description, and client-s
     assert.deepEqual(webActions, nativeActions)
     assert.deepEqual(webActions[0].dataModel, {
       form: { email: 'alice@hozo.dev', canary: true, region: 'ap-northeast' },
+    })
+  } finally {
+    await page.close()
+  }
+})
+
+test('TextArea, Select, MultiSelect, and Slider have Web and Native parity', {
+  skip: !executablePath,
+}, async (t) => {
+  const messages = [
+    {
+      version: '1.0',
+      createSurface: {
+        surfaceId: SURFACE_ID,
+        catalogId: 'urn:hozo:a2ui:ui:v1',
+        sendDataModel: true,
+        components: [
+          {
+            id: 'root',
+            component: 'Stack',
+            gap: 'normal',
+            children: ['summary_area', 'env_select', 'channels_multi', 'rollout_slider', 'submit'],
+          },
+          {
+            id: 'summary_area',
+            component: 'TextArea',
+            label: 'Incident summary',
+            description: 'Describe impact and mitigation.',
+            placeholder: 'Write details...',
+            minRows: 3,
+            maxRows: 6,
+            value: { '@path': '/incident/summary' },
+            checks: [
+              {
+                condition: {
+                  '@call': 'length',
+                  args: { value: { '@path': '/incident/summary' }, min: 5 },
+                },
+                message: 'Summary needs at least 5 characters.',
+              },
+            ],
+          },
+          {
+            id: 'env_select',
+            component: 'Select',
+            label: 'Target environment',
+            placeholder: 'Choose environment',
+            value: { '@path': '/incident/env' },
+            options: [
+              { label: 'Staging', value: 'staging' },
+              { label: 'Production', value: 'production' },
+            ],
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/incident/env' } } },
+                message: 'Pick an environment.',
+              },
+            ],
+          },
+          {
+            id: 'channels_multi',
+            component: 'MultiSelect',
+            label: 'Notify channels',
+            description: 'Select all teams to notify.',
+            value: { '@path': '/incident/channels' },
+            options: [
+              { label: 'Slack', value: 'slack' },
+              { label: 'PagerDuty', value: 'pagerduty' },
+              { label: 'Statuspage', value: 'statuspage' },
+            ],
+            checks: [
+              {
+                condition: {
+                  '@call': 'length',
+                  args: { value: { '@path': '/incident/channels' }, min: 1 },
+                },
+                message: 'Select at least one channel.',
+              },
+            ],
+          },
+          {
+            id: 'rollout_slider',
+            component: 'Slider',
+            label: 'Canary traffic',
+            description: 'Percentage of traffic routed to canary.',
+            value: { '@path': '/incident/canary' },
+            min: 0,
+            max: 100,
+            step: 5,
+            checks: [
+              {
+                condition: {
+                  '@call': 'numeric',
+                  args: { value: { '@path': '/incident/canary' }, min: 10, max: 50 },
+                },
+                message: 'Keep canary between 10 and 50.',
+              },
+            ],
+          },
+          {
+            id: 'submit',
+            component: 'Button',
+            label: 'Launch incident update',
+            tone: 'accent',
+            action: {
+              event: {
+                name: 'submit_incident',
+                context: {
+                  summary: { '@path': '/incident/summary' },
+                  env: { '@path': '/incident/env' },
+                  channels: { '@path': '/incident/channels' },
+                  canary: { '@path': '/incident/canary' },
+                },
+              },
+            },
+          },
+        ],
+        dataModel: {
+          incident: { summary: 'bad', env: '', channels: [], canary: 5 },
+        },
+      },
+    },
+  ]
+
+  // 1. Native run
+  const nativeActions = []
+  const store = createA2uiStore({
+    catalogs: [nativeHarness.hozoUiCatalog],
+    onAction: (action) => nativeActions.push(action),
+    now: () => '2026-11-25T00:00:00.000Z',
+  })
+  assert.deepEqual(store.processMessages(messages), [])
+  let tree
+  await act(() => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+  })
+  t.after(() => act(() => tree.unmount()))
+
+  const textOf = (node) =>
+    (node.children ?? [])
+      .map((child) => (typeof child === 'string' ? child : textOf(child)))
+      .join('')
+  const nativeTexts = () => tree.root.findAllByType('NativeText').map(textOf)
+
+  assert.ok(nativeTexts().includes('Summary needs at least 5 characters.'))
+  assert.ok(nativeTexts().includes('Pick an environment.'))
+  assert.ok(nativeTexts().includes('Select at least one channel.'))
+  assert.ok(nativeTexts().includes('Keep canary between 10 and 50.'))
+  assert.ok(nativeTexts().includes('5'))
+
+  // Edit TextArea
+  const nativeTextArea = tree.root.findByType('NativeTextInput')
+  await act(() => nativeTextArea.props.onChangeText('Mitigated 5xx spike in API gateway'))
+
+  // Open NativeSelect fallback sheet and choose Production
+  const nativeSelectTrigger = tree.root
+    .findAllByType('NativePressable')
+    .find((n) => n.props.accessibilityRole === 'combobox')
+  assert.ok(nativeSelectTrigger, 'NativeSelect renders combobox trigger')
+  await act(() => nativeSelectTrigger.props.onPress())
+  const productionOption = tree.root
+    .findAllByType('NativePressable')
+    .find((n) => n.props.accessibilityRole === 'menuitem' && textOf(n) === 'Production')
+  assert.ok(productionOption, 'NativeSelect modal exposes Production option')
+  await act(() => productionOption.props.onPress())
+
+  // Toggle two options in MultiSelect (Listbox)
+  const listOption = (name) =>
+    tree.root
+      .findAllByType('NativePressable')
+      .find((n) => n.props.accessibilityRole === 'menuitem' && textOf(n) === name)
+  await act(() => listOption('Slack').props.onPress())
+  await act(() => listOption('PagerDuty').props.onPress())
+
+  // Increment Slider twice via accessibilityAction (5 -> 10 -> 15)
+  const nativeSliderThumb = tree.root
+    .findAllByType('NativeView')
+    .find((n) => n.props.accessibilityRole === 'adjustable')
+  assert.ok(nativeSliderThumb, 'Native Slider thumb carries accessibilityRole="adjustable"')
+  await act(() =>
+    nativeSliderThumb.props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }),
+  )
+  await act(() =>
+    nativeSliderThumb.props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }),
+  )
+
+  assert.ok(nativeTexts().includes('15'))
+  assert.equal(nativeTexts().includes('Summary needs at least 5 characters.'), false)
+  assert.equal(nativeTexts().includes('Pick an environment.'), false)
+  assert.equal(nativeTexts().includes('Select at least one channel.'), false)
+  assert.equal(nativeTexts().includes('Keep canary between 10 and 50.'), false)
+
+  const nativeSubmit = tree.root
+    .findAllByType('NativePressable')
+    .find((n) => n.props.accessibilityRole === 'button' && textOf(n) === 'Launch incident update')
+  await act(() => nativeSubmit.props.onPress())
+
+  // 2. Web Chromium run on the exact same A2UI messages
+  const page = await browser.newPage()
+  try {
+    await page.goto(baseUrl, { waitUntil: 'networkidle' })
+    assert.deepEqual(
+      await page.evaluate((payload) => window.__a2uiSpike.load(payload), messages),
+      [],
+    )
+    await page.getByText('Summary needs at least 5 characters.').waitFor()
+    await page.getByText('Pick an environment.').waitFor()
+    await page.getByText('Select at least one channel.').waitFor()
+    await page.getByText('Keep canary between 10 and 50.').waitFor()
+
+    await page
+      .getByRole('textbox', { name: 'Incident summary' })
+      .fill('Mitigated 5xx spike in API gateway')
+    await page.getByRole('combobox', { name: 'Target environment' }).selectOption('production')
+    await page.getByRole('option', { name: 'Slack' }).click()
+    await page.getByRole('option', { name: 'PagerDuty' }).click()
+
+    const webSlider = page.getByRole('slider', { name: 'Canary traffic' })
+    await webSlider.focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+
+    await page.getByText('15', { exact: true }).waitFor()
+    assert.equal(await page.getByText('Summary needs at least 5 characters.').count(), 0)
+    assert.equal(await page.getByText('Pick an environment.').count(), 0)
+    assert.equal(await page.getByText('Select at least one channel.').count(), 0)
+    assert.equal(await page.getByText('Keep canary between 10 and 50.').count(), 0)
+
+    await page.getByRole('button', { name: 'Launch incident update' }).click()
+
+    const webActions = await page.evaluate(() => window.__a2uiSpike.getActions())
+    assert.deepEqual(webActions, nativeActions)
+    assert.deepEqual(webActions[0].dataModel, {
+      incident: {
+        summary: 'Mitigated 5xx spike in API gateway',
+        env: 'production',
+        channels: ['slack', 'pagerduty'],
+        canary: 15,
+      },
     })
   } finally {
     await page.close()

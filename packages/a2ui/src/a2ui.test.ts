@@ -241,12 +241,16 @@ test('exportCatalogJsonSchema outputs JSON Schema 2020-12 with strict semantic s
     'Button',
     'Card',
     'CheckBox',
+    'MultiSelect',
     'RadioGroup',
+    'Select',
     'Separator',
+    'Slider',
     'Stack',
     'Switch',
     'Tabs',
     'Text',
+    'TextArea',
     'TextField',
   ])
   for (const [name, schema] of Object.entries(doc.components)) {
@@ -716,4 +720,120 @@ test('extendA2uiCatalog and extendA2uiSchemaCatalog layer custom components safe
       }),
     /reserved/,
   )
+})
+
+test('TextArea, Select, MultiSelect, and Slider schemas enforce strict props and support checks', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  assert.deepEqual(
+    store.processMessage({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'rich-forms',
+        catalogId: HOZO_A2UI_CATALOG_ID,
+        components: [
+          { id: 'root', component: 'Stack', children: ['notes', 'env', 'channels', 'canary'] },
+          {
+            id: 'notes',
+            component: 'TextArea',
+            label: 'Incident summary',
+            value: { '@path': '/notes' },
+            minRows: 3,
+            maxRows: 8,
+            maxLength: 500,
+            checks: [
+              {
+                condition: { '@call': 'length', args: { value: { '@path': '/notes' }, min: 5 } },
+                message: 'Provide at least 5 characters.',
+              },
+            ],
+          },
+          {
+            id: 'env',
+            component: 'Select',
+            label: 'Environment',
+            placeholder: 'Pick an environment',
+            value: { '@path': '/env' },
+            options: [
+              { label: 'Staging', value: 'staging' },
+              { label: 'Production', value: 'production' },
+            ],
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/env' } } },
+                message: 'Select an environment.',
+              },
+            ],
+          },
+          {
+            id: 'channels',
+            component: 'MultiSelect',
+            label: 'Alert channels',
+            value: { '@path': '/channels' },
+            options: [
+              { label: 'Slack', value: 'slack' },
+              { label: 'PagerDuty', value: 'pagerduty' },
+            ],
+            checks: [
+              {
+                condition: { '@call': 'length', args: { value: { '@path': '/channels' }, min: 1 } },
+                message: 'Pick at least one channel.',
+              },
+            ],
+          },
+          {
+            id: 'canary',
+            component: 'Slider',
+            label: 'Canary percent',
+            value: { '@path': '/canary' },
+            min: 0,
+            max: 100,
+            step: 5,
+            orientation: 'horizontal',
+            checks: [
+              {
+                condition: {
+                  '@call': 'numeric',
+                  args: { value: { '@path': '/canary' }, min: 10, max: 50 },
+                },
+                message: 'Keep canary between 10 and 50.',
+              },
+            ],
+          },
+        ],
+        dataModel: { notes: 'hi', env: '', channels: [], canary: 5 },
+      },
+    }),
+    [],
+  )
+
+  assert.deepEqual(store.validateSurface('rich-forms'), {
+    notes: ['Provide at least 5 characters.'],
+    env: ['Select an environment.'],
+    channels: ['Pick at least one channel.'],
+    canary: ['Keep canary between 10 and 50.'],
+  })
+
+  store.writeValue('rich-forms', { '@path': '/notes' }, '/', 'Elevated 5xx errors')
+  store.writeValue('rich-forms', { '@path': '/env' }, '/', 'production')
+  store.writeValue('rich-forms', { '@path': '/channels' }, '/', ['slack', 'pagerduty'])
+  store.writeValue('rich-forms', { '@path': '/canary' }, '/', 25)
+  assert.deepEqual(store.validateSurface('rich-forms'), {})
+
+  // Strict schemas reject non-positive Slider step and raw className on new controls.
+  const badStep = store.processMessage({
+    version: '1.0',
+    updateComponents: {
+      surfaceId: 'rich-forms',
+      components: [
+        {
+          id: 'bad_slider',
+          component: 'Slider',
+          label: 'X',
+          value: { '@path': '/canary' },
+          step: 0,
+        },
+      ],
+    },
+  })
+  assert.equal(badStep[0]?.error.code, 'VALIDATION_FAILED')
 })

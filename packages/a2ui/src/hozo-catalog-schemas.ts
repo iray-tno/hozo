@@ -69,6 +69,69 @@ export const TextFieldSchema = z
   })
   .strict()
 
+export const TextAreaSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    placeholder: DynamicStringSchema.optional(),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    minRows: z.number().int().min(1).max(20).optional(),
+    maxRows: z.number().int().min(1).max(40).optional(),
+    maxLength: z.number().int().min(1).optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const SelectOptionSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: z.string().min(1),
+    disabled: DynamicBooleanSchema.optional(),
+  })
+  .strict()
+
+export const SelectSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    options: z.array(SelectOptionSchema).min(1),
+    placeholder: DynamicStringSchema.optional(),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const MultiSelectSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    options: z.array(SelectOptionSchema).min(1),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const SliderSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    min: z.number().optional(),
+    max: z.number().optional(),
+    step: z.number().positive().optional(),
+    orientation: z.enum(HOZO_UI_SPEC_ENUMS.Slider.orientation).optional(),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
 export const CheckBoxSchema = z
   .object({
     label: DynamicStringSchema,
@@ -220,6 +283,42 @@ export const hozoUiSchemaCatalog = {
         description:
           'Labelled single-line text input, written back to the bound value. Supports inline client-side validation `checks`.',
         schema: TextFieldSchema,
+      },
+    ],
+    [
+      'TextArea',
+      {
+        name: 'TextArea',
+        description:
+          'Labelled auto-growing multiline text input, written back to the bound string value. Use for notes, incident summaries, or multi-sentence input. Supports `minRows`, `maxRows`, `maxLength`, and inline `checks`.',
+        schema: TextAreaSchema,
+      },
+    ],
+    [
+      'Select',
+      {
+        name: 'Select',
+        description:
+          'Dropdown choosing one value from a list (use when there are 5+ options; use `RadioGroup` for 2–4 visible options). Written back as a single string (`string`). Set `placeholder` for an unselected initial state.',
+        schema: SelectSchema,
+      },
+    ],
+    [
+      'MultiSelect',
+      {
+        name: 'MultiSelect',
+        description:
+          'Accessible list choosing zero or more options, written back as a string array (`string[]`). Use `RadioGroup` or `Select` for a single choice. Supports `required` and `length` `checks`.',
+        schema: MultiSelectSchema,
+      },
+    ],
+    [
+      'Slider',
+      {
+        name: 'Slider',
+        description:
+          'Numeric range slider with live value readout, written back as a number (`number`). Supports `min`, `max`, `step`, `orientation`, and `numeric` `checks`.',
+        schema: SliderSchema,
       },
     ],
     [

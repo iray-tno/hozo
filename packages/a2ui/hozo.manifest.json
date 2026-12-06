@@ -29,7 +29,8 @@
     "text-hozo-text-subtle",
     "text-sm",
     "text-xl",
-    "text-xs"
+    "text-xs",
+    "visible"
   ],
   "helpers": [],
   "compiledByConsumer": true
