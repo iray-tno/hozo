@@ -139,10 +139,11 @@ are `#[rustfmt::skip]`: regenerating them must not produce a diff (the
 style-slots test compares `class_slots.rs` byte for byte), so the generator
 decides the layout. Change the generator, not the file.
 
-`pnpm test` is the same command CI runs. Its package build/test tasks,
-publishing checks and application integration tests must all succeed. The
-final package check must report that every public package packs correctly;
-the exact task/package counts grow as packages are added.
+`pnpm test` is the same command CI runs (`pnpm test:serial` runs the same
+steps one task at a time, for a machine shared with other work). Its package
+build/test tasks, publishing checks and application integration tests must
+all succeed. The final package check must report that every public package
+packs correctly; the exact task/package counts grow as packages are added.
 
 A test that fails without your change may be a known flake: see
 [`docs/flaky-tests.md`](docs/flaky-tests.md) before chasing it.
