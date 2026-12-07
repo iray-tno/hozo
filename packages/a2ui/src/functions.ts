@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '#zod'
 
 /** How A2UI 1.0 reads any value where a boolean is expected. */
 export function toBoolean(value: unknown): boolean {

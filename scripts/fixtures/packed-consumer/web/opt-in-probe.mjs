@@ -3,6 +3,18 @@ import { realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  A2uiSurface,
+  consumeA2uiStream,
+  createA2uiStore,
+  defineA2uiCatalog,
+  defineA2uiComponent,
+} from '@hozo/a2ui'
+import {
+  exportCatalogJsonSchema,
+  HOZO_A2UI_CATALOG_ID,
+  hozoUiSchemaCatalog,
+} from '@hozo/a2ui/schemas'
 import { Video, VideoControls } from '@hozo/media'
 import { Audio, AudioControls } from '@hozo/media/audio'
 import { MediaCaptionSelector, MediaCaptions, useWebVTTCaptions } from '@hozo/media/captions'
@@ -15,6 +27,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 const require = createRequire(import.meta.url)
 for (const entry of [
+  '@hozo/a2ui',
+  '@hozo/a2ui/schemas',
+  '@hozo/a2ui/catalog',
   '@hozo/media',
   '@hozo/media/audio',
   '@hozo/media/captions',
@@ -69,6 +84,49 @@ const frame = renderToStaticMarkup(
 assert.match(frame, /<iframe\b/)
 assert.match(frame, /title="Product details"/)
 
+const schemaDoc = exportCatalogJsonSchema(hozoUiSchemaCatalog)
+assert.equal(schemaDoc.catalogId, HOZO_A2UI_CATALOG_ID)
+assert.equal(Object.keys(schemaDoc.components).length, 19)
+for (const schema of Object.values(schemaDoc.components)) {
+  assert.equal(schema.additionalProperties, false)
+  assert.equal(schema.properties.className, undefined)
+}
+
+const ssrCatalog = defineA2uiCatalog({
+  id: HOZO_A2UI_CATALOG_ID,
+  components: [
+    defineA2uiComponent({
+      name: 'Text',
+      schema: hozoUiSchemaCatalog.components.get('Text').schema,
+      presenter: ({ props }) => createElement('p', null, String(props.text ?? '')),
+    }),
+  ],
+})
+const a2uiStore = createA2uiStore({ catalogs: [ssrCatalog] })
+async function* a2uiJsonl() {
+  yield `${JSON.stringify({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'packed-ssr',
+      catalogId: HOZO_A2UI_CATALOG_ID,
+      components: [{ id: 'root', component: 'Text', text: { '@path': '/greeting' } }],
+      dataModel: { greeting: 'Initial' },
+    },
+  })}\n`
+  yield `${JSON.stringify({
+    version: '1.0',
+    updateDataModel: { surfaceId: 'packed-ssr', path: '/greeting', value: 'Streamed packed A2UI' },
+  })}\n`
+}
+const streamResult = await consumeA2uiStream(a2uiStore, a2uiJsonl(), { format: 'jsonl' })
+assert.equal(streamResult.messagesProcessed, 2)
+assert.deepEqual(streamResult.parseErrors, [])
+assert.deepEqual(streamResult.protocolErrors, [])
+const a2uiHtml = renderToStaticMarkup(
+  createElement(A2uiSurface, { store: a2uiStore, surfaceId: 'packed-ssr' }),
+)
+assert.match(a2uiHtml, /Streamed packed A2UI/)
+
 for (const peer of [
   'react-native',
   'react-native-web',
@@ -79,4 +137,6 @@ for (const peer of [
 ]) {
   assert.throws(() => require.resolve(peer), { code: 'MODULE_NOT_FOUND' })
 }
-console.log('packed media/WebView Web entries and named SSR hosts passed without Native/Expo peers')
+console.log(
+  'packed media/WebView/A2UI Web entries, JSONL stream, and named SSR hosts passed without Native/Expo peers',
+)

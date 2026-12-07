@@ -34,9 +34,10 @@ test('a cyclic manifest walk terminates', () => {
   )
 })
 
-test('opt-in media and WebView are explicit Web consumers, not borrowed through core', () => {
+test('opt-in media, WebView and A2UI are explicit Web consumers, not borrowed through core', () => {
   assert.ok(WEB_CONSUMER_PACKAGES.includes('media'))
   assert.ok(WEB_CONSUMER_PACKAGES.includes('webview'))
+  assert.ok(WEB_CONSUMER_PACKAGES.includes('a2ui'))
   assert.equal(new Set(WEB_CONSUMER_PACKAGES).size, WEB_CONSUMER_PACKAGES.length)
   const manifests = new Map(WEB_CONSUMER_PACKAGES.map((name) => [name, {}]))
   assert.deepEqual(consumerClosure(WEB_CONSUMER_PACKAGES, manifests), [...manifests.keys()].sort())

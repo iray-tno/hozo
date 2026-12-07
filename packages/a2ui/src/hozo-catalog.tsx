@@ -22,7 +22,7 @@ import {
   TimePicker,
 } from '@hozo/ui'
 import { Markdown } from '@hozo/ui/markdown'
-import { type ReactNode, useRef, useState } from 'react'
+import { type ComponentProps, type ReactNode, type RefObject, useRef, useState } from 'react'
 import {
   formatIsoDate,
   formatIsoDateTime,
@@ -151,6 +151,11 @@ function numberOf(value: unknown, fallback: number): number {
   return fallback
 }
 
+type ModalOpenerRef =
+  NonNullable<ComponentProps<typeof Dialog>['restoreFocusTo']> extends RefObject<infer T>
+    ? T
+    : never
+
 function A2uiModal({
   title,
   triggerLabel,
@@ -175,7 +180,7 @@ function A2uiModal({
   children: ReactNode
 }) {
   const [localOpen, setLocalOpen] = useState(defaultOpen)
-  const openerRef = useRef<HTMLElement | null>(null)
+  const openerRef = useRef<ModalOpenerRef>(null)
   const isOpen = controlledOpen ?? localOpen
   const updateOpen = (next: boolean) => {
     setLocalOpen(next)

@@ -53,7 +53,7 @@ Every component schema enforces `.strict()` (`additionalProperties: false`) and 
 
 ## React Native note
 
-`@hozo/a2ui` depends on `zod@4`. Expo's Babel preset bundles it out of the box; bare React Native projects using `@react-native/babel-preset` need `@babel/plugin-transform-export-namespace-from` enabled in `babel.config.js`.
+`@hozo/a2ui` routes its internal `zod@4` dependency to CommonJS under the `react-native` condition so both Expo and bare React Native projects bundle out of the box with no extra Babel configuration. If your own application code imports `zod@4` directly with ESM `import` under `@react-native/babel-preset` (for example, to define custom schemas with `extendA2uiCatalog`), enable `@babel/plugin-transform-export-namespace-from` in `babel.config.js`.
 
 <!-- generated: package-footer -->
 

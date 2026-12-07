@@ -37,6 +37,16 @@
     "./hozo.manifest.json": "./hozo.manifest.json",
     "./package.json": "./package.json"
   },
+  "imports": {
+    "#zod": {
+      "react-native": {
+        "types": "./src/zod-esm.d.mts",
+        "default": "./src/zod-cjs.cjs"
+      },
+      "types": "./src/zod-esm.d.mts",
+      "default": "./src/zod-esm.mjs"
+    }
+  },
   "files": [
     "CHANGELOG.md",
     "dist",

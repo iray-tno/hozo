@@ -41,7 +41,16 @@ const json = (file) => JSON.parse(readFileSync(file, 'utf8'))
 
 // Opt-in domains do not enter core's dependency closure. They still need
 // an installed-package check before their first release.
-export const WEB_CONSUMER_PACKAGES = ['core', 'compiler', 'vite', 'ui', 'three', 'media', 'webview']
+export const WEB_CONSUMER_PACKAGES = [
+  'core',
+  'compiler',
+  'vite',
+  'ui',
+  'three',
+  'media',
+  'webview',
+  'a2ui',
+]
 
 function filesUnder(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -390,7 +399,7 @@ async function main() {
                 'react-native-safe-area-context',
               ),
             },
-            ['core', 'compiler', 'metro', 'ui', 'native', 'behaviors', 'charts'],
+            ['core', 'compiler', 'metro', 'ui', 'native', 'behaviors', 'charts', 'a2ui'],
           ],
         ]) {
       const app = path.join(work, kind)
@@ -731,6 +740,14 @@ async function browserCheck(app, output, evidence) {
     await button.focus()
     await page.keyboard.press('Enter')
     await page.getByText('Count: 2', { exact: true }).waitFor()
+    const a2uiButton = page.getByRole('button', { name: 'A2UI ping', exact: true })
+    await a2uiButton.waitFor()
+    assert.equal(
+      await a2uiButton.evaluate((element) => getComputedStyle(element).backgroundColor),
+      'rgb(8, 124, 80)',
+    )
+    await a2uiButton.click()
+    await page.getByText('A2UI last action: ping', { exact: true }).waitFor()
     await page.screenshot({ path: path.join(output, 'web.png') })
     assert.deepEqual(errors, [])
     evidence.checks.push({ name: 'browser-ui-theme-pointer-keyboard', passed: true })

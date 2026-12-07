@@ -42,6 +42,7 @@ for (const platform of ['android', 'ios']) {
   const sources = mapSources(map)
   assert.ok(sources.some((source) => source.includes('NativeHozoAccessibility')))
   assert.ok(sources.some((source) => source.includes('@hozo') && source.includes('button')))
+  assert.ok(sources.some((source) => source.includes('@hozo') && source.includes('hozo-catalog')))
   assert.ok(!sources.some((source) => source.includes('react-native-web')))
 }
 // Use RN's own discovery and generators on the installed tarball. This is
