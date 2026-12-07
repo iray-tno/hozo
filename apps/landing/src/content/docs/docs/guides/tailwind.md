@@ -72,6 +72,15 @@ React Native's default left/right swap (`I18nManager.swapLeftAndRightInRTL`, on 
 
 A `style` prop wins over the classes on every inline edge it writes, as an inline style does on the Web: `className="px-8" style={{ paddingRight: 99 }}` gives 99 on that side, although Yoga on its own prefers the class's `paddingEnd`. The `style` keeps React Native's own meaning, which Hozo does not rewrite: with the swap on, `paddingRight` in an RTL layout is the end side, as it would be without the class. Write `paddingStart` or `paddingEnd` when you mean a side of the line.
 
+The [Android layout check](https://github.com/iray-tno/hozo/actions/runs/46758858254)
+measured child positions with React Native's swap enabled in both directions.
+In the demo's theme, `pl-4` gave about 13 dp on the left in both LTR and RTL,
+while `ps-4` moved from left to right. The authored `paddingRight: 99`
+won over `px-8` in both directions: about 99 dp on the right in LTR and on
+the left in RTL. The plain React Native `paddingLeft` control moved to the
+right in RTL, confirming that the swap was active. These measurements are
+from an Android API 34 emulator, not iOS or physical hardware.
+
 ## Layout features React Native does not have natively
 
 Several CSS layout features have no direct React Native `StyleSheet` property. Rather than dropping them silently, the Native backend lowers supported static subsets to small generated runtime wrappers in `@hozo/primitives/generated/*`:
