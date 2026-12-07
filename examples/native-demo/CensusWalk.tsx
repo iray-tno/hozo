@@ -16,6 +16,7 @@
 import {
   Badge,
   Heading,
+  Link,
   Meter,
   Paragraph,
   Progress,
@@ -42,6 +43,10 @@ const SETTLE_MS = 4000
 const NAMES = [
   'heading',
   'paragraph',
+  // A paragraph with a link in it (decision 016). The link is a nested Text,
+  // so it is a span of the paragraph's view, not a view of its own: what is
+  // focused is the paragraph, and what should be heard is that it holds a link.
+  'paragraph-link',
   'meter',
   'badge-count',
   'badge-word',
@@ -167,6 +172,10 @@ export default function CensusWalk() {
       </Heading>
       {/* @ts-expect-error -- the compiler passes `ref` through to the host element; the props types do not list it. */}
       <Paragraph ref={bind('paragraph')}>Elements a person reads but does not operate.</Paragraph>
+      {/* @ts-expect-error -- the compiler passes `ref` through to the host element; the props types do not list it. */}
+      <Paragraph ref={bind('paragraph-link')}>
+        Read <Link href="https://github.com/iray-tno/hozo">the source</Link> for more.
+      </Paragraph>
       <Meter ref={bind('meter')} value={0.6} accessibilityLabel="Disk usage" />
       <Badge
         ref={bind('badge-count')}
