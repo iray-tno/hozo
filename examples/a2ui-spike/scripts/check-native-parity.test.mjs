@@ -313,7 +313,10 @@ async function buildNativeCatalogHarness() {
               `export { View, Text } from 'react-native';`,
               // What Markdown draws with.
               `export { List, ListItem, Separator } from ${JSON.stringify(filename('packages/semantics/src/elements.native.tsx'))};`,
-              `export { Code, Del, Emphasis, Heading, NoBreak, Paragraph, Strong } from ${JSON.stringify(filename('packages/typography/src/text.native.tsx'))};`,
+              `export { Code, Del, Emphasis, Heading, LineBreak, NoBreak, Paragraph, Strong } from ${JSON.stringify(filename('packages/typography/src/text.native.tsx'))};`,
+              // A2UI passes no `onLinkPress`, so no link is drawn; Markdown
+              // still imports it.
+              `export { HozoLink as Link } from ${JSON.stringify(filename('packages/primitives/src/link.native.tsx'))};`,
             ].join('\n'),
             loader: 'ts',
             resolveDir: repoRoot,
