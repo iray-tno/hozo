@@ -78,7 +78,18 @@ jobs:
       - name: Install the iOS pods
         if: matrix.platform == 'ios'
         working-directory: examples/native-demo/ios
-        run: pod install
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/dashboard-pod-install.log"
+          if pod install 2>&1 | tee "$log"; then
+            exit 0
+          else
+            status=$?
+          fi
+          # Retry only the known CocoaPods path lookup flake (see native.yml).
+          grep -Fq 'ArgumentError - pathname contains null byte' "$log" || exit "$status"
+          echo '::warning::CocoaPods hit the known null-byte pathname error; retrying once'
+          pod install
       - name: Exercise the dashboard on iOS
         if: matrix.platform == 'ios'
         run: |

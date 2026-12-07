@@ -8,8 +8,8 @@ and chart component. On Native, give the screen a safe area and use
 scroll views instead of CSS overflow. No browser or WebView is involved.
 
 The packed-consumer check builds each step with Metro for iOS and Android.
-That checks compilation and module resolution, not what appears on a
-device. The run-through at the end is a manual check.
+The final screen also runs on an Android emulator and an iOS simulator.
+See [What CI checks](#what-ci-checks) for the difference.
 
 ## 1. Set up Metro and show the figures
 
@@ -219,6 +219,19 @@ export function DashboardBody() {
 }
 ```
 
+### What CI checks
+
+The packed-consumer build checks compilation and module resolution for
+each step. The [dashboard device workflow](https://github.com/iray-tno/hozo/actions/workflows/native-dashboard.yml)
+builds the final screen from these snippets in a React Native CLI app.
+It opens the dashboard, finds all three figures, switches the chart from
+six months to three and back, swipes the orders table sideways, then
+scrolls back to the top of the page.
+
+Those checks [passed on a Pixel 6 emulator (Android API 34) and an iPhone 16 simulator](https://github.com/iray-tno/hozo/actions/runs/47231081726).
+The run keeps screenshots and platform diagnostics. It does not check
+physical phones, dark mode, or what TalkBack and VoiceOver announce.
+
 ### Check on a device
 
 Use the RN starter's `npm run android` or `npm run ios` on the relevant host.
@@ -228,4 +241,5 @@ losing vertical scrolling on the screen. Switch the system between light
 and dark, and check the chart labels and table text in both.
 
 With TalkBack or VoiceOver, check the range control, chart values and order
-headers. A Metro bundle alone can't tell you what the screen reader announces.
+headers. Neither a Metro bundle nor the automated touch checks tell you
+what a screen reader announces.
