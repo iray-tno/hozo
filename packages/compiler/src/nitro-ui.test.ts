@@ -49,7 +49,7 @@ export function Action({ onSave, busy }: { onSave: () => void; busy: boolean }) 
   )
 }
 `
-  const [component] = compileNitroUi(source)
+  const [component] = compileNitroUi(source, { accessibility: 'proposed' })
   assert.ok(component)
   assert.ok(component.nitroImports.includes('useColorScheme'))
   assert.ok(component.nitroImports.includes('useSafeAreaInsets'))
@@ -62,6 +62,30 @@ export function Action({ onSave, busy }: { onSave: () => void; busy: boolean }) 
   assert.match(component.jsx, /isUserInteractionEnabled=\{!\(busy\)\}/)
   assert.match(component.jsx, /role="button" accessible aria-label=\{"Save"\}/)
   assert.deepEqual(component.diagnostics, [])
+})
+
+test('compileNitroUi emits no accessibility props by default, and warns where they are lost', () => {
+  const source = `
+import { Button, Text } from '@hozo/core'
+
+export function Action({ onSave }: { onSave: () => void }) {
+  return (
+    <Button onPress={onSave} accessibilityLabel="Save">
+      <Text>Save</Text>
+    </Button>
+  )
+}
+`
+  const [component] = compileNitroUi(source)
+  assert.ok(component)
+  assert.doesNotMatch(component.jsx, /role=|aria-|accessible/)
+  const gaps = component.diagnostics.filter((d) => d.code === 'A11Y_NAME_NOT_FORWARDED')
+  assert.equal(gaps.length, 1, JSON.stringify(component.diagnostics))
+  assert.match(gaps[0]?.message ?? '', /`aria-label`/)
+  assert.throws(
+    () => compileNitroUi(source, { accessibility: 'on' as 'off' }),
+    /'off' or 'proposed'/,
+  )
 })
 
 test('compileNitroUi reports unsupported v0.4.0 properties and variants explicitly', () => {

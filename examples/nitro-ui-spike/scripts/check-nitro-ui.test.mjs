@@ -6,16 +6,18 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { compile, compileNative, compileNitroUi } from '@hozo/compiler'
+import hozoNitroUiPlugin, { transformForNitroUi } from '@hozo/nitro-ui'
 import esbuild from 'esbuild'
 import React from 'react'
 import TestRenderer, { act } from 'react-test-renderer'
-import hozoNitroUiPlugin, { transformForNitroUi } from '../src/plugin.ts'
 
 const require = createRequire(import.meta.url)
 const exampleRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const samplePath = path.join(exampleRoot, 'src', 'sample-screen.tsx')
 const sampleSource = readFileSync(samplePath, 'utf8')
 const contractPath = path.join(exampleRoot, 'src', 'nitro-ui-contract.ts')
+// The contract types the proposed accessibility API, so the spike emits it.
+const proposed = { accessibility: 'proposed' }
 const tscBin = path.join(path.dirname(require.resolve('typescript/package.json')), 'bin', 'tsc')
 
 function runTscOnSnippet(files) {
@@ -59,9 +61,12 @@ function runTscOnSnippet(files) {
 test('compiles sample-screen.tsx across Web, React Native, and NitroUI Rolldown plugin', () => {
   const web = compile(sampleSource)
   const rn = compileNative(sampleSource)
-  const plugin = hozoNitroUiPlugin({ root: exampleRoot, platform: 'ios', mode: 'production' })
+  const plugin = hozoNitroUiPlugin(
+    { root: exampleRoot, platform: 'ios', mode: 'production' },
+    proposed,
+  )
   const pluginResult = plugin.transform(sampleSource, samplePath)
-  const nitro = transformForNitroUi(sampleSource)
+  const nitro = transformForNitroUi(sampleSource, proposed)
 
   assert.equal(web.length, 1, 'expected Web root')
   assert.equal(rn.length, 1, 'expected React Native root')
@@ -88,7 +93,7 @@ test('compiles sample-screen.tsx across Web, React Native, and NitroUI Rolldown 
 })
 
 test('transformed NitroUI TSX type-checks cleanly against nitro-ui-renderer@0.4.0 contract types', () => {
-  const nitro = transformForNitroUi(sampleSource)
+  const nitro = transformForNitroUi(sampleSource, proposed)
   const good = runTscOnSnippet({ 'screen.tsx': nitro.code })
   assert.equal(good.ok, true, `tsc rejected compiled NitroUI output:\n${good.output}`)
 
@@ -110,7 +115,7 @@ export function Bad() {
 })
 
 test('compiled NitroUI output executes on mock host runtime with live dark mode, safe area, and tap gestures', async () => {
-  const nitro = transformForNitroUi(sampleSource)
+  const nitro = transformForNitroUi(sampleSource, proposed)
   const tempDir = mkdtempSync(path.join(exampleRoot, '.runtime-'))
   try {
     const entryFile = path.join(tempDir, 'screen.tsx')

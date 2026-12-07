@@ -1,4 +1,4 @@
-// Minimal `nitro-ui-bundler@0.4.0` Rolldown plugin prototype (#2532).
+// Experimental `nitro-ui-bundler@0.4.0` Rolldown plugin (#2532, #2611).
 //
 // `packages/bundler/src/plugins.ts` in `margelo/nitro-ui@0.4.0` loads each
 // plugin listed in `app.json` (`bundler.plugins`) as a default export with the
@@ -8,6 +8,7 @@ import {
   type CompileDiagnostic,
   type CompiledNitroUiComponent,
   compileNitroUi,
+  type NitroUiCompileOptions,
 } from '@hozo/compiler'
 
 export interface NitroBundlerContext {
@@ -16,10 +17,13 @@ export interface NitroBundlerContext {
   mode: 'development' | 'production' | string
 }
 
-export interface HozoNitroUiPluginOptions {
+export interface HozoNitroUiPluginOptions extends NitroUiCompileOptions {
   /** Module specifier to import lowered NitroUI hosts from. Defaults to `'nitro-ui-renderer'`. */
   rendererModule?: string
-  /** Whether to throw when error-severity diagnostics are emitted. Defaults to `false` in the spike. */
+  /**
+   * Whether an error-severity diagnostic stops the build. Defaults to `false`:
+   * every diagnostic is a bundler warning, and the build goes on.
+   */
   failOnError?: boolean
 }
 
@@ -29,9 +33,25 @@ export interface NitroTransformResult {
   diagnostics: CompileDiagnostic[]
 }
 
+/** The part of Rolldown's plugin context this plugin uses. */
+export interface TransformContext {
+  warn(message: string): void
+}
+
 export interface RolldownLikePlugin {
   name: string
-  transform(code: string, id: string): { code: string; map: null } | null
+  transform(
+    this: TransformContext | undefined,
+    code: string,
+    id: string,
+  ): { code: string; map: null } | null
+}
+
+/** 1-based `line:column` of a diagnostic's start; spans count UTF-16 units, as JS strings do. */
+function lineOf(code: string, diagnostic: CompileDiagnostic): string {
+  const before = code.slice(0, diagnostic.spanStart)
+  const line = before.split('\n').length
+  return `${line}:${diagnostic.spanStart - before.lastIndexOf('\n')}`
 }
 
 /**
@@ -46,7 +66,7 @@ export function transformForNitroUi(
   options: HozoNitroUiPluginOptions = {},
 ): NitroTransformResult {
   const rendererModule = options.rendererModule ?? 'nitro-ui-renderer'
-  const components = compileNitroUi(source)
+  const components = compileNitroUi(source, { accessibility: options.accessibility })
   const diagnostics = components.flatMap((c) => c.diagnostics)
 
   if (components.length === 0) {
@@ -125,13 +145,20 @@ export default function hozoNitroUiPlugin(
 ): RolldownLikePlugin {
   return {
     name: 'hozo-nitro-ui',
-    transform(code: string, id: string) {
+    transform(this: TransformContext | undefined, code: string, id: string) {
       if (!/\.(tsx|jsx)$/.test(id) || !code.includes('@hozo/core')) {
         return null
       }
       const result = transformForNitroUi(code, options)
       if (result.components.length === 0) {
         return null
+      }
+      // What did not lower is said at build time, not found on the device.
+      const context = this as TransformContext | undefined
+      for (const diagnostic of result.diagnostics) {
+        const message = `${id}:${lineOf(code, diagnostic)} ${diagnostic.code}: ${diagnostic.message}`
+        if (context?.warn) context.warn(message)
+        else console.warn(`[hozo-nitro-ui] ${message}`)
       }
       return { code: result.code, map: null }
     },

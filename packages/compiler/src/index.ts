@@ -465,7 +465,7 @@ interface NativeBinding {
   analyzeReactNativeUsage(source: string, sourceFile?: string): ReactNativeUsage
   compile(source: string): CompiledComponent[]
   compileNative(source: string): CompiledNativeComponent[]
-  compileNitroUi(source: string): CompiledNitroUiComponent[]
+  compileNitroUi(source: string, options?: NitroUiCompileOptions): CompiledNitroUiComponent[]
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
   moduleImports(source: string, module: string): string[]
   topLevelBindings(source: string): string[]
@@ -1177,9 +1177,22 @@ export interface CompiledNitroUiComponent {
   spanEnd: number
 }
 
-/** @internal Experimental `hozo_ir` -> `nitro-ui-renderer@0.4.0` lowering spike (#2532). */
-export function compileNitroUi(source: string): CompiledNitroUiComponent[] {
-  return loadNative().compileNitroUi(source)
+/** @internal Options for `compileNitroUi`. */
+export interface NitroUiCompileOptions {
+  /**
+   * `'off'` (default): emit no accessibility props, which `nitro-ui-renderer@0.4.0`
+   * does not have, and warn on each element that loses some. `'proposed'`: emit
+   * the API proposed on margelo/nitro-ui#838, which 0.4.0 does not accept.
+   */
+  accessibility?: 'off' | 'proposed'
+}
+
+/** @internal Experimental `hozo_ir` -> `nitro-ui-renderer@0.4.0` lowering (#2532, #2611). */
+export function compileNitroUi(
+  source: string,
+  options?: NitroUiCompileOptions,
+): CompiledNitroUiComponent[] {
+  return loadNative().compileNitroUi(source, options)
 }
 
 /** Canvas-specific paint edits; kept separate from semantic component IR. */

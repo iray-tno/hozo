@@ -432,6 +432,26 @@ const PACKAGES = {
     exports: { '.': './dist/index.js' },
     keywords: ['vite', 'vite-plugin', 'react-native', 'react-native-web'],
   },
+  'nitro-ui': {
+    // Experimental (#2611): the Rolldown plugin `nitro-ui-bundler` loads from
+    // `app.json`. No peer on NitroUI itself: the plugin only emits imports of
+    // `nitro-ui-renderer`, which the app already has.
+    description:
+      'Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.4.0). Emits no accessibility props yet.',
+    exports: { '.': './dist/index.js' },
+    keywords: ['nitro-ui', 'rolldown', 'rolldown-plugin', 'react', 'compiler'],
+    initial: {
+      name: '@hozo/nitro-ui',
+      type: 'module',
+      scripts: {
+        build: 'node ../../scripts/clean-package-dist.mjs && tsc -p .',
+        typecheck: 'tsc -p . --noEmit',
+        test: 'node --test src/*.test.ts',
+      },
+      dependencies: { '@hozo/compiler': 'workspace:^' },
+      devDependencies: { '@types/node': '26.2.0' },
+    },
+  },
   next: {
     // `loader.js` stays plain JavaScript at the package root: a webpack or
     // Turbopack loader is resolved and executed by the bundler, which is

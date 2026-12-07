@@ -1,0 +1,56 @@
+{
+  "name": "@hozo/nitro-ui",
+  "version": "0.7.0",
+  "description": "Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.4.0). Emits no accessibility props yet.",
+  "keywords": [
+    "nitro-ui",
+    "rolldown",
+    "rolldown-plugin",
+    "react",
+    "compiler"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iray-tno/hozo.git",
+    "directory": "packages/nitro-ui"
+  },
+  "homepage": "https://iray-tno.github.io/hozo/",
+  "bugs": {
+    "url": "https://github.com/iray-tno/hozo/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/**/*.bench.ts"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "node ../../scripts/clean-package-dist.mjs && tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@hozo/compiler": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "26.2.0"
+  }
+}

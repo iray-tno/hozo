@@ -43,6 +43,7 @@ packages/
   native/                  Hozo's optional native module: the accessibility capabilities React Native does not expose to JavaScript.
   navigation/              Router-agnostic universal navigation for Hozo links and destination-bearing controls.
   next/                    Next.js integration for the Hozo compiler (Web lowering backend).
+  nitro-ui/                Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.4.0). Emits no accessibility props yet.
   patterns/                Accessible composite UI patterns for Hozo applications.
   primitives/              Canonical universal UI primitives for Hozo applications.
   rn-compat/               Optional React Native compatibility APIs for incrementally migrating applications to Hozo.
