@@ -3,6 +3,33 @@
 Measured on `2026-12-03` against [`margelo/nitro-ui@0.3.0`](https://github.com/margelo/nitro-ui)
 (`nitro-ui-renderer@0.3.0`, `nitro-ui-bundler@0.3.0`, MIT) and `tailwindcss@4.3.3` on Hozo `main`.
 
+## On an Android emulator (2026-12-08, #2611)
+
+The first run on a real NitroUI app, not the mock host.
+
+**Setup.**
+- App: `create-nitro-ui@0.4.0` (`nitro-ui-renderer`, `nitro-ui-bundler`, `nitro-ui-cli` 0.4.0).
+- Device: an Android 36 `google_apis` x86_64 emulator, built on Windows.
+- Integration: `@hozo/nitro-ui` listed in `app.json` `bundler.plugins`, with the default `accessibility: 'off'`.
+- Screen: `examples/nitro-ui-spike/src/sample-screen.tsx`, unchanged, as the Home tab. Its image is a 320×180 PNG.
+
+**Results.**
+- **Plugin.** It ran inside `nitro-ui-bundler`. Its four `A11Y_NAME_NOT_FORWARDED` warnings appeared in the dev server's output with file and line. They name the Heading, Image, TextInput and Button.
+- **Screen.** It rendered, with every channel as expected:
+  - the linear gradient with only its top corners rounded, and the shadows;
+  - the bordered card, and the image cropped to its rounded box;
+  - the input, the transformed dot, and the one-line truncated text;
+  - safe-area padding.
+- **Behaviour.** Tapping *Save note* toggled `busy`, and the button dimmed to `opacity: 0.5`. Switching the system to dark mode (`cmd uimode night yes`) repainted the background, card, border and input.
+
+**The mock host could not show two problems. Both are fixed in this lowering:**
+- **`ScrollView`.** A NitroUI `ScrollView` is only the viewport. Android throws `ScrollView only accepts ScrollViewContent` on any other child. The children are now wrapped in one `ScrollViewContent`.
+- **`Image`.** A NitroUI `Image` drew a `cover` image outside its own box. An `Image` now gets `overflow: 'hidden'` unless the author sets `overflow`. React Native and the Web both crop there.
+
+**NitroUI problems found, not hozo's:**
+- **Shadows and dev reload.** In a Debug build, the dev reload animation draws the old screen into a software canvas. NitroUI's shadow code throws on a software canvas (`Android shadows require a hardware-accelerated Canvas`). So a reload away from any screen with `boxShadow` crashes, or leaves the old bundle on screen. A cold start draws the same shadows correctly.
+- **TextInput in dark mode.** The text stays black in dark mode. margelo/nitro-ui#1179 is open for it.
+
 ## Update: `0.4.0` (2026-12-06, #2586)
 
 The contract and the lowering now target `nitro-ui-renderer@0.4.0`. The catalog measurement below was run again against it, and every number in section 1 is unchanged: 0.4.0 closes none of the gaps listed in section 4. The latency in section 2 was not measured again; it is still the 0.3.0 run.

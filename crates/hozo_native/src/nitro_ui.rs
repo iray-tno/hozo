@@ -287,6 +287,12 @@ fn lower_node(node: &Node, source: &str, theme: &Theme, state: &mut LowerState) 
                 } => inner.push_str(&lower_verbatim(*expr, nested, source, theme, state)),
             }
         }
+        if host == HostKind::ScrollView {
+            // NitroUI's ScrollView is only the viewport: Android throws
+            // ("ScrollView only accepts ScrollViewContent") on any other child.
+            state.require_nitro("ScrollViewContent");
+            inner = format_element("ScrollViewContent", &[], Some(&inner));
+        }
         format_element(tag, &attrs, Some(&inner))
     }
 }
@@ -551,7 +557,13 @@ fn lower_styles_for_node(
         }
     }
 
-    let base = compile_property_group(&base_props, host, node.span, theme, state);
+    let mut base = compile_property_group(&base_props, host, node.span, theme, state);
+    // An `<img>` and a React Native `Image` both crop to their own box; a
+    // NitroUI `Image` draws a `cover` image past it, over its siblings.
+    if host == HostKind::Image && base.layout.iter().all(|(k, _)| k != "overflow") {
+        base.layout
+            .push(("overflow".to_string(), "'hidden'".to_string()));
+    }
     let mut guarded_channels: Vec<(String, ChannelProps)> = Vec::new();
     for (guard, props) in guarded_groups {
         let ch = compile_property_group(&props, host, node.span, theme, state);
@@ -2553,6 +2565,50 @@ export function Save({ onSave, busy }: { onSave: () => void; busy: boolean }) {
             .contains("role=\"button\" accessible aria-label={\"Save note\"}"));
         assert!(out.jsx.contains("aria-disabled={busy}"), "{}", out.jsx);
         assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    }
+
+    #[test]
+    fn puts_a_scroll_views_children_in_one_scroll_view_content() {
+        let out = compile(
+            r#"
+import { ScrollView, Text, View } from '@hozo/core'
+export function Notes() {
+  return (
+    <ScrollView className="flex-1">
+      <View className="p-4"><Text>One</Text></View>
+      <Text>Two</Text>
+    </ScrollView>
+  )
+}
+"#,
+        );
+        assert!(
+            out.jsx
+                .starts_with("<ScrollView layout={{ flex: 1 }}><ScrollViewContent><View")
+                && out.jsx.ends_with("</ScrollViewContent></ScrollView>"),
+            "{}",
+            out.jsx
+        );
+        assert!(out.nitro_imports.contains(&"ScrollViewContent"));
+    }
+
+    #[test]
+    fn an_image_crops_to_its_own_box() {
+        let src = r#"
+import { Image } from '@hozo/core'
+export function Cover({ src }: { src: string }) {
+  return <Image src={src} className="w-full aspect-video object-cover" />
+}
+"#;
+        let out = compile(src);
+        assert!(
+            out.jsx
+                .contains("layout={{ width: '100%', aspectRatio: 1.7778, overflow: 'hidden' }}"),
+            "{}",
+            out.jsx
+        );
+        let shown = compile(&src.replace("object-cover", "object-cover overflow-visible"));
+        assert!(!shown.jsx.contains("'hidden'"), "{}", shown.jsx);
     }
 
     #[test]
