@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '#zod'
 import { a2uiFunctions, FunctionCallSchema } from './functions.ts'
 
 export const SUPPORTED_PROTOCOL_VERSIONS = ['1.0', 'v0.9.1', 'v0.9'] as const

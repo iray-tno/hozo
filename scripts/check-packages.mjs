@@ -101,8 +101,13 @@ for (const name of PACKAGE_NAMES) {
     }
   }
 
-  // Every entry point has to be in the tarball, which is the whole point.
-  for (const target of [json.main, json.types, ...exportTargets(json.exports)]) {
+  // Every entry point and internal import target has to be in the tarball, which is the whole point.
+  for (const target of [
+    json.main,
+    json.types,
+    ...exportTargets(json.exports),
+    ...exportTargets(json.imports),
+  ]) {
     if (!target) continue
     const relative = target.replace(/^\.\//, '')
     if (!files.has(relative)) fail(name, `${relative} is named as an entry point but is not packed`)

@@ -69,6 +69,19 @@ const PACKAGES = {
       './catalog': './src/hozo-catalog.tsx',
       './hozo.manifest.json': './hozo.manifest.json',
     },
+    // On `react-native`, route internal `zod` loads through a CJS wrapper so
+    // Metro resolves `zod`'s CommonJS entry instead of its ESM `export * as`
+    // syntax (which bare React Native's default Babel preset does not lower).
+    imports: {
+      '#zod': {
+        'react-native': {
+          types: './src/zod-esm.d.mts',
+          default: './src/zod-cjs.cjs',
+        },
+        types: './src/zod-esm.d.mts',
+        default: './src/zod-esm.mjs',
+      },
+    },
     // `./catalog` ships as source so each consumer compiles it against its own theme,
     // matching `@hozo/ui`. Generated `.hozo.css` belongs to the consumer, never the tarball.
     files: ['dist', 'src', '!src/**/*.hozo.css', 'hozo.manifest.json'],
@@ -585,6 +598,7 @@ export function metadataFor(name) {
         ? main
         : undefined,
     exports: exportsField,
+    ...(spec.imports ? { imports: spec.imports } : {}),
     ...(spec.bin ? { bin: spec.bin } : {}),
     ...(spec.hozo ? { hozo: spec.hozo } : {}),
     // Bundlers cannot cross a package boundary safely until the package says
@@ -631,6 +645,7 @@ const KEY_ORDER = [
   'sideEffects',
   'bin',
   'exports',
+  'imports',
   'files',
   'publishConfig',
   'scripts',

@@ -1,6 +1,8 @@
 // End-to-end browser verification of the interactive A2UI guide page
 // (`/docs/guides/a2ui/`): verifies hydration, live agent updates, client-side
-// checks, Tabs + Markdown, strict VALIDATION_FAILED rejection, and JSON Schema view.
+// checks, Stage 2 rich controls + Modal, progressive JSONL/SSE streaming via
+// `consumeA2uiStream`, Tabs + Markdown, strict VALIDATION_FAILED rejection,
+// and the JSON Schema 2020-12 catalog viewer.
 
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -73,6 +75,11 @@ try {
   const stage = playground.locator('[data-a2ui-stage]')
   await playground.scrollIntoViewIfNeeded()
   await stage.getByText('Release 0.7.0 Gate').waitFor()
+  const overflow = await page.evaluate(() => {
+    const el = document.querySelector('[data-a2ui-playground]')
+    return el ? el.scrollWidth - el.clientWidth : 0
+  })
+  assert.ok(overflow <= 1, `A2UI playground overflowed horizontally by ${overflow}px`)
 
   // 1. Approval gate: initially disabled, unlocks via simulated updateDataModel, dispatches action with sendDataModel.
   const approve = stage.getByRole('button', { name: 'Approve release' })
@@ -98,27 +105,72 @@ try {
   assert.equal(await stage.getByText('Pick a target cluster.').count(), 0)
   assert.equal(await save.isDisabled(), false)
 
-  // 3. Markdown + Tabs: badge overflow and tab switch with formatString.
+  // 3. Rich controls + Modal: TextArea, Select, MultiSelect, Slider, Accordion, and Modal action dispatch.
+  await playground.getByRole('button', { name: 'Rich controls + Modal' }).click()
+  await stage.getByText('Maintenance Window', { exact: true }).waitFor()
+  await stage.getByRole('combobox', { name: 'Region' }).selectOption('eu-central')
+  await stage.getByRole('option', { name: 'PagerDuty' }).click()
+  const slider = stage.getByRole('slider', { name: 'Canary rollout (%)' })
+  await slider.focus()
+  await page.keyboard.press('ArrowRight')
+  await stage.getByText('25', { exact: true }).waitFor()
+  await stage.getByRole('button', { name: 'Rollback policy' }).click()
+  await stage
+    .getByText('Auto-rollback triggers if 5xx error rate exceeds 1% for 2 minutes.')
+    .waitFor()
+  await stage.getByRole('button', { name: 'Review & schedule' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Confirm maintenance window' })
+  await dialog.waitFor()
+  await dialog.getByText('Region eu-central (25% canary) on 2026-12-15 at 09:30.').waitFor()
+  await dialog.getByRole('button', { name: 'Confirm schedule' }).click()
+  await dialog.getByRole('button', { name: 'Dismiss' }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  await playground.getByRole('button', { name: 'Events (1)' }).click()
+  const richEvent = await playground.locator('[data-a2ui-events]').textContent()
+  assert.match(richEvent ?? '', /"schedule_maintenance"/)
+  assert.match(richEvent ?? '', /"eu-central"/)
+
+  // 4. Streaming (JSONL / SSE): runs real consumeA2uiStream in both JSONL and SSE formats.
+  await playground.getByRole('button', { name: 'Streaming (JSONL / SSE)' }).click()
+  await playground
+    .locator('[data-a2ui-stream-status]')
+    .getByText('Streamed 5 messages (JSONL)')
+    .waitFor()
+  await stage.getByText('a2ui-schemas: 19 strict components').waitFor()
+  await playground.getByRole('button', { name: 'SSE', exact: true }).click()
+  await playground
+    .locator('[data-a2ui-stream-status]')
+    .getByText('Streamed 5 messages (SSE)')
+    .waitFor()
+  await stage.getByRole('button', { name: 'Promote streamed build' }).click()
+  await playground.getByRole('button', { name: 'Events (1)' }).click()
+  const streamEvent = await playground.locator('[data-a2ui-events]').textContent()
+  assert.match(streamEvent ?? '', /"promote_build"/)
+  assert.match(streamEvent ?? '', /"2026\.12"/)
+
+  // 5. Markdown + Tabs: badge overflow and tab switch with formatString.
   await playground.getByRole('button', { name: 'Markdown + Tabs' }).click()
   await stage.getByText('99+').waitFor()
   await stage.getByRole('tab', { name: 'Details' }).click()
   await stage.getByText('Catalog urn:hozo:a2ui:ui:v1 verified on Web and React Native.').waitFor()
 
-  // 4. Security boundary: rogue className fails with VALIDATION_FAILED.
+  // 6. Security boundary: rogue className fails with VALIDATION_FAILED.
   await playground.getByRole('button', { name: 'Security boundary' }).click()
   await playground.getByRole('button', { name: 'Inject rogue className' }).click()
   const errBanner = await playground.locator('[data-a2ui-error]').textContent()
   assert.match(errBanner ?? '', /VALIDATION_FAILED/)
   assert.match(errBanner ?? '', /className/i)
 
-  // 5. Catalog Schema tab displays the JSON Schema 2020-12 catalog.
+  // 7. Catalog Schema tab displays all 19 strict components in JSON Schema 2020-12.
   await playground.getByRole('button', { name: 'Catalog Schema' }).click()
   const schemaText = await playground.locator('[data-a2ui-schema]').textContent()
   assert.match(schemaText ?? '', /json-schema\.org\/draft\/2020-12\/schema/)
   assert.match(schemaText ?? '', /"additionalProperties": false/)
+  assert.match(schemaText ?? '', /"DateTimeInput"/)
+  assert.match(schemaText ?? '', /"Modal"/)
 
   assert.deepEqual(pageErrors, [], `unexpected page errors: ${pageErrors.join('; ')}`)
-  console.log('A2UI guide: all 5 interactive playground checks passed in Chromium')
+  console.log('A2UI guide: all 7 interactive playground checks passed in Chromium')
 } finally {
   await browser.close()
   await new Promise((resolve) => server.close(resolve))
