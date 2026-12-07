@@ -26,7 +26,7 @@ use hozo_ir::{
 
 use crate::expr::{escape_jsx_text, render_condition_expr, source_text};
 use crate::style::{js_string, split_shadow_layers};
-use accessibility::lower_accessibility;
+use accessibility::{lower_accessibility, report_dropped_accessibility};
 
 mod accessibility;
 
@@ -42,6 +42,23 @@ pub struct NitroUiLowerOutput {
     pub react_imports: Vec<&'static str>,
     /// Explicit diagnostics for every unsupported property, variant, or missing a11y host prop.
     pub diagnostics: Vec<Diagnostic>,
+}
+
+/// What to do with accessibility props, which `nitro-ui-renderer@0.4.0` does not have.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum NitroAccessibility {
+    /// Emit none, and report each element whose accessibility is lost. What a
+    /// released NitroUI accepts today.
+    #[default]
+    Off,
+    /// Emit the API proposed upstream (margelo/nitro-ui#838), which 0.4.0
+    /// does not accept. For trying the proposal before it is released.
+    Proposed,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NitroUiOptions {
+    pub accessibility: NitroAccessibility,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,6 +80,7 @@ struct LowerState {
     needs_color_scheme: bool,
     needs_safe_area: bool,
     tap_counter: usize,
+    accessibility: NitroAccessibility,
 }
 
 impl LowerState {
@@ -134,8 +152,16 @@ impl LowerState {
 }
 
 /// Lowers one `hozo_ir::Node` tree to `nitro-ui-renderer@0.4.0` JSX.
-pub fn lower_nitro_ui(node: &Node, source: &str, theme: &Theme) -> NitroUiLowerOutput {
-    let mut state = LowerState::default();
+pub fn lower_nitro_ui(
+    node: &Node,
+    source: &str,
+    theme: &Theme,
+    options: NitroUiOptions,
+) -> NitroUiLowerOutput {
+    let mut state = LowerState {
+        accessibility: options.accessibility,
+        ..LowerState::default()
+    };
     let jsx = lower_node(node, source, theme, &mut state);
     NitroUiLowerOutput {
         jsx,
@@ -236,7 +262,12 @@ fn lower_node(node: &Node, source: &str, theme: &Theme, state: &mut LowerState) 
     let mut attrs: Vec<String> = Vec::new();
     lower_styles_for_node(node, host, source, theme, state, &mut attrs);
     lower_host_props(node, host, source, state, &mut attrs);
-    lower_accessibility(node, host, source, state, &mut attrs);
+    let mut a11y = Vec::new();
+    lower_accessibility(node, host, source, state, &mut a11y);
+    match state.accessibility {
+        NitroAccessibility::Proposed => attrs.extend(a11y),
+        NitroAccessibility::Off => report_dropped_accessibility(node, &a11y, state),
+    }
 
     if host == HostKind::Text {
         lower_text_children(node, source, state, tag, &attrs)
@@ -2388,13 +2419,23 @@ fn describe_property(prop: &StyleProperty) -> String {
 mod tests {
     use super::*;
 
+    /// Most tests read the accessibility lowering, so they ask for it.
     fn compile(src: &str) -> NitroUiLowerOutput {
+        compile_with(src, NitroAccessibility::Proposed)
+    }
+
+    fn compile_with(src: &str, accessibility: NitroAccessibility) -> NitroUiLowerOutput {
         let parsed = hozo_parser::parse_tsx(src);
         assert!(
             !parsed.roots.is_empty(),
             "expected at least one lowered root for: {src}"
         );
-        lower_nitro_ui(&parsed.roots[0].node, src, &Theme::default())
+        lower_nitro_ui(
+            &parsed.roots[0].node,
+            src,
+            &Theme::default(),
+            NitroUiOptions { accessibility },
+        )
     }
 
     #[test]
@@ -2512,6 +2553,37 @@ export function Save({ onSave, busy }: { onSave: () => void; busy: boolean }) {
             .contains("role=\"button\" accessible aria-label={\"Save note\"}"));
         assert!(out.jsx.contains("aria-disabled={busy}"), "{}", out.jsx);
         assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    }
+
+    #[test]
+    fn by_default_emits_no_accessibility_and_reports_each_element_that_loses_it() {
+        let src = r#"
+import { Button, Text, View } from '@hozo/core'
+export function Save({ onSave, busy }: { onSave: () => void; busy: boolean }) {
+  return (
+    <View className="p-4">
+      <Button onPress={onSave} disabled={busy} accessibilityLabel="Save note">
+        <Text>Save</Text>
+      </Button>
+    </View>
+  )
+}
+"#;
+        let out = compile_with(src, NitroAccessibility::Off);
+        for prop in ["role=", "aria-", "accessible"] {
+            assert!(!out.jsx.contains(prop), "{prop} in {}", out.jsx);
+        }
+        // The View and the Text carry nothing, so only the Button is reported.
+        let gaps: Vec<_> = out
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagnosticCode::A11yNameNotForwarded)
+            .collect();
+        assert_eq!(gaps.len(), 1, "{:?}", out.diagnostics);
+        let message = &gaps[0].message;
+        for name in ["`role`", "`accessible`", "`aria-label`", "`aria-disabled`"] {
+            assert!(message.contains(name), "{name} missing from {message}");
+        }
     }
 
     #[test]

@@ -10,8 +10,8 @@ verified without adding alpha/nightly native dependencies to the Hozo workspace 
   `nitro-ui-renderer@0.4.0` (`LayoutStyleProps`, `StyleProps`, `TextProps`, `TextInputProps`,
   `ImageProps`, `ScrollViewProps`, `TapGestureRecognizer`, `useColorScheme`, `useSafeAreaInsets`),
   paired with a mock React host runtime for Node execution.
-- [`src/plugin.ts`](src/plugin.ts) — minimal `nitro-ui-bundler@0.4.0` Rolldown plugin prototype
-  matching `packages/bundler/src/plugins.ts`'s `(context, options) => RolldownPlugin` factory.
+- The Rolldown plugin itself is now [`@hozo/nitro-ui`](../../packages/nitro-ui/README.md) (#2611).
+  These checks run it with `accessibility: 'proposed'`, because the contract types that proposal.
 - [`src/sample-screen.tsx`](src/sample-screen.tsx) — representative Hozo screen exercising
   Flexbox layout, packed `0xRRGGBBAA` colours, dark mode, safe-area insets, `LinearGradientBackground`,
   native `boxShadow`, `maskedCorners`, flat transforms, `Text` top-level props, `Image`,

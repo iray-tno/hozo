@@ -94,6 +94,31 @@ fn primitive_role(node: &Node) -> Result<Option<&'static str>, &'static str> {
     })
 }
 
+/// With accessibility off, one warning per element that would have carried
+/// any, naming what was dropped, so a screen-reader gap is never silent.
+pub(super) fn report_dropped_accessibility(node: &Node, attrs: &[String], state: &mut LowerState) {
+    if attrs.is_empty() {
+        return;
+    }
+    let mut names: Vec<&str> = attrs
+        .iter()
+        .map(|attr| attr.split('=').next().unwrap_or(attr).trim())
+        .collect();
+    let mut seen = std::collections::HashSet::new();
+    names.retain(|name| seen.insert(*name));
+    let list = names
+        .iter()
+        .map(|name| format!("`{name}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    state.push_a11y_gap(
+        node.span,
+        format!(
+            "nitro-ui-renderer@0.4.0 has no accessibility props, so {list} is not passed and assistive technology does not get it. Set `accessibility: 'proposed'` to emit the API proposed on margelo/nitro-ui#838."
+        ),
+    );
+}
+
 pub(super) fn lower_accessibility(
     node: &Node,
     host: HostKind,

@@ -58,7 +58,7 @@ decoration/italic/weights outside 400–700). Under Hozo's accessibility-first i
 - **Contract, Rolldown plugin, and runtime harness**: [`examples/nitro-ui-spike/`](../../examples/nitro-ui-spike/README.md)
   - TypeScript contract extracted verbatim from `margelo/nitro-ui@0.3.0` (zero nightly/alpha external
     dependencies added to `pnpm-lock.yaml`, keeping `pnpm audit` at 0 high/critical).
-  - Rolldown plugin prototype (`src/plugin.ts`) matching `packages/bundler/src/plugins.ts`'s
+  - Rolldown plugin prototype (now [`@hozo/nitro-ui`](../../packages/nitro-ui/README.md), #2611) matching `packages/bundler/src/plugins.ts`'s
     `(context: { root, platform, mode }, options) => RolldownPlugin` contract.
   - Multi-primitive sample screen (`src/sample-screen.tsx`) compiled 3 ways (Web, React Native, NitroUI),
     verified with `tsc --noEmit` (including negative control), and executed live via `react-test-renderer`

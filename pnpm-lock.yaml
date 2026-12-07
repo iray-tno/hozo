@@ -623,6 +623,9 @@ importers:
       '@hozo/compiler':
         specifier: workspace:*
         version: link:../../packages/compiler
+      '@hozo/nitro-ui':
+        specifier: workspace:*
+        version: link:../../packages/nitro-ui
       '@types/react':
         specifier: ^19.2.18
         version: 19.2.18
@@ -1301,6 +1304,16 @@ importers:
       next:
         specifier: 16.4.6
         version: 16.4.6(@babel/core@7.29.7(supports-color@8.1.1))(@playwright/test@1.63.0)(@types/node@26.2.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+
+  packages/nitro-ui:
+    dependencies:
+      '@hozo/compiler':
+        specifier: workspace:^
+        version: link:../compiler
+    devDependencies:
+      '@types/node':
+        specifier: 26.2.0
+        version: 26.2.0
 
   packages/patterns:
     dependencies:

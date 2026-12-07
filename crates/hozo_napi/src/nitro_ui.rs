@@ -1,6 +1,7 @@
 //! Experimental N-API binding for the NitroUI (`nitro-ui-renderer@0.4.0`) spike (#2532).
 
 use hozo_ir::{Theme, Utf16Offsets};
+use hozo_native::nitro_ui::{NitroAccessibility, NitroUiOptions};
 use napi_derive::napi;
 
 use super::diagnostics::{parser_diagnostics_for, to_js_diagnostic, CompileDiagnostic};
@@ -17,17 +18,38 @@ pub struct CompiledNitroUiComponent {
     pub span_end: u32,
 }
 
-/// Experimental `hozo_ir` -> `nitro-ui-renderer@0.4.0` lowering for spike #2532.
+#[napi(object)]
+#[derive(Default)]
+pub struct NitroUiCompileOptions {
+    /// `'off'` (the default) or `'proposed'`; see `NitroAccessibility`.
+    pub accessibility: Option<String>,
+}
+
+/// Experimental `hozo_ir` -> `nitro-ui-renderer@0.4.0` lowering (#2532, #2611).
 #[napi]
-pub fn compile_nitro_ui(source: String) -> Vec<CompiledNitroUiComponent> {
+pub fn compile_nitro_ui(
+    source: String,
+    options: Option<NitroUiCompileOptions>,
+) -> napi::Result<Vec<CompiledNitroUiComponent>> {
+    let accessibility = match options.unwrap_or_default().accessibility.as_deref() {
+        None | Some("off") => NitroAccessibility::Off,
+        Some("proposed") => NitroAccessibility::Proposed,
+        Some(other) => {
+            return Err(napi::Error::from_reason(format!(
+                "accessibility must be 'off' or 'proposed', not '{other}'"
+            )))
+        }
+    };
+    let options = NitroUiOptions { accessibility };
     let theme = Theme::default();
     let parsed = hozo_parser::parse_tsx(&source);
     let offsets = Utf16Offsets::new(&source);
-    parsed
+    Ok(parsed
         .roots
         .iter()
         .map(|root| {
-            let output = hozo_native::nitro_ui::lower_nitro_ui(&root.node, &source, &theme);
+            let output =
+                hozo_native::nitro_ui::lower_nitro_ui(&root.node, &source, &theme, options);
             let mut diagnostics = parser_diagnostics_for(&parsed, &root.node, &offsets);
             diagnostics.extend(
                 output
@@ -54,5 +76,5 @@ pub fn compile_nitro_ui(source: String) -> Vec<CompiledNitroUiComponent> {
                 span_end: offsets.at(root.node.span.end),
             }
         })
-        .collect()
+        .collect())
 }
