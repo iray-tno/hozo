@@ -1,17 +1,17 @@
 ---
 title: "Agent-driven UI (A2UI)"
-description: "Render A2UI v1.0 messages on Web and React Native from one DOM-free renderer and strict @hozo/ui semantic catalog."
+description: "Render A2UI v1.0 messages on Web and React Native from one DOM-free renderer, JSONL/SSE stream parsers, and a 19-component strict @hozo/ui catalog."
 sidebar:
   order: 8
 ---
 
 import { A2uiPlayground } from '../../../../components/A2uiPlayground.tsx'
 
-`@hozo/a2ui` lets an AI agent send declarative [A2UI](https://github.com/google/A2UI) v1.0 (and v0.9.1) JSON messages that render with your compiled `@hozo/ui` components on **both Web and React Native** — without Custom Elements, without `react-dom`, and without letting an agent inject arbitrary CSS or raw HTML.
+`@hozo/a2ui` lets an AI agent send declarative [A2UI](https://github.com/google/A2UI) v1.0 (and v0.9.1) JSON messages — in a single payload or streamed over JSONL / SSE — that render with your compiled `@hozo/ui` components on **both Web and React Native**, without Custom Elements, without `react-dom`, and without letting an agent inject arbitrary CSS or raw HTML.
 
 ## Try it live
 
-Everything inside **Live A2UI Surface** below is rendered by `<A2uiSurface />` from `@hozo/a2ui` using the source-compiled `@hozo/a2ui/catalog`. Switch presets, edit the JSON payload, test client-side validation `checks`, or send an unapproved `className` to watch the strict schema reject it.
+Everything inside **Live A2UI Surface** below is rendered by `<A2uiSurface />` from `@hozo/a2ui` using the source-compiled `@hozo/a2ui/catalog`. Switch presets to test live `updateDataModel`, client-side validation `checks`, all Stage 2 controls (`TextArea`, `Select`, `MultiSelect`, `Slider`, `DateTimeInput`, `Accordion`, `Modal`), chunk-by-chunk `consumeA2uiStream` playback (JSONL or SSE), or inject an unapproved `className` to watch the strict schema reject it.
 
 <div class="not-content">
   <A2uiPlayground client:visible />
@@ -25,9 +25,11 @@ pnpm add @hozo/a2ui @hozo/ui @hozo/core
 
 `@hozo/a2ui` ships three entry points:
 
-- **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`), protocol schemas, JSON Pointer helpers, 9 built-in functions, and `<A2uiSurface />`.
-- **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
-- **`@hozo/a2ui/catalog`** — Source-distributed `@hozo/ui` semantic catalog (`hozoUiCatalog`), compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) build against your project's theme.
+- **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`, `extendA2uiCatalog`), protocol schemas, JSON Pointer helpers, 9 built-in functions, JSONL/SSE stream parsers (`createA2uiJsonlParser`, `createA2uiSseParser`, `consumeA2uiStream`), and `<A2uiSurface />`.
+- **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, `extendA2uiSchemaCatalog`, `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
+- **`@hozo/a2ui/catalog`** — Source-distributed `@hozo/ui` semantic catalog (`hozoUiCatalog`, 19 components), compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) build against your project's theme.
+
+On React Native, `@hozo/a2ui` routes its internal `zod@4` dependency to CommonJS under the `react-native` condition so both Expo and bare React Native projects bundle with Metro out of the box.
 
 ## Render a surface
 
@@ -50,13 +52,79 @@ export function AgentPanel() {
 
 Because `<A2uiSurface />` uses only React (`useSyncExternalStore`, `createElement`, `Fragment`) and `@hozo/ui` components, the exact same store, catalog, and A2UI messages run identically on Web and React Native.
 
+## Stream JSONL or SSE responses
+
+Feed a `fetch()` `ReadableStream<Uint8Array>` (Web / Node) or any `AsyncIterable<string | Uint8Array>` (including React Native chunked transports) directly into your store with `consumeA2uiStream`:
+
+```ts
+import { consumeA2uiStream } from '@hozo/a2ui'
+
+const controller = new AbortController()
+const response = await fetch('/api/agent/a2ui', { signal: controller.signal })
+
+const summary = await consumeA2uiStream(store, response.body!, {
+  format: 'sse', // or 'jsonl'
+  signal: controller.signal,
+  onParseError: (err) => console.warn('Malformed frame:', err.message),
+})
+```
+
+For push-based transports (WebSockets or native event emitters), call `createA2uiJsonlParser` or `createA2uiSseParser` and pass incoming `Uint8Array` or `string` chunks to `.push(chunk)` and `.flush()`.
+
+## Extend the catalog with domain components
+
+Keep the 19 built-in `@hozo/ui` components and layer app-specific components on top using `extendA2uiCatalog` (runtime + UI) and `extendA2uiSchemaCatalog` (JSX-free schema export for your backend or system prompt):
+
+```tsx
+import { defineA2uiComponent, extendA2uiCatalog } from '@hozo/a2ui'
+import { hozoUiCatalog } from '@hozo/a2ui/catalog'
+import { DynamicStringSchema, extendA2uiSchemaCatalog, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas'
+import { Text, View } from '@hozo/core'
+import { z } from 'zod'
+
+const MetricCardSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DynamicStringSchema,
+  })
+  .strict()
+
+export const appSchemaCatalog = extendA2uiSchemaCatalog(hozoUiSchemaCatalog, {
+  id: 'urn:example:a2ui:app:v1',
+  components: [
+    {
+      name: 'MetricCard',
+      description: 'Read-only KPI tile displaying a label and formatted metric value.',
+      schema: MetricCardSchema,
+    },
+  ],
+})
+
+export const appCatalog = extendA2uiCatalog(hozoUiCatalog, {
+  id: appSchemaCatalog.id,
+  components: [
+    defineA2uiComponent({
+      name: 'MetricCard',
+      description: 'Read-only KPI tile displaying a label and formatted metric value.',
+      schema: MetricCardSchema,
+      presenter: ({ props }) => (
+        <View className="flex flex-col gap-1 rounded-hozo-surface border border-hozo-border p-4">
+          <Text className="text-xs text-hozo-text-muted">{String(props.label ?? '')}</Text>
+          <Text className="text-2xl font-semibold text-hozo-text">{String(props.value ?? '')}</Text>
+        </View>
+      ),
+    }),
+  ],
+})
+```
+
 ## Export the catalog schema for your agent
 
 Use the offline CLI to dump the JSON Schema 2020-12 catalog for an agent system prompt or structured output validator without loading React or the Rust compiler addon:
 
 ```sh
 npx @hozo/cli spec a2ui --format json
-npx @hozo/cli spec a2ui TextField --format md
+npx @hozo/cli spec a2ui DateTimeInput --format md
 ```
 
 Or import `@hozo/a2ui/schemas` directly on a backend:
@@ -67,11 +135,13 @@ import { exportCatalogJsonSchema, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas
 const catalogSchema = exportCatalogJsonSchema(hozoUiSchemaCatalog)
 ```
 
-## Security and design-system boundary
+## Catalog and security boundary
 
-Every component in `@hozo/a2ui/catalog` is validated by a strict Zod 4 schema (`additionalProperties: false`) whose bounded enums (`Button.tone`, `Button.size`, `Alert.tone`, `Badge.tone`, `Stack.gap`, `Tabs.orientation`, and so on) are generated directly from `@hozo/ui/spec.json`:
+`hozoUiCatalog` ships **19 semantic components** backed by `@hozo/ui` and `@hozo/core`: `Stack`, `Card`, `Text` (safe Markdown), `Alert`, `Badge`, `Separator`, `Tabs`, `Accordion`, `Modal`, `Button`, `TextField`, `TextArea`, `Select`, `MultiSelect`, `Slider`, `DateTimeInput`, `CheckBox`, `Switch`, and `RadioGroup`.
+
+Every component schema enforces `.strict()` (`additionalProperties: false`) and derives its bounded enums (`Button.tone`, `Button.size`, `Alert.tone`, `Badge.tone`, `Stack.gap`, `Slider.orientation`, `Tabs.orientation`, and so on) directly from `@hozo/ui/spec.json`:
 
 - **No raw styling escape hatches**: `className`, `style`, and every `*ClassName` slot are absent from the schema and rejected with a structured `VALIDATION_FAILED` error, leaving the previously valid surface untouched.
 - **No arbitrary components or HTML**: unknown component names fail with `UNKNOWN_COMPONENT`, `Surface` is reserved, and `Text` Markdown renders only safe inline/block formatting (no raw HTML, links, or images).
-- **Client-side validation (`checks`)**: `TextField`, `CheckBox`, `Switch`, and `RadioGroup` evaluate `checks` locally using the 9 built-in functions (`and`, `or`, `not`, `required`, `regex`, `length`, `numeric`, `email`, `formatString`) with zero agent round-trips.
+- **Client-side validation (`checks`)**: `TextField`, `TextArea`, `Select`, `MultiSelect`, `Slider`, `DateTimeInput`, `CheckBox`, `Switch`, and `RadioGroup` evaluate `checks` locally using the 9 built-in functions (`and`, `or`, `not`, `required`, `regex`, `length`, `numeric`, `email`, `formatString`) and support tree-scoped `store.validateSurface(surfaceId, rootId?)` with zero agent round-trips.
 - **Opt-in `sendDataModel`**: setting `createSurface.sendDataModel: true` attaches a cloned `dataModel` snapshot on dispatched actions.

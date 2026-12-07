@@ -1,6 +1,7 @@
 import {
   A2uiSurface,
   type AgentToRendererMessage,
+  consumeA2uiStream,
   createA2uiStore,
   type RendererToAgentActionMessage,
   type RendererToAgentErrorMessage,
@@ -13,18 +14,205 @@ import {
 } from '@hozo/a2ui/schemas'
 import { Text, View } from '@hozo/core'
 import { Badge, Button } from '@hozo/ui'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 const SURFACE_ID = 'playground'
 
-type PresetId = 'approval' | 'form' | 'markdown' | 'security'
+type PresetId = 'approval' | 'form' | 'rich-controls' | 'streaming' | 'markdown' | 'security'
 type InspectorTab = 'messages' | 'events' | 'schema'
+type StreamFormat = 'jsonl' | 'sse'
 
 interface Preset {
   readonly id: PresetId
   readonly label: string
   readonly summary: string
   readonly messages: readonly AgentToRendererMessage[]
+}
+
+const STREAMING_MESSAGES: readonly AgentToRendererMessage[] = [
+  {
+    version: '1.0',
+    createSurface: {
+      surfaceId: SURFACE_ID,
+      catalogId: HOZO_A2UI_CATALOG_ID,
+      sendDataModel: true,
+      components: [
+        { id: 'root', component: 'Card', children: ['stream_stack'] },
+        {
+          id: 'stream_stack',
+          component: 'Stack',
+          gap: 'normal',
+          children: ['stream_header', 'stream_status'],
+        },
+        {
+          id: 'stream_header',
+          component: 'Stack',
+          direction: 'row',
+          gap: 'tight',
+          align: 'center',
+          children: ['stream_title', 'stream_badge'],
+        },
+        {
+          id: 'stream_title',
+          component: 'Text',
+          text: 'Live Deployment Stream',
+          variant: 'heading',
+        },
+        {
+          id: 'stream_badge',
+          component: 'Badge',
+          text: { '@path': '/stream/stage' },
+          tone: 'neutral',
+        },
+        {
+          id: 'stream_status',
+          component: 'Text',
+          text: { '@path': '/stream/status' },
+          tone: 'subtle',
+        },
+      ],
+      dataModel: {
+        stream: {
+          buildId: '2026.12',
+          stage: 'Streaming',
+          status: 'Opening agent transport and hydrating surface...',
+          notice: 'Verifying Web and React Native bundles...',
+        },
+        checks: [],
+      },
+    },
+  },
+  {
+    version: '1.0',
+    updateComponents: {
+      surfaceId: SURFACE_ID,
+      components: [
+        {
+          id: 'stream_stack',
+          component: 'Stack',
+          gap: 'normal',
+          children: ['stream_header', 'stream_status', 'stream_alert', 'stream_checks'],
+        },
+        {
+          id: 'stream_alert',
+          component: 'Alert',
+          text: { '@path': '/stream/notice' },
+          tone: 'neutral',
+          live: 'polite',
+        },
+        {
+          id: 'stream_checks',
+          component: 'Stack',
+          gap: 'tight',
+          children: { componentId: 'stream_check_row', path: '/checks' },
+        },
+        {
+          id: 'stream_check_row',
+          component: 'Text',
+          text: { '@path': 'label' },
+          variant: 'caption',
+          tone: 'accent',
+        },
+      ],
+    },
+  },
+  {
+    version: '1.0',
+    updateDataModel: {
+      surfaceId: SURFACE_ID,
+      path: '/checks',
+      value: [
+        { label: 'web-bundle: passed' },
+        { label: 'native-metro: passed' },
+        { label: 'a2ui-schemas: 19 strict components' },
+      ],
+    },
+  },
+  {
+    version: '1.0',
+    updateDataModel: {
+      surfaceId: SURFACE_ID,
+      path: '/stream',
+      value: {
+        buildId: '2026.12',
+        stage: 'Ready',
+        status: 'Stream completed via consumeA2uiStream.',
+        notice: 'All checks passed. Build 2026.12 is ready to promote.',
+      },
+    },
+  },
+  {
+    version: '1.0',
+    updateComponents: {
+      surfaceId: SURFACE_ID,
+      components: [
+        {
+          id: 'stream_badge',
+          component: 'Badge',
+          text: { '@path': '/stream/stage' },
+          tone: 'accent',
+        },
+        {
+          id: 'stream_stack',
+          component: 'Stack',
+          gap: 'normal',
+          children: [
+            'stream_header',
+            'stream_status',
+            'stream_alert',
+            'stream_checks',
+            'promote_btn',
+          ],
+        },
+        {
+          id: 'promote_btn',
+          component: 'Button',
+          label: 'Promote streamed build',
+          tone: 'accent',
+          size: 'sm',
+          action: {
+            event: {
+              name: 'promote_build',
+              context: { buildId: { '@path': '/stream/buildId' } },
+            },
+          },
+        },
+      ],
+    },
+  },
+]
+
+function serializeWireStream(
+  messages: readonly AgentToRendererMessage[],
+  format: StreamFormat,
+): string {
+  if (format === 'sse') {
+    return `${messages.map((msg) => `event: a2ui\ndata: ${JSON.stringify(msg)}\n`).join('\n')}\ndata: [DONE]\n\n`
+  }
+  return `${messages.map((msg) => JSON.stringify(msg)).join('\n')}\n`
+}
+
+async function* chunkWirePayload(
+  wire: string,
+  chunkSize: number,
+  delayMs: number,
+  signal: AbortSignal,
+): AsyncGenerator<string> {
+  for (let offset = 0; offset < wire.length; offset += chunkSize) {
+    if (signal.aborted) return
+    yield wire.slice(offset, offset + chunkSize)
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, delayMs)
+      signal.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(timer)
+          resolve()
+        },
+        { once: true },
+      )
+    })
+  }
 }
 
 const PRESETS: readonly Preset[] = [
@@ -252,6 +440,211 @@ const PRESETS: readonly Preset[] = [
     ],
   },
   {
+    id: 'rich-controls',
+    label: 'Rich controls + Modal',
+    summary:
+      'Stage 2 semantic controls: TextArea, Select, MultiSelect, Slider, DateTimeInput, Accordion, and Modal.',
+    messages: [
+      {
+        version: '1.0',
+        createSurface: {
+          surfaceId: SURFACE_ID,
+          catalogId: HOZO_A2UI_CATALOG_ID,
+          sendDataModel: true,
+          components: [
+            { id: 'root', component: 'Card', children: ['rich_stack'] },
+            {
+              id: 'rich_stack',
+              component: 'Stack',
+              gap: 'normal',
+              children: [
+                'rich_heading',
+                'notes',
+                'region_select',
+                'channels',
+                'canary_slider',
+                'window_date',
+                'window_time',
+                'policy_acc',
+                'confirm_modal',
+              ],
+            },
+            {
+              id: 'rich_heading',
+              component: 'Text',
+              text: 'Maintenance Window',
+              variant: 'heading',
+            },
+            {
+              id: 'notes',
+              component: 'TextArea',
+              label: 'Change summary',
+              minRows: 2,
+              value: { '@path': '/window/summary' },
+              checks: [
+                {
+                  condition: {
+                    '@call': 'length',
+                    args: { value: { '@path': '/window/summary' }, min: 5 },
+                  },
+                  message: 'Describe the change in at least 5 characters.',
+                },
+              ],
+            },
+            {
+              id: 'region_select',
+              component: 'Select',
+              label: 'Region',
+              placeholder: 'Select a region',
+              value: { '@path': '/window/region' },
+              options: [
+                { label: 'US East', value: 'us-east' },
+                { label: 'US West', value: 'us-west' },
+                { label: 'EU Central', value: 'eu-central' },
+                { label: 'Tokyo (ap-northeast)', value: 'ap-northeast' },
+                { label: 'Singapore (ap-southeast)', value: 'ap-southeast' },
+              ],
+              checks: [
+                {
+                  condition: {
+                    '@call': 'required',
+                    args: { value: { '@path': '/window/region' } },
+                  },
+                  message: 'Choose a target region.',
+                },
+              ],
+            },
+            {
+              id: 'channels',
+              component: 'MultiSelect',
+              label: 'Notify channels',
+              value: { '@path': '/window/channels' },
+              options: [
+                { label: 'Slack', value: 'slack' },
+                { label: 'PagerDuty', value: 'pagerduty' },
+                { label: 'Statuspage', value: 'statuspage' },
+              ],
+            },
+            {
+              id: 'canary_slider',
+              component: 'Slider',
+              label: 'Canary rollout (%)',
+              value: { '@path': '/window/canary' },
+              min: 0,
+              max: 100,
+              step: 5,
+            },
+            {
+              id: 'window_date',
+              component: 'DateTimeInput',
+              label: 'Date',
+              mode: 'date',
+              value: { '@path': '/window/date' },
+            },
+            {
+              id: 'window_time',
+              component: 'DateTimeInput',
+              label: 'Start time',
+              mode: 'time',
+              value: { '@path': '/window/time' },
+            },
+            {
+              id: 'policy_acc',
+              component: 'Accordion',
+              items: [
+                { id: 'rollback', title: 'Rollback policy', child: 'rollback_copy' },
+                { id: 'audit', title: 'Audit trail', child: 'audit_copy' },
+              ],
+            },
+            {
+              id: 'rollback_copy',
+              component: 'Text',
+              tone: 'subtle',
+              text: 'Auto-rollback triggers if 5xx error rate exceeds 1% for 2 minutes.',
+            },
+            {
+              id: 'audit_copy',
+              component: 'Text',
+              tone: 'subtle',
+              text: 'Every confirmation emits a typed A2UI action with dataModel snapshot.',
+            },
+            {
+              id: 'confirm_modal',
+              component: 'Modal',
+              title: 'Confirm maintenance window',
+              triggerLabel: 'Review & schedule',
+              triggerTone: 'accent',
+              triggerSize: 'sm',
+              closeLabel: 'Dismiss',
+              open: { '@path': '/modalOpen' },
+              content: 'modal_body',
+            },
+            {
+              id: 'modal_body',
+              component: 'Stack',
+              gap: 'normal',
+              children: ['modal_summary', 'confirm_schedule_btn'],
+            },
+            {
+              id: 'modal_summary',
+              component: 'Text',
+              text: {
+                '@call': 'formatString',
+                args: {
+                  template: 'Region {region} ({canary}% canary) on {date} at {time}.',
+                  values: {
+                    region: { '@path': '/window/region' },
+                    canary: { '@path': '/window/canary' },
+                    date: { '@path': '/window/date' },
+                    time: { '@path': '/window/time' },
+                  },
+                },
+              },
+            },
+            {
+              id: 'confirm_schedule_btn',
+              component: 'Button',
+              label: 'Confirm schedule',
+              tone: 'accent',
+              size: 'sm',
+              action: {
+                event: {
+                  name: 'schedule_maintenance',
+                  context: {
+                    summary: { '@path': '/window/summary' },
+                    region: { '@path': '/window/region' },
+                    channels: { '@path': '/window/channels' },
+                    canary: { '@path': '/window/canary' },
+                    date: { '@path': '/window/date' },
+                    time: { '@path': '/window/time' },
+                  },
+                },
+              },
+            },
+          ],
+          dataModel: {
+            window: {
+              summary: 'Upgrade edge TLS certificates',
+              region: 'ap-northeast',
+              channels: ['slack'],
+              canary: 20,
+              date: '2026-12-15',
+              time: '09:30',
+            },
+            modalOpen: false,
+          },
+        },
+      },
+    ],
+  },
+  {
+    id: 'streaming',
+    label: 'Streaming (JSONL / SSE)',
+    summary:
+      'Runs real consumeA2uiStream chunk-by-chunk across mid-line splits in JSONL or SSE wire format.',
+    messages: STREAMING_MESSAGES,
+  },
+  {
     id: 'markdown',
     label: 'Markdown + Tabs',
     summary:
@@ -422,9 +815,12 @@ type LogEntry =
 export function A2uiPlayground() {
   const [presetId, setPresetId] = useState<PresetId>('approval')
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('messages')
+  const [streamFormat, setStreamFormat] = useState<StreamFormat>('jsonl')
+  const [streamStatus, setStreamStatus] = useState<string | null>(null)
   const [jsonText, setJsonText] = useState(() => JSON.stringify(PRESETS[0]!.messages, null, 2))
   const [parseError, setParseError] = useState<string | null>(null)
   const [logs, setLogs] = useState<readonly LogEntry[]>([])
+  const streamAbortRef = useRef<AbortController | null>(null)
 
   const [store] = useState(() => {
     const instance = createA2uiStore({
@@ -440,6 +836,12 @@ export function A2uiPlayground() {
     return instance
   })
 
+  useEffect(() => {
+    return () => {
+      streamAbortRef.current?.abort()
+    }
+  }, [])
+
   const schemaText = useMemo(
     () => JSON.stringify(exportCatalogJsonSchema(hozoUiSchemaCatalog), null, 2),
     [],
@@ -447,11 +849,22 @@ export function A2uiPlayground() {
 
   const activePreset = PRESETS.find((p) => p.id === presetId) ?? PRESETS[0]!
 
-  const loadMessages = (messages: readonly unknown[]) => {
-    setParseError(null)
+  const cancelActiveStream = useCallback(() => {
+    streamAbortRef.current?.abort()
+    streamAbortRef.current = null
+  }, [])
+
+  const resetSurface = useCallback(() => {
     if (store.getSurface(SURFACE_ID)) {
       store.processMessage({ version: '1.0', deleteSurface: { surfaceId: SURFACE_ID } })
     }
+  }, [store])
+
+  const loadMessages = (messages: readonly unknown[]) => {
+    cancelActiveStream()
+    setStreamStatus(null)
+    setParseError(null)
+    resetSurface()
     const errors = store.processMessages(messages)
     if (errors.length > 0) {
       setParseError(`${errors[0]!.error.code}: ${errors[0]!.error.message}`)
@@ -459,14 +872,60 @@ export function A2uiPlayground() {
     }
   }
 
+  const playStream = useCallback(
+    (wire: string, format: StreamFormat) => {
+      cancelActiveStream()
+      const controller = new AbortController()
+      streamAbortRef.current = controller
+      setParseError(null)
+      setStreamStatus(`Streaming (${format.toUpperCase()})...`)
+      resetSurface()
+
+      const chunkSize = Math.max(128, Math.ceil(wire.length / 8))
+      void consumeA2uiStream(store, chunkWirePayload(wire, chunkSize, 45, controller.signal), {
+        format,
+        signal: controller.signal,
+      }).then((summary) => {
+        if (controller.signal.aborted) return
+        if (summary.parseErrors.length > 0) {
+          setParseError(`STREAM_PARSE_ERROR: ${summary.parseErrors[0]!.message}`)
+        } else if (summary.protocolErrors.length > 0) {
+          const first = summary.protocolErrors[0]!
+          setParseError(`${first.error.code}: ${first.error.message}`)
+          setInspectorTab('events')
+        }
+        setStreamStatus(`Streamed ${summary.messagesProcessed} messages (${format.toUpperCase()})`)
+      })
+    },
+    [cancelActiveStream, resetSurface, store],
+  )
+
   const selectPreset = (preset: Preset) => {
     setPresetId(preset.id)
-    setJsonText(JSON.stringify(preset.messages, null, 2))
     setLogs([])
+    if (preset.id === 'streaming') {
+      const wire = serializeWireStream(STREAMING_MESSAGES, streamFormat)
+      setJsonText(wire)
+      playStream(wire, streamFormat)
+      return
+    }
+    setJsonText(JSON.stringify(preset.messages, null, 2))
     loadMessages(preset.messages)
   }
 
-  const applyEditorJson = () => {
+  const switchStreamFormat = (nextFormat: StreamFormat) => {
+    setStreamFormat(nextFormat)
+    const wire = serializeWireStream(STREAMING_MESSAGES, nextFormat)
+    setJsonText(wire)
+    setLogs([])
+    playStream(wire, nextFormat)
+  }
+
+  const applyEditorInput = () => {
+    if (presetId === 'streaming') {
+      playStream(jsonText, streamFormat)
+      return
+    }
     try {
       const parsed: unknown = JSON.parse(jsonText)
       const list = Array.isArray(parsed) ? parsed : [parsed]
@@ -492,10 +951,16 @@ export function A2uiPlayground() {
   return (
     <View
       data-a2ui-playground=""
-      className="flex flex-col gap-4 rounded-hozo-surface border border-hozo-border bg-hozo-surface p-5 text-hozo-text"
+      className="flex min-w-0 max-w-full flex-col gap-4 rounded-hozo-surface border border-hozo-border bg-hozo-surface p-5 text-hozo-text"
     >
-      <View className="flex flex-row flex-wrap items-center justify-between gap-3">
-        <View className="flex flex-row flex-wrap gap-2">
+      <View className="flex min-w-0 flex-col gap-2">
+        <View className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-2">
+          <Text className="text-xs font-semibold uppercase tracking-wide text-hozo-text-muted">
+            Presets
+          </Text>
+          <Badge tone="neutral">{HOZO_A2UI_CATALOG_ID}</Badge>
+        </View>
+        <View className="flex min-w-0 flex-row flex-wrap gap-2">
           {PRESETS.map((preset) => (
             <Button
               key={preset.id}
@@ -507,22 +972,53 @@ export function A2uiPlayground() {
             </Button>
           ))}
         </View>
-        <Badge tone="neutral">{HOZO_A2UI_CATALOG_ID}</Badge>
       </View>
 
       <Text className="text-sm text-hozo-text-muted">{activePreset.summary}</Text>
 
-      <View className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <View className="flex flex-col gap-3 rounded-hozo-surface border border-hozo-border bg-hozo-surface-sunken p-4">
-          <View className="flex flex-row flex-wrap items-center justify-between gap-2">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-hozo-text-muted">
-              Live A2UI Surface
-            </Text>
-            <View className="flex flex-row flex-wrap gap-2">
+      <View className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+        <View className="flex min-w-0 flex-col gap-3 rounded-hozo-surface border border-hozo-border bg-hozo-surface-sunken p-4">
+          <View className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-2">
+            <View className="flex min-w-0 max-w-full shrink flex-row flex-wrap items-center gap-2">
+              <Text className="text-xs font-semibold uppercase tracking-wide text-hozo-text-muted">
+                Live A2UI Surface
+              </Text>
+              {streamStatus ? (
+                <View data-a2ui-stream-status="">
+                  <Badge tone="accent">{streamStatus}</Badge>
+                </View>
+              ) : null}
+            </View>
+            <View className="flex min-w-0 max-w-full shrink flex-row flex-wrap gap-2">
               {presetId === 'approval' ? (
                 <Button tone="neutral" size="sm" onPress={sendUnblock}>
                   Simulate agent update
                 </Button>
+              ) : null}
+              {presetId === 'streaming' ? (
+                <>
+                  <Button
+                    tone={streamFormat === 'jsonl' ? 'accent' : 'neutral'}
+                    size="sm"
+                    onPress={() => switchStreamFormat('jsonl')}
+                  >
+                    JSONL
+                  </Button>
+                  <Button
+                    tone={streamFormat === 'sse' ? 'accent' : 'neutral'}
+                    size="sm"
+                    onPress={() => switchStreamFormat('sse')}
+                  >
+                    SSE
+                  </Button>
+                  <Button
+                    tone="neutral"
+                    size="sm"
+                    onPress={() => playStream(jsonText, streamFormat)}
+                  >
+                    Replay stream
+                  </Button>
+                </>
               ) : null}
               {presetId === 'security' ? (
                 <Button tone="danger" size="sm" onPress={sendRogueClassName}>
@@ -550,15 +1046,15 @@ export function A2uiPlayground() {
           ) : null}
         </View>
 
-        <View className="flex flex-col gap-3 rounded-hozo-surface border border-hozo-border bg-hozo-surface-sunken p-4">
-          <View className="flex flex-row flex-wrap items-center justify-between gap-2">
-            <View className="flex flex-row flex-wrap gap-2">
+        <View className="flex min-w-0 flex-col gap-3 rounded-hozo-surface border border-hozo-border bg-hozo-surface-sunken p-4">
+          <View className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-2">
+            <View className="flex min-w-0 max-w-full shrink flex-row flex-wrap gap-2">
               <Button
                 tone={inspectorTab === 'messages' ? 'accent' : 'quiet'}
                 size="sm"
                 onPress={() => setInspectorTab('messages')}
               >
-                Messages JSON
+                {presetId === 'streaming' ? 'Wire Stream' : 'Messages JSON'}
               </Button>
               <Button
                 tone={inspectorTab === 'events' ? 'accent' : 'quiet'}
@@ -576,8 +1072,8 @@ export function A2uiPlayground() {
               </Button>
             </View>
             {inspectorTab === 'messages' ? (
-              <Button tone="accent" size="sm" onPress={applyEditorJson}>
-                Apply JSON
+              <Button tone="accent" size="sm" onPress={applyEditorInput}>
+                {presetId === 'streaming' ? 'Apply stream' : 'Apply JSON'}
               </Button>
             ) : inspectorTab === 'events' && logs.length > 0 ? (
               <Button tone="quiet" size="sm" onPress={() => setLogs([])}>
