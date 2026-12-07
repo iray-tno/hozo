@@ -17,6 +17,9 @@ export const HOZO_UI_SPEC_ENUMS = {
   Tabs: {
     orientation: ['both', 'horizontal', 'vertical'],
   },
+  Slider: {
+    orientation: ['horizontal', 'vertical'],
+  },
   Button: {
     tone: ['accent', 'danger', 'neutral', 'quiet'],
     size: ['md', 'sm'],

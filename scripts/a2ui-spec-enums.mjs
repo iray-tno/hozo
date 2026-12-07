@@ -28,6 +28,7 @@ export const SPEC_ENUM_BINDINGS = [
   },
   { a2ui: 'Badge', ui: 'Badge', prop: 'tone' },
   { a2ui: 'Tabs', ui: 'Tabs', prop: 'orientation' },
+  { a2ui: 'Slider', ui: 'Slider', prop: 'orientation' },
   { a2ui: 'Button', ui: 'Button', prop: 'tone' },
   { a2ui: 'Button', ui: 'Button', prop: 'size' },
 ]

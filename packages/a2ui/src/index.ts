@@ -1,4 +1,15 @@
 export {
+  type A2uiCalendarDate,
+  type A2uiCalendarDateTime,
+  type A2uiCalendarTime,
+  formatIsoDate,
+  formatIsoDateTime,
+  formatIsoTime,
+  parseIsoDate,
+  parseIsoDateTime,
+  parseIsoTime,
+} from './datetime.ts'
+export {
   type A2uiCatalog,
   type A2uiCatalogComponent,
   type A2uiPresenterProps,
@@ -8,6 +19,7 @@ export {
   createA2uiStore,
   defineA2uiCatalog,
   defineA2uiComponent,
+  extendA2uiCatalog,
   type ResolvedChildRef,
   type ValidatedComponentRecord,
 } from './engine.ts'
@@ -22,6 +34,8 @@ export {
 } from './functions.ts'
 export {
   type A2uiAction,
+  type A2uiSchemaCatalog,
+  type A2uiWritableValue,
   type AccessibilityAttributes,
   AccessibilityAttributesSchema,
   ActionSchema,
@@ -48,6 +62,7 @@ export {
   DynamicValueSchema,
   encodePointerSegment,
   exportCatalogJsonSchema,
+  extendA2uiSchemaCatalog,
   getAtPointer,
   isDataBinding,
   type ProtocolVersion,
@@ -67,3 +82,18 @@ export {
   UpdateDataModelMessageSchema,
 } from './protocol.ts'
 export { A2uiSurface, type A2uiSurfaceProps } from './renderer.ts'
+export {
+  type A2uiJsonlParserOptions,
+  type A2uiReadableStreamLike,
+  type A2uiSseEventMeta,
+  type A2uiSseParserOptions,
+  type A2uiStreamChunk,
+  type A2uiStreamConsumeOptions,
+  type A2uiStreamConsumeResult,
+  type A2uiStreamParseError,
+  type A2uiStreamParser,
+  type A2uiStreamSource,
+  consumeA2uiStream,
+  createA2uiJsonlParser,
+  createA2uiSseParser,
+} from './stream.ts'

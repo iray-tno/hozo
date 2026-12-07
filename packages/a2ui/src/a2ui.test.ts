@@ -10,13 +10,21 @@ import {
   createA2uiStore,
   defineA2uiCatalog,
   defineA2uiComponent,
+  extendA2uiCatalog,
+  formatIsoDate,
+  formatIsoDateTime,
+  formatIsoTime,
   getAtPointer,
+  parseIsoDate,
+  parseIsoDateTime,
+  parseIsoTime,
   type RendererToAgentActionMessage,
   type RendererToAgentErrorMessage,
   setAtPointer,
 } from '../dist/index.js'
 import {
   exportCatalogJsonSchema,
+  extendA2uiSchemaCatalog,
   HOZO_A2UI_CATALOG_ID,
   hozoUiSchemaCatalog,
 } from '../dist/schemas.js'
@@ -234,17 +242,24 @@ test('exportCatalogJsonSchema outputs JSON Schema 2020-12 with strict semantic s
   assert.equal(doc.catalogId, HOZO_A2UI_CATALOG_ID)
   assert.equal(doc.protocolVersion, '1.0')
   assert.deepEqual(Object.keys(doc.components).sort(), [
+    'Accordion',
     'Alert',
     'Badge',
     'Button',
     'Card',
     'CheckBox',
+    'DateTimeInput',
+    'Modal',
+    'MultiSelect',
     'RadioGroup',
+    'Select',
     'Separator',
+    'Slider',
     'Stack',
     'Switch',
     'Tabs',
     'Text',
+    'TextArea',
     'TextField',
   ])
   for (const [name, schema] of Object.entries(doc.components)) {
@@ -500,4 +515,465 @@ test('Tabs child IDs participate in allowedChildren validation and JSON Schema l
     },
   })
   assert.equal(errs[0]?.error.code, 'UNALLOWED_CHILD')
+})
+
+test('writeValue supports string arrays (cloned) and null clearing', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  assert.deepEqual(
+    store.processMessage({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'multi',
+        catalogId: HOZO_A2UI_CATALOG_ID,
+        components: [{ id: 'root', component: 'Text', text: 'ok' }],
+        dataModel: { tags: ['web'], date: '2026-12-07' },
+      },
+    }),
+    [],
+  )
+
+  const input = ['web', 'native']
+  store.writeValue('multi', { '@path': '/tags' }, '/', input)
+  input.push('mutated')
+  assert.deepEqual(store.getSurface('multi')?.dataModel.tags, ['web', 'native'])
+
+  store.writeValue('multi', { '@path': '/date' }, '/', null)
+  assert.equal(store.getSurface('multi')?.dataModel.date, undefined)
+})
+
+test('validateSurface walks reachable template scopes, ignores orphans, and handles composite child containers', () => {
+  const compositeCatalog = extendA2uiCatalog(probeCatalog, {
+    id: 'urn:hozo:test:composite',
+    components: [
+      defineA2uiComponent({
+        name: 'ModalBox',
+        schema: z.object({ content: z.string(), trigger: z.string().optional() }).strict(),
+        allowedChildren: ['TextField', 'Button'],
+        presenter: () => null,
+      }),
+      defineA2uiComponent({
+        name: 'AccordionBox',
+        schema: z.object({ items: z.array(z.object({ child: z.string() }).strict()) }).strict(),
+        allowedChildren: ['TextField'],
+        presenter: () => null,
+      }),
+    ],
+  })
+
+  const store = createA2uiStore({ catalogs: [compositeCatalog] })
+  assert.deepEqual(
+    store.processMessage({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'scoped',
+        catalogId: compositeCatalog.id,
+        components: [
+          { id: 'root', component: 'Stack', children: ['rows', 'modal', 'acc'] },
+          {
+            id: 'rows',
+            component: 'Stack',
+            children: { componentId: 'row_email', path: '/rows' },
+          },
+          {
+            id: 'row_email',
+            component: 'TextField',
+            label: 'Email',
+            value: { '@path': 'email' },
+            checks: [
+              {
+                condition: { '@call': 'email', args: { value: { '@path': 'email' } } },
+                message: 'Invalid row email.',
+              },
+            ],
+          },
+          { id: 'modal', component: 'ModalBox', content: 'modal_field' },
+          {
+            id: 'modal_field',
+            component: 'TextField',
+            label: 'Reason',
+            value: { '@path': '/reason' },
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/reason' } } },
+                message: 'Reason required.',
+              },
+            ],
+          },
+          { id: 'acc', component: 'AccordionBox', items: [{ child: 'acc_field' }] },
+          {
+            id: 'acc_field',
+            component: 'TextField',
+            label: 'Notes',
+            value: { '@path': '/notes' },
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/notes' } } },
+                message: 'Notes required.',
+              },
+            ],
+          },
+          {
+            id: 'orphan_field',
+            component: 'TextField',
+            label: 'Orphan',
+            value: { '@path': '/orphan' },
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/orphan' } } },
+                message: 'Should never be reported.',
+              },
+            ],
+          },
+        ],
+        dataModel: {
+          rows: [{ email: 'good@hozo.dev' }, { email: 'broken' }],
+          reason: '',
+          notes: '',
+          orphan: '',
+        },
+      },
+    }),
+    [],
+  )
+
+  assert.deepEqual(store.validateSurface('scoped'), {
+    'row_email@/rows/1': ['Invalid row email.'],
+    modal_field: ['Reason required.'],
+    acc_field: ['Notes required.'],
+  })
+  // Custom rootId validates only the subtree rooted at that component.
+  assert.deepEqual(store.validateSurface('scoped', 'modal'), {
+    modal_field: ['Reason required.'],
+  })
+  assert.deepEqual(store.validateSurface('scoped', 'missing-root'), {})
+
+  // Composite child containers (`content`, `items[].child`) enforce allowedChildren.
+  const modalErr = store.processMessage({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'bad-modal',
+      catalogId: compositeCatalog.id,
+      components: [
+        { id: 'root', component: 'ModalBox', content: 'bad' },
+        { id: 'bad', component: 'Text', text: 'Not allowed' },
+      ],
+    },
+  })
+  assert.equal(modalErr[0]?.error.code, 'UNALLOWED_CHILD')
+
+  const accErr = store.processMessage({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'bad-acc',
+      catalogId: compositeCatalog.id,
+      components: [
+        { id: 'root', component: 'AccordionBox', items: [{ child: 'bad' }] },
+        { id: 'bad', component: 'Text', text: 'Not allowed' },
+      ],
+    },
+  })
+  assert.equal(accErr[0]?.error.code, 'UNALLOWED_CHILD')
+})
+
+test('extendA2uiCatalog and extendA2uiSchemaCatalog layer custom components safely', () => {
+  const customSchema = z.object({ title: z.string() }).strict()
+  const extendedSchemas = extendA2uiSchemaCatalog(hozoUiSchemaCatalog, {
+    id: 'urn:example:a2ui:v1',
+    components: [{ name: 'MetricTile', description: 'Domain KPI tile.', schema: customSchema }],
+  })
+  assert.equal(extendedSchemas.id, 'urn:example:a2ui:v1')
+  assert.equal(extendedSchemas.components.has('MetricTile'), true)
+  assert.equal(hozoUiSchemaCatalog.components.has('MetricTile'), false)
+  const doc = exportCatalogJsonSchema(extendedSchemas) as {
+    catalogId: string
+    components: Record<string, unknown>
+  }
+  assert.equal(doc.catalogId, 'urn:example:a2ui:v1')
+  assert.ok(doc.components.MetricTile)
+  assert.ok(doc.components.Button)
+
+  assert.throws(
+    () =>
+      extendA2uiSchemaCatalog(hozoUiSchemaCatalog, {
+        id: 'urn:example:dup',
+        components: [{ name: 'Button', schema: customSchema }],
+      }),
+    /already exists/,
+  )
+  const replacedSchemas = extendA2uiSchemaCatalog(hozoUiSchemaCatalog, {
+    id: 'urn:example:replace',
+    replace: true,
+    components: [{ name: 'Button', schema: customSchema }],
+  })
+  assert.equal(replacedSchemas.components.get('Button')?.schema, customSchema)
+
+  const extendedRuntime = extendA2uiCatalog(probeCatalog, {
+    id: 'urn:example:a2ui:v1',
+    components: [
+      defineA2uiComponent({
+        name: 'MetricTile',
+        schema: customSchema,
+        presenter: () => null,
+      }),
+    ],
+  })
+  assert.equal(extendedRuntime.components.has('MetricTile'), true)
+  assert.equal(probeCatalog.components.has('MetricTile'), false)
+  assert.throws(
+    () =>
+      extendA2uiCatalog(probeCatalog, {
+        id: 'urn:example:reserved',
+        components: [
+          defineA2uiComponent({ name: 'Surface', schema: customSchema, presenter: () => null }),
+        ],
+      }),
+    /reserved/,
+  )
+})
+
+test('TextArea, Select, MultiSelect, and Slider schemas enforce strict props and support checks', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  assert.deepEqual(
+    store.processMessage({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'rich-forms',
+        catalogId: HOZO_A2UI_CATALOG_ID,
+        components: [
+          { id: 'root', component: 'Stack', children: ['notes', 'env', 'channels', 'canary'] },
+          {
+            id: 'notes',
+            component: 'TextArea',
+            label: 'Incident summary',
+            value: { '@path': '/notes' },
+            minRows: 3,
+            maxRows: 8,
+            maxLength: 500,
+            checks: [
+              {
+                condition: { '@call': 'length', args: { value: { '@path': '/notes' }, min: 5 } },
+                message: 'Provide at least 5 characters.',
+              },
+            ],
+          },
+          {
+            id: 'env',
+            component: 'Select',
+            label: 'Environment',
+            placeholder: 'Pick an environment',
+            value: { '@path': '/env' },
+            options: [
+              { label: 'Staging', value: 'staging' },
+              { label: 'Production', value: 'production' },
+            ],
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/env' } } },
+                message: 'Select an environment.',
+              },
+            ],
+          },
+          {
+            id: 'channels',
+            component: 'MultiSelect',
+            label: 'Alert channels',
+            value: { '@path': '/channels' },
+            options: [
+              { label: 'Slack', value: 'slack' },
+              { label: 'PagerDuty', value: 'pagerduty' },
+            ],
+            checks: [
+              {
+                condition: { '@call': 'length', args: { value: { '@path': '/channels' }, min: 1 } },
+                message: 'Pick at least one channel.',
+              },
+            ],
+          },
+          {
+            id: 'canary',
+            component: 'Slider',
+            label: 'Canary percent',
+            value: { '@path': '/canary' },
+            min: 0,
+            max: 100,
+            step: 5,
+            orientation: 'horizontal',
+            checks: [
+              {
+                condition: {
+                  '@call': 'numeric',
+                  args: { value: { '@path': '/canary' }, min: 10, max: 50 },
+                },
+                message: 'Keep canary between 10 and 50.',
+              },
+            ],
+          },
+        ],
+        dataModel: { notes: 'hi', env: '', channels: [], canary: 5 },
+      },
+    }),
+    [],
+  )
+
+  assert.deepEqual(store.validateSurface('rich-forms'), {
+    notes: ['Provide at least 5 characters.'],
+    env: ['Select an environment.'],
+    channels: ['Pick at least one channel.'],
+    canary: ['Keep canary between 10 and 50.'],
+  })
+
+  store.writeValue('rich-forms', { '@path': '/notes' }, '/', 'Elevated 5xx errors')
+  store.writeValue('rich-forms', { '@path': '/env' }, '/', 'production')
+  store.writeValue('rich-forms', { '@path': '/channels' }, '/', ['slack', 'pagerduty'])
+  store.writeValue('rich-forms', { '@path': '/canary' }, '/', 25)
+  assert.deepEqual(store.validateSurface('rich-forms'), {})
+
+  // Strict schemas reject non-positive Slider step and raw className on new controls.
+  const badStep = store.processMessage({
+    version: '1.0',
+    updateComponents: {
+      surfaceId: 'rich-forms',
+      components: [
+        {
+          id: 'bad_slider',
+          component: 'Slider',
+          label: 'X',
+          value: { '@path': '/canary' },
+          step: 0,
+        },
+      ],
+    },
+  })
+  assert.equal(badStep[0]?.error.code, 'VALIDATION_FAILED')
+})
+
+test('civil ISO-8601 helpers parse and format dates, times, and datetimes without timezone drift', () => {
+  assert.deepEqual(parseIsoDate('2024-02-29'), { year: 2024, month: 2, day: 29 })
+  assert.equal(parseIsoDate('2026-02-29'), null)
+  assert.equal(parseIsoDate('2026-13-01'), null)
+  assert.equal(parseIsoDate('not-a-date'), null)
+  assert.equal(formatIsoDate({ year: 2026, month: 7, day: 4 }), '2026-07-04')
+
+  assert.deepEqual(parseIsoTime('09:30'), { hour: 9, minute: 30 })
+  assert.deepEqual(parseIsoTime('23:59:45'), { hour: 23, minute: 59, second: 45 })
+  assert.equal(parseIsoTime('24:00'), null)
+  assert.equal(formatIsoTime({ hour: 8, minute: 5 }), '08:05')
+  assert.equal(formatIsoTime({ hour: 8, minute: 5, second: 30 }), '08:05:30')
+
+  assert.deepEqual(parseIsoDateTime('2026-12-10T14:30'), {
+    year: 2026,
+    month: 12,
+    day: 10,
+    hour: 14,
+    minute: 30,
+  })
+  assert.equal(parseIsoDateTime('2026-02-30T10:00'), null)
+  assert.equal(
+    formatIsoDateTime({ year: 2026, month: 12, day: 10, hour: 14, minute: 5 }),
+    '2026-12-10T14:05',
+  )
+})
+
+test('DateTimeInput, Accordion, and Modal schemas validate props, graph children, and checks', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  assert.deepEqual(
+    store.processMessage({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'stage3',
+        catalogId: HOZO_A2UI_CATALOG_ID,
+        components: [
+          { id: 'root', component: 'Stack', children: ['date_in', 'acc', 'modal'] },
+          {
+            id: 'date_in',
+            component: 'DateTimeInput',
+            label: 'Release date',
+            mode: 'date',
+            value: { '@path': '/date' },
+            min: '2026-12-01',
+            max: '2026-12-31',
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/date' } } },
+                message: 'Pick a release date.',
+              },
+            ],
+          },
+          {
+            id: 'acc',
+            component: 'Accordion',
+            multiple: true,
+            defaultExpanded: ['details'],
+            items: [{ id: 'details', title: 'Audit', child: 'acc_input' }],
+          },
+          {
+            id: 'acc_input',
+            component: 'DateTimeInput',
+            label: 'Window time',
+            mode: 'time',
+            value: { '@path': '/time' },
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/time' } } },
+                message: 'Pick a time.',
+              },
+            ],
+          },
+          {
+            id: 'modal',
+            component: 'Modal',
+            title: 'Confirm schedule',
+            triggerLabel: 'Open schedule modal',
+            triggerTone: 'accent',
+            closeLabel: 'Dismiss',
+            open: { '@path': '/modalOpen' },
+            content: 'modal_dt',
+          },
+          {
+            id: 'modal_dt',
+            component: 'DateTimeInput',
+            label: 'Cutover timestamp',
+            mode: 'datetime',
+            value: { '@path': '/cutover' },
+            checks: [
+              {
+                condition: { '@call': 'required', args: { value: { '@path': '/cutover' } } },
+                message: 'Set a cutover timestamp.',
+              },
+            ],
+          },
+        ],
+        dataModel: { date: '', time: '', cutover: '', modalOpen: false },
+      },
+    }),
+    [],
+  )
+
+  assert.deepEqual(store.validateSurface('stage3'), {
+    date_in: ['Pick a release date.'],
+    acc_input: ['Pick a time.'],
+    modal_dt: ['Set a cutover timestamp.'],
+  })
+
+  store.writeValue('stage3', { '@path': '/date' }, '/', '2026-12-15')
+  store.writeValue('stage3', { '@path': '/time' }, '/', '10:30')
+  store.writeValue('stage3', { '@path': '/cutover' }, '/', '2026-12-15T10:30')
+  assert.deepEqual(store.validateSurface('stage3'), {})
+
+  const badMode = store.processMessage({
+    version: '1.0',
+    updateComponents: {
+      surfaceId: 'stage3',
+      components: [
+        {
+          id: 'bad_dt',
+          component: 'DateTimeInput',
+          label: 'X',
+          mode: 'week',
+          value: { '@path': '/date' },
+        },
+      ],
+    },
+  })
+  assert.equal(badMode[0]?.error.code, 'VALIDATION_FAILED')
 })

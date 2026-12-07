@@ -208,17 +208,24 @@ test('hozo spec a2ui exports the JSON Schema 2020-12 catalog in text, json, and 
   assert.equal(doc.catalogId, 'urn:hozo:a2ui:ui:v1')
   assert.equal(doc.protocolVersion, '1.0')
   assert.deepEqual(Object.keys(doc.components).sort(), [
+    'Accordion',
     'Alert',
     'Badge',
     'Button',
     'Card',
     'CheckBox',
+    'DateTimeInput',
+    'Modal',
+    'MultiSelect',
     'RadioGroup',
+    'Select',
     'Separator',
+    'Slider',
     'Stack',
     'Switch',
     'Tabs',
     'Text',
+    'TextArea',
     'TextField',
   ])
   assert.equal(doc.components.Button.additionalProperties, false)
@@ -242,6 +249,18 @@ test('hozo spec a2ui exports the JSON Schema 2020-12 catalog in text, json, and 
   const parsedOne = JSON.parse(oneJson.stdout)
   assert.equal(parsedOne.component, 'TextField')
   assert.equal(parsedOne.schema.additionalProperties, false)
+
+  const multiJson = await invoke(root, 'a2ui', 'multi-select', '--format', 'json')
+  assert.equal(multiJson.exit, 0)
+  assert.equal(JSON.parse(multiJson.stdout).component, 'MultiSelect')
+
+  const dtJson = await invoke(root, 'a2ui', 'date-time-input', '--format', 'json')
+  assert.equal(dtJson.exit, 0)
+  assert.equal(JSON.parse(dtJson.stdout).component, 'DateTimeInput')
+
+  const modalJson = await invoke(root, 'a2ui', 'modal', '--format', 'json')
+  assert.equal(modalJson.exit, 0)
+  assert.equal(JSON.parse(modalJson.stdout).component, 'Modal')
 
   const oneMd = await invoke(root, 'a2ui', 'Button', '--format', 'md')
   assert.equal(oneMd.exit, 0)

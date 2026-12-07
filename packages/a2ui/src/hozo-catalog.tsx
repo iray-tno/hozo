@@ -1,32 +1,57 @@
 import { cx, Separator, Text, View } from '@hozo/core'
 import {
+  Accordion,
   Alert,
   Badge,
   Button,
   Card,
   Checkbox,
+  DatePicker,
+  DateTimePicker,
+  Dialog,
   Field,
   Input,
+  Listbox,
+  NativeSelect,
   RadioGroup,
+  Slider,
   Stack,
   Switch,
   Tabs,
+  TextArea,
+  TimePicker,
 } from '@hozo/ui'
 import { Markdown } from '@hozo/ui/markdown'
+import { type ReactNode, useRef, useState } from 'react'
+import {
+  formatIsoDate,
+  formatIsoDateTime,
+  formatIsoTime,
+  parseIsoDate,
+  parseIsoDateTime,
+  parseIsoTime,
+} from './datetime.ts'
 import { type A2uiCatalogComponent, defineA2uiCatalog, defineA2uiComponent } from './engine.ts'
 import { toBoolean } from './functions.ts'
 import {
+  AccordionSchema,
   AlertSchema,
   BadgeSchema,
   ButtonSchema,
   CardSchema,
   CheckBoxSchema,
+  DateTimeInputSchema,
   HOZO_A2UI_CATALOG_ID,
+  ModalSchema,
+  MultiSelectSchema,
   RadioGroupSchema,
+  SelectSchema,
   SeparatorSchema,
+  SliderSchema,
   StackSchema,
   SwitchSchema,
   TabsSchema,
+  TextAreaSchema,
   TextFieldSchema,
   TextSchema,
 } from './hozo-catalog-schemas.ts'
@@ -114,6 +139,77 @@ function A2uiSeparator({
 function textOf(value: unknown): string | undefined {
   if (typeof value === 'number') return String(value)
   return typeof value === 'string' && value !== '' ? value : undefined
+}
+
+function stringArrayOf(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is string => typeof item === 'string')
+}
+
+function numberOf(value: unknown, fallback: number): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  return fallback
+}
+
+function A2uiModal({
+  title,
+  triggerLabel,
+  triggerTone,
+  triggerSize,
+  closeLabel,
+  controlledOpen,
+  defaultOpen,
+  accessibilityLabel,
+  onOpenChange,
+  children,
+}: {
+  title: string
+  triggerLabel: string
+  triggerTone?: 'accent' | 'neutral' | 'quiet' | 'danger'
+  triggerSize?: 'sm' | 'md'
+  closeLabel: string
+  controlledOpen?: boolean
+  defaultOpen: boolean
+  accessibilityLabel?: string
+  onOpenChange: (open: boolean) => void
+  children: ReactNode
+}) {
+  const [localOpen, setLocalOpen] = useState(defaultOpen)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const isOpen = controlledOpen ?? localOpen
+  const updateOpen = (next: boolean) => {
+    setLocalOpen(next)
+    onOpenChange(next)
+  }
+
+  return (
+    <View className="flex flex-col items-start">
+      <Button
+        ref={openerRef}
+        tone={triggerTone}
+        size={triggerSize}
+        onPress={() => updateOpen(true)}
+      >
+        {triggerLabel}
+      </Button>
+      <Dialog
+        open={isOpen}
+        onClose={() => updateOpen(false)}
+        accessibilityLabel={accessibilityLabel ?? title}
+        restoreFocusTo={openerRef}
+      >
+        <View className="flex flex-col gap-4">
+          <View className="flex flex-row items-center justify-between gap-3">
+            <Text className="text-lg font-semibold text-hozo-text">{title}</Text>
+            <Button tone="quiet" size="sm" onPress={() => updateOpen(false)}>
+              {closeLabel}
+            </Button>
+          </View>
+          {children}
+        </View>
+      </Dialog>
+    </View>
+  )
 }
 
 /** `hidden` is about assistive technology only: the component stays on screen. */
@@ -249,6 +345,71 @@ export const hozoUiCatalog = defineA2uiCatalog({
       },
     }),
     defineA2uiComponent({
+      name: 'Accordion',
+      description:
+        'Collapsible sections revealing child component panels by ID (`items[].child`). Expanding or collapsing is local state and does not send an action.',
+      schema: AccordionSchema,
+      presenter: ({ props, accessibility, renderChildren }) => {
+        const rawItems = props.items as readonly {
+          id?: string
+          title: unknown
+          child: string
+          disabled?: unknown
+        }[]
+        const items = rawItems.map((item) => ({
+          ...(item.id ? { id: item.id } : {}),
+          header: textOf(item.title) ?? '',
+          disabled: toBoolean(item.disabled),
+          content: renderChildren([item.child]),
+        }))
+        const defaultExpanded = Array.isArray(props.defaultExpanded)
+          ? (props.defaultExpanded as readonly string[])
+          : undefined
+        if (props.multiple === true) {
+          return (
+            <Accordion
+              multiple
+              accessibilityLabel={accessibility.label}
+              defaultExpanded={defaultExpanded}
+              items={items}
+            />
+          )
+        }
+        return (
+          <Accordion
+            accessibilityLabel={accessibility.label}
+            defaultExpanded={defaultExpanded?.[0]}
+            items={items}
+          />
+        )
+      },
+    }),
+    defineA2uiComponent({
+      name: 'Modal',
+      description:
+        'Accessible modal dialog opened by a trigger button (or controlled via an optional boolean `open` binding) that renders a single `content` component by ID.',
+      schema: ModalSchema,
+      presenter: ({ props, accessibility, renderChildren, write }) => {
+        const title = textOf(props.title) ?? ''
+        const contentId = typeof props.content === 'string' ? props.content : undefined
+        return (
+          <A2uiModal
+            title={title}
+            triggerLabel={textOf(props.triggerLabel) ?? title}
+            triggerTone={props.triggerTone as 'accent' | 'neutral' | 'quiet' | 'danger' | undefined}
+            triggerSize={props.triggerSize as 'sm' | 'md' | undefined}
+            closeLabel={textOf(props.closeLabel) ?? 'Close'}
+            controlledOpen={typeof props.open === 'boolean' ? props.open : undefined}
+            defaultOpen={props.defaultOpen === true}
+            accessibilityLabel={accessibility.label}
+            onOpenChange={(next) => write('open', next)}
+          >
+            {contentId ? renderChildren([contentId]) : null}
+          </A2uiModal>
+        )
+      },
+    }),
+    defineA2uiComponent({
       name: 'Button',
       description: 'Interactive button with bounded tone/size tokens and A2UI action dispatch.',
       schema: ButtonSchema,
@@ -290,6 +451,219 @@ export const hozoUiCatalog = defineA2uiCatalog({
           )}
         </Field>
       ),
+    }),
+    defineA2uiComponent({
+      name: 'TextArea',
+      description:
+        'Labelled auto-growing multiline text input, written back to the bound string value. Use for notes, incident summaries, or multi-sentence input. Supports `minRows`, `maxRows`, `maxLength`, and inline `checks`.',
+      schema: TextAreaSchema,
+      presenter: ({ props, accessibility, validationErrors, write }) => (
+        <Field
+          label={textOf(props.label) ?? ''}
+          description={textOf(props.description)}
+          error={textOf(props.error) ?? validationErrors[0]}
+        >
+          {(control) => (
+            <TextArea
+              {...control}
+              {...(accessibility.label ? { accessibilityLabel: accessibility.label } : {})}
+              value={textOf(props.value) ?? ''}
+              onChangeText={(text) => write('value', text)}
+              placeholder={textOf(props.placeholder)}
+              minRows={typeof props.minRows === 'number' ? props.minRows : undefined}
+              maxRows={typeof props.maxRows === 'number' ? props.maxRows : undefined}
+              maxLength={typeof props.maxLength === 'number' ? props.maxLength : undefined}
+              disabled={toBoolean(props.disabled)}
+            />
+          )}
+        </Field>
+      ),
+    }),
+    defineA2uiComponent({
+      name: 'Select',
+      description:
+        'Dropdown choosing one value from a list (use when there are 5+ options; use `RadioGroup` for 2–4 visible options). Written back as a single string (`string`). Set `placeholder` for an unselected initial state.',
+      schema: SelectSchema,
+      presenter: ({ props, accessibility, validationErrors, write }) => {
+        const options = props.options as readonly {
+          label: unknown
+          value: string
+          disabled?: unknown
+        }[]
+        return (
+          <Field
+            label={textOf(props.label) ?? ''}
+            description={textOf(props.description)}
+            error={textOf(props.error) ?? validationErrors[0]}
+          >
+            {(control) => (
+              <NativeSelect
+                {...control}
+                {...(accessibility.label ? { accessibilityLabel: accessibility.label } : {})}
+                options={options.map((option) => ({
+                  label: textOf(option.label) ?? '',
+                  value: option.value,
+                  disabled: toBoolean(option.disabled),
+                }))}
+                value={textOf(props.value) ?? ''}
+                placeholder={textOf(props.placeholder)}
+                onValueChange={(value) => write('value', value)}
+                disabled={toBoolean(props.disabled)}
+              />
+            )}
+          </Field>
+        )
+      },
+    }),
+    defineA2uiComponent({
+      name: 'MultiSelect',
+      description:
+        'Accessible list choosing zero or more options, written back as a string array (`string[]`). Use `RadioGroup` or `Select` for a single choice. Supports `required` and `length` `checks`.',
+      schema: MultiSelectSchema,
+      presenter: ({ props, accessibility, validationErrors, write }) => {
+        const label = textOf(props.label) ?? ''
+        const description = textOf(props.description)
+        const errorText = textOf(props.error) ?? validationErrors[0]
+        const options = props.options as readonly {
+          label: unknown
+          value: string
+          disabled?: unknown
+        }[]
+        const allDisabled = toBoolean(props.disabled)
+        return (
+          <View className="flex flex-col gap-2">
+            <Text className="text-sm font-medium text-hozo-text">{label}</Text>
+            {description ? (
+              <Text className="text-sm text-hozo-text-muted">{description}</Text>
+            ) : null}
+            <Listbox
+              multiple
+              accessibilityLabel={accessibility.label ?? label}
+              options={options.map((option) => ({
+                label: textOf(option.label) ?? '',
+                value: option.value,
+                disabled: allDisabled || toBoolean(option.disabled),
+              }))}
+              value={stringArrayOf(props.value)}
+              onValueChange={(selected) => write('value', selected)}
+            />
+            {errorText ? (
+              <Text role="alert" className="text-sm font-medium text-hozo-danger-text">
+                {errorText}
+              </Text>
+            ) : null}
+          </View>
+        )
+      },
+    }),
+    defineA2uiComponent({
+      name: 'Slider',
+      description:
+        'Numeric range slider with live value readout, written back as a number (`number`). Supports `min`, `max`, `step`, `orientation`, and `numeric` `checks`.',
+      schema: SliderSchema,
+      presenter: ({ props, accessibility, validationErrors, write }) => {
+        const label = textOf(props.label) ?? ''
+        const description = textOf(props.description)
+        const errorText = textOf(props.error) ?? validationErrors[0]
+        const min = typeof props.min === 'number' ? props.min : 0
+        const max = typeof props.max === 'number' ? props.max : 100
+        const step = typeof props.step === 'number' ? props.step : 1
+        const current = numberOf(props.value, min)
+        return (
+          <View className="flex flex-col gap-2">
+            <View className="flex flex-row items-center justify-between gap-2">
+              <Text className="text-sm font-medium text-hozo-text">{label}</Text>
+              <Text className="text-sm font-mono text-hozo-text-muted">{String(current)}</Text>
+            </View>
+            {description ? (
+              <Text className="text-sm text-hozo-text-muted">{description}</Text>
+            ) : null}
+            <Slider
+              accessibilityLabel={accessibility.label ?? label}
+              value={current}
+              min={min}
+              max={max}
+              step={step}
+              orientation={props.orientation as 'horizontal' | 'vertical' | undefined}
+              disabled={toBoolean(props.disabled)}
+              onValueChange={(next) => write('value', next)}
+            />
+            {errorText ? (
+              <Text role="alert" className="text-sm font-medium text-hozo-danger-text">
+                {errorText}
+              </Text>
+            ) : null}
+          </View>
+        )
+      },
+    }),
+    defineA2uiComponent({
+      name: 'DateTimeInput',
+      description:
+        'Date, time, or date-time picker (`mode`: `"date"` | `"time"` | `"datetime"`, default `"date"`). Reads and writes civil ISO-8601 strings (`YYYY-MM-DD`, `HH:mm`, or `YYYY-MM-DDTHH:mm`). Supports `min`, `max`, and inline `checks`.',
+      schema: DateTimeInputSchema,
+      presenter: ({ props, accessibility, validationErrors, write }) => {
+        const label = textOf(props.label) ?? ''
+        const description = textOf(props.description)
+        const errorText = textOf(props.error) ?? validationErrors[0]
+        const mode = (props.mode as 'date' | 'time' | 'datetime' | undefined) ?? 'date'
+        const disabled = toBoolean(props.disabled)
+        const placeholder = textOf(props.placeholder)
+        const a11yLabel = accessibility.label ?? label
+
+        let control: ReactNode
+        if (mode === 'time') {
+          control = (
+            <TimePicker
+              accessibilityLabel={a11yLabel}
+              value={parseIsoTime(props.value)}
+              min={parseIsoTime(props.min) ?? undefined}
+              max={parseIsoTime(props.max) ?? undefined}
+              disabled={disabled}
+              onChange={(time) => write('value', formatIsoTime(time))}
+            />
+          )
+        } else if (mode === 'datetime') {
+          control = (
+            <DateTimePicker
+              accessibilityLabel={a11yLabel}
+              value={parseIsoDateTime(props.value)}
+              min={parseIsoDateTime(props.min) ?? undefined}
+              max={parseIsoDateTime(props.max) ?? undefined}
+              placeholder={placeholder}
+              disabled={disabled}
+              onChange={(dateTime) => write('value', formatIsoDateTime(dateTime))}
+            />
+          )
+        } else {
+          control = (
+            <DatePicker
+              accessibilityLabel={a11yLabel}
+              value={parseIsoDate(props.value)}
+              min={parseIsoDate(props.min) ?? undefined}
+              max={parseIsoDate(props.max) ?? undefined}
+              placeholder={placeholder}
+              disabled={disabled}
+              onChange={(date) => write('value', formatIsoDate(date))}
+            />
+          )
+        }
+
+        return (
+          <View className="flex flex-col gap-2">
+            <Text className="text-sm font-medium text-hozo-text">{label}</Text>
+            {description ? (
+              <Text className="text-sm text-hozo-text-muted">{description}</Text>
+            ) : null}
+            {control}
+            {errorText ? (
+              <Text role="alert" className="text-sm font-medium text-hozo-danger-text">
+                {errorText}
+              </Text>
+            ) : null}
+          </View>
+        )
+      },
     }),
     defineA2uiComponent({
       name: 'CheckBox',

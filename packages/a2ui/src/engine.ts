@@ -3,6 +3,7 @@ import type { z } from 'zod'
 import { a2uiFunctions, isFunctionCall, toBoolean } from './functions.ts'
 import {
   type A2uiAction,
+  type A2uiWritableValue,
   type AccessibilityAttributes,
   type AgentToRendererMessage,
   AgentToRendererMessageSchema,
@@ -43,7 +44,7 @@ export interface A2uiPresenterProps<
   readonly renderChildren: (children: ChildList | undefined) => ReactNode
   readonly dispatch: (action: A2uiAction) => void
   /** Writes what the user entered to the data the named prop is bound to. */
-  readonly write: (prop: string, value: string | number | boolean) => void
+  readonly write: (prop: string, value: A2uiWritableValue) => void
 }
 
 export interface A2uiCatalogComponent<
@@ -88,6 +89,43 @@ export function defineA2uiCatalog(definition: {
   return {
     id: definition.id,
     description: definition.description,
+    components: map,
+  }
+}
+
+/**
+ * Derives a new runtime catalog by layering custom components onto `base`.
+ * Existing component names are protected unless `replace: true` is passed.
+ */
+export function extendA2uiCatalog(
+  base: A2uiCatalog,
+  extension: {
+    readonly id: string
+    readonly description?: string
+    readonly components?: readonly A2uiCatalogComponent[]
+    readonly replace?: boolean
+  },
+): A2uiCatalog {
+  const map = new Map<string, A2uiCatalogComponent>(base.components)
+  const seen = new Set<string>()
+  for (const component of extension.components ?? []) {
+    if (component.name === 'Surface') {
+      throw new Error('Catalog cannot register the reserved component name "Surface"')
+    }
+    if (seen.has(component.name)) {
+      throw new Error(`Duplicate A2UI catalog component "${component.name}"`)
+    }
+    if (map.has(component.name) && !extension.replace) {
+      throw new Error(
+        `A2UI catalog component "${component.name}" already exists in "${base.id}"; pass replace: true to override it`,
+      )
+    }
+    seen.add(component.name)
+    map.set(component.name, component)
+  }
+  return {
+    id: extension.id,
+    description: extension.description ?? base.description,
     components: map,
   }
 }
@@ -146,11 +184,16 @@ function extractChildIds(props: Readonly<Record<string, unknown>>): string[] {
     const id = (children as { componentId?: unknown }).componentId
     if (typeof id === 'string') ids.push(id)
   }
-  if (typeof props.child === 'string') ids.push(props.child)
-  if (Array.isArray(props.tabs)) {
-    for (const tab of props.tabs) {
-      if (typeof tab === 'object' && tab !== null && 'child' in tab) {
-        const childId = (tab as { child?: unknown }).child
+  for (const singleKey of ['child', 'content', 'trigger'] as const) {
+    const ref = props[singleKey]
+    if (typeof ref === 'string') ids.push(ref)
+  }
+  for (const listKey of ['tabs', 'items'] as const) {
+    const entries = props[listKey]
+    if (!Array.isArray(entries)) continue
+    for (const entry of entries) {
+      if (typeof entry === 'object' && entry !== null && 'child' in entry) {
+        const childId = (entry as { child?: unknown }).child
         if (typeof childId === 'string') ids.push(childId)
       }
     }
@@ -186,7 +229,7 @@ export interface A2uiStore {
     checks: readonly CheckRule[] | undefined,
     scopePath: string,
   ): readonly string[]
-  validateSurface(surfaceId: string): Readonly<Record<string, readonly string[]>>
+  validateSurface(surfaceId: string, rootId?: string): Readonly<Record<string, readonly string[]>>
   dispatchAction(
     surfaceId: string,
     sourceComponentId: string,
@@ -198,7 +241,7 @@ export interface A2uiStore {
     surfaceId: string,
     binding: DataBinding,
     scopePath: string,
-    value: string | number | boolean,
+    value: A2uiWritableValue,
   ): void
   reportError(
     code: RendererErrorCode,
@@ -633,16 +676,57 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
     return failed
   }
 
-  const validateSurface = (surfaceId: string): Readonly<Record<string, readonly string[]>> => {
+  const validateSurface = (
+    surfaceId: string,
+    rootId = 'root',
+  ): Readonly<Record<string, readonly string[]>> => {
     const surface = surfaces.get(surfaceId)
-    if (!surface) return {}
+    if (!surface?.components.has(rootId)) return {}
     const results: Record<string, readonly string[]> = {}
-    for (const record of surface.components.values()) {
+    const visited = new Set<string>()
+
+    const walk = (componentId: string, scopePath: string, ancestors: ReadonlySet<string>): void => {
+      const edgeKey = `${componentId}@${scopePath}`
+      if (ancestors.has(edgeKey) || visited.has(edgeKey)) return
+      const record = surface.components.get(componentId)
+      if (!record) return
+      visited.add(edgeKey)
+
       const checks = record.props.checks as readonly CheckRule[] | undefined
-      if (!checks || checks.length === 0) continue
-      const failed = evaluateChecks(surface, checks, '/')
-      if (failed.length > 0) results[record.id] = failed
+      if (checks && checks.length > 0) {
+        const failed = evaluateChecks(surface, checks, scopePath)
+        if (failed.length > 0) {
+          const key = scopePath === '/' ? record.id : `${record.id}@${scopePath}`
+          results[key] = failed
+        }
+      }
+
+      const nextAncestors = new Set(ancestors)
+      nextAncestors.add(edgeKey)
+
+      const children = record.props.children as ChildList | undefined
+      if (children) {
+        for (const ref of resolveChildren(surface, children, scopePath)) {
+          walk(ref.id, ref.scopePath, nextAncestors)
+        }
+      }
+      for (const singleKey of ['child', 'content', 'trigger'] as const) {
+        const ref = record.props[singleKey]
+        if (typeof ref === 'string') walk(ref, scopePath, nextAncestors)
+      }
+      for (const listKey of ['tabs', 'items'] as const) {
+        const entries = record.props[listKey]
+        if (!Array.isArray(entries)) continue
+        for (const entry of entries) {
+          if (typeof entry === 'object' && entry !== null && 'child' in entry) {
+            const childId = (entry as { child?: unknown }).child
+            if (typeof childId === 'string') walk(childId, scopePath, nextAncestors)
+          }
+        }
+      }
     }
+
+    walk(rootId, '/', new Set<string>())
     return results
   }
 
@@ -681,12 +765,13 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
   const writeValue: A2uiStore['writeValue'] = (surfaceId, binding, scopePath, value) => {
     const surface = surfaces.get(surfaceId)
     if (!surface) return
+    const nextValue = Array.isArray(value) ? [...value] : value
     surfaces.set(surfaceId, {
       ...surface,
       dataModel: setAtPointer(
         surface.dataModel,
         resolvePointerPath(bindingPath(binding), scopePath),
-        value,
+        nextValue,
       ),
     })
     notify()

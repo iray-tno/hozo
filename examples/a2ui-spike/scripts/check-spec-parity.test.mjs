@@ -36,8 +36,15 @@ const BACKING_COMPONENTS = {
   // Separator is a `@hozo/core` semantic primitive (outside the 5 core layout entries in spec.json).
   Separator: [],
   Tabs: ['Tabs'],
+  Accordion: ['Accordion'],
+  Modal: ['Dialog', 'Button'],
   Button: ['Button'],
   TextField: ['Field', 'Input'],
+  TextArea: ['Field', 'TextArea'],
+  Select: ['Field', 'NativeSelect'],
+  MultiSelect: ['Listbox'],
+  Slider: ['Slider'],
+  DateTimeInput: ['DatePicker', 'TimePicker', 'DateTimePicker'],
   CheckBox: ['Checkbox'],
   Switch: ['Switch'],
   RadioGroup: ['RadioGroup'],
@@ -58,6 +65,7 @@ const ENUM_PARITY = [
   },
   { a2ui: 'Badge', ui: 'Badge', prop: 'tone' },
   { a2ui: 'Tabs', ui: 'Tabs', prop: 'orientation' },
+  { a2ui: 'Slider', ui: 'Slider', prop: 'orientation' },
   { a2ui: 'Button', ui: 'Button', prop: 'tone' },
   { a2ui: 'Button', ui: 'Button', prop: 'size' },
 ]

@@ -69,6 +69,114 @@ export const TextFieldSchema = z
   })
   .strict()
 
+export const TextAreaSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    placeholder: DynamicStringSchema.optional(),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    minRows: z.number().int().min(1).max(20).optional(),
+    maxRows: z.number().int().min(1).max(40).optional(),
+    maxLength: z.number().int().min(1).optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const SelectOptionSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: z.string().min(1),
+    disabled: DynamicBooleanSchema.optional(),
+  })
+  .strict()
+
+export const SelectSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    options: z.array(SelectOptionSchema).min(1),
+    placeholder: DynamicStringSchema.optional(),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const MultiSelectSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    options: z.array(SelectOptionSchema).min(1),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const SliderSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    min: z.number().optional(),
+    max: z.number().optional(),
+    step: z.number().positive().optional(),
+    orientation: z.enum(HOZO_UI_SPEC_ENUMS.Slider.orientation).optional(),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const DateTimeInputSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    mode: z.enum(['date', 'time', 'datetime']).optional(),
+    min: DynamicStringSchema.optional(),
+    max: DynamicStringSchema.optional(),
+    placeholder: DynamicStringSchema.optional(),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const AccordionItemSchema = z
+  .object({
+    id: z.string().min(1).optional(),
+    title: DynamicStringSchema,
+    child: ComponentIdSchema,
+    disabled: DynamicBooleanSchema.optional(),
+  })
+  .strict()
+
+export const AccordionSchema = z
+  .object({
+    items: z.array(AccordionItemSchema).min(1),
+    multiple: z.boolean().optional(),
+    defaultExpanded: z.array(z.string().min(1)).optional(),
+  })
+  .strict()
+
+export const ModalSchema = z
+  .object({
+    title: DynamicStringSchema,
+    triggerLabel: DynamicStringSchema,
+    triggerTone: z.enum(HOZO_UI_SPEC_ENUMS.Button.tone).optional(),
+    triggerSize: z.enum(HOZO_UI_SPEC_ENUMS.Button.size).optional(),
+    closeLabel: DynamicStringSchema.optional(),
+    open: DataBindingSchema.optional(),
+    defaultOpen: z.boolean().optional(),
+    content: ComponentIdSchema,
+  })
+  .strict()
+
 export const CheckBoxSchema = z
   .object({
     label: DynamicStringSchema,
@@ -206,6 +314,24 @@ export const hozoUiSchemaCatalog = {
       },
     ],
     [
+      'Accordion',
+      {
+        name: 'Accordion',
+        description:
+          'Collapsible sections revealing child component panels by ID (`items[].child`). Expanding or collapsing is local state and does not send an action.',
+        schema: AccordionSchema,
+      },
+    ],
+    [
+      'Modal',
+      {
+        name: 'Modal',
+        description:
+          'Accessible modal dialog opened by a trigger button (or controlled via an optional boolean `open` binding) that renders a single `content` component by ID.',
+        schema: ModalSchema,
+      },
+    ],
+    [
       'Button',
       {
         name: 'Button',
@@ -220,6 +346,51 @@ export const hozoUiSchemaCatalog = {
         description:
           'Labelled single-line text input, written back to the bound value. Supports inline client-side validation `checks`.',
         schema: TextFieldSchema,
+      },
+    ],
+    [
+      'TextArea',
+      {
+        name: 'TextArea',
+        description:
+          'Labelled auto-growing multiline text input, written back to the bound string value. Use for notes, incident summaries, or multi-sentence input. Supports `minRows`, `maxRows`, `maxLength`, and inline `checks`.',
+        schema: TextAreaSchema,
+      },
+    ],
+    [
+      'Select',
+      {
+        name: 'Select',
+        description:
+          'Dropdown choosing one value from a list (use when there are 5+ options; use `RadioGroup` for 2–4 visible options). Written back as a single string (`string`). Set `placeholder` for an unselected initial state.',
+        schema: SelectSchema,
+      },
+    ],
+    [
+      'MultiSelect',
+      {
+        name: 'MultiSelect',
+        description:
+          'Accessible list choosing zero or more options, written back as a string array (`string[]`). Use `RadioGroup` or `Select` for a single choice. Supports `required` and `length` `checks`.',
+        schema: MultiSelectSchema,
+      },
+    ],
+    [
+      'Slider',
+      {
+        name: 'Slider',
+        description:
+          'Numeric range slider with live value readout, written back as a number (`number`). Supports `min`, `max`, `step`, `orientation`, and `numeric` `checks`.',
+        schema: SliderSchema,
+      },
+    ],
+    [
+      'DateTimeInput',
+      {
+        name: 'DateTimeInput',
+        description:
+          'Date, time, or date-time picker (`mode`: `"date"` | `"time"` | `"datetime"`, default `"date"`). Reads and writes civil ISO-8601 strings (`YYYY-MM-DD`, `HH:mm`, or `YYYY-MM-DDTHH:mm`). Supports `min`, `max`, and inline `checks`.',
+        schema: DateTimeInputSchema,
       },
     ],
     [
