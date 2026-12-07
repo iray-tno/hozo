@@ -271,9 +271,13 @@ function Blocks({
         )
       case 'code':
         return (
+          // `copy`: code in a reply is there to be used. On React Native the
+          // button shows once the app supplies a clipboard
+          // (`CodeClipboardProvider`), and nothing shows until then.
           <CodeBlock
             key={key}
             lines={token.text.split('\n').map((tokens: string) => ({ tokens }))}
+            copy
           />
         )
       case 'blockquote':

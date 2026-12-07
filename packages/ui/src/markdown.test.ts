@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createElement } from 'react'
+import { type CodeClipboard, CodeClipboardProvider } from '@hozo/patterns'
+import { createElement, type FunctionComponent } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-
 import { decodeEntities, linkTarget, Markdown, type MarkdownProps } from './markdown.tsx'
 
 /** The rendered Markdown, without the View base stylesheet every render carries. */
@@ -61,6 +61,21 @@ test('a quote, a rule and a fenced code block', () => {
   assert.match(html, /class="[^"]*\bborder-s-4\b[^"]*"><p[^>]*>quoted<\/p>/)
   assert.match(html, /role="separator"|<hr/)
   assert.match(html, /<figure[^>]*>.*const a = 1.*const b = 2/s)
+})
+
+test('a fenced code block has a copy button wherever there is a clipboard', () => {
+  // The button waits for a clipboard: the browser's after mount, or one the
+  // app supplies, which is the only kind React Native has.
+  const html = renderToStaticMarkup(
+    createElement(
+      // Its props type requires `children`, which createElement passes apart.
+      CodeClipboardProvider as FunctionComponent<{ value: CodeClipboard }>,
+      { value: { writeText: () => {} } },
+      createElement(Markdown, null, '```sh\nnpm test\n```'),
+    ),
+  )
+  assert.match(html, /<figure[^>]*>.*npm test.*<button[^>]*aria-label="[^"]*"[^>]*>/s)
+  assert.doesNotMatch(render('```sh\nnpm test\n```'), /<button/)
 })
 
 test('raw HTML never reaches the page, though the text around it does', () => {

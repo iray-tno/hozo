@@ -45,7 +45,9 @@ whatever the text says, and the text cannot bring styles of its own.
   Task-list items show a ticked or empty box. Each marker is hidden from
   screen readers, because the list already says it is a list.
 - **Quotes**, **rules**, and **fenced code**, which renders as a
-  [`CodeBlock`](../code-block/).
+  [`CodeBlock`](../code-block/) with its copy button. On React Native the
+  button appears once the app supplies a clipboard with
+  `CodeClipboardProvider`.
 - **A line break inside a paragraph** is a space, as Markdown says, on React
   Native as on the Web. A hard break (two spaces or a `\` at the end of a
   line) breaks the line on both, through [`LineBreak`](../../reference/typography-and-fonts/#line-breaks-linebreak-and-whitespace-pre-wrap).
