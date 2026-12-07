@@ -184,8 +184,47 @@ export async function loadA2uiCatalog(project) {
   }
 }
 
-function summarizeJsonSchemaProp(schema) {
+function collectReferencedDefs(root, allDefs) {
+  if (!allDefs || typeof allDefs !== 'object') return undefined
+  const found = new Set()
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item)
+      return
+    }
+    if (typeof node.$ref === 'string' && node.$ref.startsWith('#/$defs/')) {
+      const name = node.$ref.slice('#/$defs/'.length)
+      if (!found.has(name) && name in allDefs) {
+        found.add(name)
+        walk(allDefs[name])
+      }
+    }
+    for (const value of Object.values(node)) walk(value)
+  }
+  walk(root)
+  if (found.size === 0) return undefined
+  const picked = {}
+  for (const [name, schema] of Object.entries(allDefs)) {
+    if (found.has(name)) picked[name] = schema
+  }
+  return picked
+}
+
+function summarizeJsonSchemaProp(schema, defs, seen = new Set()) {
   if (!schema || typeof schema !== 'object') return 'unknown'
+  if (typeof schema.$ref === 'string' && schema.$ref.startsWith('#/$defs/')) {
+    const name = schema.$ref.slice('#/$defs/'.length)
+    if (name === 'DataBinding') return 'Binding'
+    if (name === 'FunctionCall') return 'Call'
+    if (seen.has(name)) return name
+    if (defs?.[name]) {
+      const next = new Set(seen)
+      next.add(name)
+      return summarizeJsonSchemaProp(defs[name], defs, next)
+    }
+    return name
+  }
   if (Array.isArray(schema.enum)) return schema.enum.map((v) => JSON.stringify(v)).join(' | ')
   if (schema.const !== undefined) return JSON.stringify(schema.const)
   if (Array.isArray(schema.anyOf)) {
@@ -193,12 +232,12 @@ function summarizeJsonSchemaProp(schema) {
       if (branch.properties?.['@path']) return 'Binding'
       if (branch.properties?.path) return null
       if (branch.properties?.['@call']) return 'Call'
-      return summarizeJsonSchemaProp(branch)
+      return summarizeJsonSchemaProp(branch, defs, seen)
     })
     return [...new Set(parts.filter(Boolean))].join(' | ')
   }
   if (schema.type === 'array') {
-    return `${summarizeJsonSchemaProp(schema.items)}[]`
+    return `${summarizeJsonSchemaProp(schema.items, defs, seen)}[]`
   }
   return typeof schema.type === 'string' ? schema.type : 'object'
 }
@@ -212,6 +251,7 @@ function formatA2uiCatalog(doc, version, componentName, format) {
   if (componentName) {
     const schema = doc.components[componentName]
     if (format === 'json') {
+      const $defs = collectReferencedDefs(schema, doc.$defs)
       return `${JSON.stringify(
         {
           $schema: doc.$schema,
@@ -221,6 +261,7 @@ function formatA2uiCatalog(doc, version, componentName, format) {
           version,
           component: componentName,
           schema,
+          ...($defs ? { $defs } : {}),
         },
         null,
         2,
@@ -242,7 +283,7 @@ function formatA2uiCatalog(doc, version, componentName, format) {
       lines.push('', '| Prop | Required | Schema |', '| --- | --- | --- |')
       for (const [propName, propSchema] of props) {
         lines.push(
-          `| \`${propName}\` | ${requiredSet.has(propName) ? 'yes' : 'no'} | \`${escapeCell(summarizeJsonSchemaProp(propSchema))}\` |`,
+          `| \`${propName}\` | ${requiredSet.has(propName) ? 'yes' : 'no'} | \`${escapeCell(summarizeJsonSchemaProp(propSchema, doc.$defs))}\` |`,
         )
       }
       lines.push(
@@ -264,7 +305,7 @@ function formatA2uiCatalog(doc, version, componentName, format) {
     )
     for (const [propName, propSchema] of props) {
       const label = `${propName}${requiredSet.has(propName) ? '' : '?'}`.padEnd(width)
-      lines.push(`  ${label}  ${summarizeJsonSchemaProp(propSchema)}`)
+      lines.push(`  ${label}  ${summarizeJsonSchemaProp(propSchema, doc.$defs)}`)
     }
     lines.push('', 'Strict schema: additionalProperties = false (className and style rejected).')
     return `${lines.join('\n')}\n`
