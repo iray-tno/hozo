@@ -249,6 +249,14 @@ test('hozo spec a2ui exports the JSON Schema 2020-12 catalog in text, json, and 
   const parsedOne = JSON.parse(oneJson.stdout)
   assert.equal(parsedOne.component, 'TextField')
   assert.equal(parsedOne.schema.additionalProperties, false)
+  assert.ok(parsedOne.$defs?.DynamicString, 'single-component JSON includes referenced $defs')
+  assert.ok(parsedOne.$defs?.Checks)
+  assert.equal(parsedOne.$defs?.Action, undefined, 'unreferenced $defs are omitted')
+
+  const oneTextMd = await invoke(root, 'a2ui', 'text-field', '--format', 'md')
+  assert.equal(oneTextMd.exit, 0)
+  assert.match(oneTextMd.stdout, /\| `label` \| yes \| `string \\\| Binding \\\| Call` \|/)
+  assert.match(oneTextMd.stdout, /\| `value` \| yes \| `Binding` \|/)
 
   const multiJson = await invoke(root, 'a2ui', 'multi-select', '--format', 'json')
   assert.equal(multiJson.exit, 0)

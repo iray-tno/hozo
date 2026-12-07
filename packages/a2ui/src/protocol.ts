@@ -368,24 +368,127 @@ export function extendA2uiSchemaCatalog(
   }
 }
 
+const SHARED_PROTOCOL_SCHEMAS: ReadonlyArray<readonly [string, z.ZodType]> = [
+  ['DataBinding', DataBindingSchema],
+  ['FunctionCall', FunctionCallSchema],
+  ['DynamicString', DynamicStringSchema],
+  ['DynamicBoolean', DynamicBooleanSchema],
+  ['DynamicNumber', DynamicNumberSchema],
+  ['DynamicValue', DynamicValueSchema],
+  ['TemplateChildList', TemplateChildListSchema],
+  ['ChildList', ChildListSchema],
+  ['AccessibilityAttributes', AccessibilityAttributesSchema],
+  ['CheckRule', CheckRuleSchema],
+  ['Checks', ChecksSchema],
+  ['Action', ActionSchema],
+]
+
+function stripSubschemaMeta(schema: Record<string, unknown>): Record<string, unknown> {
+  const { $schema: _schema, $id: _id, ...rest } = schema
+  return rest
+}
+
+function collectDefRefs(node: unknown, out: Set<string>): void {
+  if (!node || typeof node !== 'object') return
+  if (Array.isArray(node)) {
+    for (const item of node) collectDefRefs(item, out)
+    return
+  }
+  const record = node as Record<string, unknown>
+  if (typeof record.$ref === 'string' && record.$ref.startsWith('#/$defs/')) {
+    out.add(record.$ref.slice('#/$defs/'.length))
+  }
+  for (const value of Object.values(record)) collectDefRefs(value, out)
+}
+
+function rewriteDefRefs(node: unknown, renames: ReadonlyMap<string, string>): unknown {
+  if (!node || typeof node !== 'object') return node
+  if (Array.isArray(node)) return node.map((item) => rewriteDefRefs(item, renames))
+  const record = node as Record<string, unknown>
+  const next: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(record)) {
+    if (key === '$ref' && typeof value === 'string' && value.startsWith('#/$defs/')) {
+      const target = value.slice('#/$defs/'.length)
+      next[key] = `#/$defs/${renames.get(target) ?? target}`
+    } else {
+      next[key] = rewriteDefRefs(value, renames)
+    }
+  }
+  return next
+}
+
 /**
- * Serializes a catalog into a JSON Schema 2020-12 document using Zod 4's
- * built-in `z.toJSONSchema()` — zero external schema-serializer dependency.
+ * Serializes a catalog into a compact JSON Schema 2020-12 document using Zod 4's
+ * built-in multi-schema `z.toJSONSchema()` registry so shared protocol types
+ * (`DynamicString`, `DataBinding`, `Checks`, `@accessibility`, etc.) are emitted
+ * once under `$defs` and referenced via `$ref` instead of duplicated per prop.
  */
 export function exportCatalogJsonSchema(catalog: A2uiSchemaCatalog): Record<string, unknown> {
+  const registry = z.registry<{ id: string }>()
+  for (const [id, schema] of SHARED_PROTOCOL_SCHEMAS) {
+    registry.add(schema, { id })
+  }
+
+  const componentIds = new Map<string, string>()
+  for (const [name, entry] of catalog.components) {
+    const existing = registry.get(entry.schema)?.id
+    if (existing) {
+      componentIds.set(name, existing)
+    } else {
+      const id = `component:${name}`
+      registry.add(entry.schema, { id })
+      componentIds.set(name, id)
+    }
+  }
+
+  const functionIds = new Map<string, string>()
+  for (const [name, fn] of Object.entries(a2uiFunctions)) {
+    const existing = registry.get(fn.args)?.id
+    if (existing) {
+      functionIds.set(name, existing)
+    } else {
+      const id = `fn:${name}`
+      registry.add(fn.args, { id })
+      functionIds.set(name, id)
+    }
+  }
+
+  const exported = z.toJSONSchema(registry, {
+    target: 'draft-2020-12',
+    uri: (id) => `#/$defs/${id}`,
+  })
+
+  const allDefs: Record<string, Record<string, unknown>> = {}
+  const hoistNestedDefs = (raw: Record<string, unknown>, ownerPrefix: string) => {
+    const { $defs: nested, ...body } = stripSubschemaMeta(raw)
+    if (!nested || typeof nested !== 'object' || Array.isArray(nested)) return body
+    const renames = new Map<string, string>()
+    for (const [defName, defSchema] of Object.entries(nested as Record<string, unknown>)) {
+      if (!defSchema || typeof defSchema !== 'object' || Array.isArray(defSchema)) continue
+      const targetName =
+        defName in allDefs && allDefs[defName] !== defSchema ? `${ownerPrefix}_${defName}` : defName
+      if (targetName !== defName) renames.set(defName, targetName)
+      allDefs[targetName] = stripSubschemaMeta(defSchema as Record<string, unknown>)
+    }
+    return renames.size > 0 ? (rewriteDefRefs(body, renames) as Record<string, unknown>) : body
+  }
+
+  for (const [id] of SHARED_PROTOCOL_SCHEMAS) {
+    const raw = exported.schemas[id] as Record<string, unknown> | undefined
+    if (raw) allDefs[id] = hoistNestedDefs(raw, id)
+  }
+
   const components: Record<string, unknown> = {}
   const anyComponent: Array<{ $ref: string }> = []
 
   for (const [name, entry] of catalog.components) {
-    const propsJson = z.toJSONSchema(entry.schema, { target: 'draft-2020-12' }) as Record<
-      string,
-      unknown
-    >
+    const raw = exported.schemas[componentIds.get(name)!] as Record<string, unknown>
+    const propsJson = hoistNestedDefs(raw, name)
     const properties = {
       id: { type: 'string', minLength: 1 },
       component: { const: name },
       '@catalogId': { type: 'string', minLength: 1 },
-      '@accessibility': z.toJSONSchema(AccessibilityAttributesSchema, { target: 'draft-2020-12' }),
+      '@accessibility': { $ref: '#/$defs/AccessibilityAttributes' },
       ...((propsJson.properties as Record<string, unknown> | undefined) ?? {}),
     }
     const required = ['id', 'component', ...((propsJson.required as string[] | undefined) ?? [])]
@@ -400,18 +503,44 @@ export function exportCatalogJsonSchema(catalog: A2uiSchemaCatalog): Record<stri
   }
 
   const functions: Record<string, unknown> = {}
-  for (const [name, { description, returnType, args }] of Object.entries(a2uiFunctions)) {
+  for (const [name, { description, returnType }] of Object.entries(a2uiFunctions)) {
+    const raw = exported.schemas[functionIds.get(name)!] as Record<string, unknown>
     functions[name] = {
       type: 'object',
       description,
       returnType,
       properties: {
         '@call': { const: name },
-        args: z.toJSONSchema(args, { target: 'draft-2020-12' }),
+        args: hoistNestedDefs(raw, `fn_${name}`),
       },
       required: ['@call', 'args'],
     }
   }
+
+  // Keep only transitively referenced `$defs` so small custom catalogs stay minimal.
+  const referenced = new Set<string>()
+  collectDefRefs(components, referenced)
+  collectDefRefs(functions, referenced)
+  const queue = [...referenced]
+  while (queue.length > 0) {
+    const current = queue.pop()!
+    const defSchema = allDefs[current]
+    if (!defSchema) continue
+    const nestedRefs = new Set<string>()
+    collectDefRefs(defSchema, nestedRefs)
+    for (const ref of nestedRefs) {
+      if (!referenced.has(ref)) {
+        referenced.add(ref)
+        queue.push(ref)
+      }
+    }
+  }
+
+  const $defs: Record<string, unknown> = {}
+  for (const [defName, defSchema] of Object.entries(allDefs)) {
+    if (referenced.has(defName)) $defs[defName] = defSchema
+  }
+  $defs.anyComponent = { oneOf: anyComponent }
 
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -420,8 +549,6 @@ export function exportCatalogJsonSchema(catalog: A2uiSchemaCatalog): Record<stri
     ...(catalog.description ? { description: catalog.description } : {}),
     components,
     functions,
-    $defs: {
-      anyComponent: { oneOf: anyComponent },
-    },
+    $defs,
   }
 }

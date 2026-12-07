@@ -268,6 +268,77 @@ test('exportCatalogJsonSchema outputs JSON Schema 2020-12 with strict semantic s
     assert.equal(schema.properties.style, undefined, name)
   }
 
+  // Shared protocol subschemas are extracted into `$defs` and referenced via `$ref`
+  // with zero illegal Draft 2020-12 fragment `$id`s and all `$ref` targets valid.
+  const serialized = JSON.stringify(doc)
+  assert.ok(
+    serialized.length < 30_000,
+    `expected compact catalog JSON Schema (< 30 KB), got ${serialized.length} chars`,
+  )
+  const defs = (doc as unknown as { $defs: Record<string, unknown> }).$defs
+  for (const expectedDef of [
+    'DataBinding',
+    'FunctionCall',
+    'DynamicString',
+    'DynamicBoolean',
+    'DynamicNumber',
+    'DynamicValue',
+    'ChildList',
+    'AccessibilityAttributes',
+    'Checks',
+    'Action',
+    'anyComponent',
+  ]) {
+    assert.ok(expectedDef in defs, `missing $defs.${expectedDef}`)
+  }
+  const verifyTree = (node: unknown, loc: string) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) {
+      for (const [index, item] of node.entries()) verifyTree(item, `${loc}[${index}]`)
+      return
+    }
+    const record = node as Record<string, unknown>
+    if (typeof record.$id === 'string') {
+      assert.equal(
+        record.$id.includes('#'),
+        false,
+        `${loc}.$id must not contain a fragment: ${record.$id}`,
+      )
+    }
+    if (typeof record.$ref === 'string') {
+      if (record.$ref.startsWith('#/$defs/')) {
+        const key = record.$ref.slice('#/$defs/'.length)
+        assert.ok(key in defs, `broken $ref ${record.$ref} at ${loc}`)
+      } else if (record.$ref.startsWith('#/components/')) {
+        const key = record.$ref.slice('#/components/'.length)
+        assert.ok(key in doc.components, `broken $ref ${record.$ref} at ${loc}`)
+      } else {
+        assert.fail(`unexpected $ref format ${record.$ref} at ${loc}`)
+      }
+    }
+    for (const [k, v] of Object.entries(record)) verifyTree(v, `${loc}.${k}`)
+  }
+  verifyTree(doc, 'root')
+
+  // Minimal custom catalog omits unused shared defs (e.g., Action, Checks, ChildList).
+  const minimalDoc = exportCatalogJsonSchema({
+    id: 'urn:hozo:test:minimal',
+    components: new Map([
+      [
+        'Note',
+        {
+          name: 'Note',
+          schema: z.object({ text: z.string() }).strict(),
+        },
+      ],
+    ]),
+  }) as { $defs: Record<string, unknown> }
+  assert.equal('Action' in minimalDoc.$defs, false)
+  assert.equal('Checks' in minimalDoc.$defs, false)
+  assert.equal('ChildList' in minimalDoc.$defs, false)
+  assert.ok('AccessibilityAttributes' in minimalDoc.$defs)
+  assert.ok('anyComponent' in minimalDoc.$defs)
+
   const strictCatalog = defineA2uiCatalog({
     id: 'urn:hozo:test:parents',
     components: [
