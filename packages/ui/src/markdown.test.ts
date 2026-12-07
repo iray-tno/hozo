@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { decodeEntities, Markdown, type MarkdownProps } from './markdown.tsx'
+import { decodeEntities, linkTarget, Markdown, type MarkdownProps } from './markdown.tsx'
 
 /** The rendered Markdown, without the View base stylesheet every render carries. */
 const render = (source: string) =>
@@ -71,10 +71,62 @@ test('raw HTML never reaches the page, though the text around it does', () => {
   assert.equal(words(html), 'Hello there')
 })
 
-test('an image shows its alternative text; a link shows its text and goes nowhere yet', () => {
+test('an image shows its alternative text; without onLinkPress a link is its text', () => {
   const html = render('![a chart of sales](chart.png) and [the docs](https://example.com)')
   assert.doesNotMatch(html, /<img|href=|example\.com|chart\.png/)
   assert.equal(words(html), 'a chart of sales and the docs')
+})
+
+const renderWith = (source: string, props: Partial<MarkdownProps>) =>
+  renderToStaticMarkup(createElement(Markdown, props as MarkdownProps, source)).replace(
+    /<style[^>]*>.*?<\/style>/s,
+    '',
+  )
+
+test('with onLinkPress a link is a link inside the sentence, with its address', () => {
+  const html = renderWith('See [the **docs**](https://example.com/a?b=1&amp;c=2) first.', {
+    onLinkPress: () => {},
+  })
+  assert.match(
+    html,
+    /<p[^>]*>See <a href="https:\/\/example\.com\/a\?b=1&amp;c=2" class="[^"]*\btext-hozo-accent-text\b[^"]*\bunderline\b[^"]*">the <strong>docs<\/strong><\/a> first\.<\/p>/,
+  )
+})
+
+test('only http, https and mailto become links; anything else stays its text', () => {
+  const html = renderWith(
+    '[a](javascript:alert(1)) [b](data:text/html,x) [c](/relative) [d](HTTPS://example.com) [e](mailto:a@example.com) <https://auto.example>',
+    { onLinkPress: () => {} },
+  )
+  assert.doesNotMatch(html, /javascript:|data:|\/relative/)
+  assert.match(html, /href="HTTPS:\/\/example\.com"/)
+  assert.match(html, /href="mailto:a@example\.com"/)
+  assert.match(html, /href="https:\/\/auto\.example"/)
+  assert.equal(words(html), 'a b c d e https://auto.example')
+})
+
+test('linkTarget needs one of the schemes a person expects a link to open', () => {
+  assert.equal(linkTarget(' https://example.com '), 'https://example.com')
+  assert.equal(linkTarget('mailto:a@example.com'), 'mailto:a@example.com')
+  for (const href of [
+    'javascript:x',
+    'JaVaScRiPt:x',
+    'java\nscript:x',
+    'data:x',
+    'vbscript:x',
+    '/a',
+    '#a',
+    '//example.com',
+    'example.com',
+  ]) {
+    assert.equal(linkTarget(href), undefined, href)
+  }
+})
+
+test('a hard break is a line break on the Web too, not a newline the page collapses', () => {
+  // Two trailing spaces, then a backslash: both are a hard break in Markdown.
+  const html = render('Line one  \nline two\\\nline three')
+  assert.match(html, /<p[^>]*>Line one<br\/>line two<br\/>line three<\/p>/)
 })
 
 test('entities resolve once: a written &amp; is one ampersand, not a literal entity', () => {

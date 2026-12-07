@@ -13,7 +13,9 @@
  *
  * Raw HTML is dropped, never rendered: the text may come from a model, and
  * HTML is the one thing in Markdown that can do more than format. Images
- * show their alternative text. Links show their text and go nowhere yet.
+ * show their alternative text. A link is a link only when the caller says
+ * what following one means (`onLinkPress`) and its address is one a person
+ * expects a link to open; otherwise it is its text.
  */
 
 import {
@@ -22,6 +24,8 @@ import {
   Del,
   Emphasis,
   Heading,
+  LineBreak,
+  Link,
   List,
   ListItem,
   NoBreak,
@@ -44,7 +48,16 @@ export interface HozoMarkdownProps {
    * Headings keep their own size.
    */
   className?: string
+  /**
+   * Called with the address when a link is pressed, instead of the platform
+   * opening it. Without it, links are drawn as their text: the text may come
+   * from a model, and where it points is the caller's decision. Only
+   * `http:`, `https:` and `mailto:` addresses become links either way.
+   */
+  onLinkPress?: (href: string) => void
 }
+
+type OnLinkPress = HozoMarkdownProps['onLinkPress']
 
 /**
  * The size and colour of body text are set once, here, and inherited by every
@@ -65,6 +78,7 @@ const rule = 'bg-hozo-border'
  * platforms: a narrow no-break space each side carries the background past
  * the code, wraps with it, and cannot be broken away from it.
  */
+const link = 'text-hozo-accent-text underline'
 const inlineCode = 'rounded-hozo-inset bg-hozo-surface-sunken font-mono'
 const PAD = String.fromCodePoint(0x202f)
 const BULLET = String.fromCodePoint(0x2022)
@@ -96,6 +110,19 @@ export function decodeEntities(text: string): string {
   })
 }
 
+const LINK_SCHEMES = new Set(['http', 'https', 'mailto'])
+
+/**
+ * The address a link may open, or `undefined`. A scheme is required: a
+ * relative address means nothing in a reply that has no page of its own, and
+ * `javascript:` or `data:` must never be one press away.
+ */
+export function linkTarget(href: string): string | undefined {
+  const target = decodeEntities(href).trim()
+  const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(target)?.[1]?.toLowerCase()
+  return scheme && LINK_SCHEMES.has(scheme) ? target : undefined
+}
+
 /** Soft line breaks, with the indentation that follows them, as one space. */
 function softBreaks(text: string): string {
   return text.replace(/[ \t]*\n[ \t]*/g, ' ')
@@ -118,37 +145,56 @@ function atOffsets<T extends { raw: string }>(
   })
 }
 
-function inline(tokens: readonly Token[] | undefined): ReactNode[] {
+function inline(tokens: readonly Token[] | undefined, onLinkPress: OnLinkPress): ReactNode[] {
   return atOffsets(tokens, (token, key) => {
     switch (token.type) {
       // A line break inside a paragraph is a space in Markdown. React Native
       // would draw it as a break, so it becomes the space the Web shows.
       case 'text':
         return 'tokens' in token && token.tokens ? (
-          <Fragment key={key}>{inline(token.tokens)}</Fragment>
+          <Fragment key={key}>{inline(token.tokens, onLinkPress)}</Fragment>
         ) : (
           softBreaks(decodeEntities(token.text))
         )
       case 'escape':
         return token.text
       case 'strong':
-        return <Strong key={key}>{inline(token.tokens)}</Strong>
+        return <Strong key={key}>{inline(token.tokens, onLinkPress)}</Strong>
       case 'em':
-        return <Emphasis key={key}>{inline(token.tokens)}</Emphasis>
+        return <Emphasis key={key}>{inline(token.tokens, onLinkPress)}</Emphasis>
       case 'del':
-        return <Del key={key}>{inline(token.tokens)}</Del>
+        return <Del key={key}>{inline(token.tokens, onLinkPress)}</Del>
       case 'codespan':
         return (
           <Code key={key} className={inlineCode}>
             {`${PAD}${decodeEntities(token.text)}${PAD}`}
           </Code>
         )
+      // A hard break: two spaces or a backslash at the end of a line. A
+      // `'\n'` would break on Native and collapse on the Web (decision 016).
       case 'br':
-        return '\n'
-      // Its text, without the destination: following a link needs the
-      // caller to say how, and that comes in a later slice of #2566.
-      case 'link':
-        return <Fragment key={key}>{inline(token.tokens)}</Fragment>
+        return <LineBreak key={key} />
+      case 'link': {
+        const href = onLinkPress ? linkTarget(token.href) : undefined
+        if (!onLinkPress || !href) {
+          return <Fragment key={key}>{inline(token.tokens, onLinkPress)}</Fragment>
+        }
+        // A real `href` still, so the Web announces and hovers it as the link
+        // it is; the press goes to the caller instead of the platform.
+        return (
+          <Link
+            key={key}
+            href={href}
+            className={link}
+            onPress={(event) => {
+              event.preventDefault()
+              onLinkPress(href)
+            }}
+          >
+            {inline(token.tokens, onLinkPress)}
+          </Link>
+        )
+      }
       case 'image':
         return decodeEntities(token.text)
       case 'html':
@@ -159,7 +205,7 @@ function inline(tokens: readonly Token[] | undefined): ReactNode[] {
   })
 }
 
-function Items({ list }: { list: Tokens.List }) {
+function Items({ list, onLinkPress }: { list: Tokens.List; onLinkPress: OnLinkPress }) {
   const start = typeof list.start === 'number' ? list.start : 1
   return atOffsets(list.items, (item, key, index) => {
     const body = item.tokens.filter((token) => token.type !== 'checkbox')
@@ -179,14 +225,20 @@ function Items({ list }: { list: Tokens.List }) {
           {mark}
         </NoBreak>
         <View className={itemBody}>
-          <Blocks tokens={body} />
+          <Blocks tokens={body} onLinkPress={onLinkPress} />
         </View>
       </ListItem>
     )
   })
 }
 
-function Blocks({ tokens }: { tokens: readonly Token[] | undefined }) {
+function Blocks({
+  tokens,
+  onLinkPress,
+}: {
+  tokens: readonly Token[] | undefined
+  onLinkPress: OnLinkPress
+}) {
   return atOffsets(tokens, (token, key) => {
     switch (token.type) {
       case 'paragraph':
@@ -194,7 +246,7 @@ function Blocks({ tokens }: { tokens: readonly Token[] | undefined }) {
         return (
           <Paragraph key={key}>
             {'tokens' in token && token.tokens
-              ? inline(token.tokens)
+              ? inline(token.tokens, onLinkPress)
               : softBreaks(decodeEntities(token.text))}
           </Paragraph>
         )
@@ -214,7 +266,7 @@ function Blocks({ tokens }: { tokens: readonly Token[] | undefined }) {
               'text-hozo-text',
             )}
           >
-            {inline(token.tokens)}
+            {inline(token.tokens, onLinkPress)}
           </Heading>
         )
       case 'code':
@@ -227,13 +279,13 @@ function Blocks({ tokens }: { tokens: readonly Token[] | undefined }) {
       case 'blockquote':
         return (
           <View key={key} className={quote}>
-            <Blocks tokens={token.tokens} />
+            <Blocks tokens={token.tokens} onLinkPress={onLinkPress} />
           </View>
         )
       case 'list':
         return (
           <List key={key} ordered={token.ordered}>
-            <Items list={token as Tokens.List} />
+            <Items list={token as Tokens.List} onLinkPress={onLinkPress} />
           </List>
         )
       case 'hr':
@@ -257,10 +309,10 @@ export function parseMarkdown(source: string): Token[] {
   return Lexer.lex(source, { gfm: true })
 }
 
-export function HozoMarkdown({ children, className }: HozoMarkdownProps) {
+export function HozoMarkdown({ children, className, onLinkPress }: HozoMarkdownProps) {
   return (
     <View className={cx(root, className)}>
-      <Blocks tokens={parseMarkdown(children)} />
+      <Blocks tokens={parseMarkdown(children)} onLinkPress={onLinkPress} />
     </View>
   )
 }

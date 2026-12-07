@@ -2294,6 +2294,13 @@
           "type": "string",
           "description": "The Markdown source.",
           "kind": "prop"
+        },
+        {
+          "name": "onLinkPress",
+          "optional": true,
+          "type": "(href: string) => void",
+          "description": "Called with the address when a link is pressed, instead of the platform opening it.",
+          "kind": "event"
         }
       ],
       "slots": [

@@ -32,7 +32,7 @@ FileDropzone: accessibilityLabel: string; onFilesSelected?: (files: PickedFile[]
 Form: accessibilityLabel?: string; accessibilityLabelledBy?: string; children?: ReactNode; onSubmit?: () => void; focusInvalidOnSubmit?: boolean
 Input: multiline?: boolean; children?: ReactNode; value?: string; onChangeText?: (text: string) => void; placeholder?: string; disabled?: boolean
 Listbox: options: readonly ListboxOption<T>[]; multiple?: boolean; accessibilityLabel?: string; value?: T | readonly T[]; onValueChange?: (value: T) => void | (value: T[]) => void; defaultValue?: T | readonly T[]; orientation?: "both" | "horizontal" | "vertical"
-Markdown (from @hozo/ui/markdown): children: string
+Markdown (from @hozo/ui/markdown): children: string; onLinkPress?: (href: string) => void
 Menu: items: readonly MenuItem[]; trigger: ReactNode; accessibilityLabel?: string; defaultOpen?: boolean
 NativeSelect: options: readonly NativeSelectOption[]; accessibilityLabel?: string; accessibilityLabelledBy?: string; value?: string; onValueChange?: (value: string) => void; placeholder?: string; aria-invalid?: boolean; disabled?: boolean; name?: string; defaultValue?: string; id?: string; aria-describedby?: string; aria-required?: boolean; onFocus?: () => void; onBlur?: () => void; cancelLabel?: string
 OtpInput: accessibilityLabel: string; length?: number; value?: string; defaultValue?: string; onChange?: (value: string) => void; onComplete?: (value: string) => void; type?: "number" | "text"; mask?: boolean; autoFocus?: boolean; disabled?: boolean; readOnly?: boolean; showCaret?: boolean
