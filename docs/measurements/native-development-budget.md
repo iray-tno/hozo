@@ -1,5 +1,27 @@
 # Native development bundle allowance
 
+## 565,000: links inside Native text (#2598)
+
+The Pages builds use Metro's iOS development bundle for the same Native demo.
+The metric is the sum of Hozo's module lengths (UTF-16 code units).
+
+| Main | Pages run | Hozo modules |
+| --- | --- | ---: |
+| `f5714fb4`, before inline links | [47668782980](https://github.com/iray-tno/hozo/actions/runs/47668782980) | 562,530 |
+| `763a47da`, with inline links | [47702645707](https://github.com/iray-tno/hozo/actions/runs/47702645707) | 563,851 |
+
+#2598 is the only merge between those runs. Native Link recognizes a Text
+ancestor, selects the nested Text host and adapts its props there. The
+development bundle grew by 1,321 units; the failing run reported no watched
+facade barrel, Skia leak, or whole-bundle size failure. The previous ceiling
+rejected it by 851. A fresh Windows bundle with one worker reproduced
+563,851 exactly. The new ceiling leaves 1,149 units.
+The full Native demo check also passed, including the separate Canvas
+bundle. The matched Android production-screen increment was unchanged
+from the green Pages run: 6,285 raw and 1,414 gzip bytes. The 5 MB
+whole-bundle guard and production limits of 8,000 raw and 3,000 gzip bytes
+remain unchanged.
+
 ## 563,000: a caller's text classes on Native (#2569)
 
 Raised with maintainer approval. On React Native a caller's text classes on
