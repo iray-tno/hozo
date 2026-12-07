@@ -1274,6 +1274,15 @@ adb logcat -d -v epoch -s ReactNativeJS:I HozoSpeech:I | tr -d '\r' | node --eva
       console.log(`::warning::the census table columns did not line up on the device: ${tableLayout}`)
     }
   }
+  // Decision 016 rests on this: a link inside text is a span, and TalkBack
+  // should say the paragraph holds one. Reported, not gated, until a person
+  // has read the first run.
+  const linkSpeech = heard["paragraph-link"]
+  if (linkSpeech === undefined) {
+    console.log("::warning::the census walk did not reach the paragraph with a link")
+  } else if (!linkSpeech.some((said) => /\blinks?\b/i.test(said))) {
+    console.log("::warning::TalkBack did not mention a link in the paragraph that holds one (decision 016)")
+  }
   if (Object.keys(heard).length === 0) console.log("::warning::the census walk logged no steps")
 ' "$census_since" || echo "::warning::could not read the census walk"
 
