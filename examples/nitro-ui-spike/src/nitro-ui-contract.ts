@@ -271,6 +271,12 @@ export interface ScrollViewProps extends BaseViewProps {
   children?: ReactNode
 }
 
+/** The only child a `ScrollView` takes; Android throws on any other. */
+export interface ScrollViewContentProps extends BaseViewProps {
+  style?: SharedStyleProps
+  children?: ReactNode
+}
+
 export type ColorScheme = 'light' | 'dark' | undefined
 
 export interface SafeAreaInsets {
@@ -323,4 +329,8 @@ export function Image(props: ImageProps) {
 
 export function ScrollView(props: ScrollViewProps) {
   return createElement('nitro-scroll-view', props, props.children)
+}
+
+export function ScrollViewContent(props: ScrollViewContentProps) {
+  return createElement('nitro-scroll-view-content', props, props.children)
 }
