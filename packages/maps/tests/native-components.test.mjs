@@ -28,7 +28,7 @@ const mapRef = {
   unproject: async () => [1, 2],
   queryRenderedFeatures: async (...args) => {
     queries.push(args)
-    return []
+    return [{ id: 1 }, { id: 1 }]
   },
 }
 const host = (name) =>
@@ -129,7 +129,7 @@ test('Map hands the binding its label and gives callbacks the payload, not the e
   assert.equal(map.props.onRegionIsChanging, undefined)
 
   // The ref's query takes the Web shapes and picks the binding's overload.
-  await ref.current.queryRenderedFeatures()
+  assert.deepEqual(await ref.current.queryRenderedFeatures(), [{ id: 1 }])
   await ref.current.queryRenderedFeatures([5, 6], { layers: ['a'] })
   await ref.current.queryRenderedFeatures([
     [0, 0],
@@ -149,6 +149,16 @@ test('Map hands the binding its label and gives callbacks the payload, not the e
   assert.deepEqual(await ref.current.getCenter(), [1, 2])
 })
 
+test('a className reaches the binding as style, ahead of the style prop', () => {
+  const renderer = render(
+    h(maps.Map, { accessibilityLabel: 'Map', className: 'flex-1', style: { height: 200 } }),
+  )
+  const map = renderer.root.findByType('BindingMap')
+  assert.equal(map.props.className, undefined)
+  assert.ok(Array.isArray(map.props.style))
+  assert.deepEqual(map.props.style.at(-1), { height: 200 })
+})
+
 test('a source press reaches the app with its features', () => {
   const presses = []
   const renderer = render(
@@ -162,8 +172,13 @@ test('a source press reaches the app with its features', () => {
   const source = renderer.root.findByType('BindingGeoJSONSource')
   assert.equal(source.props.id, 'stations')
   assert.deepEqual(source.props.hitbox, { top: 4 })
-  source.props.onPress(wrap({ lngLat: [1, 2], point: [3, 4], features: [{ id: 7 }] }))
-  assert.deepEqual(presses, [{ lngLat: [1, 2], point: [3, 4], features: [{ id: 7 }] }])
+  // MapLibre Native returns a feature once per tile; on an emulator one
+  // polygon came back four times. The app gets it once, as on Web.
+  const square = { type: 'Feature', properties: { name: 'Square' }, geometry: null }
+  source.props.onPress(
+    wrap({ lngLat: [1, 2], point: [3, 4], features: [{ id: 7 }, { id: 7 }, square, square] }),
+  )
+  assert.deepEqual(presses, [{ lngLat: [1, 2], point: [3, 4], features: [{ id: 7 }, square] }])
 })
 
 test('a marker press reaches the app as { id, lngLat }', () => {

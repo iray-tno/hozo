@@ -1161,6 +1161,9 @@ importers:
 
   packages/maps:
     dependencies:
+      '@hozo/engine':
+        specifier: workspace:^
+        version: link:../engine
       '@maplibre/maplibre-gl-style-spec':
         specifier: ^27.1.0
         version: 27.1.0

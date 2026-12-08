@@ -55,7 +55,8 @@
   },
   "dependencies": {
     "@maplibre/maplibre-gl-style-spec": "^27.1.0",
-    "@types/geojson": "^7946.0.16"
+    "@types/geojson": "^7946.0.16",
+    "@hozo/engine": "workspace:^"
   },
   "peerDependencies": {
     "react": "^19.0.0",

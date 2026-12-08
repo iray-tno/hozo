@@ -4,6 +4,7 @@
 // required `accessibilityLabel`, and a development warning for style that
 // MapLibre Native will not draw.
 
+import { hozoClasses } from '@hozo/engine/project'
 import {
   Camera as BindingCamera,
   GeoJSONSource as BindingGeoJSONSource,
@@ -17,6 +18,7 @@ import {
   RasterSource as BindingRasterSource,
   VectorSource as BindingVectorSource,
 } from '@maplibre/maplibre-react-native'
+import type { Feature } from 'geojson'
 import {
   type ComponentProps,
   type ReactElement,
@@ -47,12 +49,32 @@ import type {
 
 type Wrapped<T> = { nativeEvent: T }
 
+/**
+ * MapLibre Native, like maplibre-gl, returns a feature once per tile it is
+ * drawn in: on an Android emulator one polygon came back four times. The
+ * Web half keeps one entry per feature, so this half does too.
+ */
+function uniqueFeatures(features: Feature[]): Feature[] {
+  const seen = new Set<string>()
+  return features.filter((feature) => {
+    const key =
+      feature.id !== undefined
+        ? JSON.stringify(['id', feature.id])
+        : JSON.stringify([feature.properties, feature.geometry])
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
 function pressOf(event: Wrapped<PressEvent>): PressEvent {
   const { lngLat, point } = event.nativeEvent
   return { lngLat, point }
 }
 
 export type MapProps = BaseMapProps & {
+  /** Resolved through the project's class map, as on every Native Hozo component. */
+  className?: string
   style?: StyleProp<ViewStyle>
   children?: ReactNode
   ref?: Ref<MapRef>
@@ -68,6 +90,8 @@ function MapView({
   onDidFinishLoadingMap,
   onDidFailLoadingMap,
   children,
+  className,
+  style,
   ...props
 }: MapProps) {
   const inner = useRef<BindingMapRef>(null)
@@ -85,12 +109,17 @@ function MapView({
       getViewState: () => map().getViewState(),
       project: (lngLat) => map().project(lngLat),
       unproject: (point) => map().unproject(point),
-      queryRenderedFeatures: (at, options) => {
-        if (at === undefined) return map().queryRenderedFeatures(options)
-        if (Array.isArray(at[0])) {
-          return map().queryRenderedFeatures(at as [[number, number], [number, number]], options)
-        }
-        return map().queryRenderedFeatures(at as [number, number], options)
+      queryRenderedFeatures: async (at, options) => {
+        const features =
+          at === undefined
+            ? await map().queryRenderedFeatures(options)
+            : Array.isArray(at[0])
+              ? await map().queryRenderedFeatures(
+                  at as [[number, number], [number, number]],
+                  options,
+                )
+              : await map().queryRenderedFeatures(at as [number, number], options)
+        return uniqueFeatures(features)
       },
     }
   }, [])
@@ -100,6 +129,7 @@ function MapView({
     <BindingMap
       ref={inner}
       {...props}
+      style={className ? [hozoClasses(className), style] : style}
       onPress={onPress && ((event: Wrapped<PressEvent>) => onPress(pressOf(event)))}
       onLongPress={onLongPress && ((event: Wrapped<PressEvent>) => onLongPress(pressOf(event)))}
       onRegionWillChange={region(onRegionWillChange)}
@@ -125,7 +155,7 @@ function sourcePress(onPress: PressableSourceProps['onPress']) {
     onPress &&
     ((event: Wrapped<Parameters<NonNullable<PressableSourceProps['onPress']>>[0]>) => {
       const { lngLat, point, features } = event.nativeEvent
-      onPress({ lngLat, point, features })
+      onPress({ lngLat, point, features: uniqueFeatures(features) })
     })
   )
 }

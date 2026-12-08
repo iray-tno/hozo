@@ -436,8 +436,10 @@ const PACKAGES = {
     // RFC 022 (#2620). Both engines are optional peers: Web draws with
     // `maplibre-gl`, Native with `@maplibre/maplibre-react-native`, and an app
     // installs only the one its platform loads. The style spec is a real
-    // dependency because the public types are its types.
+    // dependency because the public types are its types. The Native `Map`
+    // resolves its `className` through `@hozo/engine/project`, as media does.
     dependencyOverrides: {
+      '@hozo/engine': 'workspace:^',
       '@maplibre/maplibre-gl-style-spec': '^27.1.0',
       '@types/geojson': '^7946.0.16',
     },
