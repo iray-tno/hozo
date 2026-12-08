@@ -37,7 +37,24 @@ const packages = path.join(workspaceRoot(), 'packages')
  * Kept as a list rather than as a looser test, so adding to it is a
  * decision someone writes down.
  */
+// RFC 022 lands the Native map components in the layer after the Web ones
+// (#2620). These go when they do; the test below fails until they have.
+const MAPS_NATIVE_PENDING =
+  'The Native map components are the next pull request of RFC 022 (#2620).'
+
 const WEB_ONLY = new Map([
+  ['@hozo/maps:Camera', MAPS_NATIVE_PENDING],
+  ['@hozo/maps:GeoJSONSource', MAPS_NATIVE_PENDING],
+  ['@hozo/maps:ImageSource', MAPS_NATIVE_PENDING],
+  ['@hozo/maps:Images', MAPS_NATIVE_PENDING],
+  ['@hozo/maps:Layer', MAPS_NATIVE_PENDING],
+  ['@hozo/maps:LayerProps', MAPS_NATIVE_PENDING],
+  ['@hozo/maps:Map', MAPS_NATIVE_PENDING],
+  ['@hozo/maps:MapProps', MAPS_NATIVE_PENDING],
+  ['@hozo/maps:Marker', MAPS_NATIVE_PENDING],
+  ['@hozo/maps:RasterDEMSource', MAPS_NATIVE_PENDING],
+  ['@hozo/maps:RasterSource', MAPS_NATIVE_PENDING],
+  ['@hozo/maps:VectorSource', MAPS_NATIVE_PENDING],
   [
     '@hozo/canvas:renderCanvas2D',
     'The Canvas 2D renderer is a browser implementation detail; Native renders through Skia.',
