@@ -487,6 +487,16 @@ for (const [page, element] of [
     ],
   )
 }
+// A component page's `storybook:` frontmatter becomes links under its title,
+// into the Storybook deployed beside the site (storybook-links.test.mjs checks
+// that the stories exist).
+{
+  const dialog = readFileSync(path.join(dist, 'docs', 'components', 'dialog', 'index.html'), 'utf8')
+  checks.push([
+    dialog.includes('href="/hozo/storybook/?path=/story/ui-gallery--dialog-open"'),
+    'docs components/dialog: no Storybook link to the open dialog under the title',
+  ])
+}
 // The React Native line under each preview, from the compiler's verdict
 // (#1165). The bottom sheet still lists classes Native drops, but no longer
 // its grabber: that was a `before:` box until it became a box of its own
