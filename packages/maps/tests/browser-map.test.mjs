@@ -143,7 +143,17 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
   // The label a screen reader gets is the app's, not maplibre-gl's "Map".
   assert.equal(await page.getAttribute('canvas', 'aria-label'), 'A red square on white')
 
-  // The source and its layer were added, in that order, once.
+  // The source and its layer were added, in that order, once. `load` fires
+  // before the children's effects add them and before their tiles are drawn,
+  // so wait for the feature to be drawn (#2627 failed once on CI without it).
+  await page.waitForFunction(
+    () =>
+      window.mapRef.current
+        .queryRenderedFeatures(undefined, { layers: ['shape-fill'] })
+        .then((fs) => fs.length > 0),
+    null,
+    { timeout: 30000 },
+  )
   assert.deepEqual(
     await page.evaluate(() =>
       window.mapRef.current
