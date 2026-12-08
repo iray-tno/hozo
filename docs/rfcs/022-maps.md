@@ -124,7 +124,11 @@ a label, but nothing exposes what is on the map.
 
 1. The binding on React Native 0.87 or later, on an Android emulator: a
    map, a GeoJSON layer, a marker and a press. If this fails, the Native
-   half is `blocked-upstream` and the Web half ships alone.
+   half is `blocked-upstream` and the Web half ships alone. **Holds, except
+   markers:** on React Native 0.88 the map, the layer, the label and the
+   source press work, but a `Marker` is neither pressable nor in the
+   accessibility tree
+   ([measurement](../measurements/maps-android.md)).
 2. `maplibre-gl` in the headless browsers the test suite runs, which need
    WebGL from a software renderer. **Holds:** Chrome with SwiftShader
    (`--use-angle=swiftshader`) draws and queries features, offline, from an
@@ -137,6 +141,6 @@ a label, but nothing exposes what is on the map.
 | --- | --- |
 | Style types, Native style check, generated table | Implemented |
 | Web components | `Map`, `Camera`, the five sources, `Layer`, `Marker`, `Images`, against real maplibre-gl in headless Chrome (`tests/browser-map.test.mjs`) |
-| Native components | The same set over the binding, tested against a recorded stand-in for it (`tests/native-components.test.mjs`); not yet run on an emulator |
+| Native components | The same set over the binding, tested against a recorded stand-in for it (`tests/native-components.test.mjs`), and run on an Android emulator |
 | Accessibility list | Not started |
-| Measurements (§6) | Not started |
+| Measurements (§6) | 1: holds except markers ([Android](../measurements/maps-android.md)). 2: holds. 3: not started |

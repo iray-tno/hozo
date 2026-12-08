@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Hozo Maps Probe",
+    "slug": "hozo-maps-native-probe",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "newArchEnabled": true,
+    "android": {
+      "package": "dev.hozo.mapsnativeprobe"
+    },
+    "ios": {
+      "bundleIdentifier": "dev.hozo.mapsnativeprobe"
+    },
+    "plugins": ["@maplibre/maplibre-react-native"]
+  }
+}
