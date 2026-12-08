@@ -1283,6 +1283,17 @@ adb logcat -d -v epoch -s ReactNativeJS:I HozoSpeech:I | tr -d '\r' | node --eva
   } else if (!linkSpeech.some((said) => /\blinks?\b/i.test(said))) {
     console.log("::warning::TalkBack did not mention a link in the paragraph that holds one (decision 016)")
   }
+  // #1643: after `scrollToLine` moves a 4000-line windowed CodeBlock, the
+  // line it jumped to should be what TalkBack reads -- a line in the new
+  // viewport, focused and read. Reported, not gated, like the rest.
+  for (const [step, entry] of [["code-first", 1], ["code-deep", 2500], ["code-last", 4000]]) {
+    const said = heard[step]
+    if (said === undefined) {
+      console.log(`::warning::the census walk did not reach ${step}`)
+    } else if (!said.some((text) => new RegExp(`\\bEntry ${entry}\\b`).test(text))) {
+      console.log(`::warning::TalkBack did not read Entry ${entry} after scrollToLine (${step}, #1643)`)
+    }
+  }
   if (Object.keys(heard).length === 0) console.log("::warning::the census walk logged no steps")
 ' "$census_since" || echo "::warning::could not read the census walk"
 

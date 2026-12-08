@@ -1,5 +1,35 @@
 # Native development bundle allowance
 
+## 605,000: a windowed CodeBlock on the census screen (#1643)
+
+The TalkBack census walk now draws a 4000-line windowed `CodeBlock` and
+moves through it with `scrollToLine`, so the job can check that a line far
+past the mounted window is focused and read. The demo had never drawn a
+`CodeBlock`, so its whole stack entered the measured bundle at once.
+
+Measured locally (Windows, Metro development bundle, one worker):
+
+| Branch | Hozo modules |
+| --- | ---: |
+| `scrollToLine` alone, no CodeBlock on screen | 563,896 |
+| with the census CodeBlock | 601,342 |
+
+Of the +37,446, the CodeBlock stack is 35,594:
+
+| Module | Length |
+| --- | ---: |
+| `patterns/code-block.native` | 13,216 |
+| `typography/code-lines.native` | 7,997 |
+| `typography/code/model` | 5,608 |
+| `patterns/code-copy.native` | 3,505 |
+| `typography/code/reuse` | 2,777 |
+| `patterns/code-block-types` | 1,661 |
+| `patterns/code-clipboard` | 830 |
+
+An app that draws a `CodeBlock` already loads these. What grew is what the
+census screen measures, as with the Breadcrumb #2433 put on it. No facade
+barrel returned. The new ceiling leaves 3,658 units.
+
 ## 565,000: links inside Native text (#2598)
 
 The Pages builds use Metro's iOS development bundle for the same Native demo.
