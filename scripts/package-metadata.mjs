@@ -432,6 +432,46 @@ const PACKAGES = {
     exports: { '.': './dist/index.js' },
     keywords: ['vite', 'vite-plugin', 'react-native', 'react-native-web'],
   },
+  maps: {
+    // RFC 022 (#2620). Both engines are optional peers: Web draws with
+    // `maplibre-gl`, Native with `@maplibre/maplibre-react-native`, and an app
+    // installs only the one its platform loads. The style spec is a real
+    // dependency because the public types are its types.
+    dependencyOverrides: { '@maplibre/maplibre-gl-style-spec': '^27.1.0' },
+    description:
+      'Interactive MapLibre maps on Web and Native from one description, with a list a screen reader can walk.',
+    exports: { '.': './dist/index.js' },
+    native: true,
+    peerOverrides: {
+      'maplibre-gl': '>=6.21.0 <7',
+      '@maplibre/maplibre-react-native': '>=11.5.2 <12',
+    },
+    peerMetadataOverrides: {
+      'maplibre-gl': { optional: true },
+      '@maplibre/maplibre-react-native': { optional: true },
+    },
+    keywords: ['react-native', 'react', 'maps', 'maplibre', 'geojson', 'accessibility'],
+    initial: {
+      name: '@hozo/maps',
+      type: 'module',
+      scripts: {
+        build: 'node ../../scripts/clean-package-dist.mjs && tsc -p .',
+        typecheck: 'tsc -p . --noEmit',
+        test: 'tsc -p tsconfig.test.json && node --test --test-concurrency=1 .test-build/*.test.js',
+        'generate:native-style-support': 'node scripts/generate-native-style-support.mjs',
+      },
+      peerDependencies: { react: '^19.0.0', 'react-native': '>=0.87' },
+      peerDependenciesMeta: { 'react-native': { optional: true } },
+      devDependencies: {
+        '@maplibre/maplibre-react-native': '11.5.2',
+        '@types/node': '26.2.0',
+        '@types/react': '^19.2.18',
+        'maplibre-gl': '6.21.0',
+        react: '^19.2.8',
+        'react-native': '^0.87.1',
+      },
+    },
+  },
   'nitro-ui': {
     // Experimental (#2611): the Rolldown plugin `nitro-ui-bundler` loads from
     // `app.json`. No peer on NitroUI itself: the plugin only emits imports of
