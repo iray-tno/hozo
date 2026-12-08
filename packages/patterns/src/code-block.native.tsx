@@ -1,4 +1,5 @@
 import { useHozoMessage } from '@hozo/behaviors'
+import { type HozoFocusTarget, moveAccessibilityFocus } from '@hozo/behaviors/native'
 import { HozoTextSizeContext } from '@hozo/engine'
 import { hozoClasses } from '@hozo/engine/project'
 import {
@@ -9,7 +10,7 @@ import {
   useNormalizedCodeLines,
 } from '@hozo/typography/code/lines/native'
 import { codeText, widestCodeLine } from '@hozo/typography/code/model'
-import { useContext } from 'react'
+import { type ComponentRef, useCallback, useContext, useImperativeHandle, useRef } from 'react'
 import {
   FlatList,
   ScrollView,
@@ -66,6 +67,40 @@ export interface CodeBlockProps extends CodeBlockOptions {
   captionStyle?: StyleProp<TextStyle>
 }
 
+type MountedLines = Map<number, ComponentRef<typeof Text>[]>
+
+function lastCopy(mounted: MountedLines, index: number) {
+  return mounted.get(index)?.at(-1)
+}
+
+/**
+ * About half a second of frames. A line scrolled to in a windowed block
+ * mounts a frame or two after the scroll; one that never mounts (the block
+ * went away) is given up on rather than waited for.
+ */
+const FOCUS_FRAMES = 30
+
+/**
+ * Accessibility focus to line `index` as soon as it is mounted. Focus lands
+ * on the line's Text, which reads it, and a screen reader's next swipe goes
+ * on from there.
+ *
+ * `current` says whether this jump is still the latest. A jump made before
+ * the line mounted and then overtaken by another must not land late: focus
+ * would go back to a line the caller has moved on from.
+ */
+function focusOnceMounted(mounted: MountedLines, index: number, current: () => boolean, frame = 0) {
+  if (!current()) return
+  const node = lastCopy(mounted, index)
+  if (node) {
+    // A Text is a host view like the View the mover is typed for.
+    moveAccessibilityFocus(node as unknown as HozoFocusTarget)
+    return
+  }
+  if (frame < FOCUS_FRAMES)
+    requestAnimationFrame(() => focusOnceMounted(mounted, index, current, frame + 1))
+}
+
 export function CodeBlock(props: CodeBlockProps) {
   if (props.hozoCodeBlockStyle && props.className !== undefined)
     throw new Error('Prepared CodeBlock styles must consume className')
@@ -88,6 +123,26 @@ export function CodeBlock(props: CodeBlockProps) {
   const { title, name } = codeBlockLabels(props, message('hozo.code.label'))
   const lines = useNormalizedCodeLines(props.lines, props.tabSize)
   const start = codeLineStart(props.lineNumbers)
+  // What `scrollToLine` needs: the scroller, and each line's Text while it
+  // is mounted, to put accessibility focus on.
+  const list = useRef<FlatList<(typeof lines)[number]>>(null)
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
+  const linesView = useRef<ComponentRef<typeof View>>(null)
+  // Every mounted copy of a line, oldest first. The widest line has a hidden
+  // copy that mounts before the list (it is drawn first), so the last copy is
+  // the one on screen.
+  const mounted = useRef(new Map<number, ComponentRef<typeof Text>[]>())
+  const jumps = useRef(0)
+  const lineRef = useCallback((index: number, node: ComponentRef<typeof Text>) => {
+    const copies = mounted.current.get(index) ?? []
+    copies.push(node)
+    mounted.current.set(index, copies)
+    return () => {
+      const left = (mounted.current.get(index) ?? []).filter((copy) => copy !== node)
+      if (left.length) mounted.current.set(index, left)
+      else mounted.current.delete(index)
+    }
+  }, [])
   const hasMarks = lines.some((line) => line.mark)
   const gutter = Boolean(props.lineNumbers || hasMarks)
   const rootClassStyle = props.hozoCodeBlockStyle
@@ -108,6 +163,7 @@ export function CodeBlock(props: CodeBlockProps) {
   }
   const rows = useCodeLineRows({
     lines,
+    lineRef,
     tabSize: props.tabSize,
     theme: props.theme,
     wrap: props.wrap,
@@ -186,9 +242,53 @@ export function CodeBlock(props: CodeBlockProps) {
       : undefined,
   })
   const windowed = codeBlockWindowed(props, rows.lines.length)
-  const whole = <View style={rows.style}>{rows.lines.map(rows.renderLine)}</View>
+  const count = rows.lines.length
+  useImperativeHandle(
+    props.ref,
+    () => ({
+      scrollToLine(line: number) {
+        if (count === 0) return
+        const index = Math.min(Math.max(Math.round(line) - start, 0), count - 1)
+        if (windowed) {
+          list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false })
+        } else {
+          const node = lastCopy(mounted.current, index)
+          const scroll = scroller.current
+          const drawn = linesView.current
+          if (node && scroll && drawn) {
+            node.measureLayout(drawn, (_x, y, _width, height) => {
+              scroll.scrollTo({
+                y: Math.max(0, y + height / 2 - (props.maxHeight ?? 0) / 2),
+                animated: false,
+              })
+            })
+          }
+        }
+        jumps.current += 1
+        const jump = jumps.current
+        focusOnceMounted(mounted.current, index, () => jumps.current === jump)
+      },
+    }),
+    [count, start, windowed, props.maxHeight],
+  )
+  const whole = (
+    <View ref={linesView} style={rows.style}>
+      {rows.lines.map(rows.renderLine)}
+    </View>
+  )
   const content = windowed ? (
     <FlatList
+      ref={list}
+      // Lines differ in height when they wrap or are styled, so there is no
+      // `getItemLayout`: a line past the mounted ones is reached by jumping
+      // to its estimated offset, then to the line once its neighbours are
+      // measured.
+      onScrollToIndexFailed={({ index, averageItemLength }) => {
+        list.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })
+        requestAnimationFrame(() =>
+          list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false }),
+        )
+      }}
       data={rows.lines}
       keyExtractor={(_, index) => String(index)}
       renderItem={({ item, index }) => rows.renderLine(item, index)}
@@ -202,7 +302,7 @@ export function CodeBlock(props: CodeBlockProps) {
   ) : props.maxHeight === undefined ? (
     whole
   ) : (
-    <ScrollView style={{ maxHeight: props.maxHeight }} nestedScrollEnabled>
+    <ScrollView ref={scroller} style={{ maxHeight: props.maxHeight }} nestedScrollEnabled>
       {whole}
     </ScrollView>
   )

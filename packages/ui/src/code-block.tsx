@@ -1,7 +1,7 @@
 import { cx } from '@hozo/core'
 import { type CodeBlockProps, CodeBlock as PatternCodeBlock } from '@hozo/patterns'
 
-export type { CodeBlockProps } from '@hozo/patterns'
+export type { CodeBlockHandle, CodeBlockProps } from '@hozo/patterns'
 
 const frame =
   'relative flex w-full flex-col overflow-hidden rounded-hozo-surface border border-hozo-border bg-hozo-surface text-sm text-hozo-text-body shadow-hozo-surface'

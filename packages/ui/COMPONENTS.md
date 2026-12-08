@@ -17,7 +17,7 @@ Button: tone?: "accent" | "danger" | "neutral" | "quiet"; size?: "md" | "sm"; ch
 Calendar: accessibilityLabel?: string; range?: boolean; value?: CalendarDate | CalendarRange; onChange?: (date: CalendarDate) => void | (range: CalendarRange) => void; defaultMonth?: CalendarMonth; month?: CalendarMonth; onMonthChange?: (month: CalendarMonth) => void; min?: CalendarDate; max?: CalendarDate; locale?: string; firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6; today?: CalendarDate; weeks?: number; autoFocus?: boolean; previousMonthLabel?: string; nextMonthLabel?: string; todayLabel?: string; renderDay?: (day: CalendarDay) => ReactNode; rangeStartLabel?: string; rangeEndLabel?: string
 Card: children?: ReactNode; flat?: boolean
 Checkbox: accessibilityLabel?: string; children?: ReactNode; disabled?: boolean; checked?: "mixed" | boolean; defaultChecked?: "mixed" | boolean; onCheckedChange?: (checked: boolean) => void
-CodeBlock: lines: string | readonly CodeLine[]; title?: string; language?: string; accessibilityLabel?: string; lineNumbers?: boolean | { start: number; }; wrap?: boolean; tabSize?: number; theme?: string; copy?: boolean | { text: string; }; maxHeight?: number; windowing?: "auto" | "off" | "on"
+CodeBlock: lines: string | readonly CodeLine[]; ref?: ((instance: CodeBlockHandle | null) => void | (() => VoidOrUndefinedOnly)) | RefObject<CodeBlockHandle | null>; title?: string; language?: string; accessibilityLabel?: string; lineNumbers?: boolean | { start: number; }; wrap?: boolean; tabSize?: number; theme?: string; copy?: boolean | { text: string; }; maxHeight?: number; windowing?: "auto" | "off" | "on"
 CodeClipboardProvider: value: CodeClipboard; children: ReactNode
 ColorPicker: accessibilityLabel: string; value?: string; defaultValue?: string; onChange?: (hex: string) => void; presets?: readonly string[]; alpha?: boolean; showEyeDropper?: boolean; disabled?: boolean
 Combobox: options: readonly ComboboxOption<T>[]; accessibilityLabel?: string; value?: T; onValueChange?: (value: T) => void; autocomplete?: "both" | "list" | "none"; match?: "contains" | "starts"; placeholder?: string; defaultOpen?: boolean; aria-invalid?: "false" | "grammar" | "spelling" | "true" | boolean; emptyMessage?: ReactNode
@@ -84,6 +84,7 @@ CalendarDay: { date: CalendarDate; outside: boolean; selected: boolean; rangeSta
 CalendarMonth: { year: number; month: number }
 CalendarRange: { start: CalendarDate; end: CalendarDate }
 CalendarTime: { hour: number; minute: number; second?: number }
+CodeBlockHandle: { scrollToLine: (line: number) => void }
 CodeClipboard: { writeText: (text: string) => void | Promise<void> }
 CodeLine: { tokens: string | readonly CodeToken[]; mark?: "del" | "ins" | "mark" }
 CodeToken: { text: string; color?: string | Readonly<Record<string, string>>; italic?: boolean; bold?: boolean; underline?: boolean }

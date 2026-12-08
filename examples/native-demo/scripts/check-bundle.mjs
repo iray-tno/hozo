@@ -223,6 +223,16 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // 562,530 before and 563,851 with inline links, with no watched barrel or
 // Skia added. Keep 1,149 units of room; the whole-bundle ceiling and the
 // production increment limit are unchanged. See the measurement notes.
+//
+// Raised to 605 KB with maintainer approval for #1643: the census walk now
+// draws a 4000-line windowed CodeBlock, which TalkBack is sent through with
+// `scrollToLine`. The demo had never loaded CodeBlock, so its whole stack
+// arrived at once: 563,896 to 601,342 (+37,446), of which 35,594 is CodeBlock
+// and code lines (code-block.native 13,216, code-lines.native 7,997,
+// code/model 5,608, code-copy.native 3,505, code/reuse 2,777,
+// code-block-types 1,661, code-clipboard 830). An app that draws a CodeBlock
+// already loads these; what grew is what this screen measures, as with the
+// Breadcrumb #2433 added to the census. No barrel returned. This leaves 3,658.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
@@ -236,8 +246,8 @@ const hozoBytes = (() => {
 })()
 expect(hozoBytes > 0, "Hozo's own modules were found in the bundle by name")
 expect(
-  hozoBytes < 565_000,
-  `Hozo's modules stay below 565 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
+  hozoBytes < 605_000,
+  `Hozo's modules stay below 605 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
 )
 
 // The cause behind the six raises above, watched directly rather than

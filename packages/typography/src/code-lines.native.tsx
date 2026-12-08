@@ -3,7 +3,7 @@ import { useHozoMessage } from '@hozo/behaviors'
 import { HozoTextSizeContext, hozoSplitTextStyle } from '@hozo/engine'
 import { useHozoDark } from '@hozo/engine/generated/environment'
 import { hozoClasses } from '@hozo/engine/project'
-import { type ReactNode, useContext } from 'react'
+import { type ComponentRef, type ReactNode, useContext } from 'react'
 import {
   type StyleProp,
   StyleSheet,
@@ -61,6 +61,14 @@ export interface CodeLinesProps {
    * index, as `codeRowKey` gives it. Without it, a gutter's rows are not reused.
    */
   gutterKey?: string
+  /**
+   * @internal Each line's Text as it mounts, returning what to do when it
+   * unmounts, so CodeBlock can move accessibility focus to a line it scrolled
+   * to. A line can be mounted twice -- CodeBlock draws its widest line again,
+   * hidden -- so the cleanup is per node rather than per index. Must be
+   * stable: rows are reused, and a row keeps the callback it was drawn with.
+   */
+  lineRef?: (index: number, node: ComponentRef<typeof Text>) => () => void
 }
 
 export const CODE_MARK_FACTS: readonly CodeMarkFacts[] = [undefined, 'ins', 'del', 'mark'].map(
@@ -200,6 +208,12 @@ export function useCodeLineRows(props: CodeLinesProps): CodeLineRows {
       <View key={index} style={[{ flexDirection: 'row', minHeight: lineHeight }, lineBox]}>
         {props.renderGutter?.(line, index)}
         <Text
+          ref={
+            props.lineRef
+              ? (node: ComponentRef<typeof Text> | null) =>
+                  node ? props.lineRef?.(index, node) : undefined
+              : undefined
+          }
           accessible
           // Code is text to copy. A line, not the block: each line is its own
           // Text so it can be windowed and marked, and React Native selects

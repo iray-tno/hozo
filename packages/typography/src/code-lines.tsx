@@ -12,6 +12,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -48,6 +49,12 @@ export interface CodeLinesProps {
    * the visible ones are mounted; CodeBlock decides when (#1380).
    */
   scroller?: RefObject<HTMLElement | null>
+  /**
+   * @internal Filled with where a line starts in `scroller`'s content, so
+   * CodeBlock can scroll to a line that is not mounted. Only the window
+   * knows: it holds the measured and estimated line heights.
+   */
+  lineOffset?: RefObject<((index: number) => number | undefined) | null>
 }
 
 const hidden: CSSProperties = {
@@ -163,7 +170,16 @@ function useLineWindow(count: number, scroller: RefObject<HTMLElement | null> | 
     }
   }, [scroller, update])
 
-  if (!scroller) return { code, range: all, leading: 0, trailing: 0 }
+  /** Where line `index` starts in the scroller's content, measured or estimated. */
+  const offsetOf = (index: number) => {
+    const root = scroller?.current
+    const list = code.current
+    if (!root || !list) return undefined
+    const origin =
+      list.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop
+    return origin + metrics.offsetAt(index)
+  }
+  if (!scroller) return { code, range: all, leading: 0, trailing: 0, offsetOf }
   // Fewer lines than before can leave the window past the end until the
   // next update; draw what exists.
   const first = Math.max(0, Math.min(range.first, count - 1))
@@ -173,6 +189,7 @@ function useLineWindow(count: number, scroller: RefObject<HTMLElement | null> | 
     range: { first, last },
     leading: count ? metrics.offsetAt(first) : 0,
     trailing: count ? Math.max(0, metrics.offsetAt(count) - metrics.offsetAt(last + 1)) : 0,
+    offsetOf,
   }
 }
 
@@ -185,6 +202,7 @@ export function CodeLines(props: CodeLinesProps) {
     mark: message('hozo.code.highlighted'),
   }
   const shown = useLineWindow(lines.length, props.scroller)
+  useImperativeHandle(props.lineOffset, () => shown.offsetOf)
   const renderLine = useCodeRows(
     lines,
     props.renderGutter && props.gutterKey === undefined

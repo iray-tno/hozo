@@ -46,7 +46,7 @@ export {
   type HozoCardProps as CardProps,
   type HozoCardProps,
 } from './card.tsx'
-export { CodeBlock, type CodeBlockProps } from './code-block.tsx'
+export { CodeBlock, type CodeBlockHandle, type CodeBlockProps } from './code-block.tsx'
 export {
   ColorPicker,
   type ColorPickerProps,

@@ -760,6 +760,12 @@
           "kind": "prop"
         },
         {
+          "name": "ref",
+          "optional": true,
+          "type": "((instance: CodeBlockHandle | null) => void | (() => VoidOrUndefinedOnly)) | RefObject<CodeBlockHandle | null>",
+          "kind": "prop"
+        },
+        {
           "name": "title",
           "optional": true,
           "type": "string",
@@ -4711,6 +4717,17 @@
           "optional": true,
           "type": "number",
           "description": "Optional, and zero when it is not there."
+        }
+      ]
+    },
+    {
+      "name": "CodeBlockHandle",
+      "fields": [
+        {
+          "name": "scrollToLine",
+          "optional": false,
+          "type": "(line: number) => void",
+          "description": "Scrolls the block until `line` is in view: the number the gutter shows, counted from `lineNumbers.start` (1 without line numbers)."
         }
       ]
     },

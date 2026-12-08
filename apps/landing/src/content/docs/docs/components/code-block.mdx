@@ -41,6 +41,26 @@ tree. Hozo supplies neither a highlighter nor a diff algorithm.
   glyphs or spoken prefixes. `{ text: 'replacement' }` overrides the copied text.
 - `className`, `lineClassName`, `gutterClassName`, `insClassName`, `delClassName`,
   `markClassName`, `captionClassName`, `copyClassName`: theme the corresponding parts.
+- `ref`: a `CodeBlockHandle`, whose `scrollToLine(line)` scrolls the block until
+  that line is in the middle of it. Windowed or not, it scrolls the same way.
+  See [Jumping to a line](#jumping-to-a-line).
+
+## Jumping to a line
+
+```tsx
+const code = useRef<CodeBlockHandle>(null)
+
+<CodeBlock ref={code} lines={log} lineNumbers maxHeight={400} />
+<Button onPress={() => code.current?.scrollToLine(error.line)}>Show the error</Button>
+```
+
+`line` is the number the gutter shows, counted from `lineNumbers.start` (1
+without line numbers). A number past either end goes to that end.
+
+On React Native, `scrollToLine` also moves screen-reader focus to the line, so
+TalkBack or VoiceOver reads it and goes on from there. The Web leaves focus
+where it is: a windowed block's lines are hidden from reading, and a script
+cannot place a screen reader's reading cursor on a line of text.
 
 Web uses the browser clipboard and hides Copy when it is unavailable. Native
 requires an application-owned clipboard connection:

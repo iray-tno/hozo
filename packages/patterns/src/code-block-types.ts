@@ -1,6 +1,24 @@
 import type { CodeLine } from '@hozo/typography/code/model'
+import type { Ref } from 'react'
+
+/** What a `ref` on `CodeBlock` gets. */
+export interface CodeBlockHandle {
+  /**
+   * Scrolls the block until `line` is in view: the number the gutter shows,
+   * counted from `lineNumbers.start` (1 without line numbers). A number past
+   * either end goes to that end.
+   *
+   * On React Native it then moves accessibility focus to the line, so a
+   * screen reader reads it and goes on from there, as a jump to a line should.
+   * The Web leaves focus where it is: a windowed block's lines are hidden from
+   * reading, and a script cannot place a screen reader's reading cursor on a
+   * line of text.
+   */
+  scrollToLine(line: number): void
+}
 
 export interface CodeBlockOptions {
+  ref?: Ref<CodeBlockHandle>
   lines: readonly CodeLine[] | string
   title?: string
   language?: string

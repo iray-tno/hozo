@@ -2,7 +2,7 @@ import { useHozoMessage } from '@hozo/behaviors'
 import { hozoScrollable } from '@hozo/engine'
 import { CodeLines, codeKey, useNormalizedCodeLines } from '@hozo/typography/code/lines'
 import { codeText } from '@hozo/typography/code/model'
-import { type CSSProperties, useId, useRef } from 'react'
+import { type CSSProperties, useId, useImperativeHandle, useRef } from 'react'
 import {
   type CodeBlockOptions,
   codeBlockLabels,
@@ -30,6 +30,13 @@ export interface CodeBlockProps extends CodeBlockOptions {
   captionStyle?: CSSProperties
 }
 
+/**
+ * How many frames `scrollToLine` re-aims for. A windowed block's estimate
+ * settles once the lines around the target are measured, which is a frame
+ * or two; past this, the block stays where the last aim put it.
+ */
+const AIM_FRAMES = 10
+
 export function CodeBlock(props: CodeBlockProps) {
   const message = useHozoMessage()
   const id = useId()
@@ -43,6 +50,43 @@ export function CodeBlock(props: CodeBlockProps) {
   const scrolls = !props.wrap || props.maxHeight !== undefined
   const scrollable = scrolls ? hozoScrollable() : undefined
   const width = `${(props.lineNumbers ? String(start + lines.length - 1).length : 0) + (hasMarks ? 2 : 0) + 1}ch`
+  const windowed = codeBlockWindowed(props, lines.length)
+  const lineOffset = useRef<((index: number) => number | undefined) | null>(null)
+  useImperativeHandle(
+    props.ref,
+    () => ({
+      scrollToLine(line: number) {
+        const root = scroller.current
+        if (!root || lines.length === 0) return
+        const index = Math.min(Math.max(Math.round(line) - start, 0), lines.length - 1)
+        const rowOf = () => root.querySelector<HTMLElement>(`[data-code-line="${index}"]`)
+        // A block with no height of its own scrolls with the page.
+        if (props.maxHeight === undefined) {
+          rowOf()?.scrollIntoView({ block: 'center' })
+          return
+        }
+        // A line that is not mounted has an estimated offset, from the lines
+        // measured so far. Scrolling there mounts and measures its
+        // neighbours, which corrects the estimate, so it is aimed again on
+        // the next frames until the line itself is drawn and centred.
+        const aim = (frame: number) => {
+          const row = rowOf()
+          const box = row?.getBoundingClientRect()
+          const top = box
+            ? box.top - root.getBoundingClientRect().top + root.scrollTop
+            : lineOffset.current?.(index)
+          if (top === undefined) return
+          const target = Math.max(0, top + (box?.height ?? 0) / 2 - root.clientHeight / 2)
+          const moved = Math.abs(root.scrollTop - target) >= 1
+          if (moved) root.scrollTop = target
+          if ((row && !moved) || frame >= AIM_FRAMES) return
+          requestAnimationFrame(() => aim(frame + 1))
+        }
+        aim(0)
+      },
+    }),
+    [lines.length, start, props.maxHeight],
+  )
   return (
     <figure
       className={props.className}
@@ -73,7 +117,8 @@ export function CodeBlock(props: CodeBlockProps) {
           {...props}
           lines={lines}
           className={undefined}
-          scroller={codeBlockWindowed(props, lines.length) ? scroller : undefined}
+          scroller={windowed ? scroller : undefined}
+          lineOffset={lineOffset}
           style={{ fontFamily: 'monospace', lineHeight: 1.5 }}
           gutterKey={codeKey([
             start,

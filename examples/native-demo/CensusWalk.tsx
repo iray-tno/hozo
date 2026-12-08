@@ -15,6 +15,8 @@
 
 import {
   Badge,
+  CodeBlock,
+  type CodeBlockHandle,
   Heading,
   Link,
   Meter,
@@ -57,7 +59,21 @@ const NAMES = [
   'table-column-header',
   'table-cell',
   'table-row-header',
+  // A 4000-line windowed CodeBlock (#1643): its first line, then a line
+  // thousands of rows past the mounted window, then its last. Each step is
+  // `scrollToLine`, which scrolls and then moves focus to the line once it is
+  // mounted, so what is heard says whether a line in the new viewport can be
+  // focused and read.
+  'code-first',
+  'code-deep',
+  'code-last',
 ] as const
+
+/**
+ * Long enough that the windowed list mounts a small part of it. Each line
+ * says its own number, so what TalkBack reads says which line it is on.
+ */
+const CODE_LINES = Array.from({ length: 4000 }, (_, at) => ({ tokens: `Entry ${at + 1}` }))
 
 /** The table's cells, row by row, for checking that its columns line up. */
 const GRID = [
@@ -117,8 +133,16 @@ function focus(target: Target | null) {
   if (tag != null) AccessibilityInfo.setAccessibilityFocus(tag)
 }
 
+/** The lines the code steps jump to: the first, one far past the window, the last. */
+const CODE_STEPS: Partial<Record<(typeof NAMES)[number], number>> = {
+  'code-first': 1,
+  'code-deep': 2500,
+  'code-last': CODE_LINES.length,
+}
+
 export default function CensusWalk() {
   const refs = useRef<Record<string, Target | null>>({})
+  const code = useRef<CodeBlockHandle>(null)
   const bind = (name: (typeof NAMES)[number]) => (node: Target | null) => {
     refs.current[name] = node
   }
@@ -144,7 +168,9 @@ export default function CensusWalk() {
           () => {
             if (cancelled) return
             console.info(`[hozo-census] ${name}`)
-            focus(refs.current[name] ?? null)
+            const line = CODE_STEPS[name]
+            if (line === undefined) focus(refs.current[name] ?? null)
+            else code.current?.scrollToLine(line)
           },
           SETTLE_MS + index * STEP_MS,
         ),
@@ -225,6 +251,7 @@ export default function CensusWalk() {
           ))}
         </TableBody>
       </Table>
+      <CodeBlock ref={code} title="Census log" lines={CODE_LINES} maxHeight={120} />
     </View>
   )
 }

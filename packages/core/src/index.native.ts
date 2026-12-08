@@ -24,6 +24,7 @@ export type { Autocomplete } from '@hozo/patterns'
 export {
   avatarInitials,
   CodeBlock,
+  type CodeBlockHandle,
   type CodeBlockProps,
   type CodeClipboard,
   CodeClipboardProvider,
