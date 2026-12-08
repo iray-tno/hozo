@@ -98,7 +98,7 @@ Everything both platforms share in the binding:
 | `Marker`, and a popup or callout | `Marker`, `Popup` | `Marker`, `ViewAnnotation`, `Callout` |
 | `Images` for symbol icons | `addImage` | `Images` |
 | User location, with permission left to the app | geolocation | `UserLocation` |
-| `transformRequest` for tile authentication | `transformRequest` | transform-request module |
+| Request rules for tile authentication (`requestTransforms`: rewrite a URL, add a query parameter or a header). Data rather than a function, because the binding applies them in native code | `transformRequest` | `TransformRequestManager` |
 
 Later, each a separate decision: offline packs and static snapshots. Both
 are Native-only modules with no Web equivalent.
@@ -143,4 +143,5 @@ a label, but nothing exposes what is on the map.
 | Web components | `Map`, `Camera`, the five sources, `Layer`, `Marker`, `Images`, against real maplibre-gl in headless Chrome (`tests/browser-map.test.mjs`) |
 | Native components | The same set over the binding, tested against a recorded stand-in for it (`tests/native-components.test.mjs`), and run on an Android emulator |
 | Accessibility list | `Marker` `accessibilityLabel` and `GeoJSONSource` `featureLabel` entries on both platforms. Web: tested by keyboard in headless Chrome. Native: tested against the stand-in, and on an Android emulator the entries are in the accessibility tree ([measurement](../measurements/maps-android.md)) |
+| Request rules | `requestTransforms` on both platforms, with the binding's order and meaning. Web: tiles in headless Chrome reach the server only at the rewritten URL, with the parameter and the header. Native: tested against the stand-in |
 | Measurements (§6) | 1: holds except markers ([Android](../measurements/maps-android.md)). 2: holds. 3: not started |

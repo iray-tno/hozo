@@ -110,6 +110,22 @@ export type MapRef = {
 }
 
 /** What both platforms' `Map` takes, besides its container style. */
+/**
+ * A rule for the map's requests (style, tiles, glyphs, sprites). `match`,
+ * when given, limits the rule to URLs it is found in. Patterns take no
+ * JavaScript flags: MapLibre Native compiles them, so write `(?i)` inline.
+ */
+export type RequestTransform =
+  | {
+      type: 'url'
+      match?: RegExp | string
+      /** Every match is replaced. `$1`, `$2` in `replace` refer to its groups. */
+      find: RegExp | string
+      replace: string
+    }
+  | { type: 'searchParam'; match?: RegExp | string; name: string; value: string }
+  | { type: 'header'; match?: RegExp | string; name: string; value: string }
+
 export type BaseMapProps = {
   /** A style URL, or a style object. */
   mapStyle: string | import('@maplibre/maplibre-gl-style-spec').StyleSpecification
@@ -123,6 +139,14 @@ export type BaseMapProps = {
    * walks: "Stations". Without one the list is unnamed.
    */
   accessibilityListLabel?: string
+  /**
+   * Rewrites the URLs the map requests, and adds query parameters and
+   * headers: an API key, a bearer token, a proxy. URL rewrites apply in
+   * order, then query parameters, then headers. On Native the binding holds
+   * one set of rules for the whole app, so while this map is mounted they
+   * apply to every map.
+   */
+  requestTransforms?: readonly RequestTransform[]
   dragPan?: boolean
   touchZoom?: boolean
   doubleTapZoom?: boolean

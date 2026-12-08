@@ -67,6 +67,34 @@ feature's bounding box. `accessibilityListLabel` names the list.
   the only way a screen reader reaches a marker there
   ([measurement](../../docs/measurements/maps-android.md)).
 
+## Request rules
+
+`requestTransforms` rewrites the URLs a map requests (style, tiles, glyphs
+and sprites) and adds query parameters and headers to them.
+
+```tsx
+<Map
+  accessibilityLabel="Delivery zones"
+  mapStyle="https://tiles.example.com/style.json"
+  requestTransforms={[
+    { type: 'header', match: 'tiles\\.example\\.com', name: 'Authorization', value: `Bearer ${token}` },
+  ]}
+/>
+```
+
+- **Order.** URL rewrites apply in order, and each replaces every match.
+  Query parameters come next, replacing a value already there. Headers come
+  last.
+- **`match`.** When given, `match` limits a rule to URLs where it is found.
+- **Rules, not a function.** They are rules rather than maplibre-gl's
+  `transformRequest` function because `@maplibre/maplibre-react-native`
+  applies them in native code.
+- **No JavaScript regex flags.** Patterns take no JavaScript flags (`/x/i`
+  is refused). Write `(?i)` inline.
+- **On Native the rules are app-wide.** The binding keeps one set of rules
+  for the whole app, so while a map with rules is mounted, they apply to
+  every map.
+
 ## Web
 
 - **Loading.** `maplibre-gl` is imported when the first `Map` mounts, so a

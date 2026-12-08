@@ -51,6 +51,19 @@ const binding = Object.fromEntries(
   ].map((name) => [name, host(`Binding${name}`)]),
 )
 
+// The binding's one app-wide set of request rules, recorded.
+const transformCalls = []
+binding.TransformRequestManager = Object.fromEntries(
+  [
+    'addUrlTransform',
+    'addUrlSearchParam',
+    'addHeader',
+    'removeUrlTransform',
+    'removeUrlSearchParam',
+    'removeHeader',
+  ].map((method) => [method, (argument) => transformCalls.push([method, argument])]),
+)
+
 const reactNative = { View: host('View'), Text: host('Text') }
 
 async function loadNative() {
@@ -349,4 +362,54 @@ test('Web loads maplibre-gl and never the binding; Native loads the binding and 
       assert.ok(!imports.some((entry) => /maplibre-react-native|^react-native$/.test(entry)))
     }
   }
+})
+
+test('request transforms reach the binding as rules, and leave with the map', () => {
+  transformCalls.length = 0
+  const rules = [
+    { type: 'url', match: /tiles/, find: 'http://', replace: 'https://' },
+    { type: 'searchParam', name: 'key', value: 'abc' },
+    { type: 'header', match: 'tiles', name: 'Authorization', value: 'Bearer t' },
+  ]
+  const renderer = render(h(maps.Map, { accessibilityLabel: 'Map', requestTransforms: rules }))
+  // The binding is not handed the prop; it takes rules through its manager.
+  assert.equal(renderer.root.findByType('BindingMap').props.requestTransforms, undefined)
+  const added = transformCalls.map(([method, options]) => [
+    method,
+    { ...options, id: typeof options.id },
+  ])
+  assert.deepEqual(added, [
+    // A RegExp reaches the binding as its source, as the binding wants.
+    ['addUrlTransform', { id: 'string', match: 'tiles', find: 'http://', replace: 'https://' }],
+    ['addUrlSearchParam', { id: 'string', match: undefined, name: 'key', value: 'abc' }],
+    ['addHeader', { id: 'string', match: 'tiles', name: 'Authorization', value: 'Bearer t' }],
+  ])
+  const ids = transformCalls.map(([, options]) => options.id)
+  assert.equal(new Set(ids).size, 3)
+
+  // Re-rendering with the same rules changes nothing.
+  act(() =>
+    renderer.update(h(maps.Map, { accessibilityLabel: 'Map', requestTransforms: [...rules] })),
+  )
+  assert.equal(transformCalls.length, 3)
+
+  act(() => renderer.unmount())
+  assert.deepEqual(transformCalls.slice(3), [
+    ['removeUrlTransform', ids[0]],
+    ['removeUrlSearchParam', ids[1]],
+    ['removeHeader', ids[2]],
+  ])
+})
+
+test('a rule the binding would refuse is refused when the map renders', () => {
+  assert.throws(
+    () =>
+      render(
+        h(maps.Map, {
+          accessibilityLabel: 'Map',
+          requestTransforms: [{ type: 'header', match: /tiles/i, name: 'a', value: 'b' }],
+        }),
+      ),
+    /has flags/,
+  )
 })

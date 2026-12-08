@@ -17,6 +17,7 @@ import {
   RasterDEMSource as BindingRasterDEMSource,
   RasterSource as BindingRasterSource,
   VectorSource as BindingVectorSource,
+  TransformRequestManager,
 } from '@maplibre/maplibre-react-native'
 import type { Feature } from 'geojson'
 import {
@@ -27,6 +28,7 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
 } from 'react'
 import { type StyleProp, Text, View, type ViewStyle } from 'react-native'
@@ -38,6 +40,7 @@ import {
   useFeatureEntries,
 } from '../accessible-entries.js'
 import { describeNativeStyleGap, findNativeStyleGaps } from '../native-style-gaps.js'
+import { checkRequestTransforms, patternSource } from '../request-transforms.js'
 import type {
   BaseMapProps,
   CameraProps,
@@ -52,6 +55,7 @@ import type {
   PressEvent,
   RasterDEMSourceProps,
   RasterSourceProps,
+  RequestTransform,
   VectorSourceProps,
 } from '../types.js'
 
@@ -88,6 +92,50 @@ export type MapProps = BaseMapProps & {
   ref?: Ref<MapRef>
 }
 
+/**
+ * Registers `rules` with the binding while mounted. The binding keeps one
+ * set of rules for the app, applied in the order they were added, so a change
+ * removes this map's rules and adds them all again, in the new order.
+ */
+function useRequestTransforms(rules: readonly RequestTransform[] | undefined) {
+  checkRequestTransforms(rules)
+  const owner = useId()
+  const key = JSON.stringify(
+    (rules ?? []).map((rule) => ({
+      ...rule,
+      match: patternSource(rule.match),
+      ...(rule.type === 'url' ? { find: patternSource(rule.find) } : {}),
+    })),
+  )
+  // A layout effect, so the rules are in place before the map's first request.
+  useLayoutEffect(() => {
+    const added = (JSON.parse(key) as RequestTransform[]).map((rule, index) => {
+      const id = `hozo${owner}${index}`
+      const match = rule.match as string | undefined
+      if (rule.type === 'url') {
+        TransformRequestManager.addUrlTransform({
+          id,
+          match,
+          find: rule.find,
+          replace: rule.replace,
+        })
+      } else if (rule.type === 'searchParam') {
+        TransformRequestManager.addUrlSearchParam({ id, match, name: rule.name, value: rule.value })
+      } else {
+        TransformRequestManager.addHeader({ id, match, name: rule.name, value: rule.value })
+      }
+      return [rule.type, id] as const
+    })
+    return () => {
+      for (const [type, id] of added) {
+        if (type === 'url') TransformRequestManager.removeUrlTransform(id)
+        else if (type === 'searchParam') TransformRequestManager.removeUrlSearchParam(id)
+        else TransformRequestManager.removeHeader(id)
+      }
+    }
+  }, [owner, key])
+}
+
 function MapView({
   ref,
   onPress,
@@ -101,8 +149,10 @@ function MapView({
   className,
   style,
   accessibilityListLabel,
+  requestTransforms,
   ...props
 }: MapProps) {
+  useRequestTransforms(requestTransforms)
   const inner = useRef<BindingMapRef>(null)
   const [entries, registry] = useAccessibleEntries(async (lngLat) => {
     if (!inner.current) throw new Error('@hozo/maps: the map has not mounted yet.')
