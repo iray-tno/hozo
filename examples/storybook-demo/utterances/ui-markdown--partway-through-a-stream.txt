@@ -1,0 +1,17 @@
+heading, Release 0.7, level 2
+list
+listitem, level 1, position 1, set size 2
+paragraph
+Update every
+code
+@hozo/*
+end of code
+package together.
+end of paragraph
+end of listitem, level 1, position 1, set size 2
+listitem, level 1, position 2, set size 2
+paragraph
+Rebuild, then **check the charts
+end of paragraph
+end of listitem, level 1, position 2, set size 2
+end of list

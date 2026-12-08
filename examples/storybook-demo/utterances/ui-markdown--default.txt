@@ -1,0 +1,65 @@
+heading, Release 0.7, level 2
+paragraph
+The
+strong
+charts
+end of strong
+now cut
+emphasis
+long category names
+end of emphasis
+to fit, so a phone keeps room for the drawing. Run
+code
+pnpm test
+end of code
+before you upgrade.
+end of paragraph
+list
+listitem, level 1, position 1, set size 2
+paragraph
+Update every
+code
+@hozo/*
+end of code
+package together.
+end of paragraph
+end of listitem, level 1, position 1, set size 2
+listitem, level 1, position 2, set size 2
+paragraph
+Rebuild, then check the charts on a narrow screen.
+end of paragraph
+end of listitem, level 1, position 2, set size 2
+end of list
+list
+listitem, level 1, position 1, set size 2
+paragraph
+Web
+end of paragraph
+end of listitem, level 1, position 1, set size 2
+listitem, level 1, position 2, set size 2
+paragraph
+React Native
+end of paragraph
+end of listitem, level 1, position 2, set size 2
+end of list
+paragraph
+A name cut short keeps its full text for screen readers.
+end of paragraph
+figure, Code
+caption
+Code
+end of caption
+region, Code contents: Code
+code
+pnpm up "@hozo/*@0.7.0"
+end of code
+end of region, Code contents: Code
+button, Copy code
+status
+status
+end of figure, Code
+paragraph
+Raw
+HTML
+is dropped, never drawn.
+end of paragraph
