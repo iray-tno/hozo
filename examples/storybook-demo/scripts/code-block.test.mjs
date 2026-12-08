@@ -575,10 +575,22 @@ test('Native scrollToLine scrolls to the line, then puts accessibility focus on 
   // Past either end goes to that end.
   env.focused.length = 0
   await act(async () => handle.current.scrollToLine(1000))
-  await act(async () => handle.current.scrollToLine(-5))
   await settle()
-  assert.deepEqual(env.scrolls, [39, 49, 0])
-  assert.deepEqual(focusedLabels(), ['focus:line 49', 'focus:line 0'])
+  assert.deepEqual(env.scrolls, [39, 49])
+  assert.deepEqual(focusedLabels(), ['focus:line 49'])
+
+  // A jump overtaken before its line mounted does not land late: only the
+  // latest one moves focus.
+  env.focused.length = 0
+  // One step, so the first line cannot mount before the second jump; both
+  // lines are in the window the second one mounts.
+  await act(async () => {
+    handle.current.scrollToLine(11)
+    handle.current.scrollToLine(-5)
+  })
+  await settle()
+  assert.deepEqual(env.scrolls, [39, 49, 1, 0])
+  assert.deepEqual(focusedLabels(), ['focus:line 0'], 'the overtaken jump was dropped')
   await act(async () => renderer.unmount())
 
   // Not windowed, every line is mounted: the scroller moves the line to its

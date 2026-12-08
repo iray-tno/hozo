@@ -84,15 +84,21 @@ const FOCUS_FRAMES = 30
  * Accessibility focus to line `index` as soon as it is mounted. Focus lands
  * on the line's Text, which reads it, and a screen reader's next swipe goes
  * on from there.
+ *
+ * `current` says whether this jump is still the latest. A jump made before
+ * the line mounted and then overtaken by another must not land late: focus
+ * would go back to a line the caller has moved on from.
  */
-function focusOnceMounted(mounted: MountedLines, index: number, frame = 0) {
+function focusOnceMounted(mounted: MountedLines, index: number, current: () => boolean, frame = 0) {
+  if (!current()) return
   const node = lastCopy(mounted, index)
   if (node) {
     // A Text is a host view like the View the mover is typed for.
     moveAccessibilityFocus(node as unknown as HozoFocusTarget)
     return
   }
-  if (frame < FOCUS_FRAMES) requestAnimationFrame(() => focusOnceMounted(mounted, index, frame + 1))
+  if (frame < FOCUS_FRAMES)
+    requestAnimationFrame(() => focusOnceMounted(mounted, index, current, frame + 1))
 }
 
 export function CodeBlock(props: CodeBlockProps) {
@@ -126,6 +132,7 @@ export function CodeBlock(props: CodeBlockProps) {
   // copy that mounts before the list (it is drawn first), so the last copy is
   // the one on screen.
   const mounted = useRef(new Map<number, ComponentRef<typeof Text>[]>())
+  const jumps = useRef(0)
   const lineRef = useCallback((index: number, node: ComponentRef<typeof Text>) => {
     const copies = mounted.current.get(index) ?? []
     copies.push(node)
@@ -257,7 +264,9 @@ export function CodeBlock(props: CodeBlockProps) {
             })
           }
         }
-        focusOnceMounted(mounted.current, index)
+        jumps.current += 1
+        const jump = jumps.current
+        focusOnceMounted(mounted.current, index, () => jumps.current === jump)
       },
     }),
     [count, start, windowed, props.maxHeight],
