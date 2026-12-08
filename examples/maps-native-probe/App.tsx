@@ -64,6 +64,7 @@ export default function App() {
         style={{ flex: 1 }}
         mapStyle={style}
         accessibilityLabel="Probe map: a blue square with an office pin"
+        accessibilityListLabel="Places on the probe map"
         attribution={false}
         onDidFinishLoadingMap={() => log('loaded')}
         onDidFailLoadingMap={() => log('failed')}
@@ -76,6 +77,7 @@ export default function App() {
         <GeoJSONSource
           id="square"
           data={square}
+          featureLabel={(feature) => feature.properties?.name}
           onPress={(event) =>
             log(`source press ${event.features.map((f) => f.properties?.name).join(',')}`)
           }
@@ -90,6 +92,7 @@ export default function App() {
           id="office"
           lngLat={[20, 20]}
           anchor="bottom"
+          accessibilityLabel="Office"
           onPress={(event) => log(`marker press ${event.id}`)}
         >
           <Pressable

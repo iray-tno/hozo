@@ -142,5 +142,5 @@ a label, but nothing exposes what is on the map.
 | Style types, Native style check, generated table | Implemented |
 | Web components | `Map`, `Camera`, the five sources, `Layer`, `Marker`, `Images`, against real maplibre-gl in headless Chrome (`tests/browser-map.test.mjs`) |
 | Native components | The same set over the binding, tested against a recorded stand-in for it (`tests/native-components.test.mjs`), and run on an Android emulator |
-| Accessibility list | Not started |
+| Accessibility list | `Marker` `accessibilityLabel` and `GeoJSONSource` `featureLabel` entries on both platforms. Web: tested by keyboard in headless Chrome. Native: tested against the stand-in |
 | Measurements (§6) | 1: holds except markers ([Android](../measurements/maps-android.md)). 2: holds. 3: not started |

@@ -25,10 +25,18 @@ import {
   type ReactNode,
   type Ref,
   useEffect,
+  useId,
   useImperativeHandle,
   useRef,
 } from 'react'
-import type { StyleProp, ViewStyle } from 'react-native'
+import { type StyleProp, Text, View, type ViewStyle } from 'react-native'
+import {
+  AccessibleEntriesContext,
+  type AccessibleEntry,
+  useAccessibleEntries,
+  useAccessibleGroup,
+  useFeatureEntries,
+} from '../accessible-entries.js'
 import { describeNativeStyleGap, findNativeStyleGaps } from '../native-style-gaps.js'
 import type {
   BaseMapProps,
@@ -92,9 +100,14 @@ function MapView({
   children,
   className,
   style,
+  accessibilityListLabel,
   ...props
 }: MapProps) {
   const inner = useRef<BindingMapRef>(null)
+  const [entries, registry] = useAccessibleEntries(async (lngLat) => {
+    if (!inner.current) throw new Error('@hozo/maps: the map has not mounted yet.')
+    return inner.current.project(lngLat)
+  })
   useImperativeHandle(ref, (): MapRef => {
     const map = () => {
       if (!inner.current) throw new Error('@hozo/maps: the map has not mounted yet.')
@@ -125,21 +138,60 @@ function MapView({
   }, [])
   const region = (callback: BaseMapProps['onRegionDidChange']) =>
     callback && ((event: Wrapped<Parameters<typeof callback>[0]>) => callback(event.nativeEvent))
+  // The list sits beside the native map rather than inside it, where the
+  // binding would take its views for map content, so the two share a box.
   return (
-    <BindingMap
-      ref={inner}
-      {...props}
-      style={className ? [hozoClasses(className), style] : style}
-      onPress={onPress && ((event: Wrapped<PressEvent>) => onPress(pressOf(event)))}
-      onLongPress={onLongPress && ((event: Wrapped<PressEvent>) => onLongPress(pressOf(event)))}
-      onRegionWillChange={region(onRegionWillChange)}
-      onRegionIsChanging={region(onRegionIsChanging)}
-      onRegionDidChange={region(onRegionDidChange)}
-      onDidFinishLoadingMap={onDidFinishLoadingMap && (() => onDidFinishLoadingMap())}
-      onDidFailLoadingMap={onDidFailLoadingMap && (() => onDidFailLoadingMap())}
+    <View style={className ? [hozoClasses(className), style] : style}>
+      <BindingMap
+        ref={inner}
+        {...props}
+        style={{ flex: 1 }}
+        onPress={onPress && ((event: Wrapped<PressEvent>) => onPress(pressOf(event)))}
+        onLongPress={onLongPress && ((event: Wrapped<PressEvent>) => onLongPress(pressOf(event)))}
+        onRegionWillChange={region(onRegionWillChange)}
+        onRegionIsChanging={region(onRegionIsChanging)}
+        onRegionDidChange={region(onRegionDidChange)}
+        onDidFinishLoadingMap={onDidFinishLoadingMap && (() => onDidFinishLoadingMap())}
+        onDidFailLoadingMap={onDidFailLoadingMap && (() => onDidFailLoadingMap())}
+      >
+        <AccessibleEntriesContext.Provider value={registry}>
+          {children}
+        </AccessibleEntriesContext.Provider>
+      </BindingMap>
+      <EntryList entries={entries} label={accessibilityListLabel} />
+    </View>
+  )
+}
+
+/**
+ * The entries as views TalkBack and VoiceOver reach in order after the map.
+ * They are drawn under the map, which covers them, and take no touches: a
+ * sighted user presses the map, and a screen reader activates an entry
+ * through its accessibility action. Android leaves a view drawn at
+ * `opacity: 0` out of the accessibility tree, so that is not used.
+ */
+function EntryList({ entries, label }: { entries: AccessibleEntry[]; label?: string }) {
+  if (entries.length === 0) return null
+  return (
+    <View
+      role="list"
+      accessibilityLabel={label}
+      pointerEvents="none"
+      style={{ position: 'absolute', top: 0, left: 0, zIndex: -1 }}
     >
-      {children}
-    </BindingMap>
+      {entries.map((entry) => (
+        <View
+          key={entry.key}
+          accessible
+          accessibilityRole={entry.activate ? 'button' : 'text'}
+          accessibilityLabel={entry.label}
+          accessibilityActions={entry.activate ? [{ name: 'activate' }] : undefined}
+          onAccessibilityAction={entry.activate && (() => entry.activate?.())}
+        >
+          <Text>{entry.label}</Text>
+        </View>
+      ))}
+    </View>
   )
 }
 
@@ -162,8 +214,11 @@ function sourcePress(onPress: PressableSourceProps['onPress']) {
 
 export function GeoJSONSource({
   onPress,
+  featureLabel,
   ...props
 }: GeoJSONSourceProps & { children?: ReactNode }) {
+  const fallback = useId()
+  useFeatureEntries(props.id ?? fallback, props.data, featureLabel, onPress)
   return <BindingGeoJSONSource {...props} onPress={sourcePress(onPress)} />
 }
 
@@ -226,7 +281,26 @@ export function Layer(props: LayerProps) {
   return <BindingLayer {...(props as ComponentProps<typeof BindingLayer>)} />
 }
 
-export function Marker({ onPress, children, ...props }: MarkerProps & { children: ReactElement }) {
+export function Marker({
+  onPress,
+  accessibilityLabel,
+  children,
+  ...props
+}: MarkerProps & { children: ReactElement }) {
+  const fallback = useId()
+  const id = props.id ?? fallback
+  useAccessibleGroup(
+    `marker:${id}`,
+    accessibilityLabel
+      ? [
+          {
+            key: `marker:${id}`,
+            label: accessibilityLabel,
+            activate: onPress && (() => onPress({ id, lngLat: props.lngLat })),
+          },
+        ]
+      : [],
+  )
   return (
     <BindingMarker
       {...props}

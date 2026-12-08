@@ -58,16 +58,22 @@ const fixture = `
           ref={window.mapRef}
           mapStyle={style(color)}
           accessibilityLabel="A red square on white"
+          accessibilityListLabel="Shapes and pins"
           attribution={false}
           onDidFinishLoadingMap={() => window.events.loaded++}
           onPress={(e) => window.events.mapPress.push(e)}
           onRegionDidChange={(e) => window.events.regionDid.push(e)}
         >
           <Camera ref={window.cameraRef} center={center} zoom={2} />
-          <GeoJSONSource id="shapes" data={data} onPress={(e) => window.events.sourcePress.push(e)}>
+          <GeoJSONSource
+            id="shapes"
+            data={data}
+            featureLabel={(feature) => feature.properties.name}
+            onPress={(e) => window.events.sourcePress.push(e)}
+          >
             <Layer id="shape-fill" type="fill" paint={{ 'fill-color': fill }} />
           </GeoJSONSource>
-          <Marker id="pin" lngLat={[0, 0]} anchor="bottom" onPress={(e) => window.events.markerPress.push(e)}>
+          <Marker id="pin" lngLat={[0, 0]} anchor="bottom" accessibilityLabel="Office pin" onPress={(e) => window.events.markerPress.push(e)}>
             <button type="button" aria-label="Pin at the origin" style={{ width: 20, height: 20 }} />
           </Marker>
         </Map>
@@ -184,6 +190,35 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
     lngLat: [0, 0],
   })
   // ...and it is the marker's press, not also the map's under it.
+  assert.equal(await page.evaluate(() => window.events.mapPress.length), 1)
+
+  // The screen-reader list (RFC 022 §5): one entry per labelled feature and
+  // marker, in the order they registered, out of sight until it has focus.
+  const list = page.getByRole('list', { name: 'Shapes and pins' })
+  assert.deepEqual(await list.getByRole('button').allTextContents(), ['Square', 'Office pin'])
+  assert.ok((await list.boundingBox()).width <= 1, 'the list is off screen until focused')
+  const square = list.getByRole('button', { name: 'Square' })
+  await square.focus()
+  assert.ok((await list.boundingBox()).width > 1, 'a focused list is shown')
+  // Activating a feature's entry is a press on that feature.
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => window.events.sourcePress.length > 1)
+  const listed = await page.evaluate(() => window.events.sourcePress[1])
+  assert.deepEqual(
+    listed.features.map((f) => f.properties.name),
+    ['Square'],
+  )
+  assert.deepEqual(listed.lngLat, [0, 0])
+  assert.ok(listed.point.every(Number.isFinite), `point ${listed.point}`)
+  // Activating a marker's entry is a press on the marker.
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => window.events.markerPress.length > 1)
+  assert.deepEqual(await page.evaluate(() => window.events.markerPress[1]), {
+    id: 'pin',
+    lngLat: [0, 0],
+  })
+  // Neither reaches the map as a press of its own.
   assert.equal(await page.evaluate(() => window.events.mapPress.length), 1)
 
   // A paint change applies in place, without an error.

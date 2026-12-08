@@ -118,6 +118,11 @@ export type BaseMapProps = {
    * office", not "Map". Required, as a chart's is.
    */
   accessibilityLabel: string
+  /**
+   * A name for the list of labelled markers and features a screen reader
+   * walks: "Stations". Without one the list is unnamed.
+   */
+  accessibilityListLabel?: string
   dragPan?: boolean
   touchZoom?: boolean
   doubleTapZoom?: boolean
@@ -145,6 +150,12 @@ export type GeoJSONSourceProps = PressableSourceProps & {
   id?: string
   /** A URL, or GeoJSON. */
   data: string | GeoJSON
+  /**
+   * Names a feature for the map's screen-reader list. Each feature named
+   * here gets an entry, and with `onPress` activating it is a press on that
+   * feature. Only features in `data` itself are listed, not a URL's.
+   */
+  featureLabel?: (feature: Feature) => string | null | undefined
   cluster?: boolean
   clusterRadius?: number
   clusterMinPoints?: number
@@ -184,6 +195,12 @@ export type ImageSourceProps = {
 
 export type MarkerProps = {
   id?: string
+  /**
+   * Adds the marker to the map's screen-reader list, where activating it
+   * is a press. On Android this is the only way a screen reader reaches a
+   * marker: the binding's marker views are not in the accessibility tree.
+   */
+  accessibilityLabel?: string
   lngLat: LngLat
   anchor?: Anchor
   offset?: PixelPoint

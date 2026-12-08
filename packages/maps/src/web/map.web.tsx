@@ -8,6 +8,11 @@ import {
   useRef,
   useState,
 } from 'react'
+import {
+  AccessibleEntriesContext,
+  type AccessibleEntry,
+  useAccessibleEntries,
+} from '../accessible-entries.js'
 import type {
   BaseMapProps,
   LngLat,
@@ -75,6 +80,62 @@ function applyInteraction(map: MapLibreMap, options: Interaction) {
   }
 }
 
+// Off screen until it holds focus, then shown over the map's corner, so a
+// keyboard user sees where focus is.
+const hiddenList: CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  border: 0,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+}
+const shownList: CSSProperties = {
+  position: 'absolute',
+  top: 8,
+  left: 8,
+  zIndex: 3,
+  maxHeight: 'calc(100% - 16px)',
+  overflow: 'auto',
+  margin: 0,
+  padding: 8,
+  listStyle: 'none',
+  background: 'white',
+  color: 'black',
+  borderRadius: 4,
+  boxShadow: '0 1px 4px rgb(0 0 0 / 0.3)',
+}
+
+function EntryList({ entries, label }: { entries: AccessibleEntry[]; label?: string }) {
+  const [focused, setFocused] = useState(false)
+  if (entries.length === 0) return null
+  return (
+    <ul
+      aria-label={label}
+      style={focused ? shownList : hiddenList}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false)
+      }}
+    >
+      {entries.map((entry) => (
+        <li key={entry.key}>
+          {entry.activate ? (
+            <button type="button" onClick={entry.activate}>
+              {entry.label}
+            </button>
+          ) : (
+            entry.label
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /**
  * A MapLibre map. Children (`Camera`, sources, `Marker`, `Images`) render
  * once the style has loaded.
@@ -85,6 +146,7 @@ function applyInteraction(map: MapLibreMap, options: Interaction) {
 function MapView({
   mapStyle,
   accessibilityLabel,
+  accessibilityListLabel,
   style,
   className,
   children,
@@ -160,6 +222,11 @@ function MapView({
   }, [])
 
   const map = context?.map
+  const [entries, registry] = useAccessibleEntries(async (lngLat) => {
+    if (!map) throw new Error('@hozo/maps: the map has not loaded yet.')
+    const point = map.project(lngLat)
+    return [point.x, point.y]
+  })
   useEffect(() => {
     if (map && mapStyle !== initialStyle.current) {
       initialStyle.current = mapStyle
@@ -213,7 +280,14 @@ function MapView({
       data-testid={testID}
       style={{ position: 'relative', width: '100%', height: '100%', ...style }}
     >
-      {context && <MapContext.Provider value={context}>{children}</MapContext.Provider>}
+      {context && (
+        <MapContext.Provider value={context}>
+          <AccessibleEntriesContext.Provider value={registry}>
+            {children}
+          </AccessibleEntriesContext.Provider>
+        </MapContext.Provider>
+      )}
+      <EntryList entries={entries} label={accessibilityListLabel} />
     </div>
   )
 }

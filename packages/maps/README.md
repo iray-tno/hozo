@@ -33,6 +33,40 @@ The props follow `@maplibre/maplibre-react-native` 11, which follows
 `maplibre-gl`. The one difference is that callbacks receive the payload
 (`{ lngLat, point, features }`), not a React Native event around it.
 
+## A list a screen reader can walk
+
+A map is drawn on a GPU surface, so a screen reader cannot read what is on it.
+`Map` therefore renders a list of what the app has named:
+
+- each `Marker` with an `accessibilityLabel`;
+- each feature of a `GeoJSONSource` that its `featureLabel` names.
+
+Activating an entry does what a press does. For a marker, that is its
+`onPress` with `{ id, lngLat }`. For a feature, it is the source's `onPress`
+with that feature, at the point feature's coordinate or the middle of the
+feature's bounding box. `accessibilityListLabel` names the list.
+
+```tsx
+<Map accessibilityLabel="Bike stations near the office" accessibilityListLabel="Stations">
+  <GeoJSONSource
+    data={stations}
+    featureLabel={(station) => station.properties?.name}
+    onPress={openStation}
+  >
+    <Layer id="stations" type="circle" />
+  </GeoJSONSource>
+</Map>
+```
+
+- **On Web**, the list is kept off screen until it holds keyboard focus. It is
+  then shown over the map's corner.
+- **On Native**, the list is drawn transparent and takes no touches.
+  TalkBack and VoiceOver reach its entries after the map.
+- **On Android, label every marker.** The binding's marker views are not in
+  the accessibility tree, and a tap on one reaches only the map. The list is
+  the only way a screen reader reaches a marker there
+  ([measurement](../../docs/measurements/maps-android.md)).
+
 ## Web
 
 - **Loading.** `maplibre-gl` is imported when the first `Map` mounts, so a

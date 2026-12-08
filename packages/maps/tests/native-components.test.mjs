@@ -51,6 +51,8 @@ const binding = Object.fromEntries(
   ].map((name) => [name, host(`Binding${name}`)]),
 )
 
+const reactNative = { View: host('View'), Text: host('Text') }
+
 async function loadNative() {
   const result = await build({
     entryPoints: [path.join(root, 'src/index.native.ts')],
@@ -66,7 +68,7 @@ async function loadNative() {
       name === '@maplibre/maplibre-react-native'
         ? binding
         : name === 'react-native'
-          ? {}
+          ? reactNative
           : require(name),
     module,
     module.exports,
@@ -149,14 +151,87 @@ test('Map hands the binding its label and gives callbacks the payload, not the e
   assert.deepEqual(await ref.current.getCenter(), [1, 2])
 })
 
-test('a className reaches the binding as style, ahead of the style prop', () => {
+test('a className reaches the box around the map as style, ahead of the style prop', () => {
   const renderer = render(
     h(maps.Map, { accessibilityLabel: 'Map', className: 'flex-1', style: { height: 200 } }),
   )
+  // The box holds the native map and the screen-reader list side by side.
+  const box = renderer.root.findAllByType('View')[0]
+  assert.ok(Array.isArray(box.props.style))
+  assert.deepEqual(box.props.style.at(-1), { height: 200 })
   const map = renderer.root.findByType('BindingMap')
   assert.equal(map.props.className, undefined)
-  assert.ok(Array.isArray(map.props.style))
-  assert.deepEqual(map.props.style.at(-1), { height: 200 })
+  assert.deepEqual(map.props.style, { flex: 1 })
+})
+
+test('labelled markers and features become a list a screen reader activates', async () => {
+  const events = []
+  const square = {
+    type: 'Feature',
+    id: 1,
+    properties: { name: 'Square' },
+    geometry: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [-10, -10],
+          [10, -10],
+          [10, 10],
+          [-10, 10],
+          [-10, -10],
+        ],
+      ],
+    },
+  }
+  const unnamed = { ...square, id: 2, properties: {} }
+  const renderer = render(
+    h(
+      maps.Map,
+      { accessibilityLabel: 'Shapes', accessibilityListLabel: 'Shapes and pins' },
+      h(maps.GeoJSONSource, {
+        id: 'shapes',
+        data: { type: 'FeatureCollection', features: [square, unnamed] },
+        featureLabel: (feature) => feature.properties.name,
+        onPress: (e) => events.push(['source', e]),
+      }),
+      h(
+        maps.Marker,
+        {
+          id: 'office',
+          lngLat: [20, 20],
+          accessibilityLabel: 'Office pin',
+          onPress: (e) => events.push(['marker', e]),
+        },
+        h('Pin'),
+      ),
+      h(maps.Marker, { id: 'quiet', lngLat: [1, 1] }, h('Pin')),
+    ),
+  )
+  const list = renderer.root.findAll((node) => node.props.role === 'list')[0]
+  assert.equal(list.props.accessibilityLabel, 'Shapes and pins')
+  // It draws nothing and takes no touches; the map under it keeps them.
+  assert.equal(list.props.pointerEvents, 'none')
+  const entries = list.findAll((node) => node.props.accessible === true && node.type === 'View')
+  assert.deepEqual(
+    entries.map((entry) => [entry.props.accessibilityLabel, entry.props.accessibilityRole]),
+    [
+      ['Square', 'button'],
+      ['Office pin', 'button'],
+    ],
+  )
+  // The binding does not get the label props it has no use for.
+  assert.equal(renderer.root.findAllByType('BindingMarker')[0].props.accessibilityLabel, undefined)
+  assert.equal(renderer.root.findByType('BindingGeoJSONSource').props.featureLabel, undefined)
+
+  await act(async () => {
+    entries[0].props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } })
+    entries[1].props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } })
+  })
+  assert.deepEqual(events, [
+    ['marker', { id: 'office', lngLat: [20, 20] }],
+    // After the map projects the feature's middle, which it answers later.
+    ['source', { lngLat: [0, 0], point: [10, 20], features: [square] }],
+  ])
 })
 
 test('a source press reaches the app with its features', () => {

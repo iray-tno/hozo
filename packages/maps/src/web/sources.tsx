@@ -1,6 +1,7 @@
 import type { SourceSpecification } from '@maplibre/maplibre-gl-style-spec'
 import type { GeoJSONSource as MapLibreGeoJSONSource, Map as MapLibreMap } from 'maplibre-gl'
 import { type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
+import { useFeatureEntries } from '../accessible-entries.js'
 import type {
   GeoJSONSourceProps,
   ImageSourceProps,
@@ -103,6 +104,7 @@ export function GeoJSONSource({
   data,
   onPress,
   hitbox,
+  featureLabel,
   children,
   ...options
 }: GeoJSONSourceProps & { children?: ReactNode }) {
@@ -120,6 +122,7 @@ export function GeoJSONSource({
     source?.setData(data)
   }, [map, id, data, styleGeneration])
   usePress(id, layers, { onPress, hitbox })
+  useFeatureEntries(id, data, featureLabel, onPress)
   return (
     <SourceScope id={id} layers={layers}>
       {children}

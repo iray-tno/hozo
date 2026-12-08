@@ -1,6 +1,7 @@
 import type { Marker as MapLibreMarker } from 'maplibre-gl'
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useAccessibleGroup } from '../accessible-entries.js'
 import type { MarkerProps } from '../types.js'
 import { useMapContext } from './context.js'
 import { useStableId } from './sources.js'
@@ -16,6 +17,7 @@ export function Marker({
   anchor = 'center',
   offset,
   onPress,
+  accessibilityLabel,
   children,
 }: MarkerProps & { children: ReactElement }) {
   const { map, maplibre } = useMapContext('Marker')
@@ -60,6 +62,19 @@ export function Marker({
   useEffect(() => {
     marker?.setOffset([dx, dy])
   }, [marker, dx, dy])
+
+  useAccessibleGroup(
+    `marker:${id}`,
+    accessibilityLabel
+      ? [
+          {
+            key: `marker:${id}`,
+            label: accessibilityLabel,
+            activate: onPress && (() => onPress({ id, lngLat })),
+          },
+        ]
+      : [],
+  )
 
   return createPortal(children, element)
 }

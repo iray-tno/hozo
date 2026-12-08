@@ -50,3 +50,30 @@ affected.
   Native, not only features: it is the only way a screen-reader user reaches
   one. The touch failure is to be reproduced on the binding's own example
   app before an upstream report.
+
+## The screen-reader list (RFC 022 §5)
+
+Measured on the same emulator with a debug build of the probe. Its square
+is named by `featureLabel` and its marker by `accessibilityLabel`.
+`uiautomator dump` reads the tree:
+
+| How the list is hidden | In the accessibility tree |
+| --- | --- |
+| `opacity: 0`, over the map | **No.** Android leaves a view drawn at alpha 0 out of the tree |
+| Drawn under the map (`zIndex: -1`), which covers it | **Yes.** A list named "Places on the probe map", holding buttons "Square" and "Office". Nothing is visible on screen |
+
+`@hozo/maps` draws the list under the map.
+
+The view hierarchy (`dumpsys activity top`) also shows why the marker is
+missed:
+
+- The binding's wrapper around the marker's view is laid out at 0×0.
+- The marker's view, 84×84, draws outside it.
+- So neither the touch hit test nor the accessibility tree reaches the
+  marker.
+
+Not measured here: TalkBack's own speech and its activation of an entry.
+`adb input` gestures do not reach TalkBack's gesture detector, so this needs
+a person, or a TalkBack test harness. Activation is covered by
+`tests/native-components.test.mjs`, which calls each entry's
+`onAccessibilityAction`.
