@@ -77,6 +77,7 @@ examples/
   astro-demo/           @hozo/example-astro               — Astro, with static components and an island.
   expo-router-demo/     @hozo/example-expo-router-demo    — Real Expo Router type and production-export fixture for @hozo/navigation.
   login-demo/           login-demo                        — Phase 0 benchmark app -- exercises @hozo/core through @hozo/vite end to end.
+  maps-native-probe/    @hozo/example-maps-native-probe   — Android emulator probe for @hozo/maps over @maplibre/maplibre-react-native (RFC 022).
   native-demo/          @hozo/example-native-demo         — React Native example, and the end-to-end check that a Hozo source survives a real Metro bundle.
   native-showcase/      @hozo/example-native-showcase     — Expo development app with on-device React Native Storybook and shared Hozo demos.
   next-demo/            @hozo/example-next                — Next.js, on both bundlers.

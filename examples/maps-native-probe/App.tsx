@@ -6,7 +6,14 @@
 // Every event is logged with a `HOZO_MAPS` prefix (read it with
 // `adb logcat -s ReactNativeJS`) and shown on screen for the screenshot.
 
-import { Camera, GeoJSONSource, Layer, Map, Marker, type StyleSpecification } from '@hozo/maps'
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map as MapView,
+  Marker,
+  type StyleSpecification,
+} from '@hozo/maps'
 import { useState } from 'react'
 import { Pressable, SafeAreaView, Text, View } from 'react-native'
 
@@ -53,7 +60,7 @@ export default function App() {
         </Text>
         <Text testID="events">{events.join('\n') || 'waiting'}</Text>
       </View>
-      <Map
+      <MapView
         style={{ flex: 1 }}
         mapStyle={style}
         accessibilityLabel="Probe map: a blue square with an office pin"
@@ -73,7 +80,11 @@ export default function App() {
             log(`source press ${event.features.map((f) => f.properties?.name).join(',')}`)
           }
         >
-          <Layer id="square-fill" type="fill" paint={{ 'fill-color': '#2563eb', 'fill-opacity': 0.6 }} />
+          <Layer
+            id="square-fill"
+            type="fill"
+            paint={{ 'fill-color': '#2563eb', 'fill-opacity': 0.6 }}
+          />
         </GeoJSONSource>
         <Marker
           id="office"
@@ -88,7 +99,7 @@ export default function App() {
             style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#dc2626' }}
           />
         </Marker>
-      </Map>
+      </MapView>
     </SafeAreaView>
   )
 }
