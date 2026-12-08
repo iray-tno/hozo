@@ -487,6 +487,20 @@ for (const [page, element] of [
     ],
   )
 }
+// Search outside the docs: the navbar links to a page that loads the docs'
+// Pagefind index, so the pages it sits on still ship no script.
+{
+  const home = readFileSync(path.join(dist, 'index.html'), 'utf8')
+  const search = readFileSync(path.join(dist, 'search', 'index.html'), 'utf8')
+  checks.push(
+    [home.includes('href="/hozo/search/"'), 'landing navbar: no link to the search page'],
+    [
+      search.includes('src="/hozo/pagefind/pagefind-ui.js"') &&
+        existsSync(path.join(dist, 'pagefind', 'pagefind-ui.js')),
+      'search page: does not load the Pagefind UI the docs build',
+    ],
+  )
+}
 // A component page's `storybook:` frontmatter becomes links under its title,
 // into the Storybook deployed beside the site (storybook-links.test.mjs checks
 // that the stories exist).

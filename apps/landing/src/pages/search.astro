@@ -1,0 +1,73 @@
+---
+import { Footer } from '../components/Footer.tsx'
+import { Navbar } from '../components/Navbar.tsx'
+import SiteHead from '../components/SiteHead.astro'
+import '../styles/global.css'
+
+// The docs' own search, for the pages outside /docs. The landing pages ship no
+// script of their own (check-build), so the navbar links here instead of
+// opening a dialog, and this page alone loads Pagefind. It reads the index
+// Starlight builds for the docs, so the two searches find the same pages.
+// `?q=` starts a search, so a search can be linked to.
+
+const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <SiteHead
+      title="Search — Hozo"
+      description="Search Hozo's documentation: guides, components, packages and reference."
+    />
+    <link rel="stylesheet" href={`${baseUrl}/pagefind/pagefind-ui.css`} />
+  </head>
+  <body class="bg-yakisugi-950 text-shikkui antialiased min-h-screen relative">
+    <Navbar baseUrl={baseUrl} />
+
+    <main class="pt-24 pb-20 md:pt-32 md:pb-28 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <h1 class="text-3xl font-bold mb-6">Search the docs</h1>
+      <div id="search" data-search-root></div>
+      <noscript>
+        <p class="text-shikkui-muted">
+          Search needs JavaScript. The <a class="underline" href={`${baseUrl}/docs/`}>docs</a> list
+          every page in their sidebar.
+        </p>
+      </noscript>
+    </main>
+
+    <Footer baseUrl={baseUrl} />
+
+    <script is:inline src={`${baseUrl}/pagefind/pagefind-ui.js`}></script>
+    <script is:inline define:vars={{ baseUrl }}>
+      const ui = new PagefindUI({
+        element: '#search',
+        baseUrl: `${baseUrl}/`,
+        bundlePath: `${baseUrl}/pagefind/`,
+        showImages: false,
+        showSubResults: true,
+        autofocus: true,
+      })
+      const query = new URLSearchParams(location.search).get('q')
+      if (query) ui.triggerSearch(query)
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  #search {
+    --pagefind-ui-scale: 0.9;
+    --pagefind-ui-primary: var(--color-hinoki-light);
+    --pagefind-ui-text: var(--color-shikkui);
+    --pagefind-ui-background: var(--color-yakisugi-900);
+    --pagefind-ui-border: var(--color-yakisugi-600);
+    --pagefind-ui-tag: var(--color-yakisugi-700);
+    --pagefind-ui-font: inherit;
+  }
+
+  /* Pagefind marks matches in the browser default yellow, loud on this dark page. */
+  #search mark {
+    background: color-mix(in srgb, var(--color-hinoki) 30%, transparent);
+    color: inherit;
+  }
+</style>
