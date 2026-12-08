@@ -1,5 +1,5 @@
 // End-to-end browser verification of the interactive A2UI guide page
-// (`/docs/guides/a2ui/`): verifies hydration, live agent updates, client-side
+// (`/docs/renderers/a2ui/`): verifies hydration, live agent updates, client-side
 // checks, Stage 2 rich controls + Modal, progressive JSONL/SSE streaming via
 // `consumeA2uiStream`, Tabs + Markdown, strict VALIDATION_FAILED rejection,
 // and the JSON Schema 2020-12 catalog viewer.
@@ -58,7 +58,7 @@ const server = createServer((req, res) => {
 })
 
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-const url = `http://127.0.0.1:${server.address().port}/hozo/docs/guides/a2ui/`
+const url = `http://127.0.0.1:${server.address().port}/hozo/docs/renderers/a2ui/`
 const browser = await chromium.launch({
   executablePath,
   headless: true,

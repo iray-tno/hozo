@@ -223,12 +223,23 @@ function pagesUnder(directory) {
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) => {
       const page = `${directory}${entry.name}/`
-      const here = existsSync(path.join(dist, page, 'index.html')) ? [page] : []
+      const file = path.join(dist, page, 'index.html')
+      // A moved page leaves a redirect stub behind, which is not a page.
+      const here =
+        existsSync(file) && !/http-equiv="refresh"/.test(readFileSync(file, 'utf8')) ? [page] : []
       return page.startsWith('docs/') ? [...here, ...pagesUnder(page)] : here
     })
 }
 const sitePages = ['', ...pagesUnder('').filter((page) => page !== 'mdx-example/')]
 const docsPages = sitePages.filter((page) => page.startsWith('docs/'))
+// The A2UI page moved under renderers/; its old address sends readers on,
+// inside the site's base rather than to the domain root.
+checks.push([
+  /http-equiv="refresh" content="0;url=\/hozo\/docs\/renderers\/a2ui\/"/.test(
+    readFileSync(path.join(dist, 'docs', 'guides', 'a2ui', 'index.html'), 'utf8'),
+  ),
+  'docs/guides/a2ui/: the old address does not redirect to /hozo/docs/renderers/a2ui/',
+])
 checks.push([docsPages.length >= 70, `only ${docsPages.length} docs pages were found in the build`])
 
 // The domain, package reference, and migration case-study pages in /docs:

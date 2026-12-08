@@ -46,5 +46,24 @@ deferral, not as a validation pass.
 Give long [CodeBlock](../components/code-block/) content a `maxHeight` so
 it can window. The [Android emulator measurement](https://github.com/iray-tno/hozo/blob/main/docs/measurements/code-block-android.md)
 did not establish a 60 Hz budget for long blocks. See the measurement
-for the tested counts and the comparison against plain text, and
-[#1420](https://github.com/iray-tno/hozo/issues/1420) for mount cost.
+for the tested counts and the comparison against plain text. A long block
+still mounts several times slower than plain text: the time is in the
+native views, one per coloured token, and
+[#1420](https://github.com/iray-tno/hozo/issues/1420) closed with that
+traced but not reduced.
+
+## Maps
+
+`@hozo/maps` has run on an Android emulator, not yet on iOS, and spoken
+screen-reader output has not been checked
+([#2637](https://github.com/iray-tno/hozo/issues/2637)). On Android a
+`Marker`'s content takes no touch and is missing from the accessibility
+tree ([#2636](https://github.com/iray-tno/hozo/issues/2636)). Label markers
+so they are in the map's list, and put controls in a `Popup`. See
+[Maps](../graphics-and-media/maps/).
+
+## NitroUI
+
+`@hozo/nitro-ui` emits no accessibility props, because NitroUI has none yet
+([#2619](https://github.com/iray-tno/hozo/issues/2619)). Its output is not
+usable by screen-reader users. See [NitroUI](../renderers/nitro-ui/).
