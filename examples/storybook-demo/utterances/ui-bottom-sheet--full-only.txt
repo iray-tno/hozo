@@ -1,0 +1,21 @@
+button, Filters
+dialog, Filters, modal
+dialog, Filters, modal
+heading, Filters, level 3
+paragraph
+Drag the handle to change the height, or press it or use the arrow keys when there is more than one. Escape and the scrim close the sheet.
+end of paragraph
+checkbox, Chinese, not checked
+checkbox, French, not checked
+checkbox, Indian, not checked
+checkbox, Italian, not checked
+checkbox, Japanese, not checked
+checkbox, Korean, not checked
+checkbox, Mexican, not checked
+checkbox, Thai, not checked
+checkbox, Turkish, not checked
+checkbox, Vietnamese, not checked
+button, Apply
+button, Cancel
+end of dialog, Filters, modal
+dialog, Filters, modal
