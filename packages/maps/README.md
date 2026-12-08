@@ -1,0 +1,151 @@
+# @hozo/maps
+
+> **In progress (RFC 022, #2620).** This release has the map components on
+> Web and Native, the style types and the Native style check. Callouts, user
+> location and the screen-reader list come in the next releases. The Native
+> half has not yet been run on a device or emulator.
+
+Interactive MapLibre maps on Web and Native from one description. Web draws
+with [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js), and Native
+with [`@maplibre/maplibre-react-native`](https://github.com/maplibre/maplibre-react-native).
+Both are optional peers: install the one your platform loads.
+
+```tsx
+import { Camera, GeoJSONSource, Layer, Map, Marker } from '@hozo/maps'
+import 'maplibre-gl/dist/maplibre-gl.css' // Web: positions markers and controls
+
+<Map
+  mapStyle="https://demotiles.maplibre.org/style.json"
+  accessibilityLabel="Bike stations near the office"
+  style={{ height: 320 }}
+>
+  <Camera initialViewState={{ center: [139.76, 35.68], zoom: 12 }} />
+  <GeoJSONSource data={stations} onPress={(e) => select(e.features[0])}>
+    <Layer type="circle" paint={{ 'circle-radius': 6, 'circle-color': '#2563eb' }} />
+  </GeoJSONSource>
+  <Marker lngLat={[139.767, 35.681]} anchor="bottom">
+    <PinButton label="Office" />
+  </Marker>
+</Map>
+```
+
+The props follow `@maplibre/maplibre-react-native` 11, which follows
+`maplibre-gl`. The one difference is that callbacks receive the payload
+(`{ lngLat, point, features }`), not a React Native event around it.
+
+## A list a screen reader can walk
+
+A map is drawn on a GPU surface, so a screen reader cannot read what is on it.
+`Map` therefore renders a list of what the app has named:
+
+- each `Marker` with an `accessibilityLabel`;
+- each feature of a `GeoJSONSource` that its `featureLabel` names.
+
+Activating an entry does what a press does. For a marker, that is its
+`onPress` with `{ id, lngLat }`. For a feature, it is the source's `onPress`
+with that feature, at the point feature's coordinate or the middle of the
+feature's bounding box. `accessibilityListLabel` names the list.
+
+```tsx
+<Map accessibilityLabel="Bike stations near the office" accessibilityListLabel="Stations">
+  <GeoJSONSource
+    data={stations}
+    featureLabel={(station) => station.properties?.name}
+    onPress={openStation}
+  >
+    <Layer id="stations" type="circle" />
+  </GeoJSONSource>
+</Map>
+```
+
+- **On Web**, the list is kept off screen until it holds keyboard focus. It is
+  then shown over the map's corner.
+- **On Native**, the list is drawn transparent and takes no touches.
+  TalkBack and VoiceOver reach its entries after the map.
+- **On Android, label every marker.** The binding's marker views are not in
+  the accessibility tree, and a tap on one reaches only the map. The list is
+  the only way a screen reader reaches a marker there
+  ([measurement](../../docs/measurements/maps-android.md)).
+
+## Web
+
+- **Loading.** `maplibre-gl` is imported when the first `Map` mounts, so a
+  screen without a map does not load it. Children render once the style has
+  loaded.
+- **Changes.** A `Layer`'s `paint`, `layout`, `filter` and zoom range change
+  in place. A `GeoJSONSource`'s `data` goes through `setData`. A new
+  `mapStyle` replaces the style, and every source, layer and image is added
+  again.
+- **Features.** A press or a query returns each feature once, even when
+  maplibre-gl drew it in several tiles.
+- **Accessibility.** `accessibilityLabel` is required. It becomes the label
+  of the map's canvas, in place of maplibre-gl's "Map". A `Marker` is
+  ordinary DOM, so a button inside it is reached by keyboard and named for a
+  screen reader like any other. A press on it is the marker's own and does
+  not also press the map.
+- **Long press.** On Web this is `contextmenu`: a long press on touch, or a
+  secondary click.
+
+## Native
+
+- **Install.** `npx expo install @maplibre/maplibre-react-native` (or add it
+  to a bare React Native app), then rebuild the app: the binding is native
+  code. Hozo itself ships none.
+- **What it is.** Each component renders the binding's component of the same
+  name with the same props. Callbacks get the payload rather than the
+  `NativeSyntheticEvent`, and an icon given as `{ source }` reaches the
+  binding as `{ source: { uri } }`.
+- **Accessibility.** `accessibilityLabel` goes to the map view, where
+  TalkBack and VoiceOver read it.
+- **Style the engine ignores.** In development, a `Layer` with a property or
+  expression MapLibre Native does not draw logs one warning per finding, from
+  `findNativeStyleGaps` (below). `__DEV__ === false` silences it.
+
+## One style vocabulary, and what Native does not draw of it
+
+Sources, layers, `paint`, `layout`, filters and expressions use MapLibre's
+own types (`LayerSpecification`, `ExpressionSpecification`, ...), at the
+style spec version `maplibre-gl` uses.
+
+MapLibre Native does not draw everything `maplibre-gl` does.
+`findNativeStyleGaps` lists what in a layer the Native engine ignores. It
+reads the style spec's own `sdk-support` table, at the engine versions
+`@maplibre/maplibre-react-native` pins:
+
+```ts
+import { describeNativeStyleGap, findNativeStyleGaps } from '@hozo/maps'
+
+const layer = {
+  id: 'labels',
+  type: 'symbol',
+  layout: { 'text-field': ['get', 'name'], 'text-overlap': 'always' },
+} as const
+
+for (const gap of findNativeStyleGaps(layer)) {
+  console.warn(describeNativeStyleGap(layer.id, gap))
+}
+// Layer "labels": `text-overlap` draws on Web but not on MapLibre Native
+// Android 13.6.1 (https://github.com/maplibre/maplibre-native/issues/251)
+// and MapLibre Native iOS 6.31.0 (...), so the Native map ignores it.
+```
+
+It reports three kinds of gap:
+
+- **A property Native does not draw at all.**
+- **A property Native draws, but not from feature data.** This is reported
+  only when the value reads the feature (`get`, `feature-state`, ...).
+  Zoom alone is not feature data.
+- **An expression Native does not evaluate.** This is reported wherever the
+  expression appears, the layer's `filter` included.
+
+The table is only as complete as the spec's `sdk-support` entries. A feature
+the table does not record is not reported. `nativeStyleSupport` exposes the
+table and the versions it was read at.
+
+<!-- generated: package-footer -->
+
+---
+
+Part of [Hozo](https://iray-tno.github.io/hozo/), a universal UI framework for React Native, compiled by Rust, with native semantics on every platform, first-class accessibility, and diagnostics for humans and AI agents alike. Most applications install [`@hozo/core`](https://www.npmjs.com/package/@hozo/core) and one build integration; see [Getting started](https://iray-tno.github.io/hozo/docs/getting-started/). Source and issues: [github.com/iray-tno/hozo](https://github.com/iray-tno/hozo).
+
+<!-- /generated: package-footer -->

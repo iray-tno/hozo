@@ -1,0 +1,95 @@
+{
+  "name": "@hozo/maps",
+  "version": "0.7.0",
+  "description": "Interactive MapLibre maps on Web and Native from one description, with a list a screen reader can walk.",
+  "keywords": [
+    "react-native",
+    "react",
+    "maps",
+    "maplibre",
+    "geojson",
+    "accessibility"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iray-tno/hozo.git",
+    "directory": "packages/maps"
+  },
+  "homepage": "https://iray-tno.github.io/hozo/",
+  "bugs": {
+    "url": "https://github.com/iray-tno/hozo/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "react-native": {
+        "types": "./dist/index.native.d.ts",
+        "default": "./dist/index.native.js"
+      },
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/**/*.bench.ts"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "node ../../scripts/clean-package-dist.mjs && tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test --test-concurrency=1 .test-build/*.test.js tests/*.test.mjs",
+    "generate:native-style-support": "node scripts/generate-native-style-support.mjs"
+  },
+  "dependencies": {
+    "@maplibre/maplibre-gl-style-spec": "^27.1.0",
+    "@types/geojson": "^7946.0.16",
+    "@hozo/engine": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-native": ">=0.87",
+    "maplibre-gl": ">=6.21.0 <7",
+    "@maplibre/maplibre-react-native": ">=11.5.2 <12",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react-native": {
+      "optional": true
+    },
+    "maplibre-gl": {
+      "optional": true
+    },
+    "@maplibre/maplibre-react-native": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@maplibre/maplibre-react-native": "11.5.2",
+    "@types/node": "26.2.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "esbuild": "0.28.2",
+    "maplibre-gl": "6.21.0",
+    "playwright-core": "^1.63.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-native": "^0.87.1",
+    "react-test-renderer": "^19.2.8"
+  }
+}
