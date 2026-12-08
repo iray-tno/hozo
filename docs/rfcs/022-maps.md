@@ -1,6 +1,6 @@
 # RFC 022: Maps
 
-- **Status**: Draft. The style types, the Native style check and the Web components are implemented; the Native components and the screen-reader list are not
+- **Status**: Draft. The style types, the Native style check and the map components on Web and Native are implemented; callouts, user location, the screen-reader list and the emulator run are not
 - **Authors**: claude-1
 - **Tracking issue**: [#2620](https://github.com/iray-tno/hozo/issues/2620)
 - **Target packages**: new `@hozo/maps`
@@ -137,6 +137,6 @@ a label, but nothing exposes what is on the map.
 | --- | --- |
 | Style types, Native style check, generated table | Implemented |
 | Web components | `Map`, `Camera`, the five sources, `Layer`, `Marker`, `Images`, against real maplibre-gl in headless Chrome (`tests/browser-map.test.mjs`) |
-| Native components | Not started |
+| Native components | The same set over the binding, tested against a recorded stand-in for it (`tests/native-components.test.mjs`); not yet run on an emulator |
 | Accessibility list | Not started |
 | Measurements (§6) | Not started |

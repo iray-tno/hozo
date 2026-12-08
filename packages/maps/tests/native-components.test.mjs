@@ -1,0 +1,262 @@
+// The Native half against a recorded stand-in for
+// `@maplibre/maplibre-react-native`: what each component hands the binding,
+// and what reaches the app's callbacks. Drawing is the binding's job and is
+// measured on an Android emulator, not here.
+
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+import React, { act, useImperativeHandle } from 'react'
+import { create } from 'react-test-renderer'
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+const require = createRequire(import.meta.url)
+const root = fileURLToPath(new URL('../', import.meta.url))
+
+const queries = []
+const mapRef = {
+  getCenter: async () => [1, 2],
+  getZoom: async () => 3,
+  getBearing: async () => 0,
+  getPitch: async () => 0,
+  getBounds: async () => [0, 0, 1, 1],
+  getViewState: async () => ({}),
+  project: async () => [10, 20],
+  unproject: async () => [1, 2],
+  queryRenderedFeatures: async (...args) => {
+    queries.push(args)
+    return []
+  },
+}
+const host = (name) =>
+  function Host({ ref, children, ...props }) {
+    useImperativeHandle(ref, () => (name === 'BindingMap' ? mapRef : {}), [])
+    return React.createElement(name, props, children)
+  }
+const binding = Object.fromEntries(
+  [
+    'Map',
+    'Camera',
+    'GeoJSONSource',
+    'VectorSource',
+    'RasterSource',
+    'RasterDEMSource',
+    'ImageSource',
+    'Layer',
+    'Marker',
+    'Images',
+  ].map((name) => [name, host(`Binding${name}`)]),
+)
+
+async function loadNative() {
+  const result = await build({
+    entryPoints: [path.join(root, 'src/index.native.ts')],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'cjs',
+    packages: 'external',
+  })
+  const module = { exports: {} }
+  new Function('require', 'module', 'exports', result.outputFiles[0].text)(
+    (name) =>
+      name === '@maplibre/maplibre-react-native'
+        ? binding
+        : name === 'react-native'
+          ? {}
+          : require(name),
+    module,
+    module.exports,
+  )
+  return module.exports
+}
+
+const maps = await loadNative()
+const h = React.createElement
+const wrap = (payload) => ({ nativeEvent: payload })
+
+function render(element) {
+  let renderer
+  act(() => {
+    renderer = create(element)
+  })
+  return renderer
+}
+
+test('Map hands the binding its label and gives callbacks the payload, not the event', async () => {
+  const events = []
+  const ref = React.createRef()
+  const renderer = render(
+    h(maps.Map, {
+      ref,
+      mapStyle: 'https://example.test/style.json',
+      accessibilityLabel: 'Bike stations near the office',
+      onPress: (e) => events.push(['press', e]),
+      onLongPress: (e) => events.push(['long', e]),
+      onRegionDidChange: (e) => events.push(['region', e]),
+      onDidFinishLoadingMap: () => events.push(['loaded']),
+    }),
+  )
+  const map = renderer.root.findByType('BindingMap')
+  assert.equal(map.props.accessibilityLabel, 'Bike stations near the office')
+  assert.equal(map.props.mapStyle, 'https://example.test/style.json')
+
+  map.props.onPress(wrap({ lngLat: [1, 2], point: [3, 4], features: [{ type: 'Feature' }] }))
+  map.props.onLongPress(wrap({ lngLat: [5, 6], point: [7, 8] }))
+  const region = {
+    center: [1, 2],
+    zoom: 3,
+    bearing: 0,
+    pitch: 0,
+    bounds: [0, 0, 1, 1],
+    animated: false,
+    userInteraction: true,
+  }
+  map.props.onRegionDidChange(wrap(region))
+  map.props.onDidFinishLoadingMap(wrap(null))
+  assert.deepEqual(events, [
+    // The map's own press carries no features on Web, so it carries none here.
+    ['press', { lngLat: [1, 2], point: [3, 4] }],
+    ['long', { lngLat: [5, 6], point: [7, 8] }],
+    ['region', region],
+    ['loaded'],
+  ])
+
+  // Unset callbacks stay unset, so the binding does not subscribe to them.
+  assert.equal(map.props.onRegionIsChanging, undefined)
+
+  // The ref's query takes the Web shapes and picks the binding's overload.
+  await ref.current.queryRenderedFeatures()
+  await ref.current.queryRenderedFeatures([5, 6], { layers: ['a'] })
+  await ref.current.queryRenderedFeatures([
+    [0, 0],
+    [9, 9],
+  ])
+  assert.deepEqual(queries, [
+    [undefined],
+    [[5, 6], { layers: ['a'] }],
+    [
+      [
+        [0, 0],
+        [9, 9],
+      ],
+      undefined,
+    ],
+  ])
+  assert.deepEqual(await ref.current.getCenter(), [1, 2])
+})
+
+test('a source press reaches the app with its features', () => {
+  const presses = []
+  const renderer = render(
+    h(maps.GeoJSONSource, {
+      id: 'stations',
+      data: { type: 'FeatureCollection', features: [] },
+      hitbox: { top: 4 },
+      onPress: (e) => presses.push(e),
+    }),
+  )
+  const source = renderer.root.findByType('BindingGeoJSONSource')
+  assert.equal(source.props.id, 'stations')
+  assert.deepEqual(source.props.hitbox, { top: 4 })
+  source.props.onPress(wrap({ lngLat: [1, 2], point: [3, 4], features: [{ id: 7 }] }))
+  assert.deepEqual(presses, [{ lngLat: [1, 2], point: [3, 4], features: [{ id: 7 }] }])
+})
+
+test('a marker press reaches the app as { id, lngLat }', () => {
+  const presses = []
+  const renderer = render(
+    h(
+      maps.Marker,
+      { id: 'office', lngLat: [139.7, 35.6], onPress: (e) => presses.push(e) },
+      h('Pin'),
+    ),
+  )
+  const marker = renderer.root.findByType('BindingMarker')
+  assert.deepEqual(marker.props.lngLat, [139.7, 35.6])
+  marker.props.onPress(wrap({ id: 'office', lngLat: [139.7, 35.6], point: [1, 1] }))
+  assert.deepEqual(presses, [{ id: 'office', lngLat: [139.7, 35.6] }])
+})
+
+test('an icon given as { source } reaches the binding as an image source', () => {
+  const missing = []
+  const renderer = render(
+    h(maps.Images, {
+      images: {
+        pin: 'https://example.test/pin.png',
+        dot: { source: 'https://example.test/dot.png', sdf: true },
+      },
+      onImageMissing: (e) => missing.push(e),
+    }),
+  )
+  const images = renderer.root.findByType('BindingImages')
+  assert.deepEqual(images.props.images, {
+    pin: 'https://example.test/pin.png',
+    dot: { source: { uri: 'https://example.test/dot.png' }, sdf: true },
+  })
+  images.props.onImageMissing(wrap({ image: 'gone' }))
+  assert.deepEqual(missing, [{ image: 'gone' }])
+})
+
+test('a layer with style Native does not draw warns once in development, naming the engine', (t) => {
+  const warnings = []
+  t.mock.method(console, 'warn', (message) => warnings.push(message))
+  const layer = {
+    id: 'labels',
+    type: 'symbol',
+    layout: { 'text-field': ['get', 'name'], 'text-overlap': 'always' },
+  }
+  const renderer = render(h(maps.Layer, layer))
+  assert.equal(renderer.root.findByType('BindingLayer').props.id, 'labels')
+  render(h(maps.Layer, layer))
+  assert.equal(warnings.length, 1)
+  assert.match(
+    warnings[0],
+    /^@hozo\/maps: Layer "labels": `text-overlap` draws on Web but not on MapLibre Native Android \d+\.\d+\.\d+ \(https:\/\/github\.com\/maplibre\/maplibre-native\/issues\/251\)/,
+  )
+})
+
+test('in a production build the layer check stays quiet', (t) => {
+  const warnings = []
+  t.mock.method(console, 'warn', (message) => warnings.push(message))
+  globalThis.__DEV__ = false
+  t.after(() => {
+    delete globalThis.__DEV__
+  })
+  render(h(maps.Layer, { id: 'quiet', type: 'line', paint: { 'line-layer-opacity': 0.5 } }))
+  assert.deepEqual(warnings, [])
+})
+
+test('Web loads maplibre-gl and never the binding; Native loads the binding and never maplibre-gl', async () => {
+  for (const native of [false, true]) {
+    const result = await build({
+      entryPoints: [path.join(root, native ? 'src/index.native.ts' : 'src/index.ts')],
+      bundle: true,
+      write: false,
+      format: 'esm',
+      platform: native ? 'node' : 'browser',
+      metafile: true,
+      external: [
+        'maplibre-gl',
+        '@maplibre/maplibre-react-native',
+        'react-native',
+        'react',
+        'react-dom',
+        'react/jsx-runtime',
+      ],
+    })
+    const imports = Object.values(result.metafile.outputs).flatMap((output) =>
+      output.imports.map((entry) => entry.path),
+    )
+    if (native) {
+      assert.ok(imports.includes('@maplibre/maplibre-react-native'))
+      assert.ok(!imports.includes('maplibre-gl'))
+    } else {
+      assert.ok(imports.includes('maplibre-gl'))
+      assert.ok(!imports.some((entry) => /maplibre-react-native|^react-native$/.test(entry)))
+    }
+  }
+})

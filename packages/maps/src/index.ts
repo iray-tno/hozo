@@ -22,7 +22,7 @@ export {
 export type * from './types.js'
 export { Camera } from './web/camera.js'
 export { Images } from './web/images.js'
-export { Layer, type LayerProps } from './web/layer.js'
+export { Layer } from './web/layer.js'
 export { Map, type MapProps } from './web/map.web.js'
 export { Marker } from './web/marker.js'
 export {

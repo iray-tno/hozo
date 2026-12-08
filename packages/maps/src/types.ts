@@ -199,3 +199,17 @@ export type ImagesProps = {
   /** A layer asked for an icon by a name that is not registered. */
   onImageMissing?: (event: { image: string }) => void
 }
+
+type OptionalId<T> = T extends { id: string } ? Omit<T, 'id'> & { id?: string } : T
+type OptionalSource<T> = T extends { source: string } ? Omit<T, 'source'> & { source?: string } : T
+
+/**
+ * A style layer, written as the style spec writes one. Inside a source
+ * component, `source` defaults to that source.
+ */
+export type LayerProps = OptionalSource<
+  OptionalId<import('@maplibre/maplibre-gl-style-spec').LayerSpecification>
+> & {
+  /** Insert below this layer. */
+  beforeId?: string
+}

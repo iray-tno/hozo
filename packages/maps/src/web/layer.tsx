@@ -1,20 +1,9 @@
 import type { FilterSpecification, LayerSpecification } from '@maplibre/maplibre-gl-style-spec'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { useContext, useEffect, useRef } from 'react'
+import type { LayerProps } from '../types.js'
 import { SourceContext, useMapContext } from './context.js'
 import { useStableId } from './sources.js'
-
-type OptionalId<T> = T extends { id: string } ? Omit<T, 'id'> & { id?: string } : T
-type OptionalSource<T> = T extends { source: string } ? Omit<T, 'source'> & { source?: string } : T
-
-/**
- * A style layer, written as the style spec writes one. Inside a source
- * component, `source` defaults to that source.
- */
-export type LayerProps = OptionalSource<OptionalId<LayerSpecification>> & {
-  /** Insert below this layer. */
-  beforeId?: string
-}
 
 type Values = Record<string, unknown> | undefined
 

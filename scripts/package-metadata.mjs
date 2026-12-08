@@ -480,6 +480,7 @@ const PACKAGES = {
         react: '^19.2.8',
         'react-dom': '^19.2.8',
         'react-native': '^0.87.1',
+        'react-test-renderer': '^19.2.8',
       },
     },
   },

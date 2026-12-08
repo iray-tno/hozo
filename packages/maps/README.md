@@ -1,8 +1,9 @@
 # @hozo/maps
 
-> **In progress (RFC 022, #2620).** This release has the Web components, the
-> style types and the Native style check. The Native components and the
-> screen-reader list come in the next releases.
+> **In progress (RFC 022, #2620).** This release has the map components on
+> Web and Native, the style types and the Native style check. Callouts, user
+> location and the screen-reader list come in the next releases. The Native
+> half has not yet been run on a device or emulator.
 
 Interactive MapLibre maps on Web and Native from one description. Web draws
 with [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js), and Native
@@ -50,6 +51,21 @@ The props follow `@maplibre/maplibre-react-native` 11, which follows
   not also press the map.
 - **Long press.** On Web this is `contextmenu`: a long press on touch, or a
   secondary click.
+
+## Native
+
+- **Install.** `npx expo install @maplibre/maplibre-react-native` (or add it
+  to a bare React Native app), then rebuild the app: the binding is native
+  code. Hozo itself ships none.
+- **What it is.** Each component renders the binding's component of the same
+  name with the same props. Callbacks get the payload rather than the
+  `NativeSyntheticEvent`, and an icon given as `{ source }` reaches the
+  binding as `{ source: { uri } }`.
+- **Accessibility.** `accessibilityLabel` goes to the map view, where
+  TalkBack and VoiceOver read it.
+- **Style the engine ignores.** In development, a `Layer` with a property or
+  expression MapLibre Native does not draw logs one warning per finding, from
+  `findNativeStyleGaps` (below). `__DEV__ === false` silences it.
 
 ## One style vocabulary, and what Native does not draw of it
 

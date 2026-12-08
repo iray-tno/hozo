@@ -1,6 +1,6 @@
-// The Native components land in the next layer of RFC 022. Until then the
-// Native entry has the shared types and the style check, listed rather than
-// re-exported with `export *`, so each entry says what it publishes.
+// The Native entry: the same names as the Web entry, drawn by
+// `@maplibre/maplibre-react-native`. Listed rather than re-exported with
+// `export *`, so each entry says what it publishes.
 export type {
   ExpressionSpecification,
   FilterSpecification,
@@ -9,6 +9,19 @@ export type {
   SourceSpecification,
   StyleSpecification,
 } from '@maplibre/maplibre-gl-style-spec'
+export {
+  Camera,
+  GeoJSONSource,
+  ImageSource,
+  Images,
+  Layer,
+  Map,
+  type MapProps,
+  Marker,
+  RasterDEMSource,
+  RasterSource,
+  VectorSource,
+} from './native/components.js'
 export {
   describeNativeStyleGap,
   findNativeStyleGaps,
