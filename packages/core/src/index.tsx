@@ -24,6 +24,7 @@ export {
   type Autocomplete,
   avatarInitials,
   CodeBlock,
+  type CodeBlockHandle,
   type CodeBlockProps,
   type CodeClipboard,
   CodeClipboardProvider,

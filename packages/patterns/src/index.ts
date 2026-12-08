@@ -40,6 +40,7 @@ export {
   type HozoChipProps,
 } from './chip.tsx'
 export { CodeBlock, type CodeBlockProps } from './code-block.tsx'
+export type { CodeBlockHandle } from './code-block-types.ts'
 export { type CodeClipboard, CodeClipboardProvider } from './code-clipboard.tsx'
 export {
   HozoColorPicker as ColorPicker,

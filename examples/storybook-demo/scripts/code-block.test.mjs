@@ -185,6 +185,68 @@ test('overflow has a separate keyboard stop; wrapping, themes, raw copy and reti
   }
 })
 
+test('scrollToLine brings a line into the middle of the block, windowed or not, on the Web', {
+  skip: !executablePath,
+}, async () => {
+  const bundle = await build({
+    stdin: {
+      contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import {CodeBlock} from './packages/patterns/src/code-block.tsx';
+      window.handle=React.createRef(); const lines=Array.from({length:1000},(_,at)=>({tokens:'line '+at}));
+      window.mount=(options)=>{window.fixtureRoot??=createRoot(document.querySelector('#root')); window.fixtureRoot.render(React.createElement(CodeBlock,{ref:handle,title:'Log',lines,maxHeight:120,lineNumbers:{start:10},...options}));};`,
+      resolveDir: root,
+      loader: 'tsx',
+    },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    platform: 'browser',
+    jsx: 'automatic',
+    alias: {
+      react: path.dirname(require.resolve('react/package.json')),
+      'react-dom': path.dirname(require.resolve('react-dom/package.json')),
+    },
+  })
+  const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] })
+  try {
+    const page = await browser.newPage()
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.setContent('<!doctype html><div id="root" style="width:320px"></div>')
+    await page.addScriptTag({ content: bundle.outputFiles[0].text })
+    /** Whether row `index` is mounted and wholly inside the scroller. */
+    const inView = (index) =>
+      page.waitForFunction((at) => {
+        const region = document.querySelector('[role=region]')
+        const row = region?.querySelector(`[data-code-line="${at}"]`)
+        if (!row) return false
+        const outer = region.getBoundingClientRect()
+        const inner = row.getBoundingClientRect()
+        return inner.top >= outer.top && inner.bottom <= outer.bottom
+      }, index)
+
+    for (const windowing of ['on', 'off']) {
+      await page.evaluate((mode) => window.mount({ windowing: mode }), windowing)
+      await page.locator('[role=region]').waitFor()
+      // Numbered from 10: line 809 is index 799, far past the first window.
+      await page.evaluate(() => window.handle.current.scrollToLine(809))
+      await inView(799)
+      assert.ok(
+        (await page.locator('[role=region] [data-code-line]').count()) <
+          (windowing === 'on' ? 200 : 1001),
+        `${windowing}: still windowed after the jump`,
+      )
+      // Past either end goes to that end.
+      await page.evaluate(() => window.handle.current.scrollToLine(5000))
+      await inView(999)
+      await page.evaluate(() => window.handle.current.scrollToLine(-1))
+      await inView(0)
+    }
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+  }
+})
+
 const flatten = (style) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean))
 
 /** `@hozo/patterns`' Native CodeBlock over mock hosts; `env` is read live. */
@@ -219,6 +281,10 @@ async function loadNativeCodeBlock(env) {
             contents: `export {useHozoMessage} from ${JSON.stringify(path.join(root, 'packages/behaviors/src/i18n.ts'))}; export {useAnnounce} from 'test-announcements'`,
             resolveDir: root,
           }))
+          // Only the focus mover, not every Native behaviour and its hosts.
+          builder.onResolve({ filter: /^@hozo\/behaviors\/native$/ }, () => ({
+            path: path.join(root, 'packages/behaviors/src/accessibility-focus.native.ts'),
+          }))
           builder.onResolve({ filter: /^test-announcements$/ }, () => ({
             path: 'test-announcements',
             external: true,
@@ -240,20 +306,42 @@ async function loadNativeCodeBlock(env) {
     StyleSheet: { flatten },
     // Windowing is React Native's; this stand-in mounts the first
     // `initialNumToRender` rows, so a test can see which lines were left out.
-    FlatList: ({ data, renderItem, keyExtractor, initialNumToRender = 2, ...props }) =>
-      React.createElement(
+    // Scrolled to an index, it mounts the rows from there instead, as the
+    // real list renders around where it was scrolled.
+    FlatList: function FlatList({
+      ref,
+      data,
+      renderItem,
+      keyExtractor,
+      initialNumToRender = 2,
+      ...props
+    }) {
+      const [first, setFirst] = React.useState(0)
+      React.useImperativeHandle(ref, () => ({
+        scrollToIndex: ({ index }) => {
+          env.scrolls?.push(index)
+          setFirst(index)
+        },
+        scrollToOffset: () => {},
+      }))
+      return React.createElement(
         'NativeFlatList',
         props,
         data
-          .slice(0, initialNumToRender)
-          .map((item, index) =>
+          .slice(first, first + initialNumToRender)
+          .map((item, at) =>
             React.createElement(
               React.Fragment,
-              { key: keyExtractor(item, index) },
-              renderItem({ item, index }),
+              { key: keyExtractor(item, first + at) },
+              renderItem({ item, index: first + at }),
             ),
           ),
-      ),
+      )
+    },
+    // Where accessibility focus was sent: `moveAccessibilityFocus`'s default.
+    AccessibilityInfo: {
+      sendAccessibilityEvent: (node, event) => env.focused?.push([node, event]),
+    },
   }
   const module = { exports: {} }
   new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(
@@ -447,6 +535,84 @@ test('Native windowing mounts only some lines and holds the scrolling width open
   assert.equal(hidden(wrapped).length, 0)
   await act(async () => wrapped.unmount())
 })
+
+test('Native scrollToLine scrolls to the line, then puts accessibility focus on it once mounted (mock hosts)', async () => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  // React Native has it; Node does not.
+  globalThis.requestAnimationFrame ??= (callback) => setTimeout(callback, 0)
+  const env = { facts: [], announcements: [], dark: false, scrolls: [], focused: [] }
+  const module = await loadNativeCodeBlock(env)
+  const lines = Array.from({ length: 50 }, (_, at) => ({ tokens: `line ${at}` }))
+  const handle = React.createRef()
+  const scrolledTo = []
+  let renderer
+  await act(async () => {
+    renderer = create(
+      React.createElement(module.exports.CodeBlock, { ref: handle, lines, ...windowedProps }),
+      {
+        // A host view's ref: what was focused is read back by its label; the
+        // scroller records where it was sent.
+        createNodeMock: (element) =>
+          element.type === 'NativeScrollView'
+            ? { scrollTo: (to) => scrolledTo.push(to.y) }
+            : {
+                label: element.props.accessibilityLabel,
+                measureLayout: (_container, done) =>
+                  done(0, Number(element.props.accessibilityLabel?.split(' ')[1]) * 20, 100, 20),
+              },
+      },
+    )
+  })
+  const focusedLabels = () => env.focused.map(([node, event]) => `${event}:${node.label}`)
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+
+  // Numbered from 10: line 49 is the 40th, index 39, not yet mounted.
+  await act(async () => handle.current.scrollToLine(49))
+  await settle()
+  assert.deepEqual(env.scrolls, [39], 'the list was scrolled to the line')
+  assert.deepEqual(focusedLabels(), ['focus:line 39'], 'focus went to it once it mounted')
+
+  // Past either end goes to that end.
+  env.focused.length = 0
+  await act(async () => handle.current.scrollToLine(1000))
+  await act(async () => handle.current.scrollToLine(-5))
+  await settle()
+  assert.deepEqual(env.scrolls, [39, 49, 0])
+  assert.deepEqual(focusedLabels(), ['focus:line 49', 'focus:line 0'])
+  await act(async () => renderer.unmount())
+
+  // Not windowed, every line is mounted: the scroller moves the line to its
+  // middle, and focus follows at once.
+  env.focused.length = 0
+  await act(async () => {
+    renderer = create(
+      React.createElement(module.exports.CodeBlock, {
+        ref: handle,
+        lines,
+        maxHeight: 200,
+        windowing: 'off',
+      }),
+      {
+        createNodeMock: (element) =>
+          element.type === 'NativeScrollView'
+            ? { scrollTo: (to) => scrolledTo.push(to.y) }
+            : {
+                label: element.props.accessibilityLabel,
+                measureLayout: (_container, done) =>
+                  done(0, Number(element.props.accessibilityLabel?.split(' ')[1]) * 20, 100, 20),
+              },
+      },
+    )
+  })
+  await act(async () => handle.current.scrollToLine(31))
+  await settle()
+  // Line 30 starts at 600 and is 20 high; its middle at the scroller's (100).
+  assert.deepEqual(scrolledTo, [510])
+  assert.deepEqual(focusedLabels(), ['focus:line 30'])
+  await act(async () => renderer.unmount())
+})
+
+const windowedProps = { maxHeight: 200, windowing: 'on', lineNumbers: { start: 10 } }
 
 test('Native windowing is auto past 100 lines, and on or off when asked (mock hosts)', async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
