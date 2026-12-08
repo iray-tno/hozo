@@ -1,9 +1,9 @@
 # @hozo/maps
 
 > **In progress (RFC 022, #2620).** This release has the map components on
-> Web and Native, the style types and the Native style check. Callouts, user
-> location and the screen-reader list come in the next releases. The Native
-> half has not yet been run on a device or emulator.
+> Web and Native, the style types, the Native style check, the screen-reader
+> list, request rules and user location. Callouts come in a later release.
+> The Native half has run on an Android emulator, not yet on iOS.
 
 Interactive MapLibre maps on Web and Native from one description. Web draws
 with [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js), and Native
@@ -94,6 +94,34 @@ and sprites) and adds query parameters and headers to them.
 - **On Native the rules are app-wide.** The binding keeps one set of rules
   for the whole app, so while a map with rules is mounted, they apply to
   every map.
+
+## User location
+
+`UserLocation` draws the device's position and reports it.
+
+```tsx
+<Map accessibilityLabel="Stations near you">
+  <UserLocation
+    accuracy
+    accessibilityLabel="Your location"
+    onUpdate={({ lngLat, accuracy }) => setHere(lngLat)}
+  />
+</Map>
+```
+
+- **Permission is the app's.** `UserLocation` does not ask for it. On Web
+  the browser asks when the position is first read. On Native, ask with
+  `PermissionsAndroid` or your permissions library before rendering it, and
+  declare the platform's location permission. Without it, nothing is drawn.
+- **`onUpdate`** gets `{ lngLat, accuracy, heading, timestamp }` on both
+  platforms. `minDisplacement`, in metres, skips smaller moves.
+- **`accuracy`** draws the accuracy circle. **`heading`** draws the
+  heading indicator, on Native only.
+- **`accessibilityLabel`** adds the position to the screen-reader list once
+  it is known. `onPress` runs on a press of the dot or on the entry.
+- **On Web** it reads `navigator.geolocation` and draws two circle layers,
+  `hozo-user-location-accuracy` and `hozo-user-location-dot`. **On Native**
+  it is the binding's `UserLocation`, fed by its `useCurrentPosition`.
 
 ## Web
 

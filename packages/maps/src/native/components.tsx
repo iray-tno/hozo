@@ -16,8 +16,10 @@ import {
   Marker as BindingMarker,
   RasterDEMSource as BindingRasterDEMSource,
   RasterSource as BindingRasterSource,
+  UserLocation as BindingUserLocation,
   VectorSource as BindingVectorSource,
   TransformRequestManager,
+  useCurrentPosition,
 } from '@maplibre/maplibre-react-native'
 import type { Feature } from 'geojson'
 import {
@@ -29,6 +31,7 @@ import {
   useId,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
 } from 'react'
 import { type StyleProp, Text, View, type ViewStyle } from 'react-native'
@@ -56,6 +59,8 @@ import type {
   RasterDEMSourceProps,
   RasterSourceProps,
   RequestTransform,
+  UserLocationProps,
+  UserPosition,
   VectorSourceProps,
 } from '../types.js'
 
@@ -380,6 +385,50 @@ export function Images({ images, onImageMissing }: ImagesProps) {
       onImageMissing={
         onImageMissing && ((event: Wrapped<{ image: string }>) => onImageMissing(event.nativeEvent))
       }
+    />
+  )
+}
+
+/**
+ * The binding's user location dot, with each position reported through
+ * `onUpdate` in the shape the Web half reports it.
+ */
+export function UserLocation({
+  accuracy = false,
+  heading = false,
+  minDisplacement,
+  onUpdate,
+  onPress,
+  accessibilityLabel,
+}: UserLocationProps) {
+  const current = useCurrentPosition({ minDisplacement })
+  const position = useMemo((): UserPosition | undefined => {
+    if (!current?.coords) return undefined
+    const { longitude, latitude, accuracy: radius, heading: course } = current.coords
+    return {
+      lngLat: [longitude, latitude],
+      accuracy: radius ?? undefined,
+      heading: course ?? undefined,
+      timestamp: current.timestamp,
+    }
+  }, [current])
+  const latest = useRef(onUpdate)
+  latest.current = onUpdate
+  useEffect(() => {
+    if (position) latest.current?.(position)
+  }, [position])
+  useAccessibleGroup(
+    'user-location',
+    accessibilityLabel && position
+      ? [{ key: 'user-location', label: accessibilityLabel, activate: onPress }]
+      : [],
+  )
+  return (
+    <BindingUserLocation
+      accuracy={accuracy}
+      heading={heading}
+      minDisplacement={minDisplacement}
+      onPress={onPress}
     />
   )
 }

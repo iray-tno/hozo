@@ -20,6 +20,7 @@ export {
   Marker,
   RasterDEMSource,
   RasterSource,
+  UserLocation,
   VectorSource,
 } from './native/components.js'
 export {

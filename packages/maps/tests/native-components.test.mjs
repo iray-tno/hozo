@@ -48,8 +48,12 @@ const binding = Object.fromEntries(
     'Layer',
     'Marker',
     'Images',
+    'UserLocation',
   ].map((name) => [name, host(`Binding${name}`)]),
 )
+// The binding's position hook, answering with whatever the test sets.
+let currentPosition
+binding.useCurrentPosition = () => currentPosition
 
 // The binding's one app-wide set of request rules, recorded.
 const transformCalls = []
@@ -412,4 +416,40 @@ test('a rule the binding would refuse is refused when the map renders', () => {
       ),
     /has flags/,
   )
+})
+
+test('UserLocation draws the binding dot and reports positions in the Web shape', () => {
+  const updates = []
+  currentPosition = {
+    coords: { longitude: 139.7, latitude: 35.6, accuracy: 12, heading: null },
+    timestamp: 1000,
+  }
+  const pressed = []
+  const renderer = render(
+    h(
+      maps.Map,
+      { accessibilityLabel: 'Map' },
+      h(maps.UserLocation, {
+        accuracy: true,
+        minDisplacement: 5,
+        accessibilityLabel: 'Your location',
+        onUpdate: (position) => updates.push(position),
+        onPress: () => pressed.push('pressed'),
+      }),
+    ),
+  )
+  const dot = renderer.root.findByType('BindingUserLocation')
+  assert.equal(dot.props.accuracy, true)
+  assert.equal(dot.props.heading, false)
+  assert.equal(dot.props.minDisplacement, 5)
+  assert.deepEqual(updates, [
+    { lngLat: [139.7, 35.6], accuracy: 12, heading: undefined, timestamp: 1000 },
+  ])
+  // The position is in the screen-reader list, and activating it is a press.
+  const entry = renderer.root.find(
+    (node) => node.type === 'View' && node.props.accessibilityLabel === 'Your location',
+  )
+  act(() => entry.props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } }))
+  assert.deepEqual(pressed, ['pressed'])
+  currentPosition = undefined
 })

@@ -1,7 +1,14 @@
 // What RFC 022 measures first (#2620): does @hozo/maps, over
 // @maplibre/maplibre-react-native 11.5, draw a map, a GeoJSON layer and a
 // marker on React Native 0.88, and do presses reach the app? The style is
-// inline and draws no tiles or text, so the run needs no network.
+// inline and draws no text.
+//
+// One raster source asks for `/raw/` tiles from `TILE_HOST`, which serves
+// them only at `/tiles/`, with a `key` parameter and an `X-Hozo-Probe`
+// header: they draw only if `requestTransforms` reaches the binding. 10.0.2.2
+// is the Android emulator's address for the machine running it, and a debug
+// build allows plain HTTP. `UserLocation` needs the location permission
+// granted to the app (`adb shell pm grant`) and a position (`adb emu geo fix`).
 //
 // Every event is logged with a `HOZO_MAPS` prefix (read it with
 // `adb logcat -s ReactNativeJS`) and shown on screen for the screenshot.
@@ -12,10 +19,14 @@ import {
   Layer,
   Map as MapView,
   Marker,
+  RasterSource,
   type StyleSpecification,
+  UserLocation,
 } from '@hozo/maps'
 import { useState } from 'react'
 import { Pressable, SafeAreaView, Text, View } from 'react-native'
+
+const TILE_HOST = 'http://10.0.2.2:8787'
 
 const style: StyleSpecification = {
   version: 8,
@@ -65,6 +76,11 @@ export default function App() {
         mapStyle={style}
         accessibilityLabel="Probe map: a blue square with an office pin"
         accessibilityListLabel="Places on the probe map"
+        requestTransforms={[
+          { type: 'url', match: '/raw/', find: '/raw/', replace: '/tiles/' },
+          { type: 'searchParam', match: '/tiles/', name: 'key', value: 'abc' },
+          { type: 'header', match: '/tiles/', name: 'X-Hozo-Probe', value: 'yes' },
+        ]}
         attribution={false}
         onDidFinishLoadingMap={() => log('loaded')}
         onDidFailLoadingMap={() => log('failed')}
@@ -74,6 +90,9 @@ export default function App() {
         }
       >
         <Camera initialViewState={{ center: [0, 0], zoom: 2 }} />
+        <RasterSource id="tiles" tiles={[`${TILE_HOST}/raw/{z}/{x}/{y}.png`]} tileSize={256}>
+          <Layer id="tiles-layer" type="raster" paint={{ 'raster-opacity': 0.3 }} />
+        </RasterSource>
         <GeoJSONSource
           id="square"
           data={square}
@@ -102,6 +121,13 @@ export default function App() {
             style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#dc2626' }}
           />
         </Marker>
+        <UserLocation
+          accuracy
+          accessibilityLabel="Your location"
+          onUpdate={(position) =>
+            log(`location ${position.lngLat.map((n) => n.toFixed(2)).join(',')}`)
+          }
+        />
       </MapView>
     </SafeAreaView>
   )

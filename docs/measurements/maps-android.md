@@ -77,3 +77,41 @@ Not measured here: TalkBack's own speech and its activation of an entry.
 a person, or a TalkBack test harness. Activation is covered by
 `tests/native-components.test.mjs`, which calls each entry's
 `onAccessibilityAction`.
+
+## Request rules and user location
+
+Measured on the same emulator with the debug build. The probe adds a raster
+source whose tiles ask for `http://10.0.2.2:8787/raw/{z}/{x}/{y}.png`, and a
+`UserLocation`. A local server on the host answers 404 under `/raw/`, a PNG
+under `/tiles/`, and logs each request's URL and header.
+
+The probe's rules rewrite `/raw/` to `/tiles/`, add `key=abc` and add the
+header `X-Hozo-Probe: yes`.
+
+| Check | Result |
+| --- | --- |
+| Tiles are requested at the rewritten URL, with the parameter | Holds: 9 requests, all `/tiles/z/x/y.png?key=abc`, none under `/raw/` |
+| The header reaches the server | Holds, on every request |
+| A position reaches `UserLocation`'s `onUpdate` as `{ lngLat, accuracy, timestamp }` | Holds |
+| The binding draws its dot at that position | Holds |
+| The list gains the "Your location" entry once a position is known | Holds: `uiautomator dump` lists it after "Square" and "Office" |
+
+Two things about the emulator, for whoever repeats this:
+
+- **`adb emu geo fix` does not reach the app.** The binding asks the
+  platform's `fused` provider at balanced power. Google Play services
+  answers that without starting GPS, and `geo fix` feeds only GPS. A mock
+  `fused` provider does reach the app:
+
+  ```sh
+  adb shell appops set com.android.shell android:mock_location allow
+  adb shell cmd location providers add-test-provider fused
+  adb shell cmd location providers set-test-provider-enabled fused true
+  adb shell cmd location providers set-test-provider-location fused --location 10,10 --accuracy 5
+  ```
+
+- **A less accurate fix was dropped.** Within a minute of a fix at 50 m,
+  fixes elsewhere at 300 km and 800 km accuracy did not reach the app; the
+  previous position was sent again instead. A fix at 5 m moved it. Mocked
+  positions therefore need an accuracy at least as good as the last one.
+  Whether this lapses with time was not measured.

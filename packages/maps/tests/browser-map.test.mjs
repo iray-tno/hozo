@@ -26,7 +26,7 @@ const executablePath = [
 const fixture = `
   import React, { createRef, useState } from 'react'
   import { createRoot } from 'react-dom/client'
-  import { Camera, GeoJSONSource, Layer, Map, Marker, RasterSource } from './src/index.ts'
+  import { Camera, GeoJSONSource, Layer, Map, Marker, RasterSource, UserLocation } from './src/index.ts'
 
   const square = {
     type: 'FeatureCollection',
@@ -40,7 +40,7 @@ const fixture = `
     layers: [{ id: 'background', type: 'background', paint: { 'background-color': color } }],
   })
 
-  window.events = { loaded: 0, mapPress: [], sourcePress: [], markerPress: [], regionDid: [] }
+  window.events = { loaded: 0, mapPress: [], sourcePress: [], markerPress: [], regionDid: [], location: [] }
   window.mapRef = createRef()
   window.cameraRef = createRef()
 
@@ -84,6 +84,7 @@ const fixture = `
           <Marker id="pin" lngLat={[0, 0]} anchor="bottom" accessibilityLabel="Office pin" onPress={(e) => window.events.markerPress.push(e)}>
             <button type="button" aria-label="Pin at the origin" style={{ width: 20, height: 20 }} />
           </Marker>
+          <UserLocation accuracy onUpdate={(position) => window.events.location.push(position)} />
         </Map>
       </div>
     )
@@ -158,7 +159,14 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
     await browser.close()
     server.close()
   })
-  const page = await browser.newPage({ viewport: { width: 600, height: 400 } })
+  // The browser reports a fixed position, with permission already granted:
+  // asking is the app's, not UserLocation's.
+  const context = await browser.newContext({
+    viewport: { width: 600, height: 400 },
+    geolocation: { longitude: 20, latitude: 10, accuracy: 500 },
+    permissions: ['geolocation'],
+  })
+  const page = await context.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
@@ -254,6 +262,20 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
   })
   // Neither reaches the map as a press of its own.
   assert.equal(await page.evaluate(() => window.events.mapPress.length), 1)
+
+  // UserLocation reports the browser's position and draws a dot there,
+  // with the accuracy circle under it.
+  await page.waitForFunction(() => window.events.location.length > 0)
+  const located = await page.evaluate(() => window.events.location[0])
+  assert.deepEqual(located.lngLat, [20, 10])
+  assert.equal(located.accuracy, 500)
+  await page.waitForFunction(() =>
+    window.mapRef.current
+      .queryRenderedFeatures(undefined, {
+        layers: ['hozo-user-location-dot', 'hozo-user-location-accuracy'],
+      })
+      .then((fs) => fs.length === 2),
+  )
 
   // A paint change applies in place, without an error.
   await page.evaluate(() => window.setFill('#0000ff'))

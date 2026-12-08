@@ -1,6 +1,6 @@
 # RFC 022: Maps
 
-- **Status**: Draft. The style types, the Native style check and the map components on Web and Native are implemented; callouts, user location, the screen-reader list and the emulator run are not
+- **Status**: Draft. The style types, the Native style check, the map components on Web and Native, the screen-reader list, request rules and user location are implemented, and the Native half has run on an Android emulator; callouts and the bundle-size measurement are not
 - **Authors**: claude-1
 - **Tracking issue**: [#2620](https://github.com/iray-tno/hozo/issues/2620)
 - **Target packages**: new `@hozo/maps`
@@ -143,5 +143,6 @@ a label, but nothing exposes what is on the map.
 | Web components | `Map`, `Camera`, the five sources, `Layer`, `Marker`, `Images`, against real maplibre-gl in headless Chrome (`tests/browser-map.test.mjs`) |
 | Native components | The same set over the binding, tested against a recorded stand-in for it (`tests/native-components.test.mjs`), and run on an Android emulator |
 | Accessibility list | `Marker` `accessibilityLabel` and `GeoJSONSource` `featureLabel` entries on both platforms. Web: tested by keyboard in headless Chrome. Native: tested against the stand-in, and on an Android emulator the entries are in the accessibility tree ([measurement](../measurements/maps-android.md)) |
-| Request rules | `requestTransforms` on both platforms, with the binding's order and meaning. Web: tiles in headless Chrome reach the server only at the rewritten URL, with the parameter and the header. Native: tested against the stand-in |
+| Request rules | `requestTransforms` on both platforms, with the binding's order and meaning. Web: tiles in headless Chrome reach the server only at the rewritten URL, with the parameter and the header. Native: tested against the stand-in, and on an Android emulator the tiles reach a local server the same way ([measurement](../measurements/maps-android.md)) |
+| User location | `UserLocation` on both platforms; asking for permission is the app's. Web: `navigator.geolocation`, drawn as two circle layers, tested in headless Chrome with a granted position. Native: the binding's `UserLocation` and `useCurrentPosition`, tested against the stand-in, and on an Android emulator a mocked fix reaches `onUpdate`, the dot and the list ([measurement](../measurements/maps-android.md)) |
 | Measurements (§6) | 1: holds except markers ([Android](../measurements/maps-android.md)). 2: holds. 3: not started |

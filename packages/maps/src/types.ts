@@ -231,6 +231,38 @@ export type MarkerProps = {
   onPress?: (event: { id: string; lngLat: LngLat }) => void
 }
 
+/** Where the device is, as `UserLocation` reports it. */
+export type UserPosition = {
+  lngLat: LngLat
+  /** Radius of uncertainty, in metres. */
+  accuracy?: number
+  /** Direction of travel, in degrees clockwise from north. */
+  heading?: number
+  /** When the position was taken, in milliseconds since the epoch. */
+  timestamp: number
+}
+
+/**
+ * The device's position, drawn as a dot. Asking for permission is the
+ * app's: mount this once it has been granted.
+ */
+export type UserLocationProps = {
+  /** Draws a circle for the position's accuracy around the dot. */
+  accuracy?: boolean
+  /** Draws the direction of travel. Native only; Web draws no heading. */
+  heading?: boolean
+  /** Ignore moves shorter than this, in metres. */
+  minDisplacement?: number
+  /** Called with each position. */
+  onUpdate?: (position: UserPosition) => void
+  onPress?: () => void
+  /**
+   * Adds the position to the map's screen-reader list, where activating it
+   * is a press: "Your location".
+   */
+  accessibilityLabel?: string
+}
+
 /**
  * Icons for symbol layers, by the name `icon-image` uses. A value is a URL,
  * or `{ source, sdf }` for an icon the style recolours (`icon-color`).

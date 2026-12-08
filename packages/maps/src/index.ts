@@ -32,3 +32,4 @@ export {
   RasterSource,
   VectorSource,
 } from './web/sources.js'
+export { UserLocation } from './web/user-location.js'
