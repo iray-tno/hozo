@@ -149,6 +149,8 @@ const projectionPresent = {
 }
 const classOnly = [
   'packages/form/src/field.native.tsx',
+  // The map's box only; what it draws is the style spec's (#2620).
+  'packages/maps/src/native/components.tsx',
   // The player's box only, on top of its default size (#1674).
   'packages/media/src/video.native.tsx',
   'packages/patterns/src/control-indicator.native.tsx',
