@@ -33,6 +33,8 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
+  useSyncExternalStore,
 } from 'react'
 import { type StyleProp, Text, View, type ViewStyle } from 'react-native'
 import {
@@ -52,6 +54,7 @@ import type {
   ImageSourceProps,
   ImagesProps,
   LayerProps,
+  LngLat,
   MapRef,
   MarkerProps,
   PressableSourceProps,
@@ -63,6 +66,7 @@ import type {
   UserPosition,
   VectorSourceProps,
 } from '../types.js'
+import { createPopupStore, PopupContext, PopupHost } from './popup.js'
 
 type Wrapped<T> = { nativeEvent: T }
 
@@ -159,10 +163,16 @@ function MapView({
 }: MapProps) {
   useRequestTransforms(requestTransforms)
   const inner = useRef<BindingMapRef>(null)
-  const [entries, registry] = useAccessibleEntries(async (lngLat) => {
+  const project = async (lngLat: LngLat) => {
     if (!inner.current) throw new Error('@hozo/maps: the map has not mounted yet.')
     return inner.current.project(lngLat)
-  })
+  }
+  const [entries, registry] = useAccessibleEntries(project)
+  const [popups] = useState(createPopupStore)
+  const [projectPopup] = useState(() => (lngLat: LngLat) => project(lngLat))
+  // The camera is followed only while a popup is drawn, so that a map
+  // without one leaves the binding's region events unsubscribed.
+  const following = useSyncExternalStore(popups.subscribe, popups.any)
   useImperativeHandle(ref, (): MapRef => {
     const map = () => {
       if (!inner.current) throw new Error('@hozo/maps: the map has not mounted yet.')
@@ -191,12 +201,21 @@ function MapView({
       },
     }
   }, [])
-  const region = (callback: BaseMapProps['onRegionDidChange']) =>
-    callback && ((event: Wrapped<Parameters<typeof callback>[0]>) => callback(event.nativeEvent))
+  const region = (callback: BaseMapProps['onRegionDidChange']) => {
+    type Event = Wrapped<Parameters<NonNullable<typeof callback>>[0]>
+    if (!following) return callback && ((event: Event) => callback(event.nativeEvent))
+    return (event: Event) => {
+      popups.moved()
+      callback?.(event.nativeEvent)
+    }
+  }
   // The list sits beside the native map rather than inside it, where the
   // binding would take its views for map content, so the two share a box.
   return (
-    <View style={className ? [hozoClasses(className), style] : style}>
+    <View
+      style={className ? [hozoClasses(className), style] : style}
+      onLayout={following ? () => popups.resized() : undefined}
+    >
       <BindingMap
         ref={inner}
         {...props}
@@ -206,13 +225,19 @@ function MapView({
         onRegionWillChange={region(onRegionWillChange)}
         onRegionIsChanging={region(onRegionIsChanging)}
         onRegionDidChange={region(onRegionDidChange)}
-        onDidFinishLoadingMap={onDidFinishLoadingMap && (() => onDidFinishLoadingMap())}
+        // Always heard, unlike the region events: a popup shown later must
+        // know whether the map is ready to project for it.
+        onDidFinishLoadingMap={() => {
+          popups.loaded()
+          onDidFinishLoadingMap?.()
+        }}
         onDidFailLoadingMap={onDidFailLoadingMap && (() => onDidFailLoadingMap())}
       >
         <AccessibleEntriesContext.Provider value={registry}>
-          {children}
+          <PopupContext.Provider value={popups}>{children}</PopupContext.Provider>
         </AccessibleEntriesContext.Provider>
       </BindingMap>
+      <PopupHost store={popups} project={projectPopup} />
       <EntryList entries={entries} label={accessibilityListLabel} />
     </View>
   )

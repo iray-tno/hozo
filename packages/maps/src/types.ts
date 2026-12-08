@@ -7,6 +7,7 @@
 // and one shape on both platforms is the point of this package.
 
 import type { Feature, GeoJSON } from 'geojson'
+import type { ReactNode } from 'react'
 
 export type LngLat = [longitude: number, latitude: number]
 export type LngLatBounds = [west: number, south: number, east: number, north: number]
@@ -229,6 +230,21 @@ export type MarkerProps = {
   anchor?: Anchor
   offset?: PixelPoint
   onPress?: (event: { id: string; lngLat: LngLat }) => void
+}
+
+/**
+ * Content the app draws at a point on the map, such as the details of a
+ * pressed station. Unlike a `Marker` on Android, its content takes touches
+ * and is reached by a screen reader. It has no frame of its own: the app
+ * draws the box, and closes it by not rendering it.
+ */
+export type PopupProps = {
+  lngLat: LngLat
+  /** The part of the content placed at `lngLat`. Defaults to `bottom`, above the point. */
+  anchor?: Anchor
+  /** Pixels to move the content by after anchoring, `[right, down]`. */
+  offset?: PixelPoint
+  children: ReactNode
 }
 
 /** Where the device is, as `UserLocation` reports it. */

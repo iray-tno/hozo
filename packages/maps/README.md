@@ -2,8 +2,8 @@
 
 > **In progress (RFC 022, #2620).** This release has the map components on
 > Web and Native, the style types, the Native style check, the screen-reader
-> list, request rules and user location. Callouts come in a later release.
-> The Native half has run on an Android emulator, not yet on iOS.
+> list, request rules, user location and popups. The Native half has run on
+> an Android emulator, not yet on iOS.
 
 Interactive MapLibre maps on Web and Native from one description. Web draws
 with [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js), and Native
@@ -94,6 +94,32 @@ and sprites) and adds query parameters and headers to them.
 - **On Native the rules are app-wide.** The binding keeps one set of rules
   for the whole app, so while a map with rules is mounted, they apply to
   every map.
+
+## Popups
+
+`Popup` draws the app's own content at a point, such as the details of a
+pressed station, and keeps it there as the map moves.
+
+```tsx
+{selected && (
+  <Popup lngLat={selected.lngLat} offset={[0, -12]}>
+    <StationCard station={selected} onClose={() => select(null)} />
+  </Popup>
+)}
+```
+
+- **The app draws the box.** It has no frame, tip or close button of its
+  own. It closes when the app stops rendering it.
+- **`anchor`** names the part of the content placed at `lngLat`. The
+  default is `bottom`, above the point. `offset` then moves it, in pixels.
+- **It takes touches and reaches screen readers on both platforms.** On
+  Android this is what a `Marker` cannot do (see above), so put a control
+  the user presses in a `Popup`, not a `Marker`. A press inside it does not
+  also press the map.
+- **On Web** it is a maplibre-gl `Marker` around your content, which moves
+  with the map's own frames.
+- **On Native** it is a view over the map. It is placed again from each
+  camera event, so while the map moves it trails the map slightly.
 
 ## User location
 

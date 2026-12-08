@@ -23,6 +23,7 @@ export {
   UserLocation,
   VectorSource,
 } from './native/components.js'
+export { Popup } from './native/popup.js'
 export {
   describeNativeStyleGap,
   findNativeStyleGaps,

@@ -26,7 +26,7 @@ const executablePath = [
 const fixture = `
   import React, { createRef, useState } from 'react'
   import { createRoot } from 'react-dom/client'
-  import { Camera, GeoJSONSource, Layer, Map, Marker, RasterSource, UserLocation } from './src/index.ts'
+  import { Camera, GeoJSONSource, Layer, Map, Marker, Popup, RasterSource, UserLocation } from './src/index.ts'
 
   const square = {
     type: 'FeatureCollection',
@@ -40,7 +40,7 @@ const fixture = `
     layers: [{ id: 'background', type: 'background', paint: { 'background-color': color } }],
   })
 
-  window.events = { loaded: 0, mapPress: [], sourcePress: [], markerPress: [], regionDid: [], location: [] }
+  window.events = { loaded: 0, mapPress: [], sourcePress: [], markerPress: [], popupPress: 0, regionDid: [], location: [] }
   window.mapRef = createRef()
   window.cameraRef = createRef()
 
@@ -84,6 +84,9 @@ const fixture = `
           <Marker id="pin" lngLat={[0, 0]} anchor="bottom" accessibilityLabel="Office pin" onPress={(e) => window.events.markerPress.push(e)}>
             <button type="button" aria-label="Pin at the origin" style={{ width: 20, height: 20 }} />
           </Marker>
+          <Popup lngLat={[-20, 10]}>
+            <button type="button" onClick={() => window.events.popupPress++} style={{ width: 80, height: 30 }}>Open station</button>
+          </Popup>
           <UserLocation accuracy onUpdate={(position) => window.events.location.push(position)} />
         </Map>
       </div>
@@ -261,6 +264,17 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
     lngLat: [0, 0],
   })
   // Neither reaches the map as a press of its own.
+  assert.equal(await page.evaluate(() => window.events.mapPress.length), 1)
+
+  // A Popup puts the bottom middle of the app's content at its point, and a
+  // press inside it is the content's, not the map's.
+  const opener = page.getByRole('button', { name: 'Open station' })
+  const placed = await page.locator('.hozo-popup').boundingBox()
+  const [px, py] = await page.evaluate(() => window.mapRef.current.project([-20, 10]))
+  assert.ok(Math.abs(placed.x + placed.width / 2 - (canvas.x + px)) <= 1, `x ${placed.x} for ${px}`)
+  assert.ok(Math.abs(placed.y + placed.height - (canvas.y + py)) <= 1, `y ${placed.y} for ${py}`)
+  await opener.click()
+  assert.equal(await page.evaluate(() => window.events.popupPress), 1)
   assert.equal(await page.evaluate(() => window.events.mapPress.length), 1)
 
   // UserLocation reports the browser's position and draws a dot there,

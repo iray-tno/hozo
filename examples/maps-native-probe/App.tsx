@@ -8,7 +8,10 @@
 // header: they draw only if `requestTransforms` reaches the binding. 10.0.2.2
 // is the Android emulator's address for the machine running it, and a debug
 // build allows plain HTTP. `UserLocation` needs the location permission
-// granted to the app (`adb shell pm grant`) and a position (`adb emu geo fix`).
+// granted to the app (`adb shell pm grant`) and a position, from a mock `fused`
+// provider (docs/measurements/maps-android.md). The `Popup` above the square
+// holds a button, which should take a tap and reach TalkBack where the
+// marker's does not.
 //
 // Every event is logged with a `HOZO_MAPS` prefix (read it with
 // `adb logcat -s ReactNativeJS`) and shown on screen for the screenshot.
@@ -19,6 +22,7 @@ import {
   Layer,
   Map as MapView,
   Marker,
+  Popup,
   RasterSource,
   type StyleSpecification,
   UserLocation,
@@ -121,6 +125,15 @@ export default function App() {
             style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#dc2626' }}
           />
         </Marker>
+        <Popup lngLat={[0, 10]} offset={[0, -8]}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => log('popup pressed')}
+            style={{ backgroundColor: '#ffffff', borderRadius: 6, padding: 8 }}
+          >
+            <Text>Open square</Text>
+          </Pressable>
+        </Popup>
         <UserLocation
           accuracy
           accessibilityLabel="Your location"

@@ -453,3 +453,77 @@ test('UserLocation draws the binding dot and reports positions in the Web shape'
   assert.deepEqual(pressed, ['pressed'])
   currentPosition = undefined
 })
+
+test('Popup draws its content over the map at the projected point, and follows the camera', async () => {
+  const original = mapRef.project
+  let point = [10, 20]
+  let projections = 0
+  mapRef.project = async () => {
+    projections += 1
+    return point
+  }
+  try {
+    const view = (popup) =>
+      h(
+        maps.Map,
+        { accessibilityLabel: 'Stations' },
+        popup ? h(maps.Popup, { lngLat: [1, 2], offset: [0, -4] }, h('Details')) : null,
+      )
+    const renderer = render(view(false))
+    // Without a popup the map leaves the camera events unsubscribed.
+    assert.equal(renderer.root.findByType('BindingMap').props.onRegionIsChanging, undefined)
+
+    act(() => renderer.update(view(true)))
+    await act(async () => {})
+    const map = renderer.root.findByType('BindingMap')
+    // Beside the binding's map, not inside it, where it would be map content.
+    assert.equal(map.findAllByType('Details').length, 0)
+    const frame = renderer.root.findByType('Details').parent
+    act(() => frame.props.onLayout({ nativeEvent: { layout: { width: 100, height: 40 } } }))
+    await act(async () => {})
+    // On Android the binding's projection throws before the map has loaded.
+    assert.equal(projections, 0, 'nothing is projected before the map loads')
+    assert.equal(frame.props.style.opacity, 0, 'hidden until it has a point')
+
+    act(() => map.props.onDidFinishLoadingMap(wrap(null)))
+    await act(async () => {})
+    act(() => frame.props.onLayout({ nativeEvent: { layout: { width: 100, height: 40 } } }))
+    // Anchored at the bottom middle by default, then moved by the offset.
+    assert.deepEqual(frame.props.style, { position: 'absolute', left: -40, top: -24, opacity: 1 })
+
+    point = [30, 60]
+    act(() => map.props.onRegionIsChanging(wrap({ center: [0, 0], zoom: 3 })))
+    await act(async () => {})
+    assert.deepEqual(frame.props.style, { position: 'absolute', left: -20, top: 16, opacity: 1 })
+
+    // A resize projects at once and again a frame later, when the native
+    // map has taken its new size.
+    const frames = []
+    globalThis.requestAnimationFrame = (callback) => frames.push(callback)
+    const box = renderer.root.find(
+      (node) =>
+        node.type === 'View' && node.props.onLayout && node.findAllByType('BindingMap').length,
+    )
+    projections = 0
+    act(() => box.props.onLayout({ nativeEvent: { layout: { width: 300, height: 200 } } }))
+    await act(async () => {})
+    assert.equal(projections, 1)
+    point = [50, 90]
+    act(() => frames.shift()())
+    await act(async () => {})
+    assert.equal(projections, 2)
+    assert.deepEqual(frame.props.style, { position: 'absolute', left: 0, top: 46, opacity: 1 })
+    delete globalThis.requestAnimationFrame
+
+    act(() => renderer.update(view(false)))
+    assert.equal(renderer.root.findAllByType('Details').length, 0)
+    assert.equal(renderer.root.findByType('BindingMap').props.onRegionIsChanging, undefined)
+  } finally {
+    mapRef.project = original
+  }
+})
+
+test('a Popup outside a Map says where it belongs', (t) => {
+  t.mock.method(console, 'error', () => {})
+  assert.throws(() => render(h(maps.Popup, { lngLat: [0, 0] }, h('Details'))), /inside a Map/)
+})

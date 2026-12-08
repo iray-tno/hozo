@@ -115,3 +115,25 @@ Two things about the emulator, for whoever repeats this:
   previous position was sent again instead. A fix at 5 m moved it. Mocked
   positions therefore need an accuracy at least as good as the last one.
   Whether this lapses with time was not measured.
+
+## Popups
+
+Measured on the same emulator with the debug build. The probe draws a
+`Popup` above the square's top edge, 8 dp up, holding a `Pressable` named
+"Open square".
+
+| Check | Result |
+| --- | --- |
+| The popup's button is in the accessibility tree | Holds: `uiautomator dump` lists the button "Open square" |
+| A tap on it reaches its `onPress`, and not the map's | Holds |
+| It sits at its point when the map loads | Holds: its bottom is 20 px (8 dp) above the square's top edge |
+| It stays there after a pan | Holds: the gap is 21 px after the camera settles, and it is centred on the square |
+| It stays there after the map is resized | Holds, after a fix. The probe's log grows by a line on each event, which shortens the map. Projected on React Native's layout event, the popup landed at the square's edge, half the change away, because the native map had not yet taken its new size. It now projects again a frame later |
+
+The binding's `project` throws in native code (`mapLibreMap!!`) when it is
+called before the map has loaded, and a debug build shows that as a red
+screen. A popup is therefore not projected until `onDidFinishLoadingMap`.
+
+Not measured: how far the popup trails the map during a pan or a fling. It
+moves on each `onRegionIsChanging` event, a projection behind the map's own
+frame.
