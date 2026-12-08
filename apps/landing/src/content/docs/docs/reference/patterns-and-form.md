@@ -11,13 +11,14 @@ Most applications either use [`@hozo/ui`](../../components/) for styled componen
 
 ## `@hozo/patterns` catalog
 
-`@hozo/patterns` ships 23 stateful widgets:
+`@hozo/patterns` ships these stateful widgets:
 
 | Category | Widgets | Key design contract |
 | --- | --- | --- |
 | Selection & toggles | `Checkbox`, `Switch`, `RadioGroup`, `Chip`, `Listbox`, `Combobox` | `Checkbox` is `<button role="checkbox">` so `aria-checked="mixed"` renders on the server; `Switch` has only on/off; `Chip` separates its toggle slot (`aria-pressed:*`) from its optional `removeClassName` button |
 | Overlays & sheets | `Dialog`, `Popover`, `BottomSheet`, `Drawer`, `Tooltip`, `CommandPalette` | `Popover` is non-modal by default and closes when focus leaves; `BottomSheet` and `Drawer` are modal with counted `useScrollLock` and shared flick/detent physics (`sheet-rules.ts`); `Drawer` supports logical `side="start" \| "end"` |
 | Navigation & disclosure | `Tabs`, `Accordion`, `Menu`, `Toolbar`, `Tree`, `Pagination`, `Stepper` | `Tabs`, `Toolbar`, and `Tree` use a single tab stop with roving arrow focus; `Accordion` makes each header its own tab stop alongside arrow navigation; `Pagination` and `Stepper` use `aria-current="page"` and `aria-current="step"` |
+| Content & layout | `Alert`, `CodeBlock`, `Splitter` and `ResizablePane`, `WindowedTable` | `Alert` takes its urgency as a prop (`assertive` is `role="alert"`, `polite` is `role="status"`) because announcing differs per platform; `WindowedTable` keeps the full table on the Web and windows its rows on Native, as `CodeBlock` does on Native for long code given a `maxHeight`; `Splitter` is WAI-ARIA's window splitter, moved by keys or dragged |
 | Inputs & pickers | `Slider`, `OtpInput`, `ColorPicker`, `Avatar` | `Slider` shares pure drag/step math (`slider-rules.ts`) across Web pointer capture and Native `PanResponder` + `increment`/`decrement` actions; `OtpInput` uses one real `<input>` with a virtual caret |
 
 ### Style slots and owner facts on React Native

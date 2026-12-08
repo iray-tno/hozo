@@ -7,8 +7,7 @@ sidebar:
 ---
 
 Hozo plugs into the build you already have. In a project that builds,
-`hozo init` makes the edits these pages describe (in releases after
-`0.4.0`):
+`hozo init` makes the edits these pages describe:
 
 ```sh
 npx @hozo/cli init           # what it would install, create and edit
@@ -29,11 +28,11 @@ stack:
 | Storybook | `@hozo/storybook` | [Storybook](./storybook/) |
 | TanStack Start | `@hozo/vite` | [TanStack Start](./tanstack-start/) |
 
-To try Hozo without installing anything,
-open the project from [the Vite page](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/vite),
-[the Astro page](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/astro),
-[the Next.js page](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/next)
-or [the TanStack Start page](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/tanstack-start) in StackBlitz,
+To try Hozo without installing anything, open a starter in StackBlitz:
+[Vite](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/vite),
+[Astro](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/astro),
+[Next.js](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/next),
+[TanStack Start](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/tanstack-start),
 or [a sales dashboard](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard)
 with charts, a table and forms built from the published packages.
 To build a smaller one yourself, step by step, follow

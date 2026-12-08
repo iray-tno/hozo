@@ -52,10 +52,26 @@ On the Web, variants compile to real CSS selectors and media queries (`:hover`, 
 
 A selector with `&` for the element and a single at-rule are both read. React Native keeps following the OS (`useColorScheme()`); an app with its own switch sets it with `Appearance.setColorScheme`.
 
-On React Native, there is no selector engine. Hozo bridges variants through two mechanisms:
+On React Native there is no selector engine. A variant compiles where the
+element, its props or the JSX around it supply the fact the selector would
+have asked about:
 
-1. **Interaction states (`hover:`, `active:`, `focus:`, `focus-visible:`, `disabled:`):** lowered into state callbacks on interactive primitives (`Pressable`, `Button`, `Link`, `TextInput`) and into registered style-slot callbacks on `@hozo/patterns` and `@hozo/form` widgets.
-2. **Environment conditions (`sm:`, `md:`, `lg:`, `xl:`, `2xl:`, `dark:`, `motion-safe:`, `motion-reduce:`, `portrait:`, `landscape:`):** lowered to subscribe to `@hozo/engine`'s shared runtime environment hooks (`useHozoEnv`) only when a component actually uses one of those variants. A component with no responsive or dark classes subscribes to nothing.
+| Variants | Driven on Native by |
+| --- | --- |
+| `hover:` `active:` `focus:` `focus-visible:` `focus-within:` | the state of `Pressable`, `Button`, `Link` and `TextInput`, and the style slots of `@hozo/patterns` and `@hozo/form` widgets |
+| `disabled:` `enabled:`, `aria-*:`, `data-*:` | the `disabled` prop, `accessibilityState` and `data-*` props on the same element |
+| `group-*:` `peer-*:` | an interactive ancestor marked `group`, or a sibling marked `peer` in the same component |
+| `first:` `last:` `odd:` `even:` `nth-*:` `empty:` | the sibling position, read from the JSX at build time |
+| `sm:`…`2xl:`, `min-*:` `max-*:`, `portrait:` `landscape:`, `@md:` and other container queries | the window size, or a container that measures itself |
+| `dark:` `motion-safe:` `motion-reduce:` `contrast-more:` `rtl:` and others | the platform's settings, read at run time |
+| `before:` `after:` `marker:` `first-letter:` `backdrop:` | extra children the compiler writes into the JSX |
+
+A component subscribes to the window size or the settings only when it uses
+one of those variants. Where nothing on the platform can drive a variant
+(`print:`, `visited:`, `forced-colors:`), the build says so rather than
+dropping it. [RFC 021](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/021-tailwind-variants.md)
+has the full table, and [decision 003](https://github.com/iray-tno/hozo/blob/main/docs/decisions/003-which-variants-hozo-compiles.md)
+the rules behind it.
 
 ## Right-to-left layouts
 
@@ -93,9 +109,9 @@ Several CSS layout features have no direct React Native `StyleSheet` property. R
 
 ## When React Native cannot draw a class
 
-When a utility uses a CSS capability that React Native has no equivalent for — such as `before:block`, `backdrop:bg-black/50`, `float-left`, `columns-2`, or `scroll-snap-type` — Hozo does not pretend it worked:
+When a utility uses a CSS capability that React Native has no equivalent for, such as `float-left`, `columns-2` or `snap-x`, Hozo does not pretend it worked:
 
-- **In the compiler:** the Native backend emits `WEB_ONLY_PROPERTY_ON_NATIVE` (or `UNSUPPORTED_CLASS_ON_NATIVE`), naming the class and the reason.
+- **In the compiler:** the Native backend reports `WEB_ONLY_PROPERTY_ON_NATIVE` or `CLASS_NOT_DRAWN_ON_NATIVE` with the class and the reason, and `NOT_WIRED_ON_NATIVE` for a variant nothing on the platform drives.
 - **In `/docs/components/`:** every `@hozo/ui` component page runs `nativeClassReport` over the component's source and prints the exact classes React Native cannot draw under the preview.
 
 ## Programmatic theme loading

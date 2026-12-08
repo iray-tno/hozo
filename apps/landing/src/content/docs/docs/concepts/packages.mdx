@@ -7,6 +7,8 @@ sidebar:
 
 import { PackageStackDiagram } from '../../../../components/docs/PackageStackDiagram.tsx'
 
+Every package, with what it is for, is listed on [Packages](../../reference/packages/).
+
 Hozo's packages divide by *who runs them*: the compiler, or your app at
 runtime. The dependency arrows point down, and the bottom depends on nothing:
 
@@ -20,6 +22,8 @@ runtime. The dependency arrows point down, and the bottom depends on nothing:
 - The RFCs and older comments call these Layer 1 (primitives), Layer 2 (behaviors) and Layer 3 (patterns). The numbering reads as if each layer were built from the one below it. Patterns are built on behaviors, not on primitives, which is what this section used to get wrong (#764).
 - **Domain, navigation, and migration packages** sit beside this stack as opt-in packages so applications that do not use them carry none of their dependencies:
   - [`@hozo/charts`](../../graphics-and-media/charts/), [`@hozo/svg`](../../graphics-and-media/svg/), [`@hozo/canvas`](../../graphics-and-media/canvas/), [`@hozo/three`](../../graphics-and-media/three/), [`@hozo/media`](../../graphics-and-media/media/), and [`@hozo/webview`](../../graphics-and-media/webview/) for graphics, media, and embedded frames.
+  - [`@hozo/maps`](../../graphics-and-media/maps/) for interactive maps.
+  - [`@hozo/a2ui`](../../renderers/a2ui/) for rendering an agent's A2UI messages, and [`@hozo/nitro-ui`](../../renderers/nitro-ui/) (experimental) for compiling to NitroUI host views.
   - [`@hozo/navigation`](../../reference/navigation/) for router-agnostic links, deep links, and `.well-known` verification files.
   - [`@hozo/native`](../../reference/native/) for Android TalkBack focus restoration.
   - [`@hozo/rn-compat`](../../reference/rn-compat/) and [`@hozo/migration-audit`](../../migration/migration-audit/) for migrating existing React Native applications; its command is `hozo dry-fit` from `@hozo/cli`, the one `hozo` command for every Hozo tool.

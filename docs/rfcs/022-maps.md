@@ -1,6 +1,6 @@
 # RFC 022: Maps
 
-- **Status**: Draft. The style types, the Native style check, the map components on Web and Native, the screen-reader list, request rules, user location and popups are implemented, the Native half has run on an Android emulator, and the three measurements of §6 are taken
+- **Status**: Implemented (#2620 closed; follow-ups #2636 and #2637). The Native half has run on an Android emulator, not yet on iOS
 - **Authors**: claude-1
 - **Tracking issue**: [#2620](https://github.com/iray-tno/hozo/issues/2620)
 - **Target packages**: new `@hozo/maps`

@@ -38,7 +38,8 @@ today, use its guide or reference page instead.
   describe cross-platform interaction and accessibility contracts.
 - [3D renderer families (004)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/004-three-renderer-families.md),
   [media (005)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/005-universal-media.md)
-  and [charts (015)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/015-charts.md)
+  [charts (015)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/015-charts.md)
+  and [maps (022)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/022-maps.md)
   describe which parts are shared and which belong to the platform.
 - [Splitter (008)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/008-window-splitter.md),
   [Code blocks (009)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/009-code-blocks.md)

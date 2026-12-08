@@ -12,7 +12,7 @@
 // direction that matters: adding one interactive primitive would still
 // build, still render, and quietly start shipping React.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { CODE_SNIPPETS } from '../src/lib/code-snippets.ts'
 import { uiNativeStatusChecks } from './ui-native-status-checks.mjs'
@@ -223,12 +223,46 @@ function pagesUnder(directory) {
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) => {
       const page = `${directory}${entry.name}/`
-      const here = existsSync(path.join(dist, page, 'index.html')) ? [page] : []
+      const file = path.join(dist, page, 'index.html')
+      // A moved page leaves a redirect stub behind, which is not a page.
+      const here =
+        existsSync(file) && !/http-equiv="refresh"/.test(readFileSync(file, 'utf8')) ? [page] : []
       return page.startsWith('docs/') ? [...here, ...pagesUnder(page)] : here
     })
 }
 const sitePages = ['', ...pagesUnder('').filter((page) => page !== 'mdx-example/')]
 const docsPages = sitePages.filter((page) => page.startsWith('docs/'))
+// Every link a docs page makes to this site arrives at a file the build wrote.
+// A relative link is resolved against its page, as a browser would: one `../`
+// too many from an index page leaves the site's base and 404s, as the
+// Components overview's link to the Storybook did. The Storybook and the
+// reports are deployed beside the site, not built here, so for those only
+// the base is checked.
+for (const page of docsPages) {
+  const html = readFileSync(path.join(dist, page, 'index.html'), 'utf8')
+  for (const [, href] of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+    if (/^(?:[a-z]+:|#)/.test(href)) continue
+    const { pathname } = new URL(href, `https://site/hozo/${page}`)
+    const inBase = pathname.startsWith('/hozo/')
+    const target = path.join(dist, decodeURIComponent(pathname.slice('/hozo/'.length)))
+    const deployedBeside = /^\/hozo\/(?:storybook|reports)\//.test(pathname)
+    checks.push([
+      inBase &&
+        (deployedBeside ||
+          existsSync(path.join(target, 'index.html')) ||
+          (existsSync(target) && statSync(target).isFile())),
+      `${page}: the link ${href} goes to ${pathname}, which the build did not write`,
+    ])
+  }
+}
+// The A2UI page moved under renderers/; its old address sends readers on,
+// inside the site's base rather than to the domain root.
+checks.push([
+  /http-equiv="refresh" content="0;url=\/hozo\/docs\/renderers\/a2ui\/"/.test(
+    readFileSync(path.join(dist, 'docs', 'guides', 'a2ui', 'index.html'), 'utf8'),
+  ),
+  'docs/guides/a2ui/: the old address does not redirect to /hozo/docs/renderers/a2ui/',
+])
 checks.push([docsPages.length >= 70, `only ${docsPages.length} docs pages were found in the build`])
 
 // The domain, package reference, and migration case-study pages in /docs:
@@ -475,6 +509,30 @@ for (const [page, element] of [
       `docs components/${page}: the preview was not server-rendered`,
     ],
   )
+}
+// Search outside the docs: the navbar links to a page that loads the docs'
+// Pagefind index, so the pages it sits on still ship no script.
+{
+  const home = readFileSync(path.join(dist, 'index.html'), 'utf8')
+  const search = readFileSync(path.join(dist, 'search', 'index.html'), 'utf8')
+  checks.push(
+    [home.includes('href="/hozo/search/"'), 'landing navbar: no link to the search page'],
+    [
+      search.includes('src="/hozo/pagefind/pagefind-ui.js"') &&
+        existsSync(path.join(dist, 'pagefind', 'pagefind-ui.js')),
+      'search page: does not load the Pagefind UI the docs build',
+    ],
+  )
+}
+// A component page's `storybook:` frontmatter becomes links under its title,
+// into the Storybook deployed beside the site (storybook-links.test.mjs checks
+// that the stories exist).
+{
+  const dialog = readFileSync(path.join(dist, 'docs', 'components', 'dialog', 'index.html'), 'utf8')
+  checks.push([
+    dialog.includes('href="/hozo/storybook/?path=/story/ui-gallery--dialog-open"'),
+    'docs components/dialog: no Storybook link to the open dialog under the title',
+  ])
 }
 // The React Native line under each preview, from the compiler's verdict
 // (#1165). The bottom sheet still lists classes Native drops, but no longer

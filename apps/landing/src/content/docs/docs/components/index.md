@@ -34,8 +34,10 @@ here. The previews use `@hozo/ui`'s own theme, not this site's colours, and
 follow your system's light or dark setting the way the components do in an
 app. The docs' theme switch does not change them.
 
-Every component in the package, with every state, is also in the
-[Storybook](../../../storybook/).
+Under each page's title, **Storybook** links open the component in the
+[Storybook](../../storybook/): in the UI gallery, in its open or other
+states, and as the unstyled `@hozo/patterns` widget it is built on, where
+those stories exist.
 
 ## The React Native line under each preview
 

@@ -6,13 +6,18 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'astro/config'
 import { docsMarkdown } from './src/lib/docs-markdown.ts'
 
+const base = process.env.BASE_PATH || '/hozo'
+
 // https://astro.build/config
 export default defineConfig({
   site: process.env.SITE || 'https://iray-tno.github.io',
-  base: process.env.BASE_PATH || '/hozo',
+  base,
   // Starlight turns on prefetch for every page unless told otherwise, which
   // puts a script on pages whose point is that they ship none (check-build).
   prefetch: false,
+  // Pages that moved keep their old address working. Astro does not put the
+  // base in front of a redirect's destination, so it is written here.
+  redirects: { '/docs/guides/a2ui/': `${base}/docs/renderers/a2ui/` },
   markdown: { processor: docsMarkdown() },
   integrations: [
     // Before mdx(): Starlight adds its own only when none is listed, and
@@ -109,7 +114,13 @@ export default defineConfig({
                 { autogenerate: { directory: 'docs/graphics-and-media/webview', collapsed: true } },
               ],
             },
+            { slug: 'docs/graphics-and-media/maps', label: 'Maps' },
           ],
+        },
+        {
+          label: 'Agents & other renderers',
+          collapsed: true,
+          items: [{ autogenerate: { directory: 'docs/renderers' } }],
         },
         { label: 'Reference', items: [{ autogenerate: { directory: 'docs/reference' } }] },
         {

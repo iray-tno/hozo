@@ -15,6 +15,7 @@ and can be installed separately.
 - **[Three.js & 3D](./three/)** — choose portable projection or a GPU renderer for a Three.js scene.
 - **[Video & Audio](./media/)** — play media and wire up accessible controls, seeking, and captions.
 - **[WebView](./webview/)** — embed a web document and, when needed, [receive messages](./webview/messaging/) from it.
+- **[Maps](./maps/)** — show an interactive MapLibre map, with a list of its places a screen reader can walk.
 
 Each guide names the dependencies it needs on Web and Native. See the
 [Conformance Matrix](../../conformance/) for the scope of compatibility checks.

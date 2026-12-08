@@ -13,14 +13,12 @@ import deliveriesAgainstTargetSource from '../../../../../examples/charts/Delive
 import { VisitsTrend } from '../../../../../examples/charts/VisitsTrend.tsx'
 import visitsTrendSource from '../../../../../examples/charts/VisitsTrend.tsx?raw'
 
-Start with the [Charts overview](../) for installation. The overview's bar
-example and the basic line example here work with `@hozo/charts@0.5.1`.
-Area, Composed, Sparkline, and the newer options below describe `main`.
+Start with the [Charts overview](../) for installation.
 
 ## Bar layouts
 
 The [grouped bar example](../#install-and-draw-a-chart) compares each series
-side by side. On `main`, pass `horizontal` if long category labels read
+side by side. Pass `horizontal` if long category labels read
 better down the left. Use `stacked` when both the total and its parts matter.
 The value axis is still configured with `y`, even in the horizontal layout.
 
@@ -33,7 +31,7 @@ it does not plot a zero.
   <DailyVisits client:visible />
 </ChartExample>
 
-For unequal time intervals on `main`, sort the rows chronologically and use
+For unequal time intervals, sort the rows chronologically and use
 `x={{ key: 'date', type: 'time' }}` with timestamps or dates in that field.
 Without a time scale the categories are evenly spaced.
 

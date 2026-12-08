@@ -25,6 +25,7 @@ if (current.startsWith('docs/')) {
 }
 const currentLabel = entry.data.sidebar.label
 const title = currentLabel && currentLabel !== 'Overview' ? currentLabel : entry.data.title
+const stories = entry.data.storybook ?? []
 ---
 
 {ancestors.length > 0 && (
@@ -44,6 +45,17 @@ const title = currentLabel && currentLabel !== 'Overview' ? currentLabel : entry
   </nav>
 )}
 <Default />
+{stories.length > 0 && (
+  <p class="storybook" data-pagefind-ignore>
+    <span>Storybook:</span>
+    {stories.map(({ story, label }, index) => (
+      <>
+        {index > 0 && <span aria-hidden="true">·</span>}
+        <a href={`${base}/storybook/?path=/story/${story}`}>{label}</a>
+      </>
+    ))}
+  </p>
+)}
 
 <style>
   ol {
@@ -66,6 +78,20 @@ const title = currentLabel && currentLabel !== 'Overview' ? currentLabel : entry
 
   a {
     color: inherit;
+  }
+
+  .storybook {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    margin: 0.75rem 0 0;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+
+  .storybook a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   a:hover,
