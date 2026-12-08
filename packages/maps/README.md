@@ -153,7 +153,10 @@ pressed station, and keeps it there as the map moves.
 
 - **Loading.** `maplibre-gl` is imported when the first `Map` mounts, so a
   screen without a map does not load it. Children render once the style has
-  loaded.
+  loaded. Importing a map adds about 4 KiB gzip at startup; maplibre-gl's
+  300 KiB gzip arrives when the first `Map` mounts. Import
+  `maplibre-gl.css` (10 KiB gzip) beside the screen with the map to defer
+  it too ([measurement](../../docs/measurements/maps-web-bundle.md)).
 - **Changes.** A `Layer`'s `paint`, `layout`, `filter` and zoom range change
   in place. A `GeoJSONSource`'s `data` goes through `setData`. A new
   `mapStyle` replaces the style, and every source, layer and image is added

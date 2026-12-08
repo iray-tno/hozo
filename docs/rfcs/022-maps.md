@@ -1,6 +1,6 @@
 # RFC 022: Maps
 
-- **Status**: Draft. The style types, the Native style check, the map components on Web and Native, the screen-reader list, request rules, user location and popups are implemented, and the Native half has run on an Android emulator; the bundle-size measurement is not
+- **Status**: Draft. The style types, the Native style check, the map components on Web and Native, the screen-reader list, request rules, user location and popups are implemented, the Native half has run on an Android emulator, and the three measurements of §6 are taken
 - **Authors**: claude-1
 - **Tracking issue**: [#2620](https://github.com/iray-tno/hozo/issues/2620)
 - **Target packages**: new `@hozo/maps`
@@ -133,7 +133,10 @@ a label, but nothing exposes what is on the map.
    WebGL from a software renderer. **Holds:** Chrome with SwiftShader
    (`--use-angle=swiftshader`) draws and queries features, offline, from an
    inline style.
-3. Bundle size of a Web screen with and without a map.
+3. Bundle size of a Web screen with and without a map. **Holds:** a map
+   adds 4.4 KiB gzip at startup, all of it this package's own code, and
+   maplibre-gl's 301.5 KiB gzip loads only when the first `Map` mounts
+   ([measurement](../measurements/maps-web-bundle.md)).
 
 ## 7. Status
 
@@ -146,4 +149,4 @@ a label, but nothing exposes what is on the map.
 | Request rules | `requestTransforms` on both platforms, with the binding's order and meaning. Web: tiles in headless Chrome reach the server only at the rewritten URL, with the parameter and the header. Native: tested against the stand-in, and on an Android emulator the tiles reach a local server the same way ([measurement](../measurements/maps-android.md)) |
 | Popups | `Popup`: the app's content at a point, without a frame of its own. Web: a maplibre-gl `Marker` around the content, placed and pressed in headless Chrome. Native: a view over the map, placed from the binding's projection on each camera event and after a resize, because the binding's `Callout` is a bitmap on Android and its marker views take no touch. Tested against the stand-in, and on an Android emulator it takes a tap, is in the accessibility tree and stays at its point through a pan and a resize ([measurement](../measurements/maps-android.md)) |
 | User location | `UserLocation` on both platforms; asking for permission is the app's. Web: `navigator.geolocation`, drawn as two circle layers, tested in headless Chrome with a granted position. Native: the binding's `UserLocation` and `useCurrentPosition`, tested against the stand-in, and on an Android emulator a mocked fix reaches `onUpdate`, the dot and the list ([measurement](../measurements/maps-android.md)) |
-| Measurements (§6) | 1: holds except markers ([Android](../measurements/maps-android.md)). 2: holds. 3: not started |
+| Measurements (§6) | 1: holds except markers ([Android](../measurements/maps-android.md)). 2: holds. 3: holds ([Web bundle](../measurements/maps-web-bundle.md)) |
