@@ -437,18 +437,25 @@ const PACKAGES = {
     // `maplibre-gl`, Native with `@maplibre/maplibre-react-native`, and an app
     // installs only the one its platform loads. The style spec is a real
     // dependency because the public types are its types.
-    dependencyOverrides: { '@maplibre/maplibre-gl-style-spec': '^27.1.0' },
+    dependencyOverrides: {
+      '@maplibre/maplibre-gl-style-spec': '^27.1.0',
+      '@types/geojson': '^7946.0.16',
+    },
     description:
       'Interactive MapLibre maps on Web and Native from one description, with a list a screen reader can walk.',
     exports: { '.': './dist/index.js' },
     native: true,
+    // `react-dom` only for the Web `Marker`, which portals into the element
+    // maplibre-gl positions.
     peerOverrides: {
       'maplibre-gl': '>=6.21.0 <7',
+      'react-dom': '^19.0.0',
       '@maplibre/maplibre-react-native': '>=11.5.2 <12',
     },
     peerMetadataOverrides: {
       'maplibre-gl': { optional: true },
       '@maplibre/maplibre-react-native': { optional: true },
+      'react-dom': { optional: true },
     },
     keywords: ['react-native', 'react', 'maps', 'maplibre', 'geojson', 'accessibility'],
     initial: {
@@ -457,7 +464,7 @@ const PACKAGES = {
       scripts: {
         build: 'node ../../scripts/clean-package-dist.mjs && tsc -p .',
         typecheck: 'tsc -p . --noEmit',
-        test: 'tsc -p tsconfig.test.json && node --test --test-concurrency=1 .test-build/*.test.js',
+        test: 'tsc -p tsconfig.test.json && node --test --test-concurrency=1 .test-build/*.test.js tests/*.test.mjs',
         'generate:native-style-support': 'node scripts/generate-native-style-support.mjs',
       },
       peerDependencies: { react: '^19.0.0', 'react-native': '>=0.87' },
@@ -466,8 +473,12 @@ const PACKAGES = {
         '@maplibre/maplibre-react-native': '11.5.2',
         '@types/node': '26.2.0',
         '@types/react': '^19.2.18',
+        '@types/react-dom': '^19.2.4',
+        esbuild: '0.28.2',
         'maplibre-gl': '6.21.0',
+        'playwright-core': '^1.63.0',
         react: '^19.2.8',
+        'react-dom': '^19.2.8',
         'react-native': '^0.87.1',
       },
     },

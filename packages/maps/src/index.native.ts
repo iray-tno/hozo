@@ -1,5 +1,5 @@
-// The two entries diverge once the map components land. Until then the
-// Native entry exposes the same types and checks, listed rather than
+// The Native components land in the next layer of RFC 022. Until then the
+// Native entry has the shared types and the style check, listed rather than
 // re-exported with `export *`, so each entry says what it publishes.
 export type {
   ExpressionSpecification,
@@ -19,3 +19,4 @@ export {
   nativeStyleSupport,
   type StyleLayerLike,
 } from './native-style-gaps.js'
+export type * from './types.js'

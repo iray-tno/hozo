@@ -1,0 +1,237 @@
+// The Web components against real maplibre-gl in headless Chrome. The style
+// is inline and draws no tiles or text, so nothing is fetched from the
+// network and the run does not depend on a tile server.
+
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+import { chromium } from 'playwright-core'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const require = createRequire(path.join(root, 'package.json'))
+const maplibreDist = path.join(path.dirname(require.resolve('maplibre-gl/package.json')), 'dist')
+const executablePath = [
+  process.env.CHROME_PATH,
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+].find((candidate) => candidate && existsSync(candidate))
+
+const fixture = `
+  import React, { createRef, useState } from 'react'
+  import { createRoot } from 'react-dom/client'
+  import { Camera, GeoJSONSource, Layer, Map, Marker } from './src/index.ts'
+
+  const square = {
+    type: 'FeatureCollection',
+    features: [{
+      type: 'Feature', id: 1, properties: { name: 'Square' },
+      geometry: { type: 'Polygon', coordinates: [[[-10, -10], [10, -10], [10, 10], [-10, 10], [-10, -10]]] },
+    }],
+  }
+  const style = (color) => ({
+    version: 8, sources: {},
+    layers: [{ id: 'background', type: 'background', paint: { 'background-color': color } }],
+  })
+
+  window.events = { loaded: 0, mapPress: [], sourcePress: [], markerPress: [], regionDid: [] }
+  window.mapRef = createRef()
+  window.cameraRef = createRef()
+
+  function App() {
+    const [data, setData] = useState(square)
+    const [color, setColor] = useState('#ffffff')
+    const [fill, setFill] = useState('#ff0000')
+    const [center, setCenter] = useState([0, 0])
+    const [mounted, setMounted] = useState(true)
+    Object.assign(window, { setData, setColor, setFill, setCenter, setMounted })
+    if (!mounted) return null
+    return (
+      <div style={{ width: 400, height: 300 }}>
+        <Map
+          ref={window.mapRef}
+          mapStyle={style(color)}
+          accessibilityLabel="A red square on white"
+          attribution={false}
+          onDidFinishLoadingMap={() => window.events.loaded++}
+          onPress={(e) => window.events.mapPress.push(e)}
+          onRegionDidChange={(e) => window.events.regionDid.push(e)}
+        >
+          <Camera ref={window.cameraRef} center={center} zoom={2} />
+          <GeoJSONSource id="shapes" data={data} onPress={(e) => window.events.sourcePress.push(e)}>
+            <Layer id="shape-fill" type="fill" paint={{ 'fill-color': fill }} />
+          </GeoJSONSource>
+          <Marker id="pin" lngLat={[0, 0]} anchor="bottom" onPress={(e) => window.events.markerPress.push(e)}>
+            <button type="button" aria-label="Pin at the origin" style={{ width: 20, height: 20 }} />
+          </Marker>
+        </Map>
+      </div>
+    )
+  }
+  createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>)
+`
+
+const html = `<!doctype html>
+<link rel="stylesheet" href="/maplibre/maplibre-gl.css">
+<script type="importmap">{"imports":{"maplibre-gl":"/maplibre/maplibre-gl.mjs"}}</script>
+<div id="root"></div>
+<script type="module" src="/app.js"></script>`
+
+test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', async (t) => {
+  if (!executablePath) {
+    if (process.env.CI) throw new Error('The map browser test needs Chrome; set CHROME_PATH')
+    t.skip('Chrome not installed')
+    return
+  }
+  const bundle = await build({
+    stdin: { contents: fixture, resolveDir: root, sourcefile: 'map-fixture.tsx', loader: 'tsx' },
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    external: ['maplibre-gl'],
+    jsx: 'automatic',
+    write: false,
+    metafile: true,
+  })
+  assert.equal(
+    Object.keys(bundle.metafile.inputs).some((file) => /react-native/.test(file)),
+    false,
+    'the Web entry must not pull in React Native or the Native binding',
+  )
+  const app = bundle.outputFiles[0].text
+  const server = createServer((request, response) => {
+    const url = request.url.split('?')[0]
+    if (url === '/favicon.ico') {
+      response.writeHead(204).end()
+    } else if (url === '/') {
+      response.writeHead(200, { 'content-type': 'text/html' }).end(html)
+    } else if (url === '/app.js') {
+      response.writeHead(200, { 'content-type': 'text/javascript' }).end(app)
+    } else if (url.startsWith('/maplibre/') && !url.includes('..')) {
+      const file = path.join(maplibreDist, url.slice('/maplibre/'.length))
+      if (!existsSync(file)) return response.writeHead(404).end()
+      const type = file.endsWith('.css') ? 'text/css' : 'text/javascript'
+      response.writeHead(200, { 'content-type': type }).end(readFileSync(file))
+    } else {
+      response.writeHead(404).end()
+    }
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const browser = await chromium.launch({
+    executablePath,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  })
+  t.after(async () => {
+    await browser.close()
+    server.close()
+  })
+  const page = await browser.newPage({ viewport: { width: 600, height: 400 } })
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  await page.goto(`http://127.0.0.1:${server.address().port}/`)
+  await page.waitForFunction(() => window.events.loaded > 0, null, { timeout: 30000 })
+
+  // The label a screen reader gets is the app's, not maplibre-gl's "Map".
+  assert.equal(await page.getAttribute('canvas', 'aria-label'), 'A red square on white')
+
+  // The source and its layer were added, in that order, once.
+  assert.deepEqual(
+    await page.evaluate(() =>
+      window.mapRef.current
+        .queryRenderedFeatures(undefined, { layers: ['shape-fill'] })
+        .then((fs) => fs.map((f) => f.properties.name)),
+    ),
+    ['Square'],
+  )
+
+  // A press on the square reaches the source with the feature, and the map.
+  const canvas = await page.locator('canvas').boundingBox()
+  const middle = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 + 30 }
+  await page.mouse.click(middle.x, middle.y)
+  await page.waitForFunction(() => window.events.sourcePress.length > 0)
+  const sourcePress = await page.evaluate(() => window.events.sourcePress[0])
+  assert.deepEqual(
+    sourcePress.features.map((f) => f.properties.name),
+    ['Square'],
+  )
+  assert.equal(await page.evaluate(() => window.events.mapPress.length), 1)
+
+  // The marker is real DOM: a named button a screen reader and keyboard reach.
+  const pin = page.getByRole('button', { name: 'Pin at the origin' })
+  await pin.click()
+  await page.waitForFunction(() => window.events.markerPress.length > 0)
+  assert.deepEqual(await page.evaluate(() => window.events.markerPress[0]), {
+    id: 'pin',
+    lngLat: [0, 0],
+  })
+  // ...and it is the marker's press, not also the map's under it.
+  assert.equal(await page.evaluate(() => window.events.mapPress.length), 1)
+
+  // A paint change applies in place, without an error.
+  await page.evaluate(() => window.setFill('#0000ff'))
+
+  // New data goes through setData.
+  await page.evaluate(() => {
+    window.setData({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          id: 2,
+          properties: { name: 'Moved' },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [-5, -5],
+                [5, -5],
+                [5, 5],
+                [-5, 5],
+                [-5, -5],
+              ],
+            ],
+          },
+        },
+      ],
+    })
+  })
+  await page.waitForFunction(() =>
+    window.mapRef.current
+      .queryRenderedFeatures(undefined, { layers: ['shape-fill'] })
+      .then((fs) => fs.some((f) => f.properties.name === 'Moved')),
+  )
+
+  // The camera follows its props, and reports the move as the app's.
+  const before = await page.evaluate(() => window.events.regionDid.length)
+  await page.evaluate(() => window.setCenter([20, 10]))
+  await page.waitForFunction((n) => window.events.regionDid.length > n, before)
+  const center = await page.evaluate(() => window.mapRef.current.getCenter())
+  assert.ok(Math.abs(center[0] - 20) < 1e-6 && Math.abs(center[1] - 10) < 1e-6, `center ${center}`)
+  const last = await page.evaluate(() => window.events.regionDid.at(-1))
+  assert.equal(last.userInteraction, false)
+
+  // A new style drops every source and layer; the components add theirs back.
+  await page.evaluate(() => window.setColor('#eeeeee'))
+  await page.waitForFunction(() => {
+    const ref = window.mapRef.current
+    return ref
+      .queryRenderedFeatures(undefined, { layers: ['shape-fill'] })
+      .then((fs) => fs.length > 0)
+      .catch(() => false)
+  })
+
+  // Unmounting removes the map without errors.
+  await page.evaluate(() => window.setMounted(false))
+  await page.waitForFunction(() => !document.querySelector('canvas'))
+
+  assert.deepEqual(errors, [])
+})

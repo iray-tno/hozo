@@ -19,3 +19,16 @@ export {
   nativeStyleSupport,
   type StyleLayerLike,
 } from './native-style-gaps.js'
+export type * from './types.js'
+export { Camera } from './web/camera.js'
+export { Images } from './web/images.js'
+export { Layer, type LayerProps } from './web/layer.js'
+export { Map, type MapProps } from './web/map.web.js'
+export { Marker } from './web/marker.js'
+export {
+  GeoJSONSource,
+  ImageSource,
+  RasterDEMSource,
+  RasterSource,
+  VectorSource,
+} from './web/sources.js'

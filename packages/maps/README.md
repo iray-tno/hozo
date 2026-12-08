@@ -1,12 +1,55 @@
 # @hozo/maps
 
-> **In progress (RFC 022, #2620).** This release has the style types and the
-> Native style check only. The map components come in the next releases.
+> **In progress (RFC 022, #2620).** This release has the Web components, the
+> style types and the Native style check. The Native components and the
+> screen-reader list come in the next releases.
 
 Interactive MapLibre maps on Web and Native from one description. Web draws
 with [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js), and Native
 with [`@maplibre/maplibre-react-native`](https://github.com/maplibre/maplibre-react-native).
 Both are optional peers: install the one your platform loads.
+
+```tsx
+import { Camera, GeoJSONSource, Layer, Map, Marker } from '@hozo/maps'
+import 'maplibre-gl/dist/maplibre-gl.css' // Web: positions markers and controls
+
+<Map
+  mapStyle="https://demotiles.maplibre.org/style.json"
+  accessibilityLabel="Bike stations near the office"
+  style={{ height: 320 }}
+>
+  <Camera initialViewState={{ center: [139.76, 35.68], zoom: 12 }} />
+  <GeoJSONSource data={stations} onPress={(e) => select(e.features[0])}>
+    <Layer type="circle" paint={{ 'circle-radius': 6, 'circle-color': '#2563eb' }} />
+  </GeoJSONSource>
+  <Marker lngLat={[139.767, 35.681]} anchor="bottom">
+    <PinButton label="Office" />
+  </Marker>
+</Map>
+```
+
+The props follow `@maplibre/maplibre-react-native` 11, which follows
+`maplibre-gl`. The one difference is that callbacks receive the payload
+(`{ lngLat, point, features }`), not a React Native event around it.
+
+## Web
+
+- **Loading.** `maplibre-gl` is imported when the first `Map` mounts, so a
+  screen without a map does not load it. Children render once the style has
+  loaded.
+- **Changes.** A `Layer`'s `paint`, `layout`, `filter` and zoom range change
+  in place. A `GeoJSONSource`'s `data` goes through `setData`. A new
+  `mapStyle` replaces the style, and every source, layer and image is added
+  again.
+- **Features.** A press or a query returns each feature once, even when
+  maplibre-gl drew it in several tiles.
+- **Accessibility.** `accessibilityLabel` is required. It becomes the label
+  of the map's canvas, in place of maplibre-gl's "Map". A `Marker` is
+  ordinary DOM, so a button inside it is reached by keyboard and named for a
+  screen reader like any other. A press on it is the marker's own and does
+  not also press the map.
+- **Long press.** On Web this is `contextmenu`: a long press on touch, or a
+  secondary click.
 
 ## One style vocabulary, and what Native does not draw of it
 

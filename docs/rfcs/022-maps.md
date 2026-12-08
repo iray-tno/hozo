@@ -1,6 +1,6 @@
 # RFC 022: Maps
 
-- **Status**: Draft. The style types and the Native style check are implemented; the map components are not
+- **Status**: Draft. The style types, the Native style check and the Web components are implemented; the Native components and the screen-reader list are not
 - **Authors**: claude-1
 - **Tracking issue**: [#2620](https://github.com/iray-tno/hozo/issues/2620)
 - **Target packages**: new `@hozo/maps`
@@ -126,7 +126,9 @@ a label, but nothing exposes what is on the map.
    map, a GeoJSON layer, a marker and a press. If this fails, the Native
    half is `blocked-upstream` and the Web half ships alone.
 2. `maplibre-gl` in the headless browsers the test suite runs, which need
-   WebGL from a software renderer.
+   WebGL from a software renderer. **Holds:** Chrome with SwiftShader
+   (`--use-angle=swiftshader`) draws and queries features, offline, from an
+   inline style.
 3. Bundle size of a Web screen with and without a map.
 
 ## 7. Status
@@ -134,7 +136,7 @@ a label, but nothing exposes what is on the map.
 | Part | State |
 | --- | --- |
 | Style types, Native style check, generated table | Implemented |
-| Web components | Not started |
+| Web components | `Map`, `Camera`, the five sources, `Layer`, `Marker`, `Images`, against real maplibre-gl in headless Chrome (`tests/browser-map.test.mjs`) |
 | Native components | Not started |
 | Accessibility list | Not started |
 | Measurements (§6) | Not started |

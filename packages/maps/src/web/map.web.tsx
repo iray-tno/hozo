@@ -1,0 +1,223 @@
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import {
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react'
+import type {
+  BaseMapProps,
+  LngLat,
+  LngLatBounds,
+  MapRef,
+  PixelPoint,
+  PressEvent,
+  ViewState,
+  ViewStateChangeEvent,
+} from '../types.js'
+import { MapContext, type MapContextValue } from './context.js'
+import { uniqueFeatures } from './features.js'
+
+export type MapProps = BaseMapProps & {
+  style?: CSSProperties
+  className?: string
+  children?: ReactNode
+  ref?: Ref<MapRef>
+}
+
+/** Set on the event data of moves the `Camera` animates, so events can say so. */
+export const ANIMATED = 'hozoAnimated'
+
+function lngLatOf(value: { lng: number; lat: number }): LngLat {
+  return [value.lng, value.lat]
+}
+
+export function viewStateOf(map: MapLibreMap): ViewState {
+  const bounds = map.getBounds()
+  return {
+    center: lngLatOf(map.getCenter()),
+    zoom: map.getZoom(),
+    bearing: map.getBearing(),
+    pitch: map.getPitch(),
+    bounds: [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
+  }
+}
+
+function pressOf(event: {
+  lngLat: { lng: number; lat: number }
+  point: { x: number; y: number }
+}): PressEvent {
+  return { lngLat: lngLatOf(event.lngLat), point: [event.point.x, event.point.y] }
+}
+
+type Interaction = Pick<
+  BaseMapProps,
+  'dragPan' | 'touchZoom' | 'doubleTapZoom' | 'touchRotate' | 'touchPitch'
+>
+
+function applyInteraction(map: MapLibreMap, options: Interaction) {
+  const toggle = (handler: { enable(): void; disable(): void }, on: boolean | undefined) =>
+    on === false ? handler.disable() : handler.enable()
+  toggle(map.dragPan, options.dragPan)
+  toggle(map.scrollZoom, options.touchZoom)
+  toggle(map.boxZoom, options.touchZoom)
+  toggle(map.doubleClickZoom, options.doubleTapZoom)
+  toggle(map.dragRotate, options.touchRotate)
+  toggle(map.touchPitch, options.touchPitch)
+  if (options.touchZoom === false) map.touchZoomRotate.disable()
+  else {
+    map.touchZoomRotate.enable()
+    if (options.touchRotate === false) map.touchZoomRotate.disableRotation()
+    else map.touchZoomRotate.enableRotation()
+  }
+}
+
+/**
+ * A MapLibre map. Children (`Camera`, sources, `Marker`, `Images`) render
+ * once the style has loaded.
+ *
+ * Load `maplibre-gl/dist/maplibre-gl.css` once in the app: markers and
+ * controls are positioned by it.
+ */
+function MapView({
+  mapStyle,
+  accessibilityLabel,
+  style,
+  className,
+  children,
+  ref,
+  testID,
+  attribution,
+  ...rest
+}: MapProps) {
+  const container = useRef<HTMLDivElement>(null)
+  const [context, setContext] = useState<MapContextValue | null>(null)
+  // Handlers change every render; the map's listeners read the latest.
+  const latest = useRef(rest)
+  latest.current = rest
+  const initialStyle = useRef(mapStyle)
+  const initialLabel = useRef(accessibilityLabel)
+  const initialAttribution = useRef(attribution)
+
+  useEffect(() => {
+    let cancelled = false
+    let created: MapLibreMap | undefined
+    import('maplibre-gl').then(
+      (maplibre) => {
+        const element = container.current
+        if (cancelled || !element) return
+        const map = new maplibre.Map({
+          container: element,
+          style: initialStyle.current,
+          attributionControl: initialAttribution.current === false ? false : undefined,
+          locale: { 'Map.Title': initialLabel.current },
+        })
+        created = map
+        applyInteraction(map, latest.current)
+
+        let generation = 0
+        map.on('style.load', () => {
+          generation += 1
+          setContext({ map, maplibre, styleGeneration: generation })
+        })
+        map.on('load', () => latest.current.onDidFinishLoadingMap?.())
+        map.on('error', () => {
+          if (!map.loaded()) latest.current.onDidFailLoadingMap?.()
+        })
+        map.on('click', (event) => latest.current.onPress?.(pressOf(event)))
+        // A long press on touch and a secondary click both arrive as this.
+        map.on('contextmenu', (event) => latest.current.onLongPress?.(pressOf(event)))
+        const region =
+          (handler: 'onRegionWillChange' | 'onRegionIsChanging' | 'onRegionDidChange') =>
+          (event: { originalEvent?: unknown }) => {
+            const callback = latest.current[handler]
+            if (!callback) return
+            const change: ViewStateChangeEvent = {
+              ...viewStateOf(map),
+              animated: (event as Record<string, unknown>)[ANIMATED] === true,
+              userInteraction: event.originalEvent !== undefined,
+            }
+            callback(change)
+          }
+        map.on('movestart', region('onRegionWillChange'))
+        map.on('move', region('onRegionIsChanging'))
+        map.on('moveend', region('onRegionDidChange'))
+      },
+      (error: unknown) => {
+        if (!cancelled) {
+          latest.current.onDidFailLoadingMap?.()
+          console.error('@hozo/maps: could not load maplibre-gl.', error)
+        }
+      },
+    )
+    return () => {
+      cancelled = true
+      created?.remove()
+    }
+  }, [])
+
+  const map = context?.map
+  useEffect(() => {
+    if (map && mapStyle !== initialStyle.current) {
+      initialStyle.current = mapStyle
+      map.setStyle(mapStyle)
+    }
+  }, [map, mapStyle])
+
+  useEffect(() => {
+    map?.getCanvas().setAttribute('aria-label', accessibilityLabel)
+  }, [map, accessibilityLabel])
+
+  const { dragPan, touchZoom, doubleTapZoom, touchRotate, touchPitch } = rest
+  useEffect(() => {
+    if (map) applyInteraction(map, { dragPan, touchZoom, doubleTapZoom, touchRotate, touchPitch })
+  }, [map, dragPan, touchZoom, doubleTapZoom, touchRotate, touchPitch])
+
+  useImperativeHandle(ref, (): MapRef => {
+    const ready = () => {
+      if (!map) throw new Error('@hozo/maps: the map has not loaded yet.')
+      return map
+    }
+    const at = async <T,>(read: (map: MapLibreMap) => T) => read(ready())
+    return {
+      getCenter: () => at((m) => lngLatOf(m.getCenter())),
+      getZoom: () => at((m) => m.getZoom()),
+      getBearing: () => at((m) => m.getBearing()),
+      getPitch: () => at((m) => m.getPitch()),
+      getBounds: () => at((m) => viewStateOf(m).bounds as LngLatBounds),
+      getViewState: () => at(viewStateOf),
+      project: (lngLat) =>
+        at((m) => {
+          const point = m.project(lngLat)
+          return [point.x, point.y] as PixelPoint
+        }),
+      unproject: (point) => at((m) => lngLatOf(m.unproject(point))),
+      queryRenderedFeatures: (where, options) =>
+        at((m) => {
+          const query = { layers: options?.layers, filter: options?.filter }
+          const features = where
+            ? m.queryRenderedFeatures(where, query)
+            : m.queryRenderedFeatures(query)
+          return uniqueFeatures(features)
+        }),
+    }
+  }, [map])
+
+  return (
+    <div
+      ref={container}
+      className={className}
+      data-testid={testID}
+      style={{ position: 'relative', width: '100%', height: '100%', ...style }}
+    >
+      {context && <MapContext.Provider value={context}>{children}</MapContext.Provider>}
+    </div>
+  )
+}
+
+// `Map`, as the binding and maplibre-gl name it, without shadowing the
+// global inside this module.
+export { MapView as Map }
