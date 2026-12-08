@@ -201,6 +201,11 @@ export function useCodeLineRows(props: CodeLinesProps): CodeLineRows {
         {props.renderGutter?.(line, index)}
         <Text
           accessible
+          // Code is text to copy. A line, not the block: each line is its own
+          // Text so it can be windowed and marked, and React Native selects
+          // within one Text only (on iOS, the whole of it). Copying the
+          // block is CodeBlock's `copy` button.
+          selectable
           accessibilityLabel={line.mark ? `${labels[line.mark]}: ${content}` : content}
           style={[
             { fontFamily: 'monospace', fontSize, lineHeight },

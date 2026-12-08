@@ -603,6 +603,7 @@ Markdown that arrives while the app runs -- an agent's reply, an A2UI `Text` -- 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `children` | `string` | — | The Markdown source. |
+| `onLinkPress?` | `(href: string) => void` | — | Called with the address when a link is pressed, instead of the platform opening it. |
 
 Styling slots: `className`
 

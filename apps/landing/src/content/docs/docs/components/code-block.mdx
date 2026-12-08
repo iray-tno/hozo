@@ -55,6 +55,10 @@ Import `CodeClipboardProvider` from `@hozo/core` or `@hozo/ui`. Hozo imports no
 Native clipboard module. Copy feedback uses Hozo's i18n and announcement
 connection. Without a provider the Native copy action stays hidden.
 
+Each line is selectable text on Native too, so part of the code can be copied
+without a provider. On React Native a selection stays inside one line, and on
+iOS it takes the whole line. The copy button is how to take the whole block.
+
 For plain rendering, `CodeLines` is available from `@hozo/typography` and
 `@hozo/core`. A token has `text`, optional `color` (a string or a theme map),
 and optional `italic`, `bold`, `underline`. Light/dark token maps follow the

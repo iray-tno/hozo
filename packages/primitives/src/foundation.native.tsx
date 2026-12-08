@@ -118,7 +118,11 @@ export interface LinkProps {
   target?: string
   rel?: string
   download?: boolean | string
-  onPress?: (event: { defaultPrevented?: boolean }) => void
+  /**
+   * `preventDefault()` keeps the link from opening, as on the Web: React
+   * Native's press event sets `defaultPrevented`, which `HozoLink` reads.
+   */
+  onPress?: (event: { defaultPrevented?: boolean; preventDefault(): void }) => void
   disabled?: boolean
   style?: StyleProp<TextStyle>
   testID?: string

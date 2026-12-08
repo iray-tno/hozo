@@ -45,10 +45,13 @@ whatever the text says, and the text cannot bring styles of its own.
   Task-list items show a ticked or empty box. Each marker is hidden from
   screen readers, because the list already says it is a list.
 - **Quotes**, **rules**, and **fenced code**, which renders as a
-  [`CodeBlock`](../code-block/).
+  [`CodeBlock`](../code-block/) with its copy button. On React Native the
+  button appears once the app supplies a clipboard with
+  `CodeClipboardProvider`.
 - **A line break inside a paragraph** is a space, as Markdown says, on React
-  Native as on the Web. A hard break (two spaces at the end of a line) still
-  breaks the line on React Native; on the Web it shows as a space for now.
+  Native as on the Web. A hard break (two spaces or a `\` at the end of a
+  line) breaks the line on both, through [`LineBreak`](../../reference/typography-and-fonts/#line-breaks-linebreak-and-whitespace-pre-wrap).
+- **Links**, when you pass `onLinkPress`. See [Links](#links).
 - **Text cut off partway**, as a stream delivers it, draws as far as it has
   arrived. Press *Replay as a stream* in the example to watch it. An emphasis
   whose closing `**` has not arrived yet shows as typed until it does.
@@ -58,8 +61,23 @@ whatever the text says, and the text cannot bring styles of its own.
 - **Raw HTML is dropped, never drawn.** The text may come from a model, and
   HTML is the one part of Markdown that can do more than format.
 - **Images** show their alternative text.
-- **Links** show their text and do not navigate yet.
+- **Links** show only their text unless you pass `onLinkPress`.
 - **Tables** show their source as text for now.
+
+## Links
+
+A link in the text goes somewhere the text chose, and the text may come from
+a model. So links are drawn only when you say what following one means:
+
+```tsx
+<Markdown onLinkPress={(href) => openInBrowser(href)}>{reply}</Markdown>
+```
+
+`onLinkPress` gets the address when a link is pressed, and the platform does
+not open it by itself. The link sits inside its sentence and wraps with it, and
+screen readers announce it as a link on both platforms. Only `http:`, `https:`
+and `mailto:` addresses become links. A relative address, `javascript:`,
+`data:` and anything else stay as text.
 
 ## Styling the text
 

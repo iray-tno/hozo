@@ -131,3 +131,14 @@ test('an uncoloured line leaves the colour the line was given', () => {
   assert.equal(outer.props.children, 'plain text')
   assert.equal('color' in StyleSheet.flatten(outer.props.style), false)
 })
+
+test('a Native line is selectable text, so code can be copied from it', () => {
+  const { outer, nested } = line([
+    { text: 'let', color: '#a00' },
+    { text: ' x', color: '#00a' },
+  ])
+  assert.equal(outer.props.selectable, true)
+  // React Native selects within the outer Text; a run nested in it is part
+  // of that selection and needs no flag of its own.
+  for (const run of nested) assert.equal(run.props.selectable, undefined)
+})
