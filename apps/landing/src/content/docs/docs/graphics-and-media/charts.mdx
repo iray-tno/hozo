@@ -12,10 +12,7 @@ It handles scales, axes, interaction, and what assistive technology reads.
 For custom vector artwork use [SVG](../svg/); for a custom drawing scene use
 [2D Canvas](../canvas/). Charts use SVG on both platforms and do not require Skia.
 
-`@hozo/charts@0.5.1` exports `BarChart` and `LineChart`. The bar example below
-and the [basic line example](./trends/#line-chart) work with that release.
-The wider chart selection and the newer large-data behavior documented here
-are from `main`; check your installed version before using those APIs.
+Everything on these pages is in `@hozo/charts` 0.7.0.
 
 ## Install and draw a chart
 
@@ -72,8 +69,8 @@ touch can also pick a value. The summary and data table describe the data
 without requiring the reader to interpret the SVG marks.
 
 Use `showTable` when readers should see the values as well as the plot.
-Without it, tables are visually hidden. On `main`, Native mounts the hidden
-table when a screen reader is detected. The default limit on `main` is
+Without it, tables are visually hidden. Native mounts the hidden table
+when a screen reader is detected. The default limit is
 `TABLE_ROW_LIMIT` (1,000 categories, or cells for a heatmap); above it the
 chart keeps the summary and value exploration, but omits the table unless
 you request it explicitly. For a large dataset, offer a filtered view or

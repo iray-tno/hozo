@@ -32,26 +32,36 @@ Both reports are committed in [`docs/measurements/`](https://github.com/iray-tno
 3. **The direct React Native JSX boundary on Web is closed:** Web lowering retains **0** JSX tag occurrences bound to `react-native` across all 1,639 Web-eligible files. Every `<View>`, `<Text>`, `<Pressable>`, `<ScrollView>`, `<FlatList>`, `<Image>`, `<TextInput>`, `<Modal>`, `<ActivityIndicator>`, and `<TouchableOpacity>` in application JSX is lowered to semantic DOM or Hozo's Web components.
 4. **218 warnings, 0 errors:**
    - `135` `RN_COMPAT_NOT_INSTALLED` (files where the Web compiler rewrote `Platform`, `StyleSheet`, `Keyboard`, or `Dimensions` imports to `@hozo/rn-compat`, which the unmodified Bluesky checkout does not have installed).
-   - `60` `MISSING_ACCESSIBILITY_LABEL` and `17` `PRESSABLE_NEEDS_ROLE` (interactive elements or inputs in Bluesky's source that have no accessible name or role).
-   - `6` `UNSUPPORTED_CLASS_ON_NATIVE` (Web-specific class strings in the 9 files that use `className`).
+   - `82` accessibility findings in Bluesky's own source: `40` `ARIA_NAME_PROHIBITED`, `30` `A11Y_INTERACTIVE_WITHOUT_ROLE`, `4` `A11Y_INTERACTIVE_NESTING`, `3` `A11Y_PRESS_WITHOUT_KEYBOARD`, `2` `A11Y_MISSING_ACCESSIBLE_NAME`, `2` `ARIA_INCOMPLETE_PATTERN` and `1` `ROLE_HAS_NO_WEB_EQUIVALENT`.
+   - `1` `UNSAFE_PROP_SPREAD_AFTER_STYLE`.
 
-### What happens to `react-native` imports and values on Web
+   None is about a class: the 9 files that use `className` produce no class warning. The counts are the committed report's [diagnostics table](https://github.com/iray-tno/hozo/blob/main/docs/measurements/bluesky-social-app.md#diagnostics).
 
-The audit's binding-aware journals (`reactNativeImportDecisions`, `reactNativeReferenceDecisions`, and `reactNativeValueDecisions`) separate JSX tags from runtime value references:
+### What happens to `react-native` imports and references on Web
 
-- **Imports (`662` total `react-native` import specifiers in Web targets):**
-  - `212` moved to `@hozo/rn-compat` (`StyleSheet`, `Platform`, `Keyboard`, `Dimensions`, `useWindowDimensions`, `AccessibilityInfo`, `PanResponder`)
-  - `28` moved to `@hozo/core` (`Pressable`, `TextInput` used as runtime values)
-  - `129` type-only specifiers (`StyleProp`, `ViewStyle`, `TextStyle`, `LayoutChangeEvent`, etc.)
-  - `293` retained on `react-native` (either JSX-only bindings whose tag uses were already lowered and removed, or platform services such as `Linking`, `Share`, `AppState`, `InteractionManager`, and `LayoutAnimation`)
-- **JSX tags (`4,132` opening/closing tag occurrences in Web targets):**
-  - `4,117` lowered directly to HTML or Hozo Web runtime helpers
-  - `15` preserved tag spellings whose import binding moved to `@hozo/core` or `@hozo/rn-compat`
-  - **`0` retained on `react-native`**
-- **Reviewed member contracts (`555` non-JSX runtime references in completed Web files):**
-  - `358` covered by reviewed `@hozo/rn-compat` member contracts (`StyleSheet.create`, `StyleSheet.flatten`, `StyleSheet.hairlineWidth`, `StyleSheet.absoluteFill`, `Platform.OS`, `Platform.select`, `Keyboard.dismiss`, `Dimensions.get`)
-  - `66` retained with explicit migration guidance (`Linking.openURL`, `Share.share`, `AppState.addEventListener`, `LayoutAnimation.configureNext`, `InteractionManager.runAfterInteractions`)
-  - `131` unreviewed / whole-value references (such as passing `View` or `Animated` into third-party HOCs like `Animated.createAnimatedComponent`)
+The audit records what the Web lowering actually did with each `react-native`
+binding in the 1,639 files it compiles for the Web. Type references (720) are
+counted apart and are not migration work.
+
+- **Imports:** `213` moved to a Hozo package, `406` are type-only, `668`
+  import declarations stay on `react-native`, and `2` forwarding edges are not
+  assessed. A declaration that stays is not necessarily still used: lowering
+  can remove every use of a tag and leave the import for the bundler to drop.
+- **JSX tags:** `5,094` opening and closing tag occurrences. `5,056` are
+  replaced by Hozo's output; `38` keep their spelling because their import
+  moved to a Hozo package.
+- **Other runtime references:** of `323`, `187` go through an import that moved
+  to Hozo, `121` still reach `react-native`, and `15` sit inside generated
+  code and are not assessed. The ones that stay are platform services, led by
+  `Alert.alert` (28), `LayoutAnimation.configureNext` (23),
+  `LayoutAnimation.Presets.easeInEaseOut` (22), `AppState.addEventListener`
+  (7) and `Linking.openURL` (6). A reference whose import moved still needs its
+  own evidence: `StyleSheet.create` (47), `Platform.OS` (32) and
+  `Keyboard.dismiss` (24) moved to Hozo, which does not by itself
+  show that they behave the same.
+
+Every count is from the committed
+[report](https://github.com/iray-tno/hozo/blob/main/docs/measurements/bluesky-social-app.md).
 
 ---
 
@@ -74,7 +84,7 @@ Closing the direct JSX boundary in source files is necessary, but it is not the 
 ### Why 35 app modules and 40 third-party packages still requested `react-native`
 
 1. **Zero P0 Hozo core gaps in app code:** after Hozo lowering and moving `Pressable`, `TextInput`, `FlatList`, `ScrollView`, and `@hozo/rn-compat` APIs, the P0 core-gap table (`View`, `Pressable`, `FlatList`, `ScrollView`, `TextInput`) and P1 foundation table (`Dimensions`, `useWindowDimensions`, `useColorScheme`, `AccessibilityInfo`) in reachable app modules are **both 0**.
-2. **The 35 app modules are platform services and imperative escape hatches:** `Linking`, `AppState`, `Share`, `InteractionManager`, `LayoutAnimation`, `Alert`, `BackHandler`, `findNodeHandle`, and `StatusBar`. These are non-UI OS services rather than view/style primitives.
+2. **The 35 app modules are platform services and imperative escape hatches:** `Linking`, `AppState`, `Share`, `InteractionManager`, `LayoutAnimation`, `Alert`, `BackHandler` and `findNodeHandle`, plus a narrow use of `Animated` in 2 modules. None is a view or style primitive.
 3. **The 138 third-party modules come from 40 external React Native libraries:** led by `@sentry/react-native` (24 modules), `@react-navigation/elements` (19), `react-native-keyboard-controller` (19), `react-native-reanimated` (9), `@react-navigation/bottom-tabs` (8), `expo-image` (5), `react-native-progress` (5), `@react-navigation/native` (4), and `react-native-svg` (4). Because those `node_modules` packages are published targeting `react-native`, fully eliminating `react-native-web` from a bundle that keeps those libraries requires either Web-specific package entry points or bundler-level aliasing to `@hozo/rn-compat`.
 
 ## Reproducing both measurements locally

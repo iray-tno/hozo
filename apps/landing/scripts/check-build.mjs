@@ -12,7 +12,7 @@
 // direction that matters: adding one interactive primitive would still
 // build, still render, and quietly start shipping React.
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { CODE_SNIPPETS } from '../src/lib/code-snippets.ts'
 import { uiNativeStatusChecks } from './ui-native-status-checks.mjs'
@@ -232,6 +232,29 @@ function pagesUnder(directory) {
 }
 const sitePages = ['', ...pagesUnder('').filter((page) => page !== 'mdx-example/')]
 const docsPages = sitePages.filter((page) => page.startsWith('docs/'))
+// Every link a docs page makes to this site arrives at a file the build wrote.
+// A relative link is resolved against its page, as a browser would: one `../`
+// too many from an index page leaves the site's base and 404s, as the
+// Components overview's link to the Storybook did. The Storybook and the
+// reports are deployed beside the site, not built here, so for those only
+// the base is checked.
+for (const page of docsPages) {
+  const html = readFileSync(path.join(dist, page, 'index.html'), 'utf8')
+  for (const [, href] of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+    if (/^(?:[a-z]+:|#)/.test(href)) continue
+    const { pathname } = new URL(href, `https://site/hozo/${page}`)
+    const inBase = pathname.startsWith('/hozo/')
+    const target = path.join(dist, decodeURIComponent(pathname.slice('/hozo/'.length)))
+    const deployedBeside = /^\/hozo\/(?:storybook|reports)\//.test(pathname)
+    checks.push([
+      inBase &&
+        (deployedBeside ||
+          existsSync(path.join(target, 'index.html')) ||
+          (existsSync(target) && statSync(target).isFile())),
+      `${page}: the link ${href} goes to ${pathname}, which the build did not write`,
+    ])
+  }
+}
 // The A2UI page moved under renderers/; its old address sends readers on,
 // inside the site's base rather than to the domain root.
 checks.push([

@@ -35,7 +35,7 @@ follow your system's light or dark setting the way the components do in an
 app. The docs' theme switch does not change them.
 
 Under each page's title, **Storybook** links open the component in the
-[Storybook](../../../storybook/): in the UI gallery, in its open or other
+[Storybook](../../storybook/): in the UI gallery, in its open or other
 states, and as the unstyled `@hozo/patterns` widget it is built on, where
 those stories exist.
 
