@@ -314,9 +314,12 @@ async function loadNativeCodeBlock(env) {
       renderItem,
       keyExtractor,
       initialNumToRender = 2,
+      CellRendererComponent,
       ...props
     }) {
       const [first, setFirst] = React.useState(0)
+      // The layout the block gives the list, for a test to read.
+      if (env.itemLayouts) env.itemLayouts.push(props.getItemLayout)
       React.useImperativeHandle(ref, () => ({
         scrollToIndex: ({ index }) => {
           env.scrolls?.push(index)
@@ -333,7 +336,13 @@ async function loadNativeCodeBlock(env) {
             React.createElement(
               React.Fragment,
               { key: keyExtractor(item, first + at) },
-              renderItem({ item, index: first + at }),
+              CellRendererComponent
+                ? React.createElement(
+                    CellRendererComponent,
+                    { index: first + at, item, cellKey: keyExtractor(item, first + at) },
+                    renderItem({ item, index: first + at }),
+                  )
+                : renderItem({ item, index: first + at }),
             ),
           ),
       )
@@ -625,6 +634,104 @@ test('Native scrollToLine scrolls to the line, then puts accessibility focus on 
 })
 
 const windowedProps = { maxHeight: 200, windowing: 'on', lineNumbers: { start: 10 } }
+
+test('Native windowed rows give the list every offset once each kind is measured, so a far line is one jump away (mock hosts)', async () => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  globalThis.requestAnimationFrame ??= (callback) => setTimeout(callback, 0)
+  const env = {
+    facts: [],
+    announcements: [],
+    dark: false,
+    scrolls: [],
+    focused: [],
+    itemLayouts: [],
+  }
+  const module = await loadNativeCodeBlock(env)
+  // Line 3 is marked: a kind of its own, drawn taller here.
+  const lines = Array.from({ length: 4000 }, (_, at) =>
+    at === 3 ? { tokens: `entry ${at}`, mark: 'ins' } : { tokens: `entry ${at}` },
+  )
+  const handle = React.createRef()
+  let renderer
+  await act(async () => {
+    renderer = create(
+      React.createElement(module.exports.CodeBlock, {
+        ref: handle,
+        lines,
+        maxHeight: 120,
+        windowing: 'on',
+      }),
+    )
+  })
+  const layout = () => env.itemLayouts.at(-1)
+  const cells = () =>
+    renderer.root.findAll(
+      (node) => node.type === 'NativeView' && typeof node.props.onLayout === 'function',
+    )
+  const lay = (index, y, height) =>
+    act(async () => {
+      const cell = cells().find((node) => node.parent?.props.index === index)
+      cell.props.onLayout({ nativeEvent: { layout: { x: 0, y, width: 100, height } } })
+    })
+  assert.equal(layout(), undefined, 'nothing measured yet: the list measures for itself')
+
+  // Plain rows measured, but not the marked kind: still nothing to give.
+  await lay(0, 8, 21)
+  await lay(1, 29, 21)
+  assert.equal(layout(), undefined, 'a kind not measured yet keeps the list measuring')
+
+  // The marked row is reached and measured: every offset is known, from the
+  // first row's own place (the box's padding) on.
+  await act(async () => handle.current.scrollToLine(4))
+  await lay(3, 50, 30)
+  const at = (index) => layout()?.(lines, index)
+  assert.deepEqual(at(0), { length: 21, offset: 8, index: 0 })
+  assert.deepEqual(at(3), { length: 30, offset: 8 + 3 * 21, index: 3 })
+  assert.deepEqual(at(2499), { length: 21, offset: 8 + 30 + 2498 * 21, index: 2499 })
+
+  // A plain row that comes out a different height: rows are not what the
+  // layout says, so it is withdrawn.
+  await act(async () => handle.current.scrollToLine(1))
+  await lay(1, 29, 40)
+  assert.equal(layout(), undefined, 'a row that disagrees withdraws the layout')
+  await act(async () => renderer.unmount())
+})
+
+test('Native scrollToLine never focuses the hidden copy of the widest line (mock hosts)', async () => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  globalThis.requestAnimationFrame ??= (callback) => setTimeout(callback, 0)
+  const env = { facts: [], announcements: [], dark: false, scrolls: [], focused: [] }
+  const module = await loadNativeCodeBlock(env)
+  // Line 30 is the widest, so it is drawn hidden as well, before the list.
+  const lines = Array.from({ length: 50 }, (_, at) => ({
+    tokens: at === 30 ? `line ${at} is the widest` : `line ${at}`,
+  }))
+  const handle = React.createRef()
+  let renderer
+  await act(async () => {
+    renderer = create(
+      React.createElement(module.exports.CodeBlock, {
+        ref: handle,
+        lines,
+        maxHeight: 200,
+        windowing: 'on',
+      }),
+      { createNodeMock: (element) => ({ label: element.props.accessibilityLabel }) },
+    )
+  })
+  // Numbered from 1, so line 31 is index 30. When the jump is made, the
+  // list has not mounted its own copy yet: only the hidden one exists.
+  let focusedAtOnce
+  await act(async () => {
+    handle.current.scrollToLine(31)
+    focusedAtOnce = env.focused.length
+  })
+  assert.equal(focusedAtOnce, 0, 'the hidden copy alone was not focused')
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+  const focused = env.focused.map(([node]) => node.label)
+  assert.deepEqual(focused, ['line 30 is the widest'], 'the list copy was, once mounted')
+  await act(async () => renderer.unmount())
+})
 
 test('Native windowing is auto past 100 lines, and on or off when asked (mock hosts)', async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true

@@ -233,6 +233,13 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // code-block-types 1,661, code-clipboard 830). An app that draws a CodeBlock
 // already loads these; what grew is what this screen measures, as with the
 // Breadcrumb #2433 added to the census. No barrel returned. This leaves 3,658.
+//
+// Raised to 610 KB with maintainer approval, still for #1643: CodeBlock now
+// measures a row of each kind and gives the windowed list every offset, so
+// `scrollToLine` reaches line 2500 in one jump instead of crawling there.
+// code-block.native 13,216 to 17,181 (+3,965): 601,342 to 605,307. About
+// 0.6 KB of it is comments that survive compilation; they stay. This leaves
+// 4,693. See the measurement notes.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
@@ -246,8 +253,8 @@ const hozoBytes = (() => {
 })()
 expect(hozoBytes > 0, "Hozo's own modules were found in the bundle by name")
 expect(
-  hozoBytes < 605_000,
-  `Hozo's modules stay below 605 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
+  hozoBytes < 610_000,
+  `Hozo's modules stay below 610 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
 )
 
 // The cause behind the six raises above, watched directly rather than
