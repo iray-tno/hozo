@@ -16,7 +16,10 @@ import {
   Marker as BindingMarker,
   RasterDEMSource as BindingRasterDEMSource,
   RasterSource as BindingRasterSource,
+  UserLocation as BindingUserLocation,
   VectorSource as BindingVectorSource,
+  TransformRequestManager,
+  useCurrentPosition,
 } from '@maplibre/maplibre-react-native'
 import type { Feature } from 'geojson'
 import {
@@ -27,7 +30,11 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
   useRef,
+  useState,
+  useSyncExternalStore,
 } from 'react'
 import { type StyleProp, Text, View, type ViewStyle } from 'react-native'
 import {
@@ -38,6 +45,7 @@ import {
   useFeatureEntries,
 } from '../accessible-entries.js'
 import { describeNativeStyleGap, findNativeStyleGaps } from '../native-style-gaps.js'
+import { checkRequestTransforms, patternSource } from '../request-transforms.js'
 import type {
   BaseMapProps,
   CameraProps,
@@ -46,14 +54,19 @@ import type {
   ImageSourceProps,
   ImagesProps,
   LayerProps,
+  LngLat,
   MapRef,
   MarkerProps,
   PressableSourceProps,
   PressEvent,
   RasterDEMSourceProps,
   RasterSourceProps,
+  RequestTransform,
+  UserLocationProps,
+  UserPosition,
   VectorSourceProps,
 } from '../types.js'
+import { createPopupStore, PopupContext, PopupHost } from './popup.js'
 
 type Wrapped<T> = { nativeEvent: T }
 
@@ -88,6 +101,50 @@ export type MapProps = BaseMapProps & {
   ref?: Ref<MapRef>
 }
 
+/**
+ * Registers `rules` with the binding while mounted. The binding keeps one
+ * set of rules for the app, applied in the order they were added, so a change
+ * removes this map's rules and adds them all again, in the new order.
+ */
+function useRequestTransforms(rules: readonly RequestTransform[] | undefined) {
+  checkRequestTransforms(rules)
+  const owner = useId()
+  const key = JSON.stringify(
+    (rules ?? []).map((rule) => ({
+      ...rule,
+      match: patternSource(rule.match),
+      ...(rule.type === 'url' ? { find: patternSource(rule.find) } : {}),
+    })),
+  )
+  // A layout effect, so the rules are in place before the map's first request.
+  useLayoutEffect(() => {
+    const added = (JSON.parse(key) as RequestTransform[]).map((rule, index) => {
+      const id = `hozo${owner}${index}`
+      const match = rule.match as string | undefined
+      if (rule.type === 'url') {
+        TransformRequestManager.addUrlTransform({
+          id,
+          match,
+          find: rule.find,
+          replace: rule.replace,
+        })
+      } else if (rule.type === 'searchParam') {
+        TransformRequestManager.addUrlSearchParam({ id, match, name: rule.name, value: rule.value })
+      } else {
+        TransformRequestManager.addHeader({ id, match, name: rule.name, value: rule.value })
+      }
+      return [rule.type, id] as const
+    })
+    return () => {
+      for (const [type, id] of added) {
+        if (type === 'url') TransformRequestManager.removeUrlTransform(id)
+        else if (type === 'searchParam') TransformRequestManager.removeUrlSearchParam(id)
+        else TransformRequestManager.removeHeader(id)
+      }
+    }
+  }, [owner, key])
+}
+
 function MapView({
   ref,
   onPress,
@@ -101,13 +158,21 @@ function MapView({
   className,
   style,
   accessibilityListLabel,
+  requestTransforms,
   ...props
 }: MapProps) {
+  useRequestTransforms(requestTransforms)
   const inner = useRef<BindingMapRef>(null)
-  const [entries, registry] = useAccessibleEntries(async (lngLat) => {
+  const project = async (lngLat: LngLat) => {
     if (!inner.current) throw new Error('@hozo/maps: the map has not mounted yet.')
     return inner.current.project(lngLat)
-  })
+  }
+  const [entries, registry] = useAccessibleEntries(project)
+  const [popups] = useState(createPopupStore)
+  const [projectPopup] = useState(() => (lngLat: LngLat) => project(lngLat))
+  // The camera is followed only while a popup is drawn, so that a map
+  // without one leaves the binding's region events unsubscribed.
+  const following = useSyncExternalStore(popups.subscribe, popups.any)
   useImperativeHandle(ref, (): MapRef => {
     const map = () => {
       if (!inner.current) throw new Error('@hozo/maps: the map has not mounted yet.')
@@ -136,12 +201,21 @@ function MapView({
       },
     }
   }, [])
-  const region = (callback: BaseMapProps['onRegionDidChange']) =>
-    callback && ((event: Wrapped<Parameters<typeof callback>[0]>) => callback(event.nativeEvent))
+  const region = (callback: BaseMapProps['onRegionDidChange']) => {
+    type Event = Wrapped<Parameters<NonNullable<typeof callback>>[0]>
+    if (!following) return callback && ((event: Event) => callback(event.nativeEvent))
+    return (event: Event) => {
+      popups.moved()
+      callback?.(event.nativeEvent)
+    }
+  }
   // The list sits beside the native map rather than inside it, where the
   // binding would take its views for map content, so the two share a box.
   return (
-    <View style={className ? [hozoClasses(className), style] : style}>
+    <View
+      style={className ? [hozoClasses(className), style] : style}
+      onLayout={following ? () => popups.resized() : undefined}
+    >
       <BindingMap
         ref={inner}
         {...props}
@@ -151,13 +225,19 @@ function MapView({
         onRegionWillChange={region(onRegionWillChange)}
         onRegionIsChanging={region(onRegionIsChanging)}
         onRegionDidChange={region(onRegionDidChange)}
-        onDidFinishLoadingMap={onDidFinishLoadingMap && (() => onDidFinishLoadingMap())}
+        // Always heard, unlike the region events: a popup shown later must
+        // know whether the map is ready to project for it.
+        onDidFinishLoadingMap={() => {
+          popups.loaded()
+          onDidFinishLoadingMap?.()
+        }}
         onDidFailLoadingMap={onDidFailLoadingMap && (() => onDidFailLoadingMap())}
       >
         <AccessibleEntriesContext.Provider value={registry}>
-          {children}
+          <PopupContext.Provider value={popups}>{children}</PopupContext.Provider>
         </AccessibleEntriesContext.Provider>
       </BindingMap>
+      <PopupHost store={popups} project={projectPopup} />
       <EntryList entries={entries} label={accessibilityListLabel} />
     </View>
   )
@@ -330,6 +410,50 @@ export function Images({ images, onImageMissing }: ImagesProps) {
       onImageMissing={
         onImageMissing && ((event: Wrapped<{ image: string }>) => onImageMissing(event.nativeEvent))
       }
+    />
+  )
+}
+
+/**
+ * The binding's user location dot, with each position reported through
+ * `onUpdate` in the shape the Web half reports it.
+ */
+export function UserLocation({
+  accuracy = false,
+  heading = false,
+  minDisplacement,
+  onUpdate,
+  onPress,
+  accessibilityLabel,
+}: UserLocationProps) {
+  const current = useCurrentPosition({ minDisplacement })
+  const position = useMemo((): UserPosition | undefined => {
+    if (!current?.coords) return undefined
+    const { longitude, latitude, accuracy: radius, heading: course } = current.coords
+    return {
+      lngLat: [longitude, latitude],
+      accuracy: radius ?? undefined,
+      heading: course ?? undefined,
+      timestamp: current.timestamp,
+    }
+  }, [current])
+  const latest = useRef(onUpdate)
+  latest.current = onUpdate
+  useEffect(() => {
+    if (position) latest.current?.(position)
+  }, [position])
+  useAccessibleGroup(
+    'user-location',
+    accessibilityLabel && position
+      ? [{ key: 'user-location', label: accessibilityLabel, activate: onPress }]
+      : [],
+  )
+  return (
+    <BindingUserLocation
+      accuracy={accuracy}
+      heading={heading}
+      minDisplacement={minDisplacement}
+      onPress={onPress}
     />
   )
 }

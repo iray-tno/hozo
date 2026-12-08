@@ -7,6 +7,7 @@
 // and one shape on both platforms is the point of this package.
 
 import type { Feature, GeoJSON } from 'geojson'
+import type { ReactNode } from 'react'
 
 export type LngLat = [longitude: number, latitude: number]
 export type LngLatBounds = [west: number, south: number, east: number, north: number]
@@ -110,6 +111,22 @@ export type MapRef = {
 }
 
 /** What both platforms' `Map` takes, besides its container style. */
+/**
+ * A rule for the map's requests (style, tiles, glyphs, sprites). `match`,
+ * when given, limits the rule to URLs it is found in. Patterns take no
+ * JavaScript flags: MapLibre Native compiles them, so write `(?i)` inline.
+ */
+export type RequestTransform =
+  | {
+      type: 'url'
+      match?: RegExp | string
+      /** Every match is replaced. `$1`, `$2` in `replace` refer to its groups. */
+      find: RegExp | string
+      replace: string
+    }
+  | { type: 'searchParam'; match?: RegExp | string; name: string; value: string }
+  | { type: 'header'; match?: RegExp | string; name: string; value: string }
+
 export type BaseMapProps = {
   /** A style URL, or a style object. */
   mapStyle: string | import('@maplibre/maplibre-gl-style-spec').StyleSpecification
@@ -123,6 +140,14 @@ export type BaseMapProps = {
    * walks: "Stations". Without one the list is unnamed.
    */
   accessibilityListLabel?: string
+  /**
+   * Rewrites the URLs the map requests, and adds query parameters and
+   * headers: an API key, a bearer token, a proxy. URL rewrites apply in
+   * order, then query parameters, then headers. On Native the binding holds
+   * one set of rules for the whole app, so while this map is mounted they
+   * apply to every map.
+   */
+  requestTransforms?: readonly RequestTransform[]
   dragPan?: boolean
   touchZoom?: boolean
   doubleTapZoom?: boolean
@@ -205,6 +230,53 @@ export type MarkerProps = {
   anchor?: Anchor
   offset?: PixelPoint
   onPress?: (event: { id: string; lngLat: LngLat }) => void
+}
+
+/**
+ * Content the app draws at a point on the map, such as the details of a
+ * pressed station. Unlike a `Marker` on Android, its content takes touches
+ * and is reached by a screen reader. It has no frame of its own: the app
+ * draws the box, and closes it by not rendering it.
+ */
+export type PopupProps = {
+  lngLat: LngLat
+  /** The part of the content placed at `lngLat`. Defaults to `bottom`, above the point. */
+  anchor?: Anchor
+  /** Pixels to move the content by after anchoring, `[right, down]`. */
+  offset?: PixelPoint
+  children: ReactNode
+}
+
+/** Where the device is, as `UserLocation` reports it. */
+export type UserPosition = {
+  lngLat: LngLat
+  /** Radius of uncertainty, in metres. */
+  accuracy?: number
+  /** Direction of travel, in degrees clockwise from north. */
+  heading?: number
+  /** When the position was taken, in milliseconds since the epoch. */
+  timestamp: number
+}
+
+/**
+ * The device's position, drawn as a dot. Asking for permission is the
+ * app's: mount this once it has been granted.
+ */
+export type UserLocationProps = {
+  /** Draws a circle for the position's accuracy around the dot. */
+  accuracy?: boolean
+  /** Draws the direction of travel. Native only; Web draws no heading. */
+  heading?: boolean
+  /** Ignore moves shorter than this, in metres. */
+  minDisplacement?: number
+  /** Called with each position. */
+  onUpdate?: (position: UserPosition) => void
+  onPress?: () => void
+  /**
+   * Adds the position to the map's screen-reader list, where activating it
+   * is a press: "Your location".
+   */
+  accessibilityLabel?: string
 }
 
 /**

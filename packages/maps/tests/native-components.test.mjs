@@ -48,7 +48,24 @@ const binding = Object.fromEntries(
     'Layer',
     'Marker',
     'Images',
+    'UserLocation',
   ].map((name) => [name, host(`Binding${name}`)]),
+)
+// The binding's position hook, answering with whatever the test sets.
+let currentPosition
+binding.useCurrentPosition = () => currentPosition
+
+// The binding's one app-wide set of request rules, recorded.
+const transformCalls = []
+binding.TransformRequestManager = Object.fromEntries(
+  [
+    'addUrlTransform',
+    'addUrlSearchParam',
+    'addHeader',
+    'removeUrlTransform',
+    'removeUrlSearchParam',
+    'removeHeader',
+  ].map((method) => [method, (argument) => transformCalls.push([method, argument])]),
 )
 
 const reactNative = { View: host('View'), Text: host('Text') }
@@ -349,4 +366,164 @@ test('Web loads maplibre-gl and never the binding; Native loads the binding and 
       assert.ok(!imports.some((entry) => /maplibre-react-native|^react-native$/.test(entry)))
     }
   }
+})
+
+test('request transforms reach the binding as rules, and leave with the map', () => {
+  transformCalls.length = 0
+  const rules = [
+    { type: 'url', match: /tiles/, find: 'http://', replace: 'https://' },
+    { type: 'searchParam', name: 'key', value: 'abc' },
+    { type: 'header', match: 'tiles', name: 'Authorization', value: 'Bearer t' },
+  ]
+  const renderer = render(h(maps.Map, { accessibilityLabel: 'Map', requestTransforms: rules }))
+  // The binding is not handed the prop; it takes rules through its manager.
+  assert.equal(renderer.root.findByType('BindingMap').props.requestTransforms, undefined)
+  const added = transformCalls.map(([method, options]) => [
+    method,
+    { ...options, id: typeof options.id },
+  ])
+  assert.deepEqual(added, [
+    // A RegExp reaches the binding as its source, as the binding wants.
+    ['addUrlTransform', { id: 'string', match: 'tiles', find: 'http://', replace: 'https://' }],
+    ['addUrlSearchParam', { id: 'string', match: undefined, name: 'key', value: 'abc' }],
+    ['addHeader', { id: 'string', match: 'tiles', name: 'Authorization', value: 'Bearer t' }],
+  ])
+  const ids = transformCalls.map(([, options]) => options.id)
+  assert.equal(new Set(ids).size, 3)
+
+  // Re-rendering with the same rules changes nothing.
+  act(() =>
+    renderer.update(h(maps.Map, { accessibilityLabel: 'Map', requestTransforms: [...rules] })),
+  )
+  assert.equal(transformCalls.length, 3)
+
+  act(() => renderer.unmount())
+  assert.deepEqual(transformCalls.slice(3), [
+    ['removeUrlTransform', ids[0]],
+    ['removeUrlSearchParam', ids[1]],
+    ['removeHeader', ids[2]],
+  ])
+})
+
+test('a rule the binding would refuse is refused when the map renders', () => {
+  assert.throws(
+    () =>
+      render(
+        h(maps.Map, {
+          accessibilityLabel: 'Map',
+          requestTransforms: [{ type: 'header', match: /tiles/i, name: 'a', value: 'b' }],
+        }),
+      ),
+    /has flags/,
+  )
+})
+
+test('UserLocation draws the binding dot and reports positions in the Web shape', () => {
+  const updates = []
+  currentPosition = {
+    coords: { longitude: 139.7, latitude: 35.6, accuracy: 12, heading: null },
+    timestamp: 1000,
+  }
+  const pressed = []
+  const renderer = render(
+    h(
+      maps.Map,
+      { accessibilityLabel: 'Map' },
+      h(maps.UserLocation, {
+        accuracy: true,
+        minDisplacement: 5,
+        accessibilityLabel: 'Your location',
+        onUpdate: (position) => updates.push(position),
+        onPress: () => pressed.push('pressed'),
+      }),
+    ),
+  )
+  const dot = renderer.root.findByType('BindingUserLocation')
+  assert.equal(dot.props.accuracy, true)
+  assert.equal(dot.props.heading, false)
+  assert.equal(dot.props.minDisplacement, 5)
+  assert.deepEqual(updates, [
+    { lngLat: [139.7, 35.6], accuracy: 12, heading: undefined, timestamp: 1000 },
+  ])
+  // The position is in the screen-reader list, and activating it is a press.
+  const entry = renderer.root.find(
+    (node) => node.type === 'View' && node.props.accessibilityLabel === 'Your location',
+  )
+  act(() => entry.props.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } }))
+  assert.deepEqual(pressed, ['pressed'])
+  currentPosition = undefined
+})
+
+test('Popup draws its content over the map at the projected point, and follows the camera', async () => {
+  const original = mapRef.project
+  let point = [10, 20]
+  let projections = 0
+  mapRef.project = async () => {
+    projections += 1
+    return point
+  }
+  try {
+    const view = (popup) =>
+      h(
+        maps.Map,
+        { accessibilityLabel: 'Stations' },
+        popup ? h(maps.Popup, { lngLat: [1, 2], offset: [0, -4] }, h('Details')) : null,
+      )
+    const renderer = render(view(false))
+    // Without a popup the map leaves the camera events unsubscribed.
+    assert.equal(renderer.root.findByType('BindingMap').props.onRegionIsChanging, undefined)
+
+    act(() => renderer.update(view(true)))
+    await act(async () => {})
+    const map = renderer.root.findByType('BindingMap')
+    // Beside the binding's map, not inside it, where it would be map content.
+    assert.equal(map.findAllByType('Details').length, 0)
+    const frame = renderer.root.findByType('Details').parent
+    act(() => frame.props.onLayout({ nativeEvent: { layout: { width: 100, height: 40 } } }))
+    await act(async () => {})
+    // On Android the binding's projection throws before the map has loaded.
+    assert.equal(projections, 0, 'nothing is projected before the map loads')
+    assert.equal(frame.props.style.opacity, 0, 'hidden until it has a point')
+
+    act(() => map.props.onDidFinishLoadingMap(wrap(null)))
+    await act(async () => {})
+    act(() => frame.props.onLayout({ nativeEvent: { layout: { width: 100, height: 40 } } }))
+    // Anchored at the bottom middle by default, then moved by the offset.
+    assert.deepEqual(frame.props.style, { position: 'absolute', left: -40, top: -24, opacity: 1 })
+
+    point = [30, 60]
+    act(() => map.props.onRegionIsChanging(wrap({ center: [0, 0], zoom: 3 })))
+    await act(async () => {})
+    assert.deepEqual(frame.props.style, { position: 'absolute', left: -20, top: 16, opacity: 1 })
+
+    // A resize projects at once and again a frame later, when the native
+    // map has taken its new size.
+    const frames = []
+    globalThis.requestAnimationFrame = (callback) => frames.push(callback)
+    const box = renderer.root.find(
+      (node) =>
+        node.type === 'View' && node.props.onLayout && node.findAllByType('BindingMap').length,
+    )
+    projections = 0
+    act(() => box.props.onLayout({ nativeEvent: { layout: { width: 300, height: 200 } } }))
+    await act(async () => {})
+    assert.equal(projections, 1)
+    point = [50, 90]
+    act(() => frames.shift()())
+    await act(async () => {})
+    assert.equal(projections, 2)
+    assert.deepEqual(frame.props.style, { position: 'absolute', left: 0, top: 46, opacity: 1 })
+    delete globalThis.requestAnimationFrame
+
+    act(() => renderer.update(view(false)))
+    assert.equal(renderer.root.findAllByType('Details').length, 0)
+    assert.equal(renderer.root.findByType('BindingMap').props.onRegionIsChanging, undefined)
+  } finally {
+    mapRef.project = original
+  }
+})
+
+test('a Popup outside a Map says where it belongs', (t) => {
+  t.mock.method(console, 'error', () => {})
+  assert.throws(() => render(h(maps.Popup, { lngLat: [0, 0] }, h('Details'))), /inside a Map/)
 })

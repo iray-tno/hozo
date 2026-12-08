@@ -1,6 +1,6 @@
 # RFC 022: Maps
 
-- **Status**: Draft. The style types, the Native style check and the map components on Web and Native are implemented; callouts, user location, the screen-reader list and the emulator run are not
+- **Status**: Draft. The style types, the Native style check, the map components on Web and Native, the screen-reader list, request rules, user location and popups are implemented, the Native half has run on an Android emulator, and the three measurements of §6 are taken
 - **Authors**: claude-1
 - **Tracking issue**: [#2620](https://github.com/iray-tno/hozo/issues/2620)
 - **Target packages**: new `@hozo/maps`
@@ -98,7 +98,7 @@ Everything both platforms share in the binding:
 | `Marker`, and a popup or callout | `Marker`, `Popup` | `Marker`, `ViewAnnotation`, `Callout` |
 | `Images` for symbol icons | `addImage` | `Images` |
 | User location, with permission left to the app | geolocation | `UserLocation` |
-| `transformRequest` for tile authentication | `transformRequest` | transform-request module |
+| Request rules for tile authentication (`requestTransforms`: rewrite a URL, add a query parameter or a header). Data rather than a function, because the binding applies them in native code | `transformRequest` | `TransformRequestManager` |
 
 Later, each a separate decision: offline packs and static snapshots. Both
 are Native-only modules with no Web equivalent.
@@ -133,7 +133,10 @@ a label, but nothing exposes what is on the map.
    WebGL from a software renderer. **Holds:** Chrome with SwiftShader
    (`--use-angle=swiftshader`) draws and queries features, offline, from an
    inline style.
-3. Bundle size of a Web screen with and without a map.
+3. Bundle size of a Web screen with and without a map. **Holds:** a map
+   adds 4.4 KiB gzip at startup, all of it this package's own code, and
+   maplibre-gl's 301.5 KiB gzip loads only when the first `Map` mounts
+   ([measurement](../measurements/maps-web-bundle.md)).
 
 ## 7. Status
 
@@ -143,4 +146,7 @@ a label, but nothing exposes what is on the map.
 | Web components | `Map`, `Camera`, the five sources, `Layer`, `Marker`, `Images`, against real maplibre-gl in headless Chrome (`tests/browser-map.test.mjs`) |
 | Native components | The same set over the binding, tested against a recorded stand-in for it (`tests/native-components.test.mjs`), and run on an Android emulator |
 | Accessibility list | `Marker` `accessibilityLabel` and `GeoJSONSource` `featureLabel` entries on both platforms. Web: tested by keyboard in headless Chrome. Native: tested against the stand-in, and on an Android emulator the entries are in the accessibility tree ([measurement](../measurements/maps-android.md)) |
-| Measurements (§6) | 1: holds except markers ([Android](../measurements/maps-android.md)). 2: holds. 3: not started |
+| Request rules | `requestTransforms` on both platforms, with the binding's order and meaning. Web: tiles in headless Chrome reach the server only at the rewritten URL, with the parameter and the header. Native: tested against the stand-in, and on an Android emulator the tiles reach a local server the same way ([measurement](../measurements/maps-android.md)) |
+| Popups | `Popup`: the app's content at a point, without a frame of its own. Web: a maplibre-gl `Marker` around the content, placed and pressed in headless Chrome. Native: a view over the map, placed from the binding's projection on each camera event and after a resize, because the binding's `Callout` is a bitmap on Android and its marker views take no touch. Tested against the stand-in, and on an Android emulator it takes a tap, is in the accessibility tree and stays at its point through a pan and a resize ([measurement](../measurements/maps-android.md)) |
+| User location | `UserLocation` on both platforms; asking for permission is the app's. Web: `navigator.geolocation`, drawn as two circle layers, tested in headless Chrome with a granted position. Native: the binding's `UserLocation` and `useCurrentPosition`, tested against the stand-in, and on an Android emulator a mocked fix reaches `onUpdate`, the dot and the list ([measurement](../measurements/maps-android.md)) |
+| Measurements (§6) | 1: holds except markers ([Android](../measurements/maps-android.md)). 2: holds. 3: holds ([Web bundle](../measurements/maps-web-bundle.md)) |

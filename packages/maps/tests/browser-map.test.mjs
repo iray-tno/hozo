@@ -26,7 +26,7 @@ const executablePath = [
 const fixture = `
   import React, { createRef, useState } from 'react'
   import { createRoot } from 'react-dom/client'
-  import { Camera, GeoJSONSource, Layer, Map, Marker } from './src/index.ts'
+  import { Camera, GeoJSONSource, Layer, Map, Marker, Popup, RasterSource, UserLocation } from './src/index.ts'
 
   const square = {
     type: 'FeatureCollection',
@@ -40,7 +40,7 @@ const fixture = `
     layers: [{ id: 'background', type: 'background', paint: { 'background-color': color } }],
   })
 
-  window.events = { loaded: 0, mapPress: [], sourcePress: [], markerPress: [], regionDid: [] }
+  window.events = { loaded: 0, mapPress: [], sourcePress: [], markerPress: [], popupPress: 0, regionDid: [], location: [] }
   window.mapRef = createRef()
   window.cameraRef = createRef()
 
@@ -59,12 +59,20 @@ const fixture = `
           mapStyle={style(color)}
           accessibilityLabel="A red square on white"
           accessibilityListLabel="Shapes and pins"
+          requestTransforms={[
+            { type: 'url', match: '/raw/', find: '/raw/', replace: '/tiles/' },
+            { type: 'searchParam', match: '/tiles/', name: 'key', value: 'abc' },
+            { type: 'header', match: '/tiles/', name: 'X-Hozo-Test', value: 'yes' },
+          ]}
           attribution={false}
           onDidFinishLoadingMap={() => window.events.loaded++}
           onPress={(e) => window.events.mapPress.push(e)}
           onRegionDidChange={(e) => window.events.regionDid.push(e)}
         >
           <Camera ref={window.cameraRef} center={center} zoom={2} />
+          <RasterSource id="raster" tiles={[location.origin + '/raw/{z}/{x}/{y}.png']} tileSize={256}>
+            <Layer id="raster-layer" type="raster" paint={{ 'raster-opacity': 0.01 }} />
+          </RasterSource>
           <GeoJSONSource
             id="shapes"
             data={data}
@@ -76,6 +84,10 @@ const fixture = `
           <Marker id="pin" lngLat={[0, 0]} anchor="bottom" accessibilityLabel="Office pin" onPress={(e) => window.events.markerPress.push(e)}>
             <button type="button" aria-label="Pin at the origin" style={{ width: 20, height: 20 }} />
           </Marker>
+          <Popup lngLat={[-20, 10]}>
+            <button type="button" onClick={() => window.events.popupPress++} style={{ width: 80, height: 30 }}>Open station</button>
+          </Popup>
+          <UserLocation accuracy onUpdate={(position) => window.events.location.push(position)} />
         </Map>
       </div>
     )
@@ -111,12 +123,25 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
     'the Web entry must not pull in React Native or the Native binding',
   )
   const app = bundle.outputFiles[0].text
+  // A 1×1 PNG, for any tile the map asks for once its URL is rewritten.
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    'base64',
+  )
+  const tileRequests = []
+  const rawRequests = []
   const server = createServer((request, response) => {
     const url = request.url.split('?')[0]
     if (url === '/favicon.ico') {
       response.writeHead(204).end()
     } else if (url === '/') {
       response.writeHead(200, { 'content-type': 'text/html' }).end(html)
+    } else if (url.startsWith('/tiles/')) {
+      tileRequests.push({ url: request.url, header: request.headers['x-hozo-test'] })
+      response.writeHead(200, { 'content-type': 'image/png' }).end(png)
+    } else if (url.startsWith('/raw/')) {
+      rawRequests.push(request.url)
+      response.writeHead(404).end()
     } else if (url === '/app.js') {
       response.writeHead(200, { 'content-type': 'text/javascript' }).end(app)
     } else if (url.startsWith('/maplibre/') && !url.includes('..')) {
@@ -137,7 +162,14 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
     await browser.close()
     server.close()
   })
-  const page = await browser.newPage({ viewport: { width: 600, height: 400 } })
+  // The browser reports a fixed position, with permission already granted:
+  // asking is the app's, not UserLocation's.
+  const context = await browser.newContext({
+    viewport: { width: 600, height: 400 },
+    geolocation: { longitude: 20, latitude: 10, accuracy: 500 },
+    permissions: ['geolocation'],
+  })
+  const page = await context.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
@@ -145,6 +177,19 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
   })
   await page.goto(`http://127.0.0.1:${server.address().port}/`)
   await page.waitForFunction(() => window.events.loaded > 0, null, { timeout: 30000 })
+
+  // Tile URLs reach the server only as the request rules rewrite them, with
+  // the query parameter and the header the rules add.
+  const deadline = Date.now() + 30000
+  while (tileRequests.length === 0 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  assert.ok(tileRequests.length > 0, 'no tile was requested at the rewritten URL')
+  assert.deepEqual(rawRequests, [])
+  for (const { url, header } of tileRequests) {
+    assert.match(url, /^\/tiles\/\d+\/\d+\/\d+\.png\?key=abc$/)
+    assert.equal(header, 'yes')
+  }
 
   // The label a screen reader gets is the app's, not maplibre-gl's "Map".
   assert.equal(await page.getAttribute('canvas', 'aria-label'), 'A red square on white')
@@ -220,6 +265,31 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
   })
   // Neither reaches the map as a press of its own.
   assert.equal(await page.evaluate(() => window.events.mapPress.length), 1)
+
+  // A Popup puts the bottom middle of the app's content at its point, and a
+  // press inside it is the content's, not the map's.
+  const opener = page.getByRole('button', { name: 'Open station' })
+  const placed = await page.locator('.hozo-popup').boundingBox()
+  const [px, py] = await page.evaluate(() => window.mapRef.current.project([-20, 10]))
+  assert.ok(Math.abs(placed.x + placed.width / 2 - (canvas.x + px)) <= 1, `x ${placed.x} for ${px}`)
+  assert.ok(Math.abs(placed.y + placed.height - (canvas.y + py)) <= 1, `y ${placed.y} for ${py}`)
+  await opener.click()
+  assert.equal(await page.evaluate(() => window.events.popupPress), 1)
+  assert.equal(await page.evaluate(() => window.events.mapPress.length), 1)
+
+  // UserLocation reports the browser's position and draws a dot there,
+  // with the accuracy circle under it.
+  await page.waitForFunction(() => window.events.location.length > 0)
+  const located = await page.evaluate(() => window.events.location[0])
+  assert.deepEqual(located.lngLat, [20, 10])
+  assert.equal(located.accuracy, 500)
+  await page.waitForFunction(() =>
+    window.mapRef.current
+      .queryRenderedFeatures(undefined, {
+        layers: ['hozo-user-location-dot', 'hozo-user-location-accuracy'],
+      })
+      .then((fs) => fs.length === 2),
+  )
 
   // A paint change applies in place, without an error.
   await page.evaluate(() => window.setFill('#0000ff'))

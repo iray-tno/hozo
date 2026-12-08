@@ -1,9 +1,9 @@
 # @hozo/maps
 
 > **In progress (RFC 022, #2620).** This release has the map components on
-> Web and Native, the style types and the Native style check. Callouts, user
-> location and the screen-reader list come in the next releases. The Native
-> half has not yet been run on a device or emulator.
+> Web and Native, the style types, the Native style check, the screen-reader
+> list, request rules, user location and popups. The Native half has run on
+> an Android emulator, not yet on iOS.
 
 Interactive MapLibre maps on Web and Native from one description. Web draws
 with [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js), and Native
@@ -67,11 +67,96 @@ feature's bounding box. `accessibilityListLabel` names the list.
   the only way a screen reader reaches a marker there
   ([measurement](../../docs/measurements/maps-android.md)).
 
+## Request rules
+
+`requestTransforms` rewrites the URLs a map requests (style, tiles, glyphs
+and sprites) and adds query parameters and headers to them.
+
+```tsx
+<Map
+  accessibilityLabel="Delivery zones"
+  mapStyle="https://tiles.example.com/style.json"
+  requestTransforms={[
+    { type: 'header', match: 'tiles\\.example\\.com', name: 'Authorization', value: `Bearer ${token}` },
+  ]}
+/>
+```
+
+- **Order.** URL rewrites apply in order, and each replaces every match.
+  Query parameters come next, replacing a value already there. Headers come
+  last.
+- **`match`.** When given, `match` limits a rule to URLs where it is found.
+- **Rules, not a function.** They are rules rather than maplibre-gl's
+  `transformRequest` function because `@maplibre/maplibre-react-native`
+  applies them in native code.
+- **No JavaScript regex flags.** Patterns take no JavaScript flags (`/x/i`
+  is refused). Write `(?i)` inline.
+- **On Native the rules are app-wide.** The binding keeps one set of rules
+  for the whole app, so while a map with rules is mounted, they apply to
+  every map.
+
+## Popups
+
+`Popup` draws the app's own content at a point, such as the details of a
+pressed station, and keeps it there as the map moves.
+
+```tsx
+{selected && (
+  <Popup lngLat={selected.lngLat} offset={[0, -12]}>
+    <StationCard station={selected} onClose={() => select(null)} />
+  </Popup>
+)}
+```
+
+- **The app draws the box.** It has no frame, tip or close button of its
+  own. It closes when the app stops rendering it.
+- **`anchor`** names the part of the content placed at `lngLat`. The
+  default is `bottom`, above the point. `offset` then moves it, in pixels.
+- **It takes touches and reaches screen readers on both platforms.** On
+  Android this is what a `Marker` cannot do (see above), so put a control
+  the user presses in a `Popup`, not a `Marker`. A press inside it does not
+  also press the map.
+- **On Web** it is a maplibre-gl `Marker` around your content, which moves
+  with the map's own frames.
+- **On Native** it is a view over the map. It is placed again from each
+  camera event, so while the map moves it trails the map slightly.
+
+## User location
+
+`UserLocation` draws the device's position and reports it.
+
+```tsx
+<Map accessibilityLabel="Stations near you">
+  <UserLocation
+    accuracy
+    accessibilityLabel="Your location"
+    onUpdate={({ lngLat, accuracy }) => setHere(lngLat)}
+  />
+</Map>
+```
+
+- **Permission is the app's.** `UserLocation` does not ask for it. On Web
+  the browser asks when the position is first read. On Native, ask with
+  `PermissionsAndroid` or your permissions library before rendering it, and
+  declare the platform's location permission. Without it, nothing is drawn.
+- **`onUpdate`** gets `{ lngLat, accuracy, heading, timestamp }` on both
+  platforms. `minDisplacement`, in metres, skips smaller moves.
+- **`accuracy`** draws the accuracy circle. **`heading`** draws the
+  heading indicator, on Native only.
+- **`accessibilityLabel`** adds the position to the screen-reader list once
+  it is known. `onPress` runs on a press of the dot or on the entry.
+- **On Web** it reads `navigator.geolocation` and draws two circle layers,
+  `hozo-user-location-accuracy` and `hozo-user-location-dot`. **On Native**
+  it is the binding's `UserLocation`, fed by its `useCurrentPosition`.
+
 ## Web
 
 - **Loading.** `maplibre-gl` is imported when the first `Map` mounts, so a
   screen without a map does not load it. Children render once the style has
-  loaded.
+  loaded. Importing a map adds about 4 KiB gzip at startup; maplibre-gl's
+  300 KiB gzip arrives when the first `Map` mounts. Import
+  `maplibre-gl.css` (10 KiB gzip) beside the screen with the map to defer
+  it too ([measurement](../../docs/measurements/maps-web-bundle.md)).
 - **Changes.** A `Layer`'s `paint`, `layout`, `filter` and zoom range change
   in place. A `GeoJSONSource`'s `data` goes through `setData`. A new
   `mapStyle` replaces the style, and every source, layer and image is added

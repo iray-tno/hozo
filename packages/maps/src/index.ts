@@ -25,6 +25,7 @@ export { Images } from './web/images.js'
 export { Layer } from './web/layer.js'
 export { Map, type MapProps } from './web/map.web.js'
 export { Marker } from './web/marker.js'
+export { Popup } from './web/popup.js'
 export {
   GeoJSONSource,
   ImageSource,
@@ -32,3 +33,4 @@ export {
   RasterSource,
   VectorSource,
 } from './web/sources.js'
+export { UserLocation } from './web/user-location.js'

@@ -13,6 +13,7 @@ import {
   type AccessibleEntry,
   useAccessibleEntries,
 } from '../accessible-entries.js'
+import { applyRequestTransforms, checkRequestTransforms } from '../request-transforms.js'
 import type {
   BaseMapProps,
   LngLat,
@@ -155,6 +156,7 @@ function MapView({
   attribution,
   ...rest
 }: MapProps) {
+  checkRequestTransforms(rest.requestTransforms)
   const container = useRef<HTMLDivElement>(null)
   const [context, setContext] = useState<MapContextValue | null>(null)
   // Handlers change every render; the map's listeners read the latest.
@@ -176,6 +178,11 @@ function MapView({
           style: initialStyle.current,
           attributionControl: initialAttribution.current === false ? false : undefined,
           locale: { 'Map.Title': initialLabel.current },
+          // Read on every request, so a change applies to the next one.
+          transformRequest: (url) => {
+            const rules = latest.current.requestTransforms
+            return rules?.length ? applyRequestTransforms(rules, url) : undefined
+          },
         })
         created = map
         applyInteraction(map, latest.current)
