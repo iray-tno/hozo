@@ -703,6 +703,56 @@ checks.push(
   [!llms.includes('@hozo/test-reporter'), 'llms.txt lists a private package'],
 )
 
+// llms.txt lists every docs page, and llms-full.txt carries each one's text.
+// Both are written from the docs collection (src/lib/llms-docs.ts), so what
+// is checked here is that the MDX came out as Markdown a model can follow:
+// no component left in, no example lost, no link left relative.
+{
+  const full = readFileSync(path.join(dist, 'llms-full.txt'), 'utf8')
+  const site = (url) => url.match(/^https:\/\/[^/]+\/hozo\/(.*)$/)?.[1]
+  const listed = [...llms.matchAll(/^- \[[^\]]+\]\((https:\/\/[^)]+)\)/gm)]
+    .map(([, url]) => site(url))
+    .filter((page) => page?.startsWith('docs/'))
+  const carried = [...full.matchAll(/^URL: (\S+)$/gm)].map(([, url]) => site(url))
+  // Prose only: a code fence's own `import` lines are the example's source.
+  const prose = full.replace(/^(`{3,}|~{3,}).*\n[\s\S]*?^\1\s*$/gm, '')
+  checks.push(
+    [
+      docsPages.every((page) => listed.includes(page)),
+      `llms.txt leaves out ${docsPages.filter((page) => !listed.includes(page)).join(', ')}`,
+    ],
+    [
+      docsPages.every((page) => carried.includes(page)),
+      `llms-full.txt leaves out ${docsPages.filter((page) => !carried.includes(page)).join(', ')}`,
+    ],
+    [!/^import /m.test(prose), 'llms-full.txt keeps an MDX import line'],
+    [!/^<[A-Z]/m.test(prose), 'llms-full.txt keeps an MDX component'],
+    [!/\]\((?![a-z][a-z+.-]*:)/i.test(prose), 'llms-full.txt keeps a relative link'],
+    // The Dialog page's live example, as the source the page shows under it.
+    [
+      /```tsx title="DialogDemo\.tsx"\n[\s\S]*?<Dialog\b/.test(full),
+      'llms-full.txt does not carry the Dialog example source',
+    ],
+  )
+  // Every link either file makes to this site arrives at a page the build
+  // wrote, as the docs pages' own links are checked above.
+  for (const [name, text] of [
+    ['llms.txt', llms],
+    ['llms-full.txt', prose],
+  ]) {
+    for (const [, url] of text.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)) {
+      const page = site(url)
+      if (page === undefined || /^(?:storybook|reports)\//.test(page)) continue
+      const target = path.join(dist, decodeURIComponent(page.replace(/#.*$/, '')))
+      checks.push([
+        existsSync(path.join(target, 'index.html')) ||
+          (existsSync(target) && statSync(target).isFile()),
+        `${name}: ${url} goes to a page the build did not write`,
+      ])
+    }
+  }
+}
+
 // The index page's code samples. They are written as JSX, where a `\n`
 // typed into text is two characters rather than a line break -- only a
 // `{'\n'}` expression is one. All three samples used the typed form at
