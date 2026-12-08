@@ -1,0 +1,223 @@
+chart, Visits by hour, 7 rows by 24 columns, Mon to Sun and 0:00 to 23:00. Visits: lowest 2 at Sat, 0:00, highest 32 at Mon, 12:00.
+table, Visits by hour
+rowgroup
+row, Day 0:00 1:00 2:00 3:00 4:00 5:00 6:00 7:00 8:00 9:00 10:00 11:00 12:00 13:00 14:00 15:00 16:00 17:00 18:00 19:00 20:00 21:00 22:00 23:00
+columnheader, Day
+columnheader, 0:00
+columnheader, 1:00
+columnheader, 2:00
+columnheader, 3:00
+columnheader, 4:00
+columnheader, 5:00
+columnheader, 6:00
+columnheader, 7:00
+columnheader, 8:00
+columnheader, 9:00
+columnheader, 10:00
+columnheader, 11:00
+columnheader, 12:00
+columnheader, 13:00
+columnheader, 14:00
+columnheader, 15:00
+columnheader, 16:00
+columnheader, 17:00
+columnheader, 18:00
+columnheader, 19:00
+columnheader, 20:00
+columnheader, 21:00
+columnheader, 22:00
+columnheader, 23:00
+end of row, Day 0:00 1:00 2:00 3:00 4:00 5:00 6:00 7:00 8:00 9:00 10:00 11:00 12:00 13:00 14:00 15:00 16:00 17:00 18:00 19:00 20:00 21:00 22:00 23:00
+end of rowgroup
+rowgroup
+row, Mon 4 4 4 4 4 4 4 4 4 5 10 21 32 32 21 11 7 10 16 24 28 24 16 9
+rowheader, Mon
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 5
+cell, 10
+cell, 21
+cell, 32
+cell, 32
+cell, 21
+cell, 11
+cell, 7
+cell, 10
+cell, 16
+cell, 24
+cell, 28
+cell, 24
+cell, 16
+cell, 9
+end of row, Mon 4 4 4 4 4 4 4 4 4 5 10 21 32 32 21 11 7 10 16 24 28 24 16 9
+row, Tue 4 4 4 4 4 4 4 4 4 5 10 21 32 32 21 11 7 10 16 24 28 24 16 9
+rowheader, Tue
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 5
+cell, 10
+cell, 21
+cell, 32
+cell, 32
+cell, 21
+cell, 11
+cell, 7
+cell, 10
+cell, 16
+cell, 24
+cell, 28
+cell, 24
+cell, 16
+cell, 9
+end of row, Tue 4 4 4 4 4 4 4 4 4 5 10 21 32 32 21 11 7 10 16 24 28 24 16 9
+row, Wed 4 4 4 4 4 4 4 4 4 5 10 21 32 32 21 11 7 10 16 24 28 24 16 9
+rowheader, Wed
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 5
+cell, 10
+cell, 21
+cell, 32
+cell, 32
+cell, 21
+cell, 11
+cell, 7
+cell, 10
+cell, 16
+cell, 24
+cell, 28
+cell, 24
+cell, 16
+cell, 9
+end of row, Wed 4 4 4 4 4 4 4 4 4 5 10 21 32 32 21 11 7 10 16 24 28 24 16 9
+row, Thu 4 4 4 4 4 4 4 4 4 5 10 21 32 32 21 11 7 10 16 24 28 24 16 9
+rowheader, Thu
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 5
+cell, 10
+cell, 21
+cell, 32
+cell, 32
+cell, 21
+cell, 11
+cell, 7
+cell, 10
+cell, 16
+cell, 24
+cell, 28
+cell, 24
+cell, 16
+cell, 9
+end of row, Thu 4 4 4 4 4 4 4 4 4 5 10 21 32 32 21 11 7 10 16 24 28 24 16 9
+row, Fri 4 4 4 4 4 4 4 4 4 5 10 21 32 32 21 11 7 10 16 24 28 24 16 9
+rowheader, Fri
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 4
+cell, 5
+cell, 10
+cell, 21
+cell, 32
+cell, 32
+cell, 21
+cell, 11
+cell, 7
+cell, 10
+cell, 16
+cell, 24
+cell, 28
+cell, 24
+cell, 16
+cell, 9
+end of row, Fri 4 4 4 4 4 4 4 4 4 5 10 21 32 32 21 11 7 10 16 24 28 24 16 9
+row, Sat 2 2 2 2 2 2 2 2 3 3 6 13 19 19 13 6 4 6 10 15 17 15 10 6
+rowheader, Sat
+cell, 2
+cell, 2
+cell, 2
+cell, 2
+cell, 2
+cell, 2
+cell, 2
+cell, 2
+cell, 3
+cell, 3
+cell, 6
+cell, 13
+cell, 19
+cell, 19
+cell, 13
+cell, 6
+cell, 4
+cell, 6
+cell, 10
+cell, 15
+cell, 17
+cell, 15
+cell, 10
+cell, 6
+end of row, Sat 2 2 2 2 2 2 2 2 3 3 6 13 19 19 13 6 4 6 10 15 17 15 10 6
+row, Sun 2 2 2 2 2 2 2 2 3 3 6 13 19 19 13 6 4 6 10 15 17 15 10 6
+rowheader, Sun
+cell, 2
+cell, 2
+cell, 2
+cell, 2
+cell, 2
+cell, 2
+cell, 2
+cell, 2
+cell, 3
+cell, 3
+cell, 6
+cell, 13
+cell, 19
+cell, 19
+cell, 13
+cell, 6
+cell, 4
+cell, 6
+cell, 10
+cell, 15
+cell, 17
+cell, 15
+cell, 10
+cell, 6
+end of row, Sun 2 2 2 2 2 2 2 2 3 3 6 13 19 19 13 6 4 6 10 15 17 15 10 6
+end of rowgroup
+end of table, Visits by hour
