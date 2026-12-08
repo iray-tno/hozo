@@ -10,15 +10,27 @@ import {
   useNormalizedCodeLines,
 } from '@hozo/typography/code/lines/native'
 import { codeText, widestCodeLine } from '@hozo/typography/code/model'
-import { type ComponentRef, useCallback, useContext, useImperativeHandle, useRef } from 'react'
+import {
+  type ComponentRef,
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   FlatList,
+  type LayoutChangeEvent,
   ScrollView,
   type StyleProp,
   StyleSheet,
   Text,
   type TextStyle,
   View,
+  type ViewProps,
   type ViewStyle,
 } from 'react-native'
 import {
@@ -69,8 +81,65 @@ export interface CodeBlockProps extends CodeBlockOptions {
 
 type MountedLines = Map<number, ComponentRef<typeof Text>[]>
 
-function lastCopy(mounted: MountedLines, index: number) {
-  return mounted.get(index)?.at(-1)
+/**
+ * The copy of line `index` on screen. The widest line has a hidden copy that
+ * mounts first, so for it the list's copy is a second one; on its own the
+ * hidden copy is not the line and focusing it reads nothing.
+ */
+function shownCopy(mounted: MountedLines, index: number, hidden: number | undefined) {
+  const copies = mounted.get(index)
+  if (!copies || copies.length < (index === hidden ? 2 : 1)) return undefined
+  return copies.at(-1)
+}
+
+/** What a line's height depends on, once it cannot wrap: its mark. */
+type RowKind = 'plain' | 'ins' | 'del' | 'mark'
+
+/**
+ * The heights the rows of a windowed block were measured at, for
+ * `getItemLayout`. Without it a list cannot scroll past the rows it has
+ * measured -- React Native stops its spacer at the last one -- so a jump to
+ * line 2500 crawls there ten rows a batch and the line is not mounted in
+ * time to be focused (#1643). A line that cannot wrap is one line high, and
+ * every line with the same mark is drawn the same, so one measured row of
+ * each kind gives every offset. Any mounted row that disagrees turns it off
+ * for good.
+ */
+interface RowLayout {
+  origin?: number
+  heights: Partial<Record<RowKind, number>>
+  disagreed: boolean
+}
+
+const RowLayoutContext = createContext<
+  ((index: number, event: LayoutChangeEvent) => void) | undefined
+>(undefined)
+
+/**
+ * The list's own cell, which reports each row's layout to the block as well
+ * as to the list. A component of its own, outside `CodeBlock`, so that its
+ * identity is stable and the list does not remount every row.
+ */
+function CodeCell(cell: {
+  index: number
+  style?: StyleProp<ViewStyle>
+  onLayout?: (event: LayoutChangeEvent) => void
+  onFocusCapture?: ViewProps['onFocusCapture']
+  children?: ReactNode
+}) {
+  const report = useContext(RowLayoutContext)
+  return (
+    <View
+      style={cell.style}
+      onFocusCapture={cell.onFocusCapture}
+      onLayout={(event) => {
+        cell.onLayout?.(event)
+        report?.(cell.index, event)
+      }}
+    >
+      {cell.children}
+    </View>
+  )
 }
 
 /**
@@ -89,16 +158,22 @@ const FOCUS_FRAMES = 30
  * the line mounted and then overtaken by another must not land late: focus
  * would go back to a line the caller has moved on from.
  */
-function focusOnceMounted(mounted: MountedLines, index: number, current: () => boolean, frame = 0) {
+function focusOnceMounted(
+  mounted: MountedLines,
+  index: number,
+  hidden: number | undefined,
+  current: () => boolean,
+  frame = 0,
+) {
   if (!current()) return
-  const node = lastCopy(mounted, index)
+  const node = shownCopy(mounted, index, hidden)
   if (node) {
     // A Text is a host view like the View the mover is typed for.
     moveAccessibilityFocus(node as unknown as HozoFocusTarget)
     return
   }
   if (frame < FOCUS_FRAMES)
-    requestAnimationFrame(() => focusOnceMounted(mounted, index, current, frame + 1))
+    requestAnimationFrame(() => focusOnceMounted(mounted, index, hidden, current, frame + 1))
 }
 
 export function CodeBlock(props: CodeBlockProps) {
@@ -243,6 +318,49 @@ export function CodeBlock(props: CodeBlockProps) {
   })
   const windowed = codeBlockWindowed(props, rows.lines.length)
   const count = rows.lines.length
+  // A windowed list cannot be as wide as a line it has not mounted, so the
+  // widest line is drawn once more, at no height and out of the reading
+  // order, to hold the scrolling width open for the ones that come later.
+  const widest = !windowed || props.wrap ? undefined : widestCodeLine(rows.lines)
+  const hidden = widest?.index
+  const kinds = useMemo(() => rows.lines.map((line): RowKind => line.mark ?? 'plain'), [rows.lines])
+  // Every row height seen, kept after the row unmounts so that a row which
+  // disagreed keeps the layout off until it is drawn again and agrees.
+  const seen = useRef(new Map<number, number>())
+  const origin = useRef<number | undefined>(undefined)
+  const [rowLayout, setRowLayout] = useState<RowLayout>({ heights: {}, disagreed: false })
+  const onRowLayout = useCallback(
+    (index: number, event: LayoutChangeEvent) => {
+      const { y, height } = event.nativeEvent.layout
+      seen.current.set(index, height)
+      if (index === 0) origin.current = y
+      const heights: Partial<Record<RowKind, number>> = {}
+      let disagreed = false
+      for (const [at, length] of seen.current) {
+        const kind = kinds[at] ?? 'plain'
+        const known = heights[kind]
+        if (known === undefined) heights[kind] = length
+        else if (Math.abs(known - length) > 0.5) disagreed = true
+      }
+      const next: RowLayout = { origin: origin.current, heights, disagreed }
+      setRowLayout((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next))
+    },
+    [kinds],
+  )
+  const getItemLayout = useMemo(() => {
+    const top = rowLayout.origin
+    if (!windowed || props.wrap || rowLayout.disagreed || top === undefined) return undefined
+    const offsets = new Float64Array(count + 1)
+    for (let at = 0; at < count; at++) {
+      const length = rowLayout.heights[kinds[at] ?? 'plain']
+      if (length === undefined) return undefined
+      offsets[at + 1] = (offsets[at] ?? 0) + length
+    }
+    return (_data: unknown, index: number) => {
+      const offset = offsets[index] ?? 0
+      return { length: (offsets[index + 1] ?? offset) - offset, offset: top + offset, index }
+    }
+  }, [rowLayout, windowed, props.wrap, count, kinds])
   useImperativeHandle(
     props.ref,
     () => ({
@@ -252,7 +370,7 @@ export function CodeBlock(props: CodeBlockProps) {
         if (windowed) {
           list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false })
         } else {
-          const node = lastCopy(mounted.current, index)
+          const node = shownCopy(mounted.current, index, hidden)
           const scroll = scroller.current
           const drawn = linesView.current
           if (node && scroll && drawn) {
@@ -266,10 +384,10 @@ export function CodeBlock(props: CodeBlockProps) {
         }
         jumps.current += 1
         const jump = jumps.current
-        focusOnceMounted(mounted.current, index, () => jumps.current === jump)
+        focusOnceMounted(mounted.current, index, hidden, () => jumps.current === jump)
       },
     }),
-    [count, start, windowed, props.maxHeight],
+    [count, start, windowed, hidden, props.maxHeight],
   )
   const whole = (
     <View ref={linesView} style={rows.style}>
@@ -277,28 +395,32 @@ export function CodeBlock(props: CodeBlockProps) {
     </View>
   )
   const content = windowed ? (
-    <FlatList
-      ref={list}
-      // Lines differ in height when they wrap or are styled, so there is no
-      // `getItemLayout`: a line past the mounted ones is reached by jumping
-      // to its estimated offset, then to the line once its neighbours are
-      // measured.
-      onScrollToIndexFailed={({ index, averageItemLength }) => {
-        list.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })
-        requestAnimationFrame(() =>
-          list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false }),
-        )
-      }}
-      data={rows.lines}
-      keyExtractor={(_, index) => String(index)}
-      renderItem={({ item, index }) => rows.renderLine(item, index)}
-      style={{ maxHeight: props.maxHeight }}
-      contentContainerStyle={rows.style}
-      // React Native's default window of 21 viewports. A window of 5 was
-      // measured against it on the Android emulator and scrolled worse
-      // (frame p50 85-98ms against 54-67ms) without mounting faster (#1382).
-      nestedScrollEnabled
-    />
+    <RowLayoutContext.Provider value={onRowLayout}>
+      <FlatList
+        ref={list}
+        getItemLayout={getItemLayout}
+        CellRendererComponent={CodeCell}
+        // Until every kind of row is measured, or when lines wrap, there is no
+        // `getItemLayout`: a line past the mounted ones is then reached by
+        // jumping to its estimated offset, then to the line once its
+        // neighbours are measured -- slowly, a batch at a time.
+        onScrollToIndexFailed={({ index, averageItemLength }) => {
+          list.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })
+          requestAnimationFrame(() =>
+            list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: false }),
+          )
+        }}
+        data={rows.lines}
+        keyExtractor={(_, index) => String(index)}
+        renderItem={({ item, index }) => rows.renderLine(item, index)}
+        style={{ maxHeight: props.maxHeight }}
+        contentContainerStyle={rows.style}
+        // React Native's default window of 21 viewports. A window of 5 was
+        // measured against it on the Android emulator and scrolled worse
+        // (frame p50 85-98ms against 54-67ms) without mounting faster (#1382).
+        nestedScrollEnabled
+      />
+    </RowLayoutContext.Provider>
   ) : props.maxHeight === undefined ? (
     whole
   ) : (
@@ -306,10 +428,6 @@ export function CodeBlock(props: CodeBlockProps) {
       {whole}
     </ScrollView>
   )
-  // A windowed list cannot be as wide as a line it has not mounted, so the
-  // widest line is drawn once more, at no height and out of the reading
-  // order, to hold the scrolling width open for the ones that come later.
-  const widest = !windowed || props.wrap ? undefined : widestCodeLine(rows.lines)
   return (
     <View
       role="figure"

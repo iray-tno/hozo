@@ -164,6 +164,10 @@ const EXCUSED = new Map([
   ['form/field:error', 'As label.'],
   ['patterns/pagination:content', 'An internal parameter of a cell, given the page number.'],
   [
+    'patterns/code-block:children',
+    'The internal list cell around a code row, which is already drawn in Text.',
+  ],
+  [
     'patterns/windowed-table:content',
     'Internal cell content: windowed-table host tests render getText and renderCell strings inside Text.',
   ],

@@ -1,5 +1,27 @@
 # Native development bundle allowance
 
+## 610,000: a windowed CodeBlock jumps to a far line in one step (#1643)
+
+The census walk's first device run showed `scrollToLine` reading line 1 and
+nothing for lines 2500 and 4000. Without `getItemLayout`, React Native ends
+the list's spacer at the last measured row, so a jump far past it is clamped
+there and the list crawls on a batch at a time. The line was not mounted in
+time to be focused. `CodeBlock` now measures one row of each kind and gives
+the list every row's offset.
+
+Measured locally (Windows, Metro development bundle, one worker):
+
+| Branch | Hozo modules | `patterns/code-block.native` |
+| --- | ---: | ---: |
+| `main` after #2623 | 601,342 | 13,216 |
+| with the row layout | 605,307 | 17,181 |
+
+All of the +3,965 is `code-block.native`: about 2.5 KB of code (the row
+measurement, the offsets, and the cell that reports each row's layout) and
+about 0.6 KB of comments that survive compilation. Removing those comments
+would have scraped under 605,000 by a few hundred bytes. Raised to 610,000
+with maintainer approval instead, leaving 4,693.
+
 ## 605,000: a windowed CodeBlock on the census screen (#1643)
 
 The TalkBack census walk now draws a 4000-line windowed `CodeBlock` and
