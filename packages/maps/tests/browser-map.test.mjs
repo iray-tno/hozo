@@ -170,6 +170,25 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
     permissions: ['geolocation'],
   })
   const page = await context.newPage()
+  // Whether the map's box said it was busy before its content arrived. It is
+  // inserted with the attribute already set, so watch insertions as well.
+  await page.addInitScript(() => {
+    window.busySeen = false
+    new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of [record.target, ...record.addedNodes])
+          if (
+            node.querySelector?.('[aria-busy="true"]') ||
+            node.getAttribute?.('aria-busy') === 'true'
+          )
+            window.busySeen = true
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-busy'],
+    })
+  })
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
@@ -190,6 +209,10 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
     assert.match(url, /^\/tiles\/\d+\/\d+\/\d+\.png\?key=abc$/)
     assert.equal(header, 'yes')
   }
+
+  // Busy while the style loaded, and not once it had.
+  assert.equal(await page.evaluate(() => window.busySeen), true)
+  assert.equal(await page.locator('[aria-busy]').count(), 0)
 
   // The label a screen reader gets is the app's, not maplibre-gl's "Map".
   assert.equal(await page.getAttribute('canvas', 'aria-label'), 'A red square on white')
