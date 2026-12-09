@@ -21,5 +21,11 @@ export function Breadcrumb(props: BreadcrumbProps) {
         return <Text className="text-sm text-hozo-text-subtle">{text}</Text>
     }
   }
-  return <SemanticBreadcrumb {...props} renderText={renderText} />
+  return (
+    <SemanticBreadcrumb
+      {...props}
+      renderText={renderText}
+      linkClassName="rounded-hozo-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus"
+    />
+  )
 }
