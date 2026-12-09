@@ -748,6 +748,9 @@ importers:
       '@hozo/form':
         specifier: workspace:*
         version: link:../../packages/form
+      '@hozo/maps':
+        specifier: workspace:*
+        version: link:../../packages/maps
       '@hozo/media':
         specifier: workspace:*
         version: link:../../packages/media
@@ -781,6 +784,9 @@ importers:
       '@react-three/fiber':
         specifier: ^9.8.1
         version: 9.8.1(d8c7dba5242cf2ca0badf835ff7acf85)
+      maplibre-gl:
+        specifier: 6.21.0
+        version: 6.21.0(@types/react@19.2.18)(react@19.3.0)(use-sync-external-store@1.7.0(react@19.3.0))
       react:
         specifier: ^19.2.8
         version: 19.2.8
