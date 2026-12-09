@@ -1,0 +1,24 @@
+heading, Toast, level 1
+paragraph
+A message that leaves by itself, paused while you read or reach for it.
+end of paragraph
+button, Save
+status
+Draft deleted
+end of status
+alert
+Could not reach the server
+end of alert
+region, Notifications
+list
+listitem, level 1, position 1, set size 2
+Draft deleted
+button, Undo
+button, Dismiss: Draft deleted
+end of listitem, level 1, position 1, set size 2
+listitem, level 1, position 2, set size 2
+Could not reach the server
+button, Dismiss: Could not reach the server
+end of listitem, level 1, position 2, set size 2
+end of list
+end of region, Notifications

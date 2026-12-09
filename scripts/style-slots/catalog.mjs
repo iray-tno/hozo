@@ -1159,6 +1159,44 @@ export const components = {
       },
     },
   }),
+  // #2657: no prepared carrier yet. On Native every slot is resolved at
+  // runtime from its classes, and a toast's text styles move onto its Text.
+  ToastViewport: formSlots(
+    'className toastClassName dangerToastClassName messageClassName actionClassName dismissClassName',
+    'className',
+    {
+      className: {
+        owner: 'toast-viewport-list',
+        gate: 'when-nonempty',
+        composition: 'classes/explicit-style',
+      },
+      toastClassName: {
+        owner: 'toast-item',
+        gate: 'each-toast',
+        composition: 'classes/explicit-style; split-box-text',
+      },
+      dangerToastClassName: {
+        owner: 'toast-item-danger',
+        gate: 'each-danger-toast',
+        composition: 'classes/explicit-style; split-box-text',
+      },
+      messageClassName: {
+        owner: 'toast-message',
+        gate: 'each-toast',
+        composition: 'root-text inheritance; classes/explicit-style',
+      },
+      actionClassName: {
+        owner: 'toast-action-button',
+        gate: 'each-toast-with-action',
+        composition: 'root-text inheritance; classes/explicit-style; split-box-text',
+      },
+      dismissClassName: {
+        owner: 'toast-dismiss-button',
+        gate: 'each-toast',
+        composition: 'root-text inheritance; classes/explicit-style; split-box-text',
+      },
+    },
+  ),
   Toolbar: slots('className', {
     overrides: {
       className: {

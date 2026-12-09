@@ -50,6 +50,8 @@ export const hozoMessages = {
   'hozo.calendar.rangeStart': 'start of range',
   'hozo.calendar.today': 'today',
   'hozo.chip.remove': 'Remove {label}',
+  'hozo.toast.region': 'Notifications',
+  'hozo.toast.dismiss': 'Dismiss: {message}',
   'hozo.color.black': 'black',
   'hozo.color.blue': 'blue',
   'hozo.color.cyan': 'cyan',
