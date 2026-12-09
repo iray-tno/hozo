@@ -89,6 +89,13 @@ export function SiteLinks({ baseUrl = '' }: SiteLinksProps) {
       >
         <Text>StyleX</Text>
       </Link>
+      {/* For a language model: the docs as plain text (src/pages/llms.txt.ts). */}
+      <Link
+        href={`${cleanBase}/llms.txt`}
+        className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
+      >
+        <Text>llms.txt</Text>
+      </Link>
       <Link
         href="https://github.com/iray-tno/hozo"
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
