@@ -12,9 +12,10 @@ directly.
 | | |
 | --- | --- |
 | `crates/` | The compiler, in Rust. `hozo_ir` is the intermediate representation everything else agrees on; `hozo_parser` reads JSX and Tailwind classes into it; `hozo_web` and `hozo_native` lower it; `hozo_cache` backs the project-wide class scan; `hozo_napi` exposes the result to Node; `hozo_wasm` binds it for the browser. The five library crates are published to crates.io at the npm packages' version; the two bindings are not, since npm is how they ship. |
-| `packages/` | The published surface, in TypeScript. `@hozo/compiler` loads the native addon, `@hozo/core` is the zero-setup facade over the component packages and owns no implementation, `@hozo/primitives` owns the canonical components, `@hozo/semantics` and `@hozo/typography` provide semantic primitives, `@hozo/patterns` provides stateful accessible widgets, `@hozo/behaviors` is the headless behavior and positioning layer they build on, `@hozo/engine` is what compiled output calls at run time, `@hozo/rn-compat` and `@hozo/svg` are opt-in domains for React Native migration APIs and SVG, `@hozo/canvas` provides declarative 2D graphics, and the rest are build-tool integrations. |
+| `packages/` | The published surface, in TypeScript. `@hozo/compiler` loads the native addon, `@hozo/core` is the zero-setup facade over the component packages and owns no implementation, `@hozo/primitives` owns the canonical components, `@hozo/patterns` provides stateful accessible widgets over the headless `@hozo/behaviors`, `@hozo/engine` is what compiled output calls at run time, and `@hozo/ui` is the styled component library, shipped as source. Around them sit the build integrations (`vite`, `next`, `metro`, `storybook`), opt-in domains (graphics, media, maps, forms, navigation, React Native migration) and renderers (`a2ui`, `nitro-ui`). Every package is in the list below, and the docs' [Packages](https://iray-tno.github.io/hozo/docs/reference/packages/) page gives each one's status. |
 | `packages/tailwind-conformance/` | Not a package anyone installs. It is the evidence: Hozo's output compared against Tailwind's own engine, over a denominator derived from that engine rather than written by hand. |
-| `apps/` | Web applications. `landing` hosts the documentation site, in-browser WASM REPL, and automated conformance matrix. |
+| `apps/` | Web applications. `landing` is the website: the documentation (`src/content/docs/`), the in-browser WASM REPL, the conformance matrix, and `llms.txt`. |
+| `examples/` | Demo apps and probes. Several are also tests: the Storybook catalogue is audited with axe, the Native demos run on an emulator and a simulator, and the screen-reader suite reads the catalogue with NVDA and VoiceOver. |
 | `docs/proposal.md` | Where the project is going. |
 | `docs/decisions/` | Questions already settled, with the evidence. Read the relevant record before reopening one. |
 | `docs/rfcs/` | Technical specifications, API proposals, and assistive technology (AT) verification matrices. |
@@ -101,7 +102,11 @@ docs/
 
 ## Setting up
 
-Requires Node 22+, pnpm 11 and a Rust toolchain.
+Requires the Node and Rust versions [`.mise.toml`](.mise.toml) pins (Node 25
+and Rust stable, the same as CI), and the pnpm version `packageManager` pins
+in `package.json`. With [mise](https://mise.jdx.dev/), `mise install` sets up
+Node and Rust. The published packages are also tested as a dependency on
+Node 22 and 24 (`.github/workflows/packed-consumer.yml`).
 
 ```sh
 pnpm install
@@ -129,19 +134,20 @@ to check every entry point is actually in them.
 ## Before you open a pull request
 
 ```sh
-cargo fmt --all --check                     # `cargo fmt --all` to fix
-cargo test --workspace
+cargo fmt --all --check                     # if crates/ changed; `cargo fmt --all` to fix
+cargo test --workspace                      # if crates/ changed
 pnpm --filter @hozo/compiler build:native   # after any change under crates/
+pnpm lint                                   # Biome; `pnpm lint:fix` to fix
 pnpm test                                   # from the repository root
+pnpm docs:check                             # the generated sections of the docs
 ```
 
 Rust is formatted by rustfmt with its defaults, and CI's `lint` job fails on
-any difference, as it does for Biome. The four generated modules
-(`hozo_ir::class_slots`, `hozo_ir::tailwind_portable`, `hozo_parser::aria`,
-`hozo_parser::tailwind_variants`)
-are `#[rustfmt::skip]`: regenerating them must not produce a diff (the
-style-slots test compares `class_slots.rs` byte for byte), so the generator
-decides the layout. Change the generator, not the file.
+any difference, as it does for Biome. The generated modules are
+`#[rustfmt::skip]`; each says it is generated, and by which script, in its
+first line. Regenerating one must not produce a diff (the style-slots test
+compares `class_slots.rs` byte for byte), so the generator decides the
+layout. Change the generator, not the file.
 
 `pnpm test` is the same command CI runs (`pnpm test:serial` runs the same
 steps one task at a time, for a machine shared with other work). Its package
@@ -166,14 +172,15 @@ Switch back to `build:native` afterwards if you are returning to the edit-test
 loop; the debug build is six times quicker to produce (1.9s against 12.8s) and
 the JS suite runs at the same 120 seconds under either.
 
-Nothing else differs between the two. A panic reports the same message and the
+Little else differs between the two. A panic reports the same message and the
 same file, line and column in both — `panic!` carries its location regardless
-of the profile — and this codebase has no `debug_assert!` and no
-`cfg(debug_assertions)` at all. The one real divergence is that release does
+of the profile. Two things do differ. Release skips the one `debug_assert!`
+(in `hozo_ir`'s attribute capture), so a copied source span that splits a
+captured attribute fails loudly only in the debug build. And release does
 not check integer overflow, which is theory here rather than practice: the
 numeric work is `f64`, and an `as` cast truncates silently in both.
 
-## Five things that will bite you
+## Six things that will bite you
 
 **`pnpm turbo run test` is not `pnpm test`.** The root script is
 the package build/test/pack checks followed by publishing and integration
@@ -188,7 +195,6 @@ passes every local test and fails CI at the last step. Change the generator.
 **A stale addon makes a passing test a lie.** The JS side loads a compiled
 `.node` file. Until you rebuild it, every JS test is measuring the previous
 version of your Rust change — including the ones that pass.
-
 
 **A raw source probe needs raw source cache inputs.** A test that reads or
 bundles another package by filesystem path must include those paths in its
