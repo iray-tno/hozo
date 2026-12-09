@@ -17,6 +17,7 @@ Button: tone?: "accent" | "danger" | "neutral" | "quiet"; size?: "md" | "sm"; ch
 Calendar: accessibilityLabel?: string; range?: boolean; value?: CalendarDate | CalendarRange; onChange?: (date: CalendarDate) => void | (range: CalendarRange) => void; defaultMonth?: CalendarMonth; month?: CalendarMonth; onMonthChange?: (month: CalendarMonth) => void; min?: CalendarDate; max?: CalendarDate; locale?: string; firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6; today?: CalendarDate; weeks?: number; autoFocus?: boolean; previousMonthLabel?: string; nextMonthLabel?: string; todayLabel?: string; renderDay?: (day: CalendarDay) => ReactNode; rangeStartLabel?: string; rangeEndLabel?: string
 Card: children?: ReactNode; flat?: boolean
 Checkbox: accessibilityLabel?: string; children?: ReactNode; disabled?: boolean; checked?: "mixed" | boolean; defaultChecked?: "mixed" | boolean; onCheckedChange?: (checked: boolean) => void
+Chip: children?: ReactNode; accessibilityLabel?: string; selected?: boolean; defaultSelected?: boolean; onSelectedChange?: (selected: boolean) => void; onRemove?: () => void; removeLabel?: string; removeIcon?: ReactNode; disabled?: boolean
 CodeBlock: lines: string | readonly CodeLine[]; ref?: ((instance: CodeBlockHandle | null) => void | (() => VoidOrUndefinedOnly)) | RefObject<CodeBlockHandle | null>; title?: string; language?: string; accessibilityLabel?: string; lineNumbers?: boolean | { start: number; }; wrap?: boolean; tabSize?: number; theme?: string; copy?: boolean | { text: string; }; maxHeight?: number; windowing?: "auto" | "off" | "on"
 CodeClipboardProvider: value: CodeClipboard; children: ReactNode
 ColorPicker: accessibilityLabel: string; value?: string; defaultValue?: string; onChange?: (hex: string) => void; presets?: readonly string[]; alpha?: boolean; showEyeDropper?: boolean; disabled?: boolean
@@ -38,15 +39,26 @@ NativeSelect: options: readonly NativeSelectOption[]; accessibilityLabel?: strin
 OtpInput: accessibilityLabel: string; length?: number; value?: string; defaultValue?: string; onChange?: (value: string) => void; onComplete?: (value: string) => void; type?: "number" | "text"; mask?: boolean; autoFocus?: boolean; disabled?: boolean; readOnly?: boolean; showCaret?: boolean
 Pagination: pageCount: number; page?: number; defaultPage?: number; onPageChange?: (page: number) => void; siblingCount?: number; boundaryCount?: number; getPageHref?: (page: number) => string; accessibilityLabel?: string; previousIcon?: ReactNode; nextIcon?: ReactNode
 Popover: trigger: ReactNode; accessibilityLabel?: string; open?: boolean; accessibilityLabelledBy?: string; children?: ReactNode; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; disabled?: boolean; modal?: boolean; placement?: "bottom-end" | "bottom-start" | "bottom" | "left-end" | "left-start" | "left" | "right-end" | "right-start" | "right" | "top-end" | "top-start" | "top"; offset?: number; triggerAccessibilityLabel?: string; triggerAccessibilityHint?: string; triggerTestID?: string
+Progress: value?: number; max?: number; accessibilityLabel?: string
 RadioGroup: options: readonly RadioOption<T>[]; accessibilityLabel?: string; value?: T; onValueChange?: (value: T) => void; defaultValue?: T; orientation?: "both" | "horizontal" | "vertical"
 ResizablePane: side: "bottom" | "end" | "start" | "top"; label: string; children: ReactNode; min: number; max: number; size?: number; defaultSize?: number; onSizeChange?: (size: number) => void; onSizeCommit?: (size: number) => void; onSizeCancel?: () => void; step?: number; bigStep?: number; largeStep?: number; collapsible?: boolean; collapsedSize?: number; collapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; valueText?: (size: number) => string
 SegmentedControl: options: readonly RadioOption<T>[]; accessibilityLabel?: string; value?: T; onValueChange?: (value: T) => void; defaultValue?: T
+Separator: children?: ReactNode
 Skeleton
 Slider: accessibilityLabel?: string; value?: number; min?: number; max?: number; onValueChange?: (value: number) => void; disabled?: boolean; step?: number; defaultValue?: number; orientation?: "horizontal" | "vertical"; bigStep?: number; onValueCommit?: (value: number) => void; onValueCancel?: () => void; valueText?: (value: number) => string
+Spinner: size?: "lg" | "md" | "sm"; accessibilityLabel?: string; decorative?: boolean
 Splitter: label: string; controls: string; min: number; max: number; side?: "bottom" | "end" | "start" | "top"; orientation?: "horizontal" | "vertical"; size?: number; defaultSize?: number; onSizeChange?: (size: number) => void; onSizeCommit?: (size: number) => void; onSizeCancel?: () => void; step?: number; bigStep?: number; largeStep?: number; collapsible?: boolean; collapsedSize?: number; collapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; valueText?: (size: number) => string
 Stack: children?: ReactNode; direction?: "column" | "row"; gap?: "loose" | "none" | "normal" | "tight"; align?: "center" | "end" | "start" | "stretch"
 Stepper: steps: readonly Step[]; activeStep: number; onStepPress?: (index: number) => void; accessibilityLabel?: string
 Switch: accessibilityLabel?: string; children?: ReactNode; disabled?: boolean; checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (checked: boolean) => void
+Table: children?: ReactNode
+TableBody: children?: ReactNode
+TableCaption: children?: ReactNode
+TableCell: align?: "end" | "start"; children?: ReactNode
+TableFooter: children?: ReactNode
+TableHead: align?: "end" | "start"; children?: ReactNode
+TableHeader: children?: ReactNode
+TableRow: children?: ReactNode
 Tabs: tabs: readonly Tab[]; accessibilityLabel?: string; orientation?: "both" | "horizontal" | "vertical"; defaultIndex?: number; index?: number; onIndexChange?: (index: number) => void
 TextArea: accessibilityLabel?: string; accessibilityLabelledBy?: string; value?: string; placeholder?: string; aria-invalid?: boolean; disabled?: boolean; readOnly?: boolean; maxLength?: number; name?: string; defaultValue?: string; id?: string; aria-describedby?: string; aria-required?: boolean; onFocus?: () => void; onBlur?: () => void; onChangeText?: (text: string) => void; autoGrow?: boolean; minRows?: number; maxRows?: number; formatCount?: (remaining: number, maxLength: number) => string; announceRemaining?: number; rows?: number
 TimePicker: accessibilityLabel?: string; value?: CalendarTime; onChange?: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; disabled?: boolean; hour12?: boolean; step?: number; defaultValue?: CalendarTime; hourFieldLabel?: string; minuteFieldLabel?: string; periodFieldLabel?: string; periodLabels?: { am: string; pm: string; }; increaseLabel?: string; decreaseLabel?: string; emptyLabel?: string

@@ -46,6 +46,7 @@ export {
   type HozoCardProps as CardProps,
   type HozoCardProps,
 } from './card.tsx'
+export { Chip, type ChipProps, HozoChip, type HozoChipProps } from './chip.tsx'
 export { CodeBlock, type CodeBlockHandle, type CodeBlockProps } from './code-block.tsx'
 export {
   ColorPicker,
@@ -165,6 +166,18 @@ export {
   type HozoPopoverProps,
 } from './popover.tsx'
 export {
+  HozoProgress,
+  type HozoProgressProps,
+  HozoSpinner,
+  type HozoSpinnerProps,
+  type HozoSpinnerSize,
+  Progress,
+  type ProgressProps,
+  Spinner,
+  type SpinnerProps,
+  type SpinnerSize,
+} from './progress.tsx'
+export {
   HozoRadioGroup as RadioGroup,
   HozoRadioGroup,
   type HozoRadioGroupProps as RadioGroupProps,
@@ -180,6 +193,12 @@ export {
   type HozoSegmentedOption as SegmentedOption,
   type HozoSegmentedOption,
 } from './segmented-control.tsx'
+export {
+  HozoSeparator,
+  type HozoSeparatorProps,
+  Separator,
+  type SeparatorProps,
+} from './separator.tsx'
 export {
   HozoSkeleton,
   HozoSkeleton as Skeleton,
@@ -224,6 +243,30 @@ export {
   Stepper,
   type StepperProps,
 } from './stepper.tsx'
+export {
+  HozoTable,
+  type HozoTableAlign,
+  HozoTableBody,
+  HozoTableCaption,
+  type HozoTableCaptionProps,
+  HozoTableCell,
+  type HozoTableCellProps,
+  HozoTableFooter,
+  HozoTableHead,
+  HozoTableHeader,
+  type HozoTableProps,
+  HozoTableRow,
+  type HozoTableRowProps,
+  type HozoTableSectionProps,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './table.tsx'
 export {
   type HozoTab as Tab,
   type HozoTab,

@@ -42,6 +42,10 @@
       "owners": []
     },
     {
+      "name": "Chip",
+      "owners": []
+    },
+    {
       "name": "CodeBlock",
       "owners": []
     },
@@ -130,6 +134,10 @@
       "owners": []
     },
     {
+      "name": "HozoChip",
+      "owners": []
+    },
+    {
       "name": "HozoColorPicker",
       "owners": []
     },
@@ -202,6 +210,10 @@
       "owners": []
     },
     {
+      "name": "HozoProgress",
+      "owners": []
+    },
+    {
       "name": "HozoRadioGroup",
       "owners": []
     },
@@ -210,11 +222,19 @@
       "owners": []
     },
     {
+      "name": "HozoSeparator",
+      "owners": []
+    },
+    {
       "name": "HozoSkeleton",
       "owners": []
     },
     {
       "name": "HozoSlider",
+      "owners": []
+    },
+    {
+      "name": "HozoSpinner",
       "owners": []
     },
     {
@@ -227,6 +247,38 @@
     },
     {
       "name": "HozoSwitch",
+      "owners": []
+    },
+    {
+      "name": "HozoTable",
+      "owners": []
+    },
+    {
+      "name": "HozoTableBody",
+      "owners": []
+    },
+    {
+      "name": "HozoTableCaption",
+      "owners": []
+    },
+    {
+      "name": "HozoTableCell",
+      "owners": []
+    },
+    {
+      "name": "HozoTableFooter",
+      "owners": []
+    },
+    {
+      "name": "HozoTableHead",
+      "owners": []
+    },
+    {
+      "name": "HozoTableHeader",
+      "owners": []
+    },
+    {
+      "name": "HozoTableRow",
       "owners": []
     },
     {
@@ -282,6 +334,10 @@
       "owners": []
     },
     {
+      "name": "Progress",
+      "owners": []
+    },
+    {
       "name": "RadioGroup",
       "owners": []
     },
@@ -294,11 +350,19 @@
       "owners": []
     },
     {
+      "name": "Separator",
+      "owners": []
+    },
+    {
       "name": "Skeleton",
       "owners": []
     },
     {
       "name": "Slider",
+      "owners": []
+    },
+    {
+      "name": "Spinner",
       "owners": []
     },
     {
@@ -315,6 +379,38 @@
     },
     {
       "name": "Switch",
+      "owners": []
+    },
+    {
+      "name": "Table",
+      "owners": []
+    },
+    {
+      "name": "TableBody",
+      "owners": []
+    },
+    {
+      "name": "TableCaption",
+      "owners": []
+    },
+    {
+      "name": "TableCell",
+      "owners": []
+    },
+    {
+      "name": "TableFooter",
+      "owners": []
+    },
+    {
+      "name": "TableHead",
+      "owners": []
+    },
+    {
+      "name": "TableHeader",
+      "owners": []
+    },
+    {
+      "name": "TableRow",
       "owners": []
     },
     {
@@ -1094,6 +1190,9 @@
     "aria-disabled:cursor-not-allowed",
     "aria-disabled:hover:bg-transparent",
     "aria-disabled:text-hozo-text-subtle",
+    "aria-pressed:bg-hozo-accent-subtle",
+    "aria-pressed:border-hozo-accent",
+    "aria-pressed:text-hozo-accent-text",
     "aria-selected:bg-hozo-accent",
     "aria-selected:bg-hozo-accent-subtle",
     "aria-selected:border-hozo-accent",
@@ -1125,7 +1224,9 @@
     "bg-transparent",
     "block",
     "border",
+    "border-0",
     "border-2",
+    "border-4",
     "border-b",
     "border-b-2",
     "border-collapse",
@@ -1148,6 +1249,7 @@
     "border-r-2",
     "border-s-4",
     "border-t",
+    "border-t-hozo-accent",
     "border-transparent",
     "bottom-0",
     "container",
@@ -1259,6 +1361,7 @@
     "motion-reduce:transition-colors",
     "motion-reduce:transition-none",
     "motion-safe:animate-pulse",
+    "motion-safe:animate-spin",
     "motion-safe:data-[state=closed]:-translate-x-full",
     "motion-safe:data-[state=closed]:translate-x-full",
     "motion-safe:data-[state=closed]:translate-y-full",
@@ -1269,6 +1372,7 @@
     "mx-2",
     "no-underline",
     "object-cover",
+    "opacity-60",
     "outline-1",
     "outline-hozo-marker-on-dark",
     "outline-hozo-marker-on-light",
@@ -1279,6 +1383,7 @@
     "p-4",
     "p-6",
     "pb-1",
+    "pb-2",
     "pb-4",
     "pe-2",
     "pe-24",
@@ -1309,6 +1414,7 @@
     "py-8",
     "relative",
     "resize-none",
+    "ring",
     "ring-2",
     "ring-hozo-accent",
     "ring-offset-2",
@@ -1351,6 +1457,7 @@
     "start-2",
     "start-4",
     "starting:opacity-0",
+    "table",
     "tabular-nums",
     "text-base",
     "text-center",

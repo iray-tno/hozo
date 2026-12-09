@@ -179,6 +179,14 @@ export const Checkbox: Story = {
     />
   ),
 }
+export const Chip: Story = {
+  render: () => (
+    <Preview
+      page="chip"
+      load={() => require('../../../apps/landing/src/examples/ui/ChipDemo.tsx').ChipDemo}
+    />
+  ),
+}
 export const CodeBlock: Story = {
   render: () => (
     <Preview
@@ -347,6 +355,14 @@ export const Popover: Story = {
     />
   ),
 }
+export const Progress: Story = {
+  render: () => (
+    <Preview
+      page="progress"
+      load={() => require('../../../apps/landing/src/examples/ui/ProgressDemo.tsx').ProgressDemo}
+    />
+  ),
+}
 export const RadioGroup: Story = {
   render: () => (
     <Preview
@@ -379,6 +395,14 @@ export const SegmentedControl: Story = {
     />
   ),
 }
+export const Separator: Story = {
+  render: () => (
+    <Preview
+      page="separator"
+      load={() => require('../../../apps/landing/src/examples/ui/SeparatorDemo.tsx').SeparatorDemo}
+    />
+  ),
+}
 export const Skeleton: Story = {
   render: () => (
     <Preview
@@ -392,6 +416,14 @@ export const Slider: Story = {
     <Preview
       page="slider"
       load={() => require('../../../apps/landing/src/examples/ui/SliderDemo.tsx').SliderDemo}
+    />
+  ),
+}
+export const Spinner: Story = {
+  render: () => (
+    <Preview
+      page="spinner"
+      load={() => require('../../../apps/landing/src/examples/ui/SpinnerDemo.tsx').SpinnerDemo}
     />
   ),
 }
@@ -416,6 +448,14 @@ export const Switch: Story = {
     <Preview
       page="switch"
       load={() => require('../../../apps/landing/src/examples/ui/SwitchDemo.tsx').SwitchDemo}
+    />
+  ),
+}
+export const Table: Story = {
+  render: () => (
+    <Preview
+      page="table"
+      load={() => require('../../../apps/landing/src/examples/ui/TableDemo.tsx').TableDemo}
     />
   ),
 }

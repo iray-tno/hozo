@@ -1,0 +1,3 @@
+progressbar, Uploading photo.jpg, max value 100, min value 0, current value 40%
+progressbar, Step 2 of 3, max value 100, min value 0, current value 67%
+progressbar, Syncing, max value 100, min value 0

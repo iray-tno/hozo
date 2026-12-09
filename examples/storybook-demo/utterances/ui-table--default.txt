@@ -1,0 +1,25 @@
+table, Your order
+caption, Your order
+rowgroup
+row, Item Price
+columnheader, Item
+columnheader, Price
+end of row, Item Price
+end of rowgroup
+rowgroup
+row, Green tea $8.00
+cell, Green tea
+cell, $8.00
+end of row, Green tea $8.00
+row, Mochi $6.75
+cell, Mochi
+cell, $6.75
+end of row, Mochi $6.75
+end of rowgroup
+rowgroup
+row, Total $14.75
+cell, Total
+cell, $14.75
+end of row, Total $14.75
+end of rowgroup
+end of table, Your order

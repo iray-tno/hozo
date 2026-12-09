@@ -1,0 +1,5 @@
+Account
+separator, orientated horizontally, max value 100, min value 0
+Notifications
+Docs
+Blog

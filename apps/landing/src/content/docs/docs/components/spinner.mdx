@@ -1,0 +1,33 @@
+---
+title: "Spinner"
+description: "A turning ring for work with no known end, from @hozo/ui."
+storybook:
+  - story: ui-spinner--default
+    label: "Sizes, and beside a label"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { SpinnerDemo } from '../../../../examples/ui/SpinnerDemo.tsx'
+import source from '../../../../examples/ui/SpinnerDemo.tsx?raw'
+
+A `Spinner` is a ring that turns while something loads.
+
+- It is a `progressbar` with no value, named "Loading" unless you name it.
+- It turns only when the system allows motion. Under reduced motion it is a
+  still ring.
+- It turns on React Native too: the compiler draws `animate-spin` there.
+
+<UiExample source={source} file="SpinnerDemo.tsx">
+  <SpinnerDemo client:visible />
+</UiExample>
+
+- **`size`:** `sm` (16px), `md` (24px, the default) or `lg` (40px).
+- **`accessibilityLabel`:** what is loading, if "Loading" is not enough. The
+  default can be translated as `hozo.spinner.label`.
+- **`decorative`:** not read at all. Use it beside words that already say
+  what is happening, such as "Saving...", so the reader does not hear it
+  twice.
+- **`className`** is added to the box after the look.
+
+For a bar that shows how far along something is, see
+[Progress](../progress/).
