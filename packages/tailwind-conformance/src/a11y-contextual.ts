@@ -592,6 +592,21 @@ export const A11Y_CONTEXTUAL_CASES: A11yContextualCase[] = [
     ],
   },
   {
+    name: 'a named breadcrumb',
+    purpose:
+      'a named trail of parent links; the link class reaches each link, where React Native resolves it from that link’s own focus',
+    // #2644: the trail draws its links, so a focus ring is a class the
+    // component applies -- on Native a callback, since no selector exists.
+    source:
+      '<Breadcrumb ancestors={trail} current="Button" accessibilityLabel="Docs hierarchy" linkClassName="focus-visible:outline-2" />',
+    web: ['<HozoBreadcrumb linkClassName="hozo-1" accessibilityLabel={"Docs hierarchy"}'],
+    native: [
+      '<HozoBreadcrumb',
+      'accessibilityLabel={"Docs hierarchy"}',
+      'hozoLinkStyle={({ pressed, hovered, focused, focusVisible }) => [',
+    ],
+  },
+  {
     name: 'a named stepper',
     purpose: 'a process is named, and the current step class reaches the pattern',
     source:
