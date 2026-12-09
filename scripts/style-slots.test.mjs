@@ -9,12 +9,14 @@ import { build } from 'esbuild'
 import { unappliedOnNative } from '../apps/landing/scripts/ui-native-unapplied.mjs'
 import { nonControlClassFacts } from '../packages/form/src/class-facts.native.ts'
 import * as patternFacts from '../packages/patterns/src/slot-facts.native.ts'
+import * as semanticFacts from '../packages/semantics/src/slot-facts.native.ts'
 import {
   components,
   formComponents,
   formFactProfiles,
   ownerShadow,
   profiles,
+  semanticComponents,
 } from './style-slots/catalog.mjs'
 import {
   checkGenerated,
@@ -65,8 +67,14 @@ test('the retired non-control module is gone and unused generated profiles shake
 })
 
 test('pattern runtime constants come from the same profiles as compiler facts without capturing live aliases', () => {
-  const generatedProfiles = new Map(Object.entries(patternFacts))
+  // A profile only `@hozo/semantics` uses is generated there instead, since
+  // that package cannot import `@hozo/patterns`; each profile lands once.
+  const generatedProfiles = new Map([
+    ...Object.entries(patternFacts),
+    ...Object.entries(semanticFacts),
+  ])
   assert.equal(generatedProfiles.size, Object.keys(profiles).length)
+  assert.deepEqual(Object.keys(semanticFacts), ['breadcrumbLinkSlotConstants'])
   for (const [name, profile] of Object.entries(profiles)) {
     const generated = generatedProfiles.get(`${name[0].toLowerCase()}${name.slice(1)}SlotConstants`)
     assert.deepEqual(
@@ -368,8 +376,10 @@ test('the one catalog generates current IR mappings, Native callback contracts a
     !/^import |^export (function|class) |=>/m.test(facts),
     'no runtime registry or evaluator',
   )
+  const semanticFactSource = rendered['packages/semantics/src/slot-facts.native.ts']
   assert.equal(
-    (facts.match(/^export const [a-zA-Z]+SlotConstants = \{$/gm) ?? []).length,
+    (facts.match(/^export const [a-zA-Z]+SlotConstants = \{$/gm) ?? []).length +
+      (semanticFactSource.match(/^export const [a-zA-Z]+SlotConstants = \{$/gm) ?? []).length,
     Object.keys(profiles).length,
   )
   assert.ok(facts.includes('readOnly: true'), 'constant truth is distinct from an unavailable fact')
@@ -377,16 +387,14 @@ test('the one catalog generates current IR mappings, Native callback contracts a
     facts.includes("'aria-checked': false"),
     'Native announcements do not invent Web attributes',
   )
-  const secondary = Object.values(components)
-    .flat()
-    .filter((slot) => slot.lowering === 'secondary')
+  // The compiler's tables cover both catalogs.
+  const lowered = [...Object.values(components), ...Object.values(semanticComponents)]
+  const secondary = lowered.flat().filter((slot) => slot.lowering === 'secondary')
   assert.equal(
     (rendered['crates/hozo_ir/src/class_slots.rs'].match(/ClassSlot \{/g) ?? []).length,
     secondary.length,
   )
-  const callbacks = Object.values(components)
-    .flat()
-    .filter((slot) => slot.callback)
+  const callbacks = lowered.flat().filter((slot) => slot.callback)
   assert.equal(
     (rendered['crates/hozo_native/src/pattern_contracts.rs'].match(/Some\(InteractionSlot/g) ?? [])
       .length,
@@ -396,6 +404,14 @@ test('the one catalog generates current IR mappings, Native callback contracts a
 
 test('real Web and Native exported props include every catalog slot, style prop and declared callback ABI', () => {
   assert.equal(checkPublicProps(), '')
+})
+
+test("@hozo/semantics' catalogued components declare their slots, style props and callback ABI", () => {
+  assert.equal(checkPublicProps(semanticComponents, 'semantics'), '')
+  // Negative control: a slot the component does not declare is reported.
+  const spurious = structuredClone(semanticComponents)
+  spurious.Breadcrumb.push({ ...spurious.Breadcrumb[1], classProp: 'separatorClassName' })
+  assert.match(checkPublicProps(spurious, 'semantics'), /Breadcrumb\.separatorClassName/)
 })
 
 test('removing a public slot or whole component from the catalog fails independent type discovery', () => {

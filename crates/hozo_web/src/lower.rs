@@ -137,6 +137,9 @@ pub(super) fn lower_capturing(
     if contains_primitive(root, Primitive::Pagination) {
         runtime_imports.push("HozoPagination");
     }
+    if contains_primitive(root, Primitive::Breadcrumb) {
+        runtime_imports.push("HozoBreadcrumb");
+    }
     if contains_primitive(root, Primitive::Stepper) {
         runtime_imports.push("HozoStepper");
     }

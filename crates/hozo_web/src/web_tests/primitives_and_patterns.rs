@@ -566,6 +566,40 @@ const el = <Pagination pageCount={9} className=\"flex gap-1\" currentItemClassNa
 }
 
 #[test]
+fn a_breadcrumb_is_hozo_breadcrumb_with_its_link_class_list_compiled() {
+    // #2644: the link's list is where a theme puts its focus ring, and the
+    // link is drawn by the component, so the list has to reach it compiled.
+    let source = "import { Breadcrumb } from '@hozo/core'
+const el = <Breadcrumb ancestors={trail} current=\"Here\" className=\"text-sm\" linkClassName=\"focus-visible:outline-2\" />
+";
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(
+        output
+            .jsx
+            .starts_with("<HozoBreadcrumb className=\"hozo-0\""),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output.jsx.contains(" linkClassName=\"hozo-1\""),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output.jsx.contains("ancestors={trail}") && output.jsx.contains("current=\"Here\""),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output.runtime_imports.contains(&"HozoBreadcrumb"),
+        "{:?}",
+        output.runtime_imports
+    );
+}
+
+#[test]
 fn a_stepper_is_hozo_stepper_with_its_status_class_lists_compiled() {
     let source = "import { Stepper } from '@hozo/core'
 const el = <Stepper steps={steps} activeStep={0} className=\"flex gap-2\" currentIndicatorClassName=\"bg-blue-600\" />

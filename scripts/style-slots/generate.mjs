@@ -7,6 +7,7 @@ import {
   ownerPublications,
   ownerShadow,
   profiles,
+  semanticComponents,
   textHosts,
 } from './catalog.mjs'
 
@@ -152,8 +153,18 @@ function condition(fact) {
   }[fact]
 }
 
-export function outputs(catalog = components, facts = profiles) {
-  validateCatalog(catalog, facts)
+export function outputs(
+  patternCatalog = components,
+  facts = profiles,
+  semantic = semanticComponents,
+) {
+  validateCatalog(patternCatalog, facts)
+  validateCatalog(semantic, facts)
+  for (const name of Object.keys(semantic))
+    if (Object.hasOwn(patternCatalog, name)) throw new Error(`${name} is in both catalogs`)
+  // The compiler's tables are one closed Primitive mapping, whichever
+  // package a component comes from.
+  const catalog = { ...patternCatalog, ...semantic }
   const mappings = Object.entries(catalog).flatMap(([component, slots]) => {
     const secondary = slots.filter((slot) => slot.lowering === 'secondary')
     return secondary.length
@@ -330,10 +341,21 @@ ${backdropProps.join('\n')}
     }
 }
 `
-  const ts = `${header}// Constants and type-only live facts share the compiler's catalog. Absence
+  // A profile only `@hozo/semantics` uses is declared there, since that
+  // package cannot import `@hozo/patterns`. Every other profile stays here.
+  const profilesOf = (entries) =>
+    new Set(Object.values(entries).flatMap((slots) => slots.map((slot) => slot.profile)))
+  const patternProfiles = profilesOf(patternCatalog)
+  const semanticOnly = [...profilesOf(semantic)].filter(
+    (name) => name && !patternProfiles.has(name),
+  )
+  const factSource = (
+    names,
+  ) => `${header}// Constants and type-only live facts share the compiler's catalog. Absence
 // from a profile is unavailable, not false. Actual
 // components still calculate facts from their own host/shape and existing events.
 ${Object.entries(facts)
+  .filter(([name]) => names.includes(name))
   .map(
     ([name, profile]) =>
       `\n/** ${profile.note} */\nexport const ${name[0].toLowerCase()}${name.slice(1)}SlotConstants = {\n${Object.entries(
@@ -353,6 +375,7 @@ ${Object.entries(facts)
         .join('\n')}\n}\n`,
   )
   .join('')}`
+  const ts = factSource(Object.keys(facts).filter((name) => !semanticOnly.includes(name)))
   const auditedOwners = ownerShadow.contracts
     .filter((contract) => contract.audit === 'audited')
     .flatMap((contract) => {
@@ -401,6 +424,7 @@ ${auditedOwners
     'crates/hozo_native/src/pattern_contracts.rs': native,
     'crates/hozo_parser/src/pattern_hosts.rs': patternHostsSource(),
     'packages/patterns/src/slot-facts.native.ts': ts,
+    'packages/semantics/src/slot-facts.native.ts': factSource(semanticOnly),
     'packages/form/src/class-facts.native.ts': constantNonControl(
       facts,
       'nonControlClassFacts',

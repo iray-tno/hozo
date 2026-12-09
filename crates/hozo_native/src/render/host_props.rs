@@ -108,6 +108,9 @@ pub(super) fn write_host_props(
     if node.primitive == Primitive::Pagination {
         cx.runtime.need_component("HozoPagination");
     }
+    if node.primitive == Primitive::Breadcrumb {
+        cx.runtime.need_component("HozoBreadcrumb");
+    }
     if node.primitive == Primitive::Stepper {
         cx.runtime.need_component("HozoStepper");
     }

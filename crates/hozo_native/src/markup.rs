@@ -184,6 +184,7 @@ fn native_component_inner(
         Primitive::Chip => ("HozoChip", Vec::new()),
         Primitive::Avatar => ("HozoAvatar", Vec::new()),
         Primitive::Pagination => ("HozoPagination", Vec::new()),
+        Primitive::Breadcrumb => ("HozoBreadcrumb", Vec::new()),
         Primitive::Stepper => ("HozoStepper", Vec::new()),
         Primitive::OtpInput => ("HozoOtpInput", Vec::new()),
         Primitive::CommandPalette => ("HozoCommandPalette", Vec::new()),

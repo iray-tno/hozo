@@ -93,6 +93,13 @@ pub enum Primitive {
     /// ones for a state -- the current page, a disabled end -- which the
     /// pattern applies because React Native has no selector to.
     Pagination,
+    /// Where a page sits: a named `<nav>` of parent links and the current
+    /// page, which is a label rather than a link. `HozoBreadcrumb` on both
+    /// platforms, from `@hozo/semantics`; the compiler's part is its class
+    /// lists, the trail's and its links'. A link's list carries its focus
+    /// ring, which on Native the component applies from the link's own
+    /// pressable state, as `Pagination` does for its pages (#2644).
+    Breadcrumb,
     /// Where a person is in a process of several steps (#150), each step's
     /// position and status said in words. `HozoStepper` on both platforms;
     /// like `Pagination`, its class lists include one per status, for the

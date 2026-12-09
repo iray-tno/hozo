@@ -407,7 +407,20 @@
           "kind": "prop"
         }
       ],
-      "slots": [],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Tailwind classes for the trail."
+        },
+        {
+          "name": "linkClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Tailwind classes for each parent link, where a theme puts its focus ring (#2644)."
+        }
+      ],
       "a11y": {
         "props": [
           "accessibilityLabel"

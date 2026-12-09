@@ -57,6 +57,10 @@
       "types": "./dist/generated/badge.d.ts",
       "default": "./dist/generated/badge.js"
     },
+    "./generated/breadcrumb": {
+      "types": "./dist/generated/breadcrumb.d.ts",
+      "default": "./dist/generated/breadcrumb.js"
+    },
     "./generated/button-dom-props": {
       "types": "./dist/generated/button-dom-props.d.ts",
       "default": "./dist/generated/button-dom-props.js"
