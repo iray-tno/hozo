@@ -170,7 +170,9 @@ pressed station, and keeps it there as the map moves.
 - **Features.** A press or a query returns each feature once, even when
   maplibre-gl drew it in several tiles.
 - **Accessibility.** `accessibilityLabel` is required. It becomes the label
-  of the map's canvas, in place of maplibre-gl's "Map". A `Marker` is
+  of the map's canvas, in place of maplibre-gl's "Map". Until the style has
+  loaded, the map's box carries `aria-busy`, so an empty box reads as still
+  loading rather than as nothing. A `Marker` is
   ordinary DOM, so a button inside it is reached by keyboard and named for a
   screen reader like any other. A press on it is the marker's own and does
   not also press the map.

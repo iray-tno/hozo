@@ -287,6 +287,10 @@ function MapView({
       ref={container}
       className={className}
       data-testid={testID}
+      // Until the style has loaded there is no canvas label and no list of
+      // what is on the map, only an empty box; `aria-busy` says the content
+      // is still coming rather than that there is none.
+      aria-busy={context ? undefined : true}
       style={{ position: 'relative', width: '100%', height: '100%', ...style }}
     >
       {context && (
