@@ -58,6 +58,7 @@ const PATTERN_FILES: Record<string, string> = {
   Alert: 'alert',
   BottomSheet: 'bottom-sheet',
   Chip: 'chip',
+  ToastViewport: 'toast',
   Dialog: 'dialog',
   Drawer: 'drawer',
   Menu: 'menu',
@@ -116,6 +117,27 @@ const CASES: Record<string, () => unknown> = {
   'patterns/avatar:fallback': () => react.createElement(patterns.Avatar, { fallback: LABEL }),
   'patterns/chip:removeIcon': () =>
     react.createElement(patterns.Chip, { onRemove: () => {}, removeIcon: LABEL }, 'x'),
+  // A toast shown from an effect, so the viewport has one to draw.
+  'patterns/toast:dismissIcon': () => {
+    const queue = require('../../patterns/src/toast-queue.ts') as {
+      HozoToastProvider: unknown
+      useToast: () => { show: (message: string) => string }
+    }
+    const react19 = require('react') as { useEffect: (fn: () => void, deps: unknown[]) => void }
+    function Show() {
+      const toast = queue.useToast()
+      react19.useEffect(() => {
+        toast.show('Saved')
+      }, [toast])
+      return null
+    }
+    return react.createElement(
+      queue.HozoToastProvider,
+      null,
+      react.createElement(Show),
+      react.createElement(patterns.ToastViewport, { dismissIcon: LABEL }),
+    )
+  },
   'patterns/combobox:emptyMessage': () =>
     react.createElement(patterns.Combobox, {
       options: [{ value: 'a', label: 'A' }],

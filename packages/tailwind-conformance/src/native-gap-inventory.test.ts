@@ -141,6 +141,7 @@ const projectionPresent = {
     'splitter',
     'stepper',
     'tabs',
+    'toast',
     'toggle',
     'toolbar',
     'tooltip',

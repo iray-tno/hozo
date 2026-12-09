@@ -22,6 +22,7 @@
 
 import { useHozoMessage } from '@hozo/behaviors'
 import { useHozoEnvironment } from '@hozo/engine/generated/environment'
+import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useEffect, useRef } from 'react'
 import {
@@ -119,7 +120,7 @@ export function HozoToastViewport({
     <View
       accessibilityLabel={label}
       accessibilityLiveRegion={newest?.tone === 'danger' ? 'assertive' : 'polite'}
-      style={[box, style]}
+      style={[box, hozoAuthoredStyle(style)]}
     >
       {visible.map((toast) => (
         <ToastItem
