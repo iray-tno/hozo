@@ -250,6 +250,38 @@
       "owners": []
     },
     {
+      "name": "HozoTable",
+      "owners": []
+    },
+    {
+      "name": "HozoTableBody",
+      "owners": []
+    },
+    {
+      "name": "HozoTableCaption",
+      "owners": []
+    },
+    {
+      "name": "HozoTableCell",
+      "owners": []
+    },
+    {
+      "name": "HozoTableFooter",
+      "owners": []
+    },
+    {
+      "name": "HozoTableHead",
+      "owners": []
+    },
+    {
+      "name": "HozoTableHeader",
+      "owners": []
+    },
+    {
+      "name": "HozoTableRow",
+      "owners": []
+    },
+    {
       "name": "HozoTabs",
       "owners": []
     },
@@ -347,6 +379,38 @@
     },
     {
       "name": "Switch",
+      "owners": []
+    },
+    {
+      "name": "Table",
+      "owners": []
+    },
+    {
+      "name": "TableBody",
+      "owners": []
+    },
+    {
+      "name": "TableCaption",
+      "owners": []
+    },
+    {
+      "name": "TableCell",
+      "owners": []
+    },
+    {
+      "name": "TableFooter",
+      "owners": []
+    },
+    {
+      "name": "TableHead",
+      "owners": []
+    },
+    {
+      "name": "TableHeader",
+      "owners": []
+    },
+    {
+      "name": "TableRow",
       "owners": []
     },
     {
@@ -1319,6 +1383,7 @@
     "p-4",
     "p-6",
     "pb-1",
+    "pb-2",
     "pb-4",
     "pe-2",
     "pe-24",
@@ -1392,6 +1457,7 @@
     "start-2",
     "start-4",
     "starting:opacity-0",
+    "table",
     "tabular-nums",
     "text-base",
     "text-center",

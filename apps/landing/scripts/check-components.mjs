@@ -304,6 +304,13 @@ const pages = {
     assert.equal(await preview.getByRole('progressbar').count(), 3, 'spinner: count')
     await preview.getByRole('progressbar', { name: 'Loading results' }).waitFor()
   },
+  async table(page) {
+    const preview = page.locator('.hozo-ui-example')
+    const table = preview.getByRole('table', { name: 'Your order' })
+    await table.waitFor()
+    assert.equal(await table.getByRole('columnheader').count(), 3, 'table: column headers')
+    assert.equal(await table.getByRole('row').count(), 5, 'table: header, three items, total')
+  },
   async avatar(page) {
     await page.getByRole('img', { name: 'Grace Hopper, busy' }).waitFor()
   },

@@ -51,6 +51,14 @@ Splitter: label: string; controls: string; min: number; max: number; side?: "bot
 Stack: children?: ReactNode; direction?: "column" | "row"; gap?: "loose" | "none" | "normal" | "tight"; align?: "center" | "end" | "start" | "stretch"
 Stepper: steps: readonly Step[]; activeStep: number; onStepPress?: (index: number) => void; accessibilityLabel?: string
 Switch: accessibilityLabel?: string; children?: ReactNode; disabled?: boolean; checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (checked: boolean) => void
+Table: children?: ReactNode
+TableBody: children?: ReactNode
+TableCaption: children?: ReactNode
+TableCell: align?: "end" | "start"; children?: ReactNode
+TableFooter: children?: ReactNode
+TableHead: align?: "end" | "start"; children?: ReactNode
+TableHeader: children?: ReactNode
+TableRow: children?: ReactNode
 Tabs: tabs: readonly Tab[]; accessibilityLabel?: string; orientation?: "both" | "horizontal" | "vertical"; defaultIndex?: number; index?: number; onIndexChange?: (index: number) => void
 TextArea: accessibilityLabel?: string; accessibilityLabelledBy?: string; value?: string; placeholder?: string; aria-invalid?: boolean; disabled?: boolean; readOnly?: boolean; maxLength?: number; name?: string; defaultValue?: string; id?: string; aria-describedby?: string; aria-required?: boolean; onFocus?: () => void; onBlur?: () => void; onChangeText?: (text: string) => void; autoGrow?: boolean; minRows?: number; maxRows?: number; formatCount?: (remaining: number, maxLength: number) => string; announceRemaining?: number; rows?: number
 TimePicker: accessibilityLabel?: string; value?: CalendarTime; onChange?: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; disabled?: boolean; hour12?: boolean; step?: number; defaultValue?: CalendarTime; hourFieldLabel?: string; minuteFieldLabel?: string; periodFieldLabel?: string; periodLabels?: { am: string; pm: string; }; increaseLabel?: string; decreaseLabel?: string; emptyLabel?: string

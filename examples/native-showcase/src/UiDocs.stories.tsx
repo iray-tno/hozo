@@ -451,6 +451,14 @@ export const Switch: Story = {
     />
   ),
 }
+export const Table: Story = {
+  render: () => (
+    <Preview
+      page="table"
+      load={() => require('../../../apps/landing/src/examples/ui/TableDemo.tsx').TableDemo}
+    />
+  ),
+}
 export const Tabs: Story = {
   render: () => (
     <Preview

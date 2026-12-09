@@ -1,0 +1,45 @@
+---
+title: "Table"
+description: "A small table with a caption, header cells and rules between rows, from @hozo/ui."
+storybook:
+  - story: ui-table--default
+    label: "An order"
+  - story: semantics-data-display--default
+    label: "The unstyled semantic table"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { TableDemo } from '../../../../examples/ui/TableDemo.tsx'
+import source from '../../../../examples/ui/TableDemo.tsx?raw'
+
+A `Table` is for rows and columns that fit on a screen: an order, a
+comparison, a settings summary. It is a look over `@hozo/semantics`' table.
+
+- On the Web it is a `<table>`, with a caption and header cells.
+- React Native has no table, so there it is built from views that count rows
+  and columns. A reader still hears where each cell is.
+
+<UiExample source={source} file="TableDemo.tsx">
+  <TableDemo client:visible />
+</UiExample>
+
+The parts are `Table`, `TableCaption`, `TableHeader`, `TableBody`,
+`TableFooter`, `TableRow`, `TableHead` (a header cell) and `TableCell`. Each
+takes a `className`, which is added after its look.
+
+- **`TableCaption`:** names the table, the way a heading names a section.
+  Give every table one.
+- **`align`** on `TableHead` and `TableCell`: `start` (the default) or `end`.
+  Use `end` for a column of amounts. The header and its cells take the same
+  word, so the column lines up.
+- **`scope`** on `TableHead`: `col` for a column header, `row` for the first
+  cell of a row that names it.
+
+Rows are divided by a rule rather than striped. A stripe needs an
+`:nth-child` selector, which React Native does not have. There is no
+sorting: a sortable header is a button with `aria-sort`, which is behaviour,
+not a look.
+
+For hundreds of rows, use `WindowedTable` from `@hozo/patterns` (see
+[Patterns and forms](../../reference/patterns-and-form/)), which mounts only
+the rows on screen.

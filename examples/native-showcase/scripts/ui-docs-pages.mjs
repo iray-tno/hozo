@@ -43,6 +43,7 @@ export const UI_DOC_PAGES = [
   'stack',
   'stepper',
   'switch',
+  'table',
   'tabs',
   'text-area',
   'time-picker',

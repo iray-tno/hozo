@@ -3833,6 +3833,238 @@
       }
     },
     {
+      "name": "Table",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/table.tsx",
+      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "TableBody",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/table.tsx",
+      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "TableCaption",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/table.tsx",
+      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "TableCell",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/table.tsx",
+      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "props": [
+        {
+          "name": "align",
+          "optional": true,
+          "type": "\"end\" | \"start\"",
+          "values": [
+            "end",
+            "start"
+          ],
+          "default": "'start'",
+          "description": "Where the text sits: `end` for amounts.",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "TableFooter",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/table.tsx",
+      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "TableHead",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/table.tsx",
+      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "props": [
+        {
+          "name": "align",
+          "optional": true,
+          "type": "\"end\" | \"start\"",
+          "values": [
+            "end",
+            "start"
+          ],
+          "default": "'start'",
+          "description": "Where the text sits: `end` for amounts.",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "TableHeader",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/table.tsx",
+      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "TableRow",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/table.tsx",
+      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Tabs",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
