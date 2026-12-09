@@ -73,6 +73,51 @@ fn a_pagination_is_hozo_pagination_with_a_style_per_state() {
 }
 
 #[test]
+fn a_breadcrumb_links_focus_ring_is_resolved_from_the_links_own_state() {
+    // #2644: a theme's ring on a breadcrumb's links is `focus-visible:`,
+    // which React Native has no selector for. The component owns the links,
+    // so the class list becomes a callback it calls with each link's state.
+    let source = r#"
+        import { Breadcrumb } from '@hozo/core'
+        const el = <Breadcrumb ancestors={trail} current="Here" className="gap-2 text-sm" linkClassName="rounded-sm focus-visible:outline-2" linkStyle={extra} />
+        "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(
+        output
+            .jsx
+            .starts_with("<HozoBreadcrumb style={hozoStyles.hozo0}"),
+        "{}",
+        output.jsx
+    );
+    for expected in [
+        "hozoLinkStyle={({ pressed, hovered, focused, focusVisible }) => [",
+        "focusVisible &&",
+        "linkStyle={extra}",
+        "ancestors={trail}",
+    ] {
+        assert!(
+            output.jsx.contains(expected),
+            "{expected} missing from {}",
+            output.jsx
+        );
+    }
+    assert!(
+        output.runtime_imports.contains(&"HozoBreadcrumb"),
+        "{:?}",
+        output.runtime_imports
+    );
+    // The trail is a nav, not a control: a state on it is refused, not
+    // silently applied from some child's state.
+    let source = r#"import { Breadcrumb } from '@hozo/core'
+const el = <Breadcrumb current="Here" className="focus-visible:outline-2" />"#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(!output.jsx.contains("focusVisible &&"), "{}", output.jsx);
+}
+
+#[test]
 fn pagination_compiles_control_state_slots_not_the_row_or_ellipsis() {
     let compile = |props: &str| {
         let source = format!("import {{ Pagination }} from '@hozo/core'\nconst el = <Pagination pageCount={{20}} {props} />");

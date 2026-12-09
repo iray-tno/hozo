@@ -377,6 +377,7 @@ fn dynamic_secondary_pattern_classes_reach_only_registered_owners() {
     for (name, primitive) in [
         ("Chip", Primitive::Chip),
         ("Pagination", Primitive::Pagination),
+        ("Breadcrumb", Primitive::Breadcrumb),
         ("ColorPicker", Primitive::ColorPicker),
         ("Stepper", Primitive::Stepper),
         ("CommandPalette", Primitive::CommandPalette),
@@ -515,6 +516,7 @@ fn mixed_secondary_slots_use_the_shared_owner_route_without_a_runtime_downgrade(
     for (name, primitive) in [
         ("Chip", Primitive::Chip),
         ("Pagination", Primitive::Pagination),
+        ("Breadcrumb", Primitive::Breadcrumb),
         ("ColorPicker", Primitive::ColorPicker),
         ("Stepper", Primitive::Stepper),
         ("CommandPalette", Primitive::CommandPalette),
@@ -577,6 +579,7 @@ fn guarded_secondary_slots_share_capture_and_owner_routes() {
     for (name, primitive) in [
         ("Chip", Primitive::Chip),
         ("Pagination", Primitive::Pagination),
+        ("Breadcrumb", Primitive::Breadcrumb),
         ("ColorPicker", Primitive::ColorPicker),
         ("Stepper", Primitive::Stepper),
         ("CommandPalette", Primitive::CommandPalette),
@@ -629,7 +632,7 @@ fn guarded_secondary_slots_share_capture_and_owner_routes() {
             checked += 1;
         }
     }
-    assert_eq!(checked, 16);
+    assert_eq!(checked, 17);
 }
 
 #[test]

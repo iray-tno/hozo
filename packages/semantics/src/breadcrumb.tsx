@@ -19,6 +19,7 @@ const item: CSSProperties = {
   minWidth: 0,
   overflowWrap: 'anywhere',
 }
+const underline: CSSProperties = { textDecoration: 'underline' }
 
 export function Breadcrumb({
   ancestors = [],
@@ -26,6 +27,9 @@ export function Breadcrumb({
   accessibilityLabel,
   separator = '/',
   renderText = (text) => text,
+  className,
+  linkClassName,
+  linkStyle,
   style,
   testID,
 }: BreadcrumbProps) {
@@ -36,6 +40,7 @@ export function Breadcrumb({
   return (
     <nav
       aria-label={message('hozo.breadcrumb.label', {}, accessibilityLabel)}
+      className={className}
       data-testid={testID}
       style={style}
     >
@@ -43,7 +48,12 @@ export function Breadcrumb({
         {ancestors.map(({ href, label, external }, index) => (
           <li key={href} style={item}>
             {index > 0 && divider}
-            <Link href={href} external={external} style={{ textDecoration: 'underline' }}>
+            <Link
+              href={href}
+              external={external}
+              className={linkClassName}
+              style={linkStyle ? { ...underline, ...linkStyle } : underline}
+            >
               {renderText(label, 'ancestor')}
             </Link>
           </li>
@@ -58,3 +68,5 @@ export function Breadcrumb({
     </nav>
   )
 }
+
+export { Breadcrumb as HozoBreadcrumb, type BreadcrumbProps as HozoBreadcrumbProps }

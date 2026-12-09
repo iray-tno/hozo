@@ -15,7 +15,7 @@ Machine-readable spec: `packages/ui/spec.json` (`@hozo/ui/spec.json`). Targeted 
 | `Avatar` | `@hozo/ui` | — | `fallbackClassName`, `imageClassName`, `statusClassName` | An avatar with a look, wearing `@hozo/patterns`. |
 | `Badge` | `@hozo/ui` | — | — | A badge and an alert: a word with a colour, and a sentence with a role. |
 | `BottomSheet` | `@hozo/ui` | — | — | A bottom sheet with a look, wearing `@hozo/patterns`. |
-| `Breadcrumb` | `@hozo/ui` | `current` | — | Only the ink differs; the semantic trail still owns every link and label. |
+| `Breadcrumb` | `@hozo/ui` | `current` | `linkClassName` | Only the ink differs; the semantic trail still owns every link and label. |
 | `Button` | `@hozo/ui` | — | — | A button with a look, wrapping the `Button` primitive and adding nothing. |
 | `Calendar` | `@hozo/ui` | — | — | A month grid with a look, wearing `@hozo/form`. |
 | `Card` | `@hozo/ui` | — | — | A surface with a border, a radius and a shadow. |
@@ -166,6 +166,8 @@ Only the ink differs; the semantic trail still owns every link and label.
 | `accessibilityLabel?` | `string` | — | Overrides the localized name of the breadcrumb navigation. |
 | `ancestors?` | `readonly BreadcrumbAncestor[]` | — | Parent pages with distinct destinations, outermost first. |
 | `separator?` | `string` | — | A decorative character or string, not announced. |
+
+Styling slots: `className`, `linkClassName`
 
 Accessibility props: `accessibilityLabel`
 

@@ -11,8 +11,25 @@ const root = fileURLToPath(new URL('../../', import.meta.url))
 const require = createRequire(import.meta.url)
 const quote = JSON.stringify
 
+const PROBE_PACKAGES = ['patterns', 'form', 'semantics']
+
+// `@hozo/semantics` exports many components with a `className` the
+// compiler handles as a root; only the ones in its slot catalog have class
+// lists of their own, so there the comparison is limited to those names.
+const ENTRIES = {
+  patterns: { web: '../src/index.ts', native: '../src/index.native.ts', whole: true },
+  form: { web: '../src/index.ts', native: '../src/index.native.ts', whole: true },
+  semantics: { web: '../src/index.tsx', native: '../src/index.native.tsx', whole: false },
+}
+
 export function publicPropsProbe(catalog = components, packageName = 'patterns') {
-  if (!['patterns', 'form'].includes(packageName)) throw new Error('Unsupported slot probe package')
+  if (!PROBE_PACKAGES.includes(packageName)) throw new Error('Unsupported slot probe package')
+  const entry = ENTRIES[packageName]
+  const named = Object.keys(catalog)
+    .flatMap((name) => [quote(name), quote(`Hozo${name}`)])
+    .join(' | ')
+  const scope = (module) =>
+    entry.whole ? module : `Pick<${module}, Extract<keyof ${module}, ${named}>>`
   const rows = Object.entries(catalog).map(
     ([name, slots]) => `  ${name}: ${slots.map((slot) => quote(slot.classProp)).join(' | ')}`,
   )
@@ -43,8 +60,8 @@ export function publicPropsProbe(catalog = components, packageName = 'patterns')
       ),
   )
   return `import type { JSXElementConstructor } from 'react'
-import type * as W from '../src/index.ts'
-import type * as N from '../src/index.native.ts'
+import type * as W from '${entry.web}'
+import type * as N from '${entry.native}'
 ${callbacks.length ? "import type * as Facts from '../src/slot-facts.native.ts'" : ''}
 type PropsOf<T> = T extends JSXElementConstructor<infer P> ? P : never
 type ClassKeys<P> = P extends unknown ? Extract<keyof P, 'className' | \`\${string}ClassName\`> : never
@@ -68,8 +85,8 @@ type Delta<A,B> = {
     ? \`\${K}.\${Exclude<A[K],B[K]> & string}\`
     : \`\${K}.*\`
 }[keyof A & string]
-type ActualWeb = PublicSlots<typeof W>
-type ActualNative = PublicSlots<typeof N>
+type ActualWeb = PublicSlots<${scope('typeof W')}>
+type ActualNative = PublicSlots<${scope('typeof N')}>
 declare const web: [Delta<ActualWeb,Catalog> | Delta<Catalog,ActualWeb>] extends [never] ? true : (Delta<ActualWeb,Catalog> | Delta<Catalog,ActualWeb>) & string
 declare const native: [Delta<ActualNative,Catalog> | Delta<Catalog,ActualNative>] extends [never] ? true : (Delta<ActualNative,Catalog> | Delta<Catalog,ActualNative>) & string
 export const webHasEverySlot: true = web
@@ -89,7 +106,7 @@ export const controlUnresolved: 'Extra: unresolved export' = null as unknown as 
 }
 
 export function checkPublicProps(catalog = components, packageName = 'patterns') {
-  if (!['patterns', 'form'].includes(packageName)) throw new Error('Unsupported slot probe package')
+  if (!PROBE_PACKAGES.includes(packageName)) throw new Error('Unsupported slot probe package')
   const directory = mkdtempSync(path.join(root, `packages/${packageName}/.style-slot-props-`))
   try {
     writeFileSync(path.join(directory, 'probe.ts'), publicPropsProbe(catalog, packageName))

@@ -122,6 +122,10 @@ export const profiles = {
     },
     note: 'Disabled Web buttons use :disabled, links use aria-disabled; aria-current is not aria-selected.',
   },
+  BreadcrumbLink: {
+    facts: nonControlFacts,
+    note: 'An ancestor is always a link: never disabled, never a form control, no selection or checked state. Its own hover, press and focus are live; the current page is a label, not one of these.',
+  },
   Stepper: {
     facts: {
       disabled: supplied('__hozoSlotDisabled'),
@@ -1376,6 +1380,28 @@ function datePickerContracts(component, rootProp, { includeDone = false } = {}) 
     })
   }
   return rows
+}
+
+// `@hozo/semantics` components the compiler lowers with class lists of their
+// own. Kept apart from `components`, which is `@hozo/patterns`' public slot
+// inventory and is checked against that package's exports as a whole; these
+// are checked against `@hozo/semantics`' by name. The Rust outputs read both.
+export const semanticComponents = {
+  Breadcrumb: slots('className linkClassName', {
+    secondary: true,
+    overrides: {
+      className: {
+        owner: 'non-control-nav',
+        profile: 'NonControl',
+        events: 'unavailable',
+        gate: 'always',
+        composition: 'classes/explicit-style; split-box-text inheritance',
+      },
+      linkClassName: owned('ancestor-link', 'BreadcrumbLink', 'hozoLinkStyle', {
+        gate: 'each-ancestor',
+      }),
+    },
+  }),
 }
 
 function datePickerPublications(component, { includeDone = false } = {}) {

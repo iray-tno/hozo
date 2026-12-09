@@ -13,6 +13,7 @@ export const GENERATED_ABI: Readonly<Record<string, string>> = {
   HozoAvatar: '@hozo/core/generated/avatar',
   HozoBackdropFilter: '@hozo/core/generated/backdrop-filter',
   HozoBadge: '@hozo/core/generated/badge',
+  HozoBreadcrumb: '@hozo/core/generated/breadcrumb',
   hozoButtonDomProps: '@hozo/core/generated/button-dom-props',
   hozoButtonProps: '@hozo/core/generated/button-props',
   hozoCallerText: '@hozo/core/generated/inherited-leaves',

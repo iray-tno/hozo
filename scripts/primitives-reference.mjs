@@ -103,6 +103,8 @@ const SNIPPETS = {
     '<Avatar src={photo} name="Ada Lovelace" status="online" className="size-10 rounded-full" statusClassName="size-3" />',
   Pagination:
     '<Pagination page={page} pageCount={20} onPageChange={setPage} className="gap-1" currentItemClassName="font-bold" />',
+  Breadcrumb:
+    '<Breadcrumb ancestors={[{ label: "Docs", href: "/docs" }]} current="Button" className="text-sm" linkClassName="focus-visible:outline-2" />',
   Stepper:
     '<Stepper steps={steps} activeStep={1} className="gap-2" currentStepClassName="font-bold" />',
   OtpInput:

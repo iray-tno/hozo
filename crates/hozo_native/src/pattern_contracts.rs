@@ -239,6 +239,26 @@ pub(super) fn semantic_binding(primitive: Primitive, class_prop: &str, condition
             Condition::Aria(state) if state == "disabled" => Some("false"),
             _ => None,
         },
+        // A non-editable, non-form decorative element is neither disabled nor enabled and carries none of these ARIA attributes. Parent events are unavailable, not false.
+        (Primitive::Breadcrumb, "className") => match condition {
+            Condition::Disabled => Some("false"),
+            Condition::Enabled => Some("false"),
+            Condition::FormState(FormState::ReadOnly) => Some("true"),
+            Condition::Aria(state) if state == "disabled" => Some("false"),
+            Condition::Aria(state) if state == "selected" => Some("false"),
+            Condition::Aria(state) if state == "checked" => Some("false"),
+            _ => None,
+        },
+        // An ancestor is always a link: never disabled, never a form control, no selection or checked state. Its own hover, press and focus are live; the current page is a label, not one of these.
+        (Primitive::Breadcrumb, "linkClassName") => match condition {
+            Condition::Disabled => Some("false"),
+            Condition::Enabled => Some("false"),
+            Condition::FormState(FormState::ReadOnly) => Some("true"),
+            Condition::Aria(state) if state == "disabled" => Some("false"),
+            Condition::Aria(state) if state == "selected" => Some("false"),
+            Condition::Aria(state) if state == "checked" => Some("false"),
+            _ => None,
+        },
         _ => None,
     }
 }
@@ -286,6 +306,7 @@ pub(super) fn interaction_slot(primitive: Primitive, class_prop: &str) -> Option
         (Primitive::Stepper, "completedStepClassName") => Some(InteractionSlot { style_prop: "hozoCompletedStepStyle", focus: true, pointer: true, optional_owner: Some("onStepPress") }),
         (Primitive::Stepper, "currentStepClassName") => Some(InteractionSlot { style_prop: "hozoCurrentStepStyle", focus: true, pointer: true, optional_owner: Some("onStepPress") }),
         (Primitive::Stepper, "errorStepClassName") => Some(InteractionSlot { style_prop: "hozoErrorStepStyle", focus: true, pointer: true, optional_owner: Some("onStepPress") }),
+        (Primitive::Breadcrumb, "linkClassName") => Some(InteractionSlot { style_prop: "hozoLinkStyle", focus: true, pointer: true, optional_owner: None }),
         _ => None,
     }
 }
@@ -320,6 +341,7 @@ pub(super) fn events_unavailable(primitive: Primitive, class_prop: &str) -> bool
         |         (Primitive::Stepper, "currentIndicatorClassName")
         |         (Primitive::Stepper, "errorIndicatorClassName")
         |         (Primitive::Stepper, "descriptionClassName")
+        |         (Primitive::Breadcrumb, "className")
     )
 }
 
@@ -353,6 +375,7 @@ pub(super) fn constant_facts(primitive: Primitive, class_prop: &str) -> Option<&
         (Primitive::Stepper, "currentIndicatorClassName") => Some("{ disabled: false, enabled: false, readOnly: true, 'aria-disabled': false, 'aria-selected': false, 'aria-checked': false }"),
         (Primitive::Stepper, "errorIndicatorClassName") => Some("{ disabled: false, enabled: false, readOnly: true, 'aria-disabled': false, 'aria-selected': false, 'aria-checked': false }"),
         (Primitive::Stepper, "descriptionClassName") => Some("{ disabled: false, enabled: false, readOnly: true, 'aria-disabled': false, 'aria-selected': false, 'aria-checked': false }"),
+        (Primitive::Breadcrumb, "className") => Some("{ disabled: false, enabled: false, readOnly: true, 'aria-disabled': false, 'aria-selected': false, 'aria-checked': false }"),
         _ => None,
     }
 }

@@ -1474,8 +1474,9 @@ pub(super) fn render_node(
 /// its label in a `Text` of its own, and names its remove button from a
 /// string label, so its children stay as written and its text styles go to
 /// it to hand on. `HozoAvatar` draws its initials in a `Text` of its own in
-/// the same way, `HozoPagination` its page numbers and `HozoStepper` its
-/// step labels. A `HozoTableCell` wraps its own content too, because a cell
+/// the same way, `HozoPagination` its page numbers, `HozoBreadcrumb` its
+/// trail's labels and `HozoStepper` its step labels. A `HozoTableCell`
+/// wraps its own content too, because a cell
 /// is nearly always written `{row.price}` -- an expression the compiler
 /// cannot hand a text style to -- and because it reads a string cell's text
 /// to name it for a reader.
@@ -1487,6 +1488,7 @@ fn renders_text(component: &str) -> bool {
             | "HozoChip"
             | "HozoAvatar"
             | "HozoPagination"
+            | "HozoBreadcrumb"
             | "HozoStepper"
             | "HozoOtpInput"
             | "HozoCommandPalette"

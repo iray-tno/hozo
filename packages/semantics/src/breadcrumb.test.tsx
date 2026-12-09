@@ -50,3 +50,29 @@ test('a root page needs no parent or separator, and the landmark name is localiz
   assert.match(html, /aria-label="Docs hierarchy"/)
   assert.doesNotMatch(html, /<a\b|aria-hidden|>\/<\/span>/)
 })
+
+test('a class and a style for the links reach every parent link and never the current page', () => {
+  // #2644: the links are drawn here, so this is the only way a theme's focus
+  // ring reaches them.
+  const html = renderToStaticMarkup(
+    <Breadcrumb
+      ancestors={[
+        { label: 'Docs', href: '/docs' },
+        { label: 'Components', href: '/docs/components' },
+      ]}
+      current="Button"
+      className="trail"
+      linkClassName="ring"
+      linkStyle={{ color: 'red' }}
+    />,
+  )
+  assert.match(html, /^<nav aria-label="Breadcrumb" class="trail">/)
+  const links = Array.from(html.matchAll(/<a [^>]*>/g), ([tag]) => tag)
+  assert.equal(links.length, 2)
+  for (const link of links) {
+    assert.match(link, /class="ring"/)
+    // The author's style is added to the underline, not instead of it.
+    assert.match(link, /style="text-decoration:underline;color:red"/)
+  }
+  assert.doesNotMatch(html, /<span aria-current="page"[^>]*class=/)
+})

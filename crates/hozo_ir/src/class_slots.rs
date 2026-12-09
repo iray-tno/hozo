@@ -69,6 +69,9 @@ impl Primitive {
                 ClassSlot { class_prop: "errorIndicatorClassName", style_prop: "errorIndicatorStyle" },
                 ClassSlot { class_prop: "descriptionClassName", style_prop: "descriptionStyle" },
             ],
+            Self::Breadcrumb => &[
+                ClassSlot { class_prop: "linkClassName", style_prop: "linkStyle" },
+            ],
             _ => &[],
         }
     }
@@ -79,12 +82,12 @@ impl Primitive {
     /// asks that element (`:disabled`, `:enabled`), as it does a secondary
     /// slot's owner: a span or a div is neither (#993).
     pub fn root_owner_is_audited(self) -> bool {
-        matches!(self, Self::Avatar | Self::Chip | Self::ColorPicker | Self::Combobox | Self::CommandPalette | Self::Dialog | Self::Listbox | Self::Menu | Self::OtpInput | Self::Pagination | Self::Stepper)
+        matches!(self, Self::Avatar | Self::Chip | Self::ColorPicker | Self::Combobox | Self::CommandPalette | Self::Dialog | Self::Listbox | Self::Menu | Self::OtpInput | Self::Pagination | Self::Stepper | Self::Breadcrumb)
     }
 
     /// A constant non-control root uses actual DOM form predicates for
     /// candidate classes too, without adding an event owner or callback.
     pub fn root_owner_has_constant_facts(self) -> bool {
-        matches!(self, Self::Avatar | Self::ColorPicker | Self::Combobox | Self::CommandPalette | Self::Dialog | Self::Listbox | Self::Menu | Self::Pagination | Self::Stepper)
+        matches!(self, Self::Avatar | Self::ColorPicker | Self::Combobox | Self::CommandPalette | Self::Dialog | Self::Listbox | Self::Menu | Self::Pagination | Self::Stepper | Self::Breadcrumb)
     }
 }
