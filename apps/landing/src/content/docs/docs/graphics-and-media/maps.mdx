@@ -3,6 +3,10 @@ title: "Maps (@hozo/maps)"
 description: "Interactive MapLibre maps on Web and React Native from one description, with a list a screen reader can walk."
 ---
 
+import PreviewExample from '../../../../components/docs/PreviewExample.astro'
+import { BikeStations } from '../../../../examples/maps/BikeStations.tsx'
+import bikeStationsSource from '../../../../examples/maps/BikeStations.tsx?raw'
+
 `@hozo/maps` draws an interactive [MapLibre](https://maplibre.org/) map from
 one description. On the Web it uses
 [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js). On React Native
@@ -12,6 +16,21 @@ Both are optional peers, so install the one your platform loads.
 > **In progress.** Everything below is implemented on both platforms. The
 > Native half has run on an Android emulator, not yet on iOS
 > ([RFC 022](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/022-maps.md)).
+
+## Try it
+
+The map below is `maplibre-gl` in your browser. Drag to pan, scroll or
+pinch to zoom, and press a blue station to open its popup. With a keyboard,
+Tab to the map and use the arrow keys, or Tab on to the **Stations** list
+and activate an entry, which does what a press does. The town is made up
+and drawn from the GeoJSON in the source: the style is inline, so nothing is
+fetched from a tile server.
+
+<PreviewExample source={bikeStationsSource} file="BikeStations.tsx">
+  <BikeStations client:visible />
+</PreviewExample>
+
+## Install and draw a map
 
 ```sh
 pnpm add @hozo/maps maplibre-gl                      # Web
@@ -37,6 +56,19 @@ import 'maplibre-gl/dist/maplibre-gl.css' // Web: positions markers and controls
     <Layer type="circle" paint={{ 'circle-radius': 6, 'circle-color': '#2563eb' }} />
   </GeoJSONSource>
 </Map>
+```
+
+**On the Web, give `maplibre-gl` its worker.** It loads a worker from a file
+beside its own module, which a bundler does not copy. Without it the map
+draws its background and nothing from its sources, and the console says
+"Worker failed to load". With Vite, emit the file and pass its URL once,
+before the first map:
+
+```ts
+import { setWorkerUrl } from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+
+setWorkerUrl(workerUrl)
 ```
 
 The props follow `@maplibre/maplibre-react-native` 11, which follows

@@ -89,6 +89,9 @@ importers:
       '@hozo/example-three-kumimono':
         specifier: workspace:*
         version: link:../../examples/three-kumimono
+      '@hozo/maps':
+        specifier: workspace:*
+        version: link:../../packages/maps
       '@hozo/media':
         specifier: workspace:*
         version: link:../../packages/media
@@ -116,6 +119,9 @@ importers:
       codejar:
         specifier: ^4.3.0
         version: 4.3.0
+      maplibre-gl:
+        specifier: 6.21.0
+        version: 6.21.0(@types/react@19.2.18)(react@19.3.0)(use-sync-external-store@1.7.0(react@19.3.0))
       prismjs:
         specifier: ^1.30.0
         version: 1.30.0

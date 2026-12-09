@@ -524,6 +524,22 @@ for (const [page, element] of [
     ],
   )
 }
+// The Maps page draws a live map. maplibre-gl loads a worker from beside its
+// own module unless told otherwise; the example points it at the file Vite
+// emitted, and without that file the map draws only its background.
+{
+  const html = readFileSync(path.join(dist, 'docs/graphics-and-media/maps/index.html'), 'utf8')
+  const workers = readdirSync(path.join(dist, '_astro')).filter((file) =>
+    /^maplibre-gl-worker\.[\w-]+\.mjs$/.test(file),
+  )
+  checks.push(
+    [
+      /<astro-island[^>]*component-url="[^"]*BikeStations[^"]*"[^>]*client="visible"/.test(html),
+      'docs maps: the live map example is not on the page',
+    ],
+    [workers.length === 1, `docs maps: the build emitted ${workers.length} maplibre-gl workers`],
+  )
+}
 // llms.txt is linked from the footer row both halves of the site share, so a
 // reader who wants the docs as text, or to hand them to a model, finds it.
 for (const page of ['', 'docs/']) {
