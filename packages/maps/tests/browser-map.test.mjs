@@ -177,9 +177,17 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
     new MutationObserver((records) => {
       for (const record of records)
         for (const node of [record.target, ...record.addedNodes])
-          if (node.querySelector?.('[aria-busy="true"]') || node.getAttribute?.('aria-busy') === 'true')
+          if (
+            node.querySelector?.('[aria-busy="true"]') ||
+            node.getAttribute?.('aria-busy') === 'true'
+          )
             window.busySeen = true
-    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-busy'] })
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-busy'],
+    })
   })
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
