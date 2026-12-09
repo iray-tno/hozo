@@ -125,6 +125,53 @@ fn text_prop(
     true
 }
 
+/// A `TextInput`'s keyboard props, which the DOM does not have under these
+/// names. Passed through, `onKeyPress` reached `<input onKeyPress>` and ran
+/// on `keypress`, which never fires for Escape, Tab or the arrows, and
+/// `onSubmitEditing`, `blurOnSubmit` and `returnKeyType` were unknown
+/// attributes that did nothing (#2660). The uncompiled `HozoTextInput` runs
+/// all of them from `keydown`; `hozoTextInputDomProps` is that same
+/// translation, already used for a spread, so they go through it.
+const TEXT_INPUT_KEY_PROPS: &[&str] = &[
+    "onKeyPress",
+    "onSubmitEditing",
+    "blurOnSubmit",
+    "returnKeyType",
+];
+
+/// `name: value` for each keyboard prop written on a lowered `TextInput`,
+/// or `None` when there are none or one carries nested JSX this cannot
+/// copy, in which case they pass through as before.
+fn text_input_key_props(
+    node: &Node,
+    tag: &str,
+    is_hozo_component: bool,
+    source: &str,
+) -> Option<Vec<String>> {
+    if node.primitive != Primitive::TextInput
+        || is_hozo_component
+        || !matches!(tag, "input" | "textarea")
+    {
+        return None;
+    }
+    let mut entries = Vec::new();
+    for prop in &node.props.passthrough {
+        let Some(name) = prop.name.as_deref() else {
+            continue;
+        };
+        if !TEXT_INPUT_KEY_PROPS.contains(&name) {
+            continue;
+        }
+        if !prop.nested.is_empty() {
+            return None;
+        }
+        let value =
+            attribute_value_slice(source, prop.span).unwrap_or(std::borrow::Cow::Borrowed("true"));
+        entries.push(format!("{name}: ({value})"));
+    }
+    (!entries.is_empty()).then_some(entries)
+}
+
 /// Every passthrough prop, in source order, after the modeled ones.
 pub(crate) fn emit(
     element: Element<'_>,
@@ -140,7 +187,30 @@ pub(crate) fn emit(
         is_hozo_component,
     } = element;
     let source = cx.source;
+    let key_props = text_input_key_props(node, tag, is_hozo_component, source);
+    let mut key_props_written = false;
     for prop in &node.props.passthrough {
+        if let Some(entries) = &key_props {
+            if prop
+                .name
+                .as_deref()
+                .is_some_and(|name| TEXT_INPUT_KEY_PROPS.contains(&name))
+            {
+                // One call for all of them, where the first was written:
+                // `onSubmitEditing` and `blurOnSubmit` ride on the same
+                // `keydown` handler as `onKeyPress`, and two calls would
+                // each set `onKeyDown`, the later replacing the earlier.
+                if !key_props_written {
+                    key_props_written = true;
+                    let multiline = if tag == "textarea" { ", true" } else { "" };
+                    attrs.push_str(&format!(
+                        " {{...hozoTextInputDomProps({{ {} }}{multiline})}}",
+                        entries.join(", ")
+                    ));
+                }
+                continue;
+            }
+        }
         if tag == "a" {
             if let Some(disabled) = &disabled_expr {
                 if prop.name.as_deref() == Some("tabIndex") {
