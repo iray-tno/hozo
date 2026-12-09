@@ -56,6 +56,27 @@ involved. On React Native the same source becomes `View` and `Text` with
 [REPL](https://iray-tno.github.io/hozo/repl/) shows both outputs for anything
 you type.
 
+## What's in it
+
+Beyond the compiler and the primitives in `@hozo/core`:
+
+- **[Components](https://iray-tno.github.io/hozo/docs/components/)**: `@hozo/ui`,
+  43 styled components shipped as source, so your build compiles them with
+  your theme. The unstyled widgets they are built on are `@hozo/patterns`.
+- **[Graphics and embedded content](https://iray-tno.github.io/hozo/docs/graphics-and-media/)**:
+  charts, SVG, 2D Canvas, Three.js, video and audio, WebView and maps, as
+  separate packages for the Web and React Native. Each page says what its
+  Native side needs and how far it goes.
+- **[Migration Audit](https://iray-tno.github.io/hozo/docs/migration/migration-audit/)**:
+  `hozo dry-fit` reports what Hozo would change in an existing React Native
+  app, for a person or for CI.
+- **[Agents and other renderers](https://iray-tno.github.io/hozo/docs/renderers/)**:
+  render an agent's A2UI messages with `@hozo/ui` components on the Web and
+  React Native, or, experimentally, compile Hozo components for NitroUI.
+
+[Packages](https://iray-tno.github.io/hozo/docs/reference/packages/) lists
+every published package with its status.
+
 ## Try it
 
 | Stack | Install | Guide |
@@ -112,6 +133,9 @@ claimed: see the [Conformance Matrix](https://iray-tno.github.io/hozo/conformanc
 - [How the packages stack](https://iray-tno.github.io/hozo/docs/concepts/packages/): which packages the compiler runs and which your app runs
 - [Design decisions](docs/decisions/): settled questions, with the evidence
 - [docs/proposal.md](docs/proposal.md): the design document (Japanese)
+- For language models: [llms.txt](https://iray-tno.github.io/hozo/llms.txt)
+  lists every docs page, and [llms-full.txt](https://iray-tno.github.io/hozo/llms-full.txt)
+  is all of them in one file
 
 ## Contributing
 
