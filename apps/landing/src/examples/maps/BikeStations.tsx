@@ -1,5 +1,13 @@
 import { Button, Text, View } from '@hozo/core'
-import { Camera, GeoJSONSource, Layer, type LngLat, Map, Popup } from '@hozo/maps'
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  type LngLat,
+  Map as MapView,
+  Popup,
+  type StyleSpecification,
+} from '@hozo/maps'
 import { setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
@@ -11,10 +19,10 @@ setWorkerUrl(workerUrl)
 
 // An imaginary town, drawn from the GeoJSON below. The style is inline and
 // fetches no tiles, so nothing is loaded from a tile server.
-const town = {
-  version: 8 as const,
+const town: StyleSpecification = {
+  version: 8,
   sources: {},
-  layers: [{ id: 'land', type: 'background' as const, paint: { 'background-color': '#eef1e8' } }],
+  layers: [{ id: 'land', type: 'background', paint: { 'background-color': '#eef1e8' } }],
 }
 
 const area = (name: string, ring: [number, number][]) => ({
@@ -76,26 +84,26 @@ const streets = {
 
 const stations = {
   type: 'FeatureCollection' as const,
-  features: [
-    ['Market Square', 9.978, 49.996, 12],
-    ['Park Gate', 9.996, 49.9975, 4],
-    ['Old Bridge', 10.004, 50.0006, 0],
-    ['Station Road', 10.026, 50.0043, 7],
-  ].map(([name, lng, lat, bikes], id) => ({
+  features: (
+    [
+      ['Market Square', [9.978, 49.996], 12],
+      ['Park Gate', [9.996, 49.9975], 4],
+      ['Old Bridge', [10.004, 50.0006], 0],
+      ['Station Road', [10.026, 50.0043], 7],
+    ] as [string, LngLat, number][]
+  ).map(([name, at, bikes], id) => ({
     type: 'Feature' as const,
     id,
     properties: { name, bikes },
-    geometry: { type: 'Point' as const, coordinates: [lng, lat] },
+    geometry: { type: 'Point' as const, coordinates: at },
   })),
 }
 
 export function BikeStations() {
-  const [selected, setSelected] = useState<{ name: string; bikes: number; at: LngLat } | null>(
-    null,
-  )
+  const [selected, setSelected] = useState<{ name: string; bikes: number; at: LngLat } | null>(null)
 
   return (
-    <Map
+    <MapView
       mapStyle={town}
       accessibilityLabel="Bike stations in town"
       accessibilityListLabel="Stations"
@@ -114,7 +122,9 @@ export function BikeStations() {
       <GeoJSONSource
         id="stations"
         data={stations}
-        featureLabel={(station) => `${station.properties?.name}, ${station.properties?.bikes} bikes`}
+        featureLabel={(station) =>
+          `${station.properties?.name}, ${station.properties?.bikes} bikes`
+        }
         onPress={(e) => {
           const station = e.features[0]
           if (station?.geometry.type !== 'Point') return
@@ -152,6 +162,6 @@ export function BikeStations() {
           </View>
         </Popup>
       )}
-    </Map>
+    </MapView>
   )
 }
