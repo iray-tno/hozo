@@ -71,9 +71,9 @@
     "silent": 0
   },
   "a11yContracts": {
-    "cases": 56,
-    "covered": 56,
-    "primitives": 76,
+    "cases": 57,
+    "covered": 57,
+    "primitives": 77,
     "uncontracted": 0
   },
   "ariaRoles": {
