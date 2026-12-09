@@ -18,6 +18,7 @@
     "@hozo/engine": "workspace:*",
     "@hozo/example-showcase": "workspace:*",
     "@hozo/form": "workspace:*",
+    "@hozo/maps": "workspace:*",
     "@hozo/media": "workspace:*",
     "@hozo/patterns": "workspace:*",
     "@hozo/primitives": "workspace:*",
@@ -29,6 +30,7 @@
     "@hozo/ui": "workspace:*",
     "@hozo/webview": "workspace:*",
     "@react-three/fiber": "^9.8.1",
+    "maplibre-gl": "6.21.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "three": "^0.180.0"

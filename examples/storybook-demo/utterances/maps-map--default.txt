@@ -1,0 +1,15 @@
+region, Bike stations in town
+list, Stations
+listitem, level 1, position 1, set size 4
+button, Market Square, 12 bikes
+end of listitem, level 1, position 1, set size 4
+listitem, level 1, position 2, set size 4
+button, Park Gate, 4 bikes
+end of listitem, level 1, position 2, set size 4
+listitem, level 1, position 3, set size 4
+button, Old Bridge, 0 bikes
+end of listitem, level 1, position 3, set size 4
+listitem, level 1, position 4, set size 4
+button, Station Road, 7 bikes
+end of listitem, level 1, position 4, set size 4
+end of list, Stations
