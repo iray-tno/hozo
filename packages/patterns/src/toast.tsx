@@ -16,6 +16,14 @@
  * toast -- a key few pages and no browser claim. Focus is never moved there
  * by a toast appearing.
  *
+ * **Above everything.** The list is put in the browser's top layer, as a
+ * manual popover, while it holds a toast. A toast drawn `fixed` inside an
+ * ancestor with its own stacking context -- a docs page's content pane, a
+ * z-indexed layout column -- is otherwise painted and hit-tested beneath
+ * whatever that ancestor sits under, which is where its Undo button stops
+ * working. The top layer needs no portal; a browser without popovers shows
+ * the list where it is.
+ *
  * **Stopping the clock.** Pointer over the list, focus inside it, or the tab
  * being hidden pauses every toast. Escape dismisses the toast focus is in.
  */
@@ -44,6 +52,17 @@ export interface HozoToastViewportProps {
 }
 
 // Off screen but in the accessibility tree, as a live region has to be.
+// A popover's user-agent box (centred, bordered, inset 0) undone, so the
+// list's own classes place it.
+const layer: React.CSSProperties = {
+  inset: 'auto',
+  margin: 0,
+  padding: 0,
+  border: 0,
+  background: 'transparent',
+  overflow: 'visible',
+}
+
 const hidden: React.CSSProperties = {
   position: 'absolute',
   width: 1,
@@ -72,6 +91,7 @@ export function HozoToastViewport({
   const { visible, dismiss, pause, announcements } = useToastState()
   const message = useHozoMessage()
   const list = useRef<HTMLOListElement>(null)
+  const section = useRef<HTMLElement>(null)
   const label = message('hozo.toast.region', {}, accessibilityLabel)
 
   // F8 from anywhere reaches the list while it has something in it.
@@ -98,6 +118,15 @@ export function HozoToastViewport({
     }
   }, [pause])
 
+  const showing = visible.length > 0
+  useEffect(() => {
+    const element = section.current
+    if (!element || typeof element.showPopover !== 'function') return
+    const open = element.matches(':popover-open')
+    if (showing && !open) element.showPopover()
+    else if (!showing && open) element.hidePopover()
+  }, [showing])
+
   // A toast that leaves while focus is in it would drop focus on the body;
   // the list keeps it instead, and is released when it empties.
   useEffect(() => {
@@ -119,7 +148,7 @@ export function HozoToastViewport({
       <div role="alert" style={hidden}>
         {assertive ? <span key={assertive.id}>{assertive.message}</span> : null}
       </div>
-      <section aria-label={label} hidden={visible.length === 0 ? true : undefined}>
+      <section ref={section} aria-label={label} popover="manual" style={layer}>
         <ol
           ref={list}
           tabIndex={-1}

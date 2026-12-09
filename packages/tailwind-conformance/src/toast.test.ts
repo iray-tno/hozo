@@ -202,6 +202,7 @@ test('on the Web the message goes into a live region that was already there, and
   assert.equal(item.props.role, undefined, 'the toast itself is live, so it is heard twice')
   const section = root.root.findByType('section')
   assert.equal(section.props['aria-label'], 'Notifications')
+  assert.equal(section.props.popover, 'manual', 'not lifted into the top layer')
   root.unmount()
 })
 
