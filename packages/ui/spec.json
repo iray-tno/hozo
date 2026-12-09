@@ -2963,6 +2963,51 @@
       }
     },
     {
+      "name": "Progress",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/progress.tsx",
+      "summary": "A progress bar and a spinner, with a look (#2657).",
+      "props": [
+        {
+          "name": "value",
+          "optional": true,
+          "type": "number",
+          "description": "How far along, from 0 to `max`.",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": true,
+          "type": "number",
+          "default": "100",
+          "description": "The amount `value` is out of.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "What is in progress: \"Uploading photo.jpg\".",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "The width, and anything else about the track: `w-64`."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "RadioGroup",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -3363,6 +3408,55 @@
           "optional": true,
           "type": "string",
           "description": "On the track, which is the element a pointer presses."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Spinner",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/progress.tsx",
+      "summary": "A progress bar and a spinner, with a look (#2657).",
+      "props": [
+        {
+          "name": "size",
+          "optional": true,
+          "type": "\"lg\" | \"md\" | \"sm\"",
+          "values": [
+            "lg",
+            "md",
+            "sm"
+          ],
+          "default": "'md'",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "What is loading.",
+          "kind": "a11y"
+        },
+        {
+          "name": "decorative",
+          "optional": true,
+          "type": "boolean",
+          "default": "false",
+          "description": "Not read, when the words beside it already say it: no role and no name, so there is nothing for a reader to stop on, on either platform.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
         }
       ],
       "a11y": {

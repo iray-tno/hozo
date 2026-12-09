@@ -31,6 +31,7 @@ export const hozoMessages = {
   'hozo.code.copy': 'Copy code',
   'hozo.code.copied': 'Copied',
   'hozo.code.copyFailed': 'Could not copy code',
+  'hozo.spinner.label': 'Loading',
   'hozo.splitter.label': 'Resize {label}',
   'hozo.splitter.value': '{size} pixels',
   'hozo.splitter.expand': 'Expand',

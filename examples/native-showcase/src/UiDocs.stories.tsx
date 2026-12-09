@@ -355,6 +355,14 @@ export const Popover: Story = {
     />
   ),
 }
+export const Progress: Story = {
+  render: () => (
+    <Preview
+      page="progress"
+      load={() => require('../../../apps/landing/src/examples/ui/ProgressDemo.tsx').ProgressDemo}
+    />
+  ),
+}
 export const RadioGroup: Story = {
   render: () => (
     <Preview
@@ -408,6 +416,14 @@ export const Slider: Story = {
     <Preview
       page="slider"
       load={() => require('../../../apps/landing/src/examples/ui/SliderDemo.tsx').SliderDemo}
+    />
+  ),
+}
+export const Spinner: Story = {
+  render: () => (
+    <Preview
+      page="spinner"
+      load={() => require('../../../apps/landing/src/examples/ui/SpinnerDemo.tsx').SpinnerDemo}
     />
   ),
 }

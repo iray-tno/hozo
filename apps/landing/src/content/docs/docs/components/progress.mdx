@@ -1,0 +1,36 @@
+---
+title: "Progress"
+description: "A bar for how far along something is, or that it is busy, from @hozo/ui."
+storybook:
+  - story: ui-progress--default
+    label: "Known and unknown amounts"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { ProgressDemo } from '../../../../examples/ui/ProgressDemo.tsx'
+import source from '../../../../examples/ui/ProgressDemo.tsx?raw'
+
+A `Progress` is a bar that fills as work gets done. It is a `progressbar`
+with a name. When the amount is known, it also has a value, which a reader
+hears as a whole percentage.
+
+The bar is drawn from views on both platforms, a track and a fill, rather
+than from the Web's `<progress>` element. That element can be coloured only
+through browser-specific pseudo-elements, which React Native has no
+equivalent for.
+
+<UiExample source={source} file="ProgressDemo.tsx">
+  <ProgressDemo client:visible />
+</UiExample>
+
+- **`value`** and **`max`:** how far along it is, out of `max` (100 by
+  default). A value outside that range is clamped. It is read as a whole
+  percentage, as Android reads one.
+- **No `value`:** busy, with no end known. No value is read, and the fill
+  pulses. It is still under reduced motion.
+- **`accessibilityLabel`:** what is in progress, such as "Uploading
+  photo.jpg". A bar has no visible text of its own, so give it a name.
+- **`className`** sizes the track, for example `w-64`. It is added after the
+  look.
+
+For a spinner rather than a bar, see [Spinner](../spinner/).

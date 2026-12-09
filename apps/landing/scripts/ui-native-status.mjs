@@ -45,6 +45,8 @@ const SOURCES = {
   checkbox: [{ file: 'toggle.tsx', element: 'CheckboxPattern' }],
   switch: [{ file: 'toggle.tsx', element: 'SwitchPattern' }],
   'radio-group': [{ file: 'radio.tsx' }],
+  // Progress and Spinner share a module.
+  spinner: [{ file: 'progress.tsx' }],
   alert: [{ file: 'status.tsx', element: 'AlertPattern' }],
   badge: [{ file: 'status.tsx', element: 'Badge' }],
   form: [{ file: 'form.tsx' }, { file: 'field.tsx' }],

@@ -289,6 +289,21 @@ const pages = {
     // One read separator; the upright ones between links are decorative.
     assert.equal(await preview.getByRole('separator').count(), 1, 'separator: count')
   },
+  async progress(page) {
+    const preview = page.locator('.hozo-ui-example')
+    const upload = preview.getByRole('progressbar', { name: 'Uploading photo.jpg' })
+    assert.equal(await upload.getAttribute('aria-valuenow'), '40', 'progress: starts at 40')
+    await preview.getByRole('button', { name: 'Forward' }).click()
+    assert.equal(await upload.getAttribute('aria-valuenow'), '60', 'progress: did not move')
+    const syncing = preview.getByRole('progressbar', { name: 'Syncing' })
+    assert.equal(await syncing.getAttribute('aria-valuenow'), null, 'progress: busy has a value')
+  },
+  async spinner(page) {
+    const preview = page.locator('.hozo-ui-example')
+    // Three named spinners; the one beside "Saving..." is not read.
+    assert.equal(await preview.getByRole('progressbar').count(), 3, 'spinner: count')
+    await preview.getByRole('progressbar', { name: 'Loading results' }).waitFor()
+  },
   async avatar(page) {
     await page.getByRole('img', { name: 'Grace Hopper, busy' }).waitFor()
   },
