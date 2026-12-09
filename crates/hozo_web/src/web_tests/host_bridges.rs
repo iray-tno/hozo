@@ -287,6 +287,28 @@ fn universal_native_props_lower_to_dom_identity_pointer_and_aria() {
 }
 
 #[test]
+fn an_accessibility_value_that_may_be_undefined_is_read_with_optional_chaining() {
+    // #2665: the indeterminate bar of a progress indicator passes no value
+    // at all, and `(undefined).min` threw during render.
+    let source = r#"
+        import { View } from '@hozo/core'
+        const el = <View role="progressbar" accessibilityValue={known ? { min: 0, max: 100, now: pct } : undefined} />
+    "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    for key in ["min", "max", "now", "text"] {
+        assert!(
+            output.jsx.contains(&format!(
+                "(known ? {{ min: 0, max: 100, now: pct }} : undefined)?.{key}"
+            )),
+            "{key}: {}",
+            output.jsx
+        );
+    }
+    assert!(!output.jsx.contains("undefined).min"), "{}", output.jsx);
+}
+
+#[test]
 fn on_layout_selects_the_core_adapter_only_for_the_measured_node() {
     let source = r#"
         import { View, Text } from '@hozo/core'

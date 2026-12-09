@@ -103,6 +103,17 @@ pub(crate) fn accessibility_attrs(
             // build` type-checks by default. `None` keys means the
             // expression is opaque, and reading any of the four off that
             // is fine -- React Native declares all of them optional.
+            //
+            // An opaque expression may also be `undefined`, so it is read
+            // with `?.`, as the state above is: `known ? { now } : undefined`
+            // threw "Cannot read properties of undefined (reading 'min')"
+            // during render, where the uncompiled `View` drew nothing
+            // (#2665). A literal is an object, so it keeps `.`.
+            let member = if node.props.accessibility_value_keys.is_none() {
+                "?."
+            } else {
+                "."
+            };
             for (attr_name, key) in [
                 ("aria-valuemin", "min"),
                 ("aria-valuemax", "max"),
@@ -115,7 +126,7 @@ pub(crate) fn accessibility_attrs(
                     .as_ref()
                     .is_none_or(|keys| keys.iter().any(|written| written == key));
                 if written {
-                    attrs.push_str(&format!(" {attr_name}={{({value}).{key}}}"));
+                    attrs.push_str(&format!(" {attr_name}={{({value}){member}{key}}}"));
                 }
             }
         }
