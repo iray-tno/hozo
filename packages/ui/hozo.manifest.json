@@ -294,6 +294,10 @@
       "owners": []
     },
     {
+      "name": "HozoToaster",
+      "owners": []
+    },
+    {
       "name": "HozoToolbar",
       "owners": []
     },
@@ -426,6 +430,14 @@
       "owners": []
     },
     {
+      "name": "ToastProvider",
+      "owners": []
+    },
+    {
+      "name": "Toaster",
+      "owners": []
+    },
+    {
       "name": "Toolbar",
       "owners": []
     },
@@ -439,6 +451,10 @@
     },
     {
       "name": "useFormSubmit",
+      "owners": []
+    },
+    {
+      "name": "useToast",
       "owners": []
     }
   ],
@@ -1252,6 +1268,7 @@
     "border-t-hozo-accent",
     "border-transparent",
     "bottom-0",
+    "bottom-4",
     "container",
     "cursor-col-resize",
     "cursor-grab",
@@ -1288,6 +1305,7 @@
     "ease-out",
     "end-0",
     "end-2",
+    "end-4",
     "first:border-t-0",
     "fixed",
     "flex",
@@ -1353,6 +1371,7 @@
     "max-w-xl",
     "max-w-xs",
     "min-h-12",
+    "min-h-6",
     "min-w-0",
     "min-w-40",
     "min-w-56",
@@ -1452,6 +1471,8 @@
     "size-8",
     "size-9",
     "size-full",
+    "sm:start-auto",
+    "sm:w-96",
     "start-0",
     "start-1",
     "start-2",

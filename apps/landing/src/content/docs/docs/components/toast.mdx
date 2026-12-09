@@ -1,0 +1,63 @@
+---
+title: "Toast"
+description: "A short message that appears in a corner and leaves by itself, from @hozo/ui."
+storybook:
+  - story: ui-toast--default
+    label: "A saved message, an undo, and an error"
+  - story: patterns-toast--default
+    label: "The unstyled pattern"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { ToastDemo } from '../../../../examples/ui/ToastDemo.tsx'
+import source from '../../../../examples/ui/ToastDemo.tsx?raw'
+
+A toast says that something happened: "Changes saved", "Draft deleted".
+It appears in the bottom end corner and leaves by itself.
+
+<UiExample source={source} file="ToastDemo.tsx">
+  <ToastDemo client:visible />
+</UiExample>
+
+Put one `ToastProvider` near the root of the app and one `Toaster` inside
+it. Below them, `useToast()` gives `show(message, options)`, which returns an
+id, and `dismiss(id)`.
+
+- **`tone`:** `neutral` (the default) or `danger`. A `danger` toast is drawn
+  in the danger colours and announced at once, interrupting the reader.
+- **`action`:** one button besides dismiss, as `{ label, onPress }`. Pressing
+  it also dismisses the toast. A toast with an action stays twice as long.
+- **`duration`:** in milliseconds; 5000 unless given (or set on
+  `ToastProvider`). `Infinity` keeps a toast until it is dismissed.
+- **`max`** on `ToastProvider`: how many show at once; 3 unless given. The
+  rest wait, and their time starts only when they show.
+
+## Time to read it
+
+A message that leaves on its own can leave before someone has read it, or
+before they reach its button. So the clock stops:
+
+- while the pointer is over the toasts, or focus is in them;
+- while the page is in a background tab;
+- on React Native, for a toast with an action, for as long as a screen
+  reader is on;
+- on Android, every toast lasts at least the "Time to take action" set in
+  the system's accessibility settings.
+
+A toast that resumes has the time it had left, not a fresh five seconds.
+
+## Hearing it
+
+A toast never takes focus: it would pull someone out of what they were doing
+for a message they did not ask for. It is announced instead. On the Web the
+message is spoken from a live region that is always in the page, so it is
+heard once and not again from the toast. Android has a live region too, and
+iOS is handed the message to speak.
+
+To reach the toasts, press F8 from anywhere on the page. The list is also a
+landmark named "Notifications", which a reader can jump to. Escape dismisses
+the toast that holds focus.
+
+Use a toast for something the person can afford to miss. For something they
+must act on, use a [Dialog](../dialog/). For a message that stays where it
+appeared, use an [Alert](../alert/).

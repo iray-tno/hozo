@@ -485,6 +485,14 @@ export const TimePicker: Story = {
     />
   ),
 }
+export const Toast: Story = {
+  render: () => (
+    <Preview
+      page="toast"
+      load={() => require('../../../apps/landing/src/examples/ui/ToastDemo.tsx').ToastDemo}
+    />
+  ),
+}
 export const Toolbar: Story = {
   render: () => (
     <Preview

@@ -4422,6 +4422,70 @@
       }
     },
     {
+      "name": "Toaster",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/toast.tsx",
+      "summary": "Toasts with a look (#2657): `@hozo/patterns`' queue and viewport, drawn as cards stacked in the bottom end corner.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The list's name.",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Added to the list's look: where it sits, how wide it is."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "ToastProvider",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "../patterns/dist/toast-queue.d.ts",
+      "summary": "Owns the queue and the clocks.",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "duration",
+          "optional": true,
+          "type": "number",
+          "description": "The default time a toast shows, in milliseconds.",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": true,
+          "type": "number",
+          "description": "How many show at once; the rest wait their turn.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Toolbar",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",

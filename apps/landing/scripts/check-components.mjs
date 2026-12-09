@@ -311,6 +311,27 @@ const pages = {
     assert.equal(await table.getByRole('columnheader').count(), 3, 'table: column headers')
     assert.equal(await table.getByRole('row').count(), 5, 'table: header, three items, total')
   },
+  async toast(page) {
+    const preview = page.locator('.hozo-ui-example')
+    await preview.getByRole('button', { name: 'Delete draft' }).click()
+    // Said from the live region that was already there, and listed once.
+    await page.getByRole('status').filter({ hasText: 'Draft deleted' }).waitFor()
+    const list = page.getByRole('region', { name: 'Notifications' })
+    await list.getByRole('listitem').filter({ hasText: 'Draft deleted' }).waitFor()
+    assert.ok(
+      !(await list
+        .getByRole('button', { name: 'Undo' })
+        .evaluate((el) => el === document.activeElement)),
+      'toast: focus moved to the toast',
+    )
+    await list.getByRole('button', { name: 'Undo' }).click()
+    await list.getByRole('listitem').filter({ hasText: 'Draft restored' }).waitFor()
+    assert.equal(
+      await list.getByRole('listitem').filter({ hasText: 'Draft deleted' }).count(),
+      0,
+      'toast: Undo left its toast',
+    )
+  },
   async avatar(page) {
     await page.getByRole('img', { name: 'Grace Hopper, busy' }).waitFor()
   },

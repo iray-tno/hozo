@@ -47,6 +47,7 @@ export const UI_DOC_PAGES = [
   'tabs',
   'text-area',
   'time-picker',
+  'toast',
   'toolbar',
   'tooltip',
   'tree',
