@@ -158,8 +158,9 @@ pressed station, and keeps it there as the map moves.
   `maplibre-gl.css` (10 KiB gzip) beside the screen with the map to defer
   it too ([measurement](../../docs/measurements/maps-web-bundle.md)).
 - **Worker.** `maplibre-gl` runs a worker from a file beside its own module,
-  which a bundler does not copy. `@hozo/vite` emits it and tells the map
-  where it went. Without a Hozo bundler plugin, call `setWorkerUrl` from
+  which a bundler does not copy. `@hozo/vite` and `@hozo/next` (webpack,
+  and Turbopack from Next 16.2) emit it and tell the map where it went.
+  Without one of them, call `setWorkerUrl` from
   `maplibre-gl` yourself before the first map; otherwise the map draws its
   background and nothing from its sources.
 - **Changes.** A `Layer`'s `paint`, `layout`, `filter` and zoom range change

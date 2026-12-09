@@ -156,6 +156,16 @@ const checks = [
   ]),
 ]
 
+// The `/map` page draws an `@hozo/maps` map, whose worker `withHozo` has the
+// bundler emit (#2656). Without it webpack emitted no worker at all. Turbopack
+// emits one either way, from MapLibre's own reference, and the page still
+// failed to start it, so this alone is a webpack check; the browser is what
+// showed Turbopack's map drawing.
+const workers = filesUnder(path.join(dist, 'static', 'media')).filter((file) =>
+  /[\\/]maplibre-gl-worker\.[\w-]+\.mjs$/.test(file),
+)
+checks.push([workers.length > 0, 'the map page did not emit maplibre-gl’s worker'])
+
 for (const [ok, message] of checks) {
   if (!ok) throw new Error(message)
 }

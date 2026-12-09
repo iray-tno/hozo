@@ -511,8 +511,10 @@ const PACKAGES = {
     // Turbopack loader is resolved and executed by the bundler, which is
     // not going to compile it first. `loader.cjs` is the entry `withHozo`
     // registers; see its header for why a CommonJS one.
+    // `maplibre-worker-loader.cjs` is the same kind of file, for
+    // `@hozo/maps`'s worker.
     exports: { '.': './dist/index.js', './loader': './loader.js' },
-    files: ['dist', 'loader.js', 'loader.cjs'],
+    files: ['dist', 'loader.js', 'loader.cjs', 'maplibre-worker-loader.cjs'],
     keywords: ['nextjs', 'next', 'webpack', 'turbopack', 'react-native-web'],
   },
   metro: {
