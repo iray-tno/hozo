@@ -2634,6 +2634,80 @@
       }
     },
     {
+      "name": "NumberInput",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/number-input.tsx",
+      "summary": "A number field with a step down and a step up (#2657).",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": false,
+          "type": "string",
+          "description": "The field's name.",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: number | null) => void",
+          "kind": "event"
+        },
+        {
+          "name": "min",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "max",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "step",
+          "optional": true,
+          "type": "number",
+          "default": "1",
+          "description": "How far one step moves, and the precision a value is rounded to.",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Added to the group: its width, its margin."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": true
+      }
+    },
+    {
       "name": "OtpInput",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",

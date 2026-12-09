@@ -30,6 +30,7 @@ export const UI_DOC_PAGES = [
   'markdown',
   'menu',
   'native-select',
+  'number-input',
   'otp-input',
   'pagination',
   'popover',

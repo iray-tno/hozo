@@ -109,6 +109,8 @@ export const hozoMessages = {
   'hozo.timePicker.empty': '--',
   'hozo.timePicker.hour': 'Hour',
   'hozo.timePicker.increase': 'Increase',
+  'hozo.numberInput.decrease': 'Decrease {label}',
+  'hozo.numberInput.increase': 'Increase {label}',
   'hozo.timePicker.minute': 'Minute',
   'hozo.timePicker.period': 'AM or PM',
 } as const

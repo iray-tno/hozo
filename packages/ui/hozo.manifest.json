@@ -206,6 +206,10 @@
       "owners": []
     },
     {
+      "name": "HozoNumberInput",
+      "owners": []
+    },
+    {
       "name": "HozoOtpInput",
       "owners": []
     },
@@ -334,6 +338,10 @@
       "owners": []
     },
     {
+      "name": "NumberInput",
+      "owners": []
+    },
+    {
       "name": "OtpInput",
       "owners": []
     },
@@ -455,6 +463,14 @@
     },
     {
       "name": "Tree",
+      "owners": []
+    },
+    {
+      "name": "hozoNumberInputValue",
+      "owners": []
+    },
+    {
+      "name": "hozoParseNumber",
       "owners": []
     },
     {
@@ -1523,6 +1539,7 @@
     "w-1",
     "w-12",
     "w-2",
+    "w-20",
     "w-32",
     "w-6",
     "w-7",

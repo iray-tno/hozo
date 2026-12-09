@@ -164,6 +164,13 @@ export {
   type HozoNativeSelectProps,
 } from './native-select.tsx'
 export {
+  HozoNumberInput,
+  hozoNumberInputValue,
+  hozoParseNumber,
+  NumberInput,
+  type NumberInputProps,
+} from './number-input.tsx'
+export {
   HozoOtpInput,
   type HozoOtpInputProps,
   OtpInput,

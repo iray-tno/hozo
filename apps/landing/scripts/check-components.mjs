@@ -353,6 +353,29 @@ const pages = {
     await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Open invoice')
     assert.equal(await menu.count(), 0, 'context-menu: Escape left the menu open')
   },
+  async 'number-input'(page) {
+    const preview = page.locator('.hozo-ui-example')
+    const guests = preview.getByRole('spinbutton', { name: 'Guests' })
+    await guests.waitFor()
+    assert.equal(await guests.getAttribute('aria-valuenow'), '2', 'number-input: initial value')
+    await preview.getByRole('button', { name: 'Increase Guests' }).click()
+    await preview.getByText('A table for 3').waitFor()
+    await guests.focus()
+    await page.keyboard.press('End')
+    await preview.getByText('A table for 8').waitFor()
+    assert.ok(
+      await preview.getByRole('button', { name: 'Increase Guests' }).isDisabled(),
+      'number-input: Increase stays enabled at the maximum',
+    )
+    // Typed text waits for a commit, then is kept in bounds.
+    await guests.fill('12')
+    await page.keyboard.press('Enter')
+    await preview.getByText('A table for 8').waitFor()
+    assert.equal(await guests.inputValue(), '8', 'number-input: 12 was not clamped to 8')
+    await guests.fill('abc')
+    await guests.blur()
+    assert.equal(await guests.inputValue(), '8', 'number-input: text that is not a number stayed')
+  },
   async avatar(page) {
     await page.getByRole('img', { name: 'Grace Hopper, busy' }).waitFor()
   },

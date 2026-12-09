@@ -339,6 +339,16 @@ export const NativeSelect: Story = {
     />
   ),
 }
+export const NumberInput: Story = {
+  render: () => (
+    <Preview
+      page="number-input"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/NumberInputDemo.tsx').NumberInputDemo
+      }
+    />
+  ),
+}
 export const OtpInput: Story = {
   render: () => (
     <Preview
