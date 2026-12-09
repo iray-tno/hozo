@@ -105,6 +105,19 @@ that showed it. Write it in English.
 `type/short-kebab-slug`, using the same types: `fix/lp-code-showcase-responsive`,
 `feat/theme-dark`. Not checked; just be consistent.
 
+### Draft or ready
+
+Open a pull request **ready for review** as soon as its content is ready,
+even while CI is still running: review can start while CI runs. Check its CI
+afterwards and fix a failure that is yours.
+
+Use a draft only when the content itself is not ready to merge: a diagnostic
+whose result decides what it should contain, goldens or fixtures that arrive
+in a later commit, or anything waiting on a measurement or on the person's
+decision. Say in the body what it waits for, and mark it ready in the same
+step as the change that makes it ready. The PR list, not a chat message, is
+where whoever merges sees whether a PR can go in.
+
 ### Stacked pull requests
 
 Use the GitHub CLI extension **`github/gh-stack`** (`gh stack`) for dependent
