@@ -20,7 +20,7 @@ columns are what the compiler emitted for a snippet, in the same run that wrote 
 | `Aside` | `<aside className="hozo-view">` | `<View role="complementary">` | landmark regions |
 | `Avatar` | `<HozoAvatar className="hozo-0" statusClassName="hozo-1" src={photo} name="Ada Lovelace" status="online">` | `<HozoAvatar statusStyle={hozoStyles.hozo1} src={photo} name="Ada Lovelace" status="online">` | an avatar and its parts |
 | `Badge` | `<HozoBadge accessibilityLabel={"3 unread messages"} count={3}>` | `<HozoBadge accessibilityLabel={"3 unread messages"} count={3}>` | a counted badge |
-| `Breadcrumb` | `<HozoBreadcrumb className="hozo-0" linkClassName="hozo-1" ancestors={[{ label: "Docs", href: "/docs" }]} current="Button">` | `<HozoBreadcrumb hozoLinkStyle={({ pressed, hovered, focused, focusVisible }) =>` | — |
+| `Breadcrumb` | `<HozoBreadcrumb className="hozo-0" linkClassName="hozo-1" ancestors={[{ label: "Docs", href: "/docs" }]} current="Button">` | `<HozoBreadcrumb hozoLinkStyle={({ pressed, hovered, focused, focusVisible }) =>` | a named breadcrumb |
 | `Button` | `<button type="button">` | `<Pressable accessibilityRole="button">` | semantic Button |
 | `Chip` | `<HozoChip className="hozo-0" removeClassName="hozo-1" onRemove={remove}>` | `<HozoChip removeStyle={hozoStyles.hozo1} onRemove={remove}>` | a selectable, removable chip |
 | `Code` | `<code>` | `<Text>` | inline emphasis and its meaning |
