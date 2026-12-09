@@ -157,6 +157,11 @@ pressed station, and keeps it there as the map moves.
   300 KiB gzip arrives when the first `Map` mounts. Import
   `maplibre-gl.css` (10 KiB gzip) beside the screen with the map to defer
   it too ([measurement](../../docs/measurements/maps-web-bundle.md)).
+- **Worker.** `maplibre-gl` runs a worker from a file beside its own module,
+  which a bundler does not copy. `@hozo/vite` emits it and tells the map
+  where it went. Without a Hozo bundler plugin, call `setWorkerUrl` from
+  `maplibre-gl` yourself before the first map; otherwise the map draws its
+  background and nothing from its sources.
 - **Changes.** A `Layer`'s `paint`, `layout`, `filter` and zoom range change
   in place. A `GeoJSONSource`'s `data` goes through `setData`. A new
   `mapStyle` replaces the style, and every source, layer and image is added

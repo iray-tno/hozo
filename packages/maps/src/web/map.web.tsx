@@ -169,8 +169,10 @@ function MapView({
   useEffect(() => {
     let cancelled = false
     let created: MapLibreMap | undefined
-    import('maplibre-gl').then(
-      (maplibre) => {
+    Promise.all([import('maplibre-gl'), import('./worker-url.js')]).then(
+      ([maplibre, { workerUrl }]) => {
+        // An app that set its own URL keeps it.
+        if (workerUrl && !maplibre.getWorkerUrl()) maplibre.setWorkerUrl(workerUrl)
         const element = container.current
         if (cancelled || !element) return
         const map = new maplibre.Map({

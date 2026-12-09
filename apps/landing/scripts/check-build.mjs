@@ -525,8 +525,9 @@ for (const [page, element] of [
   )
 }
 // The Maps page draws a live map. maplibre-gl loads a worker from beside its
-// own module unless told otherwise; the example points it at the file Vite
-// emitted, and without that file the map draws only its background.
+// own module unless told otherwise; `@hozo/vite` emits the file and hands
+// `@hozo/maps` its URL, and without that file the map draws only its
+// background (#2656). The example itself says nothing about the worker.
 {
   const html = readFileSync(path.join(dist, 'docs/graphics-and-media/maps/index.html'), 'utf8')
   const workers = readdirSync(path.join(dist, '_astro')).filter((file) =>
