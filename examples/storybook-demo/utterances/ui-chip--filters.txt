@@ -1,0 +1,5 @@
+Show
+button, Open now, pressed
+button, Free delivery, not pressed
+button, Vegetarian, not pressed
+button, Sold out, disabled, not pressed

@@ -1,0 +1,30 @@
+---
+title: "Separator"
+description: "A one-pixel rule between groups, across or upright, from @hozo/ui."
+storybook:
+  - story: ui-separator--default
+    label: "Across and upright"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { SeparatorDemo } from '../../../../examples/ui/SeparatorDemo.tsx'
+import source from '../../../../examples/ui/SeparatorDemo.tsx?raw'
+
+A `Separator` is a thin line between two groups.
+
+- On the Web it is an `<hr>`.
+- On React Native it is a view with `role="separator"`.
+- An upright one says so with `aria-orientation`.
+
+<UiExample source={source} file="SeparatorDemo.tsx">
+  <SeparatorDemo client:visible />
+</UiExample>
+
+- **`orientation`:** `horizontal` (the default) spans its container's width.
+  `vertical` stretches to the height of the row it sits in. The component
+  chooses the class list from this prop rather than an attribute selector,
+  because React Native has no selectors.
+- **`decorative`:** hides the line from assistive technology. Use it when the
+  groups on either side are already heard as separate, as in a row of links,
+  where hearing "separator" between every pair would be noise.
+- **`className`** is added after the look.

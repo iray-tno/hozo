@@ -275,6 +275,20 @@ const pages = {
     await preview.getByRole('button', { name: 'Save draft' }).click()
     await preview.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor()
   },
+  async chip(page) {
+    const preview = page.locator('.hozo-ui-example')
+    const filter = preview.getByRole('button', { name: 'Free delivery' })
+    assert.equal(await filter.getAttribute('aria-pressed'), 'false', 'chip: starts on')
+    await filter.click()
+    assert.equal(await filter.getAttribute('aria-pressed'), 'true', 'chip: did not toggle')
+    await preview.getByRole('button', { name: 'Remove Rust' }).click()
+    await preview.getByText('Rust', { exact: true }).waitFor({ state: 'detached' })
+  },
+  async separator(page) {
+    const preview = page.locator('.hozo-ui-example')
+    // One read separator; the upright ones between links are decorative.
+    assert.equal(await preview.getByRole('separator').count(), 1, 'separator: count')
+  },
   async avatar(page) {
     await page.getByRole('img', { name: 'Grace Hopper, busy' }).waitFor()
   },

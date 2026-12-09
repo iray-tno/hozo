@@ -1,0 +1,41 @@
+---
+title: "Chip"
+description: "A filter that is on or off, or an entry that can be removed, from @hozo/ui."
+storybook:
+  - story: ui-chip--filters
+    label: "Filters"
+  - story: ui-chip--removable
+    label: "Removable entries"
+  - story: patterns-chip--default
+    label: "The unstyled pattern"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { ChipDemo } from '../../../../examples/ui/ChipDemo.tsx'
+import source from '../../../../examples/ui/ChipDemo.tsx?raw'
+
+A `Chip` is a short label that is one of two things, or both:
+
+- a **filter** that is on or off;
+- an **entry** that can be removed.
+
+A filter is a toggle button, read as "pressed" or "not pressed". A removable
+entry has a remove button beside it, named for what it removes. A chip that
+is both is two controls, not one control with two jobs.
+
+<UiExample source={source} file="ChipDemo.tsx">
+  <ChipDemo client:visible />
+</UiExample>
+
+- **`selected`** / **`defaultSelected`** / **`onSelectedChange`:** make the
+  chip a toggle. Its chosen colour comes from an `aria-pressed:` class, so it
+  follows the state on both platforms, even when only `defaultSelected` is
+  given. A chip given none of the three is a label, not a toggle, so a filter
+  that starts off still needs `defaultSelected={false}`.
+- **`onRemove`:** adds the remove button. Delete or Backspace on the chip
+  removes it too, as in a text field of tags.
+- **`removeLabel`:** what the remove button is called. The default is
+  "Remove" followed by the chip's label.
+- **`disabled`:** greys the chip out and takes it out of the tab order.
+- **`className`** and **`removeClassName`** are added after the look, so a
+  class you pass wins.

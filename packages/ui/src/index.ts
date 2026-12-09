@@ -46,6 +46,7 @@ export {
   type HozoCardProps as CardProps,
   type HozoCardProps,
 } from './card.tsx'
+export { Chip, type ChipProps, HozoChip, type HozoChipProps } from './chip.tsx'
 export { CodeBlock, type CodeBlockHandle, type CodeBlockProps } from './code-block.tsx'
 export {
   ColorPicker,
@@ -180,6 +181,12 @@ export {
   type HozoSegmentedOption as SegmentedOption,
   type HozoSegmentedOption,
 } from './segmented-control.tsx'
+export {
+  HozoSeparator,
+  type HozoSeparatorProps,
+  Separator,
+  type SeparatorProps,
+} from './separator.tsx'
 export {
   HozoSkeleton,
   HozoSkeleton as Skeleton,

@@ -179,6 +179,14 @@ export const Checkbox: Story = {
     />
   ),
 }
+export const Chip: Story = {
+  render: () => (
+    <Preview
+      page="chip"
+      load={() => require('../../../apps/landing/src/examples/ui/ChipDemo.tsx').ChipDemo}
+    />
+  ),
+}
 export const CodeBlock: Story = {
   render: () => (
     <Preview
@@ -376,6 +384,14 @@ export const SegmentedControl: Story = {
         require('../../../apps/landing/src/examples/ui/SegmentedControlDemo.tsx')
           .SegmentedControlDemo
       }
+    />
+  ),
+}
+export const Separator: Story = {
+  render: () => (
+    <Preview
+      page="separator"
+      load={() => require('../../../apps/landing/src/examples/ui/SeparatorDemo.tsx').SeparatorDemo}
     />
   ),
 }

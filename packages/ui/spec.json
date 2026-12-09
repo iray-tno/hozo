@@ -761,6 +761,93 @@
       }
     },
     {
+      "name": "Chip",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/chip.tsx",
+      "summary": "A chip with a look, wearing `@hozo/patterns`' `Chip` through `@hozo/core`.",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "The chip's label.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The chip's name when `children` is not a string -- an icon, or a label that says less than a reader needs.",
+          "kind": "a11y"
+        },
+        {
+          "name": "selected",
+          "optional": true,
+          "type": "boolean",
+          "description": "Makes the chip a toggle: a filter that is on or off.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelected",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "onSelectedChange",
+          "optional": true,
+          "type": "(selected: boolean) => void",
+          "kind": "event"
+        },
+        {
+          "name": "onRemove",
+          "optional": true,
+          "type": "() => void",
+          "description": "Makes the chip removable: a remove button beside the label, and Delete or Backspace on a selectable chip.",
+          "kind": "event"
+        },
+        {
+          "name": "removeLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Overrides the remove button's name, \"Remove {label}\" by default.",
+          "kind": "prop"
+        },
+        {
+          "name": "removeIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What the remove button shows; `×` by default.",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "removeClassName",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "CodeBlock",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -3126,6 +3213,32 @@
         "props": [
           "accessibilityLabel"
         ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Separator",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/separator.tsx",
+      "summary": "A separator with a look, over `@hozo/semantics`' `Separator`.",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
         "requiresLabel": false
       }
     },

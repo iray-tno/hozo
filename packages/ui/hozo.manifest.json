@@ -42,6 +42,10 @@
       "owners": []
     },
     {
+      "name": "Chip",
+      "owners": []
+    },
+    {
       "name": "CodeBlock",
       "owners": []
     },
@@ -130,6 +134,10 @@
       "owners": []
     },
     {
+      "name": "HozoChip",
+      "owners": []
+    },
+    {
       "name": "HozoColorPicker",
       "owners": []
     },
@@ -207,6 +215,10 @@
     },
     {
       "name": "HozoSegmentedControl",
+      "owners": []
+    },
+    {
+      "name": "HozoSeparator",
       "owners": []
     },
     {
@@ -291,6 +303,10 @@
     },
     {
       "name": "SegmentedControl",
+      "owners": []
+    },
+    {
+      "name": "Separator",
       "owners": []
     },
     {
@@ -1094,6 +1110,9 @@
     "aria-disabled:cursor-not-allowed",
     "aria-disabled:hover:bg-transparent",
     "aria-disabled:text-hozo-text-subtle",
+    "aria-pressed:bg-hozo-accent-subtle",
+    "aria-pressed:border-hozo-accent",
+    "aria-pressed:text-hozo-accent-text",
     "aria-selected:bg-hozo-accent",
     "aria-selected:bg-hozo-accent-subtle",
     "aria-selected:border-hozo-accent",
@@ -1125,6 +1144,7 @@
     "bg-transparent",
     "block",
     "border",
+    "border-0",
     "border-2",
     "border-b",
     "border-b-2",

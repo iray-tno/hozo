@@ -1,0 +1,39 @@
+/**
+ * A chip with a look, wearing `@hozo/patterns`' `Chip` through `@hozo/core`.
+ *
+ * The behaviour is the pattern's: a filter that is on or off is a toggle
+ * (`aria-pressed`), an entry that can be removed has a remove button of its
+ * own beside it, and a chip that is both is those two controls rather than
+ * one control with two jobs. This file draws a pill and a round button.
+ *
+ * The chosen look is an `aria-pressed:` variant, not a prop the component
+ * reads, because a chip given only `defaultSelected` keeps its state inside
+ * the pattern: there is no prop here to choose a colour from. The pattern
+ * supplies `aria-pressed` to the class list on both platforms (the style-slot
+ * catalog's `Chip` profile), so the same class reaches React Native.
+ */
+
+import { Chip, type ChipProps, cx } from '@hozo/core'
+
+export type HozoChipProps = ChipProps
+
+// `flex-row` because a Native View is a column; `inline-flex` because the
+// Web element is a `<span>` or a `<button>` that should be as wide as its
+// label. The ring stands off the pill, as it does on a button.
+const chip =
+  'inline-flex flex-row items-center gap-1 rounded-full border border-hozo-border bg-hozo-surface px-3 py-1 text-sm text-hozo-text-body hover:bg-hozo-surface-hover aria-pressed:border-hozo-accent aria-pressed:bg-hozo-accent-subtle aria-pressed:text-hozo-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle'
+
+// 24px, the smallest target the appearance check accepts (WCAG 2.5.8).
+const remove =
+  'inline-flex size-6 items-center justify-center rounded-full text-hozo-text-muted hover:bg-hozo-surface-hover hover:text-hozo-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+
+// Not named `HozoChip` here: compiled output imports a runtime component
+// under that name for the `<Chip>` below (#670), so the local binding takes
+// another and the export restores the public name.
+function StyledChip({ className, removeClassName, ...rest }: HozoChipProps) {
+  return (
+    <Chip {...rest} className={cx(chip, className)} removeClassName={cx(remove, removeClassName)} />
+  )
+}
+
+export { type HozoChipProps as ChipProps, StyledChip as Chip, StyledChip as HozoChip }
