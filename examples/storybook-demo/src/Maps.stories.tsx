@@ -15,14 +15,8 @@ import {
 } from '@hozo/maps'
 import { Button, Text, View } from '@hozo/primitives'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { useState } from 'react'
-
-// maplibre-gl looks for its worker beside its own module, which Vite does
-// not copy; without this the map draws its background and nothing else.
-setWorkerUrl(workerUrl)
 
 const town: StyleSpecification = {
   version: 8,

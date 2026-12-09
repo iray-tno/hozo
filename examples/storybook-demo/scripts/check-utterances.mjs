@@ -57,6 +57,17 @@ const MAX_STEPS = Number(
 /** `--only=<story-id>`: one story, for looking at what the reader does. */
 const only = args.find((arg) => arg.startsWith('--only='))?.slice('--only='.length)
 
+/**
+ * Stories whose content arrives after the first render settles, and the
+ * element that says it has arrived.
+ *
+ * A map's region and its list of stations appear once `maplibre-gl` has
+ * loaded and the style is parsed, which is later than the frames
+ * `waitForSettledStory` waits for. Reading before then read nothing, or the
+ * region alone, depending on how fast the runner was.
+ */
+const READY_WHEN = { 'maps-map--default': 'ul[aria-label="Stations"]' }
+
 const BROWSERS = [
   process.env.CHROME_PATH,
   process.env.PUPPETEER_EXECUTABLE_PATH,
@@ -132,6 +143,7 @@ writeFileSync(
   `<!doctype html><body><pre id="out"></pre><iframe id="f" style="width:1200px;height:900px;border:0"></iframe>
 <script>
 const IDS = ${JSON.stringify(ids)}
+const READY_WHEN = ${JSON.stringify(READY_WHEN)}
 const MAX_STEPS = ${MAX_STEPS}
 function inject(frame) {
   return new Promise((resolve, reject) => {
@@ -180,7 +192,7 @@ async function run() {
       try {
         await Promise.race([
           (async () => {
-            await readiness.wait(() => readiness.storyReady(id, () => true), 'story ' + id)
+            await readiness.wait(() => readiness.storyReady(id, () => !READY_WHEN[id] || frame.contentDocument.querySelector(READY_WHEN[id])), 'story ' + id)
             await inject(frame)
             await frame.contentWindow.__hozoStoryReady(Math.max(1, deadline - Date.now()))
           })(),

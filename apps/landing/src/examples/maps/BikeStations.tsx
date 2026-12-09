@@ -8,14 +8,8 @@ import {
   Popup,
   type StyleSpecification,
 } from '@hozo/maps'
-import { setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { useState } from 'react'
-
-// maplibre-gl looks for its worker beside its own module, which a bundler
-// does not copy. Vite's `?url` emits the worker file and gives its address.
-setWorkerUrl(workerUrl)
 
 // An imaginary town, drawn from the GeoJSON below. The style is inline and
 // fetches no tiles, so nothing is loaded from a tile server.

@@ -61,6 +61,7 @@ import type { Plugin, ResolvedConfig, Rollup } from 'vite'
 import { contentRevision, ViteCandidateInventory } from './candidate-inventory.ts'
 import { pruneDeadClassRules, unreachedCandidates } from './candidate-prune.ts'
 import { injectedDependencies } from './injected-deps.ts'
+import { maplibreWorker } from './maplibre-worker.ts'
 import type { ViteOwnerCandidatePlan } from './owner-candidates.ts'
 import {
   type ViteModuleResolve,
@@ -719,6 +720,7 @@ function configureHozo(
     },
     transformed,
     pruneUnreachedCandidates(),
+    maplibreWorker(),
   ]
 
   /**

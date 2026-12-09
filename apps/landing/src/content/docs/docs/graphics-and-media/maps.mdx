@@ -58,18 +58,14 @@ import 'maplibre-gl/dist/maplibre-gl.css' // Web: positions markers and controls
 </Map>
 ```
 
-**On the Web, give `maplibre-gl` its worker.** It loads a worker from a file
-beside its own module, which a bundler does not copy. Without it the map
-draws its background and nothing from its sources, and the console says
-"Worker failed to load". With Vite, emit the file and pass its URL once,
-before the first map:
-
-```ts
-import { setWorkerUrl } from 'maplibre-gl'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
-
-setWorkerUrl(workerUrl)
-```
+**On the Web, `maplibre-gl` needs its worker file.** It loads a worker from
+a file beside its own module, which a bundler does not copy by itself.
+`@hozo/vite` and `@hozo/next` emit that file and tell the map where it
+went, so a Vite or Next.js project has nothing to add (under Turbopack,
+from Next 16.2). Without one of them, give it the URL
+yourself before the first map, with `setWorkerUrl` from `maplibre-gl`;
+without it the map draws its background and nothing from its sources, and
+the console says "Worker failed to load".
 
 The props follow `@maplibre/maplibre-react-native` 11, which follows
 `maplibre-gl`. Callbacks receive the payload (`{ lngLat, point, features }`)

@@ -35,6 +35,7 @@ import {
   writeFileIfChanged,
 } from '@hozo/compiler/project'
 import { preflightCss } from '@hozo/tailwind'
+import { maplibreWorkerTurbopackRules, maplibreWorkerWebpackRules } from './maplibre-worker.ts'
 
 /**
  * The same options every Hozo integration takes, under this one's name.
@@ -132,6 +133,7 @@ export function withHozo<T extends Record<string, unknown>>(
         // so their registry entry changes before an importing component is
         // recompiled. `lowerModule` itself still leaves non-TSX untouched.
         '*.ts': tsRule,
+        ...maplibreWorkerTurbopackRules(root),
       },
     },
     webpack(config: WebpackConfig, context: unknown) {
@@ -153,6 +155,7 @@ export function withHozo<T extends Record<string, unknown>>(
           isInstalledPackage(file) && !packageSources.has(path.resolve(file)),
         use: [{ loader, options: loaderOptions }],
       })
+      config.module.rules.push(...maplibreWorkerWebpackRules)
       const user = (nextConfig as { webpack?: (c: WebpackConfig, x: unknown) => WebpackConfig })
         .webpack
       return user ? user(config, context) : config
