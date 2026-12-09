@@ -13,11 +13,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { Toaster, ToastProvider, useToast } from './index.ts'
 
-test('an empty toaster already has both live regions, and its landmark is hidden', () => {
+test('an empty toaster already has both live regions, and its landmark is a closed popover', () => {
   const html = renderToStaticMarkup(h(ToastProvider, null, h(Toaster)))
   assert.match(html, /<div role="status"/)
   assert.match(html, /<div role="alert"/)
-  assert.match(html, /<section aria-label="Notifications" hidden="">/)
+  // A closed manual popover: hidden until it holds a toast, then top layer.
+  assert.match(html, /<section aria-label="Notifications" popover="manual"/)
 })
 
 test('the list gets the look, then the caller’s classes', () => {
