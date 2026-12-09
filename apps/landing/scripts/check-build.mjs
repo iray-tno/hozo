@@ -524,6 +524,15 @@ for (const [page, element] of [
     ],
   )
 }
+// llms.txt is linked from the footer row both halves of the site share, so a
+// reader who wants the docs as text, or to hand them to a model, finds it.
+for (const page of ['', 'docs/']) {
+  const html = readFileSync(path.join(dist, page, 'index.html'), 'utf8')
+  checks.push([
+    html.includes('href="/hozo/llms.txt"') && existsSync(path.join(dist, 'llms.txt')),
+    `${page || 'landing'}: the footer does not link to llms.txt`,
+  ])
+}
 // A component page's `storybook:` frontmatter becomes links under its title,
 // into the Storybook deployed beside the site (storybook-links.test.mjs checks
 // that the stories exist).
