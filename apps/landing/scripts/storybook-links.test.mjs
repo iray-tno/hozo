@@ -48,7 +48,7 @@ assert.ok(
 )
 
 // Pages with nothing to link to yet; a story for one of them should add it.
-const withoutStories = new Set(['index', 'breadcrumb'])
+const withoutStories = new Set(['index'])
 let links = 0
 for (const file of readdirSync(componentsDir)) {
   const page = file.replace(/\.mdx?$/, '')
