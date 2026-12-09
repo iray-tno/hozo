@@ -72,6 +72,30 @@ test('the actual UI Input translates its rest spread, so its onChangeText is cal
   )
 })
 
+test("a TextInput's named keyboard props go through the translation, not onto the DOM", () => {
+  // #2660. Raw, onKeyPress ran on `keypress`, which never fires for Escape,
+  // and onSubmitEditing was an attribute nothing read.
+  const source = [
+    "import { TextInput } from '@hozo/core'",
+    'export function Name({ onKey, submit }) {',
+    '  return <TextInput accessibilityLabel="Name" onKeyPress={onKey} onSubmitEditing={submit} />',
+    '}',
+  ].join('\n')
+  const output = lowerModule(source, 'Name.tsx', 'Name.tsx', compiler, ROOT)
+  assert.ok(output)
+  assert.ok(
+    output.code.includes(
+      '{...hozoTextInputDomProps({ onKeyPress: (onKey), onSubmitEditing: (submit) })}',
+    ),
+    output.code,
+  )
+  assert.doesNotMatch(output.code, / onKeyPress=| onSubmitEditing=/)
+  assert.match(
+    output.code,
+    /import \{ hozoTextInputDomProps \} from '@hozo\/core\/generated\/text-input-dom-props'/,
+  )
+})
+
 test('a View or Image wrapper translates its rest spread, so its accessibility label survives', () => {
   // #1122. Raw, `accessibilityLabel` and `testID` reached the `<div>` as
   // unknown attributes, and the element had no accessible name.

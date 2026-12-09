@@ -680,6 +680,37 @@ fn on_change_text_becomes_the_handler_the_dom_actually_has() {
 }
 
 #[test]
+fn keyboard_props_run_from_keydown_as_the_uncompiled_text_input_runs_them() {
+    // #2660: `onKeyPress` reached `<input onKeyPress>` and ran on
+    // `keypress`, which never fires for Escape or the arrows, and
+    // `onSubmitEditing` was an attribute nothing read.
+    let jsx = jsx_for(
+        r#"<TextInput accessibilityLabel="N" onKeyPress={onKey} onSubmitEditing={submit} blurOnSubmit returnKeyType="done" />"#,
+    );
+    assert!(
+        jsx.contains(
+            r#"{...hozoTextInputDomProps({ onKeyPress: (onKey), onSubmitEditing: (submit), blurOnSubmit: (true), returnKeyType: ("done") })}"#
+        ),
+        "{jsx}"
+    );
+    for raw in [
+        "onKeyPress=",
+        "onSubmitEditing=",
+        "returnKeyType=",
+        " blurOnSubmit ",
+    ] {
+        assert!(!jsx.contains(raw), "{raw}: {jsx}");
+    }
+    // A textarea tells the translation so, which decides whether Enter
+    // submits or breaks the line.
+    let area = jsx_for(r#"<TextInput accessibilityLabel="N" multiline onKeyPress={onKey} />"#);
+    assert!(
+        area.contains("{...hozoTextInputDomProps({ onKeyPress: (onKey) }, true)}"),
+        "{area}"
+    );
+}
+
+#[test]
 fn multiline_chooses_the_element_because_the_dom_has_no_such_prop() {
     // React Native switches on a prop; the DOM switches on the tag.
     assert!(jsx_for(r#"<TextInput accessibilityLabel="N" multiline />"#).contains("<textarea"));

@@ -96,6 +96,19 @@ test('Enter submits a single line, and only with blurOnSubmit on a textarea', ()
   assert.deepEqual(submitted, ['x', 'x'])
 })
 
+test('onKeyPress hears every key from keydown, Escape included, as the uncompiled TextInput does', () => {
+  // #2660: the compiled field now hands its named onKeyPress here too.
+  const keys: string[] = []
+  const dom = hozoTextInputDomProps({ onKeyPress: (e: { key: string }) => keys.push(e.key) }) as {
+    onKeyDown(e: unknown): void
+    onKeyPress?: unknown
+  }
+  for (const key of ['a', 'Escape', 'ArrowDown', 'Enter'])
+    dom.onKeyDown({ key, currentTarget: { value: '', blur() {} } })
+  assert.deepEqual(keys, ['a', 'Escape', 'ArrowDown', 'Enter'])
+  assert.equal(dom.onKeyPress, undefined)
+})
+
 test('keys the spread does not hold are not set, so explicit attributes survive it', () => {
   assert.deepEqual(Object.keys(hozoTextInputDomProps({ className: 'x' })), ['className'])
   assert.equal(hozoTextInputDomProps(undefined), undefined)
