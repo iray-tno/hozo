@@ -125,6 +125,22 @@ fn text_prop(
     true
 }
 
+/// Props with no DOM meaning, which the uncompiled Web primitives drop.
+/// Custom actions answer a screen reader's swipe and `accessible` groups a
+/// subtree into one element (#2674); `hitSlop` and `android_ripple` are
+/// touch feedback, `collapsable` is a Native layout hint, and the keyboard's
+/// appearance and placeholder colour are the platform's own.
+pub(crate) const NATIVE_ONLY_PROPS: &[&str] = &[
+    "accessible",
+    "accessibilityActions",
+    "onAccessibilityAction",
+    "android_ripple",
+    "collapsable",
+    "hitSlop",
+    "keyboardAppearance",
+    "placeholderTextColor",
+];
+
 /// A `TextInput`'s keyboard props, which the DOM does not have under these
 /// names. Passed through, `onKeyPress` reached `<input onKeyPress>` and ran
 /// on `keypress`, which never fires for Escape, Tab or the arrows, and
@@ -132,13 +148,6 @@ fn text_prop(
 /// attributes that did nothing (#2660). The uncompiled `HozoTextInput` runs
 /// all of them from `keydown`; `hozoTextInputDomProps` is that same
 /// translation, already used for a spread, so they go through it.
-/// Props every primitive accepts on Native and none can say on the Web.
-pub(crate) const NATIVE_ONLY_PROPS: &[&str] = &[
-    "accessible",
-    "accessibilityActions",
-    "onAccessibilityAction",
-];
-
 const TEXT_INPUT_KEY_PROPS: &[&str] = &[
     "onKeyPress",
     "onSubmitEditing",
@@ -203,17 +212,24 @@ pub(crate) fn emit(
     let key_props = text_input_key_props(node, tag, is_hozo_component, source);
     let mut key_props_written = false;
     for prop in &node.props.passthrough {
-        // React Native's own accessibility vocabulary with no DOM meaning:
-        // custom actions answer a screen reader's swipe, and `accessible`
-        // groups a subtree into one element. The DOM has neither, and React
-        // would write the array as an attribute and warn about the handler
-        // (#2674). A component such as `HozoPressable` drops them itself.
+        // Passed through, React writes these as attributes nothing reads, or
+        // warns about a handler. A component such as `HozoPressable` drops
+        // them itself.
         if !is_hozo_component
             && prop
                 .name
                 .as_deref()
                 .is_some_and(|name| NATIVE_ONLY_PROPS.contains(&name))
         {
+            continue;
+        }
+        // The uncompiled TextInput says this as `aria-labelledby`; passed
+        // through, the field lost the label it points at.
+        if !is_hozo_component && prop.name.as_deref() == Some("accessibilityLabelledBy") {
+            attrs.push_str(&format!(
+                " aria-labelledby={{{}}}",
+                attribute_value_source(source, prop.span)
+            ));
             continue;
         }
         if let Some(entries) = &key_props {

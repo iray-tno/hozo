@@ -316,3 +316,13 @@ test("React Native's own accessibility props leave a View's spread (#2674)", () 
   }) as Record<string, unknown>
   assert.deepEqual(Object.keys(out), ['aria-label'])
 })
+
+test('touch feedback and layout hints leave a View or Pressable spread, as uncompiled', () => {
+  const out = hozoViewDomProps({
+    hitSlop: 10,
+    android_ripple: { color: 'red' },
+    collapsable: false,
+    accessibilityLabel: 'Open',
+  }) as Record<string, unknown>
+  assert.deepEqual(Object.keys(out), ['aria-label'])
+})
