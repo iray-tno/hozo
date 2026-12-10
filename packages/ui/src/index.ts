@@ -79,6 +79,12 @@ export {
   type HozoCommandPaletteProps,
 } from './command-palette.tsx'
 export {
+  ContextMenu,
+  type ContextMenuProps,
+  HozoContextMenu,
+  type HozoContextMenuProps,
+} from './context-menu.tsx'
+export {
   HozoDatePicker as DatePicker,
   HozoDatePicker,
   type HozoDatePickerProps as DatePickerProps,

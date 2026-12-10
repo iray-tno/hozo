@@ -332,6 +332,27 @@ const pages = {
       'toast: Undo left its toast',
     )
   },
+  async 'context-menu'(page) {
+    const preview = page.locator('.hozo-ui-example')
+    const region = preview.getByText('Invoice 1042')
+    await region.click({ button: 'right' })
+    const menu = page.getByRole('menu', { name: 'Actions for invoice 1042' })
+    await menu.waitFor()
+    // Focus is on the first item, as a menu opened from its button puts it.
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Copy number')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await preview.getByText('Last action: Downloading 1042.pdf').waitFor()
+    assert.equal(await menu.count(), 0, 'context-menu: choosing an item left the menu open')
+    // From the keyboard, with focus inside the region; Escape puts it back.
+    const open = preview.getByRole('button', { name: 'Open invoice' })
+    await open.focus()
+    await page.keyboard.press('Shift+F10')
+    await menu.waitFor()
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Open invoice')
+    assert.equal(await menu.count(), 0, 'context-menu: Escape left the menu open')
+  },
   async avatar(page) {
     await page.getByRole('img', { name: 'Grace Hopper, busy' }).waitFor()
   },

@@ -758,6 +758,25 @@ export const components = {
       },
     },
   ),
+  // #2657: no prepared carrier yet. On Native each slot is resolved at
+  // runtime from its classes with the menu item's facts, as Menu's are.
+  ContextMenu: formSlots('className menuClassName itemClassName', 'className', {
+    className: {
+      owner: 'context-menu-region',
+      gate: 'always',
+      composition: 'classes/explicit-style; split-box-text',
+    },
+    menuClassName: {
+      owner: 'context-menu-menu',
+      gate: 'when-open',
+      composition: 'root-text inheritance; classes/explicit-style; split-box-text',
+    },
+    itemClassName: {
+      owner: 'context-menu-item',
+      gate: 'each-item-when-open',
+      composition: 'root/menu-text inheritance; classes/explicit-style; split-box-text',
+    },
+  }),
   Combobox: slots('className inputClassName listClassName optionClassName', {
     secondary: true,
     overrides: {

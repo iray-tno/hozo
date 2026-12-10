@@ -1,0 +1,48 @@
+---
+title: "Context Menu"
+description: "A menu for a region, opened by a right-click, Shift+F10 or a long press, from @hozo/ui."
+storybook:
+  - story: ui-contextmenu--default
+    label: "An invoice's actions"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { ContextMenuDemo } from '../../../../examples/ui/ContextMenuDemo.tsx'
+import source from '../../../../examples/ui/ContextMenuDemo.tsx?raw'
+
+A `ContextMenu` gives a region a menu of its own: the actions for a row, a
+file, a card. It opens where it was asked for.
+
+<UiExample source={source} file="ContextMenuDemo.tsx">
+  <ContextMenuDemo client:visible />
+</UiExample>
+
+Wrap the region in `ContextMenu` and give it `items`, each a `label` with an
+`onSelect` and, optionally, `disabled`. Name the menu with
+`accessibilityLabel`, after the thing it acts on: "Actions for invoice
+1042".
+
+## Asking for it
+
+- **On the Web:** a right-click opens it at the pointer. From the keyboard,
+  with focus inside the region, Shift+F10 or the Menu key opens it at the
+  corner of what has focus. These are the keys a desktop's own context
+  menus answer.
+- **On React Native:** a long press opens it as a sheet against the bottom
+  edge, as `Menu` does. A screen reader is offered the same thing as an
+  action named after the menu. VoiceOver lists it under Actions, and
+  TalkBack in its actions menu.
+
+What opens is the same menu `Menu` opens. Arrow keys and typing move through
+it, Enter chooses, and Escape closes it and puts focus back.
+
+## Not the only way
+
+Nothing tells a person that a region has a context menu. So every action in
+one must also be somewhere they can see: a [Menu](../menu/) button on the
+row, a toolbar, a page. A context menu is a shortcut to those, not a
+replacement for them.
+
+The region keeps its own role and look. A context menu adds no tab stop and
+no role to it, so a region that should be reachable from the keyboard
+needs something focusable inside it.

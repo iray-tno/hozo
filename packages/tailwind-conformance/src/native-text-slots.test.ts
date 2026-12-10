@@ -58,6 +58,7 @@ const PATTERN_FILES: Record<string, string> = {
   Alert: 'alert',
   BottomSheet: 'bottom-sheet',
   Chip: 'chip',
+  ContextMenu: 'context-menu',
   ToastViewport: 'toast',
   Dialog: 'dialog',
   Drawer: 'drawer',
@@ -138,6 +139,8 @@ const CASES: Record<string, () => unknown> = {
       react.createElement(patterns.ToastViewport, { dismissIcon: LABEL }),
     )
   },
+  'patterns/context-menu:children': () =>
+    react.createElement(patterns.ContextMenu, { items: [{ label: 'Copy' }] }, LABEL),
   'patterns/combobox:emptyMessage': () =>
     react.createElement(patterns.Combobox, {
       options: [{ value: 'a', label: 'A' }],

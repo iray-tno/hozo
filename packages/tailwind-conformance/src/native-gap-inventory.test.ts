@@ -129,6 +129,7 @@ const projectionPresent = {
     'color-picker',
     'combobox',
     'command-palette',
+    'context-menu',
     'dialog',
     'drawer',
     'listbox',

@@ -17,6 +17,7 @@ export const UI_DOC_PAGES = [
   'color-picker',
   'combobox',
   'command-palette',
+  'context-menu',
   'date-picker',
   'date-range-picker',
   'date-time-picker',

@@ -66,6 +66,10 @@
       "owners": []
     },
     {
+      "name": "ContextMenu",
+      "owners": []
+    },
+    {
       "name": "DatePicker",
       "owners": []
     },
@@ -147,6 +151,10 @@
     },
     {
       "name": "HozoCommandPalette",
+      "owners": []
+    },
+    {
+      "name": "HozoContextMenu",
       "owners": []
     },
     {

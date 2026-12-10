@@ -77,6 +77,10 @@
       "primitive": "CommandPalette"
     },
     {
+      "name": "ContextMenu",
+      "owners": []
+    },
+    {
       "name": "Dialog",
       "owners": [],
       "primitive": "Dialog"
@@ -140,6 +144,10 @@
     },
     {
       "name": "HozoCommandPalette",
+      "owners": []
+    },
+    {
+      "name": "HozoContextMenu",
       "owners": []
     },
     {
