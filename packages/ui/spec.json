@@ -1323,6 +1323,49 @@
       }
     },
     {
+      "name": "ContextMenu",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/context-menu.tsx",
+      "summary": "A context menu with a look (#2657), wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "items",
+          "optional": false,
+          "type": "readonly MenuItem[]",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The menu's name: \"Actions for invoice 1042\".",
+          "kind": "a11y"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "The region the menu belongs to.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "The region's wrapper."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "DatePicker",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",

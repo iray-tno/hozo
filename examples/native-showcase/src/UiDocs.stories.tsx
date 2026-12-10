@@ -223,6 +223,16 @@ export const CommandPalette: Story = {
     />
   ),
 }
+export const ContextMenu: Story = {
+  render: () => (
+    <Preview
+      page="context-menu"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/ContextMenuDemo.tsx').ContextMenuDemo
+      }
+    />
+  ),
+}
 export const DatePicker: Story = {
   render: () => (
     <Preview
