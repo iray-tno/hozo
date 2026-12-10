@@ -171,6 +171,14 @@ export const Card: Story = {
     />
   ),
 }
+export const Carousel: Story = {
+  render: () => (
+    <Preview
+      page="carousel"
+      load={() => require('../../../apps/landing/src/examples/ui/CarouselDemo.tsx').CarouselDemo}
+    />
+  ),
+}
 export const Checkbox: Story = {
   render: () => (
     <Preview
@@ -335,6 +343,16 @@ export const NativeSelect: Story = {
       page="native-select"
       load={() =>
         require('../../../apps/landing/src/examples/ui/NativeSelectDemo.tsx').NativeSelectDemo
+      }
+    />
+  ),
+}
+export const NumberInput: Story = {
+  render: () => (
+    <Preview
+      page="number-input"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/NumberInputDemo.tsx').NumberInputDemo
       }
     />
   ),

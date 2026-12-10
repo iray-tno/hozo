@@ -1,0 +1,50 @@
+---
+title: "Number Input"
+description: "A number field with a step down and a step up, from @hozo/ui."
+storybook:
+  - story: ui-numberinput--default
+    label: "Guests and hours"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { NumberInputDemo } from '../../../../examples/ui/NumberInputDemo.tsx'
+import source from '../../../../examples/ui/NumberInputDemo.tsx?raw'
+
+A `NumberInput` is a field for a number, with a button on each side to step
+it down and up. Use it for a count or an amount that someone is more likely
+to nudge than to type: guests, quantity, hours.
+
+<UiExample source={source} file="NumberInputDemo.tsx">
+  <NumberInputDemo client:visible />
+</UiExample>
+
+- **`accessibilityLabel`** is required. The field is a `spinbutton` with that
+  name, and the buttons are named after it: "Decrease Guests", "Increase
+  Guests".
+- **`value`** and **`onValueChange`**, or **`defaultValue`**. The value is a
+  `number`, or `null` when the field is empty. Empty is not zero.
+- **`min`**, **`max`** and **`step`** (1 unless given). A value is kept
+  inside the bounds and rounded to the step's precision, so a `step` of
+  `0.5` shows `1.5`, never `1.4999999`.
+
+## Typing and keys
+
+What is typed stays as typed until the field loses focus or Enter is
+pressed. Only then is it read as a number, kept in bounds, and rounded. So
+`-` and `1.` are fine on the way to `-1.5`. Text that is not a number puts
+the last value back. A decimal comma and a typographic minus are read too.
+
+In the field, ArrowUp and ArrowDown step by one; PageUp and PageDown step by
+ten. Home and End go to `min` and `max`, when there are bounds.
+
+## Hearing it
+
+A reader hears the name, the value and the role together: "Guests, 2, spin
+button". On the Web it can step the value from the field with the arrow
+keys. On React Native the buttons are how a reader steps it; adjusting the
+field itself by swiping is not wired up yet. A button at its bound is
+disabled, so "Increase Guests" at 8 says it can go no further.
+
+For a choice between a few named options, use a
+[Radio Group](../radio-group/) or a [Select](../native-select/). For a value
+on a scale that is read rather than counted, use a [Slider](../slider/).

@@ -332,6 +332,34 @@ const pages = {
       'toast: Undo left its toast',
     )
   },
+  async carousel(page) {
+    const preview = page.locator('.hozo-ui-example')
+    const carousel = preview.getByRole('region', { name: 'Carousel tips' })
+    const previous = carousel.getByRole('button', { name: 'Previous slide' })
+    const next = carousel.getByRole('button', { name: 'Next slide' })
+    await carousel.getByRole('group', { name: '1 of 3' }).waitFor()
+    assert.ok(await previous.isDisabled(), 'carousel: previous is enabled on the first slide')
+    // Only the slide shown is drawn, and so only it is in the tree.
+    assert.equal(
+      await carousel.getByRole('group').count(),
+      1,
+      'carousel: hidden slides are exposed',
+    )
+    await next.click()
+    await next.click()
+    await carousel.getByRole('group', { name: '3 of 3' }).waitFor()
+    await carousel.getByText('Let people set the pace').waitFor()
+    assert.ok(await next.isDisabled(), 'carousel: next is enabled on the last slide')
+    await preview.getByText('Showing tip 3').waitFor()
+    // From the keyboard: focus stays on the button that was pressed.
+    await previous.focus()
+    await page.keyboard.press('Enter')
+    await carousel.getByRole('group', { name: '2 of 3' }).waitFor()
+    assert.ok(
+      await previous.evaluate((node) => node === document.activeElement),
+      'carousel: focus left previous',
+    )
+  },
   async 'context-menu'(page) {
     const preview = page.locator('.hozo-ui-example')
     const region = preview.getByText('Invoice 1042')
@@ -352,6 +380,29 @@ const pages = {
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Open invoice')
     assert.equal(await menu.count(), 0, 'context-menu: Escape left the menu open')
+  },
+  async 'number-input'(page) {
+    const preview = page.locator('.hozo-ui-example')
+    const guests = preview.getByRole('spinbutton', { name: 'Guests' })
+    await guests.waitFor()
+    assert.equal(await guests.getAttribute('aria-valuenow'), '2', 'number-input: initial value')
+    await preview.getByRole('button', { name: 'Increase Guests' }).click()
+    await preview.getByText('A table for 3').waitFor()
+    await guests.focus()
+    await page.keyboard.press('End')
+    await preview.getByText('A table for 8').waitFor()
+    assert.ok(
+      await preview.getByRole('button', { name: 'Increase Guests' }).isDisabled(),
+      'number-input: Increase stays enabled at the maximum',
+    )
+    // Typed text waits for a commit, then is kept in bounds.
+    await guests.fill('12')
+    await page.keyboard.press('Enter')
+    await preview.getByText('A table for 8').waitFor()
+    assert.equal(await guests.inputValue(), '8', 'number-input: 12 was not clamped to 8')
+    await guests.fill('abc')
+    await guests.blur()
+    assert.equal(await guests.inputValue(), '8', 'number-input: text that is not a number stayed')
   },
   async avatar(page) {
     await page.getByRole('img', { name: 'Grace Hopper, busy' }).waitFor()

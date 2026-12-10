@@ -34,6 +34,10 @@
       ]
     },
     {
+      "name": "Carousel",
+      "owners": []
+    },
+    {
       "name": "Checkbox",
       "owners": [
         "Checkbox.root"
@@ -123,6 +127,10 @@
         "BottomSheet.scrim",
         "BottomSheet.sheet"
       ]
+    },
+    {
+      "name": "HozoCarousel",
+      "owners": []
     },
     {
       "name": "HozoCheckbox",

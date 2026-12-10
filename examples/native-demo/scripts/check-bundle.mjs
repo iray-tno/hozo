@@ -240,6 +240,12 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // code-block.native 13,216 to 17,181 (+3,965): 601,342 to 605,307. About
 // 0.6 KB of it is comments that survive compilation; they stay. This leaves
 // 4,693. See the measurement notes.
+//
+// Raised to 615 KB with maintainer approval for #2657: main had reached
+// about 609,970, and `@hozo/ui`'s NumberInput adds two translatable messages
+// to `@hozo/behaviors`' catalogue ("Decrease {label}", "Increase {label}"),
+// which this screen loads whole: 610,067. The demo draws no NumberInput; what
+// grew is the message table every app carries. This leaves about 4,900.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
@@ -253,8 +259,8 @@ const hozoBytes = (() => {
 })()
 expect(hozoBytes > 0, "Hozo's own modules were found in the bundle by name")
 expect(
-  hozoBytes < 610_000,
-  `Hozo's modules stay below 610 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
+  hozoBytes < 615_000,
+  `Hozo's modules stay below 615 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
 )
 
 // The cause behind the six raises above, watched directly rather than

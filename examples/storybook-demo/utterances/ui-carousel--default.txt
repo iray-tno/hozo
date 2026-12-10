@@ -1,0 +1,7 @@
+carousel, Carousel tips
+button, Previous slide, disabled
+button, Next slide
+slide, 1 of 3
+Name the carousel.
+end of slide, 1 of 3
+end of carousel, Carousel tips

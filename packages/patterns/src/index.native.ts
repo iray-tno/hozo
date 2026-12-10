@@ -34,6 +34,12 @@ export {
   type HozoBottomSheetProps,
 } from './bottom-sheet.native.tsx'
 export {
+  Carousel,
+  type CarouselProps,
+  HozoCarousel,
+  type HozoCarouselProps,
+} from './carousel.native.tsx'
+export {
   HozoChip as Chip,
   HozoChip,
   type HozoChipProps as ChipProps,

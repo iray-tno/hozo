@@ -1,0 +1,6 @@
+button, Decrease Guests, not disabled
+spinbutton, Guests, max value 8, min value 1, 8
+button, Increase Guests, disabled
+button, Decrease Hours, not disabled
+spinbutton, Hours, min value 0, 1.5
+button, Increase Hours, not disabled

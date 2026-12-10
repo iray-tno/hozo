@@ -760,6 +760,37 @@ export const components = {
   ),
   // #2657: no prepared carrier yet. On Native each slot is resolved at
   // runtime from its classes with the menu item's facts, as Menu's are.
+  Carousel: formSlots(
+    'className controlsClassName controlClassName positionClassName slideClassName',
+    'className',
+    {
+      className: {
+        owner: 'carousel-section',
+        gate: 'always',
+        composition: 'classes/explicit-style; split-box-text',
+      },
+      controlsClassName: {
+        owner: 'carousel-controls-row',
+        gate: 'always',
+        composition: 'classes/explicit-style; split-box',
+      },
+      controlClassName: {
+        owner: 'carousel-previous-next-button',
+        gate: 'previous-and-next',
+        composition: 'root-text inheritance; classes/explicit-style; split-box-text',
+      },
+      positionClassName: {
+        owner: 'carousel-position',
+        gate: 'always',
+        composition: 'root-text inheritance; classes/explicit-style; split-box-text',
+      },
+      slideClassName: {
+        owner: 'carousel-slide',
+        gate: 'each-slide',
+        composition: 'classes/explicit-style; split-box',
+      },
+    },
+  ),
   ContextMenu: formSlots('className menuClassName itemClassName', 'className', {
     className: {
       owner: 'context-menu-region',
