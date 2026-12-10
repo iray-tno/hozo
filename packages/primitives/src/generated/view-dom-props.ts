@@ -40,6 +40,8 @@ type State = {
 type Value = { min?: number; max?: number; now?: number; text?: string }
 type Source = string | number | { uri?: string; default?: string } | readonly Source[] | undefined
 
+// Taken out of the spread. The last three are React Native's own
+// accessibility vocabulary, which the DOM has no word for (#2674).
 const UNIVERSAL = new Set([
   'accessibilityHint',
   'accessibilityLabel',
@@ -54,6 +56,9 @@ const UNIVERSAL = new Set([
   'selectable',
   'style',
   'testID',
+  'accessible',
+  'accessibilityActions',
+  'onAccessibilityAction',
 ])
 
 type LayoutEvent = {

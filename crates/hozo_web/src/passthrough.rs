@@ -132,6 +132,13 @@ fn text_prop(
 /// attributes that did nothing (#2660). The uncompiled `HozoTextInput` runs
 /// all of them from `keydown`; `hozoTextInputDomProps` is that same
 /// translation, already used for a spread, so they go through it.
+/// Props every primitive accepts on Native and none can say on the Web.
+pub(crate) const NATIVE_ONLY_PROPS: &[&str] = &[
+    "accessible",
+    "accessibilityActions",
+    "onAccessibilityAction",
+];
+
 const TEXT_INPUT_KEY_PROPS: &[&str] = &[
     "onKeyPress",
     "onSubmitEditing",
@@ -190,6 +197,19 @@ pub(crate) fn emit(
     let key_props = text_input_key_props(node, tag, is_hozo_component, source);
     let mut key_props_written = false;
     for prop in &node.props.passthrough {
+        // React Native's own accessibility vocabulary with no DOM meaning:
+        // custom actions answer a screen reader's swipe, and `accessible`
+        // groups a subtree into one element. The DOM has neither, and React
+        // would write the array as an attribute and warn about the handler
+        // (#2674). A component such as `HozoPressable` drops them itself.
+        if !is_hozo_component
+            && prop
+                .name
+                .as_deref()
+                .is_some_and(|name| NATIVE_ONLY_PROPS.contains(&name))
+        {
+            continue;
+        }
         if let Some(entries) = &key_props {
             if prop
                 .name

@@ -35,9 +35,11 @@ const INPUT_MODES: Record<string, string> = {
 // React Native props with no DOM meaning, and the ones folded into another
 // attribute below. The uncompiled TextInput drops them too.
 const CONSUMED = new Set([
+  'accessibilityActions',
   'accessibilityHint',
   'accessibilityLabel',
   'accessibilityLabelledBy',
+  'accessible',
   'autoCorrect',
   'blurOnSubmit',
   'cursorColor',
@@ -54,6 +56,7 @@ const CONSUMED = new Set([
   'onSubmitEditing',
   'placeholderTextColor',
   'returnKeyType',
+  'onAccessibilityAction',
   'secureTextEntry',
   'selectionColor',
   'style',
