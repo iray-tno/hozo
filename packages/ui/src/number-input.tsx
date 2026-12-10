@@ -4,12 +4,14 @@
  * WAI-ARIA's spinbutton: the field itself carries `role="spinbutton"` and the
  * value as `aria-valuenow` with its bounds, so a reader hears "Quantity, 2,
  * spin button" and can change it from where it is. React Native takes the
- * same role and `aria-value*` props, so one component serves both. The two
- * buttons are there for a pointer, a finger, and a reader on React Native,
- * where nothing here yet answers a swipe on the field: its
- * `accessibilityActions` would reach the Web's `<input>` as an attribute
- * (#2674). Each is named for what it does to which field ("Increase
- * Quantity") and is disabled at its bound.
+ * same role and `aria-value*` props, so one component serves both. On
+ * React Native the field also offers `increment` and `decrement`, the two
+ * actions a screen reader uses to adjust a value, named like the buttons
+ * ("Increase Quantity"), so a reader that lists actions says what each does.
+ * The compiler keeps them off the Web's `<input>` (#2676), where the
+ * arrow keys do the same. The two buttons are there for a pointer and a
+ * finger, and for a reader that does not use the actions; each is disabled
+ * at its bound.
  *
  * Typing is kept as text until it is committed -- on blur or Enter -- so a
  * person can pass through "-" and "1." on the way to "-1.5" without the
@@ -69,6 +71,25 @@ export function hozoParseNumber(text: string): number | null | undefined {
   if (!/^-?(\d+\.?\d*|\.\d+)$/.test(trimmed)) return undefined
   return Number(trimmed)
 }
+
+/**
+ * The steps a screen reader's action moves the value: one up, one down, or
+ * none for an action that is not one of the two. Not re-exported from the
+ * package; exported from this file so the rule can be tested without a
+ * device.
+ */
+export function numberInputActionSteps(actionName: string): number {
+  if (actionName === 'increment') return 1
+  if (actionName === 'decrement') return -1
+  return 0
+}
+
+/** Offered by name, so TalkBack's actions menu says what each does. */
+const actions = (say: (key: 'hozo.numberInput.increase' | 'hozo.numberInput.decrease') => string) =>
+  [
+    { name: 'increment', label: say('hozo.numberInput.increase') },
+    { name: 'decrement', label: say('hozo.numberInput.decrease') },
+  ] as const
 
 function StyledNumberInput({
   accessibilityLabel,
@@ -155,6 +176,13 @@ function StyledNumberInput({
         onBlur={settleDraft}
         onSubmitEditing={settleDraft}
         onKeyPress={onKey}
+        accessibilityActions={actions(say)}
+        onAccessibilityAction={(event: { nativeEvent: { actionName: string } }) => {
+          const steps = numberInputActionSteps(event.nativeEvent.actionName)
+          // At a bound the action is still offered but moves nothing, as the
+          // arrow keys do: a commit clamps, so a step past max settles at max.
+          if (!disabled && steps) stepBy(steps)
+        }}
         className={field}
       />
       <Button

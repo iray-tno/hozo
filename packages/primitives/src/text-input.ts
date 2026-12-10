@@ -57,12 +57,22 @@ export interface HozoTextInputProps extends DomInputProps {
   cursorColor?: string
   keyboardAppearance?: string
   hitSlop?: unknown
+  /**
+   * React Native's own accessibility vocabulary: a reader's custom actions,
+   * and grouping a subtree into one element. The DOM has neither, so they
+   * are taken here and dropped (#2676); a Web field answers the keys instead.
+   */
+  accessible?: boolean
+  accessibilityActions?: readonly unknown[]
+  onAccessibilityAction?: (event: never) => void
 }
 
 /** A value-level TextInput for factories and other code the JSX compiler cannot rewrite. */
 export function HozoTextInput({
   ref,
   autoCorrect,
+  accessible: _accessible,
+  accessibilityActions: _accessibilityActions,
   accessibilityHint,
   accessibilityLabel,
   accessibilityLabelledBy,
@@ -77,6 +87,7 @@ export function HozoTextInput({
   nativeID,
   numberOfLines,
   onChange,
+  onAccessibilityAction: _onAccessibilityAction,
   onChangeText,
   onKeyPress,
   onSubmitEditing,

@@ -11,6 +11,7 @@ import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { hozoNumberInputValue, hozoParseNumber, NumberInput } from './index.ts'
+import { numberInputActionSteps } from './number-input.tsx'
 
 test('a value is clamped to the bounds and rounded to the step’s precision', () => {
   assert.equal(hozoNumberInputValue(12, { min: 0, max: 10 }), 10)
@@ -69,4 +70,15 @@ test('a step of 0.5 shows its precision', () => {
   )
   assert.match(html, /value="1.0"/)
   assert.match(html, /inputMode="decimal"/)
+})
+
+test('a reader’s increment and decrement step the value, and stay off the Web’s input', () => {
+  assert.equal(numberInputActionSteps('increment'), 1)
+  assert.equal(numberInputActionSteps('decrement'), -1)
+  assert.equal(numberInputActionSteps('activate'), 0, 'any other action moves nothing')
+  const html = renderToStaticMarkup(
+    h(NumberInput, { accessibilityLabel: 'Guests', defaultValue: 2 }),
+  )
+  // React Native's vocabulary; the DOM has no such attribute (#2676).
+  assert.doesNotMatch(html, /accessibilityactions|onaccessibilityaction/i)
 })

@@ -386,6 +386,17 @@ const pages = {
     const guests = preview.getByRole('spinbutton', { name: 'Guests' })
     await guests.waitFor()
     assert.equal(await guests.getAttribute('aria-valuenow'), '2', 'number-input: initial value')
+    // React Native's actions stay off the DOM (#2676), compiled as well as at runtime.
+    assert.equal(
+      await guests.evaluate((node) =>
+        node
+          .getAttributeNames()
+          .filter((name) => /accessib/i.test(name))
+          .join(),
+      ),
+      '',
+      'number-input: a React Native accessibility prop reached the input',
+    )
     await preview.getByRole('button', { name: 'Increase Guests' }).click()
     await preview.getByText('A table for 3').waitFor()
     await guests.focus()

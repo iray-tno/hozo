@@ -154,6 +154,18 @@ test("React Native's own accessibility props leave a TextInput's spread (#2674)"
   assert.deepEqual(Object.keys(out), ['aria-label'])
 })
 
+test("the value-level TextInput takes React Native's accessibility props and writes none", () => {
+  const html = renderToStaticMarkup(
+    createElement(HozoTextInput, {
+      accessible: true,
+      accessibilityActions: [{ name: 'increment', label: 'Increase Amount' }],
+      onAccessibilityAction: () => {},
+      accessibilityLabel: 'Amount',
+    }),
+  )
+  assert.equal(html, '<input aria-label="Amount"/>')
+})
+
 test('a runtime React Native role still translates in the merged props', () => {
   assert.deepEqual(hozoTextInputDomProps({ accessibilityRole: 'search' }), { role: 'searchbox' })
   assert.deepEqual(hozoTextInputDomProps({ accessibilityRole: 'search', role: 'textbox' }), {

@@ -41,8 +41,11 @@ ten. Home and End go to `min` and `max`, when there are bounds.
 
 A reader hears the name, the value and the role together: "Guests, 2, spin
 button". On the Web it can step the value from the field with the arrow
-keys. On React Native the buttons are how a reader steps it; adjusting the
-field itself by swiping is not wired up yet. A button at its bound is
+keys. On React Native the field offers the two actions a screen reader
+adjusts a value with, `increment` and `decrement`, named like the buttons
+("Increase Guests", "Decrease Guests"), so the value can be stepped from
+the field itself. The buttons do the same for a pointer, a
+finger, or a reader that does not use actions. A button at its bound is
 disabled, so "Increase Guests" at 8 says it can go no further.
 
 For a choice between a few named options, use a
