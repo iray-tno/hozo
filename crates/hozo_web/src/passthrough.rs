@@ -194,6 +194,12 @@ pub(crate) fn emit(
         is_hozo_component,
     } = element;
     let source = cx.source;
+    let caret_group = crate::text_input::caret_prop_group(node, tag, is_hozo_component);
+    if caret_group == Some(true) {
+        crate::text_input::emit_caret_group(node, tag, true, attrs, attr_copies, cx);
+        return;
+    }
+    let mut caret_group_written = false;
     let key_props = text_input_key_props(node, tag, is_hozo_component, source);
     let mut key_props_written = false;
     for prop in &node.props.passthrough {
@@ -290,6 +296,13 @@ pub(crate) fn emit(
                 " {{...hozoViewDomProps({{ accessibilityRole: {} }})}}",
                 attribute_value_source(source, prop.span)
             ));
+            continue;
+        }
+        if caret_group == Some(false) && crate::text_input::in_caret_group(prop, false) {
+            if !caret_group_written {
+                caret_group_written = true;
+                crate::text_input::emit_caret_group(node, tag, false, attrs, attr_copies, cx);
+            }
             continue;
         }
         // React Native accepts a recursively nested StyleProp array; React

@@ -2,9 +2,114 @@
 //! through the fallback's wrapper, `editable`/`readOnly`, `secureTextEntry`,
 //! `autoCorrect`, the input mode, and a textarea's rows.
 
-use hozo_ir::Node;
+use hozo_ir::{ExprRef, Node, PassthroughProp, SourceSpan};
 
 use crate::*;
+
+fn is_color(prop: &PassthroughProp) -> bool {
+    matches!(prop.name.as_deref(), Some("cursorColor" | "selectionColor"))
+}
+
+/// Select the props that must resolve together. With a spread, its style and
+/// colors can win independently: translate the merged RN props, not each JSX
+/// attribute into a separate DOM style. Without a spread, leave unrelated
+/// named props (including React's key) in JSX.
+pub(super) fn caret_prop_group(node: &Node, tag: &str, fallback: bool) -> Option<bool> {
+    (node.primitive == Primitive::TextInput
+        && !fallback
+        && matches!(tag, "input" | "textarea")
+        && node.props.passthrough.iter().any(is_color))
+    .then(|| node.props.passthrough.iter().any(|prop| prop.is_spread))
+}
+
+pub(super) fn in_caret_group(prop: &PassthroughProp, with_spreads: bool) -> bool {
+    with_spreads || is_color(prop) || prop.name.as_deref() == Some("style")
+}
+
+pub(super) fn emit_caret_group(
+    node: &Node,
+    tag: &str,
+    with_spreads: bool,
+    attrs: &mut String,
+    copies: &mut Option<Vec<SourceCopy>>,
+    cx: &mut WebRenderContext<'_>,
+) {
+    // Keep an explicit React key as a JSX attribute, not a key inside a
+    // generated spread (which React's development runtime warns about).
+    let is_key = |prop: &PassthroughProp| prop.name.as_deref() == Some("key");
+    if with_spreads {
+        for prop in node.props.passthrough.iter().filter(|prop| is_key(prop)) {
+            attrs.push(' ');
+            source_evidence::append(attrs, copies, render_verbatim(prop.span, &prop.nested, cx));
+        }
+    }
+    attrs.push_str(" {...hozoTextInputDomProps({");
+    for prop in &node.props.passthrough {
+        if !in_caret_group(prop, with_spreads) || is_key(prop) {
+            continue;
+        }
+        let raw = authored_text(cx.source, prop.span);
+        if prop.is_spread {
+            let inner = raw[1..raw.len() - 1].trim_start();
+            let argument = inner.strip_prefix("...").unwrap_or(inner).trim_start();
+            let omitted =
+                omit_moved_later_names(prop, &node.props.passthrough, |name| name == "key");
+            let (open, close) = match omitted {
+                Some(pattern) => (format!("...(({pattern}) => _hozoRest)(("), ") ?? {}), "),
+                None => ("...(".to_owned(), "), "),
+            };
+            // The spread may be captured by a dynamic class evaluation plan.
+            let value = hozo_ir::attribute_capture::slice(cx.source, argument);
+            spread_argument(prop, &value, &open, close, attrs, copies, cx);
+            continue;
+        }
+
+        let (name, value) = raw
+            .split_once('=')
+            .map_or((raw, None), |(name, value)| (name, Some(value.trim())));
+        let name = prop.name.as_deref().unwrap_or(name.trim());
+        if passthrough::NATIVE_ONLY_PROPS.contains(&name) {
+            continue;
+        }
+        // Use a computed key so even "__proto__" is an ordinary prop.
+        attrs.push_str(&format!("[{name:?}]: "));
+        match value {
+            None => attrs.push_str("true"),
+            Some(value) if value.starts_with(['\'', '"']) => {
+                let value = hozo_parser::jsx_attribute_string(&value[1..value.len() - 1]);
+                attrs.push_str(&format!("{value:?}"));
+            }
+            Some(value) => {
+                let value = value
+                    .strip_prefix('{')
+                    .and_then(|value| value.strip_suffix('}'))
+                    .unwrap_or(value)
+                    .trim_start();
+                let start = value.as_ptr() as usize - cx.source.as_ptr() as usize;
+                attrs.push('(');
+                source_evidence::append(
+                    attrs,
+                    copies,
+                    render_verbatim(
+                        ExprRef(SourceSpan {
+                            start: start as u32,
+                            end: (start + value.len()) as u32,
+                        }),
+                        &prop.nested,
+                        cx,
+                    ),
+                );
+                attrs.push(')');
+            }
+        }
+        attrs.push_str(", ");
+    }
+    attrs.push_str(if tag == "textarea" {
+        "}, true)}"
+    } else {
+        "})}"
+    });
+}
 
 pub(crate) fn text_input_attrs(node: &Node, source: &str, attrs: &mut String) {
     // Every one of these was passed through before, which is the right

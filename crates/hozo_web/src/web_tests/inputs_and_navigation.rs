@@ -711,6 +711,56 @@ fn keyboard_props_run_from_keydown_as_the_uncompiled_text_input_runs_them() {
 }
 
 #[test]
+fn named_text_input_colors_use_one_style_translation_on_both_hosts() {
+    for (mode, tag, end) in [
+        ("", "<input", "})}"),
+        ("multiline", "<textarea", "}, true)}"),
+    ] {
+        let jsx = jsx_for(&format!(
+            r#"<TextInput {mode} key="field" style={{[base, extra]}} selectionColor="blue" cursorColor={{brand}} />"#
+        ));
+        assert!(jsx.starts_with(tag), "{jsx}");
+        assert!(jsx.contains(r#"key="field""#), "{jsx}");
+        assert_eq!(jsx.matches("hozoTextInputDomProps(").count(), 1, "{jsx}");
+        assert!(jsx.contains(end), "{jsx}");
+        assert!(jsx.contains(r#"["style"]: ([base, extra])"#), "{jsx}");
+        assert!(jsx.contains(r#"["selectionColor"]: "blue""#), "{jsx}");
+        assert!(jsx.contains(r#"["cursorColor"]: (brand)"#), "{jsx}");
+        for raw in ["cursorColor=", "selectionColor=", "style="] {
+            assert!(!jsx.contains(raw), "{jsx}");
+        }
+    }
+    let jsx = jsx_for(r#"<TextInput selectionColor="blue" />"#);
+    assert!(jsx.contains("hozoTextInputDomProps("), "{jsx}");
+}
+
+#[test]
+fn a_named_caret_and_spreads_are_translated_after_jsx_prop_precedence() {
+    let jsx = jsx_for(
+        r#"<TextInput {...before()} required key="field" cursorColor={brand()} data-label="A &amp; B" {...after()} style={extra()} />"#,
+    );
+    assert_eq!(jsx.matches("hozoTextInputDomProps(").count(), 1, "{jsx}");
+    assert!(jsx.contains(r#""required": _hozoOmit0"#), "{jsx}");
+    assert!(
+        jsx.contains(r#"key="field" {...hozoTextInputDomProps("#),
+        "{jsx}"
+    );
+    assert_eq!(jsx.matches(r#""key": _hozoOmit"#).count(), 1, "{jsx}");
+    let ordered = [
+        "before()",
+        "brand()",
+        r#"["data-label"]: "A & B""#,
+        "after()",
+        "extra()",
+    ];
+    let mut rest = jsx.as_str();
+    for part in ordered {
+        assert_eq!(jsx.matches(part).count(), 1, "{jsx}");
+        rest = rest.split_once(part).unwrap().1;
+    }
+}
+
+#[test]
 fn multiline_chooses_the_element_because_the_dom_has_no_such_prop() {
     // React Native switches on a prop; the DOM switches on the tag.
     assert!(jsx_for(r#"<TextInput accessibilityLabel="N" multiline />"#).contains("<textarea"));

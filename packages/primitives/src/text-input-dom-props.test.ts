@@ -44,6 +44,31 @@ test('the compiled <textarea> matches the uncompiled multiline TextInput', () =>
   assert.deepEqual(attributes(compiled), attributes(fallback))
 })
 
+test('explicit and spread caret colors share one style with the field', () => {
+  const base = { style: [{ color: 'red' }, [false as const, { marginTop: 4, caretColor: 'purple' }]] }
+  const before = { cursorColor: 'green', selectionColor: 'blue' }
+  const after = { style: { color: 'black' }, cursorColor: undefined }
+  const cases = [
+    { input: { ...base, selectionColor: 'blue' }, css: 'color:red;margin-top:4px;caret-color:blue' },
+    {
+      input: { ...base, ...before, selectionColor: 'orange' },
+      css: 'color:red;margin-top:4px;caret-color:green',
+    },
+    { input: { ...base, ...before, ...after }, css: 'color:black;caret-color:blue' },
+    { input: base, css: 'color:red;margin-top:4px;caret-color:purple' },
+  ]
+  for (const multiline of [false, true]) {
+    for (const { input, css } of cases) {
+      const compiled = renderToStaticMarkup(
+        createElement(multiline ? 'textarea' : 'input', hozoTextInputDomProps(input, multiline)),
+      )
+      const fallback = renderToStaticMarkup(createElement(HozoTextInput, { ...input, multiline }))
+      assert.ok(attributes(compiled).includes(`style=${css}`), compiled)
+      assert.deepEqual(attributes(compiled), attributes(fallback))
+    }
+  }
+})
+
 test('an input id survives when nativeID is absent or undefined; a supplied nativeID still wins', () => {
   const cases: [{ id: string; nativeID?: string }, string][] = [
     [{ id: 'field-control' }, 'field-control'],
@@ -122,4 +147,11 @@ test("React Native's own accessibility props leave a TextInput's spread (#2674)"
     accessibilityLabel: 'Amount',
   }) as Record<string, unknown>
   assert.deepEqual(Object.keys(out), ['aria-label'])
+})
+
+test('a runtime React Native role still translates in the merged props', () => {
+  assert.deepEqual(hozoTextInputDomProps({ accessibilityRole: 'search' }), { role: 'searchbox' })
+  assert.deepEqual(hozoTextInputDomProps({ accessibilityRole: 'search', role: 'textbox' }), {
+    role: 'textbox',
+  })
 })

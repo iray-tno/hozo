@@ -31,7 +31,7 @@ use oxc_allocator::{Allocator, ArenaStringBuilder};
 ///
 /// The arena is built only when there is something to decode. Most text
 /// has no `&` in it, and the check costs one scan against an allocation.
-pub(super) fn decode_jsx_entities(text: &str) -> String {
+pub(crate) fn decode_jsx_entities(text: &str) -> String {
     if !text.contains('&') {
         return text.to_string();
     }

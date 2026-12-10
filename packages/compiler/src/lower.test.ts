@@ -96,6 +96,40 @@ test("a TextInput's named keyboard props go through the translation, not onto th
   )
 })
 
+test('compiled TextInput merges caret and style inputs before DOM translation', () => {
+  const source = [
+    "import { TextInput } from '@hozo/core'",
+    'export const field = <TextInput {...base()} cursorColor="green" {...override()} />',
+  ].join('\n')
+  const output = lowerModule(source, file, file, compiler, ROOT)
+  assert.ok(output)
+  assert.match(
+    output.code,
+    /import \{ hozoTextInputDomProps \} from '@hozo\/core\/generated\/text-input-dom-props'/,
+  )
+  const expression = output.code.match(/\{\.\.\.(hozoTextInputDomProps\(.*\))\}/)?.[1]
+  assert.ok(expression, output.code)
+  const evaluate = new Function('hozoTextInputDomProps', 'base', 'override', `return ${expression}`)
+  const calls: string[] = []
+  const value: unknown = evaluate(
+    (props: unknown) => props,
+    () => {
+      calls.push('base')
+      return { style: [{ marginTop: 4 }], cursorColor: 'red', selectionColor: 'blue' }
+    },
+    () => {
+      calls.push('override')
+      return { cursorColor: undefined }
+    },
+  )
+  assert.deepEqual(calls, ['base', 'override'])
+  assert.deepEqual(value, {
+    cursorColor: undefined,
+    selectionColor: 'blue',
+    style: [{ marginTop: 4 }],
+  })
+})
+
 test('a View or Image wrapper translates its rest spread, so its accessibility label survives', () => {
   // #1122. Raw, `accessibilityLabel` and `testID` reached the `<div>` as
   // unknown attributes, and the element had no accessible name.
