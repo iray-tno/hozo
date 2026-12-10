@@ -309,6 +309,40 @@ fn an_accessibility_value_that_may_be_undefined_is_read_with_optional_chaining()
 }
 
 #[test]
+fn native_only_accessibility_props_do_not_reach_a_dom_host() {
+    // #2674: `NumberInput`'s field gave React an array attribute and a
+    // handler it warns about. Every primitive's host drops them.
+    for (primitive, extra) in [
+        ("TextInput", "value={text}"),
+        ("View", ""),
+        ("Pressable", "onPress={go}"),
+        ("Text", ""),
+    ] {
+        let source = format!(
+            r#"
+            import {{ {primitive} }} from '@hozo/core'
+            const el = <{primitive} {extra} accessible accessibilityLabel="Amount" accessibilityActions={{actions}} onAccessibilityAction={{(event) => step(event)}} />
+        "#
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let output = lower(&parsed.roots[0].node, &source, &Theme::default());
+        for name in [
+            "accessible ",
+            "accessibilityActions",
+            "onAccessibilityAction",
+            "step(",
+        ] {
+            assert!(
+                !output.jsx.contains(name),
+                "{primitive} {name}: {}",
+                output.jsx
+            );
+        }
+        assert!(output.jsx.contains("Amount"), "{primitive}: {}", output.jsx);
+    }
+}
+
+#[test]
 fn on_layout_selects_the_core_adapter_only_for_the_measured_node() {
     let source = r#"
         import { View, Text } from '@hozo/core'

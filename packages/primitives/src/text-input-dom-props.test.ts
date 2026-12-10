@@ -113,3 +113,13 @@ test('keys the spread does not hold are not set, so explicit attributes survive 
   assert.deepEqual(Object.keys(hozoTextInputDomProps({ className: 'x' })), ['className'])
   assert.equal(hozoTextInputDomProps(undefined), undefined)
 })
+
+test("React Native's own accessibility props leave a TextInput's spread (#2674)", () => {
+  const out = hozoTextInputDomProps({
+    accessible: true,
+    accessibilityActions: [{ name: 'increment' }],
+    onAccessibilityAction: () => {},
+    accessibilityLabel: 'Amount',
+  }) as Record<string, unknown>
+  assert.deepEqual(Object.keys(out), ['aria-label'])
+})

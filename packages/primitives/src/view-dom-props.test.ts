@@ -306,3 +306,13 @@ test('an Image spread whose src already failed before hydration falls back when 
   ;(changedSrc.onError as (event: unknown) => void)({ currentTarget: failedImg })
   assert.equal(failedSrc, '/fallback.png')
 })
+
+test("React Native's own accessibility props leave a View's spread (#2674)", () => {
+  const out = hozoViewDomProps({
+    accessible: true,
+    accessibilityActions: [{ name: 'increment' }],
+    onAccessibilityAction: () => {},
+    accessibilityLabel: 'Amount',
+  }) as Record<string, unknown>
+  assert.deepEqual(Object.keys(out), ['aria-label'])
+})
