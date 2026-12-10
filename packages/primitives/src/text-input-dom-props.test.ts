@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { hozoTextInputDomProps } from './generated/text-input-dom-props.ts'
-import { HozoTextInput } from './text-input.ts'
+import { HozoTextInput, type HozoTextInputProps } from './text-input.ts'
 
 // #1118: a compiled TextInput receives its spread in the primitive's words.
 const props = {
@@ -45,11 +45,16 @@ test('the compiled <textarea> matches the uncompiled multiline TextInput', () =>
 })
 
 test('explicit and spread caret colors share one style with the field', () => {
-  const base = { style: [{ color: 'red' }, [false as const, { marginTop: 4, caretColor: 'purple' }]] }
+  const base = {
+    style: [{ color: 'red' }, [false as const, { marginTop: 4, caretColor: 'purple' }]],
+  }
   const before = { cursorColor: 'green', selectionColor: 'blue' }
   const after = { style: { color: 'black' }, cursorColor: undefined }
-  const cases = [
-    { input: { ...base, selectionColor: 'blue' }, css: 'color:red;margin-top:4px;caret-color:blue' },
+  const cases: { input: HozoTextInputProps; css: string }[] = [
+    {
+      input: { ...base, selectionColor: 'blue' },
+      css: 'color:red;margin-top:4px;caret-color:blue',
+    },
     {
       input: { ...base, ...before, selectionColor: 'orange' },
       css: 'color:red;margin-top:4px;caret-color:green',
