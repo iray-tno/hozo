@@ -1,4 +1,6 @@
-import type { CSSProperties, ReactNode, Ref } from 'react'
+import { hozoRowPress } from '@hozo/engine'
+import { type HozoDataProps, hozoDataProps } from '@hozo/primitives'
+import type { CSSProperties, MouseEvent, ReactNode, Ref } from 'react'
 
 /**
  * A data table on the Web: the table elements themselves, which already lay
@@ -65,17 +67,42 @@ export function HozoTableSection({
   )
 }
 
-export type HozoTableRowProps = PartProps
+export interface HozoTableRowProps extends PartProps, HozoDataProps {
+  /** The row element: for a sortable row's `setNodeRef`, or scrolling it into view. */
+  ref?: Ref<HTMLTableRowElement>
+  /**
+   * A press anywhere in the row that no control inside it took, as
+   * `ListItem`'s: a pointer and touch convenience beside the row's own
+   * controls, which stay the keyboard and screen reader path. The row stays
+   * a row and is not a tab stop (#2681).
+   */
+  onPress?: (event: MouseEvent<HTMLTableRowElement>) => void
+}
 
-export function HozoTableRow({ children, className, style }: HozoTableRowProps) {
+export function HozoTableRow({
+  children,
+  className,
+  style,
+  testID,
+  ref,
+  onPress,
+  ...props
+}: HozoTableRowProps) {
   return (
-    <tr className={className} style={style}>
+    <tr
+      ref={ref}
+      className={className}
+      style={style}
+      onClick={hozoRowPress(onPress)}
+      data-testid={testID}
+      {...hozoDataProps(props)}
+    >
       {children}
     </tr>
   )
 }
 
-export interface HozoTableCellProps extends PartProps {
+export interface HozoTableCellProps extends PartProps, HozoDataProps {
   /** The cell element, for focusing or measuring it. */
   ref?: Ref<HTMLTableCellElement>
   head?: boolean
@@ -92,7 +119,9 @@ export function HozoTableCell({
   children,
   className,
   style,
+  testID,
   ref,
+  ...props
 }: HozoTableCellProps) {
   return head ? (
     <th
@@ -102,6 +131,8 @@ export function HozoTableCell({
       aria-label={accessibilityLabel}
       className={className}
       style={style}
+      data-testid={testID}
+      {...hozoDataProps(props)}
     >
       {children}
     </th>
@@ -112,6 +143,8 @@ export function HozoTableCell({
       aria-label={accessibilityLabel}
       className={className}
       style={style}
+      data-testid={testID}
+      {...hozoDataProps(props)}
     >
       {children}
     </td>

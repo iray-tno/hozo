@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Image, Text, View } from './foundation.tsx'
-import { hozoImageDomProps, hozoViewDomProps } from './generated/view-dom-props.ts'
+import { hozoImageDomProps, hozoRowDomProps, hozoViewDomProps } from './generated/view-dom-props.ts'
 
 // #1122: a compiled View, Text or Image receives its spread in the
 // primitive's words.
@@ -325,4 +325,19 @@ test('touch feedback and layout hints leave a View or Pressable spread, as uncom
     accessibilityLabel: 'Open',
   }) as Record<string, unknown>
   assert.deepEqual(Object.keys(out), ['aria-label'])
+})
+
+test("a row's spread turns onPress into the row press its named prop compiles to", () => {
+  let pressed = 0
+  const out = hozoRowDomProps({
+    onPress: () => {
+      pressed += 1
+    },
+    testID: 'row',
+  }) as Record<string, unknown>
+  assert.deepEqual(Object.keys(out).sort(), ['data-testid', 'onClick'])
+  const onClick = out.onClick as (event: unknown) => void
+  onClick({ target: null, currentTarget: null })
+  assert.equal(pressed, 1)
+  assert.equal('onClick' in (hozoRowDomProps({ testID: 'row' }) as object), false)
 })

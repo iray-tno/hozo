@@ -214,6 +214,9 @@ pub(super) fn lower_capturing(
     if jsx.contains("hozoViewDomProps(") {
         runtime_imports.push("hozoViewDomProps");
     }
+    if jsx.contains("hozoRowDomProps(") {
+        runtime_imports.push("hozoRowDomProps");
+    }
     if jsx.contains("hozoImageDomProps(") {
         runtime_imports.push("hozoImageDomProps");
     }

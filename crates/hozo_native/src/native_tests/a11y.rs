@@ -355,3 +355,20 @@ fn a_row_press_takes_the_responder_instead_of_becoming_a_pressable() {
     );
     assert!(!output.jsx.contains("onPress={go}"), "{}", output.jsx);
 }
+
+#[test]
+fn a_table_row_press_reaches_the_row_component() {
+    // #2681: `HozoTableRow` takes the responder itself, as `ListItem`'s
+    // lowered View does, so the compiler hands it the handler.
+    let source = r#"
+            import { Table, TableRow, TableCell } from '@hozo/core'
+            const el = <Table><TableRow onPress={go}><TableCell>Row</TableCell></TableRow></Table>
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(
+        output.jsx.contains("<HozoTableRow onPress={go}"),
+        "{}",
+        output.jsx
+    );
+}

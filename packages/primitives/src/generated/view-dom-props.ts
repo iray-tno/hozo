@@ -24,6 +24,7 @@ import {
   createSpreadResponder,
   type HozoDomStyle,
   hozoDomStyle,
+  hozoRowPress,
   RESPONDER_PROPS,
   type ResponderProps,
 } from '@hozo/engine'
@@ -232,6 +233,23 @@ export function hozoViewDomProps<T>(props: T): T {
   if (!props || typeof props !== 'object') return props
   return translate(props as Props, UNIVERSAL) as T
 }
+
+/**
+ * A `ListItem`'s or `TableRow`'s spread: a View's, and its `onPress` as
+ * the row press its named prop compiles to (#2500, #2681). Spread raw, the
+ * handler reached the `<li>` or `<tr>` as an unknown prop and never ran.
+ */
+export function hozoRowDomProps<T>(props: T): T {
+  if (!props || typeof props !== 'object') return props
+  const source = props as Props
+  const out = translate(source, ROW, undefined)
+  if (Object.hasOwn(source, 'onPress')) {
+    out.onClick = hozoRowPress(source.onPress as ((event: Event) => void) | undefined)
+  }
+  return out as T
+}
+
+const ROW = new Set([...UNIVERSAL, 'onPress'])
 
 const IMAGE = new Set([...UNIVERSAL, 'defaultSource', 'src'])
 

@@ -385,6 +385,10 @@ pub(crate) fn emit(
                     (" {...hozoImageDomProps(".to_string(), ")}".to_string())
                 }
                 (Primitive::Svg(_), _) => (" {...hozoDomProps(".to_string(), ")}".to_string()),
+                // A row's `onPress` is its row press, as the named prop is.
+                (Primitive::ListItem | Primitive::TableRow, _) => {
+                    (" {...hozoRowDomProps(".to_string(), ")}".to_string())
+                }
                 _ => (" {...hozoViewDomProps(".to_string(), ")}".to_string()),
             };
             // A prop written after the spread overrides it in JSX, but the

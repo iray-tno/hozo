@@ -965,3 +965,57 @@ fn a_row_press_is_a_click_that_leaves_the_rows_controls_alone() {
         output.runtime_imports
     );
 }
+
+#[test]
+fn a_table_row_press_is_a_click_that_leaves_the_rows_controls_alone() {
+    // #2681: a `<tr>` with the list row's click, not a tab stop or a button.
+    let source = r#"
+        import { Table, TableRow, TableCell, Button } from '@hozo/core'
+        const el = <Table><TableRow onPress={go} data-key="a"><TableCell><Button onPress={toggle}>Pick</Button></TableCell></TableRow></Table>
+        "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(
+        output.jsx.contains("<tr onClick={hozoRowPress(go)}"),
+        "{}",
+        output.jsx
+    );
+    assert!(output.jsx.contains("data-key=\"a\""), "{}", output.jsx);
+    assert!(
+        !output.jsx.contains("hozoInteractive(go)"),
+        "{}",
+        output.jsx
+    );
+    assert!(!output.jsx.contains("<tr tabIndex"), "{}", output.jsx);
+    assert!(
+        output.runtime_imports.contains(&"hozoRowPress"),
+        "{:?}",
+        output.runtime_imports
+    );
+}
+
+#[test]
+fn a_rows_spread_carries_its_row_press() {
+    // `@hozo/ui`'s TableRow spreads its props onto the primitive. A View's
+    // translation left `onPress` on the `<tr>` as an unknown prop.
+    for primitive in ["TableRow", "ListItem"] {
+        let source = format!(
+            r#"
+            import {{ {primitive} }} from '@hozo/core'
+            const el = <{primitive} {{...rest}} className={{className}} />
+            "#
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let output = lower(&parsed.roots[0].node, &source, &Theme::default());
+        assert!(
+            output.jsx.contains("{...hozoRowDomProps(") && output.jsx.contains("(rest)"),
+            "{primitive}: {}",
+            output.jsx
+        );
+        assert!(
+            output.runtime_imports.contains(&"hozoRowDomProps"),
+            "{primitive}: {:?}",
+            output.runtime_imports
+        );
+    }
+}

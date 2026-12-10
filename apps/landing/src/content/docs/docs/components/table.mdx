@@ -34,6 +34,12 @@ takes a `className`, which is added after its look.
   word, so the column lines up.
 - **`scope`** on `TableHead`: `col` for a column header, `row` for the first
   cell of a row that names it.
+- **`onPress`** on `TableRow`: a press anywhere in the row, for a pointer or
+  a finger, such as toggling the row's checkbox. A press on a control in the
+  row stays that control's, so the handler needs no guard against the checkbox
+  itself. The row stays a row and is not a tab stop. The keyboard and screen
+  reader path is the control, so put one in the row; the compiler warns when
+  a row it can read has none.
 
 Rows are divided by a rule rather than striped. A stripe needs an
 `:nth-child` selector, which React Native does not have. There is no
