@@ -86,30 +86,21 @@ export function HozoProgress({
   // Read as a whole percentage, as React Native reads one: Android takes
   // whole numbers, so 0.5 of 1 would otherwise be "0" (#789).
   const percent = known ? Math.round((clamp(value, max) / max) * 100) : 0
-  // Two whole elements rather than one with `accessibilityValue={known ? …
-  // : undefined}`: the Web lowering reads `.min`, `.max` and `.now` off that
-  // expression, and off `undefined` that throws (#2665).
-  if (!known) {
-    return (
-      <View
-        role="progressbar"
-        accessibilityLabel={accessibilityLabel}
-        className={cx(track, className)}
-        testID={testID}
-      >
-        <View className={busy} />
-      </View>
-    )
-  }
+  // No value is the busy bar: no `aria-value*` at all, which is what tells a
+  // reader the amount is unknown rather than zero.
   return (
     <View
       role="progressbar"
       accessibilityLabel={accessibilityLabel}
-      accessibilityValue={{ min: 0, max: 100, now: percent }}
+      accessibilityValue={known ? { min: 0, max: 100, now: percent } : undefined}
       className={cx(track, className)}
       testID={testID}
     >
-      <View className={fill} style={{ width: `${percent}%` }} />
+      {known ? (
+        <View className={fill} style={{ width: `${percent}%` }} />
+      ) : (
+        <View className={busy} />
+      )}
     </View>
   )
 }
