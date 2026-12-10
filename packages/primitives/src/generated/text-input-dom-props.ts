@@ -16,6 +16,7 @@
 // the spread must survive it.
 
 import { type HozoDomStyle, hozoDomStyle } from '@hozo/engine'
+import { webRole } from '../web-role.ts'
 
 type Props = Record<string, unknown>
 type Handler = ((value: unknown) => void) | undefined
@@ -39,6 +40,7 @@ const CONSUMED = new Set([
   'accessibilityHint',
   'accessibilityLabel',
   'accessibilityLabelledBy',
+  'accessibilityRole',
   'accessible',
   'autoCorrect',
   'blurOnSubmit',
@@ -80,6 +82,9 @@ export function hozoTextInputDomProps<T>(props: T, multiline = false): T {
   if (has('accessibilityLabel')) out['aria-label'] = source.accessibilityLabel
   if (has('accessibilityHint')) out['aria-description'] = source.accessibilityHint
   if (has('accessibilityLabelledBy')) out['aria-labelledby'] = source.accessibilityLabelledBy
+  if (has('accessibilityRole') && source.role == null) {
+    out.role = webRole(source.accessibilityRole as string | undefined)
+  }
   if (has('testID')) out['data-testid'] = source.testID
   const nativeID = has('nativeID') ? source.nativeID : undefined
   if (nativeID !== undefined && nativeID !== null) out.id = nativeID
@@ -121,12 +126,13 @@ export function hozoTextInputDomProps<T>(props: T, multiline = false): T {
     out.type = 'password'
   }
 
-  const caret = source.cursorColor ?? source.selectionColor
-  if (has('style') || caret) {
-    out.style = hozoDomStyle([
-      source.style as HozoDomStyle,
-      caret ? { caretColor: caret as string } : undefined,
-    ])
+  const { cursorColor, selectionColor } = source
+  const caretStyle =
+    cursorColor || selectionColor
+      ? { caretColor: (cursorColor ?? selectionColor) as string }
+      : undefined
+  if (has('style') || caretStyle) {
+    out.style = hozoDomStyle([source.style as HozoDomStyle, caretStyle])
   }
   return out as T
 }

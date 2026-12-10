@@ -239,13 +239,24 @@ pub(super) fn omit_later_names(
     spread: &hozo_ir::PassthroughProp,
     passthrough: &[hozo_ir::PassthroughProp],
 ) -> Option<String> {
+    omit_moved_later_names(spread, passthrough, |_| false)
+}
+
+/// Like `omit_later_names`, but a rendered passthrough prop can also be moved
+/// before a merged spread (for example, React's explicit `key` attribute).
+pub(super) fn omit_moved_later_names(
+    spread: &hozo_ir::PassthroughProp,
+    passthrough: &[hozo_ir::PassthroughProp],
+    moved_earlier: impl Fn(&str) -> bool,
+) -> Option<String> {
     let mut seen: Vec<&str> = Vec::new();
     for name in &spread.later_names {
-        let emitted_after = passthrough.iter().any(|prop| {
-            !prop.is_spread
-                && prop.name.as_deref() == Some(name.as_str())
-                && prop.span.0.start > spread.span.0.start
-        });
+        let emitted_after = !moved_earlier(name)
+            && passthrough.iter().any(|prop| {
+                !prop.is_spread
+                    && prop.name.as_deref() == Some(name.as_str())
+                    && prop.span.0.start > spread.span.0.start
+            });
         if emitted_after || spread.spread_excludes.contains(name) || seen.contains(&name.as_str()) {
             continue;
         }

@@ -35,6 +35,7 @@ mod accessibility_props;
 mod atoms;
 mod build;
 mod children;
+pub(crate) use text::decode_jsx_entities;
 mod class_expr;
 mod class_name;
 mod element_name;

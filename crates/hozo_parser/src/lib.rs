@@ -63,6 +63,12 @@ pub use config_shape::{config_shape, ConfigBinding, ConfigImport, ConfigNode, Co
 pub use dynamic_class::ClassHelper;
 pub use important::IMPORTANT_NOT_LOWERED;
 pub use jsx::is_primitive_name;
+
+/// Reads the content inside a quoted JSX attribute as a JavaScript string.
+/// JSX quotes delimit text, not JavaScript escapes.
+pub fn jsx_attribute_string(raw: &str) -> String {
+    jsx::decode_jsx_entities(raw)
+}
 pub use owner_slots::{
     inspect_owner_class_slots, OwnerSlotBinding, OwnerSlotInspection, OwnerSlotSite,
 };
