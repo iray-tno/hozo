@@ -343,6 +343,66 @@ fn native_only_accessibility_props_do_not_reach_a_dom_host() {
 }
 
 #[test]
+fn native_touch_and_layout_props_do_not_reach_a_dom_host() {
+    // What each uncompiled Web primitive drops, the compiled one drops too.
+    for (primitive, props) in [
+        ("View", "collapsable={false}"),
+        (
+            "Pressable",
+            "onPress={go} hitSlop={10} android_ripple={ripple}",
+        ),
+        (
+            "TextInput",
+            "value={text} hitSlop={10} keyboardAppearance=\"dark\" placeholderTextColor=\"red\"",
+        ),
+    ] {
+        let source = format!(
+            r#"
+            import {{ {primitive} }} from '@hozo/core'
+            const el = <{primitive} {props} />
+        "#
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let output = lower(&parsed.roots[0].node, &source, &Theme::default());
+        for name in [
+            "collapsable",
+            "hitSlop",
+            "android_ripple",
+            "keyboardAppearance",
+            "placeholderTextColor",
+        ] {
+            assert!(
+                !output.jsx.contains(name),
+                "{primitive} {name}: {}",
+                output.jsx
+            );
+        }
+    }
+}
+
+#[test]
+fn a_text_input_labelled_by_another_element_says_so_in_aria() {
+    // The uncompiled TextInput writes `aria-labelledby`; a compiled one
+    // passed the prop through and lost the label it points at.
+    let source = r#"
+        import { TextInput } from '@hozo/core'
+        const el = <TextInput value={text} accessibilityLabelledBy={labelId} />
+    "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(
+        output.jsx.contains("aria-labelledby={labelId}"),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        !output.jsx.contains("accessibilityLabelledBy"),
+        "{}",
+        output.jsx
+    );
+}
+
+#[test]
 fn on_layout_selects_the_core_adapter_only_for_the_measured_node() {
     let source = r#"
         import { View, Text } from '@hozo/core'

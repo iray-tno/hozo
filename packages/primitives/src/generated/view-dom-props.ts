@@ -40,8 +40,9 @@ type State = {
 type Value = { min?: number; max?: number; now?: number; text?: string }
 type Source = string | number | { uri?: string; default?: string } | readonly Source[] | undefined
 
-// Taken out of the spread. The last three are React Native's own
-// accessibility vocabulary, which the DOM has no word for (#2674).
+// Taken out of the spread. The last six are React Native's own, with no DOM
+// meaning: accessibility actions and grouping (#2674), touch feedback and a
+// layout hint. The uncompiled View and Pressable drop them too.
 const UNIVERSAL = new Set([
   'accessibilityHint',
   'accessibilityLabel',
@@ -59,6 +60,9 @@ const UNIVERSAL = new Set([
   'accessible',
   'accessibilityActions',
   'onAccessibilityAction',
+  'android_ripple',
+  'collapsable',
+  'hitSlop',
 ])
 
 type LayoutEvent = {
