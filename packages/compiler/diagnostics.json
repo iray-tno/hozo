@@ -473,7 +473,7 @@
         {
           "backend": "web",
           "severity": "warning",
-          "message": "`onPress` compiles to `onClick` on Web and this element already has one,                      so the `onPress` handler is not used. Keep whichever you meant."
+          "message": "`onPress` compiles to `onClick` on Web and this element already has one, so the `onPress` handler is not used. Keep whichever you meant."
         }
       ]
     },
