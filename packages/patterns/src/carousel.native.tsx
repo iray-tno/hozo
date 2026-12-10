@@ -57,6 +57,10 @@ export interface HozoCarouselProps {
   controlClassName?: string
   positionClassName?: string
   slideClassName?: string
+  picker?: boolean
+  pickerClassName?: string
+  pickerItemClassName?: string
+  currentPickerItemClassName?: string
   /** After the class list, as every pattern's `*Style` prop is. */
   style?: Style
   testID?: string
@@ -74,6 +78,10 @@ export function HozoCarousel({
   controlClassName,
   positionClassName,
   slideClassName,
+  picker = false,
+  pickerClassName,
+  pickerItemClassName,
+  currentPickerItemClassName,
   style,
   testID,
 }: HozoCarouselProps) {
@@ -119,6 +127,7 @@ export function HozoCarousel({
     hozoClasses(positionClassName, nonControlSlotFacts),
   ])
   const [slideBox] = splitTextStyle([hozoClasses(slideClassName, nonControlSlotFacts)])
+  const [pickerBox] = splitTextStyle([hozoClasses(pickerClassName, nonControlSlotFacts)])
 
   const control = (key: string, label: string, content: ReactNode, target: number) => {
     const disabled = target < 0 || target >= count
@@ -200,6 +209,40 @@ export function HozoCarousel({
           )
         })}
       </ScrollView>
+      {picker && count > 1 ? (
+        <View style={[ROW, pickerBox]}>
+          {slides.map((_, at) => {
+            const isCurrent = at === current
+            // A Web button, never disabled; the current one is aria-current,
+            // which is not aria-selected, so the class facts say neither.
+            const look = (interaction: InteractionState) =>
+              splitTextStyle([
+                hozoClasses(pickerItemClassName, {
+                  ...interaction,
+                  ...paginationSlotConstants,
+                  disabled: false,
+                  enabled: true,
+                  'aria-disabled': false,
+                } satisfies ControlState),
+                isCurrent && hozoClasses(currentPickerItemClassName, nonControlSlotFacts),
+              ])[0]
+            return (
+              <Pressable
+                // biome-ignore lint/suspicious/noArrayIndexKey: one button per position.
+                key={at}
+                accessibilityRole="button"
+                accessibilityLabel={message('hozo.carousel.position', { index: at + 1, count })}
+                accessibilityState={{ selected: isCurrent }}
+                style={look}
+                onPress={() => {
+                  pressed.current = true
+                  change(at)
+                }}
+              />
+            )
+          })}
+        </View>
+      ) : null}
     </View>
   )
 }

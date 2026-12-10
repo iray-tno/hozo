@@ -52,6 +52,7 @@ export const hozoMessages = {
   'hozo.carousel.carousel': 'carousel',
   'hozo.carousel.next': 'Next slide',
   'hozo.carousel.position': 'Slide {index} of {count}',
+  'hozo.carousel.picker': 'Choose a slide',
   'hozo.carousel.previous': 'Previous slide',
   'hozo.carousel.slide': 'slide',
   'hozo.carousel.slideName': '{index} of {count}',

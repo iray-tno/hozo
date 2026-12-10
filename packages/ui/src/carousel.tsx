@@ -22,6 +22,12 @@ const control =
   'inline-flex min-w-9 h-9 px-2 items-center justify-center rounded-hozo-control border border-hozo-border text-hozo-text cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle disabled:cursor-not-allowed disabled:hover:bg-transparent'
 const position = 'text-sm text-hozo-text-subtle tabular-nums'
 const slide = 'flex flex-col gap-2'
+const picker = 'flex flex-row flex-wrap items-center justify-center gap-1'
+// A 24-pixel target with an 8-pixel dot drawn inside it by the surface-coloured
+// border, so the dot can stay small without the target shrinking with it.
+const pickerItem =
+  'size-6 rounded-full border-8 border-hozo-surface bg-hozo-border cursor-pointer hover:bg-hozo-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+const pickerCurrent = 'bg-hozo-accent hover:bg-hozo-accent'
 
 // Not named `HozoCarousel` here: compiled output imports a runtime
 // component by that name, and a local binding of the same name would
@@ -32,6 +38,9 @@ function StyledCarousel({
   controlClassName,
   positionClassName,
   slideClassName,
+  pickerClassName,
+  pickerItemClassName,
+  currentPickerItemClassName,
   ...props
 }: HozoCarouselProps) {
   return (
@@ -42,6 +51,9 @@ function StyledCarousel({
       controlClassName={cx(control, controlClassName)}
       positionClassName={cx(position, positionClassName)}
       slideClassName={cx(slide, slideClassName)}
+      pickerClassName={cx(picker, pickerClassName)}
+      pickerItemClassName={cx(pickerItem, pickerItemClassName)}
+      currentPickerItemClassName={cx(pickerCurrent, currentPickerItemClassName)}
     />
   )
 }

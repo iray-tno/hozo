@@ -341,7 +341,7 @@ const pages = {
     assert.ok(await previous.isDisabled(), 'carousel: previous is enabled on the first slide')
     // Only the slide shown is drawn, and so only it is in the tree.
     assert.equal(
-      await carousel.getByRole('group').count(),
+      await carousel.getByRole('group', { name: /^\d of 3$/ }).count(),
       1,
       'carousel: hidden slides are exposed',
     )
@@ -358,6 +358,15 @@ const pages = {
     assert.ok(
       await previous.evaluate((node) => node === document.activeElement),
       'carousel: focus left previous',
+    )
+    // The picker goes straight to a slide and marks it.
+    const pick = carousel.getByRole('group', { name: 'Choose a slide' })
+    await pick.getByRole('button', { name: 'Slide 1 of 3' }).click()
+    await carousel.getByRole('group', { name: '1 of 3' }).waitFor()
+    assert.equal(
+      await pick.getByRole('button', { name: 'Slide 1 of 3' }).getAttribute('aria-current'),
+      'true',
+      'carousel: the picker does not mark the current slide',
     )
   },
   async 'context-menu'(page) {

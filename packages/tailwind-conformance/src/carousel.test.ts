@@ -148,3 +148,46 @@ test('on Native a swipe that settles on a page moves the index, without an annou
     ;[stub.AccessibilityInfo.announceForAccessibility, stub.Platform.OS] = original
   }
 })
+
+test('with a picker, each slide has a button named for it on both halves, the current one marked', () => {
+  const web_ = web({ picker: true, defaultIndex: 1 })
+  const group = web_.root.find((node: Tree) => node.props['aria-label'] === 'Choose a slide')
+  const buttons = group.findAll((node: Tree) => node.type === 'button')
+  assert.deepEqual(
+    buttons.map((button: Tree) => [button.props['aria-label'], button.props['aria-current']]),
+    [
+      ['Slide 1 of 3', undefined],
+      ['Slide 2 of 3', 'true'],
+      ['Slide 3 of 3', undefined],
+    ],
+  )
+  renderer.act(() => buttons[2].props.onClick())
+  const shown = web_.root
+    .findAll((node: Tree) => node.props.role === 'group' && node.props['aria-roledescription'])
+    .findIndex((slide: Tree) => !slide.props.hidden)
+  assert.equal(shown, 2, 'a picker button goes straight to its slide')
+  web_.unmount()
+
+  const native_ = native({ picker: true })
+  const dots = native_.root.findAll(
+    (node: Tree) =>
+      node.type === 'Pressable' && String(node.props.accessibilityLabel).startsWith('Slide '),
+  )
+  assert.deepEqual(
+    dots.map((dot: Tree) => dot.props.accessibilityState.selected),
+    [true, false, false],
+  )
+  renderer.act(() => dots[2].props.onPress())
+  const scroll = native_.root.find((node: Tree) => node.type === 'ScrollView')
+  assert.deepEqual(
+    scroll.children.map((slide: Tree) => slide.props.importantForAccessibility),
+    ['no-hide-descendants', 'no-hide-descendants', 'auto'],
+  )
+  native_.unmount()
+})
+
+test('without a picker, or with one slide, there is no picker', () => {
+  const root = web()
+  assert.equal(root.root.findAll((node: Tree) => node.props['aria-label'] === 'Choose a slide').length, 0)
+  root.unmount()
+})

@@ -761,7 +761,7 @@ export const components = {
   // #2657: no prepared carrier yet. On Native each slot is resolved at
   // runtime from its classes with the menu item's facts, as Menu's are.
   Carousel: formSlots(
-    'className controlsClassName controlClassName positionClassName slideClassName',
+    'className controlsClassName controlClassName positionClassName slideClassName pickerClassName pickerItemClassName currentPickerItemClassName',
     'className',
     {
       className: {
@@ -788,6 +788,21 @@ export const components = {
         owner: 'carousel-slide',
         gate: 'each-slide',
         composition: 'classes/explicit-style; split-box',
+      },
+      pickerClassName: {
+        owner: 'carousel-picker-row',
+        gate: 'picker-and-more-than-one-slide',
+        composition: 'classes/explicit-style; split-box',
+      },
+      pickerItemClassName: {
+        owner: 'carousel-picker-button',
+        gate: 'each-slide-with-picker',
+        composition: 'classes/explicit-style; split-box',
+      },
+      currentPickerItemClassName: {
+        owner: 'carousel-picker-button',
+        gate: 'current-slide-with-picker',
+        composition: 'after-item classes; split-box',
       },
     },
   ),
