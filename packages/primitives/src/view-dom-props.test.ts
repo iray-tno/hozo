@@ -356,3 +356,25 @@ test('focusable makes a View a tab stop, compiled from a spread or not (#2686)',
   assert.match(markup({ focusable: true, tabIndex: -1 }), /tabindex="-1"/)
   assert.doesNotMatch(markup({}), /tabindex|focusable/)
 })
+
+test('onFocusWithinChange hears focus cross the edge, not move inside (#2686)', () => {
+  const heard: boolean[] = []
+  const own: string[] = []
+  const out = hozoViewDomProps({
+    onFocusWithinChange: (focused: boolean) => heard.push(focused),
+    onFocus: () => own.push('focus'),
+    onBlur: () => own.push('blur'),
+  }) as Record<string, unknown> & Record<'onFocus' | 'onBlur', (event: unknown) => void>
+  assert.equal('onFocusWithinChange' in out, false)
+
+  const first = {}
+  const second = {}
+  const box = { contains: (node: unknown) => node === first || node === second }
+  const at = (relatedTarget: unknown) => ({ currentTarget: box, relatedTarget })
+  out.onFocus(at(null)) // into the first field, from outside the window
+  out.onBlur(at(second)) // first field to the second
+  out.onFocus(at(first))
+  out.onBlur(at({})) // to something outside
+  assert.deepEqual(heard, [true, false])
+  assert.deepEqual(own, ['focus', 'blur', 'focus', 'blur'])
+})

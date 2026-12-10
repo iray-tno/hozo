@@ -10,6 +10,7 @@ export {
   type HozoFlatListRenderInfo as FlatListRenderInfo,
 } from './flat-list.ts'
 export * from './foundation.tsx'
+export { hozoFocusWithinDomProps } from './generated/view-dom-props.ts'
 export { Presence, type PresenceProps } from './presence.tsx'
 export {
   HozoRefreshControl,

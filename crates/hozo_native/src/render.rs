@@ -1119,15 +1119,16 @@ pub(super) fn render_node(
         own_subtree.focus_visible |= report.focus_visible;
     }
     let uses_subtree_scope = own_subtree.focus || own_subtree.hover || own_subtree.focus_visible;
+    let focus_within_change = node.focus_within_change().is_some();
     let child_subtree_report = SubtreeReport {
-        focus: subtree_report.focus || own_subtree.focus,
+        focus: subtree_report.focus || own_subtree.focus || focus_within_change,
         hover: subtree_report.hover || own_subtree.hover,
         focus_visible: subtree_report.focus_visible || own_subtree.focus_visible,
     };
     // Everything Hozo doesn't model, re-emitted verbatim and last so JSX's
     // last-wins duplicate resolution keeps matching the source's own
     // ordering semantics.
-    let rendered = passthrough::render_passthrough(
+    let mut rendered = passthrough::render_passthrough(
         node,
         &descend,
         child_interaction_context,
@@ -1135,6 +1136,15 @@ pub(super) fn render_node(
         child_subtree_report,
         cx,
     );
+    // Not a host prop on React Native: it wraps the children below.
+    let focus_within_callback = focus_within_change
+        .then(|| {
+            rendered
+                .iter()
+                .position(|(prop, _)| prop.name.as_deref() == Some("onFocusWithinChange"))
+        })
+        .flatten()
+        .map(|index| rendered.remove(index).1);
     let prop_copies = spreads::append_passthrough(
         node,
         rendered,
@@ -1273,6 +1283,7 @@ pub(super) fn render_node(
     );
 
     let inner = wrappers::peer_scope(inner, needs_peer_scope, cx);
+    let inner = wrappers::focus_within(inner, focus_within_callback, cx);
     let inner = wrappers::subtree_boundary(inner, uses_subtree_scope, cx);
 
     let runtime_scope_classes = if runtime_scope {

@@ -1019,3 +1019,28 @@ fn a_rows_spread_carries_its_row_press() {
         );
     }
 }
+
+#[test]
+fn focus_within_change_is_the_boxs_focus_and_blur() {
+    // #2686: one translation for the named prop and a spread, composed
+    // with the author's own `onFocus`, which would otherwise replace it.
+    let source = r#"
+            import { Fieldset, TextInput } from '@hozo/core'
+            const el = <Fieldset onFocus={own} onFocusWithinChange={(focused) => lint(focused)} className="p-2"><TextInput value={a} /></Fieldset>
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(
+        output.jsx.contains(
+            "{...hozoViewDomProps({ onFocusWithinChange: ((focused) => lint(focused)), onFocus: (own) })}"
+        ),
+        "{}",
+        output.jsx
+    );
+    assert!(!output.jsx.contains("onFocus={own}"), "{}", output.jsx);
+    assert!(
+        output.runtime_imports.contains(&"hozoViewDomProps"),
+        "{:?}",
+        output.runtime_imports
+    );
+}

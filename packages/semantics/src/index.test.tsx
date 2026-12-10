@@ -254,3 +254,24 @@ test('TableRow onPress is a click on the tr that skips the controls inside it', 
   }
   assert.equal(pressed, 1)
 })
+
+test('a container hears focus enter and leave it, not move inside it (#2686)', () => {
+  const heard: boolean[] = []
+  const element = Fieldset({
+    onFocusWithinChange: (focused) => heard.push(focused),
+    children: 'fields',
+  }) as ReactElement<{ children: unknown[] }>
+  const fieldset = element.props.children.find(
+    (child) => (child as ReactElement | null)?.type === 'fieldset',
+  ) as ReactElement<{
+    onFocus?: (event: unknown) => void
+    onBlur?: (event: unknown) => void
+  }>
+  const inside = {}
+  const box = { contains: (node: unknown) => node === inside }
+  fieldset.props.onFocus?.({ currentTarget: box, relatedTarget: null })
+  fieldset.props.onBlur?.({ currentTarget: box, relatedTarget: inside })
+  fieldset.props.onBlur?.({ currentTarget: box, relatedTarget: null })
+  assert.deepEqual(heard, [true, false])
+  assert.doesNotMatch(renderToStaticMarkup(element), /focuswithin/i)
+})

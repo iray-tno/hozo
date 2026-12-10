@@ -73,6 +73,13 @@ dropping it. [RFC 021](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/021-
 has the full table, and [decision 003](https://github.com/iray-tno/hozo/blob/main/docs/decisions/003-which-variants-hozo-compiles.md)
 the rules behind it.
 
+To read `focus-within:` from code rather than style with it, give the `View`,
+`Fieldset` or other container `onFocusWithinChange`. It is called with `true`
+when focus moves inside and `false` when focus leaves, and moving between two
+fields inside does not call it. On React Native it counts the same focusable
+descendants `focus-within:` does, so it hears the fields compiled in the same
+file.
+
 ## Right-to-left layouts
 
 Physical and logical edges mean what they mean in Tailwind, in both directions and on both platforms:

@@ -3068,3 +3068,49 @@ fn a_rule_nothing_reads_leaves_no_stylesheet_entry() {
         output.jsx
     );
 }
+
+#[test]
+fn focus_within_change_wraps_the_children_and_makes_them_report() {
+    // #2686: React Native's focus events do not bubble, so the callback
+    // rides the store `focus-within:` counts with. It wraps the children,
+    // not the host, and the fields inside report to it.
+    let source = r#"
+            import { Fieldset, Pressable, TextInput } from '@hozo/core'
+            const el = <Fieldset onFocusWithinChange={(focused) => lint(focused)} className="p-2"><TextInput value={a} /><Pressable onPress={go}>x</Pressable></Fieldset>
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(
+        output
+            .jsx
+            .contains("><HozoFocusWithin onFocusWithinChange={(focused) => lint(focused)}>"),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output.jsx.contains("</HozoFocusWithin></View>"),
+        "{}",
+        output.jsx
+    );
+    assert!(output.jsx.contains("hozoReportSubtree"), "{}", output.jsx);
+    assert!(output.jsx.contains("<HozoPressable"), "{}", output.jsx);
+    assert_eq!(
+        output.jsx.matches("onFocusWithinChange").count(),
+        1,
+        "{}",
+        output.jsx
+    );
+}
+
+#[test]
+fn focus_within_change_on_a_control_is_left_to_the_control() {
+    // A control is focused itself and has `onFocus`; only a box asks
+    // whether focus is somewhere inside.
+    let source = r#"
+            import { Pressable } from '@hozo/core'
+            const el = <Pressable onFocusWithinChange={track} onPress={go}>x</Pressable>
+            "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(!output.jsx.contains("HozoFocusWithin"), "{}", output.jsx);
+}

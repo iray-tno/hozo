@@ -35,6 +35,14 @@ declare module 'react-native' {
   interface ViewProps {
     /** Tailwind classes the compiler lowers to a `StyleSheet` entry. */
     className?: string
+    /**
+     * Called with `true` when focus moves into this box or anything inside
+     * it, and `false` when it leaves (#2686). Like `className`, a compile-time
+     * prop: the compiler wraps the box's children in the store
+     * `focus-within:` counts with, since React Native's focus events do not
+     * bubble. On a `View` and the semantic containers only.
+     */
+    onFocusWithinChange?: (focused: boolean) => void
   }
   interface TextProps {
     /** Tailwind classes the compiler lowers to a `StyleSheet` entry. */

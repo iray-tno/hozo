@@ -32,6 +32,8 @@ export const GENERATED_ABI: Readonly<Record<string, string>> = {
   hozoFilterStyles: '@hozo/core/generated/filter-slots',
   HozoFirstLetter: '@hozo/core/generated/first-letter',
   HozoFlatList: '@hozo/core/generated/flat-list',
+  HozoFocusWithin: '@hozo/core/generated/subtree',
+  hozoFocusWithinDomProps: '@hozo/core/generated/view-dom-props',
   hozoGapSpreadStyles: '@hozo/core/generated/gap-styles',
   hozoGradientStyles: '@hozo/core/generated/gradient-slots',
   HozoGrid: '@hozo/core/generated/grid',

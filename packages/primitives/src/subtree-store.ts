@@ -108,3 +108,22 @@ export function createHozoSubtreeStore(
     },
   }
 }
+
+/**
+ * Calls `listener` only when the store's `focused` flips: what a box's
+ * `onFocusWithinChange` hears (#2686). A store notifies on any channel, and
+ * focus moving from one field to another inside is two reports that leave
+ * the count above zero, so neither is a change.
+ */
+export function subscribeHozoSubtreeFocus(
+  store: HozoSubtreeStore,
+  listener: (focused: boolean) => void,
+): () => void {
+  let focused = store.getSnapshot().focused
+  return store.subscribe(() => {
+    const next = store.getSnapshot().focused
+    if (next === focused) return
+    focused = next
+    listener(next)
+  })
+}
