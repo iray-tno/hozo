@@ -188,6 +188,9 @@ test('with a picker, each slide has a button named for it on both halves, the cu
 
 test('without a picker, or with one slide, there is no picker', () => {
   const root = web()
-  assert.equal(root.root.findAll((node: Tree) => node.props['aria-label'] === 'Choose a slide').length, 0)
+  assert.equal(
+    root.root.findAll((node: Tree) => node.props['aria-label'] === 'Choose a slide').length,
+    0,
+  )
   root.unmount()
 })

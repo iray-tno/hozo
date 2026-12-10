@@ -741,6 +741,13 @@
           "optional": true,
           "type": "ReactNode",
           "kind": "prop"
+        },
+        {
+          "name": "picker",
+          "optional": true,
+          "type": "boolean",
+          "description": "A button per slide after the slides, to go straight to one -- what a long set needs, where previous and next are many presses away.",
+          "kind": "prop"
         }
       ],
       "slots": [
@@ -761,6 +768,24 @@
           "optional": true,
           "type": "string",
           "description": "The row holding previous, the position and next."
+        },
+        {
+          "name": "currentPickerItemClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Added to the current slide's picker button."
+        },
+        {
+          "name": "pickerClassName",
+          "optional": true,
+          "type": "string",
+          "description": "The picker's row."
+        },
+        {
+          "name": "pickerItemClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Every picker button."
         },
         {
           "name": "positionClassName",

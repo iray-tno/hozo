@@ -24,7 +24,7 @@ Machine-readable spec: `packages/ui/spec.json` (`@hozo/ui/spec.json`). Targeted 
 | `Button` | `@hozo/ui` | — | — | A button with a look, wrapping the `Button` primitive and adding nothing. |
 | `Calendar` | `@hozo/ui` | — | — | A month grid with a look, wearing `@hozo/form`. |
 | `Card` | `@hozo/ui` | — | — | A surface with a border, a radius and a shadow. |
-| `Carousel` | `@hozo/ui` | `accessibilityLabel` | `controlClassName`, `controlsClassName`, `positionClassName`, `slideClassName` | A carousel with a look (#2657), wearing `@hozo/patterns`. |
+| `Carousel` | `@hozo/ui` | `accessibilityLabel` | `controlClassName`, `controlsClassName`, `currentPickerItemClassName`, `pickerClassName`, `pickerItemClassName`, `positionClassName`, `slideClassName` | A carousel with a look (#2657), wearing `@hozo/patterns`. |
 | `Checkbox` | `@hozo/ui` | — | — | A checkbox and a switch with a look, wearing `@hozo/patterns`. |
 | `Chip` | `@hozo/ui` | — | `removeClassName` | A chip with a look, wearing `@hozo/patterns`' `Chip` through `@hozo/core`. |
 | `CodeBlock` | `@hozo/ui` | `lines` | `captionClassName`, `copyClassName`, `delClassName`, `gutterClassName`, `insClassName`, `lineClassName`, `markClassName` |  |
@@ -271,8 +271,9 @@ A carousel with a look (#2657), wearing `@hozo/patterns`.
 | `onIndexChange?` | `(index: number) => void` | — |  |
 | `previousIcon?` | `ReactNode` | — | What the previous and next controls show; chevrons by default. |
 | `nextIcon?` | `ReactNode` | — |  |
+| `picker?` | `boolean` | — | A button per slide after the slides, to go straight to one -- what a long set needs, where previous and next are many presses away. |
 
-Styling slots: `className`, `controlClassName`, `controlsClassName`, `positionClassName`, `slideClassName`
+Styling slots: `className`, `controlClassName`, `controlsClassName`, `currentPickerItemClassName`, `pickerClassName`, `pickerItemClassName`, `positionClassName`, `slideClassName`
 
 Accessibility props: `accessibilityLabel` (`accessibilityLabel` required)
 
