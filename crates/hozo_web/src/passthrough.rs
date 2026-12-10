@@ -125,13 +125,6 @@ fn text_prop(
     true
 }
 
-/// A `TextInput`'s keyboard props, which the DOM does not have under these
-/// names. Passed through, `onKeyPress` reached `<input onKeyPress>` and ran
-/// on `keypress`, which never fires for Escape, Tab or the arrows, and
-/// `onSubmitEditing`, `blurOnSubmit` and `returnKeyType` were unknown
-/// attributes that did nothing (#2660). The uncompiled `HozoTextInput` runs
-/// all of them from `keydown`; `hozoTextInputDomProps` is that same
-/// translation, already used for a spread, so they go through it.
 /// Props every primitive accepts on Native and none can say on the Web.
 pub(crate) const NATIVE_ONLY_PROPS: &[&str] = &[
     "accessible",
@@ -139,6 +132,13 @@ pub(crate) const NATIVE_ONLY_PROPS: &[&str] = &[
     "onAccessibilityAction",
 ];
 
+/// A `TextInput`'s keyboard props, which the DOM does not have under these
+/// names. Passed through, `onKeyPress` reached `<input onKeyPress>` and ran
+/// on `keypress`, which never fires for Escape, Tab or the arrows, and
+/// `onSubmitEditing`, `blurOnSubmit` and `returnKeyType` were unknown
+/// attributes that did nothing (#2660). The uncompiled `HozoTextInput` runs
+/// all of them from `keydown`; `hozoTextInputDomProps` is that same
+/// translation, already used for a spread, so they go through it.
 const TEXT_INPUT_KEY_PROPS: &[&str] = &[
     "onKeyPress",
     "onSubmitEditing",
