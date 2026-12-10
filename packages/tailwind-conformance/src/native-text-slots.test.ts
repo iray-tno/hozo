@@ -57,6 +57,7 @@ const PATTERN_FILES: Record<string, string> = {
   Accordion: 'accordion',
   Alert: 'alert',
   BottomSheet: 'bottom-sheet',
+  Carousel: 'carousel',
   Chip: 'chip',
   ContextMenu: 'context-menu',
   ToastViewport: 'toast',
@@ -139,6 +140,24 @@ const CASES: Record<string, () => unknown> = {
       react.createElement(patterns.ToastViewport, { dismissIcon: LABEL }),
     )
   },
+  'patterns/carousel:previousIcon': () =>
+    react.createElement(
+      patterns.Carousel,
+      { accessibilityLabel: 'Slides', defaultIndex: 1, previousIcon: LABEL },
+      'one',
+      'two',
+      'three',
+    ),
+  'patterns/carousel:nextIcon': () =>
+    react.createElement(
+      patterns.Carousel,
+      { accessibilityLabel: 'Slides', defaultIndex: 1, nextIcon: LABEL },
+      'one',
+      'two',
+      'three',
+    ),
+  'patterns/carousel:children': () =>
+    react.createElement(patterns.Carousel, { accessibilityLabel: 'Slides' }, LABEL),
   'patterns/context-menu:children': () =>
     react.createElement(patterns.ContextMenu, { items: [{ label: 'Copy' }] }, LABEL),
   'patterns/combobox:emptyMessage': () =>

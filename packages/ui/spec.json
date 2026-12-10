@@ -690,6 +690,99 @@
       }
     },
     {
+      "name": "Carousel",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/carousel.tsx",
+      "summary": "A carousel with a look (#2657), wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": false,
+          "type": "string",
+          "description": "What the slides are, \"Featured products\" -- required, because a reader landing in the carousel hears this before anything else, and \"carousel\" alone says nothing about what is in it.",
+          "kind": "a11y"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "One slide per child.",
+          "kind": "prop"
+        },
+        {
+          "name": "index",
+          "optional": true,
+          "type": "number",
+          "description": "The slide shown, counted from 0.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultIndex",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
+          "name": "onIndexChange",
+          "optional": true,
+          "type": "(index: number) => void",
+          "kind": "event"
+        },
+        {
+          "name": "previousIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What the previous and next controls show; chevrons by default.",
+          "kind": "prop"
+        },
+        {
+          "name": "nextIcon",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "The carousel: the `<section>` around the controls and the slides."
+        },
+        {
+          "name": "controlClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Previous and next."
+        },
+        {
+          "name": "controlsClassName",
+          "optional": true,
+          "type": "string",
+          "description": "The row holding previous, the position and next."
+        },
+        {
+          "name": "positionClassName",
+          "optional": true,
+          "type": "string",
+          "description": "The \"2 / 5\" between them."
+        },
+        {
+          "name": "slideClassName",
+          "optional": true,
+          "type": "string",
+          "description": "Every slide; only the current one is drawn."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": true
+      }
+    },
+    {
       "name": "Checkbox",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",

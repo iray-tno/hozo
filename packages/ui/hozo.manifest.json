@@ -38,6 +38,10 @@
       "owners": []
     },
     {
+      "name": "Carousel",
+      "owners": []
+    },
+    {
       "name": "Checkbox",
       "owners": []
     },
@@ -131,6 +135,10 @@
     },
     {
       "name": "HozoCard",
+      "owners": []
+    },
+    {
+      "name": "HozoCarousel",
       "owners": []
     },
     {
@@ -1423,6 +1431,7 @@
     "overflow-y-auto",
     "p-1",
     "p-2",
+    "p-3",
     "p-4",
     "p-6",
     "pb-1",

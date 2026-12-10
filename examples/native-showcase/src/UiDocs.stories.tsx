@@ -171,6 +171,14 @@ export const Card: Story = {
     />
   ),
 }
+export const Carousel: Story = {
+  render: () => (
+    <Preview
+      page="carousel"
+      load={() => require('../../../apps/landing/src/examples/ui/CarouselDemo.tsx').CarouselDemo}
+    />
+  ),
+}
 export const Checkbox: Story = {
   render: () => (
     <Preview

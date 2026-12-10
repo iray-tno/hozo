@@ -332,6 +332,34 @@ const pages = {
       'toast: Undo left its toast',
     )
   },
+  async carousel(page) {
+    const preview = page.locator('.hozo-ui-example')
+    const carousel = preview.getByRole('region', { name: 'Carousel tips' })
+    const previous = carousel.getByRole('button', { name: 'Previous slide' })
+    const next = carousel.getByRole('button', { name: 'Next slide' })
+    await carousel.getByRole('group', { name: '1 of 3' }).waitFor()
+    assert.ok(await previous.isDisabled(), 'carousel: previous is enabled on the first slide')
+    // Only the slide shown is drawn, and so only it is in the tree.
+    assert.equal(
+      await carousel.getByRole('group').count(),
+      1,
+      'carousel: hidden slides are exposed',
+    )
+    await next.click()
+    await next.click()
+    await carousel.getByRole('group', { name: '3 of 3' }).waitFor()
+    await carousel.getByText('Let people set the pace').waitFor()
+    assert.ok(await next.isDisabled(), 'carousel: next is enabled on the last slide')
+    await preview.getByText('Showing tip 3').waitFor()
+    // From the keyboard: focus stays on the button that was pressed.
+    await previous.focus()
+    await page.keyboard.press('Enter')
+    await carousel.getByRole('group', { name: '2 of 3' }).waitFor()
+    assert.ok(
+      await previous.evaluate((node) => node === document.activeElement),
+      'carousel: focus left previous',
+    )
+  },
   async 'context-menu'(page) {
     const preview = page.locator('.hozo-ui-example')
     const region = preview.getByText('Invoice 1042')

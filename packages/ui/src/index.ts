@@ -56,6 +56,12 @@ export {
   type HozoCardProps as CardProps,
   type HozoCardProps,
 } from './card.tsx'
+export {
+  Carousel,
+  type CarouselProps,
+  HozoCarousel,
+  type HozoCarouselProps,
+} from './carousel.tsx'
 export { Chip, type ChipProps, HozoChip, type HozoChipProps } from './chip.tsx'
 export { CodeBlock, type CodeBlockHandle, type CodeBlockProps } from './code-block.tsx'
 export {

@@ -11,6 +11,7 @@ export const UI_DOC_PAGES = [
   'button',
   'calendar',
   'card',
+  'carousel',
   'checkbox',
   'chip',
   'code-block',

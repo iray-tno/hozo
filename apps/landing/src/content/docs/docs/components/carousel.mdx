@@ -1,0 +1,49 @@
+---
+title: "Carousel"
+description: "Slides shown one at a time, moved by previous and next or a swipe, from @hozo/ui."
+storybook:
+  - story: ui-carousel--default
+    label: "Three tips"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { CarouselDemo } from '../../../../examples/ui/CarouselDemo.tsx'
+import source from '../../../../examples/ui/CarouselDemo.tsx?raw'
+
+A `Carousel` shows a set of slides one at a time: tips, photos, the steps
+of a tour. Previous and next move between them, and so does a swipe.
+
+<UiExample source={source} file="CarouselDemo.tsx">
+  <CarouselDemo client:visible />
+</UiExample>
+
+Each child is a slide. Name the carousel with `accessibilityLabel`, after
+what the slides are: "Carousel tips", "Photos of the flat". The slide shown
+is `index`, counted from 0, with `onIndexChange`; or leave it to the
+carousel and set `defaultIndex`.
+
+## How it moves
+
+- **On the Web:** previous and next, which come before the slides, so a
+  reader meets them first. A horizontal swipe on a touch screen moves too.
+  Each slide is a group named "2 of 3", and the slides sit in a polite live
+  region, so pressing next reads the new slide while focus stays on the
+  button.
+- **On React Native:** the slides page sideways under a finger, as a photo
+  viewer does, and previous and next do the same for a screen reader or
+  anyone who cannot swipe. Only the slide shown is in the accessibility
+  tree, so VoiceOver and TalkBack do not read slides nobody can see. Pressing
+  next announces "Slide 2 of 3".
+
+Previous and next are disabled at the ends rather than hidden, so they do
+not move under a pointer.
+
+## It never moves by itself
+
+There is no auto-rotation. A slide that changes while someone is reading
+it, or reaching for a link on it, is the most common way a carousel fails
+people; WCAG 2.2.2 requires a way to pause one. If the content matters,
+everyone should get to it at their own pace.
+
+The other slides are hidden, not removed, so an image is not loaded again
+on the way back and a form on a slide keeps what was typed into it.

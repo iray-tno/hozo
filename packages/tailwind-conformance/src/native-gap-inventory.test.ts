@@ -124,6 +124,7 @@ const projectionPresent = {
     'alert',
     'avatar',
     'bottom-sheet',
+    'carousel',
     'chip',
     'code-copy',
     'color-picker',
