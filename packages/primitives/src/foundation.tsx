@@ -168,9 +168,26 @@ export interface ViewProps extends UniversalProps, ResponderProps {
   className?: string
   children?: ReactNode
   ref?: Ref<HTMLDivElement>
+  /**
+   * A tab stop for a container that is not a control: a scrollable region a
+   * keyboard user has to reach, for one (#2686). React Native's prop, which
+   * the compiler already writes as `tabIndex`; `false` keeps the element
+   * focusable by script only.
+   */
+  focusable?: boolean
+  /** React Native's other spelling of `focusable`, which wins when both are given. */
+  tabIndex?: 0 | -1
 }
 
-export function View({ className, children, onLayout, ref, ...universal }: ViewProps) {
+export function View({
+  className,
+  children,
+  onLayout,
+  ref,
+  focusable,
+  tabIndex,
+  ...universal
+}: ViewProps) {
   const { elementRef, setRef } = useLayoutRef<HTMLDivElement>(onLayout, ref)
   const responder = useResponderDomProps(elementRef, universal)
   return (
@@ -179,6 +196,7 @@ export function View({ className, children, onLayout, ref, ...universal }: ViewP
       <div
         ref={setRef}
         className={hozoViewClassName(className)}
+        tabIndex={tabIndex ?? (focusable === undefined ? undefined : focusable ? 0 : -1)}
         {...universalDomProps(universal)}
         {...responder}
       >

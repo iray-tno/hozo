@@ -58,6 +58,7 @@ const UNIVERSAL = new Set([
   'selectable',
   'style',
   'testID',
+  'focusable',
   'accessible',
   'accessibilityActions',
   'onAccessibilityAction',
@@ -216,6 +217,11 @@ function translate(source: Props, consumed: Set<string>, fallback?: string): Pro
     out['aria-valuetext'] = value?.text
   }
   if (has('style')) out.style = hozoDomStyle(source.style as HozoDomStyle)
+  // React Native's `focusable`, as the compiler writes the named prop. A
+  // `tabIndex` in the same spread is the author's and stays (#2686).
+  if (has('focusable') && !has('tabIndex')) {
+    out.tabIndex = source.focusable == null ? undefined : source.focusable ? 0 : -1
+  }
 
   const ref = elementRef(source, fallback)
   if (ref) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { Image, Text, View } from './foundation.tsx'
+import { Image, Text, View, type ViewProps } from './foundation.tsx'
 import { hozoImageDomProps, hozoRowDomProps, hozoViewDomProps } from './generated/view-dom-props.ts'
 
 // #1122: a compiled View, Text or Image receives its spread in the
@@ -340,4 +340,19 @@ test("a row's spread turns onPress into the row press its named prop compiles to
   onClick({ target: null, currentTarget: null })
   assert.equal(pressed, 1)
   assert.equal('onClick' in (hozoRowDomProps({ testID: 'row' }) as object), false)
+})
+
+test('focusable makes a View a tab stop, compiled from a spread or not (#2686)', () => {
+  const spread = (props: object) => (hozoViewDomProps(props) as Record<string, unknown>).tabIndex
+  assert.equal(spread({ focusable: true }), 0)
+  assert.equal(spread({ focusable: false }), -1)
+  // The author's own tabIndex in the same spread is the one they meant.
+  assert.equal(spread({ focusable: true, tabIndex: -1 }), -1)
+  assert.equal('focusable' in (hozoViewDomProps({ focusable: true }) as object), false)
+
+  const markup = (props: ViewProps) => renderToStaticMarkup(createElement(View, props))
+  assert.match(markup({ focusable: true }), /tabindex="0"/)
+  assert.match(markup({ focusable: false }), /tabindex="-1"/)
+  assert.match(markup({ focusable: true, tabIndex: -1 }), /tabindex="-1"/)
+  assert.doesNotMatch(markup({}), /tabindex|focusable/)
 })
