@@ -87,6 +87,24 @@ export {
   tabStops,
   useRovingItem,
 } from './roving-focus.native.tsx'
+export {
+  moveItem,
+  type SortableActionName,
+  type SortableActive,
+  type SortableAxis,
+  type SortableEvent,
+  type SortableKeyAction,
+  type SortableRect,
+  type SortableReorder,
+  sortableActions,
+  sortableActionTarget,
+  sortableAnnouncement,
+  sortableDropIndex,
+  sortableKeyAction,
+  sortableOffsets,
+  sortableReorder,
+  sortableStep,
+} from './sortable-model.ts'
 export { hozoTextChildren } from './text-child.native.tsx'
 export {
   isTypeaheadKey,
