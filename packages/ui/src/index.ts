@@ -121,6 +121,16 @@ export {
   type HozoDrawerProps,
 } from './drawer.tsx'
 export {
+  ErrorBoundary,
+  type ErrorBoundaryProps,
+  ErrorFallback,
+  type ErrorFallbackProps,
+  HozoErrorBoundary,
+  type HozoErrorBoundaryProps,
+  HozoErrorFallback,
+  type HozoErrorFallbackProps,
+} from './error-boundary.tsx'
+export {
   HozoField as Field,
   HozoField,
   type HozoFieldControl as FieldControl,

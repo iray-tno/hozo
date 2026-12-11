@@ -94,6 +94,14 @@
       "owners": []
     },
     {
+      "name": "ErrorBoundary",
+      "owners": []
+    },
+    {
+      "name": "ErrorFallback",
+      "owners": []
+    },
+    {
       "name": "Field",
       "owners": []
     },
@@ -183,6 +191,14 @@
     },
     {
       "name": "HozoDrawer",
+      "owners": []
+    },
+    {
+      "name": "HozoErrorBoundary",
+      "owners": []
+    },
+    {
+      "name": "HozoErrorFallback",
       "owners": []
     },
     {
@@ -1394,6 +1410,7 @@
     "justify-start",
     "leading-4",
     "leading-6",
+    "leading-7",
     "m-0",
     "m-auto",
     "max-h-60",

@@ -2187,6 +2187,82 @@
       }
     },
     {
+      "name": "ErrorBoundary",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/error-boundary.tsx",
+      "summary": "An error boundary whose fallback wears the theme, and that fallback on its own.",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "ErrorFallback",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/error-boundary.tsx",
+      "summary": "An error boundary whose fallback wears the theme, and that fallback on its own.",
+      "props": [
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "Default: \"Something went wrong\", translatable as `hozo.errorBoundary.title`.",
+          "kind": "prop"
+        },
+        {
+          "name": "message",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "What happened and what to do next.",
+          "kind": "prop"
+        },
+        {
+          "name": "retryLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The reset button's text.",
+          "kind": "prop"
+        },
+        {
+          "name": "actions",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "More actions, after \"Try again\": a link home, a way to contact support.",
+          "kind": "prop"
+        },
+        {
+          "name": "details",
+          "optional": true,
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows what was thrown under the message.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Field",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
