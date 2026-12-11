@@ -158,6 +158,13 @@ export const Appearance = {
   },
 }
 
+// React Native's hook over the same store, so `__hozoSetColorScheme`
+// re-renders a component that reads it, as a device's setting change does.
+const subscribeAppearance = (onChange) => Appearance.addChangeListener(onChange).remove
+export function useColorScheme() {
+  return useSyncExternalStore(subscribeAppearance, () => colorScheme)
+}
+
 // Everything off, which is what a device reports until a user turns one
 // on. The queries resolve asynchronously on the real platform, so the
 // runtime starts at `false` and corrects itself; these return the same

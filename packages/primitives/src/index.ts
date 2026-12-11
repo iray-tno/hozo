@@ -9,6 +9,13 @@ export {
   type HozoFlatListRenderInfo,
   type HozoFlatListRenderInfo as FlatListRenderInfo,
 } from './flat-list.ts'
+export {
+  defaultErrorBoundaryLabels,
+  ErrorBoundary,
+  type ErrorBoundaryLabels,
+  type ErrorBoundaryProps,
+  type FallbackProps,
+} from './error-boundary.tsx'
 export { hozoFocusWithinDomProps } from './focus-within-dom.ts'
 export * from './foundation.tsx'
 export { Presence, type PresenceProps } from './presence.tsx'

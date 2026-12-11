@@ -3,6 +3,13 @@ import * as ReactNative from 'react-native'
 import { HozoFlatList } from './flat-list.native.tsx'
 
 export { type HozoDataProps, hozoDataProps } from './data-props.ts'
+export {
+  defaultErrorBoundaryLabels,
+  ErrorBoundary,
+  type ErrorBoundaryLabels,
+  type ErrorBoundaryProps,
+  type FallbackProps,
+} from './error-boundary.native.tsx'
 export * from './foundation.native.tsx'
 
 export type { HozoFlatListLayout, HozoFlatListRenderInfo, HozoScrollEvent } from './index.ts'

@@ -162,7 +162,16 @@ const PACKAGES = {
     keywords: ['react-native', 'compiler', 'rust', 'napi', 'tailwind'],
   },
   core: {
-    exports: { '.': './dist/index.js', './hozo.manifest.json': './hozo.manifest.json' },
+    // `./error-boundary` is a leaf an app imports at its root, so the
+    // boundary exists even when evaluating this package's index throws
+    // (decision 017). One forward serves both platforms: the owner's export
+    // carries the Native condition.
+    exports: {
+      '.': './dist/index.js',
+      './error-boundary': './dist/error-boundary.js',
+      './hozo.manifest.json': './hozo.manifest.json',
+    },
+    noNative: ['./error-boundary'],
     // Core writes no classes, but it depends on @hozo/patterns, which does.
     // The startup capture descends only through packages with a manifest
     // (#2047), so without one an app that installs only @hozo/core never
@@ -176,7 +185,13 @@ const PACKAGES = {
     // `./windowing` is the list's window arithmetic, for a Web component
     // that is its own scroller and cannot be a `FlatList` (#1380). A subpath
     // rather than the entry, which `@hozo/core` re-exports whole.
-    exports: { '.': './dist/index.js', './windowing': './dist/windowing.js' },
+    // `./error-boundary` imports nothing from Hozo, so importing it alone
+    // evaluates none of Hozo (decision 017).
+    exports: {
+      '.': './dist/index.js',
+      './error-boundary': './dist/error-boundary.js',
+      './windowing': './dist/windowing.js',
+    },
     noNative: ['./windowing'],
     native: true,
     keywords: ['react-native', 'react', 'primitives', 'components', 'universal'],
