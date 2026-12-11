@@ -47,11 +47,42 @@ export async function auditComponentPage(page, { name, url, exercise }) {
       url,
       consoleErrors: [...errors],
       requests: requests.snapshot(),
+      // Most exercises end in a wait on focus or on a popup. A timeout says
+      // only that the wait ran out; these say what the page held instead
+      // (#2708).
+      page: await pageState(page),
     }
     throw failure
   } finally {
     requests.stop()
     page.off('pageerror', onError)
     page.off('console', onConsole)
+  }
+}
+
+/** Where focus is, and which popups are open, when an exercise gives up. */
+async function pageState(page) {
+  try {
+    return await page.evaluate(() => {
+      const describe = (node) =>
+        node
+          ? {
+              tag: node.tagName.toLowerCase(),
+              role: node.getAttribute('role'),
+              name: node.getAttribute('aria-label') ?? node.textContent?.trim().slice(0, 80),
+            }
+          : null
+      const active = document.activeElement
+      return {
+        focus: active === document.body ? 'body' : describe(active),
+        popups: [
+          ...document.querySelectorAll(
+            '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="tooltip"]',
+          ),
+        ].map(describe),
+      }
+    })
+  } catch (error) {
+    return { unavailable: String(error) }
   }
 }
