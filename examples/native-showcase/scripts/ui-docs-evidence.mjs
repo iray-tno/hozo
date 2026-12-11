@@ -60,6 +60,16 @@ export const UI_LANDSCAPE_OVERLAY_SCENES = UI_OVERLAY_SCENES.filter(({ name }) =
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 export const uiOverlayStoryId = (name) => `ui-open-overlays--${kebab(name)}`
 
+// The `UI/Failures` stories (`src/UiFailures.stories.tsx`): an ErrorBoundary
+// that has caught, drawing @hozo/ui's themed fallback, and one whose fallback
+// threw too, drawing the bare one. Each waits for a message only its fallback
+// shows; the themed title is a prefix of STORYBOOK_FAILURE, so not the title.
+export const UI_FAILURE_SCENES = [
+  { name: 'Themed', ready: 'This part of the app hit an error it could not recover from.' },
+  { name: 'Bare', ready: 'Bare fallback, after the fallback threw' },
+]
+export const uiFailureStoryId = (name) => `ui-failures--${kebab(name)}`
+
 /** What Storybook's own boundary shows when a story throws past ours. */
 export const STORYBOOK_FAILURE = 'Something went wrong rendering your story'
 
@@ -93,6 +103,7 @@ export async function exerciseUiDocs(
     states = [],
     overlays = [],
     landscape = [],
+    failures = [],
   } = {},
 ) {
   const manifest = {
@@ -103,6 +114,7 @@ export async function exerciseUiDocs(
     states: {},
     overlays: {},
     landscape: {},
+    failures: {},
   }
   let deviceFailure
   const requireDevice = () => {
@@ -172,11 +184,16 @@ export async function exerciseUiDocs(
   for (const scene of states) await visitState(scene)
   // The open overlays, last and under their own key. Images are
   // `overlay-<name>.png`.
-  const visitOverlay = async ({ name, ready }, key = 'overlays', prefix = 'overlay') => {
+  const visitOverlay = async (
+    { name, ready },
+    key = 'overlays',
+    prefix = 'overlay',
+    storyId = uiOverlayStoryId,
+  ) => {
     const image = `${prefix}-${kebab(name)}`
     try {
       requireDevice()
-      device.open(uiOverlayStoryId(name))
+      device.open(storyId(name))
       const seen = await device.waitForEither([STORYBOOK_FAILURE, ready], timeout)
       await device.settle()
       device.capture(image)
@@ -193,6 +210,10 @@ export async function exerciseUiDocs(
     }
   }
   for (const overlay of overlays) await visitOverlay(overlay)
+  // The caught errors, under their own key. Images are `failure-<name>.png`.
+  // Upright, before the landscape turn.
+  for (const failure of failures)
+    await visitOverlay(failure, 'failures', 'failure', uiFailureStoryId)
   // The same overlays turned sideways, under their own key. Images are
   // `landscape-<name>.png`. Turned back afterwards whatever happened, so a
   // walk that goes on is upright. A failed turn is recorded like a scene that

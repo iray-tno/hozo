@@ -4,12 +4,16 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { hozoMessages } from '../../../packages/behaviors/src/i18n.ts'
 import {
   exerciseUiDocs,
+  STORYBOOK_FAILURE,
+  UI_FAILURE_SCENES,
   UI_LANDSCAPE_OVERLAY_SCENES,
   UI_OVERLAY_SCENES,
   UI_STATE_SCENES,
   uiDocStoryId,
+  uiFailureStoryId,
   uiOverlayStoryId,
   uiStateStoryId,
 } from './ui-docs-evidence.mjs'
@@ -330,6 +334,48 @@ test('the open overlays the walk captures are the stories UiOverlays exports, wa
   assert.match(stories, /title: 'UI\/Open overlays'/, 'the story ids assume this title')
   for (const { ready } of UI_OVERLAY_SCENES) assert.ok(stories.includes(`'${ready}'`), ready)
   assert.equal(uiOverlayStoryId('BottomSheet'), 'ui-open-overlays--bottom-sheet')
+})
+
+test('the caught errors the walk captures are the stories UiFailures exports, waiting for their own fallback', () => {
+  const stories = readFileSync(join(root, 'src/UiFailures.stories.tsx'), 'utf8')
+  const exported = [...stories.matchAll(/^export const (\w+): Story/gm)].map((m) => m[1])
+  assert.deepEqual(
+    exported,
+    UI_FAILURE_SCENES.map((scene) => scene.name),
+  )
+  assert.match(stories, /title: 'UI\/Failures'/, 'the story ids assume this title')
+  const [themed, bare] = UI_FAILURE_SCENES
+  // The themed fallback's text is @hozo/ui's default, not the story's; the
+  // bare one's is the story's own, and neither is Storybook's failure.
+  assert.equal(themed.ready, hozoMessages['hozo.errorBoundary.message'])
+  assert.ok(stories.includes(`'${bare.ready}'`), bare.ready)
+  assert.ok(
+    !stories.includes(`'${themed.ready}'`),
+    'the themed story must not draw its own wait text',
+  )
+  for (const { ready } of UI_FAILURE_SCENES) assert.ok(!STORYBOOK_FAILURE.includes(ready), ready)
+  assert.equal(uiFailureStoryId('Themed'), 'ui-failures--themed')
+})
+
+test('caught errors are walked under their own key, after the overlays', async () => {
+  const output = mkdtempSync(join(tmpdir(), 'ui-docs-'))
+  const opened = []
+  const manifest = await exerciseUiDocs(
+    {
+      open: (id) => opened.push(id),
+      waitForEither: async (labels) =>
+        labels.includes(UI_FAILURE_SCENES[1].ready) ? STORYBOOK_FAILURE : labels.at(-1),
+      settle: async () => {},
+      capture: () => {},
+    },
+    output,
+    { pages: ['button'], overlays: [UI_OVERLAY_SCENES[0]], failures: UI_FAILURE_SCENES },
+  )
+  assert.deepEqual(opened.slice(-2), ['ui-failures--themed', 'ui-failures--bare'])
+  assert.deepEqual(manifest.failures, {
+    Themed: { status: 'ok', image: 'failure-themed.png' },
+    Bare: { status: 'failed', image: 'failure-bare.png' },
+  })
 })
 
 test('landscape overlays are shot turned, then the device is turned back, or are skipped without a way to turn it', async () => {

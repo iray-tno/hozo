@@ -29,7 +29,12 @@ import { iosSvgEvidence, iosSvgRegion, readIosScenario } from './ios-svg-filter-
 import { waitForIosControl } from './ios-ui-wait.mjs'
 import { observeStoryRoute } from './story-route-evidence.mjs'
 import { exerciseSvgFilters } from './svg-filter-evidence.mjs'
-import { exerciseUiDocs, UI_OVERLAY_SCENES, UI_STATE_SCENES } from './ui-docs-evidence.mjs'
+import {
+  exerciseUiDocs,
+  UI_FAILURE_SCENES,
+  UI_OVERLAY_SCENES,
+  UI_STATE_SCENES,
+} from './ui-docs-evidence.mjs'
 import {
   exerciseVideo,
   exerciseVideoPoster,
@@ -367,7 +372,12 @@ try {
         capture: (name) => screenshot(name, false),
       },
       output,
-      { platform: 'ios', states: UI_STATE_SCENES, overlays: UI_OVERLAY_SCENES },
+      {
+        platform: 'ios',
+        states: UI_STATE_SCENES,
+        overlays: UI_OVERLAY_SCENES,
+        failures: UI_FAILURE_SCENES,
+      },
     )
   } else if (evidence.scenario === 'svg-filters') {
     await svgFilters()
