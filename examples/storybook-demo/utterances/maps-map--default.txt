@@ -1,4 +1,8 @@
 region, Bike stations in town
+group
+Toggle attribution
+link, MapLibre
+end of group
 list, Stations
 listitem, level 1, position 1, set size 4
 button, Market Square, 12 bikes
