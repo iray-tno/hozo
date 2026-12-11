@@ -64,13 +64,14 @@ const fixture = `
             { type: 'searchParam', match: '/tiles/', name: 'key', value: 'abc' },
             { type: 'header', match: '/tiles/', name: 'X-Hozo-Test', value: 'yes' },
           ]}
-          attribution={false}
+          attribution={location.search === '?no-attribution' ? false : undefined}
           onDidFinishLoadingMap={() => window.events.loaded++}
           onPress={(e) => window.events.mapPress.push(e)}
           onRegionDidChange={(e) => window.events.regionDid.push(e)}
         >
           <Camera ref={window.cameraRef} center={center} zoom={2} />
-          <RasterSource id="raster" tiles={[location.origin + '/raw/{z}/{x}/{y}.png']} tileSize={256}>
+          <RasterSource id="raster" tiles={[location.origin + '/raw/{z}/{x}/{y}.png']} tileSize={256}
+            attribution='<a href="/tile-credit">Fixture tile credit</a>'>
             <Layer id="raster-layer" type="raster" paint={{ 'raster-opacity': 0.01 }} />
           </RasterSource>
           <GeoJSONSource
@@ -209,6 +210,9 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
     assert.match(url, /^\/tiles\/\d+\/\d+\/\d+\.png\?key=abc$/)
     assert.equal(header, 'yes')
   }
+  await page.getByRole('link', { name: 'Fixture tile credit', includeHidden: true }).waitFor({
+    state: 'attached',
+  })
 
   // Busy while the style loaded, and not once it had.
   assert.equal(await page.evaluate(() => window.busySeen), true)
@@ -370,6 +374,11 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
   // Unmounting removes the map without errors.
   await page.evaluate(() => window.setMounted(false))
   await page.waitForFunction(() => !document.querySelector('canvas'))
+
+  // Explicit opt-out still works; omitting the option must not opt out.
+  await page.goto(new URL('?no-attribution', page.url()).href)
+  await page.waitForFunction(() => window.events.loaded > 0)
+  assert.equal(await page.locator('.maplibregl-ctrl-attrib').count(), 0)
 
   assert.deepEqual(errors, [])
 })

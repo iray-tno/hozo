@@ -178,7 +178,8 @@ function MapView({
         const map = new maplibre.Map({
           container: element,
           style: initialStyle.current,
-          attributionControl: initialAttribution.current === false ? false : undefined,
+          // Passing undefined replaces MapLibre's default just as false does.
+          ...(initialAttribution.current === false ? { attributionControl: false } : {}),
           locale: { 'Map.Title': initialLabel.current },
           // Read on every request, so a change applies to the next one.
           transformRequest: (url) => {
