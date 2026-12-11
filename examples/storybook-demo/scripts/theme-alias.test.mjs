@@ -97,39 +97,55 @@ test('theme aliases match Tailwind root and descendant scopes on every Web emiss
         for (const output of outputs) {
           assert.doesNotMatch(output.css, /--color-unused/)
           for (const first of [true, false]) {
-            const document = (css, classes) =>
+            const frameHtml = (css, classes) =>
               `${(first ? [`<style>${css}</style>`, '<style id="runtime"></style>'] : ['<style id="runtime"></style>', `<style>${css}</style>`]).join('')}
                 <section id="scope"><div id="probe" class="${classes}">Color</div></section>`
-            // Separate documents keep Tailwind's declarations from supplying
-            // a missing dependency in the Hozo-only theme setup.
-            await page.setContent('<iframe id="oracle"></iframe><iframe id="actual"></iframe>')
-            for (const [id, html] of [
-              ['oracle', document(oracleCss, name)],
-              ['actual', document(output.css, output.classes)],
-            ]) {
-              await page.locator(`#${id}`).evaluate((frame, html) => {
-                frame.srcdoc = html
-              }, html)
-            }
-            const read = (id) =>
-              page
-                .frameLocator(`#${id}`)
-                .locator('#probe')
-                .evaluate((node) => getComputedStyle(node).backgroundColor)
-            for (const [root, scope, layer] of states) {
+            const overrides = states.map(([root, scope, layer]) => {
               const rules = `:root{${root}} #scope{${scope}}`
-              const overrides = layer ? `@layer ${layer}{${rules}}` : rules
-              for (const id of ['oracle', 'actual']) {
-                await page
-                  .frameLocator(`#${id}`)
-                  .locator('#runtime')
-                  .evaluate((node, css) => {
-                    node.textContent = css
-                  }, overrides)
-              }
-              const expected = await read('oracle')
+              return layer ? `@layer ${layer}{${rules}}` : rules
+            })
+            // Separate documents keep Tailwind's declarations from supplying
+            // a missing dependency in the Hozo-only theme setup. Every state
+            // is read in one round trip: a round trip per write and per read
+            // was 5,760 of them, and they were 129 of the test's 137 seconds
+            // on a Windows machine (#2694).
+            const colours = await page.evaluate(
+              async ({ documents, overrides }) => {
+                document.body.replaceChildren()
+                const frames = await Promise.all(
+                  documents.map(
+                    (html) =>
+                      new Promise((resolve) => {
+                        const frame = document.createElement('iframe')
+                        frame.srcdoc = html
+                        frame.onload = () => resolve(frame.contentDocument)
+                        document.body.append(frame)
+                      }),
+                  ),
+                )
+                // A read before the frame loads would compare two blank
+                // documents and agree; the probe proves both have loaded.
+                for (const frame of frames) {
+                  if (!frame.getElementById('probe'))
+                    throw new Error('a frame read before it loaded')
+                }
+                return overrides.map((css) =>
+                  frames.map((frame) => {
+                    frame.getElementById('runtime').textContent = css
+                    return frame.defaultView.getComputedStyle(frame.getElementById('probe'))
+                      .backgroundColor
+                  }),
+                )
+              },
+              {
+                documents: [frameHtml(oracleCss, name), frameHtml(output.css, output.classes)],
+                overrides,
+              },
+            )
+            for (const [index, [root, scope, layer]] of states.entries()) {
+              const [expected, actual] = colours[index]
               assert.equal(
-                await read('actual'),
+                actual,
                 expected,
                 JSON.stringify({ mode, name, route: output.route, root, scope, layer, first }),
               )

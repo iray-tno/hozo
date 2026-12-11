@@ -880,7 +880,9 @@ test('admitted captured output cannot switch to fallback when the final graph gr
 })
 
 test('a project beyond the owner root budget keeps ordinary output and guards even unimported sources', {
-  timeout: 15000,
+  // 513 files and two builds over them: 2 s in CI, 8-12 s on a Windows
+  // machine, where 15 s left too little room (#2694).
+  timeout: 60000,
 }, async (t) => {
   const f = callerFixture(t)
   const directory = path.join(f.root, 'many')
