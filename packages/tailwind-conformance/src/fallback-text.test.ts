@@ -144,6 +144,10 @@ const NEEDS_MORE_THAN_CHILDREN = new Map([
   ],
   ['HozoI18nProvider', 'A context provider; it renders its children and no text of its own.'],
   ['Presence', 'Takes one element and renders it, never a label of its own.'],
+  [
+    'ErrorBoundary',
+    'Renders its children unchanged until one throws, then a fallback built from host elements only (decision 017); covered by its own tests in @hozo/primitives and error-boundary-native.test.ts.',
+  ],
 ])
 
 /** The ones a label is an ordinary thing to write inside. */

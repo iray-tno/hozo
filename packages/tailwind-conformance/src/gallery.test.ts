@@ -56,6 +56,10 @@ const NOT_ON_THE_SCREEN = new Map([
   ],
   ['CodeClipboardProvider', 'Clipboard context provider, not a census host.'],
   [
+    'ErrorBoundary',
+    'Draws nothing of its own until a child throws, and a census screen that throws on purpose is not a census; its fallback is covered by error-boundary-native.test.ts and its own tests in @hozo/primitives.',
+  ],
+  [
     'Splitter',
     'A size-driven adjustable handle with no testID; covered by the splitter host tests and docs showcase.',
   ],
