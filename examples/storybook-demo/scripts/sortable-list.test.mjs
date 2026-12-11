@@ -186,6 +186,14 @@ test('keyboard, pointer, cancel, refusal and reduced motion in a real browser', 
     assert.equal(slid[3], '')
     await page.mouse.up()
     assert.equal(await order(), 'BCAD')
+    // The dragged handle keeps focus, without the keyboard focus ring.
+    assert.deepEqual(
+      await page.evaluate(() => [
+        document.activeElement?.getAttribute('aria-label'),
+        document.activeElement?.matches(':focus-visible'),
+      ]),
+      ['Reorder A', false],
+    )
 
     // A refused drop leaves the order alone, and the row slides home.
     await page.evaluate(() => {
