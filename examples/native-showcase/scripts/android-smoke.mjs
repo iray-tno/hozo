@@ -211,15 +211,28 @@ async function fullShowcase() {
   assert.equal(pinned.enabled, 'false', 'a row isDisabled refuses must expose a disabled handle')
   const [x, from] = centre(first)
   const [, past] = centre(third)
-  // A slow swipe is a drag: down, a stream of moves, up. Just past the
+  // Press, hold, then move, as a person grabs a handle. The JS responder
+  // claims the touch asynchronously; a finger already moving before that
+  // claim lands is the story ScrollView's to take, and on a loaded emulator
+  // a plain `input swipe` lost that race once in two runs. Just past the
   // third row's centre is where the first row lands third.
-  adb('shell', 'input', 'swipe', String(x), String(from), String(x), String(past + 8), '1200')
-  await waitFor(
-    label(
-      'Order: Install dependencies → Build the packages → Check out the branch → Run the tests → Open a pull request',
-    ),
-    'a drag reorders the list',
-  )
+  const touch = (action, y) =>
+    adb('shell', 'input', 'motionevent', action, String(x), String(Math.round(y)))
+  touch('DOWN', from)
+  await pause(400)
+  for (let step = 1; step <= 8; step++) touch('MOVE', from + ((past + 8 - from) * step) / 8)
+  touch('UP', past + 8)
+  try {
+    await waitFor(
+      label(
+        'Order: Install dependencies → Build the packages → Check out the branch → Run the tests → Open a pull request',
+      ),
+      'a drag reorders the list',
+    )
+  } catch (error) {
+    screenshot('16-reorder-failed')
+    throw error
+  }
   screenshot('16-reordered')
   record('shared sortable list reorders by drag and exposes its pinned row as disabled')
 
