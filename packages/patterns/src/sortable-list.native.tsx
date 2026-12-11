@@ -15,6 +15,7 @@
 //   VoiceOver list them in their actions menu, and a phone has no Space key.
 
 import {
+  hozoTextChildren,
   moveItem,
   type SortableActive,
   type SortableRect,
@@ -383,7 +384,7 @@ export function SortableHandle({
       style={[className ? hozoClasses(className) : undefined, hozoAuthoredStyle(style)]}
       {...drag.handlers}
     >
-      {children}
+      {hozoTextChildren(children)}
     </View>
   )
 }

@@ -73,6 +73,8 @@ const PATTERN_FILES: Record<string, string> = {
   Combobox: 'combobox',
   Listbox: 'listbox',
   Pagination: 'pagination',
+  SortableList: 'sortable-list',
+  SortableHandle: 'sortable-list',
 }
 const FORM_FILES: Record<string, string> = {
   FileDropzone: 'file-dropzone',
@@ -114,6 +116,14 @@ const CASES: Record<string, () => unknown> = {
   'patterns/tabs:content': () =>
     react.createElement(patterns.Tabs, { tabs: [{ label: 'x', content: LABEL }] }),
   'patterns/toggle:children': () => react.createElement(patterns.Checkbox, null, LABEL),
+  'patterns/sortable-list:children': () =>
+    react.createElement(patterns.SortableList, {
+      items: ['a'],
+      keyExtractor: (item: string) => item,
+      itemLabel: (item: string) => item,
+      onReorder: () => {},
+      renderItem: () => react.createElement(patterns.SortableHandle, null, LABEL),
+    }),
   'patterns/tooltip:content': () =>
     react.createElement(patterns.Tooltip, { content: LABEL, defaultOpen: true }, 'Trigger'),
   'patterns/avatar:fallback': () => react.createElement(patterns.Avatar, { fallback: LABEL }),
