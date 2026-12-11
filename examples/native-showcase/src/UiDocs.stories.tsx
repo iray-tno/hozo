@@ -10,49 +10,35 @@
 // it must take down only its own story -- not the Storybook every other
 // scenario drives. A render error is caught and shown in place for the same
 // reason, so the screenshot shows the failure.
+//
+// The boundaries are `@hozo/ui`'s, which this file used to write by hand
+// (decision 017 cites that one). Its fallback is still this file's own: the
+// driver looks for the `UI docs <page> failed` label, and the screenshot
+// should say what was thrown.
 
-import { Text, View } from '@hozo/core'
+import { describeError, type FallbackProps, Text, View } from '@hozo/core'
+import { ErrorBoundary } from '@hozo/ui'
 import type { Meta, StoryObj } from '@storybook/react-native'
-import { Component, type ComponentType, type ReactNode } from 'react'
+import type { ComponentType, ErrorInfo } from 'react'
 
-/** What was thrown, as text: not every throw is an `Error`. */
-const describe = (thrown: unknown) =>
-  thrown instanceof Error ? `${thrown.name}: ${thrown.message}` : String(thrown)
-
-class Caught extends Component<
-  { page: string; children: ReactNode },
-  { thrown?: { value: unknown } }
-> {
-  state: { thrown?: { value: unknown } } = {}
-  static getDerivedStateFromError(value: unknown) {
-    return { thrown: { value } }
-  }
-  componentDidCatch(value: unknown) {
-    // One line the driver collects from logcat, with the stack the screen
-    // has no room for.
-    console.error(
-      `[hozo-ui-docs] ${this.props.page}: ${describe(value)}`,
-      value instanceof Error ? value.stack : '',
-    )
-  }
-  render() {
-    if (!this.state.thrown) return this.props.children
-    return <Failure page={this.props.page} thrown={this.state.thrown.value} />
-  }
-}
-
-// A function component, not the boundary's own `render`: the Native
-// compiler puts the dark-mode hook a themed class needs at the top of the
-// enclosing function, and inside a class's `render` that is an invalid hook
-// call (#1183) -- which is what every story here threw on the first device
-// run.
-function Failure({ page, thrown }: { page: string; thrown: unknown }) {
+function Failure({ page, error }: { page: string } & Pick<FallbackProps, 'error'>) {
   return (
     <Text accessibilityLabel={`UI docs ${page} failed`} className="text-sm text-hozo-danger-text">
-      {`This demo failed on React Native: ${describe(thrown)}`}
+      {`This demo failed on React Native: ${describeError(error).message}`}
     </Text>
   )
 }
+
+/**
+ * One line the driver collects from logcat, with the stack the screen has no
+ * room for. On the outer boundary only: it also sees what the inner one
+ * catches, so a reporter on both would log each failure twice.
+ */
+const report = (page: string) => (error: unknown, info: ErrorInfo) =>
+  console.error(
+    `[hozo-ui-docs] ${page}: ${describeError(error).message}`,
+    describeError(error).stack ?? info.componentStack ?? '',
+  )
 
 function Load({ load }: { load: () => ComponentType }) {
   const Demo = load()
@@ -68,9 +54,12 @@ function Preview({ page, load }: { page: string; load: () => ComponentType }) {
   // not left to Storybook's own boundary, which says only that something
   // went wrong.
   return (
-    <Caught page={page}>
+    <ErrorBoundary
+      onError={report(page)}
+      fallback={({ error }) => <Failure page={page} error={error} />}
+    >
       <Surface page={page} load={load} />
-    </Caught>
+    </ErrorBoundary>
   )
 }
 
@@ -78,9 +67,9 @@ function Surface({ page, load }: { page: string; load: () => ComponentType }) {
   return (
     <View className="flex-1 items-start bg-hozo-surface p-6 text-hozo-text">
       <View className="w-full items-start">
-        <Caught page={page}>
+        <ErrorBoundary fallback={({ error }) => <Failure page={page} error={error} />}>
           <Load load={load} />
-        </Caught>
+        </ErrorBoundary>
       </View>
       {/* Its own one-point element, accessible so both platforms report it:
           iOS lists no label on a box that is not an accessibility element,

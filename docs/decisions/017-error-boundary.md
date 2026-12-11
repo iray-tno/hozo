@@ -78,8 +78,8 @@ Hozo app has a trap that is Hozo's, not React's:
     ([#1183](https://github.com/iray-tno/hozo/issues/1183), fixed in #1184).
   - The boundary failed because of Hozo itself, which is exactly the failure
     a boundary exists to contain.
-  - The file still keeps its fallback in a separate function component
-    because of it.
+  - The file kept its fallback in a separate function component because of
+    it, until it moved to this `ErrorBoundary`.
 - **A downstream app reached the same conclusion on its own.** Envarly
   (Hozo 0.7.0, Web through Tauri) keeps its 71-line `ErrorBoundary` as plain
   DOM with inline styles on purpose, so that it survives a Hozo failure.
