@@ -66,7 +66,8 @@ export interface BareFallbackProps extends FallbackProps {
 
 /** What was thrown, as text: not every throw is an `Error`. */
 export function describeError(error: unknown): { message: string; stack?: string } {
-  if (error instanceof Error) return { message: `${error.name}: ${error.message}`, stack: error.stack }
+  if (error instanceof Error)
+    return { message: `${error.name}: ${error.message}`, stack: error.stack }
   try {
     return { message: String(error) }
   } catch {
@@ -76,18 +77,26 @@ export function describeError(error: unknown): { message: string; stack?: string
 }
 
 function changed(before: readonly unknown[] = [], after: readonly unknown[] = []) {
-  return before.length !== after.length || before.some((key, index) => !Object.is(key, after[index]))
+  return (
+    before.length !== after.length || before.some((key, index) => !Object.is(key, after[index]))
+  )
 }
 
 // The caller's fallback, rendered as a component of its own so that a
 // render function that throws is caught by `Guard`, not by the boundary that
 // is already showing it.
-function Invoke({ render, props }: { render: (props: FallbackProps) => ReactNode; props: FallbackProps }) {
+function Invoke({
+  render,
+  props,
+}: {
+  render: (props: FallbackProps) => ReactNode
+  props: FallbackProps
+}) {
   return render(props)
 }
 
 /** The second stage: if the caller's fallback throws, the bare one replaces it. */
-class Guard extends Component<{ bare: ReactNode; children: ReactNode }, { failed: boolean }> {
+class Guard extends Component<{ bare: ReactNode; children?: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
@@ -97,16 +106,20 @@ class Guard extends Component<{ bare: ReactNode; children: ReactNode }, { failed
   }
 }
 
-interface State {
+/** What a boundary remembers: what it caught, if anything. */
+export interface ErrorBoundaryState {
   caught?: { error: unknown }
 }
 
 /** One boundary class per platform, around that platform's bare fallback. */
-export function createErrorBoundary(Bare: ComponentType<BareFallbackProps>, development: () => boolean) {
-  return class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
-    state: State = {}
+export function createErrorBoundary(
+  Bare: ComponentType<BareFallbackProps>,
+  development: () => boolean,
+) {
+  return class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+    state: ErrorBoundaryState = {}
 
-    static getDerivedStateFromError(error: unknown): State {
+    static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
       return { caught: { error } }
     }
 
@@ -114,11 +127,15 @@ export function createErrorBoundary(Bare: ComponentType<BareFallbackProps>, deve
       this.props.onError?.(error, info)
     }
 
-    componentDidUpdate(previous: ErrorBoundaryProps, previousState: State) {
+    componentDidUpdate(previous: ErrorBoundaryProps, previousState: ErrorBoundaryState) {
       // Only a boundary that had already caught before this update resets:
       // the update that catches can carry changed keys too, and resetting
       // then would throw again at once.
-      if (this.state.caught && previousState.caught && changed(previous.resetKeys, this.props.resetKeys)) {
+      if (
+        this.state.caught &&
+        previousState.caught &&
+        changed(previous.resetKeys, this.props.resetKeys)
+      ) {
         this.reset('keys')
       }
     }
@@ -142,7 +159,9 @@ export function createErrorBoundary(Bare: ComponentType<BareFallbackProps>, deve
       return createElement(
         Guard,
         { bare },
-        typeof fallback === 'function' ? createElement(Invoke, { render: fallback, props }) : fallback,
+        typeof fallback === 'function'
+          ? createElement(Invoke, { render: fallback, props })
+          : fallback,
       )
     }
   }

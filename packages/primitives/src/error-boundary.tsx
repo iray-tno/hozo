@@ -3,13 +3,17 @@
 // split component writes the DOM (decision 010); the shared part does not.
 
 import { type CSSProperties, useEffect, useRef } from 'react'
-import { type BareFallbackProps, createErrorBoundary, describeError } from './error-boundary-base.tsx'
+import {
+  type BareFallbackProps,
+  createErrorBoundary,
+  describeError,
+} from './error-boundary-base.tsx'
 
 export {
+  defaultErrorBoundaryLabels,
   type ErrorBoundaryLabels,
   type ErrorBoundaryProps,
   type FallbackProps,
-  defaultErrorBoundaryLabels,
 } from './error-boundary-base.tsx'
 
 // System colours follow the page's light or dark scheme without a theme.
@@ -32,7 +36,12 @@ const stack: CSSProperties = {
   whiteSpace: 'pre-wrap',
   fontSize: '0.8125rem',
 }
-const actions: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '1rem' }
+const actions: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: '0.5rem',
+  marginTop: '1rem',
+}
 const action: CSSProperties = { minHeight: '2.75rem', padding: '0 1rem', font: 'inherit' }
 
 /**

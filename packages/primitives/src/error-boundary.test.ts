@@ -23,8 +23,9 @@ interface Rendered {
 }
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const source = (name: string) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8')
-const specifiers = (text: string) => [...text.matchAll(/\bfrom '([^']+)'/g)].map((match) => match[1])
+const source = (name: string) => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8')
+const specifiers = (text: string) =>
+  [...text.matchAll(/\bfrom '([^']+)'/g)].map((match) => match[1] ?? '')
 
 test('the boundary imports React and the host only, nothing from Hozo (decision 017)', () => {
   // The last fallback has to survive a failure in Hozo itself: the engine,
@@ -77,7 +78,11 @@ test('a render error shows the bare fallback and reaches onError once', async (t
   broken = true
   const caught: unknown[] = []
   const out = await render(
-    createElement(ErrorBoundary, { onError: (error) => caught.push(error) }, createElement(Sometimes)),
+    createElement(
+      ErrorBoundary,
+      { onError: (error) => caught.push(error) },
+      createElement(Sometimes),
+    ),
   )
   const tree = out.toJSON()
   assert.equal((tree as Node).props.role, 'alert')
@@ -85,10 +90,21 @@ test('a render error shows the bare fallback and reaches onError once', async (t
   assert.equal(find(tree, 'h1')?.props.tabIndex, -1)
   assert.equal(caught.length, 1)
   assert.equal((caught[0] as Error).message, 'boom')
-  // Both actions are real buttons.
+  // Both actions are real buttons, and neither submits a form it sits in.
+  const buttons: Node[] = []
+  const collect = (node: Node | Node[] | string | null) => {
+    if (node == null || typeof node === 'string') return
+    if (Array.isArray(node)) return node.forEach(collect)
+    if (node.type === 'button') buttons.push(node)
+    node.children?.forEach(collect)
+  }
+  collect(tree)
   assert.deepEqual(
-    [...JSON.stringify(tree).matchAll(/"type":"button"/g)].length,
-    2,
+    buttons.map((button) => [text(button), button.props.type]),
+    [
+      ['Try again', 'button'],
+      ['Reload', 'button'],
+    ],
   )
 })
 
@@ -117,7 +133,7 @@ test("a caller's fallback gets the error and a reset that renders the children a
   assert.deepEqual(resets, ['reset'])
 })
 
-test("a fallback that throws too is replaced by the bare one, not by a blank", async (t) => {
+test('a fallback that throws too is replaced by the bare one, not by a blank', async (t) => {
   t.mock.method(console, 'error', () => {})
   broken = true
   const out = await render(
@@ -157,7 +173,9 @@ test('changed resetKeys reset a boundary that had caught', async (t) => {
 test('details and labels: the stack only when asked, and every string replaceable', async (t) => {
   t.mock.method(console, 'error', () => {})
   broken = true
-  const hidden = await render(createElement(ErrorBoundary, { details: false }, createElement(Sometimes)))
+  const hidden = await render(
+    createElement(ErrorBoundary, { details: false }, createElement(Sometimes)),
+  )
   assert.equal(find(hidden.toJSON(), 'pre'), undefined)
   const shown = await render(
     createElement(

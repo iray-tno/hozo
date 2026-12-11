@@ -47,8 +47,7 @@ function render(props: Record<string, unknown>) {
 const texts = (root: { root: { findAll: (match: (node: Tree) => boolean) => Tree[] } }) =>
   root.root
     .findAll((node: Tree) => node.type === 'Text')
-    .map((node: Tree) => (node.props.children as unknown[] | string | undefined) ?? '')
-    .flat()
+    .flatMap((node: Tree) => (node.props.children as unknown[] | string | undefined) ?? '')
     .filter((child: unknown) => typeof child === 'string')
 
 test('the bare fallback is an announced alert with a header and a Try again button', () => {
@@ -77,9 +76,7 @@ test('Try again renders the children again', () => {
   console.error = () => {}
   try {
     renderer.act(() => {
-      root?.root
-        .find((node: Tree) => node.type === 'Pressable')
-        .props.onPress()
+      root?.root.find((node: Tree) => node.type === 'Pressable').props.onPress()
     })
   } finally {
     console.error = error

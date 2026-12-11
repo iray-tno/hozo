@@ -12,13 +12,17 @@ import {
   useColorScheme,
   View,
 } from 'react-native'
-import { type BareFallbackProps, createErrorBoundary, describeError } from './error-boundary-base.tsx'
+import {
+  type BareFallbackProps,
+  createErrorBoundary,
+  describeError,
+} from './error-boundary-base.tsx'
 
 export {
+  defaultErrorBoundaryLabels,
   type ErrorBoundaryLabels,
   type ErrorBoundaryProps,
   type FallbackProps,
-  defaultErrorBoundaryLabels,
 } from './error-boundary-base.tsx'
 
 const styles = StyleSheet.create({
