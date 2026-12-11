@@ -61,6 +61,7 @@ test('component audit retains network failures and the original failed verdict b
     assert.equal(failure.code, 'ERR_ASSERTION')
     assert.match(failure.message, /broken: the page logged errors/)
     assert.ok(failure.diagnostics.consoleErrors.length >= 2)
+    assert.deepEqual(failure.diagnostics.page.popups, [])
     assert.deepEqual(
       failure.diagnostics.requests.failed.map(({ url, method, resourceType, error }) => ({
         url,
@@ -124,6 +125,13 @@ test('component audit retains network failures and the original failed verdict b
               fetch('/slow').catch(() => {})
             }),
           ])
+          await page.getByRole('button', { name: 'Run' }).focus()
+          await page.evaluate(() => {
+            const menu = document.createElement('div')
+            menu.setAttribute('role', 'menu')
+            menu.setAttribute('aria-label', 'Actions')
+            document.body.append(menu)
+          })
           // What the exercise saw when it gave up survives beside the
           // page's own diagnostics (#1603).
           sentinel.diagnostics = { state: { chosen: ['Chosen: #ef4444'] } }
@@ -135,6 +143,11 @@ test('component audit retains network failures and the original failed verdict b
         assert.deepEqual(error.diagnostics.state, { chosen: ['Chosen: #ef4444'] })
         assert.equal(error.diagnostics.requests.pending[0].url, `${base}/slow`)
         assert.ok(error.diagnostics.requests.pending[0].elapsedMs >= 0)
+        // Where focus was, and what was open, when it gave up (#2708).
+        assert.deepEqual(error.diagnostics.page, {
+          focus: { tag: 'button', role: null, name: 'Run' },
+          popups: [{ tag: 'div', role: 'menu', name: 'Actions' }],
+        })
         return true
       },
     )

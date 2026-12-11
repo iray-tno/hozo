@@ -386,6 +386,9 @@ const pages = {
     await open.focus()
     await page.keyboard.press('Shift+F10')
     await menu.waitFor()
+    // As from the pointer: Escape is the menu's only once focus is in it,
+    // and focus moves there after the popup is positioned, not with it.
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Copy number')
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Open invoice')
     assert.equal(await menu.count(), 0, 'context-menu: Escape left the menu open')
