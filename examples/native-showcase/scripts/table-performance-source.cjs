@@ -21,8 +21,11 @@ function instrumentTableSource(source) {
     '      tablePerformanceProbe.measure(key)\n      measured.current.set(key, { column, width })',
   )
   replace(
-    '  let column = 0\n  return ('.replaceAll('\n', source.includes('\r\n') ? '\r\n' : '\n'),
-    '  useLayoutEffect(() => tablePerformanceProbe.row(), [])\n  let column = 0\n  return (',
+    '  let column = 0\n  const press = onPress'.replaceAll(
+      '\n',
+      source.includes('\r\n') ? '\r\n' : '\n',
+    ),
+    '  useLayoutEffect(() => tablePerformanceProbe.row(), [])\n  let column = 0\n  const press = onPress',
   )
   const hash = createHash('sha256').update(source).digest('hex')
   return { hash, output }

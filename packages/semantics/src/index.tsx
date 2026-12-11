@@ -1,6 +1,6 @@
 import { useHozoMessage } from '@hozo/behaviors'
 import { hozoRowPress, hozoViewBase, hozoViewClassName } from '@hozo/engine'
-import { type HozoDataProps, hozoDataProps } from '@hozo/primitives'
+import { type HozoDataProps, hozoDataProps, hozoFocusWithinDomProps } from '@hozo/primitives'
 import type { CSSProperties, MouseEvent, ReactNode, Ref } from 'react'
 import { meterGauge } from './meter-gauge.ts'
 
@@ -23,6 +23,12 @@ export interface SemanticsUniversalProps extends HozoDataProps {
    * `setNodeRef`, roving focus, or scrolling a row into view (#2500).
    */
   ref?: Ref<HTMLElement>
+  /**
+   * Called with `true` when focus moves into this element or anything inside
+   * it, and `false` when it leaves; moving between two fields inside says
+   * nothing (#2686). `View`'s prop, on every container.
+   */
+  onFocusWithinChange?: (focused: boolean) => void
 }
 
 export interface TimeProps extends SemanticsUniversalProps {
@@ -40,6 +46,7 @@ function domProps(props: Omit<SemanticsUniversalProps, 'style' | 'className' | '
     'aria-label': props['aria-label'] ?? props.accessibilityLabel,
     'aria-description': props.accessibilityHint,
     'aria-hidden': props['aria-hidden'],
+    ...hozoFocusWithinDomProps(props.onFocusWithinChange),
     ...hozoDataProps(props),
   }
 }

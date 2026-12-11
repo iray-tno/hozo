@@ -42,6 +42,14 @@ const WEB_ONLY = new Map([
     '@hozo/canvas:renderCanvas2D',
     'The Canvas 2D renderer is a browser implementation detail; Native renders through Skia.',
   ],
+  [
+    '@hozo/primitives:hozoFocusWithinDomProps',
+    'It turns onFocusWithinChange into DOM focus/blur handlers; Native hears focus through HozoFocusWithin, which the compiler places.',
+  ],
+  [
+    '@hozo/core:hozoFocusWithinDomProps',
+    'Re-exported from @hozo/primitives, which is Web-only for the same reason.',
+  ],
 ])
 
 function entryPairs() {

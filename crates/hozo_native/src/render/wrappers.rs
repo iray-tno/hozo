@@ -192,6 +192,33 @@ pub(super) fn host_tag(
     tag
 }
 
+/// A box's `onFocusWithinChange` (#2686), around its children rather than
+/// on the host: React Native's focus events do not bubble, so the callback
+/// rides the subtree store `focus-within:` already counts with, which every
+/// focusable descendant reports to. Renders no native View.
+pub(super) fn focus_within(
+    inner: Rendered,
+    callback: Option<Rendered>,
+    cx: &mut NativeRenderContext<'_>,
+) -> Rendered {
+    let Some(callback) = callback else {
+        return inner;
+    };
+    cx.runtime.need_component("HozoFocusWithin");
+    let mut out = Rendered {
+        text: String::from("<HozoFocusWithin"),
+        copies: inner.copies.as_ref().map(|_| Vec::new()),
+    };
+    if !callback.text.starts_with(' ') {
+        out.text.push(' ');
+    }
+    out.append(callback);
+    out.text.push('>');
+    out.append(inner);
+    out.text.push_str("</HozoFocusWithin>");
+    out
+}
+
 /// Provides the descendant reporting context strictly inside the host's
 /// children so a host's own interaction never feeds into `:has(...)`.
 pub(super) fn subtree_boundary(

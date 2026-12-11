@@ -211,7 +211,46 @@ pub(crate) fn emit(
     let mut caret_group_written = false;
     let key_props = text_input_key_props(node, tag, is_hozo_component, source);
     let mut key_props_written = false;
+    let focus_within = node
+        .focus_within_change()
+        .filter(|_| !is_hozo_component)
+        .map(|prop| prop.span);
     for prop in &node.props.passthrough {
+        // A box's `onFocusWithinChange` is its `focus` and `blur`, which
+        // React bubbles: one translation for the named prop, a spread and
+        // the uncompiled View (#2686). The author's own `onFocus` and
+        // `onBlur` go into the same call, since a second `onFocus` here
+        // would replace the one it returns.
+        if let Some(callback) = focus_within {
+            match prop.name.as_deref() {
+                Some("onFocusWithinChange") => {
+                    let mut entries = vec![format!(
+                        "onFocusWithinChange: ({})",
+                        attribute_value_source(source, callback)
+                    )];
+                    for name in ["onFocus", "onBlur"] {
+                        if let Some(own) = node
+                            .props
+                            .passthrough
+                            .iter()
+                            .find(|prop| prop.name.as_deref() == Some(name))
+                        {
+                            entries.push(format!(
+                                "{name}: ({})",
+                                attribute_value_source(source, own.span)
+                            ));
+                        }
+                    }
+                    attrs.push_str(&format!(
+                        " {{...hozoViewDomProps({{ {} }})}}",
+                        entries.join(", ")
+                    ));
+                    continue;
+                }
+                Some("onFocus" | "onBlur") => continue,
+                _ => {}
+            }
+        }
         // Passed through, React writes these as attributes nothing reads, or
         // warns about a handler. A component such as `HozoPressable` drops
         // them itself.
@@ -385,6 +424,10 @@ pub(crate) fn emit(
                     (" {...hozoImageDomProps(".to_string(), ")}".to_string())
                 }
                 (Primitive::Svg(_), _) => (" {...hozoDomProps(".to_string(), ")}".to_string()),
+                // A row's `onPress` is its row press, as the named prop is.
+                (Primitive::ListItem | Primitive::TableRow, _) => {
+                    (" {...hozoRowDomProps(".to_string(), ")}".to_string())
+                }
                 _ => (" {...hozoViewDomProps(".to_string(), ")}".to_string()),
             };
             // A prop written after the spread overrides it in JSX, but the

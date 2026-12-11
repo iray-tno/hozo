@@ -74,6 +74,23 @@ pub enum Child {
 }
 
 impl Node {
+    /// The `onFocusWithinChange` a box was written with, if it was (#2686).
+    ///
+    /// Neither platform has this as a host prop: the Web backend lowers it
+    /// to the element's `focus`/`blur` handlers and the Native one to a
+    /// subtree store around the children. Only on React Native's boxes,
+    /// where "focus is somewhere inside" is a question worth asking; a
+    /// control is focused itself and already has `onFocus`.
+    pub fn focus_within_change(&self) -> Option<&PassthroughProp> {
+        if !self.primitive.is_view_box() {
+            return None;
+        }
+        self.props
+            .passthrough
+            .iter()
+            .find(|prop| prop.name.as_deref() == Some("onFocusWithinChange"))
+    }
+
     /// Root capture uses the existing slot metadata, only when present. An
     /// optional field on every Node would enlarge ordinary trees too.
     pub fn root_class_evaluation(&self) -> Option<&ClassEvaluation> {

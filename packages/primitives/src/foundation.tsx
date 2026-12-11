@@ -33,6 +33,7 @@ import {
   buttonTriggerProps,
 } from './button-host-attributes.ts'
 import { type HozoDataProps, hozoDataProps } from './data-props.ts'
+import { hozoFocusWithinDomProps } from './focus-within-dom.ts'
 import { HozoLink } from './link.ts'
 import { HozoPressable, type HozoPressableProps } from './pressable.ts'
 import { HozoTextInput, type HozoTextInputProps } from './text-input.ts'
@@ -168,9 +169,34 @@ export interface ViewProps extends UniversalProps, ResponderProps {
   className?: string
   children?: ReactNode
   ref?: Ref<HTMLDivElement>
+  /**
+   * A tab stop for a container that is not a control: a scrollable region a
+   * keyboard user has to reach, for one (#2686). React Native's prop, which
+   * the compiler already writes as `tabIndex`; `false` keeps the element
+   * focusable by script only.
+   */
+  focusable?: boolean
+  /** React Native's other spelling of `focusable`, which wins when both are given. */
+  tabIndex?: 0 | -1
+  /**
+   * Called with `true` when focus moves into this element or anything inside
+   * it, and with `false` when it leaves (#2686). Moving between two fields
+   * inside says nothing: this is `focus-within:` as a value, on both
+   * platforms.
+   */
+  onFocusWithinChange?: (focused: boolean) => void
 }
 
-export function View({ className, children, onLayout, ref, ...universal }: ViewProps) {
+export function View({
+  className,
+  children,
+  onLayout,
+  ref,
+  focusable,
+  tabIndex,
+  onFocusWithinChange,
+  ...universal
+}: ViewProps) {
   const { elementRef, setRef } = useLayoutRef<HTMLDivElement>(onLayout, ref)
   const responder = useResponderDomProps(elementRef, universal)
   return (
@@ -179,6 +205,8 @@ export function View({ className, children, onLayout, ref, ...universal }: ViewP
       <div
         ref={setRef}
         className={hozoViewClassName(className)}
+        tabIndex={tabIndex ?? (focusable === undefined ? undefined : focusable ? 0 : -1)}
+        {...hozoFocusWithinDomProps(onFocusWithinChange)}
         {...universalDomProps(universal)}
         {...responder}
       >

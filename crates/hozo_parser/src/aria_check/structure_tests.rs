@@ -2,7 +2,7 @@ use hozo_ir::DiagnosticCode;
 
 fn codes(element: &str) -> Vec<DiagnosticCode> {
     let source = format!(
-            "import {{ View, Text, Pressable, Button, Heading, ListItem }} from '@hozo/core'\nconst el = {element}\n"
+            "import {{ View, Text, Pressable, Button, Heading, ListItem, Table, TableRow, TableCell }} from '@hozo/core'\nconst el = {element}\n"
         );
     crate::parse_tsx(&source)
         .diagnostics
@@ -117,4 +117,25 @@ fn a_row_press_with_no_control_in_the_row_is_reported() {
     // Carried content may be the control, so nothing is claimed.
     assert!(!codes(r#"<ListItem onPress={go}>{row}</ListItem>"#)
         .contains(&DiagnosticCode::A11yPressWithoutKeyboard));
+}
+
+#[test]
+fn a_table_row_press_is_a_row_press_too() {
+    // #2681: the same contract as a list row. A checkbox in the row is the
+    // keyboard path, so it is not nested in a button and nothing is missing.
+    let with_control = codes(
+        r#"<Table><TableRow onPress={go}><TableCell><Button onPress={toggle}>Pick</Button></TableCell></TableRow></Table>"#,
+    );
+    assert!(
+        !with_control.contains(&DiagnosticCode::A11yInteractiveNesting),
+        "{with_control:?}"
+    );
+    assert!(
+        !with_control.contains(&DiagnosticCode::A11yPressWithoutKeyboard),
+        "{with_control:?}"
+    );
+    assert!(codes(
+        r#"<Table><TableRow onPress={go}><TableCell>Row</TableCell></TableRow></Table>"#
+    )
+    .contains(&DiagnosticCode::A11yPressWithoutKeyboard));
 }

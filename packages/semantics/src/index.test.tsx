@@ -22,6 +22,8 @@ import {
   Search,
   Section,
   Summary,
+  TableCell,
+  TableRow,
   Term,
   TermList,
   Time,
@@ -214,4 +216,62 @@ test('ListItem onPress is a click on the li that skips the controls inside it', 
     global.Element = saved
   }
   assert.equal(pressed, 1)
+})
+
+// #2681: TableRow takes ListItem's row press, and both it and TableCell
+// write their test id and data attributes.
+test('TableRow onPress is a click on the tr that skips the controls inside it', () => {
+  let pressed = 0
+  const row = TableRow({
+    onPress: () => {
+      pressed += 1
+    },
+    testID: 'row',
+    'data-key': 'PATH',
+    children: TableCell({ testID: 'cell', 'data-column': 'name', children: 'PATH' }),
+  }) as ReactElement<{ onClick?: (event: unknown) => void }>
+  const html = renderToStaticMarkup(
+    <table>
+      <tbody>{row}</tbody>
+    </table>,
+  )
+  assert.match(html, /<tr data-testid="row" data-key="PATH">/)
+  assert.match(html, /<td data-testid="cell" data-column="name">PATH<\/td>/)
+  assert.doesNotMatch(html, /role=|tabindex=/i)
+
+  const { onClick } = row.props
+  assert.ok(onClick)
+  const tr = { closest: () => null, contains: () => true }
+  const global = globalThis as { Element?: unknown }
+  const saved = global.Element
+  global.Element = Object
+  try {
+    onClick({ target: tr, currentTarget: tr })
+    const checkbox = { closest: () => checkbox, contains: () => false }
+    onClick({ target: checkbox, currentTarget: tr })
+  } finally {
+    global.Element = saved
+  }
+  assert.equal(pressed, 1)
+})
+
+test('a container hears focus enter and leave it, not move inside it (#2686)', () => {
+  const heard: boolean[] = []
+  const element = Fieldset({
+    onFocusWithinChange: (focused) => heard.push(focused),
+    children: 'fields',
+  }) as ReactElement<{ children: unknown[] }>
+  const fieldset = element.props.children.find(
+    (child) => (child as ReactElement | null)?.type === 'fieldset',
+  ) as ReactElement<{
+    onFocus?: (event: unknown) => void
+    onBlur?: (event: unknown) => void
+  }>
+  const inside = {}
+  const box = { contains: (node: unknown) => node === inside }
+  fieldset.props.onFocus?.({ currentTarget: box, relatedTarget: null })
+  fieldset.props.onBlur?.({ currentTarget: box, relatedTarget: inside })
+  fieldset.props.onBlur?.({ currentTarget: box, relatedTarget: null })
+  assert.deepEqual(heard, [true, false])
+  assert.doesNotMatch(renderToStaticMarkup(element), /focuswithin/i)
 })

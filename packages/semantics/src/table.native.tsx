@@ -13,6 +13,7 @@ import {
   useState,
 } from 'react'
 import {
+  type GestureResponderEvent,
   type LayoutChangeEvent,
   ScrollView,
   type StyleProp,
@@ -266,13 +267,24 @@ export interface HozoTableRowProps {
   testID?: string
   /** Read by the compiler; see `SemanticsNativeProps.className`. */
   className?: string
+  /** The row's View, as the Web half hands over its `<tr>`. */
+  ref?: Ref<ComponentRef<typeof View>>
+  /**
+   * A press anywhere in the row that no control inside it took, as the Web
+   * half and `ListItem`: the row takes the responder, and a `Pressable`
+   * inside is asked first (#2681).
+   */
+  onPress?: (event: GestureResponderEvent) => void
 }
 
 /** `<tr>`: numbers its cells, columns spanned included. */
-export function HozoTableRow({ children, style, testID }: HozoTableRowProps) {
+export function HozoTableRow({ children, style, testID, ref, onPress }: HozoTableRowProps) {
   let column = 0
+  const press = onPress
+    ? { onStartShouldSetResponder: () => true, onResponderRelease: onPress }
+    : undefined
   return (
-    <View style={[ROW, style]} testID={testID}>
+    <View ref={ref} style={[ROW, style]} testID={testID} {...press}>
       {elements(children).map((cell, index) => {
         const at = column
         column += span(cell)

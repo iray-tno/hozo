@@ -61,7 +61,7 @@ TableCell: align?: "end" | "start"; children?: ReactNode
 TableFooter: children?: ReactNode
 TableHead: align?: "end" | "start"; children?: ReactNode
 TableHeader: children?: ReactNode
-TableRow: children?: ReactNode
+TableRow: onPress?: (event: MouseEvent<HTMLTableRowElement, MouseEvent>) => void; children?: ReactNode
 Tabs: tabs: readonly Tab[]; accessibilityLabel?: string; orientation?: "both" | "horizontal" | "vertical"; defaultIndex?: number; index?: number; onIndexChange?: (index: number) => void
 TextArea: accessibilityLabel?: string; accessibilityLabelledBy?: string; value?: string; placeholder?: string; aria-invalid?: boolean; disabled?: boolean; readOnly?: boolean; maxLength?: number; name?: string; defaultValue?: string; id?: string; aria-describedby?: string; aria-required?: boolean; onFocus?: () => void; onBlur?: () => void; onChangeText?: (text: string) => void; autoGrow?: boolean; minRows?: number; maxRows?: number; formatCount?: (remaining: number, maxLength: number) => string; announceRemaining?: number; rows?: number
 TimePicker: accessibilityLabel?: string; value?: CalendarTime; onChange?: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; disabled?: boolean; hour12?: boolean; step?: number; defaultValue?: CalendarTime; hourFieldLabel?: string; minuteFieldLabel?: string; periodFieldLabel?: string; periodLabels?: { am: string; pm: string; }; increaseLabel?: string; decreaseLabel?: string; emptyLabel?: string

@@ -127,17 +127,19 @@ pub(super) fn check_press_without_keyboard(node: &Node, diagnostics: &mut Vec<Di
     });
 }
 
-/// `onPress` on a `ListItem`: the whole row as a pointer and touch target.
+/// `onPress` on a `ListItem` or a `TableRow`: the whole row as a pointer and
+/// touch target.
 ///
 /// A list whose rows each hold a control -- the row's name as a button, a
 /// delete button beside it -- often selects the row on a press anywhere in
 /// it. That press is a convenience for a pointer and a finger: the keyboard
 /// and screen reader path is the control inside, which is why the row
-/// stays a `listitem`, is not put in the tab order, and is not a control
-/// that its own controls would be nested in (#2500). A `Pressable` filling
-/// the row would be all three.
+/// stays a `listitem` (or a table `row`, #2681), is not put in the tab
+/// order, and is not a control that its own controls would be nested in
+/// (#2500). A `Pressable` filling the row would be all three.
 pub(super) fn is_row_press(node: &Node) -> bool {
-    node.primitive == Primitive::ListItem && node.props.on_press.is_some()
+    matches!(node.primitive, Primitive::ListItem | Primitive::TableRow)
+        && node.props.on_press.is_some()
 }
 
 /// The convenience needs the path it is a convenience for.
@@ -158,14 +160,20 @@ fn check_row_press_has_control(node: &Node, diagnostics: &mut Vec<Diagnostic>) {
     if !readable_without_control(node) {
         return;
     }
+    let (name, announced) = if node.primitive == Primitive::TableRow {
+        ("TableRow", "a table row")
+    } else {
+        ("ListItem", "a list item")
+    };
     diagnostics.push(Diagnostic {
         code: DiagnosticCode::A11yPressWithoutKeyboard,
         severity: Severity::Warning,
-        message: "This ListItem's `onPress` answers a pointer or a touch only: the row is not in \
-                  the tab order and announces as a list item, so a keyboard or screen reader \
-                  cannot press it. That is right when a control in the row does the same -- \
-                  this row has none. Put one in the row, or make the row's content a `Button`."
-            .to_string(),
+        message: format!(
+            "This {name}'s `onPress` answers a pointer or a touch only: the row is not in the \
+             tab order and announces as {announced}, so a keyboard or screen reader cannot \
+             press it. That is right when a control in the row does the same -- this row has \
+             none. Put one in the row, or make the row's content a `Button`."
+        ),
         span: node.span,
     });
 }

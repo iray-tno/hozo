@@ -107,12 +107,14 @@ pub(crate) fn on_press_attrs(
                 code: hozo_ir::DiagnosticCode::PropCollidesWithPlatformName,
                 severity: hozo_ir::Severity::Warning,
                 message: format!(
-                    "`onPress` compiles to `{name}` on Web and this element already has one,                      so the `onPress` handler is not used. Keep whichever you meant."
+                    "`onPress` compiles to `{name}` on Web and this element already has one, so the `onPress` handler is not used. Keep whichever you meant."
                 ),
                 span: node.span,
             });
-        } else if node.primitive == Primitive::ListItem && !is_hozo_component {
-            // A row press (#2500): the click is the row's only when no
+        } else if matches!(node.primitive, Primitive::ListItem | Primitive::TableRow)
+            && !is_hozo_component
+        {
+            // A row press (#2500, #2681): the click is the row's only when no
             // control inside it took the press, as the responder decides it
             // on Native. See `hozoRowPress`.
             source_evidence::expression(

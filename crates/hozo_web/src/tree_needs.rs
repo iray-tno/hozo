@@ -231,10 +231,12 @@ pub(super) fn collect_keyframes_into<'a>(node: &'a Node, found: &mut Vec<Require
     }
 }
 
-/// Whether a `ListItem` in this tree takes a row press (#2500), whose
+/// Whether a `ListItem` or `TableRow` in this tree takes a row press (#2500), whose
 /// `onClick` goes through `hozoRowPress`.
 pub(super) fn contains_row_press(node: &Node) -> bool {
-    if node.primitive == Primitive::ListItem && node.props.on_press.is_some() {
+    if matches!(node.primitive, Primitive::ListItem | Primitive::TableRow)
+        && node.props.on_press.is_some()
+    {
         return true;
     }
     node.children.iter().any(|child| match child {

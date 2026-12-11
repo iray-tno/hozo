@@ -1144,6 +1144,7 @@ A small table with a look, over `@hozo/semantics`' table (#2657).
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
+| `onPress?` | `(event: MouseEvent<HTMLTableRowElement, MouseEvent>) => void` | — | A press anywhere in the row that no control inside it took, as `ListItem`'s: a pointer and touch convenience beside the row's own controls, which stay the keyboard and screen reader path. |
 | `children?` | `ReactNode` | — |  |
 
 Styling slots: `className`

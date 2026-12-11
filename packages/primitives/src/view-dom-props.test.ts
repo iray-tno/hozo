@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { Image, Text, View } from './foundation.tsx'
-import { hozoImageDomProps, hozoViewDomProps } from './generated/view-dom-props.ts'
+import { Image, Text, View, type ViewProps } from './foundation.tsx'
+import { hozoImageDomProps, hozoRowDomProps, hozoViewDomProps } from './generated/view-dom-props.ts'
 
 // #1122: a compiled View, Text or Image receives its spread in the
 // primitive's words.
@@ -325,4 +325,56 @@ test('touch feedback and layout hints leave a View or Pressable spread, as uncom
     accessibilityLabel: 'Open',
   }) as Record<string, unknown>
   assert.deepEqual(Object.keys(out), ['aria-label'])
+})
+
+test("a row's spread turns onPress into the row press its named prop compiles to", () => {
+  let pressed = 0
+  const out = hozoRowDomProps({
+    onPress: () => {
+      pressed += 1
+    },
+    testID: 'row',
+  }) as Record<string, unknown>
+  assert.deepEqual(Object.keys(out).sort(), ['data-testid', 'onClick'])
+  const onClick = out.onClick as (event: unknown) => void
+  onClick({ target: null, currentTarget: null })
+  assert.equal(pressed, 1)
+  assert.equal('onClick' in (hozoRowDomProps({ testID: 'row' }) as object), false)
+})
+
+test('focusable makes a View a tab stop, compiled from a spread or not (#2686)', () => {
+  const spread = (props: object) => (hozoViewDomProps(props) as Record<string, unknown>).tabIndex
+  assert.equal(spread({ focusable: true }), 0)
+  assert.equal(spread({ focusable: false }), -1)
+  // The author's own tabIndex in the same spread is the one they meant.
+  assert.equal(spread({ focusable: true, tabIndex: -1 }), -1)
+  assert.equal('focusable' in (hozoViewDomProps({ focusable: true }) as object), false)
+
+  const markup = (props: ViewProps) => renderToStaticMarkup(createElement(View, props))
+  assert.match(markup({ focusable: true }), /tabindex="0"/)
+  assert.match(markup({ focusable: false }), /tabindex="-1"/)
+  assert.match(markup({ focusable: true, tabIndex: -1 }), /tabindex="-1"/)
+  assert.doesNotMatch(markup({}), /tabindex|focusable/)
+})
+
+test('onFocusWithinChange hears focus cross the edge, not move inside (#2686)', () => {
+  const heard: boolean[] = []
+  const own: string[] = []
+  const out = hozoViewDomProps({
+    onFocusWithinChange: (focused: boolean) => heard.push(focused),
+    onFocus: () => own.push('focus'),
+    onBlur: () => own.push('blur'),
+  }) as Record<string, unknown> & Record<'onFocus' | 'onBlur', (event: unknown) => void>
+  assert.equal('onFocusWithinChange' in out, false)
+
+  const first = {}
+  const second = {}
+  const box = { contains: (node: unknown) => node === first || node === second }
+  const at = (relatedTarget: unknown) => ({ currentTarget: box, relatedTarget })
+  out.onFocus(at(null)) // into the first field, from outside the window
+  out.onBlur(at(second)) // first field to the second
+  out.onFocus(at(first))
+  out.onBlur(at({})) // to something outside
+  assert.deepEqual(heard, [true, false])
+  assert.deepEqual(own, ['focus', 'blur', 'focus', 'blur'])
 })
