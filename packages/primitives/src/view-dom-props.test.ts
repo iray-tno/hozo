@@ -342,6 +342,28 @@ test("a row's spread turns onPress into the row press its named prop compiles to
   assert.equal('onClick' in (hozoRowDomProps({ testID: 'row' }) as object), false)
 })
 
+test("a row's spread holding onPress and onClick keeps onClick, as the named pair does (#2687)", (t) => {
+  const warn = t.mock.method(console, 'warn', () => {})
+  const calls: string[] = []
+  const onClick = () => calls.push('click')
+  const onPress = () => calls.push('press')
+  const out = hozoRowDomProps({ onPress, onClick }) as Record<string, unknown>
+  assert.equal(out.onClick, onClick)
+  assert.equal('onPress' in out, false)
+  ;(out.onClick as () => void)()
+  assert.deepEqual(calls, ['click'])
+  assert.equal(warn.mock.callCount(), 1)
+  assert.match(String(warn.mock.calls[0]?.arguments[0]), /`onPress` handler is not used/)
+  // Once per process: every row of a list shares the spread's shape.
+  hozoRowDomProps({ onPress, onClick })
+  assert.equal(warn.mock.callCount(), 1)
+  // A key holding nothing is not a handler: the row press takes the click.
+  const empty = hozoRowDomProps({ onPress, onClick: undefined }) as Record<string, unknown>
+  assert.notEqual(empty.onClick, undefined)
+  ;(empty.onClick as (event: unknown) => void)({ target: null, currentTarget: null })
+  assert.deepEqual(calls, ['click', 'press'])
+})
+
 test('focusable makes a View a tab stop, compiled from a spread or not (#2686)', () => {
   const spread = (props: object) => (hozoViewDomProps(props) as Record<string, unknown>).tabIndex
   assert.equal(spread({ focusable: true }), 0)

@@ -1021,6 +1021,60 @@ fn a_rows_spread_carries_its_row_press() {
 }
 
 #[test]
+fn a_rows_onclick_beats_its_onpress_named_or_beside_a_spread() {
+    // #2687: one rule for a row, wherever the pair was written. Named, the
+    // author's `onClick` stays and the compiler says `onPress` is unused.
+    // Inside a spread, `hozoRowDomProps` applies the same rule at run time
+    // (its test is in `@hozo/primitives`). A named `onPress` beside a
+    // spread that holds `onClick` is the spread's to decide: the spread is
+    // emitted after the row press, so its `onClick` lands last and wins.
+    for primitive in ["TableRow", "ListItem"] {
+        let source = format!(
+            r#"
+            import {{ {primitive} }} from '@hozo/core'
+            const el = <{primitive} onPress={{go}} onClick={{log}} />
+            "#
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let output = lower(&parsed.roots[0].node, &source, &Theme::default());
+        assert_eq!(
+            output.jsx.matches("onClick").count(),
+            1,
+            "{primitive}: {}",
+            output.jsx
+        );
+        assert!(
+            output.jsx.contains("onClick={log}"),
+            "{primitive}: {}",
+            output.jsx
+        );
+        assert!(
+            output
+                .diagnostics
+                .iter()
+                .any(|d| d.code == hozo_ir::DiagnosticCode::PropCollidesWithPlatformName),
+            "{primitive}: the unused onPress was not reported",
+        );
+
+        let source = format!(
+            r#"
+            import {{ {primitive} }} from '@hozo/core'
+            const el = <{primitive} onPress={{go}} {{...rest}} />
+            "#
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let output = lower(&parsed.roots[0].node, &source, &Theme::default());
+        let press = output.jsx.find("hozoRowPress(go)");
+        let spread = output.jsx.find("hozoRowDomProps(");
+        assert!(
+            matches!((press, spread), (Some(press), Some(spread)) if press < spread),
+            "{primitive}: the spread must come after the row press: {}",
+            output.jsx
+        );
+    }
+}
+
+#[test]
 fn focus_within_change_is_the_boxs_focus_and_blur() {
     // #2686: one translation for the named prop and a spread, composed
     // with the author's own `onFocus`, which would otherwise replace it.

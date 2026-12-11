@@ -266,9 +266,30 @@ export function hozoRowDomProps<T>(props: T): T {
   const source = props as Props
   const out = translate(source, ROW, undefined)
   if (Object.hasOwn(source, 'onPress')) {
-    out.onClick = hozoRowPress(source.onPress as ((event: Event) => void) | undefined)
+    // The rule the compiler applies to named props: an element that already
+    // has an `onClick` keeps it, and `onPress`, which would compile onto the
+    // same name, is not used (#2687). Writing the row press over it dropped
+    // the author's handler with no word, where the named pair warns. A key
+    // that holds nothing is not a handler, so it does not take the click.
+    if (source.onClick != null) {
+      warnPressCollision()
+    } else {
+      out.onClick = hozoRowPress(source.onPress as ((event: Event) => void) | undefined)
+    }
   }
   return out as T
+}
+
+let warnedPressCollision = false
+
+// Once, not per row: a list's rows share one spread shape, and the warning
+// is about that shape.
+function warnPressCollision() {
+  if (warnedPressCollision) return
+  warnedPressCollision = true
+  console.warn(
+    '[hozo] `onPress` compiles to `onClick` on Web and this spread already has one, so the `onPress` handler is not used. Keep whichever you meant.',
+  )
 }
 
 const ROW = new Set([...UNIVERSAL, 'onPress'])
