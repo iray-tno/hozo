@@ -1,0 +1,12 @@
+carousel, Carousel tips
+button, Previous slide, disabled
+button, Next slide
+slide, 1 of 3
+Name the carousel.
+end of slide, 1 of 3
+group, Choose a slide
+button, Slide 1 of 3, current item
+button, Slide 2 of 3
+button, Slide 3 of 3
+end of group, Choose a slide
+end of carousel, Carousel tips

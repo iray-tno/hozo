@@ -28,6 +28,18 @@ export interface HozoCarouselProps {
   positionClassName?: string
   /** Every slide; only the current one is drawn. */
   slideClassName?: string
+  /**
+   * A button per slide after the slides, to go straight to one -- what a
+   * long set needs, where previous and next are many presses away. Off by
+   * default: for three slides it is three more tab stops for little.
+   */
+  picker?: boolean
+  /** The picker's row. */
+  pickerClassName?: string
+  /** Every picker button. */
+  pickerItemClassName?: string
+  /** Added to the current slide's picker button. */
+  currentPickerItemClassName?: string
   testID?: string
 }
 
@@ -56,6 +68,14 @@ export interface HozoCarouselProps {
  * The others are `hidden`, not unmounted, so an image is not fetched again
  * on the way back and a form on a slide keeps what was typed into it.
  * A touch swipe moves as the buttons do.
+ *
+ * ## The picker is a group of buttons, not tabs
+ *
+ * With `picker`, a button per slide follows the slides, each named as the
+ * slide is announced on Native ("Slide 2 of 5") and the current one
+ * `aria-current`. WAI-ARIA also describes the picker as a tab list; that
+ * asks for arrow keys between tabs and a tab panel per slide, and the slides
+ * here are already groups in a live region. Buttons say what they do.
  */
 export function HozoCarousel({
   children,
@@ -70,6 +90,10 @@ export function HozoCarousel({
   controlClassName,
   positionClassName,
   slideClassName,
+  picker = false,
+  pickerClassName,
+  pickerItemClassName,
+  currentPickerItemClassName,
   testID,
 }: HozoCarouselProps) {
   const message = useHozoMessage()
@@ -161,6 +185,26 @@ export function HozoCarousel({
           </div>
         ))}
       </div>
+      {picker && count > 1 ? (
+        <div role="group" aria-label={message('hozo.carousel.picker')} className={pickerClassName}>
+          {slides.map((_, at) => (
+            <button
+              // biome-ignore lint/suspicious/noArrayIndexKey: one button per position.
+              key={at}
+              data-hozo-pressable=""
+              type="button"
+              aria-label={message('hozo.carousel.position', { index: at + 1, count })}
+              aria-current={at === current ? 'true' : undefined}
+              className={
+                [pickerItemClassName, at === current && currentPickerItemClassName]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              }
+              onClick={() => go(at)}
+            />
+          ))}
+        </div>
+      ) : null}
     </section>
   )
 }

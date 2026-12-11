@@ -38,6 +38,19 @@ carousel and set `defaultIndex`.
 Previous and next are disabled at the ends rather than hidden, so they do
 not move under a pointer.
 
+## Going straight to a slide
+
+Set `picker` for a row of buttons after the slides, one per slide, to go
+straight to it. Each is named as the slide is announced, "Slide 2 of 3",
+and the current one is marked: `aria-current` on the Web, selected on
+React Native. It is off by default, because for a few slides it adds tab
+stops without saving any presses; turn it on when previous and next would
+be many presses away. The demo above has it on.
+
+The picker is a group of buttons rather than WAI-ARIA's tab list: tabs ask
+for arrow keys between them and a tab panel per slide, and a button already
+says what it does.
+
 ## It never moves by itself
 
 There is no auto-rotation. A slide that changes while someone is reading

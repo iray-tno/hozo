@@ -18,7 +18,7 @@ export function CarouselDemo() {
   const [index, setIndex] = useState(0)
   return (
     <View className="gap-3">
-      <Carousel accessibilityLabel="Carousel tips" index={index} onIndexChange={setIndex}>
+      <Carousel accessibilityLabel="Carousel tips" index={index} onIndexChange={setIndex} picker>
         {tips.map((tip) => (
           <View key={tip.title} className="gap-1">
             <Text className="text-base font-semibold text-hozo-text">{tip.title}</Text>
