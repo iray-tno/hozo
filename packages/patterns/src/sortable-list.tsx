@@ -89,7 +89,10 @@ const SortableRowContext = createContext<RowContext | null>(null)
 
 /** How long a row takes to slide into place, in ms. */
 const SLIDE = 150
-const MOTION = `transform ${SLIDE}ms ease`
+// The `translate` property, not `transform`: a string naming `transform`
+// is a Tailwind candidate to the class scanner, and would ship a `transform`
+// rule to every app that installs this package.
+const MOTION = `translate ${SLIDE}ms ease`
 
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -209,12 +212,12 @@ export function SortableList<T>({
       if (!from) continue
       // A slide still running from the last change is replaced, not added to.
       node.style.transition = 'none'
-      node.style.transform = ''
+      node.style.translate = ''
       const now = box(node)
       const dx = from.x - now.x
       const dy = from.y - now.y
       if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) {
-        node.style.transform = `translate(${dx}px, ${dy}px)`
+        node.style.translate = `${dx}px ${dy}px`
       }
       touched.push(node)
     }
@@ -224,7 +227,7 @@ export function SortableList<T>({
     // does not write a style again that it believes is already there.
     for (const node of touched) {
       node.style.transition = MOTION
-      node.style.transform = ''
+      node.style.translate = ''
     }
   })
 
@@ -344,7 +347,7 @@ export function SortableList<T>({
                 // The row under a pointer follows it exactly; every other
                 // row, and a row moved by key, slides.
                 transition: isActive && active.via === 'pointer' ? 'none' : motion,
-                transform: offset ? `translateY(${offset}px)` : undefined,
+                translate: offset ? `0 ${offset}px` : undefined,
               }}
             >
               <SortableRowContext.Provider value={row}>

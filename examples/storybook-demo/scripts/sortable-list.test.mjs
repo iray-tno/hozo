@@ -179,10 +179,10 @@ test('keyboard, pointer, cancel, refusal and reduced motion in a real browser', 
     await page.waitForTimeout(50)
     // While dragging, the rows passed have slid up to make room.
     const slid = await page.evaluate(() =>
-      [...document.querySelectorAll('li')].map((node) => node.style.transform),
+      [...document.querySelectorAll('li')].map((node) => node.style.translate),
     )
-    assert.match(slid[1], /translateY\(-40px\)/)
-    assert.match(slid[2], /translateY\(-40px\)/)
+    assert.match(slid[1], /^0(px)? -40px$/)
+    assert.match(slid[2], /^0(px)? -40px$/)
     assert.equal(slid[3], '')
     await page.mouse.up()
     assert.equal(await order(), 'BCAD')
