@@ -84,8 +84,9 @@ leaves it to the app.
 - **`itemLabel`** names a row in announcements ("PATH entries: /usr/bin
   moved to position 3 of 7"). Every string is a `useHozoMessage` message,
   so an app can translate it.
-- **`disabled`**, on the list or per row (`isDisabled(item)`), keeps the
-  row in place and its handle inert.
+- **`disabled`**, on the list or per row (`isDisabled(item)`), makes the
+  handle inert: the row cannot be picked up. Other rows still move past
+  it; an app that pins a row refuses those moves in `onReorder`.
 
 ## 4. Behaviour
 
