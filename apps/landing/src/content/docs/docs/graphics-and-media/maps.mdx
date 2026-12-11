@@ -19,12 +19,12 @@ Both are optional peers, so install the one your platform loads.
 
 ## Try it
 
-The map below is `maplibre-gl` in your browser. Drag to pan, scroll or
-pinch to zoom, and press a blue station to open its popup. With a keyboard,
-Tab to the map and use the arrow keys, or Tab on to the **Stations** list
-and activate an entry, which does what a press does. The town is made up
-and drawn from the GeoJSON in the source: the style is inline, so nothing is
-fetched from a tile server.
+The map below shows central Amsterdam with the [OpenFreeMap Liberty
+basemap](https://openfreemap.org/quick_start/). The station locations and bike
+counts are sample data; they are not a live bike-share feed. Drag to pan,
+scroll or pinch to zoom, and press a blue station to open its popup. With a
+keyboard, Tab to the map and use the arrow keys, or Tab on to the **Stations**
+list and activate an entry, which does what a press does.
 
 <PreviewExample source={bikeStationsSource} file="BikeStations.tsx">
   <BikeStations client:visible />
@@ -42,12 +42,12 @@ import { Camera, GeoJSONSource, Layer, Map, Marker } from '@hozo/maps'
 import 'maplibre-gl/dist/maplibre-gl.css' // Web: positions markers and controls
 
 <Map
-  mapStyle="https://demotiles.maplibre.org/style.json"
-  accessibilityLabel="Bike stations near the office"
+  mapStyle="https://tiles.openfreemap.org/styles/liberty"
+  accessibilityLabel="Example bike stations in central Amsterdam"
   accessibilityListLabel="Stations"
   style={{ height: 320 }}
 >
-  <Camera initialViewState={{ center: [139.76, 35.68], zoom: 12 }} />
+  <Camera initialViewState={{ center: [4.8986, 52.3728], zoom: 13 }} />
   <GeoJSONSource
     data={stations}
     featureLabel={(station) => station.properties?.name}
@@ -57,6 +57,11 @@ import 'maplibre-gl/dist/maplibre-gl.css' // Web: positions markers and controls
   </GeoJSONSource>
 </Map>
 ```
+
+OpenFreeMap's public service needs no API key. Keep the attribution control
+visible, and pass your own style URL if your app needs a different tile
+provider or availability guarantee. The live preview makes requests to
+OpenFreeMap; the map package's browser tests use local fixtures.
 
 **On the Web, `maplibre-gl` needs its worker file.** It loads a worker from
 a file beside its own module, which a bundler does not copy by itself.

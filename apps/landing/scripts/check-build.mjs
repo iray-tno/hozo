@@ -530,15 +530,22 @@ for (const [page, element] of [
 // background (#2656). The example itself says nothing about the worker.
 {
   const html = readFileSync(path.join(dist, 'docs/graphics-and-media/maps/index.html'), 'utf8')
+  const island =
+    /<astro-island[^>]*component-url="([^"]*BikeStations[^"]*)"[^>]*client="visible"/.exec(html)
+  const demo = island?.[1]
+    ? readFileSync(path.join(dist, '_astro', path.basename(island[1])), 'utf8')
+    : ''
+  const basemap = 'https://tiles.openfreemap.org/styles/liberty'
   const workers = readdirSync(path.join(dist, '_astro')).filter((file) =>
     /^maplibre-gl-worker\.[\w-]+\.mjs$/.test(file),
   )
   checks.push(
-    [
-      /<astro-island[^>]*component-url="[^"]*BikeStations[^"]*"[^>]*client="visible"/.test(html),
-      'docs maps: the live map example is not on the page',
-    ],
+    [island !== null, 'docs maps: the live map example is not on the page'],
     [workers.length === 1, `docs maps: the build emitted ${workers.length} maplibre-gl workers`],
+    [
+      demo.includes(basemap) && html.includes(basemap) && !html.includes('demotiles.maplibre.org'),
+      'docs maps: the published example does not consistently show the OpenFreeMap style',
+    ],
   )
 }
 // llms.txt is linked from the footer row both halves of the site share, so a

@@ -15,7 +15,7 @@ import { Camera, GeoJSONSource, Layer, Map, Marker } from '@hozo/maps'
 import 'maplibre-gl/dist/maplibre-gl.css' // Web: positions markers and controls
 
 <Map
-  mapStyle="https://demotiles.maplibre.org/style.json"
+  mapStyle="https://tiles.openfreemap.org/styles/liberty"
   accessibilityLabel="Bike stations near the office"
   style={{ height: 320 }}
 >
