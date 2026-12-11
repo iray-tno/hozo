@@ -71,6 +71,7 @@ so ("recorded after implementation"); the number does not.
 | [020](020-compiled-tailwind-merge.md) | Compiled tailwind-merge: which `twMerge` and `cn` calls compile, and why the rest keep the real merger | Parser, compiler, Vite | **Implemented** for known arguments and a verified merger | #1676 |
 | [021](021-tailwind-variants.md) | Tailwind variants: what compiles on Web and on Native, and what drives each on Native | Parser, Web and Native compilers | **Implemented**; the rules and why are [decision 003](../decisions/003-which-variants-hozo-compiles.md) | Not assigned |
 | [022](022-maps.md) | Maps: MapLibre on Web and Native, Native style gaps diagnosed from the spec's own support table | `@hozo/maps` | **Implemented** on Web and Native; run on an Android emulator, not yet on iOS ([#2637](https://github.com/iray-tno/hozo/issues/2637)) | [#2620](https://github.com/iray-tno/hozo/issues/2620) (closed) |
+| [023](023-sortable-list.md) | Sortable list: one `SortableList` on Web and Native, built on `useDrag1D`, without dnd-kit | `@hozo/behaviors`, `@hozo/patterns` | **Draft** | [#2680](https://github.com/iray-tno/hozo/issues/2680) |
 
 ---
 
