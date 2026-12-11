@@ -1,0 +1,35 @@
+heading, Release steps, level 2
+list, Release steps
+listitem, level 1, position 1, set size 5
+sortable, Move Check out the branch, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move Check out the branch, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Check out the branch
+end of listitem, level 1, position 1, set size 5
+listitem, level 1, position 2, set size 5
+sortable, Move Install dependencies, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move Install dependencies, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Install dependencies
+end of listitem, level 1, position 2, set size 5
+listitem, level 1, position 3, set size 5
+sortable, Move Build the packages, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move Build the packages, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Build the packages
+end of listitem, level 1, position 3, set size 5
+listitem, level 1, position 4, set size 5
+sortable, Move Run the tests, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move Run the tests, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Run the tests
+end of listitem, level 1, position 4, set size 5
+listitem, level 1, position 5, set size 5
+sortable, Move Open a pull request, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., disabled, not pressed
+≡
+end of sortable, Move Open a pull request, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., disabled, not pressed
+Open a pull request
+end of listitem, level 1, position 5, set size 5
+end of list, Release steps
+Order:
+Check out the branch → Install dependencies → Build the packages → Run the tests → Open a pull request
