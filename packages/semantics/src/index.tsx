@@ -161,6 +161,10 @@ export interface ListItemProps extends SemanticsUniversalProps {
    * and touch convenience beside the row's own controls, which stay the
    * keyboard and screen reader path. The row stays a list item and is not a
    * tab stop (#2500).
+   *
+   * On Web, `onPress` becomes the element's `onClick`. An element given
+   * both, named or in one spread, keeps `onClick` and does not use
+   * `onPress`, with a warning (#2687).
    */
   onPress?: (event: MouseEvent<HTMLElement>) => void
 }
