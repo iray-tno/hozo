@@ -32,6 +32,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./error-boundary": {
+      "react-native": {
+        "types": "./dist/error-boundary.native.d.ts",
+        "default": "./dist/error-boundary.native.js"
+      },
+      "types": "./dist/error-boundary.d.ts",
+      "default": "./dist/error-boundary.js"
+    },
     "./windowing": {
       "types": "./dist/windowing.d.ts",
       "default": "./dist/windowing.js"

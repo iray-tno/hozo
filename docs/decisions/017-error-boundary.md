@@ -19,7 +19,7 @@ does, what may its default fallback be built from? ([#2685](https://github.com/i
    styled fallback is what an app wants, and a fallback that can fail for the
    same reason as the app is why the bare one exists.
 4. **It is a leaf module**, importable on its own (for example
-   `@hozo/core/generated/error-boundary`), and also exported from the index
+   `@hozo/core/error-boundary`), and also exported from the index
    for convenience. The docs tell an app to import the leaf at its root. If
    Hozo's index throws while it is being evaluated, a boundary imported from
    that index never exists. The leaf still does, because it does not

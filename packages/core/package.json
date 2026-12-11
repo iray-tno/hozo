@@ -32,6 +32,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./error-boundary": {
+      "types": "./dist/error-boundary.d.ts",
+      "default": "./dist/error-boundary.js"
+    },
     "./hozo.manifest.json": "./hozo.manifest.json",
     "./generated/animated": {
       "types": "./dist/generated/animated.d.ts",

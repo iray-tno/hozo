@@ -1,5 +1,12 @@
 export { type HozoDataProps, hozoDataProps } from './data-props.ts'
 export {
+  defaultErrorBoundaryLabels,
+  ErrorBoundary,
+  type ErrorBoundaryLabels,
+  type ErrorBoundaryProps,
+  type FallbackProps,
+} from './error-boundary.tsx'
+export {
   HozoFlatList,
   HozoFlatList as FlatList,
   type HozoFlatListHandle,
