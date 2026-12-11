@@ -20,13 +20,16 @@ import {
 
 export {
   defaultErrorBoundaryLabels,
+  describeError,
   type ErrorBoundaryLabels,
   type ErrorBoundaryProps,
   type FallbackProps,
 } from './error-boundary-base.tsx'
 
 const styles = StyleSheet.create({
-  box: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  // No flexGrow: a boundary may wrap one card, and its fallback has to fit
+  // where that was rather than take the screen.
+  box: { padding: 24 },
   title: { marginBottom: 8, fontSize: 20, fontWeight: '600' },
   message: { fontSize: 16 },
   stack: { marginTop: 16, maxHeight: 240 },

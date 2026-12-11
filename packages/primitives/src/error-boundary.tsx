@@ -11,16 +11,19 @@ import {
 
 export {
   defaultErrorBoundaryLabels,
+  describeError,
   type ErrorBoundaryLabels,
   type ErrorBoundaryProps,
   type FallbackProps,
 } from './error-boundary-base.tsx'
 
 // System colours follow the page's light or dark scheme without a theme.
+// No outer margin and no height of its own: a boundary may wrap one card or
+// one chart, and its fallback has to fit where that was.
 const box: CSSProperties = {
   boxSizing: 'border-box',
   maxWidth: '40rem',
-  margin: '2rem auto',
+  margin: 0,
   padding: '1.5rem',
   border: '1px solid GrayText',
   borderRadius: '0.5rem',
@@ -45,20 +48,23 @@ const actions: CSSProperties = {
 const action: CSSProperties = { minHeight: '2.75rem', padding: '0 1rem', font: 'inherit' }
 
 /**
- * Moves focus to its heading when it appears, so a keyboard or screen reader
- * user is where the content went rather than on a control that is gone.
+ * Takes focus when focus was inside what failed and went with it, so a
+ * keyboard or screen reader user lands here rather than at the top of the
+ * page. Focus anywhere else stays where it is: a boundary around one widget
+ * should not pull the reader away from the rest of the page.
  */
 export function BareFallback({ error, reset, labels, details }: BareFallbackProps) {
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    title.current?.focus()
+    const active = globalThis.document?.activeElement
+    if (active == null || active === globalThis.document.body) title.current?.focus()
   }, [])
   const described = details ? describeError(error) : undefined
   return (
     <div role="alert" style={box}>
-      <h1 ref={title} tabIndex={-1} style={heading}>
+      <h2 ref={title} tabIndex={-1} style={heading}>
         {labels.title}
-      </h1>
+      </h2>
       <p style={{ margin: 0 }}>{labels.message}</p>
       {described ? (
         <details style={{ marginTop: '1rem' }}>

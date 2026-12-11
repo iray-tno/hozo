@@ -5,6 +5,7 @@ import { HozoFlatList } from './flat-list.native.tsx'
 export { type HozoDataProps, hozoDataProps } from './data-props.ts'
 export {
   defaultErrorBoundaryLabels,
+  describeError,
   ErrorBoundary,
   type ErrorBoundaryLabels,
   type ErrorBoundaryProps,

@@ -8,7 +8,14 @@
 // throw again for the same reason and leave a blank window.
 // `error-boundary.test.ts` holds the imports to that.
 
-import { Component, type ComponentType, createElement, type ErrorInfo, type ReactNode } from 'react'
+import {
+  Component,
+  type ComponentType,
+  createContext,
+  createElement,
+  type ErrorInfo,
+  type ReactNode,
+} from 'react'
 
 /** The bare fallback's strings. English by default; an app that localises passes them once. */
 export interface ErrorBoundaryLabels {
@@ -42,7 +49,11 @@ export interface ErrorBoundaryProps {
    * Default: the bare host fallback.
    */
   fallback?: ReactNode | ((props: FallbackProps) => ReactNode)
-  /** For reporting. Called once per caught error, from `componentDidCatch`. */
+  /**
+   * For reporting. Called once per error caught by this boundary or by any
+   * boundary inside it, so one `onError` at the root sees them all, nested
+   * boundaries included. An error a fallback throws is reported too.
+   */
   onError?: (error: unknown, info: ErrorInfo) => void
   /** When any of these change (`Object.is`), a boundary that has caught resets. */
   resetKeys?: readonly unknown[]
@@ -76,6 +87,25 @@ export function describeError(error: unknown): { message: string; stack?: string
   }
 }
 
+type Report = (error: unknown, info: ErrorInfo) => void
+
+// Each boundary hands its children a report that calls its own `onError` and
+// then the one it was handed, so an error caught deep in the tree still
+// reaches the `onError` at the root. Without it, every nested boundary
+// would need the reporter passed down again, and one forgotten boundary is
+// a class of errors that never reaches the dashboard.
+const ReportContext = createContext<Report | undefined>(undefined)
+
+// A reporter that throws must not take the fallback down with it: the
+// reporting service failing is the second problem, not the first.
+function call(report: Report | undefined, error: unknown, info: ErrorInfo) {
+  try {
+    report?.(error, info)
+  } catch (failure) {
+    console.error(failure)
+  }
+}
+
 function changed(before: readonly unknown[] = [], after: readonly unknown[] = []) {
   return (
     before.length !== after.length || before.some((key, index) => !Object.is(key, after[index]))
@@ -96,10 +126,16 @@ function Invoke({
 }
 
 /** The second stage: if the caller's fallback throws, the bare one replaces it. */
-class Guard extends Component<{ bare: ReactNode; children?: ReactNode }, { failed: boolean }> {
+class Guard extends Component<
+  { bare: ReactNode; report: Report; children?: ReactNode },
+  { failed: boolean }
+> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+  componentDidCatch(error: unknown, info: ErrorInfo) {
+    this.props.report(error, info)
   }
   render() {
     return this.state.failed ? this.props.bare : this.props.children
@@ -117,14 +153,21 @@ export function createErrorBoundary(
   development: () => boolean,
 ) {
   return class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+    static contextType = ReportContext
+    declare context: Report | undefined
     state: ErrorBoundaryState = {}
+
+    report: Report = (error, info) => {
+      call(this.props.onError, error, info)
+      call(this.context, error, info)
+    }
 
     static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
       return { caught: { error } }
     }
 
     componentDidCatch(error: unknown, info: ErrorInfo) {
-      this.props.onError?.(error, info)
+      this.report(error, info)
     }
 
     componentDidUpdate(previous: ErrorBoundaryProps, previousState: ErrorBoundaryState) {
@@ -146,6 +189,10 @@ export function createErrorBoundary(
     }
 
     render() {
+      return createElement(ReportContext.Provider, { value: this.report }, this.content())
+    }
+
+    content(): ReactNode {
       const { caught } = this.state
       if (!caught) return this.props.children
       const props: FallbackProps = { error: caught.error, reset: () => this.reset('reset') }
@@ -158,7 +205,7 @@ export function createErrorBoundary(
       if (fallback === undefined) return bare
       return createElement(
         Guard,
-        { bare },
+        { bare, report: this.report },
         typeof fallback === 'function'
           ? createElement(Invoke, { render: fallback, props })
           : fallback,
