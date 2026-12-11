@@ -168,6 +168,13 @@ export {
   valueAt,
 } from './slider-rules.ts'
 export {
+  SortableHandle,
+  type SortableHandleProps,
+  SortableList,
+  type SortableListProps,
+  type SortableListRenderInfo,
+} from './sortable-list.tsx'
+export {
   ResizablePane,
   type ResizablePaneProps,
   Splitter,

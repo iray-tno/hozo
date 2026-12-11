@@ -3,6 +3,7 @@ import {
   DialogDemo,
   FormDemo,
   PreferencesDemo,
+  SortableDemo,
   SvgFiltersDemo,
   TabsDemo,
   TypographyDemo,
@@ -33,4 +34,5 @@ export const Preferences: Story = { render: () => <PreferencesDemo /> }
 export const Sections: Story = { render: () => <TabsDemo /> }
 export const Confirmation: Story = { render: () => <DialogDemo /> }
 export const ConfirmationOpen: Story = { render: () => <DialogDemo initiallyOpen /> }
+export const Reorder: Story = { render: () => <SortableDemo /> }
 export const SvgFilters: Story = { render: () => <SvgFiltersDemo /> }

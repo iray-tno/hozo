@@ -204,6 +204,25 @@ async function fullShowcase() {
   screenshot('15-confirmation-saved')
   record('shared dialog opens, Android Back cancels, confirmation saves')
 
+  await story('patterns-shared-showcase--reorder', 'Move Check out the branch')
+  const first = await waitFor(label('Move Check out the branch'), 'first sortable handle')
+  const third = await waitFor(label('Move Build the packages'), 'third sortable handle')
+  const pinned = await waitFor(label('Move Open a pull request'), 'pinned sortable handle')
+  assert.equal(pinned.enabled, 'false', 'a row isDisabled refuses must expose a disabled handle')
+  const [x, from] = centre(first)
+  const [, past] = centre(third)
+  // A slow swipe is a drag: down, a stream of moves, up. Just past the
+  // third row's centre is where the first row lands third.
+  adb('shell', 'input', 'swipe', String(x), String(from), String(x), String(past + 8), '1200')
+  await waitFor(
+    label(
+      'Order: Install dependencies → Build the packages → Check out the branch → Run the tests → Open a pull request',
+    ),
+    'a drag reorders the list',
+  )
+  screenshot('16-reordered')
+  record('shared sortable list reorders by drag and exposes its pinned row as disabled')
+
   const videoDriver = {
     story,
     waitFor: (text) => waitFor(label(text), `video control: ${text}`),

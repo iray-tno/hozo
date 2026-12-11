@@ -57,6 +57,7 @@ for (const platform of ['android', 'ios']) {
         'Email notifications',
         'Workspace sections',
         'Confirm save',
+        'Release steps',
         'Add one',
         'Save profile',
         'SVG/Shared filters',

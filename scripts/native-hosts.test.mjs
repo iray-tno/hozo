@@ -27,8 +27,6 @@ const WEB_ONLY = {
     'the `./r3f` export has a `react-native` condition that points at r3f-react-native.tsx',
   'packages/three/src/web-surface.tsx':
     'imported only by the WebGL and WebGPU renderers, whose exports have `react-native` conditions of their own',
-  'packages/patterns/src/sortable-list.tsx':
-    'not exported from @hozo/patterns until its .native.tsx half lands, the next pull request of RFC 023 (#2680), which removes this entry',
 }
 
 const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'tests', 'test', 'fixtures'])
