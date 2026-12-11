@@ -1,6 +1,6 @@
 ---
 title: "Error boundaries"
-description: "Catch a render error and show something other than a blank window, even when Hozo itself is what failed."
+description: "Catch a render error, show a fallback that fits the app, and report it in one place."
 sidebar:
   order: 7
 ---
@@ -10,57 +10,104 @@ a fallback instead of a blank window. It works the same on Web and React
 Native.
 
 ```tsx
-import { ErrorBoundary } from '@hozo/core/error-boundary'
+import { ErrorBoundary } from '@hozo/ui'
 
 export function Root() {
   return (
-    <ErrorBoundary onError={(error, info) => report(error, info.componentStack)}>
+    <ErrorBoundary onError={report}>
       <App />
     </ErrorBoundary>
   )
 }
 ```
 
-Import it from `@hozo/core/error-boundary` at your app's root, not from
-`@hozo/core`. That subpath loads nothing else from Hozo, so the boundary
-still exists if Hozo's own entry fails while it is being loaded. The rest of
-the app can import it from `@hozo/core` as usual.
+With `@hozo/ui`, a boundary given no `fallback` shows `ErrorFallback`. It is
+drawn with your theme's tokens and says "Something went wrong", with a "Try
+again" button. Screen readers announce it when it appears.
 
-## Your fallback, and the one under it
+Without `@hozo/ui`, import `ErrorBoundary` from `@hozo/core`. Its default
+fallback is a plain one with no theme, so pass `fallback` to show your own.
 
-Pass `fallback` to show your own screen. It can be built with Hozo like the
-rest of your app:
+## Wrap the parts that can fail on their own
+
+A boundary at the root keeps the window from going blank. Smaller
+boundaries keep one failing part from taking the page with it, and both
+fallbacks fit the space of what they replace:
 
 ```tsx
+<ErrorBoundary>
+  <RevenueChart />
+</ErrorBoundary>
+```
+
+## Your own fallback
+
+Most apps want to say what to do next, and only the app knows that. Start
+from `ErrorFallback` and change what you need:
+
+```tsx
+import { Button, ErrorBoundary, ErrorFallback } from '@hozo/ui'
+
 <ErrorBoundary
-  fallback={({ error, reset }) => (
-    <View className="gap-4 p-6">
-      <Text role="heading">This page could not be shown</Text>
-      <Button onPress={reset}>Try again</Button>
-    </View>
+  fallback={(props) => (
+    <ErrorFallback
+      {...props}
+      title="This page could not be shown"
+      actions={<Button href="/">Go home</Button>}
+    />
   )}
 >
   <Page />
 </ErrorBoundary>
 ```
 
-If your fallback throws too (for example because the failure is in the
-theme or the style engine it also uses), the boundary shows its own bare
-fallback in its place.
+`title`, `message` and `retryLabel` replace its text, and `actions` go after
+"Try again". `details` shows what was thrown, which is useful in an internal
+tool. Its default strings are Hozo messages (`hozo.errorBoundary.title`,
+`.message` and `.retry`), so they translate through
+[Hozo's i18n connection](../../reference/behaviors/).
 
-- **On Web,** that fallback is plain DOM with inline styles in the system's
-  colours. Its heading takes focus when it appears, and it offers "Try again"
-  and "Reload" as real buttons.
-- **On React Native,** it is built from React Native's own `View`, `Text`
-  and `Pressable`, and announces itself to a screen reader. It offers "Try
-  again" only, because a production app cannot reload itself.
+A fallback can also be anything you render: `fallback` takes an element, or
+a function of `{ error, reset }`.
 
-Either way, it imports nothing from Hozo, so a failure in Hozo cannot take
-it down too. Without `fallback`, the bare one is what you get.
+## Reporting
+
+`onError` is called for every error caught by its boundary **or by any
+boundary inside it**. One reporter at the root is enough, however many
+boundaries the app has:
+
+```tsx
+// Sentry
+import * as Sentry from '@sentry/react'
+
+<ErrorBoundary
+  onError={(error, info) =>
+    Sentry.captureException(error, { contexts: { react: { componentStack: info.componentStack } } })
+  }
+>
+```
+
+```tsx
+// Firebase Crashlytics, React Native
+import { getCrashlytics, log, recordError } from '@react-native-firebase/crashlytics'
+
+<ErrorBoundary
+  onError={(error, info) => {
+    const crashlytics = getCrashlytics()
+    log(crashlytics, info.componentStack ?? '')
+    recordError(crashlytics, error instanceof Error ? error : new Error(String(error)))
+  }}
+>
+```
+
+A caught error does not reach the global handlers (`window.onerror`,
+`ErrorUtils`), so `onError` is how those errors get reported. A reporter
+that throws is logged, and the fallback is still shown.
 
 ## Recovering
 
-- **`reset`**, passed to your fallback, renders the children again.
+- **`reset`**, passed to a fallback, renders the children again. It is what
+  "Try again" calls.
 - **`resetKeys`** resets a boundary that has caught when any key changes,
   for example the route, so moving away from a broken page recovers:
 
@@ -70,21 +117,16 @@ it down too. Without `fallback`, the bare one is what you get.
 
 - **`onReset`** is called either way, with `reason: 'reset' | 'keys'`.
 
-## The bare fallback's text
+## If the fallback fails too
 
-Its strings are English, and they do not go through
-[Hozo's i18n connection](../../reference/behaviors/): that connection is Hozo
-code, and this fallback exists for when Hozo is what failed. Pass `labels`
-once, at the root, to translate them:
+If a fallback throws, for example because the failure is in the theme it is
+drawn with, the boundary shows a bare fallback in its place, and reports
+that error too. The bare fallback is built from the platform alone, with no
+Hozo code, so the window is never left blank. You should rarely see it.
 
-```tsx
-<ErrorBoundary
-  labels={{ title: 'Une erreur est survenue', retry: 'Réessayer', reload: 'Recharger' }}
->
-```
-
-The error's message and stack are shown only in development. Pass
-`details={false}` to hide them there too, or `details` to show them always.
+Its text is English, because it cannot use Hozo's i18n. Pass `labels` to
+translate it. Pass `details` to show the stack in it; it is shown in
+development only by default.
 
 ## What a boundary cannot catch
 
@@ -99,9 +141,5 @@ and in constructors below it. It does not catch:
   thrown. To report the rest, use `window.addEventListener('error')` and
   `'unhandledrejection'` on Web, and the global handler on React Native.
 - **Errors during server rendering.**
-
-For reporting across the whole app, React 19's `createRoot(container, {
-onCaughtError, onUncaughtError })` sees every error. `onError` sees only the
-errors one boundary caught.
 
 Why it is built this way is [decision 017](https://github.com/iray-tno/hozo/blob/main/docs/decisions/017-error-boundary.md).

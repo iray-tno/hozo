@@ -27,6 +27,38 @@ does, what may its default fallback be built from? ([#2685](https://github.com/i
 5. **The docs say what no boundary can catch**, and what to use instead (see
    below).
 
+## Amended: the themed default, reporting, and where it sits
+
+Points 2 and 3 stand: the last fallback is host-only, and the caller's
+fallback comes first. What changed is what a caller who passes nothing
+gets, and how much the docs say about Hozo failing.
+
+- **Hozo-proofing is the implementation's job, not the user's.** Once Hozo
+  is stable, a user wants a fallback that looks like their app, and the
+  guarantee above is something they should not have to think about.
+- **`@hozo/ui` ships `ErrorBoundary` and `ErrorFallback`.** Its boundary
+  is core's, with the themed `ErrorFallback` as the default first stage.
+  The theme's tokens live in `@hozo/ui`, and `@hozo/ui` depends on core,
+  so a themed default cannot live in core. Core's default stays the bare
+  fallback; with `@hozo/ui` the bare one is only the second stage.
+  `ErrorFallback` is exported so that a caller can change its title,
+  message or actions without writing a fallback from nothing. Its strings
+  go through decision 008's connection (`hozo.errorBoundary.*`).
+- **Point 4 no longer leads the docs.** The leaf still exists and still
+  imports nothing else from Hozo. But it only helps when the code below the
+  boundary is loaded lazily (`React.lazy`). An app that imports Hozo
+  statically fails before React renders anything if Hozo throws while
+  loading, so no boundary runs either way.
+- **`onError` sees what nested boundaries catch.** Each boundary passes
+  its children a report that calls its own `onError` and then its
+  parent's. One reporter at the root (Sentry, Crashlytics) then sees every
+  caught error, including one thrown by a fallback, without being passed to
+  each boundary. A reporter that throws is logged, not rethrown.
+- **The bare fallback fits what it wraps.** A boundary can wrap one card,
+  so the fallback has no outer margin and no height of its own. Its heading
+  is an `<h2>`, and it takes focus only when focus was inside what failed
+  and went with it.
+
 ## Why ship it at all
 
 The case for every app writing its own boundary is that React already gives
@@ -87,7 +119,7 @@ The bare host fallback:
 | | Web | Native |
 | --- | --- | --- |
 | Container | `<div role="alert">`, inline styles | `View` with `accessibilityRole="alert"`, inline `style` |
-| Heading | `<h1 tabIndex={-1}>`, which takes focus on mount | `Text` with `accessibilityRole="header"`; `AccessibilityInfo.announceForAccessibility` on mount |
+| Heading | `<h2 tabIndex={-1}>`, which takes focus on mount if focus was lost (amended) | `Text` with `accessibilityRole="header"`; `AccessibilityInfo.announceForAccessibility` on mount |
 | Message | `<p>`: the error's message | `Text` |
 | Details | `<pre>` with the stack, in development only | `Text` with the stack, `__DEV__` only |
 | Actions | "Try again" (`reset`) and "Reload" (`location.reload()`), both real `<button>`s | "Try again" (`reset`) only. A production app cannot reload itself, and `DevSettings.reload` is development-only. |
