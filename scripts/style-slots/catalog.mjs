@@ -551,6 +551,28 @@ export const components = {
       },
     },
   ),
+  // RFC 023: no prepared carrier yet. On Native each slot is resolved at
+  // runtime from its classes, as Carousel's are; a row's transform is the
+  // list's own and comes after the item style.
+  SortableList: formSlots('className itemClassName', 'className itemClassName', {
+    className: {
+      owner: 'sortable-list-root',
+      gate: 'always',
+      composition: 'classes/explicit-style; split-box',
+    },
+    itemClassName: {
+      owner: 'sortable-list-row',
+      gate: 'each-item',
+      composition: 'classes/explicit-style; split-box',
+    },
+  }),
+  SortableHandle: formSlots('className', 'className', {
+    className: {
+      owner: 'sortable-handle',
+      gate: 'always',
+      composition: 'classes/explicit-style; split-box',
+    },
+  }),
   Splitter: slots('className', {
     overrides: {
       className: {
