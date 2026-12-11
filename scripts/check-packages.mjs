@@ -302,7 +302,10 @@ const treeShakingProbes = [
   { owner: 'patterns', name: 'Dialog', maxRaw: 3_000 },
   { owner: 'patterns', name: 'Tree', maxRaw: 5_000 },
   { owner: 'typography', name: 'Heading', maxRaw: 1_500 },
-  { owner: 'semantics', name: 'Main', maxRaw: 1_500 },
+  // 1,500 exactly until the containers heard focus enter and leave them
+  // (#2686): 1,746 with `hozoFocusWithinDomProps`, which lives in its own
+  // module so this is the function's weight, not the spread translation's.
+  { owner: 'semantics', name: 'Main', maxRaw: 1_800 },
   // SVG is intentionally absent from core: importing the facade must not
   // make a Native app install react-native-svg.
   { owner: 'svg', name: 'Svg', maxRaw: 5_000, facade: false },

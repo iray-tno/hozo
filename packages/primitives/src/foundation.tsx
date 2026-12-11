@@ -33,7 +33,7 @@ import {
   buttonTriggerProps,
 } from './button-host-attributes.ts'
 import { type HozoDataProps, hozoDataProps } from './data-props.ts'
-import { hozoFocusWithinDomProps } from './generated/view-dom-props.ts'
+import { hozoFocusWithinDomProps } from './focus-within-dom.ts'
 import { HozoLink } from './link.ts'
 import { HozoPressable, type HozoPressableProps } from './pressable.ts'
 import { HozoTextInput, type HozoTextInputProps } from './text-input.ts'
