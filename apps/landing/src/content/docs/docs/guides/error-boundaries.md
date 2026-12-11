@@ -73,7 +73,7 @@ it down too. Without `fallback`, the bare one is what you get.
 ## The bare fallback's text
 
 Its strings are English, and they do not go through
-[Hozo's i18n connection](../reference/behaviors/): that connection is Hozo
+[Hozo's i18n connection](../../reference/behaviors/): that connection is Hozo
 code, and this fallback exists for when Hozo is what failed. Pass `labels`
 once, at the root, to translate them:
 
