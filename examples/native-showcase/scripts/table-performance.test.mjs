@@ -33,8 +33,11 @@ test('baseline instrumentation retains the current Table algorithm and fails on 
       )
       .replace('      tablePerformanceProbe.measure(key)\n', '')
       .replace(
-        '  useLayoutEffect(() => tablePerformanceProbe.row(), [])\n  let column = 0\n  return (',
-        '  let column = 0\n  return ('.replaceAll('\n', original.includes('\r\n') ? '\r\n' : '\n'),
+        '  useLayoutEffect(() => tablePerformanceProbe.row(), [])\n  let column = 0\n  const press = onPress',
+        '  let column = 0\n  const press = onPress'.replaceAll(
+          '\n',
+          original.includes('\r\n') ? '\r\n' : '\n',
+        ),
       )
     assert.equal(restored, original)
   }
