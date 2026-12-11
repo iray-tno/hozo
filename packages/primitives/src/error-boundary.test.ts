@@ -86,8 +86,8 @@ test('a render error shows the bare fallback and reaches onError once', async (t
   )
   const tree = out.toJSON()
   assert.equal((tree as Node).props.role, 'alert')
-  assert.equal(text(find(tree, 'h1') ?? null), 'Something went wrong')
-  assert.equal(find(tree, 'h1')?.props.tabIndex, -1)
+  assert.equal(text(find(tree, 'h2') ?? null), 'Something went wrong')
+  assert.equal(find(tree, 'h2')?.props.tabIndex, -1)
   assert.equal(caught.length, 1)
   assert.equal((caught[0] as Error).message, 'boom')
   // Both actions are real buttons, and neither submits a form it sits in.
@@ -147,7 +147,7 @@ test('a fallback that throws too is replaced by the bare one, not by a blank', a
       createElement(Sometimes),
     ),
   )
-  assert.equal(text(find(out.toJSON(), 'h1') ?? null), 'Something went wrong')
+  assert.equal(text(find(out.toJSON(), 'h2') ?? null), 'Something went wrong')
 })
 
 test('changed resetKeys reset a boundary that had caught', async (t) => {
@@ -186,7 +186,7 @@ test('details and labels: the stack only when asked, and every string replaceabl
   )
   const tree = shown.toJSON()
   assert.match(text(find(tree, 'pre') ?? null), /boom/)
-  assert.equal(text(find(tree, 'h1') ?? null), 'Erreur')
+  assert.equal(text(find(tree, 'h2') ?? null), 'Erreur')
   assert.match(text(tree), /Réessayer/)
   // A label not given keeps its default.
   assert.match(text(tree), /Reload/)
@@ -199,4 +199,37 @@ test('a throw that is not an Error is still described', async (t) => {
   }
   const out = await render(createElement(ErrorBoundary, { details: true }, createElement(Strange)))
   assert.equal(text(find(out.toJSON(), 'pre') ?? null), 'a string')
+})
+
+test('one onError at the root sees what nested boundaries catch, and a failing reporter is contained', async (t) => {
+  t.mock.method(console, 'error', () => {})
+  broken = true
+  const root: string[] = []
+  const inner: string[] = []
+  const out = await render(
+    createElement(
+      ErrorBoundary,
+      { onError: (error) => root.push((error as Error).message) },
+      createElement(
+        ErrorBoundary,
+        {
+          onError: (error) => {
+            inner.push((error as Error).message)
+            throw new Error('the reporting service is down')
+          },
+          fallback: () => {
+            throw new Error('the fallback failed as well')
+          },
+        },
+        createElement(Sometimes),
+      ),
+    ),
+  )
+  // The nested boundary caught both, so the page around it is untouched...
+  assert.equal(text(find(out.toJSON(), 'h2') ?? null), 'Something went wrong')
+  // ...and both reached the root, though the inner reporter threw each time.
+  // Both are caught in one commit, where the inner guard's lifecycle runs
+  // before its boundary's, so the order is not the order they were thrown.
+  assert.deepEqual(inner.sort(), ['boom', 'the fallback failed as well'])
+  assert.deepEqual(root.sort(), ['boom', 'the fallback failed as well'])
 })

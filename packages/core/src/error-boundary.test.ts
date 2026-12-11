@@ -53,5 +53,10 @@ test('importing the leaf evaluates no Hozo module but its own two (decision 017)
     'primitives/dist/error-boundary-base.js',
     'primitives/dist/error-boundary.js',
   ])
-  assert.deepEqual(exported, ['BareFallback', 'ErrorBoundary', 'defaultErrorBoundaryLabels'])
+  assert.deepEqual(exported, [
+    'BareFallback',
+    'ErrorBoundary',
+    'defaultErrorBoundaryLabels',
+    'describeError',
+  ])
 })
