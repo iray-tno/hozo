@@ -341,6 +341,28 @@ try {
     codeModules.length,
     'identify the actual hydrated code module before checking its absence',
   )
+  // If Copy arrives during a click, the disclosure in the iframe below it
+  // must still be under the pointer when the mouse button comes up (#2719).
+  const help = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const hydration = Promise.withResolvers()
+  await help.route('**/*', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.origin !== origin) return route.abort()
+    if (codeModules.includes(url.pathname)) await hydration.promise
+    await route.continue()
+  })
+  await help.goto(`${origin}/hozo/docs/graphics-and-media/webview/`, {
+    waitUntil: 'domcontentloaded',
+  })
+  const listing = help.locator('[data-hozo-docs-code]').first()
+  const copy = listing.getByRole('button', { name: 'Copy code' })
+  assert.equal(await copy.count(), 0)
+  const height = () => listing.evaluate((node) => node.getBoundingClientRect().height)
+  const beforeCopy = await height()
+  hydration.resolve()
+  await copy.waitFor()
+  assert.equal(await height(), beforeCopy, 'Copy moved the WebView below the listing')
+  await help.close()
   const empty = await browser.newPage()
   const emptyRequests = []
   empty.on('request', (request) => emptyRequests.push(new URL(request.url()).pathname))

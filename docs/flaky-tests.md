@@ -22,6 +22,8 @@ investigation moves.
 | The `android` job, before any test runs ("Android framework readiness timed out") | `.github/workflows` | [#1525](https://github.com/iray-tno/hozo/issues/1525) |
 | The `ios` showcase smoke, capturing the Kumimono disassembled frame ("spawnSync xcrun ETIMEDOUT") | `examples/native-showcase` | [#2152](https://github.com/iray-tno/hozo/issues/2152) |
 | The landing `context-menu` check, focus returning to Open invoice after Escape ("page.waitForFunction: Timeout 30000ms exceeded") | `apps/landing` | [#2708](https://github.com/iray-tno/hozo/issues/2708) |
+| The WebView help disclosure, the answer staying hidden when Copy appears during a click | `apps/landing` | [#2719](https://github.com/iray-tno/hozo/issues/2719) |
+| The WebView messaging check, waiting for the first Send ready status update | `apps/landing` | [#2720](https://github.com/iray-tno/hozo/issues/2720) |
 
 ## Not flaky: the Storybook audits on a lowered priority
 

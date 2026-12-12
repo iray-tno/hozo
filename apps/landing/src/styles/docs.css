@@ -112,10 +112,17 @@
 .hozo-docs-code-mark {
   background: var(--docs-code-mark-bg);
 }
+/* Reserve the button's row only until CodeCopy mounts. */
+[data-docs-copy] .hozo-docs-code-figure:not(:has(> .hozo-docs-code-copy))::after {
+  content: "";
+}
+.hozo-docs-code-figure::after,
 .hozo-docs-code-copy {
   display: block;
   min-height: 44px;
   margin: 0.5rem;
+}
+.hozo-docs-code-copy {
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--sl-color-gray-3);
   border-radius: 0.25rem;
