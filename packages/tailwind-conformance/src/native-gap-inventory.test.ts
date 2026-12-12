@@ -140,6 +140,7 @@ const projectionPresent = {
     'popover',
     'radio',
     'slider',
+    'sortable-list',
     'splitter',
     'stepper',
     'tabs',

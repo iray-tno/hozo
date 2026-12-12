@@ -89,7 +89,10 @@ const SortableRowContext = createContext<RowContext | null>(null)
 
 /** How long a row takes to slide into place, in ms. */
 const SLIDE = 150
-const MOTION = `transform ${SLIDE}ms ease`
+// The `translate` property, not `transform`: a string naming `transform`
+// is a Tailwind candidate to the class scanner, and would ship a `transform`
+// rule to every app that installs this package.
+const MOTION = `translate ${SLIDE}ms ease`
 
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -133,8 +136,9 @@ export function SortableList<T>({
   const lifted = useRef<SortableRect[]>([])
   // Where every row was drawn just before a change of order, by key.
   const before = useRef<Map<string, SortableRect>>(undefined)
-  // The handle that had focus before a change of order, to keep it there.
-  const focused = useRef<string>(undefined)
+  // The handle that had focus before a change of order, to keep it there,
+  // and whether to show it: only when a key made the change.
+  const focused = useRef<{ key: string; visible: boolean }>(undefined)
 
   const live = useRef({ items, keys, active, onReorder, itemLabel })
   live.current = { items, keys, active, onReorder, itemLabel }
@@ -151,12 +155,13 @@ export function SortableList<T>({
   )
 
   /** Read every row's box now, as the starting point of the next animation. */
-  const snapshot = useCallback(() => {
+  const snapshot = useCallback((visible: boolean) => {
     const drawn = new Map<string, SortableRect>()
     for (const [key, node] of rows.current) drawn.set(key, box(node))
     before.current = drawn
     const current = document.activeElement
-    focused.current = [...handles.current].find(([, node]) => node === current)?.[0]
+    const key = [...handles.current].find(([, node]) => node === current)?.[0]
+    focused.current = key === undefined ? undefined : { key, visible }
   }, [])
 
   // Where each row is laid out, not where it is drawn: a row still sliding
@@ -170,7 +175,7 @@ export function SortableList<T>({
 
   const commit = useCallback(
     (current: SortableActive) => {
-      snapshot()
+      snapshot(current.via === 'keyboard')
       setActive(undefined)
       setDelta(0)
       const reorder = sortableReorder(current)
@@ -185,10 +190,20 @@ export function SortableList<T>({
   useLayoutEffect(() => {
     const drawn = before.current
     before.current = undefined
-    if (focused.current !== undefined) {
-      const handle = handles.current.get(focused.current)
+    const keep = focused.current
+    if (keep !== undefined) {
+      const handle = handles.current.get(keep.key)
       focused.current = undefined
-      if (handle && document.activeElement !== handle) handle.focus({ focusVisible: true })
+      // Moving a focused element in the DOM blurs it, and where the browser
+      // gives focus back itself (Chromium does), it counts that as a script
+      // focus and shows the ring even after a pointer drag.
+      if (handle) {
+        const here = document.activeElement === handle
+        if (!here || handle.matches(':focus-visible') !== keep.visible) {
+          if (here) handle.blur()
+          handle.focus({ focusVisible: keep.visible })
+        }
+      }
     }
     if (!drawn || reducedMotion()) return
     const touched: HTMLLIElement[] = []
@@ -197,12 +212,12 @@ export function SortableList<T>({
       if (!from) continue
       // A slide still running from the last change is replaced, not added to.
       node.style.transition = 'none'
-      node.style.transform = ''
+      node.style.translate = ''
       const now = box(node)
       const dx = from.x - now.x
       const dy = from.y - now.y
       if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) {
-        node.style.transform = `translate(${dx}px, ${dy}px)`
+        node.style.translate = `${dx}px ${dy}px`
       }
       touched.push(node)
     }
@@ -212,7 +227,7 @@ export function SortableList<T>({
     // does not write a style again that it believes is already there.
     for (const node of touched) {
       node.style.transition = MOTION
-      node.style.transform = ''
+      node.style.translate = ''
     }
   })
 
@@ -268,7 +283,7 @@ export function SortableList<T>({
             },
             cancel: () => {
               if (live.current.active?.key !== key) return
-              snapshot()
+              snapshot(false)
               setActive(undefined)
               setDelta(0)
             },
@@ -332,7 +347,7 @@ export function SortableList<T>({
                 // The row under a pointer follows it exactly; every other
                 // row, and a row moved by key, slides.
                 transition: isActive && active.via === 'pointer' ? 'none' : motion,
-                transform: offset ? `translateY(${offset}px)` : undefined,
+                translate: offset ? `0 ${offset}px` : undefined,
               }}
             >
               <SortableRowContext.Provider value={row}>

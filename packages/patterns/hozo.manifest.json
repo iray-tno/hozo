@@ -307,6 +307,14 @@
       ]
     },
     {
+      "name": "SortableHandle",
+      "owners": []
+    },
+    {
+      "name": "SortableList",
+      "owners": []
+    },
+    {
       "name": "Splitter",
       "owners": [
         "Splitter.root"
@@ -2227,7 +2235,6 @@
     "isolate",
     "relative",
     "table",
-    "transform",
     "visible",
     "z-50"
   ],
