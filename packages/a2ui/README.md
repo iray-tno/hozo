@@ -51,7 +51,7 @@ npx @hozo/cli spec a2ui --format json
 
 Every component schema enforces `.strict()` (`additionalProperties: false`) and omits raw `className` and `style` props, so an agent chooses component meaning and bounded design-system tokens without stepping outside your Hozo theme.
 
-## Optional bar charts
+## Optional charts
 
 Install `@hozo/charts` alongside `@hozo/a2ui` in the app. On Native, declare
 `react-native-svg` in the app too and rebuild it. Neither dependency is needed
@@ -81,11 +81,30 @@ store.processMessage({
 })
 ```
 
-`rows` also accepts the array inline. Use up to 50 rows and 1–4 series, with
+`rows` also accepts the array inline. For `BarChart` and `LineChart`, use up to 50 rows and 1–4 series, with
 distinct keys. Each category is nonblank text; each selected value is a finite
-number or `null` for a gap. The title names the chart and its accessible table.
+number or `null` for a gap. Lines connect categories in row order.
+
+Use `PieChart` for shares of a whole. It takes `category` and `value` instead
+of `x` and `series`. Omit `variant` for a pie or choose `"donut"` for a ring:
+
+```json
+{
+  "id": "root", "component": "PieChart", "title": "Orders by channel",
+  "variant": "donut",
+  "category": { "key": "channel", "label": "Channel" },
+  "value": { "key": "orders", "label": "Orders" },
+  "rows": [{ "channel": "Web", "orders": 12 }, { "channel": "Shop", "orders": 18 }]
+}
+```
+
+Supply up to six categories, each with a nonnegative number. A zero stays in
+the table without a slice. An all-zero total shows “No positive values” instead
+of a chart. Negative values, gaps and overflowing totals are invalid.
+
+The title names the chart and its accessible table.
 Two charts with different IDs can read the same path: `updateDataModel` updates
-both, but inspecting a bar does not write to the model. If an update loses a
+both, but inspecting a value does not write to the model. If an update loses a
 column, only charts reading that column show “Invalid chart data”. Missing
 paths wait for data and empty arrays show “No data”.
 

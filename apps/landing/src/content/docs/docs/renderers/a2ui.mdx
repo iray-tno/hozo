@@ -11,7 +11,9 @@ import { A2uiPlayground } from '../../../../components/A2uiPlayground.tsx'
 
 ## Try it live
 
-Everything inside **Live A2UI Surface** below is rendered by `<A2uiSurface />` from `@hozo/a2ui` using the source-compiled `@hozo/a2ui/catalog`. Switch presets to test live `updateDataModel`, client-side validation `checks`, all Stage 2 controls (`TextArea`, `Select`, `MultiSelect`, `Slider`, `DateTimeInput`, `Accordion`, `Modal`), chunk-by-chunk `consumeA2uiStream` playback (JSONL or SSE), or inject an unapproved `className` to watch the strict schema reject it.
+Choose **Charts** to see order counts (bar or line) and their shares of the annual total (pie or donut). In **Messages JSON**, change Q1 from 120 to 160 and select **Apply JSON**. Both charts update: Q1 now accounts for 25% of 640 orders. Focus a chart and use the arrow keys to inspect each quarter.
+
+Every preset runs through `<A2uiSurface />`. Try live data updates, form validation, a streamed response (JSONL or SSE), or inject an unapproved `className` to see the strict schema reject it. **Catalog Schema** shows the catalog used by the current surface.
 
 <div class="not-content">
   <A2uiPlayground client:visible />
@@ -23,7 +25,7 @@ Everything inside **Live A2UI Surface** below is rendered by `<A2uiSurface />` f
 pnpm add @hozo/a2ui @hozo/ui @hozo/core
 ```
 
-`@hozo/a2ui` ships three entry points:
+The default setup uses three entry points:
 
 - **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`, `extendA2uiCatalog`), protocol schemas, JSON Pointer helpers, 9 built-in functions, JSONL/SSE stream parsers (`createA2uiJsonlParser`, `createA2uiSseParser`, `consumeA2uiStream`), and `<A2uiSurface />`.
 - **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, `extendA2uiSchemaCatalog`, `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
@@ -50,7 +52,40 @@ export function AgentPanel() {
 }
 ```
 
-Because `<A2uiSurface />` uses only React (`useSyncExternalStore`, `createElement`, `Fragment`) and `@hozo/ui` components, the exact same store, catalog, and A2UI messages run identically on Web and React Native.
+## Optional charts
+
+Install `@hozo/charts` in the rendering app. On Native, also install `react-native-svg` in the app and rebuild. Register the extended catalog instead of the default one; it includes the same 19 UI components.
+
+```ts
+import { createA2uiStore } from '@hozo/a2ui'
+import { hozoChartsCatalog } from '@hozo/a2ui/charts'
+
+const store = createA2uiStore({ catalogs: [hozoChartsCatalog] })
+store.processMessage({
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'orders',
+    catalogId: hozoChartsCatalog.id,
+    components: [{
+      id: 'root', component: 'LineChart', title: 'Order trend',
+      rows: { '@path': '/quarters' },
+      x: { key: 'quarter', label: 'Quarter' },
+      series: [{ key: 'orders', label: 'Orders' }],
+    }],
+    dataModel: { quarters: [{ quarter: 'Q1', orders: 120 }, { quarter: 'Q2', orders: 180 }] },
+  },
+})
+```
+
+Each chart needs a title, which also names its accessible table. Pass rows inline or bind them to a data-model path. Several charts can read one path: one `updateDataModel` updates them all, while inspecting a value stays local to that chart.
+
+| Component | Fields | Data |
+| --- | --- | --- |
+| `BarChart` | `x` and 1–4 entries in `series` | Up to 50 categories. Use numbers or `null` for gaps. |
+| `LineChart` | Same as bars | Categories in row order, not a time scale. |
+| `PieChart` | `category` and `value`, each with a key and label | Up to six nonnegative values. Use `variant: "donut"` for a ring. |
+
+For shares, a zero stays in the table without a slice. An all-zero total shows **No positive values**. Negative or missing amounts would change the meaning of the whole, so the renderer rejects them. For an agent prompt, pass `hozoChartsSchemaCatalog` from `@hozo/a2ui/charts/schemas` to `exportCatalogJsonSchema`; the backend needs neither React nor the chart renderer.
 
 ## Stream JSONL or SSE responses
 

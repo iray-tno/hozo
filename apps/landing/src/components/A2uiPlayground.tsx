@@ -7,6 +7,8 @@ import {
   type RendererToAgentErrorMessage,
 } from '@hozo/a2ui'
 import { hozoUiCatalog } from '@hozo/a2ui/catalog'
+import { hozoChartsCatalog } from '@hozo/a2ui/charts'
+import { hozoChartsSchemaCatalog } from '@hozo/a2ui/charts/schemas'
 import {
   exportCatalogJsonSchema,
   HOZO_A2UI_CATALOG_ID,
@@ -14,11 +16,18 @@ import {
 } from '@hozo/a2ui/schemas'
 import { Text, View } from '@hozo/core'
 import { Badge, Button } from '@hozo/ui'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 const SURFACE_ID = 'playground'
 
-type PresetId = 'approval' | 'form' | 'rich-controls' | 'streaming' | 'markdown' | 'security'
+type PresetId =
+  | 'approval'
+  | 'form'
+  | 'rich-controls'
+  | 'streaming'
+  | 'markdown'
+  | 'charts'
+  | 'security'
 type InspectorTab = 'messages' | 'events' | 'schema'
 type StreamFormat = 'jsonl' | 'sse'
 
@@ -214,6 +223,10 @@ async function* chunkWirePayload(
     })
   }
 }
+
+const quarter = { key: 'quarter', label: 'Quarter' }
+const orders = { key: 'orders', label: 'Orders' }
+const chartRows = { '@path': '/quarters' }
 
 const PRESETS: readonly Preset[] = [
   {
@@ -722,6 +735,88 @@ const PRESETS: readonly Preset[] = [
     ],
   },
   {
+    id: 'charts',
+    label: 'Charts',
+    summary:
+      'Compare four views of the same orders. Focus the plot and use the arrow keys, or edit /quarters in Messages JSON and apply it.',
+    messages: [
+      {
+        version: '1.0',
+        createSurface: {
+          surfaceId: SURFACE_ID,
+          catalogId: hozoChartsCatalog.id,
+          components: [
+            {
+              id: 'root',
+              component: 'Stack',
+              gap: 'loose',
+              children: ['counts', 'shares'],
+            },
+            {
+              id: 'counts',
+              component: 'Tabs',
+              '@accessibility': { label: 'Order counts' },
+              tabs: [
+                { label: 'Bar', child: 'bar' },
+                { label: 'Line', child: 'line' },
+              ],
+            },
+            {
+              id: 'shares',
+              component: 'Tabs',
+              '@accessibility': { label: 'Order shares' },
+              tabs: [
+                { label: 'Pie', child: 'pie' },
+                { label: 'Donut', child: 'donut' },
+              ],
+            },
+            {
+              id: 'bar',
+              component: 'BarChart',
+              title: 'Orders by quarter',
+              rows: chartRows,
+              x: quarter,
+              series: [orders],
+            },
+            {
+              id: 'line',
+              component: 'LineChart',
+              title: 'Order trend',
+              rows: chartRows,
+              x: quarter,
+              series: [orders],
+            },
+            {
+              id: 'pie',
+              component: 'PieChart',
+              title: 'Share of annual orders',
+              rows: chartRows,
+              category: quarter,
+              value: orders,
+            },
+            {
+              id: 'donut',
+              component: 'PieChart',
+              variant: 'donut',
+              title: 'Share of annual orders',
+              rows: chartRows,
+              category: quarter,
+              value: orders,
+            },
+          ],
+          dataModel: {
+            quarters: [
+              { quarter: 'Q1', orders: 120 },
+              { quarter: 'Q2', orders: 180 },
+              { quarter: 'Q3', orders: 90 },
+              { quarter: 'Q4', orders: 210 },
+            ],
+          },
+        },
+      },
+    ],
+  },
+  {
     id: 'security',
     label: 'Security boundary',
     summary:
@@ -824,7 +919,7 @@ export function A2uiPlayground() {
 
   const [store] = useState(() => {
     const instance = createA2uiStore({
-      catalogs: [hozoUiCatalog],
+      catalogs: [hozoUiCatalog, hozoChartsCatalog],
       onAction: (payload) => {
         setLogs((prev) => [{ kind: 'action' as const, payload }, ...prev].slice(0, 20))
       },
@@ -842,9 +937,16 @@ export function A2uiPlayground() {
     }
   }, [])
 
+  // Applying edited JSON can switch catalogs without switching presets.
+  const catalogId = useSyncExternalStore(
+    store.subscribe,
+    () => store.getSurface(SURFACE_ID)?.catalogId,
+    () => HOZO_A2UI_CATALOG_ID,
+  )
+  const catalog = catalogId === hozoChartsCatalog.id ? hozoChartsSchemaCatalog : hozoUiSchemaCatalog
   const schemaText = useMemo(
-    () => JSON.stringify(exportCatalogJsonSchema(hozoUiSchemaCatalog), null, 2),
-    [],
+    () => JSON.stringify(exportCatalogJsonSchema(catalog), null, 2),
+    [catalog],
   )
 
   const activePreset = PRESETS.find((p) => p.id === presetId) ?? PRESETS[0]!
@@ -958,7 +1060,7 @@ export function A2uiPlayground() {
           <Text className="text-xs font-semibold uppercase tracking-wide text-hozo-text-muted">
             Presets
           </Text>
-          <Badge tone="neutral">{HOZO_A2UI_CATALOG_ID}</Badge>
+          <Badge tone="neutral">{catalog.id}</Badge>
         </View>
         <View className="flex min-w-0 flex-row flex-wrap gap-2">
           {PRESETS.map((preset) => (
