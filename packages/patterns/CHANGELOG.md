@@ -1,5 +1,41 @@
 # @hozo/patterns
 
+## 0.8.0
+
+### Minor Changes
+
+- [#2582](https://github.com/iray-tno/hozo/pull/2582) [`5a6db88`](https://github.com/iray-tno/hozo/commit/5a6db88d7879e12538bb363850123a7a8f441020) Thanks [@iray-tno](https://github.com/iray-tno)! - Add optional `detail?: string` to `HozoCommand` (announced with the command label, excluded from ranking) and a matching `detailClassName` / `detailStyle` slot on `CommandPalette` across Web, Native, compiler style-slots lowering, and `@hozo/ui`.
+
+- [#2712](https://github.com/iray-tno/hozo/pull/2712) [`4ac2645`](https://github.com/iray-tno/hozo/commit/4ac264586218c0d923c5c346dbd5678e0f641b03) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `SortableList` and `SortableHandle`, a list the user reorders by dragging a
+  handle, on Web and Native with one API (RFC 023). The list is controlled: it
+  reports `{ key, from, to }` through `onReorder` and renders the order you pass
+  back, so an app can refuse a move. Rows slide into place on both platforms,
+  and not under reduced motion. On Web a handle is a button that picks its row up
+  with Space or Enter, moves it with the arrow keys, and drops it with Space,
+  Enter or Tab, with every step announced; Alt+arrow moves a row one place
+  without picking it up. On Native the handle offers Move up, Move down, Move to
+  top and Move to bottom as accessibility actions, so TalkBack and VoiceOver can
+  reorder without a drag.
+
+### Patch Changes
+
+- [#2695](https://github.com/iray-tno/hozo/pull/2695) [`18d5892`](https://github.com/iray-tno/hozo/commit/18d5892052e56cc7aea6e1f9c50d8bd10542442e) Thanks [@iray-tno](https://github.com/iray-tno)! - `Carousel` takes `picker`: a row of buttons after the slides, one per slide, to go straight to it. Each is named "Slide 2 of 3", and the current one is `aria-current` on the Web and selected on React Native. It is off by default. `@hozo/ui` draws each as an 8-pixel dot inside a 24-pixel target.
+
+- [#2675](https://github.com/iray-tno/hozo/pull/2675) [`24ece21`](https://github.com/iray-tno/hozo/commit/24ece21b069bff4b0814d1b2d71d32e37de2a7fa) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `Carousel`, slides shown one at a time. On the Web it is a named carousel landmark, with previous and next before the slides, each slide a group named "2 of 3" in a polite live region, and a touch swipe that moves as the buttons do. On React Native the slides page under a finger, previous and next do the same for a screen reader, only the slide shown is in the accessibility tree, and pressing next announces the new position. Nothing rotates on its own. `@hozo/ui` draws it on a surface, with the controls and position in a row above the slides.
+
+- [#2635](https://github.com/iray-tno/hozo/pull/2635) [`5c5e030`](https://github.com/iray-tno/hozo/commit/5c5e030fda14c77ccccba767fd76cf3e8422f433) Thanks [@iray-tno](https://github.com/iray-tno)! - On Native, `CodeBlock`'s `scrollToLine` now reaches a line far past the mounted ones in a windowed block. Once one row of each kind has been measured, the list is given every row's offset, so it jumps straight to the line instead of crawling there a batch at a time; the line is then mounted in time to be focused. Lines that wrap, or rows that turn out not to match, keep the old behaviour. `scrollToLine` also no longer focuses the hidden copy of the widest line, which reads nothing.
+
+- [#2622](https://github.com/iray-tno/hozo/pull/2622) [`3a4feaa`](https://github.com/iray-tno/hozo/commit/3a4feaa7e5c3a84ad061cc31f2a34e3c7aa79c06) Thanks [@iray-tno](https://github.com/iray-tno)! - `CodeBlock` takes a `ref` to a new `CodeBlockHandle`. Its `scrollToLine(line)` scrolls the block until that line is in the middle, on the Web and on React Native, whether or not the block is windowed. `line` is the number the gutter shows; a number past either end goes to that end. On React Native it also moves screen-reader focus to the line, so TalkBack or VoiceOver reads it and goes on from there.
+
+- [#2677](https://github.com/iray-tno/hozo/pull/2677) [`eacd641`](https://github.com/iray-tno/hozo/commit/eacd641e0aaf9d496ab306bbc50db028a5a3559a) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `ContextMenu`, a menu for a region. On the Web, a right-click opens it at the pointer, and Shift+F10 or the Menu key opens it from inside the region. On React Native, a long press opens it, and a screen reader is offered the same thing as a long-press action named after the menu. What opens is the menu `Menu` opens, with the same keys and focus. `@hozo/ui` draws it with Menu's panel and items.
+
+- [#2661](https://github.com/iray-tno/hozo/pull/2661) [`67b1b8d`](https://github.com/iray-tno/hozo/commit/67b1b8d25f7068f8cfb3c1479e95d228588044fc) Thanks [@iray-tno](https://github.com/iray-tno)! - Add toasts to `@hozo/patterns`: `ToastProvider` keeps the queue, `useToast().show(message, { tone, action, duration })` adds to it, and `ToastViewport` draws it. A toast's clock stops while it is hovered or focused or the page is hidden, and resumes with the time it had left. On React Native, a toast with an action stays while a screen reader is on, and every toast lasts at least Android's accessibility timeout. Messages are announced (a live region on the Web and Android, `announceForAccessibility` on iOS); focus never moves to a toast. New translatable messages: `hozo.toast.region` and `hozo.toast.dismiss`.
+- Updated dependencies [[`18d5892`](https://github.com/iray-tno/hozo/commit/18d5892052e56cc7aea6e1f9c50d8bd10542442e), [`24ece21`](https://github.com/iray-tno/hozo/commit/24ece21b069bff4b0814d1b2d71d32e37de2a7fa), [`3a4feaa`](https://github.com/iray-tno/hozo/commit/3a4feaa7e5c3a84ad061cc31f2a34e3c7aa79c06), [`4d391e8`](https://github.com/iray-tno/hozo/commit/4d391e8a7b97a4af52009fa92badad13cdbc00b5), [`df43b87`](https://github.com/iray-tno/hozo/commit/df43b872b16d5538915745dc87909ea2d0c87576), [`00cb911`](https://github.com/iray-tno/hozo/commit/00cb911fa5ebd621f618049a5874c17d4b568c4d), [`c9515d8`](https://github.com/iray-tno/hozo/commit/c9515d84ffa9093e2f1130302ecad97d93eed64d), [`90e359d`](https://github.com/iray-tno/hozo/commit/90e359d0d4b7f0004fef0bf23cf4cd62bdcd47df), [`7e1d91f`](https://github.com/iray-tno/hozo/commit/7e1d91fc3acb60237c0306b1bc1c10da4921990d), [`8530eb8`](https://github.com/iray-tno/hozo/commit/8530eb8faa11a5b4937b04b10d62c2823d99f5e4), [`67b1b8d`](https://github.com/iray-tno/hozo/commit/67b1b8d25f7068f8cfb3c1479e95d228588044fc), [`ebaa600`](https://github.com/iray-tno/hozo/commit/ebaa6002252b0f7497c169e8df507b0b7ae5d1ed), [`d61b4c5`](https://github.com/iray-tno/hozo/commit/d61b4c59c22f48f71fdc04e2a63102162d7bd155), [`4e36be3`](https://github.com/iray-tno/hozo/commit/4e36be3602f7143a5912f5a5f060f1159deb09c7), [`fb8879c`](https://github.com/iray-tno/hozo/commit/fb8879c39c32ff5471e6f7e3a8c926b7705a373a), [`a8cb00a`](https://github.com/iray-tno/hozo/commit/a8cb00a84315613a541f826b18762e6ae3b94907), [`734b074`](https://github.com/iray-tno/hozo/commit/734b0748f77c34b9b9ba6070a2123f9d98d5afc2), [`bc05915`](https://github.com/iray-tno/hozo/commit/bc05915fbe5d02ebe2f5e7617c51b0bec50eb94f), [`78171d1`](https://github.com/iray-tno/hozo/commit/78171d1ec6b07915a0332588a28cd26bfd4e070d), [`30f1b48`](https://github.com/iray-tno/hozo/commit/30f1b4815a86fd4c56782b3e9fa3f0caa30fb249), [`3c73f23`](https://github.com/iray-tno/hozo/commit/3c73f23ed9911530d4b405f9e05579588212d897)]:
+  - @hozo/behaviors@0.8.0
+  - @hozo/typography@0.8.0
+  - @hozo/primitives@0.8.0
+  - @hozo/engine@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

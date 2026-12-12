@@ -1,1 +1,29 @@
 # @hozo/maps
+
+## 0.8.0
+
+### Minor Changes
+
+- [#2621](https://github.com/iray-tno/hozo/pull/2621) [`14687ea`](https://github.com/iray-tno/hozo/commit/14687eafbbf346b1a91abfaffa17d8a4a221c844) Thanks [@iray-tno](https://github.com/iray-tno)! - Add a list a screen reader can walk. A `Marker` with `accessibilityLabel`, and each feature a `GeoJSONSource`'s `featureLabel` names, get an entry, and activating an entry does what a press does. On Android it is the only way a screen reader reaches a marker.
+
+- [#2621](https://github.com/iray-tno/hozo/pull/2621) [`3ba9b01`](https://github.com/iray-tno/hozo/commit/3ba9b01abde296ad3061061ef55d6b4d89cc82e6) Thanks [@iray-tno](https://github.com/iray-tno)! - Add the Native map components over `@maplibre/maplibre-react-native` 11, with the same names and props as the Web ones. Callbacks receive the payload, not a `NativeSyntheticEvent`, and a `Layer` warns once in development about style MapLibre Native does not draw.
+
+- [#2630](https://github.com/iray-tno/hozo/pull/2630) [`61d6829`](https://github.com/iray-tno/hozo/commit/61d6829d7bde8c24fdab42b76463e9a86cf6f3a2) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `Popup`: the app's own content at a point on the map, kept there as the map moves. Unlike a `Marker` on Android, it takes touches and is reached by a screen reader on both platforms.
+
+- [#2630](https://github.com/iray-tno/hozo/pull/2630) [`415221a`](https://github.com/iray-tno/hozo/commit/415221a05c362177d5d198013f6d64b5e4363123) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `requestTransforms` to `Map`: rules that rewrite the URLs a map requests and add query parameters and headers, applied in the same order and with the same meaning on Web and Native.
+
+- [#2621](https://github.com/iray-tno/hozo/pull/2621) [`97684eb`](https://github.com/iray-tno/hozo/commit/97684ebdacf7882ca0e7fa451c790b7dcc29fa35) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `@hozo/maps` (RFC 022): MapLibre's style types for Web and Native, and `findNativeStyleGaps`, which reports what in a layer the pinned MapLibre Native does not draw, read from the style spec's own support table. The map components follow.
+
+- [#2630](https://github.com/iray-tno/hozo/pull/2630) [`9769d44`](https://github.com/iray-tno/hozo/commit/9769d444fcf84282d20fe3f8dc77b84ae3057a8d) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `UserLocation`: the device's position, drawn as a dot with an optional accuracy circle, reported to `onUpdate` in one shape on Web and Native, and listed for screen readers when it has an `accessibilityLabel`. Asking for location permission stays with the app.
+
+- [#2621](https://github.com/iray-tno/hozo/pull/2621) [`5260597`](https://github.com/iray-tno/hozo/commit/5260597c0c86b513bf5e32ab972d84d06c873e6a) Thanks [@iray-tno](https://github.com/iray-tno)! - Add the Web map components: `Map`, `Camera`, `GeoJSONSource`, `VectorSource`, `RasterSource`, `RasterDEMSource`, `ImageSource`, `Layer`, `Marker` and `Images`, over `maplibre-gl`, with the props of `@maplibre/maplibre-react-native` 11. `Map` requires an `accessibilityLabel`, which labels the map's canvas.
+
+### Patch Changes
+
+- [#2672](https://github.com/iray-tno/hozo/pull/2672) [`c42af57`](https://github.com/iray-tno/hozo/commit/c42af57d30ff3864aa906f89668669f10b59015f) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, a `Map` marks its box `aria-busy` until the style has loaded. Before then it has no labelled canvas and no list of what is on it, and a screen reader found an empty box with nothing to say it was still loading.
+
+- [#2711](https://github.com/iray-tno/hozo/pull/2711) [`2460327`](https://github.com/iray-tno/hozo/commit/2460327ee3c6d6456c1ee54073f3333ccf7de97b) Thanks [@iray-tno](https://github.com/iray-tno)! - Keep MapLibre's default attribution control on Web unless the map explicitly passes `attribution={false}`, so tile-provider credits are shown.
+
+- [#2662](https://github.com/iray-tno/hozo/pull/2662) [`4114e90`](https://github.com/iray-tno/hozo/commit/4114e9075d3a501387466609f93e7d04f0918b28) Thanks [@iray-tno](https://github.com/iray-tno)! - A bundled `@hozo/maps` map draws its sources again. `maplibre-gl` loads its worker from a file beside its own module, which a bundler does not copy, so a Vite build drew only the map's background. `@hozo/vite` now emits the worker file and hands its URL to `@hozo/maps`, in a build and on the dev server; an app that called `setWorkerUrl` itself keeps its own URL.
+- Updated dependencies [[`c9515d8`](https://github.com/iray-tno/hozo/commit/c9515d84ffa9093e2f1130302ecad97d93eed64d)]:
+  - @hozo/engine@0.8.0

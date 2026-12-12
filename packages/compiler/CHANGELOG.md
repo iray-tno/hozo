@@ -1,5 +1,41 @@
 # @hozo/compiler
 
+## 0.8.0
+
+### Minor Changes
+
+- [#2582](https://github.com/iray-tno/hozo/pull/2582) [`5a6db88`](https://github.com/iray-tno/hozo/commit/5a6db88d7879e12538bb363850123a7a8f441020) Thanks [@iray-tno](https://github.com/iray-tno)! - Add optional `detail?: string` to `HozoCommand` (announced with the command label, excluded from ranking) and a matching `detailClassName` / `detailStyle` slot on `CommandPalette` across Web, Native, compiler style-slots lowering, and `@hozo/ui`.
+
+- [#2688](https://github.com/iray-tno/hozo/pull/2688) [`c9515d8`](https://github.com/iray-tno/hozo/commit/c9515d84ffa9093e2f1130302ecad97d93eed64d) Thanks [@iray-tno](https://github.com/iray-tno)! - `View` and the semantic containers (`Fieldset`, `Section`, `ListItem` and the rest) take `onFocusWithinChange`, called with `true` when focus moves inside and `false` when it leaves. Moving between two fields inside does not call it, so a form section can, for example, hold its validation until the user leaves it. On the Web it is the element's bubbling `focus` and `blur`, composed with any `onFocus`/`onBlur` the element also has; on React Native, where focus events do not bubble, the compiler wraps the children in the store `focus-within:` already counts with.
+
+- [#2613](https://github.com/iray-tno/hozo/pull/2613) [`b35ee1d`](https://github.com/iray-tno/hozo/commit/b35ee1d9e8b9d4db036c094f287ceb8f28d57346) Thanks [@iray-tno](https://github.com/iray-tno)! - New, experimental: `@hozo/nitro-ui`, a Rolldown plugin that compiles Hozo components for NitroUI (`nitro-ui-renderer` 0.4.0). It emits no accessibility props, because 0.4.0 has none, and warns on every element that loses some; `accessibility: 'proposed'` emits the API proposed upstream instead. `compileNitroUi` takes the same option, and its default is now `'off'`.
+
+- [#2688](https://github.com/iray-tno/hozo/pull/2688) [`fb8879c`](https://github.com/iray-tno/hozo/commit/fb8879c39c32ff5471e6f7e3a8c926b7705a373a) Thanks [@iray-tno](https://github.com/iray-tno)! - `TableRow` takes `onPress`, with the same contract as `ListItem`'s. It is a press anywhere in the row, for a pointer or a finger. A press on a control inside the row stays that control's, so a row that toggles its own checkbox needs no `closest('[role="checkbox"]')` guard. The row stays a row and is not a tab stop. The compiler warns (`A11Y_PRESS_WITHOUT_KEYBOARD`) when a row it can read in full has a row press and no control.
+  
+  `TableRow` also forwards `ref`, and `TableRow` and `TableCell` now write `testID` and `data-*` props to their elements. A row's spread, such as `@hozo/ui`'s styled `TableRow` writes, now carries `onPress` as the row press. Before, the handler reached the `<tr>` or `<li>` as an unknown prop and never ran.
+
+### Patch Changes
+
+- [#2669](https://github.com/iray-tno/hozo/pull/2669) [`517382a`](https://github.com/iray-tno/hozo/commit/517382af57f4ee504753acc0f2903f04043372b5) Thanks [@iray-tno](https://github.com/iray-tno)! - An `accessibilityValue` that may be `undefined`, such as `known ? { min, max, now } : undefined`, no longer throws during render on the Web. The compiled `aria-value*` attributes read it with `?.`, so `undefined` sets none of them, as the uncompiled `View` already did.
+
+- [#2650](https://github.com/iray-tno/hozo/pull/2650) [`af46bf8`](https://github.com/iray-tno/hozo/commit/af46bf8302dbbba01232d5fc9f6a575f07d18e81) Thanks [@iray-tno](https://github.com/iray-tno)! - `Breadcrumb` takes `linkClassName` and `linkStyle` for its parent links, which it draws itself, so a class such as a focus ring can reach them. The compiler now lowers `Breadcrumb` as a primitive, as it does `Pagination`. On React Native, `linkClassName`'s `hover:`, `active:` and `focus-visible:` follow each link's own state.
+
+- [#2580](https://github.com/iray-tno/hozo/pull/2580) [`58469d7`](https://github.com/iray-tno/hozo/commit/58469d7bc24a15c4f2282c559c4952fb4b16c957) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a caller's text classes on a component whose outermost element is a `View` now reach the text inside, as on the Web. `<Card className="text-lg">` styled Card's text on the Web and only its View on Native. They beat the component's own classes on that View and lose to anything nearer the text, as a class on the element does on the Web.
+
+- [#2595](https://github.com/iray-tno/hozo/pull/2595) [`4cb832d`](https://github.com/iray-tno/hozo/commit/4cb832d9e6e23504df32c69746d744e46b8babaf) Thanks [@iray-tno](https://github.com/iray-tno)! - `whitespace-pre-wrap` now compiles on React Native. Native text already keeps newlines and runs of spaces, so nothing is emitted there, and a runtime string with newlines breaks the same on the Web and on Native. `whitespace-pre-line` is still refused, and its message now points to `whitespace-pre-wrap` (decision 016).
+
+- [#2615](https://github.com/iray-tno/hozo/pull/2615) [`3e092ed`](https://github.com/iray-tno/hozo/commit/3e092ed036286520191d6320703236ea79c9ea18) Thanks [@iray-tno](https://github.com/iray-tno)! - NitroUI: a `ScrollView`'s children go into one `ScrollViewContent`, which Android requires, and an `Image` crops to its own box, as on React Native and the Web. Found by running a screen on an Android emulator.
+
+- [#2582](https://github.com/iray-tno/hozo/pull/2582) [`8ed3242`](https://github.com/iray-tno/hozo/commit/8ed3242f91a6e36e9eaee521dbf0a25cd838b78f) Thanks [@iray-tno](https://github.com/iray-tno)! - Reconcile Hozo authoring import aliases such as `import { CommandPalette as HozoCommandPalette } from '@hozo/core'` against generated runtime imports instead of failing with `RUNTIME_IMPORT_COLLISION`, and tailor collision guidance when an unrelated import binding collides.
+
+- [#2682](https://github.com/iray-tno/hozo/pull/2682) [`a8cb00a`](https://github.com/iray-tno/hozo/commit/a8cb00a84315613a541f826b18762e6ae3b94907) Thanks [@iray-tno](https://github.com/iray-tno)! - Respect `cursorColor` and `selectionColor` on compiled Web text inputs, keeping authored styles and giving `cursorColor` precedence.
+
+- [#2670](https://github.com/iray-tno/hozo/pull/2670) [`96c20b2`](https://github.com/iray-tno/hozo/commit/96c20b230eed50753abd3546acacf57b5913d03b) Thanks [@iray-tno](https://github.com/iray-tno)! - A compiled `TextInput`'s `onKeyPress` now runs on `keydown`, as the uncompiled one does, so it hears Escape, Tab, the arrows and every other key. Before, it was passed to the DOM as `onKeyPress` and ran on `keypress`, which never fires for those. `onSubmitEditing`, `blurOnSubmit` and `returnKeyType` written on a compiled `TextInput` now work too: they reached the DOM as attributes nothing read.
+
+- [#2676](https://github.com/iray-tno/hozo/pull/2676) [`30f1b48`](https://github.com/iray-tno/hozo/commit/30f1b4815a86fd4c56782b3e9fa3f0caa30fb249) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, `accessible`, `accessibilityActions` and `onAccessibilityAction` no longer reach the DOM. They are React Native's own accessibility props, with no DOM equivalent; a compiled `<TextInput>` or `<View>` passed them through, so React wrote the actions array as an attribute and warned about the handler. A component written once for both platforms can now give a field custom actions without splitting into a `.native.tsx`.
+
+- [#2679](https://github.com/iray-tno/hozo/pull/2679) [`3c73f23`](https://github.com/iray-tno/hozo/commit/3c73f23ed9911530d4b405f9e05579588212d897) Thanks [@iray-tno](https://github.com/iray-tno)! - A compiled primitive on the Web now treats React Native's touch and layout props the way the uncompiled one does. `hitSlop`, `android_ripple`, `collapsable`, `keyboardAppearance` and `placeholderTextColor` no longer reach the DOM as attributes nothing reads. A `TextInput`'s `accessibilityLabelledBy` becomes `aria-labelledby`, so the field keeps the label it points at.
+
 ## 0.7.0
 
 ### Minor Changes

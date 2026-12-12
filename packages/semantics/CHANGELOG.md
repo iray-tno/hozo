@@ -1,5 +1,25 @@
 # @hozo/semantics
 
+## 0.8.0
+
+### Minor Changes
+
+- [#2688](https://github.com/iray-tno/hozo/pull/2688) [`c9515d8`](https://github.com/iray-tno/hozo/commit/c9515d84ffa9093e2f1130302ecad97d93eed64d) Thanks [@iray-tno](https://github.com/iray-tno)! - `View` and the semantic containers (`Fieldset`, `Section`, `ListItem` and the rest) take `onFocusWithinChange`, called with `true` when focus moves inside and `false` when it leaves. Moving between two fields inside does not call it, so a form section can, for example, hold its validation until the user leaves it. On the Web it is the element's bubbling `focus` and `blur`, composed with any `onFocus`/`onBlur` the element also has; on React Native, where focus events do not bubble, the compiler wraps the children in the store `focus-within:` already counts with.
+
+- [#2688](https://github.com/iray-tno/hozo/pull/2688) [`fb8879c`](https://github.com/iray-tno/hozo/commit/fb8879c39c32ff5471e6f7e3a8c926b7705a373a) Thanks [@iray-tno](https://github.com/iray-tno)! - `TableRow` takes `onPress`, with the same contract as `ListItem`'s. It is a press anywhere in the row, for a pointer or a finger. A press on a control inside the row stays that control's, so a row that toggles its own checkbox needs no `closest('[role="checkbox"]')` guard. The row stays a row and is not a tab stop. The compiler warns (`A11Y_PRESS_WITHOUT_KEYBOARD`) when a row it can read in full has a row press and no control.
+  
+  `TableRow` also forwards `ref`, and `TableRow` and `TableCell` now write `testID` and `data-*` props to their elements. A row's spread, such as `@hozo/ui`'s styled `TableRow` writes, now carries `onPress` as the row press. Before, the handler reached the `<tr>` or `<li>` as an unknown prop and never ran.
+
+### Patch Changes
+
+- [#2650](https://github.com/iray-tno/hozo/pull/2650) [`af46bf8`](https://github.com/iray-tno/hozo/commit/af46bf8302dbbba01232d5fc9f6a575f07d18e81) Thanks [@iray-tno](https://github.com/iray-tno)! - `Breadcrumb` takes `linkClassName` and `linkStyle` for its parent links, which it draws itself, so a class such as a focus ring can reach them. The compiler now lowers `Breadcrumb` as a primitive, as it does `Pagination`. On React Native, `linkClassName`'s `hover:`, `active:` and `focus-visible:` follow each link's own state.
+
+- [#2698](https://github.com/iray-tno/hozo/pull/2698) [`ebaa600`](https://github.com/iray-tno/hozo/commit/ebaa6002252b0f7497c169e8df507b0b7ae5d1ed) Thanks [@iray-tno](https://github.com/iray-tno)! - A `ListItem` or `TableRow` whose spread holds both `onPress` and `onClick` now keeps `onClick` and warns once that `onPress` is unused, as the named pair already did. Before, the row press replaced the spread's `onClick` without a word.
+- Updated dependencies [[`18d5892`](https://github.com/iray-tno/hozo/commit/18d5892052e56cc7aea6e1f9c50d8bd10542442e), [`24ece21`](https://github.com/iray-tno/hozo/commit/24ece21b069bff4b0814d1b2d71d32e37de2a7fa), [`df43b87`](https://github.com/iray-tno/hozo/commit/df43b872b16d5538915745dc87909ea2d0c87576), [`00cb911`](https://github.com/iray-tno/hozo/commit/00cb911fa5ebd621f618049a5874c17d4b568c4d), [`c9515d8`](https://github.com/iray-tno/hozo/commit/c9515d84ffa9093e2f1130302ecad97d93eed64d), [`90e359d`](https://github.com/iray-tno/hozo/commit/90e359d0d4b7f0004fef0bf23cf4cd62bdcd47df), [`7e1d91f`](https://github.com/iray-tno/hozo/commit/7e1d91fc3acb60237c0306b1bc1c10da4921990d), [`8530eb8`](https://github.com/iray-tno/hozo/commit/8530eb8faa11a5b4937b04b10d62c2823d99f5e4), [`67b1b8d`](https://github.com/iray-tno/hozo/commit/67b1b8d25f7068f8cfb3c1479e95d228588044fc), [`ebaa600`](https://github.com/iray-tno/hozo/commit/ebaa6002252b0f7497c169e8df507b0b7ae5d1ed), [`4e36be3`](https://github.com/iray-tno/hozo/commit/4e36be3602f7143a5912f5a5f060f1159deb09c7), [`fb8879c`](https://github.com/iray-tno/hozo/commit/fb8879c39c32ff5471e6f7e3a8c926b7705a373a), [`a8cb00a`](https://github.com/iray-tno/hozo/commit/a8cb00a84315613a541f826b18762e6ae3b94907), [`734b074`](https://github.com/iray-tno/hozo/commit/734b0748f77c34b9b9ba6070a2123f9d98d5afc2), [`bc05915`](https://github.com/iray-tno/hozo/commit/bc05915fbe5d02ebe2f5e7617c51b0bec50eb94f), [`78171d1`](https://github.com/iray-tno/hozo/commit/78171d1ec6b07915a0332588a28cd26bfd4e070d), [`30f1b48`](https://github.com/iray-tno/hozo/commit/30f1b4815a86fd4c56782b3e9fa3f0caa30fb249), [`3c73f23`](https://github.com/iray-tno/hozo/commit/3c73f23ed9911530d4b405f9e05579588212d897)]:
+  - @hozo/behaviors@0.8.0
+  - @hozo/primitives@0.8.0
+  - @hozo/engine@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@hozo/maps",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Interactive MapLibre maps on Web and Native from one description, with a list a screen reader can walk.",
   "keywords": [
     "react-native",

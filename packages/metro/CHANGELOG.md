@@ -1,5 +1,18 @@
 # @hozo/metro
 
+## 0.8.0
+
+### Patch Changes
+
+- [#2582](https://github.com/iray-tno/hozo/pull/2582) [`8ed3242`](https://github.com/iray-tno/hozo/commit/8ed3242f91a6e36e9eaee521dbf0a25cd838b78f) Thanks [@iray-tno](https://github.com/iray-tno)! - Reconcile Hozo authoring import aliases such as `import { CommandPalette as HozoCommandPalette } from '@hozo/core'` against generated runtime imports instead of failing with `RUNTIME_IMPORT_COLLISION`, and tailor collision guidance when an unrelated import binding collides.
+- Updated dependencies [[`517382a`](https://github.com/iray-tno/hozo/commit/517382af57f4ee504753acc0f2903f04043372b5), [`af46bf8`](https://github.com/iray-tno/hozo/commit/af46bf8302dbbba01232d5fc9f6a575f07d18e81), [`18d5892`](https://github.com/iray-tno/hozo/commit/18d5892052e56cc7aea6e1f9c50d8bd10542442e), [`24ece21`](https://github.com/iray-tno/hozo/commit/24ece21b069bff4b0814d1b2d71d32e37de2a7fa), [`5c5e030`](https://github.com/iray-tno/hozo/commit/5c5e030fda14c77ccccba767fd76cf3e8422f433), [`3a4feaa`](https://github.com/iray-tno/hozo/commit/3a4feaa7e5c3a84ad061cc31f2a34e3c7aa79c06), [`5a6db88`](https://github.com/iray-tno/hozo/commit/5a6db88d7879e12538bb363850123a7a8f441020), [`eacd641`](https://github.com/iray-tno/hozo/commit/eacd641e0aaf9d496ab306bbc50db028a5a3559a), [`df43b87`](https://github.com/iray-tno/hozo/commit/df43b872b16d5538915745dc87909ea2d0c87576), [`00cb911`](https://github.com/iray-tno/hozo/commit/00cb911fa5ebd621f618049a5874c17d4b568c4d), [`c9515d8`](https://github.com/iray-tno/hozo/commit/c9515d84ffa9093e2f1130302ecad97d93eed64d), [`58469d7`](https://github.com/iray-tno/hozo/commit/58469d7bc24a15c4f2282c559c4952fb4b16c957), [`90e359d`](https://github.com/iray-tno/hozo/commit/90e359d0d4b7f0004fef0bf23cf4cd62bdcd47df), [`7e1d91f`](https://github.com/iray-tno/hozo/commit/7e1d91fc3acb60237c0306b1bc1c10da4921990d), [`4cb832d`](https://github.com/iray-tno/hozo/commit/4cb832d9e6e23504df32c69746d744e46b8babaf), [`3e092ed`](https://github.com/iray-tno/hozo/commit/3e092ed036286520191d6320703236ea79c9ea18), [`b35ee1d`](https://github.com/iray-tno/hozo/commit/b35ee1d9e8b9d4db036c094f287ceb8f28d57346), [`8530eb8`](https://github.com/iray-tno/hozo/commit/8530eb8faa11a5b4937b04b10d62c2823d99f5e4), [`67b1b8d`](https://github.com/iray-tno/hozo/commit/67b1b8d25f7068f8cfb3c1479e95d228588044fc), [`ebaa600`](https://github.com/iray-tno/hozo/commit/ebaa6002252b0f7497c169e8df507b0b7ae5d1ed), [`8ed3242`](https://github.com/iray-tno/hozo/commit/8ed3242f91a6e36e9eaee521dbf0a25cd838b78f), [`4ac2645`](https://github.com/iray-tno/hozo/commit/4ac264586218c0d923c5c346dbd5678e0f641b03), [`fb8879c`](https://github.com/iray-tno/hozo/commit/fb8879c39c32ff5471e6f7e3a8c926b7705a373a), [`a8cb00a`](https://github.com/iray-tno/hozo/commit/a8cb00a84315613a541f826b18762e6ae3b94907), [`96c20b2`](https://github.com/iray-tno/hozo/commit/96c20b230eed50753abd3546acacf57b5913d03b), [`78171d1`](https://github.com/iray-tno/hozo/commit/78171d1ec6b07915a0332588a28cd26bfd4e070d), [`30f1b48`](https://github.com/iray-tno/hozo/commit/30f1b4815a86fd4c56782b3e9fa3f0caa30fb249), [`3c73f23`](https://github.com/iray-tno/hozo/commit/3c73f23ed9911530d4b405f9e05579588212d897)]:
+  - @hozo/compiler@0.8.0
+  - @hozo/patterns@0.8.0
+  - @hozo/primitives@0.8.0
+  - @hozo/engine@0.8.0
+  - @hozo/tailwind@0.8.0
+  - @hozo/svg@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes
