@@ -969,6 +969,9 @@ importers:
         specifier: 4.6.6
         version: 4.6.6
     devDependencies:
+      '@hozo/charts':
+        specifier: workspace:^
+        version: link:../charts
       '@types/node':
         specifier: 26.2.0
         version: 26.2.0

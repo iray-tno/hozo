@@ -34,6 +34,11 @@
       "default": "./dist/schemas.js"
     },
     "./catalog": "./src/hozo-catalog.tsx",
+    "./charts/schemas": {
+      "types": "./dist/charts-schemas.d.ts",
+      "default": "./dist/charts-schemas.js"
+    },
+    "./charts": "./src/charts-catalog.tsx",
     "./hozo.manifest.json": "./hozo.manifest.json",
     "./package.json": "./package.json"
   },
@@ -73,14 +78,19 @@
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "react-native": ">=0.87"
+    "react-native": ">=0.87",
+    "@hozo/charts": "workspace:^"
   },
   "peerDependenciesMeta": {
     "react-native": {
       "optional": true
+    },
+    "@hozo/charts": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "@hozo/charts": "workspace:^",
     "@types/node": "26.2.0",
     "@types/react": "^19.2.18",
     "react": "^19.2.8",
