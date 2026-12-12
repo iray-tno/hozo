@@ -58,6 +58,7 @@ for (const platform of ['android', 'ios']) {
         'Workspace sections',
         'Confirm save',
         'Release steps',
+        'PATH entries',
         'Add one',
         'Save profile',
         'SVG/Shared filters',

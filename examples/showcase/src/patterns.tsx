@@ -144,6 +144,71 @@ const STEPS = [
   'Open a pull request',
 ]
 
+interface PathEntry {
+  id: string
+  dir: string
+}
+
+// The same directory twice is a real PATH, so a row's key is an id the app
+// gives it, never the text it shows.
+const PATH: PathEntry[] = [
+  { id: 'p1', dir: '/usr/local/bin' },
+  { id: 'p2', dir: '/opt/homebrew/bin' },
+  { id: 'p3', dir: '/usr/bin' },
+  { id: 'p4', dir: '/bin' },
+  { id: 'p5', dir: '/usr/local/bin' },
+]
+
+/** An environment variable's entries, reordered by handle and removed by button. */
+export function PathEditorDemo() {
+  const [entries, setEntries] = useState(PATH)
+  return (
+    <View className="w-full max-w-lg gap-4 rounded-2xl bg-white p-6">
+      <Heading level={2} className="text-xl font-bold text-slate-900">
+        PATH
+      </Heading>
+      <SortableList
+        items={entries}
+        keyExtractor={(entry) => entry.id}
+        itemLabel={(entry) => entry.dir}
+        accessibilityLabel="PATH entries"
+        onReorder={({ from, to }) => setEntries((current) => move(current, from, to))}
+        renderItem={({ item, index, dragging }) => (
+          <View
+            className="mb-2 flex-row items-center gap-3 rounded-lg border border-slate-200 px-3 py-2"
+            style={{ backgroundColor: dragging ? '#eef2ff' : '#ffffff' }}
+          >
+            <SortableHandle accessibilityLabel={`Move ${item.dir}, entry ${index + 1}`}>
+              <View className="rounded px-2 py-1">
+                <Text className="text-lg text-slate-500">≡</Text>
+              </View>
+            </SortableHandle>
+            <Text className="flex-1 font-mono text-base text-slate-900">{item.dir}</Text>
+            <Button
+              className="rounded px-2 py-1"
+              accessibilityLabel={`Remove ${item.dir}, entry ${index + 1}`}
+              onPress={() =>
+                setEntries((current) => current.filter((entry) => entry.id !== item.id))
+              }
+            >
+              <Text className="text-base text-red-700">Remove</Text>
+            </Button>
+          </View>
+        )}
+      />
+      <Button
+        className="self-start rounded-lg bg-slate-100 px-3 py-2"
+        onPress={() => setEntries(PATH)}
+      >
+        <Text className="text-base text-slate-900">Reset</Text>
+      </Button>
+      <Text className="font-mono text-sm text-slate-700">
+        PATH={entries.map((entry) => entry.dir).join(':')}
+      </Text>
+    </View>
+  )
+}
+
 /** A list reordered by its handles; the last row is pinned and cannot be picked up. */
 export function SortableDemo() {
   const [steps, setSteps] = useState(STEPS)

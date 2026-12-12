@@ -1,0 +1,51 @@
+heading, PATH, level 2
+list, PATH entries
+listitem, level 1, position 1, set size 5
+sortable, Move /usr/local/bin, entry 1, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move /usr/local/bin, entry 1, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+/usr/local/bin
+button, Remove /usr/local/bin, entry 1
+Remove
+end of button, Remove /usr/local/bin, entry 1
+end of listitem, level 1, position 1, set size 5
+listitem, level 1, position 2, set size 5
+sortable, Move /opt/homebrew/bin, entry 2, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move /opt/homebrew/bin, entry 2, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+/opt/homebrew/bin
+button, Remove /opt/homebrew/bin, entry 2
+Remove
+end of button, Remove /opt/homebrew/bin, entry 2
+end of listitem, level 1, position 2, set size 5
+listitem, level 1, position 3, set size 5
+sortable, Move /usr/bin, entry 3, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move /usr/bin, entry 3, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+/usr/bin
+button, Remove /usr/bin, entry 3
+Remove
+end of button, Remove /usr/bin, entry 3
+end of listitem, level 1, position 3, set size 5
+listitem, level 1, position 4, set size 5
+sortable, Move /bin, entry 4, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move /bin, entry 4, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+/bin
+button, Remove /bin, entry 4
+Remove
+end of button, Remove /bin, entry 4
+end of listitem, level 1, position 4, set size 5
+listitem, level 1, position 5, set size 5
+sortable, Move /usr/local/bin, entry 5, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move /usr/local/bin, entry 5, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+/usr/local/bin
+button, Remove /usr/local/bin, entry 5
+Remove
+end of button, Remove /usr/local/bin, entry 5
+end of listitem, level 1, position 5, set size 5
+end of list, PATH entries
+button, Reset
+PATH=
+/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/local/bin
