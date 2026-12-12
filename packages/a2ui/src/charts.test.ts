@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
-import { BarChartSchema, hozoChartsSchemaCatalog } from '@hozo/a2ui/charts/schemas'
+import {
+  BarChartSchema,
+  hozoChartsSchemaCatalog,
+  LineChartSchema,
+  PieChartSchema,
+} from '@hozo/a2ui/charts/schemas'
 import { buildSync } from 'esbuild'
 import { act, createElement } from 'react'
 import { create, type ReactTestRenderer } from 'react-test-renderer'
@@ -23,6 +28,35 @@ const data = [
   { month: 'Jan', online: 10, shop: 12 },
   { month: 'Feb', online: null, shop: -2 },
 ]
+const pie = { title: 'Share', rows: props.rows, category: props.x, value: online }
+
+test('a trend accepts gaps and losses; a share requires complete, nonnegative parts', () => {
+  const { components } = exportCatalogJsonSchema(hozoChartsSchemaCatalog)
+  assert.equal(components.LineChart.properties.component.const, 'LineChart')
+  assert.equal(components.PieChart.properties.series, undefined)
+  assert.equal(hozoUiSchemaCatalog.components.has('LineChart'), false)
+  assert.equal(hozoUiSchemaCatalog.components.has('PieChart'), false)
+  assert.ok(LineChartSchema.safeParse({ ...props, rows: data, series: [online, shop] }).success)
+  assert.ok(!LineChartSchema.safeParse({ ...props, variant: 'donut' }).success)
+  assert.ok(PieChartSchema.safeParse({ ...pie, rows: [data[0]] }).success)
+  assert.ok(PieChartSchema.safeParse({ ...pie, variant: 'donut' }).success)
+  for (const change of [
+    { series: [online] },
+    { x: props.x },
+    { variant: 'ring' },
+    { value: props.x },
+    { value: { ...online, color: 'red' } },
+    { rows: data },
+    { rows: data, value: shop },
+    { rows: Array(7).fill(data[0]) },
+    { rows: Array(2).fill({ month: 'Jan', online: Number.MAX_VALUE }) },
+  ])
+    assert.equal(
+      PieChartSchema.safeParse({ ...pie, ...change }).success,
+      false,
+      JSON.stringify(change),
+    )
+})
 
 test('BarChart is opt-in, exports its binding, and rejects misleading inline data', () => {
   assert.equal(hozoUiSchemaCatalog.components.has('BarChart'), false)
@@ -98,6 +132,55 @@ function catalog(native: boolean): A2uiCatalog {
 }
 
 for (const native of [false, true]) {
+  test(`${native ? 'Native' : 'Web'}: shares validate each update without losing the trend`, async (t) => {
+    const charts = catalog(native)
+    const store = createA2uiStore({ catalogs: [charts] })
+    const surfaceId = 'mixed'
+    assert.deepEqual(
+      store.processMessage({
+        version: '1.0',
+        createSurface: {
+          surfaceId,
+          catalogId: charts.id,
+          components: [
+            { id: 'root', component: 'Stack', children: ['trend', 'whole', 'ring'] },
+            { id: 'trend', component: 'LineChart', ...props },
+            { id: 'whole', component: 'PieChart', ...pie },
+            { id: 'ring', component: 'PieChart', ...pie, variant: 'donut', title: 'Ring' },
+          ],
+        },
+      }),
+      [],
+    )
+    let tree!: ReactTestRenderer
+    await act(async () => {
+      tree = create(createElement(A2uiSurface, { store, surfaceId }))
+    })
+    t.after(() => act(() => tree.unmount()))
+    const update = (amounts: (number | null)[]) =>
+      act(async () => {
+        const value = amounts.map((amount, i) => ({ month: String(i + 1), online: amount }))
+        assert.deepEqual(
+          store.processMessage({ version: '1.0', updateDataModel: { surfaceId, path, value } }),
+          [],
+        )
+      })
+    const cells = () =>
+      tree.root.findAllByType(native ? 'Text' : 'td').map((c) => c.children.join(''))
+    const statuses = (status: string) =>
+      tree.root.findAllByType('Text').filter((n) => n.children.join('') === status).length
+    for (const amounts of [[1, -2], [null, 1], Array(7).fill(1)]) {
+      await update(amounts)
+      assert.equal(statuses('Invalid chart data'), 2)
+      assert.ok(cells().includes('1'))
+    }
+    await update([0, 0])
+    assert.equal(statuses('No positive values'), 2)
+    await update([3, 0, 1])
+    assert.equal(cells().filter((v) => v === '3 (75%)').length, 2)
+    assert.equal(cells().filter((v) => v === '0').length, 3)
+  })
+
   test(`${native ? 'Native' : 'Web'}: two charts share rows, not selection or validation`, async (t) => {
     const charts = catalog(native)
     assert.equal(charts.id, hozoChartsSchemaCatalog.id)
