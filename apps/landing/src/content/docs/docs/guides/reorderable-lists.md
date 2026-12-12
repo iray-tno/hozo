@@ -1,0 +1,152 @@
+---
+title: "Reorderable lists"
+description: "Let people reorder a list by drag, by keyboard and by screen reader, with the same SortableList on Web and React Native."
+sidebar:
+  order: 8
+---
+
+`SortableList` from `@hozo/patterns` is a vertical list whose rows people
+put in a different order. It has the same API on Web and on React Native:
+the drag, keyboard and screen-reader behaviour differs per platform, and
+your code does not.
+
+```tsx
+import { SortableHandle, SortableList } from '@hozo/patterns'
+import { Text, View } from '@hozo/primitives'
+import { useState } from 'react'
+
+interface Entry {
+  id: string
+  dir: string
+}
+
+export function PathEditor({ initial }: { initial: Entry[] }) {
+  const [entries, setEntries] = useState(initial)
+  return (
+    <SortableList
+      items={entries}
+      keyExtractor={(entry) => entry.id}
+      itemLabel={(entry) => entry.dir}
+      accessibilityLabel="PATH entries"
+      onReorder={({ from, to }) => setEntries((current) => move(current, from, to))}
+      renderItem={({ item, dragging }) => (
+        <View className={dragging ? 'flex-row gap-3 bg-indigo-50' : 'flex-row gap-3'}>
+          <SortableHandle accessibilityLabel={`Move ${item.dir}`}>
+            <Text>≡</Text>
+          </SortableHandle>
+          <Text>{item.dir}</Text>
+        </View>
+      )}
+    />
+  )
+}
+
+function move<T>(items: readonly T[], from: number, to: number): T[] {
+  const next = [...items]
+  const [moved] = next.splice(from, 1)
+  if (moved !== undefined) next.splice(to, 0, moved)
+  return next
+}
+```
+
+## The app owns the order
+
+The list is controlled. It measures the rows, moves them while they are
+dragged, and reports `{ key, from, to }` to `onReorder` when one is dropped.
+The order it shows next is the `items` you render next.
+
+- **Apply the move, and the rows settle into it.** Each row slides from
+  where it was drawn to its new place.
+- **Leave `items` unchanged, and the move is refused.** The rows slide back
+  to where they were. Validate a move this way, or keep the old order while
+  a save is pending.
+- **A drop back where the row started calls nothing.**
+
+## Keys are ids, not labels
+
+`keyExtractor` must give each row a key that stays with it as it moves. A
+row keeps its element across a reorder, and its handle keeps focus, only
+because its key does.
+
+Use an id your app assigns, not the text a row shows. Two rows can show the
+same text: a `PATH` can list one directory twice. Keys made from that text
+would collide, and the list would move the wrong row.
+
+`itemLabel` is the text, used only in what is announced: "/usr/bin moved to
+position 3 of 5".
+
+## Only the handle starts a drag
+
+A row is picked up by its `SortableHandle`, never by the row itself. The
+rest of the row stays free for buttons, links and text selection, and a
+vertical swipe across a row on a phone still scrolls the page.
+
+Give every handle an `accessibilityLabel` that names its row. With more than
+one handle, "Move" alone does not say which one. Put whatever you like
+inside the handle: a glyph, an icon or a styled `View`. A bare string is
+wrapped in `Text` for you on React Native.
+
+## Keyboard and screen readers
+
+On the Web, the handle is a button.
+
+| Key | Does |
+| --- | --- |
+| Space or Enter | Picks the row up, or drops it |
+| ↑ / ↓, while picked up | Moves it one place |
+| Escape | Puts it back where it was picked up |
+| Tab | Drops it and moves focus on |
+| Alt+↑ / Alt+↓ | Moves it one place without picking it up |
+
+Each step is announced through a live region: picked up, moved, dropped or
+returned, with the position. Focus stays on the handle the whole time, and
+the focus ring appears only for a move made with the keyboard.
+
+On React Native, the handle offers the screen reader's actions instead: Move
+up, Move down, Move to top and Move to bottom. On iOS, VoiceOver lists them
+under its Actions rotor. On Android, TalkBack lists them in its actions
+menu. Only the moves possible from a row's position are offered.
+
+The announced text and the action names come through
+[Hozo's i18n connection](../../reference/behaviors/), so they can be
+translated like the rest of Hozo's messages.
+
+## Rows that do not move
+
+- **`isDisabled(item)`** pins a row. Its handle is disabled and cannot be
+  picked up, but other rows still move past it.
+- **`disabled`** turns the whole list off, for example while a save is in
+  flight.
+
+## Styling
+
+`className` and `style` style the list, and `itemClassName` and
+`itemStyle` style each row's box. `SortableHandle` takes `className` and
+`style` too. `renderItem` receives `dragging`, which is true for the row
+that is following a pointer or was picked up by keyboard: use it to lift
+that row visually.
+
+Rows slide for 150 ms. With reduced motion turned on (the browser's
+`prefers-reduced-motion`, or the system setting on React Native), they move
+without sliding.
+
+## What it does not do yet
+
+`SortableList` is a single vertical list. The following are not part of it
+yet, and each is a separate issue:
+
+- A grid, or a horizontal list.
+- Moving a row from one list into another.
+- Dropping onto a target rather than between rows.
+- A drag preview that looks different from the row.
+- Scrolling the container when a row is dragged near its edge.
+- Windowed lists: a row scrolled out of a `FlatList`'s window has no element
+  to measure or to keep focus in.
+
+On React Native, inside a `ScrollView`, a drag that moves very fast from
+the moment the finger lands may be taken by the scroll view instead. The
+same is true of every Hozo drag on React Native: `Slider`, `Splitter` and
+`BottomSheet`.
+
+The `PATH` editor above is in the Storybook as
+[Showcase / Shared Web and Native / Reorder Path](../../../storybook/?path=/story/showcase-shared-web-and-native--reorder-path).

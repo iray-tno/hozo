@@ -1,4 +1,10 @@
-import { DialogDemo, PreferencesDemo, SortableDemo, TabsDemo } from '@hozo/example-showcase'
+import {
+  DialogDemo,
+  PathEditorDemo,
+  PreferencesDemo,
+  SortableDemo,
+  TabsDemo,
+} from '@hozo/example-showcase'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import { ScrollView } from 'react-native'
 
@@ -20,3 +26,4 @@ export const Sections: Story = { render: () => <TabsDemo /> }
 export const Confirmation: Story = { render: () => <DialogDemo /> }
 export const ConfirmationOpen: Story = { render: () => <DialogDemo initiallyOpen /> }
 export const Reorder: Story = { render: () => <SortableDemo /> }
+export const ReorderPath: Story = { render: () => <PathEditorDemo /> }

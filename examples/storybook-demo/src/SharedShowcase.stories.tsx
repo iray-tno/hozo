@@ -2,6 +2,7 @@ import {
   ButtonDemo,
   DialogDemo,
   FormDemo,
+  PathEditorDemo,
   PreferencesDemo,
   SortableDemo,
   SvgFiltersDemo,
@@ -35,4 +36,5 @@ export const Sections: Story = { render: () => <TabsDemo /> }
 export const Confirmation: Story = { render: () => <DialogDemo /> }
 export const ConfirmationOpen: Story = { render: () => <DialogDemo initiallyOpen /> }
 export const Reorder: Story = { render: () => <SortableDemo /> }
+export const ReorderPath: Story = { render: () => <PathEditorDemo /> }
 export const SvgFilters: Story = { render: () => <SvgFiltersDemo /> }

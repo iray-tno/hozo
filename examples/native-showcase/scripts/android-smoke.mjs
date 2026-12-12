@@ -210,19 +210,21 @@ async function fullShowcase() {
   const third = await waitFor(label('Move Build the packages'), 'third sortable handle')
   const pinned = await waitFor(label('Move Open a pull request'), 'pinned sortable handle')
   assert.equal(pinned.enabled, 'false', 'a row isDisabled refuses must expose a disabled handle')
-  const [x, from] = centre(first)
-  const [, past] = centre(third)
   // Press, hold, then move, as a person grabs a handle. The JS responder
   // claims the touch asynchronously; a finger already moving before that
   // claim lands is the story ScrollView's to take, and on a loaded emulator
-  // a plain `input swipe` lost that race once in two runs. Just past the
-  // third row's centre is where the first row lands third.
-  const touch = (action, y) =>
-    adb('shell', 'input', 'motionevent', action, String(x), String(Math.round(y)))
-  touch('DOWN', from)
-  await pause(400)
-  for (let step = 1; step <= 8; step++) touch('MOVE', from + ((past + 8 - from) * step) / 8)
-  touch('UP', past + 8)
+  // a plain `input swipe` lost that race once in two runs.
+  const drag = async (handle, to) => {
+    const [x, from] = centre(handle)
+    const touch = (action, y) =>
+      adb('shell', 'input', 'motionevent', action, String(x), String(Math.round(y)))
+    touch('DOWN', from)
+    await pause(400)
+    for (let step = 1; step <= 8; step++) touch('MOVE', from + ((to - from) * step) / 8)
+    touch('UP', to)
+  }
+  // Just past the third row's centre is where the first row lands third.
+  await drag(first, centre(third)[1] + 8)
   try {
     await waitFor(
       label(
@@ -236,6 +238,29 @@ async function fullShowcase() {
   }
   screenshot('16-reordered')
   record('shared sortable list reorders by drag and exposes its pinned row as disabled')
+
+  // The PATH editor lists /usr/local/bin twice. Rows are keyed by id, so
+  // the last one moves alone, and removing the first leaves the moved one.
+  await story('patterns-shared-showcase--reorder-path', 'Move /usr/bin, entry 3')
+  const last = await waitFor(label('Move /usr/local/bin, entry 5'), 'last PATH handle')
+  const fourth = await waitFor(label('Move /bin, entry 4'), 'fourth PATH handle')
+  await drag(last, centre(fourth)[1] - 8)
+  try {
+    await waitFor(
+      label('PATH=/usr/local/bin:/opt/homebrew/bin:/usr/bin:/usr/local/bin:/bin'),
+      'a drag moves one of two rows with the same text',
+    )
+    await tap(label('Remove /usr/local/bin, entry 1'), 'remove the first PATH entry')
+    await waitFor(
+      label('PATH=/opt/homebrew/bin:/usr/bin:/usr/local/bin:/bin'),
+      'removing a row keeps the moved duplicate',
+    )
+  } catch (error) {
+    screenshot('17-path-failed')
+    throw error
+  }
+  screenshot('17-path-edited')
+  record('PATH editor moves and removes rows by id when two show the same text')
 
   const videoDriver = {
     story,
