@@ -16,18 +16,20 @@ Everything on these pages is in `@hozo/charts` 0.7.0.
 
 ## Install and draw a chart
 
-The previews run in your browser. On the plot, use a pointer or touch to
-explore the data. With a keyboard, Tab to the plot and use the arrow keys.
-The code beneath each preview is the source used to render it.
+In an existing React 19 web app, including one built with React Native Web,
+install just `@hozo/charts`. You can use your current build setup. Charts
+render browser SVG without the Hozo compiler, `@hozo/core` or Tailwind CSS.
 
 ```sh
 pnpm add @hozo/charts
-# In the React Native app only (Expo):
-npx expo install react-native-svg
 ```
 
-The Native app must declare `react-native-svg` itself (15.9.0 or later), so
-the app's build can link it. Web needs no native dependency.
+If you also target iOS or Android, the React Native app must declare
+`react-native-svg` (15.9.0 or later) directly so the native build can link it.
+With Expo, run `npx expo install react-native-svg`.
+
+Explore the plot with a pointer or touch, or Tab to it and use the arrow
+keys. The code beneath each preview is the source used to render it.
 
 <ChartExample source={monthlyRevenueSource} file="MonthlyRevenue.tsx">
   <MonthlyRevenue client:visible />
@@ -37,6 +39,25 @@ The `x.key` names the category in each row; each series names a value field.
 `height` is required, and the chart measures its container unless you supply
 `width`. A missing or `null` value is a gap, not zero. In this example,
 February has no store bar and the table says “No value”.
+
+### Add the chart to a React Native Web screen
+
+Save the example above as `MonthlyRevenue.tsx` beside your screen. The chart
+fills the width of the surrounding `View`. If your bundler already maps
+`react-native` to `react-native-web`, keep importing `View` from `react-native`.
+
+```tsx
+import { View } from 'react-native-web'
+import { MonthlyRevenue } from './MonthlyRevenue'
+
+export function RevenueScreen() {
+  return (
+    <View style={{ padding: 16 }}>
+      <MonthlyRevenue />
+    </View>
+  )
+}
+```
 
 ## Pick a chart for the question (main)
 

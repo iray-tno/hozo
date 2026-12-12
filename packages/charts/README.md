@@ -3,6 +3,14 @@
 Bar, Line, Area, Composed (bars and lines), Scatter, Pie, Donut, Funnel, Treemap, Sankey, Radar and RadialBar charts, and sparklines, that a screen reader, a keyboard and a finger can all use, drawn with
 [`@hozo/svg`](https://www.npmjs.com/package/@hozo/svg) on the Web and React Native.
 
+In a React 19 web app, run `pnpm add @hozo/charts`. Charts work without the Hozo compiler,
+`@hozo/core` or Tailwind CSS. See how to
+[add a chart to a React Native Web screen](https://iray-tno.github.io/hozo/docs/graphics-and-media/charts/#add-the-chart-to-a-react-native-web-screen)
+inside an existing `View`.
+
+For iOS and Android, declare `react-native-svg` 15.9.0 or newer directly in the React Native
+app so the native build can link it. With Expo, run `npx expo install react-native-svg`.
+
 ```tsx
 import { BarChart, LineChart } from '@hozo/charts'
 
@@ -40,9 +48,6 @@ export function Revenue() {
   )
 }
 ```
-
-Install `react-native-svg` 15.9.0 or newer in a React Native app, as for `@hozo/svg`. The app has
-to declare it itself, because only a declared dependency is linked into the Android and iOS builds.
 
 ## What a reader meets
 
