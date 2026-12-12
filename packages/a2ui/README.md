@@ -51,6 +51,44 @@ npx @hozo/cli spec a2ui --format json
 
 Every component schema enforces `.strict()` (`additionalProperties: false`) and omits raw `className` and `style` props, so an agent chooses component meaning and bounded design-system tokens without stepping outside your Hozo theme.
 
+## Optional bar charts
+
+Install `@hozo/charts` alongside `@hozo/a2ui` in the app. On Native, declare
+`react-native-svg` in the app too and rebuild it. Neither dependency is needed
+to export `hozoChartsSchemaCatalog` from `@hozo/a2ui/charts/schemas` with
+`exportCatalogJsonSchema`, or to keep using the default UI catalog.
+
+The extended catalog includes the UI components. Register it and send its ID:
+
+```ts
+import { createA2uiStore } from '@hozo/a2ui'
+import { hozoChartsCatalog } from '@hozo/a2ui/charts'
+
+const store = createA2uiStore({ catalogs: [hozoChartsCatalog] })
+store.processMessage({
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'sales',
+    catalogId: hozoChartsCatalog.id,
+    components: [{
+      id: 'root', component: 'BarChart', title: 'Monthly orders',
+      rows: { '@path': '/months' },
+      x: { key: 'month', label: 'Month' },
+      series: [{ key: 'orders', label: 'Orders' }],
+    }],
+    dataModel: { months: [{ month: 'Jan', orders: 12 }, { month: 'Feb', orders: 18 }] },
+  },
+})
+```
+
+`rows` also accepts the array inline. Use up to 50 rows and 1–4 series, with
+distinct keys. Each category is nonblank text; each selected value is a finite
+number or `null` for a gap. The title names the chart and its accessible table.
+Two charts with different IDs can read the same path: `updateDataModel` updates
+both, but inspecting a bar does not write to the model. If an update loses a
+column, only charts reading that column show “Invalid chart data”. Missing
+paths wait for data and empty arrays show “No data”.
+
 ## React Native note
 
 `@hozo/a2ui` routes its internal `zod@4` dependency to CommonJS under the `react-native` condition so both Expo and bare React Native projects bundle out of the box with no extra Babel configuration. If your own application code imports `zod@4` directly with ESM `import` under `@react-native/babel-preset` (for example, to define custom schemas with `extendA2uiCatalog`), enable `@babel/plugin-transform-export-namespace-from` in `babel.config.js`.
