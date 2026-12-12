@@ -16,6 +16,10 @@ const image = new URL(`${base}/og-image.png`, Astro.site).href
 <meta property="og:image" content={image} />
 <meta name="twitter:image" content={image} />
 <Analytics />
+<script is:inline>
+  // Match CodeCopy before first paint so its button never pushes a click target away.
+  if (navigator.clipboard?.writeText) document.documentElement.setAttribute('data-docs-copy', '')
+</script>
 <script>
   // Pages without listings need neither the React renderer nor clipboard code.
   const enhanceCode = () => {
