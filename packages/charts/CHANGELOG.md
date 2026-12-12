@@ -1,5 +1,13 @@
 # @hozo/charts
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [[`af46bf8`](https://github.com/iray-tno/hozo/commit/af46bf8302dbbba01232d5fc9f6a575f07d18e81), [`c9515d8`](https://github.com/iray-tno/hozo/commit/c9515d84ffa9093e2f1130302ecad97d93eed64d), [`ebaa600`](https://github.com/iray-tno/hozo/commit/ebaa6002252b0f7497c169e8df507b0b7ae5d1ed), [`fb8879c`](https://github.com/iray-tno/hozo/commit/fb8879c39c32ff5471e6f7e3a8c926b7705a373a)]:
+  - @hozo/semantics@0.8.0
+  - @hozo/svg@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

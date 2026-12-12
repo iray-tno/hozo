@@ -1,6 +1,6 @@
 {
   "name": "@hozo/a2ui",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "DOM-free A2UI v1.0 renderer and strict semantic @hozo/ui catalog for Web and React Native.",
   "keywords": [
     "react-native",

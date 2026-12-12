@@ -1,5 +1,25 @@
 # @hozo/behaviors
 
+## 0.8.0
+
+### Minor Changes
+
+- [#2703](https://github.com/iray-tno/hozo/pull/2703) [`4e36be3`](https://github.com/iray-tno/hozo/commit/4e36be3602f7143a5912f5a5f060f1159deb09c7) Thanks [@iray-tno](https://github.com/iray-tno)! - Add the platform-neutral model of a sortable list (RFC 023): `sortableDropIndex` and `sortableOffsets` read measured row rectangles, `sortableKeyAction` maps a handle's keys, `sortableActions` and `sortableActionTarget` give the screen-reader moves, `sortableAnnouncement` the messages, and `moveItem` applies a reorder. The `hozo.sortable.*` messages are added to `hozoMessages`.
+
+### Patch Changes
+
+- [#2695](https://github.com/iray-tno/hozo/pull/2695) [`18d5892`](https://github.com/iray-tno/hozo/commit/18d5892052e56cc7aea6e1f9c50d8bd10542442e) Thanks [@iray-tno](https://github.com/iray-tno)! - `Carousel` takes `picker`: a row of buttons after the slides, one per slide, to go straight to it. Each is named "Slide 2 of 3", and the current one is `aria-current` on the Web and selected on React Native. It is off by default. `@hozo/ui` draws each as an 8-pixel dot inside a 24-pixel target.
+
+- [#2675](https://github.com/iray-tno/hozo/pull/2675) [`24ece21`](https://github.com/iray-tno/hozo/commit/24ece21b069bff4b0814d1b2d71d32e37de2a7fa) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `Carousel`, slides shown one at a time. On the Web it is a named carousel landmark, with previous and next before the slides, each slide a group named "2 of 3" in a polite live region, and a touch swipe that moves as the buttons do. On React Native the slides page under a finger, previous and next do the same for a screen reader, only the slide shown is in the accessibility tree, and pressing next announces the new position. Nothing rotates on its own. `@hozo/ui` draws it on a surface, with the controls and position in a row above the slides.
+
+- [#2701](https://github.com/iray-tno/hozo/pull/2701) [`df43b87`](https://github.com/iray-tno/hozo/commit/df43b872b16d5538915745dc87909ea2d0c87576) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `ErrorBoundary` and `ErrorFallback` to `@hozo/ui`. A boundary given no `fallback` now shows a fallback drawn with your theme, with "Try again", announced to screen readers; `ErrorFallback` takes another `title`, `message`, `retryLabel` or extra `actions`, and its strings translate as `hozo.errorBoundary.*`. In every package, `onError` is now also called for errors caught by boundaries inside it, so one reporter at the root sees them all, and a reporter that throws no longer breaks the fallback. The bare fallback fits the space of what it replaces instead of centring itself, uses an `<h2>`, and takes focus only when focus was lost with the content. `describeError` is exported.
+
+- [#2661](https://github.com/iray-tno/hozo/pull/2661) [`67b1b8d`](https://github.com/iray-tno/hozo/commit/67b1b8d25f7068f8cfb3c1479e95d228588044fc) Thanks [@iray-tno](https://github.com/iray-tno)! - Add toasts to `@hozo/patterns`: `ToastProvider` keeps the queue, `useToast().show(message, { tone, action, duration })` adds to it, and `ToastViewport` draws it. A toast's clock stops while it is hovered or focused or the page is hidden, and resumes with the time it had left. On React Native, a toast with an action stays while a screen reader is on, and every toast lasts at least Android's accessibility timeout. Messages are announced (a live region on the Web and Android, `announceForAccessibility` on iOS); focus never moves to a toast. New translatable messages: `hozo.toast.region` and `hozo.toast.dismiss`.
+
+- [#2675](https://github.com/iray-tno/hozo/pull/2675) [`734b074`](https://github.com/iray-tno/hozo/commit/734b0748f77c34b9b9ba6070a2123f9d98d5afc2) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `NumberInput` to `@hozo/ui`: a `spinbutton` field between a step-down and a step-up button, with `min`, `max` and `step`, a `null` value for an empty field, and typed text that is read, kept in bounds and rounded only when it is committed. New translatable messages: `hozo.numberInput.decrease` and `hozo.numberInput.increase`.
+
+- [#2661](https://github.com/iray-tno/hozo/pull/2661) [`bc05915`](https://github.com/iray-tno/hozo/commit/bc05915fbe5d02ebe2f5e7617c51b0bec50eb94f) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `Progress` and `Spinner` to `@hozo/ui`. `Progress` is a named progress bar drawn from views on Web and React Native, read as a whole percentage, or busy with no value when the amount is unknown. `Spinner` is a turning ring named "Loading" (translatable as the new `hozo.spinner.label`), still under reduced motion, and silent when `decorative`.
+
 ## 0.7.0
 
 ## 0.6.0
