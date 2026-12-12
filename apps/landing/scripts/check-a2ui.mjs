@@ -2,7 +2,7 @@
 // (`/docs/renderers/a2ui/`): verifies hydration, live agent updates, client-side
 // checks, Stage 2 rich controls + Modal, progressive JSONL/SSE streaming via
 // `consumeA2uiStream`, Tabs + Markdown, strict VALIDATION_FAILED rejection,
-// and the JSON Schema 2020-12 catalog viewer.
+// the JSON Schema 2020-12 catalog viewer and opt-in chart views.
 
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -168,9 +168,59 @@ try {
   assert.match(schemaText ?? '', /"additionalProperties": false/)
   assert.match(schemaText ?? '', /"DateTimeInput"/)
   assert.match(schemaText ?? '', /"Modal"/)
+  assert.equal(Object.keys(JSON.parse(schemaText).components).length, 19)
 
+  // 8. Same rows, four encodings. Change Q1 from 120 to 160: the share
+  // becomes 160/640, not 120/600. The editor uses the actual wire data.
+  await page.setViewportSize({ width: 320, height: 720 })
+  await playground.getByRole('button', { name: 'Charts', exact: true }).click()
+  const schema = JSON.parse(await playground.locator('[data-a2ui-schema]').textContent())
+  assert.equal(schema.catalogId, 'urn:hozo:a2ui:ui+charts:v1')
+  assert.equal(Object.keys(schema.components).length, 22)
+  for (const kind of ['BarChart', 'LineChart', 'PieChart']) assert.ok(schema.components[kind])
+  await playground.getByRole('button', { name: 'Messages JSON' }).click()
+  const editor = playground.getByRole('textbox', { name: 'A2UI messages JSON' })
+  const messages = JSON.parse(await editor.inputValue())
+  const quarters = messages[0].createSurface.dataModel.quarters
+  assert.equal(quarters[0].orders, 120)
+  quarters[0].orders = 160
+  await editor.fill(JSON.stringify(messages, null, 2))
+  await playground.getByRole('button', { name: 'Apply JSON' }).click()
+  for (const [tab, title, amount] of [
+    ['Bar', 'Orders by quarter', '160'],
+    ['Line', 'Order trend', '160'],
+    ['Pie', 'Share of annual orders', '160 (25%)'],
+    ['Donut', 'Share of annual orders', '160 (25%)'],
+  ]) {
+    await stage.getByRole('tab', { name: tab, exact: true }).click()
+    const plot = stage.getByRole('group', { name: title, exact: true })
+    await plot.locator('svg').waitFor({ state: 'visible' })
+    await stage
+      .getByRole('table', { name: title })
+      .getByText(amount, { exact: true })
+      .waitFor({ state: 'attached' })
+    await plot.press('ArrowRight')
+    await stage.getByText(`Q1. Orders: ${amount}.`, { exact: true }).waitFor({ state: 'attached' })
+    if (tab === 'Pie' || tab === 'Donut') {
+      // Count only filled slices, not the active slice's outline.
+      // A donut slice has both an outer arc and an inner arc.
+      const arcs = await plot
+        .locator('svg path[d*="A"]:not([fill="none"])')
+        .evaluateAll((paths) => paths.map((p) => p.getAttribute('d').split('A').length - 1))
+      assert.deepEqual(arcs, Array(4).fill(tab === 'Pie' ? 1 : 2))
+    }
+  }
+
+  assert.equal(
+    await stage.getByRole('group').and(stage.locator('[aria-roledescription="chart"]')).count(),
+    2,
+  )
+  assert.ok(
+    await playground.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    'charts fit at 320px',
+  )
   assert.deepEqual(pageErrors, [], `unexpected page errors: ${pageErrors.join('; ')}`)
-  console.log('A2UI guide: all 7 interactive playground checks passed in Chromium')
+  console.log('A2UI guide: all 8 interactive playground checks passed in Chromium')
 } finally {
   await browser.close()
   await new Promise((resolve) => server.close(resolve))
