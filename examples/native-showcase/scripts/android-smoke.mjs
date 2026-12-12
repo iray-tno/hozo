@@ -16,6 +16,7 @@ import { observeStoryRoute } from './story-route-evidence.mjs'
 import { exerciseSvgFilters, readAndroidScenario } from './svg-filter-evidence.mjs'
 import {
   exerciseUiDocs,
+  UI_FAILURE_SCENES,
   UI_LANDSCAPE_OVERLAY_SCENES,
   UI_OVERLAY_SCENES,
   UI_STATE_SCENES,
@@ -447,6 +448,7 @@ try {
       {
         states: UI_STATE_SCENES,
         overlays: UI_OVERLAY_SCENES,
+        failures: UI_FAILURE_SCENES,
         landscape: UI_LANDSCAPE_OVERLAY_SCENES,
       },
     )
