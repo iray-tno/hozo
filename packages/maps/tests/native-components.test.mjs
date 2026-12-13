@@ -47,6 +47,7 @@ const binding = Object.fromEntries(
     'ImageSource',
     'Layer',
     'Marker',
+    'ViewAnnotation',
     'Images',
     'UserLocation',
   ].map((name) => [name, host(`Binding${name}`)]),
@@ -68,7 +69,7 @@ binding.TransformRequestManager = Object.fromEntries(
   ].map((method) => [method, (argument) => transformCalls.push([method, argument])]),
 )
 
-const reactNative = { View: host('View'), Text: host('Text') }
+const reactNative = { Platform: { OS: 'android' }, View: host('View'), Text: host('Text') }
 
 async function loadNative() {
   const result = await build({
@@ -273,6 +274,26 @@ test('a source press reaches the app with its features', () => {
   assert.deepEqual(presses, [{ lngLat: [1, 2], point: [3, 4], features: [{ id: 7 }, square] }])
 })
 
+test('the iOS annotation takes the pin name before the list label', () => {
+  reactNative.Platform.OS = 'ios'
+  try {
+    for (const [props, title] of [
+      [{ accessibilityLabel: 'Office pin' }, 'Office pin'],
+      [{ 'aria-label': 'Office entrance', accessibilityLabel: 'Office pin' }, 'Office entrance'],
+      [{}, 'Office'],
+    ]) {
+      const renderer = render(
+        h(maps.Marker, { lngLat: [1, 2], accessibilityLabel: 'Office' }, h('Pin', props)),
+      )
+      const pin = renderer.root.findByType('BindingViewAnnotation')
+      assert.equal(pin.props.title, title)
+      assert.deepEqual(pin.props.lngLat, [1, 2])
+    }
+  } finally {
+    reactNative.Platform.OS = 'android'
+  }
+})
+
 test('a marker press reaches the app as { id, lngLat }', () => {
   const presses = []
   const renderer = render(
@@ -284,8 +305,27 @@ test('a marker press reaches the app as { id, lngLat }', () => {
   )
   const marker = renderer.root.findByType('BindingMarker')
   assert.deepEqual(marker.props.lngLat, [139.7, 35.6])
-  marker.props.onPress(wrap({ id: 'office', lngLat: [139.7, 35.6], point: [1, 1] }))
+  let stopped = false
+  marker.props.onPress({
+    ...wrap({ id: 'office', lngLat: [139.7, 35.6], point: [1, 1] }),
+    stopPropagation: () => {
+      stopped = true
+    },
+  })
+  assert.equal(stopped, true)
   assert.deepEqual(presses, [{ id: 'office', lngLat: [139.7, 35.6] }])
+})
+
+test('a marker with only a child handler still stops the binding press', () => {
+  const renderer = render(h(maps.Marker, { lngLat: [1, 2] }, h('Pin')))
+  let stopped = false
+  renderer.root.findByType('BindingMarker').props.onPress({
+    ...wrap({ id: 'pin', lngLat: [1, 2] }),
+    stopPropagation: () => {
+      stopped = true
+    },
+  })
+  assert.equal(stopped, true)
 })
 
 test('an icon given as { source } reaches the binding as an image source', () => {
