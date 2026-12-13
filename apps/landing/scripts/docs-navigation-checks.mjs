@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
 
+// Just after srcDoc loads, Chromium can send the first pointer event to the
+// iframe itself (#2720). Check hit testing inside the frame before clicking.
+// Only repeat the movement: a second click could hide a lost message.
+async function hoverSendButton(send) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await send.hover()
+    if (await send.evaluate((button) => button.matches(':hover'))) return
+  }
+  assert.fail('WebView messaging: the pointer never reached Send ready inside the iframe')
+}
+
 export async function checkDocsNavigation(browser, origin, artifacts) {
   const docs = '/hozo/docs/'
   const graphics = `${docs}graphics-and-media/`
@@ -62,10 +73,11 @@ export async function checkDocsNavigation(browser, origin, artifacts) {
         .getByRole('button', { name: 'Send ready' })
       const received = page.getByRole('status').filter({ hasText: 'Host received:' })
       assert.equal(await received.textContent(), 'Host received: no messages yet')
+      await hoverSendButton(send)
       await send.click()
-      await received.filter({ hasText: '1 ready' }).waitFor()
+      await received.filter({ hasText: /^Host received: 1 ready$/ }).waitFor()
       await send.click()
-      await received.filter({ hasText: '2 ready' }).waitFor()
+      await received.filter({ hasText: /^Host received: 2 ready$/ }).waitFor()
       await breadcrumb.getByRole('link', { name: 'WebView', exact: true }).press('Enter')
       await page.waitForURL(origin + webview)
       await page.locator('iframe[title="Help centre"]').scrollIntoViewIfNeeded()
