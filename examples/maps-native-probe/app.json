@@ -9,7 +9,13 @@
       "package": "dev.hozo.mapsnativeprobe"
     },
     "ios": {
-      "bundleIdentifier": "dev.hozo.mapsnativeprobe"
+      "bundleIdentifier": "dev.hozo.mapsnativeprobe",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "The probe draws your position on its map.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
     },
     "plugins": ["@maplibre/maplibre-react-native"]
   }

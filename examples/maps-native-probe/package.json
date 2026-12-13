@@ -2,11 +2,13 @@
   "name": "@hozo/example-maps-native-probe",
   "version": "0.0.0",
   "private": true,
-  "description": "Android emulator probe for @hozo/maps over @maplibre/maplibre-react-native (RFC 022).",
+  "description": "Android emulator and iOS simulator probe for @hozo/maps over @maplibre/maplibre-react-native (RFC 022).",
   "license": "MIT",
   "main": "index.ts",
   "scripts": {
     "prebuild:android": "expo prebuild --platform android --clean --no-install",
+    "prebuild:ios": "expo prebuild --platform ios --clean --no-install",
+    "probe:ios": "node scripts/ios-probe.mjs",
     "typecheck": "tsc -p . --noEmit"
   },
   "dependencies": {
