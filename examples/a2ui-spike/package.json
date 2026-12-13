@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@hozo/a2ui": "workspace:*",
+    "@hozo/charts": "workspace:*",
     "@hozo/core": "workspace:*",
     "@hozo/ui": "workspace:*",
     "react": "^19.2.8",

@@ -73,6 +73,41 @@ What it changed in the catalog:
 
 Malformed JSON is the other failure seen: 3 answers of the 224 asked for while working on this.
 
+### Can a model pick and bind a chart?
+
+Run from this directory after `pnpm build`:
+
+```sh
+node scripts/agent-eval.mjs ../../artifacts/chart-run --charts haiku
+```
+
+Use an empty directory for a fresh sample. The same directory replays saved answers.
+Without `--charts`, the CLI still offers only the base UI catalog and its usual tasks.
+
+Both arms of [the comparison](scripts/agent-eval-charts.mjs) get the same extended
+catalog and three rows at `/rows`. There is no A2UI `Table` component in the base
+catalog. The control uses `Stack` and `Text` with a caption supplied for each row,
+since `Text` takes a string. The chart prompt gives the intent, not the chart type.
+
+| Request | Chart selected | Chart worked | Text worked |
+| --- | --- | ---: | ---: |
+| Compare cities | BarChart | 1/1 | 1/1 |
+| Show a monthly trend | LineChart | 1/1 | 1/1 |
+| Show each channel's share | PieChart | 1/1 | 1/1 |
+
+Claude Haiku 5.5, one answer per request and arm (#2653). All six passed catalog
+validation after the harness stripped a Markdown code fence from one text answer.
+Chromium checked the titled plot and its accessible table, or the text rows, then
+replaced the three rows with two different values and checked again. This small
+sample shows the tasks are possible, not that success rates are equal. A second
+model was unavailable at login and contributed no answers.
+
+The [parity test](scripts/check-native-parity.test.mjs) replays the three chart
+answers plus a hand-set donut variant without a model. In the Android host double
+it supplies a width of 320, enables screen-reader mode and checks SVG paths, table
+cell labels and the first increment after the update. It does not measure device
+pixels or spoken output.
+
 ## On a device
 
 On 2026-12-04 the same catalog and renderer ran in a React Native 0.87 release build on an Android 14 emulator, driven by real touches. A locked button opened when the agent updated the data, the agent replaced the screen with a form, and what was typed, ticked and chosen arrived in the submitted action. iOS and a physical device were not tried.

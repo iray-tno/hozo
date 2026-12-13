@@ -3,7 +3,7 @@
 //
 // Not part of `test`: it calls live models through installed CLIs (`claude`,
 // `codex`, `agy`) and its result varies. Run `vite build` first, then:
-//   node scripts/agent-eval.mjs <output directory> [model ...]
+//   node scripts/agent-eval.mjs <output directory> [--charts] [model ...]
 //
 // Model specifiers:
 //   haiku | sonnet | claude:<model>   -> Claude CLI (`claude --print`)
@@ -16,18 +16,21 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import {
-  exportCatalogJsonSchema,
-  HOZO_A2UI_CATALOG_ID,
-  hozoUiSchemaCatalog,
-} from '@hozo/a2ui/schemas'
+import { hozoChartsSchemaCatalog } from '@hozo/a2ui/charts/schemas'
+import { exportCatalogJsonSchema, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { SURFACE_ID } from '../src/fixtures.ts'
-import { tasks } from './agent-eval-tasks.mjs'
+import { chartTasks } from './agent-eval-charts.mjs'
+import { tasks as uiTasks } from './agent-eval-tasks.mjs'
 
 const [outDir, ...models] = process.argv.slice(2)
-if (!outDir) throw new Error('usage: node scripts/agent-eval.mjs <output directory> [model ...]')
+if (!outDir)
+  throw new Error('usage: node scripts/agent-eval.mjs <output directory> [--charts] [model ...]')
+const charts = models[0] === '--charts'
+if (charts) models.shift()
+const tasks = charts ? chartTasks : uiTasks
+const catalog = charts ? hozoChartsSchemaCatalog : hozoUiSchemaCatalog
 if (models.length === 0) models.push('haiku', 'sonnet')
 
 const system = `You drive a user interface by sending A2UI v1.0 messages. Answer with a JSON array of messages and nothing else.
@@ -44,8 +47,8 @@ A boolean can be computed with {"@call": "name", "args": {...}} from the catalog
 "children": {"componentId": "row", "path": "/rows"} repeats a component for each item; inside it, a path without a leading slash is relative to the item.
 
 surfaceId: ${SURFACE_ID}
-catalogId: ${HOZO_A2UI_CATALOG_ID}
-Catalog: ${JSON.stringify(exportCatalogJsonSchema(hozoUiSchemaCatalog))}`
+catalogId: ${catalog.id}
+Catalog: ${JSON.stringify(exportCatalogJsonSchema(catalog))}`
 
 mkdirSync(outDir, { recursive: true })
 const systemFile = path.resolve(outDir, 'system-prompt.txt')
@@ -382,7 +385,7 @@ async function failure(task, text, screenshot) {
     const errors = await page.evaluate((sent) => window.__a2uiSpike.send(sent), [messages].flat())
     await page.screenshot({ path: screenshot })
     if (errors.length > 0) return `rejected: ${JSON.stringify(errors.map(({ error }) => error))}`
-    await task.check(user)
+    await task.check(user, messages)
   } catch (error) {
     return error.message.split('\n')[0]
   } finally {
@@ -394,18 +397,29 @@ try {
   for (const model of models) {
     const results = []
     for (const task of tasks) {
-      let why
+      let text
       try {
-        const { text } = await answerTo(model, task)
-        why = await failure(task, text, path.join(outDir, `${fileKey(model)}-${task.id}.png`))
+        text = (await answerTo(model, task)).text
       } catch (error) {
-        why = `cli error: ${error.message.split('\n')[0]}`
+        // A missing answer (e.g. expired CLI login) is not a failed screen.
+        console.error(`  [${model}] unavailable ${task.id}: ${error.message.split('\n')[0]}`)
+        process.exitCode = 1
+        break
       }
+      const why = await failure(task, text, path.join(outDir, `${fileKey(model)}-${task.id}.png`))
       results.push({ task, why })
       console.log(`  [${model}] ${why ? 'FAIL' : 'ok  '} ${task.id}${why ? `: ${why}` : ''}`)
     }
     const worked = results.filter(({ why }) => !why).length
-    console.log(`${model}: ${worked}/${results.length}`)
+    console.log(
+      `${model}: ${worked}/${results.length} worked; ${tasks.length - results.length} not assessed`,
+    )
+    if (charts) {
+      for (const arm of ['chart', 'text']) {
+        const group = results.filter(({ task }) => task.arm === arm)
+        console.log(`  ${arm}: ${group.filter(({ why }) => !why).length}/${group.length}`)
+      }
+    }
   }
 } finally {
   await browser.close()

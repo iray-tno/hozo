@@ -29,6 +29,7 @@ import {
   rollbackFormRejection,
   SURFACE_ID,
 } from '../src/fixtures.ts'
+import { chartTasks } from './agent-eval-charts.mjs'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -84,6 +85,7 @@ async function buildNativeCatalogHarness() {
     'packages/ui/src/time-picker.tsx',
     'packages/ui/src/toggle.tsx',
     'packages/a2ui/src/hozo-catalog.tsx',
+    'packages/a2ui/src/charts-catalog.tsx',
   ]) {
     cache.scanFile(rel, readFileSync(path.join(repoRoot, rel), 'utf8'), 1)
   }
@@ -168,7 +170,10 @@ async function buildNativeCatalogHarness() {
 
   const bundled = await build({
     stdin: {
-      contents: `export { hozoUiCatalog } from ${JSON.stringify(filename('packages/a2ui/src/hozo-catalog.tsx'))};`,
+      contents: `
+        export { hozoUiCatalog } from ${JSON.stringify(filename('packages/a2ui/src/hozo-catalog.tsx'))}
+        export { hozoChartsCatalog } from ${JSON.stringify(filename('packages/a2ui/src/charts-catalog.tsx'))}
+      `,
       resolveDir: repoRoot,
       loader: 'tsx',
     },
@@ -182,6 +187,12 @@ async function buildNativeCatalogHarness() {
       {
         name: 'hozo-native-a2ui',
         setup(builder) {
+          builder.onResolve({ filter: /^@hozo\/charts$/ }, () => ({
+            path: filename('packages/charts/dist/index.native.js'),
+          }))
+          builder.onResolve({ filter: /^@hozo\/semantics$/ }, () => ({
+            path: filename('packages/semantics/src/index.native.tsx'),
+          }))
           builder.onResolve({ filter: /^@hozo\/ui$/ }, () => ({
             path: 'hozo-ui-subset',
             namespace: 'hozo-ui-subset',
@@ -370,7 +381,7 @@ async function buildNativeCatalogHarness() {
           builder.onLoad(
             {
               filter:
-                /[/\\](?:ui[/\\]src[/\\](?:accordion|button|calendar-day|card|code-block|date-picker|date-time-picker|dialog|field|input|listbox|markdown|native-select|radio|slider|stack|status|tabs|text-area|time-picker|toggle)|a2ui[/\\]src[/\\]hozo-catalog)\.tsx$/,
+                /[/\\](?:ui[/\\]src[/\\](?:accordion|button|calendar-day|card|code-block|date-picker|date-time-picker|dialog|field|input|listbox|markdown|native-select|radio|slider|stack|status|tabs|text-area|time-picker|toggle)|a2ui[/\\]src[/\\](?:hozo|charts)-catalog)\.tsx$/,
             },
             ({ path: file }) => ({
               // Null for a module with nothing to compile, such as `field.tsx`.
@@ -409,11 +420,15 @@ async function buildNativeCatalogHarness() {
             inOut: (fn) => fn,
           },
           Platform: { OS: 'android' },
+          useColorScheme: () => 'light',
           AppState: {
             addEventListener: () => ({ remove: () => {} }),
           },
           findNodeHandle: (target) => (target ? 1 : null),
           AccessibilityInfo: {
+            isScreenReaderEnabled: async () => true,
+            isReduceMotionEnabled: async () => true,
+            addEventListener: () => ({ remove() {} }),
             announceForAccessibility: (msg) => announcements.push(msg),
             setAccessibilityFocus: () => {},
           },
@@ -431,6 +446,14 @@ async function buildNativeCatalogHarness() {
           useHozoEnvironment: () => false,
           useHozoViewport: () => ({ width: 400, height: 800 }),
         }
+      }
+      if (name === '@hozo/svg') {
+        // Keep the real Native chart layout; only its final drawing hosts are strings.
+        return Object.fromEntries(
+          ['Circle', 'Defs', 'G', 'Line', 'Path', 'Pattern', 'Rect', 'Svg', 'SvgText'].map(
+            (tag) => [tag, tag],
+          ),
+        )
       }
       if (name === '@hozo/engine/project') {
         return { hozoClasses, hozoClassTransitions: {}, hozoPreflight: {} }
@@ -450,7 +473,7 @@ async function buildNativeCatalogHarness() {
 
   const tokenHex = (token) =>
     theme.colors.find((entry) => entry.token === token)?.hex?.toLowerCase()
-  return { hozoUiCatalog: mod.exports.hozoUiCatalog, tokenHex, announcements }
+  return { ...mod.exports, tokenHex, announcements }
 }
 
 const MIME = {
@@ -492,6 +515,96 @@ after(async () => {
   await browser?.close()
   if (server) await new Promise((resolve) => server.close(resolve))
 })
+
+// Replay the three Haiku chart answers without calling a model in CI.
+// Donut is a fourth renderer case, not a fourth model answer.
+for (const task of chartTasks.filter((t) => t.arm === 'chart')) {
+  const { kind, title, before, update } = task
+  for (const variant of kind === 'PieChart' ? ['pie', 'donut'] : [undefined]) {
+    test(`Chart answers: ${variant ?? kind} follows /rows on Web and Native`, async () => {
+      const category = {
+        key: 'name',
+        label: { BarChart: 'City', LineChart: 'Month', PieChart: 'Channel' }[kind],
+      }
+      const value = { key: 'orders', label: 'Orders' }
+      const root = {
+        id: 'root',
+        component: kind,
+        title,
+        rows: { '@path': '/rows' },
+        ...(variant ? { category, value, variant } : { x: category, series: [value] }),
+      }
+      const answer = {
+        version: '1.0',
+        updateComponents: { surfaceId: SURFACE_ID, components: [root] },
+      }
+      if (browser) {
+        const page = await browser.newPage()
+        try {
+          await page.goto(baseUrl)
+          await page.waitForFunction(() => Boolean(window.__a2uiSpike))
+          assert.deepEqual(
+            await page.evaluate((msgs) => window.__a2uiSpike.load(msgs), [...before, answer]),
+            [],
+          )
+          await task.check({ page }, [answer])
+        } finally {
+          await page.close()
+        }
+      }
+      const store = createA2uiStore({ catalogs: [nativeHarness.hozoChartsCatalog] })
+      assert.deepEqual(store.processMessages([...before, answer]), [])
+      let tree
+      await act(async () => {
+        tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+      })
+      const views = () => tree.root.findAllByType('NativeView')
+      const plot = () => views().find((node) => node.props.accessibilityRole === 'adjustable')
+      try {
+        assert.equal(plot().props.accessibilityLabel, title)
+        await act(async () => plot().props.onLayout({ nativeEvent: { layout: { width: 320 } } }))
+        for (const rows of [before[0].createSurface.dataModel.rows, update.updateDataModel.value]) {
+          if (rows === update.updateDataModel.value) {
+            await act(async () => {
+              assert.deepEqual(store.processMessage(update), [])
+            })
+          }
+          const svg = plot().findByType('Svg')
+          const paths = svg.findAllByType('Path').map((p) => p.props.d)
+          if (kind === 'LineChart') {
+            assert.equal(paths.length, 1)
+            assert.equal(paths[0].split('L').length, rows.length)
+          } else {
+            assert.equal(paths.length, rows.length)
+            if (variant) {
+              for (const path of paths)
+                assert.equal(path.split('A').length - 1, variant === 'pie' ? 1 : 2)
+            }
+          }
+          const cells = views().filter(
+            (n) =>
+              n.props.accessibilityCollectionItem?.columnIndex === 1 &&
+              n.props.accessibilityCollectionItem.rowIndex > 0,
+          )
+          assert.deepEqual(
+            cells.map((c) => c.props.accessibilityLabel),
+            rows.map(({ orders }) =>
+              variant ? `Orders, ${orders} (${orders}%)` : `Orders, ${orders}`,
+            ),
+          )
+        }
+        await act(async () =>
+          plot().props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }),
+        )
+        const first = update.updateDataModel.value[0]
+        const amount = variant ? '75 (75%)' : '75'
+        assert.equal(plot().props.accessibilityLabel, `${title}, ${first.name}. Orders: ${amount}.`)
+      } finally {
+        await act(async () => tree.unmount())
+      }
+    })
+  }
+}
 
 function extractNativeMeasurements(tree) {
   const views = tree.root.findAllByType('NativeView')

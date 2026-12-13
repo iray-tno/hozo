@@ -6,6 +6,7 @@ import {
   type RendererToAgentErrorMessage,
 } from '@hozo/a2ui'
 import { hozoUiCatalog } from '@hozo/a2ui/catalog'
+import { hozoChartsCatalog } from '@hozo/a2ui/charts'
 import { useEffect, useState } from 'react'
 import {
   deploymentStatusV1Messages,
@@ -38,7 +39,7 @@ function createInitialStore(
   errors: RendererToAgentErrorMessage[],
 ): A2uiStore {
   const store = createA2uiStore({
-    catalogs: [hozoUiCatalog],
+    catalogs: [hozoUiCatalog, hozoChartsCatalog],
     onAction: (action) => actions.push(action),
     onError: (error) => errors.push(error),
     now: () => '2026-11-25T00:00:00.000Z',
