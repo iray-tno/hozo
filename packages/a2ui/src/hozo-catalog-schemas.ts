@@ -30,6 +30,9 @@ export const CardSchema = z
   })
   .strict()
 
+export const TEXT_DESCRIPTION =
+  'Text with a bounded variant and tone. Use a string literal or bind to a string or number. Supports simple Markdown: emphasis, strong, inline code, lists, quotes and fenced code. Links, images and HTML are not drawn.'
+
 export const TextSchema = z
   .object({
     text: DynamicStringSchema,
@@ -274,8 +277,7 @@ export const hozoUiSchemaCatalog = {
       'Text',
       {
         name: 'Text',
-        description:
-          'Text using bounded variant and semantic tone tokens. Supports simple Markdown: emphasis, strong, inline code, lists, quotes and fenced code. Links, images and HTML are not drawn.',
+        description: TEXT_DESCRIPTION,
         schema: TextSchema,
       },
     ],

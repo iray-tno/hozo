@@ -51,6 +51,7 @@ import {
   StackSchema,
   SwitchSchema,
   TabsSchema,
+  TEXT_DESCRIPTION,
   TextAreaSchema,
   TextFieldSchema,
   TextSchema,
@@ -270,12 +271,11 @@ export const hozoUiCatalog = defineA2uiCatalog({
     }),
     defineA2uiComponent({
       name: 'Text',
-      description:
-        'Text using bounded variant and semantic tone tokens. Supports simple Markdown: emphasis, strong, inline code, lists, quotes and fenced code. Links, images and HTML are not drawn.',
+      description: TEXT_DESCRIPTION,
       schema: TextSchema,
       presenter: ({ props }) => (
         <A2uiText
-          text={typeof props.text === 'string' ? props.text : ''}
+          text={textOf(props.text) ?? ''}
           variant={props.variant as 'heading' | 'subheading' | 'body' | 'caption' | undefined}
           tone={props.tone as 'body' | 'subtle' | 'accent' | 'danger' | undefined}
         />
