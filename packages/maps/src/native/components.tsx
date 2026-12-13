@@ -18,6 +18,7 @@ import {
   RasterSource as BindingRasterSource,
   UserLocation as BindingUserLocation,
   VectorSource as BindingVectorSource,
+  ViewAnnotation as BindingViewAnnotation,
   TransformRequestManager,
   useCurrentPosition,
 } from '@maplibre/maplibre-react-native'
@@ -36,7 +37,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { type StyleProp, Text, View, type ViewStyle } from 'react-native'
+import { Platform, type StyleProp, Text, View, type ViewStyle } from 'react-native'
 import {
   AccessibleEntriesContext,
   type AccessibleEntry,
@@ -381,9 +382,15 @@ export function Marker({
         ]
       : [],
   )
+  // MapLibre's iOS Marker renders a ViewAnnotation. Its accessibility button
+  // reads the annotation title, not the child view or our separate list entry.
+  const ios = Platform.OS === 'ios'
+  const Pin = ios ? BindingViewAnnotation : BindingMarker
+  const child = children.props as { 'aria-label'?: string; accessibilityLabel?: string }
   return (
-    <BindingMarker
+    <Pin
       {...props}
+      {...(ios && { title: child['aria-label'] || child.accessibilityLabel || accessibilityLabel })}
       onPress={(
         event: Wrapped<{ id: string; lngLat: [number, number] }> & { stopPropagation(): void },
       ) => {
@@ -395,7 +402,7 @@ export function Marker({
       }}
     >
       {children}
-    </BindingMarker>
+    </Pin>
   )
 }
 

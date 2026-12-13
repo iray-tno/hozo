@@ -31,7 +31,6 @@ const simctl = (...args) => run('xcrun', ['simctl', ...args], 120_000)
 /** Checks that do not hold yet, and the issue that says why. */
 const KNOWN = new Map([
   ['The map view carries its accessibilityLabel', 2743],
-  ["The marker's own Pressable is in the tree", 2743],
   ['Every element in the tree has a label', 2743],
 ])
 
@@ -154,13 +153,14 @@ try {
     ['The list names the feature', 'Square'],
     ['The list names the marker', 'Office'],
     ['The list names the user location', 'Your location'],
-    ["The marker's own Pressable is in the tree", 'Office pin'],
     ["The popup's button is in the tree", 'Open square'],
   ]) {
     const node = labelled(tree, label)
     record(check, node, node ? { type: node.type, rect: node.rect } : null)
   }
 
+  const annotation = labelled(tree, 'Office pin')
+  record('The marker button carries the pin label', annotation?.type === 'Button', annotation)
   const unlabelled = tree
     .filter((node) => !node.AXLabel)
     .map((node) => ({ type: node.type, rect: node.rect }))
