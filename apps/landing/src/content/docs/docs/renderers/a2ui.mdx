@@ -11,7 +11,7 @@ import { A2uiPlayground } from '../../../../components/A2uiPlayground.tsx'
 
 ## Try it live
 
-Choose **Charts** to see order counts (bar or line) and their shares of the annual total (pie or donut). In **Messages JSON**, change Q1 from 120 to 160 and select **Apply JSON**. Both charts update: Q1 now accounts for 25% of 640 orders. Focus a chart and use the arrow keys to inspect each quarter.
+Choose **Charts** to see order counts (bar or line) and their shares of the annual total (pie or donut). In **Messages JSON**, change Q1 from 120 to 160 and select **Apply JSON**. Both charts update: Q1 now accounts for 25% of 640 orders. Focus a chart and use the arrow keys to inspect each quarter, or select **Values** to read all four counts at once.
 
 Every preset runs through `<A2uiSurface />`. Try live data updates, form validation, a streamed response (JSONL or SSE), or inject an unapproved `className` to see the strict schema reject it. **Catalog Schema** shows the catalog used by the current surface.
 
@@ -78,6 +78,8 @@ store.processMessage({
 ```
 
 Each chart needs a title, which also names its accessible table. Pass rows inline or bind them to a data-model path. Several charts can read one path: one `updateDataModel` updates them all, while inspecting a value stays local to that chart.
+
+The **Values** tab repeats one `Stack` per row of `/quarters`. Inside a row, `{ "@path": "orders" }` reads that quarter's number. Bind `Text` directly to it, including when the value is zero. A literal `text` still needs a string.
 
 | Component | Fields | Data |
 | --- | --- | --- |
