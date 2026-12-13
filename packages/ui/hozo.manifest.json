@@ -1393,7 +1393,6 @@
     "hover:bg-hozo-surface-hover",
     "hover:border-hozo-accent-hover",
     "hover:text-hozo-text",
-    "inline",
     "inline-flex",
     "inset-0",
     "inset-x-0",
