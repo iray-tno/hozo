@@ -186,6 +186,9 @@ importers:
       '@hozo/a2ui':
         specifier: workspace:*
         version: link:../../packages/a2ui
+      '@hozo/charts':
+        specifier: workspace:*
+        version: link:../../packages/charts
       '@hozo/core':
         specifier: workspace:*
         version: link:../../packages/core
