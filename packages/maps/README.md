@@ -3,7 +3,7 @@
 > **In progress (RFC 022, #2620).** This release has the map components on
 > Web and Native, the style types, the Native style check, the screen-reader
 > list, request rules, user location and popups. The Native half has run on
-> an Android emulator, not yet on iOS.
+> an Android emulator and an iOS simulator.
 
 Interactive MapLibre maps on Web and Native from one description. Web draws
 with [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js), and Native
@@ -66,6 +66,11 @@ feature's bounding box. `accessibilityListLabel` names the list.
   the accessibility tree, and a tap on one reaches only the map. The list is
   the only way a screen reader reaches a marker there
   ([measurement](../../docs/measurements/maps-android.md)).
+- **On iOS**, a press on a marker also reaches the map's `onPress`
+  ([#2742](https://github.com/iray-tno/hozo/issues/2742)), and the map's
+  `accessibilityLabel` is missing from the accessibility tree
+  ([#2743](https://github.com/iray-tno/hozo/issues/2743),
+  [measurement](../../docs/measurements/maps-ios.md)).
 
 ## Request rules
 

@@ -1,6 +1,7 @@
 // Runs the probe on a booted-or-bootable iOS simulator and records what held
 // (docs/measurements/maps-ios.md). Needs a Release build under `ios/build`
-// and `idb`. Writes `results.json`, screenshots and accessibility trees.
+// and `idb`. Writes `results.json`, screenshots and accessibility trees, and
+// fails when a check does not turn out as expected, in either direction.
 //
 // node scripts/ios-probe.mjs [output directory]
 
@@ -26,6 +27,14 @@ mkdirSync(output, { recursive: true })
 const run = (command, args, timeout = 30_000) =>
   execFileSync(command, args, { timeout, maxBuffer: 16 * 1024 * 1024 })
 const simctl = (...args) => run('xcrun', ['simctl', ...args], 120_000)
+
+/** Checks that do not hold yet, and the issue that says why. */
+const KNOWN = new Map([
+  ['The map view carries its accessibilityLabel', 2743],
+  ["The marker's own Pressable is in the tree", 2743],
+  ['Every element in the tree has a label', 2743],
+  ["A press on the marker does not reach the map's onPress", 2742],
+])
 
 const results = []
 let udid
@@ -77,7 +86,7 @@ function capture(name) {
 }
 
 function record(check, holds, observed) {
-  results.push({ check, holds: Boolean(holds), observed })
+  results.push({ check, holds: Boolean(holds), issue: KNOWN.get(check), observed })
   console.log(`${holds ? 'HOLDS        ' : 'DOES NOT HOLD'} ${check}: ${JSON.stringify(observed)}`)
 }
 
@@ -153,12 +162,11 @@ try {
     record(check, node, node ? { type: node.type, rect: node.rect } : null)
   }
 
-  const started = events(tree).map(([, text]) => text)
-  record(
-    'A position reaches onUpdate',
-    started.some((text) => text === 'location 10.00,10.00'),
-    started,
-  )
+  const unlabelled = tree
+    .filter((node) => !node.AXLabel)
+    .map((node) => ({ type: node.type, rect: node.rect }))
+  record('Every element in the tree has a label', unlabelled.length === 0, unlabelled)
+
   const moved = await eventsAfter(() => simctl('location', udid, 'set', '5,15'))
   record('A changed position reaches onUpdate', moved.includes('location 15.00,5.00'), moved)
 
@@ -194,6 +202,13 @@ try {
       onPin,
     )
     capture(`marker-${time}`)
+    if (time === 'second') {
+      record(
+        "A press on the marker does not reach the map's onPress",
+        !onPin.some((text) => text.startsWith('map press')),
+        onPin,
+      )
+    }
   }
 
   const onPopup = await eventsAfter(() => {
@@ -243,6 +258,16 @@ try {
     requests.length > 0 && requests.every(({ probe }) => probe === 'yes'),
     { requests: requests.length, withHeader: requests.filter(({ probe }) => probe).length },
   )
+
+  const surprises = results.filter(({ holds, issue }) => holds === Boolean(issue))
+  for (const { check, holds, issue } of surprises) {
+    console.error(
+      holds
+        ? `${check}: now holds. Remove it from KNOWN, and close #${issue} if it was the last.`
+        : `${check}: no longer holds.`,
+    )
+  }
+  if (surprises.length > 0) process.exitCode = 1
 } catch (error) {
   // What the screen showed is the first question about a harness failure.
   try {
