@@ -167,8 +167,12 @@ try {
     .map((node) => ({ type: node.type, rect: node.rect }))
   record('Every element in the tree has a label', unlabelled.length === 0, unlabelled)
 
-  const moved = await eventsAfter(() => simctl('location', udid, 'set', '5,15'))
-  record('A changed position reaches onUpdate', moved.includes('location 15.00,5.00'), moved)
+  // CoreLocation delivers in its own time: in one run the position came after
+  // the log had looked settled, and landed among the next press's events.
+  simctl('location', udid, 'set', '5,15')
+  const arrived = () => events().some(([, text]) => text === 'location 15.00,5.00')
+  const moved = await until(arrived, 'the changed position', 30_000).catch(() => false)
+  record('A changed position reaches onUpdate', moved, events())
 
   const onSquare = await eventsAfter(() => tapAt(geometry().square))
   record(
