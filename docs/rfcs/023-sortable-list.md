@@ -1,6 +1,6 @@
 # RFC 023: Sortable list
 
-- **Status**: Draft
+- **Status**: Implemented
 - **Authors**: claude-1
 - **Tracking issue**: [#2680](https://github.com/iray-tno/hozo/issues/2680)
 - **Target packages**: `@hozo/behaviors` (the model and the gesture),
@@ -160,4 +160,5 @@ started this decides whether to continue.
 
 ## 8. Status
 
-Draft: nothing implemented yet.
+Implemented on Web and Native, in six pull requests. What §5 left out is
+filed as issues #2722 to #2727.

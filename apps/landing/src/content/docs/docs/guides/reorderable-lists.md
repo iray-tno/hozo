@@ -111,6 +111,13 @@ The announced text and the action names come through
 [Hozo's i18n connection](../../reference/behaviors/), so they can be
 translated like the rest of Hozo's messages.
 
+## Lists longer than the screen
+
+On the Web, dragging a row near the top or bottom edge of the box the list
+scrolls in, or of the window, scrolls it: faster the nearer the pointer is to
+the edge, and only as far as the list goes. There is nothing to set up. A list
+in a fixed panel, or on a page that a modal has locked, leaves the page alone.
+
 ## Rows that do not move
 
 - **`isDisabled(item)`** pins a row. Its handle is disabled and cannot be
@@ -139,7 +146,8 @@ yet, and each is a separate issue:
 - Moving a row from one list into another.
 - Dropping onto a target rather than between rows.
 - A drag preview that looks different from the row.
-- Scrolling the container when a row is dragged near its edge.
+- On React Native, scrolling the container when a row is dragged near its
+  edge.
 - Windowed lists: a row scrolled out of a `FlatList`'s window has no element
   to measure or to keep focus in.
 
