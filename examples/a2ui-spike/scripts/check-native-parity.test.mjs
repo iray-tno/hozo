@@ -1232,6 +1232,23 @@ test("An agent's Markdown in a Text draws the same on Web and Native", {
     assert.deepEqual(native, web)
     assert.equal(web.items, 2)
     assert.equal(web.paragraph.fontSize, 14)
+
+    // A streamed edit can change both the number and nesting of inline
+    // tokens without remounting the paragraph that owns them.
+    for (const [value, visible] of [
+      ['Ready', 'Ready'],
+      ['Ready for **review**', 'review'],
+      ['', null],
+      ['*Done*', 'Done'],
+    ]) {
+      const change = { ...markdown, updateDataModel: { ...markdown.updateDataModel, value } }
+      await act(() => {
+        assert.deepEqual(store.processMessage(change), [])
+      })
+      const labels = tree.root.findAllByType('NativeText').map(textOf)
+      if (visible) assert.ok(labels.includes(visible), `Native text: ${visible}`)
+      else assert.ok(!labels.includes('review'))
+    }
   } finally {
     await page.close()
   }
