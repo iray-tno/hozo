@@ -1,5 +1,5 @@
-// Paired tasks for #2653. The base UI has no Table; Text needs a string,
-// so both arms see the same numeric field and preformatted row caption.
+// Keep the original #2653 control even though Text can now bind a number:
+// both arms see the same numeric field and preformatted row caption.
 import assert from 'node:assert/strict'
 import { HOZO_A2UI_CHARTS_CATALOG_ID } from '@hozo/a2ui/charts/schemas'
 import { SURFACE_ID as surfaceId } from '../src/fixtures.ts'

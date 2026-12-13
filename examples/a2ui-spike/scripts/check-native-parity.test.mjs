@@ -1143,6 +1143,72 @@ test('A hidden component stays on screen and leaves the accessibility tree', {
   }
 })
 
+test('Text reads numeric fields from repeated rows on Web and Native', async (t) => {
+  const store = createA2uiStore({ catalogs: [nativeHarness.hozoUiCatalog] })
+  const initial = {
+    version: '1.0',
+    createSurface: {
+      surfaceId: SURFACE_ID,
+      catalogId: nativeHarness.hozoUiCatalog.id,
+      components: [
+        { id: 'root', component: 'Stack', children: { componentId: 'row', path: '/rows' } },
+        { id: 'row', component: 'Stack', direction: 'row', children: ['name', 'count'] },
+        { id: 'name', component: 'Text', text: { '@path': 'name' } },
+        { id: 'count', component: 'Text', text: { '@path': 'count' } },
+      ],
+      dataModel: {
+        rows: [
+          { name: 'Q1', count: 0 },
+          { name: 'Q2', count: 120 },
+        ],
+      },
+    },
+  }
+  const changed = {
+    version: '1.0',
+    updateDataModel: {
+      surfaceId: SURFACE_ID,
+      path: '/rows',
+      value: [
+        { name: 'Delta', count: -2.5 },
+        { name: 'Missing', count: { orders: 2 } },
+      ],
+    },
+  }
+  const page = await browser?.newPage()
+  if (page) {
+    t.after(() => page.close())
+    await page.goto(baseUrl)
+    await page.waitForFunction(() => Boolean(window.__a2uiSpike))
+  }
+  const textOf = (node) =>
+    node.children.map((child) => (typeof child === 'string' ? child : textOf(child))).join('')
+  let tree
+  t.after(() => act(() => tree?.unmount()))
+  for (const [message, lastLabel, expected] of [
+    [initial, 'Q2', ['Q1', '0', 'Q2', '120']],
+    [changed, 'Missing', ['Delta', '-2.5', 'Missing']],
+  ]) {
+    await act(() => {
+      assert.deepEqual(store.processMessage(message), [])
+      tree ??= create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+    })
+    const native = textOf(tree.root)
+    assert.equal(native, expected.join(''))
+    if (page) {
+      assert.deepEqual(
+        await page.evaluate((msg) => {
+          const api = window.__a2uiSpike
+          return msg.createSurface ? api.load([msg]) : api.send([msg])
+        }, message),
+        [],
+      )
+      await page.getByText(lastLabel, { exact: true }).waitFor()
+      assert.equal(await page.locator('#root').textContent(), native)
+    }
+  }
+})
+
 test("An agent's Markdown in a Text draws the same on Web and Native", {
   skip: !executablePath,
 }, async (t) => {
@@ -1232,6 +1298,23 @@ test("An agent's Markdown in a Text draws the same on Web and Native", {
     assert.deepEqual(native, web)
     assert.equal(web.items, 2)
     assert.equal(web.paragraph.fontSize, 14)
+
+    // A streamed edit can change both the number and nesting of inline
+    // tokens without remounting the paragraph that owns them.
+    for (const [value, visible] of [
+      ['Ready', 'Ready'],
+      ['Ready for **review**', 'review'],
+      ['', null],
+      ['*Done*', 'Done'],
+    ]) {
+      const change = { ...markdown, updateDataModel: { ...markdown.updateDataModel, value } }
+      await act(() => {
+        assert.deepEqual(store.processMessage(change), [])
+      })
+      const labels = tree.root.findAllByType('NativeText').map(textOf)
+      if (visible) assert.ok(labels.includes(visible), `Native text: ${visible}`)
+      else assert.ok(!labels.includes('review'))
+    }
   } finally {
     await page.close()
   }

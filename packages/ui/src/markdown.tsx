@@ -35,7 +35,7 @@ import {
   View,
 } from '@hozo/core'
 import { Lexer, type Token, type Tokens } from 'marked'
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { CodeBlock } from './code-block.tsx'
 
@@ -145,25 +145,46 @@ function atOffsets<T extends { raw: string }>(
   })
 }
 
-function inline(tokens: readonly Token[] | undefined, onLinkPress: OnLinkPress): ReactNode[] {
+// Keep this a component, like Blocks. The Native compiler can add a theme
+// hook for the code and link colours. A callback runs once per token, so
+// putting that hook there would change the hook count as a reply streams.
+function Inline({
+  tokens,
+  onLinkPress,
+}: {
+  tokens: readonly Token[] | undefined
+  onLinkPress: OnLinkPress
+}) {
   return atOffsets(tokens, (token, key) => {
     switch (token.type) {
       // A line break inside a paragraph is a space in Markdown. React Native
       // would draw it as a break, so it becomes the space the Web shows.
       case 'text':
         return 'tokens' in token && token.tokens ? (
-          <Fragment key={key}>{inline(token.tokens, onLinkPress)}</Fragment>
+          <Inline key={key} tokens={token.tokens} onLinkPress={onLinkPress} />
         ) : (
           softBreaks(decodeEntities(token.text))
         )
       case 'escape':
         return token.text
       case 'strong':
-        return <Strong key={key}>{inline(token.tokens, onLinkPress)}</Strong>
+        return (
+          <Strong key={key}>
+            <Inline tokens={token.tokens} onLinkPress={onLinkPress} />
+          </Strong>
+        )
       case 'em':
-        return <Emphasis key={key}>{inline(token.tokens, onLinkPress)}</Emphasis>
+        return (
+          <Emphasis key={key}>
+            <Inline tokens={token.tokens} onLinkPress={onLinkPress} />
+          </Emphasis>
+        )
       case 'del':
-        return <Del key={key}>{inline(token.tokens, onLinkPress)}</Del>
+        return (
+          <Del key={key}>
+            <Inline tokens={token.tokens} onLinkPress={onLinkPress} />
+          </Del>
+        )
       case 'codespan':
         return (
           <Code key={key} className={inlineCode}>
@@ -177,7 +198,7 @@ function inline(tokens: readonly Token[] | undefined, onLinkPress: OnLinkPress):
       case 'link': {
         const href = onLinkPress ? linkTarget(token.href) : undefined
         if (!onLinkPress || !href) {
-          return <Fragment key={key}>{inline(token.tokens, onLinkPress)}</Fragment>
+          return <Inline key={key} tokens={token.tokens} onLinkPress={onLinkPress} />
         }
         // A real `href` still, so the Web announces and hovers it as the link
         // it is; the press goes to the caller instead of the platform.
@@ -191,7 +212,7 @@ function inline(tokens: readonly Token[] | undefined, onLinkPress: OnLinkPress):
               onLinkPress(href)
             }}
           >
-            {inline(token.tokens, onLinkPress)}
+            <Inline tokens={token.tokens} onLinkPress={onLinkPress} />
           </Link>
         )
       }
@@ -245,9 +266,11 @@ function Blocks({
       case 'text':
         return (
           <Paragraph key={key}>
-            {'tokens' in token && token.tokens
-              ? inline(token.tokens, onLinkPress)
-              : softBreaks(decodeEntities(token.text))}
+            {'tokens' in token && token.tokens ? (
+              <Inline tokens={token.tokens} onLinkPress={onLinkPress} />
+            ) : (
+              softBreaks(decodeEntities(token.text))
+            )}
           </Paragraph>
         )
       case 'heading':
@@ -266,7 +289,7 @@ function Blocks({
               'text-hozo-text',
             )}
           >
-            {inline(token.tokens, onLinkPress)}
+            <Inline tokens={token.tokens} onLinkPress={onLinkPress} />
           </Heading>
         )
       case 'code':

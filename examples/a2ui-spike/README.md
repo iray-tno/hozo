@@ -87,7 +87,8 @@ Without `--charts`, the CLI still offers only the base UI catalog and its usual 
 Both arms of [the comparison](scripts/agent-eval-charts.mjs) get the same extended
 catalog and three rows at `/rows`. There is no A2UI `Table` component in the base
 catalog. The control uses `Stack` and `Text` with a caption supplied for each row,
-since `Text` takes a string. The chart prompt gives the intent, not the chart type.
+since `Text` could not yet display bound numbers in that run. The chart prompt
+gives the intent, not the chart type.
 
 | Request | Chart selected | Chart worked | Text worked |
 | --- | --- | ---: | ---: |

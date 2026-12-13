@@ -170,7 +170,7 @@ try {
   assert.match(schemaText ?? '', /"Modal"/)
   assert.equal(Object.keys(JSON.parse(schemaText).components).length, 19)
 
-  // 8. Same rows, four encodings. Change Q1 from 120 to 160: the share
+  // 8. Same rows, four chart views and a list. Change Q1 from 120 to 160: the share
   // becomes 160/640, not 120/600. The editor uses the actual wire data.
   await page.setViewportSize({ width: 320, height: 720 })
   await playground.getByRole('button', { name: 'Charts', exact: true }).click()
@@ -218,6 +218,17 @@ try {
   assert.ok(
     await playground.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     'charts fit at 320px',
+  )
+  await stage.getByRole('tab', { name: 'Values', exact: true }).click()
+  const values = stage.getByRole('tabpanel', { name: 'Values' })
+  await values.getByText('160', { exact: true }).waitFor()
+  assert.deepEqual(await values.locator('p').allTextContents(), [
+    'Orders by quarter',
+    ...quarters.flatMap(({ quarter, orders }) => [quarter, String(orders)]),
+  ])
+  assert.ok(
+    await playground.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    'counts fit at 320px',
   )
   assert.deepEqual(pageErrors, [], `unexpected page errors: ${pageErrors.join('; ')}`)
   console.log('A2UI guide: all 8 interactive playground checks passed in Chromium')

@@ -738,7 +738,7 @@ const PRESETS: readonly Preset[] = [
     id: 'charts',
     label: 'Charts',
     summary:
-      'Compare four views of the same orders. Focus the plot and use the arrow keys, or edit /quarters in Messages JSON and apply it.',
+      'Switch to Values for exact counts. Use the arrow keys on a chart, or edit /quarters in Messages JSON and apply it.',
     messages: [
       {
         version: '1.0',
@@ -759,8 +759,35 @@ const PRESETS: readonly Preset[] = [
               tabs: [
                 { label: 'Bar', child: 'bar' },
                 { label: 'Line', child: 'line' },
+                { label: 'Values', child: 'values' },
               ],
             },
+            {
+              id: 'values',
+              component: 'Stack',
+              children: ['values-title', 'order-list'],
+            },
+            {
+              id: 'values-title',
+              component: 'Text',
+              text: 'Orders by quarter',
+              variant: 'subheading',
+            },
+            {
+              id: 'order-list',
+              component: 'Stack',
+              gap: 'tight',
+              children: { componentId: 'order-row', path: '/quarters' },
+            },
+            {
+              id: 'order-row',
+              component: 'Stack',
+              direction: 'row',
+              align: 'center',
+              children: ['period', 'count'],
+            },
+            { id: 'period', component: 'Text', text: { '@path': 'quarter' }, tone: 'subtle' },
+            { id: 'count', component: 'Text', text: { '@path': 'orders' } },
             {
               id: 'shares',
               component: 'Tabs',
