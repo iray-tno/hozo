@@ -33,7 +33,6 @@ const KNOWN = new Map([
   ['The map view carries its accessibilityLabel', 2743],
   ["The marker's own Pressable is in the tree", 2743],
   ['Every element in the tree has a label', 2743],
-  ["A press on the marker does not reach the map's onPress", 2742],
 ])
 
 const results = []
@@ -202,17 +201,16 @@ try {
     const onPin = await eventsAfter(() => tapAt(pin()))
     record(
       `A press on the marker reaches it, the ${time} time`,
-      onPin.some((text) => text === 'marker press office' || text === 'pin pressable'),
+      onPin.filter((text) => text === 'marker press office').length === 1 &&
+        onPin.includes('pin pressable'),
       onPin,
     )
     capture(`marker-${time}`)
-    if (time === 'second') {
-      record(
-        "A press on the marker does not reach the map's onPress",
-        !onPin.some((text) => text.startsWith('map press')),
-        onPin,
-      )
-    }
+    record(
+      `A press on the marker does not reach the map's onPress, the ${time} time`,
+      !onPin.some((text) => text.startsWith('map press')),
+      onPin,
+    )
   }
 
   const onPopup = await eventsAfter(() => {

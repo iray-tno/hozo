@@ -384,13 +384,15 @@ export function Marker({
   return (
     <BindingMarker
       {...props}
-      onPress={
-        onPress &&
-        ((event: Wrapped<{ id: string; lngLat: [number, number] }>) => {
-          const { id, lngLat } = event.nativeEvent
-          onPress({ id, lngLat })
-        })
-      }
+      onPress={(
+        event: Wrapped<{ id: string; lngLat: [number, number] }> & { stopPropagation(): void },
+      ) => {
+        // Like the Web marker, own the tap even when only the child handles it.
+        // Source presses, in contrast, intentionally bubble to the map.
+        event.stopPropagation()
+        const { id, lngLat } = event.nativeEvent
+        onPress?.({ id, lngLat })
+      }}
     >
       {children}
     </BindingMarker>

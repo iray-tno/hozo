@@ -284,8 +284,27 @@ test('a marker press reaches the app as { id, lngLat }', () => {
   )
   const marker = renderer.root.findByType('BindingMarker')
   assert.deepEqual(marker.props.lngLat, [139.7, 35.6])
-  marker.props.onPress(wrap({ id: 'office', lngLat: [139.7, 35.6], point: [1, 1] }))
+  let stopped = false
+  marker.props.onPress({
+    ...wrap({ id: 'office', lngLat: [139.7, 35.6], point: [1, 1] }),
+    stopPropagation: () => {
+      stopped = true
+    },
+  })
+  assert.equal(stopped, true)
   assert.deepEqual(presses, [{ id: 'office', lngLat: [139.7, 35.6] }])
+})
+
+test('a marker with only a child handler still stops the binding press', () => {
+  const renderer = render(h(maps.Marker, { lngLat: [1, 2] }, h('Pin')))
+  let stopped = false
+  renderer.root.findByType('BindingMarker').props.onPress({
+    ...wrap({ id: 'pin', lngLat: [1, 2] }),
+    stopPropagation: () => {
+      stopped = true
+    },
+  })
+  assert.equal(stopped, true)
 })
 
 test('an icon given as { source } reaches the binding as an image source', () => {
