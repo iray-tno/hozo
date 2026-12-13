@@ -1,5 +1,5 @@
 import { Checkbox, Dialog, SortableHandle, SortableList, Switch, Tabs } from '@hozo/patterns'
-import { Button, Pressable, Text, View } from '@hozo/primitives'
+import { Button, Pressable, ScrollView, Text, View } from '@hozo/primitives'
 import { Heading, Paragraph } from '@hozo/typography'
 import { type ComponentRef, useRef, useState } from 'react'
 
@@ -158,6 +158,47 @@ const PATH: PathEntry[] = [
   { id: 'p4', dir: '/bin' },
   { id: 'p5', dir: '/usr/local/bin' },
 ]
+
+const TASKS = Array.from({ length: 20 }, (_, index) => `Task ${index + 1}`)
+
+/** A list longer than the box it scrolls in: a row dragged to the edge scrolls it. */
+export function SortableScrollDemo() {
+  const [tasks, setTasks] = useState(TASKS)
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
+  return (
+    <View className="w-full max-w-lg gap-4 rounded-2xl bg-white p-6">
+      <Heading level={2} className="text-xl font-bold text-slate-900">
+        Backlog
+      </Heading>
+      <ScrollView ref={scroller} style={{ height: 280 }}>
+        <SortableList
+          items={tasks}
+          keyExtractor={(task) => task}
+          itemLabel={(task) => task}
+          accessibilityLabel="Backlog"
+          scrollRef={scroller}
+          onReorder={({ from, to }) => setTasks((current) => move(current, from, to))}
+          renderItem={({ item, dragging }) => (
+            <View
+              className="mb-2 flex-row items-center gap-3 rounded-lg border border-slate-200 px-3 py-2"
+              style={{ backgroundColor: dragging ? '#eef2ff' : '#ffffff' }}
+            >
+              <SortableHandle accessibilityLabel={`Move ${item}`}>
+                <View className="rounded px-2 py-1">
+                  <Text className="text-lg text-slate-500">≡</Text>
+                </View>
+              </SortableHandle>
+              <Text className="text-base text-slate-900">{item}</Text>
+            </View>
+          )}
+        />
+      </ScrollView>
+      <Text className="text-sm text-slate-700">
+        First: {tasks[0]}, last: {tasks.at(-1)}
+      </Text>
+    </View>
+  )
+}
 
 /** An environment variable's entries, reordered by handle and removed by button. */
 export function PathEditorDemo() {

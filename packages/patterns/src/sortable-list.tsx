@@ -29,6 +29,7 @@ import {
   createContext,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -60,6 +61,11 @@ export interface SortableListProps<T> {
   disabled?: boolean
   /** This row cannot be picked up; others still move past it. */
   isDisabled?: (item: T) => boolean
+  /**
+   * The ScrollView the list is in, so that dragging a row near its edge
+   * scrolls it. React Native needs it; the Web finds it, and ignores this.
+   */
+  scrollRef?: RefObject<HTMLElement | null>
   className?: string
   style?: CSSProperties
   itemClassName?: string

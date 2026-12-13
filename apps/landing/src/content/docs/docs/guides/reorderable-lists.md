@@ -113,10 +113,24 @@ translated like the rest of Hozo's messages.
 
 ## Lists longer than the screen
 
-On the Web, dragging a row near the top or bottom edge of the box the list
-scrolls in, or of the window, scrolls it: faster the nearer the pointer is to
-the edge, and only as far as the list goes. There is nothing to set up. A list
-in a fixed panel, or on a page that a modal has locked, leaves the page alone.
+Dragging a row near the top or bottom edge of what the list scrolls in scrolls
+it: faster the nearer the pointer is to the edge, and only as far as the list
+goes.
+
+On the Web there is nothing to set up: the list finds the box it scrolls in, or
+the window. A list in a fixed panel, or on a page that a modal has locked,
+leaves the page alone.
+
+React Native has no way to find the `ScrollView` around a view, so pass its
+ref. The Web ignores the prop, so the same code runs on both:
+
+```tsx
+const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
+
+<ScrollView ref={scroller}>
+  <SortableList scrollRef={scroller} {...props} />
+</ScrollView>
+```
 
 ## Rows that do not move
 
@@ -146,8 +160,6 @@ yet, and each is a separate issue:
 - Moving a row from one list into another.
 - Dropping onto a target rather than between rows.
 - A drag preview that looks different from the row.
-- On React Native, scrolling the container when a row is dragged near its
-  edge.
 - Windowed lists: a row scrolled out of a `FlatList`'s window has no element
   to measure or to keep focus in.
 
