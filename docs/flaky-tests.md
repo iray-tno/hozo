@@ -24,6 +24,7 @@ investigation moves.
 | The landing `context-menu` check, focus returning to Open invoice after Escape ("page.waitForFunction: Timeout 30000ms exceeded") | `apps/landing` | [#2708](https://github.com/iray-tno/hozo/issues/2708) |
 | The WebView help disclosure, the answer staying hidden when Copy appears during a click | `apps/landing` | [#2719](https://github.com/iray-tno/hozo/issues/2719) |
 | The WebView messaging check, waiting for the first Send ready status update | `apps/landing` | [#2720](https://github.com/iray-tno/hozo/issues/2720) |
+| Docs search, Pagefind reporting success with empty index files | `apps/landing` | [#2735](https://github.com/iray-tno/hozo/issues/2735) |
 
 ## Not flaky: the Storybook audits on a lowered priority
 

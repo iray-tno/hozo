@@ -4,6 +4,7 @@ import starlight from '@astrojs/starlight'
 import { hozo } from '@hozo/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'astro/config'
+import { checkPagefind } from './scripts/check-pagefind.mjs'
 import { docsMarkdown } from './src/lib/docs-markdown.ts'
 
 const base = process.env.BASE_PATH || '/hozo'
@@ -150,6 +151,12 @@ export default defineConfig({
     }),
     react(),
     mdx(),
+    // Run after Starlight writes the index. Pages publishes dist, while the
+    // browser tests search a separate build in dist-check.
+    {
+      name: 'hozo:check-pagefind',
+      hooks: { 'astro:build:done': ({ dir }) => checkPagefind(new URL('pagefind/', dir)) },
+    },
   ],
   vite: {
     // Hozo first, for the reason `examples/login-demo` gives: it has to see
