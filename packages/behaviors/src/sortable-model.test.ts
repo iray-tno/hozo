@@ -11,6 +11,7 @@ import {
   sortableKeyAction,
   sortableOffsets,
   sortableReorder,
+  sortableScrollSpeed,
   sortableStep,
 } from './sortable-model.ts'
 
@@ -105,6 +106,19 @@ test('keys on a handle: lift, move, drop, cancel, and Alt+arrow without lifting'
     consume: true,
   })
   assert.equal(sortableKeyAction({ key: 'ArrowDown' }, true, 'x'), undefined)
+})
+
+test('a drag scrolls only near an edge, faster the nearer it is', () => {
+  assert.equal(sortableScrollSpeed(200, 0, 400), 0)
+  assert.equal(sortableScrollSpeed(48, 0, 400), 0)
+  assert.equal(sortableScrollSpeed(24, 0, 400), -450)
+  assert.equal(sortableScrollSpeed(376, 0, 400), 450)
+  // Past the edge is as fast as at it.
+  assert.equal(sortableScrollSpeed(-500, 0, 400), -900)
+  assert.equal(sortableScrollSpeed(900, 0, 400), 900)
+  // A short view keeps a middle that does not scroll; one with no height never scrolls.
+  assert.equal(sortableScrollSpeed(40, 0, 80), 0)
+  assert.equal(sortableScrollSpeed(10, 0, 0), 0)
 })
 
 test('a step stays inside the list', () => {

@@ -59,6 +59,7 @@ for (const platform of ['android', 'ios']) {
         'Confirm save',
         'Release steps',
         'PATH entries',
+        'Backlog',
         'Add one',
         'Save profile',
         'SVG/Shared filters',

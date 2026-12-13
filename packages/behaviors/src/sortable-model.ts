@@ -84,6 +84,26 @@ export function sortableOffsets(
   return offsets
 }
 
+/** How near an edge a drag has to come before the list scrolls, in px. */
+const SCROLL_EDGE = 48
+/** How fast it scrolls with the pointer at the edge or past it, in px/s. */
+const SCROLL_SPEED = 900
+
+/**
+ * How fast, in px/s, to scroll a view from `start` to `end` while a row is
+ * dragged at `pointer`: zero away from the edges, faster the nearer one is,
+ * negative towards the start. A short view gives at most a quarter of itself
+ * to each edge, so that it keeps a middle where nothing scrolls.
+ */
+export function sortableScrollSpeed(pointer: number, start: number, end: number): number {
+  const edge = Math.min(SCROLL_EDGE, (end - start) / 4)
+  if (edge <= 0) return 0
+  const depth = (distance: number) => Math.min(distance / edge, 1) * SCROLL_SPEED
+  if (pointer < start + edge) return -depth(start + edge - pointer)
+  if (pointer > end - edge) return depth(pointer - (end - edge))
+  return 0
+}
+
 /** One row being moved: where it was lifted and where it would land. */
 export interface SortableActive {
   key: string

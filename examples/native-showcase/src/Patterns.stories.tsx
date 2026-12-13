@@ -3,6 +3,7 @@ import {
   PathEditorDemo,
   PreferencesDemo,
   SortableDemo,
+  SortableScrollDemo,
   TabsDemo,
 } from '@hozo/example-showcase'
 import type { Meta, StoryObj } from '@storybook/react-native'
@@ -27,3 +28,4 @@ export const Confirmation: Story = { render: () => <DialogDemo /> }
 export const ConfirmationOpen: Story = { render: () => <DialogDemo initiallyOpen /> }
 export const Reorder: Story = { render: () => <SortableDemo /> }
 export const ReorderPath: Story = { render: () => <PathEditorDemo /> }
+export const ReorderLong: Story = { render: () => <SortableScrollDemo /> }

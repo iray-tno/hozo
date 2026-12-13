@@ -29,14 +29,17 @@ import {
   createContext,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
+import { scrollForDrag } from './sortable-scroll.ts'
 
 export interface SortableListRenderInfo<T> {
   item: T
@@ -58,6 +61,11 @@ export interface SortableListProps<T> {
   disabled?: boolean
   /** This row cannot be picked up; others still move past it. */
   isDisabled?: (item: T) => boolean
+  /**
+   * The ScrollView the list is in, so that dragging a row near its edge
+   * scrolls it. React Native needs it; the Web finds it, and ignores this.
+   */
+  scrollRef?: RefObject<HTMLElement | null>
   className?: string
   style?: CSSProperties
   itemClassName?: string
@@ -130,6 +138,7 @@ export function SortableList<T>({
   const keys = items.map(keyExtractor)
   const rows = useRef(new Map<string, HTMLLIElement>())
   const handles = useRef(new Map<string, HTMLButtonElement>())
+  const list = useRef<HTMLUListElement>(null)
   const [active, setActive] = useState<SortableActive>()
   const [delta, setDelta] = useState(0)
   // Boxes read when a row was picked up, in the list's order then.
@@ -139,6 +148,13 @@ export function SortableList<T>({
   // The handle that had focus before a change of order, to keep it there,
   // and whether to show it: only when a key made the change.
   const focused = useRef<{ key: string; visible: boolean }>(undefined)
+
+  // The drag in progress: how far the pointer has moved, where it started,
+  // and where the list was then. Rows are placed by how far the pointer has
+  // moved over the list, so scrolling under a still pointer moves the row too.
+  const pointer = useRef<{ moved: number; start: number; listTop: number; frame: number }>(
+    undefined,
+  )
 
   const live = useRef({ items, keys, active, onReorder, itemLabel })
   live.current = { items, keys, active, onReorder, itemLabel }
@@ -173,6 +189,55 @@ export function SortableList<T>({
     })
   }, [])
 
+  const place = useCallback(() => {
+    const drag = pointer.current
+    const current = live.current.active
+    if (!drag || !list.current || !current) return
+    const next = drag.moved + drag.listTop - list.current.getBoundingClientRect().top
+    // Drawn now as well as rendered: React may render after this frame's
+    // scroll has painted, and the row would trail the pointer.
+    const node = rows.current.get(current.key)
+    if (node && next !== 0) node.style.translate = `0 ${next}px`
+    setDelta(next)
+    const to = sortableDropIndex(lifted.current, current.from, next)
+    if (to === current.to) return
+    // Kept here too: a release can come before React has rendered this.
+    live.current.active = { ...current, to }
+    setActive(live.current.active)
+  }, [])
+
+  const release = useCallback(() => {
+    if (pointer.current) cancelAnimationFrame(pointer.current.frame)
+    pointer.current = undefined
+  }, [])
+  useEffect(() => release, [release])
+
+  const grab = useCallback(
+    (key: string) => {
+      const handle = handles.current.get(key)
+      if (!list.current || !handle) return
+      const { y, height } = box(handle)
+      let last = performance.now()
+      const tick = (now: number) => {
+        const drag = pointer.current
+        if (!drag || !list.current) return
+        // A frame that was late does not jump.
+        const elapsed = Math.min(Math.max(now - last, 0), 50)
+        last = now
+        scrollForDrag(list.current, drag.start + drag.moved, drag.moved, elapsed)
+        place()
+        drag.frame = requestAnimationFrame(tick)
+      }
+      pointer.current = {
+        moved: 0,
+        start: y + height / 2,
+        listTop: box(list.current).y,
+        frame: requestAnimationFrame(tick),
+      }
+    },
+    [place],
+  )
+
   const commit = useCallback(
     (current: SortableActive) => {
       snapshot(current.via === 'keyboard')
@@ -205,7 +270,12 @@ export function SortableList<T>({
         }
       }
     }
-    if (!drawn || reducedMotion()) return
+    if (!drawn) return
+    if (reducedMotion()) {
+      // `place` may have moved the row past what React last rendered.
+      for (const node of rows.current.values()) node.style.translate = ''
+      return
+    }
     const touched: HTMLLIElement[] = []
     for (const [key, node] of rows.current) {
       const from = drawn.get(key)
@@ -240,6 +310,7 @@ export function SortableList<T>({
   return (
     <>
       <ul
+        ref={list}
         aria-label={accessibilityLabel}
         className={className}
         style={{ listStyle: 'none', margin: 0, padding: 0, ...style }}
@@ -267,21 +338,22 @@ export function SortableList<T>({
               measure()
               setActive({ key, from: index, to: index, via: 'pointer' })
               setDelta(0)
+              grab(key)
               return true
             },
             drag: (next) => {
-              const current = live.current.active
-              if (current?.key !== key) return
-              setDelta(next)
-              const to = sortableDropIndex(lifted.current, current.from, next)
-              if (to !== current.to) setActive({ ...current, to })
+              if (live.current.active?.key !== key || !pointer.current) return
+              pointer.current.moved = next
+              place()
             },
             end: () => {
               const current = live.current.active
+              release()
               if (current?.key !== key) return
               if (commit(current)) say('dropped', key, current.to)
             },
             cancel: () => {
+              release()
               if (live.current.active?.key !== key) return
               snapshot(false)
               setActive(undefined)

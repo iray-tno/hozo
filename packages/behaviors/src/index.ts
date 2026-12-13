@@ -107,6 +107,7 @@ export {
   sortableKeyAction,
   sortableOffsets,
   sortableReorder,
+  sortableScrollSpeed,
   sortableStep,
 } from './sortable-model.ts'
 export { hozoTextChildren } from './text-child.ts'

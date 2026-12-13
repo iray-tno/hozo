@@ -214,13 +214,14 @@ async function fullShowcase() {
   // claims the touch asynchronously; a finger already moving before that
   // claim lands is the story ScrollView's to take, and on a loaded emulator
   // a plain `input swipe` lost that race once in two runs.
-  const drag = async (handle, to) => {
+  const drag = async (handle, to, hold = 0) => {
     const [x, from] = centre(handle)
     const touch = (action, y) =>
       adb('shell', 'input', 'motionevent', action, String(x), String(Math.round(y)))
     touch('DOWN', from)
     await pause(400)
     for (let step = 1; step <= 8; step++) touch('MOVE', from + ((to - from) * step) / 8)
+    await pause(hold)
     touch('UP', to)
   }
   // Just past the third row's centre is where the first row lands third.
@@ -261,6 +262,22 @@ async function fullShowcase() {
   }
   screenshot('17-path-edited')
   record('PATH editor moves and removes rows by id when two show the same text')
+
+  // Twenty rows in a box that shows about five: the first can only become the
+  // last if the box scrolls while the finger waits at its bottom edge.
+  await story('patterns-shared-showcase--reorder-long', 'Move Task 1')
+  const task = await waitFor(label('Move Task 1'), 'first backlog handle')
+  const summary = await waitFor(label('First: Task 1, last: Task 20'), 'backlog summary')
+  // The summary starts just under the box, so its top is past the edge.
+  await drag(task, summary.rect[1], 5000)
+  try {
+    await waitFor(label('First: Task 2, last: Task 1'), 'a drag at the edge scrolls to the end')
+  } catch (error) {
+    screenshot('18-scroll-failed')
+    throw error
+  }
+  screenshot('18-scrolled')
+  record('a row dragged to the edge of a ScrollView scrolls it and lands last')
 
   const videoDriver = {
     story,

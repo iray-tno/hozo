@@ -36,8 +36,10 @@ import { hozoClasses } from '@hozo/engine/project'
 import {
   createContext,
   type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -50,6 +52,13 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
+import {
+  type DragScroll,
+  measureForDrag,
+  type ScrollHost,
+  scrollOffsetForDrag,
+  type ViewHost,
+} from './sortable-scroll.native.ts'
 
 export interface SortableListRenderInfo<T> {
   item: T
@@ -71,6 +80,12 @@ export interface SortableListProps<T> {
   disabled?: boolean
   /** This row cannot be picked up; others still move past it. */
   isDisabled?: (item: T) => boolean
+  /**
+   * The ScrollView the list is in, so that dragging a row near its edge
+   * scrolls it. Without it the list does not scroll: React Native has no way
+   * to find what a view scrolls in.
+   */
+  scrollRef?: RefObject<ScrollHost | null>
   /** Tailwind classes, resolved through the project's candidate map (#886). */
   className?: string
   style?: StyleProp<ViewStyle>
@@ -90,7 +105,7 @@ interface RowContext {
   count: number
   lifted: boolean
   disabled: boolean
-  begin: () => boolean
+  begin: (handle: ViewHost | null) => boolean
   drag: (delta: number) => void
   end: () => void
   cancel: () => void
@@ -121,6 +136,15 @@ interface Pending {
   drawn: Map<string, number>
 }
 
+/** A drag in a scroll view, from when it has been measured. */
+interface Scrolling extends DragScroll {
+  /** The offset when the row was picked up. */
+  from: number
+  /** Where the finger went down, in window coordinates. */
+  finger: number
+  frame: number
+}
+
 const sameOrder = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((key, index) => key === b[index])
 
@@ -133,6 +157,7 @@ export function SortableList<T>({
   accessibilityLabel,
   disabled = false,
   isDisabled,
+  scrollRef,
   className,
   style,
   itemClassName,
@@ -149,6 +174,10 @@ export function SortableList<T>({
   const targets = useRef(new Map<string, number>())
   const lift = useRef<Lift>(undefined)
   const pending = useRef<Pending>(undefined)
+  const list = useRef<ViewHost>(null)
+  /** How far the finger has moved since the row was picked up. */
+  const moved = useRef(0)
+  const scrolling = useRef<Scrolling>(undefined)
   const [active, setActive] = useState<string>()
 
   const live = useRef({ items, keys, onReorder, itemLabel, reduceMotion })
@@ -218,6 +247,65 @@ export function SortableList<T>({
     }
   }, [])
 
+  /** Put the row where the finger is over the list, scrolled or not. */
+  const place = useCallback(() => {
+    const current = lift.current
+    if (!current) return
+    const scroll = scrolling.current
+    const delta = moved.current + (scroll ? scroll.offset - scroll.from : 0)
+    follow(current.key, delta)
+    const to = sortableDropIndex(current.rects, current.from, delta)
+    if (to === current.to) return
+    current.to = to
+    const offsets = sortableOffsets(current.rects, current.from, to)
+    current.keys.forEach((other, at) => {
+      if (other !== current.key) slide(other, offsets[at] ?? 0)
+    })
+  }, [follow, slide])
+
+  const release = useCallback(() => {
+    if (scrolling.current) cancelAnimationFrame(scrolling.current.frame)
+    scrolling.current = undefined
+  }, [])
+  useEffect(() => release, [release])
+
+  const grab = useCallback(
+    (current: Lift, handle: ViewHost | null) => {
+      const scroller = scrollRef?.current
+      if (!list.current || !handle || !scroller) return
+      handle.measureInWindow((_x, y, _width, height) => {
+        if (!list.current) return
+        measureForDrag(list.current, scroller, (measured) => {
+          // The row may have been let go, or another lifted, while measuring.
+          if (lift.current !== current) return
+          let last = performance.now()
+          const tick = (now: number) => {
+            const scroll = scrolling.current
+            if (!scroll) return
+            // A frame that was late does not jump.
+            const elapsed = Math.min(Math.max(now - last, 0), 50)
+            last = now
+            const finger = scroll.finger + moved.current
+            const offset = scrollOffsetForDrag(scroll, finger, moved.current, elapsed)
+            if (offset !== scroll.offset) {
+              scroll.offset = offset
+              scroller.scrollTo({ y: offset, animated: false })
+              place()
+            }
+            scroll.frame = requestAnimationFrame(tick)
+          }
+          scrolling.current = {
+            ...measured,
+            from: measured.offset,
+            finger: y + height / 2,
+            frame: requestAnimationFrame(tick),
+          }
+        })
+      })
+    },
+    [place, scrollRef],
+  )
+
   const home = useCallback(() => {
     for (const key of live.current.keys) slide(key, 0)
   }, [slide])
@@ -273,7 +361,12 @@ export function SortableList<T>({
   ]
 
   return (
-    <View accessibilityRole="list" accessibilityLabel={accessibilityLabel} style={rootLook}>
+    <View
+      ref={list}
+      accessibilityRole="list"
+      accessibilityLabel={accessibilityLabel}
+      style={rootLook}
+    >
       {items.map((item, index) => {
         const key = keys[index] as string
         const isActive = active === key
@@ -282,31 +375,28 @@ export function SortableList<T>({
           count: keys.length,
           lifted: isActive,
           disabled: disabled || isDisabled?.(item) === true,
-          begin: () => {
+          begin: (handle) => {
             if (lift.current) return false
+            moved.current = 0
             lift.current = measure(key, index, 'pointer')
             setActive(key)
+            grab(lift.current, handle)
             return true
           },
           drag: (delta) => {
-            const current = lift.current
-            if (current?.key !== key) return
-            follow(key, delta)
-            const to = sortableDropIndex(current.rects, current.from, delta)
-            if (to === current.to) return
-            current.to = to
-            const offsets = sortableOffsets(current.rects, current.from, to)
-            current.keys.forEach((other, at) => {
-              if (other !== key) slide(other, offsets[at] ?? 0)
-            })
+            if (lift.current?.key !== key) return
+            moved.current = delta
+            place()
           },
           end: () => {
             const current = lift.current
             if (current?.key !== key) return
+            release()
             if (commit(current)) say('dropped', key, current.to)
           },
           cancel: () => {
             if (lift.current?.key !== key) return
+            release()
             lift.current = undefined
             setActive(undefined)
             home()
@@ -357,10 +447,11 @@ export function SortableHandle({
   const row = useContext(SortableRowContext)
   if (!row) throw new Error('SortableHandle must be rendered inside a SortableList row')
   const message = useHozoMessage()
+  const host = useRef<ViewHost>(null)
   const drag = useDrag1D({
     axis: 'y',
     disabled: row.disabled,
-    canStart: row.begin,
+    canStart: () => row.begin(host.current),
     onMove: row.drag,
     onEnd: row.end,
     onCancel: row.cancel,
@@ -373,6 +464,7 @@ export function SortableHandle({
       }))
   return (
     <View
+      ref={host}
       accessible
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
