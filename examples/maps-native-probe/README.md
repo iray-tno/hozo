@@ -1,9 +1,10 @@
 # maps-native-probe
 
-The Android emulator probe for `@hozo/maps` (RFC 022 §6, measurement 1): a
+The Android emulator and iOS simulator probe for `@hozo/maps` (RFC 022 §6, measurement 1): a
 map, a GeoJSON layer and a marker over `@maplibre/maplibre-react-native`,
 with every event logged under `HOZO_MAPS`. Results and how to run it are in
-[`docs/measurements/maps-android.md`](../../docs/measurements/maps-android.md).
+[`docs/measurements/maps-android.md`](../../docs/measurements/maps-android.md)
+and [`docs/measurements/maps-ios.md`](../../docs/measurements/maps-ios.md).
 
 ```sh
 pnpm --filter @hozo/example-maps-native-probe prebuild:android

@@ -14,7 +14,7 @@ it uses [`@maplibre/maplibre-react-native`](https://github.com/maplibre/maplibre
 Both are optional peers, so install the one your platform loads.
 
 > **In progress.** Everything below is implemented on both platforms. The
-> Native half has run on an Android emulator, not yet on iOS
+> Native half has run on an Android emulator and an iOS simulator
 > ([RFC 022](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/022-maps.md)).
 
 ## Try it
@@ -103,7 +103,8 @@ Native it sits under the map, where TalkBack and VoiceOver reach it.
 On Android the binding's marker views take no touch and are missing from the
 accessibility tree ([#2636](https://github.com/iray-tno/hozo/issues/2636)).
 Put anything a user presses in a `Popup`, and label every marker so it is in
-the list.
+the list. On iOS a marker takes the press, but the map's `onPress` hears it too
+([#2742](https://github.com/iray-tno/hozo/issues/2742)).
 
 ```tsx
 {selected && (
@@ -143,5 +144,5 @@ engine arrives with the first map
 ## More
 
 - The [package README](https://github.com/iray-tno/hozo/blob/main/packages/maps/README.md) has every prop.
-- [Android emulator measurements](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-android.md)
-- Open work: [#2636](https://github.com/iray-tno/hozo/issues/2636) (Android markers), [#2637](https://github.com/iray-tno/hozo/issues/2637) (iOS and spoken screen readers)
+- [Android emulator measurements](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-android.md) and [iOS simulator measurements](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-ios.md)
+- Open work: [#2636](https://github.com/iray-tno/hozo/issues/2636) (Android markers), [#2742](https://github.com/iray-tno/hozo/issues/2742) and [#2743](https://github.com/iray-tno/hozo/issues/2743) (iOS markers and the map's label), [#2637](https://github.com/iray-tno/hozo/issues/2637) (spoken screen readers)

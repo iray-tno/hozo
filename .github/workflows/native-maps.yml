@@ -1,0 +1,72 @@
+name: native-maps
+
+# @hozo/maps over MapLibre Native on an iOS simulator (#2637). A native build
+# on macOS is slow, so it runs only for what it measures: the Native half, the
+# probe and this file. Results: docs/measurements/maps-ios.md.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/native-maps.yml'
+      - 'examples/maps-native-probe/**'
+      - 'packages/maps/src/native/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-maps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 25
+          cache: pnpm
+      - name: Begin the simulator's boot during the build
+        run: node examples/native-showcase/scripts/prepare-ios-simulator.mjs artifacts/maps-ios/simulator-preparation.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: pnpm install --frozen-lockfile --filter @hozo/example-maps-native-probe...
+      - run: pnpm --filter @hozo/compiler build:native
+      - run: pnpm --filter @hozo/example-maps-native-probe... --if-present build
+      - run: pnpm --filter @hozo/example-maps-native-probe typecheck
+      - run: pnpm --filter @hozo/example-maps-native-probe prebuild:ios
+      - name: Install pods
+        working-directory: examples/maps-native-probe/ios
+        run: |
+          pod install && exit 0
+          echo "::warning::pod install failed once; retrying"
+          pod install
+      - name: Build the probe for the simulator
+        working-directory: examples/maps-native-probe/ios
+        run: |
+          xcodebuild \
+            -workspace HozoMapsProbe.xcworkspace \
+            -scheme HozoMapsProbe \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -derivedDataPath build \
+            ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Install the simulator's input driver
+        run: |
+          brew tap facebook/fb
+          brew trust facebook/fb
+          brew install facebook/fb/idb
+      - name: Run the probe
+        run: node examples/maps-native-probe/scripts/ios-probe.mjs artifacts/maps-ios
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: hozo-maps-ios
+          path: artifacts/maps-ios
+          if-no-files-found: ignore
+          retention-days: 30
