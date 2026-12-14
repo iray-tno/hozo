@@ -208,6 +208,11 @@ jobs:
           arch: x86_64
           target: ${{ inputs.android-target || 'google_apis' }}
           profile: pixel_6
+          # All the runner has; the action's default is 2. On 2, System UI's
+          # service could take longer to start than the 20 s Android allows,
+          # and its "isn't responding" dialog ended the run before any test
+          # (#1525). Measured over 8 boots each: 3.4-10.1 s on 2, 1.6-4.3 s on 4.
+          cores: 4
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu ${{ inputs.android-gpu || 'swangle' }} ${{ (inputs.android-scenario == 'audio-output' || inputs.android-scenario == 'audio-settings') && '-verbose' || '-noaudio' }} -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
