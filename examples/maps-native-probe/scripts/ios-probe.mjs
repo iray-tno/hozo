@@ -285,6 +285,9 @@ try {
     const frames = readRecording(file, Math.round(screen[2] - screen[0]))
     writeFileSync(resolve(output, `popup-${name}.json`), JSON.stringify(frames))
     const seen = trail(frames)
+    // Not a limit on the delay, which is the machine's as much as the
+    // popup's: a popup that waits for the map to stop moves once.
+    record(`The popup moves along during a ${name}`, seen.popupMoves * 2 >= seen.mapMoves, seen)
     record(
       `The popup is back at its distance after a ${name}`,
       Math.abs(seen.travelled) > 50 && Math.abs(seen.atRest) <= 1.5,
