@@ -105,8 +105,8 @@ Do not treat that permissions failure as a passing release gate, or push a tag
 without the version PR's checks and intended-source verification.
 
 Before the final tag, compare every generated public package name with its
-registry identity. For an unpublished name, use `bootstrap-publish` with that
-exact target and a temporary `NPM_BOOTSTRAP_TOKEN`; configure its npm Trusted
+registry identity. For an unpublished name, after the version PR has merged, use
+`bootstrap-publish` with that exact target and a temporary `NPM_BOOTSTRAP_TOKEN`; configure its npm Trusted
 Publisher for `iray-tno/hozo` and `release.yml` afterwards. Never retry bootstrap
 for an existing package, put the token in a PR/log, or use it to bypass normal
 OIDC release authentication. Remove the temporary secret and revoke its token
