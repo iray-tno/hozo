@@ -39,7 +39,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { scrollForDrag } from './sortable-scroll.ts'
+import { revealInList, scrollForDrag } from './sortable-scroll.ts'
 
 export interface SortableListRenderInfo<T> {
   item: T
@@ -187,6 +187,18 @@ export function SortableList<T>({
       const node = rows.current.get(key)
       return node ? layout(node) : { x: 0, y: 0, width: 0, height: 0 }
     })
+  }, [])
+
+  /** Keep a row moved by key on screen: show the place it is sliding to. */
+  const reveal = useCallback((from: number, to: number) => {
+    const row = lifted.current[from]
+    if (!list.current || !row) return
+    // Rows share the list's offset parent, unless the list is theirs.
+    const node = rows.current.get(live.current.keys[from] as string)
+    const origin =
+      node?.offsetParent === list.current ? -list.current.clientTop : list.current.offsetTop
+    const top = row.y - origin + (sortableOffsets(lifted.current, from, to)[from] ?? 0)
+    revealInList(list.current, top, top + row.height)
   }, [])
 
   const place = useCallback(() => {
@@ -378,12 +390,17 @@ export function SortableList<T>({
                     const to = sortableStep(current.to, intent.action, count)
                     if (to === current.to) return
                     setActive({ ...current, to })
+                    reveal(current.from, to)
                     say('moved', key, to)
                     return
                   }
                   // Alt+arrow: one move, no pick-up.
                   const to = sortableStep(index, intent.action, count)
                   if (to === index) return
+                  // Before the change, so that where the rows slide from is
+                  // read after the scroll.
+                  measure()
+                  reveal(index, to)
                   commit({ key, from: index, to, via: 'keyboard' })
                   say('moved', key, to)
                   return
@@ -397,6 +414,7 @@ export function SortableList<T>({
                 case 'cancel':
                   if (current) {
                     setActive(undefined)
+                    reveal(current.from, current.from)
                     say('cancelled', key, current.from)
                   }
                   return
