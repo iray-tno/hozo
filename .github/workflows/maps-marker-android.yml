@@ -1,0 +1,60 @@
+name: MapLibre Android marker diagnostic
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/maps-marker-android.yml'
+      - 'scripts/maps-marker-android/**'
+
+permissions:
+  contents: read
+
+jobs:
+  marker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: maplibre/maplibre-react-native
+          ref: 3b81dc7ea3c7ffd20318e559d6692aa7caec8e8e # v11.5.2
+          path: binding
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: binding/.nvmrc
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: 21
+      - name: Build the upstream React Native example with a marker-only entry
+        working-directory: binding
+        run: |
+          corepack enable
+          yarn install --immutable
+          cp ../scripts/maps-marker-android/index.jsx examples/react-native-app/index.js
+          cd examples/react-native-app/android
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
+          script: node scripts/maps-marker-android/measure.mjs
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-marker
+          path: artifacts/android-marker
