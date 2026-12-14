@@ -37,6 +37,7 @@ import { nativeDisabledProps } from './native-disabled.ts'
 import { HozoPeerContext } from './peer-context.native.ts'
 import { useReportSubtreeInteraction } from './subtree-context.native.ts'
 import { easingFor, useHozoTextColorTransition } from './text-color-transition.native.ts'
+import { joinTextRuns } from './text-runs.ts'
 
 export interface HozoTransition {
   duration: number
@@ -81,8 +82,8 @@ function isLabelText(child: ReactElement): boolean {
 
 /** `children` with `label` handed to the text among them, one level deep. */
 function withLabelStyle(children: ReactNode, label: StyleProp<TextStyle>): ReactNode {
-  return Children.map(children, (child) => {
-    if (typeof child === 'string' || typeof child === 'number') {
+  return Children.map(joinTextRuns(children), (child) => {
+    if (typeof child === 'string') {
       return <Text style={label}>{child}</Text>
     }
     if (!isValidElement<{ style?: unknown }>(child) || !isLabelText(child)) return child

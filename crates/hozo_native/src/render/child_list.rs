@@ -54,6 +54,40 @@ fn node_peer_interaction_needs(
     (pointer, focus, focus_visible)
 }
 
+/// Whether a child is an expression that may turn out to be text. A comment
+/// is not one, and neither is an element: the compiler can see those render
+/// no bare string.
+fn may_be_text(child: &hozo_ir::Child, source: &str) -> bool {
+    let hozo_ir::Child::Verbatim { source: expr, .. } = child else {
+        return false;
+    };
+    let Some(inner) = source[expr.0.start as usize..expr.0.end as usize]
+        .strip_prefix('{')
+        .and_then(|rest| rest.strip_suffix('}'))
+    else {
+        return false;
+    };
+    let inner = inner.trim();
+    !inner.is_empty() && !(inner.starts_with("/*") && inner.find("*/") == Some(inner.len() - 2))
+}
+
+/// Where the text run starting at `start` ends, exclusive, when it mixes
+/// strings with expressions. Each string used to get its own `Text`, which
+/// left the number in `Pressed {count} times` outside any, and React Native
+/// draws no text there (#2779).
+fn mixed_run_end(children: &[hozo_ir::Child], start: usize, source: &str) -> Option<usize> {
+    let len = children[start..]
+        .iter()
+        .take_while(|child| matches!(child, hozo_ir::Child::Text(_)) || may_be_text(child, source))
+        .count();
+    let run = &children[start..start + len];
+    let has_string = run
+        .iter()
+        .any(|child| matches!(child, hozo_ir::Child::Text(_)));
+    let has_expression = run.iter().any(|child| may_be_text(child, source));
+    (has_string && has_expression).then_some(start + len)
+}
+
 /// Every child, in source order. A `Verbatim` is re-emitted from source
 /// rather than dropped; a bare string on a non-Text element gets the
 /// wrapper described above. Returns `(rendered, needs_peer_scope)`.
@@ -144,7 +178,35 @@ pub(super) fn render_child_list(
 
     let mut preceding_peers: Vec<PeerSibling<'_>> = Vec::new();
     let mut first_letter_applied = false;
+    // `SvgText` holds a string itself, so wrapping one in React Native's
+    // `Text` puts a text node where an SVG element belongs -- the string
+    // vanishes rather than rendering. The wrapper exists because a bare
+    // string inside a `View` crashes; inside `<Svg.Text>` there is nothing
+    // to fix.
+    let holds_text = renders_text(component) || component == "SvgText";
+    // The mixed run being collected, and the child index it ends before.
+    let mut run: Option<(Rendered, usize)> = None;
     for (index, child) in node.children.iter().enumerate() {
+        if run.as_ref().is_some_and(|(_, end)| *end == index) {
+            let (content, _) = run.take().expect("checked above");
+            inner.append(wrap_run(
+                content,
+                for_children.inherited,
+                base_name,
+                node,
+                position,
+                child_interaction_context,
+                raw_text_group_query,
+                parent_group_ancestor,
+                parent_peers,
+                cx,
+            ));
+        }
+        // `first-letter:` splits the string itself and wraps the whole list.
+        if run.is_none() && !holds_text && first_letter.is_none() {
+            run = mixed_run_end(&node.children, index, cx.source)
+                .map(|end| (Rendered::new(cx.source_evidence), end));
+        }
         match child {
             hozo_ir::Child::Node(child_node) => {
                 let child_position = positions[index];
@@ -192,12 +254,10 @@ pub(super) fn render_child_list(
                     }
                 }
                 let escaped = escape_jsx_text(&text);
-                // `SvgText` holds a string itself, so wrapping one in React
-                // Native's `Text` puts a text node where an SVG element
-                // belongs -- the string vanishes rather than rendering.
-                // The wrapper exists because a bare string inside a `View`
-                // crashes; inside `<Svg.Text>` there is nothing to fix.
-                let holds_text = renders_text(component) || component == "SvgText";
+                if let Some((content, _)) = &mut run {
+                    content.text.push_str(&escaped);
+                    continue;
+                }
                 inner.text.push_str(&if !holds_text {
                     wrap_in_text(
                         &escaped,
@@ -219,7 +279,7 @@ pub(super) fn render_child_list(
                 source: expr_ref,
                 nested,
             } => {
-                inner.append(render_verbatim(
+                let rendered = render_verbatim(
                     *expr_ref,
                     nested,
                     for_children.inherited,
@@ -229,9 +289,60 @@ pub(super) fn render_child_list(
                     for_children.list_marker,
                     for_children.list_ordered,
                     cx,
-                ));
+                );
+                match &mut run {
+                    Some((content, _)) => content.append(rendered),
+                    None => inner.append(rendered),
+                }
             }
         }
     }
+    if let Some((content, _)) = run {
+        inner.append(wrap_run(
+            content,
+            for_children.inherited,
+            base_name,
+            node,
+            position,
+            child_interaction_context,
+            raw_text_group_query,
+            parent_group_ancestor,
+            parent_peers,
+            cx,
+        ));
+    }
     (inner, needs_peer_scope, first_letter_applied)
+}
+
+/// The run, with the `Text` a lone string here would get handed over empty:
+/// which of the expressions are text is known only at run time.
+#[allow(clippy::too_many_arguments)]
+fn wrap_run(
+    content: Rendered,
+    inherited: &[StyleDeclaration],
+    base_name: &str,
+    node: &Node,
+    position: SiblingPosition,
+    interaction_context: bool,
+    group_interaction_query: bool,
+    group_ancestor: Option<GroupAncestor<'_>>,
+    peers: &[PeerSibling<'_>],
+    cx: &mut NativeRenderContext<'_>,
+) -> Rendered {
+    let template = wrap_in_text(
+        "",
+        inherited,
+        base_name,
+        node,
+        position,
+        interaction_context,
+        group_interaction_query,
+        group_ancestor,
+        peers,
+        cx,
+    );
+    cx.runtime.need_component("HozoTextRun");
+    let close = "</HozoTextRun>";
+    let text = format!("<HozoTextRun text={{{template}}}>{}{close}", content.text);
+    content.wrap(text, close.len())
 }
