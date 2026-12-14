@@ -1,9 +1,8 @@
 # @hozo/maps
 
-> **In progress (RFC 022, #2620).** This release has the map components on
-> Web and Native, the style types, the Native style check, the screen-reader
-> list, request rules, user location and popups. The Native half has run on
-> an Android emulator and an iOS simulator.
+> The Native half has run on an Android emulator and an iOS simulator, not yet
+> on a phone or with a speaking screen reader
+> ([#2637](https://github.com/iray-tno/hozo/issues/2637)).
 
 Interactive MapLibre maps on Web and Native from one description. Web draws
 with [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js), and Native
@@ -72,12 +71,12 @@ feature's bounding box. `accessibilityListLabel` names the list.
   `Marker.onPress`, not the map or the nested `Pressable`. The list exposed
   the marker's `accessibilityLabel` in the accessibility tree, but the pin
   itself was absent
-  ([measurement](../../docs/measurements/maps-android.md)).
+  ([measurement](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-android.md)).
 - **On iOS**, pressing a marker does not trigger the map's `onPress`.
   The marker button uses the child's `aria-label` or `accessibilityLabel`,
   falling back to the marker's `accessibilityLabel`. The map's own label
   appears once, separate from the marker button and the list entries
-  ([measurement](../../docs/measurements/maps-ios.md)).
+  ([measurement](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-ios.md)).
 
 ## Request rules
 
@@ -168,7 +167,7 @@ pressed station, and keeps it there as the map moves.
   loaded. Importing a map adds about 4 KiB gzip at startup; maplibre-gl's
   300 KiB gzip arrives when the first `Map` mounts. Import
   `maplibre-gl.css` (10 KiB gzip) beside the screen with the map to defer
-  it too ([measurement](../../docs/measurements/maps-web-bundle.md)).
+  it too ([measurement](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-web-bundle.md)).
 - **Worker.** `maplibre-gl` runs a worker from a file beside its own module,
   which a bundler does not copy. `@hozo/vite` and `@hozo/next` (webpack,
   and Turbopack from Next 16.2) emit it and tell the map where it went.

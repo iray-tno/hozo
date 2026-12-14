@@ -1,5 +1,47 @@
 # Hozo changelog
 
+## 0.8.0
+
+Hozo 0.8.0 adds three packages: `@hozo/a2ui` draws an agent's A2UI messages with your components, `@hozo/maps` draws MapLibre maps on Web and Native, and `@hozo/nitro-ui` is a first experiment with NitroUI. It also adds lists the user can reorder by dragging, and many of the components that `@hozo/ui` was missing. Public npm packages and Rust library crates still release together.
+
+### Upgrading from 0.7
+
+- **On Native, text classes on a component now reach the text inside it.** `<Card className="text-lg">` changed the text on the Web and did nothing to it on Native. Check components you already pass a `text-*` or `font-*` class.
+- **`onKeyPress` on a compiled Web `TextInput` runs on `keydown`.** It now hears Escape, Tab and the arrow keys, which it never did before. `onSubmitEditing`, `blurOnSubmit` and `returnKeyType` now work there too.
+- **On Native, a `Link` inside text is text.** It wraps with the line and is read as a link of that text. Hover and focus styles on such a link no longer apply.
+- **A press handler spread onto a `TableRow` now runs.** Before, it was dropped without a word. When a spread on a `ListItem` or `TableRow` holds both `onPress` and `onClick`, `onClick` is kept, with a warning.
+
+### New packages
+
+- **`@hozo/a2ui`** draws [A2UI](https://github.com/google/A2UI) v1.0 messages from an agent on Web and Native. Its catalog has 19 components from `@hozo/ui`, with forms, validation and streaming. Bar, line, pie and donut charts are a separate entry that needs `@hozo/charts`. `hozo spec a2ui` prints the catalog's JSON Schema for a prompt or a validator.
+- **`@hozo/maps`** draws interactive MapLibre maps with the same components on Web and Native: sources, layers, markers, popups and the user's location. A map comes with a list a screen reader can walk, and `findNativeStyleGaps` reports what in a style Native does not draw. On Web it needs `maplibre-gl`, and on Native `@maplibre/maplibre-react-native`. The Native half has run on an Android emulator and an iOS simulator, not yet on a phone.
+- **`@hozo/nitro-ui`** is experimental. It compiles Hozo components for NitroUI 0.4.0, which has no accessibility props, so its output is not usable by screen-reader users yet. It warns on every element that loses some.
+
+### Lists the user can reorder
+
+- `SortableList` in `@hozo/patterns` is reordered by dragging a handle, vertically, horizontally or in a grid, on Web and Native with one API. Rows slide into place, and the list scrolls when a row is dragged near its edge.
+- `SortableScope` lets rows move between lists, and `SortableTarget` takes a dropped row, such as a trash can. `renderPreview` draws something else under the pointer.
+- Every move also works without a drag: by keyboard on the Web, with each step announced, and by screen-reader actions on Native.
+- Windowed lists are not supported yet. On Native, a very fast drag inside a `ScrollView` may scroll it instead.
+
+### Components
+
+- New in `@hozo/ui`: `Markdown` for text that arrives while the app runs, `Table`, `Carousel`, `ContextMenu`, `Toaster`, `NumberInput`, `Progress`, `Spinner`, `Chip` and `Separator`.
+- `ErrorBoundary` is new in `@hozo/core`, and `@hozo/ui` has one drawn with your theme. If your fallback fails too, a plain one that does not depend on Hozo is shown.
+- `LineBreak` is new in `@hozo/core`: `<br>` on the Web and a newline on Native.
+- `TableRow` takes `onPress`, for a press anywhere in the row, as `ListItem` already did.
+- `View` and the semantic containers take `onFocusWithinChange`. On the Web, `View` takes `focusable` and `tabIndex`.
+- `CodeBlock` can scroll to a line with `scrollToLine`. On Native, part of a code line can be selected and copied.
+- `CommandPalette` commands take a `detail` line. `Breadcrumb` links take `linkClassName`, and in `@hozo/ui` they show the focus ring.
+
+### Tools and build output
+
+- `hozo spec` prints the components, tokens and types of `@hozo/ui` without loading the compiler. The same data is at `@hozo/ui/spec.json`.
+- `whitespace-pre-wrap` compiles on Native.
+- On the Web, React Native's own props, such as `hitSlop` and `accessibilityActions`, no longer reach the DOM. `cursorColor` and `selectionColor` now work on a compiled `TextInput`.
+- An `accessibilityValue` that may be `undefined` no longer throws during render on the Web.
+- `import { CommandPalette as HozoCommandPalette } from '@hozo/core'` no longer fails with `RUNTIME_IMPORT_COLLISION`.
+
 ## 0.7.0
 
 Hozo 0.7.0 fixes a crash in React Native lists, makes Web and Native builds smaller, and stops printing warnings about installed packages. It also fills gaps that building a whole dashboard found in the components. Public npm packages and Rust library crates still release together.

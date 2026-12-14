@@ -272,11 +272,15 @@ Trusted Publisher immediately afterwards, delete the GitHub secret, and revoke
 the temporary registry token. Bootstrap is never a fallback for a broken normal
 release: tokens bootstrap identities; OIDC publishes releases.
 
-A new platform package, such as `@hozo/compiler-wasm32-wasi`, has to be published
-at the release version, because `@hozo/compiler` pins its bindings exactly.
 Bootstrap it after the version pull request merges and before pushing the tag, so
-it is built from the commit the tag names. The release then skips that one version
-(`packages/compiler/scripts/publish-platform-packages.mjs`).
+it is built from the commit the tag names and carries the release version. Earlier,
+it would go out at the previous version and be installed beside the previous
+release of the packages it depends on, which may not have what it needs:
+`@hozo/a2ui` built from `main` before 0.8.0 imports `@hozo/ui/markdown`, which
+`@hozo/ui@0.7.0` does not have. Until the tag publishes the rest, the new package
+asks for versions npm does not have yet, so push the tag soon after. The release
+skips a version already on npm (`scripts/skip-published.mjs`, and
+`packages/compiler/scripts/publish-platform-packages.mjs` for the bindings).
 
 In the pull request, say what you measured. A claim that something works is
 worth as much as the command that showed it.

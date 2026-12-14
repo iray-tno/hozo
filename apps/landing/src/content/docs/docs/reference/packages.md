@@ -52,7 +52,7 @@ finished than the rest.
 | `@hozo/three` | Three.js scenes, projected or GPU-rendered. | [Three.js & 3D](../../graphics-and-media/three/) |
 | `@hozo/media` | Video and audio with shared controls. | [Video & Audio](../../graphics-and-media/media/) |
 | `@hozo/webview` | An iframe on the Web, `react-native-webview` on Native. | [WebView](../../graphics-and-media/webview/) |
-| `@hozo/maps` | MapLibre maps, with a list a screen reader can walk. **In progress:** not yet run on iOS. | [Maps](../../graphics-and-media/maps/) |
+| `@hozo/maps` | MapLibre maps, with a list a screen reader can walk. Run on an Android emulator and an iOS simulator, not yet on a phone. | [Maps](../../graphics-and-media/maps/) |
 
 ## Agents and other renderers
 
