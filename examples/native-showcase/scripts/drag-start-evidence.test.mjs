@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { measureDragStart, outcome, readBacklog, SWIPES, slopTime } from './drag-start-evidence.mjs'
+import {
+  atTop,
+  measureDragStart,
+  outcome,
+  readBacklog,
+  SWIPES,
+  slopTime,
+} from './drag-start-evidence.mjs'
 
 const tree = (order, offset = 0) => [
   ...order.map((name, index) => ({
@@ -21,7 +28,31 @@ test('a swipe is told apart by what it left: a new order, a moved list, or neith
   assert.equal(outcome(before, dragged), 'drag')
   assert.equal(outcome(before, readBacklog(tree(TASKS, 60))), 'scroll')
   assert.equal(outcome(before, readBacklog(tree(TASKS))), 'neither')
+  const short = readBacklog(tree(['Task 1', 'Task 3', 'Task 2', 'Task 4']))
+  assert.equal(outcome(before, short), 'drag')
   assert.throws(() => readBacklog([]), /summary/)
+})
+
+test('rows scrolled out of the box, whose clipped bounds cross over, are not read as on screen', () => {
+  // As uiautomator reported it on the emulator.
+  const node = (task, top, bottom) => ({
+    'content-desc': `Move Task ${task}`,
+    rect: [139, top, 208, bottom],
+  })
+  const list = readBacklog([
+    node(14, 349, 182),
+    node(16, 349, 346),
+    node(15, 414, 509),
+    node(17, 577, 672),
+    node(20, 1067, 1084),
+    { text: 'First: Task 1, last: Task 20' },
+  ])
+  assert.deepEqual(
+    list.handles.map((handle) => handle['content-desc']),
+    ['Move Task 15', 'Move Task 17'],
+  )
+  assert.equal(atTop(list), false)
+  assert.equal(atTop(readBacklog(tree(TASKS))), true)
 })
 
 test('every speed is tried the same number of times and counted, not asserted', async () => {

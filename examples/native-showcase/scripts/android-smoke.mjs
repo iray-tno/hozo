@@ -11,7 +11,7 @@ import { exerciseAudioOutput } from './audio-output.mjs'
 import { exerciseAudioSettingsOutput } from './audio-settings-output.mjs'
 import { readCanvasRounds } from './canvas-rounds.mjs'
 import { centre, changedFraction, imageRegion, matchLabel, parseNodes } from './device-evidence.mjs'
-import { DRAG_STORY, measureDragStart, readBacklog } from './drag-start-evidence.mjs'
+import { atTop, DRAG_STORY, measureDragStart, readBacklog } from './drag-start-evidence.mjs'
 import { waitForImage } from './image-ready.mjs'
 import { observeStoryRoute } from './story-route-evidence.mjs'
 import { exerciseSvgFilters, readAndroidScenario } from './svg-filter-evidence.mjs'
@@ -491,12 +491,15 @@ try {
       read: () => readBacklog(nodes()),
       // Back to the top, by the row's text so that no handle is touched.
       reset: async () => {
-        const { handles } = readBacklog(nodes())
-        const x = handles[0].rect[2] + Math.round(60 * density)
-        const top = handles[0].rect[3]
-        for (let n = 0; n < 2; n++) swipe(x, top, top + Math.round(180 * density), 80)
-        await pause(700)
-        return readBacklog(nodes())
+        let list = readBacklog(nodes())
+        for (let n = 0; n < 8 && !atTop(list); n++) {
+          const x = list.handles[0].rect[2] + Math.round(60 * density)
+          const top = list.handles[0].rect[3]
+          swipe(x, top, top + Math.round(150 * density), 80)
+          await pause(1200)
+          list = readBacklog(nodes())
+        }
+        return list
       },
       log: (line) => console.log(line),
     })

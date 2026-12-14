@@ -15,19 +15,34 @@ const SLOP = 8
 
 const text = (node) => node.text || node['content-desc'] || ''
 
-/** The list as it is on screen: its first row, and the handles top to bottom. */
+/**
+ * The list as it is on screen: its summary, and the handles top to bottom.
+ * uiautomator keeps rows that are scrolled out, with their bounds clipped to
+ * the box until top and bottom cross over, so only whole handles count.
+ */
 export function readBacklog(nodes) {
   const summary = nodes.map(text).find((value) => value.startsWith('First: '))
   assert.ok(summary, 'the backlog does not show its summary')
-  const handles = nodes
-    .filter((node) => /^Move Task \d+$/.test(text(node)) && node.rect)
+  const height = ({ rect }) => rect[3] - rect[1]
+  const all = nodes.filter((node) => /^Move Task \d+$/.test(text(node)) && node.rect)
+  const whole = Math.max(...all.map(height))
+  const handles = all
+    .filter((node) => height(node) > 0 && height(node) >= whole - 1)
     .sort((a, b) => a.rect[1] - b.rect[1])
   return { summary, handles }
 }
 
+/** Whether the box is scrolled to its start: the first task is whole on screen. */
+export const atTop = ({ summary, handles }) =>
+  handles.length > 0 && summary.startsWith(`First: ${text(handles[0]).slice('Move '.length)},`)
+
 /** What a swipe on a handle did. */
 export function outcome(before, after) {
   if (after.summary !== before.summary) return 'drag'
+  // A drag that fell short of the first place still changed the order.
+  const names = ({ handles }) => handles.map(text)
+  const shared = (a, b) => names(a).filter((name) => names(b).includes(name))
+  if (shared(before, after).join() !== shared(after, before).join()) return 'drag'
   const top = ({ handles }) => [text(handles[0]), handles[0].rect[1]].join()
   return top(after) === top(before) ? 'neither' : 'scroll'
 }
@@ -43,6 +58,7 @@ export async function measureDragStart(driver, trials = TRIALS) {
     let crossed
     for (let trial = 0; trial < trials; trial++) {
       const before = await driver.reset()
+      assert.ok(atTop(before), 'the backlog did not scroll back to its start')
       assert.ok(before.handles.length >= 3, 'the backlog shows fewer than three handles')
       const [first, , third] = before.handles
       const x = Math.round((third.rect[0] + third.rect[2]) / 2)
