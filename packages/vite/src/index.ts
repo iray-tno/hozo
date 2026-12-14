@@ -377,7 +377,8 @@ function configureHozo(
           hiddenWarnings.set(environment, (hiddenWarnings.get(environment) ?? 0) + hidden)
         }
 
-        writeFileIfChanged(lowered.cssPath, lowered.css)
+        if (writeFileIfChanged(lowered.cssPath, lowered.css))
+          stylesheets.invalidateCompanion(lowered.cssPath)
         // Imported from every lowered file rather than from one designated
         // entry: the candidate sheet has to be present whichever module the
         // dynamic className lives in, and Vite resolves the repeated import

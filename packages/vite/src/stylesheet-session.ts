@@ -13,7 +13,7 @@ import {
   writeFileIfChanged,
 } from '@hozo/compiler/project'
 import { preflightCss } from '@hozo/tailwind'
-import type { ViteDevServer } from 'vite'
+import { normalizePath, type ViteDevServer } from 'vite'
 import { discoveryPaths, openViteTailwindEpoch, type ViteTailwindEpoch } from './tailwind-epoch.ts'
 
 export class ViteStylesheetSession {
@@ -179,6 +179,22 @@ export class ViteStylesheetSession {
       }
     }
     this.#server.ws.send({ type: 'full-reload' })
+  }
+
+  /**
+   * Makes the dev server read a companion stylesheet again after it was
+   * rewritten. For a file of the project the watcher does this. Vite does not
+   * watch `node_modules`, so for an installed package that ships its source,
+   * such as `@hozo/ui`, the server kept serving the stylesheet compiled
+   * against the previous theme until it was restarted.
+   */
+  invalidateCompanion(cssPath: string) {
+    if (!this.#server) return
+    const file = normalizePath(cssPath)
+    for (const environment of Object.values(this.#server.environments)) {
+      for (const module of environment.moduleGraph.getModulesByFile(file) ?? [])
+        environment.moduleGraph.invalidateModule(module)
+    }
   }
 
   /**
