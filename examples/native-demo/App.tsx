@@ -145,7 +145,15 @@ export default function App() {
               testID="smoke-input"
             />
 
-            <ScrollView horizontal className="h-20" testID="smoke-horizontal-scroll">
+            {/* Named, because Tab stops here. Without a name TalkBack had
+                only the cards' text to fall back on, and React Native 0.89's
+                `Text` no longer supplies it (#525). */}
+            <ScrollView
+              horizontal
+              className="h-20"
+              accessibilityLabel="Sample cards"
+              testID="smoke-horizontal-scroll"
+            >
               <View className="flex-row gap-2">
                 <View className="w-32 rounded-lg bg-white p-3">
                   <Text>Card one</Text>
