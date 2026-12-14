@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { setTimeout as pause } from 'node:timers/promises'
+import { PNG } from 'pngjs'
+import { findPin } from './pin.mjs'
 
 const output = 'artifacts/android-marker'
 mkdirSync(output, { recursive: true })
@@ -9,11 +11,12 @@ const save = (name, data) => writeFileSync(`${output}/${name}`, data)
 const adb = (...args) => execFileSync('adb', args, { timeout: 60000, maxBuffer: 16 * 1024 * 1024 })
 const shell = (...args) => adb('shell', ...args).toString()
 function capture(name) {
-  save(`${name}.png`, adb('exec-out', 'screencap', '-p'))
+  const png = adb('exec-out', 'screencap', '-p')
+  save(`${name}.png`, png)
   shell('uiautomator', 'dump', '/sdcard/tree.xml')
   const tree = shell('cat', '/sdcard/tree.xml')
   save(`${name}.xml`, tree)
-  return tree
+  return { tree, image: PNG.sync.read(png) }
 }
 
 try {
@@ -24,16 +27,29 @@ try {
   )
   shell('monkey', '-p', 'org.maplibre.reactnative.example', '1')
   let tree
+  let pin
+  let projection
   for (let i = 0; i < 12; i++) {
     await pause(2000)
-    tree = capture('loaded')
-    if (tree.includes('anchor:')) break
+    const frame = capture('loaded')
+    tree = frame.tree
+    const anchor = /anchor:(\d+),(\d+),(\d+)/.exec(tree)
+    if (!anchor) continue
+    projection = anchor.slice(1).map(Number)
+    pin = findPin(frame.image, projection[2])
+    if (pin) break
   }
-  const anchor = /anchor:(\d+),(\d+),(\d+)/.exec(tree)
-  assert.ok(anchor, 'No projected marker position')
-  const [, x, y, size] = anchor.map(Number)
+  assert.ok(pin, 'No fully drawn marker in the screenshot')
+  const [x, y] = pin
+  const size = projection[2]
   save('views.txt', shell('dumpsys', 'activity', 'top'))
-  const results = { anchor: [x, y], size, named: tree.includes('Office pin'), taps: [] }
+  const results = {
+    anchor: pin,
+    projected: projection.slice(0, 2),
+    size,
+    named: tree.includes('Office pin'),
+    taps: [],
+  }
   let before = []
   for (const [name, dy] of [
     ['center', -Math.round(size / 2)],
@@ -42,7 +58,9 @@ try {
   ]) {
     shell('input', 'tap', String(x), String(y + dy))
     await pause(1000)
-    const after = /events:([a-z,]*)/.exec(capture(name))
+    const frame = capture(name)
+    assert.deepEqual(findPin(frame.image, size), pin, 'Pin moved during measurement')
+    const after = /events:([a-z,]*)/.exec(frame.tree)
     assert.ok(after, 'Lost the event log')
     const events = after[1].split(',').filter(Boolean)
     assert.deepEqual(events.slice(0, before.length), before)
