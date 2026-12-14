@@ -254,12 +254,12 @@ export function SortableList<T>({
     const scroll = scrolling.current
     const delta = moved.current + (scroll ? scroll.offset - scroll.from : 0)
     follow(current.key, delta)
-    const to = sortableDropIndex(current.rects, current.from, delta)
+    const to = sortableDropIndex(current.rects, current.from, { x: 0, y: delta })
     if (to === current.to) return
     current.to = to
     const offsets = sortableOffsets(current.rects, current.from, to)
     current.keys.forEach((other, at) => {
-      if (other !== current.key) slide(other, offsets[at] ?? 0)
+      if (other !== current.key) slide(other, offsets[at]?.y ?? 0)
     })
   }, [follow, slide])
 
@@ -349,7 +349,7 @@ export function SortableList<T>({
     const { rects, from, to } = drop.lift
     const offsets = sortableOffsets(rects, from, to)
     drop.lift.keys.forEach((key, index) => {
-      const laidOut = (rects[index]?.y ?? 0) + (offsets[index] ?? 0)
+      const laidOut = (rects[index]?.y ?? 0) + (offsets[index]?.y ?? 0)
       slide(key, 0, (drop.drawn.get(key) ?? laidOut) - laidOut)
     })
   })

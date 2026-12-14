@@ -197,7 +197,7 @@ export function SortableList<T>({
     const node = rows.current.get(live.current.keys[from] as string)
     const origin =
       node?.offsetParent === list.current ? -list.current.clientTop : list.current.offsetTop
-    const top = row.y - origin + (sortableOffsets(lifted.current, from, to)[from] ?? 0)
+    const top = row.y - origin + (sortableOffsets(lifted.current, from, to)[from]?.y ?? 0)
     revealInList(list.current, top, top + row.height)
   }, [])
 
@@ -211,7 +211,7 @@ export function SortableList<T>({
     const node = rows.current.get(current.key)
     if (node && next !== 0) node.style.translate = `0 ${next}px`
     setDelta(next)
-    const to = sortableDropIndex(lifted.current, current.from, next)
+    const to = sortableDropIndex(lifted.current, current.from, { x: 0, y: next })
     if (to === current.to) return
     // Kept here too: a release can come before React has rendered this.
     live.current.active = { ...current, to }
@@ -333,8 +333,8 @@ export function SortableList<T>({
           const offset = isActive
             ? active.via === 'pointer'
               ? delta
-              : (offsets?.[active.from] ?? 0)
-            : (offsets?.[index] ?? 0)
+              : (offsets?.[active.from]?.y ?? 0)
+            : (offsets?.[index]?.y ?? 0)
           const row: RowContext = {
             key,
             index,
@@ -377,7 +377,6 @@ export function SortableList<T>({
               const intent = sortableKeyAction(event, mine)
               if (!intent || (current && !mine)) return
               if (intent.consume) event.preventDefault()
-              const count = live.current.keys.length
               switch (intent.action) {
                 case 'lift':
                   measure()
@@ -385,9 +384,11 @@ export function SortableList<T>({
                   say('lifted', key, index)
                   return
                 case 'previous':
-                case 'next': {
+                case 'next':
+                case 'up':
+                case 'down': {
                   if (mine && current) {
-                    const to = sortableStep(current.to, intent.action, count)
+                    const to = sortableStep(current.to, intent.action, lifted.current)
                     if (to === current.to) return
                     setActive({ ...current, to })
                     reveal(current.from, to)
@@ -395,11 +396,11 @@ export function SortableList<T>({
                     return
                   }
                   // Alt+arrow: one move, no pick-up.
-                  const to = sortableStep(index, intent.action, count)
+                  measure()
+                  const to = sortableStep(index, intent.action, lifted.current)
                   if (to === index) return
                   // Before the change, so that where the rows slide from is
                   // read after the scroll.
-                  measure()
                   reveal(index, to)
                   commit({ key, from: index, to, via: 'keyboard' })
                   say('moved', key, to)

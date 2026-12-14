@@ -25,6 +25,24 @@ function column(heights: number[], gap = 0, top = 0): SortableRect[] {
   })
 }
 
+const tops = (offsets: { x: number; y: number }[]) => {
+  for (const { x } of offsets) assert.equal(x, 0)
+  return offsets.map(({ y }) => y)
+}
+
+/** Cells of 100 by 50 with 10 between them, `across` to a line. */
+function grid(count: number, across: number, rtl = false): SortableRect[] {
+  return Array.from({ length: count }, (_, index) => {
+    const column = index % across
+    return {
+      x: (rtl ? across - 1 - column : column) * 110,
+      y: Math.floor(index / across) * 60,
+      width: 100,
+      height: 50,
+    }
+  })
+}
+
 test('moveItem moves one element and leaves the input alone', () => {
   const items = ['a', 'b', 'c', 'd']
   assert.deepEqual(moveItem(items, 0, 2), ['b', 'c', 'a', 'd'])
@@ -36,40 +54,121 @@ test('moveItem moves one element and leaves the input alone', () => {
 
 test('a lifted row lands past every row whose centre it has crossed', () => {
   const rects = column([40, 40, 40, 40])
-  assert.equal(sortableDropIndex(rects, 0, 0), 0)
+  assert.equal(sortableDropIndex(rects, 0, { x: 0, y: 0 }), 0)
   // Centre 20 -> 59: not yet past row 1's centre (60).
-  assert.equal(sortableDropIndex(rects, 0, 39), 0)
-  assert.equal(sortableDropIndex(rects, 0, 41), 1)
-  assert.equal(sortableDropIndex(rects, 0, 500), 3)
-  assert.equal(sortableDropIndex(rects, 3, -41), 2)
-  assert.equal(sortableDropIndex(rects, 3, -500), 0)
+  assert.equal(sortableDropIndex(rects, 0, { x: 0, y: 39 }), 0)
+  assert.equal(sortableDropIndex(rects, 0, { x: 0, y: 41 }), 1)
+  assert.equal(sortableDropIndex(rects, 0, { x: 0, y: 500 }), 3)
+  assert.equal(sortableDropIndex(rects, 3, { x: 0, y: -41 }), 2)
+  assert.equal(sortableDropIndex(rects, 3, { x: 0, y: -500 }), 0)
 })
 
 test('the drop position reads centres, so rows of different heights are crossed at their middle', () => {
   const rects = column([20, 100, 20])
   // Row 0's centre is 10; row 1's is 70.
-  assert.equal(sortableDropIndex(rects, 0, 59), 0)
-  assert.equal(sortableDropIndex(rects, 0, 61), 1)
+  assert.equal(sortableDropIndex(rects, 0, { x: 0, y: 59 }), 0)
+  assert.equal(sortableDropIndex(rects, 0, { x: 0, y: 61 }), 1)
 })
 
 test('the other rows slide by the lifted row’s size and keep the gaps between slots', () => {
   const rects = column([40, 40, 40, 40], 8)
   // Row 0 to slot 2: rows 1 and 2 move up one slot (48), row 0 down two.
-  assert.deepEqual(sortableOffsets(rects, 0, 2), [96, -48, -48, 0])
-  assert.deepEqual(sortableOffsets(rects, 3, 1), [0, 48, 48, -96])
-  assert.deepEqual(sortableOffsets(rects, 2, 2), [0, 0, 0, 0])
+  assert.deepEqual(tops(sortableOffsets(rects, 0, 2)), [96, -48, -48, 0])
+  assert.deepEqual(tops(sortableOffsets(rects, 3, 1)), [0, 48, 48, -96])
+  assert.deepEqual(tops(sortableOffsets(rects, 2, 2)), [0, 0, 0, 0])
 })
 
 test('with rows of different heights each lands where the new order would lay it out', () => {
   const rects = column([20, 60, 30], 4, 100)
   // New order: 1, 2, 0 -> tops 100, 164, 198.
-  assert.deepEqual(sortableOffsets(rects, 0, 2), [98, -24, -24])
+  assert.deepEqual(tops(sortableOffsets(rects, 0, 2)), [98, -24, -24])
 })
 
-test('a horizontal list reads x and width', () => {
-  const rects: SortableRect[] = [0, 50, 100].map((x) => ({ x, y: 0, width: 50, height: 10 }))
-  assert.equal(sortableDropIndex(rects, 0, 60, 'x'), 1)
-  assert.deepEqual(sortableOffsets(rects, 0, 1, 'x'), [50, -50, 0])
+test('a horizontal list reads x and width, in either writing direction', () => {
+  const widths = [50, 80, 30]
+  let x = 0
+  const rects: SortableRect[] = widths.map((width) => {
+    const rect = { x, y: 0, width, height: 10 }
+    x += width + 4
+    return rect
+  })
+  assert.equal(sortableDropIndex(rects, 0, { x: 60, y: 99 }, 'horizontal'), 0)
+  assert.equal(sortableDropIndex(rects, 0, { x: 70, y: 0 }, 'horizontal'), 1)
+  const offsets = sortableOffsets(rects, 0, 1, 'horizontal')
+  assert.deepEqual(offsets, [
+    { x: 84, y: 0 },
+    { x: -54, y: 0 },
+    { x: 0, y: 0 },
+  ])
+  const rtl = rects.map((rect) => ({ ...rect, x: -rect.x - rect.width }))
+  assert.equal(sortableDropIndex(rtl, 0, { x: -60, y: 0 }, 'horizontal'), 0)
+  assert.equal(sortableDropIndex(rtl, 0, { x: -70, y: 0 }, 'horizontal'), 1)
+  assert.deepEqual(
+    sortableOffsets(rtl, 0, 1, 'horizontal'),
+    offsets.map((offset) => ({ x: offset.x === 0 ? 0 : -offset.x, y: 0 })),
+  )
+})
+
+test('in a grid a lifted cell lands in the slot it is nearest', () => {
+  // 0 1 2
+  // 3 4
+  const rects = grid(5, 3)
+  const at = (from: number, x: number, y: number) =>
+    sortableDropIndex(rects, from, { x, y }, 'grid')
+  assert.equal(at(0, 0, 0), 0)
+  assert.equal(at(0, 54, 0), 0)
+  assert.equal(at(0, 56, 0), 1)
+  assert.equal(at(0, 100, 55), 4)
+  // Below the short last line, the nearest there is.
+  assert.equal(at(2, 0, 60), 2)
+  assert.equal(at(2, -60, 500), 4)
+  assert.equal(at(4, -500, -500), 0)
+})
+
+test('the cells a grid move passes each take the next slot, across line ends', () => {
+  const rects = grid(5, 3)
+  assert.deepEqual(sortableOffsets(rects, 1, 3, 'grid'), [
+    { x: 0, y: 0 },
+    { x: -110, y: 60 },
+    { x: -110, y: 0 },
+    { x: 220, y: -60 },
+    { x: 0, y: 0 },
+  ])
+})
+
+test('up and down in a grid keep the column, or the nearest cell of a short line', () => {
+  const rects = grid(8, 3)
+  assert.equal(sortableStep(1, 'down', rects), 4)
+  assert.equal(sortableStep(4, 'up', rects), 1)
+  assert.equal(sortableStep(5, 'down', rects), 7)
+  assert.equal(sortableStep(7, 'down', rects), 7)
+  assert.equal(sortableStep(0, 'up', rects), 0)
+  // Left and right follow the order past the end of a line.
+  assert.equal(sortableStep(2, 'next', rects), 3)
+  assert.equal(sortableStep(3, 'previous', rects), 2)
+  assert.equal(sortableStep(0, 'down', grid(6, 3, true)), 3)
+  // A cell of another height on the same line is not the line below.
+  const uneven = grid(4, 2).map((rect) => ({ ...rect, y: rect.y && 100 }))
+  uneven[1] = { ...(uneven[1] as SortableRect), height: 90 }
+  assert.equal(sortableStep(1, 'down', uneven), 3)
+  assert.equal(sortableStep(0, 'down', uneven), 2)
+  assert.equal(sortableStep(2, 'up', uneven), 0)
+  // Lines that touch, with no gap.
+  const tight = grid(4, 2).map((rect) => ({ ...rect, y: rect.y && 49.9 }))
+  assert.equal(sortableStep(0, 'down', tight), 2)
+  assert.equal(sortableStep(3, 'up', tight), 1)
+})
+
+test('arrows follow the layout and the writing direction', () => {
+  const action = (key: string, ...rest: [('vertical' | 'horizontal' | 'grid')?, boolean?]) =>
+    sortableKeyAction({ key }, true, ...rest)?.action
+  assert.equal(action('ArrowUp', 'grid'), 'up')
+  assert.equal(action('ArrowDown', 'grid', true), 'down')
+  assert.equal(action('ArrowRight', 'grid'), 'next')
+  assert.equal(action('ArrowRight', 'grid', true), 'previous')
+  assert.equal(action('ArrowLeft', 'horizontal', true), 'next')
+  assert.equal(action('ArrowLeft', 'vertical', true), undefined)
+  assert.equal(sortableKeyAction({ key: 'ArrowUp' }, false, 'grid'), undefined)
 })
 
 test('a drop back home asks for nothing', () => {
@@ -101,11 +200,11 @@ test('keys on a handle: lift, move, drop, cancel, and Alt+arrow without lifting'
   assert.equal(sortableKeyAction({ key: 'Escape' }, false), undefined)
   assert.equal(sortableKeyAction({ key: 'Tab' }, false), undefined)
   // A horizontal list moves with left and right.
-  assert.deepEqual(sortableKeyAction({ key: 'ArrowRight' }, true, 'x'), {
+  assert.deepEqual(sortableKeyAction({ key: 'ArrowRight' }, true, 'horizontal'), {
     action: 'next',
     consume: true,
   })
-  assert.equal(sortableKeyAction({ key: 'ArrowDown' }, true, 'x'), undefined)
+  assert.equal(sortableKeyAction({ key: 'ArrowDown' }, true, 'horizontal'), undefined)
 })
 
 test('a drag scrolls only near an edge, faster the nearer it is', () => {
@@ -122,9 +221,9 @@ test('a drag scrolls only near an edge, faster the nearer it is', () => {
 })
 
 test('a step stays inside the list', () => {
-  assert.equal(sortableStep(0, 'previous', 3), 0)
-  assert.equal(sortableStep(0, 'next', 3), 1)
-  assert.equal(sortableStep(2, 'next', 3), 2)
+  assert.equal(sortableStep(0, 'previous', column([10, 10, 10])), 0)
+  assert.equal(sortableStep(0, 'next', column([10, 10, 10])), 1)
+  assert.equal(sortableStep(2, 'next', column([10, 10, 10])), 2)
 })
 
 test('a screen reader is offered only the moves that would move the row', () => {
@@ -135,6 +234,10 @@ test('a screen reader is offered only the moves that would move the row', () => 
   assert.deepEqual(names(2, 3), ['moveUp', 'moveToTop'])
   assert.deepEqual(names(0, 1), [])
   for (const action of sortableActions(1, 3)) assert.ok(hozoMessages[action.label])
+  // Beside each other, the one before is not above.
+  const beside = sortableActions(1, 3, 'grid')
+  assert.deepEqual(beside[0], { name: 'moveUp', label: 'hozo.sortable.moveEarlier' })
+  for (const action of beside) assert.ok(hozoMessages[action.label])
   assert.equal(sortableActionTarget('moveUp', 1, 3), 0)
   assert.equal(sortableActionTarget('moveDown', 1, 3), 2)
   assert.equal(sortableActionTarget('moveToTop', 2, 3), 0)

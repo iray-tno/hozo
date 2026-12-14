@@ -10,6 +10,7 @@ export function useDrag1D(options: Drag1DOptions) {
   const gesture = useRef<{
     id: number
     start: number
+    crossStart: number
     sign: number
     axis: 'x' | 'y'
     host: HTMLElement
@@ -59,7 +60,9 @@ export function useDrag1D(options: Drag1DOptions) {
     }
     at.last = position
     at.lastAt = event.timeStamp
-    return { velocity: at.velocity }
+    if (!options.reportCross) return { velocity: at.velocity }
+    const across = at.axis === 'x' ? event.clientY : event.clientX
+    return { velocity: at.velocity, cross: across - at.crossStart }
   }
   return {
     dragging,
@@ -75,6 +78,7 @@ export function useDrag1D(options: Drag1DOptions) {
           axis,
           sign,
           start: axis === 'x' ? event.clientX : event.clientY,
+          crossStart: axis === 'x' ? event.clientY : event.clientX,
           last: axis === 'x' ? event.clientX : event.clientY,
           lastAt: event.timeStamp,
           velocity: 0,

@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { I18nManager, PanResponder, type PanResponderInstance } from 'react-native'
+import {
+  I18nManager,
+  PanResponder,
+  type PanResponderGestureState,
+  type PanResponderInstance,
+} from 'react-native'
 import { createDrag1DSession, type Drag1DOptions } from './drag-1d-session.ts'
 
 export type { Drag1DDetails, Drag1DOptions } from './drag-1d-session.ts'
@@ -24,6 +29,12 @@ export function useDrag1D(options: Drag1DOptions): {
     let axis: 'x' | 'y' = 'x'
     let sign = 1
     const delta = (dx: number, dy: number) => (axis === 'x' ? dx : dy) * sign
+    const sample = (state: PanResponderGestureState) => {
+      const velocity = ((axis === 'x' ? state.vx : state.vy) ?? 0) * sign
+      return live.current.reportCross
+        ? { velocity, cross: axis === 'x' ? state.dy : state.dx }
+        : { velocity }
+    }
     return PanResponder.create({
       onStartShouldSetPanResponder: () =>
         !live.current.disabled && (live.current.nativeActivationDistance ?? 0) <= 0,
@@ -37,14 +48,9 @@ export function useDrag1D(options: Drag1DOptions): {
         sign = axis === 'x' && I18nManager.isRTL ? -1 : 1
         if (session.start()) setDragging(true)
       },
-      onPanResponderMove: (_, state) =>
-        session.move(delta(state.dx, state.dy), {
-          velocity: ((axis === 'x' ? state.vx : state.vy) ?? 0) * sign,
-        }),
+      onPanResponderMove: (_, state) => session.move(delta(state.dx, state.dy), sample(state)),
       onPanResponderRelease: (_, state) => {
-        session.end(delta(state.dx, state.dy), {
-          velocity: ((axis === 'x' ? state.vx : state.vy) ?? 0) * sign,
-        })
+        session.end(delta(state.dx, state.dy), sample(state))
         setDragging(false)
       },
       onPanResponderTerminate: () => {
