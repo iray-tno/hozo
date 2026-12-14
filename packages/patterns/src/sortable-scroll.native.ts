@@ -13,6 +13,7 @@ import type { ScrollView, View } from 'react-native'
 export type ViewHost = ComponentRef<typeof View>
 export type ScrollHost = ComponentRef<typeof ScrollView>
 
+/** Everything along the axis the list is scrolled in. */
 export interface DragScroll {
   /** The scroll view's visible part, in window coordinates. */
   view: { start: number; end: number }
@@ -44,18 +45,22 @@ export function scrollOffsetForDrag(
 export function measureForDrag(
   list: ViewHost,
   scroller: ScrollHost,
+  axis: 'x' | 'y',
   ready: (scroll: DragScroll) => void,
 ) {
   const view = scroller.getNativeScrollRef()
   const content = scroller.getInnerViewRef()
   if (!view || !content) return
-  view.measureInWindow((_x, top, _width, height) => {
-    list.measureInWindow((_x, listTop) => {
-      list.measureLayout(content, (_x, start, _width, listHeight) => {
+  const along = (x: number, y: number) => (axis === 'y' ? y : x)
+  view.measureInWindow((x, y, width, height) => {
+    const viewStart = along(x, y)
+    list.measureInWindow((listX, listY) => {
+      list.measureLayout(content, (startX, startY, listWidth, listHeight) => {
+        const start = along(startX, startY)
         ready({
-          view: { start: top, end: top + height },
-          list: { start, end: start + listHeight },
-          offset: start - (listTop - top),
+          view: { start: viewStart, end: viewStart + along(width, height) },
+          list: { start, end: start + along(listWidth, listHeight) },
+          offset: start - (along(listX, listY) - viewStart),
         })
       })
     })

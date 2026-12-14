@@ -214,18 +214,26 @@ async function fullShowcase() {
   // claims the touch asynchronously; a finger already moving before that
   // claim lands is the story ScrollView's to take, and on a loaded emulator
   // a plain `input swipe` lost that race once in two runs.
-  const drag = async (handle, to, hold = 0) => {
-    const [x, from] = centre(handle)
-    const touch = (action, y) =>
-      adb('shell', 'input', 'motionevent', action, String(x), String(Math.round(y)))
-    touch('DOWN', from)
+  const drag = async (handle, [dx, dy], hold = 0) => {
+    const [x, y] = centre(handle)
+    const touch = (action, part) =>
+      adb(
+        'shell',
+        'input',
+        'motionevent',
+        action,
+        ...[x + dx * part, y + dy * part].map((value) => String(Math.round(value))),
+      )
+    touch('DOWN', 0)
     await pause(400)
-    for (let step = 1; step <= 8; step++) touch('MOVE', from + ((to - from) * step) / 8)
+    for (let step = 1; step <= 8; step++) touch('MOVE', step / 8)
     await pause(hold)
-    touch('UP', to)
+    touch('UP', 1)
   }
+  /** How far `to` is from `from`, centre to centre. */
+  const between = (from, to) => centre(to).map((value, axis) => value - centre(from)[axis])
   // Just past the third row's centre is where the first row lands third.
-  await drag(first, centre(third)[1] + 8)
+  await drag(first, [0, between(first, third)[1] + 8])
   try {
     await waitFor(
       label(
@@ -245,7 +253,7 @@ async function fullShowcase() {
   await story('patterns-shared-showcase--reorder-path', 'Move /usr/bin, entry 3')
   const last = await waitFor(label('Move /usr/local/bin, entry 5'), 'last PATH handle')
   const fourth = await waitFor(label('Move /bin, entry 4'), 'fourth PATH handle')
-  await drag(last, centre(fourth)[1] - 8)
+  await drag(last, [0, between(last, fourth)[1] - 8])
   try {
     await waitFor(
       label('PATH=/usr/local/bin:/opt/homebrew/bin:/usr/bin:/usr/local/bin:/bin'),
@@ -269,7 +277,7 @@ async function fullShowcase() {
   const task = await waitFor(label('Move Task 1'), 'first backlog handle')
   const summary = await waitFor(label('First: Task 1, last: Task 20'), 'backlog summary')
   // The summary starts just under the box, so its top is past the edge.
-  await drag(task, summary.rect[1], 5000)
+  await drag(task, [0, summary.rect[1] - centre(task)[1]], 5000)
   try {
     await waitFor(label('First: Task 2, last: Task 1'), 'a drag at the edge scrolls to the end')
   } catch (error) {
@@ -278,6 +286,41 @@ async function fullShowcase() {
   }
   screenshot('18-scrolled')
   record('a row dragged to the edge of a ScrollView scrolls it and lands last')
+
+  // Three to a line: the first tile to the middle of the second line.
+  await story('patterns-shared-showcase--reorder-grid', 'Move Mail')
+  const tile = await waitFor(label('Move Mail'), 'first tile')
+  const fifth = await waitFor(label('Move Photos'), 'fifth tile')
+  await drag(tile, between(tile, fifth))
+  try {
+    await waitFor(
+      label('Order: Calendar, Notes, Files, Photos, Mail, Music, Maps, Weather'),
+      'a tile dragged across and down lands in that slot',
+    )
+  } catch (error) {
+    screenshot('19-grid-failed')
+    throw error
+  }
+  screenshot('19-grid')
+  record('a tile in a sortable grid is dragged in two directions')
+
+  await story('patterns-shared-showcase--reorder-row', 'Move Tokyo')
+  const city = await waitFor(label('Move Tokyo'), 'first city')
+  const heading = await waitFor(label('Saved cities'), 'cities heading')
+  const screen = parseNodes(latestXml)[0].rect
+  // As far from the right as the heading is from the left: the box's edge.
+  await drag(city, [screen[2] - heading.rect[0] - centre(city)[0], 0], 5000)
+  try {
+    await waitFor(
+      label('First: Copenhagen, last: Tokyo'),
+      'a horizontal list scrolls sideways to its end',
+    )
+  } catch (error) {
+    screenshot('20-row-failed')
+    throw error
+  }
+  screenshot('20-row')
+  record('a horizontal list scrolls sideways during a drag')
 
   const videoDriver = {
     story,

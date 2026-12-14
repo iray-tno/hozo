@@ -60,6 +60,8 @@ for (const platform of ['android', 'ios']) {
         'Release steps',
         'PATH entries',
         'Backlog',
+        'Home screen',
+        'Saved cities',
         'Add one',
         'Save profile',
         'SVG/Shared filters',

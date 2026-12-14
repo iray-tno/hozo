@@ -159,6 +159,21 @@ const PATH: PathEntry[] = [
   { id: 'p5', dir: '/usr/local/bin' },
 ]
 
+const APPS = ['Mail', 'Calendar', 'Notes', 'Files', 'Photos', 'Music', 'Maps', 'Weather']
+
+const CITIES = [
+  'Tokyo',
+  'Copenhagen',
+  'Lima',
+  'Johannesburg',
+  'Oslo',
+  'Wellington',
+  'Rome',
+  'Reykjavik',
+  'Cairo',
+  'Montevideo',
+]
+
 const TASKS = Array.from({ length: 20 }, (_, index) => `Task ${index + 1}`)
 
 /** A list longer than the box it scrolls in: a row dragged to the edge scrolls it. */
@@ -195,6 +210,78 @@ export function SortableScrollDemo() {
       </ScrollView>
       <Text className="text-sm text-slate-700">
         First: {tasks[0]}, last: {tasks.at(-1)}
+      </Text>
+    </View>
+  )
+}
+
+/** Tiles that wrap: each is its own handle, and moves both ways. */
+export function SortableGridDemo() {
+  const [apps, setApps] = useState(APPS)
+  return (
+    <View className="w-full max-w-lg gap-4 rounded-2xl bg-white p-6">
+      <Heading level={2} className="text-xl font-bold text-slate-900">
+        Home screen
+      </Heading>
+      <SortableList
+        items={apps}
+        keyExtractor={(app) => app}
+        itemLabel={(app) => app}
+        accessibilityLabel="Home screen"
+        layout="grid"
+        className="flex flex-row flex-wrap"
+        itemClassName="w-1/3 p-1"
+        onReorder={({ from, to }) => setApps((current) => move(current, from, to))}
+        renderItem={({ item, dragging }) => (
+          <SortableHandle accessibilityLabel={`Move ${item}`} className="w-full">
+            <View
+              className="w-full items-center rounded-lg border border-slate-200 px-2 py-5"
+              style={{ backgroundColor: dragging ? '#eef2ff' : '#ffffff' }}
+            >
+              <Text className="text-base text-slate-900">{item}</Text>
+            </View>
+          </SortableHandle>
+        )}
+      />
+      <Text className="text-sm text-slate-700">Order: {apps.join(', ')}</Text>
+    </View>
+  )
+}
+
+/** One line of tabs of different widths, longer than what it scrolls in. */
+export function SortableRowDemo() {
+  const [cities, setCities] = useState(CITIES)
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
+  return (
+    <View className="w-full max-w-lg gap-4 rounded-2xl bg-white p-6">
+      <Heading level={2} className="text-xl font-bold text-slate-900">
+        Saved cities
+      </Heading>
+      <ScrollView ref={scroller} horizontal>
+        <SortableList
+          items={cities}
+          keyExtractor={(city) => city}
+          itemLabel={(city) => city}
+          accessibilityLabel="Saved cities"
+          layout="horizontal"
+          className="flex flex-row"
+          itemClassName="mr-2 shrink-0"
+          scrollRef={scroller}
+          onReorder={({ from, to }) => setCities((current) => move(current, from, to))}
+          renderItem={({ item, dragging }) => (
+            <SortableHandle accessibilityLabel={`Move ${item}`}>
+              <View
+                className="rounded-full border border-slate-200 px-4 py-2"
+                style={{ backgroundColor: dragging ? '#eef2ff' : '#ffffff' }}
+              >
+                <Text className="text-base text-slate-900">{item}</Text>
+              </View>
+            </SortableHandle>
+          )}
+        />
+      </ScrollView>
+      <Text className="text-sm text-slate-700">
+        First: {cities[0]}, last: {cities.at(-1)}
       </Text>
     </View>
   )

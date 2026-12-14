@@ -295,6 +295,20 @@ export const Animated = {
       return { __animatedInterpolation: config }
     }
   },
+  ValueXY: class {
+    constructor({ x, y }) {
+      this.x = new Animated.Value(x)
+      this.y = new Animated.Value(y)
+    }
+    setValue({ x, y }) {
+      this.x.setValue(x)
+      this.y.setValue(y)
+    }
+    stopAnimation() {}
+    getTranslateTransform() {
+      return [{ translateX: this.x }, { translateY: this.y }]
+    }
+  },
   createAnimatedComponent: (component) => component,
   // Counted, because when an animation *restarts* is the question one
   // of these components actually answers. `HozoAnimated` restarts on a

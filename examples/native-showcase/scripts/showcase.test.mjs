@@ -660,7 +660,12 @@ test('shared patterns keep platform-neutral bodies and lower their primitive chi
   )
   const transformed = transformHozoSource(source, file)
   assert.ok(transformed)
-  assert.doesNotMatch(transformed, /className=|<(?:Text|View|Heading|Paragraph)\b[^>]*className=/)
+  // A component's classes are resolved on the device, so only those stay.
+  const classed = [...transformed.matchAll(/className=/gi)].map(
+    ({ index }) => transformed.slice(0, index).match(/<([A-Z][\w.]*)(?![\s\S]*<[A-Z])/)?.[1],
+  )
+  assert.ok(classed.length > 0)
+  for (const owner of classed) assert.match(owner, /^Sortable(?:List|Handle)$/)
   assert.match(transformed, /restoreFocusTo=\{opener\}/)
   assert.match(transformed, /onCheckedChange=\{setNotifications\}/)
   assert.match(transformed, /onIndexChange=\{setSelected\}/)

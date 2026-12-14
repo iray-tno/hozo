@@ -10,6 +10,8 @@ export {
   PathEditorDemo,
   PreferencesDemo,
   SortableDemo,
+  SortableGridDemo,
+  SortableRowDemo,
   SortableScrollDemo,
   TabsDemo,
 } from './patterns.tsx'

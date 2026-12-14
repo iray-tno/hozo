@@ -160,5 +160,6 @@ started this decides whether to continue.
 
 ## 8. Status
 
-Implemented on Web and Native, in six pull requests. What §5 left out is
-filed as issues #2722 to #2727.
+Implemented on Web and Native, in six pull requests. What §5 left out was
+filed as issues #2722 to #2727. Of those, auto-scroll (#2726) and horizontal
+and grid layouts (#2722, the `layout` prop) are implemented too.
