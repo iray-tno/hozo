@@ -1,4 +1,4 @@
-name: MapLibre Android marker diagnostic
+name: MapLibre Android marker diagnostic (bounds experiment only)
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [upstream, hozo]
+        target: [hozo]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -69,6 +69,7 @@ jobs:
           pnpm --filter @hozo/compiler build:native
           pnpm --filter @hozo/example-maps-native-probe... --if-present build
           pnpm --filter @hozo/example-maps-native-probe prebuild:android
+          patch --batch --fuzz=0 -d examples/maps-native-probe/node_modules/@maplibre/maplibre-react-native/android -p1 < scripts/maps-marker-android/bounds.patch
           cp scripts/maps-marker-android/index.jsx examples/maps-native-probe/App.tsx
           cp scripts/maps-marker-android/hozo.js examples/maps-native-probe/marker-components.js
           cd examples/maps-native-probe/android
