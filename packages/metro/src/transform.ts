@@ -460,6 +460,14 @@ function finishNativeTransform(
   const listedPerDeps = new Map<number, Set<string>>()
 
   components.forEach((component: CompiledNativeComponent, index: number) => {
+    // The one hook a component works without: the resolver it replaces
+    // already answers for the current scheme, so where no hook can go (a
+    // concise arrow component, module scope) only the re-render on a change
+    // of scheme is lost (#2780).
+    const prelude =
+      component.hookSlot === null || component.hookSlot === undefined
+        ? component.prelude.filter((line) => line !== SCHEME_CLASSES)
+        : component.prelude
     edits.push({
       start: component.spanStart,
       end: component.spanEnd,
@@ -474,10 +482,11 @@ function finishNativeTransform(
     // referenced an undefined identifier, which nothing caught because
     // nothing ran the output.
     for (const name of component.runtimeImports) {
+      if (name === 'useHozoClasses' && !prelude.includes(SCHEME_CLASSES)) continue
       runtimeImports.add(name)
     }
 
-    if (component.prelude.length === 0) {
+    if (prelude.length === 0) {
       return
     }
     if (component.hookSlot === null || component.hookSlot === undefined) {
@@ -498,14 +507,14 @@ function finishNativeTransform(
 
     for (const at of component.hookDeps) {
       const listed = listedPerDeps.get(at) ?? new Set<string>()
-      for (const line of component.prelude) {
+      for (const line of prelude) {
         listed.add(line.slice('const '.length, line.indexOf(' =')))
       }
       listedPerDeps.set(at, listed)
     }
 
     const already = declaredPerSlot.get(component.hookSlot) ?? new Set<string>()
-    const fresh = component.prelude.filter((line) => !already.has(line))
+    const fresh = prelude.filter((line) => !already.has(line))
     for (const line of fresh) {
       already.add(line)
     }
@@ -666,11 +675,18 @@ function finishNativeTransform(
       )
     }
     const specifier = importSpecifier(filename, candidateModulePath(projectRoot))
-    next = prependNativeSource(next, `import { hozoClasses } from '${specifier}'\n`, observe)
+    // The hook's binding shadows `hozoClasses`, so it reads the map by another name.
+    const names = next.includes(SCHEME_CLASSES)
+      ? 'hozoClasses, hozoClasses as hozoClassMap'
+      : 'hozoClasses'
+    next = prependNativeSource(next, `import { ${names} } from '${specifier}'\n`, observe)
   }
 
   return next
 }
+
+/** The prelude line `hozo_native` writes for a resolver that follows the colour scheme. */
+const SCHEME_CLASSES = 'const hozoClasses = useHozoClasses(hozoClassMap)'
 
 /**
  * The names `@hozo/svg` exports, so they can be told apart from

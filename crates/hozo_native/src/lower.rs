@@ -164,6 +164,7 @@ pub(super) fn lower_forwarded_capturing(
         text_unified,
         source_evidence,
     } = options;
+    let prepared = owner.is_some();
     let (owner_style, owner_inputs) = owner
         .map(|(style, inputs)| (Some(style), inputs))
         .unwrap_or((None, OwnerStyleInputs::default()));
@@ -230,7 +231,7 @@ pub(super) fn lower_forwarded_capturing(
             distinct.push(hook);
         }
     }
-    let prelude: Vec<String> = distinct
+    let mut prelude: Vec<String> = distinct
         .iter()
         .map(|hook| match hook {
             RuntimeHook::Keyframes { index, .. } => format!(
@@ -247,6 +248,18 @@ pub(super) fn lower_forwarded_capturing(
         if !runtime_imports.contains(&hook.import()) {
             runtime_imports.push(hook.import());
         }
+    }
+
+    // A class resolved at run time may name a paired token, and the resolver
+    // answers for the scheme at the moment it is asked. The hook re-renders
+    // this component when the scheme changes, and hands back a different
+    // function, so nothing memoized on the class string keeps the old colour
+    // (#2780). The binding shadows the import; whoever places the prelude
+    // also imports `hozoClassMap`, and may leave this line out where no hook
+    // can go. An owner's prepared style has no component to put it in.
+    if theme.dark().is_some() && !prepared && jsx.text.contains("hozoClasses(") {
+        prelude.push("const hozoClasses = useHozoClasses(hozoClassMap)".to_string());
+        runtime_imports.push("useHozoClasses");
     }
 
     let mut styles = String::from("{\n");

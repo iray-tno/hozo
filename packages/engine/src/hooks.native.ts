@@ -40,7 +40,7 @@ function viewportOf({ width, height }: { width: number; height: number }): Viewp
 
 // One subscription per app, not per component. See ./ambient.ts.
 
-const colorSchemeStore = createStore<ColorSchemeName | null>(Appearance.getColorScheme())
+export const colorSchemeStore = createStore<ColorSchemeName | null>(Appearance.getColorScheme())
 Appearance.addChangeListener(({ colorScheme }) => {
   colorSchemeStore.set(colorScheme)
 })
