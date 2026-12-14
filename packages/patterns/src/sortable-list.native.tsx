@@ -637,7 +637,7 @@ export function SortableList<T>({
 
   /** Tell the app; the rows settle once it renders the order it chose. */
   const commit = useCallback(
-    (current: Lift): SortableReorder | undefined => {
+    (current: Lift, focus = false): SortableReorder | undefined => {
       lift.current = undefined
       setActive(undefined)
       const reorder = sortableReorder(current)
@@ -645,12 +645,13 @@ export function SortableList<T>({
         home()
         return undefined
       }
-      const { keys, rects, from, to } = current
-      expectOrder(
+      const { key, keys, rects, from, to } = current
+      const drop = expectOrder(
         moveItem(keys, from, to),
         keys,
         sortableOffsets(rects, from, to, live.current.layout),
       )
+      if (focus) drop.focus = key
       live.current.onReorder(reorder)
       return reorder
     },
@@ -801,7 +802,9 @@ export function SortableList<T>({
             if (to === index) return
             const current = measure(key, index, 'keyboard')
             current.to = to
-            commit(current)
+            // Reordering can take the row's view out and put it back, and a
+            // screen reader on it then goes elsewhere: Android's, on a move up.
+            commit(current, true)
             say('moved', key, to)
           },
         }
