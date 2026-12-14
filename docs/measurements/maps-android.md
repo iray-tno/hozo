@@ -33,7 +33,7 @@ affected.
 | `accessibilityLabel` reaches the native map view | Holds: the `FrameLayout` carries it as its content description |
 | A press on the polygon reaches the source's `onPress` with the feature | Holds, with the feature **four times**, once per tile. Fixed on #2627: the Native half now keeps one entry per feature, as the Web half does |
 | A press on the polygon also reaches the map's `onPress` | Holds, as on Web |
-| A press on the marker reaches the `Marker`'s `onPress`, or the `Pressable` inside it | **Does not hold.** The tap reaches only the map's `onPress`, at the pin's coordinate |
+| A press at the projected marker coordinate | Only the map's `onPress` fired. This run did not verify where the tap landed relative to the drawn pin. See the pixel-based check below. |
 | The marker's `Pressable` is in the accessibility tree | **Does not hold.** `uiautomator dump` lists the map view, its surface and the logo, and nothing for the pin or its label "Office pin" |
 
 ## What this decides
@@ -41,15 +41,46 @@ affected.
 - The Native half is not `blocked-upstream`: the binding draws and reports
   presses on React Native 0.88, which it does not yet declare support for
   (it develops on 0.85).
-- A `Marker` is not reachable on Android, either by touch or by a screen
-  reader. The binding hit-tests markers itself in `onMapClick`, from each
-  marker's position and size, and that test did not find this one. The
-  marker's view is moved into the map view outside React Native's tree,
-  and Android's accessibility tree does not show it.
 - The accessibility list in RFC 022 §5 therefore carries every marker on
   Native, not only features: it is the only way a screen-reader user reaches
-  one. The touch failure is to be reproduced on the binding's own example
-  app before an upstream report.
+  one in this probe.
+
+## Marker presses by screen pixel (#2636)
+
+Run `maps-marker-android.yml` on GitHub Actions. Both jobs use the same
+screen, MapLibre React Native 11.5.2 and a Pixel 6 emulator (API 36,
+x86_64, swangle). The upstream app uses React Native 0.85.3, the Hozo Expo
+probe 0.88.1. This compares the two apps, not a controlled change of just
+the wrapper. The fixture has a solid background and one bottom-anchored
+32 dp red marker, not the layers and controls of the full probe.
+
+The driver finds the square in a screenshot before tapping its center,
+the bottom edge and then blank map. It checks that the square stays put.
+In the [upstream baseline](https://github.com/iray-tno/hozo/actions/runs/49218183405)
+the projected anchor was 127 px above the drawn bottom edge. A tap based
+on that projection would have missed the pin entirely. This does not tell
+us exactly where the original tap landed.
+
+In the [paired run](https://github.com/iray-tno/hozo/actions/runs/49222609240)
+both screenshots showed the same 84 px square. The projected anchor was
+(839, 1041) in Hozo and (839, 913) upstream. The measured bottom edge
+was (839, 1040) in both. The callbacks fired in this order:
+
+| Tap (screen px) | Hozo, RN 0.88.1 | Upstream, RN 0.85.3 |
+| --- | --- | --- |
+| Center (839, 998) | Marker | Pressable → Marker → Map |
+| Bottom edge (839, 1040) | Marker | Pressable → Marker → Map |
+| Blank map (839, 1208) | Map | Map |
+
+Neither UIAutomator tree exposed the child's “Office pin” label. Hozo
+exposed “Office map” and the separate “Office” list entry. For a single
+action, set `onPress` and `accessibilityLabel` on `Marker`. Put independent
+controls in a `Popup`. Why the child missed the tap in Hozo still needs
+a comparison with the raw binding in the same RN 0.88.1 app.
+
+The job checks the blank-map control and pin position, not which marker
+callbacks fired. Compare `observations.json`, the screenshots and the XML
+in `android-marker-hozo` and `android-marker-upstream` before interpreting a run.
 
 ## The screen-reader list (RFC 022 §5)
 
@@ -64,13 +95,11 @@ is named by `featureLabel` and its marker by `accessibilityLabel`.
 
 `@hozo/maps` draws the list under the map.
 
-The view hierarchy (`dumpsys activity top`) also shows why the marker is
-missed:
-
-- The binding's wrapper around the marker's view is laid out at 0×0.
-- The marker's view, 84×84, draws outside it.
-- So neither the touch hit test nor the accessibility tree reaches the
-  marker.
+The original view hierarchy (`dumpsys activity top`) shows an 84×84
+marker inside a 0×0 wrapper. That does not prove a touch miss. The same
+dimensions occur in the upstream baseline where the center tap reached
+both the child and the marker. The binding's `findMarkerAtPoint` uses
+`getContentSize()`, which reads the child dimensions.
 
 Not measured here: TalkBack's own speech and its activation of an entry.
 `adb input` gestures do not reach TalkBack's gesture detector, so this needs
@@ -134,6 +163,7 @@ The binding's `project` throws in native code (`mapLibreMap!!`) when it is
 called before the map has loaded, and a debug build shows that as a red
 screen. A popup is therefore not projected until `onDidFinishLoadingMap`.
 
-Not measured: how far the popup trails the map during a pan or a fling. It
-moves on each `onRegionIsChanging` event, a projection behind the map's own
-frame.
+Not measured on Android: how far the popup trails the map during a pan or a
+fling. It moves on each `onRegionIsChanging` event, a projection behind the
+map's own frame. On an iOS simulator that is
+[one frame](maps-ios.md#a-popup-while-the-map-moves).

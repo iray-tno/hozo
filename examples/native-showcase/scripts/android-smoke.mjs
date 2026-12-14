@@ -11,6 +11,7 @@ import { exerciseAudioOutput } from './audio-output.mjs'
 import { exerciseAudioSettingsOutput } from './audio-settings-output.mjs'
 import { readCanvasRounds } from './canvas-rounds.mjs'
 import { centre, changedFraction, imageRegion, matchLabel, parseNodes } from './device-evidence.mjs'
+import { atTop, DRAG_STORY, measureDragStart, readBacklog } from './drag-start-evidence.mjs'
 import { waitForImage } from './image-ready.mjs'
 import { observeStoryRoute } from './story-route-evidence.mjs'
 import { exerciseSvgFilters, readAndroidScenario } from './svg-filter-evidence.mjs'
@@ -571,6 +572,35 @@ try {
       },
       evidence,
     )
+  } else if (evidence.scenario === 'drag-start') {
+    await story(DRAG_STORY, 'Move Task 1')
+    const swipe = (x, from, to, duration) =>
+      adb('shell', 'input', 'swipe', ...[x, from, x, to, duration].map(String))
+    const density = Number(/(\d+)\s*$/.exec(adb('shell', 'wm', 'density').toString())[1]) / 160
+    evidence.dragStart = await measureDragStart({
+      density,
+      swipe: async (...args) => {
+        swipe(...args)
+        // A fling or the dropped row settling.
+        await pause(700)
+      },
+      read: () => readBacklog(nodes()),
+      // Back to the top, by the row's text so that no handle is touched.
+      reset: async () => {
+        let list = readBacklog(nodes())
+        for (let n = 0; n < 8 && !atTop(list); n++) {
+          const x = list.handles[0].rect[2] + Math.round(60 * density)
+          const top = list.handles[0].rect[3]
+          swipe(x, top, top + Math.round(150 * density), 80)
+          await pause(1200)
+          list = readBacklog(nodes())
+        }
+        return list
+      },
+      log: (line) => console.log(line),
+    })
+    screenshot('drag-start')
+    record('counted how often a moving finger starts a drag', { results: evidence.dragStart })
   } else if (evidence.scenario === 'ui-docs') {
     evidence.uiDocs = await exerciseUiDocs(
       {

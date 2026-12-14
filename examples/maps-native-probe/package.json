@@ -9,6 +9,7 @@
     "prebuild:android": "expo prebuild --platform android --clean --no-install",
     "prebuild:ios": "expo prebuild --platform ios --clean --no-install",
     "probe:ios": "node scripts/ios-probe.mjs",
+    "test": "node --test scripts/*.test.mjs",
     "typecheck": "tsc -p . --noEmit"
   },
   "dependencies": {

@@ -44,9 +44,38 @@ read the tree with `idb ui describe-all`.
 | The annotation button, "Office pin" | Holds. The button carries the pin label. This does not establish that its nested `Pressable` is separately reachable |
 | Every element has a label | Holds. The unlabelled element at the map origin in the [previous run](https://github.com/iray-tno/hozo/actions/runs/49130409707) is gone |
 
+## A popup while the map moves
+
+The driver records the screen during a one-second pan and a fling. The map
+draws a circle itself, the popup carries a swatch, and
+`scripts/popup-trail.mjs` reads both from every frame of the recording, so
+the distance between them needs no clock. From
+[run 49218782670](https://github.com/iray-tno/hozo/actions/runs/49218782670),
+on one simulator at 60 frames a second:
+
+| | Pan | Fling |
+| --- | ---: | ---: |
+| The map moved | 146 pt | 206 pt |
+| Fastest | 206 pt/s | 401 pt/s |
+| Frames in which the map moved / the popup moved | 29 / 29 | 62 / 63 |
+| Furthest the popup was from its place | 5 pt | 11 pt |
+| The delay that fits best | 15 ms | 11 ms |
+| Off its place at the end | 0 pt | 0 pt |
+
+The popup follows one frame behind: the map moves, and the popup moves in the
+next frame. It does not wait for the map to stop. The distance is therefore
+what the map covers in a frame, and grows with the speed of the gesture.
+
+This shows how the popup behaves, not how many milliseconds a phone takes.
+The run fails if the popup stops moving along, or does not come back to its
+place. It sets no limit on the delay.
+
 ## Not measured
 
 - What VoiceOver says, and whether activating an entry of the list reaches
   `onPress`. Both need a person.
-- How far a popup trails the map during a pan or a fling. A simulator's
-  frame timing would not answer for a phone.
+- How far a popup trails the map on a phone. A slower phone may take longer
+  than the simulator to answer a projection, and a 120 Hz screen leaves half
+  the time for it. `Popup` drops an answer that arrives after the next camera
+  event, so if every answer took longer than that, the popup would wait for
+  the map to stop. The simulator did not show this.
