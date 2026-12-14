@@ -86,7 +86,7 @@ on both platforms, not a React Native event around it.
 | `Layer` | Every MapLibre layer type, with `paint`, `layout`, `filter` and zoom range. |
 | `Images` | Icons for symbol layers. |
 | `Marker` | A React element at a point. |
-| `Popup` | The app's own content at a point. It takes touches and reaches screen readers on every platform. |
+| `Popup` | The app's own content at a point. Its controls accept taps and appear in the accessibility tree. |
 | `UserLocation` | The device's position as a dot. It reports `{ lngLat, accuracy, heading, timestamp }`. |
 
 ## A list a screen reader can walk
@@ -96,15 +96,25 @@ renders a list of what the app has named: each `Marker` with an
 `accessibilityLabel`, each feature its source's `featureLabel` names, and the
 user's position once it is known. Activating an entry does what a press
 does. On the Web the list is off screen until it has keyboard focus. On
-Native it sits under the map, where TalkBack and VoiceOver reach it.
+Native it sits under the map. Its entries appeared in the accessibility tree
+on both Android and iOS. Activation with TalkBack and VoiceOver still needs
+device testing.
+
+On iOS, the marker button takes its name from the child's `aria-label` or
+`accessibilityLabel`, falling back to the marker's `accessibilityLabel`.
+The map's own label is still missing from the iOS accessibility tree, and
+the probe found one unlabelled element
+([#2743](https://github.com/iray-tno/hozo/issues/2743)).
 
 ## Popups, not markers, for controls
 
-On Android the binding's marker views take no touch and are missing from the
-accessibility tree ([#2636](https://github.com/iray-tno/hozo/issues/2636)).
-Put anything a user presses in a `Popup`, and label every marker so it is in
-the list. On iOS a marker takes the press, but the map's `onPress` hears it too
-([#2742](https://github.com/iray-tno/hozo/issues/2742)).
+On Web and iOS, pressing a marker does not trigger the map's `onPress`.
+You can use a marker press to open a popup and a map press to close it.
+
+For controls that also work on Android, use a `Popup` and label every marker
+so it appears in the list. In the Android emulator, a tap on the pin reached
+only the map, and the pin was missing from the accessibility tree
+([#2636](https://github.com/iray-tno/hozo/issues/2636)).
 
 ```tsx
 {selected && (
@@ -145,4 +155,4 @@ engine arrives with the first map
 
 - The [package README](https://github.com/iray-tno/hozo/blob/main/packages/maps/README.md) has every prop.
 - [Android emulator measurements](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-android.md) and [iOS simulator measurements](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-ios.md)
-- Open work: [#2636](https://github.com/iray-tno/hozo/issues/2636) (Android markers), [#2742](https://github.com/iray-tno/hozo/issues/2742) and [#2743](https://github.com/iray-tno/hozo/issues/2743) (iOS markers and the map's label), [#2637](https://github.com/iray-tno/hozo/issues/2637) (spoken screen readers)
+- Open work: [#2636](https://github.com/iray-tno/hozo/issues/2636) (Android markers), [#2743](https://github.com/iray-tno/hozo/issues/2743) (iOS accessibility labels), [#2637](https://github.com/iray-tno/hozo/issues/2637) (spoken screen readers)
