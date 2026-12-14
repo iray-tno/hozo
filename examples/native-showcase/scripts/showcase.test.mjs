@@ -626,7 +626,7 @@ test('Storybook composes with the Hozo transformer and host singleton resolver',
       if (name === 'react-native') return { I18nManager: { isRTL: false } }
       // The theme pairs tokens, so the map asks which scheme is on. That leaf
       // reads it from React Native, which Node cannot load; this is light mode.
-      if (name === '@hozo/core/generated/environment')
+      if (name === '@hozo/core/generated/scheme-classes')
         return { hozoSchemeClasses: (light) => light }
       return require(name)
     },

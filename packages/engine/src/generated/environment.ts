@@ -8,4 +8,3 @@ export {
   useHozoViewport,
   useHozoWidthAtLeast,
 } from '../hooks.native.ts'
-export { hozoSchemeClasses, useHozoClasses } from '../scheme-classes.native.ts'

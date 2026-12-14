@@ -327,7 +327,7 @@ fn render_candidate_module_impl(
         out.push_str("import { hozoShadowStyles } from '@hozo/core/generated/shadow-slots'\n");
     }
     if dark.is_some() {
-        out.push_str("import { hozoSchemeClasses } from '@hozo/core/generated/environment'\n");
+        out.push_str("import { hozoSchemeClasses } from '@hozo/core/generated/scheme-classes'\n");
     }
     out.push_str(&body);
     let mut call = String::new();

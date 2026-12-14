@@ -201,6 +201,10 @@
       "types": "./dist/generated/safe-area.d.ts",
       "default": "./dist/generated/safe-area.js"
     },
+    "./generated/scheme-classes": {
+      "types": "./dist/generated/scheme-classes.d.ts",
+      "default": "./dist/generated/scheme-classes.js"
+    },
     "./generated/scroll-view": {
       "types": "./dist/generated/scroll-view.d.ts",
       "default": "./dist/generated/scroll-view.js"

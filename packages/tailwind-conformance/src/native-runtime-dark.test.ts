@@ -41,6 +41,7 @@ const generated = Object.fromEntries(
     [
       'class-resolver',
       'environment',
+      'scheme-classes',
       'gradient-slots',
       'shadow-slots',
       'transform-slots',
@@ -126,7 +127,7 @@ test('a gradient stop composes with its dark colour', () => {
 test('a map that uses no paired token is written as before', () => {
   const { code } = classMap('bg-plain p-2')
   assert.match(code, /export const hozoClasses = createClassResolver\(/)
-  assert.doesNotMatch(code, /dark|environment/)
+  assert.doesNotMatch(code, /dark|scheme-classes/)
 })
 
 function component(source: string) {
