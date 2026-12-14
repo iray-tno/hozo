@@ -1,94 +1,10 @@
 // A list longer than what it scrolls in: dragging a row near an edge has to
 // bring the rest of the list to it (#2726).
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
-import { build } from 'esbuild'
-import { chromium } from 'playwright-core'
-
-const root = fileURLToPath(new URL('../../../', import.meta.url))
-const require = createRequire(import.meta.url)
-const executablePath = [
-  process.env.CHROME_PATH,
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-].find((file) => file && existsSync(file))
-if (process.env.CI) assert.ok(executablePath, 'CI requires sortable list browser coverage')
-
-// Twenty 40px rows, 800px in all, in a box the test styles.
-const fixture = `
-import React, { useState } from 'react'
-import { createRoot } from 'react-dom/client'
-import { SortableHandle, SortableList } from './packages/patterns/src/sortable-list.tsx'
-const h = React.createElement
-
-function App({ box, list }) {
-  const [items, setItems] = useState(Array.from({ length: 20 }, (_, i) => 'R' + i))
-  window.order = items
-  return h('div', { id: 'box', style: box }, h(SortableList, {
-    items,
-    style: list,
-    keyExtractor: (item) => item,
-    itemLabel: (item) => item,
-    itemStyle: { height: 40 },
-    onReorder: ({ from, to }) => setItems((current) => {
-      const next = current.slice()
-      next.splice(to, 0, ...next.splice(from, 1))
-      return next
-    }),
-    renderItem: ({ item }) =>
-      h(SortableHandle, { accessibilityLabel: item, style: { height: 40, width: 60 } }, item),
-  }))
-}
-
-window.mount = (box, list) => {
-  window.fixtureRoot?.unmount()
-  window.fixtureRoot = createRoot(document.querySelector('#root'))
-  window.fixtureRoot.render(h(App, { box, list }))
-  window.scrollTo(0, 0)
-}
-`
+import { executablePath, open } from './sortable-fixture.mjs'
 
 const BOX = { height: 200, overflowY: 'auto' }
-
-/** A page with the fixture on it, and what both tests ask of it. */
-async function open() {
-  const bundle = await build({
-    stdin: { contents: fixture, resolveDir: root, loader: 'tsx' },
-    bundle: true,
-    write: false,
-    format: 'iife',
-    platform: 'browser',
-    jsx: 'automatic',
-    alias: {
-      react: path.dirname(require.resolve('react/package.json')),
-      'react-dom': path.dirname(require.resolve('react-dom/package.json')),
-    },
-  })
-  const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] })
-  const page = await browser.newPage({ viewport: { width: 400, height: 500 } })
-  const errors = []
-  page.on('pageerror', (error) => errors.push(error.message))
-  await page.setContent(
-    '<!doctype html><style>body{margin:0}</style><div id="root"></div><div style="height:2000px"></div>',
-  )
-  await page.addScriptTag({ content: bundle.outputFiles[0].text })
-  const handle = (item) => page.getByRole('button', { name: item, exact: true })
-  const mount = async (box, list) => {
-    await page.evaluate((styles) => window.mount(...styles), [box, list])
-    await handle('R0').waitFor()
-  }
-  const scrolled = () =>
-    page.evaluate(() => ({ box: document.querySelector('#box').scrollTop, page: scrollY }))
-  const at = (item) => page.evaluate((name) => window.order.indexOf(name), item)
-  return { browser, page, errors, handle, mount, scrolled, at }
-}
 
 test('a drag near an edge scrolls the list to its end and no further', {
   skip: !executablePath,
@@ -207,10 +123,15 @@ test('a row moved by key stays on screen', { skip: !executablePath }, async () =
     // where the page is what scrolls.
     for (const [where, box, list] of [
       ['box', BOX],
-      ['positioned', { ...BOX, marginTop: 100 }, { position: 'relative', borderTop: '20px solid' }],
+      [
+        'positioned',
+        { ...BOX, marginTop: 100 },
+        { style: { position: 'relative', borderTop: '20px solid' } },
+      ],
+      ['list', {}, { style: BOX }],
       ['page', {}],
     ]) {
-      await mount(box, list)
+      await mount(box, { list })
       await handle('R0').focus()
       await page.keyboard.press('Space')
       await press('ArrowDown', 15)
