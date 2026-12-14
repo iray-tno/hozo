@@ -11,6 +11,7 @@
 // and a refused drop that sends a row home are all the same case.
 
 import {
+  Portal,
   type SortableActive,
   type SortableInsertion,
   type SortableLayout,
@@ -77,6 +78,12 @@ export interface SortableListProps<T> {
   /** Names a row in what is announced: "{label} moved to position 3 of 7". */
   itemLabel: (item: T) => string
   renderItem: (info: SortableListRenderInfo<T>) => ReactNode
+  /**
+   * What follows the pointer during a drag, in place of the row: a chip, say.
+   * The row then stays in the list, in the place it would land, and is still
+   * told it is `dragging`. A move by key moves the row itself.
+   */
+  renderPreview?: (info: { item: T; index: number }) => ReactNode
   /** Not called for a drop back where the row started. */
   onReorder: (reorder: SortableReorder) => void
   accessibilityLabel?: string
@@ -196,6 +203,7 @@ export function SortableList<T>({
   keyExtractor,
   itemLabel,
   renderItem,
+  renderPreview,
   onReorder,
   accessibilityLabel,
   layout = 'vertical',
@@ -242,7 +250,10 @@ export function SortableList<T>({
 
   // In a scope: the lifted row's copy, and the room made for another's.
   const layer = useRef<RowLayer>(undefined)
+  // Where the preview is drawn, and which part of it is under the pointer.
+  const [preview, setPreview] = useState<{ host: HTMLElement; grip: SortablePoint }>()
   const [room, setRoom] = useState<SortableInsertion>()
+  const previewed = useRef(false)
 
   const label = accessibilityLabel ?? id ?? ''
   const live = useRef({ items, keys, active, onReorder, itemLabel, layout, label, disabled })
@@ -273,8 +284,9 @@ export function SortableList<T>({
   const snapshot = useCallback((visible: boolean) => {
     const drawn = new Map<string, SortableRect>()
     for (const [key, node] of rows.current) drawn.set(key, box(node))
-    // A row in a layer is drawn where its copy is, not where it sits.
-    if (layer.current && live.current.active) {
+    // A row in a layer is drawn where its copy is, not where it sits; one
+    // with a preview sits in its place.
+    if (layer.current && !previewed.current && live.current.active) {
       drawn.set(live.current.active.key, rectOf(layer.current.box()))
     }
     before.current = drawn
@@ -416,19 +428,34 @@ export function SortableList<T>({
   }, [])
   useEffect(() => release, [release])
 
-  // In a scope the lifted row is drawn in a layer, from when React has
-  // rendered it lifted until it is dropped.
-  const liftedKey = scope ? active?.key : undefined
+  // In a scope, or with a preview, the lifted row is drawn in a layer, from
+  // when React has rendered it lifted until it is dropped.
+  const previewing = renderPreview !== undefined && active?.via === 'pointer'
+  const liftedKey = scope || previewing ? active?.key : undefined
   useLayoutEffect(() => {
     const row = liftedKey === undefined ? undefined : rows.current.get(liftedKey)
     if (!row) return
-    layer.current = liftRow(row)
-    if (pointer.current) layer.current?.place(pointer.current.home)
+    layer.current = liftRow(row, !previewing)
+    const drag = pointer.current
+    if (drag) layer.current?.place(add(drag.home, drag.moved))
+    previewed.current = previewing && layer.current !== undefined
+    if (previewed.current && layer.current && drag) {
+      const { width, height } = box(row)
+      setPreview({
+        host: layer.current.element,
+        grip: {
+          x: ((drag.start.x - drag.home.x) / width) * 100,
+          y: ((drag.start.y - drag.home.y) / height) * 100,
+        },
+      })
+    }
     return () => {
       layer.current?.remove()
       layer.current = undefined
+      previewed.current = false
+      setPreview(undefined)
     }
-  }, [liftedKey])
+  }, [liftedKey, previewing])
 
   // Moved by key it has no pointer to follow: it goes to the place made for
   // it, and stays there while whatever it is in scrolls.
@@ -640,10 +667,12 @@ export function SortableList<T>({
         {items.map((item, index) => {
           const key = keys[index] as string
           const isActive = active?.key === key
-          const inLayer = isActive && scope !== null && hasLayer()
+          const inPlace = isActive && previewing && hasLayer()
+          const inLayer =
+            isActive && hasLayer() && (inPlace ? active.away !== undefined : scope !== null)
           const offset = inLayer
             ? undefined
-            : isActive
+            : isActive && !inPlace
               ? active.via === 'pointer'
                 ? delta
                 : offsets?.[active.from]
@@ -651,7 +680,7 @@ export function SortableList<T>({
           const row: RowContext = {
             key,
             index,
-            bothWays: scope !== null || layout !== 'vertical',
+            bothWays: scope !== null || renderPreview !== undefined || layout !== 'vertical',
             lifted: isActive,
             disabled: disabled || isDisabled?.(item) === true,
             instructions,
@@ -778,7 +807,7 @@ export function SortableList<T>({
                 ...(inLayer ? { opacity: 0 } : undefined),
                 // The row under a pointer follows it exactly; every other
                 // row, and a row moved by key, slides.
-                transition: isActive && active.via === 'pointer' ? 'none' : motion,
+                transition: isActive && !inPlace && active.via === 'pointer' ? 'none' : motion,
                 translate:
                   offset && (offset.x !== 0 || offset.y !== 0)
                     ? `${offset.x}px ${offset.y}px`
@@ -792,6 +821,23 @@ export function SortableList<T>({
           )
         })}
       </ul>
+      {preview && active && renderPreview && items[active.from] !== undefined ? (
+        <Portal container={preview.host}>
+          <div
+            style={{
+              // As far into the preview as into the row, so that a small one
+              // is under the pointer wherever the handle is.
+              position: 'absolute',
+              left: `${preview.grip.x}%`,
+              top: `${preview.grip.y}%`,
+              width: 'max-content',
+              translate: `-${preview.grip.x}% -${preview.grip.y}%`,
+            }}
+          >
+            {renderPreview({ item: items[active.from] as T, index: active.from })}
+          </div>
+        </Portal>
+      ) : null}
       <span id={instructions} hidden>
         {message('hozo.sortable.instructions')}
         {scope ? ` ${message('hozo.sortable.listInstructions')}` : undefined}

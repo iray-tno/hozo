@@ -135,6 +135,51 @@ Left and right follow the writing direction. A grid works best with cells of
 one size: while a row is dragged the others step into each other's places,
 and cells of different sizes only settle exactly once it is dropped.
 
+## Moving rows between lists
+
+Put the lists in a `SortableScope` and give each an `id`:
+
+```tsx
+const insert = (cards: Card[], index: number, card: Card) => [
+  ...cards.slice(0, index),
+  card,
+  ...cards.slice(index),
+]
+
+<SortableScope
+  onMove={({ key, from, to }) =>
+    setBoard((board) => ({
+      ...board,
+      [from.list]: board[from.list].filter((card) => card.id !== key),
+      [to.list]: insert(board[to.list], to.index, cards[key]),
+    }))
+  }
+>
+  <SortableList id="todo" accessibilityLabel="To do" items={board.todo} {...props} />
+  <SortableList id="done" accessibilityLabel="Done" items={board.done} {...props} />
+</SortableScope>
+```
+
+- **`onMove`** is called for a move from one list to another, with `from` and
+  `to` as `{ list, index }`. A move inside a list still goes to that list's
+  `onReorder`. As there, leave the items unchanged to refuse.
+- **Keys must be unique across the scope**, not only in each list.
+- **Give each list an `accessibilityLabel`.** It is how a move is announced:
+  "Plan moved from To do to Done, position 2 of 4".
+- **An empty list can be dropped on**, anywhere in line with it: below it
+  in a board of columns. A `disabled` list takes no rows.
+
+| | To another list |
+| --- | --- |
+| Pointer or finger | Drag the row there |
+| Keyboard | Pick the row up, then `]` for the next list or `[` for the one before |
+| Screen reader, React Native | The handle's "Move to Done" action, one for each list |
+
+The lists can be anywhere inside the scope, and scroll on their own. While it
+is dragged the row is drawn above all of them. On React Native that is a view
+which fills the scope's parent, so put the scope where nothing it moves over is
+cut off, and outside any view with `overflow-hidden` smaller than the lists.
+
 ## Lists longer than the screen
 
 Dragging a row near the edge of what the list scrolls in scrolls it, sideways
@@ -171,6 +216,26 @@ const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
 that is following a pointer or was picked up by keyboard: use it to lift
 that row visually.
 
+### A preview in place of the row
+
+By default the row itself follows the pointer. To drag something else, such as
+a small chip, pass `renderPreview`:
+
+```tsx
+<SortableList
+  renderPreview={({ item }) => <Chip>{item.name}</Chip>}
+  renderItem={({ item, dragging }) => (
+    <View style={{ opacity: dragging ? 0.4 : 1 }}>{/* ... */}</View>
+  )}
+  {...props}
+/>
+```
+
+The row then stays in the list, in the place it would land. Over another list
+of a `SortableScope` it is hidden, and that list shows the space for it. The
+preview is drawn only: a screen reader is not told about it, and a move by
+keyboard moves the row itself.
+
 Rows slide for 150 ms. With reduced motion turned on (the browser's
 `prefers-reduced-motion`, or the system setting on React Native), they move
 without sliding.
@@ -180,9 +245,7 @@ without sliding.
 The following are not part of `SortableList` yet, and each is a separate
 issue:
 
-- Moving a row from one list into another.
 - Dropping onto a target rather than between rows.
-- A drag preview that looks different from the row.
 - Windowed lists: a row scrolled out of a `FlatList`'s window has no element
   to measure or to keep focus in.
 

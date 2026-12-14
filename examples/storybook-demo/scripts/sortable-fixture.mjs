@@ -28,7 +28,9 @@ import { SortableHandle, SortableList } from './packages/patterns/src/sortable-l
 import { SortableScope } from './packages/patterns/src/sortable-scope.tsx'
 const h = React.createElement
 
-function App({ box, list, count = 20, widths }) {
+const chip = ({ item }) => h('span', { id: 'chip', style: { display: 'block', width: 20, height: 10, background: 'red' } }, item)
+
+function App({ box, list, count = 20, widths, preview }) {
   const [items, setItems] = useState(Array.from({ length: count }, (_, i) => 'R' + i))
   window.order = items
   return h('div', { id: 'box', style: box }, h(SortableList, {
@@ -36,6 +38,7 @@ function App({ box, list, count = 20, widths }) {
     keyExtractor: (item) => item,
     itemLabel: (item) => item,
     itemStyle: { height: 40 },
+    renderPreview: preview ? chip : undefined,
     ...list,
     onReorder: ({ from, to }) => setItems((current) => {
       const next = current.slice()
@@ -49,7 +52,7 @@ function App({ box, list, count = 20, widths }) {
 
 // Lists of 40px rows side by side, named by the keys of lists. Each is in a
 // box of its own, where boxes styles it; props are each list's own.
-function Board({ box, lists, boxes = {}, props = {}, refuse }) {
+function Board({ box, lists, boxes = {}, props = {}, refuse, preview }) {
   const [board, setBoard] = useState(lists)
   window.board = board
   window.moves ??= []
@@ -73,6 +76,7 @@ function Board({ box, lists, boxes = {}, props = {}, refuse }) {
       keyExtractor: (item) => item,
       itemLabel: (item) => item,
       itemStyle: { height: 40 },
+      renderPreview: preview ? chip : undefined,
       onReorder: ({ from, to }) => move({ list: id, index: from }, { list: id, index: to }),
       renderItem: ({ item }) =>
         h(SortableHandle, { accessibilityLabel: item, style: { height: 40, width: 60 } }, item),

@@ -209,6 +209,7 @@ const AFTER: Record<string, (root: { root: { findByType: (type: string) => Tree 
 const EXCUSED = new Map([
   ['patterns/pressable:children', 'The shared host; each pattern that hands it text is a case.'],
   ['patterns/scroll-container:children', 'The shared scroller; Dialog is the case through it.'],
+  ['patterns/sortable-scope:children', 'Lists and what is around them: context, not a box.'],
   ['patterns/splitter:children', 'A pane of layout around the caller\x27s own elements.'],
   ['form/form:children', 'A form holds fields, not text; it is a box around controls.'],
   ['form/native-select:children', 'The presenter provider: context, not a box.'],

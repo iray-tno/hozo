@@ -162,7 +162,8 @@ started this decides whether to continue.
 
 Implemented on Web and Native, in six pull requests. What §5 left out was
 filed as issues #2722 to #2727. Of those, auto-scroll (#2726) and horizontal
-and grid layouts (#2722, the `layout` prop) are implemented too.
+and grid layouts (#2722, the `layout` prop) and several lists (#2723, §9) are
+implemented too, and a preview in place of the row (#2725, `renderPreview`).
 
 ## 9. Several lists
 
@@ -188,11 +189,13 @@ Added for #2723, after the first slice shipped.
   and not to the taller one beside it.
 - **A disabled list takes no rows**, as its own cannot be picked up.
 - **The lifted row is drawn in a layer of its own**, since a column that
-  scrolls would cut it off at its edge.
+  scrolls would cut it off at its edge: the browser's top layer on the Web,
+  and on Native a view the scope keeps over its lists.
 - **Keys (Web):** with a row lifted, `[` and `]` take it to the list before
   or after in the page, at the same position or the end. The arrows then move
   it there, and Escape still takes it home. Arrows do not cross lists: in a
   grid both pairs are in use.
 - **Screen reader (Native):** one action per other list, "Move to {list}".
+  The screen reader's focus is sent after the row, which is a new view there.
 - **Announcements** of a move between lists name both, by their
   `accessibilityLabel`.

@@ -1,0 +1,29 @@
+heading, Playlist, level 2
+list, Playlist
+listitem, level 1, position 1, set size 4
+sortable, Move Prelude, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move Prelude, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Prelude
+end of listitem, level 1, position 1, set size 4
+listitem, level 1, position 2, set size 4
+sortable, Move Nocturne, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move Nocturne, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Nocturne
+end of listitem, level 1, position 2, set size 4
+listitem, level 1, position 3, set size 4
+sortable, Move Waltz, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move Waltz, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Waltz
+end of listitem, level 1, position 3, set size 4
+listitem, level 1, position 4, set size 4
+sortable, Move Finale, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+≡
+end of sortable, Move Finale, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Finale
+end of listitem, level 1, position 4, set size 4
+end of list, Playlist
+Tracks:
+Prelude, Nocturne, Waltz, Finale

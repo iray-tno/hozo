@@ -315,6 +315,10 @@
       "owners": []
     },
     {
+      "name": "SortableScope",
+      "owners": []
+    },
+    {
       "name": "Splitter",
       "owners": [
         "Splitter.root"
@@ -2226,6 +2230,7 @@
     "absolute",
     "border-box",
     "collapse",
+    "container",
     "contents",
     "fixed",
     "flex",

@@ -215,7 +215,7 @@ async function fullShowcase() {
   // claims the touch asynchronously; a finger already moving before that
   // claim lands is the story ScrollView's to take, and on a loaded emulator
   // a plain `input swipe` lost that race once in two runs.
-  const drag = async (handle, [dx, dy], hold = 0) => {
+  const drag = async (handle, [dx, dy], hold = 0, held = undefined) => {
     const [x, y] = centre(handle)
     const touch = (action, part) =>
       adb(
@@ -229,6 +229,7 @@ async function fullShowcase() {
     await pause(400)
     for (let step = 1; step <= 8; step++) touch('MOVE', step / 8)
     await pause(hold)
+    held?.([x + dx, y + dy].map(Math.round))
     touch('UP', 1)
   }
   /** How far `to` is from `from`, centre to centre. */
@@ -322,6 +323,45 @@ async function fullShowcase() {
   }
   screenshot('20-row')
   record('a horizontal list scrolls sideways during a drag')
+
+  // Each column is a ScrollView of its own, and the last one is empty.
+  await story('patterns-shared-showcase--reorder-board', 'Move Plan')
+  const card = await waitFor(label('Move Plan'), 'first card')
+  const write = await waitFor(label('Move Write'), 'first card of the second column')
+  const test = await waitFor(label('Move Test'), 'second card of the second column')
+  const row = between(write, test)[1]
+  try {
+    // A little above the second card: past the first one's middle.
+    await drag(card, [between(card, write)[0], row - 8])
+    await waitFor(label('Doing: Write, Plan, Test'), 'a card lands between two of another column')
+    // As far again, and low in a column with nothing in it.
+    const held = await waitFor(label('Move Write'), 'the card to take to the empty column')
+    await drag(held, [between(card, write)[0], 2 * row])
+    await waitFor(label('Done: Write'), 'an empty column takes a card')
+    await waitFor(label('Doing: Plan, Test'), 'and the column it left closes up')
+    await waitFor(label('To do: Draft, Review, Ship'), 'and so does the first')
+  } catch (error) {
+    screenshot('21-board-failed')
+    throw error
+  }
+  screenshot('21-board')
+  record('a card is dragged to another scrolling column and to an empty one')
+
+  // The preview is hidden from the tree, so look for its colour under the
+  // finger, where the row alone would be white and grey.
+  await story('patterns-shared-showcase--reorder-preview', 'Move Prelude')
+  const prelude = await waitFor(label('Move Prelude'), 'first track')
+  const waltz = await waitFor(label('Move Waltz'), 'third track')
+  let share = 0
+  await drag(prelude, [80, between(prelude, waltz)[1] + 8], 400, ([x, y]) => {
+    const { pixels } = imageRegion(screenshot('22-preview-held'), [x - 12, y - 12, x + 12, y + 12])
+    const near = ([red, green, blue]) =>
+      Math.abs(red - 0x4f) + Math.abs(green - 0x39) + Math.abs(blue - 0xf6) < 30
+    share = pixels.filter(near).length / pixels.length
+  })
+  assert.ok(share > 0.3, `the preview is under the finger: ${share} of the pixels there`)
+  await waitFor(label('Tracks: Nocturne, Waltz, Prelude, Finale'), 'the row lands where it waited')
+  record('a preview follows the finger in place of the row')
 
   const videoDriver = {
     story,

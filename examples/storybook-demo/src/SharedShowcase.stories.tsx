@@ -4,8 +4,10 @@ import {
   FormDemo,
   PathEditorDemo,
   PreferencesDemo,
+  SortableBoardDemo,
   SortableDemo,
   SortableGridDemo,
+  SortablePreviewDemo,
   SortableRowDemo,
   SortableScrollDemo,
   SvgFiltersDemo,
@@ -43,4 +45,6 @@ export const ReorderPath: Story = { render: () => <PathEditorDemo /> }
 export const ReorderLong: Story = { render: () => <SortableScrollDemo /> }
 export const ReorderGrid: Story = { render: () => <SortableGridDemo /> }
 export const ReorderRow: Story = { render: () => <SortableRowDemo /> }
+export const ReorderBoard: Story = { render: () => <SortableBoardDemo /> }
+export const ReorderPreview: Story = { render: () => <SortablePreviewDemo /> }
 export const SvgFilters: Story = { render: () => <SvgFiltersDemo /> }
