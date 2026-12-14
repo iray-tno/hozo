@@ -1,5 +1,11 @@
 # @hozo/engine
 
+## 0.8.0
+
+### Minor Changes
+
+- [#2688](https://github.com/iray-tno/hozo/pull/2688) [`c9515d8`](https://github.com/iray-tno/hozo/commit/c9515d84ffa9093e2f1130302ecad97d93eed64d) Thanks [@iray-tno](https://github.com/iray-tno)! - `View` and the semantic containers (`Fieldset`, `Section`, `ListItem` and the rest) take `onFocusWithinChange`, called with `true` when focus moves inside and `false` when it leaves. Moving between two fields inside does not call it, so a form section can, for example, hold its validation until the user leaves it. On the Web it is the element's bubbling `focus` and `blur`, composed with any `onFocus`/`onBlur` the element also has; on React Native, where focus events do not bubble, the compiler wraps the children in the store `focus-within:` already counts with.
+
 ## 0.7.0
 
 ### Minor Changes

@@ -8,19 +8,19 @@
     "preview": "vite preview"
   },
   "stackblitz": {
-    "startCommand": "npm install --no-save --force @hozo/compiler-wasm32-wasi@0.7.0 && npm run dev"
+    "startCommand": "npm install --no-save --force @hozo/compiler-wasm32-wasi@0.8.0 && npm run dev"
   },
   "dependencies": {
-    "@hozo/charts": "^0.7.0",
-    "@hozo/core": "^0.7.0",
-    "@hozo/form": "^0.7.0",
-    "@hozo/ui": "^0.7.0",
+    "@hozo/charts": "^0.8.0",
+    "@hozo/core": "^0.8.0",
+    "@hozo/form": "^0.8.0",
+    "@hozo/ui": "^0.8.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
-    "@hozo/compiler": "^0.7.0",
-    "@hozo/vite": "^0.7.0",
+    "@hozo/compiler": "^0.8.0",
+    "@hozo/vite": "^0.8.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@vitejs/plugin-react": "^6.0.5",
