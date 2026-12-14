@@ -7,6 +7,7 @@
 
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
@@ -18,6 +19,7 @@ import {
 } from '../../native-showcase/scripts/ios-input-connection.mjs'
 import { launchIosApp } from '../../native-showcase/scripts/ios-launch.mjs'
 import { selectIosSimulator, waitForIosBoot } from '../../native-showcase/scripts/ios-simulator.mjs'
+import { readRecording, trail } from './popup-trail.mjs'
 
 const APP = 'dev.hozo.mapsnativeprobe'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -109,6 +111,28 @@ function popupPlacement() {
   return { gap: y - bottom, offCentre: (left + right) / 2 - x }
 }
 const placed = (at) => at && Math.abs(at.gap - 8) <= 1.5 && Math.abs(at.offCentre) <= 1.5
+
+/** Records the screen from before `act` until what it started has settled. */
+async function recording(name, act) {
+  const file = resolve(output, `${name}.mp4`)
+  const recorder = spawn(
+    'xcrun',
+    ['simctl', 'io', udid, 'recordVideo', '--codec=h264', '--force', file],
+    { stdio: ['ignore', 'ignore', 'pipe'] },
+  )
+  const ended = once(recorder, 'exit')
+  let said = ''
+  recorder.stderr.on('data', (data) => {
+    said += data
+  })
+  await until(() => said.includes('Recording started'), 'the recording starts')
+  await pause(500)
+  act()
+  await pause(4_000)
+  recorder.kill('SIGINT')
+  await ended
+  return file
+}
 
 const tiles = resolve(output, 'tile-requests.jsonl')
 writeFileSync(tiles, '')
@@ -245,6 +269,31 @@ try {
   at = popupPlacement()
   record('The popup is at its point after a pan', placed(at), at)
   capture('panned')
+
+  // How far the popup trails the map while it moves. The swipes keep to the
+  // right edge, clear of the marker and the popup, which would take the touch.
+  const x = String(Math.round(mapX + width - 12))
+  const screen = nodes().find((node) => node.type === 'Application').rect
+  for (const [name, from, to, seconds] of [
+    ['pan', 0.85, 0.6, '1'],
+    ['fling', 0.45, 0.7, '0.12'],
+  ]) {
+    const [start, end] = [from, to].map((part) => String(Math.round(mapY + height * part)))
+    const file = await recording(`popup-${name}`, () =>
+      idb('ui', 'swipe', x, start, x, end, '--duration', seconds, '--delta', '5'),
+    )
+    const frames = readRecording(file, Math.round(screen[2] - screen[0]))
+    writeFileSync(resolve(output, `popup-${name}.json`), JSON.stringify(frames))
+    const seen = trail(frames)
+    // Not a limit on the delay, which is the machine's as much as the
+    // popup's: a popup that waits for the map to stop moves once.
+    record(`The popup moves along during a ${name}`, seen.popupMoves * 2 >= seen.mapMoves, seen)
+    record(
+      `The popup is back at its distance after a ${name}`,
+      Math.abs(seen.travelled) > 50 && Math.abs(seen.atRest) <= 1.5,
+      seen,
+    )
+  }
 
   const requests = readFileSync(tiles, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse)
   const served = requests.filter(({ url }) => /^\/tiles\/\d+\/\d+\/\d+\.png\?key=abc$/.test(url))

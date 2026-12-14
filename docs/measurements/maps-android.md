@@ -134,6 +134,7 @@ The binding's `project` throws in native code (`mapLibreMap!!`) when it is
 called before the map has loaded, and a debug build shows that as a red
 screen. A popup is therefore not projected until `onDidFinishLoadingMap`.
 
-Not measured: how far the popup trails the map during a pan or a fling. It
-moves on each `onRegionIsChanging` event, a projection behind the map's own
-frame.
+Not measured on Android: how far the popup trails the map during a pan or a
+fling. It moves on each `onRegionIsChanging` event, a projection behind the
+map's own frame. On an iOS simulator that is
+[one frame](maps-ios.md#a-popup-while-the-map-moves).
