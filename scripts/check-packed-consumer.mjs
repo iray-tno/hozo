@@ -303,13 +303,14 @@ async function main() {
     )
     const selected = consumerClosure(
       // `cli` for `hozo init` over the Vite starter (RFC 013 step 5), and
-      // `charts` for the tutorial.
+      // `charts` for the tutorial. `a2ui` ships source that the Next.js
+      // application type-checks with TypeScript 5.
       [
         ...WEB_CONSUMER_PACKAGES,
         'metro',
         'native',
         'behaviors',
-        ...(wasi ? [] : ['cli', 'charts', 'next']),
+        ...(wasi ? [] : ['cli', 'charts', 'next', 'a2ui']),
       ],
       manifests,
     )
@@ -461,7 +462,10 @@ async function main() {
         typescript: '5.9.3',
         next: installedVersion('examples/next-demo', 'next'),
         ...Object.fromEntries(
-          ['@hozo/compiler', '@hozo/next', '@hozo/ui'].map((name) => [name, tarballs[name]]),
+          ['@hozo/a2ui', '@hozo/compiler', '@hozo/core', '@hozo/next', '@hozo/ui'].map((name) => [
+            name,
+            tarballs[name],
+          ]),
         ),
       }
       writeFileSync(

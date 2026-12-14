@@ -25,6 +25,18 @@ Every preset runs through `<A2uiSurface />`. Try live data updates, form validat
 pnpm add @hozo/a2ui @hozo/ui @hozo/core
 ```
 
+The project needs one Hozo build integration; see [Getting started](../../getting-started/).
+The components take their colours from `@hozo/ui`'s theme, so import it after Tailwind in the stylesheet Hozo reads:
+
+```css title="src/theme.css"
+@import "tailwindcss";
+@import "@hozo/ui/theme.css";
+```
+
+Without that line the components still work, but they have no background and their text takes the colour of the page around them.
+
+In a Next.js or Expo project, also set `compilerOptions.allowImportingTsExtensions` to `true` in `tsconfig.json`, as for [`@hozo/ui`](../../components/). Vite's starter already has it.
+
 The default setup uses three entry points:
 
 - **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`, `extendA2uiCatalog`), protocol schemas, JSON Pointer helpers, 9 built-in functions, JSONL/SSE stream parsers (`createA2uiJsonlParser`, `createA2uiSseParser`, `consumeA2uiStream`), and `<A2uiSurface />`.
@@ -45,12 +57,36 @@ const store = createA2uiStore({
   onError: (error) => reportAgentError(error),
 })
 
-store.processMessages(agentMessages)
+// What an agent sends. One message creates the surface and its components.
+store.processMessages([
+  {
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'release-gate',
+      catalogId: hozoUiCatalog.id,
+      components: [
+        { id: 'root', component: 'Card', children: ['body'] },
+        { id: 'body', component: 'Stack', children: ['question', 'approve'] },
+        { id: 'question', component: 'Text', text: 'Ship **0.8.0**?' },
+        {
+          id: 'approve',
+          component: 'Button',
+          label: 'Approve',
+          action: { event: { name: 'approve' } },
+        },
+      ],
+    },
+  },
+])
 
 export function AgentPanel() {
   return <A2uiSurface store={store} surfaceId="release-gate" />
 }
 ```
+
+`sendToAgent` and `reportAgentError` are your app's own functions. Pressing **Approve** calls `onAction`. A message the catalog does not accept changes nothing on screen and calls `onError` with the path of the field, so keep that handler while you write messages by hand.
+
+`npx @hozo/cli spec a2ui Card` prints a component's fields.
 
 ## Optional charts
 

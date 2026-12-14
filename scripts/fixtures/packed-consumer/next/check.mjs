@@ -25,3 +25,8 @@ assert.ok(
 assert.ok(css.includes('--color-hozo-surface-sunken:'), 'Badge theme token is missing')
 
 console.log('Installed @hozo/ui renders with its manifest CSS')
+
+const agent = readFileSync('.next/server/app/agent.html', 'utf8')
+assert.ok(agent.includes('Installed A2UI'), 'the installed A2UI catalog did not render')
+
+console.log('Installed @hozo/a2ui renders through its catalog')

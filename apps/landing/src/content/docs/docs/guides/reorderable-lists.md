@@ -10,6 +10,14 @@ people put in a different order. It has the same API on Web and on React Native:
 the drag, keyboard and screen-reader behaviour differs per platform, and
 your code does not.
 
+It needs a project with a Hozo build integration
+([Getting started](../../getting-started/)). Install the two packages the
+example imports:
+
+```sh
+npm install @hozo/patterns @hozo/primitives
+```
+
 ```tsx
 import { SortableHandle, SortableList } from '@hozo/patterns'
 import { Text, View } from '@hozo/primitives'

@@ -36,6 +36,25 @@ The React Native CLI's starter exports
 `mergeConfig(getDefaultConfig(__dirname), config)`; wrap that expression in
 `withHozo(…)` the same way.
 
+## The stylesheet
+
+`src/theme.css` is the file that holds your design tokens. Hozo reads it;
+nothing has to import it. Expo's starter has a `src/global.css` for the Web,
+without Tailwind, so write a new file:
+
+```css title="src/theme.css"
+@import "tailwindcss";
+
+@theme {
+  --color-brand: oklch(62% 0.19 258);
+}
+```
+
+To use `@hozo/ui`, add its theme import and the TypeScript setting in
+[Components](../../components/).
+
+## Android on React Native 0.87
+
 **On React Native 0.87, pin androidx.collection on Android.** This is not
 Hozo's bug, but any app on 0.87 can hit it. React Native 0.87 keeps Android's
 view registry in androidx.collection's `MutableIntObjectMap`, and the 1.4.0–1.4.2
