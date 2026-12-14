@@ -1,3 +1,3 @@
-export { Camera, Map, Marker } from '@maplibre/maplibre-react-native'
-export const mapLabels = {}
-export const markerLabels = {}
+import { Camera, Map as MapView, Marker } from '@maplibre/maplibre-react-native'
+
+export const screens = [{ name: 'upstream', Camera, MapView, Marker }]
