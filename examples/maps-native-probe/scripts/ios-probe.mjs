@@ -1,7 +1,7 @@
 // Runs the probe on a booted-or-bootable iOS simulator and records what held
 // (docs/measurements/maps-ios.md). Needs a Release build under `ios/build`
 // and `idb`. Writes `results.json`, screenshots and accessibility trees, and
-// fails when a check does not turn out as expected, in either direction.
+// fails if any check does not hold.
 //
 // node scripts/ios-probe.mjs [output directory]
 
@@ -27,12 +27,6 @@ mkdirSync(output, { recursive: true })
 const run = (command, args, timeout = 30_000) =>
   execFileSync(command, args, { timeout, maxBuffer: 16 * 1024 * 1024 })
 const simctl = (...args) => run('xcrun', ['simctl', ...args], 120_000)
-
-/** Checks that do not hold yet, and the issue that says why. */
-const KNOWN = new Map([
-  ['The map view carries its accessibilityLabel', 2743],
-  ['Every element in the tree has a label', 2743],
-])
 
 const results = []
 let udid
@@ -84,7 +78,7 @@ function capture(name) {
 }
 
 function record(check, holds, observed) {
-  results.push({ check, holds: Boolean(holds), issue: KNOWN.get(check), observed })
+  results.push({ check, holds: Boolean(holds), observed })
   console.log(`${holds ? 'HOLDS        ' : 'DOES NOT HOLD'} ${check}: ${JSON.stringify(observed)}`)
 }
 
@@ -148,7 +142,11 @@ try {
   const tree = nodes()
   const labels = tree.map((node) => node.AXLabel).filter(Boolean)
   const mapLabel = 'Probe map: a blue square with an office pin'
-  record('The map view carries its accessibilityLabel', labels.includes(mapLabel), labels)
+  record(
+    'The map label is exposed exactly once',
+    labels.filter((label) => label === mapLabel).length === 1,
+    labels,
+  )
   for (const [check, label] of [
     ['The list names the feature', 'Square'],
     ['The list names the marker', 'Office'],
@@ -261,15 +259,7 @@ try {
     { requests: requests.length, withHeader: requests.filter(({ probe }) => probe).length },
   )
 
-  const surprises = results.filter(({ holds, issue }) => holds === Boolean(issue))
-  for (const { check, holds, issue } of surprises) {
-    console.error(
-      holds
-        ? `${check}: now holds. Remove it from KNOWN, and close #${issue} if it was the last.`
-        : `${check}: no longer holds.`,
-    )
-  }
-  if (surprises.length > 0) process.exitCode = 1
+  if (results.some(({ holds }) => !holds)) process.exitCode = 1
 } catch (error) {
   // What the screen showed is the first question about a harness failure.
   try {

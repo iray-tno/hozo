@@ -217,6 +217,17 @@ function MapView({
       style={className ? [hozoClasses(className), style] : style}
       onLayout={following ? () => popups.resized() : undefined}
     >
+      {/* On iOS the map is an accessibility container. Naming a sibling
+          underneath it keeps the annotations individually reachable. */}
+      {Platform.OS === 'ios' && (
+        <View
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={props.accessibilityLabel}
+          pointerEvents="none"
+          style={{ position: 'absolute', top: 0, left: 0, bottom: 0, right: 0, zIndex: -2 }}
+        />
+      )}
       <BindingMap
         ref={inner}
         {...props}
@@ -390,7 +401,12 @@ export function Marker({
   return (
     <Pin
       {...props}
-      {...(ios && { title: child['aria-label'] || child.accessibilityLabel || accessibilityLabel })}
+      {...(ios && {
+        title: child['aria-label'] || child.accessibilityLabel || accessibilityLabel,
+        // MapLibre reparents the annotation into the map. Hide only the
+        // empty Fabric host left at the origin, not the annotation button.
+        accessibilityElementsHidden: true,
+      })}
       onPress={(
         event: Wrapped<{ id: string; lngLat: [number, number] }> & { stopPropagation(): void },
       ) => {
