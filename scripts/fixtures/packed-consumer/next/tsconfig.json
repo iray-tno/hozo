@@ -10,6 +10,6 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["src/**/*.tsx"],
+  "include": ["next.config.ts", "src/**/*.tsx"],
   "exclude": ["node_modules"]
 }

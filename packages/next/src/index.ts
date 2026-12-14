@@ -76,7 +76,10 @@ export interface HozoLoaderOptions extends HozoNextOptions {
  * Turbopack implements the webpack loader interface Hozo needs -- so this
  * is registration, not two implementations.
  */
-export function withHozo<T extends Record<string, unknown>>(
+// `object`, not `Record<string, unknown>`: `NextConfig` is an interface, and
+// an interface has no index signature, so the annotated config
+// `create-next-app` writes was refused and `next build` stopped.
+export function withHozo<T extends object>(
   nextConfig: T = {} as T,
   options: HozoNextOptions = {},
 ): T {
@@ -121,13 +124,14 @@ export function withHozo<T extends Record<string, unknown>>(
     loaders: [{ loader, options: loaderOptions }],
   }
 
+  const { turbopack } = nextConfig as { turbopack?: { rules?: Record<string, unknown> } }
   return {
     ...nextConfig,
     ...(transpilePackages.size > 0 && { transpilePackages: [...transpilePackages] }),
     turbopack: {
-      ...(nextConfig.turbopack as Record<string, unknown> | undefined),
+      ...turbopack,
       rules: {
-        ...((nextConfig.turbopack as { rules?: Record<string, unknown> } | undefined)?.rules ?? {}),
+        ...turbopack?.rules,
         '*.tsx': tsxRule,
         // Definition-only StyleX modules must reach the loader during dev
         // so their registry entry changes before an importing component is
