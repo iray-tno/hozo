@@ -12,6 +12,7 @@ export {
   SortableBoardDemo,
   SortableDemo,
   SortableGridDemo,
+  SortablePreviewDemo,
   SortableRowDemo,
   SortableScrollDemo,
   TabsDemo,

@@ -8,7 +8,7 @@
 
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { test } from 'node:test'
+import { afterEach, test } from 'node:test'
 
 import './native-render.ts'
 
@@ -60,7 +60,17 @@ Object.assign(globalThis, {
   cancelAnimationFrame: (id: number) => clearTimeout(id),
 })
 
-async function mount(initial: Board, { refuse = false, doneDisabled = false } = {}) {
+// A drag left running by a failed assertion would keep the process alive.
+let unmount: (() => Promise<void>) | undefined
+afterEach(async () => {
+  await unmount?.()
+  unmount = undefined
+})
+
+async function mount(
+  initial: Board,
+  { refuse = false, doneDisabled = false, preview = false } = {},
+) {
   const moves: unknown[] = []
   const spoken: string[] = []
   native.AccessibilityInfo.announceForAccessibility = (text) => void spoken.push(text)
@@ -81,6 +91,9 @@ async function mount(initial: Board, { refuse = false, doneDisabled = false } = 
         onReorder: (detail: unknown) => moves.push(detail),
         renderItem: ({ item }: { item: string }) =>
           react.createElement(SortableHandle, { accessibilityLabel: item }, item),
+        renderPreview: preview
+          ? ({ item }: { item: string }) => react.createElement('Chip', { item })
+          : undefined,
       })
     return react.createElement(
       SortableScope,
@@ -163,10 +176,14 @@ async function mount(initial: Board, { refuse = false, doneDisabled = false } = 
       }
     })
   await layOut()
+  unmount = () => renderer.act(() => tree.current?.unmount())
   return {
     moves,
     spoken,
     board: () => board,
+    chips: () => root.findAll((node) => node.type === 'Chip').length,
+    opacity: (label: string) =>
+      Object.assign({}, ...(rowOf(handle(label)).props.style as unknown[]).flat(9)).opacity,
     handle,
     handles,
     layOut,
@@ -202,7 +219,7 @@ async function mount(initial: Board, { refuse = false, doneDisabled = false } = 
         ? send('onResponderRelease', to.x, to.y)
         : { cancel: () => send('onResponderTerminate', to.x, to.y) }
     },
-    unmount: () => renderer.act(() => tree.current?.unmount()),
+    unmount,
   }
 }
 
@@ -292,4 +309,25 @@ test('an empty list takes a row, and a refused move sends it home', async () => 
   await refused.finger('a', { x: 0, y: 45 }, true)
   assert.deepEqual(refused.moves.at(-1), { key: 'a', from: 0, to: 1 })
   await refused.unmount()
+})
+
+test('a preview is drawn once, while the row waits where it would land', async () => {
+  const lists = await mount({ todo: ['a', 'b'], done: ['x'] }, { preview: true })
+  const inside = await lists.finger('a', { x: 0, y: 45 }, false)
+  assert.equal(lists.chips(), 1)
+  assert.equal(lists.handles('a').length, 1, 'the row is not copied')
+  assert.deepEqual(lists.goes('a'), { x: 0, y: 40 })
+  assert.equal(lists.opacity('a'), undefined)
+  await (inside as { cancel: () => Promise<void> }).cancel()
+  assert.equal(lists.chips(), 0)
+  assert.deepEqual(lists.goes('a'), { x: 0, y: 0 })
+
+  const over = await lists.finger('a', { x: 120, y: 0 }, false)
+  assert.equal(lists.opacity('a'), 0, 'over another list it is not shown in its own')
+  await (over as { cancel: () => Promise<void> }).cancel()
+  assert.equal(lists.opacity('a'), undefined)
+  await lists.finger('a', { x: 120, y: 0 }, true)
+  assert.deepEqual(lists.board(), { todo: ['b'], done: ['a', 'x'] })
+  assert.equal(lists.chips(), 0)
+  await lists.unmount()
 })

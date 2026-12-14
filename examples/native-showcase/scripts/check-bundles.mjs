@@ -63,6 +63,7 @@ for (const platform of ['android', 'ios']) {
         'Home screen',
         'Saved cities',
         'Article board',
+        'Playlist',
         'Add one',
         'Save profile',
         'SVG/Shared filters',

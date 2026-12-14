@@ -2230,6 +2230,7 @@
     "absolute",
     "border-box",
     "collapse",
+    "container",
     "contents",
     "fixed",
     "flex",

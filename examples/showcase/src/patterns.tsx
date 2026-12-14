@@ -321,6 +321,46 @@ export function SortableBoardDemo() {
   )
 }
 
+const TRACKS = ['Prelude', 'Nocturne', 'Waltz', 'Finale']
+
+/** A small chip follows the pointer, and the row waits where it would land. */
+export function SortablePreviewDemo() {
+  const [tracks, setTracks] = useState(TRACKS)
+  return (
+    <View className="w-full max-w-lg gap-4 rounded-2xl bg-white p-6">
+      <Heading level={2} className="text-xl font-bold text-slate-900">
+        Playlist
+      </Heading>
+      <SortableList
+        items={tracks}
+        keyExtractor={(track) => track}
+        itemLabel={(track) => track}
+        accessibilityLabel="Playlist"
+        onReorder={({ from, to }) => setTracks((current) => move(current, from, to))}
+        renderPreview={({ item }) => (
+          <View className="rounded-full px-4 py-3" style={{ backgroundColor: '#4f39f6' }}>
+            <Text className="text-sm text-white">{item}</Text>
+          </View>
+        )}
+        renderItem={({ item, dragging }) => (
+          <View
+            className="mb-2 flex-row items-center gap-3 rounded-lg border border-slate-200 px-3 py-2"
+            style={{ opacity: dragging ? 0.4 : 1 }}
+          >
+            <SortableHandle accessibilityLabel={`Move ${item}`}>
+              <View className="rounded px-2 py-1">
+                <Text className="text-lg text-slate-500">≡</Text>
+              </View>
+            </SortableHandle>
+            <Text className="text-base text-slate-900">{item}</Text>
+          </View>
+        )}
+      />
+      <Text className="text-sm text-slate-700">Tracks: {tracks.join(', ')}</Text>
+    </View>
+  )
+}
+
 /** Tiles that wrap: each is its own handle, and moves both ways. */
 export function SortableGridDemo() {
   const [apps, setApps] = useState(APPS)

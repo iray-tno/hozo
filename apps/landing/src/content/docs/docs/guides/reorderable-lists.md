@@ -216,6 +216,26 @@ const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
 that is following a pointer or was picked up by keyboard: use it to lift
 that row visually.
 
+### A preview in place of the row
+
+By default the row itself follows the pointer. To drag something else, such as
+a small chip, pass `renderPreview`:
+
+```tsx
+<SortableList
+  renderPreview={({ item }) => <Chip>{item.name}</Chip>}
+  renderItem={({ item, dragging }) => (
+    <View style={{ opacity: dragging ? 0.4 : 1 }}>{/* ... */}</View>
+  )}
+  {...props}
+/>
+```
+
+The row then stays in the list, in the place it would land. Over another list
+of a `SortableScope` it is hidden, and that list shows the space for it. The
+preview is drawn only: a screen reader is not told about it, and a move by
+keyboard moves the row itself.
+
 Rows slide for 150 ms. With reduced motion turned on (the browser's
 `prefers-reduced-motion`, or the system setting on React Native), they move
 without sliding.
@@ -226,7 +246,6 @@ The following are not part of `SortableList` yet, and each is a separate
 issue:
 
 - Dropping onto a target rather than between rows.
-- A drag preview that looks different from the row.
 - Windowed lists: a row scrolled out of a `FlatList`'s window has no element
   to measure or to keep focus in.
 

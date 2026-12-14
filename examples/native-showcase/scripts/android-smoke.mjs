@@ -214,7 +214,7 @@ async function fullShowcase() {
   // claims the touch asynchronously; a finger already moving before that
   // claim lands is the story ScrollView's to take, and on a loaded emulator
   // a plain `input swipe` lost that race once in two runs.
-  const drag = async (handle, [dx, dy], hold = 0) => {
+  const drag = async (handle, [dx, dy], hold = 0, held = undefined) => {
     const [x, y] = centre(handle)
     const touch = (action, part) =>
       adb(
@@ -228,6 +228,7 @@ async function fullShowcase() {
     await pause(400)
     for (let step = 1; step <= 8; step++) touch('MOVE', step / 8)
     await pause(hold)
+    held?.([x + dx, y + dy].map(Math.round))
     touch('UP', 1)
   }
   /** How far `to` is from `from`, centre to centre. */
@@ -344,6 +345,22 @@ async function fullShowcase() {
   }
   screenshot('21-board')
   record('a card is dragged to another scrolling column and to an empty one')
+
+  // The preview is hidden from the tree, so look for its colour under the
+  // finger, where the row alone would be white and grey.
+  await story('patterns-shared-showcase--reorder-preview', 'Move Prelude')
+  const prelude = await waitFor(label('Move Prelude'), 'first track')
+  const waltz = await waitFor(label('Move Waltz'), 'third track')
+  let share = 0
+  await drag(prelude, [80, between(prelude, waltz)[1] + 8], 400, ([x, y]) => {
+    const { pixels } = imageRegion(screenshot('22-preview-held'), [x - 12, y - 12, x + 12, y + 12])
+    const near = ([red, green, blue]) =>
+      Math.abs(red - 0x4f) + Math.abs(green - 0x39) + Math.abs(blue - 0xf6) < 30
+    share = pixels.filter(near).length / pixels.length
+  })
+  assert.ok(share > 0.3, `the preview is under the finger: ${share} of the pixels there`)
+  await waitFor(label('Tracks: Nocturne, Waltz, Prelude, Finale'), 'the row lands where it waited')
+  record('a preview follows the finger in place of the row')
 
   const videoDriver = {
     story,

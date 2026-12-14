@@ -163,7 +163,7 @@ started this decides whether to continue.
 Implemented on Web and Native, in six pull requests. What §5 left out was
 filed as issues #2722 to #2727. Of those, auto-scroll (#2726) and horizontal
 and grid layouts (#2722, the `layout` prop) and several lists (#2723, §9) are
-implemented too.
+implemented too, and a preview in place of the row (#2725, `renderPreview`).
 
 ## 9. Several lists
 

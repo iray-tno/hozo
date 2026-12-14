@@ -93,6 +93,12 @@ export interface SortableListProps<T> {
   /** Names a row in what is announced: "{label} moved to position 3 of 7". */
   itemLabel: (item: T) => string
   renderItem: (info: SortableListRenderInfo<T>) => ReactNode
+  /**
+   * What follows the pointer during a drag, in place of the row: a chip, say.
+   * The row then stays in the list, in the place it would land, and is still
+   * told it is `dragging`. A move by key moves the row itself.
+   */
+  renderPreview?: (info: { item: T; index: number }) => ReactNode
   /** Not called for a drop back where the row started. */
   onReorder: (reorder: SortableReorder) => void
   accessibilityLabel?: string
@@ -220,6 +226,7 @@ export function SortableList<T>({
   keyExtractor,
   itemLabel,
   renderItem,
+  renderPreview,
   onReorder,
   accessibilityLabel,
   layout = 'vertical',
@@ -252,8 +259,10 @@ export function SortableList<T>({
   const dragging = useRef<Drag>(undefined)
   const handles = useRef(new Map<string, ViewHost>())
   const [active, setActive] = useState<string>()
-  /** The lifted row is drawn in the scope's layer, not here. */
-  const [inLayer, setInLayer] = useState(false)
+  /** Something else shows the lifted row: its copy, or room in another list. */
+  const [hidden, setHidden] = useState(false)
+  /** The preview, in a list that is in no scope to draw it. */
+  const [drawn, setDrawn] = useState<ReactNode>(null)
   // Renders again after a drop the app did nothing with.
   const [, settle] = useState({})
 
@@ -268,6 +277,7 @@ export function SortableList<T>({
     items,
     keys,
     renderItem,
+    renderPreview,
     onReorder,
     itemLabel,
     reduceMotion,
@@ -409,10 +419,11 @@ export function SortableList<T>({
   useEffect(() => changed?.(), [changed, label, disabled])
 
   /** Put a lifted row's copy in the scope's layer, as soon as it can be placed. */
-  const drawCopy = useCallback((current: Lift, drag: Drag, at: SortablePoint) => {
-    const { scope, layout, items, keys, renderItem, rowLook } = live.current
-    if (!scope || !drag.layer) return
-    const corner = minus(at, layerCorner(drag.layer))
+  const drawCopy = useCallback((current: Lift, drag: Drag, at: SortablePoint, own: Spot) => {
+    const { scope, layout, items, keys, renderItem, renderPreview, rowLook } = live.current
+    const under = scope ? drag.layer && layerCorner(drag.layer) : cornerOf(own)
+    if (!under || !drag.finger) return
+    const corner = minus(at, under)
     if (drag.copy) {
       drag.copy.setValue(corner)
       return
@@ -430,10 +441,18 @@ export function SortableList<T>({
       lifted: true,
       disabled: false,
     }
-    scope.draw(
+    const place = add(own.box, rect)
+    // As far into the preview as into the row, so that a small one is under
+    // the finger wherever the handle is.
+    const grip = (axis: 'x' | 'y') =>
+      (((drag.finger as SortablePoint)[axis] - place[axis]) /
+        (axis === 'x' ? rect.width : rect.height)) *
+      100
+    const draw = scope?.draw ?? setDrawn
+    draw(
       <Animated.View
         style={[
-          rowLook,
+          renderPreview ? undefined : rowLook,
           {
             position: 'absolute',
             left: 0,
@@ -448,19 +467,33 @@ export function SortableList<T>({
         ]}
       >
         <SortableRowContext.Provider value={row}>
-          {renderItem({ item, index: current.from, dragging: true })}
+          {renderPreview ? (
+            <View
+              style={{
+                position: 'absolute',
+                left: `${grip('x')}%`,
+                top: `${grip('y')}%`,
+                transform: [{ translateX: `-${grip('x')}%` }, { translateY: `-${grip('y')}%` }],
+              }}
+            >
+              {hozoTextChildren(renderPreview({ item, index: current.from }))}
+            </View>
+          ) : (
+            renderItem({ item, index: current.from, dragging: true })
+          )}
         </SortableRowContext.Provider>
       </Animated.View>,
     )
-    setInLayer(true)
+    setHidden(renderPreview === undefined)
   }, [])
 
-  /** Slide the rows other than the lifted one to where `to` puts them. */
+  /** Slide the rows to where `to` puts them; the lifted one too, if it has a preview. */
   const closeUp = useCallback(
     ({ key, keys, rects, from }: Lift, to: number) => {
       const offsets = sortableOffsets(rects, from, to, live.current.layout)
       keys.forEach((other, at) => {
-        if (other !== key) slide(other, offsets[at] ?? HOME)
+        if (other !== key || (live.current.renderPreview && dragging.current?.copy))
+          slide(other, offsets[at] ?? HOME)
       })
     },
     [slide],
@@ -485,7 +518,10 @@ export function SortableList<T>({
       if (before && before.list !== over.list) before.list.makeRoom(undefined)
       const room = sortableInsertion(rects, index, incoming, over.list.layout())
       over.list.makeRoom(room)
-      if (!before) closeUp(current, current.keys.length - 1)
+      if (!before) {
+        closeUp(current, current.keys.length - 1)
+        setHidden(true)
+      }
       current.away = { list: over.list, index, room }
       return true
     },
@@ -506,17 +542,22 @@ export function SortableList<T>({
       x: !scope && layout === 'vertical' ? 0 : moved.current.x + scrolled.x,
       y: !scope && layout === 'horizontal' ? 0 : moved.current.y + scrolled.y,
     }
-    follow(current.key, delta)
-    if (scope && drag && own) {
+    const preview = live.current.renderPreview !== undefined
+    if (!preview || !drag?.copy) follow(current.key, delta)
+    if ((scope || preview) && drag && own) {
       const at = add(add(own.box, current.rects[current.from] ?? HOME), moved.current)
-      drawCopy(current, drag, at)
-      if (placeAway(current, drag, at, own)) return
+      const before = drag.copy
+      drawCopy(current, drag, at, own)
+      // The row has followed the finger until now; back to its place.
+      if (preview && drag.copy && !before) closeUp(current, current.to)
+      if (scope && placeAway(current, drag, at, own)) return
     }
     const to = sortableDropIndex(current.rects, current.from, delta, layout)
     const back = current.away
     if (to === current.to && !back) return
     back?.list.makeRoom(undefined)
     current.away = undefined
+    if (back && preview) setHidden(false)
     current.to = to
     closeUp(current, to)
   }, [closeUp, drawCopy, follow, placeAway, self])
@@ -527,15 +568,16 @@ export function SortableList<T>({
     if (drag?.frame !== undefined) cancelAnimationFrame(drag.frame)
     if (drag?.copy) {
       live.current.scope?.draw(null)
-      setInLayer(false)
+      setDrawn(null)
+      setHidden(false)
     }
   }, [])
   useEffect(() => release, [release])
 
   const grab = useCallback(
     (handle: ViewHost | null) => {
-      const { scope } = live.current
-      if (!handle || (!scope && !scrollRef?.current)) return
+      const { scope, renderPreview } = live.current
+      if (!handle || (!scope && !renderPreview && !scrollRef?.current)) return
       const drag: Drag = { spots: [] }
       dragging.current = drag
       // The row may have been let go, or another lifted, while measuring.
@@ -684,7 +726,7 @@ export function SortableList<T>({
           index,
           count: keys.length,
           layout,
-          bothWays: scope !== null || layout !== 'vertical',
+          bothWays: scope !== null || renderPreview !== undefined || layout !== 'vertical',
           others,
           handleRef: (handle) => {
             if (handle) handles.current.set(key, handle)
@@ -761,8 +803,8 @@ export function SortableList<T>({
               rowLook,
               {
                 zIndex: isActive ? 1 : 0,
-                // Its copy shows; this keeps the finger.
-                opacity: isActive && inLayer ? 0 : undefined,
+                // This keeps the finger all the same.
+                opacity: isActive && hidden ? 0 : undefined,
                 transform: shiftOf(key).getTranslateTransform(),
               },
             ]}
@@ -773,6 +815,16 @@ export function SortableList<T>({
           </Animated.View>
         )
       })}
+      {drawn ? (
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ position: 'absolute', top: 0, left: 0, zIndex: 2, elevation: 100 }}
+        >
+          {drawn}
+        </View>
+      ) : null}
     </View>
   )
 }

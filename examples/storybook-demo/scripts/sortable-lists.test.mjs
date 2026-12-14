@@ -161,3 +161,62 @@ test('a row held at the edge of another list scrolls that list', {
     await browser.close()
   }
 })
+
+test('a preview follows the pointer while the row shows its place', {
+  skip: !executablePath,
+}, async () => {
+  const { browser, page, errors, handle, mount, at } = await open()
+  try {
+    const top = async (item) => Math.round((await handle(item).boundingBox()).y)
+    const middle = async () => {
+      const { x, y, width, height } = await page.locator('#chip').boundingBox()
+      return [Math.round(x + width / 2), Math.round(y + height / 2)]
+    }
+    const still = () => page.waitForTimeout(250)
+
+    // A list on its own. The handle is at the left of a row as wide as the page.
+    await mount({}, { count: 3, preview: true })
+    await page.mouse.move(30, 20)
+    await page.mouse.down()
+    await page.mouse.move(80, 70, { steps: 5 })
+    await still()
+    // The pointer is 30 of 400 into the row, so 1.5 of 20 into the chip.
+    assert.deepEqual(await middle(), [89, 70])
+    assert.equal(await top('R0'), 40, 'the row is in the place it would land')
+    assert.equal(await top('R1'), 0)
+    await page.mouse.up()
+    assert.equal(await at('R0'), 1)
+    await still()
+    assert.equal(await top('R0'), 40)
+    assert.equal(await page.locator('#chip').count(), 0)
+
+    // A key moves the row itself.
+    await handle('R0').focus()
+    await page.keyboard.press('Space')
+    await page.keyboard.press('ArrowDown')
+    assert.equal(await page.locator('#chip').count(), 0)
+    await page.keyboard.press('Space')
+    assert.equal(await at('R0'), 2)
+
+    // Over another list the row is not shown in its own.
+    await mount(BOX, { ...BOARD, preview: true })
+    await page.mouse.move(30, 20)
+    await page.mouse.down()
+    await page.mouse.move(150, 30, { steps: 5 })
+    await still()
+    const shown = () =>
+      handle('A0').evaluate((node) => getComputedStyle(node.closest('li')).opacity)
+    assert.equal(await shown(), '0')
+    assert.equal(await top('B1'), 80)
+    await page.mouse.move(30, 65, { steps: 5 })
+    await still()
+    assert.equal(await shown(), '1')
+    assert.equal(await top('A0'), 40)
+    await page.mouse.move(150, 30, { steps: 5 })
+    await page.mouse.up()
+    assert.deepEqual((await page.evaluate(() => window.board)).b, ['B0', 'A0', 'B1'])
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+  }
+})

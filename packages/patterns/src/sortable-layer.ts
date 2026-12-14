@@ -10,6 +10,8 @@
 import type { SortablePoint } from '@hozo/behaviors'
 
 export interface RowLayer {
+  /** Where a preview goes, when the row is not copied. */
+  element: HTMLElement
   /** Put the copy's corner at a point of the window, sliding there or not. */
   place: (at: SortablePoint, transition?: string) => void
   /** Where it is drawn now, mid-slide included. */
@@ -18,7 +20,7 @@ export interface RowLayer {
 }
 
 /** Undefined where the browser has no top layer; the row then moves itself. */
-export function liftRow(row: HTMLElement): RowLayer | undefined {
+export function liftRow(row: HTMLElement, copied = true): RowLayer | undefined {
   if (typeof row.showPopover !== 'function') return undefined
   const { offsetWidth: width, offsetHeight: height } = row
   const layer = document.createElement('div')
@@ -41,6 +43,21 @@ export function liftRow(row: HTMLElement): RowLayer | undefined {
     overflow: 'visible',
     pointerEvents: 'none',
   })
+  if (copied) layer.append(copyOf(row))
+  row.append(layer)
+  layer.showPopover()
+  return {
+    element: layer,
+    place: ({ x, y }, transition = 'none') => {
+      layer.style.transition = transition
+      layer.style.translate = `${x}px ${y}px`
+    },
+    box: () => layer.getBoundingClientRect(),
+    remove: () => layer.remove(),
+  }
+}
+
+function copyOf(row: HTMLElement) {
   const copy = row.cloneNode(true) as HTMLElement
   for (const node of [copy, ...copy.querySelectorAll('[id]')]) node.removeAttribute('id')
   Object.assign(copy.style, {
@@ -53,17 +70,7 @@ export function liftRow(row: HTMLElement): RowLayer | undefined {
     translate: '',
   })
   copyFocusRing(row, copy)
-  layer.append(copy)
-  row.append(layer)
-  layer.showPopover()
-  return {
-    place: ({ x, y }, transition = 'none') => {
-      layer.style.transition = transition
-      layer.style.translate = `${x}px ${y}px`
-    },
-    box: () => layer.getBoundingClientRect(),
-    remove: () => layer.remove(),
-  }
+  return copy
 }
 
 /** The copy is never focused, so the ring that says where the keys go is copied. */
