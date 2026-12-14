@@ -74,6 +74,11 @@ try {
   const playground = page.locator('[data-a2ui-playground]')
   const stage = playground.locator('[data-a2ui-stage]')
   await playground.scrollIntoViewIfNeeded()
+  // Scrolling starts client:visible hydration. The server-rendered gate can
+  // already be visible while the first update click would be lost (#2756).
+  await page
+    .locator('astro-island[component-export="A2uiPlayground"]:not([ssr])')
+    .waitFor({ state: 'attached' })
   await stage.getByText('Release 0.7.0 Gate').waitFor()
   const overflow = await page.evaluate(() => {
     const el = document.querySelector('[data-a2ui-playground]')
@@ -85,8 +90,8 @@ try {
   const approve = stage.getByRole('button', { name: 'Approve release' })
   assert.equal(await approve.isDisabled(), true)
   await playground.getByRole('button', { name: 'Simulate agent update' }).click()
-  assert.equal(await approve.isDisabled(), false)
   await stage.getByText('browser-audit: passed').waitFor()
+  assert.equal(await approve.isDisabled(), false)
   await approve.click()
   await playground.getByRole('button', { name: 'Events (1)' }).click()
   const eventText = await playground.locator('[data-a2ui-events]').textContent()
