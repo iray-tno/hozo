@@ -12,6 +12,10 @@ permissions:
 
 jobs:
   marker:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [upstream, hozo]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -19,28 +23,54 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/checkout@v5
+        if: matrix.target == 'upstream'
         with:
           repository: maplibre/maplibre-react-native
           ref: 3b81dc7ea3c7ffd20318e559d6692aa7caec8e8e # v11.5.2
           path: binding
           persist-credentials: false
       - uses: actions/setup-node@v5
+        if: matrix.target == 'upstream'
         with:
           node-version-file: binding/.nvmrc
           package-manager-cache: false
+      - uses: pnpm/action-setup@v5
+        if: matrix.target == 'hozo'
+      - uses: actions/setup-node@v5
+        if: matrix.target == 'hozo'
+        with:
+          node-version: 25
+          cache: pnpm
       - uses: actions/setup-java@v5
         with:
           distribution: zulu
-          java-version: 21
+          java-version: ${{ matrix.target == 'hozo' && '17' || '21' }}
       - name: Build the upstream React Native example with a marker-only entry
+        if: matrix.target == 'upstream'
         working-directory: binding
         run: |
           corepack enable
           yarn install --immutable
           # Only the shared examples workspace declares the MapLibre binding.
           cp ../scripts/maps-marker-android/index.jsx examples/shared/index.js
+          cp ../scripts/maps-marker-android/upstream.js examples/shared/marker-components.js
           cd examples/react-native-app/android
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.target == 'hozo'
+      - uses: Swatinem/rust-cache@v2
+        if: matrix.target == 'hozo'
+      - name: Build the same screen with Hozo in the Expo probe
+        if: matrix.target == 'hozo'
+        run: |
+          pnpm install --frozen-lockfile --filter @hozo/example-maps-native-probe...
+          pnpm --filter @hozo/compiler build:native
+          pnpm --filter @hozo/example-maps-native-probe... --if-present build
+          pnpm --filter @hozo/example-maps-native-probe prebuild:android
+          cp scripts/maps-marker-android/index.jsx examples/maps-native-probe/App.tsx
+          cp scripts/maps-marker-android/hozo.js examples/maps-native-probe/marker-components.js
+          cd examples/maps-native-probe/android
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon
       - name: Install the screenshot decoder outside the binding workspace
         run: npm install --prefix scripts/maps-marker-android --ignore-scripts --no-save --package-lock=false pngjs@7.0.0
       - name: Enable KVM
@@ -56,9 +86,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swangle -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
-          script: node scripts/maps-marker-android/measure.mjs
+          script: node scripts/maps-marker-android/measure.mjs ${{ matrix.target }}
       - if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: android-marker
+          name: android-marker-${{ matrix.target }}
           path: artifacts/android-marker

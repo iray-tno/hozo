@@ -6,6 +6,11 @@ import { PNG } from 'pngjs'
 import { findPin } from './pin.mjs'
 
 const output = 'artifacts/android-marker'
+const target = process.argv[2] ?? 'upstream'
+assert.ok(['upstream', 'hozo'].includes(target))
+const hozo = target === 'hozo'
+const project = hozo ? 'examples/maps-native-probe' : 'binding/examples/react-native-app'
+const app = hozo ? 'dev.hozo.mapsnativeprobe' : 'org.maplibre.reactnative.example'
 mkdirSync(output, { recursive: true })
 const save = (name, data) => writeFileSync(`${output}/${name}`, data)
 const adb = (...args) => execFileSync('adb', args, { timeout: 60000, maxBuffer: 16 * 1024 * 1024 })
@@ -20,12 +25,8 @@ function capture(name) {
 }
 
 try {
-  adb(
-    'install',
-    '-r',
-    'binding/examples/react-native-app/android/app/build/outputs/apk/release/app-release.apk',
-  )
-  shell('monkey', '-p', 'org.maplibre.reactnative.example', '1')
+  adb('install', '-r', `${project}/android/app/build/outputs/apk/release/app-release.apk`)
+  shell('monkey', '-p', app, '1')
   let tree
   let pin
   let projection
@@ -44,10 +45,13 @@ try {
   const size = projection[2]
   save('views.txt', shell('dumpsys', 'activity', 'top'))
   const results = {
+    target,
     anchor: pin,
     projected: projection.slice(0, 2),
     size,
-    named: tree.includes('Office pin'),
+    named: /(?:text|content-desc)="Office pin"/.test(tree),
+    listed: /(?:text|content-desc)="Office"/.test(tree),
+    mapNamed: /(?:text|content-desc)="Office map"/.test(tree),
     taps: [],
   }
   let before = []
