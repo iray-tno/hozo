@@ -61,16 +61,17 @@ feature's bounding box. `accessibilityListLabel` names the list.
 - **On Web**, the list is kept off screen until it holds keyboard focus. It is
   then shown over the map's corner.
 - **On Native**, the list is drawn transparent and takes no touches.
-  TalkBack and VoiceOver reach its entries after the map.
+  Its entries appear in the accessibility tree on Android and iOS.
+  Activation with TalkBack and VoiceOver still needs device testing.
 - **On Android, label every marker.** The binding's marker views are not in
   the accessibility tree, and a tap on one reaches only the map. The list is
   the only way a screen reader reaches a marker there
   ([measurement](../../docs/measurements/maps-android.md)).
-- **On iOS**, a press on a marker also reaches the map's `onPress`
-  ([#2742](https://github.com/iray-tno/hozo/issues/2742)), and the map's
-  `accessibilityLabel` is missing from the accessibility tree
-  ([#2743](https://github.com/iray-tno/hozo/issues/2743),
-  [measurement](../../docs/measurements/maps-ios.md)).
+- **On iOS**, pressing a marker does not trigger the map's `onPress`.
+  The marker button uses the child's `aria-label` or `accessibilityLabel`,
+  falling back to the marker's `accessibilityLabel`. The map's own label
+  appears once, separate from the marker button and the list entries
+  ([measurement](../../docs/measurements/maps-ios.md)).
 
 ## Request rules
 

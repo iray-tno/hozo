@@ -24,7 +24,7 @@ a map, and do presses, markers, popups, positions and request rules work?
 | `onDidFinishLoadingMap` and `onRegionDidChange` reach the app; a pan is reported as the user's | Holds |
 | A press on the polygon reaches the source's `onPress`, with the feature once, and the map's | Holds |
 | A press on the empty map reaches only the map's `onPress`, at the place pressed | Holds |
-| A press on the marker reaches the `Pressable` inside it and the `Marker`'s `onPress` | Holds, on a second press too. On Android it does not |
+| A press on the marker reaches the `Pressable` inside it and the `Marker`'s `onPress` | Holds. Both taps logged `pin pressable` and then `marker press office` once each |
 | A press on the marker does not reach the map's `onPress` | Holds on both presses after #2744 ([run](https://github.com/iray-tno/hozo/actions/runs/49130409707)) |
 | A press on the popup's button reaches it, and not the map | Holds |
 | The popup sits at its point after a resize, and after a pan | Holds: 7.7 pt above it for an 8 pt offset, with the point rounded to 1 pt |
@@ -33,14 +33,16 @@ a map, and do presses, markers, popups, positions and request rules work?
 
 ## The accessibility tree
 
-As `idb ui describe-all` reads it:
+The [simulator run for #2747](https://github.com/iray-tno/hozo/actions/runs/49182828730)
+read the tree with `idb ui describe-all`.
 
 | Check | Result |
 | --- | --- |
 | The list's entries: "Square", "Office" and "Your location" | Holds. They are in the tree although the map covers them |
 | The popup's button "Open square" | Holds |
-| The map's `accessibilityLabel` | Absent in #2745. The probe now requires exactly one copy, separate from the list (#2743) |
-| The annotation button, "Office pin" | Named after #2745 ([run](https://github.com/iray-tno/hozo/actions/runs/49130409707)). This does not establish that its nested `Pressable` is separately reachable. The probe also checks for unnamed elements at the map origin. |
+| The map's `accessibilityLabel` | Holds. The label appears exactly once, separate from the list |
+| The annotation button, "Office pin" | Holds. The button carries the pin label. This does not establish that its nested `Pressable` is separately reachable |
+| Every element has a label | Holds. The unlabelled element at the map origin in the [previous run](https://github.com/iray-tno/hozo/actions/runs/49130409707) is gone |
 
 ## Not measured
 
