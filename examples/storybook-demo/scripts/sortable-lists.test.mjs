@@ -90,6 +90,10 @@ test('a row moves to another list by pointer and by key, and the focus goes with
     assert.match(await spoken(), /A2 moved from List a to List b, position 3 of 3/)
     const at = await page.locator('[popover]').boundingBox()
     assert.deepEqual([at.x, at.y], [120, 80], 'at the end, where there is no row')
+    const ring = await page
+      .locator('[popover] button')
+      .evaluate((node) => getComputedStyle(node).outlineStyle)
+    assert.notEqual(ring, 'none', 'the copy shows where the keys go')
     await page.keyboard.press('ArrowUp')
     await page.keyboard.press('ArrowUp')
     await page.keyboard.press('Space')

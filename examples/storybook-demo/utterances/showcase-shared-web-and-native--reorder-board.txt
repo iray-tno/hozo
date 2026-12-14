@@ -1,0 +1,48 @@
+heading, Article board, level 2
+To do
+list, To do
+listitem, level 1, position 1, set size 4
+sortable, Move Plan, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+Plan
+end of sortable, Move Plan, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+end of listitem, level 1, position 1, set size 4
+listitem, level 1, position 2, set size 4
+sortable, Move Draft, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+Draft
+end of sortable, Move Draft, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+end of listitem, level 1, position 2, set size 4
+listitem, level 1, position 3, set size 4
+sortable, Move Review, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+Review
+end of sortable, Move Review, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+end of listitem, level 1, position 3, set size 4
+listitem, level 1, position 4, set size 4
+sortable, Move Ship, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+Ship
+end of sortable, Move Ship, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+end of listitem, level 1, position 4, set size 4
+end of list, To do
+Doing
+list, Doing
+listitem, level 1, position 1, set size 2
+sortable, Move Write, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+Write
+end of sortable, Move Write, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+end of listitem, level 1, position 1, set size 2
+listitem, level 1, position 2, set size 2
+sortable, Move Test, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+Test
+end of sortable, Move Test, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to move to another list., not pressed
+end of listitem, level 1, position 2, set size 2
+end of list, Doing
+Done
+list, Done
+To do
+:
+Plan, Draft, Review, Ship
+Doing
+:
+Write, Test
+Done
+:
+nothing

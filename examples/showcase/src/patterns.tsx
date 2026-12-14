@@ -1,4 +1,12 @@
-import { Checkbox, Dialog, SortableHandle, SortableList, Switch, Tabs } from '@hozo/patterns'
+import {
+  Checkbox,
+  Dialog,
+  SortableHandle,
+  SortableList,
+  SortableScope,
+  Switch,
+  Tabs,
+} from '@hozo/patterns'
 import { Button, Pressable, ScrollView, Text, View } from '@hozo/primitives'
 import { Heading, Paragraph } from '@hozo/typography'
 import { type ComponentRef, useRef, useState } from 'react'
@@ -211,6 +219,104 @@ export function SortableScrollDemo() {
       <Text className="text-sm text-slate-700">
         First: {tasks[0]}, last: {tasks.at(-1)}
       </Text>
+    </View>
+  )
+}
+
+const COLUMNS = [
+  { id: 'todo', name: 'To do' },
+  { id: 'doing', name: 'Doing' },
+  { id: 'done', name: 'Done' },
+]
+const CARDS: Record<string, string[]> = {
+  todo: ['Plan', 'Draft', 'Review', 'Ship'],
+  doing: ['Write', 'Test'],
+  done: [],
+}
+
+/** A column scrolls by itself, so a card has to leave its box to get to the next. */
+function BoardColumn({
+  id,
+  name,
+  cards,
+  onReorder,
+}: {
+  id: string
+  name: string
+  cards: string[]
+  onReorder: (from: number, to: number) => void
+}) {
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
+  return (
+    <View className="min-w-24 flex-1 gap-2 rounded-lg bg-slate-100 p-1">
+      <Text className="text-sm font-semibold text-slate-700">{name}</Text>
+      <ScrollView ref={scroller} style={{ height: 260 }}>
+        <SortableList
+          id={id}
+          items={cards}
+          keyExtractor={(card) => card}
+          itemLabel={(card) => card}
+          accessibilityLabel={name}
+          scrollRef={scroller}
+          onReorder={({ from, to }) => onReorder(from, to)}
+          renderItem={({ item, dragging }) => (
+            <SortableHandle accessibilityLabel={`Move ${item}`} className="w-full pb-2">
+              <View
+                className="w-full rounded-lg border border-slate-200 px-1 py-3"
+                style={{ backgroundColor: dragging ? '#eef2ff' : '#ffffff' }}
+              >
+                <Text className="text-sm text-slate-900">{item}</Text>
+              </View>
+            </SortableHandle>
+          )}
+        />
+      </ScrollView>
+    </View>
+  )
+}
+
+const insert = (cards: string[], index: number, card: string) => [
+  ...cards.slice(0, index),
+  card,
+  ...cards.slice(index),
+]
+
+/** Cards that move between columns, one of them empty. */
+export function SortableBoardDemo() {
+  const [board, setBoard] = useState(CARDS)
+  return (
+    <View className="w-full max-w-lg gap-4 rounded-2xl bg-white p-6">
+      <Heading level={2} className="text-xl font-bold text-slate-900">
+        Article board
+      </Heading>
+      <SortableScope
+        onMove={({ key, from, to }) =>
+          setBoard((current) => ({
+            ...current,
+            [from.list]: (current[from.list] ?? []).filter((card) => card !== key),
+            [to.list]: insert(current[to.list] ?? [], to.index, key),
+          }))
+        }
+      >
+        <View className="w-full flex-row gap-2">
+          {COLUMNS.map(({ id, name }) => (
+            <BoardColumn
+              key={id}
+              id={id}
+              name={name}
+              cards={board[id] ?? []}
+              onReorder={(from, to) =>
+                setBoard((current) => ({ ...current, [id]: move(current[id] ?? [], from, to) }))
+              }
+            />
+          ))}
+        </View>
+      </SortableScope>
+      {COLUMNS.map(({ id, name }) => (
+        <Text key={id} className="text-sm text-slate-700">
+          {name}: {board[id]?.join(', ') || 'nothing'}
+        </Text>
+      ))}
     </View>
   )
 }

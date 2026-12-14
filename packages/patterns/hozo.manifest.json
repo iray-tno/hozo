@@ -315,6 +315,10 @@
       "owners": []
     },
     {
+      "name": "SortableScope",
+      "owners": []
+    },
+    {
       "name": "Splitter",
       "owners": [
         "Splitter.root"

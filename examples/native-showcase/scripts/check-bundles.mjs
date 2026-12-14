@@ -62,6 +62,7 @@ for (const platform of ['android', 'ios']) {
         'Backlog',
         'Home screen',
         'Saved cities',
+        'Article board',
         'Add one',
         'Save profile',
         'SVG/Shared filters',

@@ -13,11 +13,15 @@
 // - A screen reader reaches a move through the handle's accessibility
 //   actions ("Move up", "Move to top", ...), not a key: TalkBack and
 //   VoiceOver list them in their actions menu, and a phone has no Space key.
+//
+// In a SortableScope the drag covers the scope's other lists as well; see
+// sortable-scope.native.tsx for how they are found and where the row is drawn.
 
 import {
   hozoTextChildren,
   moveItem,
   type SortableActive,
+  type SortableInsertion,
   type SortableLayout,
   type SortablePoint,
   type SortableRect,
@@ -26,12 +30,17 @@ import {
   sortableActionTarget,
   sortableAnnouncement,
   sortableDropIndex,
+  sortableInsertIndex,
+  sortableInsertion,
+  sortableListAction,
+  sortableListActionTarget,
+  sortableListAnnouncement,
   sortableOffsets,
   sortableReorder,
   useAnnounce,
   useHozoMessage,
 } from '@hozo/behaviors'
-import { useDrag1D } from '@hozo/behaviors/native'
+import { moveAccessibilityFocus, useDrag1D } from '@hozo/behaviors/native'
 import { useHozoEnvironment } from '@hozo/engine/generated/environment'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
@@ -43,6 +52,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -51,16 +61,22 @@ import {
   Animated,
   Easing,
   type StyleProp,
+  StyleSheet,
   View,
   type ViewStyle,
 } from 'react-native'
 import {
-  type DragScroll,
-  measureForDrag,
-  type ScrollHost,
-  scrollOffsetForDrag,
-  type ViewHost,
-} from './sortable-scroll.native.ts'
+  type Arrival,
+  cornerOf,
+  layerCorner,
+  type ScopedList,
+  SortableScopeContext,
+  type Spot,
+  type Survey,
+  spotUnder,
+  surveyLists,
+} from './sortable-scope.native.tsx'
+import { type ScrollHost, scrollOffsetForDrag, type ViewHost } from './sortable-scroll.native.ts'
 
 export interface SortableListRenderInfo<T> {
   item: T
@@ -70,6 +86,8 @@ export interface SortableListRenderInfo<T> {
 }
 
 export interface SortableListProps<T> {
+  /** Names the list to its `SortableScope`, which needs it; unused outside one. */
+  id?: string
   items: readonly T[]
   keyExtractor: (item: T, index: number) => string
   /** Names a row in what is announced: "{label} moved to position 3 of 7". */
@@ -113,6 +131,11 @@ interface RowContext {
   index: number
   count: number
   layout: SortableLayout
+  /** A drag goes across the list as well as along it. */
+  bothWays: boolean
+  /** The other lists of the scope that take rows. */
+  others: { id: string; label: string }[]
+  handleRef: (handle: ViewHost | null) => void
   lifted: boolean
   disabled: boolean
   begin: (handle: ViewHost | null) => boolean
@@ -137,29 +160,62 @@ interface Lift extends SortableActive {
   keys: string[]
   /** Their laid-out boxes then, in that order. */
   rects: SortableRect[]
+  /** The other list it is over, if it is. */
+  away?: { list: ScopedList; index: number; room: SortableInsertion }
 }
 
 /** A drop the app has been told about, waiting for the order it renders next. */
 interface Pending {
   order: string[]
-  lift: Lift
-  /** Where each row was drawn when it was dropped, by key. */
-  drawn: Map<string, SortablePoint>
+  /** How far from its new place each row was drawn when it was dropped, by key. */
+  starts: Map<string, SortablePoint>
+  /** The row to move the screen reader to. */
+  focus?: string
 }
 
-/** A drag in a scroll view, from when it has been measured. */
-interface Scrolling extends DragScroll {
-  /** The offset when the row was picked up. */
-  from: number
-  /** Where the finger went down along the axis, in window coordinates. */
-  finger: number
-  frame: number
+/** A drag whose surroundings are being, or have been, measured. */
+interface Drag extends Survey {
+  /** Where the finger went down, in window coordinates. */
+  finger?: SortablePoint
+  /** The lifted row's place in the scope's layer, once it is drawn there. */
+  copy?: Animated.ValueXY
+  frame?: number
 }
+
+const add = (a: SortablePoint, b: SortablePoint) => ({ x: a.x + b.x, y: a.y + b.y })
+const minus = (a: SortablePoint, b: SortablePoint) => ({ x: a.x - b.x, y: a.y - b.y })
+
+/** A copy of a row is only looked at. */
+const COPY = {
+  begin: () => false,
+  drag: () => {},
+  end: () => {},
+  cancel: () => {},
+  act: () => {},
+  handleRef: () => {},
+  others: [],
+}
+
+const numberOf = (...values: unknown[]) =>
+  values.find((value): value is number => typeof value === 'number') ?? 0
 
 const sameOrder = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((key, index) => key === b[index])
 
+/** A lifted row as another list sees it. */
+const incomingFrom = ({ rects, from }: Lift, to: ScopedList, layout: SortableLayout) => {
+  const { width, height } = rects[from] ?? NO_BOX
+  const [first = NO_BOX, second] = rects
+  const gap = !second
+    ? 0
+    : layout === 'vertical'
+      ? second.y - first.y - first.height
+      : Math.max(0, Math.abs(second.x - first.x) - first.width)
+  return { width, height, gap, start: to.start() }
+}
+
 export function SortableList<T>({
+  id,
   items,
   keyExtractor,
   itemLabel,
@@ -178,6 +234,10 @@ export function SortableList<T>({
   const message = useHozoMessage()
   const announce = useAnnounce()
   const reduceMotion = useHozoEnvironment('motion-reduce')
+  const scope = useContext(SortableScopeContext)
+  if (scope && id === undefined) {
+    throw new Error('A SortableList in a SortableScope needs an id')
+  }
   const keys = items.map(keyExtractor)
   const boxes = useRef(new Map<string, SortableRect>())
   const shifts = useRef(new Map<string, Animated.ValueXY>())
@@ -189,11 +249,37 @@ export function SortableList<T>({
   const list = useRef<ViewHost>(null)
   /** How far the finger has moved since the row was picked up. */
   const moved = useRef(HOME)
-  const scrolling = useRef<Scrolling>(undefined)
+  const dragging = useRef<Drag>(undefined)
+  const handles = useRef(new Map<string, ViewHost>())
   const [active, setActive] = useState<string>()
+  /** The lifted row is drawn in the scope's layer, not here. */
+  const [inLayer, setInLayer] = useState(false)
+  // Renders again after a drop the app did nothing with.
+  const [, settle] = useState({})
 
-  const live = useRef({ items, keys, onReorder, itemLabel, reduceMotion, layout })
-  live.current = { items, keys, onReorder, itemLabel, reduceMotion, layout }
+  const rootLook = [className ? hozoClasses(className) : undefined, hozoAuthoredStyle(style)]
+  const rowLook = [
+    itemClassName ? hozoClasses(itemClassName) : undefined,
+    hozoAuthoredStyle(itemStyle),
+  ]
+  const label = accessibilityLabel ?? id ?? ''
+  const props = {
+    id,
+    items,
+    keys,
+    renderItem,
+    onReorder,
+    itemLabel,
+    reduceMotion,
+    layout,
+    disabled,
+    label,
+    scope,
+    rootLook,
+    rowLook,
+  }
+  const live = useRef(props)
+  live.current = props
 
   const shiftOf = useCallback((key: string) => {
     let value = shifts.current.get(key)
@@ -247,82 +333,254 @@ export function SortableList<T>({
     [announce, message],
   )
 
-  const measure = useCallback((key: string, from: number, via: SortableActive['via']): Lift => {
-    const keys = [...live.current.keys]
+  const rectsOf = useCallback(
+    (keys: readonly string[]) => keys.map((row) => boxes.current.get(row) ?? NO_BOX),
+    [],
+  )
+
+  const measure = useCallback(
+    (key: string, from: number, via: SortableActive['via']): Lift => {
+      const keys = [...live.current.keys]
+      return { key, from, to: from, via, keys, rects: rectsOf(keys) }
+    },
+    [rectsOf],
+  )
+
+  /**
+   * Be ready for the order a drop leads to. `offsets` says where each row's
+   * new place is from where it is laid out now, so what is left of its shift
+   * is how far it is drawn from there.
+   */
+  const expectOrder = useCallback(
+    (order: string[], rows: readonly string[], offsets: readonly SortablePoint[]) => {
+      const starts = new Map<string, SortablePoint>()
+      rows.forEach((key, index) => {
+        starts.set(key, minus(targets.current.get(key) ?? HOME, offsets[index] ?? HOME))
+      })
+      pending.current = { order, starts }
+      settle({})
+      return pending.current
+    },
+    [],
+  )
+
+  // This list, as the others in its scope see it.
+  const self = useMemo((): ScopedList => {
+    const now = () => live.current
     return {
-      key,
-      from,
-      to: from,
-      via,
-      keys,
-      rects: keys.map((row) => boxes.current.get(row) ?? NO_BOX),
+      id: () => now().id ?? '',
+      label: () => now().label,
+      layout: () => now().layout,
+      disabled: () => now().disabled,
+      host: () => list.current,
+      scroller: () => scrollRef?.current,
+      rects: () => rectsOf(now().keys),
+      start: () => {
+        const look = StyleSheet.flatten(now().rootLook) as Record<string, unknown>
+        return {
+          x: numberOf(look.paddingLeft, look.paddingHorizontal, look.padding),
+          y: numberOf(look.paddingTop, look.paddingVertical, look.padding),
+        }
+      },
+      makeRoom: (room) => {
+        now().keys.forEach((key, index) => {
+          slide(key, room?.offsets[index] ?? HOME)
+        })
+      },
+      expect: ({ key, index, room, drawn, focus }: Arrival) => {
+        const { keys } = now()
+        const drop = expectOrder(
+          [...keys.slice(0, index), key, ...keys.slice(index)],
+          keys,
+          room.offsets,
+        )
+        const start = drawn ? minus(drawn, room.place) : HOME
+        drop.starts.set(key, start)
+        if (focus) drop.focus = key
+        // Set before it is mounted, so that its first frame is already there.
+        shiftOf(key).setValue(start)
+      },
     }
+  }, [expectOrder, rectsOf, scrollRef, shiftOf, slide])
+  const join = scope?.join
+  const changed = scope?.changed
+  useEffect(() => join?.(self), [join, self])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what the other lists' actions say
+  useEffect(() => changed?.(), [changed, label, disabled])
+
+  /** Put a lifted row's copy in the scope's layer, as soon as it can be placed. */
+  const drawCopy = useCallback((current: Lift, drag: Drag, at: SortablePoint) => {
+    const { scope, layout, items, keys, renderItem, rowLook } = live.current
+    if (!scope || !drag.layer) return
+    const corner = minus(at, layerCorner(drag.layer))
+    if (drag.copy) {
+      drag.copy.setValue(corner)
+      return
+    }
+    const item = items[current.from]
+    const rect = current.rects[current.from]
+    if (item === undefined || !rect) return
+    drag.copy = new Animated.ValueXY(corner)
+    const row: RowContext = {
+      ...COPY,
+      index: current.from,
+      count: keys.length,
+      layout,
+      bothWays: true,
+      lifted: true,
+      disabled: false,
+    }
+    scope.draw(
+      <Animated.View
+        style={[
+          rowLook,
+          {
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            width: rect.width,
+            height: rect.height,
+            marginLeft: 0,
+            marginStart: 0,
+            marginTop: 0,
+            transform: drag.copy.getTranslateTransform(),
+          },
+        ]}
+      >
+        <SortableRowContext.Provider value={row}>
+          {renderItem({ item, index: current.from, dragging: true })}
+        </SortableRowContext.Provider>
+      </Animated.View>,
+    )
+    setInLayer(true)
   }, [])
 
-  /** Put the row where the finger is over the list, scrolled or not. */
+  /** Slide the rows other than the lifted one to where `to` puts them. */
+  const closeUp = useCallback(
+    ({ key, keys, rects, from }: Lift, to: number) => {
+      const offsets = sortableOffsets(rects, from, to, live.current.layout)
+      keys.forEach((other, at) => {
+        if (other !== key) slide(other, offsets[at] ?? HOME)
+      })
+    },
+    [slide],
+  )
+
+  /** Follow the finger to another list; false while it is over this one. */
+  const placeAway = useCallback(
+    (current: Lift, drag: Drag, at: SortablePoint, own: Spot) => {
+      const over = drag.finger && spotUnder(drag, self, add(drag.finger, moved.current))
+      const row = current.rects[current.from]
+      if (!over || over === own || !row) return false
+      const corner = cornerOf(over)
+      const rects = over.list.rects()
+      const incoming = incomingFrom(current, over.list, live.current.layout)
+      const centre = {
+        x: at.x + row.width / 2 - corner.x,
+        y: at.y + row.height / 2 - corner.y,
+      }
+      const index = sortableInsertIndex(rects, centre, incoming, over.list.layout())
+      const before = current.away
+      if (before?.list === over.list && before.index === index) return true
+      if (before && before.list !== over.list) before.list.makeRoom(undefined)
+      const room = sortableInsertion(rects, index, incoming, over.list.layout())
+      over.list.makeRoom(room)
+      if (!before) closeUp(current, current.keys.length - 1)
+      current.away = { list: over.list, index, room }
+      return true
+    },
+    [closeUp, self],
+  )
+
+  /** Put the row where the finger is over the lists, scrolled or not. */
   const place = useCallback(() => {
     const current = lift.current
+    const drag = dragging.current
     if (!current) return
-    const scroll = scrolling.current
-    const { layout } = live.current
-    const scrolled = scroll ? scroll.offset - scroll.from : 0
-    // A line has one way to go: a hand that strays across it moves nothing.
+    const { layout, scope } = live.current
+    const own = drag?.spots.find((spot) => spot.list === self)
+    const scrolled = own ? minus(own.box, cornerOf(own)) : HOME
+    // A line has one way to go: a hand that strays across it moves nothing,
+    // unless there is another list to stray to.
     const delta = {
-      x: layout === 'vertical' ? 0 : moved.current.x + (layout === 'horizontal' ? scrolled : 0),
-      y: layout === 'horizontal' ? 0 : moved.current.y + scrolled,
+      x: !scope && layout === 'vertical' ? 0 : moved.current.x + scrolled.x,
+      y: !scope && layout === 'horizontal' ? 0 : moved.current.y + scrolled.y,
     }
     follow(current.key, delta)
+    if (scope && drag && own) {
+      const at = add(add(own.box, current.rects[current.from] ?? HOME), moved.current)
+      drawCopy(current, drag, at)
+      if (placeAway(current, drag, at, own)) return
+    }
     const to = sortableDropIndex(current.rects, current.from, delta, layout)
-    if (to === current.to) return
+    const back = current.away
+    if (to === current.to && !back) return
+    back?.list.makeRoom(undefined)
+    current.away = undefined
     current.to = to
-    const offsets = sortableOffsets(current.rects, current.from, to, layout)
-    current.keys.forEach((other, at) => {
-      if (other !== current.key) slide(other, offsets[at] ?? HOME)
-    })
-  }, [follow, slide])
+    closeUp(current, to)
+  }, [closeUp, drawCopy, follow, placeAway, self])
 
   const release = useCallback(() => {
-    if (scrolling.current) cancelAnimationFrame(scrolling.current.frame)
-    scrolling.current = undefined
+    const drag = dragging.current
+    dragging.current = undefined
+    if (drag?.frame !== undefined) cancelAnimationFrame(drag.frame)
+    if (drag?.copy) {
+      live.current.scope?.draw(null)
+      setInLayer(false)
+    }
   }, [])
   useEffect(() => release, [release])
 
   const grab = useCallback(
-    (current: Lift, handle: ViewHost | null) => {
-      const scroller = scrollRef?.current
-      if (!list.current || !handle || !scroller) return
-      const axis = live.current.layout === 'horizontal' ? 'x' : 'y'
+    (handle: ViewHost | null) => {
+      const { scope } = live.current
+      if (!handle || (!scope && !scrollRef?.current)) return
+      const drag: Drag = { spots: [] }
+      dragging.current = drag
+      // The row may have been let go, or another lifted, while measuring.
+      const known = () => {
+        if (dragging.current === drag) place()
+      }
       handle.measureInWindow((x, y, width, height) => {
-        if (!list.current) return
-        measureForDrag(list.current, scroller, axis, (measured) => {
-          // The row may have been let go, or another lifted, while measuring.
-          if (lift.current !== current) return
-          let last = performance.now()
-          const tick = (now: number) => {
-            const scroll = scrolling.current
-            if (!scroll) return
-            // A frame that was late does not jump.
-            const elapsed = Math.min(Math.max(now - last, 0), 50)
-            last = now
-            const distance = moved.current[axis]
-            const offset = scrollOffsetForDrag(scroll, scroll.finger + distance, distance, elapsed)
-            if (offset !== scroll.offset) {
-              scroll.offset = offset
-              scroller.scrollTo({ [axis]: offset, animated: false })
-              place()
-            }
-            scroll.frame = requestAnimationFrame(tick)
-          }
-          scrolling.current = {
-            ...measured,
-            from: measured.offset,
-            finger: axis === 'y' ? y + height / 2 : x + width / 2,
-            frame: requestAnimationFrame(tick),
-          }
+        drag.finger = { x: x + width / 2, y: y + height / 2 }
+        known()
+      })
+      const survey = surveyLists(scope?.lists ?? [self], scope?.layer.current, () => {
+        // Runs while `surveyLists` does, where measuring answers at once.
+        queueMicrotask(() => {
+          Object.assign(drag, survey)
+          known()
         })
       })
+      let last = performance.now()
+      const tick = (now: number) => {
+        if (dragging.current !== drag) return
+        // A frame that was late does not jump.
+        const elapsed = Math.min(Math.max(now - last, 0), 50)
+        last = now
+        const over = lift.current?.away?.list ?? self
+        const scroll = drag.spots.find((spot) => spot.list === over)?.scroll
+        if (scroll && drag.finger) {
+          const { host, measured, state } = scroll
+          const distance = moved.current[state.axis]
+          const offset = scrollOffsetForDrag(
+            { ...measured, offset: state.offset },
+            drag.finger[state.axis] + distance,
+            distance,
+            elapsed,
+          )
+          if (offset !== state.offset) {
+            state.offset = offset
+            host.scrollTo({ [state.axis]: offset, animated: false })
+            place()
+          }
+        }
+        drag.frame = requestAnimationFrame(tick)
+      }
+      drag.frame = requestAnimationFrame(tick)
     },
-    [place, scrollRef],
+    [place, scrollRef, self],
   )
 
   const home = useCallback(() => {
@@ -339,21 +597,50 @@ export function SortableList<T>({
         home()
         return undefined
       }
-      const drawn = new Map<string, SortablePoint>()
-      current.keys.forEach((key, index) => {
-        const rect = current.rects[index] ?? NO_BOX
-        const target = targets.current.get(key) ?? HOME
-        drawn.set(key, { x: rect.x + target.x, y: rect.y + target.y })
-      })
-      pending.current = {
-        order: moveItem(current.keys, current.from, current.to),
-        lift: current,
-        drawn,
-      }
+      const { keys, rects, from, to } = current
+      expectOrder(
+        moveItem(keys, from, to),
+        keys,
+        sortableOffsets(rects, from, to, live.current.layout),
+      )
       live.current.onReorder(reorder)
       return reorder
     },
-    [home],
+    [expectOrder, home],
+  )
+
+  /** Drop in another list, which takes the row as it is drawn now. */
+  const commitAway = useCallback(
+    (current: Lift, arrival: Omit<Arrival, 'key'> & { list: ScopedList }) => {
+      const { key, keys, rects, from, via } = current
+      const { list: target, ...rest } = arrival
+      const { scope, items, itemLabel, layout, label, id } = live.current
+      const item = items[from]
+      lift.current = undefined
+      setActive(undefined)
+      if (!scope || item === undefined) return
+      const said = sortableListAnnouncement(
+        via === 'pointer' ? 'dropped' : 'moved',
+        itemLabel(item),
+        { from: label, to: target.label() },
+        rest.index,
+        target.rects().length + 1,
+      )
+      const last = keys.length - 1
+      expectOrder(
+        keys.filter((other) => other !== key),
+        keys,
+        sortableOffsets(rects, from, last, layout),
+      )
+      target.expect({ key, ...rest })
+      scope.move({
+        key,
+        from: { list: id ?? '', index: from },
+        to: { list: target.id(), index: rest.index },
+      })
+      announce(message(said.key, said.params))
+    },
+    [announce, expectOrder, message],
   )
 
   // After a drop: if the app took the new order, every row is now laid out
@@ -363,26 +650,25 @@ export function SortableList<T>({
     const drop = pending.current
     if (!drop) return
     pending.current = undefined
-    if (!sameOrder(keys, drop.order)) {
-      home()
-      return
+    const arrived = sameOrder(keys, drop.order)
+    if (arrived) for (const key of keys) slide(key, HOME, drop.starts.get(key))
+    else home()
+    // Rows that are gone, or that never came, leave nothing behind: one that
+    // comes back later starts afresh.
+    for (const key of shifts.current.keys()) {
+      if (keys.includes(key)) continue
+      shifts.current.delete(key)
+      targets.current.delete(key)
+      boxes.current.delete(key)
     }
-    const { rects, from, to } = drop.lift
-    const offsets = sortableOffsets(rects, from, to, layout)
-    drop.lift.keys.forEach((key, index) => {
-      const rect = rects[index] ?? NO_BOX
-      const offset = offsets[index] ?? HOME
-      const laidOut = { x: rect.x + offset.x, y: rect.y + offset.y }
-      const drawn = drop.drawn.get(key) ?? laidOut
-      slide(key, HOME, { x: drawn.x - laidOut.x, y: drawn.y - laidOut.y })
-    })
+    const handle = arrived && drop.focus !== undefined && handles.current.get(drop.focus)
+    if (handle) requestAnimationFrame(() => moveAccessibilityFocus(handle))
   })
 
-  const rootLook = [className ? hozoClasses(className) : undefined, hozoAuthoredStyle(style)]
-  const rowLook = [
-    itemClassName ? hozoClasses(itemClassName) : undefined,
-    hozoAuthoredStyle(itemStyle),
-  ]
+  const others =
+    scope?.lists
+      .filter((other) => other !== self && !other.disabled())
+      .map((other) => ({ id: other.id(), label: other.label() })) ?? []
 
   return (
     <View
@@ -398,6 +684,12 @@ export function SortableList<T>({
           index,
           count: keys.length,
           layout,
+          bothWays: scope !== null || layout !== 'vertical',
+          others,
+          handleRef: (handle) => {
+            if (handle) handles.current.set(key, handle)
+            else handles.current.delete(key)
+          },
           lifted: isActive,
           disabled: disabled || isDisabled?.(item) === true,
           begin: (handle) => {
@@ -405,7 +697,7 @@ export function SortableList<T>({
             moved.current = HOME
             lift.current = measure(key, index, 'pointer')
             setActive(key)
-            grab(lift.current, handle)
+            grab(handle)
             return true
           },
           drag: (delta) => {
@@ -416,11 +708,20 @@ export function SortableList<T>({
           end: () => {
             const current = lift.current
             if (current?.key !== key) return
+            const { away } = current
+            const drag = dragging.current
+            const over = away && drag?.spots.find((spot) => spot.list === away.list)
+            const own = drag?.spots.find((spot) => spot.list === self)
             release()
-            if (commit(current)) say('dropped', key, current.to)
+            if (away && over && own) {
+              const at = add(add(own.box, current.rects[current.from] ?? HOME), moved.current)
+              commitAway(current, { ...away, drawn: minus(at, cornerOf(over)) })
+            } else if (commit(current)) say('dropped', key, current.to)
           },
           cancel: () => {
-            if (lift.current?.key !== key) return
+            const current = lift.current
+            if (current?.key !== key) return
+            current.away?.list.makeRoom(undefined)
             release()
             lift.current = undefined
             setActive(undefined)
@@ -428,6 +729,18 @@ export function SortableList<T>({
           },
           act: (name) => {
             if (lift.current) return
+            const target = sortableListActionTarget(name)
+            if (target !== undefined) {
+              const over = scope?.lists.find((other) => other.id() === target)
+              if (!over) return
+              const current = measure(key, index, 'keyboard')
+              const rects = over.rects()
+              const at = Math.min(index, rects.length)
+              const incoming = incomingFrom(current, over, layout)
+              const room = sortableInsertion(rects, at, incoming, over.layout())
+              commitAway(current, { list: over, index: at, room, focus: true })
+              return
+            }
             const count = live.current.keys.length
             const to = sortableActionTarget(name, index, count)
             if (to === index) return
@@ -448,6 +761,8 @@ export function SortableList<T>({
               rowLook,
               {
                 zIndex: isActive ? 1 : 0,
+                // Its copy shows; this keeps the finger.
+                opacity: isActive && inLayer ? 0 : undefined,
                 transform: shiftOf(key).getTranslateTransform(),
               },
             ]}
@@ -477,7 +792,7 @@ export function SortableHandle({
     // One axis and what crosses it, for every layout: `axis: 'x'` would
     // count from the right in right-to-left text, and rows have rectangles.
     axis: 'y',
-    reportCross: row.layout !== 'vertical',
+    reportCross: row.bothWays,
     disabled: row.disabled,
     canStart: () => row.begin(host.current),
     onMove: (y, { cross: x = 0 }) => row.drag({ x, y }),
@@ -486,13 +801,22 @@ export function SortableHandle({
   })
   const actions = row.disabled
     ? []
-    : sortableActions(row.index, row.count, row.layout).map(({ name, label }) => ({
-        name,
-        label: message(label),
-      }))
+    : [
+        ...sortableActions(row.index, row.count, row.layout).map(({ name, label }) => ({
+          name,
+          label: message(label),
+        })),
+        ...row.others.map((list) => {
+          const { name, label } = sortableListAction(list.id)
+          return { name, label: message(label, { list: list.label }) }
+        }),
+      ]
   return (
     <View
-      ref={host}
+      ref={(node) => {
+        host.current = node
+        row.handleRef(node)
+      }}
       accessible
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}

@@ -322,6 +322,29 @@ async function fullShowcase() {
   screenshot('20-row')
   record('a horizontal list scrolls sideways during a drag')
 
+  // Each column is a ScrollView of its own, and the last one is empty.
+  await story('patterns-shared-showcase--reorder-board', 'Move Plan')
+  const card = await waitFor(label('Move Plan'), 'first card')
+  const write = await waitFor(label('Move Write'), 'first card of the second column')
+  const test = await waitFor(label('Move Test'), 'second card of the second column')
+  const row = between(write, test)[1]
+  try {
+    // A little above the second card: past the first one's middle.
+    await drag(card, [between(card, write)[0], row - 8])
+    await waitFor(label('Doing: Write, Plan, Test'), 'a card lands between two of another column')
+    // As far again, and low in a column with nothing in it.
+    const held = await waitFor(label('Move Write'), 'the card to take to the empty column')
+    await drag(held, [between(card, write)[0], 2 * row])
+    await waitFor(label('Done: Write'), 'an empty column takes a card')
+    await waitFor(label('Doing: Plan, Test'), 'and the column it left closes up')
+    await waitFor(label('To do: Draft, Review, Ship'), 'and so does the first')
+  } catch (error) {
+    screenshot('21-board-failed')
+    throw error
+  }
+  screenshot('21-board')
+  record('a card is dragged to another scrolling column and to an empty one')
+
   const videoDriver = {
     story,
     waitFor: (text) => waitFor(label(text), `video control: ${text}`),

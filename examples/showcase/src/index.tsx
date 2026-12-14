@@ -9,6 +9,7 @@ export {
   DialogDemo,
   PathEditorDemo,
   PreferencesDemo,
+  SortableBoardDemo,
   SortableDemo,
   SortableGridDemo,
   SortableRowDemo,
