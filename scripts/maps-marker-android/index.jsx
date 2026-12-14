@@ -1,7 +1,8 @@
-// Replaces examples/shared/index.js in maplibre-react-native v11.5.2.
-import { Camera, Map as MapView, Marker } from '@maplibre/maplibre-react-native'
+// The workflow supplies the component imports in each app's workspace.
+
 import { useRef, useState } from 'react'
 import { PixelRatio, Pressable, Text, View } from 'react-native'
+import { Camera, Map as MapView, Marker, mapLabels, markerLabels } from './marker-components'
 
 const style = {
   version: 8,
@@ -30,6 +31,7 @@ export function App() {
       </Text>
       <View ref={box} collapsable={false} style={{ flex: 1 }}>
         <MapView
+          {...mapLabels}
           ref={map}
           style={{ flex: 1 }}
           mapStyle={style}
@@ -37,7 +39,13 @@ export function App() {
           onPress={() => log('map')}
         >
           <Camera initialViewState={{ center: [0, 0], zoom: 2 }} />
-          <Marker id="office" lngLat={office} anchor="bottom" onPress={() => log('marker')}>
+          <Marker
+            {...markerLabels}
+            id="office"
+            lngLat={office}
+            anchor="bottom"
+            onPress={() => log('marker')}
+          >
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Office pin"
@@ -50,3 +58,5 @@ export function App() {
     </View>
   )
 }
+
+export default App
