@@ -224,26 +224,28 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
   // The source and its layer were added, in that order, once. `load` fires
   // before the children's effects add them and before their tiles are drawn,
   // so wait for the feature to be drawn (#2627 failed once on CI without it).
-  await page.waitForFunction(
-    () =>
-      window.mapRef.current
-        .queryRenderedFeatures(undefined, { layers: ['shape-fill'] })
-        .then((fs) => fs.length > 0),
-    null,
+  // Tiles can change between the wait and a second query (#2748). Assert
+  // the actual nonempty sample and also wait for the tile under the click.
+  const canvas = await page.locator('canvas').boundingBox()
+  const point = [canvas.width / 2, canvas.height / 2 + 30]
+  const drawn = await page.waitForFunction(
+    async (at) => {
+      const map = window.mapRef.current
+      const options = { layers: ['shape-fill'] }
+      const [all, hit] = await Promise.all([
+        map.queryRenderedFeatures(undefined, options),
+        map.queryRenderedFeatures(at, options),
+      ])
+      return all.length && hit.length && all.map((feature) => feature.properties.name)
+    },
+    point,
     { timeout: 30000 },
   )
-  assert.deepEqual(
-    await page.evaluate(() =>
-      window.mapRef.current
-        .queryRenderedFeatures(undefined, { layers: ['shape-fill'] })
-        .then((fs) => fs.map((f) => f.properties.name)),
-    ),
-    ['Square'],
-  )
+  assert.deepEqual(await drawn.jsonValue(), ['Square'])
+  await drawn.dispose()
 
   // A press on the square reaches the source with the feature, and the map.
-  const canvas = await page.locator('canvas').boundingBox()
-  const middle = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 + 30 }
+  const middle = { x: canvas.x + point[0], y: canvas.y + point[1] }
   await page.mouse.click(middle.x, middle.y)
   await page.waitForFunction(() => window.events.sourcePress.length > 0)
   const sourcePress = await page.evaluate(() => window.events.sourcePress[0])
