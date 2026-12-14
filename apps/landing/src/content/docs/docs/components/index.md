@@ -27,6 +27,14 @@ That file is an `@theme` block and nothing else: `bg-hozo-accent`,
 `rounded-hozo-control` and the rest. Redefining one of them, below the import,
 re-themes every component that uses it.
 
+The package's source imports its own files with their extensions, which
+TypeScript refuses by default. Unless your project already sets it, as Vite's
+starter does, add this to `tsconfig.json`:
+
+```json
+{ "compilerOptions": { "allowImportingTsExtensions": true } }
+```
+
 ## The previews on these pages
 
 Each page renders the component live, so you can press, type and open it
