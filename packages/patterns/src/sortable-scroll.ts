@@ -2,7 +2,7 @@
 // or moved by key, Web half. The model says how fast; this finds what to
 // scroll and how far it may go.
 
-import { type SortablePoint, sortableScrollSpeed } from '@hozo/behaviors'
+import { type SortablePoint, type SortableRect, sortableScrollSpeed } from '@hozo/behaviors'
 
 /** The way a layout grows, and so the way it is scrolled. */
 export type ScrollAxis = 'x' | 'y'
@@ -115,4 +115,28 @@ export function revealInList(list: HTMLElement, axis: ScrollAxis, place: Extent)
     if (before < 0 || place.end - place.start > end - start) scrollBy(node, axis, before)
     else if (after > 0) scrollBy(node, axis, after)
   }
+}
+
+/**
+ * The part of the list that is not scrolled or cut away, in window
+ * coordinates. A list that shows nothing keeps the edge it is hidden behind,
+ * so it still has a place to be near.
+ */
+export function shownBox(list: HTMLElement): SortableRect {
+  const box = list.getBoundingClientRect()
+  let { left, top, right, bottom } = box
+  for (let node = list.parentElement; node; node = node.parentElement) {
+    const { overflowX, overflowY, position } = getComputedStyle(node)
+    const edge = node.getBoundingClientRect()
+    if (overflowX !== 'visible' && node !== document.body) {
+      left = Math.min(Math.max(left, edge.left), edge.right)
+      right = Math.max(Math.min(right, edge.right), edge.left)
+    }
+    if (overflowY !== 'visible' && node !== document.body) {
+      top = Math.min(Math.max(top, edge.top), edge.bottom)
+      bottom = Math.max(Math.min(bottom, edge.bottom), edge.top)
+    }
+    if (position === 'fixed' || node === document.body) break
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top }
 }

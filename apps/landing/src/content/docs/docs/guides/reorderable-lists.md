@@ -177,10 +177,9 @@ without sliding.
 
 ## What it does not do yet
 
-`SortableList` is a single vertical list. The following are not part of it
-yet, and each is a separate issue:
+The following are not part of `SortableList` yet, and each is a separate
+issue:
 
-- A grid, or a horizontal list.
 - Moving a row from one list into another.
 - Dropping onto a target rather than between rows.
 - A drag preview that looks different from the row.

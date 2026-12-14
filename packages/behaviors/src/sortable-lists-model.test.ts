@@ -102,15 +102,24 @@ test('a grid makes room by one slot each, and starts a line when the last is ful
   assert.deepEqual(sortableInsertion(grid(1, 3), 1, cell, 'grid').place, { x: 110, y: 0 })
 })
 
-test('a drag is over the list it is in, or the nearest one', () => {
-  const boxes: SortableRect[] = [
-    { x: 0, y: 0, width: 100, height: 400 },
-    // Empty: no height to be inside of.
-    { x: 120, y: 0, width: 100, height: 0 },
-  ]
-  assert.equal(sortableNearestList(boxes, { x: 50, y: 50 }), 0)
-  assert.equal(sortableNearestList(boxes, { x: 108, y: 10 }), 0)
-  assert.equal(sortableNearestList(boxes, { x: 119, y: 5 }), 1)
+test('a drag is over the list it is in, in line with, or nearest to', () => {
+  const tall = { box: { x: 0, y: 0, width: 100, height: 400 }, layout: 'vertical' as const }
+  // Empty: no height to be inside of.
+  const empty = { box: { x: 120, y: 0, width: 100, height: 0 }, layout: 'vertical' as const }
+  const columns = [tall, empty]
+  assert.equal(sortableNearestList(columns, { x: 50, y: 50 }), 0)
+  assert.equal(sortableNearestList(columns, { x: 108, y: 10 }), 0)
+  assert.equal(sortableNearestList(columns, { x: 119, y: 5 }), 1)
+  // Far down the empty column, where the tall one is nearer.
+  assert.equal(sortableNearestList(columns, { x: 125, y: 300 }), 1)
+  // One above the other, and lines, which are in line with what is beside them.
+  const below = { box: { x: 0, y: 500, width: 100, height: 100 }, layout: 'vertical' as const }
+  assert.equal(sortableNearestList([tall, below], { x: 50, y: 470 }), 1)
+  const line = (y: number, width: number) => ({
+    box: { x: 0, y, width, height: 40 },
+    layout: 'horizontal' as const,
+  })
+  assert.equal(sortableNearestList([line(0, 400), line(50, 0)], { x: 300, y: 60 }), 1)
   assert.equal(sortableNearestList([], { x: 0, y: 0 }), -1)
 })
 

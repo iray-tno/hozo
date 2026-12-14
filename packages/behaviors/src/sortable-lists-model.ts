@@ -132,19 +132,34 @@ export function sortableInsertIndex(
 }
 
 /**
- * Which of several lists a drag is over: the one it is in, or the nearest, so
- * that an empty list and the space around a list can be dropped on. The
- * first wins a tie. -1 when there are none.
+ * Which of several lists a drag is over. Not only one it is inside of: an
+ * empty list has no height, and a short column is dropped on well below its
+ * last row. So a list in line with the pointer, above or below it for rows
+ * that go down and beside it for a horizontal line, comes before a nearer
+ * one that is not. The first wins a tie. -1 when there are none.
  */
-export function sortableNearestList(boxes: readonly SortableRect[], at: SortablePoint): number {
-  const outside = (low: number, high: number, value: number) =>
-    Math.max(low - value, 0, value - high)
-  const distance = (box: SortableRect) =>
-    Math.hypot(outside(box.x, box.x + box.width, at.x), outside(box.y, box.y + box.height, at.y))
+export function sortableNearestList(
+  lists: readonly { box: SortableRect; layout: SortableLayout }[],
+  at: SortablePoint,
+): number {
+  const outside = (box: SortableRect, axis: Axis) =>
+    Math.max(start(box, axis) - at[axis], 0, at[axis] - start(box, axis) - size(box, axis))
   let best = -1
-  boxes.forEach((box, index) => {
-    const closest = boxes[best]
-    if (!closest || distance(box) < distance(closest)) best = index
+  let least = { across: Number.POSITIVE_INFINITY, distance: Number.POSITIVE_INFINITY }
+  lists.forEach(({ box, layout }, index) => {
+    const x = outside(box, 'x')
+    const y = outside(box, 'y')
+    const next = {
+      across: (layout === 'horizontal' ? y : x) > 0 ? 1 : 0,
+      distance: Math.hypot(x, y),
+    }
+    if (
+      next.across < least.across ||
+      (next.across === least.across && next.distance < least.distance)
+    ) {
+      best = index
+      least = next
+    }
   })
   return best
 }

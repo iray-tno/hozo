@@ -183,7 +183,9 @@ Added for #2723, after the first slice shipped.
 - **Keys are unique across a scope**, not only in each list, because a key is
   what says that a row in the new list is the one that was dropped.
 - **A drag is over the nearest list**, not only one the pointer is inside:
-  an empty list has no height to be inside of.
+  an empty list has no height to be inside of. One in line with the pointer
+  comes first, so a row dropped low in an empty column goes to that column
+  and not to the taller one beside it.
 - **A disabled list takes no rows**, as its own cannot be picked up.
 - **The lifted row is drawn in a layer of its own**, since a column that
   scrolls would cut it off at its edge.
