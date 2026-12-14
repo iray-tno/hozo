@@ -92,6 +92,17 @@ export {
   useRovingItem,
 } from './roving-focus.tsx'
 export {
+  type SortableIncoming,
+  type SortableInsertion,
+  type SortableMove,
+  sortableInsertIndex,
+  sortableInsertion,
+  sortableListAction,
+  sortableListActionTarget,
+  sortableListAnnouncement,
+  sortableNearestList,
+} from './sortable-lists-model.ts'
+export {
   moveItem,
   type SortableActionName,
   type SortableActive,

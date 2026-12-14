@@ -163,3 +163,34 @@ started this decides whether to continue.
 Implemented on Web and Native, in six pull requests. What §5 left out was
 filed as issues #2722 to #2727. Of those, auto-scroll (#2726) and horizontal
 and grid layouts (#2722, the `layout` prop) are implemented too.
+
+## 9. Several lists
+
+Added for #2723, after the first slice shipped.
+
+```tsx
+<SortableScope onMove={({ key, from, to }) => setBoard(moveBetween(board, from, to))}>
+  <SortableList id="todo" accessibilityLabel="To do" items={todo} {...rest} />
+  <SortableList id="done" accessibilityLabel="Done" items={done} {...rest} />
+</SortableScope>
+```
+
+- **A move inside one list still reports through that list's `onReorder`.**
+  A list outside a scope, or alone in one, behaves as it did. Only a move
+  between lists reaches `onMove`, with `from` and `to` as `{ list, index }`:
+  the app is the one that takes the item out of one array and puts it in
+  another.
+- **Keys are unique across a scope**, not only in each list, because a key is
+  what says that a row in the new list is the one that was dropped.
+- **A drag is over the nearest list**, not only one the pointer is inside:
+  an empty list has no height to be inside of.
+- **A disabled list takes no rows**, as its own cannot be picked up.
+- **The lifted row is drawn in a layer of its own**, since a column that
+  scrolls would cut it off at its edge.
+- **Keys (Web):** with a row lifted, `[` and `]` take it to the list before
+  or after in the page, at the same position or the end. The arrows then move
+  it there, and Escape still takes it home. Arrows do not cross lists: in a
+  grid both pairs are in use.
+- **Screen reader (Native):** one action per other list, "Move to {list}".
+- **Announcements** of a move between lists name both, by their
+  `accessibilityLabel`.
