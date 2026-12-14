@@ -1,5 +1,5 @@
 plugins {
-    // The version React Native 0.87's Gradle plugin uses, so the one
+    // The version React Native 0.89's Gradle plugin uses, so the one
     // Gradle wrapper in this repository serves both builds.
     id 'com.android.application' version '9.2.1'
 }
