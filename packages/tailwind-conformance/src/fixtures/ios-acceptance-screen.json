@@ -1,101 +1,101 @@
 [
   {
     "type": "other",
-    "label": "Hozo native acceptance screen",
+    "identifier": "smoke-list",
     "enabled": true,
     "value": "",
     "frame": [0, 0, 393, 852],
-    "traits": [],
-    "identifier": "smoke-list"
+    "label": "Hozo native acceptance screen",
+    "traits": []
   },
   {
     "type": "other",
-    "label": "",
+    "identifier": "smoke-row-one",
     "enabled": true,
     "value": "",
-    "frame": [19.33333396911621, 532.6666870117188, 354.33331298828125, 36],
-    "traits": [],
-    "identifier": "smoke-row-one"
+    "frame": [19.33333396911621, 637.6666870117188, 354.3333435058594, 36],
+    "label": "",
+    "traits": []
   },
   {
     "type": "other",
-    "label": "",
+    "identifier": "smoke-row-two",
     "enabled": true,
     "value": "",
-    "frame": [19.33333396911621, 575, 354.33331298828125, 36.333343505859375],
-    "traits": [],
-    "identifier": "smoke-row-two"
+    "frame": [19.33333396911621, 680.3333129882812, 354.3333435058594, 36],
+    "label": "",
+    "traits": []
   },
   {
     "type": "other",
-    "label": "",
+    "identifier": "smoke-row-three",
     "enabled": true,
     "value": "",
-    "frame": [19.33333396911621, 617.6666870117188, 354.33331298828125, 36.3333740234375],
-    "traits": [],
-    "identifier": "smoke-row-three"
+    "frame": [19.33333396911621, 722.6666870117188, 354.3333435058594, 36.33333206176758],
+    "label": "",
+    "traits": []
   },
   {
     "type": "other",
-    "label": "",
+    "identifier": "smoke-horizontal-scroll",
     "enabled": true,
     "value": "",
-    "frame": [19.33333396911621, 191.6666717529297, 354.33331298828125, 64],
-    "traits": [],
-    "identifier": "smoke-horizontal-scroll"
+    "frame": [19.33333396911621, 222, 354.3333435058594, 64],
+    "label": "Sample cards",
+    "traits": []
   },
   {
     "type": "other",
-    "label": "",
+    "identifier": "smoke-grid",
     "enabled": true,
     "value": "",
-    "frame": [19.33333396911621, 268.6666564941406, 354.33331298828125, 78.66668701171875],
-    "traits": [],
-    "identifier": "smoke-grid"
+    "frame": [19.33333396911621, 298.6666564941406, 354.3333435058594, 79],
+    "label": "",
+    "traits": []
   },
   {
     "type": "other",
-    "label": "",
+    "identifier": "smoke-pan-responder",
     "enabled": true,
     "value": "",
-    "frame": [19.33333396911621, 390, 354.33331298828125, 38],
-    "traits": [],
-    "identifier": "smoke-pan-responder"
+    "frame": [19.33333396911621, 420.3333435058594, 354.3333435058594, 38.33333206176758],
+    "label": "",
+    "traits": []
   },
   {
     "type": "button",
+    "identifier": "smoke-interaction",
+    "enabled": true,
+    "value": "",
+    "frame": [19.33333396911621, 471.3333435058594, 354.3333435058594, 36.33333206176758],
     "label": "Review email address",
-    "enabled": true,
-    "value": "",
-    "frame": [19.33333396911621, 441, 354.33331298828125, 17],
-    "traits": [],
-    "identifier": "smoke-interaction"
+    "traits": []
   },
   {
     "type": "button",
-    "label": "Show every primitive",
+    "identifier": "smoke-gallery",
     "enabled": true,
     "value": "",
-    "frame": [19.33333396911621, 477, 354.33331298828125, 36.33331298828125],
-    "traits": [],
-    "identifier": "smoke-gallery"
+    "frame": [19.33333396911621, 526.6666870117188, 354.3333435058594, 36.33333206176758],
+    "label": "Show every primitive",
+    "traits": []
   },
   {
     "type": "image",
-    "label": "React Native logo",
+    "identifier": "smoke-image",
     "enabled": true,
     "value": "",
-    "frame": [19.33333396911621, 64, 64, 64],
-    "traits": [],
-    "identifier": "smoke-image"
+    "frame": [19.33333396911621, 94, 64, 64],
+    "label": "React Native logo",
+    "traits": []
   },
   {
     "type": "textField",
-    "label": "Email address",
+    "identifier": "smoke-input",
     "enabled": true,
     "value": "you@example.com",
-    "frame": [20, 141.6666717529297, 353, 36.33332824707031],
-    "traits": [],
-    "identifier": "smoke-input"
+    "frame": [20, 171.6666717529297, 353, 36.66666793823242],
+    "label": "Email address",
+    "traits": []
   }
 ]

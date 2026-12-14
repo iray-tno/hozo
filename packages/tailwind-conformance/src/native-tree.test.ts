@@ -152,8 +152,12 @@ test('every testID written in the source survives into the comparison', () => {
 test('a role that disappeared is reported', () => {
   // Mutation, in the test rather than in the source: the fixture is
   // evidence and editing it would be editing the evidence. A device that
-  // stopped choosing `Button` has to show up as a divergence.
-  const flattened = dump.replace('android.widget.Button', 'android.view.ViewGroup')
+  // stopped choosing `Button` has to show up as a divergence. Named by its
+  // id, because the first `Button` in the dump is a link in the text above.
+  const flattened = dump.replace(
+    'resource-id="smoke-interaction" class="android.widget.Button"',
+    'resource-id="smoke-interaction" class="android.view.ViewGroup"',
+  )
   const found = divergences(compiled, parseAndroidDump(flattened))
   assert.deepEqual(found, [
     { testID: 'smoke-interaction', field: 'role', compiled: 'button', device: undefined },

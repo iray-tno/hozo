@@ -35,8 +35,22 @@ const require = createRequire(import.meta.url)
 // here: this is a renderer, not a test of concurrent behaviour.
 ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
 
+// One React for the whole graph: the one the renderer uses. The native demo
+// installs its own, because React Native 0.89 needs a newer React than the
+// packages develop against, and a screen loaded from there would otherwise
+// call hooks on a React that nothing is rendering. Resolved here rather than
+// in the hook, where asking again would enter the hook again.
+const REACT = new Map(
+  ['react', 'react/jsx-runtime', 'react/jsx-dev-runtime'].map((specifier) => [
+    specifier,
+    pathToFileURL(require.resolve(specifier)).href,
+  ]),
+)
+
 registerHooks({
   resolve(specifier, context, next) {
+    const react = REACT.get(specifier)
+    if (react !== undefined) return { url: react, shortCircuit: true }
     if (specifier === 'react-native') {
       return { url: new URL('./react-native-stub.js', import.meta.url).href, shortCircuit: true }
     }
