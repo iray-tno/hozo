@@ -18,7 +18,8 @@
                 android:resource="@xml/tts_engine" />
         </service>
         <!-- Test-only peer of TalkBack. It performs ACTION_CLICK on a named
-             node after TalkBack has proved the spoken navigation contract. -->
+             node after TalkBack has proved the spoken navigation contract, and
+             the named actions a harness asks for by broadcast. -->
         <service
             android:name=".AccessibilityActionService"
             android:exported="true"

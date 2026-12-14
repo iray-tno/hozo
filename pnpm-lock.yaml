@@ -407,6 +407,9 @@ importers:
       '@hozo/native':
         specifier: workspace:*
         version: link:../../packages/native
+      '@hozo/patterns':
+        specifier: workspace:*
+        version: link:../../packages/patterns
       '@hozo/rn-compat':
         specifier: workspace:*
         version: link:../../packages/rn-compat

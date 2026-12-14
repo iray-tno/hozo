@@ -383,7 +383,10 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
-          script: DIALOG_ROUNDS=${{ inputs.dialog_rounds || '1' }} TALKBACK_LOG=${{ inputs.talkback_log || '0' }} bash examples/native-demo/scripts/android-talkback.sh
+          # The second reorders a list by its handles' actions (#2729).
+          script: |
+            DIALOG_ROUNDS=${{ inputs.dialog_rounds || '1' }} TALKBACK_LOG=${{ inputs.talkback_log || '0' }} bash examples/native-demo/scripts/android-talkback.sh
+            node examples/native-demo/scripts/android-sortable-talkback.mjs
 
       - name: Keep what it heard
         if: always()
@@ -394,6 +397,7 @@ jobs:
             talkback-speech.json
             talkback-internal.log
             talkback-census.json
+            talkback-sortable.json
             talkback-*.png
           if-no-files-found: ignore
           retention-days: 14

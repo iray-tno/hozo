@@ -1,0 +1,172 @@
+#!/usr/bin/env node
+// Reorders a SortableList with TalkBack on, the way its user does: by the
+// actions on the handle that has the focus (#2729).
+//
+// Tab cannot choose an action, and TalkBack's own actions menu answers no
+// key or swipe sent from outside (see `android-talkback.sh`). So the action
+// driver in `speech-log/`, a second accessibility service beside TalkBack,
+// does what choosing from that menu does: it performs the action on the
+// focused node. What TalkBack says goes to the log through the speech
+// engine, and the driver reports where the focus is afterwards.
+//
+// Needs an image with TalkBack and both APKs built. Writes
+// `talkback-sortable.json` and a screenshot whichever way it ends.
+
+import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { checkSteps, readSteps } from './sortable-speech.mjs'
+
+const demo = resolve(import.meta.dirname, '..')
+const app = 'com.hozonativedemo'
+const speech = 'dev.hozo.speechlog'
+const talkback = 'com.google.android.marvin.talkback'
+const services = `${talkback}/${talkback}.TalkBackService:${speech}/.AccessibilityActionService`
+
+const adb = (...args) =>
+  execFileSync('adb', args, { maxBuffer: 64 * 1024 * 1024, timeout: 120_000 }).toString()
+/** One command line for the device's own shell, quoted there. */
+const shell = (line) => adb('shell', line)
+const quote = (text) => `'${text.replaceAll("'", "'\\''")}'`
+const log = () =>
+  adb(
+    ...['logcat', '-d', '-v', 'epoch', '-s'],
+    ...['HozoStep:I', 'HozoSpeech:I', 'HozoA11yDriver:I', 'ReactNativeJS:I'],
+  ).replaceAll('\r', '')
+
+/** Wait until nothing has been logged for three seconds. */
+async function settle() {
+  let before = -1
+  let quiet = 0
+  for (let second = 0; second < 25 && quiet < 3; second++) {
+    await sleep(1000)
+    const now = log().length
+    quiet = now === before ? quiet + 1 : 0
+    before = now
+  }
+}
+
+async function until(what, test, seconds = 40) {
+  for (let second = 0; second < seconds; second++) {
+    if (test()) return
+    await sleep(1000)
+  }
+  throw new Error(`${what} did not happen within ${seconds} seconds`)
+}
+
+const drive = (extra, value) =>
+  shell(`am broadcast -a ${speech}.DRIVE -p ${speech} --es ${extra} ${quote(value)}`)
+
+async function step(name, act) {
+  shell(`log -t HozoStep ${quote(name)}`)
+  act()
+  await settle()
+  drive('report', 'focus')
+  await sleep(500)
+}
+
+const MIDDLE = ['Move up', 'Move down', 'Move to top', 'Move to bottom', 'Move to Done']
+const FIRST = ['Move down', 'Move to bottom', 'Move to Done']
+const LAST = ['Move up', 'Move to top', 'Move to Done']
+const expected = [
+  { step: 'focus Alpha', focus: 'Move Alpha', actions: FIRST, said: ['Move Alpha'] },
+  {
+    step: 'focus Pinned',
+    focus: 'Move Pinned',
+    enabled: false,
+    actions: [],
+    said: ['Move Pinned'],
+  },
+  { step: 'focus Alpha again', focus: 'Move Alpha', actions: FIRST },
+  {
+    step: 'Move down',
+    focus: 'Move Alpha',
+    actions: MIDDLE,
+    said: ['Alpha moved to position 2 of 4'],
+    order: { Tasks: ['Bravo', 'Alpha', 'Charlie', 'Pinned'], Done: ['Echo'] },
+  },
+  {
+    step: 'Move to bottom',
+    focus: 'Move Alpha',
+    actions: LAST,
+    said: ['Alpha moved to position 4 of 4'],
+    order: { Tasks: ['Bravo', 'Charlie', 'Pinned', 'Alpha'], Done: ['Echo'] },
+  },
+  {
+    step: 'Move up',
+    focus: 'Move Alpha',
+    actions: MIDDLE,
+    said: ['Alpha moved to position 3 of 4'],
+    order: { Tasks: ['Bravo', 'Charlie', 'Alpha', 'Pinned'], Done: ['Echo'] },
+  },
+  {
+    step: 'Move to top',
+    focus: 'Move Alpha',
+    actions: FIRST,
+    said: ['Alpha moved to position 1 of 4'],
+    order: { Tasks: ['Alpha', 'Bravo', 'Charlie', 'Pinned'], Done: ['Echo'] },
+  },
+  {
+    step: 'Move to Done',
+    focus: 'Move Alpha',
+    actions: ['Move down', 'Move to bottom', 'Move to Tasks'],
+    said: ['Alpha moved from Tasks to Done, position 1 of 2'],
+    order: { Tasks: ['Bravo', 'Charlie', 'Pinned'], Done: ['Alpha', 'Echo'] },
+  },
+]
+
+const built = (directory) => {
+  const at = resolve(demo, directory)
+  const apk = existsSync(at) && readdirSync(at).find((file) => file.endsWith('.apk'))
+  if (!apk) throw new Error(`no APK in ${at}`)
+  return resolve(at, apk)
+}
+
+let problems = []
+try {
+  adb('install', '-r', built('speech-log/build/outputs/apk/debug'))
+  adb('install', '-r', built('android/app/build/outputs/apk/release'))
+  shell(`settings put secure tts_default_synth ${speech}`)
+  // TalkBack asks for this on its first start, over the app.
+  shell(`pm grant ${talkback} android.permission.POST_NOTIFICATIONS || true`)
+  shell(`am force-stop ${app}`)
+  adb('logcat', '-c')
+  shell(`am start -W -a android.intent.action.VIEW -d hozonativedemo://sortable ${app}`)
+  await until('the first render', () => log().includes('[hozo-sortable]'))
+  // Off first: turned on already, they would not say or log anything new.
+  shell('settings put secure enabled_accessibility_services none')
+  await sleep(2000)
+  shell(`settings put secure enabled_accessibility_services ${quote(services)}`)
+  shell('settings put secure accessibility_enabled 1')
+  await until('TalkBack speaking', () => log().includes('HozoSpeech'))
+  await until('the action driver binding', () => /HozoA11yDriver\s*: ready/.test(log()))
+  await settle()
+
+  for (const { step: name } of expected) {
+    const row = /^focus (\w+)/.exec(name)?.[1]
+    await step(name, () => (row ? drive('focus', `Move ${row}`) : drive('act', name)))
+  }
+} catch (error) {
+  problems.push(error.message)
+} finally {
+  const steps = readSteps(log())
+  if (problems.length === 0) problems = checkSteps(steps, expected)
+  writeFileSync('talkback-sortable.json', `${JSON.stringify({ steps, problems }, null, 2)}\n`)
+  try {
+    writeFileSync(
+      'talkback-sortable.png',
+      execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 * 1024 * 1024 }),
+    )
+  } catch {}
+  for (const { step: name, said, focus } of steps) {
+    console.log(`${name}: ${said.join(' | ') || '(silent)'}`)
+    console.log(
+      focus
+        ? `  on "${focus.label}"${focus.enabled ? '' : ', disabled'}: ${focus.actions.join(', ') || 'no actions'}`
+        : '  the focus is on nothing',
+    )
+  }
+}
+for (const problem of problems) console.log(`::error::${problem}`)
+process.exitCode = problems.length > 0 ? 1 : 0
