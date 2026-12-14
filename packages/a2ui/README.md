@@ -10,6 +10,13 @@ DOM-free [A2UI](https://github.com/google/A2UI) v1.0 (+ v0.9.1) renderer, strict
 
 ## Usage
 
+Import `@hozo/ui`'s theme after Tailwind in the stylesheet Hozo reads; without it the components have no colours of their own:
+
+```css
+@import "tailwindcss";
+@import "@hozo/ui/theme.css";
+```
+
 ```tsx
 import { A2uiSurface, createA2uiStore } from '@hozo/a2ui'
 import { hozoUiCatalog } from '@hozo/a2ui/catalog'
