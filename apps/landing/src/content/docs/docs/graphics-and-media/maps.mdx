@@ -102,9 +102,8 @@ device testing.
 
 On iOS, the marker button takes its name from the child's `aria-label` or
 `accessibilityLabel`, falling back to the marker's `accessibilityLabel`.
-The map's own label is still missing from the iOS accessibility tree, and
-the probe found one unlabelled element
-([#2743](https://github.com/iray-tno/hozo/issues/2743)).
+The map's own `accessibilityLabel` appears once in the iOS accessibility
+tree, separate from the marker button and the list entries.
 
 ## Popups, not markers, for controls
 
@@ -155,4 +154,4 @@ engine arrives with the first map
 
 - The [package README](https://github.com/iray-tno/hozo/blob/main/packages/maps/README.md) has every prop.
 - [Android emulator measurements](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-android.md) and [iOS simulator measurements](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-ios.md)
-- Open work: [#2636](https://github.com/iray-tno/hozo/issues/2636) (Android markers), [#2743](https://github.com/iray-tno/hozo/issues/2743) (iOS accessibility labels), [#2637](https://github.com/iray-tno/hozo/issues/2637) (spoken screen readers)
+- Open work: [#2636](https://github.com/iray-tno/hozo/issues/2636) (Android markers) and [#2637](https://github.com/iray-tno/hozo/issues/2637) (spoken screen readers)

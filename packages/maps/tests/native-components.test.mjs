@@ -274,6 +274,20 @@ test('a source press reaches the app with its features', () => {
   assert.deepEqual(presses, [{ lngLat: [1, 2], point: [3, 4], features: [{ id: 7 }, square] }])
 })
 
+test('iOS names a separate non-interactive map image even without list entries', () => {
+  reactNative.Platform.OS = 'ios'
+  try {
+    const renderer = render(h(maps.Map, { accessibilityLabel: 'Harbor' }))
+    const image = renderer.root.findByProps({ accessibilityRole: 'image' })
+    assert.equal(image.props.accessibilityLabel, 'Harbor')
+    assert.equal(image.props.pointerEvents, 'none')
+    assert.equal(image.props.accessible, true)
+    assert.equal(renderer.root.findByType('BindingMap').props.accessible, undefined)
+  } finally {
+    reactNative.Platform.OS = 'android'
+  }
+})
+
 test('the iOS annotation takes the pin name before the list label', () => {
   reactNative.Platform.OS = 'ios'
   try {
@@ -287,6 +301,7 @@ test('the iOS annotation takes the pin name before the list label', () => {
       )
       const pin = renderer.root.findByType('BindingViewAnnotation')
       assert.equal(pin.props.title, title)
+      assert.equal(pin.props.accessibilityElementsHidden, true)
       assert.deepEqual(pin.props.lngLat, [1, 2])
     }
   } finally {

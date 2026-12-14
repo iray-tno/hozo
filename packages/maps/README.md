@@ -69,10 +69,9 @@ feature's bounding box. `accessibilityListLabel` names the list.
   ([measurement](../../docs/measurements/maps-android.md)).
 - **On iOS**, pressing a marker does not trigger the map's `onPress`.
   The marker button uses the child's `aria-label` or `accessibilityLabel`,
-  falling back to the marker's `accessibilityLabel`. The simulator still
-  showed one unlabelled element and no label for the map itself
-  ([#2743](https://github.com/iray-tno/hozo/issues/2743),
-  [measurement](../../docs/measurements/maps-ios.md)).
+  falling back to the marker's `accessibilityLabel`. The map's own label
+  appears once, separate from the marker button and the list entries
+  ([measurement](../../docs/measurements/maps-ios.md)).
 
 ## Request rules
 

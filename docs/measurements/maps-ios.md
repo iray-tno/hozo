@@ -12,10 +12,9 @@ a map, and do presses, markers, popups, positions and request rules work?
 - `.github/workflows/native-maps.yml` builds the probe and runs
   `scripts/ios-probe.mjs`, which taps through `idb` and reads the probe's log
   and the accessibility tree. It runs on a change to the Native half or the
-  probe, and fails when a result below changes in either direction.
-- [First run](https://github.com/iray-tno/hozo/actions/runs/49107692404)
-  and [recheck after #2744 and #2745](https://github.com/iray-tno/hozo/actions/runs/49130409707).
-  Each run retains screenshots and trees in `hozo-maps-ios` for 30 days.
+  probe, and requires every check to pass.
+- First run: [49107692404](https://github.com/iray-tno/hozo/actions/runs/49107692404).
+  Its `hozo-maps-ios` artifact has the screenshots and trees, for 30 days.
 
 ## Results
 
@@ -25,8 +24,8 @@ a map, and do presses, markers, popups, positions and request rules work?
 | `onDidFinishLoadingMap` and `onRegionDidChange` reach the app; a pan is reported as the user's | Holds |
 | A press on the polygon reaches the source's `onPress`, with the feature once, and the map's | Holds |
 | A press on the empty map reaches only the map's `onPress`, at the place pressed | Holds |
-| A press on the marker reaches its child and the marker itself | Holds. Both taps logged `pin pressable` and then `marker press office` once each |
-| A press on the marker does not reach the map's `onPress` | Holds. Neither tap logged a map press after #2744 fixed #2742 |
+| A press on the marker reaches the `Pressable` inside it and the `Marker`'s `onPress` | Holds. Both taps logged `pin pressable` and then `marker press office` once each |
+| A press on the marker does not reach the map's `onPress` | Holds on both presses after #2744 ([run](https://github.com/iray-tno/hozo/actions/runs/49130409707)) |
 | A press on the popup's button reaches it, and not the map | Holds |
 | The popup sits at its point after a resize, and after a pan | Holds: 7.7 pt above it for an 8 pt offset, with the point rounded to 1 pt |
 | A changed position reaches `UserLocation`'s `onUpdate` | Holds: `simctl location set 5,15` arrives as `15.00,5.00` |
@@ -34,15 +33,16 @@ a map, and do presses, markers, popups, positions and request rules work?
 
 ## The accessibility tree
 
-As `idb ui describe-all` reads it:
+The [simulator run for #2747](https://github.com/iray-tno/hozo/actions/runs/49182828730)
+read the tree with `idb ui describe-all`.
 
 | Check | Result |
 | --- | --- |
 | The list's entries: "Square", "Office" and "Your location" | Holds. They are in the tree although the map covers them |
 | The popup's button "Open square" | Holds |
-| The map's `accessibilityLabel` | **Does not hold.** Nothing in the tree carries it (#2743) |
-| The marker button carries the pin label | Holds. The annotation button now reads "Office pin" after #2745. The list entry remains "Office" |
-| Every element has a label | **Does not hold.** One unlabelled 32 × 32 pt `GenericElement` remains at the map's top left (#2743) |
+| The map's `accessibilityLabel` | Holds. The label appears exactly once, separate from the list |
+| The annotation button, "Office pin" | Holds. The button carries the pin label. This does not establish that its nested `Pressable` is separately reachable |
+| Every element has a label | Holds. The unlabelled element at the map origin in the [previous run](https://github.com/iray-tno/hozo/actions/runs/49130409707) is gone |
 
 ## Not measured
 
