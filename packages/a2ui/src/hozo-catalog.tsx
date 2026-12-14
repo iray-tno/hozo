@@ -541,7 +541,9 @@ export const hozoUiCatalog = defineA2uiCatalog({
             {description ? (
               <Text className="text-sm text-hozo-text-muted">{description}</Text>
             ) : null}
-            <Listbox
+            {/* The type argument is for TypeScript 5: this file ships as
+                source, and there `T` is inferred as `string[]`. */}
+            <Listbox<string>
               multiple
               accessibilityLabel={accessibility.label ?? label}
               options={options.map((option) => ({
