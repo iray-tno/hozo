@@ -1,0 +1,57 @@
+heading, Saved cities, level 2
+list, Saved cities
+listitem, level 1, position 1, set size 10
+sortable, Move Tokyo, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Tokyo
+end of sortable, Move Tokyo, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 1, set size 10
+listitem, level 1, position 2, set size 10
+sortable, Move Copenhagen, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Copenhagen
+end of sortable, Move Copenhagen, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 2, set size 10
+listitem, level 1, position 3, set size 10
+sortable, Move Lima, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Lima
+end of sortable, Move Lima, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 3, set size 10
+listitem, level 1, position 4, set size 10
+sortable, Move Johannesburg, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Johannesburg
+end of sortable, Move Johannesburg, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 4, set size 10
+listitem, level 1, position 5, set size 10
+sortable, Move Oslo, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Oslo
+end of sortable, Move Oslo, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 5, set size 10
+listitem, level 1, position 6, set size 10
+sortable, Move Wellington, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Wellington
+end of sortable, Move Wellington, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 6, set size 10
+listitem, level 1, position 7, set size 10
+sortable, Move Rome, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Rome
+end of sortable, Move Rome, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 7, set size 10
+listitem, level 1, position 8, set size 10
+sortable, Move Reykjavik, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Reykjavik
+end of sortable, Move Reykjavik, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 8, set size 10
+listitem, level 1, position 9, set size 10
+sortable, Move Cairo, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Cairo
+end of sortable, Move Cairo, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 9, set size 10
+listitem, level 1, position 10, set size 10
+sortable, Move Montevideo, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Montevideo
+end of sortable, Move Montevideo, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 10, set size 10
+end of list, Saved cities
+First:
+Tokyo
+, last:
+Montevideo

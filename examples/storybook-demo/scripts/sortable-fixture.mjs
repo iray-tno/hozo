@@ -25,6 +25,7 @@ const fixture = `
 import React, { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { SortableHandle, SortableList } from './packages/patterns/src/sortable-list.tsx'
+import { SortableScope } from './packages/patterns/src/sortable-scope.tsx'
 const h = React.createElement
 
 function App({ box, list, count = 20, widths }) {
@@ -46,10 +47,44 @@ function App({ box, list, count = 20, widths }) {
   }))
 }
 
+// Lists of 40px rows side by side, named by the keys of lists. Each is in a
+// box of its own, where boxes styles it; props are each list's own.
+function Board({ box, lists, boxes = {}, props = {}, refuse }) {
+  const [board, setBoard] = useState(lists)
+  window.board = board
+  window.moves ??= []
+  const move = (from, to) => setBoard((current) => {
+    const next = { ...current, [from.list]: current[from.list].slice() }
+    const [item] = next[from.list].splice(from.index, 1)
+    next[to.list] = next[to.list].slice()
+    next[to.list].splice(to.index, 0, item)
+    return next
+  })
+  return h(SortableScope, {
+    onMove: (detail) => {
+      window.moves.push(detail)
+      if (!refuse) move(detail.from, detail.to)
+    },
+  }, h('div', { style: box }, Object.keys(lists).map((id) => h('div', { key: id, id: 'box-' + id, style: boxes[id] },
+    h(SortableList, {
+      id,
+      accessibilityLabel: 'List ' + id,
+      items: board[id],
+      keyExtractor: (item) => item,
+      itemLabel: (item) => item,
+      itemStyle: { height: 40 },
+      onReorder: ({ from, to }) => move({ list: id, index: from }, { list: id, index: to }),
+      renderItem: ({ item }) =>
+        h(SortableHandle, { accessibilityLabel: item, style: { height: 40, width: 60 } }, item),
+      ...props[id],
+    })))))
+}
+
 window.mount = (props) => {
   window.fixtureRoot?.unmount()
   window.fixtureRoot = createRoot(document.querySelector('#root'))
-  window.fixtureRoot.render(h(App, props))
+  window.moves = []
+  window.fixtureRoot.render(h(props.lists ? Board : App, props))
   window.scrollTo(0, 0)
 }
 `
@@ -79,7 +114,7 @@ export async function open() {
   const handle = (item) => page.getByRole('button', { name: item, exact: true })
   const mount = async (box, props) => {
     await page.evaluate((all) => window.mount(all), { box, ...props })
-    await handle('R0').waitFor()
+    await handle(props?.lists ? Object.values(props.lists).flat()[0] : 'R0').waitFor()
   }
   const scrolled = () =>
     page.evaluate(() => ({ box: document.querySelector('#box').scrollTop, page: scrollY }))

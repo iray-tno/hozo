@@ -5,6 +5,8 @@ import {
   PathEditorDemo,
   PreferencesDemo,
   SortableDemo,
+  SortableGridDemo,
+  SortableRowDemo,
   SortableScrollDemo,
   SvgFiltersDemo,
   TabsDemo,
@@ -39,4 +41,6 @@ export const ConfirmationOpen: Story = { render: () => <DialogDemo initiallyOpen
 export const Reorder: Story = { render: () => <SortableDemo /> }
 export const ReorderPath: Story = { render: () => <PathEditorDemo /> }
 export const ReorderLong: Story = { render: () => <SortableScrollDemo /> }
+export const ReorderGrid: Story = { render: () => <SortableGridDemo /> }
+export const ReorderRow: Story = { render: () => <SortableRowDemo /> }
 export const SvgFilters: Story = { render: () => <SvgFiltersDemo /> }

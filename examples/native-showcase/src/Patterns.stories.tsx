@@ -3,6 +3,8 @@ import {
   PathEditorDemo,
   PreferencesDemo,
   SortableDemo,
+  SortableGridDemo,
+  SortableRowDemo,
   SortableScrollDemo,
   TabsDemo,
 } from '@hozo/example-showcase'
@@ -29,3 +31,5 @@ export const ConfirmationOpen: Story = { render: () => <DialogDemo initiallyOpen
 export const Reorder: Story = { render: () => <SortableDemo /> }
 export const ReorderPath: Story = { render: () => <PathEditorDemo /> }
 export const ReorderLong: Story = { render: () => <SortableScrollDemo /> }
+export const ReorderGrid: Story = { render: () => <SortableGridDemo /> }
+export const ReorderRow: Story = { render: () => <SortableRowDemo /> }

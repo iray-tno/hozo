@@ -1,0 +1,45 @@
+heading, Home screen, level 2
+list, Home screen
+listitem, level 1, position 1, set size 8
+sortable, Move Mail, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Mail
+end of sortable, Move Mail, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 1, set size 8
+listitem, level 1, position 2, set size 8
+sortable, Move Calendar, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Calendar
+end of sortable, Move Calendar, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 2, set size 8
+listitem, level 1, position 3, set size 8
+sortable, Move Notes, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Notes
+end of sortable, Move Notes, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 3, set size 8
+listitem, level 1, position 4, set size 8
+sortable, Move Files, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Files
+end of sortable, Move Files, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 4, set size 8
+listitem, level 1, position 5, set size 8
+sortable, Move Photos, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Photos
+end of sortable, Move Photos, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 5, set size 8
+listitem, level 1, position 6, set size 8
+sortable, Move Music, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Music
+end of sortable, Move Music, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 6, set size 8
+listitem, level 1, position 7, set size 8
+sortable, Move Maps, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Maps
+end of sortable, Move Maps, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 7, set size 8
+listitem, level 1, position 8, set size 8
+sortable, Move Weather, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+Weather
+end of sortable, Move Weather, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel., not pressed
+end of listitem, level 1, position 8, set size 8
+end of list, Home screen
+Order:
+Mail, Calendar, Notes, Files, Photos, Music, Maps, Weather

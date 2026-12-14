@@ -5,8 +5,8 @@ sidebar:
   order: 8
 ---
 
-`SortableList` from `@hozo/patterns` is a vertical list whose rows people
-put in a different order. It has the same API on Web and on React Native:
+`SortableList` from `@hozo/patterns` is a list, a row or a grid whose items
+people put in a different order. It has the same API on Web and on React Native:
 the drag, keyboard and screen-reader behaviour differs per platform, and
 your code does not.
 
@@ -103,7 +103,8 @@ returned, with the position. Focus stays on the handle the whole time, and
 the focus ring appears only for a move made with the keyboard.
 
 On React Native, the handle offers the screen reader's actions instead: Move
-up, Move down, Move to top and Move to bottom. On iOS, VoiceOver lists them
+up, Move down, Move to top and Move to bottom, or in a horizontal list or a
+grid, Move earlier, Move later, Move to start and Move to end. On iOS, VoiceOver lists them
 under its Actions rotor. On Android, TalkBack lists them in its actions
 menu. Only the moves possible from a row's position are offered.
 
@@ -111,10 +112,33 @@ The announced text and the action names come through
 [Hozo's i18n connection](../../reference/behaviors/), so they can be
 translated like the rest of Hozo's messages.
 
+## Grids and horizontal lists
+
+Lay the rows out with your own classes, and say which layout that is:
+
+```tsx
+<SortableList
+  layout="grid"
+  className="flex flex-row flex-wrap"
+  itemClassName="w-1/3 p-1"
+  {...props}
+/>
+```
+
+| `layout` | A dragged row | Arrow keys, on the Web |
+| --- | --- | --- |
+| `vertical`, the default | moves up and down | ↑ / ↓ |
+| `horizontal` | moves left and right | ← / → |
+| `grid` | moves both ways, and lands in the nearest place | ← / → along the order, ↑ / ↓ to the line above or below |
+
+Left and right follow the writing direction. A grid works best with cells of
+one size: while a row is dragged the others step into each other's places,
+and cells of different sizes only settle exactly once it is dropped.
+
 ## Lists longer than the screen
 
-Dragging a row near the top or bottom edge of what the list scrolls in scrolls
-it: faster the nearer the pointer is to the edge, and only as far as the list
+Dragging a row near the edge of what the list scrolls in scrolls it, sideways
+for a horizontal list and up or down for the others: faster the nearer the pointer is to the edge, and only as far as the list
 goes. On the Web, a row moved with the arrow keys is scrolled into view too.
 
 On the Web there is nothing to set up: the list finds the box it scrolls in, or
@@ -153,10 +177,9 @@ without sliding.
 
 ## What it does not do yet
 
-`SortableList` is a single vertical list. The following are not part of it
-yet, and each is a separate issue:
+The following are not part of `SortableList` yet, and each is a separate
+issue:
 
-- A grid, or a horizontal list.
 - Moving a row from one list into another.
 - Dropping onto a target rather than between rows.
 - A drag preview that looks different from the row.

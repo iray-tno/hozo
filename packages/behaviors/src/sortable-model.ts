@@ -37,20 +37,20 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
   return next
 }
 
-type Axis = 'x' | 'y'
+export type Axis = 'x' | 'y'
 
-const start = (rect: SortableRect, axis: Axis) => (axis === 'y' ? rect.y : rect.x)
-const size = (rect: SortableRect, axis: Axis) => (axis === 'y' ? rect.height : rect.width)
-const centre = (rect: SortableRect, axis: Axis) => start(rect, axis) + size(rect, axis) / 2
+export const start = (rect: SortableRect, axis: Axis) => (axis === 'y' ? rect.y : rect.x)
+export const size = (rect: SortableRect, axis: Axis) => (axis === 'y' ? rect.height : rect.width)
+export const centre = (rect: SortableRect, axis: Axis) => start(rect, axis) + size(rect, axis) / 2
 
 /** Right to left, the first row is the rightmost. */
-const mirrored = (rects: readonly SortableRect[]) => {
+export const mirrored = (rects: readonly SortableRect[]) => {
   const first = rects[0]
   const last = rects.at(-1)
   return first !== undefined && last !== undefined && last.x < first.x
 }
 
-const mirror = (rect: SortableRect): SortableRect => ({ ...rect, x: -rect.x - rect.width })
+export const mirror = (rect: SortableRect): SortableRect => ({ ...rect, x: -rect.x - rect.width })
 
 /** The number of other rows whose centre the lifted one has passed. */
 function passed(rects: readonly SortableRect[], from: number, delta: number, axis: Axis) {
@@ -59,7 +59,7 @@ function passed(rects: readonly SortableRect[], from: number, delta: number, axi
 }
 
 /** The slot whose centre the lifted row is nearest; its own, when two are as near. */
-function nearest(rects: readonly SortableRect[], from: number, delta: SortablePoint) {
+export function nearest(rects: readonly SortableRect[], from: number, delta: SortablePoint) {
   const lifted = rects[from] as SortableRect
   const x = centre(lifted, 'x') + delta.x
   const y = centre(lifted, 'y') + delta.y
@@ -182,7 +182,13 @@ const clamp = (index: number, count: number) => Math.max(0, Math.min(index, coun
 /** A move by one: along the order, or in a grid to the line above or below. */
 export type SortableStep = 'previous' | 'next' | 'up' | 'down'
 
-export type SortableKeyAction = 'lift' | 'drop' | 'cancel' | SortableStep
+export type SortableKeyAction =
+  | 'lift'
+  | 'drop'
+  | 'cancel'
+  | 'previousList'
+  | 'nextList'
+  | SortableStep
 
 const steps: Record<SortableLayout, Record<string, SortableStep | undefined>> = {
   vertical: { ArrowUp: 'previous', ArrowDown: 'next' },
@@ -195,7 +201,9 @@ const opposite: Record<string, string> = { ArrowLeft: 'ArrowRight', ArrowRight: 
 /**
  * What a key on a handle does. `consume` says whether the key stops there:
  * Tab drops the row and still moves focus, so it is the one action that is
- * not consumed. Left and right follow the writing direction.
+ * not consumed. Left and right follow the writing direction. `[` and `]` take
+ * a lifted row to the list before or after, for the caller to ignore where
+ * there is none.
  */
 export function sortableKeyAction(
   event: { key: string; altKey?: boolean },
@@ -208,6 +216,8 @@ export function sortableKeyAction(
   if (event.key === ' ' || event.key === 'Enter') {
     return { action: lifted ? 'drop' : 'lift', consume: true }
   }
+  if (lifted && event.key === '[') return { action: 'previousList', consume: true }
+  if (lifted && event.key === ']') return { action: 'nextList', consume: true }
   if (lifted && event.key === 'Escape') return { action: 'cancel', consume: true }
   if (lifted && event.key === 'Tab') return { action: 'drop', consume: false }
   return undefined

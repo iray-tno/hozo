@@ -2233,8 +2233,10 @@
     "inline-block",
     "inline-flex",
     "isolate",
+    "outline",
     "relative",
     "table",
+    "transition",
     "visible",
     "z-50"
   ],
