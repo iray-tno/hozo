@@ -24,7 +24,6 @@ import CalendarScreen from './CalendarScreen.tsx'
 import CensusWalk from './CensusWalk.tsx'
 import FormScreen from './FormScreen.tsx'
 import Gallery from './Gallery.tsx'
-import SortableScreen from './SortableScreen.tsx'
 
 const rows = [
   { id: 'one', title: 'First virtual row' },
@@ -38,12 +37,9 @@ export default function App() {
   const [showingGallery, setShowingGallery] = useState(false)
   // The TalkBack harness opens the census walk by URL; see `CensusWalk.tsx`.
   const [showingCensus, setShowingCensus] = useState(false)
-  // And the sortable lists, the same way; see `SortableScreen.tsx`.
-  const [showingSortable, setShowingSortable] = useState(false)
   useEffect(() => {
     const open = (url: string | null | undefined) => {
       if (url?.startsWith('hozonativedemo://census')) setShowingCensus(true)
-      if (url?.startsWith('hozonativedemo://sortable')) setShowingSortable(true)
     }
     void Linking.getInitialURL().then(open)
     const subscription = Linking.addEventListener('url', ({ url }) => open(url))
@@ -101,7 +97,6 @@ export default function App() {
   // contract needs -- every primitive at once, rather than the eight
   // this screen happens to arrange.
   if (showingCensus) return <CensusWalk />
-  if (showingSortable) return <SortableScreen />
   if (showingGallery) return <Gallery />
 
   return (

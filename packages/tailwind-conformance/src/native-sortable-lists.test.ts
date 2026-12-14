@@ -88,7 +88,15 @@ async function mount(
         items: lists[id],
         keyExtractor: (item: string) => item,
         itemLabel: (item: string) => item,
-        onReorder: (detail: unknown) => moves.push(detail),
+        onReorder: (detail: { from: number; to: number }) => {
+          moves.push(detail)
+          if (refuse) return
+          setLists((current) => {
+            const items = [...(current[id] ?? [])]
+            items.splice(detail.to, 0, ...items.splice(detail.from, 1))
+            return { ...current, [id]: items }
+          })
+        },
         renderItem: ({ item }: { item: string }) =>
           react.createElement(SortableHandle, { accessibilityLabel: item }, item),
         renderPreview: preview
@@ -330,4 +338,21 @@ test('a preview is drawn once, while the row waits where it would land', async (
   assert.deepEqual(lists.board(), { todo: ['b'], done: ['a', 'x'] })
   assert.equal(lists.chips(), 0)
   await lists.unmount()
+})
+
+test('a screen reader stays on a row it moves within its list', async () => {
+  const lists = await mount({ todo: ['a', 'b', 'c'], done: [] })
+  const before = native.AccessibilityInfo.__hozoFocused.length
+  const action = lists.actions('c').find(({ label }) => label === 'Move up')
+  await lists.act('c', action?.name ?? '')
+  await renderer.act(() => new Promise((done) => setTimeout(done, 20)))
+  assert.deepEqual(lists.board(), { todo: ['a', 'c', 'b'], done: [] })
+  assert.deepEqual(
+    native.AccessibilityInfo.__hozoFocused.slice(before).map(({ label }) => label),
+    ['c'],
+  )
+  // A drag is not a screen reader's, and moves no focus.
+  await lists.layOut()
+  await lists.finger('a', { x: 0, y: 60 }, true)
+  assert.equal(native.AccessibilityInfo.__hozoFocused.length, before + 1)
 })

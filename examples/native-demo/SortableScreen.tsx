@@ -1,9 +1,9 @@
 // Two sortable lists, so TalkBack can be asked what reordering one is like.
 //
 // A screen-reader user does not drag: each handle offers its moves as actions
-// (RFC 023). `scripts/android-sortable-talkback.mjs` opens this by
-// `hozonativedemo://sortable`, performs those actions on the handle TalkBack
-// is on, and reads what was said and where the focus is afterwards (#2729).
+// (RFC 023). `scripts/android-sortable-talkback.mjs` performs those actions on
+// the handle TalkBack is on, and reads what was said and where the focus is
+// afterwards (#2729). `sortable.js` is the entry that draws it.
 //
 // The order is logged, not announced: an announcement would itself be among
 // what TalkBack says.

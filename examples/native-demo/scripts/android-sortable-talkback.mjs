@@ -9,7 +9,8 @@
 // focused node. What TalkBack says goes to the log through the speech
 // engine, and the driver reports where the focus is afterwards.
 //
-// Needs an image with TalkBack and both APKs built. Writes
+// Needs an image with TalkBack and the speech-log APK built, and builds the
+// `sortable.js` entry itself, with the emulator already up. Writes
 // `talkback-sortable.json` and a screenshot whichever way it ends.
 
 import { execFileSync } from 'node:child_process'
@@ -66,7 +67,7 @@ async function step(name, act) {
   await sleep(500)
 }
 
-const MIDDLE = ['Move up', 'Move down', 'Move to top', 'Move to bottom', 'Move to Done']
+const MIDDLE = ['Move up', 'Move to top', 'Move down', 'Move to bottom', 'Move to Done']
 const FIRST = ['Move down', 'Move to bottom', 'Move to Done']
 const LAST = ['Move up', 'Move to top', 'Move to Done']
 const expected = [
@@ -125,6 +126,14 @@ const built = (directory) => {
 
 let problems = []
 try {
+  execFileSync(
+    './gradlew',
+    [
+      ...['assembleRelease', '-PreactNativeArchitectures=x86_64'],
+      ...['-PhozoEntryFile=sortable.js', '--no-daemon', '--quiet'],
+    ],
+    { cwd: resolve(demo, 'android'), stdio: 'inherit' },
+  )
   adb('install', '-r', built('speech-log/build/outputs/apk/debug'))
   adb('install', '-r', built('android/app/build/outputs/apk/release'))
   shell(`settings put secure tts_default_synth ${speech}`)
@@ -132,7 +141,7 @@ try {
   shell(`pm grant ${talkback} android.permission.POST_NOTIFICATIONS || true`)
   shell(`am force-stop ${app}`)
   adb('logcat', '-c')
-  shell(`am start -W -a android.intent.action.VIEW -d hozonativedemo://sortable ${app}`)
+  shell(`am start -W -n ${app}/.MainActivity`)
   await until('the first render', () => log().includes('[hozo-sortable]'))
   // Off first: turned on already, they would not say or log anything new.
   shell('settings put secure enabled_accessibility_services none')
