@@ -29,6 +29,8 @@ test('the normal release contains no long-lived registry secret', () => {
   assert.match(release, /permissions:\s+id-token: write/)
   assert.match(release, /rust-lang\/crates-io-auth-action@v1/)
   assert.match(release, /npm publish "\$tarball"/)
+  // A package bootstrapped for this release is on npm already.
+  assert.match(release, /scripts\/skip-published\.mjs[\s\S]*npm publish "\$tarball"/)
 })
 
 test('native showcase evidence and binaries are a pre-publication release gate', () => {

@@ -285,6 +285,9 @@ jobs:
       # authentication is an npm CLI feature, so the upload deliberately goes
       # through npm itself.
       - run: node scripts/pack-npm.mjs
+      # A new package created by `bootstrap-publish` for this release is
+      # already on npm at this version, which npm would refuse to overwrite.
+      - run: node scripts/skip-published.mjs
       - run: |
           while read -r tarball; do
             npm publish "$tarball" --access public --provenance
@@ -379,6 +382,7 @@ jobs:
       - run: node scripts/prepare-publish.mjs
         working-directory: packages/compiler
       - run: node scripts/pack-npm.mjs
+      - run: node scripts/skip-published.mjs
 
   crates-dry-run:
     needs: release-preflight
