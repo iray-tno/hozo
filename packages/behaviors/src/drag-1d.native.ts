@@ -43,10 +43,10 @@ export function useDrag1D(options: Drag1DOptions): {
         const distance = live.current.nativeActivationDistance ?? 0
         return distance <= 0 || Math.abs(live.current.axis === 'x' ? state.dx : state.dy) > distance
       },
-      onPanResponderGrant: () => {
+      onPanResponderGrant: (_, state) => {
         axis = live.current.axis
         sign = axis === 'x' && I18nManager.isRTL ? -1 : 1
-        if (session.start()) setDragging(true)
+        if (session.start({ x: state.x0, y: state.y0 })) setDragging(true)
       },
       onPanResponderMove: (_, state) => session.move(delta(state.dx, state.dy), sample(state)),
       onPanResponderRelease: (_, state) => {

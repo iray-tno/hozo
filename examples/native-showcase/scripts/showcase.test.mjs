@@ -665,7 +665,7 @@ test('shared patterns keep platform-neutral bodies and lower their primitive chi
     ({ index }) => transformed.slice(0, index).match(/<([A-Z][\w.]*)(?![\s\S]*<[A-Z])/)?.[1],
   )
   assert.ok(classed.length > 0)
-  for (const owner of classed) assert.match(owner, /^Sortable(?:List|Handle)$/)
+  for (const owner of classed) assert.match(owner, /^Sortable(?:List|Handle|Target)$/)
   assert.match(transformed, /restoreFocusTo=\{opener\}/)
   assert.match(transformed, /onCheckedChange=\{setNotifications\}/)
   assert.match(transformed, /onIndexChange=\{setSelected\}/)

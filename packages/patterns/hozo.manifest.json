@@ -319,6 +319,10 @@
       "owners": []
     },
     {
+      "name": "SortableTarget",
+      "owners": []
+    },
+    {
       "name": "Splitter",
       "owners": [
         "Splitter.root"

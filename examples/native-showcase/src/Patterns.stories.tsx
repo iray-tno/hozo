@@ -8,6 +8,7 @@ import {
   SortablePreviewDemo,
   SortableRowDemo,
   SortableScrollDemo,
+  SortableTargetDemo,
   TabsDemo,
 } from '@hozo/example-showcase'
 import type { Meta, StoryObj } from '@storybook/react-native'
@@ -37,3 +38,4 @@ export const ReorderGrid: Story = { render: () => <SortableGridDemo /> }
 export const ReorderRow: Story = { render: () => <SortableRowDemo /> }
 export const ReorderBoard: Story = { render: () => <SortableBoardDemo /> }
 export const ReorderPreview: Story = { render: () => <SortablePreviewDemo /> }
+export const ReorderTarget: Story = { render: () => <SortableTargetDemo /> }

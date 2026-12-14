@@ -26,6 +26,7 @@ import {
   sortableOffsets,
   sortableReorder,
   sortableStep,
+  sortableTargetAnnouncement,
   useAnnounce,
   useDrag1D,
   useHozoMessage,
@@ -125,7 +126,7 @@ interface RowContext {
   disabled: boolean
   instructions: string
   handleRef: (node: HTMLButtonElement | null) => void
-  begin: () => boolean
+  begin: (at: SortablePoint) => boolean
   drag: (delta: SortablePoint) => void
   end: () => void
   cancel: () => void
@@ -233,7 +234,7 @@ export function SortableList<T>({
   const before = useRef<Map<string, SortableRect>>(undefined)
   // The handle that had focus before a change of order, to keep it there,
   // and whether to show it: only when a key made the change.
-  const focused = useRef<{ key: string; visible: boolean }>(undefined)
+  const focused = useRef<{ key: string; visible: boolean; instead?: number }>(undefined)
 
   // The drag in progress: how far the pointer has moved, where it started,
   // and where the list was then. Rows are placed by how far the pointer has
@@ -485,10 +486,8 @@ export function SortableList<T>({
   }, [liftedKey, settle])
 
   const grab = useCallback(
-    (key: string) => {
-      const handle = handles.current.get(key)
-      if (!list.current || !handle) return
-      const { x, y, width, height } = box(handle)
+    (key: string, start: SortablePoint) => {
+      if (!list.current) return
       let last = performance.now()
       const tick = (now: number) => {
         const drag = pointer.current
@@ -496,7 +495,7 @@ export function SortableList<T>({
         // A frame that was late does not jump.
         const elapsed = Math.min(Math.max(now - last, 0), 50)
         last = now
-        const { start, moved } = drag
+        const { moved } = drag
         const away = live.current.active?.away
         const axis = scrollAxis(away ? away.list.layout() : live.current.layout)
         const element = away ? away.list.element : list.current
@@ -507,7 +506,7 @@ export function SortableList<T>({
       }
       pointer.current = {
         moved: HOME,
-        start: { x: x + width / 2, y: y + height / 2 },
+        start,
         origin: contentOrigin(list.current),
         home: add(
           contentOrigin(list.current),
@@ -543,19 +542,19 @@ export function SortableList<T>({
       const visible = via === 'keyboard'
       const drawn = layer.current ? rectOf(layer.current.box()) : box(row)
       const lists = { from: self.label(), to: target.label() }
-      const { key: id, params } = sortableListAnnouncement(
-        'dropped',
-        live.current.itemLabel(item),
-        lists,
-        index,
-        rects.length + 1,
-      )
+      const label = live.current.itemLabel(item)
+      const { key: id, params } = target.target
+        ? sortableTargetAnnouncement('dropped', label, lists.to)
+        : sortableListAnnouncement('dropped', label, lists, index, rects.length + 1)
       snapshot(visible)
+      if (target.target && focused.current) focused.current.instead = from
       target.expect(key, drawn, visible)
       target.makeRoom(undefined)
       setActive(undefined)
       setDelta(HOME)
-      scope.move({ key, from: { list: self.id, index: from }, to: { list: target.id, index } })
+      const origin = { list: self.id, index: from }
+      if (target.target) target.target({ key, from: origin })
+      else scope.move({ key, from: origin, to: { list: target.id, index } })
       announce(message(id, params))
     },
     [announce, message, scope, self, snapshot],
@@ -571,7 +570,8 @@ export function SortableList<T>({
       const here = current.away?.list ?? self
       const next = lists[lists.indexOf(here) + (step === 'nextList' ? 1 : -1)]
       if (!next) return
-      const at = current.away?.index ?? current.to
+      // A target has no places, so past one it is where it was before.
+      const at = current.away && !current.away.list.target ? current.away.index : current.to
       let index: number
       let count = lifted.current.length
       if (next === self) {
@@ -585,13 +585,16 @@ export function SortableList<T>({
         setActive(goAway(current, away))
         revealAway(away)
       }
-      const { key, params } = sortableListAnnouncement(
-        'moved',
-        live.current.itemLabel(item),
-        { from: here.label(), to: next.label() },
-        index,
-        count,
-      )
+      const label = live.current.itemLabel(item)
+      const { key, params } = next.target
+        ? sortableTargetAnnouncement('moved', label, next.label())
+        : sortableListAnnouncement(
+            'moved',
+            label,
+            { from: here.label(), to: next.label() },
+            index,
+            count,
+          )
       announce(message(key, params))
     },
     [announce, gap, goAway, message, reveal, scope, self],
@@ -604,7 +607,12 @@ export function SortableList<T>({
     before.current = undefined
     const keep = focused.current
     if (keep !== undefined) {
-      const handle = handles.current.get(keep.key)
+      // Dropped on a target it is gone: the row now in its place has the focus.
+      const key =
+        keep.instead === undefined || keys.includes(keep.key)
+          ? keep.key
+          : (keys[Math.min(keep.instead, keys.length - 1)] ?? '')
+      const handle = handles.current.get(key)
       focused.current = undefined
       // Moving a focused element in the DOM blurs it, and where the browser
       // gives focus back itself (Chromium does), it counts that as a script
@@ -688,12 +696,12 @@ export function SortableList<T>({
               if (node) handles.current.set(key, node)
               else handles.current.delete(key)
             },
-            begin: () => {
+            begin: (at) => {
               if (live.current.active) return false
               measure()
               setActive({ key, from: index, to: index, via: 'pointer' })
               setDelta(HOME)
-              grab(key)
+              grab(key, at)
               return true
             },
             drag: (next) => {

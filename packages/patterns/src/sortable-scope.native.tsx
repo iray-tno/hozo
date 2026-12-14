@@ -11,6 +11,7 @@
 //   over its lists and draws the lifted row there.
 
 import {
+  type SortableDrop,
   type SortableInsertion,
   type SortableLayout,
   type SortableMove,
@@ -40,9 +41,10 @@ export interface SortableScopeProps {
   /**
    * A row was dropped in another list. Take the item out of the list `from`
    * names and put it in the one `to` names, at `to.index`. A move inside one
-   * list goes to that list's `onReorder` instead.
+   * list goes to that list's `onReorder` instead, so a scope with one list
+   * and some targets needs none.
    */
-  onMove: (move: SortableMove) => void
+  onMove?: (move: SortableMove) => void
 }
 
 /** A row about to come in from another list. */
@@ -61,6 +63,8 @@ export interface ScopedList {
   id: () => string
   label: () => string
   layout: () => SortableLayout
+  /** A `SortableTarget`: a row is dropped on it, and it is told. */
+  target?: (drop: SortableDrop) => void
   /** Takes no rows. */
   disabled: () => boolean
   host: () => ViewHost | null
@@ -95,14 +99,14 @@ export function SortableScope({ children, onMove }: SortableScopeProps) {
   const join = useCallback((list: ScopedList) => {
     setLists((current) => {
       if (current.some((other) => other.id() === list.id())) {
-        console.warn(`[hozo] SortableScope: two lists have the id "${list.id()}".`)
+        console.warn(`[hozo] SortableScope: two lists or targets have the id "${list.id()}".`)
       }
       return [...current, list]
     })
     return () => setLists((current) => current.filter((other) => other !== list))
   }, [])
   const changed = useCallback(() => setLists((current) => [...current]), [])
-  const move = useCallback((detail: SortableMove) => live.current(detail), [])
+  const move = useCallback((detail: SortableMove) => live.current?.(detail), [])
   const scope = useMemo(
     (): Scope => ({ join, changed, lists, move, layer, draw }),
     [join, changed, lists, move],
@@ -180,7 +184,11 @@ export function spotUnder(
   const open = spots.filter(({ list }) => list === self || !list.disabled())
   return open[
     sortableNearestList(
-      open.map((spot) => ({ box: shownBox(spot), layout: spot.list.layout() })),
+      open.map((spot) => ({
+        box: shownBox(spot),
+        layout: spot.list.layout(),
+        target: spot.list.target !== undefined,
+      })),
       finger,
     )
   ]

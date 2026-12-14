@@ -137,16 +137,24 @@ export function sortableInsertIndex(
  * last row. So a list in line with the pointer, above or below it for rows
  * that go down and beside it for a horizontal line, comes before a nearer
  * one that is not. The first wins a tie. -1 when there are none.
+ *
+ * A `target`, which is dropped on rather than into, has to be pointed at: it
+ * counts only with the drag inside it, and then comes first.
  */
 export function sortableNearestList(
-  lists: readonly { box: SortableRect; layout: SortableLayout }[],
+  lists: readonly { box: SortableRect; layout: SortableLayout; target?: boolean }[],
   at: SortablePoint,
 ): number {
   const outside = (box: SortableRect, axis: Axis) =>
     Math.max(start(box, axis) - at[axis], 0, at[axis] - start(box, axis) - size(box, axis))
+  const inside = lists.findIndex(
+    ({ box, target }) => target && outside(box, 'x') === 0 && outside(box, 'y') === 0,
+  )
+  if (inside !== -1) return inside
   let best = -1
   let least = { across: Number.POSITIVE_INFINITY, distance: Number.POSITIVE_INFINITY }
-  lists.forEach(({ box, layout }, index) => {
+  lists.forEach(({ box, layout, target }, index) => {
+    if (target) return
     const x = outside(box, 'x')
     const y = outside(box, 'y')
     const next = {
@@ -164,6 +172,12 @@ export function sortableNearestList(
   return best
 }
 
+/** A row that was dropped on a target. */
+export interface SortableDrop {
+  key: string
+  from: { list: string; index: number }
+}
+
 /** A row that went from one list of a scope to another. */
 export interface SortableMove {
   key: string
@@ -174,10 +188,10 @@ export interface SortableMove {
 
 const TO_LIST = 'moveToList:'
 
-/** The action that takes a row to another list, named by that list. */
-export const sortableListAction = (list: string) => ({
+/** The action that takes a row to another list or target, named by its id. */
+export const sortableListAction = (list: string, target = false) => ({
   name: `${TO_LIST}${list}`,
-  label: 'hozo.sortable.moveToList' as const,
+  label: target ? ('hozo.sortable.dropOnTarget' as const) : ('hozo.sortable.moveToList' as const),
 })
 
 /** The list an action goes to, if it is one that does. */
@@ -197,3 +211,13 @@ export function sortableListAnnouncement(
     params: { label, ...lists, position: index + 1, count },
   }
 }
+
+/** What to announce when a row is over, or is dropped on, a target. */
+export const sortableTargetAnnouncement = (
+  event: 'moved' | 'dropped',
+  label: string,
+  target: string,
+): { key: HozoMessageKey; params: HozoMessageParams } => ({
+  key: event === 'moved' ? 'hozo.sortable.overTarget' : 'hozo.sortable.droppedOnTarget',
+  params: { label, target },
+})

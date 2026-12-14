@@ -362,6 +362,19 @@ async function fullShowcase() {
   await waitFor(label('Tracks: Nocturne, Waltz, Prelude, Finale'), 'the row lands where it waited')
   record('a preview follows the finger in place of the row')
 
+  await story('patterns-shared-showcase--reorder-target', 'Move Invoice')
+  const onto = async (item, target) => {
+    const row = await waitFor(label(`Move ${item}`), `${item} row`)
+    await drag(row, between(row, await waitFor(label(target), `${target} target`)), 400)
+  }
+  await onto('Invoice', 'Archive')
+  await waitFor(label('Archived: Invoice'), 'a folder takes the row dropped on it')
+  await onto('Minutes', 'Trash')
+  await waitFor(label('Inbox: Newsletter, Receipt'), 'and a trash can the next')
+  await waitFor(label('Archived: Invoice'), 'which the folder does not')
+  screenshot('23-targets')
+  record('rows are dropped on targets rather than between rows')
+
   const videoDriver = {
     story,
     waitFor: (text) => waitFor(label(text), `video control: ${text}`),

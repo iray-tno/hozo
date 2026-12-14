@@ -83,7 +83,7 @@ export function useDrag1D(options: Drag1DOptions) {
           lastAt: event.timeStamp,
           velocity: 0,
         }
-        if (!session.start()) {
+        if (!session.start({ x: event.clientX, y: event.clientY })) {
           gesture.current = null
           return
         }

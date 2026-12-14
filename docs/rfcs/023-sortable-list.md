@@ -163,7 +163,7 @@ started this decides whether to continue.
 Implemented on Web and Native, in six pull requests. What §5 left out was
 filed as issues #2722 to #2727. Of those, auto-scroll (#2726) and horizontal
 and grid layouts (#2722, the `layout` prop) and several lists (#2723, §9) are
-implemented too, and a preview in place of the row (#2725, `renderPreview`).
+implemented too, and a preview in place of the row (#2725, `renderPreview`), and targets (#2724, §10).
 
 ## 9. Several lists
 
@@ -199,3 +199,17 @@ Added for #2723, after the first slice shipped.
   The screen reader's focus is sent after the row, which is a new view there.
 - **Announcements** of a move between lists name both, by their
   `accessibilityLabel`.
+
+## 10. Targets
+
+Added for #2724. A `SortableTarget` in the scope is dropped on rather than
+between rows. To the list whose row is dragged it is one more list, which never
+has rows or makes room, so `[`, `]` and the Native actions reach it as they
+reach a list. It differs in three ways:
+
+- **A pointer has to be inside it.** Lists are found by nearness, and a trash
+  can beside a list would otherwise take rows let go past the list's edge.
+- **It has its own `onDrop({ key, from })`**, not the scope's `onMove`: there is
+  no index, and what it does with the row is its own business.
+- **The focus goes to the row that takes the place of the one dropped**, since
+  that row is usually gone.

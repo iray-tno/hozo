@@ -180,6 +180,36 @@ is dragged the row is drawn above all of them. On React Native that is a view
 which fills the scope's parent, so put the scope where nothing it moves over is
 cut off, and outside any view with `overflow-hidden` smaller than the lists.
 
+## Dropping a row on something
+
+A `SortableTarget` is dropped on rather than into: a folder, a trash can. Put
+it in the `SortableScope` with the list:
+
+```tsx
+<SortableScope>
+  <SortableList id="inbox" accessibilityLabel="Inbox" items={mail} {...props} />
+  <SortableTarget
+    id="trash"
+    accessibilityLabel="Trash"
+    onDrop={({ key }) => setMail((mail) => mail.filter((item) => item.id !== key))}
+  >
+    {({ over }) => <TrashCan open={over} />}
+  </SortableTarget>
+</SortableScope>
+```
+
+- **`onDrop`** gets `{ key, from: { list, index } }`. What happens to the row is
+  up to you; leave the items unchanged to refuse.
+- **`over`** is true while a row is held over it. On the Web the element also
+  has `data-over`.
+- A pointer has to be inside it. By keyboard, `[` and `]` reach it like another
+  list, in page order, and on React Native the handle offers "Drop on Trash".
+- A row that is gone takes the focus with it, so the focus goes to the row now
+  in its place.
+- The scope needs `onMove` only when it has more than one list.
+- On React Native, a target inside the `ScrollView` that a drag scrolls needs
+  that `scrollRef` too.
+
 ## Lists longer than the screen
 
 Dragging a row near the edge of what the list scrolls in scrolls it, sideways
@@ -245,7 +275,6 @@ without sliding.
 The following are not part of `SortableList` yet, and each is a separate
 issue:
 
-- Dropping onto a target rather than between rows.
 - Windowed lists: a row scrolled out of a `FlatList`'s window has no element
   to measure or to keep focus in.
 

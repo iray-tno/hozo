@@ -88,6 +88,7 @@ export {
   useRovingItem,
 } from './roving-focus.native.tsx'
 export {
+  type SortableDrop,
   type SortableIncoming,
   type SortableInsertion,
   type SortableMove,
@@ -97,6 +98,7 @@ export {
   sortableListActionTarget,
   sortableListAnnouncement,
   sortableNearestList,
+  sortableTargetAnnouncement,
 } from './sortable-lists-model.ts'
 export {
   moveItem,
