@@ -105,14 +105,15 @@ On iOS, the marker button takes its name from the child's `aria-label` or
 The map's own `accessibilityLabel` appears once in the iOS accessibility
 tree, separate from the marker button and the list entries.
 
-## Popups, not markers, for controls
+## Marker actions and popup controls
 
-On Web and iOS, pressing a marker does not trigger the map's `onPress`.
-You can use a marker press to open a popup and a map press to close it.
+Use `Marker.onPress` to open a popup and `Map.onPress` to close it.
+Pressing a marker does not also press the map on Web, Android or iOS.
 
-For controls that also work on Android, use a `Popup` and label every marker
-so it appears in the list. In the Android emulator, a tap on the pin reached
-only the map, and the pin was missing from the accessibility tree
+On Android, put the action and `accessibilityLabel` on `Marker` itself.
+In the emulator, the marker received the tap but a nested `Pressable` did
+not. The list exposed the marker's name; the pin itself was absent from
+the accessibility tree. Put separate controls in a `Popup`
 ([#2636](https://github.com/iray-tno/hozo/issues/2636)).
 
 ```tsx

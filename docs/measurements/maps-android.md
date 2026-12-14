@@ -61,6 +61,27 @@ the projected anchor was 127 px above the drawn bottom edge. A tap based
 on that projection would have missed the pin entirely. This does not tell
 us exactly where the original tap landed.
 
+In the [paired run](https://github.com/iray-tno/hozo/actions/runs/49222609240)
+both screenshots showed the same 84 px square. The projected anchor was
+(839, 1041) in Hozo and (839, 913) upstream. The measured bottom edge
+was (839, 1040) in both. The callbacks fired in this order:
+
+| Tap (screen px) | Hozo, RN 0.88.1 | Upstream, RN 0.85.3 |
+| --- | --- | --- |
+| Center (839, 998) | Marker | Pressable → Marker → Map |
+| Bottom edge (839, 1040) | Marker | Pressable → Marker → Map |
+| Blank map (839, 1208) | Map | Map |
+
+Neither UIAutomator tree exposed the child's “Office pin” label. Hozo
+exposed “Office map” and the separate “Office” list entry. For a single
+action, set `onPress` and `accessibilityLabel` on `Marker`. Put independent
+controls in a `Popup`. Why the child missed the tap in Hozo still needs
+a comparison with the raw binding in the same RN 0.88.1 app.
+
+The job checks the blank-map control and pin position, not which marker
+callbacks fired. Compare `observations.json`, the screenshots and the XML
+in `android-marker-hozo` and `android-marker-upstream` before interpreting a run.
+
 ## The screen-reader list (RFC 022 §5)
 
 Measured on the same emulator with a debug build of the probe. Its square

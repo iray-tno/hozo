@@ -23,8 +23,13 @@ import 'maplibre-gl/dist/maplibre-gl.css' // Web: positions markers and controls
   <GeoJSONSource data={stations} onPress={(e) => select(e.features[0])}>
     <Layer type="circle" paint={{ 'circle-radius': 6, 'circle-color': '#2563eb' }} />
   </GeoJSONSource>
-  <Marker lngLat={[139.767, 35.681]} anchor="bottom">
-    <PinButton label="Office" />
+  <Marker
+    lngLat={[139.767, 35.681]}
+    anchor="bottom"
+    accessibilityLabel="Office"
+    onPress={openOffice}
+  >
+    <OfficePin />
   </Marker>
 </Map>
 ```
@@ -60,12 +65,13 @@ feature's bounding box. `accessibilityListLabel` names the list.
 
 - **On Web**, the list is kept off screen until it holds keyboard focus. It is
   then shown over the map's corner.
-- **On Native**, the list is drawn transparent and takes no touches.
+- **On Native**, the list sits behind the map and takes no touches.
   Its entries appear in the accessibility tree on Android and iOS.
   Activation with TalkBack and VoiceOver still needs device testing.
-- **On Android, label every marker.** The binding's marker views are not in
-  the accessibility tree, and a tap on one reaches only the map. The list is
-  the only way a screen reader reaches a marker there
+- **On Android, put the action and label on `Marker`.** A tap reached
+  `Marker.onPress`, not the map or the nested `Pressable`. The list exposed
+  the marker's `accessibilityLabel` in the accessibility tree, but the pin
+  itself was absent
   ([measurement](../../docs/measurements/maps-android.md)).
 - **On iOS**, pressing a marker does not trigger the map's `onPress`.
   The marker button uses the child's `aria-label` or `accessibilityLabel`,
@@ -118,10 +124,10 @@ pressed station, and keeps it there as the map moves.
   own. It closes when the app stops rendering it.
 - **`anchor`** names the part of the content placed at `lngLat`. The
   default is `bottom`, above the point. `offset` then moves it, in pixels.
-- **It takes touches and reaches screen readers on both platforms.** On
-  Android this is what a `Marker` cannot do (see above), so put a control
-  the user presses in a `Popup`, not a `Marker`. A press inside it does not
-  also press the map.
+- **Use a popup for separate controls.** For example, use `Marker.onPress`
+  to open a `Popup` and put a directions button inside it. Popup controls
+  take taps and appear in the accessibility tree on both platforms.
+  A press inside the popup does not also press the map.
 - **On Web** it is a maplibre-gl `Marker` around your content, which moves
   with the map's own frames.
 - **On Native** it is a view over the map. It is placed again from each
