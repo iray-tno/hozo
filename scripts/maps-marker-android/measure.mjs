@@ -5,28 +5,28 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { PNG } from 'pngjs'
 import { findPin } from './pin.mjs'
 
-const output = 'artifacts/android-marker'
+const root = 'artifacts/android-marker'
 const target = process.argv[2] ?? 'upstream'
 assert.ok(['upstream', 'hozo'].includes(target))
 const hozo = target === 'hozo'
 const project = hozo ? 'examples/maps-native-probe' : 'binding/examples/react-native-app'
 const app = hozo ? 'dev.hozo.mapsnativeprobe' : 'org.maplibre.reactnative.example'
-mkdirSync(output, { recursive: true })
-const save = (name, data) => writeFileSync(`${output}/${name}`, data)
+mkdirSync(root, { recursive: true })
 const adb = (...args) => execFileSync('adb', args, { timeout: 60000, maxBuffer: 16 * 1024 * 1024 })
 const shell = (...args) => adb('shell', ...args).toString()
-function capture(name) {
-  const png = adb('exec-out', 'screencap', '-p')
-  save(`${name}.png`, png)
-  shell('uiautomator', 'dump', '/sdcard/tree.xml')
-  const tree = shell('cat', '/sdcard/tree.xml')
-  save(`${name}.xml`, tree)
-  return { tree, image: PNG.sync.read(png) }
-}
+async function measure(screen, advance) {
+  const output = screen === target ? root : `${root}/${screen}`
+  mkdirSync(output, { recursive: true })
+  const save = (name, data) => writeFileSync(`${output}/${name}`, data)
+  function capture(name) {
+    const png = adb('exec-out', 'screencap', '-p')
+    save(`${name}.png`, png)
+    shell('uiautomator', 'dump', '/sdcard/tree.xml')
+    const tree = shell('cat', '/sdcard/tree.xml')
+    save(`${name}.xml`, tree)
+    return { tree, image: PNG.sync.read(png) }
+  }
 
-try {
-  adb('install', '-r', `${project}/android/app/build/outputs/apk/release/app-release.apk`)
-  shell('monkey', '-p', app, '1')
   let tree
   let pin
   let projection
@@ -34,18 +34,19 @@ try {
     await pause(2000)
     const frame = capture('loaded')
     tree = frame.tree
-    const anchor = /anchor:(\d+),(\d+),(\d+)/.exec(tree)
-    if (!anchor) continue
-    projection = anchor.slice(1).map(Number)
+    const anchor = /text="([a-z-]+) anchor:(\d+),(\d+),(\d+) events:"/.exec(tree)
+    if (anchor?.[1] !== screen) continue
+    projection = anchor.slice(2).map(Number)
     pin = findPin(frame.image, projection[2])
     if (pin) break
   }
-  assert.ok(pin, 'No fully drawn marker in the screenshot')
+  assert.ok(pin, `No fully drawn pin with an empty event log for ${screen}`)
   const [x, y] = pin
   const size = projection[2]
   save('views.txt', shell('dumpsys', 'activity', 'top'))
   const results = {
     target,
+    screen,
     anchor: pin,
     projected: projection.slice(0, 2),
     size,
@@ -63,6 +64,7 @@ try {
     shell('input', 'tap', String(x), String(y + dy))
     await pause(1000)
     const frame = capture(name)
+    assert.ok(frame.tree.includes(`text="${screen} anchor:`), 'Screen changed during measurement')
     assert.deepEqual(findPin(frame.image, size), pin, 'Pin moved during measurement')
     const after = /events:([a-z,]*)/.exec(frame.tree)
     assert.ok(after, 'Lost the event log')
@@ -75,6 +77,34 @@ try {
   console.log(JSON.stringify(results))
   // A measurement, not an assertion that the binding handles marker presses.
   assert.deepEqual(results.taps.at(-1).events, ['map'], 'Clear-map control failed')
+  if (advance) {
+    const button = tree.match(/<node [^>]*content-desc="Next probe"[^>]*>/)?.[0]
+    const bounds = button?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
+    assert.ok(bounds, 'No switch to the next probe')
+    const [, left, top, right, bottom] = bounds.map(Number)
+    shell(
+      'input',
+      'tap',
+      String(Math.round((left + right) / 2)),
+      String(Math.round((top + bottom) / 2)),
+    )
+  }
+  return results
+}
+
+try {
+  adb('install', '-r', `${project}/android/app/build/outputs/apk/release/app-release.apk`)
+  shell('monkey', '-p', app, '1')
+  const screens = hozo ? ['hozo', 'raw', 'raw-stop', 'popup'] : ['upstream']
+  const results = []
+  for (const [index, screen] of screens.entries()) {
+    results.push(await measure(screen, index < screens.length - 1))
+  }
+  if (hozo) {
+    const popup = results.at(-1)
+    assert.ok(popup.named, 'The control outside Marker must expose its label')
+    assert.deepEqual(popup.taps[0].events, ['child'], 'Popup center control failed')
+  }
 } finally {
-  save('logcat.txt', shell('logcat', '-d', '-t', '1500'))
+  writeFileSync(`${root}/logcat.txt`, shell('logcat', '-d', '-t', '1500'))
 }
