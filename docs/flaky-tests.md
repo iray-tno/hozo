@@ -25,6 +25,7 @@ investigation moves.
 | The WebView help disclosure, the answer staying hidden when Copy appears during a click | `apps/landing` | [#2719](https://github.com/iray-tno/hozo/issues/2719) |
 | The WebView messaging check, waiting for the first Send ready status update | `apps/landing` | [#2720](https://github.com/iray-tno/hozo/issues/2720) |
 | Docs search, Pagefind reporting success with empty index files | `apps/landing` | [#2735](https://github.com/iray-tno/hozo/issues/2735) |
+| The A2UI guide, Approve release staying disabled after Simulate agent update | `apps/landing` | [#2756](https://github.com/iray-tno/hozo/issues/2756) |
 
 ## Not flaky: the Storybook audits on a lowered priority
 
