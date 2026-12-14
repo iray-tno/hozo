@@ -26,6 +26,7 @@ import path from 'node:path'
 import { after, test } from 'node:test'
 import { createServer, type PluginOption, type ViteDevServer } from 'vite'
 
+import { buildPackageManifest, serializeManifest } from '../../compiler/src/manifest.ts'
 import { type HozoOptions, hozo } from './index.ts'
 
 const roots: string[] = []
@@ -241,6 +242,55 @@ test('editing an imported Tailwind stylesheet refreshes static and candidate CSS
   await server.transformRequest('/App.tsx')
   assert.match(readFileSync(companion, 'utf8'), /padding-top: 32px/)
   assert.match(candidates(root), /padding-top: 48px/)
+})
+
+// Vite does not watch `node_modules`, so nothing told the server that the
+// companion stylesheet it had already served was rewritten. Adding
+// `@import "@hozo/ui/theme.css"` to a running project left every `@hozo/ui`
+// component without its colours until a restart.
+test('editing the theme reaches the stylesheet of an installed package that ships its source', async () => {
+  const source = `import { View } from '@hozo/core'
+    export const Kit = () => <View className="p-4" />`
+  const root = project({
+    'package.json': JSON.stringify({ dependencies: { kit: '1' } }),
+    'global.css': '@import "tailwindcss"; @theme { --spacing: 0.25rem; }',
+    'App.tsx': `import { Kit } from 'kit'; export const App = () => <Kit />`,
+    'node_modules/kit/package.json': JSON.stringify({
+      name: 'kit',
+      type: 'module',
+      main: 'src/index.tsx',
+      hozo: { manifest: './hozo.manifest.json' },
+    }),
+    'node_modules/kit/src/index.tsx': source,
+    'node_modules/kit/hozo.manifest.json': serializeManifest(
+      buildPackageManifest(
+        { version: 1, textForwarding: {} },
+        {
+          exports: [],
+          owners: null,
+          helpers: [],
+          compiledByConsumer: true,
+          sources: [{ file: 'src/index.tsx', source }],
+        },
+      ),
+    ),
+  })
+  const core = createRequire(import.meta.url).resolve('@hozo/core')
+  const server = await serve(root, {}, { '@hozo/core': core })
+  const component = '/node_modules/kit/src/index.tsx'
+  const served = async () => {
+    await server.transformRequest(component)
+    return (await server.transformRequest(`${component}.hozo.css`))?.code ?? ''
+  }
+  assert.match(await served(), /padding-top: 16px/)
+
+  const plugin = server.config.plugins.find((entry) => entry.name === 'hozo')!
+  const theme = path.join(root, 'global.css')
+  writeFileSync(theme, '@import "tailwindcss"; @theme { --spacing: 0.5rem; }')
+  await plugin.watchChange.call({ warn: () => {}, addWatchFile: () => {} }, theme, {
+    event: 'update',
+  })
+  assert.match(await served(), /padding-top: 32px/)
 })
 
 test('creating and deleting a higher-priority theme entry rediscover the default Vite epoch', async () => {
