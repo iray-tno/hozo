@@ -220,3 +220,82 @@ test('a preview follows the pointer while the row shows its place', {
     await browser.close()
   }
 })
+
+test('a row is dropped on a target by pointer and by key, which says so', {
+  skip: !executablePath,
+}, async () => {
+  const { browser, page, errors, handle, mount } = await open()
+  try {
+    // One column at x = 0 and the target at x = 120.
+    const board = { lists: { a: ['A0', 'A1', 'A2'] }, boxes: { a: COLUMN }, trash: {} }
+    const list = () => page.evaluate(() => window.board.a)
+    const moves = () => page.evaluate(() => window.moves)
+    const target = page.getByRole('group', { name: 'Trash' })
+    const still = () => page.waitForTimeout(250)
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label'))
+    const spoken = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('[aria-live]')].map((node) => node.textContent).join(''),
+      )
+    const top = async (item) => Math.round((await handle(item).boundingBox()).y)
+    const hold = async (x, y) => {
+      await page.mouse.move(30, 20)
+      await page.mouse.down()
+      await page.mouse.move(x, y, { steps: 5 })
+      await still()
+    }
+
+    await mount(BOX, board)
+    // Beside it is still the list, though the middle of the row is over it.
+    await page.mouse.move(5, 20)
+    await page.mouse.down()
+    await page.mouse.move(110, 30, { steps: 5 })
+    await still()
+    assert.equal(await target.textContent(), 'trash')
+    await page.mouse.move(5, 20, { steps: 5 })
+    await page.mouse.up()
+    await hold(150, 80)
+    assert.equal(await target.textContent(), 'trash')
+    await page.mouse.move(150, 30, { steps: 5 })
+    await still()
+    assert.equal(await target.textContent(), 'release')
+    assert.equal(await top('A1'), 0, 'the list closes up')
+    await page.mouse.up()
+    assert.deepEqual(await list(), ['A1', 'A2'])
+    assert.deepEqual(await moves(), [{ key: 'A0', from: { list: 'a', index: 0 } }])
+    assert.equal(await target.textContent(), 'trash')
+    assert.equal(await focused(), 'A1')
+
+    await mount(BOX, board)
+    await handle('A2').focus()
+    await page.keyboard.press('Space')
+    await page.keyboard.press(']')
+    await still()
+    assert.equal(await target.textContent(), 'release')
+    assert.match(await spoken(), /A2 over Trash/)
+    await page.keyboard.press('[')
+    await page.keyboard.press(']')
+    await page.keyboard.press('Space')
+    await still()
+    assert.deepEqual(await list(), ['A0', 'A1'])
+    assert.match(await spoken(), /A2 dropped on Trash/)
+    assert.equal(await focused(), 'A1')
+
+    // Refused, and disabled.
+    await mount(BOX, { ...board, refuse: true })
+    await hold(150, 30)
+    await page.mouse.up()
+    await still()
+    assert.equal((await moves()).length, 1)
+    assert.equal(await top('A0'), 0)
+    assert.equal(await focused(), 'A0')
+    await mount(BOX, { ...board, trash: { disabled: true } })
+    await hold(150, 30)
+    assert.equal(await target.textContent(), 'trash')
+    await page.mouse.up()
+    assert.deepEqual(await moves(), [])
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+  }
+})

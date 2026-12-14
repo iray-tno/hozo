@@ -8,6 +8,7 @@ import {
   sortableListActionTarget,
   sortableListAnnouncement,
   sortableNearestList,
+  sortableTargetAnnouncement,
 } from './sortable-lists-model.ts'
 import { type SortableRect, sortableKeyAction } from './sortable-model.ts'
 
@@ -138,5 +139,20 @@ test('another list is reached by key, by action and in words', () => {
     const { key, params } = sortableListAnnouncement(event, 'Card', { from: 'A', to: 'B' }, 0, 3)
     assert.ok(hozoMessages[key])
     assert.deepEqual(params, { label: 'Card', from: 'A', to: 'B', position: 1, count: 3 })
+  }
+})
+
+test('a target is dropped on only from inside it', () => {
+  const layout = 'vertical' as const
+  const list = { box: { x: 0, y: 0, width: 100, height: 400 }, layout }
+  const target = { box: { x: 40, y: 40, width: 20, height: 20 }, layout, target: true }
+  assert.equal(sortableNearestList([list, target], { x: 50, y: 50 }), 1)
+  assert.equal(sortableNearestList([list, target], { x: 50, y: 70 }), 0)
+  assert.equal(sortableNearestList([target], { x: 50, y: 70 }), -1)
+  assert.ok(hozoMessages[sortableListAction('trash', true).label])
+  for (const event of ['moved', 'dropped'] as const) {
+    const { key, params } = sortableTargetAnnouncement(event, 'Card', 'Trash')
+    assert.ok(hozoMessages[key])
+    assert.deepEqual(params, { label: 'Card', target: 'Trash' })
   }
 })

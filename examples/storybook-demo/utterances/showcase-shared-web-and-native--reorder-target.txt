@@ -1,0 +1,33 @@
+heading, Mailbox, level 2
+list, Inbox
+listitem, level 1, position 1, set size 4
+sortable, Move Invoice, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to reach another list or target., not pressed
+Invoice
+end of sortable, Move Invoice, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to reach another list or target., not pressed
+end of listitem, level 1, position 1, set size 4
+listitem, level 1, position 2, set size 4
+sortable, Move Newsletter, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to reach another list or target., not pressed
+Newsletter
+end of sortable, Move Newsletter, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to reach another list or target., not pressed
+end of listitem, level 1, position 2, set size 4
+listitem, level 1, position 3, set size 4
+sortable, Move Minutes, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to reach another list or target., not pressed
+Minutes
+end of sortable, Move Minutes, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to reach another list or target., not pressed
+end of listitem, level 1, position 3, set size 4
+listitem, level 1, position 4, set size 4
+sortable, Move Receipt, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to reach another list or target., not pressed
+Receipt
+end of sortable, Move Receipt, Press Space or Enter to pick up. Use the arrow keys to move, Space or Enter to drop, Escape to cancel. Use [ and ] to reach another list or target., not pressed
+end of listitem, level 1, position 4, set size 4
+end of list, Inbox
+group, Archive
+Archive
+end of group, Archive
+group, Trash
+Trash
+end of group, Trash
+Inbox:
+Invoice, Newsletter, Minutes, Receipt
+Archived:
+nothing

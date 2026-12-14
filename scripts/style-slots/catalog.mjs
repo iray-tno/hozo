@@ -573,6 +573,13 @@ export const components = {
       composition: 'classes/explicit-style; split-box',
     },
   }),
+  SortableTarget: formSlots('className', 'className', {
+    className: {
+      owner: 'sortable-target',
+      gate: 'always',
+      composition: 'classes/explicit-style; split-box',
+    },
+  }),
   Splitter: slots('className', {
     overrides: {
       className: {

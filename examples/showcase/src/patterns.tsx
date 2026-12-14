@@ -4,6 +4,7 @@ import {
   SortableHandle,
   SortableList,
   SortableScope,
+  SortableTarget,
   Switch,
   Tabs,
 } from '@hozo/patterns'
@@ -357,6 +358,75 @@ export function SortablePreviewDemo() {
         )}
       />
       <Text className="text-sm text-slate-700">Tracks: {tracks.join(', ')}</Text>
+    </View>
+  )
+}
+
+const MAIL = ['Invoice', 'Newsletter', 'Minutes', 'Receipt']
+
+/** Rows dropped on a folder or a trash can, rather than between rows. */
+export function SortableTargetDemo() {
+  const [mail, setMail] = useState(MAIL)
+  const [archived, setArchived] = useState<string[]>([])
+  const remove = (key: string) => setMail((current) => current.filter((item) => item !== key))
+  const targets = [
+    {
+      id: 'archive',
+      name: 'Archive',
+      onDrop: (key: string) => {
+        remove(key)
+        setArchived((current) => [...current, key])
+      },
+    },
+    { id: 'trash', name: 'Trash', onDrop: remove },
+  ]
+  return (
+    <View className="w-full max-w-lg gap-4 rounded-2xl bg-white p-6">
+      <Heading level={2} className="text-xl font-bold text-slate-900">
+        Mailbox
+      </Heading>
+      <SortableScope>
+        <SortableList
+          id="inbox"
+          items={mail}
+          keyExtractor={(item) => item}
+          itemLabel={(item) => item}
+          accessibilityLabel="Inbox"
+          onReorder={({ from, to }) => setMail((current) => move(current, from, to))}
+          renderItem={({ item, dragging }) => (
+            <SortableHandle accessibilityLabel={`Move ${item}`} className="w-full pb-2">
+              <View
+                className="w-full rounded-lg border border-slate-200 px-3 py-3"
+                style={{ backgroundColor: dragging ? '#eef2ff' : '#ffffff' }}
+              >
+                <Text className="text-base text-slate-900">{item}</Text>
+              </View>
+            </SortableHandle>
+          )}
+        />
+        <View className="w-full flex-row gap-3">
+          {targets.map(({ id, name, onDrop }) => (
+            <SortableTarget
+              key={id}
+              id={id}
+              accessibilityLabel={name}
+              onDrop={({ key }) => onDrop(key)}
+              className="flex-1"
+            >
+              {({ over }) => (
+                <View
+                  className="items-center rounded-lg border border-slate-300 px-3 py-5"
+                  style={{ backgroundColor: over ? '#c7d2fe' : '#f8fafc' }}
+                >
+                  <Text className="text-base text-slate-900">{name}</Text>
+                </View>
+              )}
+            </SortableTarget>
+          ))}
+        </View>
+      </SortableScope>
+      <Text className="text-sm text-slate-700">Inbox: {mail.join(', ') || 'empty'}</Text>
+      <Text className="text-sm text-slate-700">Archived: {archived.join(', ') || 'nothing'}</Text>
     </View>
   )
 }

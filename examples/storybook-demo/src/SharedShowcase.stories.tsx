@@ -10,6 +10,7 @@ import {
   SortablePreviewDemo,
   SortableRowDemo,
   SortableScrollDemo,
+  SortableTargetDemo,
   SvgFiltersDemo,
   TabsDemo,
   TypographyDemo,
@@ -47,4 +48,5 @@ export const ReorderGrid: Story = { render: () => <SortableGridDemo /> }
 export const ReorderRow: Story = { render: () => <SortableRowDemo /> }
 export const ReorderBoard: Story = { render: () => <SortableBoardDemo /> }
 export const ReorderPreview: Story = { render: () => <SortablePreviewDemo /> }
+export const ReorderTarget: Story = { render: () => <SortableTargetDemo /> }
 export const SvgFilters: Story = { render: () => <SvgFiltersDemo /> }

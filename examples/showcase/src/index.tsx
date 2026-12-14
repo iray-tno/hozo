@@ -15,6 +15,7 @@ export {
   SortablePreviewDemo,
   SortableRowDemo,
   SortableScrollDemo,
+  SortableTargetDemo,
   TabsDemo,
 } from './patterns.tsx'
 export { SvgFiltersDemo } from './svg-filters.tsx'

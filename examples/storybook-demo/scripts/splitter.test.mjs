@@ -263,7 +263,7 @@ test('Native responder and adjustable actions share state and expose collapse fa
         )
         assert.equal(handle().props.accessibilityValue.now, 208)
         events.length = 0
-        await act(async () => handle().props.onPanResponderGrant())
+        await act(async () => handle().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
         assert.equal(facts.at(-1)['data-dragging'], true)
         await act(async () => handle().props.onPanResponderMove({}, { dx: 30, dy: 30 }))
         await act(async () => handle().props.onPanResponderRelease({}, { dx: 40, dy: 40 }))
@@ -280,7 +280,7 @@ test('Native responder and adjustable actions share state and expose collapse fa
         await act(async () =>
           handle().props.onAccessibilityAction({ nativeEvent: { actionName: 'toggle' } }),
         )
-        await act(async () => handle().props.onPanResponderGrant())
+        await act(async () => handle().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
         await act(async () => handle().props.onPanResponderMove({}, { dx: 170, dy: 170 }))
         await act(async () => {
           for (const callback of [...frames.values()]) callback()
