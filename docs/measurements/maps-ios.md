@@ -12,7 +12,7 @@ a map, and do presses, markers, popups, positions and request rules work?
 - `.github/workflows/native-maps.yml` builds the probe and runs
   `scripts/ios-probe.mjs`, which taps through `idb` and reads the probe's log
   and the accessibility tree. It runs on a change to the Native half or the
-  probe, and fails when a result below changes in either direction.
+  probe, and requires every check to pass.
 - First run: [49107692404](https://github.com/iray-tno/hozo/actions/runs/49107692404).
   Its `hozo-maps-ios` artifact has the screenshots and trees, for 30 days.
 
@@ -25,7 +25,7 @@ a map, and do presses, markers, popups, positions and request rules work?
 | A press on the polygon reaches the source's `onPress`, with the feature once, and the map's | Holds |
 | A press on the empty map reaches only the map's `onPress`, at the place pressed | Holds |
 | A press on the marker reaches the `Pressable` inside it and the `Marker`'s `onPress` | Holds, on a second press too. On Android it does not |
-| A press on the marker does not reach the map's `onPress` | **Does not hold.** The map hears it last. On Web the marker keeps it (#2742) |
+| A press on the marker does not reach the map's `onPress` | Holds on both presses after #2744 ([run](https://github.com/iray-tno/hozo/actions/runs/49130409707)) |
 | A press on the popup's button reaches it, and not the map | Holds |
 | The popup sits at its point after a resize, and after a pan | Holds: 7.7 pt above it for an 8 pt offset, with the point rounded to 1 pt |
 | A changed position reaches `UserLocation`'s `onUpdate` | Holds: `simctl location set 5,15` arrives as `15.00,5.00` |
@@ -39,8 +39,8 @@ As `idb ui describe-all` reads it:
 | --- | --- |
 | The list's entries: "Square", "Office" and "Your location" | Holds. They are in the tree although the map covers them |
 | The popup's button "Open square" | Holds |
-| The map's `accessibilityLabel` | **Does not hold.** Nothing in the tree carries it (#2743) |
-| The marker's own `Pressable`, "Office pin" | **Does not hold.** The tree has two unlabelled elements instead, one at the marker's x and size (#2743) |
+| The map's `accessibilityLabel` | Absent in #2745. The probe now requires exactly one copy, separate from the list (#2743) |
+| The annotation button, "Office pin" | Named after #2745 ([run](https://github.com/iray-tno/hozo/actions/runs/49130409707)). This does not establish that its nested `Pressable` is separately reachable. The probe also checks for unnamed elements at the map origin. |
 
 ## Not measured
 
