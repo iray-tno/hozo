@@ -1,5 +1,13 @@
 # @hozo/three
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [[`c9515d8`](https://github.com/iray-tno/hozo/commit/c9515d84ffa9093e2f1130302ecad97d93eed64d)]:
+  - @hozo/engine@0.8.0
+  - @hozo/canvas@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes
