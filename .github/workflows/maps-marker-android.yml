@@ -37,7 +37,8 @@ jobs:
         run: |
           corepack enable
           yarn install --immutable
-          cp ../scripts/maps-marker-android/index.jsx examples/react-native-app/index.js
+          # Only the shared examples workspace declares the MapLibre binding.
+          cp ../scripts/maps-marker-android/index.jsx examples/shared/index.js
           cd examples/react-native-app/android
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2
       - name: Enable KVM

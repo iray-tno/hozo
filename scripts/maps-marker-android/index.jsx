@@ -1,8 +1,7 @@
-// Replaces examples/react-native-app/index.js in maplibre-react-native v11.5.2.
+// Replaces examples/shared/index.js in maplibre-react-native v11.5.2.
 import { Camera, Map as MapView, Marker } from '@maplibre/maplibre-react-native'
 import { useRef, useState } from 'react'
-import { AppRegistry, PixelRatio, Pressable, Text, View } from 'react-native'
-import { name } from './app.json'
+import { PixelRatio, Pressable, Text, View } from 'react-native'
 
 const style = {
   version: 8,
@@ -11,7 +10,7 @@ const style = {
 }
 const office = [20, 20]
 
-function Probe() {
+export function App() {
   const map = useRef(null)
   const box = useRef(null)
   const [position, setPosition] = useState('loading')
@@ -51,5 +50,3 @@ function Probe() {
     </View>
   )
 }
-
-AppRegistry.registerComponent(name, () => Probe)
