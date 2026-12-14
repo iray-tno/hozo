@@ -123,7 +123,7 @@ in now, so that each is an addition rather than a rewrite:
 | Later feature | What the first slice does so it can be added |
 | --- | --- |
 | Drop onto targets that are not list positions | The drop position is found by overlapping measured rectangles, not by counting rows |
-| Grid | The same rectangles, in two dimensions; needs a 2D drag next to `useDrag1D` |
+| Grid | The same rectangles, in two dimensions; needs a drag that also reports movement across its axis (`useDrag1D`'s `reportCross`, #2722) |
 | Moving between lists | Order and the active row live in a coordinator the list owns, which a later `SortableScope` can lift above several lists |
 | A drag preview that is not the row | `renderItem` already receives `dragging`, so a preview layer (through `Portal`) can render the same row |
 

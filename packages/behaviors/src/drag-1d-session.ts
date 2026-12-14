@@ -1,5 +1,10 @@
 export interface Drag1DOptions {
   axis: 'x' | 'y'
+  /**
+   * Report movement across the axis too, as `details.cross`: a drag along one
+   * axis has no use for it and would hear about moves that change nothing.
+   */
+  reportCross?: boolean
   disabled?: boolean
   /** Native can wait for movement so a Pressable still receives ordinary taps. */
   nativeActivationDistance?: number
@@ -15,6 +20,11 @@ export interface Drag1DOptions {
 export interface Drag1DDetails {
   /** Pixels per millisecond along the same logical axis as delta. */
   velocity: number
+  /**
+   * With `reportCross`, how far the pointer has moved along the other axis, in
+   * physical pixels: to the right, or down.
+   */
+  cross?: number
 }
 
 /** Shared lifecycle: moves are coalesced, but release always flushes its final delta. */
@@ -27,12 +37,15 @@ export function createDrag1DSession(
   let pending: number | undefined
   let delta = 0
   let delivered = 0
+  let deliveredCross = 0
   let details: Drag1DDetails = { velocity: 0 }
   const flush = () => {
     if (pending !== undefined) unschedule(pending)
     pending = undefined
-    if (active && delta !== delivered) {
+    const cross = details.cross ?? 0
+    if (active && (delta !== delivered || cross !== deliveredCross)) {
       delivered = delta
+      deliveredCross = cross
       options().onMove?.(delta, details)
     }
   }
@@ -50,7 +63,7 @@ export function createDrag1DSession(
     start() {
       if (active || options().disabled || options().canStart?.() === false) return false
       active = true
-      delta = delivered = 0
+      delta = delivered = deliveredCross = 0
       details = { velocity: 0 }
       options().onStart?.()
       return active

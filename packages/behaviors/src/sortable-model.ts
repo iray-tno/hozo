@@ -3,8 +3,7 @@
 // what a key does, and which action a screen reader is offered.
 //
 // Rows are measured as rectangles and found by their centres, not counted
-// by index, so a grid or a drop target can reuse this later without a second
-// notion of "where". Only one axis is read today.
+// by index, so a column, a row and a grid share one notion of "where".
 
 import type { HozoMessageKey, HozoMessageParams } from './i18n.ts'
 
@@ -16,7 +15,18 @@ export interface SortableRect {
   height: number
 }
 
-export type SortableAxis = 'x' | 'y'
+/** A distance or a position, in the same space as the rectangles. */
+export interface SortablePoint {
+  x: number
+  y: number
+}
+
+/**
+ * How the app lays the rows out: one under another, side by side, or in rows
+ * that wrap. The list has to be told; its rectangles alone cannot say what a
+ * single row of a grid is.
+ */
+export type SortableLayout = 'vertical' | 'horizontal' | 'grid'
 
 /** `items` with the element at `from` moved to `to`; a new array. */
 export function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
@@ -27,52 +37,63 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
   return next
 }
 
-const start = (rect: SortableRect, axis: SortableAxis) => (axis === 'y' ? rect.y : rect.x)
-const size = (rect: SortableRect, axis: SortableAxis) => (axis === 'y' ? rect.height : rect.width)
-const centre = (rect: SortableRect, axis: SortableAxis) => start(rect, axis) + size(rect, axis) / 2
+type Axis = 'x' | 'y'
+
+const start = (rect: SortableRect, axis: Axis) => (axis === 'y' ? rect.y : rect.x)
+const size = (rect: SortableRect, axis: Axis) => (axis === 'y' ? rect.height : rect.width)
+const centre = (rect: SortableRect, axis: Axis) => start(rect, axis) + size(rect, axis) / 2
+
+/** Right to left, the first row is the rightmost. */
+const mirrored = (rects: readonly SortableRect[]) => {
+  const first = rects[0]
+  const last = rects.at(-1)
+  return first !== undefined && last !== undefined && last.x < first.x
+}
+
+const mirror = (rect: SortableRect): SortableRect => ({ ...rect, x: -rect.x - rect.width })
+
+/** The number of other rows whose centre the lifted one has passed. */
+function passed(rects: readonly SortableRect[], from: number, delta: number, axis: Axis) {
+  const at = centre(rects[from] as SortableRect, axis) + delta
+  return rects.filter((rect, index) => index !== from && centre(rect, axis) < at).length
+}
+
+/** The slot whose centre the lifted row is nearest; its own, when two are as near. */
+function nearest(rects: readonly SortableRect[], from: number, delta: SortablePoint) {
+  const lifted = rects[from] as SortableRect
+  const x = centre(lifted, 'x') + delta.x
+  const y = centre(lifted, 'y') + delta.y
+  const distance = (rect: SortableRect) => Math.hypot(centre(rect, 'x') - x, centre(rect, 'y') - y)
+  return rects.reduce(
+    (best, rect, index) => (distance(rect) < distance(rects[best] as SortableRect) ? index : best),
+    from,
+  )
+}
 
 /**
- * Where the row lifted from `from` lands when it has been dragged `delta`
- * pixels along `axis`: the number of other rows whose centre it has passed.
- * `rects` are in the list's current order, measured when the row was lifted.
+ * Where the row lifted from `from` lands when it has been dragged by `delta`.
+ * In a line, past every row whose centre it has crossed; in a grid, in the
+ * slot it is nearest. `rects` are in the list's current order, measured when
+ * the row was lifted.
  */
 export function sortableDropIndex(
   rects: readonly SortableRect[],
   from: number,
-  delta: number,
-  axis: SortableAxis = 'y',
+  delta: SortablePoint,
+  layout: SortableLayout = 'vertical',
 ): number {
-  const lifted = rects[from]
-  if (!lifted) return from
-  const at = centre(lifted, axis) + delta
-  let index = 0
-  rects.forEach((rect, i) => {
-    if (i !== from && centre(rect, axis) < at) index++
-  })
-  return index
+  if (!rects[from]) return from
+  if (layout === 'grid') return nearest(rects, from, delta)
+  if (layout === 'vertical') return passed(rects, from, delta.y, 'y')
+  return mirrored(rects)
+    ? passed(rects.map(mirror), from, -delta.x, 'x')
+    : passed(rects, from, delta.x, 'x')
 }
 
-/**
- * How far each row, by its current index, slides along `axis` when the row
- * at `from` moves to `to`. Rows keep the gaps between slots as measured, so
- * rows of different heights land where the browser or Yoga would put them
- * once the new order renders.
- */
-export function sortableOffsets(
-  rects: readonly SortableRect[],
-  from: number,
-  to: number,
-  axis: SortableAxis = 'y',
-): number[] {
+/** Rows in a line keep the gaps between slots, whatever their sizes. */
+function offsetsInLine(rects: readonly SortableRect[], order: readonly number[], axis: Axis) {
   const offsets = rects.map(() => 0)
-  const first = rects[0]
-  if (!first || from === to || !rects[from]) return offsets
-  const order = moveItem(
-    rects.map((_, i) => i),
-    from,
-    to,
-  )
-  let position = start(first, axis)
+  let position = start(rects[0] as SortableRect, axis)
   order.forEach((index, slot) => {
     const rect = rects[index] as SortableRect
     offsets[index] = position - start(rect, axis)
@@ -82,6 +103,37 @@ export function sortableOffsets(
     position += size(rect, axis) + gap
   })
   return offsets
+}
+
+/**
+ * How far each row, by its current index, slides when the row at `from` moves
+ * to `to`. In a line, rows of different sizes land where the browser or Yoga
+ * would put them once the new order renders. In a grid each takes the place
+ * of the slot it moves to, which is exact when the cells are one size; where
+ * they are not, the list settles the difference when it renders the order.
+ */
+export function sortableOffsets(
+  rects: readonly SortableRect[],
+  from: number,
+  to: number,
+  layout: SortableLayout = 'vertical',
+): SortablePoint[] {
+  if (from === to || !rects[from]) return rects.map(() => ({ x: 0, y: 0 }))
+  const order = moveItem(
+    rects.map((_, index) => index),
+    from,
+    to,
+  )
+  if (layout === 'vertical') return offsetsInLine(rects, order, 'y').map((y) => ({ x: 0, y }))
+  if (layout === 'horizontal') {
+    return mirrored(rects)
+      ? offsetsInLine(rects.map(mirror), order, 'x').map((x) => ({ x: x === 0 ? 0 : -x, y: 0 }))
+      : offsetsInLine(rects, order, 'x').map((x) => ({ x, y: 0 }))
+  }
+  return rects.map((rect, index) => {
+    const slot = rects[order.indexOf(index)] as SortableRect
+    return { x: slot.x - rect.x, y: slot.y - rect.y }
+  })
 }
 
 /** How near an edge a drag has to come before the list scrolls, in px. */
@@ -127,23 +179,32 @@ export function sortableReorder(active: SortableActive): SortableReorder | undef
 
 const clamp = (index: number, count: number) => Math.max(0, Math.min(index, count - 1))
 
-export type SortableKeyAction = 'lift' | 'drop' | 'cancel' | 'previous' | 'next'
+/** A move by one: along the order, or in a grid to the line above or below. */
+export type SortableStep = 'previous' | 'next' | 'up' | 'down'
+
+export type SortableKeyAction = 'lift' | 'drop' | 'cancel' | SortableStep
+
+const steps: Record<SortableLayout, Record<string, SortableStep | undefined>> = {
+  vertical: { ArrowUp: 'previous', ArrowDown: 'next' },
+  horizontal: { ArrowLeft: 'previous', ArrowRight: 'next' },
+  grid: { ArrowLeft: 'previous', ArrowRight: 'next', ArrowUp: 'up', ArrowDown: 'down' },
+}
+
+const opposite: Record<string, string> = { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' }
 
 /**
  * What a key on a handle does. `consume` says whether the key stops there:
  * Tab drops the row and still moves focus, so it is the one action that is
- * not consumed.
+ * not consumed. Left and right follow the writing direction.
  */
 export function sortableKeyAction(
   event: { key: string; altKey?: boolean },
   lifted: boolean,
-  axis: SortableAxis = 'y',
+  layout: SortableLayout = 'vertical',
+  rtl = false,
 ): { action: SortableKeyAction; consume: boolean } | undefined {
-  const previous = axis === 'y' ? 'ArrowUp' : 'ArrowLeft'
-  const next = axis === 'y' ? 'ArrowDown' : 'ArrowRight'
-  if (event.key === previous && (lifted || event.altKey))
-    return { action: 'previous', consume: true }
-  if (event.key === next && (lifted || event.altKey)) return { action: 'next', consume: true }
+  const step = steps[layout][(rtl && opposite[event.key]) || event.key]
+  if (step) return lifted || event.altKey ? { action: step, consume: true } : undefined
   if (event.key === ' ' || event.key === 'Enter') {
     return { action: lifted ? 'drop' : 'lift', consume: true }
   }
@@ -152,9 +213,37 @@ export function sortableKeyAction(
   return undefined
 }
 
-/** One step from `index`, kept inside the list. */
-export function sortableStep(index: number, action: 'previous' | 'next', count: number): number {
-  return clamp(index + (action === 'previous' ? -1 : 1), count)
+/**
+ * Where one step from the slot at `index` leads, kept inside the list. Up and
+ * down go to the slot straight above or below, or the nearest one to that
+ * when the last line of a grid is short.
+ */
+export function sortableStep(
+  index: number,
+  step: SortableStep,
+  rects: readonly SortableRect[],
+): number {
+  if (step === 'previous') return clamp(index - 1, rects.length)
+  if (step === 'next') return clamp(index + 1, rects.length)
+  const here = rects[index]
+  if (!here) return index
+  // How far past this cell's edge another begins; negative beside it, however
+  // tall either is.
+  const away = (rect: SortableRect) =>
+    step === 'down' ? rect.y - (here.y + here.height) : here.y - (rect.y + rect.height)
+  const aside = (rect: SortableRect) => Math.abs(centre(rect, 'x') - centre(here, 'x'))
+  // Half a pixel of slack: fractional boxes of touching lines can overlap.
+  const beyond = rects.filter((rect) => away(rect) > -0.5)
+  if (beyond.length === 0) return index
+  const closest = beyond.reduce((a, b) => (away(b) < away(a) ? b : a))
+  // The rest of that line: whatever is not clear of its closest cell.
+  const end = away(closest) + closest.height - 0.5
+  let best = index
+  rects.forEach((rect, at) => {
+    if (away(rect) <= -0.5 || away(rect) >= end) return
+    if (best === index || aside(rect) < aside(rects[best] as SortableRect)) best = at
+  })
+  return best
 }
 
 export type SortableActionName = 'moveUp' | 'moveDown' | 'moveToTop' | 'moveToBottom'
@@ -166,6 +255,14 @@ const actionLabels: Record<SortableActionName, HozoMessageKey> = {
   moveToBottom: 'hozo.sortable.moveToBottom',
 }
 
+/** Side by side or in a grid, the one before is not above. */
+const inOrderLabels: Record<SortableActionName, HozoMessageKey> = {
+  moveUp: 'hozo.sortable.moveEarlier',
+  moveDown: 'hozo.sortable.moveLater',
+  moveToTop: 'hozo.sortable.moveToStart',
+  moveToBottom: 'hozo.sortable.moveToEnd',
+}
+
 /**
  * The accessibility actions a row at `index` offers: only the ones that
  * would move it, so a screen reader never lists a move that does nothing.
@@ -173,11 +270,13 @@ const actionLabels: Record<SortableActionName, HozoMessageKey> = {
 export function sortableActions(
   index: number,
   count: number,
+  layout: SortableLayout = 'vertical',
 ): { name: SortableActionName; label: HozoMessageKey }[] {
   const names: SortableActionName[] = []
   if (index > 0) names.push('moveUp', 'moveToTop')
   if (index < count - 1) names.push('moveDown', 'moveToBottom')
-  return names.map((name) => ({ name, label: actionLabels[name] }))
+  const labels = layout === 'vertical' ? actionLabels : inOrderLabels
+  return names.map((name) => ({ name, label: labels[name] }))
 }
 
 export function sortableActionTarget(name: string, index: number, count: number): number {

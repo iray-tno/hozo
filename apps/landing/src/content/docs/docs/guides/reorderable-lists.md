@@ -115,7 +115,7 @@ translated like the rest of Hozo's messages.
 
 Dragging a row near the top or bottom edge of what the list scrolls in scrolls
 it: faster the nearer the pointer is to the edge, and only as far as the list
-goes.
+goes. On the Web, a row moved with the arrow keys is scrolled into view too.
 
 On the Web there is nothing to set up: the list finds the box it scrolls in, or
 the window. A list in a fixed panel, or on a page that a modal has locked,

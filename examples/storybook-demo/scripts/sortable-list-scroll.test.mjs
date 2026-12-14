@@ -1,93 +1,16 @@
 // A list longer than what it scrolls in: dragging a row near an edge has to
 // bring the rest of the list to it (#2726).
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
-import { build } from 'esbuild'
-import { chromium } from 'playwright-core'
-
-const root = fileURLToPath(new URL('../../../', import.meta.url))
-const require = createRequire(import.meta.url)
-const executablePath = [
-  process.env.CHROME_PATH,
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-].find((file) => file && existsSync(file))
-if (process.env.CI) assert.ok(executablePath, 'CI requires sortable list browser coverage')
-
-// Twenty 40px rows, 800px in all, in a box the test styles.
-const fixture = `
-import React, { useState } from 'react'
-import { createRoot } from 'react-dom/client'
-import { SortableHandle, SortableList } from './packages/patterns/src/sortable-list.tsx'
-const h = React.createElement
-
-function App({ box }) {
-  const [items, setItems] = useState(Array.from({ length: 20 }, (_, i) => 'R' + i))
-  window.order = items
-  return h('div', { id: 'box', style: box }, h(SortableList, {
-    items,
-    keyExtractor: (item) => item,
-    itemLabel: (item) => item,
-    itemStyle: { height: 40 },
-    onReorder: ({ from, to }) => setItems((current) => {
-      const next = current.slice()
-      next.splice(to, 0, ...next.splice(from, 1))
-      return next
-    }),
-    renderItem: ({ item }) =>
-      h(SortableHandle, { accessibilityLabel: item, style: { height: 40, width: 60 } }, item),
-  }))
-}
-
-window.mount = (box) => {
-  window.fixtureRoot?.unmount()
-  window.fixtureRoot = createRoot(document.querySelector('#root'))
-  window.fixtureRoot.render(h(App, { box }))
-  window.scrollTo(0, 0)
-}
-`
+import { executablePath, open } from './sortable-fixture.mjs'
 
 const BOX = { height: 200, overflowY: 'auto' }
 
 test('a drag near an edge scrolls the list to its end and no further', {
   skip: !executablePath,
 }, async () => {
-  const bundle = await build({
-    stdin: { contents: fixture, resolveDir: root, loader: 'tsx' },
-    bundle: true,
-    write: false,
-    format: 'iife',
-    platform: 'browser',
-    jsx: 'automatic',
-    alias: {
-      react: path.dirname(require.resolve('react/package.json')),
-      'react-dom': path.dirname(require.resolve('react-dom/package.json')),
-    },
-  })
-  const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] })
+  const { browser, page, errors, handle, mount, scrolled, at } = await open()
   try {
-    const page = await browser.newPage({ viewport: { width: 400, height: 500 } })
-    const errors = []
-    page.on('pageerror', (error) => errors.push(error.message))
-    await page.setContent(
-      '<!doctype html><style>body{margin:0}</style><div id="root"></div><div style="height:2000px"></div>',
-    )
-    await page.addScriptTag({ content: bundle.outputFiles[0].text })
-    const handle = (item) => page.getByRole('button', { name: item, exact: true })
-    const mount = async (box) => {
-      await page.evaluate((style) => window.mount(style), box)
-      await handle('R0').waitFor()
-    }
-    const scrolled = () =>
-      page.evaluate(() => ({ box: document.querySelector('#box').scrollTop, page: scrollY }))
-    const at = (item) => page.evaluate((name) => window.order.indexOf(name), item)
     const grab = async (item) => {
       const box = await handle(item).boundingBox()
       await page.mouse.move(30, box.y + 20)
@@ -170,6 +93,63 @@ test('a drag near an edge scrolls the list to its end and no further', {
     assert.equal((await scrolled()).page, 0)
     await page.mouse.up()
 
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+  }
+})
+
+test('a row moved by key stays on screen', { skip: !executablePath }, async () => {
+  const { browser, page, errors, handle, mount, at } = await open()
+  try {
+    /** Where the row is once it has slid, against what shows of its scroller. */
+    const shown = async (item, message) => {
+      await page.waitForTimeout(250)
+      const row = await handle(item).boundingBox()
+      const box = await page.evaluate(() => {
+        const { top, bottom } = document.querySelector('#box').getBoundingClientRect()
+        return { top: Math.max(top, 0), bottom: Math.min(bottom, innerHeight) }
+      })
+      assert.ok(
+        row.y >= box.top - 0.5 && row.y + row.height <= box.bottom + 0.5,
+        `${message}: ${JSON.stringify({ row, box })}`,
+      )
+    }
+    const press = async (key, times) => {
+      for (let n = 0; n < times; n++) await page.keyboard.press(key)
+    }
+
+    // In a box, in one where the list is what its rows are placed by, and
+    // where the page is what scrolls.
+    for (const [where, box, list] of [
+      ['box', BOX],
+      [
+        'positioned',
+        { ...BOX, marginTop: 100 },
+        { style: { position: 'relative', borderTop: '20px solid' } },
+      ],
+      ['list', {}, { style: BOX }],
+      ['page', {}],
+    ]) {
+      await mount(box, { list })
+      await handle('R0').focus()
+      await page.keyboard.press('Space')
+      await press('ArrowDown', 15)
+      await shown('R0', `${where}: picked up and moved down`)
+      await press('ArrowUp', 13)
+      await shown('R0', `${where}: and back up`)
+      await press('ArrowDown', 14)
+      await page.keyboard.press('Escape')
+      await shown('R0', `${where}: cancelled, back where it was`)
+      assert.equal(await at('R0'), 0)
+
+      await press('Alt+ArrowDown', 15)
+      await shown('R0', `${where}: moved down without picking up`)
+      assert.equal(await at('R0'), 15)
+      await press('Alt+ArrowUp', 13)
+      await shown('R0', `${where}: and back up`)
+      assert.equal(await at('R0'), 2)
+    }
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

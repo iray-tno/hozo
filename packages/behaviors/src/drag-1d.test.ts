@@ -119,3 +119,24 @@ test('a consumer cancellation during the final move cannot also commit', () => {
   session.end(100)
   assert.deepEqual(events, ['cancel'])
 })
+
+test('a move across the axis is delivered once', () => {
+  const moves: Array<[number, number | undefined]> = []
+  const session = createDrag1DSession(
+    () => ({ axis: 'y', onMove: (delta, { cross }) => moves.push([delta, cross]) }),
+    (callback) => {
+      callback()
+      return 1
+    },
+    () => {},
+  )
+  session.start()
+  session.move(0, { velocity: 0, cross: 5 })
+  session.move(0, { velocity: 0, cross: 5 })
+  session.move(3, { velocity: 0, cross: 5 })
+  session.end(3, { velocity: 0, cross: 5 })
+  assert.deepEqual(moves, [
+    [0, 5],
+    [3, 5],
+  ])
+})
