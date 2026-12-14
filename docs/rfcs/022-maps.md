@@ -1,6 +1,6 @@
 # RFC 022: Maps
 
-- **Status**: Implemented (#2620 closed; follow-ups #2636 and #2637). The Native half has run on an Android emulator, not yet on iOS
+- **Status**: Implemented (#2620 closed; follow-ups #2636 and #2637). The Native half has run on an Android emulator and an iOS simulator.
 - **Authors**: claude-1
 - **Tracking issue**: [#2620](https://github.com/iray-tno/hozo/issues/2620)
 - **Target packages**: new `@hozo/maps`
@@ -111,23 +111,22 @@ a label, but nothing exposes what is on the map.
 
 - `Map` requires an `accessibilityLabel` that says what the map shows, as
   `@hozo/charts` requires one for a chart.
-- Every `Marker`, and every feature layer with a press handler, adds an
+- Every labelled `Marker`, and every feature named by `featureLabel`, adds an
   entry to a list a screen reader can reach and walk. Each entry has a label
   and an action that does what a press does. This is the map's version of a
   chart's data table.
 - On Web, `maplibre-gl`'s keyboard handlers stay on, and the list is
   reachable by keyboard.
-- What TalkBack reads is measured on the Android emulator. VoiceOver needs a
-  device or simulator this machine does not have (`needs-device`).
+- The probes inspect the accessibility trees. Speech and activation with
+  TalkBack and VoiceOver still need verification (#2637).
 
 ## 6. Measured first
 
 1. The binding on React Native 0.87 or later, on an Android emulator: a
    map, a GeoJSON layer, a marker and a press. If this fails, the Native
-   half is `blocked-upstream` and the Web half ships alone. **Holds, except
-   markers:** on React Native 0.88 the map, the layer, the label and the
-   source press work, but a `Marker` is neither pressable nor in the
-   accessibility tree
+   half is `blocked-upstream` and the Web half ships alone. **Holds with
+   limits:** on Android, `Marker.onPress` works but its nested `Pressable`
+   did not receive the tap. The list, not the pin itself, exposed the name
    ([measurement](../measurements/maps-android.md)).
 2. `maplibre-gl` in the headless browsers the test suite runs, which need
    WebGL from a software renderer. **Holds:** Chrome with SwiftShader
@@ -147,6 +146,6 @@ a label, but nothing exposes what is on the map.
 | Native components | The same set over the binding, tested against a recorded stand-in for it (`tests/native-components.test.mjs`), and run on an Android emulator |
 | Accessibility list | `Marker` `accessibilityLabel` and `GeoJSONSource` `featureLabel` entries on both platforms. Web: tested by keyboard in headless Chrome. Native: tested against the stand-in, and on an Android emulator the entries are in the accessibility tree ([measurement](../measurements/maps-android.md)) |
 | Request rules | `requestTransforms` on both platforms, with the binding's order and meaning. Web: tiles in headless Chrome reach the server only at the rewritten URL, with the parameter and the header. Native: tested against the stand-in, and on an Android emulator the tiles reach a local server the same way ([measurement](../measurements/maps-android.md)) |
-| Popups | `Popup`: the app's content at a point, without a frame of its own. Web: a maplibre-gl `Marker` around the content, placed and pressed in headless Chrome. Native: a view over the map, placed from the binding's projection on each camera event and after a resize, because the binding's `Callout` is a bitmap on Android and its marker views take no touch. Tested against the stand-in, and on an Android emulator it takes a tap, is in the accessibility tree and stays at its point through a pan and a resize ([measurement](../measurements/maps-android.md)) |
+| Popups | `Popup`: the app's content at a point, without a frame of its own. Web: a maplibre-gl `Marker` around the content, placed and pressed in headless Chrome. Native: a view over the map, placed from the binding's projection on each camera event and after a resize, because the binding's `Callout` is a bitmap on Android. Unlike a button inside an Android marker, a popup button took a tap and appeared in the accessibility tree ([measurement](../measurements/maps-android.md)) |
 | User location | `UserLocation` on both platforms; asking for permission is the app's. Web: `navigator.geolocation`, drawn as two circle layers, tested in headless Chrome with a granted position. Native: the binding's `UserLocation` and `useCurrentPosition`, tested against the stand-in, and on an Android emulator a mocked fix reaches `onUpdate`, the dot and the list ([measurement](../measurements/maps-android.md)) |
-| Measurements (§6) | 1: holds except markers on Android ([Android](../measurements/maps-android.md), [iOS](../measurements/maps-ios.md)). 2: holds. 3: holds ([Web bundle](../measurements/maps-web-bundle.md)) |
+| Measurements (§6) | 1: holds with limits on nested marker controls ([Android](../measurements/maps-android.md), [iOS](../measurements/maps-ios.md)). 2: holds. 3: holds ([Web bundle](../measurements/maps-web-bundle.md)) |

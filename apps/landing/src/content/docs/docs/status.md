@@ -54,12 +54,13 @@ traced but not reduced.
 
 ## Maps
 
-`@hozo/maps` has run on an Android emulator, not yet on iOS, and spoken
-screen-reader output has not been checked
-([#2637](https://github.com/iray-tno/hozo/issues/2637)). On Android a
-`Marker`'s content takes no touch and is missing from the accessibility
-tree ([#2636](https://github.com/iray-tno/hozo/issues/2636)). Label markers
-so they are in the map's list, and put controls in a `Popup`. See
+`@hozo/maps` has run on an Android emulator and an iOS simulator.
+Spoken screen-reader output has not been checked
+([#2637](https://github.com/iray-tno/hozo/issues/2637)). On Android,
+`Marker.onPress` worked, but a nested `Pressable` did not receive the tap.
+Only the list exposed the marker's name
+([#2636](https://github.com/iray-tno/hozo/issues/2636)). Label each
+`Marker` and put separate controls in a `Popup`. See
 [Maps](../graphics-and-media/maps/).
 
 ## NitroUI
