@@ -34,6 +34,7 @@ const react = require('react') as {
 }
 const { SortableHandle, SortableList } = require('../../patterns/src/sortable-list.native.tsx')
 const { SortableScope } = require('../../patterns/src/sortable-scope.native.tsx')
+const { SortableTarget } = require('../../patterns/src/sortable-target.native.tsx')
 const native = require('react-native') as {
   AccessibilityInfo: {
     __hozoFocused: { label?: string }[]
@@ -69,7 +70,7 @@ afterEach(async () => {
 
 async function mount(
   initial: Board,
-  { refuse = false, doneDisabled = false, preview = false } = {},
+  { refuse = false, doneDisabled = false, preview = false, trash = false } = {},
 ) {
   const moves: unknown[] = []
   const spoken: string[] = []
@@ -123,6 +124,24 @@ async function mount(
       },
       column('todo', 'To do'),
       column('done', 'Done'),
+      trash &&
+        react.createElement(
+          SortableTarget,
+          {
+            id: 'trash',
+            accessibilityLabel: 'Trash',
+            onDrop: (drop: { key: string; from: { list: string } }) => {
+              moves.push(drop)
+              setLists((current) => ({
+                ...current,
+                [drop.from.list]: (current[drop.from.list] ?? []).filter(
+                  (item) => item !== drop.key,
+                ),
+              }))
+            },
+          },
+          ({ over }: { over: boolean }) => (over ? 'release' : 'trash'),
+        ),
     )
   }
   const boxOf = (label: string) => {
@@ -137,9 +156,20 @@ async function mount(
   await renderer.act(() => {
     tree.current = renderer.create(react.createElement(App), {
       createNodeMock: ({ props }) => {
+        // The target: 240 to 300 across, level with the first row.
+        if (props.collapsable === false && props.pointerEvents === undefined) {
+          return {
+            measureInWindow: (ready: (...box: number[]) => void) => ready(240, TOP, 60, 60),
+          }
+        }
         const label = props.accessibilityLabel as string | undefined
         return {
           label,
+          // The root view starts 24 below the window, as under a status bar.
+          measure: (ready: (...box: number[]) => void) => {
+            const [x, y, width, height] = boxOf(label ?? '') ?? [0, 0, 0, 0]
+            ready(0, 0, width, height, x, y - 24)
+          },
           measureInWindow: (ready: (...box: number[]) => void) => {
             if (label === undefined) ready(0, 0, 400, 800)
             else if (label in COLUMNS) ready(COLUMNS[label] ?? 0, TOP, 100, 200)
@@ -189,6 +219,8 @@ async function mount(
     moves,
     spoken,
     board: () => board,
+    says: (text: string) =>
+      root.findAll((node) => node.type === 'Text' && node.props.children === text).length > 0,
     chips: () => root.findAll((node) => node.type === 'Chip').length,
     opacity: (label: string) =>
       Object.assign({}, ...(rowOf(handle(label)).props.style as unknown[]).flat(9)).opacity,
@@ -214,11 +246,17 @@ async function mount(
           nativeEvent: { actionName: name },
         })
       }),
-    finger: async (label: string, to: Point, release: boolean) => {
+    /** Pressed `from` the row's corner, its middle unless told. */
+    finger: async (label: string, to: Point, release: boolean, from = { x: 50, y: 20 }) => {
       const { props } = handle(label)
+      const [x, y] = boxOf(label) ?? [0, 0]
+      const start = { x0: x + from.x, y0: y - 24 + from.y }
       const send = (name: string, dx = 0, dy = 0) =>
         renderer.act(async () => {
-          ;(props[name] as (event: unknown, state: unknown) => void)({}, { dx, dy, vx: 0, vy: 0 })
+          ;(props[name] as (event: unknown, state: unknown) => void)(
+            {},
+            { ...start, dx, dy, vx: 0, vy: 0 },
+          )
           await new Promise((done) => setTimeout(done, 20))
         })
       await send('onResponderGrant')
@@ -355,4 +393,28 @@ test('a screen reader stays on a row it moves within its list', async () => {
   await lists.layOut()
   await lists.finger('a', { x: 0, y: 60 }, true)
   assert.equal(native.AccessibilityInfo.__hozoFocused.length, before + 1)
+})
+
+test('a target takes a row from a finger and from a screen reader', async () => {
+  const lists = await mount({ todo: ['a', 'b', 'c'], done: [] }, { trash: true })
+  const held = await lists.finger('a', { x: 220, y: 0 }, false)
+  assert.ok(lists.says('release'))
+  await (held as { cancel: () => Promise<void> }).cancel()
+  assert.ok(lists.says('trash'))
+  await lists.finger('a', { x: 220, y: 0 }, true)
+  assert.deepEqual(lists.board(), { todo: ['b', 'c'], done: [] })
+  assert.deepEqual(lists.moves, [{ key: 'a', from: { list: 'todo', index: 0 } }])
+  assert.ok(lists.says('trash'))
+
+  // The finger has to be inside it, not the middle of the row.
+  const edge = await lists.finger('b', { x: 200, y: 0 }, false, { x: 5, y: 20 })
+  assert.ok(lists.says('trash'))
+  await (edge as { cancel: () => Promise<void> }).cancel()
+
+  const action = lists.actions('c').find(({ label }) => label === 'Drop on Trash')
+  await lists.act('c', action?.name ?? '')
+  await renderer.act(() => new Promise((done) => setTimeout(done, 20)))
+  assert.deepEqual(lists.board(), { todo: ['b'], done: [] })
+  assert.match(lists.spoken.join(), /c dropped on Trash/)
+  assert.equal(native.AccessibilityInfo.__hozoFocused.at(-1)?.label, 'b')
 })

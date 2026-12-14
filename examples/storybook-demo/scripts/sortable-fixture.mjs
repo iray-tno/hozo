@@ -26,6 +26,7 @@ import React, { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { SortableHandle, SortableList } from './packages/patterns/src/sortable-list.tsx'
 import { SortableScope } from './packages/patterns/src/sortable-scope.tsx'
+import { SortableTarget } from './packages/patterns/src/sortable-target.tsx'
 const h = React.createElement
 
 const chip = ({ item }) => h('span', { id: 'chip', style: { display: 'block', width: 20, height: 10, background: 'red' } }, item)
@@ -52,7 +53,7 @@ function App({ box, list, count = 20, widths, preview }) {
 
 // Lists of 40px rows side by side, named by the keys of lists. Each is in a
 // box of its own, where boxes styles it; props are each list's own.
-function Board({ box, lists, boxes = {}, props = {}, refuse, preview }) {
+function Board({ box, lists, boxes = {}, props = {}, refuse, preview, trash }) {
   const [board, setBoard] = useState(lists)
   window.board = board
   window.moves ??= []
@@ -63,6 +64,12 @@ function Board({ box, lists, boxes = {}, props = {}, refuse, preview }) {
     next[to.list].splice(to.index, 0, item)
     return next
   })
+  const drop = (detail) => {
+    window.moves.push(detail)
+    if (refuse) return
+    const { list, index } = detail.from
+    setBoard((current) => ({ ...current, [list]: current[list].filter((_, at) => at !== index) }))
+  }
   return h(SortableScope, {
     onMove: (detail) => {
       window.moves.push(detail)
@@ -81,7 +88,13 @@ function Board({ box, lists, boxes = {}, props = {}, refuse, preview }) {
       renderItem: ({ item }) =>
         h(SortableHandle, { accessibilityLabel: item, style: { height: 40, width: 60 } }, item),
       ...props[id],
-    })))))
+    }))), trash && h(SortableTarget, {
+      id: 'trash',
+      accessibilityLabel: 'Trash',
+      onDrop: drop,
+      style: { width: 60, height: 60 },
+      ...trash,
+    }, ({ over }) => (over ? 'release' : 'trash'))))
 }
 
 window.mount = (props) => {

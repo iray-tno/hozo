@@ -8,8 +8,12 @@ export interface Drag1DOptions {
   disabled?: boolean
   /** Native can wait for movement so a Pressable still receives ordinary taps. */
   nativeActivationDistance?: number
-  /** Validate measured geometry before starting a session. */
-  canStart?: () => boolean
+  /**
+   * Validate measured geometry before starting a session. `at` is where the
+   * pointer went down: from the viewport's corner on the Web, and from the
+   * root view's on Native, as `measure` reports `pageX` and `pageY`.
+   */
+  canStart?: (at: { x: number; y: number }) => boolean
   /** Horizontal deltas follow the platform's writing direction. */
   onStart?: () => void
   onMove?: (delta: number, details: Drag1DDetails) => void
@@ -60,8 +64,8 @@ export function createDrag1DSession(
     get active() {
       return active
     },
-    start() {
-      if (active || options().disabled || options().canStart?.() === false) return false
+    start(at: { x: number; y: number }) {
+      if (active || options().disabled || options().canStart?.(at) === false) return false
       active = true
       delta = delivered = deliveredCross = 0
       details = { velocity: 0 }

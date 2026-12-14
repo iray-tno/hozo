@@ -75,6 +75,8 @@ const PATTERN_FILES: Record<string, string> = {
   Pagination: 'pagination',
   SortableList: 'sortable-list',
   SortableHandle: 'sortable-list',
+  SortableScope: 'sortable-scope',
+  SortableTarget: 'sortable-target',
 }
 const FORM_FILES: Record<string, string> = {
   FileDropzone: 'file-dropzone',
@@ -124,6 +126,16 @@ const CASES: Record<string, () => unknown> = {
       onReorder: () => {},
       renderItem: () => react.createElement(patterns.SortableHandle, null, LABEL),
     }),
+  'patterns/sortable-target:children': () =>
+    react.createElement(
+      patterns.SortableScope,
+      null,
+      react.createElement(
+        patterns.SortableTarget,
+        { id: 'a', accessibilityLabel: 'a', onDrop: () => {} },
+        LABEL,
+      ),
+    ),
   'patterns/tooltip:content': () =>
     react.createElement(patterns.Tooltip, { content: LABEL, defaultOpen: true }, 'Trigger'),
   'patterns/avatar:fallback': () => react.createElement(patterns.Avatar, { fallback: LABEL }),

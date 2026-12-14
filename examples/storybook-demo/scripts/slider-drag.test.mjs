@@ -287,7 +287,8 @@ test('Native Slider maps track-local starts and final deltas in both axes and di
     PanResponder: {
       create: (callbacks) => ({
         panHandlers: {
-          onResponderGrant: callbacks.onPanResponderGrant,
+          onResponderGrant: (event, state = { x0: 0, y0: 0 }) =>
+            callbacks.onPanResponderGrant(event, state),
           onResponderMove: callbacks.onPanResponderMove,
           onResponderRelease: callbacks.onPanResponderRelease,
           onResponderTerminate: callbacks.onPanResponderTerminate,

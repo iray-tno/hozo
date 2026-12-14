@@ -175,6 +175,7 @@ export {
   type SortableListRenderInfo,
 } from './sortable-list.native.tsx'
 export { SortableScope, type SortableScopeProps } from './sortable-scope.native.tsx'
+export { SortableTarget, type SortableTargetProps } from './sortable-target.native.tsx'
 export {
   ResizablePane,
   type ResizablePaneProps,

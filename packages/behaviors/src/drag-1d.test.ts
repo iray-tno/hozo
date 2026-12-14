@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createDrag1DSession, type Drag1DDetails, type Drag1DOptions } from './drag-1d-session.ts'
 
+/** Where the pointer goes down, which only `canStart` is told. */
+const AT = { x: 4, y: 9 }
+
 test('moves coalesce to a frame; release flushes the final movement exactly once', () => {
   const frames = new Map<number, () => void>()
   const moves: number[] = []
@@ -17,8 +20,8 @@ test('moves coalesce to a frame; release flushes the final movement exactly once
       frames.delete(id)
     },
   )
-  assert.equal(session.start(), true)
-  assert.equal(session.start(), false)
+  assert.equal(session.start(AT), true)
+  assert.equal(session.start(AT), false)
   session.move(3)
   session.move(17)
   assert.equal(frames.size, 1)
@@ -51,17 +54,17 @@ test('cancellation, lost capture and disabling discard pending moves without a c
       callback = undefined
     },
   )
-  session.start()
+  session.start(AT)
   session.move(8)
   session.cancel()
   session.cancel()
   assert.equal(callback, undefined)
   assert.deepEqual(values, ['cancel'])
-  session.start()
+  session.start(AT)
   options.disabled = true
   session.end(20)
   assert.deepEqual(values, ['cancel', 'cancel'])
-  assert.equal(session.start(), false)
+  assert.equal(session.start(AT), false)
 })
 
 test('coalescing retains the latest velocity and release delivers its own sample', () => {
@@ -73,7 +76,7 @@ test('coalescing retains the latest velocity and release delivers its own sample
     () => 1,
     () => {},
   )
-  session.start()
+  session.start(AT)
   session.move(4, { velocity: 0.2 })
   session.move(8, { velocity: 0.5 })
   session.end(16, { velocity: 1.2 })
@@ -96,7 +99,7 @@ test('invalid geometry vetoes start without starting or cancelling a gesture', (
     () => 1,
     () => {},
   )
-  assert.equal(session.start(), false)
+  assert.equal(session.start(AT), false)
   session.move(100)
   session.end(100)
   session.cancel()
@@ -115,7 +118,7 @@ test('a consumer cancellation during the final move cannot also commit', () => {
     () => 1,
     () => {},
   )
-  session.start()
+  session.start(AT)
   session.end(100)
   assert.deepEqual(events, ['cancel'])
 })
@@ -130,7 +133,7 @@ test('a move across the axis is delivered once', () => {
     },
     () => {},
   )
-  session.start()
+  session.start(AT)
   session.move(0, { velocity: 0, cross: 5 })
   session.move(0, { velocity: 0, cross: 5 })
   session.move(3, { velocity: 0, cross: 5 })
@@ -139,4 +142,16 @@ test('a move across the axis is delivered once', () => {
     [0, 5],
     [3, 5],
   ])
+})
+
+test('canStart is told where the pointer went down', () => {
+  const told: unknown[] = []
+  const session = createDrag1DSession(
+    () => ({ axis: 'x', canStart: (at) => told.push(at) > 1 }),
+    () => 1,
+    () => {},
+  )
+  assert.equal(session.start(AT), false)
+  assert.equal(session.start(AT), true)
+  assert.deepEqual(told, [AT, AT])
 })

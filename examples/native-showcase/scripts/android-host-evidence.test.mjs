@@ -25,6 +25,8 @@ test('Android host evidence retains the guest log and host state when logcat exi
       .trim()
       .split('\n')
       .map(JSON.parse)
+      // One is taken every ten seconds, which a stalled runner lives to see.
+      .filter(({ event }) => event !== 'sample')
     assert.deepEqual(
       records.map(({ event }) => event),
       [

@@ -171,7 +171,8 @@ const nativePanResponder = {
   create: (config) => ({
     panHandlers: {
       onMoveShouldSetResponder: config.onMoveShouldSetPanResponder,
-      onResponderGrant: config.onPanResponderGrant,
+      onResponderGrant: (event, state = { x0: 0, y0: 0 }) =>
+        config.onPanResponderGrant?.(event, state),
       onResponderMove: config.onPanResponderMove,
       onResponderRelease: config.onPanResponderRelease,
     },

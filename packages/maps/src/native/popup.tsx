@@ -18,6 +18,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react'
@@ -138,20 +139,30 @@ function PlacedPopup({
   const [point, setPoint] = useState<PixelPoint>()
   const [size, setSize] = useState<readonly [number, number]>()
 
+  // The projections asked for this place. An answer may arrive after the
+  // camera has moved again, and is still nearer than where the popup was:
+  // waiting for one that arrives in time would hold the popup still for as
+  // long as answers take longer than the gap between camera events. Only an
+  // answer older than the one shown, or for a place left since, is dropped.
+  const answers = useRef({ longitude, latitude, asked: 0, shown: 0 })
   useEffect(() => {
     // On Android the binding's `project` throws natively, outside the
     // promise, when called before the map has loaded.
     if (camera === 0) return
-    let current = true
+    if (answers.current.longitude !== longitude || answers.current.latitude !== latitude) {
+      answers.current = { longitude, latitude, asked: 0, shown: 0 }
+    }
+    const place = answers.current
+    place.asked += 1
+    const order = place.asked
     project([longitude, latitude]).then(
       (projected) => {
-        if (current) setPoint(projected)
+        if (place !== answers.current || order < place.shown) return
+        place.shown = order
+        setPoint(projected)
       },
       () => {},
     )
-    return () => {
-      current = false
-    }
   }, [project, longitude, latitude, camera])
 
   const [dx, dy] = offset ?? [0, 0]

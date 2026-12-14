@@ -6,6 +6,7 @@
 // nothing: the lists can be anywhere below it.
 
 import {
+  type SortableDrop,
   type SortableIncoming,
   type SortableInsertion,
   type SortableLayout,
@@ -23,9 +24,10 @@ export interface SortableScopeProps {
   /**
    * A row was dropped in another list. Take the item out of the list `from`
    * names and put it in the one `to` names, at `to.index`. A move inside one
-   * list goes to that list's `onReorder` instead.
+   * list goes to that list's `onReorder` instead, so a scope with one list
+   * and some targets needs none.
    */
-  onMove: (move: SortableMove) => void
+  onMove?: (move: SortableMove) => void
 }
 
 /** A list, as the others in its scope see it. */
@@ -35,6 +37,8 @@ export interface ScopedList {
   /** What it is called in announcements. */
   label: () => string
   layout: () => SortableLayout
+  /** A `SortableTarget`: a row is dropped on it, and it is told. */
+  target?: (drop: SortableDrop) => void
   /** Takes no rows. */
   disabled: () => boolean
   /** Its rows as laid out, from the list's content origin. */
@@ -62,7 +66,7 @@ export function SortableScope({ children, onMove }: SortableScopeProps) {
     return {
       join: (list) => {
         if ([...joined].some(({ id }) => id === list.id)) {
-          console.warn(`[hozo] SortableScope: two lists have the id "${list.id}".`)
+          console.warn(`[hozo] SortableScope: two lists or targets have the id "${list.id}".`)
         }
         joined.add(list)
         return () => joined.delete(list)
@@ -75,7 +79,7 @@ export function SortableScope({ children, onMove }: SortableScopeProps) {
               ? -1
               : 1,
           ),
-      move: (move) => live.current(move),
+      move: (move) => live.current?.(move),
     }
   }, [])
   return <SortableScopeContext.Provider value={scope}>{children}</SortableScopeContext.Provider>
@@ -143,7 +147,11 @@ export function awayRects({ rects, room, incoming, index }: Away): SortableRect[
 export function listUnder(lists: readonly ScopedList[], pointer: SortablePoint) {
   return lists[
     sortableNearestList(
-      lists.map(({ element, layout }) => ({ box: shownBox(element), layout: layout() })),
+      lists.map(({ element, layout, target }) => ({
+        box: shownBox(element),
+        layout: layout(),
+        target: target !== undefined,
+      })),
       pointer,
     )
   ]

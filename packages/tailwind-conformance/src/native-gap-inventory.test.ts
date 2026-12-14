@@ -141,6 +141,7 @@ const projectionPresent = {
     'radio',
     'slider',
     'sortable-list',
+    'sortable-target',
     'splitter',
     'stepper',
     'tabs',

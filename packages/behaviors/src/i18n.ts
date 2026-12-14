@@ -73,8 +73,11 @@ export const hozoMessages = {
   'hozo.sortable.moveLater': 'Move later',
   'hozo.sortable.moveToStart': 'Move to start',
   'hozo.sortable.moveToEnd': 'Move to end',
-  'hozo.sortable.listInstructions': 'Use [ and ] to move to another list.',
+  'hozo.sortable.listInstructions': 'Use [ and ] to reach another list or target.',
   'hozo.sortable.moveToList': 'Move to {list}',
+  'hozo.sortable.dropOnTarget': 'Drop on {target}',
+  'hozo.sortable.overTarget': '{label} over {target}',
+  'hozo.sortable.droppedOnTarget': '{label} dropped on {target}',
   'hozo.sortable.movedToList': '{label} moved from {from} to {to}, position {position} of {count}',
   'hozo.sortable.droppedInList':
     '{label} dropped from {from} in {to}, position {position} of {count}',

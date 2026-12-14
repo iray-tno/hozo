@@ -82,7 +82,9 @@ async function load(native = false, slider = false, rtl = false) {
             PanResponder: {
               create: (handlers) => ({
                 panHandlers: {
-                  onResponderGrant: handlers.onPanResponderGrant,
+                  onResponderGrant: (event) =>
+                    // React Native always passes the gesture's state.
+                    handlers.onPanResponderGrant(event, { x0: 0, y0: 0, dx: 0, dy: 0 }),
                   onResponderMove: handlers.onPanResponderMove,
                   onResponderRelease: handlers.onPanResponderRelease,
                   onResponderTerminate: handlers.onPanResponderTerminate,

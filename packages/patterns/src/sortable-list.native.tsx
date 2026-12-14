@@ -37,6 +37,7 @@ import {
   sortableListAnnouncement,
   sortableOffsets,
   sortableReorder,
+  sortableTargetAnnouncement,
   useAnnounce,
   useHozoMessage,
 } from '@hozo/behaviors'
@@ -140,11 +141,11 @@ interface RowContext {
   /** A drag goes across the list as well as along it. */
   bothWays: boolean
   /** The other lists of the scope that take rows. */
-  others: { id: string; label: string }[]
+  others: { id: string; label: string; target: boolean }[]
   handleRef: (handle: ViewHost | null) => void
   lifted: boolean
   disabled: boolean
-  begin: (handle: ViewHost | null) => boolean
+  begin: (handle: ViewHost | null, at: SortablePoint) => boolean
   drag: (delta: SortablePoint) => void
   end: () => void
   cancel: () => void
@@ -575,7 +576,7 @@ export function SortableList<T>({
   useEffect(() => release, [release])
 
   const grab = useCallback(
-    (handle: ViewHost | null) => {
+    (handle: ViewHost | null, at: SortablePoint) => {
       const { scope, renderPreview } = live.current
       if (!handle || (!scope && !renderPreview && !scrollRef?.current)) return
       const drag: Drag = { spots: [] }
@@ -584,9 +585,14 @@ export function SortableList<T>({
       const known = () => {
         if (dragging.current === drag) place()
       }
-      handle.measureInWindow((x, y, width, height) => {
-        drag.finger = { x: x + width / 2, y: y + height / 2 }
-        known()
+      // A touch is reported from the root view's corner and the lists are
+      // measured from the window's. The handle, measured both ways, says how
+      // far apart the two are.
+      handle.measure((_x, _y, _width, _height, pageX, pageY) => {
+        handle.measureInWindow((x, y) => {
+          drag.finger = { x: x + at.x - pageX, y: y + at.y - pageY }
+          known()
+        })
       })
       const survey = surveyLists(scope?.lists ?? [self], scope?.layer.current, () => {
         // Runs while `surveyLists` does, where measuring answers at once.
@@ -662,25 +668,28 @@ export function SortableList<T>({
       lift.current = undefined
       setActive(undefined)
       if (!scope || item === undefined) return
-      const said = sortableListAnnouncement(
-        via === 'pointer' ? 'dropped' : 'moved',
-        itemLabel(item),
-        { from: label, to: target.label() },
-        rest.index,
-        target.rects().length + 1,
-      )
+      const said = target.target
+        ? sortableTargetAnnouncement('dropped', itemLabel(item), target.label())
+        : sortableListAnnouncement(
+            via === 'pointer' ? 'dropped' : 'moved',
+            itemLabel(item),
+            { from: label, to: target.label() },
+            rest.index,
+            target.rects().length + 1,
+          )
       const last = keys.length - 1
-      expectOrder(
-        keys.filter((other) => other !== key),
-        keys,
-        sortableOffsets(rects, from, last, layout),
-      )
+      const left = keys.filter((other) => other !== key)
+      const drop = expectOrder(left, keys, sortableOffsets(rects, from, last, layout))
       target.expect({ key, ...rest })
-      scope.move({
-        key,
-        from: { list: id ?? '', index: from },
-        to: { list: target.id(), index: rest.index },
-      })
+      const origin = { list: id ?? '', index: from }
+      if (target.target) {
+        target.makeRoom(undefined)
+        // It is gone: the screen reader goes to the row now in its place.
+        if (rest.focus) drop.focus = left[Math.min(from, left.length - 1)]
+        target.target({ key, from: origin })
+      } else {
+        scope.move({ key, from: origin, to: { list: target.id(), index: rest.index } })
+      }
       announce(message(said.key, said.params))
     },
     [announce, expectOrder, message],
@@ -711,7 +720,11 @@ export function SortableList<T>({
   const others =
     scope?.lists
       .filter((other) => other !== self && !other.disabled())
-      .map((other) => ({ id: other.id(), label: other.label() })) ?? []
+      .map((other) => ({
+        id: other.id(),
+        label: other.label(),
+        target: other.target !== undefined,
+      })) ?? []
 
   return (
     <View
@@ -735,12 +748,12 @@ export function SortableList<T>({
           },
           lifted: isActive,
           disabled: disabled || isDisabled?.(item) === true,
-          begin: (handle) => {
+          begin: (handle, at) => {
             if (lift.current) return false
             moved.current = HOME
             lift.current = measure(key, index, 'pointer')
             setActive(key)
-            grab(handle)
+            grab(handle, at)
             return true
           },
           drag: (delta) => {
@@ -849,7 +862,7 @@ export function SortableHandle({
     axis: 'y',
     reportCross: row.bothWays,
     disabled: row.disabled,
-    canStart: () => row.begin(host.current),
+    canStart: (at) => row.begin(host.current, at),
     onMove: (y, { cross: x = 0 }) => row.drag({ x, y }),
     onEnd: row.end,
     onCancel: row.cancel,
@@ -862,8 +875,8 @@ export function SortableHandle({
           label: message(label),
         })),
         ...row.others.map((list) => {
-          const { name, label } = sortableListAction(list.id)
-          return { name, label: message(label, { list: list.label }) }
+          const { name, label } = sortableListAction(list.id, list.target)
+          return { name, label: message(label, { list: list.label, target: list.label }) }
         }),
       ]
   return (
