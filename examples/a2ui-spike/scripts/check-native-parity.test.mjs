@@ -100,6 +100,9 @@ async function buildNativeCatalogHarness() {
       if (id === '@hozo/core/generated/shadow-slots') return shadowRuntime
       if (id === '@hozo/core/generated/transform-slots') return transformRuntime
       if (id === 'react-native') return { I18nManager: { isRTL: false } }
+      // The theme pairs tokens; this harness stays in light mode, as
+      // `useHozoDark` does below.
+      if (id === '@hozo/core/generated/environment') return { hozoSchemeClasses: (light) => light }
       throw new Error(`Unexpected generated candidate import: ${id}`)
     },
     candidateMod,
@@ -443,6 +446,10 @@ async function buildNativeCatalogHarness() {
         return {
           // A real hook, as on a device: a call React cannot track has to fail here.
           useHozoDark: () => React.useState(false)[0],
+          useHozoClasses: (classes) => {
+            React.useState(false)
+            return classes
+          },
           useHozoEnvironment: () => false,
           useHozoViewport: () => ({ width: 400, height: 800 }),
         }

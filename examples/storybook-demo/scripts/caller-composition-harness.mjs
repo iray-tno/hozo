@@ -209,7 +209,14 @@ export async function createUiCompositionHarness(directory) {
   const uiCandidates = uiCache.renderCss(uiTheme)
   const { hozoClasses: resolveUiClasses } = evaluate(
     uiCache.renderNativeModule(uiTheme).replace(/^import .*$/gm, ''),
-    { createClassResolver, hozoTextMetricStyles, hozoShadowStyles, I18nManager: { isRTL: false } },
+    {
+      createClassResolver,
+      hozoTextMetricStyles,
+      hozoShadowStyles,
+      I18nManager: { isRTL: false },
+      // The theme pairs tokens; these comparisons are made in light mode.
+      hozoSchemeClasses: (light) => light,
+    },
   )
   return { uiTheme, uiCompiler, uiCache, uiCases, uiCandidates, resolveUiClasses }
 }
