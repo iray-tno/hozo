@@ -76,6 +76,8 @@ place. It sets no limit on the delay.
   `onPress`. Both need a person.
 - How far a popup trails the map on a phone. A slower phone may take longer
   than the simulator to answer a projection, and a 120 Hz screen leaves half
-  the time for it. `Popup` drops an answer that arrives after the next camera
-  event, so if every answer took longer than that, the popup would wait for
-  the map to stop. The simulator did not show this.
+  the time for it. In the run above `Popup` dropped an answer that arrived
+  after the next camera event, so had every answer been that late, the popup
+  would have waited for the map to stop. The simulator did not show this. It
+  now takes late answers in order, so it would trail further instead; a unit
+  test with delayed answers covers that, not a device.

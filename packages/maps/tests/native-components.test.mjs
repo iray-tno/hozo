@@ -578,6 +578,60 @@ test('Popup draws its content over the map at the projected point, and follows t
   }
 })
 
+test('Popup keeps following when every projection is answered after the next camera event', async () => {
+  const original = mapRef.project
+  const asked = []
+  mapRef.project = (lngLat) =>
+    new Promise((resolve, reject) => asked.push({ lngLat, resolve, reject }))
+  try {
+    const view = (lngLat) =>
+      h(
+        maps.Map,
+        { accessibilityLabel: 'Stations' },
+        h(maps.Popup, { lngLat, anchor: 'top-left' }, h('Details')),
+      )
+    const renderer = render(view([1, 2]))
+    const map = renderer.root.findByType('BindingMap')
+    const frame = renderer.root.findByType('Details').parent
+    const at = () => [frame.props.style.left, frame.props.style.top]
+    const move = () => act(() => map.props.onRegionIsChanging(wrap({ center: [0, 0], zoom: 3 })))
+    const answer = (index, point) => act(async () => asked[index].resolve(point))
+    act(() => frame.props.onLayout({ nativeEvent: { layout: { width: 100, height: 40 } } }))
+    act(() => map.props.onDidFinishLoadingMap(wrap(null)))
+
+    // Two events behind throughout, and never caught up while moving.
+    move()
+    move()
+    await answer(0, [10, 10])
+    assert.deepEqual(at(), [10, 10])
+    move()
+    await answer(1, [20, 20])
+    assert.deepEqual(at(), [20, 20])
+
+    // Answers out of order never take it back, and a failed one is skipped.
+    move()
+    await answer(3, [40, 40])
+    await answer(2, [30, 30])
+    assert.deepEqual(at(), [40, 40])
+    move()
+    await act(async () => asked[5].reject(new Error('gone')))
+    await answer(4, [50, 50])
+    assert.deepEqual(at(), [50, 50])
+
+    // An answer for the place it has left is not one for the new place.
+    move()
+    act(() => renderer.update(view([3, 4])))
+    assert.deepEqual(asked[7].lngLat, [3, 4])
+    await answer(6, [60, 60])
+    assert.deepEqual(at(), [50, 50])
+    await answer(7, [70, 70])
+    assert.deepEqual(at(), [70, 70])
+    assert.equal(asked.length, 8)
+  } finally {
+    mapRef.project = original
+  }
+})
+
 test('a Popup outside a Map says where it belongs', (t) => {
   t.mock.method(console, 'error', () => {})
   assert.throws(() => render(h(maps.Popup, { lngLat: [0, 0] }, h('Details'))), /inside a Map/)
