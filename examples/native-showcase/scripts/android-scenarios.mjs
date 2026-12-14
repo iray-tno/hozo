@@ -46,6 +46,9 @@ export async function runAndroidScenarios(value, run = execute) {
   if (scenario === 'audio-settings') {
     return run(scenario, 'artifacts/native-showcase-audio-settings')
   }
+  if (scenario === 'drag-start') {
+    return run(scenario, 'artifacts/native-showcase')
+  }
   if (scenario === 'ui-docs') {
     return run(scenario, 'artifacts/native-showcase-ui-docs')
   }

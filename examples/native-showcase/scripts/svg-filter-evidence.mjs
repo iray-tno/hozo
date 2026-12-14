@@ -15,6 +15,7 @@ export function readAndroidScenario(value = 'full') {
       'code-block-performance',
       'code-block-windowed',
       'table-performance',
+      'drag-start',
     ].includes(value),
     `Unknown Android scenario: ${value}`,
   )

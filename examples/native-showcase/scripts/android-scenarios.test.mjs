@@ -31,6 +31,7 @@ test('normal Android evidence runs SVG, full, then the docs previews; explicit i
     ],
     ['code-block-windowed', [['code-block-windowed', 'artifacts/native-showcase-code-block']]],
     ['table-performance', [['table-performance', 'artifacts/native-showcase-table']]],
+    ['drag-start', [['drag-start', 'artifacts/native-showcase']]],
   ]) {
     const calls = []
     await runAndroidScenarios(scenario, async (...args) => {
@@ -51,6 +52,7 @@ test('a failed driver aborts without retrying or running the next scenario; unkn
     'code-block-performance',
     'code-block-windowed',
     'table-performance',
+    'drag-start',
   ]) {
     const calls = []
     const failure = new Error('driver failed')
