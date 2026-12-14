@@ -61,6 +61,8 @@ jobs:
           brew tap facebook/fb
           brew trust facebook/fb
           brew install facebook/fb/idb
+      - name: Install the recording's reader
+        run: command -v ffmpeg || brew install ffmpeg
       - name: Run the probe
         run: node examples/maps-native-probe/scripts/ios-probe.mjs artifacts/maps-ios
       - uses: actions/upload-artifact@v6

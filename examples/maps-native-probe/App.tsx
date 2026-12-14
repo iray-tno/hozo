@@ -68,6 +68,14 @@ const square = {
   ],
 }
 
+// What `scripts/popup-trail.mjs` finds in a recording: the map draws this
+// point itself, and the popup's swatch should keep its distance to it.
+const reference = {
+  type: 'Feature' as const,
+  properties: {},
+  geometry: { type: 'Point' as const, coordinates: [-20, 10] },
+}
+
 export default function App() {
   const [events, setEvents] = useState<string[]>([])
   const [geometry, setGeometry] = useState('')
@@ -150,6 +158,13 @@ export default function App() {
               paint={{ 'fill-color': '#2563eb', 'fill-opacity': 0.6 }}
             />
           </GeoJSONSource>
+          <GeoJSONSource id="reference" data={reference}>
+            <Layer
+              id="reference-circle"
+              type="circle"
+              paint={{ 'circle-color': '#ff00ff', 'circle-radius': 10 }}
+            />
+          </GeoJSONSource>
           <Marker
             id="office"
             lngLat={[20, 20]}
@@ -170,6 +185,7 @@ export default function App() {
               onPress={() => log('popup pressed')}
               style={{ backgroundColor: '#ffffff', borderRadius: 6, padding: 8 }}
             >
+              <View style={{ height: 16, backgroundColor: '#00ff00' }} />
               <Text>Open square</Text>
             </Pressable>
           </Popup>
