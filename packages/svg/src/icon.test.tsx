@@ -38,6 +38,19 @@ test('a named icon is an image with its name, as a label and a title', () => {
   assert.match(html, /stroke="red"/, html)
 })
 
+test('a set drawn on another grid gives its viewBox, and the stroke stays in its units', () => {
+  const html = renderToStaticMarkup(
+    <Icon
+      icon={[['path', { d: 'm4.2 8.3 2.6 2.7 5-6' }]]}
+      viewBox="0 0 16 16"
+      size={16}
+      strokeWidth={1.8}
+    />,
+  )
+  assert.match(html, /width="16" height="16" viewBox="0 0 16 16"/, html)
+  assert.match(html, /stroke-width="1.8"/, html)
+})
+
 test('attribute names become React’s, and unknown elements are skipped', () => {
   const html = renderToStaticMarkup(
     <Icon

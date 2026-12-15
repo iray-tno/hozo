@@ -38,6 +38,7 @@ import { Search } from 'lucide'                       // or the set's per-icon m
 
 - **No icon set is bundled.** `icon` takes the `IconNode` shape that `lucide` exports for every icon (`[['path', { d }], ['circle', { cx, cy, r }], …]`), so an application brings the set it chose and imports only the icons it uses. A set re-exported from one module would be every icon in every Native bundle, because Metro does not tree-shake. Importing an icon's own module costs that icon alone.
 - **Decoration unless named.** With no `accessibilityLabel`, an icon is `aria-hidden` on the Web and hidden from TalkBack and VoiceOver on Native. With one, it is `role="img"` with a `<title>` on the Web, and a single `image` element on Native. An icon that is the only thing on a button leaves the name to the button.
+- **Other grids.** `viewBox` is `0 0 24 24` by default. For icons drawn on 16 units, pass `viewBox="0 0 16 16"`; `strokeWidth` is in the same units. Shapes are stroked, not filled, so a filled set such as Octicons needs `Svg` instead.
 - **Colour.** It is stroked in `currentColor`, so on the Web it takes the text's colour. React Native passes no text colour to a `View`, so pass `color` there; without it the icon is black.
 - **Not part of `@hozo/core`.** `@hozo/svg` is opt-in, and an application that draws no icons carries none of this.
 
