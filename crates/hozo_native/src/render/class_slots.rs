@@ -10,6 +10,16 @@
 
 use super::*;
 
+/// Layout the slot cannot hold, which would leave its part somewhere else.
+fn rejected_layout(property: &StyleProperty) -> bool {
+    matches!(
+        property,
+        StyleProperty::OverflowX(_)
+            | StyleProperty::OverflowY(_)
+            | StyleProperty::Position(hozo_ir::Position::Css(_))
+    )
+}
+
 /// Writes each of the primitive's class slots as its style prop. True when
 /// a slot written by the author projects a gap, so the spread must too.
 #[allow(clippy::too_many_arguments)]
@@ -62,20 +72,19 @@ pub(super) fn class_slot_props<'n>(
             .find(|written| written.slot == *slot)
         {
             let mut pressed = Vec::new();
+            // `text-sm leading-tight` is an absolute line height here as it is
+            // in `className`. What the slot inherits is the pattern's to know.
+            let own_style = fold_font_relative(&written.style, &[], cx.theme);
             let slot_layout =
                 crate::pattern_layout::applies(node.primitive, slot.class_prop).then(|| {
-                    crate::pattern_layout::adapt(
-                        node.primitive,
-                        slot.class_prop,
-                        written.style.clone(),
-                    )
+                    crate::pattern_layout::adapt(node.primitive, slot.class_prop, own_style.clone())
                 });
             if let Some(prop) = slot_layout.as_ref().and_then(|layout| layout.scroll_prop) {
                 props_text.push_str(&format!(" {prop}={{true}}"));
             }
             let slot_style = slot_layout
                 .as_ref()
-                .map_or(&written.style, |layout| &layout.style);
+                .map_or(&own_style, |layout| &layout.style);
             // Only a catalogued real input can consume placeholder colour.
             // All other pseudo-element declarations still reach diagnostics;
             // this is a prop adaptation, not a general pseudo-style escape.
@@ -132,14 +141,7 @@ pub(super) fn class_slot_props<'n>(
                     }
                 }
                 // A rejected layout cannot become an empty secondary style.
-                // Keep this owner adaptation scoped: other property families
-                // retain their existing validation/adapter policy.
-                if matches!(
-                    declaration.property,
-                    StyleProperty::OverflowX(_)
-                        | StyleProperty::OverflowY(_)
-                        | StyleProperty::Position(hozo_ir::Position::Css(_))
-                ) {
+                if rejected_layout(&declaration.property) {
                     if let Some(reason) = declaration.property.unsupported_on_native() {
                         cx.diagnostics.push(Diagnostic {
                             code: DiagnosticCode::WebOnlyPropertyOnNative,
@@ -150,6 +152,26 @@ pub(super) fn class_slot_props<'n>(
                     }
                 }
             }
+            // Everything else the slot drops is said too, below an error: the
+            // two above were always refused here, and the rest never was.
+            let unchecked: Vec<_> = field_style
+                .as_deref()
+                .unwrap_or(slot_style)
+                .iter()
+                .filter(|declaration| {
+                    !matches!(declaration.property, StyleProperty::FontWeight(_))
+                        && !rejected_layout(&declaration.property)
+                })
+                .cloned()
+                .collect();
+            refusals::report_slot_dropped(
+                slot.class_prop,
+                &unchecked,
+                written.span,
+                node,
+                cx.theme,
+                cx.diagnostics,
+            );
             if let Some((prop, value)) = placeholder {
                 props_text.push_str(&format!(" {prop}={{{value}}}"));
             }

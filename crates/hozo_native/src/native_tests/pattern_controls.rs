@@ -1067,3 +1067,53 @@ fn color_picker_semantics_belong_to_each_radio_not_the_group() {
         );
     }
 }
+
+/// #2794: what a secondary slot cannot hold used to leave no trace.
+#[test]
+fn a_slot_says_what_it_drops_without_stopping_the_build() {
+    let lowered = |slot: &str, classes: &str| {
+        let source = format!(
+            r#"import {{ CommandPalette }} from '@hozo/core'; const el = <CommandPalette commands={{commands}} {slot}="{classes}" />"#
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default())
+    };
+    for (slot, classes, said) in [
+        ("scrimClassName", "backdrop-blur-sm", "backdropFilter"),
+        ("scrimClassName", "transition-opacity", "CSS transitions"),
+        ("itemClassName", "transition-colors", "CSS transitions"),
+        ("panelClassName", "grid", "display: grid"),
+        ("panelClassName", "h-dvh", "Web-only"),
+        ("detailClassName", "leading-tight", "leading-*"),
+    ] {
+        let out = lowered(slot, &format!("opacity-50 {classes}"));
+        assert_eq!(out.diagnostics.len(), 1, "{classes}: {:?}", out.diagnostics);
+        let diagnostic = &out.diagnostics[0];
+        assert_eq!(diagnostic.severity, Severity::Warning, "{classes}");
+        assert!(
+            diagnostic.message.starts_with(&format!("{slot}: ")),
+            "{classes}: {}",
+            diagnostic.message
+        );
+        assert!(
+            diagnostic.message.contains(said),
+            "{classes}: {}",
+            diagnostic.message
+        );
+        assert!(out.styles.contains("opacity: 0.5"), "{}", out.styles);
+    }
+    // A layout it was already refused for is still an error, and said once.
+    let sticky = lowered("scrimClassName", "sticky");
+    assert_eq!(sticky.diagnostics.len(), 1, "{:?}", sticky.diagnostics);
+    assert_eq!(sticky.diagnostics[0].severity, Severity::Error);
+}
+
+#[test]
+fn a_slot_resolves_leading_and_tracking_against_its_own_text_size() {
+    let source = r#"import { CommandPalette } from '@hozo/core'; const el = <CommandPalette commands={commands} detailClassName="text-sm leading-tight tracking-wide" />"#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let out = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    assert!(out.styles.contains("lineHeight: 17.5"), "{}", out.styles);
+    assert!(out.styles.contains("letterSpacing: 0.35"), "{}", out.styles);
+}

@@ -3,9 +3,58 @@
 
 use super::*;
 
+/// Reports what a secondary class slot drops, the way `report_refused` does for
+/// `className` (#2794).
+///
+/// The slot's element is drawn by the pattern, which has no grid, measuring or
+/// backdrop host to hand these to, so nothing is lowered elsewhere. A warning
+/// where `className` has an error: the class list is often one written for both
+/// platforms, and the rest of it applies.
+pub(super) fn report_slot_dropped(
+    slot: &str,
+    style: &[StyleDeclaration],
+    span: hozo_ir::SourceSpan,
+    node: &Node,
+    theme: &Theme,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let mut found = Vec::new();
+    // What a lowered value would need at run time; none is.
+    let mut unused = RuntimeNeeds::default();
+    let backdrop = report_refused(
+        style,
+        Lowered::default(),
+        node,
+        theme,
+        &mut unused,
+        &mut found,
+    );
+    if matches!(backdrop, Some(NativeBackdropFilter::Blur(_))) {
+        found.push(unwired_variant(
+            node,
+            "`backdropFilter` needs a `View` of your own on Native; a pattern's part has no layer to draw it",
+            Severity::Warning,
+        ));
+    }
+    let mut said: Vec<String> = Vec::new();
+    for diagnostic in found {
+        // One utility can be several declarations, all refused alike.
+        if said.contains(&diagnostic.message) {
+            continue;
+        }
+        said.push(diagnostic.message.clone());
+        diagnostics.push(Diagnostic {
+            severity: Severity::Warning,
+            message: format!("{slot}: {}", diagnostic.message),
+            span,
+            ..diagnostic
+        });
+    }
+}
+
 /// What earlier steps of `render_node` already lowered into props or
 /// another channel, so their declarations are neither styles nor refusals.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub(super) struct Lowered {
     pub(super) svg_paint: bool,
     pub(super) grid: bool,
