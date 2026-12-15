@@ -70,6 +70,13 @@ export interface DialogProps {
    * user closes it, so the backdrop is hidden from screen readers.
    */
   closeOnBackdropPress?: boolean
+  /**
+   * Classes for a scrim that fills the screen behind the panel (#2786). The
+   * panel then takes no press of its own, only its children do, so one that
+   * fills the screen too still lets `closeOnBackdropPress` have the rest.
+   */
+  scrimClassName?: string
+  scrimStyle?: StyleProp<ViewStyle>
   accessibilityLabel?: string
   /**
    * The `nativeID` of a view inside that names it. React Native carries it to
@@ -124,6 +131,8 @@ export function Dialog({
   open = false,
   onClose,
   closeOnBackdropPress = false,
+  scrimClassName,
+  scrimStyle,
   accessibilityLabel,
   accessibilityLabelledBy,
   accessibilityHint,
@@ -202,8 +211,10 @@ export function Dialog({
   }, [restoreFocusTo])
 
   const rootClassStyle = className ? hozoClasses(className, nonControlSlotFacts) : undefined
+  const scrim = scrimClassName !== undefined || scrimStyle !== undefined
   const panel = (
     <PatternScrollContainer
+      pointerEvents={scrim ? 'box-none' : undefined}
       enabled={hozoScrollY}
       style={[rootClassStyle, hozoAuthoredStyle(style)] as StyleProp<ViewStyle>}
       // A dialog is a container, not one combined accessibility element.
@@ -227,24 +238,28 @@ export function Dialog({
   )
   // A press beside the panel, under it in the stack so the panel's own
   // presses never reach it.
-  const dismiss = closeOnBackdropPress ? (
-    <Pressable
-      onPress={onClose}
-      accessible={false}
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
-      style={StyleSheet.absoluteFill}
-    />
-  ) : null
+  const dismiss =
+    closeOnBackdropPress || scrim ? (
+      <Pressable
+        onPress={closeOnBackdropPress ? onClose : undefined}
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        style={[
+          StyleSheet.absoluteFill,
+          hozoClasses(scrimClassName, nonControlSlotFacts),
+          hozoAuthoredStyle(scrimStyle),
+        ]}
+      />
+    ) : null
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      {hozoScrollY || hozoBackdropStyle || hozoBackdropBlur || closeOnBackdropPress ? (
+      {hozoScrollY || hozoBackdropStyle || hozoBackdropBlur || dismiss ? (
         <View
           accessible={false}
           style={[{ flex: 1, justifyContent: 'center', alignItems: 'center' }, hozoBackdropStyle]}
         >
-          {/* With neither a blur nor a backdrop press the scrim holds the
-              panel alone, as before. */}
+          {/* With nothing behind the panel this holds it alone, as before. */}
           {hozoBackdropBlur || dismiss ? (
             <>
               {hozoBackdropBlur ? backdropBlur(hozoBackdropBlur) : null}

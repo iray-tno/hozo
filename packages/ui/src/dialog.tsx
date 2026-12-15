@@ -47,7 +47,12 @@
 import { cx } from '@hozo/core'
 import { Dialog as DialogPattern, type DialogProps } from '@hozo/patterns'
 
-export type HozoDialogProps = DialogProps
+/**
+ * Without `scrimClassName`: that scrim lies between a dialog's own background
+ * and its children, and here the dialog *is* the panel. `backdrop:` classes in
+ * `className` style the scrim this one has.
+ */
+export type HozoDialogProps = Omit<DialogProps, 'scrimClassName'>
 
 /**
  * A panel, and a scrim behind it.

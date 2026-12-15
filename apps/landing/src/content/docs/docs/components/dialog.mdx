@@ -47,12 +47,48 @@ z-index to manage.
   starts has ended, then closes and gives focus back. Style the exit with
   `data-[state=closed]:` classes. With none, it closes at once. On React
   Native the `Modal` fades out.
+- **To fade the scrim too**, build on `@hozo/patterns`' `Dialog` and give it
+  `scrimClassName`. See [A scrim that animates out](#a-scrim-that-animates-out).
 - **There is no close button.** A dismiss control needs a name and a place in
   the reading order, so it is yours to put in the children, as the example
   does. Escape works without one.
 - **On React Native** it is a `Modal`. Pass `restoreFocusTo` with a ref to the
   opener so TalkBack and VoiceOver land back on it, since React Native cannot
   report what had focus.
+
+## A scrim that animates out
+
+A browser removes `::backdrop` the moment the dialog closes, so it cannot fade
+out with the panel. The `Dialog` of `@hozo/patterns`, which has no look of its
+own, can draw the scrim as an element instead. Make the dialog a see-through
+layer over the window, and draw the panel inside it:
+
+```tsx
+<Dialog
+  open={open}
+  onClose={close}
+  closeOnBackdropPress
+  accessibilityLabel="Rename"
+  className="group m-0 box-border h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-transparent p-6 open:flex backdrop:bg-transparent"
+  scrimClassName="bg-black/70 backdrop-blur-sm transition-opacity duration-200 data-[state=closed]:opacity-0"
+>
+  <View className="w-full max-w-2xl rounded-lg bg-white p-6 transition-opacity duration-200 group-data-[state=closed]:opacity-0">
+    {/* … */}
+  </View>
+</Dialog>
+```
+
+- Write `open:flex`, not `flex`: the browser hides a closed `<dialog>` with
+  `display: none`, and a plain `flex` would show it again.
+- The scrim fills the window behind the children, so it needs no position or
+  `z-index` classes.
+- It has the dialog's `data-state`, and the dialog stays until the scrim's exit
+  has ended. Give the panel the same duration or a shorter one: the dialog does
+  not wait for its children.
+- `closeOnBackdropPress` takes a press anywhere the children are not.
+- On React Native the `Modal` fades all of it, and the compiler reports the
+  `open:`, `transition-*` and `data-[state=closed]:` classes above. Give the
+  Native file `h-full w-full` for the layer and only a colour for the scrim.
 
 ## Testing under jsdom
 

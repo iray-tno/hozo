@@ -552,14 +552,14 @@ A modal dialog with a look, wearing `@hozo/patterns`.
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
+| `accessibilityLabel?` | `string` | — | The dialog's accessible name. |
 | `open?` | `boolean` | — | Whether the dialog is showing. |
 | `onClose?` | `() => void` | — | Called when the browser asks for the dialog to close -- Escape, or the form's own dismiss. |
-| `closeOnBackdropPress?` | `boolean` | — | Call `onClose` when the backdrop behind the panel is pressed (#1715). |
-| `accessibilityLabel?` | `string` | — | The dialog's accessible name. |
 | `accessibilityLabelledBy?` | `string` | — | The id of an element inside that names it, usually its heading, so the name is not written twice (#1715). |
+| `children?` | `ReactNode` | — |  |
+| `closeOnBackdropPress?` | `boolean` | — | Call `onClose` when the backdrop behind the panel is pressed (#1715). |
 | `accessibilityHint?` | `string` | — |  |
 | `restoreFocusTo?` | `RefObject<HTMLElement \| null>` | — | The control to return focus to when the dialog closes, when it should not be whatever had focus at the moment it opened. |
-| `children?` | `ReactNode` | — |  |
 
 Styling slots: `className`
 

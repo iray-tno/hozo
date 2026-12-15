@@ -252,9 +252,9 @@ fn report_unmatchable(
         }
     }
     // `Details` is the one primitive that is a
-    // `<details>`, and no primitive is a `<dialog>`
-    // or a popover, so `open:` and
-    // `details-content:` anywhere else are the
+    // `<details>`, `Dialog` the one that is a
+    // `<dialog>`, and none is a popover, so `open:`
+    // and `details-content:` anywhere else are the
     // form-state case again. `group-open:` is the
     // useful spelling and is not looked through.
     if primitive != Primitive::Details
@@ -272,7 +272,9 @@ fn report_unmatchable(
             span,
         });
     }
-    if primitive != Primitive::Details && groups.iter().any(|(condition, _)| open_atom(condition)) {
+    if !matches!(primitive, Primitive::Details | Primitive::Dialog)
+        && groups.iter().any(|(condition, _)| open_atom(condition))
+    {
         diagnostics.push(Diagnostic {
             code: DiagnosticCode::TailwindVariantCannotMatch,
             severity: Severity::Warning,

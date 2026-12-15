@@ -178,3 +178,62 @@ test('closeOnBackdropPress closes on a backdrop press, and only on one', {
     }
   }
 })
+
+// #2786: a scrim that is an element can leave with the panel, and a dialog
+// that fills the window has no outside to press.
+test('scrimClassName draws a scrim that fades with the panel and takes the press', {
+  skip: !executablePath,
+}, async () => {
+  const p = await browser.newPage({ viewport: { width: 400, height: 300 } })
+  try {
+    await p.setContent(
+      `<!doctype html><style>
+        dialog{box-sizing:border-box;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;padding:20px;background:transparent}
+        dialog::backdrop{background:transparent}
+        dialog>:not(:last-child){margin-bottom:30px}
+        .scrim{background:rgb(255,0,0);opacity:1;transition:opacity 300ms}
+        .scrim[data-state=closed]{opacity:0}
+        button{width:80px;height:40px}
+      </style><button id="opener">Open</button><div id="root"></div>`,
+    )
+    await p.addScriptTag({ content: script })
+    await p.evaluate(() => {
+      window.dismissed = 0
+      window.show = (props) =>
+        window.render({ scrimClassName: 'scrim', onClose: () => window.dismissed++, ...props })
+      window.show({ open: true })
+    })
+    await p.waitForFunction(() => document.querySelector('dialog')?.open === true)
+    const closed = () => p.evaluate(() => window.dismissed)
+    const scrim = p.locator('dialog > .scrim')
+    assert.deepEqual(await scrim.boundingBox(), { x: 0, y: 0, width: 400, height: 300 })
+    assert.equal(await scrim.getAttribute('aria-hidden'), 'true')
+
+    await p.mouse.click(300, 200)
+    assert.equal(await closed(), 0, 'closed without being asked to')
+    await p.evaluate(() => window.show({ open: true, closeOnBackdropPress: true }))
+    // Not positioned, and still in front of the scrim.
+    await p.mouse.click(40, 40)
+    assert.equal(await closed(), 0, 'a press on the content closed it')
+    await p.mouse.move(40, 40)
+    await p.mouse.down()
+    await p.mouse.move(300, 200)
+    await p.mouse.up()
+    assert.equal(await closed(), 0, 'a drag out of the content closed it')
+    await p.mouse.click(300, 200)
+    assert.equal(await closed(), 1)
+
+    // Only the scrim has an exit, and the dialog waits for it.
+    await p.evaluate(() => window.show({ open: false }))
+    await p.waitForTimeout(100)
+    assert.deepEqual(await state(p).then(({ open, state }) => ({ open, state })), {
+      open: true,
+      state: 'closed',
+    })
+    await p.waitForFunction(() => document.querySelector('dialog')?.open === false, null, {
+      timeout: 2000,
+    })
+  } finally {
+    await p.close()
+  }
+})

@@ -2045,6 +2045,13 @@
       "summary": "A modal dialog with a look, wearing `@hozo/patterns`.",
       "props": [
         {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "The dialog's accessible name.",
+          "kind": "a11y"
+        },
+        {
           "name": "open",
           "optional": true,
           "type": "boolean",
@@ -2059,25 +2066,24 @@
           "kind": "event"
         },
         {
-          "name": "closeOnBackdropPress",
-          "optional": true,
-          "type": "boolean",
-          "description": "Call `onClose` when the backdrop behind the panel is pressed (#1715).",
-          "kind": "prop"
-        },
-        {
-          "name": "accessibilityLabel",
-          "optional": true,
-          "type": "string",
-          "description": "The dialog's accessible name.",
-          "kind": "a11y"
-        },
-        {
           "name": "accessibilityLabelledBy",
           "optional": true,
           "type": "string",
           "description": "The id of an element inside that names it, usually its heading, so the name is not written twice (#1715).",
           "kind": "a11y"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "closeOnBackdropPress",
+          "optional": true,
+          "type": "boolean",
+          "description": "Call `onClose` when the backdrop behind the panel is pressed (#1715).",
+          "kind": "prop"
         },
         {
           "name": "accessibilityHint",
@@ -2090,12 +2096,6 @@
           "optional": true,
           "type": "RefObject<HTMLElement | null>",
           "description": "The control to return focus to when the dialog closes, when it should not be whatever had focus at the moment it opened.",
-          "kind": "prop"
-        },
-        {
-          "name": "children",
-          "optional": true,
-          "type": "ReactNode",
           "kind": "prop"
         }
       ],

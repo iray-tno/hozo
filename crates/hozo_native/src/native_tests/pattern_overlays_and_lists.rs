@@ -918,6 +918,13 @@ const el = <Dialog open={showing} onClose={dismiss} accessibilityLabel="Confirm"
     assert!(!out.jsx.contains("hozo0_disabled"), "{}", out.jsx);
 
     // CommandPalette scrim/panel/list share NonControl facts and retain scroll-y on list.
+    let source = r#"import { Dialog } from '@hozo/core'
+const el = <Dialog open onClose={dismiss} accessibilityLabel="Confirm" scrimClassName="bg-black/50">Body</Dialog>"#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let out = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    assert!(out.jsx.contains("scrimStyle={"), "{}", out.jsx);
+    assert!(!out.jsx.contains("scrimClassName"), "{}", out.jsx);
     for slot in ["scrimClassName", "panelClassName", "listClassName"] {
         let scroll = if slot == "listClassName" {
             "overflow-y-auto "
