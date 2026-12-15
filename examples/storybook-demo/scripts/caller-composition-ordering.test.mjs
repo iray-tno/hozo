@@ -73,6 +73,12 @@ for (const { file, name, slots, source, variants, classes } of uiCases) {
     assert.ok(web)
     assert.ok(native)
     const calls = []
+    // Observe the residual without dropping the generated resolver's
+    // identity tables or the mixed boundary's selective deferral argument.
+    const hozoClasses = Object.assign((...args) => {
+      calls.push(args[0])
+      return resolveUiClasses(...args)
+    }, resolveUiClasses)
     const context = {
       cx,
       h: (_type, props) => props,
@@ -91,12 +97,10 @@ for (const { file, name, slots, source, variants, classes } of uiCases) {
       HozoInheritedScope: 'HozoInheritedScope',
       HozoInheritedLeafText: 'HozoInheritedLeafText',
       hozoCallerText: () => undefined,
-      // Observe the residual without dropping the generated resolver's
-      // identity tables or the mixed boundary's selective deferral argument.
-      hozoClasses: Object.assign((...args) => {
-        calls.push(args[0])
-        return resolveUiClasses(...args)
-      }, resolveUiClasses),
+      hozoClasses,
+      // With paired tokens a component takes its resolver from a hook (#2780).
+      hozoClassMap: hozoClasses,
+      useHozoClasses: (classes) => classes,
     }
     const moduleFrom = (code) => {
       const exported = evaluate(code.replace(/^import .*$/gm, ''), context)

@@ -171,10 +171,11 @@ pub(crate) fn data_fact_key(selector: &str) -> Option<String> {
 /// pairs it applies, with its owner rank when ranks can change the order.
 pub(super) fn write_states(
     body: &mut String,
+    opening: &str,
     states: &[(&String, Vec<StateGroup>)],
     emit_owner_ranks: bool,
 ) {
-    body.push_str("const states = {\n");
+    body.push_str(opening);
     for (name, groups) in states {
         let groups: Vec<String> = groups
             .iter()

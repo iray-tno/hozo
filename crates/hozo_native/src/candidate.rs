@@ -12,6 +12,7 @@ pub(super) const DEFER_TRANSFORM: u8 = 4;
 pub(super) const DEFER_FILTER: u8 = 8;
 pub(super) const DEFER_TEXT_METRICS: u8 = 16;
 mod classify;
+mod dark;
 mod edges;
 mod ordering;
 mod pairs;
@@ -116,6 +117,8 @@ fn render_candidate_module_impl(
     theme: &Theme,
     mut plan: Option<&mut CandidatePlanBuilder<'_>>,
 ) -> String {
+    let classified = classify::classify_candidates(class_names, theme, &mut plan);
+    let dark = dark::dark_half(class_names, theme, &classified);
     let classify::Classified {
         supported,
         unsupported,
@@ -129,7 +132,7 @@ fn render_candidate_module_impl(
         leading_registers,
         relative_text_metrics,
         explicit_leading,
-    } = classify::classify_candidates(class_names, theme, &mut plan);
+    } = classified;
 
     // Ordinary rotate/scale candidates need composition too: RN's last
     // transform array wins, unlike CSS's independently cascading families.
@@ -224,6 +227,7 @@ fn render_candidate_module_impl(
     let edge_direction = (ordering.is_some() && edge_mix) || edge_uneven;
     // Only when there are any, so a project without state classes keeps the
     // module it had.
+    let mut emit_owner_ranks = false;
     let states_argument = if states.is_empty() && edge_direction {
         ", {}, { rtl: I18nManager.isRTL, ltr: !I18nManager.isRTL }"
     } else if states.is_empty() {
@@ -235,19 +239,22 @@ fn render_candidate_module_impl(
         let mut owner_ranks = states
             .iter()
             .flat_map(|(_, groups)| groups.iter().filter_map(|group| group.order));
-        let emit_owner_ranks = !complete
+        emit_owner_ranks = !complete
             && !all_states_assessed
             && state_colors.is_none()
             && owner_ranks
                 .next()
                 .is_some_and(|first| owner_ranks.any(|rank| rank != first));
-        states::write_states(&mut body, &states, emit_owner_ranks);
+        states::write_states(&mut body, "const states = {\n", &states, emit_owner_ranks);
         if ambient || edge_direction {
             ", states, { rtl: I18nManager.isRTL, ltr: !I18nManager.isRTL }"
         } else {
             ", states"
         }
     };
+    if let Some(dark) = &dark {
+        dark.write(&mut body, emit_owner_ranks);
+    }
     let (uses_leading_registers, has_gradient_slots) = tables::write_tables(
         &mut body,
         tables::TableFlags {
@@ -277,6 +284,12 @@ fn render_candidate_module_impl(
             ));
         }
         body.push_str("])\n\n");
+    }
+    if let Some(dark) = &dark {
+        if !dark.tables.is_empty() {
+            body.push_str(&dark.tables);
+            body.push('\n');
+        }
     }
     let (compose, effect_mask) = pipeline::compose(pipeline::Needs {
         gradients: needs_gradient_slots,
@@ -313,43 +326,77 @@ fn render_candidate_module_impl(
     if needs_shadow_slots {
         out.push_str("import { hozoShadowStyles } from '@hozo/core/generated/shadow-slots'\n");
     }
+    if dark.is_some() {
+        out.push_str("import { hozoSchemeClasses } from '@hozo/core/generated/scheme-classes'\n");
+    }
     out.push_str(&body);
+    let mut call = String::new();
     if let Some((ordering, partial, _)) = ordering {
-        out.push_str(
-            "export const hozoClasses = createClassResolver({ schema: 1, styles, unsupported,",
-        );
+        call.push_str("createClassResolver({ schema: 1, styles, unsupported,");
         if !states.is_empty() {
-            out.push_str(" states,");
+            call.push_str(" states,");
         }
         if needs_direction_ambient {
-            out.push_str(" ambient: { rtl: I18nManager.isRTL, ltr: !I18nManager.isRTL },");
+            call.push_str(" ambient: { rtl: I18nManager.isRTL, ltr: !I18nManager.isRTL },");
         }
         if let Some(compose) = compose {
-            out.push_str(&format!(" compose: {compose},"));
+            call.push_str(&format!(" compose: {compose},"));
         }
-        out.push_str(" ordering: { schema: 1, ranks: {");
+        let mut order = String::from("{ schema: 1, ranks: {");
         for (name, ranks) in &ordering.ranks {
             let ranks: Vec<_> = ranks.iter().map(u32::to_string).collect();
-            out.push_str(&format!(" {}: [{}],", quote(name), ranks.join(",")));
+            order.push_str(&format!(" {}: [{}],", quote(name), ranks.join(",")));
         }
-        out.push_str(" }");
+        order.push_str(" }");
         if let Some(colors) = state_colors {
-            out.push_str(&format!(", rankedStates: {}", quote(&colors)));
+            order.push_str(&format!(", rankedStates: {}", quote(&colors)));
         }
         if let Some((barriers, independent)) = partial {
-            out.push_str(&format!(
+            order.push_str(&format!(
                 ", independentColors: [{}, {}]",
                 quote(&barriers),
                 quote(&independent)
             ));
         }
-        out.push_str(" } })\n");
+        order.push_str(" }");
+        // The ranks are the bulk of a large map; both resolvers read one copy.
+        if dark.is_some() {
+            out.push_str(&format!("const ordering = {order}\n"));
+            call.push_str(" ordering })");
+        } else {
+            call.push_str(&format!(" ordering: {order} }})"));
+        }
     } else if let Some(compose) = compose {
-        out.push_str(&format!("export const hozoClasses = createClassResolver(styles, unsupported, {compose}{states_argument})\n"));
+        call.push_str(&format!(
+            "createClassResolver(styles, unsupported, {compose}{states_argument})"
+        ));
     } else if states.is_empty() && !edge_direction {
-        out.push_str("export const hozoClasses = createClassResolver(styles, unsupported)\n");
+        call.push_str("createClassResolver(styles, unsupported)");
     } else {
-        out.push_str(&format!("export const hozoClasses = createClassResolver(styles, unsupported, undefined{states_argument})\n"));
+        call.push_str(&format!(
+            "createClassResolver(styles, unsupported, undefined{states_argument})"
+        ));
+    }
+    // Declared under its public name, or twice under private ones when the
+    // theme pairs a token some class here uses: the two resolvers share every
+    // table, and `hozoSchemeClasses` answers with the current scheme's.
+    if let Some(dark) = &dark {
+        let mut dark_call = call.replacen("styles,", "styles: darkStyles,", 1);
+        if !call.starts_with("createClassResolver({") {
+            dark_call = call.replacen("(styles,", "(darkStyles,", 1);
+        }
+        if !dark.states.is_empty() {
+            dark_call = if call.starts_with("createClassResolver({") {
+                dark_call.replacen(" states,", " states: darkStates,", 1)
+            } else {
+                dark_call.replacen(", states", ", darkStates", 1)
+            };
+        }
+        out.push_str(&format!(
+            "const light = {call}\nconst dark = {dark_call}\nfor (const hozoClasses of [light, dark]) {{\n"
+        ));
+    } else {
+        out.push_str(&format!("export const hozoClasses = {call}\n"));
     }
     if shadow_slots != 0 {
         out.push_str("hozoClasses.shadowSlots = shadows\n");
@@ -374,6 +421,9 @@ fn render_candidate_module_impl(
     }
     if effect_mask != 0 {
         out.push_str(&format!("hozoClasses.effectMask = {effect_mask}\n"));
+    }
+    if dark.is_some() {
+        out.push_str("}\nexport const hozoClasses = hozoSchemeClasses(light, dark)\n");
     }
     // Always, empty or not: this module stands in for `@hozo/engine/project`,
     // and a component importing the name from there would get `undefined`

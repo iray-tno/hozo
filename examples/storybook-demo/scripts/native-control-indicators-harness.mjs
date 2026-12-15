@@ -127,6 +127,8 @@ const resolverFor = (isRTL) => {
     if (id === '@hozo/core/generated/shadow-slots') return shadowRuntime
     if (id === '@hozo/core/generated/transform-slots') return transformRuntime
     if (id === 'react-native') return { I18nManager: { isRTL } }
+    // The theme pairs tokens; these comparisons are made in light mode.
+    if (id === '@hozo/core/generated/scheme-classes') return { hozoSchemeClasses: (light) => light }
     throw new Error(`Unexpected generated candidate import: ${id}`)
   }
   new Function('require', 'module', 'exports', moduleSource)(
@@ -422,6 +424,8 @@ new Function('require', 'module', 'exports', bundled.outputFiles[0].text)(
       }
     if (name === '@hozo/core/generated/environment')
       return { useHozoDark: () => hostState.dark, useHozoViewport: () => hostState.viewport }
+    if (name === '@hozo/core/generated/scheme-classes')
+      return { useHozoClasses: (classes) => classes }
     // No transition table: these probes read resting looks, so every control
     // indicator part is the plain View it is without motion.
     if (name === '@hozo/engine/project') return { hozoClasses, hozoClassTransitions: {} }

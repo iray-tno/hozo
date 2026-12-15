@@ -100,6 +100,10 @@ async function buildNativeCatalogHarness() {
       if (id === '@hozo/core/generated/shadow-slots') return shadowRuntime
       if (id === '@hozo/core/generated/transform-slots') return transformRuntime
       if (id === 'react-native') return { I18nManager: { isRTL: false } }
+      // The theme pairs tokens; this harness stays in light mode, as
+      // `useHozoDark` does below.
+      if (id === '@hozo/core/generated/scheme-classes')
+        return { hozoSchemeClasses: (light) => light }
       throw new Error(`Unexpected generated candidate import: ${id}`)
     },
     candidateMod,
@@ -445,6 +449,14 @@ async function buildNativeCatalogHarness() {
           useHozoDark: () => React.useState(false)[0],
           useHozoEnvironment: () => false,
           useHozoViewport: () => ({ width: 400, height: 800 }),
+        }
+      }
+      if (name === '@hozo/core/generated/scheme-classes') {
+        return {
+          useHozoClasses: (classes) => {
+            React.useState(false)
+            return classes
+          },
         }
       }
       if (name === '@hozo/svg') {
