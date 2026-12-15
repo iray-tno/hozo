@@ -79,9 +79,9 @@ export const RNW_FREE_CASES: RnwFreeCase[] = [
     // not something a cell can work out from inside `renderItem` -- it needs
     // the column count and its own index.
     //
-    // It was there for `accessibilityCollection` as well, the list-level
-    // length TalkBack has no other way to learn. That prop is gone: setting
-    // it crashes the app on Android (#512).
+    // And to set `accessibilityCollection`, the list-level length TalkBack
+    // has no other way to learn, on a React Native that does not crash on it
+    // (0.89 and up, #512).
     nativeMarker: '<HozoFlatList',
   },
   {

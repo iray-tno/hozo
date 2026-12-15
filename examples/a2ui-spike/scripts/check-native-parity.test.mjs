@@ -112,6 +112,7 @@ async function buildNativeCatalogHarness() {
   const hozoClasses = candidateMod.exports.hozoClasses
 
   const announcements = []
+  const scheme = { dark: false }
   const NativeView = (props) => React.createElement('NativeView', props, props.children)
   const NativeText = (props) => React.createElement('NativeText', props, props.children)
   const NativeAnimatedView = (props) =>
@@ -446,7 +447,7 @@ async function buildNativeCatalogHarness() {
       ) {
         return {
           // A real hook, as on a device: a call React cannot track has to fail here.
-          useHozoDark: () => React.useState(false)[0],
+          useHozoDark: () => React.useState(scheme.dark)[0],
           useHozoEnvironment: () => false,
           useHozoViewport: () => ({ width: 400, height: 800 }),
         }
@@ -485,7 +486,9 @@ async function buildNativeCatalogHarness() {
 
   const tokenHex = (token) =>
     theme.colors.find((entry) => entry.token === token)?.hex?.toLowerCase()
-  return { ...mod.exports, tokenHex, announcements }
+  const darkTokenHex = (token) =>
+    theme.colors.find((entry) => entry.token === token)?.dark?.hex?.toLowerCase()
+  return { ...mod.exports, tokenHex, darkTokenHex, scheme, announcements }
 }
 
 const MIME = {
@@ -617,6 +620,53 @@ for (const task of chartTasks.filter((t) => t.arm === 'chart')) {
     })
   }
 }
+
+// An SVG's `currentColor` is black on Native whatever is around the chart, so
+// the axes take the frame's text colour, in the scheme the frame is drawn in.
+test("A Native chart's title and axes are drawn in the theme's text colours", async () => {
+  const { before } = chartTasks.find((t) => t.arm === 'chart' && t.kind === 'BarChart')
+  const root = {
+    id: 'root',
+    component: 'BarChart',
+    title: 'Orders by city',
+    rows: { '@path': '/rows' },
+    x: { key: 'name', label: 'City' },
+    series: [{ key: 'orders', label: 'Orders' }],
+  }
+  for (const [dark, hex] of [
+    [false, nativeHarness.tokenHex],
+    [true, nativeHarness.darkTokenHex],
+  ]) {
+    nativeHarness.scheme.dark = dark
+    const store = createA2uiStore({ catalogs: [nativeHarness.hozoChartsCatalog] })
+    const answer = { surfaceId: SURFACE_ID, components: [root] }
+    assert.deepEqual(
+      store.processMessages([...before, { version: '1.0', updateComponents: answer }]),
+      [],
+    )
+    let tree
+    await act(async () => {
+      tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+    })
+    try {
+      const plot = tree.root
+        .findAllByType('NativeView')
+        .find((node) => node.props.accessibilityRole === 'adjustable')
+      await act(async () => plot.props.onLayout({ nativeEvent: { layout: { width: 320 } } }))
+      const fills = plot.findAllByType('SvgText').map((node) => node.props.fill)
+      assert.ok(fills.length > 0, 'the chart draws axis labels')
+      assert.ok(hex('hozo-text-body'), 'the theme pairs the body tone')
+      assert.deepEqual([...new Set(fills)], [hex('hozo-text-body')])
+      const heading = tree.root
+        .findAllByType('NativeText')
+        .find((node) => node.findAll((n) => n.children.includes('Orders by city')).length > 0)
+      assert.equal(flat(heading.props.style).color, hex('hozo-text'))
+    } finally {
+      await act(async () => tree.unmount())
+      nativeHarness.scheme.dark = false
+    }
+  }
+})
 
 function extractNativeMeasurements(tree) {
   const views = tree.root.findAllByType('NativeView')

@@ -17,15 +17,24 @@ import { hozoUiCatalog } from './hozo-catalog.tsx'
 
 export { HOZO_A2UI_CHARTS_CATALOG_ID } from './charts-schemas.ts'
 
-function chartFrame(
-  title: string,
-  hidden: boolean | undefined,
-  rows: Record<string, unknown>[] | 'invalid' | 'zero' | undefined,
-  draw: (data: Record<string, unknown>[]) => ReactNode,
-) {
+// A component, not a function the presenters call: its colours follow dark
+// mode, which on Native compiles to a hook.
+function ChartFrame({
+  title,
+  hidden,
+  rows,
+  draw,
+}: {
+  title: string
+  hidden: boolean | undefined
+  rows: Record<string, unknown>[] | 'invalid' | 'zero' | undefined
+  draw: (data: Record<string, unknown>[]) => ReactNode
+}) {
   return (
-    <View aria-hidden={hidden}>
-      <Text>{title}</Text>
+    // The body tone reaches the chart's axes, as it reaches the text of
+    // every other component, and follows dark mode with the theme.
+    <View aria-hidden={hidden} className="text-hozo-text-body">
+      <Text className="font-semibold text-hozo-text">{title}</Text>
       {rows === undefined ? (
         <Text>Waiting for data</Text>
       ) : rows === 'invalid' ? (
@@ -48,9 +57,16 @@ function cartesian(Chart: typeof BarChart | typeof LineChart) {
     const { title, x, series } = props as Omit<z.infer<typeof BarChartSchema>, 'rows'>
     const rows = props.rows
     const checked = rows === undefined || matchesChartRows(rows, x, series) ? rows : 'invalid'
-    return chartFrame(title, accessibility.hidden, checked, (data) => (
-      <Chart accessibilityLabel={title} data={data} x={x} series={series} height={240} />
-    ))
+    return (
+      <ChartFrame
+        title={title}
+        hidden={accessibility.hidden}
+        rows={checked}
+        draw={(data) => (
+          <Chart accessibilityLabel={title} data={data} x={x} series={series} height={240} />
+        )}
+      />
+    )
   }
 }
 
@@ -70,9 +86,22 @@ export const hozoChartsCatalog = extendA2uiCatalog(hozoUiCatalog, {
         const Chart = variant === 'donut' ? DonutChart : PieChart
         const rows =
           props.rows === undefined ? undefined : pieRowsState(props.rows, category, value)
-        return chartFrame(title, accessibility.hidden, rows, (data) => (
-          <Chart accessibilityLabel={title} data={data} x={category} value={value} height={240} />
-        ))
+        return (
+          <ChartFrame
+            title={title}
+            hidden={accessibility.hidden}
+            rows={rows}
+            draw={(data) => (
+              <Chart
+                accessibilityLabel={title}
+                data={data}
+                x={category}
+                value={value}
+                height={240}
+              />
+            )}
+          />
+        )
       },
     }),
   ],

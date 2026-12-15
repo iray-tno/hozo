@@ -69,6 +69,14 @@ The order it shows next is the `items` you render next.
   to where they were. Validate a move this way, or keep the old order while
   a save is pending.
 - **A drop back where the row started calls nothing.**
+- **Change the order yourself, and the rows slide too**: an undo, a "Sort"
+  button, a shortcut in a row's own field. Only a drag, a key on the handle
+  and a handle's action are announced, so say what yours did with
+  `useAnnounce` from `@hozo/behaviors`. Rows do not slide when the same update
+  adds or removes one.
+
+Where the order means something, as it does in a `PATH`, pass `ordered`: the
+Web then renders `<ol>`.
 
 ## Keys are ids, not labels
 

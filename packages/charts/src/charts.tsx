@@ -49,7 +49,11 @@ export type Common = Omit<ChartInput, 'width'> & {
   accessibilityLabel: string
   /** A fixed width; otherwise the chart fills its container. */
   width?: number
-  /** Axis text and lines; inherits the surrounding text colour on Web when absent. */
+  /**
+   * Axis text and lines. When absent, the surrounding text colour: inherited
+   * on the Web, and on Native the colour a `text-*` class on an enclosing
+   * View gives its text.
+   */
   textColor?: string
   /** Palette, bar shape, line weight and frame, over any `ChartThemeProvider` above. */
   theme?: ChartTheme
@@ -261,6 +265,8 @@ function withoutBrush<P extends Brushable>(props: P): Omit<P, 'brush'> {
 const noScheme = (): ColorScheme => 'light'
 /** Still when the platform gives no way to ask. */
 const noMotion = () => true
+// The Web inherits the text colour through `currentColor`.
+const noInk = (): string | undefined => undefined
 
 /**
  * The drawing, moving to a new model when `version` changes. It is the
@@ -329,6 +335,7 @@ export function createChartKit(
   useSystemScheme: () => ColorScheme = noScheme,
   useReducedMotion: () => boolean = noMotion,
   BrushBox?: ComponentType<BrushBoxComponentProps>,
+  useSurroundingInk: () => string | undefined = noInk,
 ): ChartKit {
   /**
    * One chart: `build` turns its props into the shared props and the model.
@@ -347,7 +354,9 @@ export function createChartKit(
   }) {
     const same = useSameProps(input)
     const { props, model, points, colors, step } = useMemo(() => build(same), [build, same])
-    const { accessibilityLabel, width, textColor, showTable, height, fontSize, x, y } = props
+    const { accessibilityLabel, width, showTable, height, fontSize, x, y } = props
+    const surrounding = useSurroundingInk()
+    const textColor = props.textColor ?? surrounding
     // The table does not depend on the width, so it is built once from a
     // model at any width rather than waiting for the box to be measured: a
     // screen reader and server rendering both get it on the first pass.
@@ -468,6 +477,7 @@ export function createChartKit(
     const [own, setOwn] = useState(() => clampRange(options.defaultRange, count))
     const range = clampRange(options.range ?? own, count)
     const theme = useChartTheme(props.theme, useSystemScheme)
+    const surrounding = useSurroundingInk()
     const first = props.series[0]
     const values = useMemo(
       () => props.data.map((row) => (first ? rowValue(row, first.key) : undefined)),
@@ -502,7 +512,7 @@ export function createChartKit(
               <BrushSvg
                 model={strip(width)}
                 color={seriesColor(0, first?.color, theme.palette)}
-                ink={props.textColor ?? 'currentColor'}
+                ink={props.textColor ?? surrounding ?? 'currentColor'}
               />
             )}
           </BrushBox>
