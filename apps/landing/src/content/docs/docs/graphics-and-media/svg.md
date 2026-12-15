@@ -46,6 +46,7 @@ import { Search, Wifi } from 'lucide' // or the set's per-icon module on Metro
 
 - **No icon set is bundled.** `icon` takes the `IconNode` tuple shape that `lucide` exports for every icon (`[['path', { d }], ['circle', { cx, cy, r }], …]`). Your application brings the icon set it chose and imports only the icons it uses — crucial on Metro, which does not tree-shake barrel modules.
 - **Decorative unless named.** Without `accessibilityLabel`, an icon is `aria-hidden="true"` on the Web and hidden from TalkBack and VoiceOver on React Native. With `accessibilityLabel`, it becomes `role="img"` with a `<title>` on the Web and an accessible `image` element on React Native.
+- **Other grids.** `viewBox` is `0 0 24 24` by default. For icons drawn on 16 units, pass `viewBox="0 0 16 16"`; `strokeWidth` is in the same units. Shapes are stroked, not filled, so a filled set such as Octicons needs `Svg` instead.
 - **Colour.** On the Web, `Icon` strokes with `currentColor`, inheriting the surrounding text colour. React Native does not cascade text colour into a `View`, so pass `color` explicitly when you want a non-black stroke on device.
 
 ## Cross-platform SVG filters

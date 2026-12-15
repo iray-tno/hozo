@@ -33,6 +33,7 @@ export function Icon({
   size = 24,
   color,
   strokeWidth = 2,
+  viewBox = '0 0 24 24',
   accessibilityLabel,
   testID,
 }: IconProps) {
@@ -40,7 +41,7 @@ export function Icon({
     <NativeSvg.Svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox={viewBox}
       fill="none"
       color={color}
       stroke="currentColor"

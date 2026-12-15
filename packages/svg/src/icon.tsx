@@ -17,6 +17,7 @@ export function Icon({
   size = 24,
   color = 'currentColor',
   strokeWidth = 2,
+  viewBox = '0 0 24 24',
   accessibilityLabel,
   className,
   testID,
@@ -27,7 +28,7 @@ export function Icon({
       xmlns="http://www.w3.org/2000/svg"
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox={viewBox}
       fill="none"
       stroke={color}
       strokeWidth={strokeWidth}

@@ -328,7 +328,7 @@ every chart and announced by none, because the reader did not move there.
 | `legend` | Every chart but Pie and Donut: `false` hides the key above the plot. It is shown for two or more series, each swatch shaped like the series' mark (a block for bars, a stroke for a line, a dot for points). |
 | `height` | Required, in points. |
 | `width` | A fixed width. Otherwise the chart fills its container and lays out again when that resizes. |
-| `textColor` | Axis text and lines. On the Web it otherwise inherits the surrounding colour. |
+| `textColor` | Axis text and lines. Otherwise the surrounding text colour: inherited on the Web; on Native, the colour a `text-*` class on an enclosing `View` gives its text, or black without one. |
 | `showTable` | Show the table under the chart. |
 | `animate` | `false` stops the marks moving to new data; they move over 300 ms by default, when `data` changes (a resize or a new theme redraws at once). Never when the reader asks for reduced motion (`prefers-reduced-motion` on Web, the system setting on Native). Pie and donut slices change at once. The table, summary and announcement describe the new data from the first frame. |
 | `references` | Every chart but Pie and Donut: `{ value, label }[]` draws a dashed line, for example a target, and `{ value, to, label }` shades a range. The axis widens to show them, and the summary reads each one after the series ("Target: $150."). |
