@@ -548,6 +548,60 @@ fn line_breaking_is_a_text_prop_where_android_has_one_and_a_warning_where_not() 
         .jsx
         .contains("lineBreakStrategyIOS"));
 
+    // Strictness and breaking by phrase are React Native 0.89's props of the
+    // same names, for Android alone -- so lowered, and still reported.
+    for (class_name, prop) in [
+        ("[line-break:strict]", r#"lineBreak="strict""#),
+        ("[line-break:loose]", r#"lineBreak="loose""#),
+        ("[line-break:normal]", r#"lineBreak="normal""#),
+        ("[word-break:auto-phrase]", r#"wordBreak="auto-phrase""#),
+    ] {
+        let output = compile(&format!(r#"<Text className="{class_name}">x</Text>"#));
+        assert!(output.jsx.contains(prop), "{class_name}: {}", output.jsx);
+        let [diagnostic] = output.diagnostics.as_slice() else {
+            panic!("{class_name}: {:?}", output.diagnostics);
+        };
+        assert_eq!(diagnostic.severity, hozo_ir::Severity::Warning);
+        assert!(
+            diagnostic.message.contains("Android 13") && diagnostic.message.contains("iOS"),
+            "{}",
+            diagnostic.message
+        );
+    }
+    // Not where the prop cannot go, and not for a value it does not take.
+    for element in [
+        r#"<View className="[line-break:strict]">x</View>"#,
+        r#"<Text className="md:[line-break:strict]">x</Text>"#,
+        r#"<Text className="[line-break:anywhere]">x</Text>"#,
+        r#"<Text className="break-all">x</Text>"#,
+    ] {
+        let output = compile(element);
+        assert!(
+            !output.jsx.contains("lineBreak=") && !output.jsx.contains("wordBreak="),
+            "{element}: {}",
+            output.jsx
+        );
+        assert!(!output.diagnostics.is_empty(), "{element}");
+    }
+    // One property, so the last value written is the only one that holds.
+    let undone = compile(r#"<Text className="[word-break:auto-phrase] break-keep">x</Text>"#).jsx;
+    let last = compile(r#"<Text className="break-keep [word-break:auto-phrase]">x</Text>"#).jsx;
+    assert!(
+        undone.contains("lineBreakStrategyIOS") && !undone.contains("wordBreak="),
+        "{undone}"
+    );
+    assert!(
+        last.contains("wordBreak=") && !last.contains("lineBreakStrategyIOS"),
+        "{last}"
+    );
+    // The author's own prop is the one that stands.
+    let authored = compile(r#"<Text className="[line-break:strict]" lineBreak="loose">x</Text>"#);
+    assert!(
+        !authored.jsx.contains(r#"lineBreak="strict""#),
+        "{}",
+        authored.jsx
+    );
+
     for element in [
         r#"<Text className="break-keep">x</Text>"#,
         r#"<Text className="wrap-anywhere">x</Text>"#,

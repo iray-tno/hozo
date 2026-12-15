@@ -16,8 +16,8 @@ pub(crate) use field_colours::{
 };
 pub(crate) use font_relative::{fold_font_relative, font_relative_reason, relative_metric};
 pub(crate) use line_breaks::{
-    is_truncation_declaration, line_break_strategy_ios, line_breaking, text_break_strategy,
-    truncation_only_reason, truncation_props,
+    is_truncation_declaration, line_break_props, line_break_strategy_ios, line_breaking,
+    text_break_strategy, truncation_only_reason, truncation_props,
 };
 pub(crate) use wrap::{is_text_primitive, is_text_property, text_reach, wrap_in_text, TextReach};
 

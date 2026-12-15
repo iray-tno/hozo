@@ -163,6 +163,7 @@ fn non_content_refusal_check(
             truncation: false,
             text_break: false,
             ios_line_break: false,
+            line_break: false,
             keyframes: false,
             self_measured: false,
             parent_measured: false,

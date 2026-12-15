@@ -16,6 +16,7 @@ pub(super) struct StyleProps {
     pub(super) field_colors_callback: Option<String>,
     pub(super) text_break: Option<&'static str>,
     pub(super) ios_line_break: Option<&'static str>,
+    pub(super) line_break: Vec<(&'static str, &'static str)>,
     pub(super) truncation: Option<Vec<(&'static str, String)>>,
 }
 
@@ -35,6 +36,7 @@ pub(super) fn write_style_props(
         field_colors_callback,
         text_break,
         ios_line_break,
+        line_break,
         truncation,
     } = lowered;
     // Skipping the ones the author already wrote.
@@ -128,6 +130,12 @@ pub(super) fn write_style_props(
     // iOS only, the mirror of the above: Android ignores the prop.
     if let Some(strategy) = ios_line_break {
         props_text.push_str(&format!(r#" lineBreakStrategyIOS="{strategy}""#));
+    }
+    // Android again, and ignored by iOS.
+    for (key, value) in line_break {
+        if !authored.contains(&key) {
+            props_text.push_str(&format!(r#" {key}="{value}""#));
+        }
     }
     for (key, value) in truncation.into_iter().flatten() {
         if value.parse::<u32>().is_ok() {
