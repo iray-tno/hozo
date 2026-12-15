@@ -230,8 +230,8 @@ export const A11Y_CONTEXTUAL_CASES: A11yContextualCase[] = [
     // both sides go through `@hozo/engine` now, and the role Native adds
     // is still added.
     //
-    // That prop is no longer set -- it crashes the app (#512) -- and the
-    // wrapper stays for the per-cell half, which is the same argument.
+    // That prop is set from React Native 0.89 up; before that it crashes the
+    // app (#512), and the wrapper renders React Native's list as it is.
     source:
       '<FlatList accessibilityLabel="Rows" data={rows} ' +
       'renderItem={({ item }) => <Text>{item}</Text>} />',

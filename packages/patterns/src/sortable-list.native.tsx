@@ -66,6 +66,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
+import { offsetsToOrder, reordered } from './sortable-order.ts'
 import {
   type Arrival,
   cornerOf,
@@ -103,6 +104,12 @@ export interface SortableListProps<T> {
   /** Not called for a drop back where the row started. */
   onReorder: (reorder: SortableReorder) => void
   accessibilityLabel?: string
+  /**
+   * The order is what the list says: a list of steps, or of places searched in
+   * turn. The Web renders `<ol>`, as `List` does; React Native has one list
+   * role, so nothing changes there.
+   */
+  ordered?: boolean
   /**
    * How `className` or `style` lays the rows out: one under another, which is
    * the default, side by side, or in lines that wrap. It decides where a
@@ -254,6 +261,8 @@ export function SortableList<T>({
   const targets = useRef(new Map<string, SortablePoint>())
   const lift = useRef<Lift>(undefined)
   const pending = useRef<Pending>(undefined)
+  /** The order last rendered. */
+  const shown = useRef(keys)
   const list = useRef<ViewHost>(null)
   /** How far the finger has moved since the row was picked up. */
   const moved = useRef(HOME)
@@ -697,14 +706,27 @@ export function SortableList<T>({
 
   // After a drop: if the app took the new order, every row is now laid out
   // where the move puts it, so each starts where it was drawn and slides to
-  // zero. If it refused, the rows are where they were and slide home.
+  // zero. If it refused, the rows are where they were and slide home. An order
+  // the app changed itself starts the rows the same way, from boxes that
+  // `onLayout` has yet to report as moved.
   useLayoutEffect(() => {
     const drop = pending.current
-    if (!drop) return
     pending.current = undefined
-    const arrived = sameOrder(keys, drop.order)
+    const before = shown.current
+    shown.current = keys
+    const arrived = drop !== undefined && sameOrder(keys, drop.order)
     if (arrived) for (const key of keys) slide(key, HOME, drop.starts.get(key))
-    else home()
+    else if (
+      !lift.current &&
+      reordered(before, keys) &&
+      before.every((key) => boxes.current.has(key))
+    ) {
+      const offsets = offsetsToOrder(rectsOf(before), before, keys, layout)
+      for (const [key, offset] of offsets) {
+        slide(key, HOME, minus(targets.current.get(key) ?? HOME, offset))
+      }
+    } else if (drop) home()
+    if (!drop) return
     // Rows that are gone, or that never came, leave nothing behind: one that
     // comes back later starts afresh.
     for (const key of shifts.current.keys()) {

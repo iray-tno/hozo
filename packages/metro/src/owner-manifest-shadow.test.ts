@@ -127,6 +127,43 @@ test('the unowned Metro serializer origin can resolve only its captured asyncReq
     /unassessed or changed package resolution/,
   )
 })
+test("Metro's own runtime scheme resolves only into metro-runtime", async (t) => {
+  const f = fixture(t)
+  const runtime = path.join(f.root, 'elsewhere', 'metro-runtime')
+  f.roots.push(runtime)
+  mkdirSync(path.join(runtime, 'src', 'polyfills'), { recursive: true })
+  writeFileSync(path.join(runtime, 'package.json'), '{"name":"metro-runtime"}')
+  const entry = path.join(runtime, 'src', 'polyfills', 'require.js')
+  writeFileSync(entry, '')
+  const importer = f.context.originModulePath
+  const preflight = collectMetroOwnerPreflight(f.context, f.delegate, {
+    platform: 'android',
+    epoch: 'runtime-scheme',
+    origins: [importer],
+  })
+  assert.equal(preflight.status, 'complete', JSON.stringify(preflight))
+  const kit = f.delegate(f.context, 'kit', 'android').filePath
+  let answer = entry
+  const config = await withHozoPartialOwners(
+    {
+      ...f.config,
+      resolver: {
+        ...f.config.resolver,
+        resolveRequest: () => ({ type: 'sourceFile', filePath: answer }),
+      },
+    },
+    preflight,
+    f.options,
+  )
+  const resolve = (name: string) =>
+    config.resolver.resolveRequest(f.context, name, 'android').filePath
+  assert.equal(resolve('metro:runtime/polyfills/require'), entry)
+  answer = kit
+  assert.throws(
+    () => resolve('metro:runtime/polyfills/require'),
+    /unassessed or changed package resolution/,
+  )
+})
 test('explicit shadow connects config, cache and real transform without changing legacy candidate/output bytes', {
   timeout: 10000,
 }, async (t) => {

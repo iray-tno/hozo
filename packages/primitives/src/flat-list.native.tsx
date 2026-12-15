@@ -1,4 +1,4 @@
-import { createElement, type ReactElement, type Ref, useMemo } from 'react'
+import { createElement, type ReactElement, type Ref } from 'react'
 import * as ReactNative from 'react-native'
 
 // Its own module rather than part of the index, because the index starts
@@ -10,25 +10,40 @@ export type HozoFlatListProps<T> = ReactNative.FlatListProps<T>
 export type HozoFlatListHandle<T = unknown> = ReactNative.FlatList<T>
 
 /**
- * Where a cell sits in the collection Android thinks it is in.
+ * What Android's accessibility framework calls a collection.
  *
- * `AccessibilityNodeInfo.setCollectionItemInfo`, read by
- * `ReactAccessibilityDelegate.kt:107`.
+ * `AccessibilityNodeInfo.setCollectionInfo`, which is how TalkBack knows a
+ * scrolling view is a list of a certain length rather than a box with
+ * things in it.
  *
- * Typed here because React Native does not type it. The props are real --
- * `BaseViewConfig.android.js` registers `accessibilityCollection` and
- * `accessibilityCollectionItem` as native props and `BaseViewManager`
- * stores them as tags -- but they appear in no `.d.ts` and in no
- * documentation, so nothing that does not go looking for them will find
- * them. The tracking issue for the capability, facebook/react-native#30977,
- * is closed: the native half shipped and no React Native component was ever
- * wired to it.
+ * Typed here, with the item below, because React Native does not type
+ * either. The props are real -- `BaseViewConfig.android.js` registers
+ * `accessibilityCollection` and `accessibilityCollectionItem` as native
+ * props and `BaseViewManager` stores them as tags -- but they appear in no
+ * `.d.ts` and in no documentation, so nothing that does not go looking for
+ * them will find them. The tracking issue for the capability,
+ * facebook/react-native#30977, is closed: the native half shipped and no
+ * React Native component was ever wired to it.
+ */
+interface AndroidCollection {
+  itemCount: number
+  rowCount: number
+  columnCount: number
+  hierarchical: boolean
+}
+
+/**
+ * Where a cell sits in that collection.
  *
- * `AndroidCollection`, the list-level counterpart, was here too. It is gone
- * with the prop that used it; see the note in `HozoFlatList` for what it
- * held and why.
+ * Read twice, by different code. `ReactAccessibilityDelegate` turns the row
+ * and column into the cell's own `CollectionItemInfo`.
+ * `ReactScrollViewAccessibilityDelegate` reads `itemIndex` to say which
+ * items are on screen, and reads it with `getInt`, which throws when the key
+ * is missing. So `itemIndex` is not optional on a cell of a list that sets
+ * `accessibilityCollection`: without it the app crashes.
  */
 interface AndroidCollectionItem {
+  itemIndex: number
   rowIndex: number
   columnIndex: number
   rowSpan: number
@@ -55,6 +70,25 @@ function isAndroid(): boolean {
 }
 
 /**
+ * Whether this React Native survives being told how long a list is.
+ *
+ * Up to 0.88, setting `accessibilityCollection` crashes the app (#512).
+ * `ReactScrollViewAccessibilityDelegate` walks the content view's children
+ * and casts each one's item tag with `as ReadableMap`, so a child without
+ * one throws. Such children are always there: `VirtualizedList`'s own
+ * windowing spacers, and a header, a footer or an empty component. 0.89.0 is
+ * the first release with `as?` there (react/react-native#58660, #525).
+ *
+ * The version comes from the native side of the app, which is the side that
+ * crashes. A build that reports none, or a nightly's `0.0.0`, is taken as
+ * unsafe: the cost of being wrong that way is a missing announcement.
+ */
+function canDescribeCollection(): boolean {
+  const version = ReactNative.Platform?.constants?.reactNativeVersion
+  return version != null && (version.major > 0 || version.minor >= 89)
+}
+
+/**
  * A cell that says where it sits in the collection.
  *
  * `CellRendererComponent` is React Native's own extension point for this,
@@ -62,107 +96,81 @@ function isAndroid(): boolean {
  * rather than on a second one nested inside it -- no extra level, and no
  * change to the layout.
  *
+ * `collapsable: false` is what makes it say anything. React Native leaves
+ * out a `View` that draws nothing, and these tags are not among the props it
+ * looks at to decide, so a plain cell was flattened away and its position
+ * with it. Kept, TalkBack says "Button, 41 of 60".
+ *
  * The handlers are forwarded because `VirtualizedList` needs them: it
  * learns a cell's size from `onLayout` and follows focus with
  * `onFocusCapture`, and a cell renderer that swallowed either would break
  * the list to describe it.
  */
-function collectionCell(columns: number) {
-  return function HozoCollectionCell({
-    children,
-    index,
-    onFocusCapture,
-    onLayout,
-    style,
-  }: {
-    children?: unknown
-    index: number
-    onFocusCapture?: (event: unknown) => void
-    onLayout?: (event: unknown) => void
-    style?: unknown
-  }) {
-    const item: AndroidCollectionItem = {
-      rowIndex: Math.floor(index / columns),
-      columnIndex: index % columns,
-      rowSpan: 1,
-      columnSpan: 1,
-      heading: false,
-    }
-    return createElement(
-      ReactNative.View as unknown as never,
-      {
-        style,
-        onLayout,
-        onFocusCapture,
-        accessibilityCollectionItem: item,
-      } as never,
-      children as never,
-    )
+function HozoCollectionCell({
+  children,
+  index,
+  onFocusCapture,
+  onLayout,
+  style,
+}: {
+  children?: unknown
+  index: number
+  onFocusCapture?: (event: unknown) => void
+  onLayout?: (event: unknown) => void
+  style?: unknown
+}) {
+  const item: AndroidCollectionItem = {
+    itemIndex: index,
+    rowIndex: index,
+    columnIndex: 0,
+    rowSpan: 1,
+    columnSpan: 1,
+    heading: false,
   }
+  return createElement(
+    ReactNative.View as unknown as never,
+    {
+      style,
+      onLayout,
+      onFocusCapture,
+      collapsable: false,
+      accessibilityCollectionItem: item,
+    } as never,
+    children as never,
+  )
 }
 
 /**
- * React Native's `FlatList`, with each cell told where it sits.
+ * React Native's `FlatList`, told how long it is.
  *
- * It used to be told how long it was as well, which is the thing a windowed
- * list cannot say for itself: only the rows near the viewport exist as
- * views, so TalkBack counts those. On the Web the answer is `aria-setsize`.
- * Here it was `accessibilityCollection`, and it is not set any more -- the
- * note below the hooks says why, and what to put back.
+ * A windowed list has a length its accessibility tree does not: only the
+ * rows near the viewport exist as views, so TalkBack counts those and
+ * announces them. On the Web the answer is `aria-setsize`; here it is
+ * `accessibilityCollection`, and neither is something an app should have to
+ * write itself when the list already knows.
  */
 export function HozoFlatList<T>(
   props: HozoFlatListProps<T> & { ref?: Ref<ReactNative.FlatList<T>> },
 ): ReactElement {
   const { data, numColumns, CellRendererComponent, ref: forwardedRef, ...rest } = props
-  const android = isAndroid()
-  const columns = Math.max(1, Math.floor(numColumns ?? 1))
 
-  // A component identity that only changes when the column count does. A
-  // fresh one every render would remount every cell in the list.
-  const cell = useMemo(() => collectionCell(columns), [columns])
+  // Only with our own cells. The caller's renderer wins, since composing would
+  // put one view inside another and hand the outer one the handlers the inner
+  // one needs, and then the length goes unsaid with the positions: the
+  // delegate that reads the length reads the tags on the cells too, or on
+  // their first child, and crashes on one with no `itemIndex`. A caller's
+  // renderer may put its own tags there, as a table's cells do.
+  const count = data?.length ?? 0
+  const collection: AndroidCollection | undefined =
+    isAndroid() && !CellRendererComponent && canDescribeCollection()
+      ? { itemCount: count, rowCount: count, columnCount: 1, hierarchical: false }
+      : undefined
+  // One column whatever `numColumns` is, and then no positions. A cell is a
+  // whole row of items there, and nothing else wraps an item on its own.
+  // Described as the grid it is, TalkBack said "11 of 2" on the twenty-first
+  // of sixty items, and "30 items" for the list.
+  const positions = collection && (numColumns ?? 1) <= 1
 
-  // `accessibilityCollection` is not set, and the list no longer says how
-  // long it is. It used to, and a device heard it: "Button, In list Hozo
-  // native acceptance screen, 3 items".
-  //
-  // It crashes the app (#512). React Native's own delegate reads the tag
-  // this sets, then walks the content view's children reading each one's
-  // `accessibility_collection_item`:
-  //
-  //   // ReactScrollViewAccessibilityDelegate.kt
-  //   :56  view.getTag(R.id.accessibility_collection) as? ReadableMap ?: return
-  //   :74  nextChild.getTag(R.id.accessibility_collection_item) as ReadableMap
-  //   :88  nestedNextChild.getTag(R.id.accessibility_collection_item) as? ReadableMap
-  //
-  // Line 74 is the only one of the four reads in that file with a non-null
-  // cast, two lines above a comment describing the null it forbids. Any
-  // child without the tag throws `NullPointerException: null cannot be cast
-  // to non-null type ReadableMap`, and in a release build that is the
-  // process. Still unfixed on `main` and on `0.87-stable`.
-  //
-  // Not every child can have the tag. `VirtualizedList` pushes its own
-  // `<View key={`$spacer-…`} style={…} />` for the windowed-away regions,
-  // and a list header, footer or empty component is a plain child too. The
-  // spacers are the reason this cannot be narrowed to "lists without a
-  // header": any list long enough to window has them.
-  //
-  // Line 56 returns early when the tag is absent, so not setting it is what
-  // makes the rest unreachable. The cells keep their
-  // `accessibilityCollectionItem` -- `ReactAccessibilityDelegate.kt:107`
-  // reads that one as `as ReadableMap?` and is not part of this -- so
-  // restoring the announcement is putting this back:
-  //
-  //   const collection: AndroidCollection | undefined = android
-  //     ? {
-  //         itemCount: count,
-  //         rowCount: Math.ceil(count / columns),
-  //         columnCount: columns,
-  //         hierarchical: false,
-  //       }
-  //     : undefined
-  //
-  // and `accessibilityCollection: collection` below, once a React Native
-  // with `as?` on line 74 is the floor.
   return createElement(
     ReactNative.FlatList as unknown as never,
     {
@@ -170,11 +178,8 @@ export function HozoFlatList<T>(
       data,
       numColumns,
       ref: forwardedRef,
-      // The caller's own cell renderer wins. Composing would put one view
-      // inside another and hand the outer one the handlers the inner one
-      // needs; deferring means only the per-item position is left unsaid.
-      CellRendererComponent:
-        CellRendererComponent ?? (android ? (cell as unknown as never) : undefined),
+      ...(collection ? { accessibilityCollection: collection } : undefined),
+      CellRendererComponent: positions ? HozoCollectionCell : CellRendererComponent,
     } as never,
   )
 }

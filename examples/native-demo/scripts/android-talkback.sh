@@ -620,6 +620,18 @@ else
   ' "$expected" "$(cut -f2 "$steps_file" "$dialog_file" | tr "|" "\n")" || fail "TalkBack did not say what was approved"
 fi
 
+# That the list says how long it is (#525).
+#
+# Not in the approved phrases, because those are compared in order and this
+# moves: TalkBack says it once, on entering the list, which is the start-up
+# burst when that names something inside the list and the first Tab when it
+# does not. So the whole log so far is read.
+list_length="In list Hozo native acceptance screen, 3 items"
+if ! grep -qiF "$list_length" <<< "$(spoken)"; then
+  fail "TalkBack did not say how long the list is: \"$list_length\""
+fi
+echo "TalkBack said how long the list is"
+
 # What TalkBack says about `@hozo/form`'s Calendar -- reported, never gated.
 #
 # Last, and after every assertion above has already passed, so a measurement
