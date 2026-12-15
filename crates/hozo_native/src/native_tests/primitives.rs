@@ -594,6 +594,20 @@ fn line_breaking_is_a_text_prop_where_android_has_one_and_a_warning_where_not() 
         last.contains("wordBreak=") && !last.contains("lineBreakStrategyIOS"),
         "{last}"
     );
+    // The one undone is not reported either: it holds on no platform.
+    for class_name in ["break-keep break-normal", "text-balance text-wrap"] {
+        let output = compile(&format!(r#"<Text className="{class_name}">x</Text>"#));
+        assert!(
+            !output.jsx.contains("Strategy"),
+            "{class_name}: {}",
+            output.jsx
+        );
+        assert!(
+            output.diagnostics.is_empty(),
+            "{class_name}: {:?}",
+            output.diagnostics
+        );
+    }
     // The author's own prop is the one that stands.
     let authored = compile(r#"<Text className="[line-break:strict]" lineBreak="loose">x</Text>"#);
     assert!(

@@ -169,7 +169,17 @@ pub(super) fn report_refused(
                     StyleProperty::Keyword("text-wrap", "wrap") => true,
                     _ => false,
                 };
-                if !lowered && !default {
+                // Undone by a later declaration of the same property, so it
+                // holds on no platform and there is nothing to report.
+                let overridden = declaration.condition == Condition::Always
+                    && style
+                        .iter()
+                        .skip_while(|other| !std::ptr::eq(*other, declaration))
+                        .skip(1)
+                        .filter(|other| other.condition == Condition::Always)
+                        .filter_map(|other| crate::text::line_breaking(&other.property))
+                        .any(|(other, _)| other == name);
+                if !lowered && !default && !overridden {
                     let keep_all_on_text = elsewhere.ios_line_break
                         && name == "word-break"
                         && value == "keep-all"
