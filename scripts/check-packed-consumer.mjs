@@ -365,6 +365,8 @@ async function main() {
     }
     const nativePeers = {
       ...common,
+      // React Native 0.89 needs a newer React than the packages install.
+      react: installedVersion('examples/native-demo', 'react'),
       '@babel/runtime': installedVersion('examples/native-demo', '@babel/runtime'),
       'react-native': installedVersion('examples/native-demo', 'react-native'),
       '@react-native/metro-config': installedVersion(
@@ -378,10 +380,6 @@ async function main() {
       '@react-native-community/cli': installedVersion(
         'examples/native-demo',
         '@react-native-community/cli',
-      ),
-      '@react-native-community/cli-platform-android': installedVersion(
-        'examples/native-demo',
-        '@react-native-community/cli-platform-android',
       ),
       metro: installedVersion('examples/native-demo', 'metro'),
     }

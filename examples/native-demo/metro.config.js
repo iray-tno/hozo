@@ -26,6 +26,20 @@ config.resolver.nodeModulesPaths = [
   path.resolve(workspaceRoot, 'node_modules'),
 ]
 
+// The workspace packages build against the oldest React Native they support,
+// and this app runs a newer one. Left alone, the bundle would hold both, and
+// two copies of React. A published package has no copy of its own, so every
+// request for these goes to the one this app installs.
+const ownedByTheApp = /^(?:react|react-native|react-native-svg|@shopify\/react-native-skia)(?:\/|$)/
+config.resolver.resolveRequest = (context, request, platform) =>
+  context.resolveRequest(
+    ownedByTheApp.test(request)
+      ? { ...context, originModulePath: path.join(projectRoot, 'index.js') }
+      : context,
+    request,
+    platform,
+  )
+
 // Resolve startup code from this app's React Native, too. Metro's default
 // closes over the copy visible beside @react-native/metro-config; in a pnpm
 // workspace with more than one React Native version that can be a different

@@ -17,7 +17,7 @@ The reference measurement on 2026-08-18 was:
 
 The matched pair deliberately uses only compile-away features. It is a guard against the compiler or an accidental runtime dependency entering every app bundle, not a claim that runtime-backed features such as Grid or Native interaction transitions cost zero.
 
-There is a host now. `android/` is a React Native 0.87 project that registers `HozoNativeDemo` from `index.js`, and the `native` workflow builds a release APK, boots it on an emulator, and fails if it does not come up (#297). Run the same thing locally with an emulator attached:
+There is a host now. `android/` is a React Native 0.89 project that registers `HozoNativeDemo` from `index.js`, and the `native` workflow builds a release APK, boots it on an emulator, and fails if it does not come up (#297). Run the same thing locally with an emulator attached:
 
 ```sh
 cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64

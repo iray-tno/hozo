@@ -3,11 +3,15 @@
 # announcement are not in this log and stay in VALIDATION.md.
 Email address
 Edit box, Enter an address to review in the confirmation dialog
-Card one, Card two, Card three, Card four
+# The scroll area's own name. It had none until React Native 0.89, and TalkBack
+# read the cards' text instead; 0.89's Text does not supply that text (#525).
+Sample cards
 Review email address
 Show every primitive
 # Opening the dialog from Continue (native run 35004579548).
-Is this right?
+# Its name is the claim. TalkBack used to say the first line inside it
+# ("Is this right?") before the name; on React Native 0.89 it says the app's
+# name there, for the same reason as the cards above (#525).
 Confirm your address
 # And dismissing it with Back, which returns focus to the opener since #463
 # (native run 35100769638). Before that, TalkBack announced the email field

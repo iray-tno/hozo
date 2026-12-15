@@ -25,7 +25,9 @@ jobs:
           - platform: ios
             runner: macos-15
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    # iOS builds React Native from source: the exercise step alone took 51 minutes
+    # on 0.89, and the job was cut off at 60 with its checks already passed.
+    timeout-minutes: 90
     env:
       HOZO_NATIVE_DASHBOARD: '1'
     steps:
