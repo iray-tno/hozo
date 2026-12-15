@@ -408,7 +408,7 @@ fn state_candidates_are_kept_with_the_state_they_need() {
             "active:opacity-80".to_string(),
             "hover:active:p-8".to_string(),
             "aria-pressed:p-4".to_string(),
-            "disabled:cursor-not-allowed".to_string(),
+            "disabled:float-left".to_string(),
         ],
         &Theme::default(),
     );
@@ -425,10 +425,17 @@ fn state_candidates_are_kept_with_the_state_they_need() {
         "{module}"
     );
     // A state does not make a Web-only property portable.
-    assert!(
-        module.contains(r#""disabled:cursor-not-allowed": ""#),
-        "{module}"
+    assert!(module.contains(r#""disabled:float-left": ""#), "{module}");
+    // A cursor shape falls back instead, under the state as anywhere else.
+    let cursors = render_candidate_module(
+        &[
+            "cursor-grab".to_string(),
+            "disabled:cursor-not-allowed".to_string(),
+        ],
+        &Theme::default(),
     );
+    assert!(cursors.contains("const unsupported = {\n}"), "{cursors}");
+    assert_eq!(cursors.matches("cursor: 'auto'").count(), 2, "{cursors}");
     assert!(
         module.contains("createClassResolver(styles, unsupported, undefined, states)"),
         "{module}"

@@ -216,7 +216,18 @@ pub fn lower_owner_style_with_inputs(
             .runtime_imports
             .iter()
             .all(|name| matches!(*name, "HozoPressable" | "HozoTextInput" | "hozoClasses"));
-    if !style_only {
+    // A style cannot carry a transition, and the owner's runtime route can run
+    // one. Only a warning on an element of its own, so it is asked for here.
+    let moves = root.style.iter().any(|declaration| {
+        matches!(
+            declaration.property,
+            StyleProperty::TransitionProperty(_)
+                | StyleProperty::TransitionDuration(..)
+                | StyleProperty::TransitionDelay(..)
+                | StyleProperty::TransitionTimingFunction(..)
+        )
+    });
+    if !style_only || moves {
         carrier = None;
     }
     if let Some(style) = &mut carrier {

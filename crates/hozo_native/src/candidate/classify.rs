@@ -117,7 +117,7 @@ pub(super) fn classify_candidates<'n>(
         if let Some(reason) = properties
             .iter()
             .filter(|_| relative_metric.is_none())
-            .find_map(|property| property.unsupported_on_native_with_theme(theme))
+            .find_map(|property| crate::style::refusal(property, theme))
         {
             if let Some(plan) = plan.as_deref_mut() {
                 plan.refused(name, "unsupported-property");

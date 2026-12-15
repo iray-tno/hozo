@@ -119,6 +119,8 @@ Several CSS layout features have no direct React Native `StyleSheet` property. R
 When a utility uses a CSS capability that React Native has no equivalent for, such as `float-left`, `columns-2` or `snap-x`, Hozo does not pretend it worked:
 
 - **In the compiler:** the Native backend reports `WEB_ONLY_PROPERTY_ON_NATIVE` or `CLASS_NOT_DRAWN_ON_NATIVE` with the class and the reason, and `NOT_WIRED_ON_NATIVE` for a variant nothing on the platform drives.
+- **How serious it is:** a layout that would come out wrong is an error. A `transition-*` with nothing to animate is a warning, because the change only arrives at once.
+- **Cursors are the exception:** React Native has `cursor-auto` and `cursor-pointer`. Any other shape, such as `cursor-not-allowed`, becomes `auto` with no report: it means nothing to a finger.
 - **In `/docs/components/`:** every `@hozo/ui` component page runs `nativeClassReport` over the component's source and prints the exact classes React Native cannot draw under the preview.
 
 ## Programmatic theme loading
