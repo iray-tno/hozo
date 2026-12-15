@@ -990,53 +990,59 @@ test('container negation reaches inherited raw text and the real interaction cal
   }
 })
 
-test('a compiled list says where each cell sits, and deliberately not how long it is', () => {
+/**
+ * `body` on Android, with the native side reporting `version`.
+ *
+ * The collection props only exist there and the stub reports `ios`. Without
+ * this the assertions would be about `undefined` -- which is how a test comes
+ * to compare nothing at all.
+ */
+function onAndroid(version: { major: number; minor: number } | undefined, body: () => void) {
+  const platform = require('react-native').Platform as { OS: string; constants?: unknown }
+  const was = { OS: platform.OS, constants: platform.constants }
+  platform.OS = 'android'
+  platform.constants = version && { reactNativeVersion: { ...version, patch: 0 } }
+  try {
+    body()
+  } finally {
+    Object.assign(platform, was)
+  }
+}
+
+const collectionList = (attributes = '') =>
+  renderNative(
+    `
+    import { FlatList, Text } from '@hozo/core'
+    export function Rows() {
+      return <FlatList className="h-40" ${attributes} data={rows} renderItem={({ item }) => <Text className="p-2">{item}</Text>} />
+    }
+    `,
+    'Rows',
+    { rows: ['One', 'Two', 'Three'], OwnCell: () => null },
+  )
+
+test('a compiled list tells Android how long it is, and where each cell sits', () => {
   // A windowed list has a length its accessibility tree does not. React
   // Native mounts the rows near the viewport and TalkBack counts those, so a
   // ten-thousand-row feed announces however many cells happen to exist.
   //
-  // `accessibilityCollection` said otherwise, and a device heard it: "In list
-  // Hozo native acceptance screen, 3 items". It is not set any more, because
-  // setting it crashes the app (#512) -- and the crash rather than the
-  // announcement is what this now pins, since a prop nothing types is a prop
-  // that can come back by accident.
-  //
-  // `accessibilityCollectionItem` on the cells stays. It is read by a
-  // different delegate, with a safe cast, and is not part of the crash.
-  //
-  // Rendered as Android, because the props only exist there and the stub
-  // reports `ios`. Without this the cell assertions below would be about
-  // `undefined` -- which is how a test comes to compare nothing at all.
-  const platform = require('react-native').Platform as { OS: string }
-  const was = platform.OS
-  platform.OS = 'android'
-  try {
-    const tree = renderNative(
-      `
-      import { FlatList, Text } from '@hozo/core'
-      export function Rows() {
-        return <FlatList className="h-40" numColumns={2} data={rows} renderItem={({ item }) => <Text className="p-2">{item}</Text>} />
-      }
-      `,
-      'Rows',
-      { rows: ['One', 'Two', 'Three'] },
-    )
+  // The props that say otherwise are real but undocumented, so they are
+  // checked rather than trusted: a prop nothing types is a prop that can be
+  // renamed without anything noticing.
+  onAndroid({ major: 0, minor: 89 }, () => {
+    const tree = collectionList('numColumns={2}')
     // Still React Native's list that renders, reached through the wrapper the
     // compiler emits: the tree is the shape it always was.
     assert.equal(tree?.type, 'FlatList')
     assert.equal(tree?.props.accessibilityRole, 'list')
     assert.deepEqual(tree?.props.data, ['One', 'Two', 'Three'])
-    // Not set, and this is the assertion that keeps it that way.
-    //
-    // `ReactScrollViewAccessibilityDelegate.kt:74` casts a child's
-    // `accessibility_collection_item` with `as` rather than `as?` -- the only
-    // one of four reads in that file that does -- so any child without the
-    // tag throws. `VirtualizedList`'s own windowing spacers are such
-    // children, and so are a header, a footer and an empty component, which
-    // is why this cannot be narrowed to some lists. Line 56 returns early
-    // when the collection tag is absent, so absent is the fix until React
-    // Native ships `as?`.
-    assert.equal(tree?.props.accessibilityCollection, undefined)
+    assert.deepEqual(tree?.props.accessibilityCollection, {
+      itemCount: 3,
+      // Two columns, three items: two rows, the second half full.
+      rowCount: 2,
+      columnCount: 2,
+      hierarchical: false,
+    })
 
     // And each cell says where it sits, through React Native's own
     // `CellRendererComponent` rather than a second view nested inside one.
@@ -1044,11 +1050,16 @@ test('a compiled list says where each cell sits, and deliberately not how long i
       | ((props: Record<string, unknown>) => { props: Record<string, unknown> })
       | undefined
     assert.equal(typeof Cell, 'function')
-    assert.deepEqual(Cell!({ index: 3, children: null }).props.accessibilityCollectionItem, {
+    // The index React Native passes is a row's: with two columns, cell 1 is
+    // the second row and starts at the third item. `itemIndex` has to be
+    // there -- the scroll view's delegate reads it with a `getInt` that
+    // throws without it, which takes the app down.
+    assert.deepEqual(Cell!({ index: 1, children: null }).props.accessibilityCollectionItem, {
+      itemIndex: 2,
       rowIndex: 1,
-      columnIndex: 1,
+      columnIndex: 0,
       rowSpan: 1,
-      columnSpan: 1,
+      columnSpan: 2,
       heading: false,
     })
     // The handlers `VirtualizedList` measures and follows focus with have to
@@ -1058,30 +1069,51 @@ test('a compiled list says where each cell sits, and deliberately not how long i
     const cell = Cell!({ index: 0, children: null, onLayout, onFocusCapture })
     assert.equal(cell.props.onLayout, onLayout)
     assert.equal(cell.props.onFocusCapture, onFocusCapture)
-  } finally {
-    platform.OS = was
+  })
+})
+
+test('a list gives its length only to a React Native that survives hearing it', () => {
+  // Before 0.89, `ReactScrollViewAccessibilityDelegate` casts each child's
+  // item tag with `as` rather than `as?`, so a windowing spacer or a header
+  // crashes the app once the list-level prop is set (#512). Hozo supports
+  // 0.87 and 0.88, so absent there is the fix.
+  const versions: [{ major: number; minor: number } | undefined, boolean][] = [
+    [undefined, false],
+    [{ major: 0, minor: 0 }, false],
+    [{ major: 0, minor: 87 }, false],
+    [{ major: 0, minor: 88 }, false],
+    [{ major: 0, minor: 89 }, true],
+    [{ major: 0, minor: 90 }, true],
+    [{ major: 1, minor: 0 }, true],
+  ]
+  for (const [version, says] of versions) {
+    onAndroid(version, () => {
+      const props = collectionList()?.props
+      const name = JSON.stringify(version) ?? 'no version'
+      assert.equal(props?.accessibilityCollection !== undefined, says, name)
+      // The cells' own positions were never part of the crash.
+      assert.equal(typeof props?.CellRendererComponent, 'function', name)
+    })
   }
 })
 
-test('and no cell renderer on iOS, because there is nothing to say it to', () => {
+test("a list with the caller's own cells says nothing about its length", () => {
+  // The delegate reads the tags on those cells as well, and one without
+  // `itemIndex` -- a table cell's, say -- crashes it.
+  onAndroid({ major: 0, minor: 89 }, () => {
+    const tree = collectionList('CellRendererComponent={OwnCell}')
+    assert.equal(typeof tree?.props.CellRendererComponent, 'function')
+    assert.equal(tree?.props.accessibilityCollection, undefined)
+  })
+})
+
+test('and says nothing of the sort on iOS, because there is nothing to say it to', () => {
   // `BaseViewConfig.ios.js` registers neither prop and `React/Views` has no
   // implementation of either, so sending them would be sending them nowhere.
   // Asserted rather than assumed: a prop that is merely ignored today is a
   // prop that starts meaning something tomorrow.
-  //
-  // The collection prop is absent on both platforms now, for two unrelated
-  // reasons -- nothing to send it to here, #512 there -- so the cell renderer
-  // is what this one is actually about.
-  const tree = renderNative(
-    `
-    import { FlatList, Text } from '@hozo/core'
-    export function Rows() {
-      return <FlatList data={rows} renderItem={({ item }) => <Text className="p-2">{item}</Text>} />
-    }
-    `,
-    'Rows',
-    { rows: ['One'] },
-  )
+  const tree = collectionList()
+  assert.equal(tree?.type, 'FlatList')
   assert.equal(tree?.props.accessibilityCollection, undefined)
   assert.equal(tree?.props.CellRendererComponent, undefined)
 })
