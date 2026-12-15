@@ -48,11 +48,17 @@ export function iconAttributes(attributes: Readonly<Record<string, string | numb
 export interface IconBaseProps {
   /** The icon's shapes; see `IconNode`. */
   icon: IconNode
-  /** Width and height, 24 by default -- the grid the common sets draw on. */
+  /** Width and height of the box, 24 by default. */
   size?: number | string
   /** The stroke colour: `currentColor` by default, which follows the text. */
   color?: string
+  /** In the units of `viewBox`, as in SVG itself; 2 by default. */
   strokeWidth?: number
+  /**
+   * The grid the shapes are drawn on: `0 0 24 24` by default, as the common
+   * sets are. `0 0 16 16` for a set drawn on 16 units.
+   */
+  viewBox?: string
   /**
    * A name makes the icon an image a reader hears. Without one it is
    * decoration and hidden, which is what an icon beside a word is -- "search
