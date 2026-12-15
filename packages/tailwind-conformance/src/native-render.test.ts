@@ -1030,7 +1030,7 @@ test('a compiled list tells Android how long it is, and where each cell sits', (
   // checked rather than trusted: a prop nothing types is a prop that can be
   // renamed without anything noticing.
   onAndroid({ major: 0, minor: 89 }, () => {
-    const tree = collectionList('numColumns={2}')
+    const tree = collectionList()
     // Still React Native's list that renders, reached through the wrapper the
     // compiler emits: the tree is the shape it always was.
     assert.equal(tree?.type, 'FlatList')
@@ -1038,9 +1038,8 @@ test('a compiled list tells Android how long it is, and where each cell sits', (
     assert.deepEqual(tree?.props.data, ['One', 'Two', 'Three'])
     assert.deepEqual(tree?.props.accessibilityCollection, {
       itemCount: 3,
-      // Two columns, three items: two rows, the second half full.
-      rowCount: 2,
-      columnCount: 2,
+      rowCount: 3,
+      columnCount: 1,
       hierarchical: false,
     })
 
@@ -1050,16 +1049,14 @@ test('a compiled list tells Android how long it is, and where each cell sits', (
       | ((props: Record<string, unknown>) => { props: Record<string, unknown> })
       | undefined
     assert.equal(typeof Cell, 'function')
-    // The index React Native passes is a row's: with two columns, cell 1 is
-    // the second row and starts at the third item. `itemIndex` has to be
-    // there -- the scroll view's delegate reads it with a `getInt` that
-    // throws without it, which takes the app down.
+    // `itemIndex` has to be there: the scroll view's delegate reads it with a
+    // `getInt` that throws without it, which takes the app down.
     assert.deepEqual(Cell!({ index: 1, children: null }).props.accessibilityCollectionItem, {
-      itemIndex: 2,
+      itemIndex: 1,
       rowIndex: 1,
       columnIndex: 0,
       rowSpan: 1,
-      columnSpan: 2,
+      columnSpan: 1,
       heading: false,
     })
     // React Native flattens a view that draws nothing and does not count these
@@ -1098,6 +1095,21 @@ test('a list gives its length only to a React Native that survives hearing it', 
       assert.equal(props?.CellRendererComponent !== undefined, says, name)
     })
   }
+})
+
+test('a list in columns says how many items it has, and not where they sit', () => {
+  // React Native makes one cell of each row of items, so a cell's position is
+  // not an item's. Saying it anyway had TalkBack read "11 of 2".
+  onAndroid({ major: 0, minor: 89 }, () => {
+    const tree = collectionList('numColumns={2}')
+    assert.deepEqual(tree?.props.accessibilityCollection, {
+      itemCount: 3,
+      rowCount: 3,
+      columnCount: 1,
+      hierarchical: false,
+    })
+    assert.equal(tree?.props.CellRendererComponent, undefined)
+  })
 })
 
 test("a list with the caller's own cells says nothing about its length", () => {

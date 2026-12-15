@@ -1,4 +1,4 @@
-import { createElement, type ReactElement, type Ref, useMemo } from 'react'
+import { createElement, type ReactElement, type Ref } from 'react'
 import * as ReactNative from 'react-native'
 
 // Its own module rather than part of the index, because the index starts
@@ -105,45 +105,39 @@ function canDescribeCollection(): boolean {
  * learns a cell's size from `onLayout` and follows focus with
  * `onFocusCapture`, and a cell renderer that swallowed either would break
  * the list to describe it.
- *
- * `index` counts rows, not items. With `numColumns` above one, `FlatList`
- * hands `VirtualizedList` one cell for each row of items, so the cell is a
- * whole row and spans every column.
  */
-function collectionCell(columns: number) {
-  return function HozoCollectionCell({
-    children,
-    index,
-    onFocusCapture,
-    onLayout,
-    style,
-  }: {
-    children?: unknown
-    index: number
-    onFocusCapture?: (event: unknown) => void
-    onLayout?: (event: unknown) => void
-    style?: unknown
-  }) {
-    const item: AndroidCollectionItem = {
-      itemIndex: index * columns,
-      rowIndex: index,
-      columnIndex: 0,
-      rowSpan: 1,
-      columnSpan: columns,
-      heading: false,
-    }
-    return createElement(
-      ReactNative.View as unknown as never,
-      {
-        style,
-        onLayout,
-        onFocusCapture,
-        collapsable: false,
-        accessibilityCollectionItem: item,
-      } as never,
-      children as never,
-    )
+function HozoCollectionCell({
+  children,
+  index,
+  onFocusCapture,
+  onLayout,
+  style,
+}: {
+  children?: unknown
+  index: number
+  onFocusCapture?: (event: unknown) => void
+  onLayout?: (event: unknown) => void
+  style?: unknown
+}) {
+  const item: AndroidCollectionItem = {
+    itemIndex: index,
+    rowIndex: index,
+    columnIndex: 0,
+    rowSpan: 1,
+    columnSpan: 1,
+    heading: false,
   }
+  return createElement(
+    ReactNative.View as unknown as never,
+    {
+      style,
+      onLayout,
+      onFocusCapture,
+      collapsable: false,
+      accessibilityCollectionItem: item,
+    } as never,
+    children as never,
+  )
 }
 
 /**
@@ -159,11 +153,6 @@ export function HozoFlatList<T>(
   props: HozoFlatListProps<T> & { ref?: Ref<ReactNative.FlatList<T>> },
 ): ReactElement {
   const { data, numColumns, CellRendererComponent, ref: forwardedRef, ...rest } = props
-  const columns = Math.max(1, Math.floor(numColumns ?? 1))
-
-  // A component identity that only changes when the column count does. A
-  // fresh one every render would remount every cell in the list.
-  const cell = useMemo(() => collectionCell(columns), [columns])
 
   // Only with our own cells. The caller's renderer wins, since composing would
   // put one view inside another and hand the outer one the handlers the inner
@@ -174,13 +163,13 @@ export function HozoFlatList<T>(
   const count = data?.length ?? 0
   const collection: AndroidCollection | undefined =
     isAndroid() && !CellRendererComponent && canDescribeCollection()
-      ? {
-          itemCount: count,
-          rowCount: Math.ceil(count / columns),
-          columnCount: columns,
-          hierarchical: false,
-        }
+      ? { itemCount: count, rowCount: count, columnCount: 1, hierarchical: false }
       : undefined
+  // One column whatever `numColumns` is, and then no positions. A cell is a
+  // whole row of items there, and nothing else wraps an item on its own.
+  // Described as the grid it is, TalkBack said "11 of 2" on the twenty-first
+  // of sixty items, and "30 items" for the list.
+  const positions = collection && (numColumns ?? 1) <= 1
 
   return createElement(
     ReactNative.FlatList as unknown as never,
@@ -189,9 +178,8 @@ export function HozoFlatList<T>(
       data,
       numColumns,
       ref: forwardedRef,
-      ...(collection
-        ? { accessibilityCollection: collection, CellRendererComponent: cell }
-        : { CellRendererComponent }),
+      ...(collection ? { accessibilityCollection: collection } : undefined),
+      CellRendererComponent: positions ? HozoCollectionCell : CellRendererComponent,
     } as never,
   )
 }

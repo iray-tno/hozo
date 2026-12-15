@@ -32,7 +32,7 @@ The browser `FlatList` windows its rows itself, so compiled and uncompiled paths
 and it reports the list's full length to assistive technology with `aria-setsize`/`aria-posinset`.
 
 On Android, from React Native 0.89 up, TalkBack hears the same: "In list Inbox, 60 items", and "41 of
-60" on a row. React Native 0.87 and 0.88 crash when a list says how long it is
+60" on a row. With `numColumns` it hears the length and not the positions. React Native 0.87 and 0.88 crash when a list says how long it is
 ([#512](https://github.com/iray-tno/hozo/issues/512)), so nothing is said there. A list given its own
 `CellRendererComponent` does not say it either.
 
