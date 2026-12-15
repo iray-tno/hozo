@@ -43,11 +43,12 @@ const columns = [
 ]
 
 test('Native leaves cell work to the list and retains exact geometry, labels and absolute positions', (t) => {
-  const platform = stub.Platform.OS
+  const platform = { OS: stub.Platform.OS, constants: stub.Platform.constants }
   t.after(() => {
-    stub.Platform.OS = platform
+    Object.assign(stub.Platform, platform)
   })
   stub.Platform.OS = 'android'
+  stub.Platform.constants = { reactNativeVersion: { major: 0, minor: 89, patch: 0 } }
   formatted.length = 0
   decorated.length = 0
   mounts = 0
@@ -68,7 +69,10 @@ test('Native leaves cell work to the list and retains exact geometry, labels and
   assert.deepEqual(formatted, [], 'constructing the list must not format offscreen values')
   assert.deepEqual(decorated, [], 'constructing the list must not render offscreen decoration')
   assert.equal(list().accessibilityLabel, 'Orders')
-  assert.equal(list().accessibilityCollection, undefined, '#525 must remain avoided')
+  // On a React Native that accepts it, so absent is this component's doing:
+  // the list's one column is not the table's shape, and the table's cells
+  // carry no `itemIndex`, which the prop's reader crashes without (#525).
+  assert.equal(list().accessibilityCollection, undefined)
   assert.equal(list().initialNumToRender, 8)
   assert.equal(list().windowSize, 3)
   assert.equal(list().removeClippedSubviews, false)
