@@ -31,10 +31,10 @@ export function Inbox({ messages, onOpen }) {
 The browser `FlatList` windows its rows itself, so compiled and uncompiled paths behave the same,
 and it reports the list's full length to assistive technology with `aria-setsize`/`aria-posinset`.
 
-On Android it reports the same to TalkBack from React Native 0.89 up, through the platform's collection
-info. On 0.87 and 0.88 each cell reports where it sits but the list does not say how long it is,
-because setting that crashes those versions ([#512](https://github.com/iray-tno/hozo/issues/512)). A
-list given its own `CellRendererComponent` does not say it either.
+On Android, from React Native 0.89 up, TalkBack hears the same: "In list Inbox, 60 items", and "41 of
+60" on a row. React Native 0.87 and 0.88 crash when a list says how long it is
+([#512](https://github.com/iray-tno/hozo/issues/512)), so nothing is said there. A list given its own
+`CellRendererComponent` does not say it either.
 
 ### Responsive images
 

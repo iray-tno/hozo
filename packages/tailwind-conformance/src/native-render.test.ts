@@ -1062,6 +1062,9 @@ test('a compiled list tells Android how long it is, and where each cell sits', (
       columnSpan: 2,
       heading: false,
     })
+    // React Native flattens a view that draws nothing and does not count these
+    // tags as a reason to keep one, so without this the cell says nothing.
+    assert.equal(Cell!({ index: 0, children: null }).props.collapsable, false)
     // The handlers `VirtualizedList` measures and follows focus with have to
     // survive the cell: swallowing either would break the list to describe it.
     const onLayout = () => {}
@@ -1091,8 +1094,8 @@ test('a list gives its length only to a React Native that survives hearing it', 
       const props = collectionList()?.props
       const name = JSON.stringify(version) ?? 'no version'
       assert.equal(props?.accessibilityCollection !== undefined, says, name)
-      // The cells' own positions were never part of the crash.
-      assert.equal(typeof props?.CellRendererComponent, 'function', name)
+      // The cells go with it: a position means nothing without the length.
+      assert.equal(props?.CellRendererComponent !== undefined, says, name)
     })
   }
 })

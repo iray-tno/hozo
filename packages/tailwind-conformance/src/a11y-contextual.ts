@@ -231,7 +231,7 @@ export const A11Y_CONTEXTUAL_CASES: A11yContextualCase[] = [
     // is still added.
     //
     // That prop is set from React Native 0.89 up; before that it crashes the
-    // app (#512), and the wrapper is there for the per-cell half alone.
+    // app (#512), and the wrapper renders React Native's list as it is.
     source:
       '<FlatList accessibilityLabel="Rows" data={rows} ' +
       'renderItem={({ item }) => <Text>{item}</Text>} />',

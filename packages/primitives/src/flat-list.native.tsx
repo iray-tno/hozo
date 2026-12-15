@@ -96,6 +96,11 @@ function canDescribeCollection(): boolean {
  * rather than on a second one nested inside it -- no extra level, and no
  * change to the layout.
  *
+ * `collapsable: false` is what makes it say anything. React Native leaves
+ * out a `View` that draws nothing, and these tags are not among the props it
+ * looks at to decide, so a plain cell was flattened away and its position
+ * with it. Kept, TalkBack says "Button, 41 of 60".
+ *
  * The handlers are forwarded because `VirtualizedList` needs them: it
  * learns a cell's size from `onLayout` and follows focus with
  * `onFocusCapture`, and a cell renderer that swallowed either would break
@@ -133,6 +138,7 @@ function collectionCell(columns: number) {
         style,
         onLayout,
         onFocusCapture,
+        collapsable: false,
         accessibilityCollectionItem: item,
       } as never,
       children as never,
@@ -153,20 +159,21 @@ export function HozoFlatList<T>(
   props: HozoFlatListProps<T> & { ref?: Ref<ReactNative.FlatList<T>> },
 ): ReactElement {
   const { data, numColumns, CellRendererComponent, ref: forwardedRef, ...rest } = props
-  const android = isAndroid()
   const columns = Math.max(1, Math.floor(numColumns ?? 1))
 
   // A component identity that only changes when the column count does. A
   // fresh one every render would remount every cell in the list.
   const cell = useMemo(() => collectionCell(columns), [columns])
 
-  // Only with our own cells. The delegate that reads this reads the tags on
-  // the cells too, or on their first child, and crashes on one with no
-  // `itemIndex`. A caller's renderer may put its own tags there, as a table's
-  // cells do, and one that describes two dimensions is not this one column.
+  // Only with our own cells. The caller's renderer wins, since composing would
+  // put one view inside another and hand the outer one the handlers the inner
+  // one needs, and then the length goes unsaid with the positions: the
+  // delegate that reads the length reads the tags on the cells too, or on
+  // their first child, and crashes on one with no `itemIndex`. A caller's
+  // renderer may put its own tags there, as a table's cells do.
   const count = data?.length ?? 0
   const collection: AndroidCollection | undefined =
-    android && !CellRendererComponent && canDescribeCollection()
+    isAndroid() && !CellRendererComponent && canDescribeCollection()
       ? {
           itemCount: count,
           rowCount: Math.ceil(count / columns),
@@ -182,12 +189,9 @@ export function HozoFlatList<T>(
       data,
       numColumns,
       ref: forwardedRef,
-      ...(collection ? { accessibilityCollection: collection } : undefined),
-      // The caller's own cell renderer wins. Composing would put one view
-      // inside another and hand the outer one the handlers the inner one
-      // needs; deferring means the length and the positions are left unsaid.
-      CellRendererComponent:
-        CellRendererComponent ?? (android ? (cell as unknown as never) : undefined),
+      ...(collection
+        ? { accessibilityCollection: collection, CellRendererComponent: cell }
+        : { CellRendererComponent }),
     } as never,
   )
 }
