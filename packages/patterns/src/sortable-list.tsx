@@ -8,7 +8,8 @@
 // Every change of order animates the same way, whatever caused it: just
 // before it, the rows' boxes are read; just after it commits, each row is
 // put back where it was drawn and let go (FLIP). A drop, an Alt+arrow move
-// and a refused drop that sends a row home are all the same case.
+// and a refused drop that sends a row home are all the same case. So is an
+// order the app changed itself; `BeforeReorder` reads the boxes for that one.
 
 import {
   Portal,
@@ -32,6 +33,7 @@ import {
   useHozoMessage,
 } from '@hozo/behaviors'
 import {
+  Component,
   type CSSProperties,
   createContext,
   type KeyboardEvent,
@@ -47,6 +49,7 @@ import {
   useState,
 } from 'react'
 import { liftRow, type RowLayer } from './sortable-layer.ts'
+import { reordered } from './sortable-order.ts'
 import {
   type Away,
   awayAt,
@@ -88,6 +91,12 @@ export interface SortableListProps<T> {
   /** Not called for a drop back where the row started. */
   onReorder: (reorder: SortableReorder) => void
   accessibilityLabel?: string
+  /**
+   * The order is what the list says: a list of steps, or of places searched in
+   * turn. The Web renders `<ol>`, as `List` does; React Native has one list
+   * role, so nothing changes there.
+   */
+  ordered?: boolean
   /**
    * How `className` or `style` lays the rows out: one under another, which is
    * the default, side by side, or in lines that wrap. It decides where a
@@ -198,6 +207,28 @@ function revealAway({ list, room: { place }, incoming: { width, height } }: Away
   revealInList(list.element, 'y', { start: place.y, end: place.y + height })
 }
 
+interface BeforeReorderProps {
+  keys: readonly string[]
+  read: () => void
+}
+
+/**
+ * Calls `read` when the rows are about to change places, while they are still
+ * where they were. Only a class can be told then: an effect runs after React
+ * has moved them, and a render may be long before.
+ */
+class BeforeReorder extends Component<BeforeReorderProps> {
+  override getSnapshotBeforeUpdate(previous: BeforeReorderProps) {
+    if (reordered(previous.keys, this.props.keys)) this.props.read()
+    return null
+  }
+  // React warns about the method above without this one.
+  override componentDidUpdate() {}
+  override render() {
+    return null
+  }
+}
+
 export function SortableList<T>({
   id,
   items,
@@ -207,6 +238,7 @@ export function SortableList<T>({
   renderPreview,
   onReorder,
   accessibilityLabel,
+  ordered = false,
   layout = 'vertical',
   disabled = false,
   isDisabled,
@@ -225,7 +257,7 @@ export function SortableList<T>({
   const keys = items.map(keyExtractor)
   const rows = useRef(new Map<string, HTMLLIElement>())
   const handles = useRef(new Map<string, HTMLButtonElement>())
-  const list = useRef<HTMLUListElement>(null)
+  const list = useRef<HTMLUListElement & HTMLOListElement>(null)
   const [active, setActive] = useState<Lift>()
   const [delta, setDelta] = useState(HOME)
   // Boxes read when a row was picked up, in the list's order then.
@@ -295,6 +327,12 @@ export function SortableList<T>({
     const key = [...handles.current].find(([, node]) => node === current)?.[0]
     focused.current = key === undefined ? undefined : { key, visible }
   }, [])
+
+  /** The same, for an order the app changed without being told of a move. */
+  const snapshotOwn = useCallback(() => {
+    if (before.current || live.current.active) return
+    snapshot(document.activeElement?.matches(':focus-visible') ?? false)
+  }, [snapshot])
 
   // Where each row is laid out, not where it is drawn: a row still sliding
   // from the last change would otherwise be measured mid-slide.
@@ -663,10 +701,12 @@ export function SortableList<T>({
     return sortableOffsets(lifted.current, active.from, to, layout)
   }, [active, layout])
   const motion = reducedMotion() ? 'none' : MOTION
+  const Tag = ordered ? 'ol' : 'ul'
 
   return (
     <>
-      <ul
+      <BeforeReorder keys={keys} read={snapshotOwn} />
+      <Tag
         ref={list}
         aria-label={accessibilityLabel}
         className={className}
@@ -828,7 +868,7 @@ export function SortableList<T>({
             </li>
           )
         })}
-      </ul>
+      </Tag>
       {preview && active && renderPreview && items[active.from] !== undefined ? (
         <Portal container={preview.host}>
           <div
