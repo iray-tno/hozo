@@ -205,6 +205,16 @@ export class MetroOwnerShadowSession {
       )
         return
     }
+    // Metro 0.88 names its own modules `metro:runtime/...` and resolves them
+    // into the metro-runtime it depends on, wherever the importer is. No app
+    // declares that edge, so no preflight has it. The scheme is Metro's alone;
+    // a resolver that answers it with another package is still refused.
+    if (
+      name.startsWith('metro:runtime/') &&
+      resolution.type === 'sourceFile' &&
+      (target?.packageJson as { name?: unknown } | undefined)?.name === 'metro-runtime'
+    )
+      return
     // Metro may not assign package ownership under node_modules/.hozo.
     // Only the exact generated map may use the app's already captured
     // routes, and only for imports that the generator actually emits.
