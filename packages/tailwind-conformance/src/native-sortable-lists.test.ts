@@ -77,9 +77,11 @@ async function mount(
   native.AccessibilityInfo.announceForAccessibility = (text) => void spoken.push(text)
   native.AccessibilityInfo.__hozoFocused.length = 0
   let board = initial
+  let change: (next: Board) => void = () => {}
   function App() {
     const [lists, setLists] = react.useState(initial)
     board = lists
+    change = setLists
     const column = (id: string, label: string) =>
       react.createElement(SortableList, {
         key: id,
@@ -219,6 +221,8 @@ async function mount(
     moves,
     spoken,
     board: () => board,
+    /** The app changes what it shows, with no move to answer. */
+    change: (next: Board) => renderer.act(() => change(next)),
     says: (text: string) =>
       root.findAll((node) => node.type === 'Text' && node.props.children === text).length > 0,
     chips: () => root.findAll((node) => node.type === 'Chip').length,
@@ -417,4 +421,27 @@ test('a target takes a row from a finger and from a screen reader', async () => 
   assert.deepEqual(lists.board(), { todo: ['b'], done: [] })
   assert.match(lists.spoken.join(), /c dropped on Trash/)
   assert.equal(native.AccessibilityInfo.__hozoFocused.at(-1)?.label, 'b')
+})
+
+test('rows slide when the app changes the order itself', async () => {
+  const lists = await mount({ todo: ['a', 'b', 'c'], done: ['x'] })
+  await lists.change({ todo: ['c', 'a', 'b'], done: ['x'] })
+  assert.deepEqual(
+    ['a', 'b', 'c'].map((label) => lists.at(label)),
+    [
+      { x: 0, y: -40 },
+      { x: 0, y: -40 },
+      { x: 0, y: 80 },
+    ],
+    'each starts where it was',
+  )
+  for (const label of ['a', 'b', 'c']) assert.deepEqual(lists.goes(label), { x: 0, y: 0 })
+  assert.deepEqual(lists.moves, [], 'nobody moved a row')
+  await lists.layOut()
+
+  // A row that goes is not a move: the others take their new places at once.
+  const slides = native.Animated.__hozoTimings.length
+  await lists.change({ todo: ['c', 'b'], done: ['x'] })
+  assert.equal(native.Animated.__hozoTimings.length, slides)
+  await lists.unmount()
 })

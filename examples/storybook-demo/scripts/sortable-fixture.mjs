@@ -34,6 +34,7 @@ const chip = ({ item }) => h('span', { id: 'chip', style: { display: 'block', wi
 function App({ box, list, count = 20, widths, preview }) {
   const [items, setItems] = useState(Array.from({ length: count }, (_, i) => 'R' + i))
   window.order = items
+  window.reorder = setItems
   return h('div', { id: 'box', style: box }, h(SortableList, {
     items,
     keyExtractor: (item) => item,
