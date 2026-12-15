@@ -50,9 +50,27 @@ use hozo_ir::{
 fn is_cursor(prop: &StyleProperty) -> bool {
     match prop {
         StyleProperty::Cursor(_) => true,
-        StyleProperty::Arbitrary(name, _) => name == "cursor",
+        StyleProperty::Arbitrary(name, value) => name == "cursor" && is_cursor_value(value),
         _ => false,
     }
+}
+
+/// Whether `value` is a cursor CSS has: images end in a keyword. A typo is
+/// still refused, so `cursor-[10px]` does not pass for a harmless shape. The
+/// keywords are Tailwind's own `cursor-*` names.
+fn is_cursor_value(value: &str) -> bool {
+    let keyword = value.rsplit(',').next().unwrap_or(value).trim();
+    value.contains("var(")
+        || (keyword.bytes().all(|b| b.is_ascii_lowercase() || b == b'-')
+            && hozo_parser::resolve_class_name(&format!("cursor-{keyword}")).is_some_and(
+                |utility| {
+                    utility
+                        .groups
+                        .iter()
+                        .flat_map(|(_, properties)| properties)
+                        .any(|property| matches!(property, StyleProperty::Cursor(_)))
+                },
+            ))
 }
 
 /// Why React Native cannot hold `prop`, for a report that someone should act

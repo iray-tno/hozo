@@ -412,6 +412,8 @@ fn remaining_zero_cost_arbitrary_values_lower_on_native() {
         "flex-[nonsense]",
         "opacity-[nonsense]",
         "align-[baseline]",
+        "cursor-[nonsense]",
+        "cursor-[10px]",
         "ring-offset-[nonsense]",
         "[color:var(--x)]",
     ] {
@@ -661,6 +663,7 @@ fn a_cursor_shape_falls_back_and_no_transition_is_no_loss() {
     for (classes, expected) in [
         ("cursor-grab", "cursor: 'auto'"),
         ("cursor-[grab]", "cursor: 'auto'"),
+        ("cursor-[url(hand.cur),grab]", "cursor: 'auto'"),
         ("cursor-pointer md:cursor-not-allowed", "cursor: 'auto'"),
         ("cursor-pointer", "cursor: 'pointer'"),
         ("opacity-50 motion-reduce:transition-none", "opacity: 0.5"),

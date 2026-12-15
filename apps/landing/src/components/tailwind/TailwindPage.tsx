@@ -22,7 +22,7 @@ import type { NativeGap, Outcome, VariantRow } from './compiled.ts'
 // The page this replaced described the lowering in prose that had drifted:
 // `box-border` as Native's no-op (it is `whitespace-normal`), `@theme`
 // tokens as `var()` on Native, and a sample that would not build there
-// (`transition-all` is refused). The compiler output and the variant table
+// (`transition-all` was an error then). The compiler output and the variant table
 // below are compiled when the site is built, and the numbers come from the
 // conformance snapshot, so neither can drift that way again.
 

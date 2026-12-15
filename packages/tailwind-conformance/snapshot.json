@@ -109,15 +109,15 @@
     "inOrder": 22705
   },
   "refusalAudit": {
-    "refusals": 10334,
-    "checkable": 10000,
-    "confirmed": 10000,
+    "refusals": 10299,
+    "checkable": 9965,
+    "confirmed": 9965,
     "partial": 0,
     "suspect": 0,
     "uncheckable": 334
   },
   "nativeTypes": {
-    "entries": 21278,
+    "entries": 21346,
     "rejected": 0
   },
   "render": {
@@ -141,19 +141,19 @@
   },
   "arbitraryNative": {
     "candidates": 2845,
-    "covered": 536,
-    "refused": 2285,
+    "covered": 537,
+    "refused": 2284,
     "noOp": 24,
     "silent": 0
   },
   "arbitraryNativeAudit": {
     "candidates": 2845,
-    "validCovered": 536,
+    "validCovered": 537,
     "unresolvableCovered": 0,
     "contextCovered": 17,
     "implementable": 0,
     "layoutMeasurable": 0,
-    "dynamicCss": 232,
+    "dynamicCss": 231,
     "webOnly": 1240,
     "invalidCss": 796,
     "noOp": 24,
