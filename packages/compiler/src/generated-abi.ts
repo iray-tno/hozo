@@ -86,6 +86,7 @@ export const GENERATED_ABI: Readonly<Record<string, string>> = {
   HozoTextInput: '@hozo/core/generated/text-input',
   hozoTextInputDomProps: '@hozo/core/generated/text-input-dom-props',
   hozoTextMetricStyles: '@hozo/core/generated/class-resolver',
+  HozoTextRun: '@hozo/core/generated/text-run',
   HozoTextSize: '@hozo/core/generated/text-size',
   HozoTextSizeContext: '@hozo/core/generated/text-size-context',
   HozoTouchableOpacity: '@hozo/rn-compat/generated/touchable-opacity',

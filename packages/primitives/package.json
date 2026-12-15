@@ -152,6 +152,10 @@
       "types": "./dist/generated/text-input-dom-props.d.ts",
       "default": "./dist/generated/text-input-dom-props.js"
     },
+    "./generated/text-run": {
+      "types": "./dist/generated/text-run.d.ts",
+      "default": "./dist/generated/text-run.js"
+    },
     "./generated/text-size": {
       "types": "./dist/generated/text-size.d.ts",
       "default": "./dist/generated/text-size.js"
