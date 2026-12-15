@@ -369,3 +369,24 @@ pub(super) fn leading_props(
     }
     props_text
 }
+
+/// `inert` on a box (#2783): no touch reaches the subtree and no screen
+/// reader finds it. After the author's props, since an inert box stays inert
+/// whatever `pointerEvents` says, and spread only while it holds, so those
+/// props keep their own values the rest of the time.
+pub(super) fn inert(attribute: &Rendered) -> String {
+    const PROPS: &str = "{ pointerEvents: 'none', accessibilityElementsHidden: true, \
+                         importantForAccessibility: 'no-hide-descendants' }";
+    let text = attribute.text.trim();
+    let value = text.split_once('=').map(|(_, value)| value.trim());
+    match value {
+        None => format!(" {{...{PROPS}}}"),
+        Some(value) => {
+            let value = value
+                .strip_prefix('{')
+                .and_then(|value| value.strip_suffix('}'))
+                .unwrap_or(value);
+            format!(" {{...(({value}) ? {PROPS} : undefined)}}")
+        }
+    }
+}

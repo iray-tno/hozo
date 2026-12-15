@@ -185,6 +185,15 @@ export interface ViewProps extends UniversalProps, ResponderProps {
    * platforms.
    */
   onFocusWithinChange?: (focused: boolean) => void
+  /**
+   * Out of reach: no press, no focus and no screen reader enters the subtree,
+   * and it stays on the page (#2783). For a closed drawer, a slide that is
+   * off screen, or a copy drawn only to be measured. React Native has no
+   * such prop, so the compiler writes the ones that stop touch and hide the
+   * subtree from a screen reader; a hardware keyboard can still focus a
+   * control inside.
+   */
+  inert?: boolean
 }
 
 export function View({
@@ -195,6 +204,7 @@ export function View({
   focusable,
   tabIndex,
   onFocusWithinChange,
+  inert,
   ...universal
 }: ViewProps) {
   const { elementRef, setRef } = useLayoutRef<HTMLDivElement>(onLayout, ref)
@@ -206,6 +216,7 @@ export function View({
         ref={setRef}
         className={hozoViewClassName(className)}
         tabIndex={tabIndex ?? (focusable === undefined ? undefined : focusable ? 0 : -1)}
+        inert={inert}
         {...hozoFocusWithinDomProps(onFocusWithinChange)}
         {...universalDomProps(universal)}
         {...responder}

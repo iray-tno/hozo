@@ -74,6 +74,20 @@ pub enum Child {
 }
 
 impl Node {
+    /// The `inert` a box was written with, if it was (#2783).
+    ///
+    /// The Web has the attribute; the Native backend lowers it to the props
+    /// that take a subtree out of touch and out of the accessibility tree.
+    pub fn inert(&self) -> Option<&PassthroughProp> {
+        if !self.primitive.is_view_box() {
+            return None;
+        }
+        self.props
+            .passthrough
+            .iter()
+            .find(|prop| prop.name.as_deref() == Some("inert"))
+    }
+
     /// The `onFocusWithinChange` a box was written with, if it was (#2686).
     ///
     /// Neither platform has this as a host prop: the Web backend lowers it

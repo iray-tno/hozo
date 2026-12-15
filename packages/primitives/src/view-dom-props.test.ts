@@ -400,3 +400,14 @@ test('onFocusWithinChange hears focus cross the edge, not move inside (#2686)', 
   assert.deepEqual(heard, [true, false])
   assert.deepEqual(own, ['focus', 'blur', 'focus', 'blur'])
 })
+
+test('inert reaches the element, from a spread and from the uncompiled View (#2783)', () => {
+  for (const inert of [true, false]) {
+    const compiled = renderToStaticMarkup(
+      createElement('div', { className: 'hozo-view', ...hozoViewDomProps({ inert }) }),
+    )
+    const fallback = renderToStaticMarkup(createElement(View, { inert }))
+    assert.equal(/<div[^>]* inert=""/.test(compiled), inert, compiled)
+    assert.deepEqual(attributes(compiled, 'div'), attributes(fallback, 'div'))
+  }
+})

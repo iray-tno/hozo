@@ -22,6 +22,14 @@ say more than "that is not a role":
   reported as an incomplete pattern
 - a role with no Web equivalent is reported rather than silently dropped
 
+To keep a subtree on the page but out of reach, give the `View` or container
+around it `inert`: a closed drawer, an off-screen slide, or a copy drawn only
+to be measured. No press, focus or screen reader enters it. `aria-hidden` on
+its own leaves the controls inside in the tab order, and the compiler warns
+about that. React Native has no `inert`, so the compiler writes the props that
+stop touch and hide the subtree from TalkBack and VoiceOver; a hardware
+keyboard can still focus a control inside.
+
 `@hozo/behaviors` carries the headless primitives that need real runtime behaviour — focus
 management, keyboard handling, floating positioning, and hover delay groups.
 `@hozo/patterns` builds stateful widgets on them with the WAI-ARIA keyboard

@@ -43,6 +43,12 @@ declare module 'react-native' {
      * bubble. On a `View` and the semantic containers only.
      */
     onFocusWithinChange?: (focused: boolean) => void
+    /**
+     * Out of reach of touch and of a screen reader (#2783). The compiler
+     * writes the React Native props that do it; a hardware keyboard can still
+     * focus a control inside. On a `View` and the semantic containers only.
+     */
+    inert?: boolean
   }
   interface TextProps {
     /** Tailwind classes the compiler lowers to a `StyleSheet` entry. */

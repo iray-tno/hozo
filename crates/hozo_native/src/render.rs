@@ -1145,6 +1145,15 @@ pub(super) fn render_node(
         })
         .flatten()
         .map(|index| rendered.remove(index).1);
+    // React Native has no `inert`; what it stands for goes on last, below.
+    let inert = node
+        .inert()
+        .and_then(|inert| {
+            rendered
+                .iter()
+                .position(|(prop, _)| std::ptr::eq(*prop, inert))
+        })
+        .map(|index| rendered.remove(index).1);
     let prop_copies = spreads::append_passthrough(
         node,
         rendered,
@@ -1153,6 +1162,10 @@ pub(super) fn render_node(
         &mut props_text,
         cx,
     );
+
+    if let Some(inert) = &inert {
+        props_text.push_str(&host_props::inert(inert));
+    }
 
     crate::owner_style::validate_props(cx, &base_name, &props_text);
 
