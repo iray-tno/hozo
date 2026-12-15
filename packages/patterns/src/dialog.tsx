@@ -25,6 +25,17 @@ export interface DialogProps {
    * still the way every user closes it; this is one more, for a pointer.
    */
   closeOnBackdropPress?: boolean
+  /**
+   * Draws the scrim as an element of the dialog rather than as `::backdrop`,
+   * and gives it these classes (#2786).
+   *
+   * `::backdrop` is gone the moment the dialog closes, so it cannot fade out
+   * with the panel. This has the dialog's `data-state`, and the dialog stays
+   * until its exit has ended too. It fills the window and lies behind the
+   * children, so make the dialog itself a see-through layer and draw the panel
+   * inside it. `closeOnBackdropPress` takes a press on it.
+   */
+  scrimClassName?: string
   /** The dialog's accessible name. */
   accessibilityLabel?: string
   /**
@@ -72,6 +83,7 @@ export function Dialog({
   open = false,
   onClose,
   closeOnBackdropPress = false,
+  scrimClassName,
   accessibilityLabel,
   accessibilityLabelledBy,
   accessibilityHint,
@@ -83,7 +95,10 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement | null>(null)
   const opener = useRef<Element | null>(null)
   const presence = usePresence(open)
-  const shown = presence.mounted
+  // Its exit may be the longer one, and without a scrim it has none.
+  const scrim = usePresence(open)
+  const scrimmed = scrimClassName != null
+  const shown = presence.mounted || scrim.mounted
   const restoreTo = useRef(restoreFocusTo)
   restoreTo.current = restoreFocusTo
 
@@ -134,15 +149,16 @@ export function Dialog({
    * The press has to start there too. Selecting text in a field and letting
    * go past the panel's edge clicks the `<dialog>` outside its box, and that
    * is not a request to throw the form away.
+   *
+   * A scrim of its own is the backdrop wherever it is hit: it lies under the
+   * children, so a press that reaches it missed them.
    */
   const pressedBackdrop = useRef(false)
   const onBackdropPointerDown = (event: PointerEvent<HTMLDialogElement>) => {
-    pressedBackdrop.current = onBackdrop(event)
+    pressedBackdrop.current = onBackdrop(event, scrimmed)
   }
   const onBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
-    const pressed = pressedBackdrop.current
-    pressedBackdrop.current = false
-    if (pressed && event.detail !== 0 && onBackdrop(event)) onClose?.()
+    if (pressedBackdrop.current && event.detail !== 0 && onBackdrop(event, scrimmed)) onClose?.()
   }
   const backdrop = closeOnBackdropPress && open
 
@@ -169,22 +185,32 @@ export function Dialog({
       onPointerDown={backdrop ? onBackdropPointerDown : undefined}
       onClick={backdrop ? onBackdropClick : undefined}
     >
+      {scrimmed ? (
+        <div
+          ref={scrim.ref}
+          aria-hidden
+          className={scrimClassName}
+          data-state={scrim.state}
+          onTransitionEnd={scrim.onTransitionEnd}
+          onAnimationEnd={scrim.onAnimationEnd}
+          // Over the window, and under the other children without their having
+          // to be positioned. A margin would come from a `space-y-*`.
+          style={{ position: 'fixed', inset: 0, zIndex: -1, margin: 0 }}
+        />
+      ) : null}
       {children}
     </dialog>
   )
 }
 
-/** Whether a pointer event on the `<dialog>` landed outside the panel's box. */
-function onBackdrop(event: MouseEvent<HTMLDialogElement>) {
+/** Whether a pointer event landed on the scrim, or outside the panel's box. */
+function onBackdrop(event: MouseEvent<HTMLDialogElement>, scrimmed: boolean) {
   const dialog = event.currentTarget
+  if (scrimmed && event.target === dialog.firstElementChild) return true
   if (event.target !== dialog) return false
-  const box = dialog.getBoundingClientRect()
-  return (
-    event.clientX < box.left ||
-    event.clientX > box.right ||
-    event.clientY < box.top ||
-    event.clientY > box.bottom
-  )
+  const { left, right, top, bottom } = dialog.getBoundingClientRect()
+  const { clientX: x, clientY: y } = event
+  return x < left || x > right || y < top || y > bottom
 }
 
 function restore(previous: Element | null) {

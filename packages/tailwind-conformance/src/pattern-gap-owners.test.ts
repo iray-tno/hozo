@@ -123,6 +123,7 @@ const owners = [
   ['RadioGroup', 'optionClassName', 'optionStyle', undefined, 2],
   ['Dialog', 'className', 'style'],
   ['Dialog', 'className', 'style', { hozoScrollY: true }],
+  ['Dialog', 'scrimClassName', 'scrimStyle'],
   ['Popover', 'className', 'style'],
   ['Popover', 'triggerClassName', 'triggerStyle'],
   ['Popover', 'panelClassName', 'panelStyle'],
@@ -169,14 +170,14 @@ const owners = [
   focusInput,
   marker,
 })) as Owner[]
-assert.equal(owners.length, 95, 'include alternate presentations and class sources')
+assert.equal(owners.length, 96, 'include alternate presentations and class sources')
 assert.equal(
   new Set(owners.map(({ component, styleProp }) => `${component}.${styleProp}`)).size,
-  91,
+  92,
 )
 assert.equal(
   owners.reduce((total, { hosts = 1 }) => total + hosts, 0),
-  108,
+  109,
 )
 const interactiveSlots = new Set([
   'Chip.removeStyle',
@@ -421,7 +422,9 @@ test('raw patterns and compiled root/secondary slots project the author before c
                 node.props.accessibilityRole,
                 styleProp === 'style' ? 'radiogroup' : 'radio',
               )
-          if (component === 'Dialog') {
+          if (component === 'Dialog' && styleProp === 'scrimStyle')
+            assert.equal(targets[0].node.type, 'Pressable')
+          if (component === 'Dialog' && styleProp === 'style') {
             assert.equal(targets[0].node.type, base?.hozoScrollY ? 'ScrollView' : 'View')
             assert.equal(targets[0].channel, base?.hozoScrollY ? 'contentContainerStyle' : 'style')
             assert.equal(targets[0].node.props.accessibilityViewIsModal, true)
@@ -503,7 +506,7 @@ test('raw patterns and compiled root/secondary slots project the author before c
       }
     }
   }
-  assert.equal(observations, 10368)
+  assert.equal(observations, 10464)
   assert.deepEqual(
     mismatches,
     [],

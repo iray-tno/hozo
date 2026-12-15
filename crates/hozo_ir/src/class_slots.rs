@@ -38,6 +38,9 @@ impl Primitive {
                 ClassSlot { class_prop: "shortcutClassName", style_prop: "shortcutStyle" },
                 ClassSlot { class_prop: "emptyClassName", style_prop: "emptyStyle" },
             ],
+            Self::Dialog => &[
+                ClassSlot { class_prop: "scrimClassName", style_prop: "scrimStyle" },
+            ],
             Self::Listbox => &[
                 ClassSlot { class_prop: "optionClassName", style_prop: "optionStyle" },
             ],

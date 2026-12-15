@@ -961,7 +961,8 @@ export const components = {
       },
     },
   ),
-  Dialog: slots('className', {
+  Dialog: slots('className scrimClassName', {
+    secondary: true,
     overrides: {
       className: {
         owner: 'non-control-dialog',
@@ -971,6 +972,13 @@ export const components = {
         events: 'unavailable',
         gate: 'open',
         composition: 'classes/explicit-style; split-box-text; scroll-y and backdrop layers',
+      },
+      scrimClassName: {
+        owner: 'non-control-scrim-div',
+        profile: 'NonControl',
+        events: 'unavailable',
+        gate: 'open',
+        composition: 'fill-window; classes/explicit-style',
       },
     },
   }),

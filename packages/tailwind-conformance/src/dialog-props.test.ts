@@ -72,3 +72,26 @@ test('closeOnBackdropPress puts a press behind the panel that calls onClose', ()
   assert.equal(closed, 1)
   renderer.act(() => root.unmount())
 })
+
+test('a scrim of its own lies behind a panel that lets its own presses through', () => {
+  const onClose = () => {}
+  const scrimStyle = { backgroundColor: 'red' }
+  for (const closeOnBackdropPress of [false, true]) {
+    const root = mount({ onClose, accessibilityLabel: 'Rename', scrimStyle, closeOnBackdropPress })
+    const [scrim] = root.root.findAll(
+      (node: Tree) =>
+        node.type === 'Pressable' && [node.props.style].flat(Infinity).includes(scrimStyle),
+    ) as Tree[]
+    assert.ok(scrim, 'no scrim')
+    assert.equal(scrim.props.onPress, closeOnBackdropPress ? onClose : undefined)
+    assert.equal(scrim.props.importantForAccessibility, 'no-hide-descendants')
+    const siblings = (panel(root).parent as Tree).children as Tree[]
+    assert.ok(siblings.indexOf(scrim.parent as Tree) < siblings.indexOf(panel(root)))
+    // A panel that fills the screen would otherwise have every press.
+    assert.equal(panel(root).props.pointerEvents, 'box-none')
+    renderer.act(() => root.unmount())
+  }
+  const plain = mount({ onClose, accessibilityLabel: 'Rename', closeOnBackdropPress: true })
+  assert.equal(panel(plain).props.pointerEvents, undefined, 'its padding is not the backdrop')
+  renderer.act(() => plain.unmount())
+})

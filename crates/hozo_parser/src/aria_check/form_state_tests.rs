@@ -136,6 +136,8 @@ fn a_details_matches_open_and_its_own_details_content() {
     assert!(!cannot("Details", "open:bg-blue-500"));
     assert!(!cannot("Details", "details-content:p-4"));
     assert!(!cannot("Details", "open:details-content:p-4"));
+    assert!(!cannot("Dialog", "open:flex"));
+    assert!(cannot("Dialog", "details-content:p-4"));
     assert!(cannot("View", "open:bg-blue-500"));
     assert!(cannot("View", "details-content:p-4"));
     assert!(cannot("View", "md:details-content:p-4"));
