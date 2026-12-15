@@ -1039,6 +1039,9 @@ importers:
 
   packages/charts:
     dependencies:
+      '@hozo/engine':
+        specifier: workspace:^
+        version: link:../engine
       '@hozo/semantics':
         specifier: workspace:^
         version: link:../semantics
