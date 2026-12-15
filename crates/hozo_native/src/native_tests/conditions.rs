@@ -3103,6 +3103,33 @@ fn focus_within_change_wraps_the_children_and_makes_them_report() {
 }
 
 #[test]
+fn inert_becomes_the_props_that_stop_touch_and_hide_the_subtree() {
+    // #2783: React Native has no `inert`, so the prop on its own did nothing.
+    let jsx = |element: &str| {
+        let source =
+            format!("import {{ Section, View }} from '@hozo/core'\nconst el = {element}\n");
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default()).jsx
+    };
+    let props = "{ pointerEvents: 'none', accessibilityElementsHidden: true, \
+                 importantForAccessibility: 'no-hide-descendants' }";
+    let out = jsx("<View inert testID=\"a\" />");
+    assert!(out.contains(&format!(" {{...{props}}}")), "{out}");
+    assert!(!out.contains("inert"), "{out}");
+    let out = jsx("<Section inert={!open} />");
+    assert!(
+        out.contains(&format!(" {{...((!open) ? {props} : undefined)}}")),
+        "{out}"
+    );
+    assert!(!out.contains("inert"), "{out}");
+    // An inert box stays inert whatever the author's own props or spread say.
+    let out = jsx("<View inert={a} pointerEvents=\"box-none\" {...rest} />");
+    let at = |text: &str| out.find(text).unwrap_or_else(|| panic!("{text}: {out}"));
+    assert!(at("box-none") < at("'none'"), "{out}");
+    assert!(at("...rest") < at("'none'"), "{out}");
+}
+
+#[test]
 fn focus_within_change_on_a_control_is_left_to_the_control() {
     // A control is focused itself and has `onFocus`; only a box asks
     // whether focus is somewhere inside.

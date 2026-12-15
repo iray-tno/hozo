@@ -68,12 +68,12 @@
         {
           "backend": "web",
           "severity": "warning",
-          "message": "This is hidden from assistive technology and still reachable by keyboard. `aria-hidden` takes the subtree out of the accessibility tree and leaves it in the tab order, so someone tabbing lands on a control a screen reader has been told is not there. Hide it from both -- `display: none`, or `hidden`, or `tabIndex={-1}` on what can be focused -- or from neither."
+          "message": "This is hidden from assistive technology and still reachable by keyboard. `aria-hidden` takes the subtree out of the accessibility tree and leaves it in the tab order, so someone tabbing lands on a control a screen reader has been told is not there. Hide it from both -- `display: none`, `hidden` or `inert`, or `tabIndex={-1}` on what can be focused -- or from neither."
         },
         {
           "backend": "native",
           "severity": "warning",
-          "message": "This is hidden from assistive technology and still reachable by keyboard. `aria-hidden` takes the subtree out of the accessibility tree and leaves it in the tab order, so someone tabbing lands on a control a screen reader has been told is not there. Hide it from both -- `display: none`, or `hidden`, or `tabIndex={-1}` on what can be focused -- or from neither."
+          "message": "This is hidden from assistive technology and still reachable by keyboard. `aria-hidden` takes the subtree out of the accessibility tree and leaves it in the tab order, so someone tabbing lands on a control a screen reader has been told is not there. Hide it from both -- `display: none`, `hidden` or `inert`, or `tabIndex={-1}` on what can be focused -- or from neither."
         }
       ]
     },

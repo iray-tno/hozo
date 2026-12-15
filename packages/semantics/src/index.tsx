@@ -29,6 +29,11 @@ export interface SemanticsUniversalProps extends HozoDataProps {
    * nothing (#2686). `View`'s prop, on every container.
    */
   onFocusWithinChange?: (focused: boolean) => void
+  /**
+   * Out of reach: no press, no focus and no screen reader enters the subtree,
+   * and it stays on the page (#2783). `View`'s prop, on every container.
+   */
+  inert?: boolean
 }
 
 export interface TimeProps extends SemanticsUniversalProps {
@@ -46,6 +51,7 @@ function domProps(props: Omit<SemanticsUniversalProps, 'style' | 'className' | '
     'aria-label': props['aria-label'] ?? props.accessibilityLabel,
     'aria-description': props.accessibilityHint,
     'aria-hidden': props['aria-hidden'],
+    inert: props.inert,
     ...hozoFocusWithinDomProps(props.onFocusWithinChange),
     ...hozoDataProps(props),
   }

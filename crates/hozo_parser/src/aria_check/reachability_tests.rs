@@ -53,6 +53,19 @@ fn hidden_with_nothing_focusable_under_it_is_not() {
 }
 
 #[test]
+fn hidden_and_inert_is_out_of_both() {
+    // #2783: `inert` is the half `aria-hidden` leaves undone.
+    assert!(!codes(
+            r#"<View aria-hidden="true" inert><Pressable accessibilityRole="button" onPress={go}>Tap</Pressable></View>"#
+        )
+        .contains(&DiagnosticCode::A11yHiddenButFocusable));
+    assert!(codes(
+            r#"<View aria-hidden="true" inert={false}><Pressable accessibilityRole="button" onPress={go}>Tap</Pressable></View>"#
+        )
+        .contains(&DiagnosticCode::A11yHiddenButFocusable));
+}
+
+#[test]
 fn a_positive_tab_index_is_reported_and_zero_is_not() {
     assert!(codes(
         r#"<Pressable accessibilityRole="button" tabIndex={3} onPress={go}>x</Pressable>"#

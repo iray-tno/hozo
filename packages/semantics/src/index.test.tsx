@@ -275,3 +275,8 @@ test('a container hears focus enter and leave it, not move inside it (#2686)', (
   assert.deepEqual(heard, [true, false])
   assert.doesNotMatch(renderToStaticMarkup(element), /focuswithin/i)
 })
+
+test('a container can be inert (#2783)', () => {
+  assert.match(renderToStaticMarkup(<Section inert>a</Section>), /<section[^>]* inert=""/)
+  assert.doesNotMatch(renderToStaticMarkup(<Section inert={false}>a</Section>), /inert/)
+})

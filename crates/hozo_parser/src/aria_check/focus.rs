@@ -38,7 +38,8 @@ pub(super) fn check_hidden_focusable(node: &Node, diagnostics: &mut Vec<Diagnost
     let hidden = literal(node, "aria-hidden") == Some("true")
         || literal(node, "accessibilityElementsHidden") == Some("true")
         || literal(node, "importantForAccessibility") == Some("no-hide-descendants");
-    if !hidden {
+    // `inert` takes focus away from the subtree as well (#2783).
+    if !hidden || literal(node, "inert") == Some("true") {
         return;
     }
     if !focusable_within(node) {
@@ -50,8 +51,8 @@ pub(super) fn check_hidden_focusable(node: &Node, diagnostics: &mut Vec<Diagnost
         message: "This is hidden from assistive technology and still reachable by keyboard. \
                   `aria-hidden` takes the subtree out of the accessibility tree and leaves it \
                   in the tab order, so someone tabbing lands on a control a screen reader has \
-                  been told is not there. Hide it from both -- `display: none`, or `hidden`, \
-                  or `tabIndex={-1}` on what can be focused -- or from neither."
+                  been told is not there. Hide it from both -- `display: none`, `hidden` \
+                  or `inert`, or `tabIndex={-1}` on what can be focused -- or from neither."
             .to_string(),
         span: node.span,
     });
