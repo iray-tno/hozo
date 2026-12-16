@@ -204,6 +204,39 @@ test('--ui installs @hozo/ui and imports its theme; pnpm gets pnpm add', async (
   )
 })
 
+test('a project that already has @hozo/ui gets its theme without --ui', async (t) => {
+  const manifest = JSON.parse(read(starter(t, 'vite'), 'package.json'))
+  manifest.dependencies['@hozo/ui'] = `^${version}`
+  const files = { 'package.json': JSON.stringify(manifest) }
+  const themed = '@import "tailwindcss";\n@import "@hozo/ui/theme.css";\n'
+
+  const created = starter(t, 'vite', files)
+  commit(created)
+  const npm = packageManager(created)
+  assert.equal((await init(created, ['--write'], npm)).exit, 0)
+  assert.equal(npm.commands[0], `npm install @hozo/core@${version}`)
+  assert.equal(read(created, 'src/theme.css'), `${themed}\n@theme {\n}\n`)
+
+  // A stylesheet the project already has is edited, once.
+  const edited = starter(t, 'vite', { ...files, 'src/index.css': '@import "tailwindcss";\n' })
+  commit(edited)
+  await init(edited, ['--write'], packageManager(edited))
+  assert.equal(read(edited, 'src/index.css'), themed)
+  await init(edited, ['--write', '--force'], packageManager(edited))
+  assert.equal(read(edited, 'src/index.css'), themed)
+
+  // A copy that `hozo add` made is the theme: importing both would undo its edits.
+  const entry = '@import "tailwindcss";\n@import "./ui/theme.css";\n'
+  const copied = starter(t, 'vite', {
+    ...files,
+    'src/index.css': entry,
+    'src/ui/theme.css': '/* hozo add: @hozo/ui@0.9.0 src/theme.css sha256:0 */\n',
+  })
+  commit(copied)
+  await init(copied, ['--write'], packageManager(copied))
+  assert.equal(read(copied, 'src/index.css'), entry)
+})
+
 test('a setup error square reports after the edits exits 1', async (t) => {
   const root = starter(t, 'vite')
   commit(root)
