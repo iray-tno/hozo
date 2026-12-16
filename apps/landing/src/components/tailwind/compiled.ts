@@ -146,9 +146,13 @@ export function nativeGaps(expected: { refused: number; noOp: number }): NativeG
     const [native] = compileNative(
       `import { ${element} } from '@hozo/core'\nexport function C() {\n  return <${element} className="${className}">x</${element}>\n}\n`,
     )
-    const error = native?.diagnostics.find((d) => d.severity === 'error')
-    return error
-      ? { className, verdict: 'refused', message: error.message }
+    // By code, as the conformance report counts: a transition is named in a
+    // warning, because only the movement is lost.
+    const named = native?.diagnostics.find(
+      (d) => d.code === 'WEB_ONLY_PROPERTY_ON_NATIVE' || d.code === 'NOT_WIRED_ON_NATIVE',
+    )
+    return named
+      ? { className, verdict: 'refused', message: named.message }
       : {
           className,
           verdict: 'no-op',

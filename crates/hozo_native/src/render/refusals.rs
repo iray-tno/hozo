@@ -102,6 +102,7 @@ pub(super) fn report_refused(
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Option<NativeBackdropFilter> {
     let mut backdrop_filter = None;
+    let mut transition_said = false;
 
     for declaration in style {
         if is_viewport_sized(&declaration.property)
@@ -320,13 +321,46 @@ pub(super) fn report_refused(
             diagnostics.push(unwired_variant(node, &reason, Severity::Error));
             continue;
         }
+        // What changes ends up looking the same, only without the movement,
+        // so it does not stop the build. One utility is three declarations
+        // of it, which is one thing to say.
+        if matches!(
+            declaration.property,
+            StyleProperty::TransitionProperty(_)
+                | StyleProperty::TransitionDuration(..)
+                | StyleProperty::TransitionDelay(..)
+                | StyleProperty::TransitionTimingFunction(..)
+        ) {
+            // `transition-none` asks for what happens anyway.
+            let asks_for_none = matches!(
+                &declaration.property,
+                StyleProperty::TransitionProperty(name) if name == "none"
+            );
+            if asks_for_none {
+                continue;
+            }
+            if let Some(reason) = crate::style::refusal(&declaration.property, theme) {
+                if !std::mem::replace(&mut transition_said, true) {
+                    diagnostics.push(Diagnostic {
+                        code: DiagnosticCode::WebOnlyPropertyOnNative,
+                        severity: Severity::Warning,
+                        message: format!(
+                            "{reason}, and Hozo has nothing to animate on this element, so a \
+                             change shows at once here; on Web it animates as written."
+                        ),
+                        span: node.span,
+                    });
+                }
+            }
+            continue;
+        }
         // Refused rather than dropped: silently ignoring a `block`/`grid`
         // would leave a layout that looks right on Web and is wrong on
         // device with nothing pointing at the cause. When guarded by a
         // `supports-[...]:` query that statically evaluates to false on
         // Native (e.g. `supports-[display:grid]:grid`), downgrade to a
         // warning so cross-platform progressive enhancement builds cleanly.
-        if let Some(reason) = declaration.property.unsupported_on_native_with_theme(theme) {
+        if let Some(reason) = crate::style::refusal(&declaration.property, theme) {
             let severity = if crate::conditions::supports::statically_false(&declaration.condition)
             {
                 Severity::Warning

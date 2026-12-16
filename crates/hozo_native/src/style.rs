@@ -46,6 +46,45 @@ use hozo_ir::{
     TextTransform, Theme, TransformFunction,
 };
 
+/// A cursor shape, named or written out (`cursor-[url(hand.cur),grab]`).
+fn is_cursor(prop: &StyleProperty) -> bool {
+    match prop {
+        StyleProperty::Cursor(_) => true,
+        StyleProperty::Arbitrary(name, value) => name == "cursor" && is_cursor_value(value),
+        _ => false,
+    }
+}
+
+/// Whether `value` is a cursor CSS has: images end in a keyword. A typo is
+/// still refused, so `cursor-[10px]` does not pass for a harmless shape. The
+/// keywords are Tailwind's own `cursor-*` names.
+fn is_cursor_value(value: &str) -> bool {
+    let keyword = value.rsplit(',').next().unwrap_or(value).trim();
+    value.contains("var(")
+        || (keyword.bytes().all(|b| b.is_ascii_lowercase() || b == b'-')
+            && hozo_parser::resolve_class_name(&format!("cursor-{keyword}")).is_some_and(
+                |utility| {
+                    utility
+                        .groups
+                        .iter()
+                        .flat_map(|(_, properties)| properties)
+                        .any(|property| matches!(property, StyleProperty::Cursor(_)))
+                },
+            ))
+}
+
+/// Why React Native cannot hold `prop`, for a report that someone should act
+/// on. A cursor shape is not one: it means nothing to a finger, and
+/// `property_and_value` falls back to the platform's own cursor.
+/// `unsupported_on_native` still answers for it, so a `firstThatWorks` prefers
+/// a shape the platform has.
+pub(crate) fn refusal(prop: &StyleProperty, theme: &Theme) -> Option<String> {
+    if is_cursor(prop) {
+        return None;
+    }
+    prop.unsupported_on_native_with_theme(theme)
+}
+
 /// Maps one `StyleProperty` to one or more `(rn-style-key, value)` pairs
 /// (plural because e.g. `FlexShorthand::Auto` has no single-number RN
 /// equivalent and must expand to two keys).
@@ -59,6 +98,7 @@ pub fn property_and_value<'a>(prop: &'a StyleProperty, theme: &Theme) -> Vec<(&'
                     && candidate.not_wired_on_native().is_none()
             })
             .map_or_else(Vec::new, |candidate| property_and_value(candidate, theme)),
+        StyleProperty::Arbitrary(..) if is_cursor(prop) => vec![("cursor", js_string("auto"))],
         // Refused by `unsupported_on_native`, so this is only reached if
         // something bypassed it. Emitting nothing is the safe end of
         // that: a CSS property name means nothing to React Native, and
@@ -225,17 +265,18 @@ pub fn property_and_value<'a>(prop: &'a StyleProperty, theme: &Theme) -> Vec<(&'
         | StyleProperty::BorderSpacingY(_) => Vec::new(),
         // RN's zIndex is a number; `auto` is refused upstream.
         StyleProperty::ZIndex(z) => z.map_or_else(Vec::new, |z| vec![("zIndex", z.to_string())]),
-        // RN's `cursor` takes `auto` and `pointer`; every other keyword is
-        // refused upstream by `unsupported_on_native`, so anything reaching
-        // here is one of the two.
-        // Only the two RN has; the rest are refused upstream, and emitting
-        // them anyway would put a value in the StyleSheet that RN's own
-        // types reject -- which is the convention every other refused
-        // value here already follows.
-        StyleProperty::Cursor(keyword) => match keyword.as_str() {
-            "auto" | "pointer" => vec![("cursor", js_string(keyword))],
-            _ => Vec::new(),
-        },
+        // RN's `cursor` takes `auto` and `pointer`. Any other shape is the
+        // platform's own here: writing nothing would leave a `cursor-pointer`
+        // it was meant to replace, so `disabled:cursor-not-allowed` would
+        // still show the pointer that says "press me".
+        StyleProperty::Cursor(keyword) => {
+            let shape = if keyword == "pointer" {
+                keyword
+            } else {
+                "auto"
+            };
+            vec![("cursor", js_string(shape))]
+        }
         // RN has `mixBlendMode` and takes the same keywords;
         // `background-blend-mode` is refused upstream.
         // Only the three React Native has; the rest are refused upstream by

@@ -412,7 +412,8 @@ fn remaining_zero_cost_arbitrary_values_lower_on_native() {
         "flex-[nonsense]",
         "opacity-[nonsense]",
         "align-[baseline]",
-        "cursor-[grab]",
+        "cursor-[nonsense]",
+        "cursor-[10px]",
         "ring-offset-[nonsense]",
         "[color:var(--x)]",
     ] {
@@ -651,5 +652,55 @@ fn flex_fractions_and_arbitrary_basis_expand_to_rn_longhands() {
             "{class_name}: {}",
             out.styles
         );
+    }
+}
+
+/// A finger has no cursor, so another shape is neither an error nor a warning
+/// on Native. It still replaces a `cursor-pointer`, which would go on saying
+/// "press me" where there is a trackpad.
+#[test]
+fn a_cursor_shape_falls_back_and_no_transition_is_no_loss() {
+    for (classes, expected) in [
+        ("cursor-grab", "cursor: 'auto'"),
+        ("cursor-[grab]", "cursor: 'auto'"),
+        ("cursor-[url(hand.cur),grab]", "cursor: 'auto'"),
+        ("cursor-pointer md:cursor-not-allowed", "cursor: 'auto'"),
+        ("cursor-pointer", "cursor: 'pointer'"),
+        ("opacity-50 motion-reduce:transition-none", "opacity: 0.5"),
+    ] {
+        let source = format!(
+            "import {{ View }} from '@hozo/core'\nconst el = <View className=\"{classes}\" />\n"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let out = crate::lower(&parsed.roots[0].node, &source, &Theme::default());
+        assert!(
+            out.diagnostics.is_empty(),
+            "{classes}: {:?}",
+            out.diagnostics
+        );
+        assert!(out.styles.contains(expected), "{classes}: {}", out.styles);
+    }
+}
+
+/// Where a transition has nothing to animate the end state is still right, so
+/// the build goes on, and one utility is said once. A layout that would be
+/// wrong still stops it.
+#[test]
+fn a_transition_with_nothing_to_animate_is_one_warning() {
+    for (classes, severity) in [
+        ("transition-colors", hozo_ir::Severity::Warning),
+        (
+            "transition-colors duration-200 ease-in",
+            hozo_ir::Severity::Warning,
+        ),
+        ("float-left", hozo_ir::Severity::Error),
+    ] {
+        let source = format!(
+            "import {{ View }} from '@hozo/core'\nconst el = <View className=\"{classes}\" />\n"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let out = crate::lower(&parsed.roots[0].node, &source, &Theme::default());
+        assert_eq!(out.diagnostics.len(), 1, "{classes}: {:?}", out.diagnostics);
+        assert_eq!(out.diagnostics[0].severity, severity, "{classes}");
     }
 }
