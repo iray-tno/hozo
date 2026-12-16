@@ -1,5 +1,42 @@
 # Hozo changelog
 
+## 0.9.0
+
+Hozo 0.9.0 lets you take part of a page out of reach with `inert`, fades a `Dialog`'s scrim with its panel, and slides `SortableList` rows when your app reorders them. On React Native it draws text it used to lose, follows dark mode in more places, and no longer stops a build for a class that does no harm. Public npm packages and Rust library crates still release together.
+
+### Upgrading from 0.8
+
+- **On Native, some classes that were dropped without a word now give a warning.** The compiler reports what it cannot draw in a pattern's other class props, such as `scrimClassName` and `itemClassName`. These are warnings, so a build that passed still passes.
+- **On Native, some errors are gone.** A cursor shape React Native lacks, such as `cursor-not-allowed`, becomes `cursor: 'auto'` with no report. A `transition-*` with nothing to animate is one warning. A layout that would come out wrong is still an error.
+- **On Android with React Native 0.89, a cell of a `WindowedTable` or a `scrollable` `Table` no longer has its column's name in its own name.** TalkBack says the column itself there. Check tests that look for the longer name.
+
+### Components
+
+- `View` and the semantic containers take `inert`, for something that stays on the page but must not be reached, such as a closed drawer. On Native, touch and screen readers skip it, but a hardware keyboard can still focus a control inside.
+- `Dialog` in `@hozo/patterns` takes `scrimClassName`, a scrim that can fade out with the panel. `closeOnBackdropPress` takes a press on it, so it also works for a dialog that fills the window. The `Dialog` in `@hozo/ui` already has its own scrim and does not take this prop.
+- `SortableList` slides its rows when the app changes the order itself, such as an undo or a "Sort" button. Reduced motion turns it off. `ordered` renders `<ol>` on the Web.
+- `Icon` takes a `viewBox`, for icons not drawn on a 24-unit grid.
+- Disabled `Button`, `Input` and `Combobox` in `@hozo/ui` show the "not allowed" cursor on the Web.
+
+### React Native
+
+- A value written between strings is drawn again. `<Pressable>Pressed {count} times</Pressable>` lost the number and split the line in two.
+- A class resolved at run time follows dark mode when its theme token has a `--dark` value. Before, A2UI's text was close to unreadable on a dark card.
+- A chart's axis text and lines take the surrounding text colour, as on the Web. They were always black.
+- `leading-*` and `tracking-*` beside a `text-*` size now work in a pattern's other class props, as they do in `className`.
+
+### Android with React Native 0.89
+
+- TalkBack says how long a `FlatList` is and where each row sits. With `numColumns` it says the length only.
+- TalkBack says the shape of a `WindowedTable` and a `scrollable` `Table`, then the row and the column as either changes. Rows of a table inside a `FlatList` are no longer counted as items of that list.
+- On Android 13 or later, `[line-break:strict]` and `[word-break:auto-phrase]` on a `Text` decide where Japanese lines break. iOS has no such control.
+
+### Tools
+
+- `next build` no longer stops on type errors in a new `create-next-app` project that uses `withHozo` or `@hozo/a2ui/catalog`.
+- Editing the theme while the Vite dev server runs now restyles `@hozo/ui` and other packages that ship their source, without a restart.
+- The experimental owner preflight in `@hozo/metro` accepts Metro 0.88, which React Native 0.89 uses.
+
 ## 0.8.0
 
 Hozo 0.8.0 adds three packages: `@hozo/a2ui` draws an agent's A2UI messages with your components, `@hozo/maps` draws MapLibre maps on Web and Native, and `@hozo/nitro-ui` is a first experiment with NitroUI. It also adds lists the user can reorder by dragging, and many of the components that `@hozo/ui` was missing. Public npm packages and Rust library crates still release together.
