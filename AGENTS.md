@@ -115,10 +115,15 @@ red. Follow it, as below.
 
 Use a draft only when the content itself is not ready to merge: a diagnostic
 whose result decides what it should contain, goldens or fixtures that arrive
-in a later commit, or anything waiting on a measurement or on the person's
-decision. Say in the body what it waits for, and mark it ready in the same
-step as the change that makes it ready. The PR list, not a chat message, is
-where whoever merges sees whether a PR can go in.
+in a later commit, or anything waiting on a measurement or on a decision by
+someone who is not reviewing it. Say in the body what it waits for, and mark
+it ready in the same step as the change that makes it ready. The PR list, not
+a chat message, is where whoever merges sees whether a PR can go in.
+
+**A decision that is the reviewer's to make is not a reason for a draft**:
+review is where they make it. Open it ready with the choice you recommend
+already in place, and put the question first in the body, with what merging it
+as it stands would decide.
 
 ### After it is open
 
