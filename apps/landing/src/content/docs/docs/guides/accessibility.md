@@ -30,6 +30,17 @@ about that. React Native has no `inert`, so the compiler writes the props that
 stop touch and hide the subtree from TalkBack and VoiceOver; a hardware
 keyboard can still focus a control inside.
 
+Give a `ScrollView` a name when its content has nothing to focus, such as a
+row of cards. A keyboard or TalkBack user lands on the scroll area itself,
+and TalkBack on React Native 0.89 says nothing there without one:
+
+```tsx
+<ScrollView horizontal role="region" accessibilityLabel="Sample cards">
+```
+
+On 0.87, TalkBack read the text inside instead. The `role` lets the Web
+carry the name too.
+
 `@hozo/behaviors` carries the headless primitives that need real runtime behaviour — focus
 management, keyboard handling, floating positioning, and hover delay groups.
 `@hozo/patterns` builds stateful widgets on them with the WAI-ARIA keyboard

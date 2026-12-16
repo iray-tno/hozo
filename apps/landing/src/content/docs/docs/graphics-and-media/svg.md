@@ -22,7 +22,7 @@ export function Mark() {
 
 On the Web, the compiler lowers the `Svg` namespace directly to intrinsic HTML SVG elements (`<svg>`, `<circle>`, `<path>`, and so on) with zero runtime wrapper. On React Native, lowering imports the matching components from `@hozo/svg`. Ordinary SVG uses `react-native-svg`; extended filter graphs can use an optional Skia renderer.
 
-Install `react-native-svg` (`15.9.0` or newer) only in projects that render SVG on React Native:
+Install `react-native-svg` (`15.9.0` or newer) only in projects that render SVG on React Native. On React Native 0.89, Android needs `15.16.1` or newer to build:
 
 ```sh
 pnpm add @hozo/svg
