@@ -4,38 +4,65 @@ use crate::*;
 
 use super::wrap::is_text_primitive;
 
-/// React Native expresses text truncation as props on `Text` --
-/// `numberOfLines` and `ellipsizeMode` -- where CSS uses `white-space` and
-/// `text-overflow`. The mapping is from the *combination* of declarations
-/// to one prop pair, not property-by-property, which is why it lives here
-/// rather than in `style::property_and_value`.
-///
-/// `None` means this node can't absorb them (nothing asked for truncation,
-/// or it isn't a `Text`), and the caller refuses them instead.
+/// The value `property` ends up with on a text element, set unconditionally:
+/// these become props, and a prop has one value, so a variant cannot switch
+/// it. The last one written wins, as in CSS, whatever it says -- a later
+/// `break-normal` undoes an earlier `break-keep`.
+fn last_line_breaking(
+    node: &Node,
+    declarations: &[StyleDeclaration],
+    property: &str,
+) -> Option<String> {
+    if !is_text_primitive(node.primitive) {
+        return None;
+    }
+    declarations
+        .iter()
+        .rev()
+        .filter(|declaration| declaration.condition == hozo_ir::Condition::Always)
+        .filter_map(|declaration| line_breaking(&declaration.property))
+        .find_map(|(name, value)| (name == property).then_some(value))
+}
+
 /// Android's `textBreakStrategy` for `text-balance` (`balanced`) or
-/// `text-pretty` (`highQuality`), on a text element and unconditionally --
-/// a prop has one value, so a variant cannot switch it. The last one written
-/// wins, as in CSS.
+/// `text-pretty` (`highQuality`).
 pub(crate) fn text_break_strategy(
     node: &Node,
     declarations: &[StyleDeclaration],
 ) -> Option<&'static str> {
-    if !is_text_primitive(node.primitive) {
-        return None;
+    match last_line_breaking(node, declarations, "text-wrap")?.as_str() {
+        "balance" => Some("balanced"),
+        "pretty" => Some("highQuality"),
+        _ => None,
     }
-    declarations.iter().rev().find_map(|declaration| {
-        if declaration.condition != hozo_ir::Condition::Always {
-            return None;
-        }
-        match line_breaking(&declaration.property) {
-            Some((name, value)) if name == "text-wrap" => match value.as_str() {
-                "balance" => Some("balanced"),
-                "pretty" => Some("highQuality"),
-                _ => None,
-            },
-            _ => None,
-        }
-    })
+}
+
+/// React Native 0.89's `lineBreak` and `wordBreak`, which take CSS's own
+/// values for `line-break` and for `word-break: auto-phrase`.
+///
+/// Android only, and from Android 13. Below 0.89 the props are not among
+/// those `Text` sends to the platform, so they are dropped there and need no
+/// version check.
+pub(crate) fn line_break_props(
+    node: &Node,
+    declarations: &[StyleDeclaration],
+) -> Vec<(&'static str, &'static str)> {
+    let line_break = match last_line_breaking(node, declarations, "line-break").as_deref() {
+        Some("auto") => Some("auto"),
+        Some("loose") => Some("loose"),
+        Some("normal") => Some("normal"),
+        Some("strict") => Some("strict"),
+        _ => None,
+    };
+    let word_break = match last_line_breaking(node, declarations, "word-break").as_deref() {
+        Some("auto-phrase") => Some("auto-phrase"),
+        _ => None,
+    };
+    line_break
+        .map(|value| ("lineBreak", value))
+        .into_iter()
+        .chain(word_break.map(|value| ("wordBreak", value)))
+        .collect()
 }
 
 /// iOS's `lineBreakStrategy` for `break-keep`, which React Native exposes
@@ -45,25 +72,12 @@ pub(crate) fn text_break_strategy(
 /// `hangul-word`, which keeps Korean words whole and leaves Chinese and
 /// Japanese breaking between characters as before. So it is lowered for the
 /// half it covers and still reported for the half it does not (`render.rs`).
-/// Android has no such prop; see #813.
+/// Android has no such prop: `wordBreak` there takes `auto-phrase` only.
 pub(crate) fn line_break_strategy_ios(
     node: &Node,
     declarations: &[StyleDeclaration],
 ) -> Option<&'static str> {
-    if !is_text_primitive(node.primitive) {
-        return None;
-    }
-    declarations.iter().rev().find_map(|declaration| {
-        if declaration.condition != hozo_ir::Condition::Always {
-            return None;
-        }
-        match line_breaking(&declaration.property) {
-            Some((name, value)) if name == "word-break" && value == "keep-all" => {
-                Some("hangul-word")
-            }
-            _ => None,
-        }
-    })
+    (last_line_breaking(node, declarations, "word-break")? == "keep-all").then_some("hangul-word")
 }
 
 /// The property and value of a declaration about where text breaks into
@@ -103,6 +117,14 @@ pub(crate) fn line_breaking(property: &StyleProperty) -> Option<(String, String)
     }
 }
 
+/// React Native expresses text truncation as props on `Text` --
+/// `numberOfLines` and `ellipsizeMode` -- where CSS uses `white-space` and
+/// `text-overflow`. The mapping is from the *combination* of declarations
+/// to one prop pair, not property-by-property, which is why it lives here
+/// rather than in `style::property_and_value`.
+///
+/// `None` means this node can't absorb them (nothing asked for truncation,
+/// or it isn't a `Text`), and the caller refuses them instead.
 pub(crate) fn truncation_props(
     node: &Node,
     declarations: &[StyleDeclaration],

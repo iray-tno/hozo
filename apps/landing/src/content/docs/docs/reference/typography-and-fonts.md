@@ -54,6 +54,20 @@ React Native's `Text` breaks at every newline and keeps runs of spaces; a browse
 
 With neither, a newline in a string breaks on Native and becomes a space on the Web.
 
+## Where Japanese lines break
+
+Closing punctuation such as `。` and `」` stays off the start of a line on every platform without any class. Two classes on a `Text` ask for more:
+
+```tsx
+<Text className="[line-break:strict]">コンピューターセッション</Text>
+<Text className="[word-break:auto-phrase]">今日はとても良い天気なので</Text>
+```
+
+- **`[line-break:strict]`** also keeps small kana and `ー` off the start of a line. `loose` and `normal` work too.
+- **`[word-break:auto-phrase]`** breaks between phrases: 今日は / とても良い / 天気なので.
+
+On the Web both are the CSS they name. On Android they need React Native 0.89 and Android 13, and breaking by phrase also needs the device or app language to be Japanese. iOS has neither, so it keeps its own rules. The compiler warns about this rather than stopping the build. A variant such as `md:` cannot switch them on React Native.
+
 ## Links in a sentence
 
 A `Link` inside text on React Native is a nested `Text` with the link role, not a pressable box: it wraps with the line, and TalkBack and VoiceOver list it among the text's links. A nested `Text` has no hover or focus, so state classes such as `active:` read at rest there ([decision 016](https://github.com/iray-tno/hozo/blob/main/docs/decisions/016-breaks-and-links-inside-text.md)).

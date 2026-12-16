@@ -63,6 +63,7 @@ pub(super) struct Lowered {
     pub(super) truncation: bool,
     pub(super) text_break: bool,
     pub(super) ios_line_break: bool,
+    pub(super) line_break: bool,
     pub(super) keyframes: bool,
     pub(super) self_measured: bool,
     pub(super) parent_measured: bool,
@@ -197,8 +198,8 @@ pub(super) fn report_refused(
             continue;
         }
         // How text breaks into lines. The Web has five properties for it and
-        // React Native one Android prop, so most of these have nothing to
-        // become here. That is a difference in where lines fall, not a layout
+        // React Native a prop for a few of their values, on one platform
+        // each, so most of these have nothing to become here. That is a difference in where lines fall, not a layout
         // that is wrong, so it is a warning -- it used to be the Web-only
         // error, which stopped the Native build for a `text-balance` in a
         // component written once for both.
@@ -218,30 +219,57 @@ pub(super) fn report_refused(
                     StyleProperty::Keyword("text-wrap", "wrap") => true,
                     _ => false,
                 };
-                if !lowered && !default {
+                // Undone by a later declaration of the same property, so it
+                // holds on no platform and there is nothing to report.
+                let overridden = declaration.condition == Condition::Always
+                    && style
+                        .iter()
+                        .skip_while(|other| !std::ptr::eq(*other, declaration))
+                        .skip(1)
+                        .filter(|other| other.condition == Condition::Always)
+                        .filter_map(|other| crate::text::line_breaking(&other.property))
+                        .any(|(other, _)| other == name);
+                if !lowered && !default && !overridden {
                     let keep_all_on_text = elsewhere.ios_line_break
                         && name == "word-break"
                         && value == "keep-all"
                         && declaration.condition == Condition::Always;
+                    // Lowered and still said, as `break-keep` is: only some
+                    // Android devices act on it.
+                    let on_android = elsewhere.line_break
+                        && declaration.condition == Condition::Always
+                        && (name == "line-break" || value == "auto-phrase");
+                    // Values React Native has a `Text` prop for, written
+                    // where that prop cannot go.
+                    let has_prop = match name.as_str() {
+                        "text-wrap" => matches!(value.as_str(), "balance" | "pretty"),
+                        "line-break" => {
+                            matches!(value.as_str(), "auto" | "loose" | "normal" | "strict")
+                        }
+                        "word-break" => value == "auto-phrase",
+                        _ => false,
+                    };
                     let reason = if keep_all_on_text {
                         "iOS keeps Korean words whole (`lineBreakStrategyIOS=\"hangul-word\"`, \
                          set here), but still breaks Chinese and Japanese between characters, \
-                         and Android has no control for it -- see \
-                         https://github.com/iray-tno/hozo/issues/813"
-                    } else if name == "text-wrap" && matches!(value.as_str(), "balance" | "pretty")
-                    {
+                         and Android has no control for it"
+                    } else if on_android && value == "auto-phrase" {
+                        "Android breaks by phrase here (`wordBreak`) from Android 13 and React \
+                         Native 0.89, and only when the device's language has phrases to break \
+                         at, as Japanese does. iOS has no control for it"
+                    } else if on_android {
+                        "Android applies it here (`lineBreak`) from Android 13 and React Native \
+                         0.89. iOS has no control for it"
+                    } else if has_prop {
                         if declaration.condition == Condition::Always {
-                            "React Native sets it on the `Text` that holds the words (Android's \
-                             `textBreakStrategy`), and this element is not one"
+                            "React Native sets it on the `Text` that holds the words, and this \
+                             element is not one"
                         } else {
                             "React Native sets it as a `Text` prop, which a variant cannot switch"
                         }
                     } else {
-                        "React Native's `Text` has no control over where lines break beyond \
-                         Android's `textBreakStrategy`, so the platform decides. Its default \
-                         already keeps closing punctuation off the start of a line; strict and \
-                         loose rules, and breaking by phrase, wait on React Native -- see \
-                         https://github.com/iray-tno/hozo/issues/813"
+                        "React Native's `Text` has no prop for it, so the platform decides. Its \
+                         default already keeps closing punctuation off the start of a line"
                     };
                     diagnostics.push(Diagnostic {
                         code: DiagnosticCode::WebOnlyPropertyOnNative,
@@ -251,13 +279,21 @@ pub(super) fn report_refused(
                         // StyleX's Web surface); only the weight changes.
                         message: match declaration.property.unsupported_on_native() {
                             Some(refusal)
-                                if matches!(declaration.property, StyleProperty::WebOnly(..)) =>
+                                if !on_android
+                                    && matches!(
+                                        declaration.property,
+                                        StyleProperty::WebOnly(..)
+                                    ) =>
                             {
                                 format!(
                                     "{refusal}. Lines fall where React Native puts them here; on \
                                      Web it applies as written."
                                 )
                             }
+                            _ if on_android => format!(
+                                "`{name}: {value}`: {reason}. Elsewhere lines fall where React \
+                                 Native puts them; on Web it applies as written."
+                            ),
                             _ => format!(
                                 "`{name}: {value}`: {reason}. Lines fall where React Native puts \
                                  them here; on Web it applies as written."

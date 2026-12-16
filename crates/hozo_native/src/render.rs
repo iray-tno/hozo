@@ -269,6 +269,8 @@ pub(super) fn render_node(
     let text_break = text_break_strategy(node, &effective_own);
     // `break-keep` on iOS: `lineBreakStrategyIOS`, for Korean.
     let ios_line_break = crate::text::line_break_strategy_ios(node, &effective_own);
+    // `line-break` and `word-break: auto-phrase` on Android.
+    let line_break = crate::text::line_break_props(node, &effective_own);
     // Same shape as truncation: a CSS concept React Native keeps on a prop,
     // absorbed before the refusal check so the thing that *does* express it
     // isn't reported as impossible.
@@ -374,6 +376,7 @@ pub(super) fn render_node(
             truncation: truncation.is_some(),
             text_break: text_break.is_some(),
             ios_line_break: ios_line_break.is_some(),
+            line_break: !line_break.is_empty(),
             keyframes: has_keyframes,
             self_measured: can_self_measure,
             parent_measured,
@@ -398,6 +401,7 @@ pub(super) fn render_node(
                 truncation: false,
                 text_break: false,
                 ios_line_break: false,
+                line_break: false,
                 keyframes: false,
                 self_measured: false,
                 parent_measured: false,
@@ -999,6 +1003,7 @@ pub(super) fn render_node(
             field_colors_callback,
             text_break,
             ios_line_break,
+            line_break,
             truncation,
         },
         &mut props_text,
