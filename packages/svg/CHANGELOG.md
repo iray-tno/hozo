@@ -1,5 +1,16 @@
 # @hozo/svg
 
+## 0.9.0
+
+### Minor Changes
+
+- [#2789](https://github.com/iray-tno/hozo/pull/2789) [`76ee81e`](https://github.com/iray-tno/hozo/commit/76ee81e8acbc3ba62d97fdc5c43cdec54280fdba) Thanks [@iray-tno](https://github.com/iray-tno)! - `Icon` takes a `viewBox`, `"0 0 24 24"` by default, on the Web and React Native, for icons drawn on another grid: `<Icon icon={check} viewBox="0 0 16 16" size={16} />`. `strokeWidth` is in its units.
+
+### Patch Changes
+
+- Updated dependencies [[`b1c2644`](https://github.com/iray-tno/hozo/commit/b1c2644b6af5fe7f203fb946f210e2841a2fcdbb), [`e260143`](https://github.com/iray-tno/hozo/commit/e26014372251a07a24190314bd74de028d994fe6), [`7a87d78`](https://github.com/iray-tno/hozo/commit/7a87d78f5ef2b25f343214d42a25a853954f4533)]:
+  - @hozo/engine@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes
