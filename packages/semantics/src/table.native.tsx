@@ -1,3 +1,4 @@
+import { HozoCollectionContext } from '@hozo/engine/generated/native-collection'
 import {
   Children,
   type ComponentRef,
@@ -52,7 +53,9 @@ import {
  * Android has no table role and no table navigation, so a data cell whose
  * content is text is named with its column's header -- "Price, $12" -- and
  * every cell carries `accessibilityCollectionItem`, the row and column
- * TalkBack reads where it has a collection to read them against.
+ * TalkBack reads where it has a collection to read them against. A list
+ * around the table is the wrong one to read them against, so there a cell
+ * leaves them out.
  */
 
 type Element = ReactElement<Record<string, unknown>>
@@ -345,6 +348,7 @@ export function HozoTableCell({
   const table = useContext(TableContext)
   const row = useContext(RowContext)
   const cell = useContext(CellContext) ?? { column: 0, span: 1 }
+  const inCollection = useContext(HozoCollectionContext)
   const key = `${row?.row ?? 0}:${cell.column}`
   const box: Record<string, unknown> = {}
   const text: Record<string, unknown> = {}
@@ -357,6 +361,7 @@ export function HozoTableCell({
   const words = textOf(children)
   const header = isHead(head)
   const columnHeader = table?.headers[cell.column]
+  const heading = header && scope !== 'row'
   const label =
     accessibilityLabel ??
     (!header && words !== undefined && columnHeader ? `${columnHeader}, ${words}` : undefined)
@@ -377,19 +382,24 @@ export function HozoTableCell({
       // Not `accessibilityRole="header"`: TalkBack calls that a heading,
       // and it made row headers headings too (#804). A column header is
       // still read "Price, Heading", from `heading` in its collection item
-      // below, which is Android's own mark for a header cell.
+      // below, which is Android's own mark for a header cell. Inside a list
+      // that counts its items there is no collection item, because TalkBack
+      // would read the cell's row as one of them, "1 of 60". The role is
+      // then the only way to say a column header is one.
       // A View prop on Android that React Native's types do not declare;
       // `BaseViewManager` reads it and `ReactAccessibilityDelegate` turns
       // it into the node's `CollectionItemInfo`.
-      {...({
-        accessibilityCollectionItem: {
-          rowIndex: row?.row ?? 0,
-          rowSpan: 1,
-          columnIndex: cell.column,
-          columnSpan: cell.span,
-          heading: header && scope !== 'row',
-        },
-      } as object)}
+      {...((inCollection
+        ? heading && { accessibilityRole: 'header' }
+        : {
+            accessibilityCollectionItem: {
+              rowIndex: row?.row ?? 0,
+              rowSpan: 1,
+              columnIndex: cell.column,
+              columnSpan: cell.span,
+              heading,
+            },
+          }) as object)}
     >
       {words !== undefined ? <Text style={text}>{children}</Text> : children}
     </View>

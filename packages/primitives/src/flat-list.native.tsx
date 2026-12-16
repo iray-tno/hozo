@@ -1,3 +1,7 @@
+import {
+  HozoCollectionContext,
+  hozoDescribesCollections,
+} from '@hozo/engine/generated/native-collection'
 import { createElement, type ReactElement, type Ref } from 'react'
 import * as ReactNative from 'react-native'
 
@@ -49,43 +53,6 @@ interface AndroidCollectionItem {
   rowSpan: number
   columnSpan: number
   heading: boolean
-}
-
-/**
- * Android only, and that is not a preference.
- *
- * `BaseViewConfig.ios.js` registers neither prop and `React/Views` has no
- * implementation of either, so there is nothing on iOS to send them to.
- * VoiceOver is told how long a React Native list is by nothing at all --
- * which needs either a `UIAccessibilityContainer` shim in native code
- * (#353) or React Native to grow the prop.
- *
- * Read where it is used rather than once at module scope. A module-scope
- * read runs on import, so a `react-native` that does not expose `Platform`
- * -- the conformance stub, until this needed it -- fails to load the file
- * at all rather than answering one question wrongly.
- */
-function isAndroid(): boolean {
-  return ReactNative.Platform?.OS === 'android'
-}
-
-/**
- * Whether this React Native survives being told how long a list is.
- *
- * Up to 0.88, setting `accessibilityCollection` crashes the app (#512).
- * `ReactScrollViewAccessibilityDelegate` walks the content view's children
- * and casts each one's item tag with `as ReadableMap`, so a child without
- * one throws. Such children are always there: `VirtualizedList`'s own
- * windowing spacers, and a header, a footer or an empty component. 0.89.0 is
- * the first release with `as?` there (react/react-native#58660, #525).
- *
- * The version comes from the native side of the app, which is the side that
- * crashes. A build that reports none, or a nightly's `0.0.0`, is taken as
- * unsafe: the cost of being wrong that way is a missing announcement.
- */
-function canDescribeCollection(): boolean {
-  const version = ReactNative.Platform?.constants?.reactNativeVersion
-  return version != null && (version.major > 0 || version.minor >= 89)
 }
 
 /**
@@ -148,6 +115,13 @@ function HozoCollectionCell({
  * announces them. On the Web the answer is `aria-setsize`; here it is
  * `accessibilityCollection`, and neither is something an app should have to
  * write itself when the list already knows.
+ *
+ * Android only, and that is not a preference. `BaseViewConfig.ios.js`
+ * registers neither prop and `React/Views` has no implementation of either,
+ * so there is nothing on iOS to send them to. VoiceOver is told how long a
+ * React Native list is by nothing at all -- which needs either a
+ * `UIAccessibilityContainer` shim in native code (#353) or React Native to
+ * grow the prop.
  */
 export function HozoFlatList<T>(
   props: HozoFlatListProps<T> & { ref?: Ref<ReactNative.FlatList<T>> },
@@ -162,7 +136,7 @@ export function HozoFlatList<T>(
   // renderer may put its own tags there, as a table's cells do.
   const count = data?.length ?? 0
   const collection: AndroidCollection | undefined =
-    isAndroid() && !CellRendererComponent && canDescribeCollection()
+    !CellRendererComponent && hozoDescribesCollections()
       ? { itemCount: count, rowCount: count, columnCount: 1, hierarchical: false }
       : undefined
   // One column whatever `numColumns` is, and then no positions. A cell is a
@@ -171,7 +145,7 @@ export function HozoFlatList<T>(
   // of sixty items, and "30 items" for the list.
   const positions = collection && (numColumns ?? 1) <= 1
 
-  return createElement(
+  const list = createElement(
     ReactNative.FlatList as unknown as never,
     {
       ...rest,
@@ -182,4 +156,9 @@ export function HozoFlatList<T>(
       CellRendererComponent: positions ? HozoCollectionCell : CellRendererComponent,
     } as never,
   )
+  // Around the whole list, so that the header, the footer and the empty
+  // component hear it too: TalkBack counts those against the list as well.
+  return collection
+    ? createElement(HozoCollectionContext.Provider, { value: true }, list)
+    : (list as ReactElement)
 }

@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url)
 const { createElement, cloneElement, Fragment, useEffect } = require('react')
 const renderer = require('react-test-renderer')
 const { WindowedTable } = require('@hozo/patterns')
+const { HozoFlatList } = require('@hozo/primitives/generated/flat-list')
 const stub = require('react-native')
 
 const data = Array.from({ length: 1000 }, (_, index) => ({
@@ -122,6 +123,32 @@ test('Native leaves cell work to the list and retains exact geometry, labels and
     heading: false,
   })
   assert.equal(cells()[1].props.accessibilityCollectionItem.heading, true)
+
+  // Inside a list that counts its own items, TalkBack would read a row of this
+  // table as one of them, so the cells give no position there.
+  let outer: ReturnType<typeof renderer.create>
+  renderer.act(() => {
+    outer = renderer.create(createElement(HozoFlatList, { data: [1] }, window([0])))
+  })
+  const inside = outer.root.findAll(
+    (node: { type: string; props: Record<string, unknown> }) =>
+      node.type === 'View' && node.props.accessible === true,
+  )
+  assert.deepEqual(
+    inside.map(({ props }: { props: Record<string, unknown> }) => [
+      props.accessibilityCollectionItem,
+      props.accessibilityRole,
+    ]),
+    [
+      [undefined, 'header'],
+      [undefined, 'header'],
+      [undefined, undefined],
+      [undefined, undefined],
+    ],
+  )
+  renderer.act(() => {
+    outer.unmount()
+  })
   assert.equal(
     slice.root.findAll(
       (node: { props: Record<string, unknown> | null }) =>

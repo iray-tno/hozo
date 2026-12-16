@@ -190,3 +190,56 @@ test('uncompiled, the public names are the same table', async () => {
   assert.equal(found[1].props.accessibilityCollectionItem.rowIndex, 1)
   renderer.act(() => root.unmount())
 })
+
+/** `body` with the native side reporting Android and React Native 0.`minor`. */
+function onAndroid(minor: number, body: () => void) {
+  const was = { OS: stub.Platform.OS, constants: stub.Platform.constants }
+  stub.Platform.OS = 'android'
+  stub.Platform.constants = { reactNativeVersion: { major: 0, minor, patch: 0 } }
+  try {
+    body()
+  } finally {
+    Object.assign(stub.Platform, was)
+  }
+}
+
+test('on Android: a table inside a list that counts its items keeps its rows out of that count', () => {
+  // TalkBack reads a cell's row against the nearest collection, which here is
+  // the list: "Coffee, 1 of 60" for the first row of any table in any item.
+  const { HozoFlatList } = require('@hozo/primitives/generated/flat-list')
+  const { C } = loadNativeModule(source(''))
+  const said = (minor: number, inside: unknown, list: Record<string, unknown> = {}) => {
+    let props: Record<string, unknown>[] = []
+    onAndroid(minor, () => {
+      let root: ReturnType<typeof renderer.create>
+      renderer.act(() => {
+        // The stub's list is a host that renders no items, so what would be
+        // in its header or a row is handed over as its children.
+        root = renderer.create(react.createElement(HozoFlatList, { data: [1], ...list }, inside))
+      })
+      props = root.root
+        .findAll((node: Tree) => node.type === 'View' && node.props.accessible === true)
+        .map((node: Tree) => node.props)
+      renderer.act(() => root.unmount())
+    })
+    return props
+  }
+  const table = react.createElement(C, { rows: ROWS })
+  const cells = said(89, table)
+  assert.equal(cells.length, 6)
+  assert.ok(cells.every((cell) => cell.accessibilityCollectionItem === undefined))
+  // With no collection item to say so, the role marks a column header, and
+  // only that: a row header heads its row.
+  assert.deepEqual(
+    cells.map((cell) => cell.accessibilityRole),
+    ['header', 'header', undefined, undefined, undefined, undefined],
+  )
+
+  // Where the list says no length there is nothing to misread a row against,
+  // so a cell is as it is on its own: before 0.89, and with the caller's own
+  // cell renderer.
+  for (const cells of [said(88, table), said(89, table, { CellRendererComponent: () => null })]) {
+    assert.ok(cells.every((cell) => cell.accessibilityCollectionItem !== undefined))
+    assert.ok(cells.every((cell) => cell.accessibilityRole === undefined))
+  }
+})

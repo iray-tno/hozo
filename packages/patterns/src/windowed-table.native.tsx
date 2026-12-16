@@ -1,3 +1,4 @@
+import { HozoCollectionContext } from '@hozo/engine/generated/native-collection'
 import { HozoTextSizeContext } from '@hozo/engine/generated/text-size-context'
 import { HozoFlatList } from '@hozo/primitives/generated/flat-list'
 import { type ComponentProps, type ReactNode, useContext } from 'react'
@@ -40,8 +41,14 @@ function TableCell({
   heading?: boolean
 }) {
   const fontSize = useContext(HozoTextSizeContext)
-  const metadata =
-    Platform.OS === 'android'
+  // Inside a list that counts its own items, TalkBack would read this row as
+  // one of them, so the cell gives no position there.
+  const inCollection = useContext(HozoCollectionContext)
+  const metadata = inCollection
+    ? heading
+      ? { accessibilityRole: 'header' as const }
+      : {}
+    : Platform.OS === 'android'
       ? {
           accessibilityCollectionItem: {
             rowIndex,
