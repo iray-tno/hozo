@@ -1,5 +1,24 @@
 # @hozo/ui
 
+## 0.9.0
+
+### Patch Changes
+
+- [#2798](https://github.com/iray-tno/hozo/pull/2798) [`21c9c46`](https://github.com/iray-tno/hozo/commit/21c9c46b0b1d5aae95d6a7f2c557247b546429ad) Thanks [@iray-tno](https://github.com/iray-tno)! - Classes that cost nothing on React Native no longer stop its build. A cursor
+  shape it lacks (`cursor-not-allowed`, `cursor-grab`) becomes `cursor: 'auto'`
+  with no report, and a `transition-*` with nothing to animate is one warning
+  instead of an error per declaration. A layout that would come out wrong is still
+  an error.
+  
+  `@hozo/ui`'s Button, Input and Combobox show the "not allowed" cursor on the Web
+  when disabled, as the other controls do.
+- Updated dependencies [[`812a88e`](https://github.com/iray-tno/hozo/commit/812a88eaae4db79f8a0e1356eb765593f14847be), [`6535b25`](https://github.com/iray-tno/hozo/commit/6535b253a5b927043d651cedc9b36651c57620ad), [`49d8611`](https://github.com/iray-tno/hozo/commit/49d8611af0b9feaea55e57e1fa69441a90c69789), [`b1c2644`](https://github.com/iray-tno/hozo/commit/b1c2644b6af5fe7f203fb946f210e2841a2fcdbb), [`b433506`](https://github.com/iray-tno/hozo/commit/b433506495f2e8899395f45bbd94b5b277f6f6ef), [`09cf1d5`](https://github.com/iray-tno/hozo/commit/09cf1d5b618b57b636ab308ea292c6981d3e797a), [`e260143`](https://github.com/iray-tno/hozo/commit/e26014372251a07a24190314bd74de028d994fe6), [`d4e13c8`](https://github.com/iray-tno/hozo/commit/d4e13c8691a08555e28e0fcd3949c64e453f85fd), [`7a87d78`](https://github.com/iray-tno/hozo/commit/7a87d78f5ef2b25f343214d42a25a853954f4533), [`784eed3`](https://github.com/iray-tno/hozo/commit/784eed3d11654c697fd37245ea46c1cc24b2dc93)]:
+  - @hozo/patterns@0.9.0
+  - @hozo/primitives@0.9.0
+  - @hozo/core@0.9.0
+  - @hozo/typography@0.9.0
+  - @hozo/form@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes

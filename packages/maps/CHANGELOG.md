@@ -1,5 +1,12 @@
 # @hozo/maps
 
+## 0.9.0
+
+### Patch Changes
+
+- Updated dependencies [[`b1c2644`](https://github.com/iray-tno/hozo/commit/b1c2644b6af5fe7f203fb946f210e2841a2fcdbb), [`e260143`](https://github.com/iray-tno/hozo/commit/e26014372251a07a24190314bd74de028d994fe6), [`7a87d78`](https://github.com/iray-tno/hozo/commit/7a87d78f5ef2b25f343214d42a25a853954f4533)]:
+  - @hozo/engine@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes

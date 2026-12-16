@@ -1,5 +1,38 @@
 # @hozo/patterns
 
+## 0.9.0
+
+### Minor Changes
+
+- [#2795](https://github.com/iray-tno/hozo/pull/2795) [`812a88e`](https://github.com/iray-tno/hozo/commit/812a88eaae4db79f8a0e1356eb765593f14847be) Thanks [@iray-tno](https://github.com/iray-tno)! - `Dialog` takes `scrimClassName`: a scrim drawn as an element inside the dialog
+  instead of `::backdrop`. It carries the dialog's `data-state`, and the dialog
+  waits for its exit, so the scrim can fade out with the panel.
+  `closeOnBackdropPress` takes a press on it, which also makes that prop work for
+  a dialog that fills the window. On React Native it is a layer behind the panel.
+  
+  `@hozo/ui`'s `Dialog` does not take it: that one is the panel itself, with its
+  own scrim.
+  
+  `open:` on a `Dialog` no longer warns that it can never apply.
+
+- [#2793](https://github.com/iray-tno/hozo/pull/2793) [`09cf1d5`](https://github.com/iray-tno/hozo/commit/09cf1d5b618b57b636ab308ea292c6981d3e797a) Thanks [@iray-tno](https://github.com/iray-tno)! - `SortableList` slides its rows when the app changes the order itself, not only
+  when a row is dropped or moved by its handle: an undo, a "Sort" button or a
+  shortcut in a row's own field. Reduced motion turns it off, as it does the other
+  slides.
+  
+  It also takes `ordered`, which renders `<ol>` on the Web, as `List` does.
+
+### Patch Changes
+
+- [#2801](https://github.com/iray-tno/hozo/pull/2801) [`e260143`](https://github.com/iray-tno/hozo/commit/e26014372251a07a24190314bd74de028d994fe6) Thanks [@iray-tno](https://github.com/iray-tno)! - On Android with React Native 0.89 or later, TalkBack no longer counts the rows of a `Table` or `WindowedTable` inside a `FlatList` as items of that list. A cell was read as "Coffee, 1 of 60".
+
+- [#2804](https://github.com/iray-tno/hozo/pull/2804) [`784eed3`](https://github.com/iray-tno/hozo/commit/784eed3d11654c697fd37245ea46c1cc24b2dc93) Thanks [@iray-tno](https://github.com/iray-tno)! - On Android with React Native 0.89 or later, TalkBack says the shape of a `WindowedTable`, "In grid Orders, over a hundred rows, 3 columns", and then the row and the column as either changes, also on a row far past the mounted window. The column's name is no longer part of a cell's own name there, because TalkBack already says it.
+- Updated dependencies [[`6535b25`](https://github.com/iray-tno/hozo/commit/6535b253a5b927043d651cedc9b36651c57620ad), [`b1c2644`](https://github.com/iray-tno/hozo/commit/b1c2644b6af5fe7f203fb946f210e2841a2fcdbb), [`b433506`](https://github.com/iray-tno/hozo/commit/b433506495f2e8899395f45bbd94b5b277f6f6ef), [`e260143`](https://github.com/iray-tno/hozo/commit/e26014372251a07a24190314bd74de028d994fe6), [`7a87d78`](https://github.com/iray-tno/hozo/commit/7a87d78f5ef2b25f343214d42a25a853954f4533)]:
+  - @hozo/primitives@0.9.0
+  - @hozo/engine@0.9.0
+  - @hozo/typography@0.9.0
+  - @hozo/behaviors@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes

@@ -1,5 +1,14 @@
 # @hozo/typography
 
+## 0.9.0
+
+### Patch Changes
+
+- Updated dependencies [[`6535b25`](https://github.com/iray-tno/hozo/commit/6535b253a5b927043d651cedc9b36651c57620ad), [`b1c2644`](https://github.com/iray-tno/hozo/commit/b1c2644b6af5fe7f203fb946f210e2841a2fcdbb), [`b433506`](https://github.com/iray-tno/hozo/commit/b433506495f2e8899395f45bbd94b5b277f6f6ef), [`e260143`](https://github.com/iray-tno/hozo/commit/e26014372251a07a24190314bd74de028d994fe6), [`7a87d78`](https://github.com/iray-tno/hozo/commit/7a87d78f5ef2b25f343214d42a25a853954f4533)]:
+  - @hozo/primitives@0.9.0
+  - @hozo/engine@0.9.0
+  - @hozo/behaviors@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes
