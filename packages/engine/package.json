@@ -97,6 +97,10 @@
       "types": "./dist/generated/interactive.d.ts",
       "default": "./dist/generated/interactive.js"
     },
+    "./generated/native-collection": {
+      "types": "./dist/generated/native-collection.d.ts",
+      "default": "./dist/generated/native-collection.js"
+    },
     "./generated/safe-area": {
       "types": "./dist/generated/safe-area.d.ts",
       "default": "./dist/generated/safe-area.js"

@@ -169,6 +169,10 @@
       "types": "./dist/generated/meter.d.ts",
       "default": "./dist/generated/meter.js"
     },
+    "./generated/native-collection": {
+      "types": "./dist/generated/native-collection.d.ts",
+      "default": "./dist/generated/native-collection.js"
+    },
     "./generated/native-disabled": {
       "types": "./dist/generated/native-disabled.d.ts",
       "default": "./dist/generated/native-disabled.js"

@@ -114,7 +114,7 @@ export function Layout({ children }) {
 - **On Native, `Table` on an Android emulator** (the census walk, #804):
   - **Layout:** every column's cells landed at the same x and width, measured with `measureInWindow` on the device's own layout engine, not the stub the unit tests use.
   - **Speech:** TalkBack read the data cell as "Price, $12".
-  - **Not announced:** row and column numbers. Android sets a table's `CollectionInfo` only inside a ScrollView, through the cast #525 is waiting on.
+  - **Row and column:** said for a `scrollable` table on React Native 0.89 and later. TalkBack says "In grid Orders, 3 rows, 2 columns" on entering it, then the row and the column name as either changes. A table that does not scroll says neither, because only a scroll area can tell Android its shape (#525).
   - **Header cells:** a column header is read as "Price, Heading".
     - That word comes from Android's `CollectionItemInfo.isHeading`, which every column header sets, and is the platform's own mark for a header cell.
     - Header cells also had `accessibilityRole="header"` at first. That made row headers headings as well, so it was removed: a row header is now read as just "Shortbread".

@@ -340,7 +340,7 @@ async function buildNativeCatalogHarness() {
           builder.onResolve(
             {
               filter:
-                /^@hozo\/(?:core|engine)\/generated\/(text-inheritance-protocol|text-size-context|interactive|authored-edges|class-resolver|gap-styles|shadow-slots|spread-styles|transform-slots)$/,
+                /^@hozo\/(?:core|engine)\/generated\/(text-inheritance-protocol|text-size-context|native-collection|interactive|authored-edges|class-resolver|gap-styles|shadow-slots|spread-styles|transform-slots)$/,
             },
             ({ path: specifier }) => ({
               path: filename(`packages/engine/src/generated/${specifier.split('/').at(-1)}.ts`),

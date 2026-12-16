@@ -1,4 +1,8 @@
 import {
+  HozoCollectionContext,
+  hozoDescribesCollections,
+} from '@hozo/engine/generated/native-collection'
+import {
   Children,
   type ComponentRef,
   createContext,
@@ -52,7 +56,17 @@ import {
  * Android has no table role and no table navigation, so a data cell whose
  * content is text is named with its column's header -- "Price, $12" -- and
  * every cell carries `accessibilityCollectionItem`, the row and column
- * TalkBack reads where it has a collection to read them against.
+ * TalkBack reads where it has a collection to read them against. A list
+ * around the table is the wrong one to read them against, so there a cell
+ * leaves them out.
+ *
+ * The right one is the table's own, and only a scroll area can be a
+ * collection: that is where React Native takes `accessibilityCollection`. So
+ * a `scrollable` table is one, from 0.89 up, and TalkBack says "In grid
+ * Orders, 3 rows, 2 columns", then the row and the column as either changes.
+ * It names the column from the header cells itself, so there a data cell is
+ * not named with it as well. A table that does not scroll is not put in a
+ * scroll area to be heard: that would change how it is laid out.
  */
 
 type Element = ReactElement<Record<string, unknown>>
@@ -60,6 +74,8 @@ type Element = ReactElement<Record<string, unknown>>
 interface ColumnInfo {
   widths: readonly number[] | null
   headers: readonly (string | undefined)[]
+  /** How many columns, when the table is a collection of its own. */
+  collection: number | undefined
   measuring: boolean
   report: (key: string, column: number, width: number) => void
 }
@@ -194,11 +210,18 @@ export function HozoTable({
     return natural.map((w) => w * scale)
   }, [available, fills, measuring, natural, scrollable])
 
-  const info: ColumnInfo = { widths, headers, measuring, report }
+  const described = scrollable === true && hozoDescribesCollections()
+  const info: ColumnInfo = {
+    widths,
+    headers,
+    collection: described ? columnCount : undefined,
+    measuring,
+    report,
+  }
   const table = (
     <View
       style={[TABLE, style, measuring ? HIDDEN : null]}
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={described ? undefined : accessibilityLabel}
       testID={testID}
     >
       <TableContext.Provider value={info}>{numbered(children)}</TableContext.Provider>
@@ -210,8 +233,29 @@ export function HozoTable({
       style={OUTER}
     >
       {scrollable ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator>
-          {table}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator
+          // Untyped by React Native, like the cells' half of it below. The
+          // name goes with it, because TalkBack names the collection.
+          {...((described
+            ? {
+                accessibilityLabel,
+                accessibilityCollection: {
+                  itemCount: rows.length * columnCount,
+                  rowCount: rows.length,
+                  columnCount,
+                  hierarchical: false,
+                },
+              }
+            : undefined) as object | undefined)}
+        >
+          {described ? (
+            // For a table inside a cell, which has no collection of its own.
+            <HozoCollectionContext.Provider value={true}>{table}</HozoCollectionContext.Provider>
+          ) : (
+            table
+          )}
         </ScrollView>
       ) : (
         table
@@ -345,6 +389,9 @@ export function HozoTableCell({
   const table = useContext(TableContext)
   const row = useContext(RowContext)
   const cell = useContext(CellContext) ?? { column: 0, span: 1 }
+  const collection = table?.collection
+  // Of something else's, such as a list's.
+  const inCollection = useContext(HozoCollectionContext) && collection === undefined
   const key = `${row?.row ?? 0}:${cell.column}`
   const box: Record<string, unknown> = {}
   const text: Record<string, unknown> = {}
@@ -357,9 +404,12 @@ export function HozoTableCell({
   const words = textOf(children)
   const header = isHead(head)
   const columnHeader = table?.headers[cell.column]
+  const heading = header && scope !== 'row'
   const label =
     accessibilityLabel ??
-    (!header && words !== undefined && columnHeader ? `${columnHeader}, ${words}` : undefined)
+    (!header && words !== undefined && columnHeader && collection === undefined
+      ? `${columnHeader}, ${words}`
+      : undefined)
 
   return (
     <View
@@ -377,19 +427,29 @@ export function HozoTableCell({
       // Not `accessibilityRole="header"`: TalkBack calls that a heading,
       // and it made row headers headings too (#804). A column header is
       // still read "Price, Heading", from `heading` in its collection item
-      // below, which is Android's own mark for a header cell.
+      // below, which is Android's own mark for a header cell. Inside a list
+      // that counts its items there is no collection item, because TalkBack
+      // would read the cell's row as one of them, "1 of 60". The role is
+      // then the only way to say a column header is one.
       // A View prop on Android that React Native's types do not declare;
       // `BaseViewManager` reads it and `ReactAccessibilityDelegate` turns
       // it into the node's `CollectionItemInfo`.
-      {...({
-        accessibilityCollectionItem: {
-          rowIndex: row?.row ?? 0,
-          rowSpan: 1,
-          columnIndex: cell.column,
-          columnSpan: cell.span,
-          heading: header && scope !== 'row',
-        },
-      } as object)}
+      {...((inCollection
+        ? heading && { accessibilityRole: 'header' }
+        : {
+            accessibilityCollectionItem: {
+              // React Native's scroll view reads this one off the cells it
+              // finds, and crashes the app where it is missing.
+              ...(collection === undefined
+                ? undefined
+                : { itemIndex: (row?.row ?? 0) * collection + cell.column }),
+              rowIndex: row?.row ?? 0,
+              rowSpan: 1,
+              columnIndex: cell.column,
+              columnSpan: cell.span,
+              heading,
+            },
+          }) as object)}
     >
       {words !== undefined ? <Text style={text}>{children}</Text> : children}
     </View>
