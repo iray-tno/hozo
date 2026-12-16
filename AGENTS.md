@@ -107,9 +107,11 @@ that showed it. Write it in English.
 
 ### Draft or ready
 
-Open a pull request **ready for review** as soon as its content is ready,
-even while CI is still running: review can start while CI runs. Then follow
-it, as below.
+Open a pull request **ready for review** as soon as its content is ready.
+**If CI is all that is left, it is not a draft**: review can start while the
+checks run, and they show their own state on the pull request. Do not open it
+as a draft to wait for them, or turn it back into one because a check went
+red. Follow it, as below.
 
 Use a draft only when the content itself is not ready to merge: a diagnostic
 whose result decides what it should contain, goldens or fixtures that arrive
