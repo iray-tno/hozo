@@ -1306,6 +1306,15 @@ adb logcat -d -v epoch -s ReactNativeJS:I HozoSpeech:I | tr -d '\r' | node --eva
       console.log(`::warning::TalkBack did not read Entry ${entry} after scrollToLine (${step}, #1643)`)
     }
   }
+  // #525: a table that scrolls has a shape Android can be told, so TalkBack
+  // should say it on entering, then the row and the column of a cell in it.
+  for (const [step, expected] of [
+    ["scroll-table-header", /In grid Orders, 3 rows, 2 columns/i],
+    ["scroll-table-cell", /Row 3\b.*Total/i],
+  ]) {
+    const said = (heard[step] ?? []).join(" | ")
+    if (!expected.test(said)) console.log(`::warning::TalkBack did not say ${expected} at ${step} (#525)`)
+  }
   if (Object.keys(heard).length === 0) console.log("::warning::the census walk logged no steps")
 ' "$census_since" || echo "::warning::could not read the census walk"
 

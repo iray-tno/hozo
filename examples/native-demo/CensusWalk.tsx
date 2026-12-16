@@ -59,6 +59,10 @@ const NAMES = [
   'table-column-header',
   'table-cell',
   'table-row-header',
+  // A table that scrolls sideways, which Android can be told the shape of
+  // (#525): its first header cell, then a cell in another row.
+  'scroll-table-header',
+  'scroll-table-cell',
   // A 4000-line windowed CodeBlock (#1643): its first line, then a line
   // thousands of rows past the mounted window, then its last. Each step is
   // `scrollToLine`, which scrolls and then moves focus to the line once it is
@@ -249,6 +253,28 @@ export default function CensusWalk() {
               </TableCell>
             </TableRow>
           ))}
+        </TableBody>
+      </Table>
+      <Table scrollable accessibilityLabel="Orders">
+        <TableHeader>
+          <TableRow>
+            <TableHead ref={bind('scroll-table-header')} className="px-2">
+              Order
+            </TableHead>
+            <TableHead className="px-2">Total</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell className="px-2">First</TableCell>
+            <TableCell className="px-2">$8</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell className="px-2">Second</TableCell>
+            <TableCell ref={bind('scroll-table-cell')} className="px-2">
+              $12
+            </TableCell>
+          </TableRow>
         </TableBody>
       </Table>
       <CodeBlock ref={code} title="Census log" lines={CODE_LINES} maxHeight={120} />

@@ -243,3 +243,79 @@ test('on Android: a table inside a list that counts its items keeps its rows out
     assert.ok(cells.every((cell) => cell.accessibilityRole === undefined))
   }
 })
+
+test('on Android: a table that scrolls says its shape, and leaves naming the column to TalkBack', () => {
+  const read = (minor: number, extra: string) => {
+    let found:
+      | { scroll?: Record<string, unknown>; names: unknown[]; cells: Record<string, unknown>[] }
+      | undefined
+    onAndroid(minor, () => {
+      const { root } = mount('', ` accessibilityLabel="Orders"${extra}`)
+      found = {
+        scroll: root.root.findAll((node: Tree) => node.type === 'ScrollView')[0]?.props,
+        names: root.root
+          .findAll((node: Tree) => node.props?.accessibilityLabel === 'Orders')
+          .filter((node: Tree) => typeof node.type === 'string')
+          .map((node: Tree) => node.type),
+        cells: cells(root).map((node: Tree) => node.props),
+      }
+      renderer.act(() => root.unmount())
+    })
+    assert.ok(found)
+    return found
+  }
+
+  const scrolling = read(89, ' scrollable')
+  assert.deepEqual(scrolling.scroll?.accessibilityCollection, {
+    itemCount: 6,
+    rowCount: 3,
+    columnCount: 2,
+    hierarchical: false,
+  })
+  // The scroll area is what TalkBack names, and it would say a second one.
+  assert.deepEqual(scrolling.names, ['ScrollView'])
+  // "Price" comes from the column header; naming the cell with it as well had
+  // it read twice.
+  assert.equal(scrolling.cells[5]?.accessibilityLabel, undefined)
+  // `itemIndex` has to be on every cell: React Native's scroll view reads it
+  // with a `getInt` that takes the app down where it is missing.
+  assert.deepEqual(
+    scrolling.cells.map(
+      (cell) => (cell.accessibilityCollectionItem as { itemIndex?: number }).itemIndex,
+    ),
+    [0, 1, 2, 3, 4, 5],
+  )
+
+  // Before 0.89 the prop crashes the app, and a table that does not scroll has
+  // nowhere to put it: both stay as they were.
+  for (const other of [read(88, ' scrollable'), read(89, '')]) {
+    assert.equal(other.scroll?.accessibilityCollection, undefined)
+    assert.deepEqual(other.names, ['View'])
+    assert.equal(other.cells[5]?.accessibilityLabel, 'Price, $12')
+    assert.equal(
+      (other.cells[5]?.accessibilityCollectionItem as { itemIndex?: number } | undefined)
+        ?.itemIndex,
+      undefined,
+    )
+  }
+})
+
+test('on Android: a scrolling table keeps its own rows inside a list, and a table inside it has none', () => {
+  const { HozoFlatList } = require('@hozo/primitives/generated/flat-list')
+  const semantics = require('@hozo/semantics') as Record<string, unknown>
+  const e = react.createElement
+  const tableOf = (content: unknown, props?: Record<string, unknown>) =>
+    e(semantics.Table, props, e(semantics.TableRow, null, e(semantics.TableCell, null, content)))
+  onAndroid(89, () => {
+    let root: ReturnType<typeof renderer.create>
+    renderer.act(() => {
+      root = renderer.create(
+        e(HozoFlatList, { data: [1] }, tableOf(tableOf('Inner'), { scrollable: true })),
+      )
+    })
+    const found = cells(root)
+    assert.equal(found.length, 1, 'only the scrolling table has positions')
+    assert.equal(found[0].props.accessibilityCollectionItem.itemIndex, 0)
+    renderer.act(() => root.unmount())
+  })
+})
