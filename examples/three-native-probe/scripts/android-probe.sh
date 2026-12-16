@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# A failed `grep -q` says nothing by itself; name the check that ended the run.
+trap 'echo "android-probe.sh:$LINENO failed: $BASH_COMMAND" >&2' ERR
 
 package=dev.hozo.threenativeprobe
 activity="${package}/.MainActivity"
@@ -13,7 +15,7 @@ test -f "$apk"
 # The probe diagnoses its own process and logs, so another process's dialog is
 # only noise that would make uiautomator inspect the wrong window.
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
-adb install -r "$apk"
+node "$root/scripts/android-install.mjs" "$apk" "$artifacts/startup.json"
 adb logcat -c
 adb shell am force-stop "$package" || true
 adb shell am start -W -n "$activity"

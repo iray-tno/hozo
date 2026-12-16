@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/three-native-gpu.yml'
       - 'examples/three-native-probe/**'
+      - 'examples/native-showcase/scripts/android-startup.mjs'
       - 'examples/three-kumimono/**'
       - 'packages/three/**'
   schedule:
@@ -70,6 +71,10 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          # All the runner has; the action's default is 2. On 2 the last and
+          # heaviest scene could leave a key unanswered for Android's 5 s limit
+          # with the CPU at 100%, and System UI starts slower (#2769).
+          cores: 4
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
