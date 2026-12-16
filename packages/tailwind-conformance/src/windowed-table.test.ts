@@ -9,7 +9,6 @@ const require = createRequire(import.meta.url)
 const { createElement, cloneElement, Fragment, useEffect } = require('react')
 const renderer = require('react-test-renderer')
 const { WindowedTable } = require('@hozo/patterns')
-const { HozoFlatList } = require('@hozo/primitives/generated/flat-list')
 const stub = require('react-native')
 
 const data = Array.from({ length: 1000 }, (_, index) => ({
@@ -69,11 +68,22 @@ test('Native leaves cell work to the list and retains exact geometry, labels and
   const list = () => root.root.findByType('FlatList').props
   assert.deepEqual(formatted, [], 'constructing the list must not format offscreen values')
   assert.deepEqual(decorated, [], 'constructing the list must not render offscreen decoration')
-  assert.equal(list().accessibilityLabel, 'Orders')
   // On a React Native that accepts it, so absent is this component's doing:
   // the list's one column is not the table's shape, and the table's cells
   // carry no `itemIndex`, which the prop's reader crashes without (#525).
   assert.equal(list().accessibilityCollection, undefined)
+  // The scroll area around the list gives the shape instead, the header row
+  // counted, and the name TalkBack says it with. Only there: named as well,
+  // the list is one more stop that says the same word.
+  assert.equal(list().accessibilityLabel, undefined)
+  const shape = root.root.findByType('ScrollView').props
+  assert.equal(shape.accessibilityLabel, 'Orders')
+  assert.deepEqual(shape.accessibilityCollection, {
+    itemCount: 2002,
+    rowCount: 1001,
+    columnCount: 2,
+    hierarchical: false,
+  })
   assert.equal(list().initialNumToRender, 8)
   assert.equal(list().windowSize, 3)
   assert.equal(list().removeClippedSubviews, false)
@@ -112,7 +122,8 @@ test('Native leaves cell work to the list and retains exact geometry, labels and
   )
   assert.deepEqual(
     cells().map((cell: { props: Record<string, unknown> }) => cell.props.accessibilityLabel),
-    ['ID', 'Value', 'ID, row-0', 'Value, Value 0', 'ID, row-1', 'Value, Value 1'],
+    // TalkBack says the column itself here, from the header cell.
+    ['ID', 'Value', 'row-0', 'Value 0', 'row-1', 'Value 1'],
   )
   assert.deepEqual(cells()[2].findByType('Text').children, ['row-0'])
   assert.deepEqual(cells()[5].props.accessibilityCollectionItem, {
@@ -123,32 +134,6 @@ test('Native leaves cell work to the list and retains exact geometry, labels and
     heading: false,
   })
   assert.equal(cells()[1].props.accessibilityCollectionItem.heading, true)
-
-  // Inside a list that counts its own items, TalkBack would read a row of this
-  // table as one of them, so the cells give no position there.
-  let outer: ReturnType<typeof renderer.create>
-  renderer.act(() => {
-    outer = renderer.create(createElement(HozoFlatList, { data: [1] }, window([0])))
-  })
-  const inside = outer.root.findAll(
-    (node: { type: string; props: Record<string, unknown> }) =>
-      node.type === 'View' && node.props.accessible === true,
-  )
-  assert.deepEqual(
-    inside.map(({ props }: { props: Record<string, unknown> }) => [
-      props.accessibilityCollectionItem,
-      props.accessibilityRole,
-    ]),
-    [
-      [undefined, 'header'],
-      [undefined, 'header'],
-      [undefined, undefined],
-      [undefined, undefined],
-    ],
-  )
-  renderer.act(() => {
-    outer.unmount()
-  })
   assert.equal(
     slice.root.findAll(
       (node: { props: Record<string, unknown> | null }) =>
@@ -161,12 +146,12 @@ test('Native leaves cell work to the list and retains exact geometry, labels and
   renderer.act(() => {
     slice.update(window([999]))
   })
-  assert.equal(cells()[3].props.accessibilityLabel, 'Value, Value 999')
+  assert.equal(cells()[3].props.accessibilityLabel, 'Value 999')
   assert.equal(cells()[3].props.accessibilityCollectionItem.rowIndex, 1000)
   renderer.act(() => {
     slice.update(window([0, 1]))
   })
-  assert.equal(cells()[3].props.accessibilityLabel, 'Value, Value 0')
+  assert.equal(cells()[3].props.accessibilityLabel, 'Value 0')
   const before = mounts
   const reordered = [data[1], data[0], ...data.slice(2)]
   renderer.act(() => {
@@ -176,7 +161,7 @@ test('Native leaves cell work to the list and retains exact geometry, labels and
     slice.update(window([0, 1]))
   })
   assert.equal(mounts, before, 'reordering preserves the keyed row and decoration owners')
-  assert.equal(cells()[3].props.accessibilityLabel, 'Value, Value 1')
+  assert.equal(cells()[3].props.accessibilityLabel, 'Value 1')
   assert.equal(cells()[3].props.accessibilityCollectionItem.rowIndex, 1)
   assert.equal(cells()[5].props.accessibilityCollectionItem.rowIndex, 2)
 
@@ -188,7 +173,7 @@ test('Native leaves cell work to the list and retains exact geometry, labels and
     slice.update(window([1000]))
   })
   assert.equal(list().keyExtractor(appended[1000], 1000), 'row-1000')
-  assert.equal(cells()[3].props.accessibilityLabel, 'Value, Appended value')
+  assert.equal(cells()[3].props.accessibilityLabel, 'Appended value')
   assert.equal(cells()[3].props.accessibilityCollectionItem.rowIndex, 1001)
 
   const reversedColumns = [...columns].reverse()
@@ -204,7 +189,7 @@ test('Native leaves cell work to the list and retains exact geometry, labels and
     cells().map((cell: { props: Record<string, unknown> }) => cell.props.style.width),
     [96, 64, 96, 64],
   )
-  assert.equal(cells()[2].props.accessibilityLabel, 'Value, Appended value')
+  assert.equal(cells()[2].props.accessibilityLabel, 'Appended value')
   assert.equal(cells()[2].props.accessibilityCollectionItem.columnIndex, 0)
 
   let wrapper: ReturnType<typeof renderer.create>
@@ -311,6 +296,52 @@ test('Native decoration arrays and fragments normalize text without inspecting c
     [['literal '], ['fragment'], ['0']],
   )
   assert.equal(slice.root.findByProps({ accessible: true }).props.accessibilityLabel, 'ID, row-0')
+  renderer.act(() => {
+    slice.unmount()
+    root.unmount()
+  })
+})
+
+test('before React Native 0.89 a cell is named with its header, and no shape is given', (t) => {
+  // The prop crashes the app there (#512), and without it TalkBack says
+  // neither the column nor the row.
+  const platform = { OS: stub.Platform.OS, constants: stub.Platform.constants }
+  t.after(() => {
+    Object.assign(stub.Platform, platform)
+  })
+  stub.Platform.OS = 'android'
+  stub.Platform.constants = { reactNativeVersion: { major: 0, minor: 88, patch: 0 } }
+  let root: ReturnType<typeof renderer.create>
+  let slice: ReturnType<typeof renderer.create>
+  renderer.act(() => {
+    root = renderer.create(
+      createElement(WindowedTable, {
+        data,
+        columns,
+        getRowKey,
+        rowHeight: 32,
+        maxHeight: 240,
+        accessibilityLabel: 'Orders',
+      }),
+    )
+  })
+  const scroll = root.root.findByType('ScrollView').props
+  assert.equal(scroll.accessibilityCollection, undefined)
+  assert.equal(scroll.accessibilityLabel, undefined)
+  const list = root.root.findByType('FlatList').props
+  assert.equal(list.accessibilityLabel, 'Orders')
+  renderer.act(() => {
+    slice = renderer.create(list.renderItem({ item: data[0], index: 0 }))
+  })
+  assert.deepEqual(
+    slice.root
+      .findAll(
+        (node: { type: string; props: Record<string, unknown> }) =>
+          node.type === 'View' && node.props.accessible === true,
+      )
+      .map((cell: { props: Record<string, unknown> }) => cell.props.accessibilityLabel),
+    ['ID, row-0', 'Value, Value 0'],
+  )
   renderer.act(() => {
     slice.unmount()
     root.unmount()
