@@ -38,7 +38,8 @@ Supply immutable data/columns and stable, nonempty, unique row/column keys.
 Sizes must be finite and positive; invalid keys and sizes throw. `rowHeight`
 includes the cell's four-pixel padding on each side. Increase it for the
 user's font scale; cells clip rather than growing independently. The full
-`getText` value remains the accessible name, prefixed by its header on Native.
+`getText` value remains the accessible name, prefixed by its header on Native
+where the screen reader does not say the header itself.
 Native formats and decorates only rows requested by the list, while key
 validation scans the data without formatting it. Optional
 `renderCell(text, row)` supports noninteractive decoration and must return
@@ -49,12 +50,13 @@ There is no natural-width measurement in this component.
 
 Rows unmounted by FlatList are absent from the accessibility tree. Overscan
 and the initial render batch can remain mounted outside the viewport; Android
-can expose their clipped bounds in its tree. Android cells carry absolute two-dimensional item indices;
-the unsafe collection-count prop remains disabled ([#525](https://github.com/iray-tno/hozo/issues/525)).
-iOS exposes header/value names without collection indices. Neither platform
-claims native table navigation or a total-count announcement; a caller may
-include counts in its localized `accessibilityLabel`. Real TalkBack/VoiceOver
-verification remains tracked separately from host-structure tests in
+can expose their clipped bounds in its tree. Android cells carry absolute two-dimensional item indices.
+From React Native 0.89 up, TalkBack hears the whole table's shape, "In grid Orders, over a hundred
+rows, 3 columns", and then the row and the column name as either changes, also on a row far past the
+window. A data cell's own name is then its value alone. React Native 0.87 and 0.88 crash when a
+scroll area gives its shape, so there, and on iOS, a cell is named with its header and no count is
+said; a caller may include counts in its localized `accessibilityLabel`. No platform claims native
+table navigation. What has been heard on a real screen reader is recorded in
 [RFC 014](../../docs/rfcs/014-windowed-table.md). Interactive cells, automatic
 widths, variable row heights and Web windowing are outside this first slice.
 
