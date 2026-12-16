@@ -20,6 +20,8 @@ matching components from this package, whose `react-native` condition delegates 
 `react-native-svg`. Install `react-native-svg` 15.9.0 or newer only in projects that render SVG
 on Native. The minimum includes upstream's implemented shadow and composite filters; earlier
 15.x versions had warning-only stubs. See the [upstream release](https://github.com/software-mansion/react-native-svg/releases/tag/v15.9.0).
+On React Native 0.89, Android needs [15.16.1](https://github.com/software-mansion/react-native-svg/releases/tag/v15.16.1)
+or newer to build.
 
 `Svg.Link` is a semantic SVG anchor on Web and a router-aware pressable group on Native. It uses
 the same navigation provider as `@hozo/navigation`.

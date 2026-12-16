@@ -9,7 +9,8 @@ In a React 19 web app, run `pnpm add @hozo/charts`. Charts work without the Hozo
 inside an existing `View`.
 
 For iOS and Android, declare `react-native-svg` 15.9.0 or newer directly in the React Native
-app so the native build can link it. With Expo, run `npx expo install react-native-svg`.
+app so the native build can link it. On React Native 0.89, Android needs 15.16.1 or newer to
+build. With Expo, run `npx expo install react-native-svg`.
 
 ```tsx
 import { BarChart, LineChart } from '@hozo/charts'
