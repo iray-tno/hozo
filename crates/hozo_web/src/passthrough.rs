@@ -262,6 +262,15 @@ pub(crate) fn emit(
         {
             continue;
         }
+        if !is_hozo_component
+            && node.primitive == Primitive::ScrollView
+            && prop
+                .name
+                .as_deref()
+                .is_some_and(|name| crate::scroll::PLATFORM_PROPS.contains(&name))
+        {
+            continue;
+        }
         // The uncompiled TextInput says this as `aria-labelledby`; passed
         // through, the field lost the label it points at.
         if !is_hozo_component && prop.name.as_deref() == Some("accessibilityLabelledBy") {

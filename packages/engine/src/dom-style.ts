@@ -24,6 +24,13 @@ function flattenInto(value: unknown, target: Record<string, unknown>) {
     for (const item of value) flattenInto(item, target)
     return
   }
+  // A `Pressable`'s style function, reaching an element that has no press
+  // state: merged into an array by a slot, or held by a name the compiler
+  // cannot follow. Its resting style is right until the press.
+  if (typeof value === 'function') {
+    flattenInto(value({ pressed: false }), target)
+    return
+  }
   if (typeof value !== 'object') {
     warnOnce(
       `style:${typeof value}`,

@@ -220,3 +220,9 @@ test('every start and end name has its CSS name, and the CSS names are left alon
   for (const name of ['borderTopWidth', 'borderTopLeftRadius', 'borderBottomColor', 'paddingTop'])
     assert.deepEqual(hozoDomStyle({ [name]: 1 }), { [name]: 1 }, name)
 })
+
+test('a style function gives its resting style where nothing has a press state', () => {
+  const style = ({ pressed }: { pressed: boolean }) => [{ padding: 4 }, pressed && { opacity: 0.5 }]
+  assert.deepEqual(hozoDomStyle(style as never), { padding: 4 })
+  assert.deepEqual(hozoDomStyle([{ margin: 1 }, style] as never), { margin: 1, padding: 4 })
+})

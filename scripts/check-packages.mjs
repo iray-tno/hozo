@@ -289,8 +289,9 @@ async function bundleExport(packageName, exportName) {
 const treeShakingProbes = [
   // 5,781 -> 6,696 bytes once a React Native style's axis padding, start and end
   // names and numeric line height reached the DOM (#2816): 915 bytes of real
-  // translation, which the browser otherwise ignores without a word.
-  { owner: 'primitives', name: 'Text', maxRaw: 6_800 },
+  // translation, which the browser otherwise ignores without a word. 7,071 once
+  // it kept a string's line breaks and a style function's resting style (#2815).
+  { owner: 'primitives', name: 'Text', maxRaw: 7_200 },
   { owner: 'primitives', name: 'Link', maxRaw: 3_000 },
   // 2,633 bytes once Button took accessibilityState and aria-controls (#1704):
   // about 230 bytes of real props, not barrel weight. 2,706 once it forwarded
