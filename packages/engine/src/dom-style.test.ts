@@ -126,3 +126,72 @@ test('CSS-only and invalid generic gaps are not reinterpreted as Native values',
   }
   assert.deepEqual(hozoDomStyle({ opacity: 0.5, rowGap: 8 }), { opacity: 0.5, rowGap: 8 })
 })
+
+test('axis padding and margin reach the edges React Native gives them, in either key order', () => {
+  const edges = { paddingTop: 8, paddingRight: 16, paddingBottom: 8, paddingLeft: 16 }
+  assert.deepEqual(hozoDomStyle({ paddingVertical: 8, paddingHorizontal: 16 }), edges)
+  for (const style of [
+    { padding: 16, paddingVertical: 8 },
+    { paddingVertical: 8, padding: 16 },
+    [{ paddingVertical: 8 }, { padding: 16 }],
+  ])
+    assert.deepEqual(hozoDomStyle(style), edges)
+  assert.deepEqual(hozoDomStyle({ marginTop: 2, marginVertical: 8, marginHorizontal: 'auto' }), {
+    marginTop: 2,
+    marginRight: 'auto',
+    marginBottom: 8,
+    marginLeft: 'auto',
+  })
+})
+
+test('an edge is declared after a shorthand that cannot be split into edges', () => {
+  const style = hozoDomStyle({ paddingTop: 1, padding: '4px 8px', paddingHorizontal: 16 })
+  assert.deepEqual(Object.entries(style ?? {}), [
+    ['padding', '4px 8px'],
+    ['paddingTop', 1],
+    ['paddingRight', 16],
+    ['paddingLeft', 16],
+  ])
+})
+
+test('an unset axis is no padding, and a style without an axis is left as it was', () => {
+  assert.deepEqual(hozoDomStyle({ padding: 4, paddingVertical: undefined }), { padding: 4 })
+  assert.deepEqual(Object.keys(hozoDomStyle({ paddingTop: 4, padding: 8 }) ?? {}), [
+    'paddingTop',
+    'padding',
+  ])
+})
+
+test('start and end become the logical CSS names, after the physical edge they win over', () => {
+  assert.deepEqual(
+    Object.entries(
+      hozoDomStyle({
+        paddingStart: 4,
+        paddingLeft: 8,
+        end: 0,
+        borderStartWidth: 2,
+        borderTopStartRadius: 6,
+        borderBottomEndRadius: 12,
+      }) ?? {},
+    ),
+    [
+      ['paddingLeft', 8],
+      ['paddingInlineStart', 4],
+      ['insetInlineEnd', 0],
+      ['borderInlineStartWidth', 2],
+      ['borderStartStartRadius', 6],
+      ['borderEndEndRadius', 12],
+    ],
+  )
+})
+
+test('a numeric lineHeight is a length, and text direction uses the CSS names', () => {
+  assert.deepEqual(hozoDomStyle({ lineHeight: 20, writingDirection: 'rtl', textAlign: 'auto' }), {
+    lineHeight: '20px',
+    direction: 'rtl',
+    textAlign: 'start',
+  })
+  assert.deepEqual(hozoDomStyle({ lineHeight: '1.5', writingDirection: 'auto' }), {
+    lineHeight: '1.5',
+  })
+})
