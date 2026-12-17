@@ -17,9 +17,9 @@
 // `export * from`, and the names a module defines -- following each name to
 // the module that declares it, so it cannot drift from what the packages
 // export. Anything it cannot follow stays imported from the barrel, which is
-// slower and still correct. Native only: Metro's resolver, the `react-native`
-// export condition, and the bundler that needs it; Vite and Next tree-shake
-// on their own.
+// slower and still correct. Metro only, for both of its targets: Vite and Next
+// tree-shake on their own. Native reads each package's `react-native` export
+// condition, and an Expo Web build the default one, as Metro's resolver does.
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
@@ -60,6 +60,9 @@ export const MODULAR_SOURCES = [
 export const SKIA_FILTER_NAME =
   /\bFe(?:ComponentTransfer|ConvolveMatrix|DiffuseLighting|DisplacementMap|DistantLight|Func[ABGR]|Image|Morphology|PointLight|SpecularLighting|SpotLight|Tile|Turbulence)\b/
 
+/** Which half of a Hozo package Metro resolves for the platform it builds. */
+export type ModularTarget = 'native' | 'web'
+
 interface Origin {
   /** The module that declares the name. */
   file: string
@@ -69,10 +72,12 @@ interface Origin {
 
 type ExportTable = Map<string, Origin | null>
 
-const tables = new Map<string, ExportTable>()
+// Per target: `@hozo/ui`'s entry is one file for both, and what it re-exports
+// from the packages behind it is not.
+const tables = { native: new Map<string, ExportTable>(), web: new Map<string, ExportTable>() }
 
-/** The file a package's entry resolves to under the `react-native` condition. */
-function packageEntry(spec: string, fromDir: string): string | null {
+/** The file a package's entry resolves to for the target. */
+function packageEntry(spec: string, fromDir: string, target: ModularTarget): string | null {
   try {
     // Walked rather than `require.resolve(`${spec}/package.json`)`, which a
     // package whose `exports` does not list `./package.json` refuses. Each
@@ -97,7 +102,8 @@ function packageEntry(spec: string, fromDir: string): string | null {
       if (typeof value === 'string') return value
       if (value && typeof value === 'object') {
         const conditions = value as Record<string, unknown>
-        return pick(conditions['react-native']) ?? pick(conditions.default)
+        const native = target === 'native' ? pick(conditions['react-native']) : undefined
+        return native ?? pick(conditions.default)
       }
       return undefined
     }
@@ -108,9 +114,9 @@ function packageEntry(spec: string, fromDir: string): string | null {
   }
 }
 
-function resolveSpecifier(spec: string, fromFile: string): string | null {
+function resolveSpecifier(spec: string, fromFile: string, target: ModularTarget): string | null {
   if (spec.startsWith('.')) return path.resolve(path.dirname(fromFile), spec)
-  if (spec.startsWith('@hozo/')) return packageEntry(spec, path.dirname(fromFile))
+  if (spec.startsWith('@hozo/')) return packageEntry(spec, path.dirname(fromFile), target)
   return null
 }
 
@@ -129,8 +135,12 @@ function specifiers(list: string): { imported: string; exported: string }[] {
  * Every name a built module exports, mapped to the module that declares it.
  * `null` for a name it exports but this cannot follow.
  */
-function exportTable(file: string, seen: Set<string> = new Set()): ExportTable {
-  const cached = tables.get(file)
+function exportTable(
+  file: string,
+  target: ModularTarget,
+  seen: Set<string> = new Set(),
+): ExportTable {
+  const cached = tables[target].get(file)
   if (cached) return cached
   const table: ExportTable = new Map()
   if (seen.has(file)) return table
@@ -139,7 +149,7 @@ function exportTable(file: string, seen: Set<string> = new Set()): ExportTable {
   try {
     source = readFileSync(file, 'utf8')
   } catch {
-    tables.set(file, table)
+    tables[target].set(file, table)
     return table
   }
   // Declared here: `export function X`, `export const X`, `export class X`.
@@ -150,14 +160,14 @@ function exportTable(file: string, seen: Set<string> = new Set()): ExportTable {
   }
   // Re-exported: `export { a, b as c } from '…'`.
   for (const match of source.matchAll(/^export\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/gm)) {
-    const target = resolveSpecifier(match[2] as string, file)
+    const module = resolveSpecifier(match[2] as string, file, target)
     for (const { imported, exported } of specifiers(match[1] as string)) {
-      if (!target) {
+      if (!module) {
         table.set(exported, null)
         continue
       }
-      const origin = exportTable(target, seen).get(imported)
-      table.set(exported, origin === undefined ? { file: target, name: imported } : origin)
+      const origin = exportTable(module, target, seen).get(imported)
+      table.set(exported, origin === undefined ? { file: module, name: imported } : origin)
     }
   }
   // Exported from a local binding: `export { a as b }` with no `from`.
@@ -170,13 +180,13 @@ function exportTable(file: string, seen: Set<string> = new Set()): ExportTable {
   }
   // `export * from '…'`: everything the target exports, except what is named here.
   for (const match of source.matchAll(/^export\s*\*\s*from\s*['"]([^'"]+)['"]/gm)) {
-    const target = resolveSpecifier(match[1] as string, file)
-    if (!target) continue
-    for (const [name, origin] of exportTable(target, seen)) {
+    const module = resolveSpecifier(match[1] as string, file, target)
+    if (!module) continue
+    for (const [name, origin] of exportTable(module, target, seen)) {
       if (name !== 'default' && !table.has(name)) table.set(name, origin)
     }
   }
-  tables.set(file, table)
+  tables[target].set(file, table)
   return table
 }
 
@@ -191,15 +201,19 @@ const IMPORT_RE = new RegExp(
  * follow stay on the barrel; `import type` and namespace imports are left
  * alone.
  */
-export function modularizeHozoImports(code: string, filename: string): string {
+export function modularizeHozoImports(
+  code: string,
+  filename: string,
+  target: ModularTarget = 'native',
+): string {
   if (!MODULAR_SOURCES.some((source) => code.includes(source))) return code
-  return bindHozoImports(filename)(code)
+  return bindHozoImports(filename, target)(code)
 }
 
 type ObserveModularBinding = (barrel: string, imported: string, entry: string, leaf: string) => void
 
 /** Keep the same physical barrel/leaf binding before and after lowering. */
-export function bindHozoImports(filename: string) {
+export function bindHozoImports(filename: string, target: ModularTarget = 'native') {
   const entries = new Map<string, string | null>()
   return (code: string, observe?: ObserveModularBinding): string => {
     if (!MODULAR_SOURCES.some((source) => code.includes(source))) return code
@@ -218,10 +232,11 @@ export function bindHozoImports(filename: string) {
       const declaration = declarations.get(at)
       if (declaration?.source !== barrel || declaration.spanEnd !== at + statement.trimEnd().length)
         return statement
-      if (!entries.has(barrel)) entries.set(barrel, packageEntry(barrel, path.dirname(filename)))
+      if (!entries.has(barrel))
+        entries.set(barrel, packageEntry(barrel, path.dirname(filename), target))
       const entry = entries.get(barrel)
       if (!entry) return statement
-      const table = exportTable(entry)
+      const table = exportTable(entry, target)
       const byFile = new Map<string, string[]>()
       const kept: string[] = []
       for (const part of list

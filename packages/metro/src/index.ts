@@ -36,6 +36,7 @@ import { modularizeHozoImports } from './modular-imports.ts'
 import { ownerShadowIdentity, ownerShadowSession } from './owner-manifest-shadow.ts'
 import { MetroTailwindWorker, readTailwindTransfer } from './tailwind-worker.ts'
 import { transformHozoSource } from './transform.ts'
+import { transformWebModule } from './web-transform.ts'
 
 const require = createRequire(import.meta.url)
 
@@ -45,7 +46,11 @@ interface TransformParams {
   /// Metro's transform options. `projectRoot` is what locates the
   /// generated candidate module -- this transformer runs in a `jest-worker`
   /// subprocess, so it shares nothing else with the config that wrote it.
-  options: { projectRoot?: string; platform?: string } & Record<string, unknown>
+  options: {
+    projectRoot?: string
+    platform?: string
+    customTransformOptions?: { environment?: string }
+  } & Record<string, unknown>
   [key: string]: unknown
 }
 
@@ -242,6 +247,24 @@ function preparedCompilerFor(root: string, platform: string, state: HozoMetroSta
   return entry.work
 }
 
+/** Refuses a result compiled for a project state `withHozo` has replaced since. */
+function requireCurrentEpoch(
+  root: string,
+  platform: string,
+  state: HozoMetroState,
+  compilerState: CompilerState,
+): void {
+  if (workerKey(readMetroState(root) ?? {}, platform) === workerKey(state, platform)) return
+  compilerState.worker?.invalidate()
+  const slot = `${root}\u0000${platform}`
+  const pending = workerEpochs.get(slot)
+  if (pending?.key === workerKey(state, platform)) {
+    pending.closed = true
+    workerEpochs.delete(slot)
+  }
+  throw new TailwindPreparationCancelled('TAILWIND_PROJECT_INVALIDATED')
+}
+
 // Async because the theme comes from Tailwind's own resolver, which is
 // async. Metro allows it, and the alternative -- compiling against the
 // default palette while the project defines its own -- is the failure this
@@ -338,6 +361,21 @@ export async function transform(params: TransformParams): Promise<unknown> {
     ])
     compilerState.projectForwarding = projectForwarding !== undefined
   }
+  if (platform === 'web' && state?.web && projectRoot) {
+    const src = await transformWebModule({
+      source: params.src,
+      filename: params.filename,
+      projectRoot,
+      web: state.web,
+      compiler: compilerState.compiler,
+      worker: compilerState.worker,
+      stylexModules: compilerState.stylexModules,
+      dev: params.options.dev === true,
+      server: params.options.customTransformOptions?.environment === 'node',
+    })
+    if (compilerState.worker) requireCurrentEpoch(projectRoot, platform, state, compilerState)
+    return loadUpstream(projectRoot).transform({ ...params, src })
+  }
   const textInheritance = state?.nativeTextInheritance ?? 'unified'
   const manifestBindings =
     state?.carrierOwners && semanticModuleEligible(absoluteFile, 'native')
@@ -389,20 +427,8 @@ export async function transform(params: TransformParams): Promise<unknown> {
             false,
             auditedOwners,
           )
-  if (
-    rewritten !== null &&
-    compilerState.worker &&
-    workerKey(readMetroState(projectRoot!) ?? {}, platform) !== workerKey(state!, platform)
-  ) {
-    compilerState.worker.invalidate()
-    const slot = `${projectRoot}\u0000${platform}`
-    const pending = workerEpochs.get(slot)
-    if (pending?.key === workerKey(state!, platform)) {
-      pending.closed = true
-      workerEpochs.delete(slot)
-    }
-    throw new TailwindPreparationCancelled('TAILWIND_PROJECT_INVALIDATED')
-  }
+  if (rewritten !== null && compilerState.worker)
+    requireCurrentEpoch(projectRoot!, platform, state!, compilerState)
   const withFonts =
     rewritten === null
       ? null
