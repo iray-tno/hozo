@@ -1,8 +1,10 @@
 //! Elements a component around them hands props to.
 //!
-//!     <Link href="/x" asChild>
-//!       <Pressable style={styles.row}>…</Pressable>
-//!     </Link>
+//! ```tsx
+//! <Link href="/x" asChild>
+//!   <Pressable style={styles.row}>…</Pressable>
+//! </Link>
+//! ```
 //!
 //! `asChild` is the convention, from Radix and used by Expo Router, for "draw
 //! my one child instead of an element of your own, and give it my props".
