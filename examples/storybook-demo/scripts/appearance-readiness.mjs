@@ -20,6 +20,7 @@ export async function waitForAppearanceStory(
   id,
   {
     timeout = 5000,
+    arrived = () => true,
     now = () => performance.now(),
     wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   } = {},
@@ -36,7 +37,8 @@ export async function waitForAppearanceStory(
         doc.body?.classList.contains('sb-show-main') &&
         doc.getElementById('storybook-root')?.childElementCount > 0 &&
         doc.fonts?.status !== 'loading' &&
-        links.every((link) => link.disabled || link.sheet !== null)
+        links.every((link) => link.disabled || link.sheet !== null) &&
+        arrived(doc)
       )
         return doc
     }
@@ -48,6 +50,7 @@ export async function waitForAppearanceStory(
     readyState: doc.readyState,
     main: doc.body?.classList.contains('sb-show-main'),
     children: doc.getElementById('storybook-root')?.childElementCount,
+    arrived: arrived(doc),
     fonts: doc.fonts?.status,
     pendingStylesheets: [...doc.querySelectorAll('link[rel~="stylesheet"]')].filter(
       (link) => !link.disabled && link.sheet === null,

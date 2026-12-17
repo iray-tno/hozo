@@ -31,6 +31,7 @@ import {
 } from '../../../scripts/browser-audit-diagnostics.mjs'
 import { auditPage } from './a11y-audit.mjs'
 import { createAuditReport, runAuditCatalogue, summarizeAudit } from './a11y-catalogue.mjs'
+import { LATE_STORIES } from './late-stories.mjs'
 
 const STATIC = path.resolve(process.argv[2] ?? 'storybook-static')
 /** Where a browser might be, per platform. Nothing is installed for this. */
@@ -146,7 +147,7 @@ try {
             await page.goto(
               `http://localhost:${server.address().port}/iframe.html?id=${id}&viewMode=story`,
             )
-            const result = await auditPage(page, axeSource, 10000, onStage)
+            const result = await auditPage(page, axeSource, 10000, onStage, LATE_STORIES[id])
             if (errors.length) throw new Error(errors.join('\n'))
             return result
           } catch (error) {
