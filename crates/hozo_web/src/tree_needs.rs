@@ -91,6 +91,62 @@ pub(super) fn contains_prop(node: &Node, predicate: fn(&Node) -> bool) -> bool {
     })
 }
 
+/// Whether a `Pressable` is given a `style` or a child that is a function of
+/// its state (`({ pressed }) => ...`), which React Native calls.
+pub(super) fn reads_press_state(node: &Node, source: &str) -> bool {
+    node.primitive == hozo_ir::Primitive::Pressable
+        && (node.props.passthrough.iter().any(|prop| {
+            matches!(prop.name.as_deref(), Some("style" | "children"))
+                && attribute_value_slice(source, prop.span)
+                    .is_some_and(|value| hozo_parser::writes_a_function(&value))
+        }) || node.children.iter().any(|child| match child {
+            hozo_ir::Child::Verbatim { source: span, .. } => {
+                let text = source_text(source, *span);
+                let text = text.trim();
+                let text = text
+                    .strip_prefix('{')
+                    .and_then(|inner| inner.strip_suffix('}'))
+                    .unwrap_or(text);
+                hozo_parser::writes_a_function(text)
+            }
+            _ => false,
+        }))
+}
+
+/// Whether a text element can hold a string the source does not spell out,
+/// and so a line break or a run of spaces React Native would show.
+pub(super) fn holds_runtime_text(node: &Node, source: &str) -> bool {
+    use hozo_ir::Primitive;
+    matches!(
+        node.primitive,
+        Primitive::Text | Primitive::Paragraph | Primitive::Heading
+    ) && (node.children.iter().any(|child| match child {
+        hozo_ir::Child::Verbatim { source: span, .. } => {
+            !is_plain_string(source_text(source, *span).as_ref())
+        }
+        _ => false,
+    }) || node
+        .props
+        .passthrough
+        .iter()
+        .any(|prop| prop.is_spread || prop.name.as_deref() == Some("children")))
+}
+
+/// A string literal with nothing in it that CSS would collapse. MDX compiles
+/// its prose to calls, so there all the text of a page is one of these.
+fn is_plain_string(child: &str) -> bool {
+    let text = child.trim();
+    let text = text
+        .strip_prefix('{')
+        .and_then(|inner| inner.strip_suffix('}'))
+        .unwrap_or(text)
+        .trim();
+    ['"', '\'']
+        .into_iter()
+        .filter_map(|quote| text.strip_prefix(quote)?.strip_suffix(quote))
+        .any(|inner| !inner.contains(['"', '\'', '\\', '\n']) && !inner.contains("  "))
+}
+
 /// Whether anything in this tree writes into a `::before` or `::after`.
 ///
 /// Either by targeting one, or by setting the register a rule elsewhere

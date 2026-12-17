@@ -56,6 +56,7 @@ export {
   useResponderDomProps,
 } from './responder.ts'
 export { hozoRowPress } from './row-press.ts'
+export { hozoRuntimeText } from './runtime-text.ts'
 export { hozoScrollable } from './scrollable.ts'
 export {
   HOZO_DEFAULT_FONT_SIZE,

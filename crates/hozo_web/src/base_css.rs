@@ -34,6 +34,13 @@
 // marker can be static. Zero specificity, so an authored `cursor-*` wins.
 pub(crate) const VIEW_BASE_CSS: &str = include_str!("view-base.css");
 
+/// A line break and a run of spaces in a string, kept as React Native keeps
+/// them (#2815). Marked with an attribute, because a spread can replace a
+/// class. `white-space-collapse` and not `white-space`: the shorthand would
+/// also let text wrap again inside a `whitespace-nowrap` it inherits from.
+/// Zero specificity in `base`, so a `whitespace-*` class on the text wins.
+pub(crate) const RUNTIME_TEXT_BASE_CSS: &str = include_str!("runtime-text-base.css");
+
 /// `numberOfLines` and `selectable` on a `Text` (#2547), read off attributes.
 ///
 /// A rule per count rather than an inline style: the element's `style` may come
