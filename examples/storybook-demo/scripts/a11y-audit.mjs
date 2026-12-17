@@ -4,6 +4,7 @@
 // Nothing is disabled or restyled here. A paused/stuck entrance fails, and a
 // persistent contrast defect is still handed to axe at its actual final colour.
 import { captureAuditState } from '../../../scripts/browser-audit-diagnostics.mjs'
+import { hasArrived, LATE_STORY_MS } from './late-stories.mjs'
 
 export async function waitForSettledStory(timeout = 10000) {
   // A separate object per invocation prevents a late, failed waiter from
@@ -132,9 +133,21 @@ export async function waitForSettledStory(timeout = 10000) {
   }
 }
 
-export async function auditPage(page, axeSource, timeout = 10000, onStage = () => {}) {
+export async function auditPage(
+  page,
+  axeSource,
+  timeout = 10000,
+  onStage = () => {},
+  late = undefined,
+) {
   onStage('preparation')
   try {
+    if (late)
+      await page.waitForFunction(
+        `(${hasArrived.toString()})(document, ${JSON.stringify(late)})`,
+        undefined,
+        { timeout: LATE_STORY_MS },
+      )
     await page.evaluate(waitForSettledStory, timeout)
   } catch (error) {
     error.diagnostics = { browser: await captureAuditState(page) }

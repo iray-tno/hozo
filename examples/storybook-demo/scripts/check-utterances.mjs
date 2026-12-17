@@ -38,6 +38,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { build } from 'esbuild'
+import { hasArrived, LATE_STORIES, LATE_STORY_MS, staleLateStories } from './late-stories.mjs'
 import { createReadiness } from './shared-showcase-readiness.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -57,39 +58,8 @@ const MAX_STEPS = Number(
 /** `--only=<story-id>`: one story, for looking at what the reader does. */
 const only = args.find((arg) => arg.startsWith('--only='))?.slice('--only='.length)
 
-/**
- * Stories whose content arrives after the first render settles, and what says
- * it has arrived: every selector matches and the text is there.
- *
- * A map's region and its list of stations appear once `maplibre-gl` has
- * loaded and the style is parsed, a Three object's button once WebGL has
- * mounted the object, and a player's slider and status once the media's
- * metadata is in. All of that is later than the frames `waitForSettledStory`
- * waits for. Reading before then read nothing, or stopped early when the story
- * changed under the reader, depending on how fast the runner was.
- */
-const SLIDER = '[role="slider"][aria-label="Playback position"]'
-const VIDEO_READY = { selectors: [SLIDER], text: 'Video: ready; paused' }
-const READY_WHEN = {
-  'maps-map--default': { selectors: ['ul[aria-label="Stations"]'] },
-  'media-audio--default': { selectors: [SLIDER], text: 'Audio: ready; paused' },
-  'media-react-three-fiber--animated-scene': { selectors: ['button'] },
-  'media-video--custom-controls': VIDEO_READY,
-  'media-video--default': { selectors: [], text: 'Video: ready; paused' },
-  'media-video--poster': VIDEO_READY,
-  'media-video--timed-captions': {
-    selectors: [SLIDER, '[role="group"][aria-label="Animation captions"]'],
-    text: 'Video: ready; paused',
-  },
-}
-
-/**
- * How long a story may take to be ready to read. One that loads a WebGL
- * library or media takes seconds on a busy runner, and what it waits for is
- * named above, so it gets longer without the others getting it too.
- */
+/** How long a story may take to be ready to read, unless it is a late one. */
 const READY_MS = 5500
-const ARRIVES_LATE_MS = 30_000
 
 const BROWSERS = [
   process.env.CHROME_PATH,
@@ -166,15 +136,8 @@ writeFileSync(
   `<!doctype html><body><pre id="out"></pre><iframe id="f" style="width:1200px;height:900px;border:0"></iframe>
 <script>
 const IDS = ${JSON.stringify(ids)}
-const READY_WHEN = ${JSON.stringify(READY_WHEN)}
-function arrived(doc, when) {
-  const root = doc.getElementById('storybook-root')
-  return (
-    !when ||
-    (when.selectors.every((selector) => root.querySelector(selector)) &&
-      root.textContent.includes(when.text ?? ''))
-  )
-}
+const LATE_STORIES = ${JSON.stringify(LATE_STORIES)}
+const hasArrived = ${hasArrived.toString()}
 const MAX_STEPS = ${MAX_STEPS}
 function inject(frame) {
   return new Promise((resolve, reject) => {
@@ -213,7 +176,7 @@ async function run() {
       // React root as a finished traversal. Keep that preparation bound,
       // but require the target document and the same readiness as the axe
       // audit. Neither longer goldens nor the reader's 400-step rule changes.
-      const deadline = Date.now() + (READY_WHEN[id] ? ${ARRIVES_LATE_MS} : ${READY_MS})
+      const deadline = Date.now() + (LATE_STORIES[id] ? ${LATE_STORY_MS} : ${READY_MS})
       const readiness = (${createReadiness.toString()})(frame, {deadline})
       // A virtual cursor can scroll the parent as well as its own document.
       // The next story must start with its complete frame on screen.
@@ -223,7 +186,7 @@ async function run() {
       try {
         await Promise.race([
           (async () => {
-            await readiness.wait(() => readiness.storyReady(id, () => arrived(frame.contentDocument, READY_WHEN[id])), 'story ' + id)
+            await readiness.wait(() => readiness.storyReady(id, () => hasArrived(frame.contentDocument, LATE_STORIES[id])), 'story ' + id)
             await inject(frame)
             await frame.contentWindow.__hozoStoryReady(Math.max(1, deadline - Date.now()))
           })(),
@@ -357,6 +320,9 @@ function compare(results) {
     else
       problems.push(`utterances/${name}: no story by that id -- delete it or rerun with --update`)
   }
+  if (only === undefined)
+    for (const id of staleLateStories(ids))
+      problems.push(`${id}: no story by that id -- take it out of late-stories.mjs`)
   return problems
 }
 
