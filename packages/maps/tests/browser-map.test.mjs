@@ -23,6 +23,21 @@ const executablePath = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
 ].find((candidate) => candidate && existsSync(candidate))
 
+/**
+ * Waits in the page for `read`, which may be async, to give a truthy value,
+ * and returns it. `page.waitForFunction` cannot: it takes the promise itself
+ * for the answer, so it returns at the first poll whatever the map has drawn.
+ */
+async function waitForResult(page, what, read, arg) {
+  const deadline = Date.now() + 30000
+  for (;;) {
+    const value = await page.evaluate(read, arg)
+    if (value) return value
+    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}`)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+}
+
 const fixture = `
   import React, { createRef, useState } from 'react'
   import { createRoot } from 'react-dom/client'
@@ -228,7 +243,9 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
   // the actual nonempty sample and also wait for the tile under the click.
   const canvas = await page.locator('canvas').boundingBox()
   const point = [canvas.width / 2, canvas.height / 2 + 30]
-  const drawn = await page.waitForFunction(
+  const drawn = await waitForResult(
+    page,
+    'the square to be drawn',
     async (at) => {
       const map = window.mapRef.current
       const options = { layers: ['shape-fill'] }
@@ -239,10 +256,8 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
       return all.length && hit.length && all.map((feature) => feature.properties.name)
     },
     point,
-    { timeout: 30000 },
   )
-  assert.deepEqual(await drawn.jsonValue(), ['Square'])
-  await drawn.dispose()
+  assert.deepEqual(drawn, ['Square'])
 
   // A press on the square reaches the source with the feature, and the map.
   const middle = { x: canvas.x + point[0], y: canvas.y + point[1] }
@@ -317,13 +332,18 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
   const located = await page.evaluate(() => window.events.location[0])
   assert.deepEqual(located.lngLat, [20, 10])
   assert.equal(located.accuracy, 500)
-  await page.waitForFunction(() =>
-    window.mapRef.current
-      .queryRenderedFeatures(undefined, {
-        layers: ['hozo-user-location-dot', 'hozo-user-location-accuracy'],
-      })
-      .then((fs) => fs.length === 2),
-  )
+  // One query per layer: the dot and the accuracy circle draw the same
+  // feature, and a query gives each feature once.
+  for (const layer of ['hozo-user-location-dot', 'hozo-user-location-accuracy'])
+    await waitForResult(
+      page,
+      `${layer} to be drawn`,
+      (id) =>
+        window.mapRef.current
+          .queryRenderedFeatures(undefined, { layers: [id] })
+          .then((fs) => fs.length === 1),
+      layer,
+    )
 
   // A paint change applies in place, without an error.
   await page.evaluate(() => window.setFill('#0000ff'))
@@ -353,7 +373,7 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
       ],
     })
   })
-  await page.waitForFunction(() =>
+  await waitForResult(page, 'the new data to be drawn', () =>
     window.mapRef.current
       .queryRenderedFeatures(undefined, { layers: ['shape-fill'] })
       .then((fs) => fs.some((f) => f.properties.name === 'Moved')),
@@ -370,7 +390,7 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
 
   // A new style drops every source and layer; the components add theirs back.
   await page.evaluate(() => window.setColor('#eeeeee'))
-  await page.waitForFunction(() => {
+  await waitForResult(page, 'the layers to come back', () => {
     const ref = window.mapRef.current
     return ref
       .queryRenderedFeatures(undefined, { layers: ['shape-fill'] })

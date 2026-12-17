@@ -98,6 +98,7 @@ async function checkBundles(t, evidence, manifest) {
       exports.useState = value => [value, () => {}];
       exports.useRef = current => ({current});
       exports.createElement = (type, props) => ({type, props});
+      exports.createContext = value => ({Provider: 'Provider', _currentValue: value});
     `,
     )
     writeFileSync(
@@ -118,12 +119,16 @@ async function checkBundles(t, evidence, manifest) {
       exports: {
         '.': './index.js',
         './generated/gap-styles': './gap.js',
+        './generated/native-collection': './collection.js',
         './generated/safe-area': './safe-area.js',
       },
+      dependencies: { react: '1', 'react-native': '1' },
     })
     const engineFile = (name) => new URL(`../../../packages/engine/dist/${name}`, import.meta.url)
     copyFileSync(engineFile(textStyle('.js')), path.join(engine, 'index.js'))
     copyFileSync(engineFile('authored-gap.js'), path.join(engine, 'gap.js'))
+    // What the real list adapter below tells the rows inside it.
+    copyFileSync(engineFile('native-collection.native.js'), path.join(engine, 'collection.js'))
     writeFileSync(
       path.join(engine, 'safe-area.js'),
       'exports.useHozoProvidedSafeArea = () => ({top:0,right:0,bottom:0,left:0});',
@@ -174,7 +179,7 @@ export { Toolbar, HozoToolbar } from './toolbar.native.js';`,
         './generated/flat-list': './flat-list.js',
         './generated/spread-styles': './spread-styles.js',
       },
-      dependencies: { react: '1', 'react-native': '1' },
+      dependencies: { react: '1', 'react-native': '1', '@hozo/engine': '1' },
     })
     // Keep the host stub, but execute the same resolver implementation that
     // the generated map imports through the core facade in a real app.
@@ -390,7 +395,13 @@ export { Toolbar, HozoToolbar } from './toolbar.native.js';`,
     const capture = {
       platform,
       epoch: 'partial-owner-bundle',
-      origins: [file, nestedFile, listFile, path.join(patterns, 'index.js')],
+      origins: [
+        file,
+        nestedFile,
+        listFile,
+        path.join(patterns, 'index.js'),
+        path.join(core, 'flat-list.js'),
+      ],
       additionalImports: [
         { importer: file, specifier: '@hozo/core/generated/class-resolver' },
         { importer: listFile, specifier: '@hozo/core/generated/flat-list' },
@@ -402,6 +413,10 @@ export { Toolbar, HozoToolbar } from './toolbar.native.js';`,
           '@hozo/engine/generated/gap-styles',
           '@hozo/engine/generated/safe-area',
         ].map((specifier) => ({ importer: path.join(patterns, 'index.js'), specifier })),
+        {
+          importer: path.join(core, 'flat-list.js'),
+          specifier: '@hozo/engine/generated/native-collection',
+        },
       ],
     }
     const preflight = collectMetroOwnerPreflight(f.context, f.delegate, capture)
