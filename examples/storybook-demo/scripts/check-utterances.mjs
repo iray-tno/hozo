@@ -165,6 +165,12 @@ async function read(frame) {
   // confines the cursor and it never returns to the start at all.
   const result = await frame.contentWindow.__hozoWalk(reader, MAX_STEPS)
   await reader.stop()
+  // React takes a story away when it throws, and the reader then has nothing
+  // to say, which looks like the end of a shorter story.
+  if (!doc.getElementById('storybook-root')?.childElementCount) {
+    const reason = doc.getElementById('error-message')?.textContent.trim()
+    throw new Error('the story disappeared while it was being read' + (reason ? ': ' + reason : ''))
+  }
   return result
 }
 async function run() {
@@ -350,6 +356,10 @@ server.listen(0, async () => {
     [
       '--headless=new',
       '--disable-gpu',
+      // Maps and Three draw with WebGL, which here means in software. Chrome no
+      // longer promises that without this flag; Playwright passes it for the
+      // audits it drives, and this browser is started by hand.
+      '--enable-unsafe-swiftshader',
       '--no-sandbox',
       // The unchanged 1200x900 story frame must fit the parent's viewport.
       // Chrome's default 800x600 window clips it and virtual focus can leave
