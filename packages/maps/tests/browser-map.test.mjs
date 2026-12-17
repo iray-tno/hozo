@@ -274,6 +274,11 @@ test('Map, Camera, GeoJSONSource, Layer and Marker drive real maplibre-gl', asyn
   const square = list.getByRole('button', { name: 'Square' })
   await square.focus()
   assert.ok((await list.boundingBox()).width > 1, 'a focused list is shown')
+  // WCAG 2.5.8: the list can be clicked while it is shown.
+  for (const entry of await list.getByRole('button').all()) {
+    const { width, height } = await entry.boundingBox()
+    assert.ok(width >= 24 && height >= 24, `an entry is ${width}x${height}`)
+  }
   // Activating a feature's entry is a press on that feature.
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => window.events.sourcePress.length > 1)

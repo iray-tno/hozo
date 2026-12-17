@@ -110,6 +110,10 @@ const shownList: CSSProperties = {
   boxShadow: '0 1px 4px rgb(0 0 0 / 0.3)',
 }
 
+// The list can be clicked while it is shown, so an entry is at least the 24 by
+// 24 pixels of WCAG 2.5.8, whatever the app's reset does to a button.
+const entryButton: CSSProperties = { minWidth: 24, minHeight: 24 }
+
 function EntryList({ entries, label }: { entries: AccessibleEntry[]; label?: string }) {
   const [focused, setFocused] = useState(false)
   if (entries.length === 0) return null
@@ -125,7 +129,7 @@ function EntryList({ entries, label }: { entries: AccessibleEntry[]; label?: str
       {entries.map((entry) => (
         <li key={entry.key}>
           {entry.activate ? (
-            <button type="button" onClick={entry.activate}>
+            <button type="button" onClick={entry.activate} style={entryButton}>
               {entry.label}
             </button>
           ) : (
