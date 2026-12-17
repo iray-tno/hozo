@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { projectAuthoredBox } from './authored-box.ts'
 import { projectAuthoredGap } from './authored-gap.ts'
 
 export type HozoDomStyle =
@@ -126,6 +127,7 @@ export function hozoDomStyle(input: HozoDomStyle): CSSProperties | undefined {
   const flat: Record<string, unknown> = {}
   flattenInto(input, flat)
   if (flat.gap !== undefined) projectAuthoredGap(flat)
+  projectAuthoredBox(flat)
 
   if ('transform' in flat) {
     const transform = normalizeTransform(flat.transform)
