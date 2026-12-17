@@ -149,7 +149,7 @@ file).
 
 With `--ui`, `@import "@hozo/ui/theme.css";` goes after `@import
 "tailwindcss"`, which is the line `square`'s `css-no-ui-theme` finding asks
-for.
+for. `--ui` also sets one option in `tsconfig.json` (§7.6).
 
 ## 6. What `init` does not do
 
@@ -291,6 +291,22 @@ shell whole there, and a rerun in the same app printed no warning.
 The getting-started index names `hozo init` first, for releases after
 `0.4.0`, and the per-stack pages stay as the manual steps.
 
+### 7.6 After the plan: `tsconfig.json` with `--ui`
+
+`@hozo/ui` ships source that imports its own files with their extensions,
+which TypeScript refuses without `allowImportingTsExtensions`. With 0.9.0 in
+a new `create-next-app` project, `init --ui --write` ended with every
+`square` check passing and `next build` then failed its type check.
+
+With `@hozo/ui` installed or asked for, `init` now puts that option first in
+`compilerOptions`, as an insertion like the config edits (§4). It reads what
+the file extends: nothing is added when the option is already on there, or in
+a config the root file references, as in Vite's starter. TypeScript takes the
+option only beside `noEmit` (or `emitDeclarationOnly` or
+`rewriteRelativeImportExtensions`). Where `init` cannot see one of those on,
+or the option is set to `false`, it edits nothing and prints what to set.
+That is a note and not exit `2`: the rest of the setup does not depend on it.
+
 ## 8. Resolved questions
 
 - **Install, or print the command?** Install with `--write`, print in a dry
@@ -311,3 +327,4 @@ The getting-started index names `hozo init` first, for releases after
   §2.
 - Implemented (2026-11-17): steps 1–5 (§7.1–§7.5); Storybook beside a Vite
   config is left alone (§7.4), which found #2038.
+- Added (2026-12-17): `--ui` sets `allowImportingTsExtensions` (§7.6).

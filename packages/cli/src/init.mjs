@@ -17,6 +17,7 @@ import {
   viteConfigEdit,
   wrapConfigEdit,
 } from './init-config.mjs'
+import { tsconfigEdit } from './init-tsconfig.mjs'
 import { DEFAULT_CSS_FILES, importsCopiedTheme } from './square-config.mjs'
 import { unifiedDiff } from './text-diff.mjs'
 
@@ -37,9 +38,10 @@ Options:
   --write               Install and edit (without it, a dry run)
   --force               Edit files Git has no copy of, or outside Git
   --css <file>          The stylesheet Hozo reads; created if missing
-  --ui                  Install @hozo/ui and import its theme as well; the
-                        theme is imported without it if @hozo/ui is already
-                        in package.json
+  --ui                  Install @hozo/ui, import its theme, and set the
+                        TypeScript option its source needs; the last two
+                        are done without it if @hozo/ui is already in
+                        package.json
   --no-install          Edit only; print the install commands
   --format text|json    Output format (default: text)
   --help                Show this help
@@ -302,6 +304,11 @@ export async function runInit(argv, io, project = process.cwd(), dependencies = 
       const original = readFileSync(file, 'utf8')
       const updated = importsCopiedTheme(file, original) ? original : withUiTheme(original)
       if (updated !== original) files.push({ file: sheet.file, action: 'edit', original, updated })
+    }
+    if (ui) {
+      const tsconfig = tsconfigEdit(project)
+      if (tsconfig?.note) notes.push(tsconfig.note)
+      else if (tsconfig) files.push({ file: 'tsconfig.json', action: 'edit', ...tsconfig })
     }
     for (const item of configs) {
       // Preflight is a Web reset: Metro has no cascade for it to undo.

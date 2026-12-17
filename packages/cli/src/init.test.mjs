@@ -10,6 +10,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInit } from './init.mjs'
+import { tsconfigEdit } from './init-tsconfig.mjs'
 
 const STARTERS = fileURLToPath(new URL('../../../scripts/fixtures/starters/', import.meta.url))
 const version = JSON.parse(
@@ -235,6 +236,67 @@ test('a project that already has @hozo/ui gets its theme without --ui', async (t
   commit(copied)
   await init(copied, ['--write'], packageManager(copied))
   assert.equal(read(copied, 'src/index.css'), entry)
+})
+
+// create-next-app's, in the parts that matter here, with a comment in it.
+const NEXT_TSCONFIG = `{
+  "compilerOptions": {
+    "strict": true, // kept
+    "noEmit": true,
+  },
+  "include": ["**/*.ts"]
+}
+`
+
+test('--ui turns on the TypeScript option the source of @hozo/ui needs, once', async (t) => {
+  const root = starter(t, 'next-app', {
+    'package.json': JSON.stringify(NEXT),
+    'tsconfig.json': NEXT_TSCONFIG,
+  })
+  commit(root)
+  const npm = packageManager(root)
+  assert.equal((await init(root, ['--write'], npm)).exit, 0)
+  assert.equal(read(root, 'tsconfig.json'), NEXT_TSCONFIG, 'not without @hozo/ui')
+  assert.equal((await init(root, ['--write', '--ui', '--force'], npm)).exit, 0)
+  const edited = NEXT_TSCONFIG.replace(
+    '    "strict"',
+    '    "allowImportingTsExtensions": true,\n    "strict"',
+  )
+  assert.equal(read(root, 'tsconfig.json'), edited)
+  assert.match((await init(root, ['--ui'], npm)).output, /Nothing to edit/)
+})
+
+test('a tsconfig is read with what it extends, and left alone when init cannot tell', async (t) => {
+  const root = starter(t, 'vite', { 'tsconfig.json': '{}' })
+  const after = (tsconfig, files = {}) => {
+    for (const [file, contents] of Object.entries({ ...files, 'tsconfig.json': tsconfig })) {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
+      writeFileSync(path.join(root, file), contents)
+    }
+    return tsconfigEdit(root)
+  }
+  const on = '{ "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true } }'
+  const expo = '{ "extends": "expo/tsconfig.base", "include": ["**/*.ts"] }'
+  assert.match(after(expo).note, /the config it extends is not installed yet/)
+  const base = { 'node_modules/expo/tsconfig.base.json': '{"compilerOptions":{"noEmit":true}}' }
+  assert.equal(
+    after(expo, base).updated,
+    '{ "compilerOptions": { "allowImportingTsExtensions": true }, "extends": "expo/tsconfig.base", "include": ["**/*.ts"] }',
+  )
+  assert.equal(after('{ "extends": "./base.json" }', { 'base.json': on }), undefined)
+  assert.equal(
+    after('{ "extends": "./base.json", "compilerOptions": {} }', {
+      'base.json': '{"compilerOptions":{"noEmit":true}}',
+    }).updated,
+    '{ "extends": "./base.json", "compilerOptions": {\n  "allowImportingTsExtensions": true\n} }',
+  )
+  // Vite's starter: the root config only lists the ones that hold options.
+  const solution = '{ "files": [], "references": [{ "path": "./tsconfig.app.json" }] }'
+  assert.equal(after(solution, { 'tsconfig.app.json': on }), undefined)
+  assert.match(after(solution, { 'tsconfig.app.json': '{}' }).note, /only lists other configs/)
+  assert.match(after('{ "compilerOptions": { "outDir": "dist" } }').note, /beside noEmit/)
+  assert.match(after(on.replace('s": true', 's": false')).note, /set to false/)
+  assert.match(after('{ "compilerOptions": ').note, /could not read/)
 })
 
 test('a setup error square reports after the edits exits 1', async (t) => {
