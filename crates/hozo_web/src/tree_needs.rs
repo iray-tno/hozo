@@ -115,20 +115,36 @@ pub(super) fn reads_press_state(node: &Node, source: &str) -> bool {
 
 /// Whether a text element can hold a string the source does not spell out,
 /// and so a line break or a run of spaces React Native would show.
-pub(super) fn holds_runtime_text(node: &Node) -> bool {
+pub(super) fn holds_runtime_text(node: &Node, source: &str) -> bool {
     use hozo_ir::Primitive;
     matches!(
         node.primitive,
         Primitive::Text | Primitive::Paragraph | Primitive::Heading
-    ) && (node
-        .children
+    ) && (node.children.iter().any(|child| match child {
+        hozo_ir::Child::Verbatim { source: span, .. } => {
+            !is_plain_string(source_text(source, *span).as_ref())
+        }
+        _ => false,
+    }) || node
+        .props
+        .passthrough
         .iter()
-        .any(|child| matches!(child, hozo_ir::Child::Verbatim { .. }))
-        || node
-            .props
-            .passthrough
-            .iter()
-            .any(|prop| prop.is_spread || prop.name.as_deref() == Some("children")))
+        .any(|prop| prop.is_spread || prop.name.as_deref() == Some("children")))
+}
+
+/// A string literal with nothing in it that CSS would collapse. MDX compiles
+/// its prose to calls, so there all the text of a page is one of these.
+fn is_plain_string(child: &str) -> bool {
+    let text = child.trim();
+    let text = text
+        .strip_prefix('{')
+        .and_then(|inner| inner.strip_suffix('}'))
+        .unwrap_or(text)
+        .trim();
+    ['"', '\'']
+        .into_iter()
+        .filter_map(|quote| text.strip_prefix(quote)?.strip_suffix(quote))
+        .any(|inner| !inner.contains(['"', '\'', '\\', '\n']) && !inner.contains("  "))
 }
 
 /// Whether anything in this tree writes into a `::before` or `::after`.
