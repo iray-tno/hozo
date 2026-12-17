@@ -6,6 +6,7 @@
 import {
   type HozoDomStyle,
   hozoDomStyle,
+  hozoRuntimeText,
   hozoViewBase,
   hozoViewClassName,
   type ResponderProps,
@@ -261,10 +262,13 @@ export function Text({
   ...universal
 }: TextProps) {
   const { setRef } = useLayoutRef<HTMLSpanElement>(onLayout, ref)
+  const breaks = hozoRuntimeText(children)
   return (
     <>
+      {breaks}
       {numberOfLines !== undefined && numberOfLines > 0 && lineLimit(numberOfLines)}
       <span
+        data-hozo-text={breaks && ''}
         ref={setRef}
         className={className}
         data-hozo-lines={numberOfLines}

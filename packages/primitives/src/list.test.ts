@@ -26,7 +26,12 @@ test('ScrollView keeps its viewport and content styles separate', () => {
   )
   assert.deepEqual(boxes, [
     { 'overflow-x': 'auto', 'overflow-y': 'hidden', height: '80px', width: '240px' },
-    { 'row-gap': '8px', 'column-gap': '8px', 'padding-left': '12px' },
+    {
+      'flex-direction': 'row',
+      'row-gap': '8px',
+      'column-gap': '8px',
+      'padding-left': '12px',
+    },
   ])
 })
 
@@ -185,4 +190,21 @@ test('and the row wrapper does not stand between the list and its items', () => 
   // is a `listitem` two levels down through anything *else* would be the
   // same defect again.
   assert.match(html, /role="list"[^>]*>\s*<div role="presentation"[^>]*>\s*<div role="listitem"/)
+})
+
+test('a content container is a flex box its style can lay out', () => {
+  const render = (props: object) =>
+    renderToStaticMarkup(createElement(HozoScrollView, props, 'content'))
+  const styled = render({
+    horizontal: true,
+    contentInset: { top: 4 },
+    contentContainerStyle: { gap: 8 },
+  })
+  assert.match(styled, /<div data-hozo-horizontal="" data-hozo-scroll-content=""/)
+  assert.match(styled, /<div class="hozo-view" style="flex-direction:row;[^"]*">content</)
+  assert.match(styled, /\[data-hozo-scroll-content\]\)\{display:flex;flex-direction:column\}/)
+  assert.doesNotMatch(styled, /contentinset/i)
+
+  // Without one the content stays as it was, and no rule is shipped.
+  assert.doesNotMatch(render({}), /hozo-view|scroll-content/)
 })

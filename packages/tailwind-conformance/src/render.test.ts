@@ -161,5 +161,5 @@ test('text kept its spacing around an interpolation', () => {
     `,
     { name: 'world' },
   )
-  assert.equal(rendered.html, '<span class="hozo-0">Hello world</span>')
+  assert.equal(rendered.html, '<span class="hozo-0" data-hozo-text="">Hello world</span>')
 })

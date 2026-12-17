@@ -1,0 +1,3 @@
+@layer base {
+  :where([data-hozo-text]) { white-space-collapse: preserve }
+}

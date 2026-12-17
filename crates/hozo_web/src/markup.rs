@@ -356,17 +356,21 @@ fn element_shape_inner(
         Primitive::Image => ("img", image_attrs(node, diagnostics)),
         // `refreshControl={<RefreshControl />}` is React Native's own
         // spelling of the same intent, and a passthrough: a `div` would take
-        // it as an unknown attribute and never draw the control (#871).
+        // it as an unknown attribute and never draw the control (#871). The
+        // same for `contentContainerStyle`, which styles an element a `div`
+        // does not have, and for the scroll callbacks (#2815). A wrapper
+        // hands them on in a spread.
         Primitive::ScrollView
             if node.props.on_refresh.is_some()
                 || node.props.refreshing.is_some()
                 || node.props.on_layout.is_some()
                 || node.props.on_scroll.is_some()
-                || node
-                    .props
-                    .passthrough
-                    .iter()
-                    .any(|prop| prop.name.as_deref() == Some("refreshControl")) =>
+                || node.props.spread_may_carry(crate::scroll::COMPONENT_PROPS)
+                || node.props.passthrough.iter().any(|prop| {
+                    prop.name
+                        .as_deref()
+                        .is_some_and(|name| crate::scroll::COMPONENT_PROPS.contains(&name))
+                }) =>
         {
             ("HozoScrollView", Vec::new())
         }
