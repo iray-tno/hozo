@@ -697,11 +697,16 @@ fn text_the_source_does_not_spell_out_keeps_its_line_breaks() {
         );
         assert!(output.css.contains(RUNTIME_TEXT_BASE_CSS), "{}", output.css);
     }
-    let output = lower_core("<Text className=\"p-2\">one two</Text>");
-    assert!(!output.jsx.contains("data-hozo-text"), "{}", output.jsx);
-    assert!(
-        !output.css.contains("white-space-collapse"),
-        "{}",
-        output.css
-    );
+    for element in [
+        "<Text className=\"p-2\">one two</Text>",
+        "<Text className=\"p-2\">{'one two'}</Text>",
+    ] {
+        let output = lower_core(element);
+        assert!(!output.jsx.contains("data-hozo-text"), "{}", output.jsx);
+        assert!(
+            !output.css.contains("white-space-collapse"),
+            "{}",
+            output.css
+        );
+    }
 }

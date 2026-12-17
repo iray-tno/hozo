@@ -266,7 +266,7 @@ pub(super) fn render_node(node: &Node, cx: &mut WebRenderContext<'_>) -> Rendere
         }
     }
     scroll::scroll_attrs(node, tag, source, &mut attrs);
-    if !is_hozo_component && holds_runtime_text(node) {
+    if !is_hozo_component && holds_runtime_text(node, source) {
         attrs.push_str(" data-hozo-text=\"\"");
     }
     if node.primitive == Primitive::Image {
