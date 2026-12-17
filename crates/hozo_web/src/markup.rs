@@ -227,7 +227,9 @@ fn element_shape_inner(
         // A Button decides only from `href`, so a spread that provably
         // lacks it -- the rest of a pattern that took `href` out -- does not
         // block the decision (#656).
-        Primitive::Button if node.props.spread_may_carry(&["href"]) => (UNDECIDED, Vec::new()),
+        Primitive::Button if node.props.slotted || node.props.spread_may_carry(&["href"]) => {
+            (UNDECIDED, Vec::new())
+        }
         Primitive::Link
         | Primitive::Pressable
         | Primitive::TermList
@@ -236,7 +238,7 @@ fn element_shape_inner(
         | Primitive::Separator
         | Primitive::Progress
         | Primitive::Meter
-            if node.props.has_spread() =>
+            if node.props.takes_unseen_props() =>
         {
             (UNDECIDED, Vec::new())
         }

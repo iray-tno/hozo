@@ -46,6 +46,8 @@ pub(crate) struct Scope<'r, 'a> {
     pub animated_namespaces: &'r std::collections::HashSet<String>,
     /// Static same-file StyleX definitions available to JSX spreads.
     pub stylex: crate::stylex::Frontend,
+    /// Elements an `asChild` component hands props to. See `crate::slotted`.
+    pub slotted: std::collections::HashSet<u32>,
 }
 
 impl Scope<'_, '_> {

@@ -132,6 +132,9 @@ pub struct PropSet {
     /// Props Hozo doesn't model explicitly -- re-emitted unchanged, in
     /// source order (which JSX's last-wins duplicate resolution depends on).
     pub passthrough: Vec<PassthroughProp>,
+    /// The child of an `asChild` component, which gives it props when it
+    /// renders: a spread that is nowhere in the source (#2815).
+    pub slotted: bool,
     /// Residual StyleX declarations from mixed supported/unsupported rules.
     /// Backends rebuild an inline `stylex.create` containing only these
     /// declarations, so the official transform remains authoritative for
@@ -347,6 +350,12 @@ impl PropSet {
     /// whenever the answer was "not here, but yes" (#653).
     pub fn has_spread(&self) -> bool {
         self.passthrough.iter().any(|prop| prop.is_spread)
+    }
+
+    /// Whether props the source does not show may reach this element: from a
+    /// spread, or from an `asChild` component around it.
+    pub fn takes_unseen_props(&self) -> bool {
+        self.slotted || self.has_spread()
     }
 
     /// Whether a spread here may carry any of `props`. A spread of an
