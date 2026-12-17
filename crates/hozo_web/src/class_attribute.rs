@@ -33,7 +33,7 @@ pub(crate) fn class_attribute(
             *target = Some(classes.clone());
         }
     }
-    if node.primitive.is_view_box() {
+    if node.primitive.is_flex_column() {
         *cx.uses_view_base = true;
         classes = if classes.is_empty() {
             "hozo-view".to_string()

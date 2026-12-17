@@ -316,6 +316,16 @@ impl Primitive {
                 | Primitive::ListItem
         )
     }
+
+    /// Whether this primitive lays its children out as a column.
+    ///
+    /// Every view box does, and so do React Native's press targets, which
+    /// draw a `View` around their children. They are not view boxes in the
+    /// other senses that predicate is asked about: a control takes focus
+    /// itself, where a box only contains it (#2815).
+    pub fn is_flex_column(self) -> bool {
+        self.is_view_box() || matches!(self, Primitive::Pressable | Primitive::TouchableOpacity)
+    }
 }
 
 /// The SVG elements Hozo lowers.

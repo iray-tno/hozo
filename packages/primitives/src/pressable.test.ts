@@ -20,7 +20,8 @@ test('value-level Pressable renders callback children and native-shaped props', 
 
   // The base stylesheet first: it carries the pointer cursor.
   assert.match(html, /^<style[^>]*data-href="hozo-view-base"/)
-  assert.match(html, /<\/style><div/)
+  // And the layout a React Native Pressable has, which is a View's.
+  assert.match(html, /<\/style><div [^>]*class="hozo-view"/)
   assert.match(html, /role="button"/)
   assert.match(html, /data-hozo-pressable=""/)
   assert.match(html, /aria-label="Save draft"/)
@@ -34,7 +35,7 @@ test('a destination-bearing Pressable remains a semantic anchor', () => {
   const html = renderToStaticMarkup(
     createElement(HozoPressable, { external: true, href: 'https://example.com' }, 'Docs'),
   )
-  assert.match(html, /^<a/)
+  assert.match(html, /<\/style><a [^>]*class="hozo-view"/)
   assert.match(html, /href="https:\/\/example.com"/)
   assert.match(html, /target="_blank"/)
   assert.match(html, /rel="noreferrer noopener"/)
