@@ -17,13 +17,13 @@ export class InitError extends Error {
 }
 
 /** The node tree `configShape` reports flat, with children attached. */
-function tree(shape) {
+export function tree(shape) {
   const nodes = shape.nodes.map((node) => ({ ...node, children: [] }))
   for (const node of nodes) if (node.parent >= 0) nodes[node.parent].children.push(node)
   return nodes
 }
 
-const property = (object, key) => object?.children.find((child) => child.key === key)
+export const property = (object, key) => object?.children.find((child) => child.key === key)
 
 /** The file's own quote: the one its imports use, or a single quote. */
 function quoteOf(text, shape) {
@@ -70,7 +70,7 @@ function firstInArray(text, array, value) {
 }
 
 /** The insertion that adds `key: value` to the object `object`, first. */
-function firstInObject(text, object, key, value) {
+export function firstInObject(text, object, key, value) {
   const [first] = object.children
   if (!first) {
     const base = indentAt(text, object.spanStart)
@@ -98,7 +98,7 @@ function importInsertion(shape, statement) {
   return { start: 0, end: 0, replacement: `${statement}\n` }
 }
 
-function apply(text, edits) {
+export function apply(text, edits) {
   let updated = text
   for (const edit of [...edits].sort((a, b) => b.start - a.start))
     updated = updated.slice(0, edit.start) + edit.replacement + updated.slice(edit.end)
