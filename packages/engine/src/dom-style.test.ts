@@ -195,3 +195,28 @@ test('a numeric lineHeight is a length, and text direction uses the CSS names', 
     lineHeight: '1.5',
   })
 })
+
+test('every start and end name has its CSS name, and the CSS names are left alone', () => {
+  const pairs = {
+    start: 'insetInlineStart',
+    end: 'insetInlineEnd',
+    paddingStart: 'paddingInlineStart',
+    paddingEnd: 'paddingInlineEnd',
+    marginStart: 'marginInlineStart',
+    marginEnd: 'marginInlineEnd',
+    borderStartWidth: 'borderInlineStartWidth',
+    borderEndWidth: 'borderInlineEndWidth',
+    borderStartColor: 'borderInlineStartColor',
+    borderEndColor: 'borderInlineEndColor',
+    borderTopStartRadius: 'borderStartStartRadius',
+    borderTopEndRadius: 'borderStartEndRadius',
+    borderBottomStartRadius: 'borderEndStartRadius',
+    borderBottomEndRadius: 'borderEndEndRadius',
+  }
+  for (const [native, css] of Object.entries(pairs)) {
+    assert.deepEqual(hozoDomStyle({ [native]: 1 }), { [css]: 1 }, native)
+    assert.deepEqual(hozoDomStyle({ [css]: 1 }), { [css]: 1 }, css)
+  }
+  for (const name of ['borderTopWidth', 'borderTopLeftRadius', 'borderBottomColor', 'paddingTop'])
+    assert.deepEqual(hozoDomStyle({ [name]: 1 }), { [name]: 1 }, name)
+})
