@@ -1,5 +1,16 @@
 # @hozo/ui
 
+## 0.10.0
+
+### Patch Changes
+
+- Updated dependencies [[`61abbfe`](https://github.com/iray-tno/hozo/commit/61abbfe509496dc2466ea6b26cac86c7da96ce1e), [`4d2f174`](https://github.com/iray-tno/hozo/commit/4d2f174d0f63a9f870c0703ceb93830e3424aecf)]:
+  - @hozo/primitives@0.10.0
+  - @hozo/core@0.10.0
+  - @hozo/typography@0.10.0
+  - @hozo/patterns@0.10.0
+  - @hozo/form@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes

@@ -1,5 +1,19 @@
 # @hozo/rn-compat
 
+## 0.10.0
+
+### Minor Changes
+
+- [#2824](https://github.com/iray-tno/hozo/pull/2824) [`61abbfe`](https://github.com/iray-tno/hozo/commit/61abbfe509496dc2466ea6b26cac86c7da96ce1e) Thanks [@iray-tno](https://github.com/iray-tno)! - Lay out the children of `Pressable` and `TouchableOpacity` as a column on the Web, as React Native does. `flex-row`, `items-center`, `justify-center` and `gap-*` now work on them without `flex`.
+  
+  **Breaking on the Web:** a `Pressable` with several children, or with text beside an element, used to put them on one line and now stacks them. `flex` alone no longer makes a row, and the compiler says so (`FLEX_DIRECTION_UNSAID`). Write `flex-row`. A `Pressable` with `href` is now a block of its own instead of flowing inside a line; use `Link` there.
+
+### Patch Changes
+
+- Updated dependencies [[`a4c7681`](https://github.com/iray-tno/hozo/commit/a4c7681221192076a549f60048bb7617a948d637), [`61abbfe`](https://github.com/iray-tno/hozo/commit/61abbfe509496dc2466ea6b26cac86c7da96ce1e), [`4d2f174`](https://github.com/iray-tno/hozo/commit/4d2f174d0f63a9f870c0703ceb93830e3424aecf)]:
+  - @hozo/engine@0.10.0
+  - @hozo/primitives@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes

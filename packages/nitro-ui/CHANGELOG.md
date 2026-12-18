@@ -1,5 +1,12 @@
 # @hozo/nitro-ui
 
+## 0.10.0
+
+### Patch Changes
+
+- Updated dependencies [[`eeeb8bc`](https://github.com/iray-tno/hozo/commit/eeeb8bcd85122991f70a34f0ae728336155f7467), [`61abbfe`](https://github.com/iray-tno/hozo/commit/61abbfe509496dc2466ea6b26cac86c7da96ce1e), [`4d2f174`](https://github.com/iray-tno/hozo/commit/4d2f174d0f63a9f870c0703ceb93830e3424aecf)]:
+  - @hozo/compiler@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes
