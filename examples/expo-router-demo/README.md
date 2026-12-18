@@ -12,3 +12,12 @@ pnpm --filter @hozo/example-expo-router-demo build
 
 The fixture intentionally does not claim typed Hozo destinations; that work is tracked separately
 in #328.
+
+`test:web` exports the Web build and drives it in Chrome (set `CHROME_PATH` if Chrome is not in a
+standard place): navigation from Hozo's links into Expo Router, and `app/components.tsx`, which
+holds a `Dialog`, a `SortableList`, a `WindowedTable` and a `@hozo/ui` button. It fails on any
+console error.
+
+```sh
+pnpm --filter @hozo/example-expo-router-demo test:web
+```
