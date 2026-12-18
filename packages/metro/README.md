@@ -1,6 +1,6 @@
 # @hozo/metro
 
-Metro integration for Hozo's React Native backend. Lowers `View`/`Text`/`Pressable`/`Button` from `@hozo/core` into real React Native primitives plus a `StyleSheet.create({...})`, rewriting each component in place.
+Metro integration for Hozo, for React Native and for Expo's Web output. On iOS and Android it lowers `View`/`Text`/`Pressable`/`Button` from `@hozo/core` into real React Native primitives plus a `StyleSheet.create({...})`, rewriting each component in place.
 
 The integration is exercised by development and minified production Metro bundles. Physical-device validation is still pending.
 
@@ -19,9 +19,20 @@ module.exports = withHozo(config, { root: projectRoot })
 
 Metro accepts a promised config, so `withHozo` can resolve the Tailwind theme and generate the dynamic candidate module before bundling begins. It preserves the supplied config and records an existing Babel transformer as its upstream, including Expo's or another tool's transformer.
 
+## Expo's Web output
+
+In an Expo project, `platform: 'web'` compiles to DOM elements and CSS, as `@hozo/vite` and `@hozo/next` do. `expo export --platform web` and the dev server both work with the setup above, and there is nothing more to import.
+
+- **A module carries its own CSS**, as Expo's CSS Modules do. An export writes it under `_expo/static/css`, and the dev server replaces it when you edit the file. No `.hozo.css` file appears beside your source.
+- **The reset, your font faces and the classes only a run-time value names** are two stylesheets generated when Metro starts, under `node_modules/.hozo/`. As on Native, a class name Metro has not seen needs a restart.
+- **`react-native-web` stays in the project.** Expo Router uses it, and so does any React Native component Hozo does not compile.
+- **Give `withHozo` the finished config.** It wraps `transformerPath`, so a `transformerPath` set afterwards takes the CSS away, and the build says so.
+
+React Server Components are not covered. Neither is Metro for the Web without Expo: there every platform compiles to React Native.
+
 ## Importing from `@hozo/core` costs only what you use
 
-Metro does not tree-shake, so a plain `import { Button } from '@hozo/core'` would load every pattern, primitive and form control the facade re-exports, used or not. The transformer rewrites named imports from `@hozo/core`, `@hozo/patterns`, `@hozo/primitives`, `@hozo/semantics`, `@hozo/typography`, `@hozo/behaviors` and `@hozo/form` to the modules that define each name, so an app pays for the components it imports. On the example app this took Hozo's share of the bundle from 591 KB to 436 KB.
+Metro does not tree-shake, so a plain `import { Button } from '@hozo/core'` would load every pattern, primitive and form control the facade re-exports, used or not. The transformer rewrites named imports from `@hozo/core`, `@hozo/patterns`, `@hozo/primitives`, `@hozo/semantics`, `@hozo/typography`, `@hozo/behaviors` and `@hozo/form` to the modules that define each name, so an app pays for the components it imports. On the example app this took Hozo's share of the bundle from 591 KB to 436 KB. Expo's Web output splits them the same way, to the Web half of each package.
 
 This happens only for files Metro transforms through `withHozo`. A project that resolves Hozo packages through a plain Metro config still gets the whole facade. Web bundlers (Vite, webpack, Rollup) tree-shake the same imports themselves. A `type` import, a namespace import (`import * as Hozo`) or a name the rewrite cannot trace stays on the barrel.
 
