@@ -13,7 +13,7 @@ test('every fallback destination is unavailable and outside the Tab order when d
     createElement(Pressable, props, 'Docs'),
   ]) {
     const html = renderToStaticMarkup(element)
-    assert.match(html, /^<a\b/)
+    assert.match(html, /^(<style.*<\/style>)?<a\b/s)
     assert.match(html, /aria-disabled="true"/)
     assert.match(html, /data-hozo-disabled=""/)
     assert.match(html, /tabindex="-1"/)

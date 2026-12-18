@@ -177,7 +177,7 @@ const metroState = (project) => path.join(project, 'node_modules', '.hozo', 'met
  * theme made by `hozo add theme`: a relative import whose first line is its
  * origin (RFC 012 §6.1).
  */
-function importsCopiedTheme(file, text) {
+export function importsCopiedTheme(file, text) {
   for (const [, specifier] of text.matchAll(/@import\s+(?:url\(\s*)?['"](\.[^'"]+)['"]/g)) {
     const target = path.resolve(path.dirname(file), specifier)
     if (

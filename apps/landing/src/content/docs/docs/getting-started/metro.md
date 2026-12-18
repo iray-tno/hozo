@@ -32,6 +32,10 @@ const { withHozo } = require('@hozo/metro/config')
 module.exports = withHozo(getDefaultConfig(__dirname), { css: 'src/theme.css' })
 ```
 
+That one config covers iOS, Android and the Web. For `expo export --platform web`
+and the Web in the dev server, Hozo compiles to DOM elements and CSS, and Expo
+puts the CSS in the page. Keep `react-native-web` installed: Expo Router uses it.
+
 The React Native CLI's starter exports
 `mergeConfig(getDefaultConfig(__dirname), config)`; wrap that expression in
 `withHozo(…)` the same way.

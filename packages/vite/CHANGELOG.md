@@ -1,5 +1,18 @@
 # @hozo/vite
 
+## 0.9.0
+
+### Patch Changes
+
+- [#2775](https://github.com/iray-tno/hozo/pull/2775) [`a300be8`](https://github.com/iray-tno/hozo/commit/a300be88c4b6bfe149bbb81ada01654a91028d2a) Thanks [@iray-tno](https://github.com/iray-tno)! - Editing the theme while the Vite dev server runs now restyles `@hozo/ui` and other packages that ship their source. The server kept serving the stylesheets it had compiled for them against the previous theme, so adding `@import "@hozo/ui/theme.css"` to a running project did nothing until a restart.
+- Updated dependencies [[`812a88e`](https://github.com/iray-tno/hozo/commit/812a88eaae4db79f8a0e1356eb765593f14847be), [`6535b25`](https://github.com/iray-tno/hozo/commit/6535b253a5b927043d651cedc9b36651c57620ad), [`21c9c46`](https://github.com/iray-tno/hozo/commit/21c9c46b0b1d5aae95d6a7f2c557247b546429ad), [`49d8611`](https://github.com/iray-tno/hozo/commit/49d8611af0b9feaea55e57e1fa69441a90c69789), [`b1c2644`](https://github.com/iray-tno/hozo/commit/b1c2644b6af5fe7f203fb946f210e2841a2fcdbb), [`48d526e`](https://github.com/iray-tno/hozo/commit/48d526e5830f2172495bd5acb33a2ac25f1a159c), [`b433506`](https://github.com/iray-tno/hozo/commit/b433506495f2e8899395f45bbd94b5b277f6f6ef), [`09cf1d5`](https://github.com/iray-tno/hozo/commit/09cf1d5b618b57b636ab308ea292c6981d3e797a), [`e260143`](https://github.com/iray-tno/hozo/commit/e26014372251a07a24190314bd74de028d994fe6), [`7a87d78`](https://github.com/iray-tno/hozo/commit/7a87d78f5ef2b25f343214d42a25a853954f4533), [`784eed3`](https://github.com/iray-tno/hozo/commit/784eed3d11654c697fd37245ea46c1cc24b2dc93)]:
+  - @hozo/patterns@0.9.0
+  - @hozo/compiler@0.9.0
+  - @hozo/primitives@0.9.0
+  - @hozo/engine@0.9.0
+  - @hozo/tailwind@0.9.0
+  - @hozo/rn-compat@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes

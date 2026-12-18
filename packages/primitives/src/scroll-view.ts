@@ -1,11 +1,13 @@
 import {
   type HozoDomStyle,
   hozoDomStyle,
+  hozoViewBase,
   type ResponderProps,
   useResponderDomProps,
 } from '@hozo/engine'
 import {
   createElement,
+  Fragment,
   type HTMLAttributes,
   isValidElement,
   type ReactElement,
@@ -69,6 +71,15 @@ function nativeScrollEvent(element: HTMLElement): HozoScrollEvent {
   }
 }
 
+// React Native's content container is a flex column, or a row when the view is
+// horizontal, inside a flex parent: `gap`, `alignItems` and `flexGrow: 1` in
+// `contentContainerStyle` mean nothing without both.
+const contentLayout = createElement(
+  'style',
+  { href: 'hozo-scroll-content', precedence: 'hozo-base' },
+  '@layer base{:where([data-hozo-scroll-content]){display:flex;flex-direction:column}:where([data-hozo-scroll-content][data-hozo-horizontal]){flex-direction:row}}',
+)
+
 function refreshProps(control: ReactNode): HozoRefreshControlProps | undefined {
   return isValidElement(control) && control.type === HozoRefreshControl
     ? (control.props as HozoRefreshControlProps)
@@ -111,6 +122,7 @@ export interface SharedScrollableProps
   accessibilityLiveRegion?: 'none' | 'polite' | 'assertive'
   keyboardShouldPersistTaps?: 'always' | 'never' | 'handled'
   stickyHeaderIndices?: readonly number[]
+  contentInset?: { top?: number; right?: number; bottom?: number; left?: number }
   contentInsetAdjustmentBehavior?: string
   automaticallyAdjustKeyboardInsets?: boolean
   bounces?: boolean
@@ -204,6 +216,7 @@ export function HozoScrollView({
   accessibilityLiveRegion,
   keyboardShouldPersistTaps: _keyboardShouldPersistTaps,
   stickyHeaderIndices: _stickyHeaderIndices,
+  contentInset: _contentInset,
   contentInsetAdjustmentBehavior: _contentInsetAdjustmentBehavior,
   automaticallyAdjustKeyboardInsets: _automaticallyAdjustKeyboardInsets,
   bounces: _bounces,
@@ -292,6 +305,7 @@ export function HozoScrollView({
       'data-hozo-disabled': accessibilityState?.disabled ? '' : undefined,
       'data-hozo-horizontal': horizontal ? '' : undefined,
       'data-hozo-hide-scrollbar': hideScrollbar ? '' : undefined,
+      'data-hozo-scroll-content': contentContainerStyle ? '' : undefined,
       'aria-label': accessibilityLabel,
       'aria-description': accessibilityHint,
       'aria-disabled': accessibilityState?.disabled,
@@ -376,6 +390,17 @@ export function HozoScrollView({
           onRefresh: activeRefresh,
         })
       : null,
-    createElement('div', { ref: contentRef, style: hozoDomStyle(contentContainerStyle) }, children),
+    contentContainerStyle ? createElement(Fragment, null, hozoViewBase(), contentLayout) : null,
+    createElement(
+      'div',
+      {
+        ref: contentRef,
+        className: contentContainerStyle ? 'hozo-view' : undefined,
+        style: contentContainerStyle
+          ? hozoDomStyle([horizontal && { flexDirection: 'row' }, contentContainerStyle])
+          : undefined,
+      },
+      children,
+    ),
   )
 }

@@ -134,7 +134,15 @@ pub(super) fn render_node(node: &Node, cx: &mut WebRenderContext<'_>) -> Rendere
         },
     );
 
-    let (shape, extra_attrs) = markup::element_shape(node, cx.diagnostics);
+    let (mut shape, mut extra_attrs) = markup::element_shape(node, cx.diagnostics);
+    // A `style` or a child written as a function of the press state needs the
+    // component that has the state: on a `div` the function was never called,
+    // so the style was lost and the child drew nothing (#2815).
+    if reads_press_state(node, source) {
+        shape = markup::UNDECIDED;
+        // The role stays; the component makes its own tab stop.
+        extra_attrs.retain(|(name, _)| *name != "tabIndex");
+    }
     // A shape the backend declined to decide keeps the component, named the
     // way this file names it rather than the way the primitive is called.
     // See `written_tag` and #653.
@@ -258,6 +266,9 @@ pub(super) fn render_node(node: &Node, cx: &mut WebRenderContext<'_>) -> Rendere
         }
     }
     scroll::scroll_attrs(node, tag, source, &mut attrs);
+    if !is_hozo_component && holds_runtime_text(node, source) {
+        attrs.push_str(" data-hozo-text=\"\"");
+    }
     if node.primitive == Primitive::Image {
         if let Some(label) = node.props.accessibility_label {
             attrs.push_str(&format!(" alt={{{}}}", source_text(source, label)));

@@ -94,6 +94,31 @@ body { background: #f8fafc }
 @media (prefers-color-scheme: dark) { #panel { background: #0f172a; color: #cbd5e1 } }
 </style><div id="storybook-root"><div id="panel"><p>Shipping takes two days.</p></div></div>`
 
+test('a late story is audited once its content is there, not while it is still empty', {
+  skip: !executablePath,
+}, async () => {
+  const page = await browser.newPage()
+  const render = async () => {
+    await page.setContent(content)
+    await page.evaluate(() => {
+      setTimeout(() => {
+        document.getElementById('panel').insertAdjacentHTML('beforeend', '<button></button>')
+      }, 1500)
+    })
+  }
+  const rules = (result) => result.found.map((violation) => violation.rule)
+  try {
+    await render()
+    assert.deepEqual(rules(await auditPage(page, axeSource)), [], 'it passes while it is empty')
+    await render()
+    const late = { selectors: ['button'] }
+    const result = await auditPage(page, axeSource, 10000, () => {}, late)
+    assert.deepEqual(rules(result), ['button-name'])
+  } finally {
+    await page.close()
+  }
+})
+
 for (const scheme of ['light', 'dark']) {
   test(`a ${scheme} entrance is audited at its final colours, without restyling it`, {
     skip: !executablePath,

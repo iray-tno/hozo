@@ -38,6 +38,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { build } from 'esbuild'
+import { hasArrived, LATE_STORIES, LATE_STORY_MS, staleLateStories } from './late-stories.mjs'
 import { createReadiness } from './shared-showcase-readiness.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -57,16 +58,8 @@ const MAX_STEPS = Number(
 /** `--only=<story-id>`: one story, for looking at what the reader does. */
 const only = args.find((arg) => arg.startsWith('--only='))?.slice('--only='.length)
 
-/**
- * Stories whose content arrives after the first render settles, and the
- * element that says it has arrived.
- *
- * A map's region and its list of stations appear once `maplibre-gl` has
- * loaded and the style is parsed, which is later than the frames
- * `waitForSettledStory` waits for. Reading before then read nothing, or the
- * region alone, depending on how fast the runner was.
- */
-const READY_WHEN = { 'maps-map--default': 'ul[aria-label="Stations"]' }
+/** How long a story may take to be ready to read, unless it is a late one. */
+const READY_MS = 5500
 
 const BROWSERS = [
   process.env.CHROME_PATH,
@@ -143,7 +136,8 @@ writeFileSync(
   `<!doctype html><body><pre id="out"></pre><iframe id="f" style="width:1200px;height:900px;border:0"></iframe>
 <script>
 const IDS = ${JSON.stringify(ids)}
-const READY_WHEN = ${JSON.stringify(READY_WHEN)}
+const LATE_STORIES = ${JSON.stringify(LATE_STORIES)}
+const hasArrived = ${hasArrived.toString()}
 const MAX_STEPS = ${MAX_STEPS}
 function inject(frame) {
   return new Promise((resolve, reject) => {
@@ -171,6 +165,12 @@ async function read(frame) {
   // confines the cursor and it never returns to the start at all.
   const result = await frame.contentWindow.__hozoWalk(reader, MAX_STEPS)
   await reader.stop()
+  // React takes a story away when it throws, and the reader then has nothing
+  // to say, which looks like the end of a shorter story.
+  if (!doc.getElementById('storybook-root')?.childElementCount) {
+    const reason = doc.getElementById('error-message')?.textContent.trim()
+    throw new Error('the story disappeared while it was being read' + (reason ? ': ' + reason : ''))
+  }
   return result
 }
 async function run() {
@@ -182,7 +182,7 @@ async function run() {
       // React root as a finished traversal. Keep that preparation bound,
       // but require the target document and the same readiness as the axe
       // audit. Neither longer goldens nor the reader's 400-step rule changes.
-      const deadline = Date.now() + 5500
+      const deadline = Date.now() + (LATE_STORIES[id] ? ${LATE_STORY_MS} : ${READY_MS})
       const readiness = (${createReadiness.toString()})(frame, {deadline})
       // A virtual cursor can scroll the parent as well as its own document.
       // The next story must start with its complete frame on screen.
@@ -192,7 +192,7 @@ async function run() {
       try {
         await Promise.race([
           (async () => {
-            await readiness.wait(() => readiness.storyReady(id, () => !READY_WHEN[id] || frame.contentDocument.querySelector(READY_WHEN[id])), 'story ' + id)
+            await readiness.wait(() => readiness.storyReady(id, () => hasArrived(frame.contentDocument, LATE_STORIES[id])), 'story ' + id)
             await inject(frame)
             await frame.contentWindow.__hozoStoryReady(Math.max(1, deadline - Date.now()))
           })(),
@@ -326,6 +326,9 @@ function compare(results) {
     else
       problems.push(`utterances/${name}: no story by that id -- delete it or rerun with --update`)
   }
+  if (only === undefined)
+    for (const id of staleLateStories(ids))
+      problems.push(`${id}: no story by that id -- take it out of late-stories.mjs`)
   return problems
 }
 
@@ -353,6 +356,10 @@ server.listen(0, async () => {
     [
       '--headless=new',
       '--disable-gpu',
+      // Maps and Three draw with WebGL, which here means in software. Chrome no
+      // longer promises that without this flag; Playwright passes it for the
+      // audits it drives, and this browser is started by hand.
+      '--enable-unsafe-swiftshader',
       '--no-sandbox',
       // The unchanged 1200x900 story frame must fit the parent's viewport.
       // Chrome's default 800x600 window clips it and virtual focus can leave

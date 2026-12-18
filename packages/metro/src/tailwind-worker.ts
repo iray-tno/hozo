@@ -3,7 +3,11 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { type Compiler, type PreparedModule, TAILWIND_SCALAR_ORDER_POLICY } from '@hozo/compiler'
 import { formatDiagnostic } from '@hozo/compiler/diagnostics'
-import { SourceProvenance } from '@hozo/compiler/lower'
+import {
+  type LowerModuleOptions,
+  lowerModuleOrPrepare,
+  SourceProvenance,
+} from '@hozo/compiler/lower'
 import {
   checksRuntimeClasses,
   classesMissingFromRuntimeMap,
@@ -88,6 +92,7 @@ export class MetroTailwindWorker {
   /** What the on-device class map holds, from the same startup scan. */
   readonly #runtimeCandidates?: ReadonlySet<string>
   readonly #markerClasses?: readonly string[]
+  #webRequests = 0
 
   constructor(compiler: Compiler, transfer: Awaited<ReturnType<typeof readTailwindTransfer>>) {
     this.compiler = compiler
@@ -224,21 +229,53 @@ export class MetroTailwindWorker {
           false,
           auditedOwners,
         )
-        if (result.kind === 'prepared') {
-          let changed = false
-          for (const name of result.module.candidates) {
-            if (!this.#names.has(name)) {
-              this.#names.add(name)
-              changed = true
-            }
-          }
-          // Actual post-Canvas parse is authoritative even for new/derived
-          // modules that were not in the startup lexical scan. No reparse.
-          if (changed) this.#universe = new TailwindCandidateUniverse(this.#names)
-        }
+        if (result.kind === 'prepared') this.#observe(result.module.candidates)
         return result
       },
     )
+  }
+
+  /** The Web lowering `@hozo/next` and `@hozo/vite` use, for Expo's Web output. */
+  transformWeb(
+    source: string,
+    file: string,
+    root: string,
+    stylexModules: StylexModuleCache | undefined,
+    options: LowerModuleOptions,
+  ) {
+    // An id per call: Expo compiles a file once for the browser and once for
+    // the server, and a session drops the first of two requests for one id.
+    return this.session.runModule(
+      `${file}\0${this.#webRequests++}`,
+      this.#universe,
+      (compiler, context) => {
+        const result = lowerModuleOrPrepare(
+          source,
+          file,
+          file,
+          compiler,
+          root,
+          context,
+          stylexModules,
+          options,
+        )
+        if (result.kind === 'prepared') this.#observe(result.module.candidates)
+        return result
+      },
+    )
+  }
+
+  /** Actual post-Canvas parse is authoritative even for new/derived modules
+   * that were not in the startup lexical scan. No reparse. */
+  #observe(candidates: readonly string[]) {
+    let changed = false
+    for (const name of candidates) {
+      if (!this.#names.has(name)) {
+        this.#names.add(name)
+        changed = true
+      }
+    }
+    if (changed) this.#universe = new TailwindCandidateUniverse(this.#names)
   }
 
   /** A carried class the run-time map does not hold does not apply (#2048).

@@ -54,6 +54,19 @@ test('appearance waits for the requested document, render, stylesheet and fonts'
   }
 })
 
+test('appearance waits for what a late story names, and fails without it', async () => {
+  const h = harness()
+  const arrived = () => h.time() >= 75
+  assert.equal(await waitForAppearanceStory(h.frame, 'requested', { ...h.options, arrived }), h.doc)
+  assert.equal(h.time(), 75)
+
+  const never = harness()
+  await assert.rejects(
+    waitForAppearanceStory(never.frame, 'requested', { ...never.options, arrived: () => false }),
+    /"arrived":false/,
+  )
+})
+
 test('appearance fails a missing stylesheet, stale page, empty render or Storybook error', async () => {
   for (const property of ['stylesheet', 'stale', 'empty', 'error']) {
     const h = harness()

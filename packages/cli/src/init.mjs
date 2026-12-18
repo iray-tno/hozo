@@ -17,7 +17,8 @@ import {
   viteConfigEdit,
   wrapConfigEdit,
 } from './init-config.mjs'
-import { DEFAULT_CSS_FILES } from './square-config.mjs'
+import { tsconfigEdit } from './init-tsconfig.mjs'
+import { DEFAULT_CSS_FILES, importsCopiedTheme } from './square-config.mjs'
 import { unifiedDiff } from './text-diff.mjs'
 
 export const SCHEMA_VERSION = 1
@@ -37,7 +38,10 @@ Options:
   --write               Install and edit (without it, a dry run)
   --force               Edit files Git has no copy of, or outside Git
   --css <file>          The stylesheet Hozo reads; created if missing
-  --ui                  Install @hozo/ui and import its theme as well
+  --ui                  Install @hozo/ui, import its theme, and set the
+                        TypeScript option its source needs; the last two
+                        are done without it if @hozo/ui is already in
+                        package.json
   --no-install          Edit only; print the install commands
   --format text|json    Output format (default: text)
   --help                Show this help
@@ -256,7 +260,10 @@ export async function runInit(argv, io, project = process.cwd(), dependencies = 
     const adapters = [
       ...new Set(stacks.filter((item) => !item.skip).map((item) => ADAPTERS[item.stack])),
     ]
-    const runtime = ['@hozo/core', ...(options.ui ? ['@hozo/ui'] : [])]
+    // A project that already has @hozo/ui needs its theme too: without it,
+    // the square this run ends with fails on the stylesheet init just wrote.
+    const ui = options.ui || Boolean(deps['@hozo/ui'])
+    const runtime = ['@hozo/core', ...(ui ? ['@hozo/ui'] : [])]
     const dev = [...adapters, '@hozo/compiler']
     for (const name of [...runtime, ...dev]) {
       const installed = readJson(path.join(project, 'node_modules', name, 'package.json'))?.version
@@ -290,12 +297,18 @@ export async function runInit(argv, io, project = process.cwd(), dependencies = 
         file: sheet.file,
         action: 'create',
         original: '',
-        updated: options.ui ? withUiTheme(NEW_STYLESHEET) : NEW_STYLESHEET,
+        updated: ui ? withUiTheme(NEW_STYLESHEET) : NEW_STYLESHEET,
       })
-    else if (options.ui) {
-      const original = readFileSync(path.join(project, sheet.file), 'utf8')
-      const updated = withUiTheme(original)
+    else if (ui) {
+      const file = path.join(project, sheet.file)
+      const original = readFileSync(file, 'utf8')
+      const updated = importsCopiedTheme(file, original) ? original : withUiTheme(original)
       if (updated !== original) files.push({ file: sheet.file, action: 'edit', original, updated })
+    }
+    if (ui) {
+      const tsconfig = tsconfigEdit(project)
+      if (tsconfig?.note) notes.push(tsconfig.note)
+      else if (tsconfig) files.push({ file: 'tsconfig.json', action: 'edit', ...tsconfig })
     }
     for (const item of configs) {
       // Preflight is a Web reset: Metro has no cascade for it to undo.

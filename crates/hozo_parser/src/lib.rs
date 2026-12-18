@@ -17,12 +17,14 @@ mod canvas;
 mod class_helpers;
 mod class_literals;
 mod dynamic_class;
+mod function_value;
 mod important;
 mod jsx;
 mod owner_slots;
 mod plan_order;
 mod rest;
 mod scan;
+mod slotted;
 mod static_imports;
 mod stylex;
 mod tailwind;
@@ -61,6 +63,7 @@ pub use class_helpers::{
 pub use class_literals::{runtime_class_lists, RuntimeClassList};
 pub use config_shape::{config_shape, ConfigBinding, ConfigImport, ConfigNode, ConfigShape};
 pub use dynamic_class::ClassHelper;
+pub use function_value::writes_a_function;
 pub use important::IMPORTANT_NOT_LOWERED;
 pub use jsx::is_primitive_name;
 
@@ -531,6 +534,7 @@ fn parse(
         allow_unbound_primitives: sources.is_none(),
         animated_namespaces: &animated_namespaces,
         stylex,
+        slotted: slotted::slotted_elements(&ret.program),
     };
 
     let mut collector = JsxCollector::new(&scope);

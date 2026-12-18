@@ -1,5 +1,48 @@
 # @hozo/compiler
 
+## 0.9.0
+
+### Minor Changes
+
+- [#2795](https://github.com/iray-tno/hozo/pull/2795) [`812a88e`](https://github.com/iray-tno/hozo/commit/812a88eaae4db79f8a0e1356eb765593f14847be) Thanks [@iray-tno](https://github.com/iray-tno)! - `Dialog` takes `scrimClassName`: a scrim drawn as an element inside the dialog
+  instead of `::backdrop`. It carries the dialog's `data-state`, and the dialog
+  waits for its exit, so the scrim can fade out with the panel.
+  `closeOnBackdropPress` takes a press on it, which also makes that prop work for
+  a dialog that fills the window. On React Native it is a layer behind the panel.
+  
+  `@hozo/ui`'s `Dialog` does not take it: that one is the panel itself, with its
+  own scrim.
+  
+  `open:` on a `Dialog` no longer warns that it can never apply.
+
+- [#2790](https://github.com/iray-tno/hozo/pull/2790) [`7a87d78`](https://github.com/iray-tno/hozo/commit/7a87d78f5ef2b25f343214d42a25a853954f4533) Thanks [@iray-tno](https://github.com/iray-tno)! - `View` and the semantic containers take `inert`, for a subtree that stays on the page but must not be reached: a closed drawer, an off-screen slide, a copy drawn only to be measured. On the Web it is the `inert` attribute. React Native has none, so the compiler writes `pointerEvents="none"` and the props that hide the subtree from TalkBack and VoiceOver; a hardware keyboard can still focus a control inside. A box that is both `aria-hidden` and `inert` no longer gets the `A11Y_HIDDEN_BUT_FOCUSABLE` warning.
+
+### Patch Changes
+
+- [#2798](https://github.com/iray-tno/hozo/pull/2798) [`21c9c46`](https://github.com/iray-tno/hozo/commit/21c9c46b0b1d5aae95d6a7f2c557247b546429ad) Thanks [@iray-tno](https://github.com/iray-tno)! - Classes that cost nothing on React Native no longer stop its build. A cursor
+  shape it lacks (`cursor-not-allowed`, `cursor-grab`) becomes `cursor: 'auto'`
+  with no report, and a `transition-*` with nothing to animate is one warning
+  instead of an error per declaration. A layout that would come out wrong is still
+  an error.
+  
+  `@hozo/ui`'s Button, Input and Combobox show the "not allowed" cursor on the Web
+  when disabled, as the other controls do.
+
+- [#2797](https://github.com/iray-tno/hozo/pull/2797) [`49d8611`](https://github.com/iray-tno/hozo/commit/49d8611af0b9feaea55e57e1fa69441a90c69789) Thanks [@iray-tno](https://github.com/iray-tno)! - On Android, `[line-break:strict]` (or `loose`, `normal`) and `[word-break:auto-phrase]` on a `Text` now decide where Japanese lines break, with React Native 0.89 and Android 13 or later. They used to be ignored with a warning; the warning now says where they apply. iOS has no such control. A later `break-normal` or `text-wrap` also undoes an earlier `break-keep` or `text-balance`, as on the Web.
+
+- [#2785](https://github.com/iray-tno/hozo/pull/2785) [`b1c2644`](https://github.com/iray-tno/hozo/commit/b1c2644b6af5fe7f203fb946f210e2841a2fcdbb) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a class resolved at run time follows dark mode when it names a theme token with a `--dark` value. `<Text className={className}>` with `text-hozo-text-body` kept its light colour, which left A2UI's text close to unreadable on a dark card.
+
+- [#2796](https://github.com/iray-tno/hozo/pull/2796) [`48d526e`](https://github.com/iray-tno/hozo/commit/48d526e5830f2172495bd5acb33a2ac25f1a159c) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, the compiler warns about what a pattern's secondary class slot
+  (`scrimClassName`, `itemClassName`, …) drops: a backdrop blur, a transition, a
+  grid, `h-dvh` and the other utilities `className` already reports. They compiled
+  to nothing without a word. These are warnings, not errors, so a build that passed
+  still passes.
+  
+  `leading-tight` and `tracking-wide` beside a `text-*` size now work in those
+  slots, as they do in `className`.
+
+- [#2784](https://github.com/iray-tno/hozo/pull/2784) [`b433506`](https://github.com/iray-tno/hozo/commit/b433506495f2e8899395f45bbd94b5b277f6f6ef) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a value written between strings is drawn again. `<Pressable>Pressed {count} times</Pressable>` showed "Pressed" and "times" on two lines and lost the number; it is now one line of text with the spaces you wrote. The same holds in a `View`, and an element in that place, as in `Save {icon}`, still renders as itself.
+
 ## 0.8.0
 
 ### Minor Changes

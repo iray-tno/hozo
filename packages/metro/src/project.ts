@@ -28,9 +28,16 @@ import {
   scanProject,
   scanSummary,
   unknownClassWarningLine,
+  webBaseCssFor,
   writeFileIfChanged,
 } from '@hozo/compiler/project'
-import { loadProjectTailwindSnapshot, loadProjectTheme, type Theme } from '@hozo/tailwind'
+import {
+  loadProjectClassOrder,
+  loadProjectTailwindSnapshot,
+  loadProjectTheme,
+  preflightCss,
+  type Theme,
+} from '@hozo/tailwind'
 
 /** Config owns these immutable bytes; workers read them once, not per file. */
 export interface MetroTailwindReference {
@@ -52,6 +59,14 @@ export const CANDIDATE_MODULE = 'candidates.native.js'
  */
 export function candidateModulePath(projectRoot: string): string {
   return path.join(projectRoot, 'node_modules', '.hozo', CANDIDATE_MODULE)
+}
+
+/** The two stylesheets every Web module shares (`@hozo/next` writes the same). */
+export interface MetroWebSheets {
+  /** Font faces, and Tailwind's reset where the project has one. */
+  base: string
+  /** The classes only a run-time value names. */
+  candidates: string
 }
 
 /** What one project scan told the config layer. */
@@ -118,7 +133,17 @@ export async function prepareCandidateModule(
   /** Complete carrier-closure contributions: candidates only, none of the
    * experimental owner inventory `ownerContributions` brings with it. */
   carrierContributions?: OwnerPackageContributions,
-): Promise<GeneratedCandidateModule & { publish(): void; facts: FileFactStore }> {
+): Promise<
+  GeneratedCandidateModule & {
+    publish(): void
+    facts: FileFactStore
+    /** The Web's shared stylesheets, with the packages the Web build reaches. */
+    webSheets(
+      contributions: OwnerPackageContributions | undefined,
+      fontFaceCss: string | undefined,
+    ): Promise<MetroWebSheets>
+  }
+> {
   let snapshot: Awaited<ReturnType<typeof loadProjectTailwindSnapshot>> | undefined
   let theme: Theme | undefined
   try {
@@ -217,6 +242,21 @@ export async function prepareCandidateModule(
     files,
     facts,
     tailwind,
+    async webSheets(contributions, fontFaceCss) {
+      // A second pass over a cache this scan just made current: a `stat` per
+      // file. It is its own pass because the packages in it are the Web's.
+      const web = scanProject(projectRoot, options.content, options.sources, contributions)
+      const names = web.cache.candidates()
+      const order = snapshot
+        ? (await snapshot.prepareOrder(names)).classOrder(names)
+        : await loadProjectClassOrder(projectRoot, names, { css: options.css, fresh: true })
+      return {
+        // The answer the Native half was given, not the Web scan's own, so
+        // one project has one (#315).
+        base: webBaseCssFor(fontFaceCss, preflight, preflightCss(), web.cache.usesTailwind),
+        candidates: web.cache.renderCss(theme, order),
+      }
+    },
     publish() {
       if (tailwind && tailwindContent) writeFileIfChanged(tailwind.file, tailwindContent)
       writeFileIfChanged(modulePath, code)

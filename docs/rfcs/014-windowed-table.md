@@ -125,18 +125,19 @@ collection API is unavailable, but does not claim collection navigation.
 Changing a sizing estimate must not announce a new table or re-mount the
 focused row. Recycled rows must discard old keys, text labels and focus refs.
 
-Do not restore Android `accessibilityCollection` as part of this feature.
-[#525](https://github.com/iray-tno/hozo/issues/525) tracks its upstream crash.
-The installed RN 0.88.1 delegate still casts each direct child's collection
-item with non-null `as ReadableMap`; FlatList spacer/header views can lack
-that tag. A successful performance run without TalkBack cannot validate it.
-Use the existing safe FlatList wrapper and retain the upstream restriction.
+This section first ruled out Android's `accessibilityCollection`, because the
+scroll view's delegate crashed on a child without an item tag
+([#525](https://github.com/iray-tno/hozo/issues/525)). React Native 0.89 fixes
+that, so from 0.89 the table gives its shape, on the horizontal scroll area
+rather than on the list inside it: TalkBack ignored it on the list. TalkBack
+then says the column's header itself, so a data cell's label is its value
+alone there. Everything above still holds before 0.89 and on iOS.
 
 | Surface | Required proof before production completion | Present evidence |
 | --- | --- | --- |
 | Web markup | Header associations, total rows/columns, unchanged full-row rendering | WindowedTable SSR test: all 1,000 rows, column widths and header associations |
 | Native structure | Absolute indices, full header/value labels, row-key recycling | Host tests cover metadata, lazy callbacks, append/reorder and compiled core routing; Android release-APK jump/return retains full labels and pixel alignment |
-| Android TalkBack | First/last visible row, jump past one window, return to a focused control | Not measured by this performance probe |
+| Android TalkBack | First/last visible row, jump past one window, return to a focused control | On the CI emulator with React Native 0.89, 1,000 rows: the table's shape, the right row and column at the first rows, after a jump to row 501 and back at the start, alone and inside a `FlatList`. Focus was moved by the app, not by swiping |
 | iOS VoiceOver | Header/value naming and navigation across recycled rows | Not measured |
 | Window bounds | Initial mount stays bounded as data grows; later scroll/jump/return also stays bounded | Production source: initial 15 rows at 100/500/1,000 data rows; 25 after the 1,000-row jump, 15 after return; details below |
 | Sizing | Declared widths stay exact and cause zero natural-width reports; estimation/growth belongs to later work | Chromium/Yoga agree at widths 1/8/64 and row heights 1/4/32/64; Android checks fixed columns, horizontal overflow and caller-recomputed height at font scale 1.3 |

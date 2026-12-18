@@ -60,7 +60,7 @@ columns are what the compiler emitted for a snippet, in the same run that wrote 
 | `Pagination` | `<HozoPagination className="hozo-0" currentItemClassName="hozo-1" page={page} pageCount={20} onPageChange={setPage}>` | `<HozoPagination currentItemStyle={hozoStyles.hozo1} page={page} pageCount={20} onPageChange={setPage}>` | named pagination |
 | `Paragraph` | `<p>` | `<Text>` | semantic document structure; invalid document nesting diagnostic; a disclosure and its trigger; inline emphasis and its meaning; scripts, small print and an unbreakable run |
 | `Preformatted` | `<pre>` | `<Text>` | preformatted text keeps its spaces |
-| `Pressable` | `<div role="button" {...hozoInteractive(go)}>` | `<Pressable role="button" onPress={go}>` | role-bearing Pressable; missing interaction role diagnostic |
+| `Pressable` | `<div className="hozo-view" role="button" {...hozoInteractive(go)}>` | `<Pressable role="button" onPress={go}>` | role-bearing Pressable; missing interaction role diagnostic |
 | `Progress` | `<progress aria-label={"Upload"} value={40} max={100}>` | `<View accessibilityValue={{ min: 0, max: 100, now: 40 }} role="progressbar" accessible accessibilityLabel={"Upload"}>` | a progress bar reports its position |
 | `RefreshControl` | `<HozoRefreshControl refreshing={busy} onRefresh={reload}>` | `<RefreshControl refreshing={busy} onRefresh={reload}>` | pull to refresh, spelled as React Native spells it |
 | `Ruby` | `<ruby>` | `<Text accessibilityLabel="x">` | ruby and its reading |
@@ -91,7 +91,7 @@ columns are what the compiler emitted for a snippet, in the same run that wrote 
 | `Text` | `<span>` | `<Text>` | generic container; named scrollable region; unnamed scrollable region diagnostic; virtualized list semantics; an opacity press target; a press target without feedback; a modal and its system dismissal; pull to refresh, spelled as React Native spells it |
 | `TextInput` | `<input aria-label={"Name"} />` | `<TextInput accessibilityLabel={"Name"} />` | named TextInput; missing field name diagnostic |
 | `Time` | `<time dateTime="2026-09-11">` | `<Text dateTime="2026-09-11">` | a machine-readable time |
-| `TouchableOpacity` | `<HozoTouchableOpacity role="button" {...hozoInteractive(go)}>` | `<TouchableOpacity role="button" onPress={go}>` | an opacity press target |
+| `TouchableOpacity` | `<HozoTouchableOpacity className="hozo-view" role="button" {...hozoInteractive(go)}>` | `<TouchableOpacity role="button" onPress={go}>` | an opacity press target |
 | `TouchableWithoutFeedback` | `<HozoTouchableWithoutFeedback role="button" {...hozoInteractive(go)}>` | `<TouchableWithoutFeedback role="button" onPress={go}>` | a press target without feedback |
 | `Underline` | `<u>` | `<Text>` | inline emphasis and its meaning |
 | `View` | `<div className="hozo-view">` | `<View>` | generic container; a press target without feedback |

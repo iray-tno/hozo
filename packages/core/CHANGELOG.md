@@ -1,5 +1,30 @@
 # @hozo/core
 
+## 0.9.0
+
+### Patch Changes
+
+- [#2792](https://github.com/iray-tno/hozo/pull/2792) [`6535b25`](https://github.com/iray-tno/hozo/commit/6535b253a5b927043d651cedc9b36651c57620ad) Thanks [@iray-tno](https://github.com/iray-tno)! - On Android with React Native 0.89 or later, TalkBack says how long a `FlatList` is and where each row sits: "In list Inbox, 60 items", then "41 of 60". With `numColumns` it says the length only. React Native 0.87 and 0.88 crash when a list says its length, so nothing changes there.
+
+- [#2797](https://github.com/iray-tno/hozo/pull/2797) [`49d8611`](https://github.com/iray-tno/hozo/commit/49d8611af0b9feaea55e57e1fa69441a90c69789) Thanks [@iray-tno](https://github.com/iray-tno)! - On Android, `[line-break:strict]` (or `loose`, `normal`) and `[word-break:auto-phrase]` on a `Text` now decide where Japanese lines break, with React Native 0.89 and Android 13 or later. They used to be ignored with a warning; the warning now says where they apply. iOS has no such control. A later `break-normal` or `text-wrap` also undoes an earlier `break-keep` or `text-balance`, as on the Web.
+
+- [#2785](https://github.com/iray-tno/hozo/pull/2785) [`b1c2644`](https://github.com/iray-tno/hozo/commit/b1c2644b6af5fe7f203fb946f210e2841a2fcdbb) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a class resolved at run time follows dark mode when it names a theme token with a `--dark` value. `<Text className={className}>` with `text-hozo-text-body` kept its light colour, which left A2UI's text close to unreadable on a dark card.
+
+- [#2784](https://github.com/iray-tno/hozo/pull/2784) [`b433506`](https://github.com/iray-tno/hozo/commit/b433506495f2e8899395f45bbd94b5b277f6f6ef) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a value written between strings is drawn again. `<Pressable>Pressed {count} times</Pressable>` showed "Pressed" and "times" on two lines and lost the number; it is now one line of text with the spaces you wrote. The same holds in a `View`, and an element in that place, as in `Save {icon}`, still renders as itself.
+
+- [#2801](https://github.com/iray-tno/hozo/pull/2801) [`e260143`](https://github.com/iray-tno/hozo/commit/e26014372251a07a24190314bd74de028d994fe6) Thanks [@iray-tno](https://github.com/iray-tno)! - On Android with React Native 0.89 or later, TalkBack no longer counts the rows of a `Table` or `WindowedTable` inside a `FlatList` as items of that list. A cell was read as "Coffee, 1 of 60".
+
+- [#2801](https://github.com/iray-tno/hozo/pull/2801) [`d4e13c8`](https://github.com/iray-tno/hozo/commit/d4e13c8691a08555e28e0fcd3949c64e453f85fd) Thanks [@iray-tno](https://github.com/iray-tno)! - On Android with React Native 0.89 or later, TalkBack says the shape of a `scrollable` `Table`, "In grid Orders, 3 rows, 2 columns", and then the row and the column as either changes. The column's name is no longer part of a cell's own name there, because TalkBack already says it.
+
+- [#2804](https://github.com/iray-tno/hozo/pull/2804) [`784eed3`](https://github.com/iray-tno/hozo/commit/784eed3d11654c697fd37245ea46c1cc24b2dc93) Thanks [@iray-tno](https://github.com/iray-tno)! - On Android with React Native 0.89 or later, TalkBack says the shape of a `WindowedTable`, "In grid Orders, over a hundred rows, 3 columns", and then the row and the column as either changes, also on a row far past the mounted window. The column's name is no longer part of a cell's own name there, because TalkBack already says it.
+- Updated dependencies [[`812a88e`](https://github.com/iray-tno/hozo/commit/812a88eaae4db79f8a0e1356eb765593f14847be), [`6535b25`](https://github.com/iray-tno/hozo/commit/6535b253a5b927043d651cedc9b36651c57620ad), [`b1c2644`](https://github.com/iray-tno/hozo/commit/b1c2644b6af5fe7f203fb946f210e2841a2fcdbb), [`b433506`](https://github.com/iray-tno/hozo/commit/b433506495f2e8899395f45bbd94b5b277f6f6ef), [`09cf1d5`](https://github.com/iray-tno/hozo/commit/09cf1d5b618b57b636ab308ea292c6981d3e797a), [`e260143`](https://github.com/iray-tno/hozo/commit/e26014372251a07a24190314bd74de028d994fe6), [`d4e13c8`](https://github.com/iray-tno/hozo/commit/d4e13c8691a08555e28e0fcd3949c64e453f85fd), [`7a87d78`](https://github.com/iray-tno/hozo/commit/7a87d78f5ef2b25f343214d42a25a853954f4533), [`784eed3`](https://github.com/iray-tno/hozo/commit/784eed3d11654c697fd37245ea46c1cc24b2dc93)]:
+  - @hozo/patterns@0.9.0
+  - @hozo/primitives@0.9.0
+  - @hozo/engine@0.9.0
+  - @hozo/semantics@0.9.0
+  - @hozo/typography@0.9.0
+  - @hozo/behaviors@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes

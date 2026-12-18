@@ -12,7 +12,7 @@ import {
   restoreCarrierOwnerRoutes,
   writeFileIfChanged,
 } from '@hozo/compiler/project'
-import { bindHozoImports } from './modular-imports.ts'
+import { bindHozoImports, type ModularTarget } from './modular-imports.ts'
 
 export interface MetroCarrierOwnerReference {
   file: string
@@ -21,7 +21,9 @@ export interface MetroCarrierOwnerReference {
 
 const digest = (text: string) => createHash('sha256').update(text).digest('hex')
 type Routes = ReturnType<typeof restoreCarrierOwnerRoutes>
-const snapshots = new Map<string, { sha256: string; routes: Routes }>()
+// By file, whose name holds its hash: an Expo project has one for Native and
+// one for the Web.
+const snapshots = new Map<string, Routes>()
 
 export function publishMetroCarrierOwners(root: string, closure: CarrierClosure) {
   const { snapshot } = carrierOwnerRoutes(closure, ['@hozo/patterns', '@hozo/form'])
@@ -34,9 +36,8 @@ export function publishMetroCarrierOwners(root: string, closure: CarrierClosure)
 }
 
 export function readMetroCarrierOwners(reference: MetroCarrierOwnerReference): Routes {
-  const dir = path.dirname(reference.file)
-  const cached = snapshots.get(dir)
-  if (cached?.sha256 === reference.sha256) return cached.routes
+  const cached = snapshots.get(reference.file)
+  if (cached) return cached
   const content = readFileSync(reference.file, 'utf8')
   if (digest(content) !== reference.sha256)
     throw new Error('[hozo] Metro owner manifest snapshot hash mismatch; restart Metro')
@@ -44,7 +45,7 @@ export function readMetroCarrierOwners(reference: MetroCarrierOwnerReference): R
   for (const [file, hash] of routes.inputs)
     if (digest(readBoundedUtf8File(file, 65_536)) !== hash)
       throw new Error(`[hozo] Metro owner manifest input changed: ${file}; restart Metro`)
-  snapshots.set(dir, { sha256: reference.sha256, routes })
+  snapshots.set(reference.file, routes)
   return routes
 }
 
@@ -53,9 +54,14 @@ type Contract = NonNullable<LowerModuleOptions['auditedOwners']>[number]
 /** A worker cannot look up results from the later Metro graph. Choose only
  * bindings we can deliver to a physical leaf via the existing barrel split.
  * The same plan is used to deliver the lowered source's imports. */
-export function metroCarrierOwnerBindings(routes: Routes, source: string, filename: string) {
+export function metroCarrierOwnerBindings(
+  routes: Routes,
+  source: string,
+  filename: string,
+  target: ModularTarget = 'native',
+) {
   if (!routes.specifiers.some((specifier) => source.includes(specifier))) return undefined
-  const rewrite = bindHozoImports(filename)
+  const rewrite = bindHozoImports(filename, target)
   const selected = new Map<Contract, Set<string>>()
   const observed = new Map<string, number>()
   const key = (barrel: string, imported: string) => JSON.stringify([barrel, imported])

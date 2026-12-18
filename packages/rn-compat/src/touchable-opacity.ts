@@ -1,11 +1,14 @@
 import {
   type HozoDomStyle,
   hozoDomStyle,
+  hozoViewBase,
+  hozoViewClassName,
   type ResponderProps,
   useResponderDomProps,
 } from '@hozo/engine'
 import {
   createElement,
+  Fragment,
   type HTMLAttributes,
   type KeyboardEvent,
   type PointerEvent,
@@ -148,10 +151,11 @@ export function HozoTouchableOpacity({
     onKeyUp?.(event)
   }
 
-  return createElement(
+  const element = createElement(
     'div',
     {
       ...props,
+      className: hozoViewClassName(props.className),
       ref: setRef,
       role: accessibilityRole ?? role,
       style: hozoDomStyle([style, pressed ? { opacity: activeOpacity } : undefined]),
@@ -211,4 +215,5 @@ export function HozoTouchableOpacity({
     },
     children,
   )
+  return createElement(Fragment, null, hozoViewBase(), element)
 }

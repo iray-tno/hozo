@@ -47,7 +47,10 @@ pub(super) fn build_node(
     let mut style: Vec<StyleDeclaration> = Vec::new();
     let mut class_name_fallback = Vec::new();
     let mut carried_classes: Vec<String> = Vec::new();
-    let mut props = PropSet::default();
+    let mut props = PropSet {
+        slotted: scope.slotted.contains(&el.span().start),
+        ..PropSet::default()
+    };
     let mut seen_class_name = false;
     // Every named attribute and where it starts, so a spread can know which
     // of them come after it (`PassthroughProp::later_names`).

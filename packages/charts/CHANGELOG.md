@@ -1,5 +1,15 @@
 # @hozo/charts
 
+## 0.9.0
+
+### Patch Changes
+
+- [#2787](https://github.com/iray-tno/hozo/pull/2787) [`44e73cc`](https://github.com/iray-tno/hozo/commit/44e73cc8e18ee57dfbecbad1dc580436858a17e5) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a chart's axis text and lines take the surrounding text colour when `textColor` is not given, as they do on the Web: the colour a `text-*` class on an enclosing `View` gives its text, in dark mode too. They were always black. A2UI's charts draw their title, axes and empty states in the theme's text colours.
+- Updated dependencies [[`76ee81e`](https://github.com/iray-tno/hozo/commit/76ee81e8acbc3ba62d97fdc5c43cdec54280fdba), [`b1c2644`](https://github.com/iray-tno/hozo/commit/b1c2644b6af5fe7f203fb946f210e2841a2fcdbb), [`e260143`](https://github.com/iray-tno/hozo/commit/e26014372251a07a24190314bd74de028d994fe6), [`d4e13c8`](https://github.com/iray-tno/hozo/commit/d4e13c8691a08555e28e0fcd3949c64e453f85fd), [`7a87d78`](https://github.com/iray-tno/hozo/commit/7a87d78f5ef2b25f343214d42a25a853954f4533)]:
+  - @hozo/svg@0.9.0
+  - @hozo/engine@0.9.0
+  - @hozo/semantics@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes

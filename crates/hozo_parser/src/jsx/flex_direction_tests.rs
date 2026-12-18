@@ -35,6 +35,8 @@ fn and_on_every_other_box_too() {
     // reach for first and silent about the ones they reach for next.
     assert!(warns(r#"<Section className="flex">x</Section>"#));
     assert!(warns(r#"<Nav className="flex">x</Nav>"#));
+    // Press targets draw a `View` too.
+    assert!(warns(r#"<Pressable className="flex">x</Pressable>"#));
 }
 
 #[test]

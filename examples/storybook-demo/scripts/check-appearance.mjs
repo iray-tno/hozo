@@ -64,6 +64,7 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
 import { waitForAppearanceStory, withAppearanceStory } from './appearance-readiness.mjs'
+import { hasArrived, LATE_STORIES, LATE_STORY_MS } from './late-stories.mjs'
 
 const STATIC = path.resolve(process.argv[2] ?? 'storybook-static')
 
@@ -105,18 +106,25 @@ const TYPES = {
 }
 
 /**
- * Findings that are open decisions rather than regressions, by `story/rule`.
+ * Findings that are open decisions rather than regressions, by `story/rule`, or
+ * by `story/rule/name` for one control among others that must still pass.
  *
  * Checked in both directions like `check-a11y.mjs`'s list: an entry that stops
  * firing fails the run and asks to be deleted. Each one says which WCAG
  * exception it is claiming, because "it looks fine" is not one of them.
  *
- * Empty, and it has been empty since the day it was needed. The first run held
- * 130 (#685), the catalogue's own class lists fixed 129 of them (#692), and the
- * last one was a control `@hozo/three` clipped to nothing with no prop to reach
- * it -- which is now revealed when focus arrives (#689).
+ * It was empty from the day it was needed until the check began to wait for a
+ * map: the first run held 130 (#685), the catalogue's own class lists fixed 129
+ * of them (#692), and the last one was a control `@hozo/three` clipped to
+ * nothing with no prop to reach it -- which is now revealed when focus arrives
+ * (#689).
  */
-const KNOWN = {}
+const KNOWN = {
+  'maps-map--default/target-size/MapLibre':
+    'Spacing: a 24px circle on this attribution link, which maplibre-gl draws, meets no other target',
+  'maps-map--default/focus-visible':
+    "the browser's own ring, on the white panels of maplibre-gl and of @hozo/maps, which ships no stylesheet to write a rule in",
+}
 
 const index = JSON.parse(readFileSync(path.join(STATIC, 'index.json'), 'utf8'))
 const ids = Object.values(index.entries)
@@ -129,6 +137,8 @@ writeFileSync(
   `<!doctype html><body><pre id="out"></pre><div id="stories"></div>
 <script>
 const IDS = ${JSON.stringify(ids)}
+const LATE_STORIES = ${JSON.stringify(LATE_STORIES)}
+const hasArrived = ${hasArrived.toString()}
 const waitForAppearanceStory = ${waitForAppearanceStory.toString()}
 const withAppearanceStory = ${withAppearanceStory.toString()}
 
@@ -207,6 +217,7 @@ async function run() {
   const container = document.getElementById('stories')
   const found = []
   for (const id of IDS) {
+    const late = LATE_STORIES[id]
     try {
       await withAppearanceStory(container, id, (doc, view) => {
         const root = doc.getElementById('storybook-root') || doc.body
@@ -244,7 +255,7 @@ async function run() {
             found.push({ id, rule: 'focus-visible', where, name, detail: 'no rule draws one' })
           }
         }
-      })
+      }, late && { timeout: ${LATE_STORY_MS}, arrived: (doc) => hasArrived(doc, late) })
     } catch (error) {
       found.push({ id, rule: 'error', where: '', name: '', detail: error.message })
     }
@@ -321,9 +332,9 @@ try {
     path.join(STATIC, '_appearance-result.json'),
     `${JSON.stringify({ stories, found, browser: browserProcess.version() }, null, 2)}\n`,
   )
-  const key = (finding) => `${finding.id}/${finding.rule}`
-  const fresh = found.filter((finding) => !(key(finding) in KNOWN))
-  const seen = new Set(found.map(key))
+  const keys = ({ id, rule, name }) => [`${id}/${rule}`, `${id}/${rule}/${name}`]
+  const fresh = found.filter((finding) => !keys(finding).some((key) => key in KNOWN))
+  const seen = new Set(found.flatMap(keys))
 
   const stale = Object.entries(KNOWN).filter(([entry]) => !seen.has(entry))
   if (stale.length > 0) {

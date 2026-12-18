@@ -646,7 +646,7 @@ export const A11Y_CONTEXTUAL_CASES: A11yContextualCase[] = [
     // and keyboard activation come from the same call Pressable uses.
     source:
       '<TouchableOpacity onPress={go} accessibilityRole="button" accessibilityLabel="Go"><Text>Go</Text></TouchableOpacity>',
-    web: ['<HozoTouchableOpacity role="button"', '{...hozoInteractive(go)}'],
+    web: ['<HozoTouchableOpacity className="hozo-view" role="button"', '{...hozoInteractive(go)}'],
     native: ['<TouchableOpacity role="button" accessibilityLabel={"Go"} onPress={go}>'],
   },
   {

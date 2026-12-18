@@ -1,4 +1,4 @@
-import { HozoCollectionContext } from '@hozo/engine/generated/native-collection'
+import { hozoDescribesCollections } from '@hozo/engine/generated/native-collection'
 import { HozoTextSizeContext } from '@hozo/engine/generated/text-size-context'
 import { HozoFlatList } from '@hozo/primitives/generated/flat-list'
 import { type ComponentProps, type ReactNode, useContext } from 'react'
@@ -41,14 +41,11 @@ function TableCell({
   heading?: boolean
 }) {
   const fontSize = useContext(HozoTextSizeContext)
-  // Inside a list that counts its own items, TalkBack would read this row as
-  // one of them, so the cell gives no position there.
-  const inCollection = useContext(HozoCollectionContext)
-  const metadata = inCollection
-    ? heading
-      ? { accessibilityRole: 'header' as const }
-      : {}
-    : Platform.OS === 'android'
+  // Given inside a list as well, unlike a `Table`'s: wherever a list counts
+  // its items this table gives its own shape, and TalkBack reads a position
+  // against the nearest one.
+  const metadata =
+    Platform.OS === 'android'
       ? {
           accessibilityCollectionItem: {
             rowIndex,
@@ -89,15 +86,37 @@ function TableCell({
 export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
   const { data, columns, rowHeight, accessibilityLabel } = props
   const { width, height, keys } = useWindowedTable(props)
+  const described = hozoDescribesCollections()
   return (
     <ScrollView
       horizontal
+      // Here rather than on the list inside. Measured with TalkBack: on the
+      // list it was ignored, and read "502 of 3" once the list had a list's
+      // role; here it says "In grid Orders", then the row and the column as
+      // either changes. React Native's scroll view also looks for the cells
+      // among its own children, and crashes on one with no `itemIndex`; from
+      // here it finds the list instead.
+      // Untyped by React Native. The header is a row like the others, as in
+      // the cells' own indices.
+      {...((described
+        ? {
+            accessibilityLabel,
+            accessibilityCollection: {
+              itemCount: (data.length + 1) * columns.length,
+              rowCount: data.length + 1,
+              columnCount: columns.length,
+              hierarchical: false,
+            },
+          }
+        : undefined) as object | undefined)}
       style={{ height, flexGrow: 0 }}
       contentContainerStyle={{ width, height }}
     >
       <NativeList
         data={data}
-        accessibilityLabel={accessibilityLabel}
+        // On one of the two only: with both named, TalkBack stopped on the
+        // table itself and said "Orders" before it reached a cell.
+        accessibilityLabel={described ? undefined : accessibilityLabel}
         style={{ width, height, flexGrow: 0 }}
         keyExtractor={(_row, index) => keys[index]!}
         getItemLayout={(_data, index) => ({
@@ -137,7 +156,9 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
                   width={column.width}
                   height={rowHeight}
                   content={column.renderCell ? column.renderCell(text, row) : text}
-                  label={`${column.header}, ${text}`}
+                  // TalkBack names the column from the header cell itself
+                  // where it knows the table's shape.
+                  label={described ? text : `${column.header}, ${text}`}
                   rowIndex={index + 1}
                   columnIndex={columnIndex}
                 />

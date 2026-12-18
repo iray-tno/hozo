@@ -7,14 +7,17 @@ import type { ClassHelper, TextForwardingModule } from '@hozo/compiler'
 import {
   CACHE_DIR,
   carrierGuard,
+  carrierSourceFiles,
   carrierTripMessage,
   type HozoProjectOptions,
+  preflightCssPath,
   projectClassHelpers,
   projectTextForwarding,
   requireCarrierClosure,
   StylexModuleCache,
   type StylexResolutionRequest,
   type StylexResolvedBindings,
+  type UnloweredReactNativeJsxPolicy,
   writeFileIfChanged,
 } from '@hozo/compiler/project'
 import { DEFAULT_PRIMITIVE_SOURCES } from '@hozo/compiler/sources'
@@ -45,6 +48,7 @@ import {
   type MetroTailwindReference,
   prepareCandidateModule,
 } from './project.ts'
+import { UPSTREAM_WORKER } from './transform-worker.ts'
 import { withheldWarningsHook } from './withheld-warnings.ts'
 
 const PROJECT_RUNTIME_MODULE = '@hozo/engine/project'
@@ -61,6 +65,7 @@ export type HozoMetroOptions = HozoProjectOptions
 
 interface MetroConfigShape {
   projectRoot?: string
+  transformerPath?: string
   resolver?: Record<string, unknown> & { resolveRequest?: MetroResolveRequest }
   transformer?: Record<string, unknown> & { babelTransformerPath?: string }
   serializer?: Record<string, unknown> & {
@@ -92,6 +97,19 @@ type MetroResolveRequest = (
   platform: string | null,
 ) => MetroResolution
 
+/** What a worker needs to compile this project's files for Expo's Web output. */
+export interface MetroWebState {
+  basePath: string
+  candidatePath: string
+  /** Whether a package brings classes of its own, which need the sheet in the
+   * bundle even when the file that renders it compiles to no CSS. */
+  packageCandidates?: true
+  /** The files of packages published as source, the only installed ones lowered. */
+  packageSources?: string[]
+  carrierOwners?: MetroCarrierOwnerReference
+  unloweredReactNativeJsx?: UnloweredReactNativeJsxPolicy
+}
+
 /**
  * What the config layer has to tell the transformer.
  *
@@ -106,6 +124,8 @@ export interface HozoMetroState {
   /** Frozen ordinary owner contracts, separate from the opt-in graph. */
   carrierOwners?: MetroCarrierOwnerReference
   upstreamTransformer?: string
+  /** Present for an Expo project, the only kind with a Web output here. */
+  web?: MetroWebState
   css?: string
   sources?: readonly string[]
   /** The project's declared class-joining functions (#964). */
@@ -171,10 +191,26 @@ export function readMetroState(projectRoot: string): HozoMetroState | undefined 
   }
 }
 
-function currentTransformerPath(): string {
+function siblingModule(name: string): string {
   const directory = path.dirname(fileURLToPath(import.meta.url))
-  const built = path.join(directory, 'index.js')
-  return existsSync(built) ? built : path.join(directory, 'index.ts')
+  const built = path.join(directory, `${name}.js`)
+  return existsSync(built) ? built : path.join(directory, `${name}.ts`)
+}
+
+/**
+ * Whether this config is Expo's, which is what decides that `platform: 'web'`
+ * compiles to the DOM.
+ *
+ * Only Expo's worker and serializer carry CSS, and only its resolver takes the
+ * Web half of a package. Metro without Expo keeps compiling to React Native
+ * for every platform, as it has no Web output to compile for. The first test
+ * covers a project that wrapped Expo's worker in its own.
+ */
+function isExpoConfig(config: MetroConfigShape): boolean {
+  return (
+    config.transformer?._expoRelativeProjectRoot !== undefined ||
+    /[\\/]@expo[\\/]metro-config[\\/]/.test(config.transformerPath ?? '')
+  )
 }
 
 function platformKey(platform: string | null): string {
@@ -359,7 +395,15 @@ async function configureHozo<T extends MetroConfigShape>(
         epoch: 'metro-carriers-0',
       })
   const guard = carriers && carrierGuard(carriers)
-  const transformerPath = currentTransformerPath()
+  const expoWeb = !ownerPreflight && config.transformerPath !== undefined && isExpoConfig(config)
+  const webCarriers = expoWeb
+    ? requireCarrierClosure(projectRoot, options.content, {
+        platform: 'web',
+        epoch: 'metro-web-carriers-0',
+      })
+    : undefined
+  const webGuard = webCarriers && carrierGuard(webCarriers)
+  const transformerPath = siblingModule('index')
   const configuredUpstream = config.transformer?.babelTransformerPath
   const upstreamTransformer =
     configuredUpstream && path.resolve(configuredUpstream) !== path.resolve(transformerPath)
@@ -396,10 +440,30 @@ async function configureHozo<T extends MetroConfigShape>(
   // second walk and a read per channel (decision 014).
   const foundClassHelpers = projectClassHelpers(projectRoot, files, facts)
   const forwarding = projectTextForwarding(projectRoot, files, facts)
+  const webSheets = expoWeb
+    ? await prepared.webSheets(
+        webCarriers?.carriers.length ? webCarriers.contributions : undefined,
+        options.fontFaceCss,
+      )
+    : undefined
+  const webPackageSources = webCarriers ? carrierSourceFiles(webCarriers) : []
+  const web: MetroWebState | undefined = webSheets && {
+    basePath: preflightCssPath(path.join(projectRoot, CACHE_DIR)),
+    candidatePath: path.join(projectRoot, CACHE_DIR, 'candidates.css'),
+    ...(webCarriers?.contributions.status === 'complete' &&
+    webCarriers.contributions.candidates.length > 0
+      ? { packageCandidates: true as const }
+      : {}),
+    ...(webPackageSources.length > 0 ? { packageSources: webPackageSources } : {}),
+    ...(options.unloweredReactNativeJsx
+      ? { unloweredReactNativeJsx: options.unloweredReactNativeJsx }
+      : {}),
+  }
   // Records made on demand, for a helper or component outside the walk.
   facts.persist()
   const state: HozoMetroState = {
     upstreamTransformer,
+    ...(web ? { web } : {}),
     css: options.css,
     sources: options.sources,
     classHelpers: options.classHelpers,
@@ -417,6 +481,7 @@ async function configureHozo<T extends MetroConfigShape>(
     ...(textInheritance === 'compiled' ? { nativeTextInheritance: textInheritance } : {}),
   }
   if (carriers) state.carrierOwners = publishMetroCarrierOwners(projectRoot, carriers)
+  if (web && webCarriers) web.carrierOwners = publishMetroCarrierOwners(projectRoot, webCarriers)
   if (ownerPreflight)
     state.ownerShadow = prepareMetroOwnerShadow(
       projectRoot,
@@ -436,6 +501,11 @@ async function configureHozo<T extends MetroConfigShape>(
   const statePath = metroStatePath(projectRoot)
   const writeState = () => writeMetroState(statePath, state)
   prepared.publish()
+  // Before Metro starts, so both are in its file map when a module imports them.
+  if (web && webSheets) {
+    writeFileIfChanged(web.basePath, webSheets.base)
+    writeFileIfChanged(web.candidatePath, webSheets.candidates)
+  }
   if (fontFaceCssPath) writeFileIfChanged(fontFaceCssPath, `${fontFaceCss}\n`)
   writeState()
 
@@ -486,18 +556,22 @@ async function configureHozo<T extends MetroConfigShape>(
     }
     const resolution = delegate(context, moduleName, platform)
     ownerSession?.observe(context, moduleName, resolution)
-    if (guard && resolution.type === 'sourceFile' && resolution.filePath) {
+    const [closure, check] =
+      platform === 'web' && webGuard ? [webCarriers, webGuard] : [carriers, guard]
+    if (check && resolution.type === 'sourceFile' && resolution.filePath) {
       // Every resolution happens before `expo export` writes anything, so a
       // trip there fails the build before output. In the dev server it is a
       // restart, as a changed package set already is.
-      const trip = guard(resolution.filePath)
-      if (trip) throw new Error(carrierTripMessage(carriers!, trip))
+      const trip = check(resolution.filePath)
+      if (trip) throw new Error(carrierTripMessage(closure!, trip))
     }
     return resolution
   }
 
+  const workerPath = siblingModule('transform-worker')
   return {
     ...config,
+    ...(web ? { transformerPath: workerPath } : {}),
     resolver: {
       ...config.resolver,
       resolveRequest,
@@ -505,6 +579,10 @@ async function configureHozo<T extends MetroConfigShape>(
     transformer: {
       ...config.transformer,
       babelTransformerPath: transformerPath,
+      // Kept when the config has been through here already.
+      ...(web && config.transformerPath !== workerPath
+        ? { [UPSTREAM_WORKER]: config.transformerPath }
+        : {}),
     },
     // The one place every bundle passes once its modules are known, which
     // is what the count of installed-package warnings needs (#2508).

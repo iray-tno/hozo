@@ -10,6 +10,9 @@ on:
       - 'packages/vite/src/**'
       - 'packages/metro/src/**'
       - 'examples/native-demo/scripts/metro-partial-owner-bundle.test.mjs'
+      # Copied into that fixture, so an import it gains has to be there too.
+      - 'packages/primitives/src/flat-list.native.tsx'
+      - 'packages/engine/src/native-collection.native.ts'
       - 'crates/hozo_parser/src/static_imports.rs'
       - 'crates/hozo_napi/src/static_imports.rs'
       - 'scripts/style-slots/tabs-owner-shadow.mjs'

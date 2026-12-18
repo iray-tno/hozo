@@ -35,7 +35,7 @@ pub(super) fn validate_flex_direction(
     span: SourceSpan,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    if !primitive.is_view_box() {
+    if !primitive.is_flex_column() {
         return;
     }
     let flexed = style.iter().any(|declaration| {

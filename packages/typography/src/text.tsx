@@ -1,3 +1,4 @@
+import { hozoRuntimeText } from '@hozo/engine'
 import {
   type HozoDataProps,
   hozoDataProps,
@@ -48,19 +49,27 @@ function domProps(props: Omit<TypographyUniversalProps, 'style' | 'className' | 
 }
 
 export function Paragraph({ className, children, style, ...props }: SemanticTextProps) {
+  const breaks = hozoRuntimeText(children)
   return (
-    <p className={className} style={style} {...domProps(props)}>
-      {children}
-    </p>
+    <>
+      {breaks}
+      <p data-hozo-text={breaks && ''} className={className} style={style} {...domProps(props)}>
+        {children}
+      </p>
+    </>
   )
 }
 
 export function Heading({ level = 1, className, children, style, ...props }: HeadingProps) {
   const Tag = `h${Math.min(6, Math.max(1, level))}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
+  const breaks = hozoRuntimeText(children)
   return (
-    <Tag className={className} style={style} {...domProps(props)}>
-      {children}
-    </Tag>
+    <>
+      {breaks}
+      <Tag data-hozo-text={breaks && ''} className={className} style={style} {...domProps(props)}>
+        {children}
+      </Tag>
+    </>
   )
 }
 

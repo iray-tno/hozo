@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { projectAuthoredBox } from './authored-box.ts'
 import { projectAuthoredGap } from './authored-gap.ts'
 
 export type HozoDomStyle =
@@ -21,6 +22,13 @@ function flattenInto(value: unknown, target: Record<string, unknown>) {
   if (value == null || value === false) return
   if (Array.isArray(value)) {
     for (const item of value) flattenInto(item, target)
+    return
+  }
+  // A `Pressable`'s style function, reaching an element that has no press
+  // state: merged into an array by a slot, or held by a name the compiler
+  // cannot follow. Its resting style is right until the press.
+  if (typeof value === 'function') {
+    flattenInto(value({ pressed: false }), target)
     return
   }
   if (typeof value !== 'object') {
@@ -126,6 +134,7 @@ export function hozoDomStyle(input: HozoDomStyle): CSSProperties | undefined {
   const flat: Record<string, unknown> = {}
   flattenInto(input, flat)
   if (flat.gap !== undefined) projectAuthoredGap(flat)
+  projectAuthoredBox(flat)
 
   if ('transform' in flat) {
     const transform = normalizeTransform(flat.transform)

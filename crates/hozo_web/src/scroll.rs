@@ -6,13 +6,55 @@ use hozo_ir::{Node, Primitive};
 
 use crate::{render_condition_expr, scrolls_by_style, source_text};
 
+/// A `ScrollView`'s props that only `HozoScrollView` can answer.
+pub(crate) const COMPONENT_PROPS: &[&str] = &[
+    "contentContainerStyle",
+    "onContentSizeChange",
+    "onMomentumScrollEnd",
+    "onScrollBeginDrag",
+    "onScrollEndDrag",
+    "refreshControl",
+];
+
+/// A `ScrollView`'s props for the platform's own scroller: insets, bounce and
+/// deceleration. `HozoScrollView` drops them; on a `div` they were attributes
+/// nothing reads, `contentinset="[object Object]"` among them (#2815).
+pub(crate) const PLATFORM_PROPS: &[&str] = &[
+    "alwaysBounceHorizontal",
+    "alwaysBounceVertical",
+    "automaticallyAdjustContentInsets",
+    "automaticallyAdjustKeyboardInsets",
+    "automaticallyAdjustsScrollIndicatorInsets",
+    "bounces",
+    "bouncesZoom",
+    "contentInset",
+    "contentInsetAdjustmentBehavior",
+    "decelerationRate",
+    "directionalLockEnabled",
+    "endFillColor",
+    "fadingEdgeLength",
+    "indicatorStyle",
+    "keyboardDismissMode",
+    "nestedScrollEnabled",
+    "overScrollMode",
+    "persistentScrollbar",
+    "scrollIndicatorInsets",
+    "scrollsToTop",
+];
+
 pub(crate) fn scroll_attrs(node: &Node, tag: &str, source: &str, attrs: &mut String) {
     // A tag that lowered to a DOM element, rather than one carried
     // verbatim: a foreign component supplies its own behaviour and a spread
     // aimed at a `div` would be props it never asked for. Lowercase is the
     // whole test -- JSX reserves it for host elements.
     let lowered_to_dom = tag.chars().next().is_some_and(char::is_lowercase);
-    if lowered_to_dom && (node.primitive == Primitive::ScrollView || scrolls_by_style(node)) {
+    //
+    // `HozoScrollView` is Hozo's own and scrolls the same, so it is given the
+    // same `ref`: which of the two an author gets depends on props that have
+    // nothing to do with the keyboard.
+    if tag == "HozoScrollView"
+        || lowered_to_dom && (node.primitive == Primitive::ScrollView || scrolls_by_style(node))
+    {
         // Keyboard access for the scroll container, decided at runtime
         // because nothing that decides it is a compile-time fact:
         // whether it overflows depends on CSS, content and viewport,
