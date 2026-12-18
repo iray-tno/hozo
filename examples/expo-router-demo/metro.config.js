@@ -17,6 +17,5 @@ config.resolver.nodeModulesPaths = [
 module.exports = withHozo(config, {
   root: projectRoot,
   css: 'global.css',
-  sources: ['@hozo/core'],
   fontFaceCss: createFontFaceCss(defineFonts(fontManifest)),
 })
