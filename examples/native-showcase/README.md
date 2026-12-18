@@ -263,9 +263,8 @@ After installing the client, subsequent sessions only need:
 pnpm --filter @hozo/example-native-showcase start
 ```
 
-Use a **development build**, not Expo Go: Storybook's native dependencies are
-pinned for this app, including safe-area-context 5.8.0, while Expo SDK 57's
-bundled copy is 5.7.x. Metro export verifies bundling, not native linking or
+Use a **development build**, not Expo Go: the app's native dependencies are
+pinned in its `package.json`, while Expo Go carries its own copies. Metro export verifies bundling, not native linking or
 device behavior.
 
 ## Release downloads
