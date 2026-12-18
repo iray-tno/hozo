@@ -24,6 +24,7 @@ mod owner_slots;
 mod plan_order;
 mod rest;
 mod scan;
+mod slotted;
 mod static_imports;
 mod stylex;
 mod tailwind;
@@ -533,6 +534,7 @@ fn parse(
         allow_unbound_primitives: sources.is_none(),
         animated_namespaces: &animated_namespaces,
         stylex,
+        slotted: slotted::slotted_elements(&ret.program),
     };
 
     let mut collector = JsxCollector::new(&scope);

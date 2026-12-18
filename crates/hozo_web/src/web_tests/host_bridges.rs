@@ -710,3 +710,44 @@ fn text_the_source_does_not_spell_out_keeps_its_line_breaks() {
         );
     }
 }
+
+#[test]
+fn a_control_inside_an_as_child_component_keeps_its_component() {
+    // #2815: `TabTrigger` gives its one child `href` and a press handler when it
+    // renders. On a `div` the address did nothing and the handler was an
+    // unknown attribute.
+    let jsx = |children: &str| {
+        let source = format!(
+            "import {{ Button, Pressable, View }} from '@hozo/core'\n\
+             import {{ TabTrigger }} from 'expo-router/ui'\n\
+             export const C = (p) => {children}"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default()).jsx
+    };
+    for (element, kept) in [
+        (
+            "<TabTrigger asChild><Pressable style={s.a}>x</Pressable></TabTrigger>",
+            "<Pressable ",
+        ),
+        (
+            "<TabTrigger asChild={true}><Button onPress={go}>x</Button></TabTrigger>",
+            "<Button ",
+        ),
+        (
+            "<TabTrigger asChild>{on ? <Pressable>x</Pressable> : null}</TabTrigger>",
+            "<Pressable",
+        ),
+    ] {
+        assert!(jsx(element).starts_with(kept), "{}", jsx(element));
+    }
+    // Only the child itself, and only when the component is told to draw it.
+    for element in [
+        "<TabTrigger><Pressable>x</Pressable></TabTrigger>",
+        "<TabTrigger asChild={false}><Pressable>x</Pressable></TabTrigger>",
+        "<TabTrigger asChild icon={<Pressable>x</Pressable>} />",
+        "<TabTrigger asChild><section><Pressable>x</Pressable></section></TabTrigger>",
+    ] {
+        assert!(jsx(element).starts_with("<div"), "{}", jsx(element));
+    }
+}
