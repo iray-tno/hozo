@@ -33,7 +33,9 @@ overrides:
   # version with a published advisory when it detects a coding agent, so
   # keep this on the newest 16.4.x patch, not merely the first fixed one.
   next@16: '16.4.6'
-  vite@8: '8.2.4'
+  # GHSA-p4f5-76q4-ffq7 (critical): a network-exposed dev server permits
+  # remote code execution, patched in 8.2.5.
+  vite@8: '8.2.6'
   # Storybook is also an auto-installed peer of the published preset.
   # Match the patched Web/Native fixtures until all peer resolutions agree.
   # GHSA-f2ph-cmg5-wxc8 and GHSA-px85-f4q5-jh77.
