@@ -1,5 +1,36 @@
 # Hozo changelog
 
+## 0.10.0
+
+Hozo 0.10.0 supports Expo's Web output: `expo export --platform web` and the Expo dev server compile your files to DOM elements and CSS, as Vite and Next do. It also makes more React Native code work unchanged on the Web, and lays out `Pressable` as React Native does, which can change how an existing Web page looks. Public npm packages and Rust library crates still release together.
+
+### Upgrading from 0.9
+
+- **On the Web, the children of `Pressable` and `TouchableOpacity` stack in a column, as on React Native.** A `Pressable` holding an icon and a label used to put them on one line; write `flex-row` to keep it. `flex` alone no longer makes a row, and the compiler warns (`FLEX_DIRECTION_UNSAID`). A `Pressable` with `href` is now a block of its own instead of flowing inside a line of text; use `Link` there.
+- **An Expo project's Web build changes from React Native for the Web to Hozo's DOM output.** The `metro.config.js` stays the same. `react-native-web` stays in the project for Expo Router and for components Hozo does not compile.
+
+### Expo
+
+- In an Expo project, `platform: 'web'` compiles to DOM elements and CSS. Each module carries its own CSS through Expo's pipeline, so an export writes it under `_expo/static/css` and the dev server replaces it on edit. Before, a page that used a Hozo component was blank.
+- A `Pressable`, `Button` or `Link` written as the child of an `asChild` component keeps working. `<Link href="/x" asChild><Pressable>` used to lose the address and the press handler. The Expo starter template writes a link this way.
+
+### React Native code on the Web
+
+- `<Pressable style={({ pressed }) => …}>` keeps its style, and a child written as `{({ pressed }) => …}` is drawn.
+- `<ScrollView contentContainerStyle>` styles the content, including `gap`, `alignItems` and `flexGrow`. `contentInset`, `bounces` and the other platform scroller props no longer reach the page as HTML attributes.
+- `{'\n'}` in a `Text`, `Paragraph` or `Heading` is a line break, and so is one in a string from your data. `whitespace-*` classes still decide.
+- A `ScrollView` given callbacks or a spread can be scrolled from the keyboard.
+- `paddingVertical`, `paddingHorizontal`, `marginVertical`, `marginHorizontal`, the `start` and `end` names, a numeric `lineHeight` (in pixels) and `writingDirection` in a React Native style mean what they do on Native.
+
+### Components
+
+- On the Web, the entries of a map's list in `@hozo/maps` are at least 24 by 24 pixels, the minimum target size of WCAG 2.2.
+
+### Tools
+
+- `hozo init` imports `@hozo/ui`'s theme whenever the package is in `package.json`, not only with `--ui`.
+- `hozo init` sets `allowImportingTsExtensions` when the project uses `@hozo/ui`, whose source needs it, so `next build` type-checks.
+
 ## 0.9.0
 
 Hozo 0.9.0 lets you take part of a page out of reach with `inert`, fades a `Dialog`'s scrim with its panel, and slides `SortableList` rows when your app reorders them. On React Native it draws text it used to lose, follows dark mode in more places, and no longer stops a build for a class that does no harm. Public npm packages and Rust library crates still release together.
