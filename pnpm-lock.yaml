@@ -287,9 +287,15 @@ importers:
       '@hozo/navigation':
         specifier: workspace:*
         version: link:../../packages/navigation
+      '@hozo/patterns':
+        specifier: workspace:*
+        version: link:../../packages/patterns
       '@hozo/typography':
         specifier: workspace:*
         version: link:../../packages/typography
+      '@hozo/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       expo:
         specifier: ^59.0.1
         version: 59.0.1(1a099796d7f3f45840755e12b85c20dd)
@@ -330,6 +336,9 @@ importers:
       '@types/react':
         specifier: ^19.2.18
         version: 19.2.18
+      playwright-core:
+        specifier: ^1.63.0
+        version: 1.63.0
       typescript:
         specifier: ~6.0.3
         version: 6.0.3

@@ -30,6 +30,8 @@ In an Expo project, `platform: 'web'` compiles to DOM elements and CSS, as `@hoz
 
 React Server Components are not covered. Neither is Metro for the Web without Expo: there every platform compiles to React Native.
 
+[`examples/expo-router-demo`](../../examples/expo-router-demo) is exported this way on every pull request and driven in Chrome: links into Expo Router, a `Dialog`, a `SortableList`, a `WindowedTable` and a component from `@hozo/ui`, with no console errors.
+
 ## Importing from `@hozo/core` costs only what you use
 
 Metro does not tree-shake, so a plain `import { Button } from '@hozo/core'` would load every pattern, primitive and form control the facade re-exports, used or not. The transformer rewrites named imports from `@hozo/core`, `@hozo/patterns`, `@hozo/primitives`, `@hozo/semantics`, `@hozo/typography`, `@hozo/behaviors` and `@hozo/form` to the modules that define each name, so an app pays for the components it imports. On the example app this took Hozo's share of the bundle from 591 KB to 436 KB. Expo's Web output splits them the same way, to the Web half of each package.

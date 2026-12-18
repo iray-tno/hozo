@@ -10,18 +10,21 @@
     "build:web": "expo export --platform web --output-dir dist/web",
     "build:android": "expo export --platform android --output-dir dist/android",
     "test": "tsc -p . --noEmit && node scripts/check-config.mjs",
-    "typecheck": "tsc -p . --noEmit"
+    "typecheck": "tsc -p . --noEmit",
+    "test:web": "node scripts/check-web.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/material-symbols": "^0.4.45",
     "@expo/metro-runtime": "^59.0.1",
     "@hozo/core": "workspace:*",
     "@hozo/navigation": "workspace:*",
+    "@hozo/patterns": "workspace:*",
     "@hozo/typography": "workspace:*",
+    "@hozo/ui": "workspace:*",
     "expo": "^59.0.1",
     "expo-constants": "^59.0.0",
-    "expo-linking": "^59.0.0",
     "expo-font": "^59.0.0",
+    "expo-linking": "^59.0.0",
     "expo-router": "^59.0.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -33,6 +36,7 @@
   "devDependencies": {
     "@hozo/metro": "workspace:*",
     "@types/react": "^19.2.18",
+    "playwright-core": "^1.63.0",
     "typescript": "~6.0.3"
   }
 }
