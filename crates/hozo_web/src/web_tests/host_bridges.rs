@@ -474,7 +474,7 @@ fn responder_callbacks_select_the_pointer_bridge_only_for_interactive_nodes() {
     assert!(
         output
             .jsx
-            .contains("<Pressable accessibilityRole=\"button\""),
+            .contains("<Pressable className=\"hozo-view\" accessibilityRole=\"button\""),
         "{}",
         output.jsx
     );
@@ -642,7 +642,7 @@ fn a_pressable_that_reads_its_state_keeps_the_component_that_has_it() {
          onPress={go} style={({ pressed }) => s.a}>x</Press>",
     );
     for kept in [
-        "className=\"hozo-0\"",
+        "className=\"hozo-view hozo-0\"",
         "role=\"button\"",
         "testID={\"t\"}",
         "disabled={off}",
@@ -749,5 +749,19 @@ fn a_control_inside_an_as_child_component_keeps_its_component() {
         "<TabTrigger asChild><section><Pressable>x</Pressable></section></TabTrigger>",
     ] {
         assert!(jsx(element).starts_with("<div"), "{}", jsx(element));
+    }
+}
+
+#[test]
+fn a_press_target_lays_out_its_children_as_react_native_does() {
+    // #2815: on a block `div`, `flex-row` and `items-center` did nothing.
+    for element in [
+        "<Press className=\"flex-row\" onPress={go}>x</Press>",
+        "<Press href=\"/x\">x</Press>",
+        "<Press {...p}>x</Press>",
+    ] {
+        let output = lower_core(element);
+        assert!(output.jsx.contains("\"hozo-view"), "{}", output.jsx);
+        assert!(output.css.contains(".hozo-view"), "{}", output.css);
     }
 }

@@ -3,6 +3,7 @@ import {
   hozoDomStyle,
   hozoInteractive,
   hozoViewBase,
+  hozoViewClassName,
   type ResponderProps,
   useResponderDomProps,
 } from '@hozo/engine'
@@ -262,6 +263,7 @@ export function HozoPressable({
   const value = accessibilityValue
   const common = {
     ...props,
+    className: hozoViewClassName(props.className),
     ...dataAttributes(dataSet),
     ref: setRef,
     role: webRole(accessibilityRole) ?? role,
@@ -323,7 +325,7 @@ export function HozoPressable({
     },
   }
   if (href != null) {
-    return createElement(
+    const link = createElement(
       HozoLink,
       {
         ...common,
@@ -350,6 +352,7 @@ export function HozoPressable({
       } as unknown as HozoLinkProps,
       resolvedChildren,
     )
+    return createElement(Fragment, null, hozoViewBase(), link)
   }
   // The base stylesheet carries the pointer cursor for `data-hozo-pressable`.
   // Always in a fragment, so gaining a handler never remounts the element.

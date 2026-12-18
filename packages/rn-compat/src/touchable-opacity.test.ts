@@ -22,6 +22,7 @@ test('maps React Native identity and accessibility props onto the DOM', () => {
     ),
   )
 
+  assert.match(html, /class="hozo-view"/)
   assert.match(html, /role="button"/)
   assert.match(html, /aria-label="Save"/)
   assert.match(html, /aria-description="Stores the draft"/)

@@ -118,7 +118,7 @@ test('a destination-bearing Pressable is the same semantic link', () => {
       Card
     </Pressable>,
   )
-  assert.match(html, /^<a /)
+  assert.match(html, /<a [^>]*class="hozo-view"/)
   assert.match(html, /target="_blank"/)
   assert.match(html, /rel="noreferrer noopener"/)
   assert.match(html, /data-hozo-navigation-replace=""/)

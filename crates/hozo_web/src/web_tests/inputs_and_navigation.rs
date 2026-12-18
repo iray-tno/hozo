@@ -187,7 +187,7 @@ fn prefetch_navigation_intent_is_an_inert_anchor_marker() {
         ),
         (
             r#"<Pressable href="/likely" prefetch={false}>Likely</Pressable>"#,
-            r#"<a href="/likely">Likely</a>"#,
+            r#"<a className="hozo-view" href="/likely">Likely</a>"#,
         ),
     ];
     for (element, expected) in cases {
