@@ -20,7 +20,6 @@ investigation moves.
 | The `ios` showcase smoke, Automatic updates remaining on after a tap ("Timed out: preference state changes") | `examples/native-showcase` | [#2147](https://github.com/iray-tno/hozo/issues/2147) |
 | The Native Dialog returning focus to its opener | device a11y checks | [#484](https://github.com/iray-tno/hozo/issues/484) |
 | The `android` job, before any test runs ("Android framework readiness timed out") | `.github/workflows` | [#1525](https://github.com/iray-tno/hozo/issues/1525) |
-| The landing `context-menu` check, focus returning to Open invoice after Escape ("page.waitForFunction: Timeout 30000ms exceeded") | `apps/landing` | [#2708](https://github.com/iray-tno/hozo/issues/2708) |
 | The A2UI guide, Approve release staying disabled after Simulate agent update | `apps/landing` | [#2756](https://github.com/iray-tno/hozo/issues/2756) |
 
 ## Not flaky: the Storybook audits on a lowered priority
