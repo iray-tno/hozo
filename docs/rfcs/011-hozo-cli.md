@@ -172,6 +172,10 @@ needs its own RFC.
 - **`hozo mcp`**: the commands above as MCP tools. Deferred because
   `--format json` and the exit codes already let an agent run every command
   from a shell; it is reconsidered if a client needs MCP specifically.
+  Shipped (#2530) as that and no more: `show`, `explain`,
+  `square` and `spec`, each returning its `--format json` report, so the
+  tools cannot drift from the commands. Commands that write files stay
+  shell-only.
 
 ## 8. Resolved questions
 
