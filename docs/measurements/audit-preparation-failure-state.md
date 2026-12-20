@@ -61,8 +61,14 @@ defects, incomplete catalogues, paused animations and render errors continue to
 fail. Decorative infinite animations remain running.
 
 These fixtures prove the diagnostic gap and its correction. They do not prove
-that the historical case stalled on any particular phase. #1494 remains open
-for an occurrence with a failure receipt that can support that conclusion.
+that the historical case stalled on any particular phase.
+
+#1494 closed on 2026-12-20 as not reproducing. Between the last recheck
+(2026-11-20) and then, the axe audit ran the whole catalogue in 600 successful
+`ci.yml` runs and 235 `deploy-pages.yml` runs; neither those logs nor the 79
+failed `ci.yml` runs contain "story did not settle". The one failure stays the
+local run on one logical CPU described above. If it recurs, the receipt
+described here names the phase; reopen #1494 with it.
 
 ## Full-run limitation
 
