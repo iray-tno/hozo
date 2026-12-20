@@ -61,11 +61,16 @@ const COMMANDS = {
       'Inspect @hozo/ui component specs and tokens, or export the @hozo/a2ui JSON Schema catalog',
     run: spec,
   },
+  mcp: {
+    summary: 'Serve the read-only commands as Model Context Protocol tools, over stdio',
+    run: mcp,
+  },
 }
 
 // Names a later RFC specifies (RFC 011 §7). Reserved so no other command
-// takes them, and refused with a reason rather than as a typo.
-const RESERVED = ['mcp']
+// takes them, and refused with a reason rather than as a typo. Empty since
+// `mcp` shipped; kept for the next one.
+const RESERVED = []
 
 const ALIASES = Object.fromEntries(
   Object.entries(COMMANDS)
@@ -198,6 +203,12 @@ async function spec(argv, io) {
   const { runSpec } = await import('./spec.mjs')
   const { exit, error } = await runSpec(argv, io)
   return error ? fail(io, 'hozo spec', new CliError(error.message, error.code), argv) : exit
+}
+
+async function mcp(argv, io) {
+  const { runMcp } = await import('./mcp.mjs')
+  const { exit, error } = await runMcp(argv, io)
+  return error ? fail(io, 'hozo mcp', new CliError(error.message, error.code), argv) : exit
 }
 
 /** Run `hozo` with `argv` (no `node`, no script path). Resolves to the exit code. */
