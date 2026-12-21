@@ -67,7 +67,7 @@ pub enum DiagnosticCode {
     AriaIncompletePattern,
     /// An explicit aria-* name is missing from the compiler's ARIA attribute table.
     AriaUnknownAttribute,
-    /// A literal ARIA value does not match the attribute's declared type.
+    /// A literal ARIA value has the wrong type or contradicts an explicit range bound.
     AriaInvalidValue,
     /// A state or property the element's role does not accept.
     ///

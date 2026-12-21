@@ -206,7 +206,7 @@
       ]
     },
     "ARIA_INVALID_VALUE": {
-      "summary": "A literal ARIA value does not match the attribute's declared type.",
+      "summary": "A literal ARIA value has the wrong type or contradicts an explicit range bound.",
       "example": {
         "jsx": "<View role=\"button\" aria-expanded=\"yes\">Go</View>",
         "backend": "both"

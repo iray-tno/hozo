@@ -90,6 +90,14 @@ pub(super) fn attribute_literal(value: &Option<JSXAttributeValue>) -> Option<Str
             JSXExpression::StringLiteral(literal) => Some(literal.value.to_string()),
             JSXExpression::NumericLiteral(literal) => Some(literal.value.to_string()),
             JSXExpression::BooleanLiteral(literal) => Some(literal.value.to_string()),
+            JSXExpression::UnaryExpression(unary)
+                if unary.operator == oxc_syntax::operator::UnaryOperator::UnaryNegation =>
+            {
+                match &unary.argument {
+                    oxc_ast::ast::Expression::NumericLiteral(n) => Some((-n.value).to_string()),
+                    _ => None,
+                }
+            }
             _ => None,
         },
         // `<View hidden />`, which JSX reads as `hidden={true}`.
