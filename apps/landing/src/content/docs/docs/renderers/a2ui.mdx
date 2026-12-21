@@ -1,6 +1,6 @@
 ---
 title: "Agent-driven UI (A2UI)"
-description: "Render A2UI v1.0 messages on Web and React Native from one DOM-free renderer, JSONL/SSE stream parsers, and a 19-component strict @hozo/ui catalog."
+description: "Render A2UI v1.0 messages on Web and React Native from one DOM-free renderer, JSONL/SSE stream parsers, and a 23-component strict @hozo/ui catalog."
 sidebar:
   order: 1
 ---
@@ -41,7 +41,7 @@ The default setup uses three entry points:
 
 - **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`, `extendA2uiCatalog`), protocol schemas, JSON Pointer helpers, 9 built-in functions, JSONL/SSE stream parsers (`createA2uiJsonlParser`, `createA2uiSseParser`, `consumeA2uiStream`), and `<A2uiSurface />`.
 - **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, `extendA2uiSchemaCatalog`, `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
-- **`@hozo/a2ui/catalog`** — Source-distributed `@hozo/ui` semantic catalog (`hozoUiCatalog`, 19 components), compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) build against your project's theme.
+- **`@hozo/a2ui/catalog`** — Source-distributed `@hozo/ui` semantic catalog (`hozoUiCatalog`, 23 components), compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) build against your project's theme.
 
 On React Native, `@hozo/a2ui` routes its internal `zod@4` dependency to CommonJS under the `react-native` condition so both Expo and bare React Native projects bundle with Metro out of the box.
 
@@ -90,7 +90,7 @@ export function AgentPanel() {
 
 ## Optional charts
 
-Install `@hozo/charts` in the rendering app. On Native, also install `react-native-svg` in the app and rebuild. Register the extended catalog instead of the default one; it includes the same 19 UI components.
+Install `@hozo/charts` in the rendering app. On Native, also install `react-native-svg` in the app and rebuild. Register the extended catalog instead of the default one; it includes the same 23 UI components.
 
 ```ts
 import { createA2uiStore } from '@hozo/a2ui'
@@ -146,7 +146,7 @@ For push-based transports (WebSockets or native event emitters), call `createA2u
 
 ## Extend the catalog with domain components
 
-Keep the 19 built-in `@hozo/ui` components and layer app-specific components on top using `extendA2uiCatalog` (runtime + UI) and `extendA2uiSchemaCatalog` (JSX-free schema export for your backend or system prompt):
+Keep the 23 built-in `@hozo/ui` components and layer app-specific components on top using `extendA2uiCatalog` (runtime + UI) and `extendA2uiSchemaCatalog` (JSX-free schema export for your backend or system prompt):
 
 ```tsx
 import { defineA2uiComponent, extendA2uiCatalog } from '@hozo/a2ui'
@@ -210,11 +210,11 @@ const catalogSchema = exportCatalogJsonSchema(hozoUiSchemaCatalog)
 
 ## Catalog and security boundary
 
-`hozoUiCatalog` ships **19 semantic components** backed by `@hozo/ui` and `@hozo/core`: `Stack`, `Card`, `Text` (safe Markdown), `Alert`, `Badge`, `Separator`, `Tabs`, `Accordion`, `Modal`, `Button`, `TextField`, `TextArea`, `Select`, `MultiSelect`, `Slider`, `DateTimeInput`, `CheckBox`, `Switch`, and `RadioGroup`.
+`hozoUiCatalog` ships **23 semantic components** backed by `@hozo/ui` and `@hozo/core`: `Stack`, `Card`, `Text` (safe Markdown), `Alert`, `Badge`, `Separator`, `Progress`, `Spinner`, `Table`, `Tabs`, `Accordion`, `Modal`, `Button`, `TextField`, `TextArea`, `NumberInput`, `Select`, `MultiSelect`, `Slider`, `DateTimeInput`, `CheckBox`, `Switch`, and `RadioGroup`.
 
-Every component schema enforces `.strict()` (`additionalProperties: false`) and derives its bounded enums (`Button.tone`, `Button.size`, `Alert.tone`, `Badge.tone`, `Stack.gap`, `Slider.orientation`, `Tabs.orientation`, and so on) directly from `@hozo/ui/spec.json`:
+Every component schema enforces `.strict()` (`additionalProperties: false`) and derives its bounded enums (`Button.tone`, `Button.size`, `Alert.tone`, `Badge.tone`, `Spinner.size`, `Stack.gap`, `Slider.orientation`, `Tabs.orientation`, and so on) directly from `@hozo/ui/spec.json`:
 
 - **No raw styling escape hatches**: `className`, `style`, and every `*ClassName` slot are absent from the schema and rejected with a structured `VALIDATION_FAILED` error, leaving the previously valid surface untouched.
 - **No arbitrary components or HTML**: unknown component names fail with `UNKNOWN_COMPONENT`, `Surface` is reserved, and `Text` Markdown renders only safe inline/block formatting (no raw HTML, links, or images).
-- **Client-side validation (`checks`)**: `TextField`, `TextArea`, `Select`, `MultiSelect`, `Slider`, `DateTimeInput`, `CheckBox`, `Switch`, and `RadioGroup` evaluate `checks` locally using the 9 built-in functions (`and`, `or`, `not`, `required`, `regex`, `length`, `numeric`, `email`, `formatString`) and support tree-scoped `store.validateSurface(surfaceId, rootId?)` with zero agent round-trips.
+- **Client-side validation (`checks`)**: `TextField`, `TextArea`, `NumberInput`, `Select`, `MultiSelect`, `Slider`, `DateTimeInput`, `CheckBox`, `Switch`, and `RadioGroup` evaluate `checks` locally using the 9 built-in functions (`and`, `or`, `not`, `required`, `regex`, `length`, `numeric`, `email`, `formatString`) and support tree-scoped `store.validateSurface(surfaceId, rootId?)` with zero agent round-trips.
 - **Opt-in `sendDataModel`**: setting `createSurface.sendDataModel: true` attaches a cloned `dataModel` snapshot on dispatched actions.

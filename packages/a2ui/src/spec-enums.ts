@@ -24,4 +24,7 @@ export const HOZO_UI_SPEC_ENUMS = {
     tone: ['accent', 'danger', 'neutral', 'quiet'],
     size: ['md', 'sm'],
   },
+  Spinner: {
+    size: ['lg', 'md', 'sm'],
+  },
 } as const
