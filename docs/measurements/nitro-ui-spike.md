@@ -28,7 +28,7 @@ The first run on a real NitroUI app, not the mock host.
 
 **NitroUI problems found, not hozo's:**
 - **Shadows and dev reload.** In a Debug build, the dev reload animation draws the old screen into a software canvas. NitroUI's shadow code throws on a software canvas (`Android shadows require a hardware-accelerated Canvas`). So a reload away from any screen with `boxShadow` crashes, or leaves the old bundle on screen. A cold start draws the same shadows correctly.
-- **TextInput in dark mode.** The text stays black in dark mode. margelo/nitro-ui#1179 is open for it.
+- **TextInput in dark mode.** The text stays black in dark mode. margelo/nitro-ui#1179 fixed it in `0.6.0` (merged 2026-12-10). This lowering still targets `0.4.0`, so the fix has not been seen here.
 
 ## Update: `0.4.0` (2026-12-06, #2586)
 
