@@ -1,5 +1,17 @@
 # Hozo changelog
 
+## 0.10.1
+
+Hozo 0.10.1 adds `hozo mcp`, which gives AI coding tools the CLI's read-only commands as Model Context Protocol tools. The experimental NitroUI target moves to NitroUI 0.7.0. Nothing changes when you upgrade from 0.10.0 unless you use `@hozo/nitro-ui`.
+
+### Tools
+
+- **`hozo mcp` runs a Model Context Protocol server over stdio.** It is for clients that cannot run `hozo` from a shell. Its tools are `hozo_show`, `hozo_explain`, `hozo_square` and `hozo_spec`. Each returns the same JSON report as the command run with `--format json`. Commands that write files are not available through it. To add it to a client, configure `{"command": "npx", "args": ["@hozo/cli", "mcp"]}`.
+
+### NitroUI (experimental)
+
+- **`@hozo/nitro-ui` follows `nitro-ui-renderer` 0.7.0.** That release removed `scaleZ`, so `scale-z-*` is now reported with a diagnostic instead of being emitted. The bundler plugin's context type accepts the `target` that 0.7.0 passes. NitroUI still has no accessibility props, so the plugin still emits none by default.
+
 ## 0.10.0
 
 Hozo 0.10.0 supports Expo's Web output: `expo export --platform web` and the Expo dev server compile your files to DOM elements and CSS, as Vite and Next do. It also makes more React Native code work unchanged on the Web, and lays out `Pressable` as React Native does, which can change how an existing Web page looks. Public npm packages and Rust library crates still release together.
