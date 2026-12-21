@@ -64,6 +64,7 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
 import { waitForAppearanceStory, withAppearanceStory } from './appearance-readiness.mjs'
+import { appearanceRules } from './appearance-rules.mjs'
 import { hasArrived, LATE_STORIES, LATE_STORY_MS } from './late-stories.mjs'
 
 const STATIC = path.resolve(process.argv[2] ?? 'storybook-static')
@@ -142,76 +143,7 @@ const hasArrived = ${hasArrived.toString()}
 const waitForAppearanceStory = ${waitForAppearanceStory.toString()}
 const withAppearanceStory = ${withAppearanceStory.toString()}
 
-// Roles a pointer activates. A container that merely holds them -- a tablist,
-// a toolbar, a group -- is not a target, and neither is text.
-const TARGETS = 'a[href], button, input, select, textarea, summary, [role=button],'
-  + ' [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab],'
-  + ' [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option],'
-  + ' [role=treeitem], [role=gridcell], [role=slider], [role=spinbutton]'
-
-/** Every :focus-visible selector in the page, with what it changes. */
-function focusRules(doc) {
-  const found = []
-  for (const sheet of doc.styleSheets) {
-    let rules
-    try { rules = sheet.cssRules } catch { continue }
-    for (const rule of rules) collect(rule, found)
-  }
-  return found
-}
-
-// A style rule can have children *and* a selector: Chrome supports CSS
-// nesting, so \`CSSStyleRule.cssRules\` exists and is empty for a plain rule.
-// Treating anything with \`cssRules\` as a container walked past every rule in
-// the page -- 13 counted out of 613 -- and reported 151 elements with no focus
-// ring, in a build whose CSS was fine. Selector first, then descend.
-function collect(rule, found) {
-  if (rule.cssRules && rule.cssRules.length > 0) {
-    for (const inner of rule.cssRules) collect(inner, found)
-  }
-  // \`:focus-within\` counts, and on an ancestor. WCAG 2.4.7 asks for a visible
-  // indicator when a component has focus, not for it to be painted on the
-  // focused node -- \`@hozo/form\`'s spinbutton takes no class of its own, so
-  // \`@hozo/ui\` rings the field around it, and a check that refused that would
-  // be demanding the wrong fix.
-  const within = rule.selectorText?.includes(':focus-within')
-  // Plain \`:focus\` counts too. A story that writes \`focus:outline-none\` with a
-  // box-shadow beside it has *replaced* the browser's ring rather than removed
-  // it, and the first version of this check called that a missing indicator --
-  // for three text inputs whose ring was right there in the stylesheet.
-  if (!rule.selectorText?.includes(':focus')) return
-  const style = rule.style
-  // A rule that matches and changes nothing is not an indicator. Outline,
-  // box-shadow and ring are the three ways this project draws one.
-  const draws = ['outline', 'outline-width', 'outline-color', 'outline-style', 'box-shadow']
-    .some((property) => style.getPropertyValue(property) !== '')
-  if (!draws) return
-  // The subject, with the pseudo-class removed so \`matches\` can be asked
-  // about an element that is not focused right now. A \`:focus-within\` rule is
-  // recorded as matching an ancestor rather than the element itself.
-  // The long spellings first, or \`:focus-visible\` loses its \`:focus\` and leaves
-  // \`-visible\` behind -- a selector that matches nothing, which read as "these
-  // elements have no ring" while the rule drawing theirs was in the same sheet.
-  found.push({
-    selector: rule.selectorText
-      .replaceAll(':focus-visible', '')
-      .replaceAll(':focus-within', '')
-      .replaceAll(':focus', ''),
-    ancestor: Boolean(within),
-  })
-}
-
-/** Whether the element's size is decided by the line of text it sits in. */
-function inline(el, view) {
-  const display = view.getComputedStyle(el).display
-  if (display !== 'inline') return false
-  // An inline element inside a block of text is the WCAG *Inline* exception.
-  // One that is the only thing in its container is not in a sentence, it just
-  // has no display set.
-  const parent = el.parentElement
-  if (!parent) return false
-  return parent.textContent.trim().length > el.textContent.trim().length
-}
+const appearanceRules = ${appearanceRules.toString()}
 
 async function run() {
   const container = document.getElementById('stories')
@@ -219,19 +151,19 @@ async function run() {
   for (const id of IDS) {
     const late = LATE_STORIES[id]
     try {
-      await withAppearanceStory(container, id, (doc, view) => {
+      await withAppearanceStory(container, id, (doc) => {
         const root = doc.getElementById('storybook-root') || doc.body
-        const rings = focusRules(doc)
+        const { targets, readFocus, ringed, undersized } = appearanceRules(doc)
         // The check's own premise, asserted per story. A page with no
         // \`:focus-visible\` rule at all is a check that has stopped reading the
         // stylesheets -- which is how the first version of this failed, silently
         // and in the direction of reporting 151 problems that were not there.
-        if (rings.length === 0) {
+        if (!readFocus) {
           found.push({ id, rule: 'no-rules-read', where: '', name: '',
             detail: 'the page has no :focus-visible rule; the check cannot be trusted here' })
           return
         }
-        for (const el of root.querySelectorAll(TARGETS)) {
+        for (const el of root.querySelectorAll(targets)) {
           const box = el.getBoundingClientRect()
           // Hidden is not undersized: a closed dialog's buttons are 0x0 and are
           // nobody's target until it opens.
@@ -239,19 +171,13 @@ async function run() {
           const name = (el.getAttribute('aria-label') || el.textContent || el.tagName)
             .trim().slice(0, 40)
           const where = el.tagName.toLowerCase() + (el.getAttribute('role') ? '[role=' + el.getAttribute('role') + ']' : '')
-          if ((box.width < 24 || box.height < 24) && !inline(el, view)) {
+          if (undersized(el, box)) {
             found.push({ id, rule: 'target-size', where, name,
               detail: Math.round(box.width) + 'x' + Math.round(box.height) })
           }
           // Focus: only elements that can take it.
           const focusable = el.tabIndex >= 0 && !el.disabled
-          const ringed = rings.some((ring) => {
-            try {
-              if (el.matches(ring.selector)) return true
-              return ring.ancestor && el.closest(ring.selector) !== null
-            } catch { return false }
-          })
-          if (focusable && !ringed) {
+          if (focusable && !ringed(el)) {
             found.push({ id, rule: 'focus-visible', where, name, detail: 'no rule draws one' })
           }
         }
