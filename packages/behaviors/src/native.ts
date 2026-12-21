@@ -31,6 +31,7 @@ export {
   hozoMessages,
   type I18nextLike,
   type ReactIntlLike,
+  toI18nextMessages,
   useHozoI18n,
   useHozoMessage,
 } from './i18n.ts'
