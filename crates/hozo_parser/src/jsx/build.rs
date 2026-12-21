@@ -317,6 +317,7 @@ pub(super) fn build_node(
     if primitive == Primitive::TextInput {
         props.control = scope.control_arguments.get(&el.span.start).cloned();
     }
+    super::label_in_name::check(el, primitive, &props, &children, diagnostics);
     validate_semantic_children(primitive, &children, diagnostics);
     validate_focusable_disabled(&props, to_span(el.span()), diagnostics);
     validate_flex_direction(primitive, &style, to_span(el.span()), diagnostics);
