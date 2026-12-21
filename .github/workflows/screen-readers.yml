@@ -68,24 +68,19 @@ jobs:
       # Permissions for automation (and, on macOS, screen recording), then
       # the screen reader itself: a portable NVDA on Windows.
       #
-      # Without `--ci`, and that is a workaround rather than a preference.
-      # The flag does two things: it makes a failed TCC database write fatal,
-      # and it enables "Do not disturb" -- and the second is what fails. On
-      # macOS 13 and newer the only implementation Guidepup has drives Control
-      # Center through `tell application "System Events"`, which needs
-      # Automation permission granted to whichever process TCC holds
-      # responsible for the call. Guidepup pre-writes those grants for a fixed
-      # list of client paths, and on some runners the responsible process is
-      # not one of them: one run failed all fifteen attempts (three here times
-      # five inside Guidepup) with "Not authorized to send Apple events to
-      # System Events", and the same commit passed on another machine with the
-      # identical image. Nothing this job needs is lost -- notifications do not
-      # interrupt a headless runner. See #454.
+      # With `--ci`, which makes a failed TCC database write fatal and turns
+      # on "Do not disturb" through `tell application "System Events"`. Up to
+      # 0.25.3 Guidepup wrote its Automation grants with `INSERT OR IGNORE`,
+      # so a denied row the image already had for the process TCC holds
+      # responsible (/opt/hca/hosted-compute-agent, #631) survived, and Do
+      # not disturb failed with "Not authorized to send Apple events to System
+      # Events" on some machines. This job ran without `--ci` to step around
+      # that (#454). 0.29.2 writes the grants as one upsert, and another
+      # project counted 0 failures in 114 jobs on 0.29.3 against about one in ten
+      # before (guidepup/setup#75).
       #
-      # Dropping the flag also stops a failed TCC write from failing the step,
-      # which is the one thing `--ci` was buying here. `verify` does that
-      # instead, and asks the environment the question the tests care about
-      # rather than trusting a command that exits 0 either way.
+      # `verify` stays: it asks the environment the question the tests care
+      # about, rather than trusting a command that exits 0.
       #
       # When it never passes, the job still fails -- a week without a reading
       # should be seen -- but says it was the runner and not the reader, and
@@ -107,27 +102,14 @@ jobs:
             echo 'responsible for osascript (count, path):'
             grep -o 'responsible_path=[^,]*' "$RUNNER_TEMP/tcc.log" | sort | uniq -c
             tail -5 "$RUNNER_TEMP/tcc.log"
-            echo '::endgroup::'
-          }
-          # Guidepup does write this grant for /opt/hca/hosted-compute-agent,
-          # the process TCC holds responsible here (#631) -- but with
-          # `INSERT OR IGNORE`, so a row the image already has for that pair,
-          # denied, survives it. Say what the row is, then make it a grant.
-          # SIP is off on GitHub's images, which is how Guidepup writes too.
-          grant_agent() {
-            [ "$RUNNER_OS" = macOS ] || return 0
-            local agent=/opt/hca/hosted-compute-agent now
-            now=$(date +%s)
+            # What Guidepup's upsert left, so a denied row would show here.
             for db in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" \
               '/Library/Application Support/com.apple.TCC/TCC.db'; do
               echo "System Events grants in $db (client | auth_value | auth_reason):"
               sudo sqlite3 -separator ' | ' "$db" \
                 "SELECT client, auth_value, auth_reason FROM access WHERE service = 'kTCCServiceAppleEvents' AND indirect_object_identifier = 'com.apple.systemevents';"
-              sudo sqlite3 "$db" \
-                "UPDATE access SET auth_value = 2, auth_reason = 3, last_modified = $now WHERE service = 'kTCCServiceAppleEvents' AND client = '$agent' AND indirect_object_identifier = 'com.apple.systemevents';
-                 INSERT OR IGNORE INTO access VALUES('kTCCServiceAppleEvents','$agent',1,2,3,1,NULL,NULL,0,'com.apple.systemevents',NULL,NULL,$now,NULL,NULL,'UNUSED',$now);"
             done
-            sleep 1
+            echo '::endgroup::'
           }
           verify() {
             [ "$RUNNER_OS" = macOS ] || return 0
@@ -152,8 +134,7 @@ jobs:
               || { echo 'osascript cannot drive System Events'; return 1; }
           }
           for attempt in 1 2 3; do
-            if npx -y @guidepup/setup@0.25.3 setup --macos-record; then
-              grant_agent
+            if npx -y @guidepup/setup@0.30.0 setup --ci --macos-record; then
               verify && exit 0
             else
               echo "setup attempt $attempt exited non-zero"
@@ -171,7 +152,7 @@ jobs:
       # From the harness package: `install` resolves `@guidepup/guidepup` from
       # the working directory to pick the matching screen reader build, and
       # only examples/screen-readers depends on it.
-      - run: npx -y @guidepup/setup@0.25.3 install
+      - run: npx -y @guidepup/setup@0.30.0 install
         working-directory: examples/screen-readers
       - run: pnpm exec playwright install ${{ matrix.browser }}
         working-directory: examples/screen-readers
