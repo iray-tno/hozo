@@ -381,3 +381,38 @@ test('concurrent actual-name expansion retries only the obsolete namespace befor
   assert.match(readFileSync(`${file}.hozo.css`, 'utf8'), /padding-top: 8px/)
   assert.match(readFileSync(`${other}.hozo.css`, 'utf8'), /padding-top: 16px/)
 })
+
+test("a dependency's control names reach the plugin's compiler", async (t) => {
+  const { root, file } = project(t)
+  const dir = path.join(root, 'node_modules', 'acme-fields')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(
+    path.join(root, 'package.json'),
+    JSON.stringify({ dependencies: { 'acme-fields': '*' } }),
+  )
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ name: 'acme-fields', hozo: { manifest: './hozo.manifest.json' } }),
+  )
+  writeFileSync(
+    path.join(dir, 'hozo.manifest.json'),
+    JSON.stringify({
+      version: 2,
+      textForwarding: {},
+      textPublish: [],
+      compiledByConsumer: false,
+      helpers: [],
+      candidates: [],
+      exports: [{ name: 'Labeled', owners: [] }],
+      owners: null,
+      controlNames: { Labeled: { web: ['id'] } },
+    }),
+  )
+  const input = `import { TextInput } from '@hozo/core'
+import { Labeled } from 'acme-fields'
+export const App = () => <Labeled>{() => <TextInput />}</Labeled>`
+  writeFileSync(file, input)
+  const { plugin, context, warnings } = await pluginFor(t, root)
+  await plugin.transform.call(context, input, file)
+  assert.match(warnings.join('\n'), /does not use the argument `Labeled` hands it/)
+})

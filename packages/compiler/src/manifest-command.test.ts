@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
+import { createCompiler } from './index.ts'
+import { dependencyControlNames } from './manifest.ts'
 import { type ManifestCliIO, runManifestCli } from './manifest-command.ts'
+import { parseOwnerPackageShadow } from './owner-package.ts'
 
 function capture() {
   const out = { log: [] as string[], error: [] as string[] }
@@ -149,4 +152,116 @@ test('`hozo manifest --sources` writes version 2, with candidates from those fil
     assert.match(failed.out.error[0]!, new RegExp(`\\[${code}\\]$`))
     assert.match(failed.out.error[0]!, message)
   }
+})
+
+// #2852: a wrapper outside @hozo/form gets the same diagnosis, whether its
+// source shows what names the control or its package.json has to say.
+test('`hozo manifest --sources` publishes control names, read or declared', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'hozo-manifest-command-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const pkg = path.join(dir, 'node_modules', 'acme-fields')
+  mkdirSync(path.join(pkg, 'src'), { recursive: true })
+  const file = (name: string, text: string) => writeFileSync(path.join(pkg, 'src', name), text)
+  file('index.ts', "export { Shown } from './shown'\nexport { Hooked } from './hooked'\n")
+  file(
+    'shown.tsx',
+    `import { useId } from 'react'
+export function Shown({ label, children }) {
+  const id = useId()
+  return <div><label htmlFor={id}>{label}</label>{children({ id })}</div>
+}
+`,
+  )
+  file(
+    'shown.native.tsx',
+    `import { useId } from 'react'
+import { Text, View } from 'react-native'
+export function Shown({ label, children }) {
+  const labelId = useId()
+  return <View><Text nativeID={labelId}>{label}</Text>{children({ accessibilityLabelledBy: labelId })}</View>
+}
+`,
+  )
+  // The props come out of a hook, so the file does not show the link.
+  file(
+    'hooked.tsx',
+    `import { useField } from './use-field'
+export function Hooked({ label, children }) {
+  const { labelProps, control } = useField()
+  return <div><label {...labelProps}>{label}</label>{children(control)}</div>
+}
+`,
+  )
+  const describe = (controlNames?: unknown) =>
+    writeFileSync(
+      path.join(pkg, 'package.json'),
+      JSON.stringify({
+        name: 'acme-fields',
+        exports: { '.': './src/index.ts' },
+        hozo: { manifest: './hozo.manifest.json', controlNames },
+      }),
+    )
+  const args = [pkg, '--sources', 'src/**/*.tsx', '--compiled-by-consumer']
+  const build = () => {
+    const written = capture()
+    assert.equal(runManifestCli(args, dir, written.io), 0, written.out.error.join('\n'))
+    return JSON.parse(readFileSync(path.join(pkg, 'hozo.manifest.json'), 'utf8'))
+  }
+
+  const shown = { native: ['accessibilityLabelledBy'], web: ['id'] }
+  describe()
+  assert.deepEqual(build().controlNames, { Shown: shown })
+
+  const hooked = { web: ['id'], native: ['aria-labelledby'] }
+  describe({ Hooked: hooked })
+  const manifest = build()
+  assert.deepEqual(manifest.controlNames, { Hooked: hooked, Shown: shown })
+  parseOwnerPackageShadow(JSON.stringify(manifest))
+
+  // An app that installs it.
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ dependencies: { 'acme-fields': '*' } }),
+  )
+  const compiler = createCompiler()
+  compiler.setControlNames(dependencyControlNames(dir).modules)
+  const app = (tag: string, body: string) => `import { TextInput } from 'react-native'
+import { ${tag} } from 'acme-fields'
+export const Name = () => <${tag} label="Name">{${body}}</${tag}>
+`
+  const unnamed = (components: { diagnostics: { code: string; message: string }[] }[]) =>
+    components
+      .flatMap((component) => component.diagnostics)
+      .filter((d) => d.code === 'A11Y_MISSING_ACCESSIBLE_NAME')
+      .map((d) => d.message)
+  for (const tag of ['Shown', 'Hooked']) {
+    const idOnly = app(tag, '(control) => <TextInput nativeID={control.id} />')
+    assert.deepEqual(unnamed(compiler.compile(idOnly)), [])
+    assert.match(unnamed(compiler.compileNative(idOnly))[0] ?? '', /names its control on Native/)
+    const ignored = app(tag, '() => <TextInput />')
+    for (const components of [compiler.compile(ignored), compiler.compileNative(ignored)])
+      assert.match(unnamed(components)[0] ?? '', /does not use the argument/)
+  }
+
+  // Said of an export, it replaces what was read of it.
+  describe({ Shown: { web: ['inputId'] } })
+  assert.deepEqual(build().controlNames, { Shown: { web: ['inputId'] } })
+
+  for (const [declared, message] of [
+    [['Hooked'], /hozo\.controlNames must be an object/],
+    [{ Hooked: {} }, /hozo\.controlNames\.Hooked must be/],
+    [{ Hooked: { ios: ['id'] } }, /hozo\.controlNames\.Hooked must be/],
+    [{ Hooked: { web: [] } }, /hozo\.controlNames\.Hooked\.web must be one to eight/],
+    [{ Hooked: { web: 'id' } }, /hozo\.controlNames\.Hooked\.web must be one to eight/],
+  ] as const) {
+    describe(declared)
+    const failed = capture()
+    assert.equal(runManifestCli(args, dir, failed.io), 2)
+    assert.match(failed.out.error[0]!, message)
+  }
+  // Version 1 cannot hold them, and dropping them would read as done.
+  describe({ Hooked: hooked })
+  const versionOne = capture()
+  assert.equal(runManifestCli([pkg], dir, versionOne.io), 2)
+  assert.match(versionOne.out.error[0]!, /needs --sources/)
 })

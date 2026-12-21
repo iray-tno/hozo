@@ -517,3 +517,42 @@ test('unassessed CSS has a warned legacy path, never a default-palette canonical
   await invoke(options, source, file).work
   assert.ok(warnings.some((warning) => warning.includes('ordering snapshot unavailable')))
 })
+
+// #2852: the loader's own compiler, not only Vite's and Metro's.
+test("a dependency's control names reach the loader", async (t) => {
+  const { root, file, options } = fixture(t)
+  const dir = path.join(root, 'node_modules', 'acme-fields')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(
+    path.join(root, 'package.json'),
+    JSON.stringify({ dependencies: { 'acme-fields': '*' } }),
+  )
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ name: 'acme-fields', hozo: { manifest: './hozo.manifest.json' } }),
+  )
+  writeFileSync(
+    path.join(dir, 'hozo.manifest.json'),
+    JSON.stringify({
+      version: 2,
+      textForwarding: {},
+      textPublish: [],
+      compiledByConsumer: false,
+      helpers: [],
+      candidates: [],
+      exports: [{ name: 'Labeled', owners: [] }],
+      owners: null,
+      controlNames: { Labeled: { web: ['id'] } },
+    }),
+  )
+  const source = `import { TextInput } from '@hozo/core'
+import { Labeled } from 'acme-fields'
+export const A = () => <Labeled>{() => <TextInput />}</Labeled>`
+  writeFileSync(file, source)
+  const result = invoke(options, source, file)
+  await result.work
+  assert.match(
+    result.warnings.map((warning) => warning.message).join('\n'),
+    /does not use the argument `Labeled` hands it/,
+  )
+})

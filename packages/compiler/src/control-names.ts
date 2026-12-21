@@ -47,13 +47,15 @@ function readFromDisk(file: string): string | undefined {
 }
 
 /** Each exported name to what its file says, following relative re-exports. */
-function walk(entry: string, read: (file: string) => string | undefined) {
+function walk(entry: string, read: (file: string) => string | undefined, native: boolean) {
   const found = new Map<string, NamedControl>()
   const seen = new Set<string>()
   const resolve = (from: string, specifier: string) => {
     const base = path.resolve(path.dirname(from), specifier)
     return [
       base,
+      // As Metro resolves it: the platform's half of a split component wins.
+      ...(native ? EXTENSIONS.map((extension) => `${base}.native${extension}`) : []),
       ...EXTENSIONS.map((extension) => base + extension),
       ...EXTENSIONS.map((extension) => path.join(base, `index${extension}`)),
     ].find((file) => read(file) !== undefined)
@@ -92,8 +94,8 @@ function walk(entry: string, read: (file: string) => string | undefined) {
 export function buildControlNames(options: ControlNamesOptions): ControlNames {
   const read = options.readSource ?? readFromDisk
   const platforms = {
-    web: walk(options.entry, read),
-    native: walk(options.nativeEntry ?? options.entry, read),
+    web: walk(options.entry, read, false),
+    native: walk(options.nativeEntry ?? options.entry, read, true),
   }
   const out: ControlNames = {}
   for (const platform of ['web', 'native'] as const) {
