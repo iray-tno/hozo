@@ -1048,3 +1048,32 @@ test('DateTimeInput, Accordion, and Modal schemas validate props, graph children
   })
   assert.equal(badMode[0]?.error.code, 'VALIDATION_FAILED')
 })
+
+test('Stack schema accepts boolean wrap and rejects invalid wrap values', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  assert.deepEqual(
+    store.processMessage({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'stack-wrap',
+        catalogId: HOZO_A2UI_CATALOG_ID,
+        components: [
+          { id: 'root', component: 'Stack', direction: 'row', wrap: false, children: ['t'] },
+          { id: 't', component: 'Text', text: 'Inline' },
+        ],
+      },
+    }),
+    [],
+  )
+
+  const badWrap = store.processMessage({
+    version: '1.0',
+    updateComponents: {
+      surfaceId: 'stack-wrap',
+      components: [
+        { id: 'root', component: 'Stack', direction: 'row', wrap: 'wrap', children: ['t'] },
+      ],
+    },
+  })
+  assert.equal(badWrap[0]?.error.code, 'VALIDATION_FAILED')
+})

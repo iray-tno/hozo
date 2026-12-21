@@ -247,17 +247,26 @@ export const hozoUiCatalog = defineA2uiCatalog({
   components: [
     defineA2uiComponent({
       name: 'Stack',
-      description: 'Vertical or horizontal flex container with bounded design-system gaps.',
+      description:
+        'Vertical or horizontal flex container with bounded design-system gaps. Rows (`direction: "row"`) wrap by default (`wrap: true`) so titles, badges, and actions fit narrow cards and mobile screens.',
       schema: StackSchema,
-      presenter: ({ props, renderChildren }) => (
-        <Stack
-          direction={props.direction as 'row' | 'column' | undefined}
-          gap={props.gap as 'none' | 'tight' | 'normal' | 'loose' | undefined}
-          align={props.align as 'start' | 'center' | 'end' | 'stretch' | undefined}
-        >
-          {renderChildren(props.children as ChildList)}
-        </Stack>
-      ),
+      presenter: ({ props, renderChildren }) => {
+        const direction = props.direction as 'row' | 'column' | undefined
+        // Agents cannot pass `className="flex-wrap"`, so horizontal rows wrap by
+        // default to avoid overflowing narrow cards or phone screens unless
+        // explicitly opted out with `wrap: false`.
+        const wrap = typeof props.wrap === 'boolean' ? props.wrap : direction === 'row'
+        return (
+          <Stack
+            direction={direction}
+            gap={props.gap as 'none' | 'tight' | 'normal' | 'loose' | undefined}
+            align={props.align as 'start' | 'center' | 'end' | 'stretch' | undefined}
+            className={wrap ? 'flex-wrap' : 'flex-nowrap'}
+          >
+            {renderChildren(props.children as ChildList)}
+          </Stack>
+        )
+      },
     }),
     defineA2uiComponent({
       name: 'Card',
