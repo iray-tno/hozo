@@ -43,6 +43,74 @@ pub struct AriaRole {
     pub children_presentational: bool,
 }
 
+pub(crate) enum AttributeType {
+    Token(&'static [&'static str]),
+    TokenList(&'static [&'static str]),
+    Integer,
+    Number,
+    Text,
+}
+
+pub(crate) fn attribute_type(name: &str) -> Option<AttributeType> {
+    use AttributeType::*;
+    Some(match name {
+        "aria-activedescendant" => Text,
+        "aria-atomic" => Token(&["false", "true"]),
+        "aria-autocomplete" => Token(&["inline", "list", "both", "none"]),
+        "aria-braillelabel" => Text,
+        "aria-brailleroledescription" => Text,
+        "aria-busy" => Token(&["false", "true"]),
+        "aria-checked" => Token(&["false", "true", "mixed", "undefined"]),
+        "aria-colcount" => Integer,
+        "aria-colindex" => Integer,
+        "aria-colindextext" => Text,
+        "aria-colspan" => Integer,
+        "aria-controls" => Text,
+        "aria-current" => Token(&["page", "step", "location", "date", "time", "true", "false"]),
+        "aria-describedby" => Text,
+        "aria-description" => Text,
+        "aria-details" => Text,
+        "aria-disabled" => Token(&["false", "true"]),
+        "aria-dropeffect" => TokenList(&["copy", "execute", "link", "move", "none", "popup"]),
+        "aria-errormessage" => Text,
+        "aria-expanded" => Token(&["false", "true", "undefined"]),
+        "aria-flowto" => Text,
+        "aria-grabbed" => Token(&["false", "true", "undefined"]),
+        "aria-haspopup" => Token(&["false", "true", "menu", "listbox", "tree", "grid", "dialog"]),
+        "aria-hidden" => Token(&["false", "true", "undefined"]),
+        "aria-invalid" => Token(&["grammar", "false", "spelling", "true"]),
+        "aria-keyshortcuts" => Text,
+        "aria-label" => Text,
+        "aria-labelledby" => Text,
+        "aria-level" => Integer,
+        "aria-live" => Token(&["assertive", "off", "polite"]),
+        "aria-modal" => Token(&["false", "true"]),
+        "aria-multiline" => Token(&["false", "true"]),
+        "aria-multiselectable" => Token(&["false", "true"]),
+        "aria-orientation" => Token(&["vertical", "undefined", "horizontal"]),
+        "aria-owns" => Text,
+        "aria-placeholder" => Text,
+        "aria-posinset" => Integer,
+        "aria-pressed" => Token(&["false", "true", "mixed", "undefined"]),
+        "aria-readonly" => Token(&["false", "true"]),
+        "aria-relevant" => TokenList(&["additions", "all", "removals", "text"]),
+        "aria-required" => Token(&["false", "true"]),
+        "aria-roledescription" => Text,
+        "aria-rowcount" => Integer,
+        "aria-rowindex" => Integer,
+        "aria-rowindextext" => Text,
+        "aria-rowspan" => Integer,
+        "aria-selected" => Token(&["false", "true", "undefined"]),
+        "aria-setsize" => Integer,
+        "aria-sort" => Token(&["ascending", "descending", "none", "other"]),
+        "aria-valuemax" => Number,
+        "aria-valuemin" => Number,
+        "aria-valuenow" => Number,
+        "aria-valuetext" => Text,
+        _ => return None,
+    })
+}
+
 /// The states and properties every role carries, from ARIA's base
 /// `roletype`. Kept out of the rows, which each list only their own.
 pub const GLOBAL_PROPS: &[&str] = &[

@@ -77,8 +77,8 @@ test('every requirement the table carries is one the checker reads', () => {
 
   // What the checker reads is exactly the three fields the generator
   // writes. Anything ARIA says that is not in those fields -- name from
-  // content, allowed values -- is outside this and stays outside until the
-  // table carries it.
+  // content, for example -- is outside this measurement. Attribute value
+  // types are checked separately from role requirements.
   // The checker is `aria_check.rs` and the non-test files of its module.
   const checkerDir = path.join(repoRoot, 'crates', 'hozo_parser', 'src', 'aria_check')
   const checker = [

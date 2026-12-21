@@ -205,6 +205,25 @@
         }
       ]
     },
+    "ARIA_INVALID_VALUE": {
+      "summary": "A literal ARIA value does not match the attribute's declared type.",
+      "example": {
+        "jsx": "<View role=\"button\" aria-expanded=\"yes\">Go</View>",
+        "backend": "both"
+      },
+      "emitted": [
+        {
+          "backend": "web",
+          "severity": "warning",
+          "message": "Invalid value `yes` for `aria-expanded`. Expected one of false, true, undefined."
+        },
+        {
+          "backend": "native",
+          "severity": "warning",
+          "message": "Invalid value `yes` for `aria-expanded`. Expected one of false, true, undefined."
+        }
+      ]
+    },
     "ARIA_NAME_PROHIBITED": {
       "summary": "An accessible name on an element whose role forbids one.\n\nEleven ARIA roles prohibit `aria-label`, and `generic` -- what a bare `<div>` or `<span>` is -- is one of them, as is `paragraph`. The name is not merely redundant there; assistive technology may ignore it, so the element is announced as if it had none. Which is exactly the shape of defect nobody notices: written, rendered, and silently absent where it was supposed to be heard.",
       "example": {
@@ -240,6 +259,25 @@
           "backend": "native",
           "severity": "warning",
           "message": "`role=\"button\"` does not take `aria-selected`. Assistive technology has nothing to do with it here, so the state is carried into the output and never announced."
+        }
+      ]
+    },
+    "ARIA_UNKNOWN_ATTRIBUTE": {
+      "summary": "An explicit aria-* name is missing from the compiler's ARIA attribute table.",
+      "example": {
+        "jsx": "<View aria-lable=\"Save\">Save</View>",
+        "backend": "both"
+      },
+      "emitted": [
+        {
+          "backend": "web",
+          "severity": "warning",
+          "message": "Unknown ARIA attribute `aria-lable`. Check the spelling."
+        },
+        {
+          "backend": "native",
+          "severity": "warning",
+          "message": "Unknown ARIA attribute `aria-lable`. Check the spelling."
         }
       ]
     },

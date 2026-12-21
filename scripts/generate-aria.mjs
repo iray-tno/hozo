@@ -14,7 +14,7 @@ import { writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
-const { roles } = require('aria-query')
+const { aria, roles } = require('aria-query')
 
 const entries = [...roles.entries()]
   .filter(([name]) => !name.startsWith('doc-') && !name.startsWith('graphics-'))
@@ -40,6 +40,45 @@ const rows = entries.map(([name, role]) => {
   const prohibited = (role.prohibitedProps ?? []).slice().sort()
   const list = (xs) => `&[${xs.map((x) => JSON.stringify(x)).join(', ')}]`
   return `    AriaRole { name: ${JSON.stringify(name)}, is_abstract: ${role.abstract === true}, required_props: ${list(required)}, required_context: ${list(context)}, required_owned: ${list(owned)}, supported_props: ${list(supported)}, prohibited_props: ${list(prohibited)}, children_presentational: ${role.childrenPresentational === true} },`
+})
+
+// Every known attribute has an entry, including free text and references.
+// The latter need the rendered text or the document to say anything more.
+function attributeType(definition) {
+  const tokens = (values) => values.map((value) => JSON.stringify(String(value))).join(', ')
+  switch (definition.type) {
+    case 'boolean':
+      return definition.allowundefined
+        ? 'Token(&["false", "true", "undefined"])'
+        : 'Token(&["false", "true"])'
+    case 'tristate':
+      return 'Token(&["false", "true", "mixed", "undefined"])'
+    case 'token':
+      return `Token(&[${tokens(definition.values)}])`
+    case 'tokenlist':
+      return `TokenList(&[${tokens(definition.values)}])`
+    case 'integer':
+      return 'Integer'
+    case 'number':
+      return 'Number'
+    case 'id':
+    case 'idlist':
+    case 'string':
+      return 'Text'
+    default:
+      throw new Error(`Unknown ARIA attribute type ${definition.type}`)
+  }
+}
+
+const attributes = new Map(aria.entries())
+// WAI-ARIA 1.3 adds human-readable row and column indices. Older versions
+// of aria-query omit them. Prefer the library when it catches up.
+for (const name of ['aria-colindextext', 'aria-rowindextext']) {
+  if (!attributes.has(name)) attributes.set(name, { type: 'string' })
+}
+const attributeRows = [...attributes.keys()].sort().map((name) => {
+  const kind = attributeType(attributes.get(name))
+  return `        ${JSON.stringify(name)} => ${kind},`
 })
 
 writeFileSync(
@@ -87,6 +126,22 @@ pub struct AriaRole {
     /// looks like an improvement -- a name where there was none -- takes
     /// away every control and every word inside the thing it named.
     pub children_presentational: bool,
+}
+
+pub(crate) enum AttributeType {
+    Token(&'static [&'static str]),
+    TokenList(&'static [&'static str]),
+    Integer,
+    Number,
+    Text,
+}
+
+pub(crate) fn attribute_type(name: &str) -> Option<AttributeType> {
+    use AttributeType::*;
+    Some(match name {
+${attributeRows.join('\n')}
+        _ => return None,
+    })
 }
 
 /// The states and properties every role carries, from ARIA's base
