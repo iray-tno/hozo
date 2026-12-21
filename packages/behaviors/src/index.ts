@@ -126,6 +126,15 @@ export {
   sortableScrollSpeed,
   sortableStep,
 } from './sortable-model.ts'
+export {
+  type SortableWindowRange,
+  sortableWindowDropIndex,
+  sortableWindowRange,
+  sortableWindowRevealOffset,
+  sortableWindowRowOffset,
+  sortableWindowStep,
+  sortableWindowTotalHeight,
+} from './sortable-window-model.ts'
 export { hozoTextChildren } from './text-child.ts'
 export {
   isTypeaheadKey,
