@@ -170,7 +170,7 @@ try {
     .locator('[data-a2ui-stream-status]')
     .getByText('Streamed 5 messages (JSONL)')
     .waitFor()
-  await stage.getByText('a2ui-schemas: 19 strict components').waitFor()
+  await stage.getByText('a2ui-schemas: 23 strict components').waitFor()
   await playground.getByRole('button', { name: 'SSE', exact: true }).click()
   await playground
     .locator('[data-a2ui-stream-status]')
@@ -195,14 +195,30 @@ try {
   assert.match(errBanner ?? '', /VALIDATION_FAILED/)
   assert.match(errBanner ?? '', /className/i)
 
-  // 7. Catalog Schema tab displays all 19 strict components in JSON Schema 2020-12.
+  // 7. Catalog Schema tab displays all 23 strict components in JSON Schema 2020-12.
   await playground.getByRole('button', { name: 'Catalog Schema' }).click()
   const schemaText = await playground.locator('[data-a2ui-schema]').textContent()
   assert.match(schemaText ?? '', /json-schema\.org\/draft\/2020-12\/schema/)
   assert.match(schemaText ?? '', /"additionalProperties": false/)
   assert.match(schemaText ?? '', /"DateTimeInput"/)
   assert.match(schemaText ?? '', /"Modal"/)
-  assert.equal(Object.keys(JSON.parse(schemaText).components).length, 19)
+  assert.match(schemaText ?? '', /"Table"/)
+  assert.match(schemaText ?? '', /"NumberInput"/)
+  assert.equal(Object.keys(JSON.parse(schemaText).components).length, 23)
+
+  // 7b. Status + Table: Progress bar, Spinner, NumberInput stepping, and accessible Table.
+  await playground.getByRole('button', { name: 'Status + Table', exact: true }).click()
+  await stage.getByText('Cluster Rollout Status', { exact: true }).waitFor()
+  const progressBar = stage.getByRole('progressbar', { name: 'Rollout completion' })
+  assert.equal(await progressBar.getAttribute('aria-valuenow'), '72')
+  const spin = stage.getByRole('spinbutton', { name: 'Target replicas' })
+  assert.equal(await spin.getAttribute('aria-valuenow'), '3')
+  await stage.getByRole('button', { name: 'Increase Target replicas' }).click()
+  assert.equal(await spin.getAttribute('aria-valuenow'), '4')
+  const healthTable = stage.getByRole('table', { name: 'Regional rollout health' })
+  await healthTable.getByRole('columnheader', { name: 'p95 (ms)' }).waitFor()
+  await healthTable.getByRole('cell', { name: 'ap-northeast' }).waitFor()
+  await checkStageCardOverflow('desktop Status + Table')
 
   // 8. Same rows, four chart views and a list. Change Q1 from 120 to 160: the share
   // becomes 160/640, not 120/600. The editor uses the actual wire data.
@@ -213,7 +229,7 @@ try {
   await playground.getByRole('button', { name: 'Charts', exact: true }).click()
   const schema = JSON.parse(await playground.locator('[data-a2ui-schema]').textContent())
   assert.equal(schema.catalogId, 'urn:hozo:a2ui:ui+charts:v1')
-  assert.equal(Object.keys(schema.components).length, 22)
+  assert.equal(Object.keys(schema.components).length, 26)
   for (const kind of ['BarChart', 'LineChart', 'PieChart']) assert.ok(schema.components[kind])
   await playground.getByRole('button', { name: 'Messages JSON' }).click()
   const editor = playground.getByRole('textbox', { name: 'A2UI messages JSON' })

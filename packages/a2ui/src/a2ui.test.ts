@@ -251,12 +251,16 @@ test('exportCatalogJsonSchema outputs JSON Schema 2020-12 with strict semantic s
     'DateTimeInput',
     'Modal',
     'MultiSelect',
+    'NumberInput',
+    'Progress',
     'RadioGroup',
     'Select',
     'Separator',
     'Slider',
+    'Spinner',
     'Stack',
     'Switch',
+    'Table',
     'Tabs',
     'Text',
     'TextArea',
@@ -1076,4 +1080,113 @@ test('Stack schema accepts boolean wrap and rejects invalid wrap values', () => 
     },
   })
   assert.equal(badWrap[0]?.error.code, 'VALIDATION_FAILED')
+})
+
+test('Progress, Spinner, NumberInput, and Table schemas enforce strict bounds and checks', () => {
+  const store = createA2uiStore({ catalogs: [probeCatalog] })
+  assert.deepEqual(
+    store.processMessage({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'stage4',
+        catalogId: HOZO_A2UI_CATALOG_ID,
+        components: [
+          {
+            id: 'root',
+            component: 'Stack',
+            children: ['progress', 'busy', 'spinner', 'replicas', 'table', 'inline_table'],
+          },
+          {
+            id: 'progress',
+            component: 'Progress',
+            label: 'Rollout progress',
+            value: { '@path': '/rollout/percent' },
+            max: 100,
+          },
+          { id: 'busy', component: 'Progress', label: 'Syncing cluster' },
+          { id: 'spinner', component: 'Spinner', size: 'sm', label: 'Checking pods' },
+          {
+            id: 'replicas',
+            component: 'NumberInput',
+            label: 'Replica count',
+            value: { '@path': '/rollout/replicas' },
+            min: 1,
+            max: 10,
+            step: 1,
+            checks: [
+              {
+                condition: {
+                  '@call': 'numeric',
+                  args: { value: { '@path': '/rollout/replicas' }, min: 2, max: 10 },
+                },
+                message: 'Run at least 2 replicas.',
+              },
+            ],
+          },
+          {
+            id: 'table',
+            component: 'Table',
+            caption: 'Cluster health',
+            columns: [
+              { key: 'region', label: 'Region' },
+              { key: 'latencyMs', label: 'p95 (ms)', align: 'end' },
+            ],
+            rows: { '@path': '/regions' },
+            emptyMessage: 'No regions reported.',
+          },
+          {
+            id: 'inline_table',
+            component: 'Table',
+            columns: [{ key: 'name', label: 'Check' }],
+            rows: [{ name: 'lint' }, { name: 'typecheck' }],
+          },
+        ],
+        dataModel: {
+          rollout: { percent: 65, replicas: 1 },
+          regions: [
+            { region: 'us-east', latencyMs: 42 },
+            { region: 'ap-northeast', latencyMs: 58 },
+          ],
+        },
+      },
+    }),
+    [],
+  )
+
+  assert.deepEqual(store.validateSurface('stage4'), {
+    replicas: ['Run at least 2 replicas.'],
+  })
+  store.writeValue('stage4', { '@path': '/rollout/replicas' }, '/', 3)
+  assert.deepEqual(store.validateSurface('stage4'), {})
+
+  for (const invalid of [
+    { id: 'bad_progress', component: 'Progress', label: 'X', max: 0 },
+    { id: 'bad_spinner', component: 'Spinner', size: 'xl' },
+    { id: 'bad_num', component: 'NumberInput', label: 'N', value: { '@path': '/n' }, step: 0 },
+    {
+      id: 'bad_table_align',
+      component: 'Table',
+      columns: [{ key: 'a', label: 'A', align: 'center' }],
+      rows: { '@path': '/regions' },
+    },
+    {
+      id: 'bad_table_call',
+      component: 'Table',
+      columns: [{ key: 'a', label: 'A' }],
+      rows: [{ a: 1, '@call': 'or' }],
+    },
+    {
+      id: 'bad_table_style',
+      component: 'Table',
+      columns: [{ key: 'a', label: 'A' }],
+      rows: { '@path': '/regions' },
+      className: 'w-full',
+    },
+  ]) {
+    const errors = store.processMessage({
+      version: '1.0',
+      updateComponents: { surfaceId: 'stage4', components: [invalid] },
+    })
+    assert.equal(errors[0]?.error.code, 'VALIDATION_FAILED', JSON.stringify(invalid))
+  }
 })
