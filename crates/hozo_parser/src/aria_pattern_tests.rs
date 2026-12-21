@@ -69,3 +69,30 @@ fn an_unreadable_child_makes_the_answer_unknowable() {
 fn a_spread_could_be_supplying_it() {
     assert!(diagnostics_for(r#"<View role="combobox" {...rest}>x</View>"#).is_empty());
 }
+
+#[test]
+fn layout_views_do_not_hide_required_roles() {
+    for jsx in [
+        r#"<View role="tablist"><View className="flex-row"><View role="tab">Home</View></View></View>"#,
+        r#"<View role="tablist"><View><View><View role="tab">Home</View></View></View></View>"#,
+        r#"<View role="tablist"><View>{items.map(render)}</View></View>"#,
+        r#"<View role="tablist"><View><View role={kind} /></View></View>"#,
+        r#"<View role="tablist"><View><View {...props} /></View></View>"#,
+        r#"<View role="tablist" aria-owns="elsewhere" />"#,
+    ] {
+        let messages = diagnostics_for(jsx);
+        assert!(messages.is_empty(), "{jsx}: {messages:?}");
+    }
+}
+
+#[test]
+fn a_layout_view_cannot_supply_a_missing_tab_or_borrow_an_inner_tab() {
+    for jsx in [
+        r#"<View role="tablist"><View><View>Home</View></View></View>"#,
+        r#"<View role="tablist"><View role="tablist"><View role="tab">Home</View></View></View>"#,
+    ] {
+        let messages = diagnostics_for(jsx);
+        assert_eq!(messages.len(), 1, "{jsx}: {messages:?}");
+        assert!(messages[0].contains("has to contain `tab`"));
+    }
+}

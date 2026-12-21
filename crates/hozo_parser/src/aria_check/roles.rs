@@ -115,28 +115,44 @@ pub(super) fn check_context(
     });
 }
 
-pub(super) fn check_owned(node: &Node, spec: &aria::AriaRole, diagnostics: &mut Vec<Diagnostic>) {
-    if spec.required_owned.is_empty() {
-        return;
-    }
-    // Anything the compiler only carries may render the missing role, so
-    // its presence makes the answer unknowable rather than negative.
-    if node
-        .children
-        .iter()
-        .any(|child| matches!(child, Child::Verbatim { .. }))
+// A layout View does not establish a new owner. Stop at widgets so an
+// inner tablist cannot supply the outer tablist's missing tabs. An opaque
+// subtree could supply the role, so it also rules out a definite warning.
+fn may_own(node: &Node, required: &[&str]) -> bool {
+    if node.props.has_spread()
+        || node
+            .props
+            .passthrough
+            .iter()
+            .any(|prop| prop.name.as_deref() == Some("aria-owns"))
     {
-        return;
+        return true;
     }
-    let owned: Vec<&str> = node
-        .children
-        .iter()
-        .filter_map(|child| match child {
-            Child::Node(child_node) => aria_role(child_node),
-            _ => None,
-        })
-        .collect();
-    if spec.required_owned.iter().any(|role| owned.contains(role)) {
+    node.children.iter().any(|child| match child {
+        Child::Text(_) => false,
+        Child::Verbatim { .. } => true,
+        Child::Node(child) => {
+            let opaque_role = child
+                .props
+                .passthrough
+                .iter()
+                .any(|p| matches!(p.name.as_deref(), Some("role" | "accessibilityRole")));
+            if child.props.has_spread() || opaque_role {
+                return true;
+            }
+            let role = aria_role(child).or_else(|| implicit_role(child));
+            if role.is_some_and(|name| required.contains(&name)) {
+                return true;
+            }
+            child.primitive == Primitive::View
+                && matches!(role, Some("generic" | "none" | "presentation"))
+                && may_own(child, required)
+        }
+    })
+}
+
+pub(super) fn check_owned(node: &Node, spec: &aria::AriaRole, diagnostics: &mut Vec<Diagnostic>) {
+    if spec.required_owned.is_empty() || may_own(node, spec.required_owned) {
         return;
     }
     diagnostics.push(Diagnostic {
