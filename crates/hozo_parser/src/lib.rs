@@ -20,6 +20,7 @@ mod dynamic_class;
 mod function_value;
 mod important;
 mod jsx;
+mod label_targets;
 mod owner_slots;
 mod plan_order;
 mod rest;
@@ -522,8 +523,10 @@ fn parse(
         source_text,
         &bindings_facts.constants,
     );
+    let unlabelled_ids = label_targets::analyze(&ret.program);
     let scope = jsx::Scope {
         rest_exclusions: &bindings_facts.rest,
+        unlabelled_ids: &unlabelled_ids,
         constants: &bindings_facts.constants,
         helper_import_refs: &bindings_facts.imports,
         module_record: &ret.module_record,

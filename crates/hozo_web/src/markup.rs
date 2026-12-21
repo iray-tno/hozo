@@ -574,7 +574,10 @@ fn missing_label(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'stati
         diagnostics.push(Diagnostic {
             code: DiagnosticCode::A11yMissingAccessibleName,
             severity: Severity::Warning,
-            message: if node.props.has_placeholder {
+            message: if node.props.native_id_unlabelled {
+                "TextInput has a `nativeID`, but nothing in this file labels it: no                  `<label htmlFor>` or `accessibilityLabelledBy` names that id. Point a                  visible label at it, or add `accessibilityLabel`."
+                    .to_string()
+            } else if node.props.has_placeholder {
                 "TextInput has a placeholder but no accessible name. A placeholder is not a \
                  label: it may not be announced as one, and it disappears as soon as the user \
                  types. Add `accessibilityLabel`, or associate a visible <label>."
@@ -590,17 +593,18 @@ fn missing_label(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'stati
     Vec::new()
 }
 
-/// Whether a `<label for>` somewhere else may name this field (#2848).
+/// Whether a `<label for>` this file cannot see may name this field (#2848).
 ///
 /// On the Web an id is a name channel: `nativeID` becomes `id`, and a
 /// `<label for>` anywhere in the document names the element it points at.
-/// `@hozo/form`'s `Field` works this way, handing its render prop an `id`
-/// for the control while the label sits outside the callback. The compiler
-/// sees one file, so it cannot rule that label out, and advising
-/// `accessibilityLabel` there duplicates a visible label that already works.
-/// Native has no `for`, so `hozo_native` keeps the warning.
+/// `@hozo/form`'s `Field` works this way, handing its render prop an id for
+/// the control while it renders the label itself. An id passed in like that
+/// may be labelled wherever it came from, so nothing is said, as with a
+/// spread. An id made in this file and labelled nowhere in it is still
+/// reported: the parser marks those (`native_id_unlabelled`). Native has no
+/// `for`, so `hozo_native` keeps the warning either way.
 fn may_be_label_target(node: &Node) -> bool {
-    node.props.native_id.is_some()
+    (node.props.native_id.is_some() && !node.props.native_id_unlabelled)
         || node
             .props
             .passthrough
@@ -735,6 +739,87 @@ mod tests {
         // An `id` may be the target of a `<label for>` outside this file,
         // which is how `Field`'s render prop labels its control (#2848).
         assert!(!text_input_named_by(&["id"]).contains(&DiagnosticCode::A11yMissingAccessibleName));
+    }
+
+    /// Whether any `TextInput` in `source` is told it has no name on Web.
+    fn web_text_input_unnamed(source: &str) -> bool {
+        fn walk(node: &Node, found: &mut bool) {
+            if node.primitive == Primitive::TextInput {
+                let mut diagnostics = Vec::new();
+                element_shape(node, &mut diagnostics);
+                *found |= diagnostics
+                    .iter()
+                    .any(|d| d.code == DiagnosticCode::A11yMissingAccessibleName);
+            }
+            for child in &node.children {
+                if let hozo_ir::Child::Node(child) = child {
+                    walk(child, found);
+                }
+            }
+        }
+        let parsed = hozo_parser::parse_tsx(source);
+        assert!(!parsed.roots.is_empty(), "{source}");
+        let mut found = false;
+        for root in &parsed.roots {
+            walk(&root.node, &mut found);
+        }
+        found
+    }
+
+    // #2848: where an id came from decides whether a missing label can be
+    // shown. One passed in may be labelled wherever it came from; one made
+    // here has every reference here.
+    #[test]
+    fn a_native_id_is_followed_to_its_label_in_the_file() {
+        let field = |input: &str| {
+            format!(
+                r#"import {{ TextInput }} from '@hozo/core'
+                import {{ Field }} from '@hozo/form'
+                export function NameField() {{
+                  return <Field label="Name">{{(control) => {input}}}</Field>
+                }}"#
+            )
+        };
+        // The issue's repro: the id comes from the render prop.
+        assert!(!web_text_input_unnamed(&field(
+            r#"<TextInput nativeID={control.id} placeholder="MY_VAR" />"#
+        )));
+        // Passed in as a component prop: the caller may label it.
+        assert!(!web_text_input_unnamed(
+            r#"import { TextInput } from '@hozo/core'
+            export function Input({ id }: { id: string }) { return <TextInput nativeID={id} /> }"#
+        ));
+        // A literal labelled in the file.
+        assert!(!web_text_input_unnamed(
+            r#"import { TextInput } from '@hozo/core'
+            export function F() { return <><label htmlFor="name">Name</label><TextInput nativeID="name" /></> }"#
+        ));
+        // A literal labelled nowhere: reported, and the message says why.
+        assert!(web_text_input_unnamed(
+            r#"import { TextInput } from '@hozo/core'
+            export function F() { return <TextInput nativeID="name" /> }"#
+        ));
+        // A `useId()` local labelled in the file, and one labelled nowhere.
+        assert!(!web_text_input_unnamed(
+            r#"import { TextInput } from '@hozo/core'
+            import { useId } from 'react'
+            export function F() { const id = useId(); return <><label htmlFor={id}>Name</label><TextInput nativeID={id} /></> }"#
+        ));
+        assert!(web_text_input_unnamed(
+            r#"import { TextInput } from '@hozo/core'
+            import { useId } from 'react'
+            export function F() { const id = useId(); return <TextInput nativeID={id} /> }"#
+        ));
+        // Handed to another component as well: it may label the field.
+        assert!(!web_text_input_unnamed(
+            r#"import { TextInput } from '@hozo/core'
+            import { useId } from 'react'
+            export function F() { const id = useId(); return <><Hint target={id} /><TextInput nativeID={id} /></> }"#
+        ));
+        // A field with no id at all is unchanged.
+        assert!(web_text_input_unnamed(&field(
+            r#"<TextInput placeholder="MY_VAR" />"#
+        )));
     }
 
     #[test]

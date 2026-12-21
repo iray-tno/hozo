@@ -17,6 +17,8 @@ pub(crate) struct Scope<'r, 'a> {
     pub rest_exclusions: &'r crate::rest::RestExclusions,
     /// Module-level string constants, by reference offset.
     pub constants: &'r crate::rest::ConstantStrings,
+    /// `nativeID` attributes nothing in the file labels (#2848).
+    pub unlabelled_ids: &'r crate::label_targets::UnlabelledIds,
     pub helper_import_refs: &'r crate::rest::ImportReferences,
     /// Functions the project declares join classes as `clsx` does (#964).
     pub class_helpers: &'r [dynamic_class::ClassHelper],
