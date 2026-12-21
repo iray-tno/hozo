@@ -570,7 +570,7 @@ fn text_input_tag(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> &'static st
 }
 
 fn missing_label(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'static str, AttrValue)> {
-    if node.props.has_accessible_name() == Some(false) {
+    if node.props.has_accessible_name() == Some(false) && !may_be_label_target(node) {
         diagnostics.push(Diagnostic {
             code: DiagnosticCode::A11yMissingAccessibleName,
             severity: Severity::Warning,
@@ -588,6 +588,24 @@ fn missing_label(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'stati
         });
     }
     Vec::new()
+}
+
+/// Whether a `<label for>` somewhere else may name this field (#2848).
+///
+/// On the Web an id is a name channel: `nativeID` becomes `id`, and a
+/// `<label for>` anywhere in the document names the element it points at.
+/// `@hozo/form`'s `Field` works this way, handing its render prop an `id`
+/// for the control while the label sits outside the callback. The compiler
+/// sees one file, so it cannot rule that label out, and advising
+/// `accessibilityLabel` there duplicates a visible label that already works.
+/// Native has no `for`, so `hozo_native` keeps the warning.
+fn may_be_label_target(node: &Node) -> bool {
+    node.props.native_id.is_some()
+        || node
+            .props
+            .passthrough
+            .iter()
+            .any(|prop| prop.name.as_deref() == Some("id"))
 }
 
 pub fn html_escape(text: &str) -> String {
@@ -714,6 +732,33 @@ mod tests {
         assert!(
             !text_input_named_by(&["spread"]).contains(&DiagnosticCode::A11yMissingAccessibleName)
         );
+        // An `id` may be the target of a `<label for>` outside this file,
+        // which is how `Field`'s render prop labels its control (#2848).
+        assert!(!text_input_named_by(&["id"]).contains(&DiagnosticCode::A11yMissingAccessibleName));
+    }
+
+    #[test]
+    fn text_input_with_native_id_may_be_named_by_a_label_for() {
+        let node = Node {
+            opening_tag_span: empty_span(),
+            closing_tag_span: None,
+            primitive: Primitive::TextInput,
+            style: Vec::new(),
+            props: PropSet {
+                native_id: Some(ExprRef(empty_span())),
+                has_placeholder: true,
+                ..PropSet::default()
+            },
+            children: Vec::new(),
+            class_name_fallback: Vec::new(),
+            carried_classes: Vec::new(),
+            span: empty_span(),
+        };
+        let mut diagnostics = Vec::new();
+        element_shape(&node, &mut diagnostics);
+        assert!(!diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::A11yMissingAccessibleName));
     }
 
     fn svg_root(label: Option<&str>) -> Node {
