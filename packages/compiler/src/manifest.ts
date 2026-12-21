@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { globSync } from 'tinyglobby'
-import { buildControlNames, type ControlNames } from './control-names.ts'
+import { buildControlNames, type ControlNames, exportedNames } from './control-names.ts'
 import { buildPackageManifest, type PackageManifestOptions } from './package-manifest.ts'
 
 export { buildControlNames, type ControlNames, type ControlNamesOptions } from './control-names.ts'
@@ -334,6 +334,29 @@ function nativeEntryBeside(entry: string): string | undefined {
     .find((file) => existsSync(file))
 }
 
+/**
+ * Refuses a declaration about a name the platform's entry does not export.
+ * The consumer looks it up by the name its import uses, so a misspelt key
+ * would sit in the manifest and change nothing, with no one told.
+ */
+function checkDeclaredExports(packageDir: string, entry: string, declared: ControlNames) {
+  const entries = { web: entry, native: nativeEntryBeside(entry) ?? entry }
+  const known = new Map<'web' | 'native', Set<string> | undefined>()
+  for (const [name, row] of Object.entries(declared)) {
+    for (const platform of ['web', 'native'] as const) {
+      if (!row[platform]) continue
+      if (!known.has(platform))
+        known.set(platform, exportedNames(entries[platform], platform === 'native'))
+      const names = known.get(platform)
+      // Unknowable (a star from another package): the check would only guess.
+      if (names && !names.has(name))
+        throw new Error(
+          `hozo manifest: package.json's hozo.controlNames.${name} names no export of ${path.relative(packageDir, entries[platform]).replaceAll(path.sep, '/')}`,
+        )
+    }
+  }
+}
+
 /** Read from the source, with what `package.json` says of an export in place
  * of what was read of it. */
 function authoredControlNames(
@@ -404,6 +427,7 @@ export function writeManifest(
   // Version 1 has nowhere to put them; dropping them would read as done.
   if (Object.keys(declared).length > 0 && !options.package && !options.candidates)
     throw new Error('hozo manifest: hozo.controlNames in package.json needs --sources')
+  if (options.candidates) checkDeclaredExports(packageDir, path.join(packageDir, entry), declared)
   const channels =
     options.package ??
     (options.candidates &&

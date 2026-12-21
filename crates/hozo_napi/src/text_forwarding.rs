@@ -149,3 +149,25 @@ pub fn summarize_control_names(source: String) -> Vec<NamedControl> {
         })
         .collect()
 }
+
+/// The value names one file exports, and the `export * from` it leaves to
+/// follow (#2852).
+#[napi(object)]
+pub struct ModuleExports {
+    pub names: Vec<String>,
+    pub stars: Vec<String>,
+    /// False when the file did not parse, so `names` says nothing.
+    pub parsed: bool,
+}
+
+/// The value names one file exports: what `hozo manifest` checks a name
+/// declared in `package.json` against.
+#[napi]
+pub fn summarize_module_exports(source: String) -> ModuleExports {
+    let exports = hozo_parser::summarize_module_exports(&source);
+    ModuleExports {
+        names: exports.names,
+        stars: exports.stars,
+        parsed: exports.parsed,
+    }
+}

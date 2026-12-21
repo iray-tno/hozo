@@ -488,6 +488,7 @@ interface NativeBinding {
   summarizeStylexModule(source: string, sourceFile?: string): StylexModuleSummary
   summarizeTextForwarding(source: string): TextForwardingSummary
   summarizeControlNames(source: string): NamedControl[]
+  summarizeModuleExports(source: string): ModuleExports
   classHelperCandidates(source: string): { specifier: string; imported: string }[]
   scanTailwindOrderCandidates(source: string): string[]
   nativeClassReport(source: string): NativeClassFinding[]
@@ -1354,6 +1355,23 @@ export interface NamedControl {
 /** Each exported component in `source` that names its render prop's control. */
 export function summarizeControlNames(source: string): NamedControl[] {
   return loadNative().summarizeControlNames(source)
+}
+
+/** The value names one file exports, and the `export * from` it leaves to follow. */
+export interface ModuleExports {
+  /** Sorted; `default` for a default export. Types are left out. */
+  names: string[]
+  stars: string[]
+  /** False when the file did not parse, so `names` says nothing. */
+  parsed: boolean
+}
+
+/**
+ * The value names `source` exports, read from the file alone: what
+ * `hozo manifest` checks a name declared in `package.json` against (#2852).
+ */
+export function summarizeModuleExports(source: string): ModuleExports {
+  return loadNative().summarizeModuleExports(source)
 }
 
 /**

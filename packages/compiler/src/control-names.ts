@@ -10,7 +10,12 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { type NamedControl, summarizeControlNames, summarizeTextForwarding } from './index.ts'
+import {
+  type NamedControl,
+  summarizeControlNames,
+  summarizeModuleExports,
+  summarizeTextForwarding,
+} from './index.ts'
 import type { ControlNames } from './owner-package.ts'
 
 export type { ControlNames }
@@ -46,11 +51,11 @@ function readFromDisk(file: string): string | undefined {
   return existsSync(file) ? readFileSync(file, 'utf8') : undefined
 }
 
-/** Each exported name to what its file says, following relative re-exports. */
-function walk(entry: string, read: (file: string) => string | undefined, native: boolean) {
-  const found = new Map<string, NamedControl>()
-  const seen = new Set<string>()
-  const resolve = (from: string, specifier: string) => {
+type Read = (file: string) => string | undefined
+
+/** A relative import's file, as the platform's bundler resolves it. */
+function resolver(read: Read, native: boolean) {
+  return (from: string, specifier: string) => {
     const base = path.resolve(path.dirname(from), specifier)
     return [
       base,
@@ -60,6 +65,45 @@ function walk(entry: string, read: (file: string) => string | undefined, native:
       ...EXTENSIONS.map((extension) => path.join(base, `index${extension}`)),
     ].find((file) => read(file) !== undefined)
   }
+}
+
+/**
+ * Every value name `entry` exports, following `export * from` into the
+ * package's own files. Undefined when that cannot be known: a file that
+ * does not parse, or a star from another package, which could export
+ * anything.
+ */
+export function exportedNames(
+  entry: string,
+  native: boolean,
+  read: Read = readFromDisk,
+): Set<string> | undefined {
+  const resolve = resolver(read, native)
+  const names = new Set<string>()
+  const seen = new Set<string>()
+  const visit = (file: string, star: boolean): boolean => {
+    if (seen.has(file)) return true
+    seen.add(file)
+    const source = read(file)
+    if (source === undefined) return false
+    const exports = summarizeModuleExports(source)
+    if (!exports.parsed) return false
+    // `export *` passes on everything but the default.
+    for (const name of exports.names) if (!star || name !== 'default') names.add(name)
+    return exports.stars.every((specifier) => {
+      if (!specifier.startsWith('.')) return false
+      const target = resolve(file, specifier)
+      return target !== undefined && visit(target, true)
+    })
+  }
+  return visit(entry, false) ? names : undefined
+}
+
+/** Each exported name to what its file says, following relative re-exports. */
+function walk(entry: string, read: Read, native: boolean) {
+  const found = new Map<string, NamedControl>()
+  const seen = new Set<string>()
+  const resolve = resolver(read, native)
   // `wanted` maps a name the file exports to the names the entry publishes
   // it under; undefined is the entry itself, every name as itself.
   const visit = (file: string, wanted: Map<string, string[]> | undefined) => {

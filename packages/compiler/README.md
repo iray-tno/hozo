@@ -179,7 +179,7 @@ The package names the file in its `package.json` as `"hozo": { "manifest": "./ho
   }
   ```
 
-  Any one of the listed props has to be enough to name the control. The names are taken as written and not checked against the package's exports.
+  Any one of the listed props has to be enough to name the control. A name the entry does not export is refused, since the app looks an entry up by the name it imports; the check is skipped when the entry has an `export * from` another package, which could export anything.
 
 The direction behind this, and why a package's facts are shipped rather than cached, is recorded on #656.
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import test from 'node:test'
-import { buildControlNames } from './control-names.ts'
+import { buildControlNames, exportedNames } from './control-names.ts'
 import { parseOwnerPackageShadow } from './owner-package.ts'
 
 const root = path.resolve('/pkg')
@@ -131,4 +131,30 @@ export function Name() {
     const [message] = unnamed('() => <TextInput />', platform)
     assert.match(message ?? '', /does not use the argument `Field` hands it/)
   }
+})
+
+// What `hozo manifest` checks a declared name against (#2852).
+test("exported names follow the package's own stars, and give up on another package's", () => {
+  const tree: Record<string, string> = {
+    [path.join(root, 'index.ts')]: `export * from './parts'
+export { HozoField as Field } from './field.tsx'
+export type { Props } from './types'
+export default function Root() {}`,
+    [path.join(root, 'parts', 'index.ts')]: `export * from './label'
+export const Hint = () => null`,
+    [path.join(root, 'parts', 'label.tsx')]: 'export function Label() {}\nexport default Label',
+    [path.join(root, 'parts', 'label.native.tsx')]: 'export function NativeLabel() {}',
+    [path.join(root, 'open.ts')]: `export * from 'other-lib'\nexport const Mine = 1`,
+    [path.join(root, 'broken.ts')]: 'export function (',
+  }
+  const read = (file: string) => tree[file]
+  const names = (entry: string, native: boolean) => {
+    const found = exportedNames(path.join(root, entry), native, read)
+    return found && [...found].sort()
+  }
+  // A star passes on everything but the default.
+  assert.deepEqual(names('index.ts', false), ['Field', 'Hint', 'Label', 'default'])
+  assert.deepEqual(names('index.ts', true), ['Field', 'Hint', 'NativeLabel', 'default'])
+  assert.equal(names('open.ts', false), undefined)
+  assert.equal(names('broken.ts', false), undefined)
 })
