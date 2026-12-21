@@ -18,7 +18,7 @@ for (const native of [false, true]) {
     for (const jsx of [
       '<Button accessibilityLabel="送信">保存</Button>',
       '<Pressable role="button" aria-label={"Send"}><Text>Save</Text></Pressable>',
-      '<Link href="/profile" aria-label="Settings">Profile</Link>',
+      '<Link href="https://example.com" accessibilityLabel="Documentation">Docs</Link>',
     ]) {
       assert.equal(check(jsx).length, 1, jsx)
     }

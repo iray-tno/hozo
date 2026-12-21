@@ -70,9 +70,9 @@ export const A11Y_CONTEXTUAL_CASES: A11yContextualCase[] = [
   {
     name: 'semantic Link',
     purpose: 'a destination remains an anchor on Web and an opening link interaction on Native',
-    source: '<Link href="https://example.com" accessibilityLabel="Documentation">Docs</Link>',
-    web: ['<a', 'href="https://example.com"', 'aria-label={"Documentation"}'],
-    native: ['<HozoLink', 'href="https://example.com"', 'accessibilityLabel={"Documentation"}'],
+    source: '<Link href="https://example.com" accessibilityLabel="Hozo Docs">Docs</Link>',
+    web: ['<a', 'href="https://example.com"', 'aria-label={"Hozo Docs"}'],
+    native: ['<HozoLink', 'href="https://example.com"', 'accessibilityLabel={"Hozo Docs"}'],
   },
   {
     name: 'semantic Button',
