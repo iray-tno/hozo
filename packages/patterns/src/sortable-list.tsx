@@ -35,8 +35,6 @@ import {
 import {
   Component,
   type CSSProperties,
-  createContext,
-  type KeyboardEvent,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -50,6 +48,7 @@ import {
 } from 'react'
 import { liftRow, type RowLayer } from './sortable-layer.ts'
 import { reordered } from './sortable-order.ts'
+import { type RowContext, SortableRowContext } from './sortable-row-context.web.ts'
 import {
   type Away,
   awayAt,
@@ -66,6 +65,7 @@ import {
   type ScrollAxis,
   scrollForDrag,
 } from './sortable-scroll.ts'
+import { WindowedSortableList } from './sortable-window.web.tsx'
 
 export interface SortableListRenderInfo<T> {
   item: T
@@ -109,6 +109,14 @@ export interface SortableListProps<T> {
   /** This row cannot be picked up; others still move past it. */
   isDisabled?: (item: T) => boolean
   /**
+   * Fixed row height in px, enabling windowed rendering for long vertical lists
+   * (outside `SortableScope`). Only the visible rows plus `overscan` and any
+   * lifted row stay mounted.
+   */
+  rowHeight?: number
+  /** Extra rows mounted above and below the viewport when `rowHeight` is set. Defaults to 5. */
+  overscan?: number
+  /**
    * The ScrollView the list is in, so that dragging a row near its edge
    * scrolls it. React Native needs it; the Web finds it, and ignores this.
    */
@@ -125,24 +133,6 @@ export interface SortableHandleProps {
   className?: string
   style?: CSSProperties
 }
-
-interface RowContext {
-  key: string
-  index: number
-  /** A drag goes across the list as well as along it. */
-  bothWays: boolean
-  lifted: boolean
-  disabled: boolean
-  instructions: string
-  handleRef: (node: HTMLButtonElement | null) => void
-  begin: (at: SortablePoint) => boolean
-  drag: (delta: SortablePoint) => void
-  end: () => void
-  cancel: () => void
-  onKey: (event: KeyboardEvent<HTMLButtonElement>) => void
-}
-
-const SortableRowContext = createContext<RowContext | null>(null)
 
 /** How long a row takes to slide into place, in ms. */
 const SLIDE = 150
@@ -229,7 +219,20 @@ class BeforeReorder extends Component<BeforeReorderProps> {
   }
 }
 
-export function SortableList<T>({
+export function SortableList<T>(props: SortableListProps<T>) {
+  const scope = useContext(SortableScopeContext)
+  if (
+    props.rowHeight !== undefined &&
+    props.rowHeight > 0 &&
+    (props.layout ?? 'vertical') === 'vertical' &&
+    scope === null
+  ) {
+    return <WindowedSortableList {...props} rowHeight={props.rowHeight} />
+  }
+  return <FullSortableList {...props} />
+}
+
+function FullSortableList<T>({
   id,
   items,
   keyExtractor,
