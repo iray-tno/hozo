@@ -96,3 +96,41 @@ pub fn summarize_text_forwarding(source: String) -> TextForwardingSummary {
             .collect(),
     }
 }
+
+/// An exported component whose render prop's argument names the control.
+#[napi(object)]
+pub struct NamedControl {
+    pub name: String,
+    /// The argument's props that carry the name, sorted. Empty when the
+    /// component forwards its children instead.
+    pub keys: Vec<String>,
+    /// The imported component it hands its children to, unread.
+    pub forwards: Option<ControlForward>,
+}
+
+#[napi(object)]
+pub struct ControlForward {
+    /// The specifier as the file imports it.
+    pub module: String,
+    pub name: String,
+}
+
+/// Which props of a render prop's argument name the control, per exported
+/// component (#2852).
+///
+/// From one file alone, like the text forwarding: a package publishes it in
+/// its manifest, one list per platform, and a caller's compile can tell a
+/// control wired to its label from one that is not.
+#[napi]
+pub fn summarize_control_names(source: String) -> Vec<NamedControl> {
+    hozo_parser::summarize_control_names(&source)
+        .into_iter()
+        .map(|control| NamedControl {
+            name: control.name,
+            keys: control.keys,
+            forwards: control
+                .forwards
+                .map(|(module, name)| ControlForward { module, name }),
+        })
+        .collect()
+}

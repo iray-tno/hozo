@@ -19,6 +19,7 @@ import path from 'node:path'
 import { globSync } from 'tinyglobby'
 import { buildPackageManifest, type PackageManifestOptions } from './package-manifest.ts'
 
+export { buildControlNames, type ControlNames, type ControlNamesOptions } from './control-names.ts'
 export type { HozoPackageManifest } from './owner-package.ts'
 export { buildPackageManifest, type PackageManifestOptions } from './package-manifest.ts'
 

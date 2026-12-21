@@ -74,8 +74,9 @@ pub use stylex::{
     StylexModuleSource, StylexModuleSummary,
 };
 pub use text_forwarding::{
-    summarize_text_forwarding, ForwardingComponent, ForwardingProp, ForwardingReexport,
-    ForwardingVariant, TextForwardingModule, TextForwardingSummary,
+    summarize_control_names, summarize_text_forwarding, ControlForward, ForwardingComponent,
+    ForwardingProp, ForwardingReexport, ForwardingVariant, NamedControl, TextForwardingModule,
+    TextForwardingSummary,
 };
 pub use theme::{
     JsTheme, JsThemeAnimation, JsThemeColor, JsThemeColorValue, JsThemeFontFamily,

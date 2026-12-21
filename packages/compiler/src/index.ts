@@ -473,6 +473,7 @@ interface NativeBinding {
   foreignPrimitives(source: string, sources: string[]): string[]
   summarizeStylexModule(source: string, sourceFile?: string): StylexModuleSummary
   summarizeTextForwarding(source: string): TextForwardingSummary
+  summarizeControlNames(source: string): NamedControl[]
   classHelperCandidates(source: string): { specifier: string; imported: string }[]
   scanTailwindOrderCandidates(source: string): string[]
   nativeClassReport(source: string): NativeClassFinding[]
@@ -1306,6 +1307,30 @@ export function inspectOwnerClassSlots(
  */
 export function summarizeTextForwarding(source: string): TextForwardingSummary {
   return loadNative().summarizeTextForwarding(source)
+}
+
+/**
+ * An exported component whose render prop's argument names the control it
+ * draws, and which of the argument's props carry that name (#2852).
+ *
+ * `Field` on the Web: `['id']`, the target of its `<label htmlFor>`. On
+ * Native: `['accessibilityLabel', 'accessibilityLabelledBy']`.
+ */
+export interface NamedControl {
+  name: string
+  /** Empty when `forwards` is set. */
+  keys: string[]
+  /**
+   * The imported component it hands its children to, unread: `@hozo/ui`'s
+   * `Field` passes them on to `@hozo/form`'s. That package's manifest says
+   * the rest.
+   */
+  forwards?: { module: string; name: string } | null
+}
+
+/** Each exported component in `source` that names its render prop's control. */
+export function summarizeControlNames(source: string): NamedControl[] {
+  return loadNative().summarizeControlNames(source)
 }
 
 /**
