@@ -82,7 +82,19 @@ test('hozo mcp answers the handshake and lists the read-only commands as tools',
     tools.map((tool) => tool.name),
     ['hozo_show', 'hozo_explain', 'hozo_square', 'hozo_spec'],
   )
-  for (const tool of tools) assert.equal(tool.inputSchema.type, 'object', tool.name)
+  for (const tool of tools) {
+    assert.equal(tool.inputSchema.type, 'object', tool.name)
+    assert.deepEqual(
+      tool.annotations,
+      {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      tool.name,
+    )
+  }
 })
 
 test('hozo mcp offers its newest protocol to a client that asks for one it does not know', async (t) => {
@@ -162,4 +174,22 @@ test('hozo_spec reads the components from the project it is pointed at', async (
   ).result
   assert.equal(button.isError, false, button.content[0].text)
   assert.match(button.content[0].text, /"Button"/)
+})
+
+test('hozo mcp rejects missing, mistyped, unknown, or flag-like tool arguments with -32602', async (t) => {
+  const mcp = server(t)
+  const cases = [
+    { name: 'hozo_show', arguments: {} },
+    { name: 'hozo_show', arguments: { file: 42 } },
+    { name: 'hozo_show', arguments: { file: 'Card.tsx', platform: 'ios' } },
+    { name: 'hozo_show', arguments: { file: 'Card.tsx', write: true } },
+    { name: 'hozo_show', arguments: { file: '--help' } },
+    { name: 'hozo_square', arguments: { setup: 'yes' } },
+    { name: 'hozo_explain', arguments: ['ARIA_NAME_PROHIBITED'] },
+  ]
+  for (const params of cases) {
+    const res = await mcp.request('tools/call', params)
+    assert.equal(res.error?.code, -32602, JSON.stringify(params))
+  }
+  assert.deepEqual((await mcp.request('ping')).result, {})
 })
