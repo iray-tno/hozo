@@ -1165,7 +1165,7 @@ export function compileNative(source: string): CompiledNativeComponent[] {
   return loadNative().compileNative(source)
 }
 
-/** @internal Output of the experimental NitroUI (`nitro-ui-renderer@0.4.0`) lowering spike (#2532). */
+/** @internal Output of the experimental NitroUI (`nitro-ui-renderer@0.7.0`) lowering spike (#2532). */
 export interface CompiledNitroUiComponent {
   jsx: string
   prelude: string[]
@@ -1180,14 +1180,14 @@ export interface CompiledNitroUiComponent {
 /** @internal Options for `compileNitroUi`. */
 export interface NitroUiCompileOptions {
   /**
-   * `'off'` (default): emit no accessibility props, which `nitro-ui-renderer@0.4.0`
+   * `'off'` (default): emit no accessibility props, which `nitro-ui-renderer@0.7.0`
    * does not have, and warn on each element that loses some. `'proposed'`: emit
-   * the API proposed on margelo/nitro-ui#838, which 0.4.0 does not accept.
+   * the API proposed on margelo/nitro-ui#838, which 0.7.0 does not accept.
    */
   accessibility?: 'off' | 'proposed'
 }
 
-/** @internal Experimental `hozo_ir` -> `nitro-ui-renderer@0.4.0` lowering (#2532, #2611). */
+/** @internal Experimental `hozo_ir` -> `nitro-ui-renderer@0.7.0` lowering (#2532, #2611). */
 export function compileNitroUi(
   source: string,
   options?: NitroUiCompileOptions,

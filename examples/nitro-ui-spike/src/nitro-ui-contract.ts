@@ -1,4 +1,4 @@
-// Contract types extracted from `margelo/nitro-ui@0.4.0`
+// Contract types extracted from `margelo/nitro-ui@0.7.0`
 // (`packages/nitro-ui-renderer/src/types/LayoutStyleProps.ts`, `StylePropSetters.ts`,
 // `ViewPropSetters.ts`, `ColorValue.ts`, and `components/{View,Text,TextInput,Image,ScrollView}`),
 // paired with a deterministic mock React host runtime so compiled NitroUI TSX can be both
@@ -25,7 +25,7 @@ export type AlignItems = 'flex-start' | 'flex-end' | 'center' | 'stretch' | 'bas
 export type AlignSelf = 'auto' | AlignItems
 export type Overflow = 'visible' | 'hidden' | 'scroll'
 
-/** Exact 43-property `LayoutStyleProps` surface from `nitro-ui-renderer@0.4.0`. */
+/** Exact 43-property `LayoutStyleProps` surface from `nitro-ui-renderer@0.7.0`. */
 export interface LayoutStyleProps {
   position?: Position
   top?: LayoutLength
@@ -112,7 +112,6 @@ export interface SharedStyleProps {
   scale?: number
   scaleX?: number
   scaleY?: number
-  scaleZ?: number
   rotate?: number
 }
 
@@ -135,7 +134,7 @@ export class TapGestureRecognizer {
 }
 
 /**
- * Not in 0.4.0: the API proposed upstream in the stack of pull requests on
+ * Not in 0.7.0: the API proposed upstream in the stack of pull requests on
  * margelo/nitro-ui#838 (#861 to #877), as of commit `1325fbf3`
  * (`packages/nitro-ui-renderer/src/types/AccessibilityProps.ts` and `specs/View.nitro.ts`).
  * Every host component takes it through `viewPropsSetters`.

@@ -1,8 +1,9 @@
-// Experimental `nitro-ui-bundler@0.4.0` Rolldown plugin (#2532, #2611).
+// Experimental `nitro-ui-bundler@0.7.0` Rolldown plugin (#2532, #2611).
 //
-// `packages/bundler/src/plugins.ts` in `margelo/nitro-ui@0.4.0` loads each
+// `packages/bundler/src/plugins.ts` in `margelo/nitro-ui@0.7.0` loads each
 // plugin listed in `app.json` (`bundler.plugins`) as a default export with the
-// signature `(context: { root, platform, mode }, options?) => RolldownPluginOption`.
+// signature `(context: { root, platform, mode, target }, options?) => RolldownPluginOption`.
+// `target` arrived after 0.4.0; this plugin reads none of the context.
 
 import {
   type CompileDiagnostic,
@@ -15,6 +16,8 @@ export interface NitroBundlerContext {
   root: string
   platform?: 'ios' | 'android' | string
   mode: 'development' | 'production' | string
+  /** What the build makes: the app or a widget. Not passed by 0.4.0. */
+  target?: 'app' | 'widget' | string
 }
 
 export interface HozoNitroUiPluginOptions extends NitroUiCompileOptions {
@@ -55,7 +58,7 @@ function lineOf(code: string, diagnostic: CompileDiagnostic): string {
 }
 
 /**
- * Transforms a Hozo TSX source string into a `nitro-ui-renderer@0.4.0` TSX module.
+ * Transforms a Hozo TSX source string into a `nitro-ui-renderer@0.7.0` TSX module.
  *
  * Splices compiled JSX spans and hook preludes in descending UTF-16 offset order,
  * strips `@hozo/core` value imports whose primitives were lowered, and prepends
@@ -137,7 +140,7 @@ export function transformForNitroUi(
 }
 
 /**
- * `nitro-ui-bundler@0.4.0`-compatible Rolldown plugin factory (`app.json` -> `bundler.plugins`).
+ * `nitro-ui-bundler@0.7.0`-compatible Rolldown plugin factory (`app.json` -> `bundler.plugins`).
  */
 export default function hozoNitroUiPlugin(
   _context: NitroBundlerContext,

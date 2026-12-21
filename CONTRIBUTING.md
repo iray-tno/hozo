@@ -45,7 +45,7 @@ packages/
   native/                  Hozo's optional native module: the accessibility capabilities React Native does not expose to JavaScript.
   navigation/              Router-agnostic universal navigation for Hozo links and destination-bearing controls.
   next/                    Next.js integration for the Hozo compiler (Web lowering backend).
-  nitro-ui/                Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.4.0). Emits no accessibility props yet.
+  nitro-ui/                Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.7.0). Emits no accessibility props yet.
   patterns/                Accessible composite UI patterns for Hozo applications.
   primitives/              Canonical universal UI primitives for Hozo applications.
   rn-compat/               Optional React Native compatibility APIs for incrementally migrating applications to Hozo.
@@ -82,7 +82,7 @@ examples/
   native-demo/          @hozo/example-native-demo         — React Native example, and the end-to-end check that a Hozo source survives a real Metro bundle.
   native-showcase/      @hozo/example-native-showcase     — Expo development app with on-device React Native Storybook and shared Hozo demos.
   next-demo/            @hozo/example-next                — Next.js, on both bundlers.
-  nitro-ui-spike/       @hozo/example-nitro-ui-spike      — Spike harness measuring hozo_ir compatibility and Rolldown lowering for NitroUI v0.4.0 (#2532).
+  nitro-ui-spike/       @hozo/example-nitro-ui-spike      — Spike harness measuring hozo_ir compatibility and Rolldown lowering for NitroUI v0.7.0 (#2532).
   screen-readers/       @hozo/example-screen-readers      — Real screen readers, NVDA and VoiceOver, reading the Storybook catalogue through Guidepup.
   showcase/             @hozo/example-showcase            — Platform-neutral demo bodies shared by Web and Native Storybook hosts.
   storybook-demo/       @hozo/example-storybook           — Storybook, audited against axe-core in CI.
