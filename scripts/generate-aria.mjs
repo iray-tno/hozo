@@ -76,12 +76,10 @@ const attributes = new Map(aria.entries())
 for (const name of ['aria-colindextext', 'aria-rowindextext']) {
   if (!attributes.has(name)) attributes.set(name, { type: 'string' })
 }
-const attributeRows = [...attributes.keys()]
-  .sort()
-  .map((name) => {
-    const kind = attributeType(attributes.get(name))
-    return `        ${JSON.stringify(name)} => ${kind},`
-  })
+const attributeRows = [...attributes.keys()].sort().map((name) => {
+  const kind = attributeType(attributes.get(name))
+  return `        ${JSON.stringify(name)} => ${kind},`
+})
 
 writeFileSync(
   'crates/hozo_parser/src/aria.rs',

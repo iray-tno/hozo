@@ -18,10 +18,10 @@ for (const native of [false, true]) {
       )
     }
     const warnings = check('aria-lable="Save" aria-expanded="yes"')
-    assert.deepEqual(
-      warnings.map((d) => d.code).sort(),
-      ['ARIA_INVALID_VALUE', 'ARIA_UNKNOWN_ATTRIBUTE'],
-    )
+    assert.deepEqual(warnings.map((d) => d.code).sort(), [
+      'ARIA_INVALID_VALUE',
+      'ARIA_UNKNOWN_ATTRIBUTE',
+    ])
     assert.ok(warnings.every((d) => d.severity === 'warning'))
     assert.deepEqual(check('aria-label="Save" aria-expanded={false}'), [])
     assert.deepEqual(check('aria-expanded={open}'), [])
