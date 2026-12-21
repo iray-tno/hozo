@@ -65,6 +65,10 @@ pub enum DiagnosticCode {
     /// defect: the element renders, nothing throws, and the page looks
     /// finished. What is wrong is only audible.
     AriaIncompletePattern,
+    /// An explicit aria-* name is missing from the compiler's ARIA attribute table.
+    AriaUnknownAttribute,
+    /// A literal ARIA value does not match the attribute's declared type.
+    AriaInvalidValue,
     /// A state or property the element's role does not accept.
     ///
     /// `role="button"` takes `aria-expanded`, `aria-busy` and
@@ -432,6 +436,8 @@ impl DiagnosticCode {
             DiagnosticCode::A11yInteractiveWithoutRole => "A11Y_INTERACTIVE_WITHOUT_ROLE",
             DiagnosticCode::RoleHasNoWebEquivalent => "ROLE_HAS_NO_WEB_EQUIVALENT",
             DiagnosticCode::AriaIncompletePattern => "ARIA_INCOMPLETE_PATTERN",
+            DiagnosticCode::AriaUnknownAttribute => "ARIA_UNKNOWN_ATTRIBUTE",
+            DiagnosticCode::AriaInvalidValue => "ARIA_INVALID_VALUE",
             DiagnosticCode::AriaPropNotAllowed => "ARIA_PROP_NOT_ALLOWED",
             DiagnosticCode::AriaNameProhibited => "ARIA_NAME_PROHIBITED",
             DiagnosticCode::A11yNameNotForwarded => "A11Y_NAME_NOT_FORWARDED",

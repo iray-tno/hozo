@@ -77,6 +77,8 @@ const PROVOCATIONS: Record<string, Provocation> = {
   A11Y_INTERACTIVE_WITHOUT_ROLE: { source: '<Pressable onPress={go}>x</Pressable>' },
   ROLE_HAS_NO_WEB_EQUIVALENT: { source: '<View role="drawerlayout">x</View>', backend: 'web' },
   ARIA_INCOMPLETE_PATTERN: { source: '<View role="checkbox">x</View>' },
+  ARIA_INVALID_VALUE: { source: '<View role="button" aria-expanded="yes">Go</View>' },
+  ARIA_UNKNOWN_ATTRIBUTE: { source: '<View aria-lable="Save">Save</View>' },
   // Written out by name, which is what `check_allowed` reads: an opaque
   // `accessibilityState` could carry anything, and this module's rule is
   // that an unreadable expression means "cannot tell" rather than "no".
