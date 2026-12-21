@@ -271,9 +271,10 @@ export function authoredPackageChannels(
   if (!files.length)
     throw new Error(`hozo manifest: --sources ${options.sources.join(' ')} matched no files`)
   return {
-    exports: [...new Set([...Object.keys(text.textForwarding), ...Object.keys(controlNames)])].map(
-      (name) => ({ name, owners: [] }),
-    ),
+    // `Form.Field` is a static of the export `Form`.
+    exports: [
+      ...new Set([...Object.keys(text.textForwarding), ...Object.keys(controlNames).map(exportOf)]),
+    ].map((name) => ({ name, owners: [] })),
     controlNames,
     owners: null,
     helpers: [],
@@ -283,6 +284,11 @@ export function authoredPackageChannels(
       source: readFileSync(path.join(packageDir, file), 'utf8'),
     })),
   }
+}
+
+/** The export a control-names key belongs to: `Form` for `Form.Field`. */
+function exportOf(key: string): string {
+  return key.split('.', 1)[0]!
 }
 
 /**
@@ -305,6 +311,12 @@ function declaredControlNames(json: PackageJson): ControlNames {
   const out: ControlNames = {}
   for (const [name, entry] of Object.entries(declared)) {
     const at = `hozo.controlNames.${name}`
+    // An export, or a compound component's static: `Form.Field`.
+    if (!/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(name))
+      refuse(
+        `the key ${JSON.stringify(name)} in hozo.controlNames`,
+        'an export name, or Export.Member',
+      )
     if (
       !isObject(entry) ||
       Object.keys(entry).length === 0 ||
@@ -349,7 +361,7 @@ function checkDeclaredExports(packageDir: string, entry: string, declared: Contr
         known.set(platform, exportedNames(entries[platform], platform === 'native'))
       const names = known.get(platform)
       // Unknowable (a star from another package): the check would only guess.
-      if (names && !names.has(name))
+      if (names && !names.has(exportOf(name)))
         throw new Error(
           `hozo manifest: package.json's hozo.controlNames.${name} names no export of ${path.relative(packageDir, entries[platform]).replaceAll(path.sep, '/')}`,
         )
