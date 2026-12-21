@@ -16,6 +16,7 @@ pub use contrast::audit_static_text_contrast;
 mod canvas;
 mod class_helpers;
 mod class_literals;
+mod control_names;
 mod dynamic_class;
 mod function_value;
 mod important;
@@ -73,6 +74,7 @@ pub use jsx::is_primitive_name;
 pub fn jsx_attribute_string(raw: &str) -> String {
     jsx::decode_jsx_entities(raw)
 }
+pub use control_names::{summarize_control_names, NamedControl};
 pub use owner_slots::{
     inspect_owner_class_slots, OwnerSlotBinding, OwnerSlotInspection, OwnerSlotSite,
 };

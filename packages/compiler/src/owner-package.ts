@@ -20,6 +20,13 @@ export interface TextPublication {
   name: string
   sharesState: boolean
 }
+/**
+ * Per export, the props of its render prop's argument that name the control
+ * it draws, by platform (#2852). `Field`: `{ web: ['id'], native:
+ * ['accessibilityLabel', 'accessibilityLabelledBy'] }`. A caller's compile
+ * reads it to tell a control wired to the field's label from one that is not.
+ */
+export type ControlNames = Record<string, { web?: string[]; native?: string[] }>
 export interface OwnerPackageShadow {
   schema: typeof OWNER_PACKAGE_SCHEMA
   owners: OwnerContractShadow | null
@@ -30,6 +37,8 @@ export interface OwnerPackageShadow {
   compiledByConsumer: boolean
   /** Kept readable by the existing v1 converter, not a text-erasure proof. */
   textForwarding: HozoManifest
+  /** Empty when the manifest has none. */
+  controlNames: ControlNames
 }
 /** Manifest v2: the package channels at the top level, beside the text
  * forwarding that v1 readers know, stored once.
@@ -42,6 +51,8 @@ export interface HozoPackageManifest extends HozoManifest {
   candidates: string[]
   helpers: string[]
   compiledByConsumer: boolean
+  /** Absent when no export names its render prop's control. */
+  controlNames?: ControlNames
 }
 const V2_FIELDS = [
   'version',
@@ -90,6 +101,27 @@ function name(value: unknown): string {
 function unique(values: string[]) {
   if (new Set(values).size !== values.length) fail('duplicate')
   return values
+}
+const PLATFORMS = ['web', 'native'] as const
+function controlNames(input: unknown, exported: Set<string>): ControlNames {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) fail('control names')
+  const entries = Object.entries(input as Record<string, unknown>)
+  if (entries.length > 128) fail('list budget')
+  return Object.fromEntries(
+    entries.map(([key, value]) => {
+      if (!exported.has(name(key))) fail('control name export')
+      const row = object(value, [], [...PLATFORMS])
+      const out: { web?: string[]; native?: string[] } = {}
+      for (const platform of PLATFORMS) {
+        if (!Object.hasOwn(row, platform)) continue
+        const keys = unique(list(row[platform], 8).map((value) => string(value, 80)))
+        if (keys.length === 0) fail('control name keys')
+        out[platform] = keys
+      }
+      if (Object.keys(out).length === 0) fail('control name platforms')
+      return [key, out]
+    }),
+  )
 }
 function forwarding(input: unknown, exported: Set<string>): HozoManifest {
   const root = object(input, ['version', 'textForwarding'])
@@ -161,7 +193,7 @@ export function parseOwnerPackageShadow(text: string): OwnerPackageShadow {
     typeof parsed === 'object' &&
     (parsed as { version?: unknown }).version === PACKAGE_MANIFEST_VERSION
   ) {
-    const { version, textForwarding, ...channels } = object(parsed, V2_FIELDS)
+    const { version, textForwarding, ...channels } = object(parsed, V2_FIELDS, ['controlNames'])
     parsed = {
       schema: OWNER_PACKAGE_SCHEMA,
       ...channels,
@@ -193,7 +225,7 @@ export function parseOwnerPackageShadow(text: string): OwnerPackageShadow {
       'compiledByConsumer',
       'textForwarding',
     ],
-    ['textPublish'],
+    ['textPublish', 'controlNames'],
   )
   if (root.schema !== OWNER_PACKAGE_SCHEMA) fail('schema')
   const owners = root.owners === null ? null : parseOwnerContractShadow(JSON.stringify(root.owners))
@@ -237,5 +269,6 @@ export function parseOwnerPackageShadow(text: string): OwnerPackageShadow {
     helpers,
     compiledByConsumer: root.compiledByConsumer,
     textForwarding: forwarding(root.textForwarding, exported),
+    controlNames: controlNames(root.controlNames ?? {}, exported),
   }
 }

@@ -2434,5 +2434,25 @@
     "visible"
   ],
   "helpers": [],
-  "compiledByConsumer": false
+  "compiledByConsumer": false,
+  "controlNames": {
+    "Field": {
+      "web": [
+        "id"
+      ],
+      "native": [
+        "accessibilityLabel",
+        "accessibilityLabelledBy"
+      ]
+    },
+    "HozoField": {
+      "web": [
+        "id"
+      ],
+      "native": [
+        "accessibilityLabel",
+        "accessibilityLabelledBy"
+      ]
+    }
+  }
 }

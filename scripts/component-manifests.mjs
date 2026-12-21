@@ -13,6 +13,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  buildControlNames,
   buildManifest,
   serializeManifest,
   writeManifest,
@@ -31,7 +32,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export async function sourcePackageChannels(
   dir,
   entry,
-  { packageName, nativeEntry, compiledByConsumer = true } = {},
+  {
+    packageName,
+    nativeEntry,
+    compiledByConsumer = true,
+    // A dependency's `controlNames`. An unpacked tarball has no
+    // node_modules, so a caller reproducing one supplies its own.
+    dependency = (specifier) => dependencyControlNames(dir, specifier),
+  } = {},
 ) {
   const files = globSync('src/**/*.{ts,tsx}', { cwd: dir })
     .filter((file) => !/\.(?:test|spec|stories|bench)\.[^.]+$|\.d\.ts$/.test(file))
@@ -53,10 +61,30 @@ export async function sourcePackageChannels(
     ...packageOwnerChannels(packageName, names),
     helpers: [], // No public class-joiner exports in these two packages.
     compiledByConsumer,
+    controlNames: buildControlNames({
+      entry: path.resolve(dir, entry),
+      nativeEntry: nativeEntry ? path.resolve(dir, nativeEntry) : undefined,
+      dependency,
+    }),
     sources: files.map((file) => ({
       file: file.replaceAll('\\', '/'),
       source: readFileSync(path.join(dir, file), 'utf8'),
     })),
+  }
+}
+
+/** A dependency's published `controlNames`, as this package installs it.
+ * Packages are written in name order, so `@hozo/form`'s is current before
+ * `@hozo/ui`, which forwards to it, reads it. */
+function dependencyControlNames(dir, specifier) {
+  if (specifier.startsWith('.')) return undefined
+  const installed = path.join(dir, 'node_modules', ...specifier.split('/'))
+  try {
+    const json = JSON.parse(readFileSync(path.join(installed, 'package.json'), 'utf8'))
+    if (!json.hozo?.manifest) return undefined
+    return JSON.parse(readFileSync(path.join(installed, json.hozo.manifest), 'utf8')).controlNames
+  } catch {
+    return undefined
   }
 }
 
