@@ -230,6 +230,32 @@ export function fromI18next(i18n: I18nextLike): HozoI18n {
   }
 }
 
+/**
+ * Converts single-brace `{name}` placeholders (used by `hozoMessages` and ICU
+ * MessageFormat) to i18next's double-brace `{{name}}` syntax so an i18next
+ * project can seed its English catalogue directly from `hozoMessages`.
+ */
+export function toI18nextMessages<T extends Readonly<Record<string, string>> = typeof hozoMessages>(
+  messages: T = hozoMessages as unknown as T,
+): Record<keyof T, string> {
+  const result: Record<string, string> = {}
+  for (const [key, template] of Object.entries(messages)) {
+    result[key] = template.replace(/(?<!\{)\{(\w+)\}(?!\})/g, '{{$1}}')
+  }
+  return result as Record<keyof T, string>
+}
+
+/**
+ * Escapes an already-interpolated fallback string as a literal ICU MessageFormat
+ * message (`'` becomes `''`; `{`, `}`, and `#` are single-quoted), so a dynamic
+ * value such as a filename `{draft}.pdf` or `O'Brien's.pdf` never throws an ICU
+ * syntax or missing-variable error when a key is absent from a react-intl
+ * catalogue.
+ */
+function escapeIcuLiteral(text: string): string {
+  return text.replace(/'/g, "''").replace(/[{}#]/g, "'$&'")
+}
+
 /** The part of a react-intl `IntlShape` this reads. */
 export interface ReactIntlLike {
   formatMessage(
@@ -241,12 +267,12 @@ export interface ReactIntlLike {
 
 /**
  * Hozo's i18n from react-intl: Hozo's keys are message ids, and Hozo's
- * English is the `defaultMessage`.
+ * pre-interpolated English is passed as an ICU-escaped `defaultMessage`.
  */
 export function fromReactIntl(intl: ReactIntlLike): HozoI18n {
   return {
     locale: intl.locale,
     translate: (key, params, fallback) =>
-      intl.formatMessage({ id: key, defaultMessage: fallback }, params),
+      intl.formatMessage({ id: key, defaultMessage: escapeIcuLiteral(fallback) }, params),
   }
 }

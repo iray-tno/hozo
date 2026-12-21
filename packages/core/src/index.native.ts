@@ -14,6 +14,7 @@ export {
   hozoMessages,
   type I18nextLike,
   type ReactIntlLike,
+  toI18nextMessages,
   useCommandShortcut,
   useHozoI18n,
 } from '@hozo/behaviors'

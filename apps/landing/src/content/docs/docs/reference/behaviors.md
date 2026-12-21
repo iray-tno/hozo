@@ -38,7 +38,31 @@ import {
 ## Screen reader announcements and i18n
 
 - **`LiveRegion` & `useAnnounce`:** polite and assertive screen-reader announcements with queued vocalization on both Web (`aria-live`) and React Native (`AccessibilityInfo.announceForAccessibility`).
-- **`HozoI18nProvider`:** connects your application's locale and reading direction (`dir="ltr" | "rtl"`) to Hozo widgets without bundling a message catalog ([decision 008](https://github.com/iray-tno/hozo/blob/main/docs/decisions/008-i18n-is-a-connection.md)). Logical edges such as `Drawer`'s `side="start"` read `dir` from this provider first, falling back to the document direction on Web and `I18nManager.isRTL` on React Native.
+- **`HozoI18nProvider`:** connects your application's locale, reading direction (`dir="ltr" | "rtl"`), and translation function to Hozo widgets without bundling a message catalog ([decision 008](https://github.com/iray-tno/hozo/blob/main/docs/decisions/008-i18n-is-a-connection.md)). Logical edges such as `Drawer`'s `side="start"` read `dir` from this provider first, falling back to the document direction on Web and `I18nManager.isRTL` on React Native.
+
+### Translating Hozo's own labels
+
+Components resolve built-in strings (such as calendar navigation buttons, picker dialogs, and remaining-character counts) in three steps: the component's own label prop first, then the provider's `translate(key, params, fallback)`, then Hozo's pre-interpolated English fallback.
+
+Because `fallback` is already interpolated before `translate` is called, missing keys work out of the box regardless of each library's placeholder syntax. Zero-dependency adapters are exported from both `@hozo/behaviors` and `@hozo/core`:
+
+```tsx
+import {
+  fromI18next,
+  fromReactIntl,
+  HozoI18nProvider,
+  hozoMessages,
+  toI18nextMessages,
+} from '@hozo/core'
+
+// i18next: seed English defaults with `toI18nextMessages()` (`{name}` -> `{{name}}`)
+i18next.addResourceBundle('en', 'translation', toI18nextMessages())
+<HozoI18nProvider value={fromI18next(i18next)}>{children}</HozoI18nProvider>
+
+// react-intl: `hozoMessages` already uses ICU single-brace placeholders (`{name}`)
+// and `fromReactIntl` escapes `{`, `}`, `#`, and `'` in pre-interpolated fallbacks.
+<HozoI18nProvider value={fromReactIntl(intl)}>{children}</HozoI18nProvider>
+```
 
 ## Native pressable interaction facts
 

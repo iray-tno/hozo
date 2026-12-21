@@ -11,6 +11,7 @@ import {
   type HozoMessageKey,
   type HozoMessageParams,
   hozoMessages,
+  toI18nextMessages,
   useHozoI18n,
   useHozoMessage,
 } from './i18n.ts'
@@ -103,4 +104,43 @@ test('without a provider the context is empty rather than missing', () => {
     return createElement('output', null, JSON.stringify(useHozoI18n()))
   }
   assert.equal(renderToStaticMarkup(createElement(Probe)), '<output>{}</output>')
+})
+
+test('fromReactIntl escapes ICU syntax characters in pre-interpolated fallbacks', () => {
+  const calls: Array<[{ id: string; defaultMessage?: string }, Record<string, string | number>?]> =
+    []
+  const i18n = fromReactIntl({
+    locale: 'en-US',
+    formatMessage: (descriptor, values) => {
+      calls.push([descriptor, values])
+      return descriptor.defaultMessage ?? descriptor.id
+    },
+  })
+
+  resolve('hozo.fileDropzone.tooLarge', {
+    value: i18n,
+    params: { name: "O'Brien's {draft} #1.pdf", size: '12 MB', limit: '5 MB' },
+  })
+  assert.deepEqual(calls[0], [
+    {
+      id: 'hozo.fileDropzone.tooLarge',
+      defaultMessage: "O''Brien''s '{'draft'}' '#'1.pdf is too large: 12 MB, and the limit is 5 MB",
+    },
+    { name: "O'Brien's {draft} #1.pdf", size: '12 MB', limit: '5 MB' },
+  ])
+})
+
+test('toI18nextMessages converts single-brace placeholders to i18next double-brace syntax', () => {
+  const seeded = toI18nextMessages()
+  assert.equal(seeded['hozo.calendar.previousMonth'], 'Previous month')
+  assert.equal(seeded['hozo.textArea.remaining'], '{{remaining}} of {{maxLength}} characters left')
+  assert.equal(
+    seeded['hozo.fileDropzone.tooLarge'],
+    '{{name}} is too large: {{size}}, and the limit is {{limit}}',
+  )
+
+  // Already double-braced custom templates are left untouched.
+  const custom = toI18nextMessages({ a: '{{count}} items', b: '{count} items' })
+  assert.equal(custom.a, '{{count}} items')
+  assert.equal(custom.b, '{{count}} items')
 })
