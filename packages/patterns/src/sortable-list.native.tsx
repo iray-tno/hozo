@@ -46,7 +46,6 @@ import { useHozoEnvironment } from '@hozo/engine/generated/environment'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import {
-  createContext,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -67,6 +66,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { offsetsToOrder, reordered } from './sortable-order.ts'
+import { type RowContext, SortableRowContext } from './sortable-row-context.native.ts'
 import {
   type Arrival,
   cornerOf,
@@ -79,6 +79,7 @@ import {
   surveyLists,
 } from './sortable-scope.native.tsx'
 import { type ScrollHost, scrollOffsetForDrag, type ViewHost } from './sortable-scroll.native.ts'
+import { WindowedSortableList } from './sortable-window.native.tsx'
 
 export interface SortableListRenderInfo<T> {
   item: T
@@ -122,6 +123,14 @@ export interface SortableListProps<T> {
   /** This row cannot be picked up; others still move past it. */
   isDisabled?: (item: T) => boolean
   /**
+   * Fixed row height in px, enabling windowed rendering for long vertical lists
+   * (outside `SortableScope`). Renders its own internal `ScrollView` and keeps
+   * only the visible rows plus `overscan` and any lifted row mounted.
+   */
+  rowHeight?: number
+  /** Extra rows mounted above and below the viewport when `rowHeight` is set. Defaults to 5. */
+  overscan?: number
+  /**
    * The ScrollView the list is in, so that dragging a row near its edge
    * scrolls it. Without it the list does not scroll: React Native has no way
    * to find what a view scrolls in.
@@ -140,26 +149,6 @@ export interface SortableHandleProps {
   className?: string
   style?: StyleProp<ViewStyle>
 }
-
-interface RowContext {
-  index: number
-  count: number
-  layout: SortableLayout
-  /** A drag goes across the list as well as along it. */
-  bothWays: boolean
-  /** The other lists of the scope that take rows. */
-  others: { id: string; label: string; target: boolean }[]
-  handleRef: (handle: ViewHost | null) => void
-  lifted: boolean
-  disabled: boolean
-  begin: (handle: ViewHost | null, at: SortablePoint) => boolean
-  drag: (delta: SortablePoint) => void
-  end: () => void
-  cancel: () => void
-  act: (name: string) => void
-}
-
-const SortableRowContext = createContext<RowContext | null>(null)
 
 /** How long a row takes to slide into place, in ms; the Web half's too. */
 const SLIDE = 150
@@ -228,7 +217,20 @@ const incomingFrom = ({ rects, from }: Lift, to: ScopedList, layout: SortableLay
   return { width, height, gap, start: to.start() }
 }
 
-export function SortableList<T>({
+export function SortableList<T>(props: SortableListProps<T>) {
+  const scope = useContext(SortableScopeContext)
+  if (
+    props.rowHeight !== undefined &&
+    props.rowHeight > 0 &&
+    (props.layout ?? 'vertical') === 'vertical' &&
+    scope === null
+  ) {
+    return <WindowedSortableList {...props} rowHeight={props.rowHeight} />
+  }
+  return <FullSortableList {...props} />
+}
+
+function FullSortableList<T>({
   id,
   items,
   keyExtractor,
