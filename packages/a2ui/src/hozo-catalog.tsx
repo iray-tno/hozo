@@ -261,7 +261,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
             direction={direction}
             gap={props.gap as 'none' | 'tight' | 'normal' | 'loose' | undefined}
             align={props.align as 'start' | 'center' | 'end' | 'stretch' | undefined}
-            wrap={wrap}
+            className={wrap ? 'flex-wrap' : 'flex-nowrap'}
           >
             {renderChildren(props.children as ChildList)}
           </Stack>

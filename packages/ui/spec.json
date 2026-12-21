@@ -3972,14 +3972,6 @@
           "default": "'stretch'",
           "description": "Cross-axis alignment, which is the one that is wanted often enough.",
           "kind": "prop"
-        },
-        {
-          "name": "wrap",
-          "optional": true,
-          "type": "boolean",
-          "default": "false",
-          "description": "Allow items to wrap onto multiple lines when a row exceeds its container.",
-          "kind": "prop"
         }
       ],
       "slots": [

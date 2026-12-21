@@ -1039,7 +1039,6 @@ Children in a row or a column, with one gap between them.
 | `direction?` | `"column" \| "row"` | `'column'` |  |
 | `gap?` | `"loose" \| "none" \| "normal" \| "tight"` | `'normal'` |  |
 | `align?` | `"center" \| "end" \| "start" \| "stretch"` | `'stretch'` | Cross-axis alignment, which is the one that is wanted often enough. |
-| `wrap?` | `boolean` | `false` | Allow items to wrap onto multiple lines when a row exceeds its container. |
 
 Styling slots: `className`
 
