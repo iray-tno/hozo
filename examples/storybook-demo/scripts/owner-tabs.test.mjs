@@ -468,3 +468,55 @@ test('real Web candidate and instance-prepared tabs match Tailwind across owner 
     writeFileSync(destination, `${JSON.stringify(evidence, null, 2)}\n`)
   }
 })
+
+// A correct aria-selected value can still point to content the caller's
+// stylesheet hides. Follow the actual ID, including for inactive panels.
+async function checkPanels(page, selected) {
+  const tabs = page.getByRole('tab')
+  assert.equal(await tabs.count(), 3)
+  for (const [index, content] of ['one', 'two', 'three'].entries()) {
+    const tab = tabs.nth(index)
+    const active = index === selected
+    const id = await tab.getAttribute('aria-controls')
+    const where = `${page.viewportSize().width}px tab ${index} controls ${id}`
+    assert.ok(id, where)
+    assert.equal(await tab.getAttribute('aria-selected'), String(active), where)
+    const panel = page.locator(`[role="tabpanel"][id="${id}"]`)
+    assert.equal(await panel.count(), 1, where)
+    const label = await tab.getAttribute('id')
+    assert.ok(label, where)
+    assert.equal(await panel.getAttribute('aria-labelledby'), label, where)
+    assert.equal(await panel.isVisible(), active, `${where} visibility`)
+    if (active) assert.equal(await panel.innerText(), content, where)
+  }
+}
+
+test('Tabs selection and rendered panels agree across a CSS breakpoint', {
+  skip: !executablePath,
+}, async (t) => {
+  const app = await appBundle('')
+  const browser = await chromium.launch({ executablePath, args: ['--no-sandbox', '--disable-gpu'] })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.setContent('<div id="root"></div>')
+  await page.addScriptTag({ content: app.outputFiles[0].text })
+
+  for (const selected of [0, 1]) {
+    if (selected === 1) await page.getByRole('tab').nth(1).click()
+    for (const width of [600, 599]) {
+      await page.setViewportSize({ width, height: 600 })
+      await checkPanels(page, selected)
+    }
+    const fault = await page.addStyleTag({
+      content: '@media (width < 600px) { [role="tabpanel"] { display: none } }',
+    })
+    await assert.rejects(checkPanels(page, selected), /599px tab .* visibility/)
+    await page.setViewportSize({ width: 600, height: 600 })
+    await checkPanels(page, selected)
+    await fault.evaluate((style) => style.remove())
+  }
+
+  // The hidden attribute alone is insufficient when author CSS overrides it.
+  await page.addStyleTag({ content: '[role="tabpanel"][hidden] { display: block; height: 20px }' })
+  await assert.rejects(checkPanels(page, 1), /600px tab 0 .* visibility/)
+})
