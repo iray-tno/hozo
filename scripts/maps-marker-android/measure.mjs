@@ -58,6 +58,8 @@ async function measure(screen, advance) {
   let before = []
   for (const [name, dy] of [
     ['center', -Math.round(size / 2)],
+    // findPin returns the first row below the square, not a guaranteed hit.
+    ['inside', -2],
     ['anchor', 0],
     ['clear', size * 2],
   ]) {
@@ -95,7 +97,9 @@ async function measure(screen, advance) {
 try {
   adb('install', '-r', `${project}/android/app/build/outputs/apk/release/app-release.apk`)
   shell('monkey', '-p', app, '1')
-  const screens = hozo ? ['hozo', 'raw', 'raw-stop', 'popup'] : ['upstream']
+  const screens = hozo
+    ? ['hozo', 'passive', 'disabled', 'transparent', 'raw', 'raw-stop', 'popup']
+    : ['upstream']
   const results = []
   for (const [index, screen] of screens.entries()) {
     results.push(await measure(screen, index < screens.length - 1))

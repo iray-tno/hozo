@@ -55,7 +55,7 @@ the wrapper. The fixture has a solid background and one bottom-anchored
 32 dp red marker, not the layers and controls of the full probe.
 
 The driver finds the square in a screenshot before tapping its center,
-the bottom edge and then blank map. It checks that the square stays put.
+the bottom boundary and then blank map. It checks that the square stays put.
 In the [upstream baseline](https://github.com/iray-tno/hozo/actions/runs/49218183405)
 the projected anchor was 127 px above the drawn bottom edge. A tap based
 on that projection would have missed the pin entirely. This does not tell
@@ -75,8 +75,24 @@ was (839, 1040) in both. The callbacks fired in this order:
 Neither UIAutomator tree exposed the child's “Office pin” label. Hozo
 exposed “Office map” and the separate “Office” list entry. For a single
 action, set `onPress` and `accessibilityLabel` on `Marker`. Put independent
-controls in a `Popup`. Why the child missed the tap in Hozo still needs
-a comparison with the raw binding in the same RN 0.88.1 app.
+controls in a `Popup`.
+
+In the [same RN 0.88.1 app](https://github.com/iray-tno/hozo/actions/runs/49232077553),
+the raw binding delivered Marker → Map at the center. Stopping propagation
+gave Marker alone, just like Hozo. Neither delivered the child press or
+exposed its name. The same button in a Popup received the press and had a name.
+
+In a [diagnostic build only](https://github.com/iray-tno/hozo/actions/runs/49232425054/attempts/2),
+sizing the binding's zero-sized host to the marker restored the child's
+name and press in all three Marker cases. But **only the child fired**:
+this is not a fix that preserves Marker activation. The tap at y=1041 was
+at the exclusive bottom of the button's [957, 1041) bounds, not proof of
+a miss inside it. Neither experiment measured TalkBack speech.
+
+The driver now also taps two pixels inside the bottom boundary and compares
+a plain View, a disabled Pressable and a View with `pointerEvents="none"`
+under the same Hozo Marker. The plain Views intentionally have no child
+label. Check whether the Marker still fires once without a map press.
 
 The job checks the blank-map control and pin position, not which marker
 callbacks fired. Compare `observations.json`, the screenshots and the XML
