@@ -570,12 +570,32 @@ fn text_input_tag(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> &'static st
 }
 
 fn missing_label(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'static str, AttrValue)> {
+    // Under a render prop whose manifest says what names the control, that
+    // answers the question, both ways (#2852).
+    if let Some(wiring) = node.props.control.as_ref().map(|control| control.wiring()) {
+        if wiring == hozo_ir::ControlWiring::Wired {
+            return Vec::new();
+        }
+        if node.props.has_accessible_name() == Some(false) {
+            if let Some(message) = wiring.advice("Web") {
+                diagnostics.push(Diagnostic {
+                    code: DiagnosticCode::A11yMissingAccessibleName,
+                    severity: Severity::Warning,
+                    message,
+                    span: node.span,
+                });
+                return Vec::new();
+            }
+        }
+    }
     if node.props.has_accessible_name() == Some(false) && !may_be_label_target(node) {
         diagnostics.push(Diagnostic {
             code: DiagnosticCode::A11yMissingAccessibleName,
             severity: Severity::Warning,
             message: if node.props.native_id_unlabelled {
-                "TextInput has a `nativeID`, but nothing in this file labels it: no                  `<label htmlFor>` or `accessibilityLabelledBy` names that id. Point a                  visible label at it, or add `accessibilityLabel`."
+                "TextInput has a `nativeID`, but nothing in this file labels it: no \
+                 `<label htmlFor>` or `accessibilityLabelledBy` names that id. Point a \
+                 visible label at it, or add `accessibilityLabel`."
                     .to_string()
             } else if node.props.has_placeholder {
                 "TextInput has a placeholder but no accessible name. A placeholder is not a \

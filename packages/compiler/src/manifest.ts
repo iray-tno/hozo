@@ -24,6 +24,7 @@ export type { HozoPackageManifest } from './owner-package.ts'
 export { buildPackageManifest, type PackageManifestOptions } from './package-manifest.ts'
 
 import {
+  type ControlNamesModule,
   summarizeTextForwarding,
   type TextForwardingComponent,
   type TextForwardingModule,
@@ -339,13 +340,61 @@ export function dependencyTextForwarding(projectRoot: string): {
   modules: TextForwardingModule[]
   key: string
 } {
-  const modules: TextForwardingModule[] = []
+  const { manifests, key } = dependencyManifests(projectRoot)
+  return {
+    modules: manifests.map(({ name, manifest }) => textForwardingModule(name, manifest)),
+    key,
+  }
+}
+
+/**
+ * The control names of every direct dependency that ships a manifest
+ * (#2852), read as `dependencyTextForwarding` reads text forwarding, and
+ * keyed the same way: `key` covers every manifest read, so the two agree.
+ */
+export function dependencyControlNames(projectRoot: string): {
+  modules: ControlNamesModule[]
+  key: string
+} {
+  const { manifests, key } = dependencyManifests(projectRoot)
+  return {
+    modules: manifests.map(({ name, manifest }) => controlNamesModule(name, manifest)),
+    key,
+  }
+}
+
+/**
+ * A manifest's control names in the shape `Compiler.setControlNames`
+ * takes. Only version 2 has them; an entry that is not the shape this
+ * reader expects is skipped rather than guessed at, which leaves its
+ * callers diagnosed as they were without one.
+ */
+export function controlNamesModule(module: string, manifest: HozoManifest): ControlNamesModule {
+  const names = (manifest as { controlNames?: unknown }).controlNames
+  if (manifest.version !== MANIFEST_VERSION || !names || typeof names !== 'object')
+    return { module, components: [] }
+  const keys = (value: unknown) =>
+    Array.isArray(value) && value.every((key) => typeof key === 'string') ? value : undefined
+  const components: ControlNamesModule['components'] = []
+  for (const [name, entry] of Object.entries(names)) {
+    if (!entry || typeof entry !== 'object') continue
+    const { web, native } = entry as { web?: unknown; native?: unknown }
+    components.push({ name, web: keys(web), native: keys(native) })
+  }
+  return { module, components }
+}
+
+function dependencyManifests(projectRoot: string): {
+  manifests: { name: string; manifest: HozoManifest }[]
+  key: string
+} {
+  const manifests: { name: string; manifest: HozoManifest }[] = []
   const hash = createHash('sha256')
   let json: { dependencies?: object; devDependencies?: object; peerDependencies?: object }
   try {
     json = JSON.parse(readFileSync(path.join(projectRoot, 'package.json'), 'utf8'))
   } catch {
-    return { modules, key: '' }
+    return { manifests, key: '' }
   }
   const names = [
     ...new Set([
@@ -376,9 +425,9 @@ export function dependencyTextForwarding(projectRoot: string): {
       continue
     }
     hash.update(`${name}\u0000${text}\u0000`)
-    modules.push(textForwardingModule(name, manifest))
+    manifests.push({ name, manifest })
   }
-  return { modules, key: modules.length > 0 ? hash.digest('hex') : '' }
+  return { manifests, key: manifests.length > 0 ? hash.digest('hex') : '' }
 }
 
 /** Node's lookup: `node_modules/<name>` here or in any directory above. */

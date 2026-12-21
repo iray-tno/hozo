@@ -73,6 +73,7 @@ pub fn compile(source: String) -> Vec<CompiledComponent> {
             evidence: false,
             owner_class: false,
             tailwind: TailwindPlanOptions::default(),
+            control_names: None,
         },
         &[],
     )
@@ -83,6 +84,8 @@ pub(super) struct WebModuleOptions<'a> {
     pub(crate) evidence: bool,
     pub(crate) owner_class: bool,
     pub(crate) tailwind: TailwindPlanOptions<'a>,
+    /// What names the control under a dependency's render prop (#2852).
+    pub(crate) control_names: Option<&'a hozo_parser::ControlNameTable>,
 }
 
 #[derive(Default)]
@@ -140,7 +143,14 @@ pub(super) fn lower_web(
     options: WebModuleOptions<'_>,
     class_helpers: &[hozo_parser::ClassHelper],
 ) -> Vec<CompiledComponent> {
-    let mut parsed = parse_web(source, sources, stylex, options.compat, class_helpers);
+    let mut parsed = parse_web(
+        source,
+        sources,
+        stylex,
+        options.compat,
+        options.control_names,
+        class_helpers,
+    );
     emit_web(source, theme, &mut parsed, options)
 }
 
@@ -152,16 +162,21 @@ pub(super) fn parse_web(
         &[hozo_parser::StylexExternalBinding],
     )>,
     compat: hozo_parser::ReactNativeCompat,
+    control_names: Option<&hozo_parser::ControlNameTable>,
     class_helpers: &[hozo_parser::ClassHelper],
 ) -> hozo_parser::ParseOutput {
-    hozo_parser::parse_tsx_for_web_with_helpers(
+    let mut parsed = hozo_parser::parse_tsx_for_web_with_helpers(
         source,
         sources,
         stylex.map(|(registry, _)| registry),
         stylex.map_or(&[][..], |(_, bindings)| bindings),
         compat,
         class_helpers,
-    )
+    );
+    if let Some(table) = control_names {
+        hozo_parser::apply_control_names(&mut parsed, table, hozo_parser::ControlPlatform::Web);
+    }
+    parsed
 }
 
 pub(super) fn emit_web(

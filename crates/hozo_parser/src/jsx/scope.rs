@@ -19,6 +19,8 @@ pub(crate) struct Scope<'r, 'a> {
     pub constants: &'r crate::rest::ConstantStrings,
     /// `nativeID` attributes nothing in the file labels (#2848).
     pub unlabelled_ids: &'r crate::label_targets::UnlabelledIds,
+    /// The render-prop argument each element is drawn under (#2852).
+    pub control_arguments: &'r crate::control_arguments::ControlArguments,
     pub helper_import_refs: &'r crate::rest::ImportReferences,
     /// Functions the project declares join classes as `clsx` does (#964).
     pub class_helpers: &'r [dynamic_class::ClassHelper],

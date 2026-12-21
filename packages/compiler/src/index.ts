@@ -302,6 +302,20 @@ export interface ClassHelper {
 }
 
 /** One package's text forwarding: the specifier callers import from, and its components. */
+/** One package's control names, as its manifest lists them (#2852). */
+export interface ControlNamesModule {
+  /** The specifier a caller imports the components from. */
+  module: string
+  components: ControlNamesComponent[]
+}
+
+/** The props of a render prop's argument that name the control it draws. */
+export interface ControlNamesComponent {
+  name: string
+  web?: string[] | null
+  native?: string[] | null
+}
+
 export interface TextForwardingModule {
   module: string
   components: TextForwardingComponent[]
@@ -540,6 +554,7 @@ interface NativeCompiler {
   unfoldJsxCalls(source: string): UnfoldedModule | undefined
   setStylexModules(modules: StylexModuleSource[]): void
   setTextForwarding(modules: TextForwardingModule[]): void
+  setControlNames(modules: ControlNamesModule[]): void
   /** Replace the project's own class-joining functions (#964); see `./project.ts`. */
   setClassHelpers(helpers: ClassHelper[]): void
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
@@ -1033,6 +1048,13 @@ export interface Compiler {
    * CSS inheritance already carries text styles down.
    */
   setTextForwarding(modules: TextForwardingModule[]): void
+  /**
+   * Replace which props of a dependency's render-prop argument name the
+   * control it draws, from the packages' manifests (#2852). A text field
+   * drawn under one is then reported as unnamed only when the function
+   * leaves those props off it, with advice to pass the argument on.
+   */
+  setControlNames(modules: ControlNamesModule[]): void
   /** Replace the project's own class-joining functions (#964); see `./project.ts`. */
   setClassHelpers(helpers: ClassHelper[]): void
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
@@ -1115,6 +1137,7 @@ export function createCompiler(
     unfoldJsxCalls: (source) => inner.unfoldJsxCalls(source) ?? undefined,
     setStylexModules: (modules) => inner.setStylexModules(modules),
     setTextForwarding: (modules) => inner.setTextForwarding(modules),
+    setControlNames: (modules) => inner.setControlNames(modules),
     setClassHelpers: (helpers) => inner.setClassHelpers(helpers),
     compileCanvasPaints: (source, native) => inner.compileCanvasPaints(source, native),
     sources: allowed,

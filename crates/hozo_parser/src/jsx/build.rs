@@ -313,6 +313,10 @@ pub(super) fn build_node(
         &class_name_fallback,
         expression_container,
     );
+    // Only a text field is diagnosed by what names it under a render prop.
+    if primitive == Primitive::TextInput {
+        props.control = scope.control_arguments.get(&el.span.start).cloned();
+    }
     validate_semantic_children(primitive, &children, diagnostics);
     validate_focusable_disabled(&props, to_span(el.span()), diagnostics);
     validate_flex_direction(primitive, &style, to_span(el.span()), diagnostics);

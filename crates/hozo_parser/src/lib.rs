@@ -16,6 +16,7 @@ pub use contrast::audit_static_text_contrast;
 mod canvas;
 mod class_helpers;
 mod class_literals;
+mod control_arguments;
 mod control_names;
 mod dynamic_class;
 mod function_value;
@@ -74,6 +75,7 @@ pub use jsx::is_primitive_name;
 pub fn jsx_attribute_string(raw: &str) -> String {
     jsx::decode_jsx_entities(raw)
 }
+pub use control_arguments::{apply_control_names, ControlNameTable, ControlPlatform};
 pub use control_names::{summarize_control_names, NamedControl};
 pub use owner_slots::{
     inspect_owner_class_slots, OwnerSlotBinding, OwnerSlotInspection, OwnerSlotSite,
@@ -526,9 +528,11 @@ fn parse(
         &bindings_facts.constants,
     );
     let unlabelled_ids = label_targets::analyze(&ret.program);
+    let control_arguments = control_arguments::analyze(&ret.program);
     let scope = jsx::Scope {
         rest_exclusions: &bindings_facts.rest,
         unlabelled_ids: &unlabelled_ids,
+        control_arguments: &control_arguments,
         constants: &bindings_facts.constants,
         helper_import_refs: &bindings_facts.imports,
         module_record: &ret.module_record,

@@ -14,7 +14,7 @@ use super::native_options::NativeCompileOptions;
 use super::stylex::{external_bindings, StylexExternalBinding, StylexModuleSource};
 use super::tailwind_order;
 use super::tailwind_order::TailwindOrderInspection;
-use super::text_forwarding::TextForwardingModule;
+use super::text_forwarding::{ControlNamesModule, TextForwardingModule};
 use super::theme::{to_theme, JsTheme};
 use super::web::{lower_web, CompiledComponent, TailwindPlanOptions, WebModuleOptions};
 
@@ -57,6 +57,9 @@ pub struct Compiler {
     /// What components from a project's dependencies hand down as text
     /// styles, from their packages' manifests (#950).
     pub(crate) text_forwarding: hozo_parser::ForwardingTable,
+    /// Which props of a dependency's render-prop argument name the control
+    /// it draws, from the packages' manifests (#2852).
+    pub(crate) control_names: hozo_parser::ControlNameTable,
     /// Functions the project's callers import that join classes as `clsx`
     /// does, declared or found (#964).
     pub(crate) class_helpers: Vec<hozo_parser::ClassHelper>,
@@ -73,6 +76,7 @@ impl Compiler {
             sources,
             stylex: Default::default(),
             text_forwarding: Default::default(),
+            control_names: Default::default(),
             class_helpers: Vec::new(),
             tailwind_order: None,
         }
@@ -135,6 +139,7 @@ impl Compiler {
                     capture: tailwind_plan.unwrap_or(false),
                     ..Default::default()
                 },
+                control_names: Some(&self.control_names),
             },
             &self.class_helpers,
         )
@@ -170,6 +175,7 @@ impl Compiler {
             self.sources.as_deref(),
             Some((&self.stylex, &bindings)),
             &self.text_forwarding,
+            Some(&self.control_names),
             &self.class_helpers,
             TailwindPlanOptions {
                 context: self.tailwind_order.as_deref(),
@@ -215,6 +221,7 @@ impl Compiler {
                     capture: options.tailwind_plan.unwrap_or(false),
                     ..Default::default()
                 },
+                control_names: Some(&self.control_names),
             },
             &self.text_forwarding,
             &self.class_helpers,
@@ -233,6 +240,7 @@ impl Compiler {
             Some((&self.stylex, &bindings)),
             None,
             &self.text_forwarding,
+            Some(&self.control_names),
             &self.class_helpers,
         );
         component_class_lists(&source, &parsed)
@@ -291,6 +299,24 @@ impl Compiler {
             }
         }
         self.text_forwarding = table;
+    }
+
+    /// Replaces what names the control under a dependency's render prop
+    /// (#2852), from its packages' manifests.
+    #[napi]
+    pub fn set_control_names(&mut self, modules: Vec<ControlNamesModule>) {
+        let mut table = hozo_parser::ControlNameTable::default();
+        for module in modules {
+            for component in module.components {
+                table.insert(
+                    &module.module,
+                    &component.name,
+                    component.web,
+                    component.native,
+                );
+            }
+        }
+        self.control_names = table;
     }
 
     #[napi]
