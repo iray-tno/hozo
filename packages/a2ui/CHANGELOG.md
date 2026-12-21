@@ -1,5 +1,14 @@
 # @hozo/a2ui
 
+## 0.10.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @hozo/charts@0.10.1
+  - @hozo/core@0.10.1
+  - @hozo/ui@0.10.1
+
 ## 0.10.0
 
 ### Patch Changes
