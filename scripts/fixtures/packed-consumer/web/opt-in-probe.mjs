@@ -86,7 +86,10 @@ assert.match(frame, /title="Product details"/)
 
 const schemaDoc = exportCatalogJsonSchema(hozoUiSchemaCatalog)
 assert.equal(schemaDoc.catalogId, HOZO_A2UI_CATALOG_ID)
-assert.equal(Object.keys(schemaDoc.components).length, 19)
+// Count from the catalog itself: a number written here went stale when #2838
+// added four components, and the check is that the export covers every entry.
+assert.ok(hozoUiSchemaCatalog.components.size > 0)
+assert.equal(Object.keys(schemaDoc.components).length, hozoUiSchemaCatalog.components.size)
 for (const schema of Object.values(schemaDoc.components)) {
   assert.equal(schema.additionalProperties, false)
   assert.equal(schema.properties.className, undefined)
