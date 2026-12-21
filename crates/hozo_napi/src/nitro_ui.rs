@@ -1,4 +1,4 @@
-//! Experimental N-API binding for the NitroUI (`nitro-ui-renderer@0.4.0`) spike (#2532).
+//! Experimental N-API binding for the NitroUI (`nitro-ui-renderer@0.7.0`) spike (#2532).
 
 use hozo_ir::{Theme, Utf16Offsets};
 use hozo_native::nitro_ui::{NitroAccessibility, NitroUiOptions};
@@ -25,7 +25,7 @@ pub struct NitroUiCompileOptions {
     pub accessibility: Option<String>,
 }
 
-/// Experimental `hozo_ir` -> `nitro-ui-renderer@0.4.0` lowering (#2532, #2611).
+/// Experimental `hozo_ir` -> `nitro-ui-renderer@0.7.0` lowering (#2532, #2611).
 #[napi]
 pub fn compile_nitro_ui(
     source: String,

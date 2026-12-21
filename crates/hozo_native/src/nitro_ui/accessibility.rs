@@ -1,6 +1,6 @@
 //! Accessibility props, lowered to the API proposed upstream for NitroUI.
 //!
-//! `nitro-ui-renderer@0.4.0` has none. They are under review as a stack of
+//! `nitro-ui-renderer@0.7.0` has none. They are under review as a stack of
 //! pull requests on margelo/nitro-ui#838 (#861 to #877, pinned here at
 //! `1325fbf3`). Those use web names -- `role`, `aria-label`, `aria-checked` --
 //! which is the vocabulary `hozo_ir` already keeps, so most of this is a
@@ -114,7 +114,7 @@ pub(super) fn report_dropped_accessibility(node: &Node, attrs: &[String], state:
     state.push_a11y_gap(
         node.span,
         format!(
-            "nitro-ui-renderer@0.4.0 has no accessibility props, so {list} is not passed and assistive technology does not get it. Set `accessibility: 'proposed'` to emit the API proposed on margelo/nitro-ui#838."
+            "nitro-ui-renderer@0.7.0 has no accessibility props, so {list} is not passed and assistive technology does not get it. Set `accessibility: 'proposed'` to emit the API proposed on margelo/nitro-ui#838."
         ),
     );
 }

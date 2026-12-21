@@ -1,7 +1,7 @@
 # @hozo/nitro-ui
 
 > **Experimental.** Output is not usable by screen-reader users yet:
-> `nitro-ui-renderer@0.4.0` has no accessibility props, so this plugin emits
+> `nitro-ui-renderer@0.7.0` has no accessibility props, so this plugin emits
 > none. It warns on every element that loses some. The API proposed upstream
 > (margelo/nitro-ui#838) can be emitted with `accessibility: 'proposed'`, for
 > trying it on a build of that proposal.

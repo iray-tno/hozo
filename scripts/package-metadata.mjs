@@ -513,7 +513,7 @@ const PACKAGES = {
     // `app.json`. No peer on NitroUI itself: the plugin only emits imports of
     // `nitro-ui-renderer`, which the app already has.
     description:
-      'Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.4.0). Emits no accessibility props yet.',
+      'Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.7.0). Emits no accessibility props yet.',
     exports: { '.': './dist/index.js' },
     keywords: ['nitro-ui', 'rolldown', 'rolldown-plugin', 'react', 'compiler'],
     initial: {

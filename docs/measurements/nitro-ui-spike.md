@@ -28,7 +28,30 @@ The first run on a real NitroUI app, not the mock host.
 
 **NitroUI problems found, not hozo's:**
 - **Shadows and dev reload.** In a Debug build, the dev reload animation draws the old screen into a software canvas. NitroUI's shadow code throws on a software canvas (`Android shadows require a hardware-accelerated Canvas`). So a reload away from any screen with `boxShadow` crashes, or leaves the old bundle on screen. A cold start draws the same shadows correctly.
-- **TextInput in dark mode.** The text stays black in dark mode. margelo/nitro-ui#1179 fixed it in `0.6.0` (merged 2026-12-10). This lowering still targets `0.4.0`, so the fix has not been seen here.
+- **TextInput in dark mode.** The text stays black in dark mode. margelo/nitro-ui#1179 fixed it in `0.6.0` (merged 2026-12-10). The lowering targets `0.7.0` since #2619, but no device has run it since, so the fix has not been seen here.
+
+## Update: `0.7.0` (2026-12-21, #2619)
+
+The contract and the lowering now target `nitro-ui-renderer@0.7.0` and `nitro-ui-bundler@0.7.0`. Here is what changed between `v0.4.0` and `v0.7.0` in what the lowering uses: the renderer's `src/types`, `src/components` and `src/specs`, and the bundler's `plugins.ts`.
+
+- **`scaleZ` is gone** from the transform style props. `scale-z-*` is now refused with a diagnostic, not emitted. A flat view shows no z scale without perspective, but the author asked for one. A uniform `scale-*` still lowers to `scale`.
+- **A plugin's context gained `target`** (`'app' | 'widget'`). The plugin reads none of the context, so only its type changed.
+- **Used by nothing here yet:** an `Image` can show a system symbol (`{ sfSymbol }` / `{ materialSymbol }`), and gestures gained `shouldRecognizeSimultaneouslyWith` and related settings. A `ScrollView` exposes its `panGestureRecognizer`. `TextInput` no longer needs a root made by `renderRoot()`, and `Fonts` gained `hasFont`, `expectFont` and `rejectFont`.
+- `LayoutStyleProps` and the other files under `src/types` are unchanged.
+
+The catalog measurement was run again, against the lowering on `main` before this change and after it:
+
+| | `main` (0.4.0) | 0.7.0 |
+| --- | ---: | ---: |
+| Standalone covered | `4,610` | `4,589` |
+| Total covered (with composed context) | `6,679` | `6,658` |
+| Refused (standalone) | `18,676` | `18,697` |
+| Silent drops | `0` | `0` |
+| `tsc` against the contract | all accepted | `6,658 / 6,658` accepted |
+
+The 21 entries that moved are the `scale-z-*` classes. The section 1 table below is still the 0.3.0 run. Its standalone count was already 8 lower than `main`'s, because it lists the deliberate no-ops separately.
+
+**Not checked:** no emulator has run 0.7.0. That covers the `TextInput` dark-mode fix (#1179) and the `ScrollViewContent` and `Image` workarounds above. Accessibility is still missing from 0.7.0: margelo/nitro-ui#838 is open, so the default stays `accessibility: 'off'` and the verdict stays WAIT.
 
 ## Update: `0.4.0` (2026-12-06, #2586)
 
