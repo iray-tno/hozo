@@ -32,7 +32,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export async function sourcePackageChannels(
   dir,
   entry,
-  { packageName, nativeEntry, compiledByConsumer = true } = {},
+  {
+    packageName,
+    nativeEntry,
+    compiledByConsumer = true,
+    // A dependency's `controlNames`. An unpacked tarball has no
+    // node_modules, so a caller reproducing one supplies its own.
+    dependency = (specifier) => dependencyControlNames(dir, specifier),
+  } = {},
 ) {
   const files = globSync('src/**/*.{ts,tsx}', { cwd: dir })
     .filter((file) => !/\.(?:test|spec|stories|bench)\.[^.]+$|\.d\.ts$/.test(file))
@@ -57,7 +64,7 @@ export async function sourcePackageChannels(
     controlNames: buildControlNames({
       entry: path.resolve(dir, entry),
       nativeEntry: nativeEntry ? path.resolve(dir, nativeEntry) : undefined,
-      dependency: (specifier) => dependencyControlNames(dir, specifier),
+      dependency,
     }),
     sources: files.map((file) => ({
       file: file.replaceAll('\\', '/'),
