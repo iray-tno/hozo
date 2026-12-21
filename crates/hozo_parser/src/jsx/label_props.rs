@@ -2,7 +2,7 @@
 //! an image's source, default source and `alt`.
 
 use hozo_ir::{Diagnostic, Primitive, PropSet, SourceSpan};
-use oxc_ast::ast::{JSXAttribute, JSXAttributeValue};
+use oxc_ast::ast::{JSXAttribute, JSXAttributeValue, JSXExpression};
 use oxc_span::GetSpan;
 
 use super::props::{capture_prop_expr, passthrough_prop};
@@ -40,12 +40,21 @@ pub(super) fn capture(
     consumed: &mut Vec<SourceSpan>,
 ) {
     match name {
-        "accessibilityLabel" | "aria-label" => match &attr.value {
+        "accessibilityLabel" | "aria-label" | "alt" => match &attr.value {
             Some(JSXAttributeValue::ExpressionContainer(container)) => {
                 props.accessibility_label = Some(to_expr_ref(container.expression.span()));
+                props.accessibility_label_blank = name != "alt"
+                    && matches!(
+                        &container.expression,
+                        JSXExpression::StringLiteral(s) if s.value.as_str().trim().is_empty()
+                    );
             }
             Some(JSXAttributeValue::StringLiteral(literal)) => {
                 props.accessibility_label = Some(to_expr_ref(literal.span));
+                props.accessibility_label_blank = name != "alt"
+                    && super::decode_jsx_entities(literal.value.as_str())
+                        .trim()
+                        .is_empty();
             }
             _ => props
                 .passthrough
@@ -81,17 +90,6 @@ pub(super) fn capture(
             diagnostics,
             consumed,
         ),
-        "alt" => match &attr.value {
-            Some(JSXAttributeValue::ExpressionContainer(container)) => {
-                props.accessibility_label = Some(to_expr_ref(container.expression.span()));
-            }
-            Some(JSXAttributeValue::StringLiteral(literal)) => {
-                props.accessibility_label = Some(to_expr_ref(literal.span));
-            }
-            _ => props
-                .passthrough
-                .push(passthrough_prop(attr, scope, diagnostics, consumed)),
-        },
         _ => unreachable!("only names `reads` accepted"),
     }
 }

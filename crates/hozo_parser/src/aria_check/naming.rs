@@ -77,7 +77,7 @@ pub(super) fn check_pattern_named(node: &Node, diagnostics: &mut Vec<Diagnostic>
         }
         _ => return,
     };
-    if node.props.has_accessible_name() != Some(false) {
+    if !node.props.missing_required_name() {
         return;
     }
     diagnostics.push(Diagnostic {
