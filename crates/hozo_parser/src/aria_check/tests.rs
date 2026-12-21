@@ -191,3 +191,35 @@ fn a_required_state_written_as_a_literal_key_counts_as_supplied() {
         vec![DiagnosticCode::AriaIncompletePattern],
     );
 }
+
+#[test]
+fn direct_states_use_the_same_role_check_as_accessibility_state() {
+    for element in [
+        r#"<Button aria-selected="true" onPress={go}>Save</Button>"#,
+        r#"<Pressable role="button" aria-checked={false} onPress={go}>Save</Pressable>"#,
+    ] {
+        assert_eq!(codes(element), vec![DiagnosticCode::AriaPropNotAllowed]);
+    }
+    for element in [
+        r#"<Button aria-expanded={true} onPress={go}>Save</Button>"#,
+        r#"<Pressable role="checkbox" aria-checked="false" onPress={go}>Save</Pressable>"#,
+        r#"<Button role={role} aria-selected="true" onPress={go}>Save</Button>"#,
+        r#"<Button aria-selected={undefined} onPress={go}>Save</Button>"#,
+        r#"<Button aria-selected="true" {...props} onPress={go}>Save</Button>"#,
+    ] {
+        assert!(codes(element).is_empty(), "{element}: {:?}", codes(element));
+    }
+}
+
+#[test]
+fn the_same_state_in_both_spellings_is_named_once() {
+    let source = r#"import { Button } from '@hozo/core'
+        const el = <Button onPress={go} aria-selected="true" accessibilityState={{ selected: s }}>Save</Button>"#;
+    let parsed = crate::parse_tsx(source);
+    let [diagnostic] = parsed.diagnostics.as_slice() else {
+        panic!("expected a single diagnostic");
+    };
+    assert_eq!(diagnostic.code, DiagnosticCode::AriaPropNotAllowed);
+    assert!(diagnostic.message.contains("role=\"button\""));
+    assert_eq!(diagnostic.message.matches("aria-selected").count(), 1);
+}
