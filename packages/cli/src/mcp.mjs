@@ -128,6 +128,45 @@ const capture = () => {
   }
 }
 
+const READ_ONLY_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+}
+
+/**
+ * Validates `arguments` against a tool's `inputSchema` before constructing CLI
+ * argv, returning an error message string when invalid or `null` when valid.
+ */
+export function validateToolArgs(tool, rawArgs) {
+  const args = rawArgs === undefined ? {} : rawArgs
+  if (args === null || typeof args !== 'object' || Array.isArray(args)) {
+    return 'Tool arguments must be a JSON object'
+  }
+  const { properties = {}, required = [] } = tool.inputSchema
+  for (const key of required) {
+    if (args[key] === undefined) return `Missing required argument: ${key}`
+  }
+  for (const [key, value] of Object.entries(args)) {
+    if (value === undefined) continue
+    const spec = properties[key]
+    if (!spec) return `Unknown argument: ${key}`
+    if (spec.type === 'string') {
+      if (typeof value !== 'string') return `Argument "${key}" must be a string`
+      if (spec.enum && !spec.enum.includes(value)) {
+        return `Argument "${key}" must be one of: ${spec.enum.join(', ')}`
+      }
+      if (value.startsWith('-')) {
+        return `Argument "${key}" must not start with "-"`
+      }
+    } else if (spec.type === 'boolean' && typeof value !== 'boolean') {
+      return `Argument "${key}" must be a boolean`
+    }
+  }
+  return null
+}
+
 /**
  * Run one tool through the CLI's own router and return an MCP tool result.
  * Exit 2 (the command could not run) is a tool error; exit 1 (findings) is
@@ -136,6 +175,8 @@ const capture = () => {
 export async function callTool(name, args, runCli) {
   const tool = TOOLS.find((candidate) => candidate.name === name)
   if (!tool) return null
+  const invalid = validateToolArgs(tool, args)
+  if (invalid) return { invalidParams: invalid }
   const stdout = capture()
   const stderr = capture()
   const exit = await runCli([...tool.argv(args ?? {}), '--format', 'json'], { stdout, stderr })
@@ -184,11 +225,14 @@ export async function handle(message, runCli) {
           name,
           description,
           inputSchema,
+          annotations: READ_ONLY_ANNOTATIONS,
         })),
       })
     case 'tools/call': {
       const result = await callTool(params?.name, params?.arguments, runCli)
-      return result ? reply(result) : error(-32602, `Unknown tool: ${params?.name}`)
+      if (!result) return error(-32602, `Unknown tool: ${params?.name}`)
+      if ('invalidParams' in result) return error(-32602, result.invalidParams)
+      return reply(result)
     }
     default:
       // Notifications (`notifications/initialized`, cancellations) need no
