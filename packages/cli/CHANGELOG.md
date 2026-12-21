@@ -1,5 +1,16 @@
 # @hozo/cli
 
+## 0.10.1
+
+### Patch Changes
+
+- [#2831](https://github.com/iray-tno/hozo/pull/2831) [`0d94f05`](https://github.com/iray-tno/hozo/commit/0d94f0565965c472edbce4d34727a204ca085e35) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `hozo mcp`, a Model Context Protocol server over stdio for clients that cannot run `hozo` from a shell. Its tools are `hozo_show`, `hozo_explain`, `hozo_square` and `hozo_spec`, and each returns the same JSON report as the command with `--format json`. Commands that write files are not exposed.
+- Updated dependencies [[`f0bcd09`](https://github.com/iray-tno/hozo/commit/f0bcd09f5c56b3be8d0cb5ae3fd221ac5e87d5be)]:
+  - @hozo/compiler@0.10.1
+  - @hozo/migration-audit@0.10.1
+  - @hozo/navigation@0.10.1
+  - @hozo/tailwind@0.10.1
+
 ## 0.10.0
 
 ### Patch Changes

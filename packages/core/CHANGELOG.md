@@ -1,5 +1,17 @@
 # @hozo/core
 
+## 0.10.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @hozo/behaviors@0.10.1
+  - @hozo/engine@0.10.1
+  - @hozo/patterns@0.10.1
+  - @hozo/primitives@0.10.1
+  - @hozo/semantics@0.10.1
+  - @hozo/typography@0.10.1
+
 ## 0.10.0
 
 ### Patch Changes

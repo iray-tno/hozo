@@ -1,5 +1,11 @@
 # @hozo/compiler
 
+## 0.10.1
+
+### Patch Changes
+
+- [#2835](https://github.com/iray-tno/hozo/pull/2835) [`f0bcd09`](https://github.com/iray-tno/hozo/commit/f0bcd09f5c56b3be8d0cb5ae3fd221ac5e87d5be) Thanks [@iray-tno](https://github.com/iray-tno)! - The experimental NitroUI target now follows `nitro-ui-renderer@0.7.0`. That release removed `scaleZ`, so `scale-z-*` is reported with a diagnostic instead of emitted. The bundler plugin's context type also accepts the `target` that 0.7.0 passes.
+
 ## 0.10.0
 
 ### Minor Changes
