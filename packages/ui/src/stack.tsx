@@ -21,6 +21,8 @@ export interface HozoStackProps {
   gap?: HozoStackGap
   /** Cross-axis alignment, which is the one that is wanted often enough. */
   align?: 'start' | 'center' | 'end' | 'stretch'
+  /** Allow items to wrap onto multiple lines when a row exceeds its container. */
+  wrap?: boolean
   className?: string
 }
 
@@ -29,6 +31,7 @@ export function HozoStack({
   direction = 'column',
   gap = 'normal',
   align = 'stretch',
+  wrap = false,
   className,
 }: HozoStackProps) {
   // Keep these finite choices at the class boundary: a local joining
@@ -37,6 +40,7 @@ export function HozoStack({
     <View
       className={cx(
         direction === 'row' ? 'flex flex-row' : 'flex flex-col',
+        wrap ? 'flex-wrap' : 'flex-nowrap',
         gap === 'none' ? 'gap-0' : gap === 'tight' ? 'gap-2' : gap === 'loose' ? 'gap-6' : 'gap-4',
         align === 'center'
           ? 'items-center'

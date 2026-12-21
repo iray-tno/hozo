@@ -19,6 +19,7 @@ export const StackSchema = z
     direction: z.enum(HOZO_UI_SPEC_ENUMS.Stack.direction).optional(),
     gap: z.enum(HOZO_UI_SPEC_ENUMS.Stack.gap).optional(),
     align: z.enum(HOZO_UI_SPEC_ENUMS.Stack.align).optional(),
+    wrap: z.boolean().optional(),
     children: ChildListSchema,
   })
   .strict()
@@ -261,7 +262,8 @@ export const hozoUiSchemaCatalog = {
       'Stack',
       {
         name: 'Stack',
-        description: 'Vertical or horizontal flex container with bounded design-system gaps.',
+        description:
+          'Vertical or horizontal flex container with bounded design-system gaps. Rows (`direction: "row"`) wrap by default (`wrap: true`) so titles, badges, and actions fit narrow cards and mobile screens.',
         schema: StackSchema,
       },
     ],

@@ -53,7 +53,7 @@ Skeleton
 Slider: accessibilityLabel?: string; value?: number; min?: number; max?: number; onValueChange?: (value: number) => void; disabled?: boolean; step?: number; defaultValue?: number; orientation?: "horizontal" | "vertical"; bigStep?: number; onValueCommit?: (value: number) => void; onValueCancel?: () => void; valueText?: (value: number) => string
 Spinner: size?: "lg" | "md" | "sm"; accessibilityLabel?: string; decorative?: boolean
 Splitter: label: string; controls: string; min: number; max: number; side?: "bottom" | "end" | "start" | "top"; orientation?: "horizontal" | "vertical"; size?: number; defaultSize?: number; onSizeChange?: (size: number) => void; onSizeCommit?: (size: number) => void; onSizeCancel?: () => void; step?: number; bigStep?: number; largeStep?: number; collapsible?: boolean; collapsedSize?: number; collapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; valueText?: (size: number) => string
-Stack: children?: ReactNode; direction?: "column" | "row"; gap?: "loose" | "none" | "normal" | "tight"; align?: "center" | "end" | "start" | "stretch"
+Stack: children?: ReactNode; direction?: "column" | "row"; gap?: "loose" | "none" | "normal" | "tight"; align?: "center" | "end" | "start" | "stretch"; wrap?: boolean
 Stepper: steps: readonly Step[]; activeStep: number; onStepPress?: (index: number) => void; accessibilityLabel?: string
 Switch: accessibilityLabel?: string; children?: ReactNode; disabled?: boolean; checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (checked: boolean) => void
 Table: children?: ReactNode

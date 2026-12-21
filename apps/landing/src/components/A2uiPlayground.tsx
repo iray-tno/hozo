@@ -1105,7 +1105,10 @@ export function A2uiPlayground() {
 
       <Text className="text-sm text-hozo-text-muted">{activePreset.summary}</Text>
 
-      <View className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+      {/* Starlight's article column is 45rem wide; two side-by-side panes leave
+          the inner surface card ~240px wide, crowding titles, badges, and action
+          bars. Stack the live surface above the inspector so both have room. */}
+      <View className="grid min-w-0 grid-cols-1 gap-4">
         <View className="flex min-w-0 flex-col gap-3 rounded-hozo-surface border border-hozo-border bg-hozo-surface-sunken p-4">
           <View className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-2">
             <View className="flex min-w-0 max-w-full shrink flex-row flex-wrap items-center gap-2">

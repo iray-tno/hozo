@@ -86,6 +86,35 @@ try {
   })
   assert.ok(overflow <= 1, `A2UI playground overflowed horizontally by ${overflow}px`)
 
+  // Verify no descendant inside the rendered surface card protrudes past the
+  // card border at desktop width (where badges or button rows in horizontal
+  // Stacks would otherwise spill out into the outer panel).
+  const checkStageCardOverflow = async (label) => {
+    const worst = await page.evaluate(() => {
+      const card = document.querySelector('[data-a2ui-stage]')?.firstElementChild
+      if (!card) return null
+      const cardRect = card.getBoundingClientRect()
+      let maxOverflow = 0
+      let culprit = ''
+      for (const el of card.querySelectorAll('*')) {
+        const rect = el.getBoundingClientRect()
+        if (rect.width === 0 || rect.height === 0) continue
+        const delta = rect.right - cardRect.right
+        if (delta > maxOverflow) {
+          maxOverflow = delta
+          culprit = (el.textContent ?? '').trim().slice(0, 40)
+        }
+      }
+      return { maxOverflow, culprit }
+    })
+    assert.ok(worst, `expected rendered card in [data-a2ui-stage] (${label})`)
+    assert.ok(
+      worst.maxOverflow <= 1,
+      `A2UI surface card overflowed by ${worst.maxOverflow.toFixed(1)}px at ${label} (culprit: "${worst.culprit}")`,
+    )
+  }
+  await checkStageCardOverflow('desktop')
+
   // 1. Approval gate: initially disabled, unlocks via simulated updateDataModel, dispatches action with sendDataModel.
   const approve = stage.getByRole('button', { name: 'Approve release' })
   assert.equal(await approve.isDisabled(), true)
@@ -178,6 +207,9 @@ try {
   // 8. Same rows, four chart views and a list. Change Q1 from 120 to 160: the share
   // becomes 160/640, not 120/600. The editor uses the actual wire data.
   await page.setViewportSize({ width: 320, height: 720 })
+  await playground.getByRole('button', { name: 'Approval gate', exact: true }).click()
+  await stage.getByText('Release 0.7.0 Gate').waitFor()
+  await checkStageCardOverflow('320px Approval gate')
   await playground.getByRole('button', { name: 'Charts', exact: true }).click()
   const schema = JSON.parse(await playground.locator('[data-a2ui-schema]').textContent())
   assert.equal(schema.catalogId, 'urn:hozo:a2ui:ui+charts:v1')
