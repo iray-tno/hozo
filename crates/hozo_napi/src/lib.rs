@@ -74,9 +74,9 @@ pub use stylex::{
     StylexModuleSource, StylexModuleSummary,
 };
 pub use text_forwarding::{
-    summarize_control_names, summarize_text_forwarding, ControlForward, ForwardingComponent,
-    ForwardingProp, ForwardingReexport, ForwardingVariant, NamedControl, TextForwardingModule,
-    TextForwardingSummary,
+    summarize_control_names, summarize_text_forwarding, ControlForward, ControlNamesComponent,
+    ControlNamesModule, ForwardingComponent, ForwardingProp, ForwardingReexport, ForwardingVariant,
+    NamedControl, TextForwardingModule, TextForwardingSummary,
 };
 pub use theme::{
     JsTheme, JsThemeAnimation, JsThemeColor, JsThemeColorValue, JsThemeFontFamily,
@@ -97,6 +97,9 @@ use hozo_ir::StyleProperty;
 
 #[cfg(test)]
 mod native_candidate_tests;
+
+#[cfg(test)]
+mod control_names_tests;
 
 #[cfg(test)]
 mod utf16_tests;

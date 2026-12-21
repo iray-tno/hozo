@@ -89,11 +89,14 @@ pub fn compile_native(source: String) -> Vec<CompiledNativeComponent> {
         None,
         None,
         &Default::default(),
+        None,
         &[],
         TailwindPlanOptions::default(),
     )
 }
 
+// The dependency tables are the Compiler's state, passed as it holds them.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn lower_native(
     source: &str,
     theme: &hozo_ir::Theme,
@@ -103,6 +106,7 @@ pub(super) fn lower_native(
         &[hozo_parser::StylexExternalBinding],
     )>,
     text_forwarding: &hozo_parser::ForwardingTable,
+    control_names: Option<&hozo_parser::ControlNameTable>,
     class_helpers: &[hozo_parser::ClassHelper],
     tailwind: TailwindPlanOptions<'_>,
 ) -> Vec<CompiledNativeComponent> {
@@ -112,6 +116,7 @@ pub(super) fn lower_native(
         stylex,
         None,
         text_forwarding,
+        control_names,
         class_helpers,
     );
     hozo_parser::capture_utility_leading(&mut parsed, theme);
@@ -138,6 +143,8 @@ pub(super) struct NativeModuleOptions<'a> {
     pub(crate) text_reference: bool,
     pub(crate) text_unified: bool,
     pub(crate) tailwind: TailwindPlanOptions<'a>,
+    /// What names the control under a dependency's render prop (#2852).
+    pub(crate) control_names: Option<&'a hozo_parser::ControlNameTable>,
 }
 
 pub(super) fn lower_native_module(
@@ -158,6 +165,7 @@ pub(super) fn lower_native_module(
         stylex,
         options.source_file,
         text_forwarding,
+        options.control_names,
         class_helpers,
     );
     emit_native_module(source, theme, &mut parsed, options)
@@ -172,6 +180,7 @@ pub(super) fn parse_native_module(
     )>,
     source_file: Option<&str>,
     text_forwarding: &hozo_parser::ForwardingTable,
+    control_names: Option<&hozo_parser::ControlNameTable>,
     class_helpers: &[hozo_parser::ClassHelper],
 ) -> hozo_parser::ParseOutput {
     let (registry, bindings) = match stylex {
@@ -187,6 +196,9 @@ pub(super) fn parse_native_module(
         class_helpers,
     );
     hozo_parser::apply_text_forwarding(&mut parsed, text_forwarding);
+    if let Some(table) = control_names {
+        hozo_parser::apply_control_names(&mut parsed, table, hozo_parser::ControlPlatform::Native);
+    }
     parsed
 }
 

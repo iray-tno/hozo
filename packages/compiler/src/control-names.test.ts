@@ -71,3 +71,64 @@ test('the manifest reader bounds control names to published exports', () => {
   assert.throws(() => parseOwnerPackageShadow(manifest({ Field: { web: [] } })))
   assert.throws(() => parseOwnerPackageShadow(manifest({ Field: { ios: ['id'] } })))
 })
+
+test("a dependency's manifest tells the compiler what names a render prop's control", async () => {
+  const { mkdirSync, mkdtempSync, readFileSync, writeFileSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { createCompiler } = await import('./index.ts')
+  const { dependencyControlNames } = await import('./manifest.ts')
+
+  // The manifest @hozo/form publishes, installed where a project finds it.
+  const published = readFileSync(
+    path.join(import.meta.dirname, '../../form/hozo.manifest.json'),
+    'utf8',
+  )
+  const project = mkdtempSync(path.join(tmpdir(), 'hozo-control-names-'))
+  const installed = path.join(project, 'node_modules', '@hozo', 'form')
+  mkdirSync(installed, { recursive: true })
+  writeFileSync(
+    path.join(project, 'package.json'),
+    JSON.stringify({ dependencies: { '@hozo/form': '*' } }),
+  )
+  writeFileSync(
+    path.join(installed, 'package.json'),
+    JSON.stringify({ name: '@hozo/form', hozo: { manifest: 'hozo.manifest.json' } }),
+  )
+  writeFileSync(path.join(installed, 'hozo.manifest.json'), published)
+
+  const { modules, key } = dependencyControlNames(project)
+  assert.notEqual(key, '')
+  const field = modules
+    .find((module) => module.module === '@hozo/form')
+    ?.components.find((component) => component.name === 'Field')
+  assert.deepEqual(field?.web, ['id'])
+
+  const compiler = createCompiler()
+  compiler.setControlNames(modules)
+  const unnamed = (body: string, native: boolean) => {
+    const source = `import { TextInput } from 'react-native'
+import { Field } from '@hozo/form'
+export function Name() {
+  return <Field label="Name">{${body}}</Field>
+}
+`
+    const components = native ? compiler.compileNative(source) : compiler.compile(source)
+    return components
+      .flatMap((component) => component.diagnostics)
+      .filter((d) => d.code === 'A11Y_MISSING_ACCESSIBLE_NAME')
+      .map((d) => d.message)
+  }
+
+  // Wired for both platforms.
+  assert.deepEqual(unnamed('(control) => <TextInput {...control} />', false), [])
+  assert.deepEqual(unnamed('(control) => <TextInput {...control} />', true), [])
+  // The id names it on the Web only.
+  assert.deepEqual(unnamed('(control) => <TextInput nativeID={control.id} />', false), [])
+  const [native] = unnamed('(control) => <TextInput nativeID={control.id} />', true)
+  assert.match(native ?? '', /names its control on Native.*\{\.\.\.control\}/s)
+  // The argument left unused.
+  for (const platform of [false, true]) {
+    const [message] = unnamed('() => <TextInput />', platform)
+    assert.match(message ?? '', /does not use the argument `Field` hands it/)
+  }
+})

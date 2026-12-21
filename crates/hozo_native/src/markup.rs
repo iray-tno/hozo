@@ -379,6 +379,23 @@ fn dialog_attrs(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'static
 }
 
 fn missing_label(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'static str, String)> {
+    // The Web counterpart says why (#2852).
+    if let Some(wiring) = node.props.control.as_ref().map(|control| control.wiring()) {
+        if wiring == hozo_ir::ControlWiring::Wired {
+            return Vec::new();
+        }
+        if node.props.has_accessible_name() == Some(false) {
+            if let Some(message) = wiring.advice("Native") {
+                diagnostics.push(Diagnostic {
+                    code: DiagnosticCode::A11yMissingAccessibleName,
+                    severity: Severity::Warning,
+                    message,
+                    span: node.span,
+                });
+                return Vec::new();
+            }
+        }
+    }
     if node.props.has_accessible_name() == Some(false) {
         diagnostics.push(Diagnostic {
             code: DiagnosticCode::A11yMissingAccessibleName,

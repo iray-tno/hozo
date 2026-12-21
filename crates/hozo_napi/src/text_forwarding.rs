@@ -10,6 +10,21 @@ pub struct TextForwardingModule {
     pub components: Vec<ForwardingComponent>,
 }
 
+/// One package's control names, as its manifest lists them (#2852).
+#[napi(object)]
+pub struct ControlNamesModule {
+    /// The specifier a caller imports the components from.
+    pub module: String,
+    pub components: Vec<ControlNamesComponent>,
+}
+
+#[napi(object)]
+pub struct ControlNamesComponent {
+    pub name: String,
+    pub web: Option<Vec<String>>,
+    pub native: Option<Vec<String>>,
+}
+
 /// Primitive-named bindings a file must not have lowered.
 ///
 /// One implementation of the rule, shared with the backends: the Native
