@@ -51,6 +51,7 @@ pub(super) fn capture(
             // an id break every reference to either, and the check for
             // that needs the value rather than where it was written.
             props.native_id_literal = attribute_literal(&attr.value);
+            props.native_id_unlabelled = scope.unlabelled_ids.contains(&attr.span.start);
             capture_prop_expr(
                 attr,
                 &mut props.native_id,

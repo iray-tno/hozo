@@ -33,6 +33,13 @@ pub struct PropSet {
     /// is invalid besides. The check needs the text; the span says only
     /// where it was written.
     pub native_id_literal: Option<String>,
+    /// The `nativeID` was made in this file -- a literal, or a `useId()`
+    /// local used nowhere else -- and nothing here labels it (#2848).
+    ///
+    /// False when it was passed in, because a label for it may be wherever
+    /// it came from: `@hozo/form`'s `Field` hands its render prop an id
+    /// and renders the `<label for>` itself.
+    pub native_id_unlabelled: bool,
     pub pointer_events: Option<ExprRef>,
     pub accessibility_state: Option<ExprRef>,
     /// The authored invalid attribute, also retained as a passthrough prop.
