@@ -247,6 +247,31 @@ const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
 </ScrollView>
 ```
 
+### Windowed lists
+
+When a vertical list has hundreds or thousands of equal-height rows, pass
+`rowHeight` (and optionally `overscan`, which defaults to `5`):
+
+```tsx
+<SortableList
+  items={rows}
+  rowHeight={44}
+  overscan={5}
+  style={{ height: 400, overflowY: 'auto' }}
+  {...props}
+/>
+```
+
+Only the visible rows, the `overscan` buffer around them and the active lifted
+row stay mounted. Keeping the active row mounted preserves pointer capture,
+keyboard focus and screen-reader actions even after it scrolls hundreds of rows
+past where it started. On React Native, windowed `SortableList` renders its own
+`ScrollView`, so pass the viewport size on `style` or `className` and omit
+`scrollRef`. On the Web, each mounted `<li>` carries `aria-setsize` and
+`aria-posinset` so screen readers still announce the full list length.
+
+Windowing applies to single vertical lists (outside `SortableScope`).
+
 ## Rows that do not move
 
 - **`isDisabled(item)`** pins a row. Its handle is disabled and cannot be
@@ -288,11 +313,9 @@ without sliding.
 
 ## What it does not do yet
 
-The following are not part of `SortableList` yet, and each is a separate
-issue:
-
-- Windowed lists: a row scrolled out of a `FlatList`'s window has no element
-  to measure or to keep focus in.
+- Windowed lists with variable row heights, horizontal/grid layouts, or
+  cross-list `SortableScope` moves: `rowHeight` windows fixed-height vertical
+  single lists.
 
 On React Native, inside a `ScrollView`, a drag that moves very fast from
 the moment the finger lands may be taken by the scroll view instead. The
