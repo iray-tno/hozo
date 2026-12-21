@@ -168,6 +168,18 @@ The package names the file in its `package.json` as `"hozo": { "manifest": "./ho
 - **In memory.** `buildManifest` and `summarizeTextForwarding` (from `@hozo/compiler/manifest` and `@hozo/compiler`) compute the same result without touching the file system.
 - **Versions.** Without `--sources` this command writes version 1, which holds only `textForwarding`, and an app gets no classes from the package. Hozo's own `@hozo/patterns`, `@hozo/form` and `@hozo/ui` ship version 2, which adds the package's exports and owner contracts, `textPublish`, its candidate classes, its class joiners and whether its sources are compiled by the consumer ([RFC 010](../../docs/rfcs/010-one-styling-fact-model.md) §4.1). The compiler reads `textForwarding` from either. A compiler older than version 2 reads nothing from a version 2 manifest, so upgrade it together with those packages.
 - **Candidates (`--sources`).** An app's build reads a package's classes from its manifest, not from its files, and fails if a manifest it needs is missing or broken. `--sources` writes version 2 with the classes the matched files hold as strings -- a class written as a literal on a primitive compiles away and needs none. Tests, stories and `.d.ts` files are left out, and so is `node_modules`. Name the files that are published: built output, or with `--compiled-by-consumer`, source the app's build compiles (Vite then transforms it from `node_modules`). A manifest written this way declares no owner contracts, class joiners or text publication; those need the audit Hozo's own packages go through. At most 512 candidates.
+- **Control names (`--sources`).** A component that draws a label and hands its children function the props that tie a control to it (`<Field label="Name">{(control) => <TextInput {...control} />}</Field>`) is recorded under `controlNames`: per export and platform, the props that name the control. An app's build then knows a field given one of them is named, and reports one that is not. It is read from the source where the source shows it: a `<label htmlFor={id}>` beside `children({ id })`, on Native a `<Text nativeID={labelId}>` beside `children({ accessibilityLabelledBy: labelId })`, or the children passed on to a dependency's component that has an entry. The Native half is read from `.native` files. Where the source does not show it (built output, or a hook that makes the props), say it in `package.json`; an export written there replaces what was read of it:
+
+  ```json
+  "hozo": {
+    "manifest": "./hozo.manifest.json",
+    "controlNames": {
+      "LabeledField": { "web": ["id"], "native": ["accessibilityLabelledBy"] }
+    }
+  }
+  ```
+
+  Any one of the listed props has to be enough to name the control. The names are taken as written and not checked against the package's exports.
 
 The direction behind this, and why a package's facts are shipped rather than cached, is recorded on #656.
 

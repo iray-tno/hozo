@@ -84,3 +84,40 @@ test('the cache key changes with a dependency manifest, and only then', () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test("a field a dependency's render prop draws is checked against its manifest", async (t) => {
+  const { root, upstream, ui } = project('font-semibold')
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const published = JSON.parse(manifest('font-semibold'))
+  writeFileSync(
+    path.join(ui, 'hozo.manifest.json'),
+    JSON.stringify({
+      ...published,
+      version: 2,
+      textPublish: [],
+      compiledByConsumer: false,
+      helpers: [],
+      candidates: [],
+      exports: [
+        { name: 'Button', owners: [] },
+        { name: 'Field', owners: [] },
+      ],
+      owners: null,
+      controlNames: { Field: { native: ['accessibilityLabelledBy'], web: ['id'] } },
+    }),
+  )
+  await withHozo({ projectRoot: root, transformer: { babelTransformerPath: upstream } }, { root })
+  const warn = t.mock.method(console, 'warn', () => {})
+  await transform({
+    src: `import { TextInput } from '@hozo/core'
+import { Field } from 'fake-ui'
+export const Name = () => <Field>{(control) => <TextInput nativeID={control.id} />}</Field>
+`,
+    filename: path.join(root, 'src', 'Name.tsx'),
+    options: { projectRoot: root, platform: 'ios' },
+  })
+  assert.match(
+    warn.mock.calls.map((call) => String(call.arguments[0])).join('\n'),
+    /`Field` names its control on Native through `accessibilityLabelledBy`/,
+  )
+})
