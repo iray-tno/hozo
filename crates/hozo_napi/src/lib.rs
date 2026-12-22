@@ -12,7 +12,9 @@
 use hozo_ir::{Theme, Utf16Offsets};
 use napi_derive::napi;
 use std::sync::Arc;
+mod aria_callers;
 mod owner_slots;
+pub use aria_callers::{aria_context_roots, aria_importer_context, AriaContextRoot};
 mod static_imports;
 mod tailwind_order;
 pub use owner_slots::{

@@ -450,6 +450,7 @@ async function measure(options) {
       stylexContexts: project.stylex.graphs,
       stylexRegistries: project.stylex.registries,
       stylexContextAnalysis: project.stylex.contextFor,
+      ariaContextAnalysis: project.ariaContextAnalysis,
       nativePlatform: options.nativePlatform ?? 'android',
       fontAvailability: project.compilerInputs.fontAvailability,
       targets: platform === 'shared' ? ['web', 'native'] : [platform],

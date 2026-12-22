@@ -40,9 +40,9 @@ use document::{check_duplicate_ids, check_heading_levels};
 use focus::{check_hidden_focusable, check_tab_order};
 use interaction::{check_interactive_nesting, check_press_without_keyboard, interactive_role};
 use naming::{check_name_allowed, check_name_forwarded, check_pattern_named};
+pub(crate) use roles::{aria_role, context_message};
 use roles::{
-    aria_role, check_allowed, check_context, check_owned, check_props, implicit_role,
-    ARIA_STATE_KEYS,
+    check_allowed, check_context, check_owned, check_props, implicit_role, ARIA_STATE_KEYS,
 };
 
 /// Whether `accessibilityState` is the prop that would carry `property`.
@@ -57,14 +57,10 @@ fn is_state_prop(property: &str) -> bool {
         .any(|(aria_name, _)| *aria_name == property)
 }
 
-pub fn check(root: &Node, diagnostics: &mut Vec<Diagnostic>) {
-    walk(root, &[], diagnostics);
+pub fn check(root: &Node, supplied: bool, diagnostics: &mut Vec<Diagnostic>) {
+    walk_inner(root, &[], None, supplied, diagnostics);
     check_heading_levels(root, diagnostics);
     check_duplicate_ids(root, diagnostics);
-}
-
-fn walk(node: &Node, ancestors: &[&str], diagnostics: &mut Vec<Diagnostic>) {
-    walk_inner(node, ancestors, None, diagnostics)
 }
 
 /// `interactive` is the nearest interactive ancestor, once one has been
@@ -73,6 +69,7 @@ fn walk_inner(
     node: &Node,
     ancestors: &[&str],
     interactive: Option<&str>,
+    supplied: bool,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     // Attribute spelling and value types do not depend on a known role.
@@ -81,7 +78,9 @@ fn walk_inner(
     if let Some(name) = own_role {
         if let Some(spec) = aria::role(name) {
             check_props(node, spec, diagnostics);
-            check_context(node, spec, ancestors, diagnostics);
+            if !supplied {
+                check_context(node, spec, ancestors, diagnostics);
+            }
             check_owned(node, spec, diagnostics);
         }
     }
@@ -116,7 +115,7 @@ fn walk_inner(
     let enclosing = interactive_role(node).or(interactive);
     for child in &node.children {
         if let Child::Node(child_node) = child {
-            walk_inner(child_node, &inner, enclosing, diagnostics);
+            walk_inner(child_node, &inner, enclosing, false, diagnostics);
         }
     }
 }

@@ -468,6 +468,24 @@ interface CandidateCacheConstructor {
  * the one to move to when `pack:native` grows up into its CLI.
  */
 interface NativeBinding {
+  ariaContextRoots(
+    source: string,
+    file: string,
+    sources: readonly string[],
+  ): {
+    spanStart: number
+    exported: string
+    role: string
+    message: string
+  }[]
+  ariaImporterContext(
+    source: string,
+    file: string,
+    sources: readonly string[],
+    specifier: string,
+    exported: string,
+    role: string,
+  ): boolean | null
   inspectStaticModuleImports(source: string, sourceFile?: string): StaticModuleImports
   inspectOwnerClassSlots(
     source: string,
@@ -1172,6 +1190,12 @@ export function configShape(source: string, sourceFile?: string): ConfigShape {
 export function reactNativeImports(source: string, sourceFile?: string): ReactNativeImports {
   return loadNative().reactNativeImports(source, sourceFile)
 }
+
+/** Structural evidence for required ancestors in a selected project snapshot. */
+export const ariaContextRoots: NativeBinding['ariaContextRoots'] = (...args) =>
+  loadNative().ariaContextRoots(...args)
+export const ariaImporterContext: NativeBinding['ariaImporterContext'] = (...args) =>
+  loadNative().ariaImporterContext(...args)
 
 /** Structural import metadata only: no Native/Web/StyleX lowering or resolution. */
 export function inspectStaticModuleImports(
