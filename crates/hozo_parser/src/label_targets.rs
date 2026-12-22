@@ -28,7 +28,7 @@ use oxc_semantic::{AstNodes, Scoping, SemanticBuilder};
 use oxc_syntax::symbol::SymbolId;
 
 use crate::aria::{attribute_type, AttributeType};
-use local_ids::LocalIds;
+pub(crate) use local_ids::LocalIds;
 
 pub(crate) fn is_reference(name: &str) -> bool {
     name == "accessibilityLabelledBy"

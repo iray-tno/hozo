@@ -80,7 +80,7 @@ const mutations: Mutation[] = [
 function moduleSource(jsx: string, setup = ''): string {
   return `import { useId } from 'react'
 import { View, Text, TextInput, Pressable, Heading, Button } from '@hozo/core'
-export function C({ go }) {
+export function C({ go, show }) {
   ${setup}
   return (${jsx})
 }`
@@ -120,9 +120,27 @@ export function measureMutations(
   return { counts, failures }
 }
 
+// A single iteration keeps the clean literal IDs unique. Wrapping the
+// whole pair preserves the edit and the relationships inside each arm.
+function wrapped(wrap: (jsx: string) => string) {
+  return mutations.map((mutation) => ({
+    ...mutation,
+    control: `<View>{${wrap(mutation.control)}}</View>`,
+  }))
+}
+
 export function measureA11yMutations() {
+  const logical = wrapped((jsx) => `show && (${jsx})`)
+  const ternary = wrapped((jsx) => `show ? (${jsx}) : null`)
+  const map = wrapped((jsx) => `[0].map(() => (${jsx}))`)
   return {
     a11yMutationsWeb: measureMutations(compile),
     a11yMutationsNative: measureMutations(compileNative),
+    a11yMutationsLogicalWeb: measureMutations(compile, logical),
+    a11yMutationsLogicalNative: measureMutations(compileNative, logical),
+    a11yMutationsTernaryWeb: measureMutations(compile, ternary),
+    a11yMutationsTernaryNative: measureMutations(compileNative, ternary),
+    a11yMutationsMapWeb: measureMutations(compile, map),
+    a11yMutationsMapNative: measureMutations(compileNative, map),
   }
 }

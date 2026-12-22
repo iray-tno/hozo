@@ -572,14 +572,17 @@ fn parse(
     } else {
         Vec::new()
     };
+    let checks = aria_check::Trees {
+        branches: &jsx_bindings.branches,
+        ids: &ids.local,
+    };
     for root in &collector.roots {
         let supplied = callers.iter().any(|r| {
             r.exported.is_none()
                 && r.start == root.node.span.start
                 && Some(r.role) == aria_check::aria_role(&root.node)
         });
-        aria_check::check(&root.node, supplied, &mut collector.diagnostics);
-        ids.local.check(&root.node, &mut collector.diagnostics);
+        checks.check(&root.node, supplied, &mut collector.diagnostics);
     }
     important::diagnose(
         &collector.roots,
@@ -634,10 +637,16 @@ fn parse(
 /// `View`. Oxc has already separated JSX from comments and type syntax.
 #[derive(Default)]
 struct JsxBindingCollector {
+    branches: aria_check::Branches,
     bindings: std::collections::HashSet<String>,
 }
 
 impl<'a> Visit<'a> for JsxBindingCollector {
+    fn visit_jsx_child(&mut self, child: &oxc_ast::ast::JSXChild<'a>) {
+        self.branches.record(child);
+        oxc_ast_visit::walk::walk_jsx_child(self, child);
+    }
+
     fn visit_jsx_element(&mut self, element: &oxc_ast::ast::JSXElement<'a>) {
         match &element.opening_element.name {
             oxc_ast::ast::JSXElementName::IdentifierReference(identifier) => {
