@@ -1,6 +1,6 @@
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
-import { createContext, type ReactNode, useContext, useMemo } from 'react'
+import { createContext, type ReactNode, useContext, useMemo, useRef } from 'react'
 import { Keyboard, type StyleProp, View, type ViewStyle } from 'react-native'
 import { nonControlClassFacts } from './class-facts.native.ts'
 
@@ -37,9 +37,11 @@ export interface HozoFormProps {
 
 interface FormContextValue {
   submit: () => void
+  /** Told of each submission, before `onSubmit`. Returns how to stop. */
+  onSubmitted: (listener: () => void) => () => void
 }
 
-const FormContext = createContext<FormContextValue | null>(null)
+export const FormContext = createContext<FormContextValue | null>(null)
 
 /**
  * The submit the enclosing `Form` owns.
@@ -84,12 +86,20 @@ export function HozoForm({
 }: HozoFormProps) {
   if (hozoFormStyle && className !== undefined)
     throw new Error('Prepared Form styles must consume className')
+  const listeners = useRef(new Set<() => void>())
   const context = useMemo<FormContextValue>(
     () => ({
       submit: () => {
         // First, so that whatever `onSubmit` reveals is not behind the keyboard.
         Keyboard.dismiss()
+        for (const listener of listeners.current) listener()
         onSubmit?.()
+      },
+      onSubmitted: (listener) => {
+        listeners.current.add(listener)
+        return () => {
+          listeners.current.delete(listener)
+        }
       },
     }),
     [onSubmit],

@@ -219,6 +219,12 @@ export {
   type PaginationProps,
 } from './pagination.tsx'
 export {
+  HozoPasswordInput,
+  HozoPasswordInput as PasswordInput,
+  type HozoPasswordInputProps,
+  type HozoPasswordInputProps as PasswordInputProps,
+} from './password-input.tsx'
+export {
   HozoPopover as Popover,
   HozoPopover,
   type HozoPopoverProps as PopoverProps,
@@ -244,6 +250,12 @@ export {
   type HozoRadioOption as RadioOption,
   type HozoRadioOption,
 } from './radio.tsx'
+export {
+  HozoSearchInput,
+  HozoSearchInput as SearchInput,
+  type HozoSearchInputProps,
+  type HozoSearchInputProps as SearchInputProps,
+} from './search-input.tsx'
 export {
   HozoSegmentedControl as SegmentedControl,
   HozoSegmentedControl,
