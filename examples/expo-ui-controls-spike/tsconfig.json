@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "paths": {
+      "react-native": ["./src/contracts/react-native.ts"],
+      "@expo/ui/swift-ui": ["./src/contracts/swift-ui.ts"],
+      "@expo/ui/swift-ui/modifiers": ["./src/contracts/swift-ui-modifiers.ts"],
+      "@expo/ui/jetpack-compose": ["./src/contracts/jetpack-compose.ts"],
+      "@expo/ui/jetpack-compose/modifiers": ["./src/contracts/jetpack-compose-modifiers.ts"]
+    }
+  },
+  "include": ["src"]
+}
