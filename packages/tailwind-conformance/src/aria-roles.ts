@@ -275,11 +275,25 @@ function interactive(
 }
 
 export function compareAriaRole(testCase: AriaRoleCase): AriaRoleResult {
-  const source = `import { View } from '@hozo/core'\nexport function C() { return (${testCase.source}) }\n`
-  const codes = [
-    ...(compile(source)[0]?.diagnostics ?? []),
-    ...(compileNative(source)[0]?.diagnostics ?? []),
-  ].map((diagnostic) => diagnostic.code)
+  const source = `import { View, Pressable } from '@hozo/core'\nexport function C() { return (${testCase.source}) }\n`
+  return scoreAriaRole(testCase, compile(source)[0], compileNative(source)[0])
+}
+
+type RoleComponent = { diagnostics: { code: string }[] }
+
+export function scoreAriaRole(
+  testCase: AriaRoleCase,
+  web: RoleComponent | undefined,
+  native: RoleComponent | undefined,
+): AriaRoleResult {
+  // Each role fixture exports one core component on both platforms. Missing
+  // output invalidates this measurement. A module-only diagnostic elsewhere
+  // in the suite can legitimately have no lowered component.
+  if (!web || !native) {
+    const missing = web ? 'native' : native ? 'web' : 'web and native'
+    throw new Error(`${testCase.family} ${testCase.role}: no component on ${missing}`)
+  }
+  const codes = [...web.diagnostics, ...native.diagnostics].map((diagnostic) => diagnostic.code)
   const distinct = [...new Set(codes)]
   return {
     ...testCase,
