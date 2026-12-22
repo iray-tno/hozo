@@ -91,6 +91,7 @@ every published package with its status.
 To try it without installing anything, open a template in StackBlitz:
 [a sales dashboard](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard)
 with charts and forms,
+[an agent's UI over A2UI](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/a2ui),
 [the Vite guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/vite),
 [the Astro guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/astro),
 [the Next.js guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/next),

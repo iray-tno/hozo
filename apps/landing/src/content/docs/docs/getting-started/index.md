@@ -33,8 +33,9 @@ To try Hozo without installing anything, open a starter in StackBlitz:
 [Astro](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/astro),
 [Next.js](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/next),
 [TanStack Start](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/tanstack-start),
-or [a sales dashboard](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard)
-with charts, a table and forms built from the published packages.
+[a sales dashboard](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard)
+with charts, a table and forms built from the published packages,
+or [an agent's UI over A2UI](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/a2ui).
 To build a smaller one yourself, step by step, follow
 [the tutorial](../tutorial/).
 

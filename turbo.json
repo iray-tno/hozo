@@ -418,6 +418,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/a2ui/src/**",
+        "$TURBO_ROOT$/templates/a2ui/src/agent.ts",
         "$TURBO_ROOT$/packages/ui/src/**",
         "$TURBO_ROOT$/packages/metro/src/**",
         "$TURBO_ROOT$/packages/primitives/src/**",

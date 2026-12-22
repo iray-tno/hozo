@@ -2,8 +2,10 @@
 // A2UI v1.0 (+ v0.9.1) renderer spike (#2251).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import {
   A2uiSurface,
+  consumeA2uiStream,
   createA2uiStore,
   defineA2uiCatalog,
   defineA2uiComponent,
@@ -12,6 +14,7 @@ import {
   setAtPointer,
 } from '@hozo/a2ui'
 import { HOZO_A2UI_CATALOG_ID, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas'
+import { build } from 'esbuild'
 import React, { act } from 'react'
 import { create } from 'react-test-renderer'
 import { z } from 'zod'
@@ -422,4 +425,44 @@ test('exportCatalogJsonSchema emits JSON Schema 2020-12 with bounded semantic en
     'quiet',
   ])
   assert.deepEqual(doc.components.Stack.properties.gap.enum, ['loose', 'none', 'normal', 'tight'])
+})
+
+test("templates/a2ui's agent sends messages the catalog accepts", async () => {
+  // The template installs from npm and is outside the workspace, so nothing
+  // else notices when a catalog change breaks the messages it carries.
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../../../templates/a2ui/src/agent.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'node',
+    nodePaths: [fileURLToPath(new URL('../node_modules', import.meta.url))],
+  })
+  const code = Buffer.from(outputFiles[0].contents).toString('base64')
+  const agent = await import(`data:text/javascript;base64,${code}`)
+
+  const errors = []
+  const actions = []
+  const store = createA2uiStore({
+    catalogs: [probeCatalog],
+    onAction: ({ action }) => actions.push(action),
+    onError: ({ error }) => errors.push(error),
+  })
+  const converse = (action) => consumeA2uiStream(store, agent.askAgent(action), { format: 'jsonl' })
+
+  await converse()
+  assert.deepEqual(store.validateSurface(agent.SURFACE_ID), {})
+  let renderer
+  act(() => {
+    renderer = create(React.createElement(A2uiSurface, { store, surfaceId: agent.SURFACE_ID }))
+  })
+  act(() => renderer.root.findByType('ProbeButton').props.onPress())
+  assert.deepEqual(actions[0].context, { name: 'Aki', seats: '2' })
+
+  await act(() => converse(actions[0]))
+  assert.equal(
+    renderer.root.findByType('ProbeAlert').props.text,
+    'Booked a table for 2, under Aki.',
+  )
+  assert.deepEqual(errors, [])
 })
