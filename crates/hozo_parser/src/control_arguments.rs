@@ -13,7 +13,8 @@ use std::collections::HashMap;
 use hozo_ir::{ControlArgument, ControlReads};
 use oxc_ast::ast::{
     BindingPattern, Expression, FormalParameters, JSXAttributeItem, JSXAttributeName,
-    JSXAttributeValue, JSXChild, JSXElement, JSXElementName, JSXExpression, Program,
+    JSXAttributeValue, JSXChild, JSXElement, JSXElementName, JSXExpression,
+    JSXMemberExpressionObject, Program,
 };
 use oxc_ast::AstKind;
 use oxc_ast_visit::Visit;
@@ -56,16 +57,14 @@ pub fn analyze(program: &Program<'_>) -> ControlArguments {
         let AstKind::JSXElement(element) = node.kind() else {
             continue;
         };
-        // A component, as a bare binding. `Form.Field` would need the
-        // namespace's manifest entry, which nothing publishes yet.
-        let JSXElementName::IdentifierReference(tag) = &element.opening_element.name else {
+        let Some(component) = component_path(&element.opening_element.name) else {
             continue;
         };
         for (span, params) in children_functions(element) {
             sites.push((
                 span,
                 ControlArgument {
-                    component: tag.name.to_string(),
+                    component: component.clone(),
                     reads: reads(params, scoping, nodes),
                     names: None,
                 },
@@ -93,6 +92,35 @@ pub fn analyze(program: &Program<'_>) -> ControlArguments {
         }
     }
     out
+}
+
+/// The component a tag names, as a dotted path from the binding: `Field`,
+/// or `Form.Field` for a namespace import or a compound component's
+/// static. A lowercase tag is a host element, and `this.X` no import.
+fn component_path(name: &JSXElementName<'_>) -> Option<String> {
+    match name {
+        JSXElementName::IdentifierReference(tag) => Some(tag.name.to_string()),
+        JSXElementName::MemberExpression(member) => {
+            let mut path = vec![member.property.name.as_str()];
+            let mut object = &member.object;
+            loop {
+                match object {
+                    JSXMemberExpressionObject::IdentifierReference(root) => {
+                        path.push(root.name.as_str());
+                        break;
+                    }
+                    JSXMemberExpressionObject::MemberExpression(inner) => {
+                        path.push(inner.property.name.as_str());
+                        object = &inner.object;
+                    }
+                    JSXMemberExpressionObject::ThisExpression(_) => return None,
+                }
+            }
+            path.reverse();
+            Some(path.join("."))
+        }
+        _ => None,
+    }
 }
 
 /// `{(control) => ...}` as a child, or `children={(control) => ...}`.
@@ -217,16 +245,28 @@ impl ControlNameTable {
         self.entries.is_empty()
     }
 
+    /// `component` is the tag's dotted path. Its first segment is the import;
+    /// the rest is a member of a namespace (`import * as Form`, so
+    /// `Form.Field` is the package's `Field`) or a static of the imported
+    /// component, which the manifest lists under the dotted name.
     fn names(
         &self,
-        local: &str,
+        component: &str,
         imports: &[crate::ImportBinding],
         platform: ControlPlatform,
     ) -> Option<Vec<String>> {
+        let (local, member) = match component.split_once('.') {
+            Some((local, member)) => (local, Some(member)),
+            None => (component, None),
+        };
         let import = imports.iter().find(|import| import.local == local)?;
-        let (web, native) = self
-            .entries
-            .get(&(import.source.clone(), import.imported.clone()))?;
+        let name = match (import.imported.as_str(), member) {
+            ("*", None) => return None,
+            ("*", Some(member)) => member.to_string(),
+            (imported, None) => imported.to_string(),
+            (imported, Some(member)) => format!("{imported}.{member}"),
+        };
+        let (web, native) = self.entries.get(&(import.source.clone(), name))?;
         match platform {
             ControlPlatform::Web => web.clone(),
             ControlPlatform::Native => native.clone(),
@@ -356,6 +396,41 @@ mod tests {
         )
         .expect("drawn");
         assert_eq!(found.component, "Other");
+    }
+
+    #[test]
+    fn a_member_tag_is_recorded_as_its_path() {
+        let found = argument_of_text_input(
+            "<UI.Form.Field>{(c) => <TextInput nativeID={c.id} />}</UI.Form.Field>",
+        )
+        .expect("drawn");
+        assert_eq!(found.component, "UI.Form.Field");
+    }
+
+    #[test]
+    fn a_member_tag_resolves_through_a_namespace_or_a_static() {
+        let mut table = ControlNameTable::default();
+        table.insert("acme", "Field", Some(vec!["id".into()]), None);
+        table.insert("acme", "Form.Field", Some(vec!["inputId".into()]), None);
+        let import = |imported: &str, local: &str| crate::ImportBinding {
+            source: "acme".into(),
+            imported: imported.into(),
+            local: local.into(),
+        };
+        let web = |component: &str, imports: &[crate::ImportBinding]| {
+            table.names(component, imports, ControlPlatform::Web)
+        };
+        let namespace = [import("*", "A")];
+        assert_eq!(web("A.Field", &namespace), Some(vec!["id".to_string()]));
+        assert_eq!(
+            web("A.Form.Field", &namespace),
+            Some(vec!["inputId".to_string()])
+        );
+        assert_eq!(web("A", &namespace), None);
+        let named = [import("Form", "F")];
+        assert_eq!(web("F.Field", &named), Some(vec!["inputId".to_string()]));
+        assert_eq!(web("F.Other", &named), None);
+        assert_eq!(web("Other.Field", &named), None);
     }
 
     #[test]

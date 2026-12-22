@@ -267,3 +267,82 @@ export const Name = () => <${tag} label="Name">{${body}}</${tag}>
   assert.equal(runManifestCli([pkg], dir, versionOne.io), 2)
   assert.match(versionOne.out.error[0]!, /needs --sources/)
 })
+
+// #2852: `<Acme.Field>` through a namespace import, and `<Form.Field>` for
+// a compound component's static, which the package declares by its path.
+test('control names reach a member tag, through a namespace or a static', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'hozo-manifest-command-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const pkg = path.join(dir, 'node_modules', 'acme-form')
+  mkdirSync(path.join(pkg, 'src'), { recursive: true })
+  writeFileSync(
+    path.join(pkg, 'src', 'index.tsx'),
+    `import { useId } from 'react'
+export function Field({ label, children }) {
+  const id = useId()
+  return <div><label htmlFor={id}>{label}</label>{children({ id })}</div>
+}
+export function Form({ children }) { return <form>{children}</form> }
+Form.Field = Field
+`,
+  )
+  const describe = (controlNames: unknown) =>
+    writeFileSync(
+      path.join(pkg, 'package.json'),
+      JSON.stringify({
+        name: 'acme-form',
+        exports: { '.': './src/index.tsx' },
+        hozo: { manifest: './hozo.manifest.json', controlNames },
+      }),
+    )
+  const args = [pkg, '--sources', 'src/**/*.tsx', '--compiled-by-consumer']
+  describe({ 'Form.Field': { web: ['id'] } })
+  const written = capture()
+  assert.equal(runManifestCli(args, dir, written.io), 0, written.out.error.join('\n'))
+  const manifest = JSON.parse(readFileSync(path.join(pkg, 'hozo.manifest.json'), 'utf8'))
+  assert.deepEqual(manifest.controlNames, {
+    Field: { web: ['id'] },
+    'Form.Field': { web: ['id'] },
+  })
+  // The static belongs to the export `Form`; there is no export `Form.Field`.
+  assert.deepEqual(manifest.exports.map((entry: { name: string }) => entry.name).sort(), [
+    'Field',
+    'Form',
+  ])
+  parseOwnerPackageShadow(JSON.stringify(manifest))
+
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ dependencies: { 'acme-form': '*' } }),
+  )
+  const compiler = createCompiler()
+  compiler.setControlNames(dependencyControlNames(dir).modules)
+  const unnamed = (source: string) =>
+    compiler
+      .compile(source)
+      .flatMap((component) => component.diagnostics)
+      .filter((d) => d.code === 'A11Y_MISSING_ACCESSIBLE_NAME')
+      .map((d) => d.message)
+  for (const [imports, tag] of [
+    ["import * as Acme from 'acme-form'", 'Acme.Field'],
+    ["import { Form } from 'acme-form'", 'Form.Field'],
+    ["import { Form as F } from 'acme-form'", 'F.Field'],
+  ] as const) {
+    const app = (body: string) => `import { TextInput } from 'react-native'
+${imports}
+export const Name = () => <${tag} label="Name">{${body}}</${tag}>
+`
+    assert.deepEqual(unnamed(app('(control) => <TextInput nativeID={control.id} />')), [], tag)
+    assert.match(unnamed(app('() => <TextInput />'))[0] ?? '', /does not use the argument/, tag)
+  }
+
+  for (const [declared, message] of [
+    [{ 'Frm.Field': { web: ['id'] } }, /hozo\.controlNames\.Frm\.Field names no export/],
+    [{ 'Form.': { web: ['id'] } }, /the key "Form\." in hozo\.controlNames must be/],
+  ] as const) {
+    describe(declared)
+    const failed = capture()
+    assert.equal(runManifestCli(args, dir, failed.io), 2)
+    assert.match(failed.out.error[0]!, message)
+  }
+})

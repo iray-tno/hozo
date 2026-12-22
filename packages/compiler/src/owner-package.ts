@@ -109,7 +109,10 @@ function controlNames(input: unknown, exported: Set<string>): ControlNames {
   if (entries.length > 128) fail('list budget')
   return Object.fromEntries(
     entries.map(([key, value]) => {
-      if (!exported.has(name(key))) fail('control name export')
+      // An export, or a compound component's static of one: `Form.Field`.
+      const path = key.split('.')
+      if (path.length > 4 || !exported.has(name(path[0]))) fail('control name export')
+      for (const member of path.slice(1)) name(member)
       const row = object(value, [], [...PLATFORMS])
       const out: { web?: string[]; native?: string[] } = {}
       for (const platform of PLATFORMS) {
