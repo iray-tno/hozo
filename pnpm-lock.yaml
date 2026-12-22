@@ -1035,6 +1035,9 @@ importers:
       '@hozo/charts':
         specifier: workspace:^
         version: link:../charts
+      '@hozo/media':
+        specifier: workspace:^
+        version: link:../media
       '@hozo/svg':
         specifier: workspace:^
         version: link:../svg

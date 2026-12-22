@@ -5,7 +5,8 @@ import {
   type RendererToAgentActionMessage,
   type RendererToAgentErrorMessage,
 } from '@hozo/a2ui'
-import { a2uiBasicCatalogs } from '@hozo/a2ui/basic'
+import { createA2uiBasicCatalogs } from '@hozo/a2ui/basic'
+import { a2uiBasicMedia } from '@hozo/a2ui/basic/media'
 import { hozoUiCatalog } from '@hozo/a2ui/catalog'
 import { hozoChartsCatalog } from '@hozo/a2ui/charts'
 import { useEffect, useState } from 'react'
@@ -40,7 +41,11 @@ function createInitialStore(
   errors: RendererToAgentErrorMessage[],
 ): A2uiStore {
   const store = createA2uiStore({
-    catalogs: [hozoUiCatalog, hozoChartsCatalog, ...a2uiBasicCatalogs],
+    catalogs: [
+      hozoUiCatalog,
+      hozoChartsCatalog,
+      ...createA2uiBasicCatalogs({ media: a2uiBasicMedia }),
+    ],
     onAction: (action) => actions.push(action),
     onError: (error) => errors.push(error),
     now: () => '2026-11-25T00:00:00.000Z',

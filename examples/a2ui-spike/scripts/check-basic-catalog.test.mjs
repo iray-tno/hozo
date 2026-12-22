@@ -93,11 +93,11 @@ async function onWeb(messages, check, width = 360) {
   }
 }
 
-async function onNative(messages, check) {
+async function onNative(messages, check, catalogs = harness.a2uiBasicCatalogs) {
   const actions = []
   const errors = []
   const store = createA2uiStore({
-    catalogs: harness.a2uiBasicCatalogs,
+    catalogs,
     onAction: (action) => actions.push(action),
     onError: (error) => errors.push(error),
   })
@@ -726,4 +726,43 @@ test('a slider keeps its length in a centred column, and words in a row do not o
     },
     300,
   )
+})
+
+const clips = surface({
+  root: ['Column', { children: ['film', 'song', 'blocked'] }],
+  film: ['Video', { url: 'https://media.example/a.mp4', posterUrl: 'javascript:1' }],
+  song: ['AudioPlayer', { url: 'https://media.example/a.mp3', description: 'Episode 1' }],
+  blocked: ['Video', { url: 'file:///secret.mp4' }],
+})
+
+test('video and sound play in place, from an address that is allowed', async () => {
+  await onWeb(clips, async (page) => {
+    assert.equal(await page.locator('video').count(), 1)
+    assert.equal(await page.locator('video').getAttribute('aria-label'), 'Video')
+    assert.equal(await page.locator('video').getAttribute('poster'), null)
+    assert.equal(await page.locator('audio').count(), 1)
+    await page.getByText('Episode 1 playback controls').waitFor()
+  })
+  await onNative(
+    clips,
+    ({ root }) => {
+      const [film, ...rest] = root.findAllByType('Video')
+      assert.equal(rest.length, 0)
+      assert.equal(film.props.src, 'https://media.example/a.mp4')
+      assert.equal(film.props.poster, undefined)
+      assert.equal(root.findByType('Audio').props.accessibilityLabel, 'Episode 1')
+    },
+    harness.createA2uiBasicCatalogs({ media: harness.a2uiBasicMedia }),
+  )
+})
+
+test('an app without players links to the file instead', async () => {
+  harness.opened.length = 0
+  await onNative(clips, async ({ root }) => {
+    const links = root.findAllByType('NativePressable')
+    assert.deepEqual(links.map(textIn), ['Open video', 'Open audio'])
+    assert.equal(links[1].props.accessibilityLabel, 'Open audio: Episode 1')
+    await act(async () => links[0].props.onPress({}))
+  })
+  assert.deepEqual(harness.opened, ['https://media.example/a.mp4'])
 })

@@ -32,6 +32,7 @@ import {
   NamedByIconContext,
   type Presenter,
 } from './basic-context.tsx'
+import type { A2uiBasicLabels } from './basic-labels.ts'
 import {
   formatIsoDate,
   formatIsoDateTime,
@@ -44,33 +45,6 @@ import type { A2uiPresenterProps } from './engine.ts'
 import { numberOf, stringArrayOf, textOf } from './presenter-values.ts'
 import type { A2uiAction, A2uiWritableValue } from './protocol.ts'
 import { regexProblem } from './regex-guard.ts'
-
-/** The words the catalog adds of its own; everything else is the agent's. */
-export interface A2uiBasicLabels {
-  /** On the button that closes a `Modal`. */
-  readonly close: string
-  /** Names a `Modal` whose component has no `@accessibility` label. */
-  readonly dialog: string
-  /** Names the search field of a filterable `ChoicePicker`. */
-  readonly filter: string
-  /** Names a `DateTimeInput` without a label. */
-  readonly date: string
-  readonly time: string
-  /** Names a `Slider` without a label. */
-  readonly slider: string
-  /** For v0.9.1's `validationRegexp`, which has no message. */
-  readonly invalid: string
-}
-
-const LABELS: A2uiBasicLabels = {
-  close: 'Close',
-  dialog: 'Dialog',
-  filter: 'Filter options',
-  date: 'Date',
-  time: 'Time',
-  slider: 'Value',
-  invalid: 'This is not in the expected format.',
-}
 
 type OpenerRef =
   NonNullable<ComponentProps<typeof Dialog>['restoreFocusTo']> extends RefObject<infer T>
@@ -428,10 +402,7 @@ function BasicDateTimeInput({ labels, ...args }: A2uiPresenterProps & { labels: 
   )
 }
 
-export function inputPresenters(
-  overrides: Partial<A2uiBasicLabels> = {},
-): Readonly<Record<string, Presenter>> {
-  const labels = { ...LABELS, ...overrides }
+export function inputPresenters(labels: A2uiBasicLabels): Readonly<Record<string, Presenter>> {
   return {
     Button: BasicButton,
     CheckBox: BasicCheckBox,

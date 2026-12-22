@@ -56,11 +56,16 @@ export const SITE = 'https://iray-tno.github.io/hozo/'
  */
 const PACKAGES = {
   a2ui: {
-    // Only the /charts and /basic presenters need the renderers. Prompt
+    // Only the /charts, /basic and /basic/media presenters need these. Prompt
     // builders and the base UI catalog must work without installing them.
-    peerOverrides: { '@hozo/charts': 'workspace:^', '@hozo/svg': 'workspace:^' },
+    peerOverrides: {
+      '@hozo/charts': 'workspace:^',
+      '@hozo/media': 'workspace:^',
+      '@hozo/svg': 'workspace:^',
+    },
     peerMetadataOverrides: {
       '@hozo/charts': { optional: true },
+      '@hozo/media': { optional: true },
       '@hozo/svg': { optional: true },
     },
     dependencyOverrides: {
@@ -78,6 +83,7 @@ const PACKAGES = {
       './charts': './src/charts-catalog.tsx',
       './basic/schemas': './dist/basic-schemas.js',
       './basic': './src/basic-catalog.tsx',
+      './basic/media': './src/basic-media.tsx',
       './hozo.manifest.json': './hozo.manifest.json',
     },
     // On `react-native`, route internal `zod` loads through a CJS wrapper so
@@ -114,6 +120,7 @@ const PACKAGES = {
       peerDependenciesMeta: { 'react-native': { optional: true } },
       devDependencies: {
         '@hozo/charts': 'workspace:^',
+        '@hozo/media': 'workspace:^',
         '@hozo/svg': 'workspace:^',
         '@types/node': '26.2.0',
         '@types/react': '^19.2.18',

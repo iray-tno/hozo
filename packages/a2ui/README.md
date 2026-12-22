@@ -68,9 +68,18 @@ Install `@hozo/svg` in the app, and `react-native-svg` on Native: the catalog dr
 
 It is a list because v1.0 and v0.9.1 give their Basic Catalog different ids. `createA2uiBasicCatalogs({ locale, openUrl, labels, icons })` sets the language of numbers and dates, what opens a link, the few words the catalog adds itself, such as the `Close` of a `Modal`, and your own drawing for any icon name.
 
-Drawn so far: `Text`, `Row`, `Column`, `List`, `Card`, `Tabs`, `Divider`, `Button`, `Modal`, `TextField`, `CheckBox`, `ChoicePicker`, `Slider`, `DateTimeInput`, `Icon` and `Image`, with `weight`, and all 14 functions. `@hozo/a2ui/basic/schemas` has the schemas alone.
+All 18 components and 14 functions are there. `Video` and `AudioPlayer` are links until the app adds players, because those need Expo packages on Native. Install `@hozo/media`, and `expo-video` and `expo-audio` on Native, then:
 
-A picture's address comes from the agent. Only `https:`, `http:`, relative and `data:image/*` addresses (not SVG) are requested; any other shows as no picture.
+```ts
+import { createA2uiBasicCatalogs } from '@hozo/a2ui/basic'
+import { a2uiBasicMedia } from '@hozo/a2ui/basic/media'
+
+const catalogs = createA2uiBasicCatalogs({ media: a2uiBasicMedia })
+```
+
+`@hozo/a2ui/basic/schemas` has the schemas alone.
+
+The address of a picture or a clip comes from the agent. Only `https:`, `http:`, relative and `data:` media addresses (not SVG) are requested; any other shows nothing.
 
 ## Exporting the catalog schema for an agent
 

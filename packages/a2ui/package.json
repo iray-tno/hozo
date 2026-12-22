@@ -44,6 +44,7 @@
       "default": "./dist/basic-schemas.js"
     },
     "./basic": "./src/basic-catalog.tsx",
+    "./basic/media": "./src/basic-media.tsx",
     "./hozo.manifest.json": "./hozo.manifest.json",
     "./package.json": "./package.json"
   },
@@ -89,7 +90,8 @@
     "react": "^19.0.0",
     "react-native": ">=0.87",
     "@hozo/charts": "workspace:^",
-    "@hozo/svg": "workspace:^"
+    "@hozo/svg": "workspace:^",
+    "@hozo/media": "workspace:^"
   },
   "peerDependenciesMeta": {
     "react-native": {
@@ -100,10 +102,14 @@
     },
     "@hozo/svg": {
       "optional": true
+    },
+    "@hozo/media": {
+      "optional": true
     }
   },
   "devDependencies": {
     "@hozo/charts": "workspace:^",
+    "@hozo/media": "workspace:^",
     "@hozo/svg": "workspace:^",
     "@types/node": "26.2.0",
     "@types/react": "^19.2.18",
