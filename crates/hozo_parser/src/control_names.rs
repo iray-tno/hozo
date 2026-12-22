@@ -14,8 +14,11 @@
 //! either point at a label element in the same component or are naming
 //! props themselves -- or that the component passes its children on to an
 //! imported component, whose own manifest then says the rest.
+//!
+//! A component hung on an exported one (`Form.Field = Field`) is listed under
+//! its path, `Form.Field`; see `statics`.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
@@ -28,18 +31,23 @@ use oxc_span::{GetSpan, SourceType, Span};
 use oxc_syntax::module_record::{ExportExportName, ImportImportName};
 use oxc_syntax::symbol::SymbolId;
 
+use statics::{read_statics, StaticValue};
+
+mod statics;
+
 /// One exported component and the props of its render prop's argument
 /// that name the control.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NamedControl {
-    /// The exported name, not the local one.
+    /// The exported name, not the local one; `Form.Field` for a static.
     pub name: String,
     /// Sorted, without repeats. Empty when `forwards` is set.
     pub keys: Vec<String>,
     /// The component hands its children, unread, to an imported one:
     /// `(module, imported name)`. `@hozo/ui`'s `Field` passes its props on to
     /// `@hozo/form`'s, so its control is named however that one names it,
-    /// which the package's manifest says and this file does not.
+    /// which the package's manifest says and this file does not. Also set
+    /// for a static that is an imported component.
     pub forwards: Option<(String, String)>,
 }
 
@@ -101,10 +109,12 @@ pub fn summarize_control_names(source: &str) -> Vec<NamedControl> {
 
     // Each top-level function an export names, with the span it covers.
     let mut components: Vec<(String, Span)> = Vec::new();
+    // Every named function, exported or not: a static may be either.
+    let mut functions: HashMap<SymbolId, Span> = HashMap::new();
     for node in nodes.iter() {
-        let (local, span) = match node.kind() {
+        let (id, span) = match node.kind() {
             AstKind::Function(function) => match &function.id {
-                Some(id) => (id.name.as_str(), function.span),
+                Some(id) => (id, function.span),
                 None => continue,
             },
             AstKind::VariableDeclarator(declarator) => {
@@ -115,95 +125,25 @@ pub fn summarize_control_names(source: &str) -> Vec<NamedControl> {
                 };
                 match init.without_parentheses() {
                     Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
-                        (id.name.as_str(), init.span())
+                        (id, init.span())
                     }
                     _ => continue,
                 }
             }
             _ => continue,
         };
-        if exported_as.contains_key(local) {
-            components.push((local.to_string(), span));
+        if let Some(symbol) = id.symbol_id.get() {
+            functions.insert(symbol, span);
+        }
+        if exported_as.contains_key(id.name.as_str()) {
+            components.push((id.name.to_string(), span));
         }
     }
 
     let mut out = Vec::new();
     for (local, span) in components {
-        let inside = |at: Span| at.start >= span.start && at.end <= span.end;
-        // What a label element in this component points at, by binding.
-        let mut label_for: HashSet<SymbolId> = HashSet::new();
-        let mut label_ids: HashSet<SymbolId> = HashSet::new();
-        let mut keys: BTreeSet<String> = BTreeSet::new();
-        for node in nodes.iter() {
-            let AstKind::JSXAttribute(attr) = node.kind() else {
-                continue;
-            };
-            if !inside(attr.span) {
-                continue;
-            }
-            let JSXAttributeName::Identifier(name) = &attr.name else {
-                continue;
-            };
-            let Some(symbol) = attribute_symbol(&attr.value, scoping) else {
-                continue;
-            };
-            if LABEL_FOR.contains(&name.name.as_str()) {
-                label_for.insert(symbol);
-            } else if name.name == "nativeID" {
-                label_ids.insert(symbol);
-            }
-        }
-        for node in nodes.iter() {
-            let AstKind::CallExpression(call) = node.kind() else {
-                continue;
-            };
-            if !inside(call.span) || !calls_children(&call.callee) {
-                continue;
-            }
-            let Some(Expression::ObjectExpression(object)) = call
-                .arguments
-                .first()
-                .and_then(|argument| argument.as_expression())
-                .map(|expression| expression.without_parentheses())
-            else {
-                continue;
-            };
-            for property in &object.properties {
-                let ObjectPropertyKind::ObjectProperty(property) = property else {
-                    continue;
-                };
-                if property.computed {
-                    continue;
-                }
-                let Some(key) = property.key.static_name() else {
-                    continue;
-                };
-                let key = key.to_string();
-                if NAMING.contains(&key.as_str()) {
-                    keys.insert(key);
-                    continue;
-                }
-                let Some(symbol) = expression_symbol(&property.value, scoping) else {
-                    continue;
-                };
-                let names = match key.as_str() {
-                    "accessibilityLabelledBy" | "aria-labelledby" => label_ids.contains(&symbol),
-                    _ => label_for.contains(&symbol),
-                };
-                if names {
-                    keys.insert(key);
-                }
-            }
-        }
-        // A naming prop alone is not this: any component may pass one on.
-        // There has to be a label element the control is wired to.
-        let (keys, forwards) = if keys.iter().all(|key| NAMING.contains(&key.as_str())) {
-            match forwarded_to(span, &imports, scoping, nodes) {
-                Some(target) => (Vec::new(), Some(target)),
-                None => continue,
-            }
-        } else {
-            (keys.into_iter().collect(), None)
+        let Some((keys, forwards)) = read_component(span, &imports, scoping, nodes) else {
+            continue;
         };
         for name in &exported_as[&local] {
             out.push(NamedControl {
@@ -213,8 +153,121 @@ pub fn summarize_control_names(source: &str) -> Vec<NamedControl> {
             });
         }
     }
+    for found in read_statics(nodes, scoping) {
+        let Some(owners) = exported_as.get(&found.owner) else {
+            continue;
+        };
+        let function = match found.value {
+            StaticValue::Inline(span) => Some(span),
+            StaticValue::Binding(symbol) => functions.get(&symbol).copied(),
+        };
+        let read = match (function, found.value) {
+            (Some(span), _) => read_component(span, &imports, scoping, nodes),
+            (None, StaticValue::Binding(symbol)) => imports
+                .get(scoping.symbol_name(symbol))
+                .map(|target| (Vec::new(), Some(target.clone()))),
+            (None, StaticValue::Inline(_)) => None,
+        };
+        let Some((keys, forwards)) = read else {
+            continue;
+        };
+        for owner in owners {
+            out.push(NamedControl {
+                name: format!("{owner}.{}", found.member),
+                keys: keys.clone(),
+                forwards: forwards.clone(),
+            });
+        }
+    }
     out.sort_by(|a, b| a.name.cmp(&b.name));
     out
+}
+
+/// A component's `NamedControl::keys` and `NamedControl::forwards`.
+type Shown = (Vec<String>, Option<(String, String)>);
+
+/// What the component covering `span` shows: the naming props of its render
+/// prop's argument, or the imported component it hands its children to.
+fn read_component(
+    span: Span,
+    imports: &BTreeMap<String, (String, String)>,
+    scoping: &Scoping,
+    nodes: &oxc_semantic::AstNodes<'_>,
+) -> Option<Shown> {
+    let inside = |at: Span| at.start >= span.start && at.end <= span.end;
+    // What a label element in this component points at, by binding.
+    let mut label_for: HashSet<SymbolId> = HashSet::new();
+    let mut label_ids: HashSet<SymbolId> = HashSet::new();
+    let mut keys: BTreeSet<String> = BTreeSet::new();
+    for node in nodes.iter() {
+        let AstKind::JSXAttribute(attr) = node.kind() else {
+            continue;
+        };
+        if !inside(attr.span) {
+            continue;
+        }
+        let JSXAttributeName::Identifier(name) = &attr.name else {
+            continue;
+        };
+        let Some(symbol) = attribute_symbol(&attr.value, scoping) else {
+            continue;
+        };
+        if LABEL_FOR.contains(&name.name.as_str()) {
+            label_for.insert(symbol);
+        } else if name.name == "nativeID" {
+            label_ids.insert(symbol);
+        }
+    }
+    for node in nodes.iter() {
+        let AstKind::CallExpression(call) = node.kind() else {
+            continue;
+        };
+        if !inside(call.span) || !calls_children(&call.callee) {
+            continue;
+        }
+        let Some(Expression::ObjectExpression(object)) = call
+            .arguments
+            .first()
+            .and_then(|argument| argument.as_expression())
+            .map(|expression| expression.without_parentheses())
+        else {
+            continue;
+        };
+        for property in &object.properties {
+            let ObjectPropertyKind::ObjectProperty(property) = property else {
+                continue;
+            };
+            if property.computed {
+                continue;
+            }
+            let Some(key) = property.key.static_name() else {
+                continue;
+            };
+            let key = key.to_string();
+            if NAMING.contains(&key.as_str()) {
+                keys.insert(key);
+                continue;
+            }
+            let Some(symbol) = expression_symbol(&property.value, scoping) else {
+                continue;
+            };
+            let names = match key.as_str() {
+                "accessibilityLabelledBy" | "aria-labelledby" => label_ids.contains(&symbol),
+                _ => label_for.contains(&symbol),
+            };
+            if names {
+                keys.insert(key);
+            }
+        }
+    }
+    // A naming prop alone is not this: any component may pass one on.
+    // There has to be a label element the control is wired to.
+    if keys.iter().all(|key| NAMING.contains(&key.as_str())) {
+        let target = forwarded_to(span, imports, scoping, nodes)?;
+        Some((Vec::new(), Some(target)))
+    } else {
+        Some((keys.into_iter().collect(), None))
+    }
 }
 
 /// The imported component this one hands its children to, unread.

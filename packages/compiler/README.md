@@ -179,7 +179,7 @@ The package names the file in its `package.json` as `"hozo": { "manifest": "./ho
   }
   ```
 
-  Any one of the listed props has to be enough to name the control. A compound component's static is keyed by its path, `"Form.Field"` for a `Field` hung on the export `Form`; a caller's `<Form.Field>` finds it, and `<Acme.Field>` after `import * as Acme` finds the export `Field`. A name the entry does not export is refused, since the app looks an entry up by the name it imports; the check is skipped when the entry has an `export * from` another package, which could export anything.
+  Any one of the listed props has to be enough to name the control. A compound component's static is read where the source writes it once at the top level (`Form.Field = Field`, `Object.assign(Form, { Field })` or `export const Form = { Field }`), and can be declared otherwise. It is keyed by its path, `"Form.Field"` for a `Field` hung on the export `Form`; a caller's `<Form.Field>` finds it, and `<Acme.Field>` after `import * as Acme` finds the export `Field`. A name the entry does not export is refused, since the app looks an entry up by the name it imports; the check is skipped when the entry has an `export * from` another package, which could export anything.
 
 The direction behind this, and why a package's facts are shipped rather than cached, is recorded on #656.
 

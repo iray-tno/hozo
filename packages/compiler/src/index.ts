@@ -1352,7 +1352,7 @@ export interface NamedControl {
   forwards?: { module: string; name: string } | null
 }
 
-/** Each exported component in `source` that names its render prop's control. */
+/** Each exported component in `source` that names its render prop's control, and each static of one (`Form.Field`). */
 export function summarizeControlNames(source: string): NamedControl[] {
   return loadNative().summarizeControlNames(source)
 }

@@ -158,3 +158,40 @@ export const Hint = () => null`,
   assert.equal(names('open.ts', false), undefined)
   assert.equal(names('broken.ts', false), undefined)
 })
+
+test('a static goes where its export goes, and is read from the file it comes from', () => {
+  const tree: Record<string, string> = {
+    [path.join(root, 'index.ts')]: `export { Compound as Form } from './form'
+export { Looped } from './loop-a'`,
+    [path.join(root, 'form.tsx')]: `import { Field } from './field'
+import { Field as Theirs } from '@dep/form'
+export function Compound() {}
+Compound.Field = Field
+Compound.Theirs = Theirs`,
+    [path.join(root, 'field.tsx')]: files[path.join(root, 'field.tsx')]!.replace(
+      'HozoField',
+      'Field',
+    ),
+    [path.join(root, 'field.native.tsx')]: files[path.join(root, 'field.native.tsx')]!.replace(
+      'HozoField',
+      'Field',
+    ),
+    // Two files that hand their children to each other name nothing.
+    [path.join(root, 'loop-a.tsx')]: `import { Looped as B } from './loop-b'
+export function Looped({ ...rest }) { return <B {...rest} /> }`,
+    [path.join(root, 'loop-b.tsx')]: `import { Looped as A } from './loop-a'
+export function Looped({ ...rest }) { return <A {...rest} /> }`,
+  }
+  assert.deepEqual(
+    buildControlNames({
+      entry: path.join(root, 'index.ts'),
+      dependency: (specifier) =>
+        specifier === '@dep/form' ? { Field: { web: ['theirId'] } } : undefined,
+      readSource: (file) => tree[file],
+    }),
+    {
+      'Form.Field': { native: ['accessibilityLabel', 'accessibilityLabelledBy'], web: ['id'] },
+      'Form.Theirs': { web: ['theirId'] },
+    },
+  )
+})
