@@ -288,6 +288,7 @@ async function buildNativeCatalogHarness() {
               `export { HozoDatePicker as DatePicker } from ${JSON.stringify(filename('packages/form/src/date-picker.native.tsx'))};`,
               `export { HozoDateTimePicker as DateTimePicker } from ${JSON.stringify(filename('packages/form/src/date-time-picker.native.tsx'))};`,
               `export { Field } from ${JSON.stringify(filename('packages/form/src/field.native.tsx'))};`,
+              `export { useInputGroupField } from ${JSON.stringify(filename('packages/form/src/input-group-context.ts'))};`,
               `export { HozoNativeSelect as NativeSelect } from ${JSON.stringify(filename('packages/form/src/native-select.native.tsx'))};`,
               `export { HozoTextArea as TextArea } from ${JSON.stringify(filename('packages/form/src/text-area.native.tsx'))};`,
               `export { HozoTimePicker as TimePicker } from ${JSON.stringify(filename('packages/form/src/time-picker.native.tsx'))};`,
