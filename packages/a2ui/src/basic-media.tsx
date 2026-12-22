@@ -39,7 +39,8 @@ export const a2uiBasicMedia: A2uiBasicMedia = {
     // The controls show the name they are given, so the description is not said twice.
     const name = accessibility.label ?? textOf(props.description) ?? labels.audio
     return (
-      <View className="w-full">
+      // A sound that fails shows the browser's message, one long word.
+      <View className="w-full wrap-anywhere">
         <Audio src={src} accessibilityLabel={name} />
       </View>
     )

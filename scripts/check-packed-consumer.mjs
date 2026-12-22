@@ -50,6 +50,8 @@ export const WEB_CONSUMER_PACKAGES = [
   'media',
   'webview',
   'a2ui',
+  // What `@hozo/a2ui/basic` draws its icons with.
+  'svg',
 ]
 
 function filesUnder(directory) {
@@ -398,7 +400,7 @@ async function main() {
                 'react-native-safe-area-context',
               ),
             },
-            ['core', 'compiler', 'metro', 'ui', 'native', 'behaviors', 'charts', 'a2ui'],
+            ['core', 'compiler', 'metro', 'ui', 'native', 'behaviors', 'charts', 'a2ui', 'svg'],
           ],
         ]) {
       const app = path.join(work, kind)
@@ -462,10 +464,9 @@ async function main() {
         typescript: '5.9.3',
         next: installedVersion('examples/next-demo', 'next'),
         ...Object.fromEntries(
-          ['@hozo/a2ui', '@hozo/compiler', '@hozo/core', '@hozo/next', '@hozo/ui'].map((name) => [
-            name,
-            tarballs[name],
-          ]),
+          ['@hozo/a2ui', '@hozo/compiler', '@hozo/core', '@hozo/next', '@hozo/svg', '@hozo/ui'].map(
+            (name) => [name, tarballs[name]],
+          ),
         ),
       }
       writeFileSync(

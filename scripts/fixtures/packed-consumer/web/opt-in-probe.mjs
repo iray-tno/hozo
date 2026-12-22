@@ -10,6 +10,7 @@ import {
   defineA2uiCatalog,
   defineA2uiComponent,
 } from '@hozo/a2ui'
+import { A2UI_BASIC_CATALOG_ID, a2uiBasicSchemaCatalog } from '@hozo/a2ui/basic/schemas'
 import {
   exportCatalogJsonSchema,
   HOZO_A2UI_CATALOG_ID,
@@ -30,6 +31,9 @@ for (const entry of [
   '@hozo/a2ui',
   '@hozo/a2ui/schemas',
   '@hozo/a2ui/catalog',
+  '@hozo/a2ui/basic',
+  '@hozo/a2ui/basic/media',
+  '@hozo/a2ui/basic/schemas',
   '@hozo/media',
   '@hozo/media/audio',
   '@hozo/media/captions',
@@ -94,6 +98,11 @@ for (const schema of Object.values(schemaDoc.components)) {
   assert.equal(schema.additionalProperties, false)
   assert.equal(schema.properties.className, undefined)
 }
+
+const basicDoc = exportCatalogJsonSchema(a2uiBasicSchemaCatalog)
+assert.equal(basicDoc.catalogId, A2UI_BASIC_CATALOG_ID)
+assert.equal(Object.keys(basicDoc.components).length, 18)
+assert.equal(Object.keys(basicDoc.functions).length, 14)
 
 const ssrCatalog = defineA2uiCatalog({
   id: HOZO_A2UI_CATALOG_ID,
