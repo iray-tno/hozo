@@ -72,8 +72,35 @@ pub(super) fn passthrough_prop(
             JSXAttributeName::Identifier(name) => Some(name.name.to_string()),
             JSXAttributeName::NamespacedName(_) => None,
         },
-        literal: attribute_literal(&attr.value),
+        literal: attribute_literal(&attr.value).or_else(|| negative_range_value(attr)),
         nested: finder.nested,
+    }
+}
+
+/// JSX represents `{-1}` as negation, not a numeric literal. Limit this
+/// extra fact to range props so it cannot change unrelated host lowering.
+fn negative_range_value(attr: &JSXAttribute) -> Option<String> {
+    let JSXAttributeName::Identifier(name) = &attr.name else {
+        return None;
+    };
+    if !matches!(
+        name.name.as_str(),
+        "aria-valuemin" | "aria-valuemax" | "aria-valuenow"
+    ) {
+        return None;
+    }
+    let JSXAttributeValue::ExpressionContainer(container) = attr.value.as_ref()? else {
+        return None;
+    };
+    let JSXExpression::UnaryExpression(unary) = &container.expression else {
+        return None;
+    };
+    if unary.operator != oxc_syntax::operator::UnaryOperator::UnaryNegation {
+        return None;
+    }
+    match &unary.argument {
+        oxc_ast::ast::Expression::NumericLiteral(n) => Some((-n.value).to_string()),
+        _ => None,
     }
 }
 
