@@ -50,7 +50,23 @@ export function AgentPanel() {
 
 ## Not the Basic Catalog
 
-Hozo's catalog is its own, not A2UI's [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic). The two share the protocol but not the component names and props: Hozo has one `Stack` where the Basic Catalog has `Row` and `Column`, for example. An agent written for the Basic Catalog does not work with `hozoUiCatalog` as it is. Give the agent Hozo's schema (below) and have it send `HOZO_A2UI_CATALOG_ID` as the `catalogId`. A surface that names a catalog the store does not have is not drawn, and `onError` receives `UNKNOWN_CATALOG`.
+Hozo's catalog is its own, not A2UI's [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic). The two share the protocol but not the component names and props: Hozo has one `Stack` where the Basic Catalog has `Row` and `Column`, for example. An agent written for the Basic Catalog does not work with `hozoUiCatalog` as it is: register the Basic Catalog too (below), or give the agent Hozo's schema (below) and have it send `HOZO_A2UI_CATALOG_ID` as the `catalogId`. A surface that names a catalog the store does not have is not drawn, and `onError` receives `UNKNOWN_CATALOG`.
+
+## A2UI's Basic Catalog
+
+`@hozo/a2ui/basic` draws A2UI's own [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic) with the same `@hozo/ui` look, for an agent you do not control. Register it beside Hozo's; each surface says which one it wants.
+
+```ts
+import { createA2uiStore } from '@hozo/a2ui'
+import { a2uiBasicCatalogs } from '@hozo/a2ui/basic'
+import { hozoUiCatalog } from '@hozo/a2ui/catalog'
+
+const store = createA2uiStore({ catalogs: [...a2uiBasicCatalogs, hozoUiCatalog] })
+```
+
+It is a list because v1.0 and v0.9.1 give their Basic Catalog different ids. `createA2uiBasicCatalogs({ locale, openUrl })` sets the language of numbers and dates, and what opens a link.
+
+Drawn so far: `Text`, `Row`, `Column`, `List`, `Card`, `Tabs` and `Divider`, with `weight`, and all 14 functions. `@hozo/a2ui/basic/schemas` has the schemas alone.
 
 ## Exporting the catalog schema for an agent
 
