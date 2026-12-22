@@ -32,7 +32,7 @@ import {
   View,
 } from '@hozo/core'
 import { moveAccessibilityFocus } from '@hozo/native'
-import { type ComponentRef, useEffect, useRef } from 'react'
+import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, findNodeHandle } from 'react-native'
 
 type Target = ComponentRef<typeof View>
@@ -79,7 +79,12 @@ const NAMES = [
  */
 const CODE_LINES = Array.from({ length: 4000 }, (_, at) => ({ tokens: `Entry ${at + 1}` }))
 
-/** The table's cells, row by row, for checking that its columns line up. */
+/**
+ * The table's cells, row by row, for checking that its columns line up. One
+ * price changes after the first layout, and is not the widest of its column:
+ * the cells that are keep their frame, and React Native sends no layout event
+ * for a frame that did not change. A table waiting for one never lines up.
+ */
 const GRID = [
   ['Item', 'Qty', 'Price'],
   ['Tea', '2', '$8'],
@@ -156,6 +161,12 @@ export default function CensusWalk() {
       ;(grid.current[row] as (Target | null)[])[column] = node
       if (name) refs.current[name] = node
     }
+
+  const [price, setPrice] = useState('$8')
+  useEffect(() => {
+    const timer = setTimeout(() => setPrice('$9'), SETTLE_MS / 2)
+    return () => clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -249,7 +260,7 @@ export default function CensusWalk() {
                 ref={cell(index + 1, 2, index === 1 ? 'table-cell' : undefined)}
                 className="px-2 text-right"
               >
-                {line[2]}
+                {index === 0 ? price : line[2]}
               </TableCell>
             </TableRow>
           ))}

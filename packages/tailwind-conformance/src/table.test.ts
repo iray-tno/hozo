@@ -163,6 +163,76 @@ test('on Native: a change to a cell measures again', () => {
   renderer.act(() => root.unmount())
 })
 
+test('on Native: a changed table is measured without waiting for a layout event', () => {
+  // React Native does not repeat `onLayout` for a frame that did not change,
+  // and the widest cell of a column never changes it: here "Shortbread" and
+  // "Price". No event is fired below, as none would come for those two.
+  const natural = [
+    [30, 40],
+    [25, 15],
+    [80, 22],
+  ]
+  const nodes = {
+    createNodeMock: ({ props }: { props: Record<string, unknown> }) => ({
+      measure(done: (...box: number[]) => void) {
+        const at = props.accessibilityCollectionItem as
+          | { rowIndex: number; columnIndex: number }
+          | undefined
+        const width = at ? natural[at.rowIndex]?.[at.columnIndex] : 1000
+        done(0, 0, width ?? 0, 20, 0, 0)
+      },
+    }),
+  }
+  const { C } = loadNativeModule(source(''))
+  let root: ReturnType<typeof renderer.create>
+  const render = (rows: { name: string; price: unknown }[]) =>
+    renderer.act(() => {
+      const element = react.createElement(C, { rows })
+      if (root) root.update(element)
+      else root = renderer.create(element, nodes)
+    })
+  const state = () => ({
+    hidden: root.root.findAll((node: Tree) => node.type === 'View' && flat(node).opacity === 0)
+      .length,
+    widths: cells(root).map((cell: Tree) => flat(cell).width),
+  })
+  render(ROWS)
+  assert.deepEqual(state(), { hidden: 0, widths: [80, 40, 80, 40, 80, 40] })
+
+  natural[1] = [25, 60]
+  render([{ name: 'Tea', price: '$4,000' }, ROWS[1] as (typeof ROWS)[number]])
+  assert.deepEqual(state(), { hidden: 0, widths: [80, 60, 80, 60, 80, 60] })
+  renderer.act(() => root.unmount())
+})
+
+test('on Native: a cell holding more than text is measured again when its key changes', () => {
+  const semantics = require('@hozo/semantics') as Record<string, unknown>
+  let width = 50
+  const e = react.createElement
+  const Price = ({ amount }: { amount: string }) => e(stub.Text, null, amount)
+  const table = (amount: string) =>
+    e(
+      semantics.Table,
+      null,
+      e(semantics.TableRow, null, e(semantics.TableCell, { key: amount }, e(Price, { amount }))),
+    )
+  let root: ReturnType<typeof renderer.create>
+  renderer.act(() => {
+    root = renderer.create(table('$4'), {
+      // The table's own box has room for either.
+      createNodeMock: ({ props }: { props: Record<string, unknown> }) => ({
+        measure: (done: (...box: number[]) => void) =>
+          done(0, 0, props.accessibilityCollectionItem ? width : 1000, 20, 0, 0),
+      }),
+    })
+  })
+  assert.equal(flat(cells(root)[0]).width, 50)
+  width = 90
+  renderer.act(() => root.update(table('$4,000')))
+  assert.equal(flat(cells(root)[0]).width, 90)
+  renderer.act(() => root.unmount())
+})
+
 test('uncompiled, the public names are the same table', async () => {
   const semantics = (await import('@hozo/semantics')) as Record<string, unknown>
   const e = react.createElement
