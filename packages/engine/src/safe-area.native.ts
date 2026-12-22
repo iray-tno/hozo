@@ -54,13 +54,38 @@ const NONE: HozoSafeAreaInsets = { top: 0, right: 0, bottom: 0, left: 0 }
  * anything that imports the entry loads it. The warning waits for a
  * safe-area class to render.
  */
+let loadError: unknown
+
 function resolvePackage(): SafeAreaPackage | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require('react-native-safe-area-context') as SafeAreaPackage
-  } catch {
+  } catch (error) {
+    loadError = error
     return null
   }
+}
+
+/**
+ * Why the insets are zero. Not always a missing package: a second copy in the
+ * bundle, as a monorepo can resolve one, throws while registering the view the
+ * first copy registered, and "not installed" sends its reader the wrong way
+ * (#2895).
+ */
+function missingReason(): string {
+  const message = loadError instanceof Error ? loadError.message : String(loadError)
+  if (/two views with the same name/.test(message))
+    return (
+      'the bundle holds two copies of `react-native-safe-area-context`, and the one Hozo ' +
+      'resolved could not load. Insets are zero until Metro resolves both to the one your app ' +
+      `installs, for example with \`resolver.resolveRequest\`. It said: ${message}`
+    )
+  return (
+    'a safe-area class needs `react-native-safe-area-context`, which is not installed. ' +
+    'Insets are zero until it is: add it, then wrap the app in its `<SafeAreaProvider>`. ' +
+    'Hozo ships no native code of its own, and the real inset is `UIView.safeAreaInsets` on ' +
+    'iOS and `WindowInsets` on Android -- neither of which React Native exposes to JavaScript.'
+  )
 }
 
 const safeAreaPackage = resolvePackage()
@@ -71,12 +96,7 @@ let warned = false
 function useMissingInsets(): HozoSafeAreaInsets {
   if (!warned) {
     warned = true
-    console.warn(
-      '[hozo] a safe-area class needs `react-native-safe-area-context`, which is not installed. ' +
-        'Insets are zero until it is: add it, then wrap the app in its `<SafeAreaProvider>`. ' +
-        'Hozo ships no native code of its own, and the real inset is `UIView.safeAreaInsets` on ' +
-        'iOS and `WindowInsets` on Android -- neither of which React Native exposes to JavaScript.',
-    )
+    console.warn(`[hozo] ${missingReason()}`)
   }
   // Zeros rather than a throw, because of what each costs: a missing inset
   // draws content under a notch, which is ugly and recoverable, and a
