@@ -76,6 +76,20 @@
     "primitives": 77,
     "uncontracted": 0
   },
+  "a11yMutationsWeb": {
+    "cases": 10,
+    "hits": 10,
+    "misses": 0,
+    "falsePositives": 0,
+    "missingOutput": 0
+  },
+  "a11yMutationsNative": {
+    "cases": 10,
+    "hits": 10,
+    "misses": 0,
+    "falsePositives": 0,
+    "missingOutput": 0
+  },
   "ariaRoles": {
     "roles": 113,
     "staticRoles": 83,

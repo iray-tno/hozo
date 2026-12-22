@@ -14,6 +14,7 @@ import {
   compareA11yContextual,
   primitivesUnderContract,
 } from './a11y-contextual.ts'
+import { measureA11yMutations } from './a11y-mutations.ts'
 import { buildArbitraryCatalog } from './arbitrary-catalog.ts'
 import { auditArbitraryNative } from './arbitrary-native-audit.ts'
 import { ariaRoleCases, compareAriaRole } from './aria-roles.ts'
@@ -391,6 +392,16 @@ for (const result of contextualA11y) {
     `  ${result.name}: ${result.covered ? 'COVERED' : 'MISMATCH'} -- ${result.purpose}` +
       (result.detail ? ` (${result.detail})` : ''),
   )
+}
+
+for (const [section, { counts, failures }] of Object.entries(measureA11yMutations())) {
+  const { cases, hits, misses, falsePositives, missingOutput } = counts
+  console.log(
+    `\n${section}: ${hits}/${cases} detected, ${misses} missed, ` +
+      `${falsePositives} false positives, ${missingOutput} incomplete pairs`,
+  )
+  for (const failure of failures) console.log(`  ${failure}`)
+  record(section, counts)
 }
 
 const rnwFree = RNW_FREE_CASES.map(compareRnwFree)

@@ -37,6 +37,13 @@ The conformance audit measures five key cross-platform dimensions:
 - **Role Validation**: Validates all roles against the machine-readable W3C ARIA specification (`aria-query`). Verifies 113 valid roles (83 static, 30 interactive) with 0 false positives.
 - **A11y Contracts**: Confirms that all semantic primitives enforce required accessible properties (e.g. `href` on links, `alt` on images) and report incomplete patterns.
 
+The paired accessibility benchmark compiles each control and a single edit on Web and Native.
+A hit requires the expected code to appear only after the edit. A different warning alone is a miss.
+Any warning on a control counts once as a false positive, even if the edit also triggers a new code.
+A pair without both components counts as missing output and contributes neither a hit nor a miss.
+These numbers describe the synthetic pairs in `src/a11y-mutations.ts`. They do not estimate WCAG
+coverage or error rates in applications.
+
 ### 5. Compiler Diagnostics & RNW-Free Audit
 - **Diagnostic Coverage**: Audits declared compiler diagnostics across the pipeline, ensuring each diagnostic has real test fixtures and no dead or silent codes.
 - **React Native Web-Free**: Asserts that all semantic primitives and responder bridges lower to pure HTML5/DOM and CSS without importing or depending on `react-native-web`.
