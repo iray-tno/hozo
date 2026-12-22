@@ -14,6 +14,11 @@ the drawing. Run \`pnpm test\` before you upgrade.
 - [x] Web
 - [x] React Native
 
+| Package | Web | React Native |
+| :-- | :-: | --: |
+| \`@hozo/ui\` | yes | 0.87 and later |
+| \`@hozo/charts\` | yes | **needs** \`react-native-svg\` |
+
 > A name cut short keeps its full text for screen readers.
 
 \`\`\`sh

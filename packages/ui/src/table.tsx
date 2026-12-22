@@ -8,7 +8,7 @@
  * file is a class list for each part and nothing else.
  *
  * It is for a table that fits on a screen -- an order, a comparison, a
- * settings summary. A long list of rows wants `WindowedTable`, which mounts
+ * settings summary. One that may be too wide takes `scrollable`. A long list of rows wants `WindowedTable`, which mounts
  * only the rows in view.
  *
  * ## What is not here
@@ -44,7 +44,7 @@ import {
   type TableSectionProps,
 } from '@hozo/core'
 
-export type HozoTableAlign = 'start' | 'end'
+export type HozoTableAlign = 'start' | 'center' | 'end'
 
 export type HozoTableProps = TableProps
 export type HozoTableCaptionProps = TableCaptionProps
@@ -95,7 +95,11 @@ function StyledTableHead({ align = 'start', className, ...rest }: HozoTableCellP
   return (
     <TableHead
       {...rest}
-      className={cx(head, align === 'end' ? 'text-end' : 'text-start', className)}
+      className={cx(
+        head,
+        align === 'end' ? 'text-end' : align === 'center' ? 'text-center' : 'text-start',
+        className,
+      )}
     />
   )
 }
@@ -104,7 +108,11 @@ function StyledTableCell({ align = 'start', className, ...rest }: HozoTableCellP
   return (
     <TableCell
       {...rest}
-      className={cx(cell, align === 'end' ? 'text-end' : 'text-start', className)}
+      className={cx(
+        cell,
+        align === 'end' ? 'text-end' : align === 'center' ? 'text-center' : 'text-start',
+        className,
+      )}
     />
   )
 }

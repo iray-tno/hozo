@@ -1140,7 +1140,7 @@ A small table with a look, over `@hozo/semantics`' table (#2657).
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `align?` | `"end" \| "start"` | `'start'` | Where the text sits: `end` for amounts. |
+| `align?` | `"center" \| "end" \| "start"` | `'start'` | Where the text sits: `end` for amounts. |
 | `children?` | `ReactNode` | — |  |
 
 Styling slots: `className`
@@ -1165,7 +1165,7 @@ A small table with a look, over `@hozo/semantics`' table (#2657).
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `align?` | `"end" \| "start"` | `'start'` | Where the text sits: `end` for amounts. |
+| `align?` | `"center" \| "end" \| "start"` | `'start'` | Where the text sits: `end` for amounts. |
 | `children?` | `ReactNode` | — |  |
 
 Styling slots: `className`

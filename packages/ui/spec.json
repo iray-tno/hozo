@@ -4333,8 +4333,9 @@
         {
           "name": "align",
           "optional": true,
-          "type": "\"end\" | \"start\"",
+          "type": "\"center\" | \"end\" | \"start\"",
           "values": [
+            "center",
             "end",
             "start"
           ],
@@ -4397,8 +4398,9 @@
         {
           "name": "align",
           "optional": true,
-          "type": "\"end\" | \"start\"",
+          "type": "\"center\" | \"end\" | \"start\"",
           "values": [
+            "center",
             "end",
             "start"
           ],

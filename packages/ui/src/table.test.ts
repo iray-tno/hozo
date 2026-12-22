@@ -75,6 +75,14 @@ test('each part says which it is, so the React Native table can count its rows a
   assert.deepEqual([TableRow, TableHead, TableCell].map(part), ['row', 'head', 'cell'])
 })
 
+test('align="center" centres a header and its cells', () => {
+  for (const Part of [TableHead, TableCell]) {
+    const html = renderToStaticMarkup(h(Part, { align: 'center' }, 'Seats'))
+    assert.match(html, /\btext-center\b/)
+    assert.doesNotMatch(html, /\btext-(start|end)\b/)
+  }
+})
+
 test('align="end" puts a header and its cells at the end of the line, and start is the default', () => {
   const html = order()
   const [item, price] = tags(html, 'th')
