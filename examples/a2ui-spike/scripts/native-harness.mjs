@@ -49,7 +49,8 @@ export async function buildNativeCatalogHarness() {
     'packages/ui/src/toggle.tsx',
     'packages/ui/src/markdown.tsx',
     'packages/a2ui/src/hozo-catalog.tsx',
-    'packages/a2ui/src/basic-catalog.tsx',
+    'packages/a2ui/src/basic-context.tsx',
+    'packages/a2ui/src/basic-layout.tsx',
     'packages/a2ui/src/charts-catalog.tsx',
   ]) {
     cache.scanFile(rel, readFileSync(path.join(repoRoot, rel), 'utf8'), 1)
@@ -362,7 +363,7 @@ export async function buildNativeCatalogHarness() {
           builder.onLoad(
             {
               filter:
-                /[/\\](?:ui[/\\]src[/\\](?:accordion|button|calendar-day|card|code-block|date-picker|date-time-picker|dialog|field|input|listbox|markdown|native-select|radio|slider|stack|status|tabs|text-area|time-picker|toggle)|a2ui[/\\]src[/\\](?:hozo|charts|basic)-catalog)\.tsx$/,
+                /[/\\](?:ui[/\\]src[/\\](?:accordion|button|calendar-day|card|code-block|date-picker|date-time-picker|dialog|field|input|listbox|markdown|native-select|radio|slider|stack|status|tabs|text-area|time-picker|toggle)|a2ui[/\\]src[/\\](?:(?:hozo|charts)-catalog|basic-[a-z]+))\.tsx$/,
             },
             ({ path: file }) => ({
               // Null for a module with nothing to compile, such as `field.tsx`.
