@@ -17,12 +17,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { globSync } from 'tinyglobby'
-import {
-  buildControlNames,
-  type ControlNames,
-  exportedNames,
-  readFromDisk,
-} from './control-names.ts'
+import { buildControlNames, type ControlNames, exportedNames } from './control-names.ts'
+import { definitions, readFromDisk, relativeResolver } from './package-exports.ts'
 import { buildPackageManifest, type PackageManifestOptions } from './package-manifest.ts'
 
 export { buildControlNames, type ControlNames, type ControlNamesOptions } from './control-names.ts'
@@ -88,26 +84,6 @@ export interface BuildManifestOptions {
   summarize?: (file: string) => TextForwardingSummary | undefined
 }
 
-const EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js']
-
-function resolveRelative(
-  from: string,
-  specifier: string,
-  summarize: (file: string) => TextForwardingSummary | undefined,
-): { file: string; summary: TextForwardingSummary } | undefined {
-  const base = path.resolve(path.dirname(from), specifier)
-  const candidates = [
-    base,
-    ...EXTENSIONS.map((extension) => base + extension),
-    ...EXTENSIONS.map((extension) => path.join(base, `index${extension}`)),
-  ]
-  for (const file of candidates) {
-    const summary = summarize(file)
-    if (summary !== undefined) return { file, summary }
-  }
-  return undefined
-}
-
 function toEntry(component: TextForwardingComponent): TextForwardingEntry {
   return {
     props: component.props.map((prop) => ({
@@ -127,9 +103,9 @@ function toEntry(component: TextForwardingComponent): TextForwardingEntry {
 /**
  * The manifest for the package whose entry is `options.entry`.
  *
- * Follows relative re-exports from the entry to the files that define each
- * component. A bare specifier is another package's business and is left
- * alone: that package ships its own manifest.
+ * Follows relative re-exports from the entry, `export * from` included, to
+ * the files that define each component. A bare specifier is another
+ * package's business and is left alone: that package ships its own manifest.
  */
 export function buildManifest(options: BuildManifestOptions): HozoManifest {
   const read = options.readSource ?? readFromDisk
@@ -139,43 +115,15 @@ export function buildManifest(options: BuildManifestOptions): HozoManifest {
       const source = read(file)
       return source === undefined ? undefined : summarizeTextForwarding(source)
     })
+  if (summarize(options.entry) === undefined)
+    throw new Error(`hozo manifest: cannot read ${options.entry}`)
   const textForwarding: Record<string, TextForwardingEntry> = {}
-
-  // Each name `file` exports, mapped to the names the entry publishes it
-  // under -- one component can be published twice, as `HozoButton` and as
-  // `Button`. `undefined` means every name, as itself: the entry.
-  type Wanted = Map<string, string[]> | undefined
-  const publishedAs = (wanted: Wanted, name: string) => (wanted ? (wanted.get(name) ?? []) : [name])
-  const visit = (
-    file: string,
-    summary: TextForwardingSummary,
-    wanted: Wanted,
-    seen: Set<string>,
-  ) => {
-    const key = `${file}\u0000${wanted ? JSON.stringify([...wanted]) : '*'}`
-    if (seen.has(key)) return
-    seen.add(key)
-    for (const component of summary.components) {
-      for (const as of publishedAs(wanted, component.name)) textForwarding[as] = toEntry(component)
-    }
-    const next = new Map<string, Map<string, string[]>>()
-    for (const reexport of summary.reexports) {
-      if (!reexport.specifier.startsWith('.')) continue
-      const names = next.get(reexport.specifier) ?? new Map<string, string[]>()
-      for (const as of publishedAs(wanted, reexport.exported)) {
-        names.set(reexport.imported, [...(names.get(reexport.imported) ?? []), as])
-      }
-      if (names.size > 0) next.set(reexport.specifier, names)
-    }
-    for (const [specifier, names] of next) {
-      const target = resolveRelative(file, specifier, summarize)
-      if (target) visit(target.file, target.summary, names, seen)
-    }
+  const published = definitions(options.entry, summarize, relativeResolver(summarize))
+  // One component can be published twice, as `HozoButton` and as `Button`.
+  for (const [as, { file, name }] of published) {
+    const component = summarize(file)?.components.find((component) => component.name === name)
+    if (component) textForwarding[as] = toEntry(component)
   }
-
-  const entry = summarize(options.entry)
-  if (entry === undefined) throw new Error(`hozo manifest: cannot read ${options.entry}`)
-  visit(options.entry, entry, undefined, new Set())
 
   const sorted: Record<string, TextForwardingEntry> = {}
   for (const [name, entry] of Object.entries(textForwarding).sort(([a], [b]) => (a < b ? -1 : 1))) {

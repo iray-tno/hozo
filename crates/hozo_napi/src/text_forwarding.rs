@@ -34,6 +34,10 @@ pub struct ControlNamesComponent {
 pub struct TextForwardingSummary {
     pub components: Vec<ForwardingComponent>,
     pub reexports: Vec<ForwardingReexport>,
+    /// Every value name the file exports itself, which win over a star.
+    pub exports: Vec<String>,
+    /// The specifier of each `export * from`.
+    pub stars: Vec<String>,
 }
 
 #[napi(object)]
@@ -109,6 +113,8 @@ pub fn summarize_text_forwarding(source: String) -> TextForwardingSummary {
                 exported: r.exported,
             })
             .collect(),
+        exports: summary.exports,
+        stars: summary.stars,
     }
 }
 

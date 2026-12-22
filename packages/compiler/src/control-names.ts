@@ -8,8 +8,6 @@
 // Native entries are walked separately, because the props differ: `id` for a
 // `<label for>`, `accessibilityLabelledBy` for a label's `nativeID`.
 
-import { readFileSync, statSync } from 'node:fs'
-import path from 'node:path'
 import {
   type NamedControl,
   summarizeControlNames,
@@ -17,6 +15,7 @@ import {
   summarizeTextForwarding,
 } from './index.ts'
 import type { ControlNames } from './owner-package.ts'
+import { definitions, readFromDisk, relativeResolver } from './package-exports.ts'
 
 export type { ControlNames }
 
@@ -33,8 +32,6 @@ export interface ControlNamesOptions {
   readSource?: (file: string) => string | undefined
 }
 
-const EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js']
-
 /**
  * The props that can name a control on Native. React Native has no `for`,
  * so a key a file links to a `<label htmlFor>` (`id`) names nothing there,
@@ -47,28 +44,7 @@ const NATIVE_NAMING = new Set([
   'aria-labelledby',
 ])
 
-/** Undefined for a directory too: `./parts` is tried before its index. */
-export function readFromDisk(file: string): string | undefined {
-  return statSync(file, { throwIfNoEntry: false })?.isFile()
-    ? readFileSync(file, 'utf8')
-    : undefined
-}
-
 type Read = (file: string) => string | undefined
-
-/** A relative import's file, as the platform's bundler resolves it. */
-function resolver(read: Read, native: boolean) {
-  return (from: string, specifier: string) => {
-    const base = path.resolve(path.dirname(from), specifier)
-    return [
-      base,
-      // As Metro resolves it: the platform's half of a split component wins.
-      ...(native ? EXTENSIONS.map((extension) => `${base}.native${extension}`) : []),
-      ...EXTENSIONS.map((extension) => base + extension),
-      ...EXTENSIONS.map((extension) => path.join(base, `index${extension}`)),
-    ].find((file) => read(file) !== undefined)
-  }
-}
 
 /**
  * Every value name `entry` exports, following `export * from` into the
@@ -81,7 +57,7 @@ export function exportedNames(
   native: boolean,
   read: Read = readFromDisk,
 ): Set<string> | undefined {
-  const resolve = resolver(read, native)
+  const resolve = relativeResolver(read, native)
   const names = new Set<string>()
   const seen = new Set<string>()
   const visit = (file: string, star: boolean): boolean => {
@@ -108,51 +84,21 @@ interface FoundControl {
   file: string
 }
 
-/**
- * Each exported name to what its file says, following the package's own
- * re-exports: `export { A as B } from` and `export * from`.
- */
+/** Each exported name to what its file says, through the package's own re-exports. */
 function walk(entry: string, read: Read, native: boolean): Map<string, FoundControl> {
-  const resolve = resolver(read, native)
-  const files = new Map<string, Map<string, FoundControl>>()
-  const visit = (file: string): Map<string, FoundControl> => {
-    const known = files.get(file)
-    if (known) return known
-    const found = new Map<string, FoundControl>()
-    // Before it is filled in, so files that re-export each other end.
-    files.set(file, found)
+  const surface = (file: string) => {
     const source = read(file)
-    if (source === undefined) return found
-    for (const control of summarizeControlNames(source)) found.set(control.name, { control, file })
-    for (const reexport of summarizeTextForwarding(source).reexports) {
-      const target = reexport.specifier.startsWith('.') && resolve(file, reexport.specifier)
-      if (!target) continue
-      // `Form.Field` goes wherever its export `Form` does.
-      for (const [name, control] of [...visit(target)]) {
-        const [owner, ...members] = name.split('.')
-        if (owner === reexport.imported)
-          found.set([reexport.exported, ...members].join('.'), control)
-      }
-    }
-    // What the file names itself wins over a star, whatever it is.
-    const { names, stars } = summarizeModuleExports(source)
-    const own = new Set([...names, 'default'])
-    const starred = new Map<string, FoundControl | undefined>()
-    for (const specifier of stars) {
-      const target = specifier.startsWith('.') && resolve(file, specifier)
-      if (!target) continue
-      for (const [name, control] of [...visit(target)]) {
-        if (own.has(name.split('.', 1)[0]!)) continue
-        const other = starred.get(name)
-        // Two stars with two components under one name export neither.
-        const same = other?.file === control.file && other.control.name === control.control.name
-        starred.set(name, !starred.has(name) || same ? control : undefined)
-      }
-    }
-    for (const [name, control] of starred) if (control) found.set(name, control)
-    return found
+    return source === undefined ? undefined : summarizeTextForwarding(source)
   }
-  return visit(entry)
+  const found = new Map<string, FoundControl>()
+  for (const [as, { file, name }] of definitions(entry, surface, relativeResolver(read, native))) {
+    for (const control of summarizeControlNames(read(file)!)) {
+      // `Form.Field` goes wherever its export `Form` does.
+      const [owner, ...members] = control.name.split('.')
+      if (owner === name) found.set([as, ...members].join('.'), { control, file })
+    }
+  }
+  return found
 }
 
 /**
@@ -167,7 +113,7 @@ function namingProps(
   read: Read,
 ): string[] | undefined {
   const native = platform === 'native'
-  const resolve = resolver(read, native)
+  const resolve = relativeResolver(read, native)
   const seen = new Set<string>()
   let { control, file } = start
   while (control.forwards) {

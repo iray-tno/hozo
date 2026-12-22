@@ -115,6 +115,10 @@ const SHAPES: Record<string, string[]> = {
     (c) => `import { ${c.defined} as ${c.name} } from '@/components/ui/${c.file}'`,
   ),
   barrel: [`import { ${FORWARDING.map((c) => c.name).join(', ')} } from './components/ui'`],
+  // A barrel that names nothing: `export * from './ui/button'`.
+  stars: [
+    `import { ${FORWARDING.map((c) => `${c.defined} as ${c.name}`).join(', ')} } from './components/stars'`,
+  ],
 }
 
 function bodies(): string[] {
@@ -141,6 +145,13 @@ test("a caller of a copied @hozo/ui component compiles as a caller of the packag
       path.join(copies, 'index.ts'),
       FORWARDING.map((c) => `export { ${c.defined} as ${c.name} } from './${c.file}'\n`).join(''),
     )
+    const stars = path.join(root, 'src', 'components', 'stars.ts')
+    writeFileSync(
+      stars,
+      [...new Set(FORWARDING.map((c) => c.file))]
+        .map((file) => `export * from './ui/${file}'\n`)
+        .join(''),
+    )
     writeFileSync(
       path.join(root, 'tsconfig.json'),
       JSON.stringify({ compilerOptions: { baseUrl: '.', paths: { '@/*': ['src/*'] } } }),
@@ -159,12 +170,12 @@ test("a caller of a copied @hozo/ui component compiles as a caller of the packag
     // What `hozo square` compares with the state's time: every file a summary
     // was read from, the barrel included.
     const state = JSON.parse(readFileSync(path.join(root, 'node_modules/.hozo/metro.json'), 'utf8'))
-    assert.deepEqual(
-      state.projectTextForwardingSources,
-      ['button', 'index', 'stack', 'status', 'toggle'].map((name) =>
+    assert.deepEqual(state.projectTextForwardingSources, [
+      stars,
+      ...['button', 'index', 'stack', 'status', 'toggle'].map((name) =>
         path.join(copies, `${name}.${name === 'index' ? 'ts' : 'tsx'}`),
       ),
-    )
+    ])
     for (const platform of ['ios', 'android', 'web']) {
       const outputs: Record<string, string> = {}
       for (const [shape, imports] of Object.entries(SHAPES)) {
@@ -179,7 +190,7 @@ test("a caller of a copied @hozo/ui component compiles as a caller of the packag
       }
       // The package's callers get forwarding at all, or this compares nothing.
       assert.match(outputs.package!, /fontWeight: '600'/)
-      for (const shape of ['relative', 'alias', 'barrel'])
+      for (const shape of ['relative', 'alias', 'barrel', 'stars'])
         assert.equal(outputs[shape], outputs.package, `${platform}, imported as ${shape}`)
     }
 
