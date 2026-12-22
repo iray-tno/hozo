@@ -1,0 +1,22 @@
+{
+  "name": "@hozo/example-widget-codegen-spike",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Spike harness measuring purely declarative SwiftUI (WidgetKit) and Android Jetpack Glance code generation (#2529 Track B).",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p . --noEmit",
+    "test": "node --test --test-concurrency=1 scripts/check-widgets.test.mjs && tsc -p . --noEmit",
+    "measure": "node scripts/measure-catalog.mjs"
+  },
+  "dependencies": {
+    "@hozo/core": "workspace:*",
+    "react": "^19.2.8"
+  },
+  "devDependencies": {
+    "@hozo/compiler": "workspace:*",
+    "@types/react": "^19.2.18",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2"
+  }
+}
