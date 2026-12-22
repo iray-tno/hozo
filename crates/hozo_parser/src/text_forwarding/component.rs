@@ -29,14 +29,14 @@ pub(super) struct Host {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum ReactWrapper {
+pub(crate) enum ReactWrapper {
     Memo,
     ForwardRef,
 }
 
 /// Only module-level calls are unwrapped. Their callee must name a React
 /// value import, not a same-spelled local helper or an arbitrary HOC.
-pub(super) fn react_wrapper(callee: &Expression, module: &ModuleRecord) -> Option<ReactWrapper> {
+pub(crate) fn react_wrapper(callee: &Expression, module: &ModuleRecord) -> Option<ReactWrapper> {
     let name = match callee.without_parentheses() {
         Expression::Identifier(id) => {
             let entry = module.import_entries.iter().find(|entry| {

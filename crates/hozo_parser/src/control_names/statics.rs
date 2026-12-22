@@ -16,39 +16,39 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use oxc_ast::ast::{AssignmentTarget, Expression, ObjectExpression, ObjectPropertyKind};
-use oxc_ast::ast::{CallExpression, PropertyKind};
+use oxc_ast::ast::{
+    AssignmentTarget, CallExpression, Expression, ObjectExpression, ObjectPropertyKind,
+    PropertyKind,
+};
 use oxc_ast::AstKind;
 use oxc_semantic::{AstNodes, Scoping};
-use oxc_span::{GetSpan, Span};
+use oxc_span::Span;
+use oxc_syntax::module_record::ModuleRecord;
 use oxc_syntax::symbol::SymbolId;
 
-/// What a static is, as far as the file says.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum StaticValue {
-    /// A function written in place.
-    Inline(Span),
-    /// A top-level binding: a component of this file, or an import.
-    Binding(SymbolId),
-}
+use super::values::{is_object_assign, is_stable, read_value, root_binding, ComponentValue};
 
 pub(super) struct Static {
     /// The local name of the component it hangs on.
     pub owner: String,
     pub member: String,
-    pub value: StaticValue,
+    pub value: ComponentValue,
 }
 
 /// Every write seen to one owner's statics.
 #[derive(Default)]
 struct Writes {
     /// `None` for a write whose value cannot be told.
-    members: BTreeMap<String, Vec<Option<StaticValue>>>,
+    members: BTreeMap<String, Vec<Option<ComponentValue>>>,
     /// Something wrote members that are not listed here.
     open: bool,
 }
 
-pub(super) fn read_statics(nodes: &AstNodes<'_>, scoping: &Scoping) -> Vec<Static> {
+pub(super) fn read_statics(
+    nodes: &AstNodes<'_>,
+    scoping: &Scoping,
+    module: &ModuleRecord,
+) -> Vec<Static> {
     let mut writes: HashMap<SymbolId, Writes> = HashMap::new();
     // The call in `const Form = Object.assign(Root, {...})`, read there.
     let mut initializers: HashSet<Span> = HashSet::new();
@@ -65,11 +65,23 @@ pub(super) fn read_statics(nodes: &AstNodes<'_>, scoping: &Scoping) -> Vec<Stati
         };
         match init.get_inner_expression() {
             Expression::ObjectExpression(object) => {
-                write_object(writes.entry(owner).or_default(), object, true, scoping);
+                write_object(
+                    writes.entry(owner).or_default(),
+                    object,
+                    true,
+                    scoping,
+                    module,
+                );
             }
             Expression::CallExpression(call) if is_object_assign(call, scoping) => {
                 initializers.insert(call.span);
-                write_sources(writes.entry(owner).or_default(), call, true, scoping);
+                write_sources(
+                    writes.entry(owner).or_default(),
+                    call,
+                    true,
+                    scoping,
+                    module,
+                );
             }
             _ => {}
         }
@@ -87,7 +99,7 @@ pub(super) fn read_statics(nodes: &AstNodes<'_>, scoping: &Scoping) -> Vec<Stati
                         continue;
                     };
                     let value = (assignment.operator.is_assign() && top_level())
-                        .then(|| value_of(&assignment.right, scoping))
+                        .then(|| read_value(&assignment.right, scoping, module))
                         .flatten();
                     let row = writes.entry(owner).or_default();
                     row.members
@@ -112,7 +124,13 @@ pub(super) fn read_statics(nodes: &AstNodes<'_>, scoping: &Scoping) -> Vec<Stati
                     continue;
                 };
                 let certain = top_level() || initializers.contains(&call.span);
-                write_sources(writes.entry(owner).or_default(), call, certain, scoping);
+                write_sources(
+                    writes.entry(owner).or_default(),
+                    call,
+                    certain,
+                    scoping,
+                    module,
+                );
             }
             _ => {}
         }
@@ -139,21 +157,33 @@ pub(super) fn read_statics(nodes: &AstNodes<'_>, scoping: &Scoping) -> Vec<Stati
 }
 
 /// The sources of an `Object.assign(target, ...sources)`.
-fn write_sources(row: &mut Writes, call: &CallExpression<'_>, certain: bool, scoping: &Scoping) {
+fn write_sources(
+    row: &mut Writes,
+    call: &CallExpression<'_>,
+    certain: bool,
+    scoping: &Scoping,
+    module: &ModuleRecord,
+) {
     for argument in call.arguments.iter().skip(1) {
         match argument
             .as_expression()
             .map(|source| source.get_inner_expression())
         {
             Some(Expression::ObjectExpression(object)) => {
-                write_object(row, object, certain, scoping);
+                write_object(row, object, certain, scoping, module);
             }
             _ => row.open = true,
         }
     }
 }
 
-fn write_object(row: &mut Writes, object: &ObjectExpression<'_>, certain: bool, scoping: &Scoping) {
+fn write_object(
+    row: &mut Writes,
+    object: &ObjectExpression<'_>,
+    certain: bool,
+    scoping: &Scoping,
+    module: &ModuleRecord,
+) {
     for property in &object.properties {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             row.open = true;
@@ -164,45 +194,10 @@ fn write_object(row: &mut Writes, object: &ObjectExpression<'_>, certain: bool, 
             continue;
         };
         let value = (certain && property.kind == PropertyKind::Init)
-            .then(|| value_of(&property.value, scoping))
+            .then(|| read_value(&property.value, scoping, module))
             .flatten();
         row.members.entry(key.to_string()).or_default().push(value);
     }
-}
-
-fn value_of(value: &Expression<'_>, scoping: &Scoping) -> Option<StaticValue> {
-    match value.get_inner_expression() {
-        value @ (Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)) => {
-            Some(StaticValue::Inline(value.span()))
-        }
-        value => root_binding(value, scoping).map(StaticValue::Binding),
-    }
-}
-
-/// `Object.assign(...)` on the global, not a local `Object`.
-fn is_object_assign(call: &CallExpression<'_>, scoping: &Scoping) -> bool {
-    let Expression::StaticMemberExpression(callee) = call.callee.get_inner_expression() else {
-        return false;
-    };
-    let Expression::Identifier(object) = callee.object.get_inner_expression() else {
-        return false;
-    };
-    object.name == "Object"
-        && callee.property.name == "assign"
-        && object
-            .reference_id
-            .get()
-            .is_some_and(|id| scoping.get_reference(id).symbol_id().is_none())
-}
-
-/// The module-level binding an identifier reads, if nothing reassigns it.
-fn root_binding(expression: &Expression<'_>, scoping: &Scoping) -> Option<SymbolId> {
-    let symbol = super::expression_symbol(expression.get_inner_expression(), scoping)?;
-    is_stable(symbol, scoping).then_some(symbol)
-}
-
-fn is_stable(symbol: SymbolId, scoping: &Scoping) -> bool {
-    scoping.symbol_scope_id(symbol) == scoping.root_scope_id() && !scoping.symbol_is_mutated(symbol)
 }
 
 /// A name `<Form.Field>` can be written with, and the manifest's reader takes.

@@ -45,6 +45,8 @@ mod classes;
 mod component;
 mod params;
 
+pub(crate) use component::react_wrapper;
+
 pub use apply::{apply_text_forwarding, ForwardingTable};
 
 /// The `cx`-shaped helpers whose arguments are read one by one, as

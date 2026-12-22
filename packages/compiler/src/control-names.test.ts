@@ -195,3 +195,42 @@ export function Looped({ ...rest }) { return <A {...rest} /> }`,
     },
   )
 })
+
+test("names are read through `export *`, which the file's own exports win over", () => {
+  const field = (name: string, key: string) => `export function ${name}({ children }) {
+  const id = useId()
+  return <><label htmlFor={id} />{children({ ${key}: id })}</>
+}`
+  const tree: Record<string, string> = {
+    [path.join(root, 'index.ts')]: `export * from './parts'
+export * from './more'
+export * from 'other-lib'
+export const Mine = 1`,
+    [path.join(root, 'parts', 'index.ts')]: `export * from './field'
+export * from '../index'`,
+    [path.join(root, 'parts', 'field.tsx')]: [
+      "import { memo } from 'react'",
+      field('Base', 'id'),
+      field('Mine', 'id'),
+      field('Twice', 'id'),
+      'export const Field = memo(Base)',
+      'export function Form() {}',
+      'Form.Field = Field',
+    ].join('\n'),
+    // The same component by two ways is one; two under one name are none.
+    [path.join(root, 'more.tsx')]: `export { Field } from './parts/field'
+${field('Twice', 'inputId')}`,
+  }
+  assert.deepEqual(
+    buildControlNames({
+      entry: path.join(root, 'index.ts'),
+      dependency: () => undefined,
+      readSource: (file) => tree[file],
+    }),
+    {
+      Base: { web: ['id'] },
+      Field: { web: ['id'] },
+      'Form.Field': { web: ['id'] },
+    },
+  )
+})
