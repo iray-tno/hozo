@@ -226,6 +226,18 @@
       "owners": []
     },
     {
+      "name": "HozoInputGroup",
+      "owners": []
+    },
+    {
+      "name": "HozoInputGroupEnd",
+      "owners": []
+    },
+    {
+      "name": "HozoInputGroupStart",
+      "owners": []
+    },
+    {
       "name": "HozoListbox",
       "owners": []
     },
@@ -355,6 +367,18 @@
     },
     {
       "name": "Input",
+      "owners": []
+    },
+    {
+      "name": "InputGroup",
+      "owners": []
+    },
+    {
+      "name": "InputGroupEnd",
+      "owners": []
+    },
+    {
+      "name": "InputGroupStart",
       "owners": []
     },
     {
@@ -769,6 +793,24 @@
       "disabledProp": "disabled",
       "hostStates": true
     },
+    "HozoInputGroupEnd": {
+      "props": [],
+      "variants": [
+        {
+          "when": [],
+          "classes": "flex flex-row items-center gap-1 py-1 pe-1"
+        }
+      ]
+    },
+    "HozoInputGroupStart": {
+      "props": [],
+      "variants": [
+        {
+          "when": [],
+          "classes": "flex flex-row items-center gap-1 py-1 ps-3"
+        }
+      ]
+    },
     "HozoStack": {
       "props": [
         {
@@ -1004,6 +1046,24 @@
       ],
       "disabledProp": "disabled",
       "hostStates": true
+    },
+    "InputGroupEnd": {
+      "props": [],
+      "variants": [
+        {
+          "when": [],
+          "classes": "flex flex-row items-center gap-1 py-1 pe-1"
+        }
+      ]
+    },
+    "InputGroupStart": {
+      "props": [],
+      "variants": [
+        {
+          "when": [],
+          "classes": "flex flex-row items-center gap-1 py-1 ps-3"
+        }
+      ]
     },
     "Stack": {
       "props": [
@@ -1457,9 +1517,12 @@
     "opacity-60",
     "open:flex",
     "outline-1",
+    "outline-2",
+    "outline-hozo-focus",
     "outline-hozo-marker-on-dark",
     "outline-hozo-marker-on-light",
     "outline-none",
+    "outline-offset-2",
     "overflow-hidden",
     "overflow-y-auto",
     "p-1",
