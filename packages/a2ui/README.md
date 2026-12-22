@@ -1,12 +1,16 @@
 # `@hozo/a2ui`
 
-DOM-free [A2UI](https://github.com/google/A2UI) v1.0 (+ v0.9.1) renderer, strict Zod 4 protocol schemas, and semantic `@hozo/ui` component catalog for both **Web and React Native**.
+DOM-free [A2UI](https://github.com/a2ui-project/a2ui) v1.0 (+ v0.9.1) renderer, strict Zod 4 protocol schemas, and semantic `@hozo/ui` component catalog for both **Web and React Native**.
 
 ## Entry points
 
 - **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`, `extendA2uiCatalog`), protocol schemas & JSON Pointer helpers, function evaluators, JSONL/SSE streaming parsers (`createA2uiJsonlParser`, `createA2uiSseParser`, `consumeA2uiStream`), and `<A2uiSurface />`. Uses only React (`useSyncExternalStore`, `createElement`, `Fragment`) and `zod` — zero DOM globals, zero Custom Elements, zero `react-dom`.
 - **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, `extendA2uiSchemaCatalog`, and `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
 - **`@hozo/a2ui/catalog`** — Source-distributed `@hozo/ui` semantic catalog (`hozoUiCatalog`). Like `@hozo/ui`, it is compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) Hozo build against your project's theme.
+
+## Example
+
+[Open it in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/a2ui), or copy it with `npx degit iray-tno/hozo/templates/a2ui my-agent-ui`: a booking form streamed from a stand-in agent, in two short source files.
 
 ## Usage
 
@@ -41,6 +45,10 @@ export function AgentPanel() {
 - **`sendDataModel`**: when `createSurface.sendDataModel` is `true`, dispatched actions include a cloned snapshot of the surface's `dataModel`.
 - **DOM-free JSONL / SSE streaming**: `createA2uiJsonlParser`, `createA2uiSseParser`, and `consumeA2uiStream(store, source, { format, signal })` work identically across Web, Node, and React Native (Hermes).
 - **Catalog extension**: layer domain-specific components onto `hozoUiCatalog` and `hozoUiSchemaCatalog` with `extendA2uiCatalog` / `extendA2uiSchemaCatalog`.
+
+## Not the Basic Catalog
+
+Hozo's catalog is its own, not A2UI's [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic). The two share the protocol but not the component names and props: Hozo has one `Stack` where the Basic Catalog has `Row` and `Column`, for example. An agent written for the Basic Catalog does not work with `hozoUiCatalog` as it is. Give the agent Hozo's schema (below) and have it send `HOZO_A2UI_CATALOG_ID` as the `catalogId`. A surface that names a catalog the store does not have is not drawn, and `onError` receives `UNKNOWN_CATALOG`.
 
 ## Exporting the catalog schema for an agent
 

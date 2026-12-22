@@ -7,7 +7,7 @@ sidebar:
 
 import { A2uiPlayground } from '../../../../components/A2uiPlayground.tsx'
 
-`@hozo/a2ui` lets an AI agent send declarative [A2UI](https://github.com/google/A2UI) v1.0 (and v0.9.1) JSON messages — in a single payload or streamed over JSONL / SSE — that render with your compiled `@hozo/ui` components on **both Web and React Native**, without Custom Elements, without `react-dom`, and without letting an agent inject arbitrary CSS or raw HTML.
+`@hozo/a2ui` lets an AI agent send declarative [A2UI](https://github.com/a2ui-project/a2ui) v1.0 (and v0.9.1) JSON messages — in a single payload or streamed over JSONL / SSE — that render with your compiled `@hozo/ui` components on **both Web and React Native**, without Custom Elements, without `react-dom`, and without letting an agent inject arbitrary CSS or raw HTML.
 
 ## Try it live
 
@@ -18,6 +18,14 @@ Every preset runs through `<A2uiSurface />`. Try live data updates, form validat
 <div class="not-content">
   <A2uiPlayground client:visible />
 </div>
+
+For a project to start from, [open the example in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/a2ui), or copy it:
+
+```sh
+npx degit iray-tno/hozo/templates/a2ui my-agent-ui
+```
+
+It is a booking form streamed from a stand-in agent, in two short source files.
 
 ## Install
 
@@ -142,7 +150,7 @@ const summary = await consumeA2uiStream(store, response.body!, {
 })
 ```
 
-For push-based transports (WebSockets or native event emitters), call `createA2uiJsonlParser` or `createA2uiSseParser` and pass incoming `Uint8Array` or `string` chunks to `.push(chunk)` and `.flush()`.
+For push-based transports (WebSockets or native event emitters), call `createA2uiJsonlParser` or `createA2uiSseParser` and pass incoming `Uint8Array` or `string` chunks to `.push(chunk)`, then call `.finish()` when the transport closes.
 
 ## Extend the catalog with domain components
 
@@ -207,6 +215,10 @@ import { exportCatalogJsonSchema, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas
 
 const catalogSchema = exportCatalogJsonSchema(hozoUiSchemaCatalog)
 ```
+
+## Use it with an existing agent
+
+Hozo's catalog is its own, not A2UI's [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic). The two share the protocol but not the component names and props: Hozo has one `Stack` where the Basic Catalog has `Row` and `Column`, for example. An agent written for the Basic Catalog does not work with `hozoUiCatalog` as it is. Give the agent Hozo's schema (see [above](#export-the-catalog-schema-for-your-agent)) and have it send `HOZO_A2UI_CATALOG_ID` as the `catalogId`. A surface that names a catalog the store does not have is not drawn, and `onError` receives `UNKNOWN_CATALOG`.
 
 ## Catalog and security boundary
 
