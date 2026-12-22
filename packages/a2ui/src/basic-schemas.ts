@@ -1,10 +1,16 @@
 import { z } from '#zod'
 import { createA2uiBasicFunctions } from './basic-functions.ts'
+import { FunctionCallSchema } from './functions.ts'
 import {
   type A2uiSchemaCatalog,
+  ActionSchema,
   type CatalogComponentSchemaEntry,
+  ChecksSchema,
   ChildListSchema,
   ComponentIdSchema,
+  DataBindingSchema,
+  DynamicBooleanSchema,
+  DynamicNumberSchema,
   DynamicStringSchema,
 } from './protocol.ts'
 
@@ -54,7 +60,16 @@ const list = {
   weight,
 }
 
+const checked = { '@checks': ChecksSchema.optional(), weight }
+const textField = {
+  label: DynamicStringSchema,
+  value: DynamicStringSchema,
+  variant: z.enum(['shortText', 'longText', 'number', 'obscured']).optional(),
+  ...checked,
+}
+
 const TEXT = 'Text with simple Markdown: headings, emphasis, inline code, lists and quotes.'
+const TEXT_FIELD = 'A labelled text field, written back as a string.'
 const LIST = 'A scrollable list, down the page or across it.'
 
 const COMPONENTS: readonly CatalogComponentSchemaEntry[] = [
@@ -76,6 +91,52 @@ const COMPONENTS: readonly CatalogComponentSchemaEntry[] = [
     axis: z.enum(['horizontal', 'vertical']).optional(),
     weight,
   }),
+  entry('Button', 'Sends its action when pressed. A failing check disables it.', {
+    child: ComponentIdSchema,
+    variant: z.enum(['default', 'primary', 'borderless']).optional(),
+    action: ActionSchema,
+    ...checked,
+  }),
+  entry('Modal', 'Shows `trigger`; pressing it opens `content` in a dialog.', {
+    trigger: ComponentIdSchema,
+    content: ComponentIdSchema,
+    weight,
+  }),
+  entry('TextField', TEXT_FIELD, {
+    ...textField,
+    placeholder: DynamicStringSchema.optional(),
+  }),
+  entry('CheckBox', 'A labelled checkbox, written back as a boolean.', {
+    label: DynamicStringSchema,
+    value: DynamicBooleanSchema,
+    ...checked,
+  }),
+  entry('ChoicePicker', 'One choice or several, always written back as a list of strings.', {
+    label: DynamicStringSchema.optional(),
+    variant: z.enum(['multipleSelection', 'mutuallyExclusive']).optional(),
+    options: z.array(z.object({ label: DynamicStringSchema, value: z.string() }).strict()),
+    value: z.union([z.array(z.string()), DataBindingSchema, FunctionCallSchema]),
+    displayStyle: z.enum(['checkbox', 'chips']).optional(),
+    filterable: z.boolean().optional(),
+    ...checked,
+  }),
+  entry('Slider', 'A number between `min` and `max`, in `steps` equal parts when given.', {
+    label: DynamicStringSchema.optional(),
+    min: z.number().optional(),
+    max: z.number(),
+    value: DynamicNumberSchema,
+    steps: z.number().int().min(1).optional(),
+    ...checked,
+  }),
+  entry('DateTimeInput', 'A date, a time, or both, as an ISO 8601 string.', {
+    value: DynamicStringSchema,
+    enableDate: z.boolean().optional(),
+    enableTime: z.boolean().optional(),
+    min: DynamicStringSchema.optional(),
+    max: DynamicStringSchema.optional(),
+    label: DynamicStringSchema.optional(),
+    ...checked,
+  }),
 ]
 
 /** Where v0.9.1 has props that v1.0 dropped. */
@@ -87,6 +148,11 @@ const V0_9_COMPONENTS: readonly CatalogComponentSchemaEntry[] = [
   entry('List', LIST, {
     ...list,
     listStyle: z.enum(['ordered', 'unordered', 'none']).optional(),
+  }),
+  entry('TextField', TEXT_FIELD, {
+    ...textField,
+    value: DynamicStringSchema.optional(),
+    validationRegexp: z.string().optional(),
   }),
 ]
 

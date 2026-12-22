@@ -9,6 +9,7 @@
 import { openUrl } from '#open-url'
 import { type Presenter, Slot } from './basic-context.tsx'
 import { type A2uiBasicFunctionsOptions, createA2uiBasicFunctions } from './basic-functions.ts'
+import { type A2uiBasicLabels, inputPresenters } from './basic-inputs.tsx'
 import { LAYOUT_PRESENTERS } from './basic-layout.tsx'
 import {
   A2UI_BASIC_CATALOG_ID,
@@ -21,10 +22,8 @@ import type { A2uiSchemaCatalog } from './protocol.ts'
 
 export { A2UI_BASIC_CATALOG_ID, A2UI_BASIC_CATALOG_V0_9_ID }
 
-const PRESENTERS: Readonly<Record<string, Presenter>> = { ...LAYOUT_PRESENTERS }
-
-function present(name: string): Presenter {
-  const Presenter = PRESENTERS[name]
+function present(name: string, presenters: Readonly<Record<string, Presenter>>): Presenter {
+  const Presenter = presenters[name]
   if (!Presenter) throw new Error(`The Basic Catalog has no presenter for "${name}"`)
   return (args) => (
     <Slot
@@ -40,16 +39,24 @@ function present(name: string): Presenter {
 function drawn(
   schemas: A2uiSchemaCatalog,
   functions: ReturnType<typeof createA2uiBasicFunctions>,
+  presenters: Readonly<Record<string, Presenter>>,
 ): A2uiCatalog {
   return defineA2uiCatalog({
     id: schemas.id,
     description: schemas.description,
     components: [...schemas.components.values()].map((component) => ({
       ...component,
-      presenter: present(component.name),
+      presenter: present(component.name, presenters),
     })),
     functions,
   })
+}
+
+export type { A2uiBasicLabels }
+
+export interface A2uiBasicCatalogOptions extends A2uiBasicFunctionsOptions {
+  /** The few words the catalog itself shows or reads out. English by default. */
+  readonly labels?: Partial<A2uiBasicLabels>
 }
 
 /**
@@ -57,11 +64,16 @@ function drawn(
  * v0.9.1 give theirs different ids. Links open in the platform's browser, and
  * numbers and dates follow the device, unless `options` says otherwise.
  */
-export function createA2uiBasicCatalogs(
-  options: A2uiBasicFunctionsOptions = {},
-): readonly [v1: A2uiCatalog, v0_9: A2uiCatalog] {
+export function createA2uiBasicCatalogs({
+  labels,
+  ...options
+}: A2uiBasicCatalogOptions = {}): readonly [v1: A2uiCatalog, v0_9: A2uiCatalog] {
   const functions = createA2uiBasicFunctions({ openUrl, ...options })
-  return [drawn(a2uiBasicSchemaCatalog, functions), drawn(a2uiBasicSchemaCatalogV0_9, functions)]
+  const presenters = { ...LAYOUT_PRESENTERS, ...inputPresenters(labels) }
+  return [
+    drawn(a2uiBasicSchemaCatalog, functions, presenters),
+    drawn(a2uiBasicSchemaCatalogV0_9, functions, presenters),
+  ]
 }
 
 export const a2uiBasicCatalogs = createA2uiBasicCatalogs()

@@ -51,6 +51,8 @@ export async function buildNativeCatalogHarness() {
     'packages/a2ui/src/hozo-catalog.tsx',
     'packages/a2ui/src/basic-context.tsx',
     'packages/a2ui/src/basic-layout.tsx',
+    'packages/a2ui/src/basic-inputs.tsx',
+    'packages/ui/src/chip.tsx',
     'packages/a2ui/src/charts-catalog.tsx',
   ]) {
     cache.scanFile(rel, readFileSync(path.join(repoRoot, rel), 'utf8'), 1)
@@ -181,6 +183,7 @@ export async function buildNativeCatalogHarness() {
               `export { HozoDatePicker as DatePicker } from ${JSON.stringify(filename('packages/ui/src/date-picker.tsx'))};`,
               `export { HozoDateTimePicker as DateTimePicker } from ${JSON.stringify(filename('packages/ui/src/date-time-picker.tsx'))};`,
               `export { Dialog } from ${JSON.stringify(filename('packages/ui/src/dialog.tsx'))};`,
+              `export { HozoChip as Chip } from ${JSON.stringify(filename('packages/ui/src/chip.tsx'))};`,
               `export { HozoStack as Stack } from ${JSON.stringify(filename('packages/ui/src/stack.tsx'))};`,
               `export { HozoAlert as Alert, HozoBadge as Badge } from ${JSON.stringify(filename('packages/ui/src/status.tsx'))};`,
               `export { HozoField as Field } from ${JSON.stringify(filename('packages/ui/src/field.tsx'))};`,
@@ -302,7 +305,8 @@ export async function buildNativeCatalogHarness() {
               `export { Badge, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from ${JSON.stringify(filename('packages/semantics/src/index.native.tsx'))};`,
               // What NumberInput and Progress read their strings and field from.
               `export { hozoMessages, useHozoI18n } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
-              `export { TextInput } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
+              `export { Button, TextInput } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
+              `export { HozoChip as Chip } from ${JSON.stringify(filename('packages/patterns/src/chip.native.tsx'))};`,
               `export { ScrollView, View, Text } from 'react-native';`,
               // What Markdown draws with.
               `export { List, ListItem, Separator } from ${JSON.stringify(filename('packages/semantics/src/elements.native.tsx'))};`,
@@ -363,7 +367,7 @@ export async function buildNativeCatalogHarness() {
           builder.onLoad(
             {
               filter:
-                /[/\\](?:ui[/\\]src[/\\](?:accordion|button|calendar-day|card|code-block|date-picker|date-time-picker|dialog|field|input|listbox|markdown|native-select|radio|slider|stack|status|tabs|text-area|time-picker|toggle)|a2ui[/\\]src[/\\](?:(?:hozo|charts)-catalog|basic-[a-z]+))\.tsx$/,
+                /[/\\](?:ui[/\\]src[/\\](?:accordion|button|calendar-day|card|chip|code-block|date-picker|date-time-picker|dialog|field|input|listbox|markdown|native-select|radio|slider|stack|status|tabs|text-area|time-picker|toggle)|a2ui[/\\]src[/\\](?:(?:hozo|charts)-catalog|basic-[a-z]+))\.tsx$/,
             },
             ({ path: file }) => ({
               // Null for a module with nothing to compile, such as `field.tsx`.

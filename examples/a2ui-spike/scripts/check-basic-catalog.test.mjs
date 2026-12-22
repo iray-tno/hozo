@@ -312,3 +312,303 @@ test('tabs show the child of the tab that was chosen', async () => {
     assert.ok(nativeText(root, 'Second panel'))
   })
 })
+
+const pressable = (root, text) =>
+  root.findAllByType('NativePressable').find((node) => textIn(node).includes(text))
+const press = (root, text) => act(async () => pressable(root, text).props.onPress({}))
+const webActions = (page) =>
+  page.evaluate(() => window.__a2uiSpike.getActions().map(({ action }) => action))
+/** Reads bound data back the way an agent would see it: in an action's context. */
+const send = (context) => ({
+  send: ['Button', { child: 'sendText', action: { event: { name: 'send', context } } }],
+  sendText: ['Text', { text: 'Send' }],
+})
+
+test("a button's text takes its colour, and a failing check disables the button", async () => {
+  const messages = surface(
+    {
+      root: ['Column', { children: ['name', 'save'] }],
+      name: ['TextField', { label: 'Name', value: { '@path': '/name' } }],
+      save: [
+        'Button',
+        {
+          child: 'saveText',
+          variant: 'primary',
+          action: { event: { name: 'save', context: { name: { '@path': '/name' } } } },
+          '@checks': [
+            {
+              condition: { '@call': 'required', args: { value: { '@path': '/name' } } },
+              message: 'A name is needed',
+            },
+          ],
+        },
+      ],
+      saveText: ['Text', { text: '**Save**' }],
+    },
+    { dataModel: { name: '' } },
+  )
+  await onWeb(messages, async (page) => {
+    const save = page.getByRole('button', { name: 'Save' })
+    assert.equal(await save.isDisabled(), true)
+    await page.getByLabel('Name').fill('Ada')
+    assert.equal(await save.isDisabled(), false)
+    // Its colours fade from the disabled look.
+    await page.waitForFunction(() => {
+      const button = [...document.querySelectorAll('button')].at(-1)
+      const colours = [button, button.querySelector('span')].map((at) => getComputedStyle(at).color)
+      return colours.every((colour) => colour === 'rgb(255, 255, 255)')
+    })
+    await save.click()
+    assert.deepEqual(
+      (await webActions(page)).map(({ name, context }) => [name, context]),
+      [['save', { name: 'Ada' }]],
+    )
+  })
+  await onNative(messages, async ({ root, actions }) => {
+    assert.equal(pressable(root, 'Save').props.disabled, true)
+    await act(async () => root.findByType('NativeTextInput').props.onChangeText('Ada'))
+    assert.equal(Boolean(pressable(root, 'Save').props.disabled), false)
+    assert.equal(
+      flat(nativeText(root, 'Save').props.style).color?.toLowerCase(),
+      harness.tokenHex('hozo-on-accent'),
+    )
+    await press(root, 'Save')
+    assert.deepEqual(actions[0].action.context, { name: 'Ada' })
+  })
+})
+
+test('openUrl opens a link when pressed, and refuses one that is not allowed', async () => {
+  const link = (url) =>
+    surface({
+      root: [
+        'Button',
+        {
+          child: 'text',
+          variant: 'borderless',
+          action: { functionCall: { '@call': 'openUrl', args: { url } } },
+        },
+      ],
+      text: ['Text', { text: 'Open' }],
+    })
+  await onWeb(link('https://example.com/help'), async (page) => {
+    await page.evaluate(() => {
+      window.open = (...args) => {
+        window.opened = args
+        return null
+      }
+    })
+    await page.getByRole('button', { name: 'Open' }).click()
+    assert.deepEqual(await page.evaluate(() => window.opened), [
+      'https://example.com/help',
+      '_blank',
+      'noopener,noreferrer',
+    ])
+  })
+  await onWeb(link('javascript:alert(1)'), async (page) => {
+    await page.getByRole('button', { name: 'Open' }).click()
+    const errors = await page.evaluate(() => window.__a2uiSpike.getErrors())
+    assert.deepEqual(
+      errors.map(({ error }) => error.code),
+      ['URL_BLOCKED'],
+    )
+  })
+  harness.opened.length = 0
+  await onNative(link('https://example.com/help'), ({ root }) => press(root, 'Open'))
+  await onNative(link({ '@path': '/evil' }), async ({ root, store, errors }) => {
+    await act(async () => {
+      store.processMessage({
+        version: '1.0',
+        updateDataModel: { surfaceId: SURFACE_ID, path: '/evil', value: 'javascript:alert(1)' },
+      })
+    })
+    await press(root, 'Open')
+    assert.deepEqual(
+      errors.map(({ error }) => error.code),
+      ['URL_BLOCKED'],
+    )
+  })
+  assert.deepEqual(harness.opened, ['https://example.com/help'])
+})
+
+test('a modal opens from a button or from any other trigger, and closes', async () => {
+  const modal = (trigger) =>
+    surface({
+      root: ['Modal', { trigger: 'trigger', content: 'content' }],
+      trigger,
+      triggerText: ['Text', { text: 'More' }],
+      content: ['Text', { text: 'The small print' }],
+    })
+  const button = [
+    'Button',
+    { child: 'triggerText', action: { event: { name: 'opened', context: {} } } },
+  ]
+  for (const trigger of [button, ['Text', { text: 'More' }]]) {
+    await onWeb(modal(trigger), async (page) => {
+      const opener = page.getByRole('button', { name: 'More' })
+      assert.equal(await opener.count(), 1)
+      assert.equal(await page.getByRole('dialog').count(), 0)
+      await opener.click()
+      await page.getByRole('dialog').getByText('The small print').waitFor()
+      await page.getByRole('button', { name: 'Close' }).click()
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
+      assert.equal((await webActions(page)).length, trigger === button ? 1 : 0)
+    })
+    await onNative(modal(trigger), async ({ root }) => {
+      assert.equal(nativeText(root, 'The small print'), undefined)
+      await press(root, 'More')
+      assert.ok(nativeText(root, 'The small print'))
+      await press(root, 'Close')
+      assert.equal(nativeText(root, 'The small print'), undefined)
+    })
+  }
+})
+
+test('each kind of text field is the control it names', async () => {
+  const messages = surface(
+    {
+      root: ['Column', { children: ['secret', 'story', 'amount', 'fixed', 'code'] }],
+      secret: ['TextField', { label: 'Secret', variant: 'obscured', value: { path: '/secret' } }],
+      story: ['TextField', { label: 'Story', variant: 'longText', value: { path: '/story' } }],
+      amount: ['TextField', { label: 'Amount', variant: 'number', value: { path: '/amount' } }],
+      // A literal is a starting value, not a field nobody can type in.
+      fixed: ['TextField', { label: 'Fixed', value: 'before' }],
+      code: ['TextField', { label: 'Code', value: 'abc', validationRegexp: '^\\d+$' }],
+    },
+    { version: 'v0.9.1', dataModel: { amount: 1500 } },
+  )
+  await onWeb(messages, async (page) => {
+    assert.equal(await page.getByLabel('Secret').getAttribute('type'), 'password')
+    assert.equal(await page.getByLabel('Story').evaluate((node) => node.tagName), 'TEXTAREA')
+    assert.equal(await page.getByLabel('Amount').getAttribute('inputmode'), 'decimal')
+    assert.equal(await page.getByLabel('Amount').inputValue(), '1500')
+    await page.getByLabel('Fixed').fill('after')
+    assert.equal(await page.getByLabel('Fixed').inputValue(), 'after')
+    const wrong = page.getByText('This is not in the expected format.')
+    assert.equal(await wrong.count(), 1)
+    await page.getByLabel('Code').fill('123')
+    assert.equal(await wrong.count(), 0)
+  })
+  await onNative(messages, async ({ root }) => {
+    const inputs = () => root.findAllByType('NativeTextInput')
+    assert.equal(inputs()[0].props.secureTextEntry, true)
+    assert.equal(inputs()[1].props.multiline, true)
+    assert.equal(inputs()[2].props.inputMode, 'decimal')
+    await act(async () => inputs()[3].props.onChangeText('after'))
+    assert.equal(inputs()[3].props.value, 'after')
+  })
+})
+
+test('a choice is always written back as a list', async () => {
+  const options = ['Red', 'Green', 'Blue'].map((label) => ({ label, value: label.toLowerCase() }))
+  const messages = surface(
+    {
+      root: ['Column', { children: ['one', 'many', 'chip', 'send'] }],
+      one: ['ChoicePicker', { label: 'One', options, value: { '@path': '/one' } }],
+      many: [
+        'ChoicePicker',
+        {
+          label: 'Many',
+          options,
+          variant: 'multipleSelection',
+          filterable: true,
+          value: { '@path': '/many' },
+        },
+      ],
+      chip: ['ChoicePicker', { options, displayStyle: 'chips', value: { '@path': '/chip' } }],
+      ...send({
+        one: { '@path': '/one' },
+        many: { '@path': '/many' },
+        chip: { '@path': '/chip' },
+      }),
+    },
+    { dataModel: { one: [], many: ['red'], chip: ['red'] } },
+  )
+  const expected = { one: ['green'], many: ['red', 'blue'], chip: ['blue'] }
+  await onWeb(messages, async (page) => {
+    await page.getByRole('radio', { name: 'Green' }).click()
+    await page.getByLabel('Filter options: Many').fill('BL')
+    assert.equal(await page.getByRole('checkbox').count(), 1)
+    await page.getByRole('checkbox', { name: 'Blue' }).click()
+    const blue = page.getByRole('button', { name: 'Blue' })
+    await blue.click()
+    // Pressing the chosen one again leaves it chosen.
+    await blue.click()
+    assert.equal(await blue.getAttribute('aria-pressed'), 'true')
+    await page.getByRole('button', { name: 'Send' }).click()
+    assert.deepEqual((await webActions(page))[0].context, expected)
+  })
+  await onNative(messages, async ({ root, actions }) => {
+    const choices = (text) =>
+      root.findAllByType('NativePressable').filter((node) => textIn(node) === text)
+    await act(async () => choices('Green')[0].props.onPress({}))
+    await act(async () => choices('Blue')[1].props.onPress({}))
+    await act(async () => choices('Blue')[2].props.onPress({}))
+    await press(root, 'Send')
+    assert.deepEqual(actions[0].action.context, expected)
+  })
+})
+
+test('a slider from 0 to 1 moves in between, and steps divide the range', async () => {
+  const messages = surface(
+    {
+      root: ['Column', { children: ['fine', 'coarse', 'send'] }],
+      fine: ['Slider', { label: 'Progress', max: 1, value: { '@path': '/fine' } }],
+      coarse: ['Slider', { label: 'Size', max: 100, steps: 4, value: { '@path': '/coarse' } }],
+      ...send({ fine: { '@path': '/fine' }, coarse: { '@path': '/coarse' } }),
+    },
+    { dataModel: { fine: 0.5, coarse: 50 } },
+  )
+  const near = ({ fine, coarse }) => {
+    assert.ok(Math.abs(fine - 0.51) < 1e-9, String(fine))
+    assert.equal(coarse, 75)
+  }
+  await onWeb(messages, async (page) => {
+    await page.getByRole('slider', { name: 'Progress' }).press('ArrowRight')
+    await page.getByRole('slider', { name: 'Size' }).press('ArrowRight')
+    await page.getByRole('button', { name: 'Send' }).click()
+    near((await webActions(page))[0].context)
+  })
+  await onNative(messages, async ({ root, actions }) => {
+    for (const name of ['Progress', 'Size']) {
+      const slider = root.find(
+        (node) =>
+          typeof node.type === 'string' &&
+          node.props.accessibilityLabel === name &&
+          node.props.onAccessibilityAction,
+      )
+      await act(async () =>
+        slider.props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }),
+      )
+    }
+    await press(root, 'Send')
+    near(actions[0].action.context)
+  })
+})
+
+test('a date with a zone is shown on the clock here and stays the same instant', async () => {
+  const messages = surface(
+    {
+      root: ['Column', { children: ['due', 'day', 'send'] }],
+      due: [
+        'DateTimeInput',
+        { label: 'Due', enableDate: true, enableTime: true, value: { '@path': '/due' } },
+      ],
+      day: ['DateTimeInput', { label: 'Day', enableDate: true, value: { '@path': '/day' } }],
+      ...send({ due: { '@path': '/due' }, day: { '@path': '/day' } }),
+    },
+    { dataModel: { due: '2025-12-15T17:00:00Z', day: '2025-12-15' } },
+  )
+  await onWeb(messages, async (page) => {
+    await page.getByRole('button', { name: /^Day/ }).click()
+    await page.getByRole('dialog').getByText('20', { exact: true }).click()
+    await page.getByRole('button', { name: /^Due/ }).click()
+    await page.getByRole('dialog').getByText('20', { exact: true }).click()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Send' }).click()
+    const { due, day } = (await webActions(page))[0].context
+    assert.equal(day, '2025-12-20')
+    const local = new Date('2025-12-15T17:00:00Z')
+    local.setDate(20)
+    assert.equal(due, local.toISOString().replace('.000Z', 'Z'))
+  })
+})

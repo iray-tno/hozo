@@ -6,6 +6,7 @@ import { Markdown } from '@hozo/ui/markdown'
 import { Children, type ReactNode, useContext } from 'react'
 import {
   Container,
+  InsideButtonContext,
   InsideCardContext,
   PlaceContext,
   type Presenter,
@@ -24,7 +25,29 @@ type Justify =
   | 'spaceEvenly'
   | 'stretch'
 
+/** What a button says, without the Markdown: it holds one line in one style. */
+const withoutMarkdown = (text: string) =>
+  text.replace(/^\s*#{1,6}\s+/, '').replace(/(\*\*|__|\*|`)(.+?)\1/g, '$2')
+
 function BasicText({ text, variant }: { text: string; variant?: string }) {
+  const button = useContext(InsideButtonContext)
+  if (button)
+    return (
+      <Text
+        className={cx(
+          'text-sm font-semibold',
+          button === 'primary'
+            ? 'text-hozo-on-accent'
+            : button === 'borderless'
+              ? 'text-hozo-accent-text'
+              : button === 'disabled'
+                ? 'text-hozo-text-subtle'
+                : 'text-hozo-text-body',
+        )}
+      >
+        {withoutMarkdown(text)}
+      </Text>
+    )
   // v0.9.1 names the level of a heading; Markdown, and v1.0, write it.
   const level = /^h([1-5])$/.exec(variant ?? '')?.[1]
   const source = level
