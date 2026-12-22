@@ -29,6 +29,7 @@ import {
   type InsideButton,
   InsideButtonContext,
   InsideCardContext,
+  NamedByIconContext,
   type Presenter,
 } from './basic-context.tsx'
 import {
@@ -106,7 +107,7 @@ function Labelled({
   children: ReactNode
 }) {
   return (
-    <View className="flex flex-col gap-2">
+    <View className="flex w-full flex-col gap-2">
       {label || detail ? (
         <View className="flex flex-row items-center justify-between gap-2">
           <Text className="shrink text-sm font-medium text-hozo-text">{label ?? ''}</Text>
@@ -124,6 +125,7 @@ function Labelled({
 }
 
 function BasicButton({
+  componentName,
   props,
   accessibility,
   validationErrors,
@@ -148,7 +150,11 @@ function BasicButton({
       }}
     >
       <InsideButtonContext.Provider value={look}>
-        <Container place={undefined}>{renderChildren([props.child as string])}</Container>
+        <NamedByIconContext.Provider
+          value={!accessibility.label && componentName(props.child as string) === 'Icon'}
+        >
+          <Container place={undefined}>{renderChildren([props.child as string])}</Container>
+        </NamedByIconContext.Provider>
       </InsideButtonContext.Provider>
     </Button>
   )
@@ -221,6 +227,7 @@ function BasicTextField({ labels, ...args }: A2uiPresenterProps & { labels: A2ui
   }
   return (
     <Field
+      className="w-full"
       label={textOf(props.label) ?? ''}
       description={accessibility.description}
       error={

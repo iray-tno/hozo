@@ -52,6 +52,7 @@ export async function buildNativeCatalogHarness() {
     'packages/a2ui/src/basic-context.tsx',
     'packages/a2ui/src/basic-layout.tsx',
     'packages/a2ui/src/basic-inputs.tsx',
+    'packages/a2ui/src/basic-images.tsx',
     'packages/ui/src/chip.tsx',
     'packages/a2ui/src/charts-catalog.tsx',
   ]) {
@@ -307,7 +308,7 @@ export async function buildNativeCatalogHarness() {
               `export { hozoMessages, useHozoI18n } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
               `export { Button, TextInput } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
               `export { HozoChip as Chip } from ${JSON.stringify(filename('packages/patterns/src/chip.native.tsx'))};`,
-              `export { ScrollView, View, Text } from 'react-native';`,
+              `export { Image, ScrollView, View, Text } from 'react-native';`,
               // What Markdown draws with.
               `export { List, ListItem, Separator } from ${JSON.stringify(filename('packages/semantics/src/elements.native.tsx'))};`,
               `export { Code, Del, Emphasis, Heading, LineBreak, NoBreak, Paragraph, Strong } from ${JSON.stringify(filename('packages/typography/src/text.native.tsx'))};`,
@@ -321,7 +322,7 @@ export async function buildNativeCatalogHarness() {
           builder.onResolve(
             {
               filter:
-                /^@hozo\/(?:core|engine)\/generated\/(text-inheritance-protocol|text-size-context|native-collection|interactive|authored-edges|class-resolver|gap-styles|shadow-slots|spread-styles|transform-slots)$/,
+                /^@hozo\/(?:core|engine)\/generated\/(text-inheritance-protocol|text-size-context|native-collection|interactive|authored-edges|class-resolver|gap-styles|image-source|shadow-slots|spread-styles|transform-slots)$/,
             },
             ({ path: specifier }) => ({
               path: filename(`packages/engine/src/generated/${specifier.split('/').at(-1)}.ts`),
@@ -390,6 +391,7 @@ export async function buildNativeCatalogHarness() {
         return {
           View: NativeView,
           Text: NativeText,
+          Image: (props) => React.createElement('NativeImage', props),
           Pressable: NativePressable,
           ScrollView: (props) => React.createElement('NativeScrollView', props, props.children),
           Modal: ({ visible, children, ...props }) =>
@@ -445,7 +447,7 @@ export async function buildNativeCatalogHarness() {
       if (name === '@hozo/svg') {
         // Keep the real Native chart layout; only its final drawing hosts are strings.
         return Object.fromEntries(
-          ['Circle', 'Defs', 'G', 'Line', 'Path', 'Pattern', 'Rect', 'Svg', 'SvgText'].map(
+          ['Circle', 'Defs', 'G', 'Icon', 'Line', 'Path', 'Pattern', 'Rect', 'Svg', 'SvgText'].map(
             (tag) => [tag, tag],
           ),
         )

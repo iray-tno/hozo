@@ -17,10 +17,15 @@ export const PlaceContext = createContext<Place>(undefined)
 /** The look of the button around a component, whose text and icons take its colour. */
 export type InsideButton = 'primary' | 'default' | 'borderless' | 'disabled' | undefined
 export const InsideButtonContext = createContext<InsideButton>(undefined)
+/** An icon that is all a button holds, and so has to name it. */
+export const NamedByIconContext = createContext(false)
 export const InsideCardContext = createContext(false)
 
 /** Its own size matters more than the room there is: it does not shrink in a row. */
-const RIGID = new Set(['Button', 'Modal'])
+const RIGID = new Set(['Button', 'Icon', 'Modal'])
+const RIGID_PICTURES = new Set<unknown>(['icon', 'avatar', 'smallFeature'])
+/** Nothing in it says how wide it is, so in a row it takes the room that is left. */
+const ROOMY = new Set(['Slider', 'TextField'])
 
 /**
  * A component's box in the `Row` or `Column` it is in.
@@ -31,11 +36,13 @@ const RIGID = new Set(['Button', 'Modal'])
  */
 export function Slot({
   name,
+  variant,
   weight,
   hidden,
   children,
 }: {
   name: string
+  variant: unknown
   weight: number | undefined
   hidden: boolean | undefined
   children: ReactNode
@@ -45,6 +52,7 @@ export function Slot({
   const grow = inLine && weight !== undefined && weight > 0 ? weight : undefined
   // A `Divider` sizes itself across the row, which a box would hide from it.
   const boxed = grow !== undefined || (place === 'row' && name !== 'Divider')
+  const rigid = RIGID.has(name) || (name === 'Image' && RIGID_PICTURES.has(variant))
   if (!boxed && !hidden) return children
   return (
     <PlaceContext.Provider value={boxed ? 'slot' : place}>
@@ -52,8 +60,11 @@ export function Slot({
         aria-hidden={hidden || undefined}
         className={cx(
           boxed ? 'flex flex-col' : '',
-          !boxed ? '' : RIGID.has(name) ? 'max-w-full shrink-0' : 'shrink',
-          place === 'row' && grow !== undefined ? 'min-w-0 basis-0' : '',
+          !boxed ? '' : rigid ? 'max-w-full shrink-0' : 'shrink',
+          // Never narrower than a word: a `View` would let the next one run over it.
+          place === 'row' ? 'min-w-auto' : '',
+          place === 'row' && grow !== undefined ? 'basis-0' : '',
+          place === 'row' && grow === undefined && ROOMY.has(name) ? 'grow' : '',
         )}
         style={grow === undefined ? undefined : { flexGrow: grow }}
       >

@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   A2UI_BASIC_CATALOG_ID,
   A2UI_BASIC_CATALOG_V0_9_ID,
+  A2UI_BASIC_ICON_NAMES,
   a2uiBasicSchemaCatalog,
   a2uiBasicSchemaCatalogV0_9,
 } from '../dist/basic-schemas.js'
@@ -28,6 +29,13 @@ test('props v1.0 dropped are read from v0.9.1 only', () => {
     assert.equal(accepts(a2uiBasicSchemaCatalogV0_9, name, props), true, name)
     assert.equal(accepts(a2uiBasicSchemaCatalog, name, props), false, name)
   }
+})
+
+test('the 59 named icons are the ones an agent may write', () => {
+  assert.equal(A2UI_BASIC_ICON_NAMES.length, 59)
+  assert.equal(accepts(a2uiBasicSchemaCatalog, 'Icon', { name: 'skipNext' }), true)
+  assert.equal(accepts(a2uiBasicSchemaCatalog, 'Icon', { name: { '@path': '/icon' } }), true)
+  assert.equal(accepts(a2uiBasicSchemaCatalog, 'Icon', { name: 'rocket' }), false)
 })
 
 test('every component takes a weight, and none takes a style', () => {
