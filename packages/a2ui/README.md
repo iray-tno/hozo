@@ -64,9 +64,9 @@ import { hozoUiCatalog } from '@hozo/a2ui/catalog'
 const store = createA2uiStore({ catalogs: [...a2uiBasicCatalogs, hozoUiCatalog] })
 ```
 
-It is a list because v1.0 and v0.9.1 give their Basic Catalog different ids. `createA2uiBasicCatalogs({ locale, openUrl })` sets the language of numbers and dates, and what opens a link.
+It is a list because v1.0 and v0.9.1 give their Basic Catalog different ids. `createA2uiBasicCatalogs({ locale, openUrl, labels })` sets the language of numbers and dates, what opens a link, and the few words the catalog adds itself, such as the `Close` of a `Modal`.
 
-Drawn so far: `Text`, `Row`, `Column`, `List`, `Card`, `Tabs` and `Divider`, with `weight`, and all 14 functions. `@hozo/a2ui/basic/schemas` has the schemas alone.
+Drawn so far: `Text`, `Row`, `Column`, `List`, `Card`, `Tabs`, `Divider`, `Button`, `Modal`, `TextField`, `CheckBox`, `ChoicePicker`, `Slider` and `DateTimeInput`, with `weight`, and all 14 functions. `@hozo/a2ui/basic/schemas` has the schemas alone.
 
 ## Exporting the catalog schema for an agent
 

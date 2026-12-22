@@ -13,12 +13,21 @@ export type A2uiFunctionErrorCode = 'EXPRESSION_ERROR' | 'URL_BLOCKED'
 
 /** Thrown by a function an action runs. The store reports it to the agent. */
 export class A2uiFunctionError extends Error {
+  override readonly name = 'A2uiFunctionError'
   readonly code: A2uiFunctionErrorCode
 
   constructor(code: A2uiFunctionErrorCode, message: string) {
     super(message)
     this.code = code
   }
+}
+
+/**
+ * By name, not `instanceof`. The catalogs ship as source and the store as a
+ * build, so an app has two copies of the class and one is not the other's.
+ */
+export function isA2uiFunctionError(error: unknown): error is A2uiFunctionError {
+  return error instanceof Error && error.name === 'A2uiFunctionError'
 }
 
 export interface A2uiFunctionContext {

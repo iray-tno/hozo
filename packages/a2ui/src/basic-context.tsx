@@ -14,10 +14,13 @@ export type Presenter = (args: A2uiPresenterProps) => ReactNode
  */
 export type Place = 'row' | 'column' | 'slot' | undefined
 export const PlaceContext = createContext<Place>(undefined)
+/** The look of the button around a component, whose text and icons take its colour. */
+export type InsideButton = 'primary' | 'default' | 'borderless' | 'disabled' | undefined
+export const InsideButtonContext = createContext<InsideButton>(undefined)
 export const InsideCardContext = createContext(false)
 
 /** Its own size matters more than the room there is: it does not shrink in a row. */
-const RIGID = new Set<string>([])
+const RIGID = new Set(['Button', 'Modal'])
 
 /**
  * A component's box in the `Row` or `Column` it is in.

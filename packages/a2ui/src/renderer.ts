@@ -74,8 +74,11 @@ function renderNode(
     },
     write: (prop, value) => {
       const binding = record.props[prop]
-      if (isDataBinding(binding)) store.writeValue(surface.surfaceId, binding, scopePath, value)
+      if (!isDataBinding(binding)) return false
+      store.writeValue(surface.surfaceId, binding, scopePath, value)
+      return true
     },
+    componentName: (id) => surface.components.get(id)?.component,
   })
 }
 
