@@ -37,9 +37,9 @@ export interface HozoSearchInputProps
   className?: string
 }
 
-// As tall as the box is with its button, so that the first letter typed does
+// At least as tall as the box is with its button, so the first letter typed does
 // not move what is below.
-const box = 'min-h-11.5'
+const box = 'min-h-12'
 
 export function HozoSearchInput({
   ref,
