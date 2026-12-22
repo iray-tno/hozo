@@ -291,6 +291,8 @@ export interface TextForwardingSummary {
   exports: string[]
   /** The specifier of each `export * from`. */
   stars: string[]
+  /** Each module exported whole under one name: `export * as ui from './ui'`. */
+  namespaces: { specifier: string; exported: string }[]
 }
 
 /**

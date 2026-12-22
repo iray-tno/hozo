@@ -105,7 +105,8 @@ const FORWARDING: { name: string; file: string; defined: string }[] = [
   { name: 'Switch', file: 'toggle', defined: 'HozoSwitch' },
 ]
 
-// How a caller imports the components; every body below is the same.
+// How a caller imports the components; every body below is the same, but for
+// the `UI.` a namespace puts before each component.
 const SHAPES: Record<string, string[]> = {
   package: [`import { ${FORWARDING.map((c) => c.name).join(', ')} } from '@hozo/ui'`],
   relative: FORWARDING.map(
@@ -115,10 +116,21 @@ const SHAPES: Record<string, string[]> = {
     (c) => `import { ${c.defined} as ${c.name} } from '@/components/ui/${c.file}'`,
   ),
   barrel: [`import { ${FORWARDING.map((c) => c.name).join(', ')} } from './components/ui'`],
+  // The barrel whole, by the caller or by another barrel.
+  namespace: ["import * as UI from './components/ui'"],
+  exportedNamespace: ["import { UI } from './components/namespaces'"],
   // A barrel that names nothing: `export * from './ui/button'`.
   stars: [
     `import { ${FORWARDING.map((c) => `${c.defined} as ${c.name}`).join(', ')} } from './components/stars'`,
   ],
+}
+
+function inNamespace(body: string): string {
+  return FORWARDING.reduce(
+    (text, { name }) =>
+      text.replaceAll(`<${name}`, `<UI.${name}`).replaceAll(`</${name}>`, `</UI.${name}>`),
+    body,
+  )
 }
 
 function bodies(): string[] {
@@ -152,6 +164,8 @@ test("a caller of a copied @hozo/ui component compiles as a caller of the packag
         .map((file) => `export * from './ui/${file}'\n`)
         .join(''),
     )
+    const namespaces = path.join(root, 'src', 'components', 'namespaces.ts')
+    writeFileSync(namespaces, "export * as UI from './ui'\n")
     writeFileSync(
       path.join(root, 'tsconfig.json'),
       JSON.stringify({ compilerOptions: { baseUrl: '.', paths: { '@/*': ['src/*'] } } }),
@@ -162,7 +176,7 @@ test("a caller of a copied @hozo/ui component compiles as a caller of the packag
       sources[shape] = [
         "import { Text, View } from '@hozo/core'\n",
         ...imports.map((line) => `${line}\n`),
-        ...body,
+        ...(imports[0]!.includes('UI ') ? body.map(inNamespace) : body),
       ].join('')
       writeFileSync(path.join(root, 'src', `${shape}.tsx`), sources[shape])
     }
@@ -171,6 +185,7 @@ test("a caller of a copied @hozo/ui component compiles as a caller of the packag
     // was read from, the barrel included.
     const state = JSON.parse(readFileSync(path.join(root, 'node_modules/.hozo/metro.json'), 'utf8'))
     assert.deepEqual(state.projectTextForwardingSources, [
+      namespaces,
       stars,
       ...['button', 'index', 'stack', 'status', 'toggle'].map((name) =>
         path.join(copies, `${name}.${name === 'index' ? 'ts' : 'tsx'}`),
@@ -186,11 +201,18 @@ test("a caller of a copied @hozo/ui component compiles as a caller of the packag
         })) as string
         // Only the import lines may differ.
         for (const line of imports) output = output.replace(`${line}\n`, '')
-        outputs[shape] = output
+        outputs[shape] = output.replaceAll('UI.', '')
       }
       // The package's callers get forwarding at all, or this compares nothing.
       assert.match(outputs.package!, /fontWeight: '600'/)
-      for (const shape of ['relative', 'alias', 'barrel', 'stars'])
+      for (const shape of [
+        'relative',
+        'alias',
+        'barrel',
+        'stars',
+        'namespace',
+        'exportedNamespace',
+      ])
         assert.equal(outputs[shape], outputs.package, `${platform}, imported as ${shape}`)
     }
 

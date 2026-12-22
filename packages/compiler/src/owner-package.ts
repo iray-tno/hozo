@@ -4,6 +4,7 @@
 // compiler lowers from `exports[].primitive` yet (#2044).
 import type { HozoManifest, TextForwardingEntry } from './manifest.ts'
 import { type OwnerContractShadow, parseOwnerContractShadow } from './owner-contract.ts'
+import { MAX_KEY_SEGMENTS } from './package-exports.ts'
 
 export const OWNER_PACKAGE_SCHEMA = 'rfc010-package-shadow-0'
 /** RFC 010 §4.1's manifest version that carries the package channels. */
@@ -102,6 +103,11 @@ function unique(values: string[]) {
   if (new Set(values).size !== values.length) fail('duplicate')
   return values
 }
+/** An export, or a member of one: `Form.Field` or `UI.Button`. */
+function isExportPath(key: string, exported: Set<string>): boolean {
+  const path = key.split('.').map(name)
+  return path.length <= MAX_KEY_SEGMENTS && exported.has(path[0]!)
+}
 const PLATFORMS = ['web', 'native'] as const
 function controlNames(input: unknown, exported: Set<string>): ControlNames {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('control names')
@@ -109,10 +115,7 @@ function controlNames(input: unknown, exported: Set<string>): ControlNames {
   if (entries.length > 128) fail('list budget')
   return Object.fromEntries(
     entries.map(([key, value]) => {
-      // An export, or a compound component's static of one: `Form.Field`.
-      const path = key.split('.')
-      if (path.length > 4 || !exported.has(name(path[0]))) fail('control name export')
-      for (const member of path.slice(1)) name(member)
+      if (!isExportPath(key, exported)) fail('control name export')
       const row = object(value, [], [...PLATFORMS])
       const out: { web?: string[]; native?: string[] } = {}
       for (const platform of PLATFORMS) {
@@ -138,7 +141,7 @@ function forwarding(input: unknown, exported: Set<string>): HozoManifest {
   )
     fail('text entries')
   const pairs = Object.entries(entries).map(([key, value]): [string, TextForwardingEntry] => {
-    if (!exported.has(name(key))) fail('text export')
+    if (!isExportPath(key, exported)) fail('text export')
     const entry = object(value, ['props', 'variants'], ['disabledProp', 'hostStates'])
     const props = list(entry.props, 8).map((value) => {
       const prop = object(value, ['name', 'values'], ['default'])

@@ -38,6 +38,8 @@ pub struct TextForwardingSummary {
     pub exports: Vec<String>,
     /// The specifier of each `export * from`.
     pub stars: Vec<String>,
+    /// Each module exported whole under one name: `export * as ui from`.
+    pub namespaces: Vec<ForwardingNamespace>,
 }
 
 #[napi(object)]
@@ -61,6 +63,12 @@ pub struct ForwardingProp {
 pub struct ForwardingVariant {
     pub when: Vec<String>,
     pub classes: String,
+}
+
+#[napi(object)]
+pub struct ForwardingNamespace {
+    pub specifier: String,
+    pub exported: String,
 }
 
 #[napi(object)]
@@ -115,6 +123,14 @@ pub fn summarize_text_forwarding(source: String) -> TextForwardingSummary {
             .collect(),
         exports: summary.exports,
         stars: summary.stars,
+        namespaces: summary
+            .namespaces
+            .into_iter()
+            .map(|n| ForwardingNamespace {
+                specifier: n.specifier,
+                exported: n.exported,
+            })
+            .collect(),
     }
 }
 

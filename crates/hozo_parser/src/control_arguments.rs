@@ -13,13 +13,14 @@ use std::collections::HashMap;
 use hozo_ir::{ControlArgument, ControlReads};
 use oxc_ast::ast::{
     BindingPattern, Expression, FormalParameters, JSXAttributeItem, JSXAttributeName,
-    JSXAttributeValue, JSXChild, JSXElement, JSXElementName, JSXExpression,
-    JSXMemberExpressionObject, Program,
+    JSXAttributeValue, JSXChild, JSXElement, JSXExpression, Program,
 };
 use oxc_ast::AstKind;
 use oxc_ast_visit::Visit;
 use oxc_semantic::{AstNodes, Scoping, SemanticBuilder};
 use oxc_span::Span;
+
+use crate::component_tag::{component_path, imported_component};
 
 /// By the start offset of each JSX element drawn inside a children function.
 pub type ControlArguments = HashMap<u32, ControlArgument>;
@@ -92,35 +93,6 @@ pub fn analyze(program: &Program<'_>) -> ControlArguments {
         }
     }
     out
-}
-
-/// The component a tag names, as a dotted path from the binding: `Field`,
-/// or `Form.Field` for a namespace import or a compound component's
-/// static. A lowercase tag is a host element, and `this.X` no import.
-fn component_path(name: &JSXElementName<'_>) -> Option<String> {
-    match name {
-        JSXElementName::IdentifierReference(tag) => Some(tag.name.to_string()),
-        JSXElementName::MemberExpression(member) => {
-            let mut path = vec![member.property.name.as_str()];
-            let mut object = &member.object;
-            loop {
-                match object {
-                    JSXMemberExpressionObject::IdentifierReference(root) => {
-                        path.push(root.name.as_str());
-                        break;
-                    }
-                    JSXMemberExpressionObject::MemberExpression(inner) => {
-                        path.push(inner.property.name.as_str());
-                        object = &inner.object;
-                    }
-                    JSXMemberExpressionObject::ThisExpression(_) => return None,
-                }
-            }
-            path.reverse();
-            Some(path.join("."))
-        }
-        _ => None,
-    }
 }
 
 /// `{(control) => ...}` as a child, or `children={(control) => ...}`.
@@ -245,28 +217,13 @@ impl ControlNameTable {
         self.entries.is_empty()
     }
 
-    /// `component` is the tag's dotted path. Its first segment is the import;
-    /// the rest is a member of a namespace (`import * as Form`, so
-    /// `Form.Field` is the package's `Field`) or a static of the imported
-    /// component, which the manifest lists under the dotted name.
     fn names(
         &self,
         component: &str,
         imports: &[crate::ImportBinding],
         platform: ControlPlatform,
     ) -> Option<Vec<String>> {
-        let (local, member) = match component.split_once('.') {
-            Some((local, member)) => (local, Some(member)),
-            None => (component, None),
-        };
-        let import = imports.iter().find(|import| import.local == local)?;
-        let name = match (import.imported.as_str(), member) {
-            ("*", None) => return None,
-            ("*", Some(member)) => member.to_string(),
-            (imported, None) => imported.to_string(),
-            (imported, Some(member)) => format!("{imported}.{member}"),
-        };
-        let (web, native) = self.entries.get(&(import.source.clone(), name))?;
+        let (web, native) = self.entries.get(&imported_component(component, imports)?)?;
         match platform {
             ControlPlatform::Web => web.clone(),
             ControlPlatform::Native => native.clone(),
