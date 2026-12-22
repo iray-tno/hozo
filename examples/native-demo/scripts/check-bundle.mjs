@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { duplicatedPackages } from './single-copies.mjs'
 import { nativeThemeFailures } from './theme-evidence.mjs'
 
 const bundle = readFileSync(
@@ -43,6 +44,10 @@ expect(/smoke-row-/.test(bundle), 'the virtualized renderItem fixture is bundled
 // renderer most apps never install inside it. It has its own entry and
 // its own check; see `check-canvas-bundle.mjs`.
 expect(!/react-native-skia/.test(bundle), 'Skia stayed out of the ordinary bundle')
+
+// One copy of each package: a second one reads its own state, not the app's.
+const twice = duplicatedPackages(bundle)
+expect(twice.length === 0, `one copy of each package, not two of ${twice.join(', ')}`)
 
 // The utilities became styles and props, and no className survived.
 expect(app.includes('placeholderTextColor'), 'placeholder-* became a TextInput prop')

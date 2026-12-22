@@ -30,7 +30,9 @@ config.resolver.nodeModulesPaths = [
 // and this app runs a newer one. Left alone, the bundle would hold both, and
 // two copies of React. A published package has no copy of its own, so every
 // request for these goes to the one this app installs.
-const ownedByTheApp = /^(?:react|react-native|react-native-svg|@shopify\/react-native-skia)(?:\/|$)/
+// `scripts/check-bundle.mjs` fails when one is missing here.
+const ownedByTheApp =
+  /^(?:react|react-native|react-native-safe-area-context|react-native-svg|@shopify\/react-native-skia)(?:\/|$)/
 config.resolver.resolveRequest = (context, request, platform) =>
   context.resolveRequest(
     ownedByTheApp.test(request)
