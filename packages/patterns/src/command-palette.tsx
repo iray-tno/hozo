@@ -130,13 +130,15 @@ export function HozoCommandPalette({
     command.onSelect()
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // The IME's own keys while it converts, as in Combobox.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       setActive(nextActive(order, commands, current, event.key === 'ArrowDown' ? 1 : -1))
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault()
       setActive(nextActive(order, commands, null, event.key === 'Home' ? 1 : -1))
-    } else if (event.key === 'Enter' && current !== null && !event.nativeEvent.isComposing) {
+    } else if (event.key === 'Enter' && current !== null) {
       event.preventDefault()
       run(current)
     }

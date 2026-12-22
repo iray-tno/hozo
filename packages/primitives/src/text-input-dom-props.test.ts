@@ -126,6 +126,20 @@ test('Enter submits a single line, and only with blurOnSubmit on a textarea', ()
   assert.deepEqual(submitted, ['x', 'x'])
 })
 
+test('Enter that an IME takes is not a submit, in either of the two ways a browser says so', () => {
+  const submitted: unknown[] = []
+  const dom = hozoTextInputDomProps({ onSubmitEditing: () => submitted.push(1) }) as unknown as {
+    onKeyDown(e: unknown): void
+  }
+  const enter = { key: 'Enter', currentTarget: { value: 'x', blur() {} } }
+  dom.onKeyDown({ ...enter, nativeEvent: { isComposing: true } })
+  // Safari: after the composition has ended.
+  dom.onKeyDown({ ...enter, keyCode: 229, nativeEvent: { isComposing: false } })
+  assert.deepEqual(submitted, [])
+  dom.onKeyDown({ ...enter, keyCode: 13, nativeEvent: { isComposing: false } })
+  assert.deepEqual(submitted, [1])
+})
+
 test('onKeyPress hears every key from keydown, Escape included, as the uncompiled TextInput does', () => {
   // #2660: the compiled field now hands its named onKeyPress here too.
   const keys: string[] = []

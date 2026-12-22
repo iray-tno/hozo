@@ -109,6 +109,9 @@ export function HozoCombobox<T>({
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     deleting.current = event.key === 'Backspace' || event.key === 'Delete'
+    // The IME's own keys while it converts: its arrows, its Enter, its Escape.
+    // Safari's last one comes after the composition, as key code 229.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
 
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
