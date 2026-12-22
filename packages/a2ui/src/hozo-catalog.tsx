@@ -70,6 +70,7 @@ import {
   TextFieldSchema,
   TextSchema,
 } from './hozo-catalog-schemas.ts'
+import { numberOf, stringArrayOf, textOf } from './presenter-values.ts'
 import type { A2uiAction, ChildList } from './protocol.ts'
 
 export { HOZO_A2UI_CATALOG_ID }
@@ -148,22 +149,6 @@ function A2uiSeparator({
       className="h-px w-full bg-hozo-border border-0"
     />
   )
-}
-
-/** Bound data is whatever the agent sent; an empty string counts as absent. */
-function textOf(value: unknown): string | undefined {
-  if (typeof value === 'number') return String(value)
-  return typeof value === 'string' && value !== '' ? value : undefined
-}
-
-function stringArrayOf(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((item): item is string => typeof item === 'string')
-}
-
-function numberOf(value: unknown, fallback: number): number {
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  return fallback
 }
 
 type ModalOpenerRef =

@@ -6,6 +6,7 @@ DOM-free [A2UI](https://github.com/a2ui-project/a2ui) v1.0 (+ v0.9.1) renderer, 
 
 - **`@hozo/a2ui`** — DOM-free reactive store (`createA2uiStore`), catalog builders (`defineA2uiCatalog`, `defineA2uiComponent`, `extendA2uiCatalog`), protocol schemas & JSON Pointer helpers, function evaluators, JSONL/SSE streaming parsers (`createA2uiJsonlParser`, `createA2uiSseParser`, `consumeA2uiStream`), and `<A2uiSurface />`. Uses only React (`useSyncExternalStore`, `createElement`, `Fragment`) and `zod` — zero DOM globals, zero Custom Elements, zero `react-dom`.
 - **`@hozo/a2ui/schemas`** — JSX-free and React-free strict Zod 4 schemas (`hozoUiSchemaCatalog`, `HOZO_A2UI_CATALOG_ID`, `extendA2uiSchemaCatalog`, and `exportCatalogJsonSchema`) for CLIs, backend validators, and agent system prompts.
+- **`@hozo/a2ui/basic`** — A2UI's own Basic Catalog, drawn the same way, for an agent you do not control. See [below](#a2uis-basic-catalog).
 - **`@hozo/a2ui/catalog`** — Source-distributed `@hozo/ui` semantic catalog (`hozoUiCatalog`). Like `@hozo/ui`, it is compiled by your own Web (`@hozo/vite`, `@hozo/next`) or Native (`@hozo/metro`) Hozo build against your project's theme.
 
 ## Example
@@ -50,7 +51,36 @@ export function AgentPanel() {
 
 ## Not the Basic Catalog
 
-Hozo's catalog is its own, not A2UI's [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic). The two share the protocol but not the component names and props: Hozo has one `Stack` where the Basic Catalog has `Row` and `Column`, for example. An agent written for the Basic Catalog does not work with `hozoUiCatalog` as it is. Give the agent Hozo's schema (below) and have it send `HOZO_A2UI_CATALOG_ID` as the `catalogId`. A surface that names a catalog the store does not have is not drawn, and `onError` receives `UNKNOWN_CATALOG`.
+Hozo's catalog is its own, not A2UI's [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic). The two share the protocol but not the component names and props: Hozo has one `Stack` where the Basic Catalog has `Row` and `Column`, for example. An agent written for the Basic Catalog does not work with `hozoUiCatalog` as it is: register the Basic Catalog too (below), or give the agent Hozo's schema (below) and have it send `HOZO_A2UI_CATALOG_ID` as the `catalogId`. A surface that names a catalog the store does not have is not drawn, and `onError` receives `UNKNOWN_CATALOG`.
+
+## A2UI's Basic Catalog
+
+`@hozo/a2ui/basic` draws A2UI's own [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic) with the same `@hozo/ui` look, for an agent you do not control. Register it beside Hozo's; each surface says which one it wants.
+
+```ts
+import { createA2uiStore } from '@hozo/a2ui'
+import { a2uiBasicCatalogs } from '@hozo/a2ui/basic'
+import { hozoUiCatalog } from '@hozo/a2ui/catalog'
+
+const store = createA2uiStore({ catalogs: [...a2uiBasicCatalogs, hozoUiCatalog] })
+```
+
+Install `@hozo/svg` in the app, and `react-native-svg` on Native: the catalog draws its icons with them.
+
+It is a list because v1.0 and v0.9.1 give their Basic Catalog different ids. `createA2uiBasicCatalogs({ locale, openUrl, labels, icons })` sets the language of numbers and dates, what opens a link, the few words the catalog adds itself, such as the `Close` of a `Modal`, and your own drawing for any icon name.
+
+All 18 components and 14 functions are there. `Video` and `AudioPlayer` are links until the app adds players, because those need Expo packages on Native. Install `@hozo/media`, and `expo-video` and `expo-audio` on Native, then:
+
+```ts
+import { createA2uiBasicCatalogs } from '@hozo/a2ui/basic'
+import { a2uiBasicMedia } from '@hozo/a2ui/basic/media'
+
+const catalogs = createA2uiBasicCatalogs({ media: a2uiBasicMedia })
+```
+
+`@hozo/a2ui/basic/schemas` has the schemas alone.
+
+The address of a picture or a clip comes from the agent. Only `https:`, `http:`, relative and `data:` media addresses (not SVG) are requested; any other shows nothing.
 
 ## Exporting the catalog schema for an agent
 

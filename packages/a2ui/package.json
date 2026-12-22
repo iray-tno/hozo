@@ -39,6 +39,12 @@
       "default": "./dist/charts-schemas.js"
     },
     "./charts": "./src/charts-catalog.tsx",
+    "./basic/schemas": {
+      "types": "./dist/basic-schemas.d.ts",
+      "default": "./dist/basic-schemas.js"
+    },
+    "./basic": "./src/basic-catalog.tsx",
+    "./basic/media": "./src/basic-media.tsx",
     "./hozo.manifest.json": "./hozo.manifest.json",
     "./package.json": "./package.json"
   },
@@ -50,6 +56,10 @@
       },
       "types": "./src/zod-esm.d.mts",
       "default": "./src/zod-esm.mjs"
+    },
+    "#open-url": {
+      "react-native": "./src/open-url.native.ts",
+      "default": "./src/open-url.ts"
     }
   },
   "files": [
@@ -79,7 +89,9 @@
   "peerDependencies": {
     "react": "^19.0.0",
     "react-native": ">=0.87",
-    "@hozo/charts": "workspace:^"
+    "@hozo/charts": "workspace:^",
+    "@hozo/svg": "workspace:^",
+    "@hozo/media": "workspace:^"
   },
   "peerDependenciesMeta": {
     "react-native": {
@@ -87,10 +99,18 @@
     },
     "@hozo/charts": {
       "optional": true
+    },
+    "@hozo/svg": {
+      "optional": true
+    },
+    "@hozo/media": {
+      "optional": true
     }
   },
   "devDependencies": {
     "@hozo/charts": "workspace:^",
+    "@hozo/media": "workspace:^",
+    "@hozo/svg": "workspace:^",
     "@types/node": "26.2.0",
     "@types/react": "^19.2.18",
     "react": "^19.2.8",

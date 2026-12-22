@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
 import {
-  A2uiFunctionError,
   type A2uiFunctions,
   a2uiFunctions,
   type FunctionCall,
   findFunction,
   functionCallProblems,
   INDEX_FUNCTION,
+  isA2uiFunctionError,
   isFunctionCall,
   toBoolean,
 } from './functions.ts'
@@ -57,8 +57,13 @@ export interface A2uiPresenterProps<
   readonly scopePath: string
   readonly renderChildren: (children: ChildList | undefined) => ReactNode
   readonly dispatch: (action: A2uiAction) => void
-  /** Writes what the user entered to the data the named prop is bound to. */
-  readonly write: (prop: string, value: A2uiWritableValue) => void
+  /**
+   * Writes what the user entered to the data the named prop is bound to.
+   * False when it is bound to none, and the value has nowhere to go.
+   */
+  readonly write: (prop: string, value: A2uiWritableValue) => boolean
+  /** The name of the component with this id on the surface, such as `Button`. */
+  readonly componentName: (id: string) => string | undefined
 }
 
 export interface A2uiCatalogComponent<
@@ -869,7 +874,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
       try {
         callFunction(surface, action.functionCall, scopePath, undefined, true)
       } catch (error) {
-        const known = error instanceof A2uiFunctionError
+        const known = isA2uiFunctionError(error)
         reportError(
           known ? error.code : 'EXPRESSION_ERROR',
           surfaceId,
