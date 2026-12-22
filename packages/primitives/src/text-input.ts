@@ -108,6 +108,9 @@ export function HozoTextInput({
   const keyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     onKeyPress?.(event)
     if (event.key !== 'Enter' || !onSubmitEditing) return
+    // An IME takes this Enter to accept a conversion. Safari sends it after the
+    // composition has ended, with the key code 229 as the only sign.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     if (!multiline || blurOnSubmit) {
       onSubmitEditing({ nativeEvent: { text: event.currentTarget.value } })
       if (blurOnSubmit) event.currentTarget.blur()
