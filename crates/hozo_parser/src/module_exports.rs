@@ -8,7 +8,7 @@
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
-use oxc_syntax::module_record::ExportExportName;
+use oxc_syntax::module_record::{ExportExportName, ModuleRecord};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct ModuleExports {
@@ -28,7 +28,16 @@ pub fn summarize_module_exports(source: &str) -> ModuleExports {
     if !ret.diagnostics.is_empty() {
         return ModuleExports::default();
     }
-    let module = &ret.module_record;
+    let (names, stars) = read_exports(&ret.module_record);
+    ModuleExports {
+        names,
+        stars,
+        parsed: true,
+    }
+}
+
+/// `ModuleExports::names` and `ModuleExports::stars`.
+pub(crate) fn read_exports(module: &ModuleRecord) -> (Vec<String>, Vec<String>) {
     let named = |name: &ExportExportName| match name {
         ExportExportName::Name(name) => Some(name.name.to_string()),
         ExportExportName::Default(_) => Some("default".to_string()),
@@ -49,11 +58,7 @@ pub fn summarize_module_exports(source: &str) -> ModuleExports {
         .filter(|entry| !entry.is_type)
         .filter_map(|entry| Some(entry.module_request.as_ref()?.name.to_string()))
         .collect();
-    ModuleExports {
-        names,
-        stars,
-        parsed: true,
-    }
+    (names, stars)
 }
 
 #[cfg(test)]

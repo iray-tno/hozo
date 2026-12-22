@@ -287,6 +287,10 @@ export interface TextForwardingSummary {
   components: TextForwardingComponent[]
   /** `export { A as B } from './x'`, to follow an entry to its definitions. */
   reexports: { specifier: string; imported: string; exported: string }[]
+  /** Every value name the file exports itself, which win over a star. */
+  exports: string[]
+  /** The specifier of each `export * from`. */
+  stars: string[]
 }
 
 /**

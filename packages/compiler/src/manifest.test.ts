@@ -255,3 +255,38 @@ export const Terms = () => <Checkbox disabled={off}><Text>I agree</Text></Checkb
   // own `off` switches the label to the disabled colour.
   assert.match(after.jsx, /\(off\) && hozoStyles\.\w+/)
 })
+
+test('a manifest follows `export *` as ES modules do', () => {
+  const component = (name: string) => button.replace('HozoButton', name)
+  // Two components in one file, under one set of imports.
+  const two = (first: string, second: string) =>
+    component(first) + component(second).slice(button.indexOf('export function'))
+  const names = (files: Record<string, string>) =>
+    Object.keys(buildManifest({ entry: '/pkg/index.ts', readSource: memory(files) }).textForwarding)
+  assert.deepEqual(
+    names({
+      '/pkg/index.ts': `export * from './button'
+export * from './parts'
+export * from 'another-package'
+export const Mine = 1
+`,
+      '/pkg/button.tsx': `${two('Button', 'Mine')}export default Button\n`,
+      // Files that star each other end, and one component by two ways is one.
+      '/pkg/parts/index.ts': `export * from '../index'
+export { Inner as Badge } from './inner'
+export { Button } from '../button'
+`,
+      '/pkg/parts/inner.tsx': component('Inner'),
+    }),
+    ['Badge', 'Button'],
+  )
+  // Two definitions under one name are neither, whatever the second is.
+  assert.deepEqual(
+    names({
+      '/pkg/index.ts': "export * from './a'\nexport * from './b'\n",
+      '/pkg/a.tsx': two('Button', 'Link'),
+      '/pkg/b.tsx': 'export const Button = 1\n',
+    }),
+    ['Link'],
+  )
+})

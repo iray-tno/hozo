@@ -60,6 +60,10 @@ pub struct TextForwardingSummary {
     /// `export { A as B } from './x'`, so a package's entry can be followed
     /// to the file that defines each component.
     pub reexports: Vec<ForwardingReexport>,
+    /// Every value name the file exports itself, which win over a star.
+    pub exports: Vec<String>,
+    /// The specifier of each `export * from`.
+    pub stars: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -241,9 +245,12 @@ pub fn summarize_text_forwarding(source: &str) -> TextForwardingSummary {
         .collect();
     reexports.sort_by(|a, b| a.exported.cmp(&b.exported));
 
+    let (exports, stars) = crate::module_exports::read_exports(module);
     TextForwardingSummary {
         components,
         reexports,
+        exports,
+        stars,
     }
 }
 
