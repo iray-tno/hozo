@@ -253,6 +253,8 @@ export const Name = () => <${tag} label="Name">{${body}}</${tag}>
     [{ Hooked: { ios: ['id'] } }, /hozo\.controlNames\.Hooked must be/],
     [{ Hooked: { web: [] } }, /hozo\.controlNames\.Hooked\.web must be one to eight/],
     [{ Hooked: { web: 'id' } }, /hozo\.controlNames\.Hooked\.web must be one to eight/],
+    // A misspelt export would sit in the manifest and change nothing.
+    [{ Hoked: hooked }, /hozo\.controlNames\.Hoked names no export of src\/index\.ts /],
   ] as const) {
     describe(declared)
     const failed = capture()

@@ -23,6 +23,7 @@ mod function_value;
 mod important;
 mod jsx;
 mod label_targets;
+mod module_exports;
 mod owner_slots;
 mod plan_order;
 mod rest;
@@ -77,6 +78,7 @@ pub fn jsx_attribute_string(raw: &str) -> String {
 }
 pub use control_arguments::{apply_control_names, ControlNameTable, ControlPlatform};
 pub use control_names::{summarize_control_names, NamedControl};
+pub use module_exports::{summarize_module_exports, ModuleExports};
 pub use owner_slots::{
     inspect_owner_class_slots, OwnerSlotBinding, OwnerSlotInspection, OwnerSlotSite,
 };
