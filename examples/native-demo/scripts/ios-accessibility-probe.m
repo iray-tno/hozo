@@ -71,7 +71,8 @@ static NSDictionary *Describe(UIView *view)
   return @{
     @"label" : view.accessibilityLabel ?: @"",
     @"y" : @([view convertRect:view.bounds toView:nil].origin.y),
-    @"enabled" : @((view.accessibilityTraits & UIAccessibilityTraitNotEnabled) == 0),
+    // Cast, or C's comparison is an int and JSON gets 1.
+    @"enabled" : @((BOOL)((view.accessibilityTraits & UIAccessibilityTraitNotEnabled) == 0)),
     @"reachable" : @(IsReachable(view)),
     @"actions" : actions,
   };
