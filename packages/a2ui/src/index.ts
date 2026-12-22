@@ -25,7 +25,10 @@ export {
 } from './engine.ts'
 export {
   type A2uiFunction,
+  type A2uiFunctionContext,
+  A2uiFunctionError,
   type A2uiFunctionReturnType,
+  type A2uiFunctions,
   a2uiFunctions,
   type FunctionCall,
   FunctionCallSchema,

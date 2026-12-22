@@ -1,6 +1,16 @@
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
-import { a2uiFunctions, INDEX_FUNCTION, isFunctionCall, toBoolean } from './functions.ts'
+import {
+  A2uiFunctionError,
+  type A2uiFunctions,
+  a2uiFunctions,
+  type FunctionCall,
+  findFunction,
+  functionCallProblems,
+  INDEX_FUNCTION,
+  isFunctionCall,
+  toBoolean,
+} from './functions.ts'
 import {
   type A2uiAction,
   type A2uiWritableValue,
@@ -14,6 +24,7 @@ import {
   componentChecks,
   type DataBinding,
   encodePointerSegment,
+  extendFunctions,
   getAtPointer,
   isDataBinding,
   normalizeComponentProps,
@@ -61,6 +72,8 @@ export interface A2uiCatalog {
   readonly id: string
   readonly description?: string
   readonly components: ReadonlyMap<string, A2uiCatalogComponent>
+  /** What the agent can call. Hozo's own functions when left out. */
+  readonly functions?: A2uiFunctions
 }
 
 export function defineA2uiComponent<Schema extends z.ZodObject<z.ZodRawShape>>(definition: {
@@ -78,6 +91,7 @@ export function defineA2uiCatalog(definition: {
   readonly id: string
   readonly description?: string
   readonly components: readonly A2uiCatalogComponent[]
+  readonly functions?: A2uiFunctions
 }): A2uiCatalog {
   const map = new Map<string, A2uiCatalogComponent>()
   for (const component of definition.components) {
@@ -93,6 +107,7 @@ export function defineA2uiCatalog(definition: {
     id: definition.id,
     description: definition.description,
     components: map,
+    ...(definition.functions ? { functions: definition.functions } : {}),
   }
 }
 
@@ -106,6 +121,7 @@ export function extendA2uiCatalog(
     readonly id: string
     readonly description?: string
     readonly components?: readonly A2uiCatalogComponent[]
+    readonly functions?: A2uiFunctions
     readonly replace?: boolean
   },
 ): A2uiCatalog {
@@ -130,6 +146,7 @@ export function extendA2uiCatalog(
     id: extension.id,
     description: extension.description ?? base.description,
     components: map,
+    ...extendFunctions(base.functions, extension.functions),
   }
 }
 
@@ -189,12 +206,27 @@ function templateIndex(scopePath: string): number | undefined {
   return /^\d+$/.test(last) ? Number(last) : undefined
 }
 
-function failureMessage(condition: unknown, result: unknown): string {
+function failureMessage(
+  condition: unknown,
+  result: unknown,
+  functionsFor: (catalogId: string | undefined) => A2uiFunctions | undefined,
+): string {
   if (typeof result === 'object' && result !== null && 'message' in result) {
     if (typeof result.message === 'string' && result.message) return result.message
   }
-  const known = isFunctionCall(condition) ? a2uiFunctions[condition['@call']] : undefined
+  const known = isFunctionCall(condition)
+    ? findFunction(functionsFor(condition.catalogId) ?? {}, condition['@call'])
+    : undefined
   return known?.failureMessage ?? 'Enter a valid value.'
+}
+
+/** Points at the name the agent wrote, not the one it was rewritten to. */
+function issuePointer(basePath: string, raw: RawComponent, path: readonly PropertyKey[]): string {
+  const [first, ...rest] = path
+  const written = first === '@checks' && !('@checks' in raw) ? 'checks' : first
+  return [basePath, ...[written, ...rest].map((part) => encodePointerSegment(String(part)))].join(
+    '/',
+  )
 }
 
 function extractChildIds(props: Readonly<Record<string, unknown>>): string[] {
@@ -290,6 +322,11 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
     for (const listener of listeners) listener()
   }
 
+  const functionsOf = (catalogId: string): A2uiFunctions | undefined => {
+    const catalog = catalogs.get(catalogId)
+    return catalog && (catalog.functions ?? a2uiFunctions)
+  }
+
   const reportError = (
     code: RendererErrorCode,
     surfaceId: string,
@@ -378,11 +415,8 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
       )
       if (!parsed.success) {
         const firstIssue = parsed.error.issues[0]
-        // Point at the name the agent wrote, not the one it was rewritten to.
-        const [first, ...rest] = firstIssue?.path ?? []
-        const written = first === '@checks' && !('@checks' in raw) ? 'checks' : first
         const issuePath = firstIssue?.path.length
-          ? `${basePath}/${[written, ...rest].map((part) => encodePointerSegment(String(part))).join('/')}`
+          ? issuePointer(basePath, raw, firstIssue.path)
           : basePath
         errors.push(
           reportError(
@@ -390,6 +424,21 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
             surfaceId,
             issuePath,
             firstIssue?.message ?? `Component "${raw.component}" failed schema validation.`,
+          ),
+        )
+        continue
+      }
+
+      const [problem] = functionCallProblems(parsed.data, (catalogId) =>
+        functionsOf(catalogId ?? defaultCatalogId),
+      )
+      if (problem) {
+        errors.push(
+          reportError(
+            'VALIDATION_FAILED',
+            surfaceId,
+            issuePointer(basePath, raw, problem.path),
+            problem.message,
           ),
         )
         continue
@@ -603,6 +652,42 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
     return errors
   }
 
+  /**
+   * `inherited` is the catalog of the template a call is written in. Only the
+   * call an action names may have an effect: text bound from data can hold a
+   * template too, and drawing it must not open a link.
+   */
+  const callFunction = (
+    surface: A2uiSurfaceSnapshot,
+    call: FunctionCall,
+    scopePath: string,
+    inherited?: string,
+    fromAction = false,
+  ): unknown => {
+    const catalogId = call.catalogId ?? inherited
+    const args = Object.fromEntries(
+      Object.entries(call.args ?? {}).map(([key, value]) => [
+        key,
+        inherited !== undefined && isFunctionCall(value)
+          ? callFunction(surface, value, scopePath, inherited)
+          : resolveDynamicValue(surface, value, scopePath),
+      ]),
+    )
+    if (call['@call'] === INDEX_FUNCTION) {
+      const index = templateIndex(scopePath)
+      return index === undefined ? undefined : index + Number(args.offset ?? 0)
+    }
+    const owner = catalogId ?? surface.catalogId
+    const known = findFunction(functionsOf(owner) ?? {}, call['@call'])
+    if (!known || (known.returnType === 'void' && !fromAction)) return undefined
+    return known.run(args, {
+      resolve: (value) =>
+        isFunctionCall(value)
+          ? callFunction(surface, value, scopePath, owner)
+          : resolveDynamicValue(surface, value, scopePath),
+    })
+  }
+
   const resolveDynamicValue = (
     surface: A2uiSurfaceSnapshot,
     value: unknown,
@@ -613,13 +698,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
       return getAtPointer(surface.dataModel, absolute)
     }
     if (isFunctionCall(value)) {
-      const args = resolveDynamicValue(surface, value.args ?? {}, scopePath)
-      if (value['@call'] === INDEX_FUNCTION) {
-        const index = templateIndex(scopePath)
-        const offset = Number((args as { offset?: unknown }).offset ?? 0)
-        return index === undefined ? undefined : index + offset
-      }
-      return a2uiFunctions[value['@call']]?.run(args as Record<string, unknown>)
+      return callFunction(surface, value, scopePath)
     }
     if (Array.isArray(value)) {
       return value.map((item) => resolveDynamicValue(surface, item, scopePath))
@@ -716,7 +795,9 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
       // A failure always says something: with nothing to report, the surface
       // would count as valid.
       failed.push(
-        typeof message === 'string' && message ? message : failureMessage(rule.condition, result),
+        typeof message === 'string' && message
+          ? message
+          : failureMessage(rule.condition, result, (id) => functionsOf(id ?? surface.catalogId)),
       )
     }
     return failed
@@ -784,6 +865,20 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
   ): RendererToAgentActionMessage | undefined => {
     const surface = surfaces.get(surfaceId)
     if (!surface) return undefined
+    if ('functionCall' in action) {
+      try {
+        callFunction(surface, action.functionCall, scopePath, undefined, true)
+      } catch (error) {
+        const known = error instanceof A2uiFunctionError
+        reportError(
+          known ? error.code : 'EXPRESSION_ERROR',
+          surfaceId,
+          `/components/${encodePointerSegment(sourceComponentId)}/action/functionCall`,
+          known ? error.message : `"${action.functionCall['@call']}" failed.`,
+        )
+      }
+      return undefined
+    }
     const rawContext = action.event.context ?? {}
     const resolvedContext: Record<string, unknown> = {}
     for (const [key, val] of Object.entries(rawContext)) {

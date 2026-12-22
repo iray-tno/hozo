@@ -1,5 +1,10 @@
 import { z } from '#zod'
-import { a2uiFunctions, FunctionCallSchema } from './functions.ts'
+import {
+  type A2uiFunctions,
+  a2uiFunctions,
+  FunctionCallSchema,
+  INDEX_FUNCTION,
+} from './functions.ts'
 
 export const SUPPORTED_PROTOCOL_VERSIONS = ['1.0', 'v0.9.1', 'v0.9'] as const
 export type ProtocolVersion = (typeof SUPPORTED_PROTOCOL_VERSIONS)[number]
@@ -145,17 +150,21 @@ export function normalizeComponentProps(
   return next
 }
 
-export const ActionSchema = z
-  .object({
-    event: z
-      .object({
-        name: z.string().min(1),
-        userMessage: DynamicStringSchema.optional(),
-        context: z.record(z.string(), DynamicValueSchema).optional(),
-      })
-      .strict(),
-  })
-  .strict()
+export const ActionSchema = z.union([
+  z
+    .object({
+      event: z
+        .object({
+          name: z.string().min(1),
+          userMessage: DynamicStringSchema.optional(),
+          context: z.record(z.string(), DynamicValueSchema).optional(),
+        })
+        .strict(),
+    })
+    .strict(),
+  /** Runs a function of the catalog here, and sends the agent nothing. */
+  z.object({ functionCall: FunctionCallSchema }).strict(),
+])
 
 export type A2uiAction = z.infer<typeof ActionSchema>
 
@@ -274,6 +283,8 @@ export type RendererErrorCode =
   | 'UNKNOWN_CATALOG'
   | 'UNKNOWN_COMPONENT'
   | 'CYCLE_DETECTED'
+  | 'EXPRESSION_ERROR'
+  | 'URL_BLOCKED'
 
 export interface RendererToAgentErrorMessage {
   /** The version of the surface or message this answers. */
@@ -393,6 +404,17 @@ export interface A2uiSchemaCatalog {
   readonly id: string
   readonly description?: string
   readonly components: ReadonlyMap<string, CatalogComponentSchemaEntry>
+  /** What the agent can call. Hozo's own functions when left out. */
+  readonly functions?: A2uiFunctions
+}
+
+/** A catalog's own functions, with the extension's added or put in their place. */
+export function extendFunctions(
+  base: A2uiFunctions | undefined,
+  extension: A2uiFunctions | undefined,
+): { readonly functions?: A2uiFunctions } {
+  if (!extension) return base ? { functions: base } : {}
+  return { functions: { ...(base ?? a2uiFunctions), ...extension } }
 }
 
 /**
@@ -405,6 +427,7 @@ export function extendA2uiSchemaCatalog(
     readonly id: string
     readonly description?: string
     readonly components?: readonly CatalogComponentSchemaEntry[]
+    readonly functions?: A2uiFunctions
     readonly replace?: boolean
   },
 ): A2uiSchemaCatalog {
@@ -429,6 +452,7 @@ export function extendA2uiSchemaCatalog(
     id: extension.id,
     description: extension.description ?? base.description,
     components: map,
+    ...extendFunctions(base.functions, extension.functions),
   }
 }
 
@@ -505,8 +529,9 @@ export function exportCatalogJsonSchema(catalog: A2uiSchemaCatalog): Record<stri
     }
   }
 
+  const catalogFunctions = catalog.functions ?? a2uiFunctions
   const functionIds = new Map<string, string>()
-  for (const [name, fn] of Object.entries(a2uiFunctions)) {
+  for (const [name, fn] of Object.entries(catalogFunctions)) {
     const existing = registry.get(fn.args)?.id
     if (existing) {
       functionIds.set(name, existing)
@@ -542,6 +567,14 @@ export function exportCatalogJsonSchema(catalog: A2uiSchemaCatalog): Record<stri
     if (raw) allDefs[id] = hoistNestedDefs(raw, id)
   }
 
+  // The schema accepts any name, so that one schema serves every catalog; an
+  // agent is told the names this one has.
+  const callName = (allDefs.FunctionCall?.properties as Record<string, object> | undefined)?.[
+    '@call'
+  ]
+  if (callName)
+    Object.assign(callName, { enum: [...Object.keys(catalogFunctions), INDEX_FUNCTION] })
+
   const components: Record<string, unknown> = {}
   const anyComponent: Array<{ $ref: string }> = []
 
@@ -567,7 +600,7 @@ export function exportCatalogJsonSchema(catalog: A2uiSchemaCatalog): Record<stri
   }
 
   const functions: Record<string, unknown> = {}
-  for (const [name, { description, returnType }] of Object.entries(a2uiFunctions)) {
+  for (const [name, { description, returnType }] of Object.entries(catalogFunctions)) {
     const raw = exported.schemas[functionIds.get(name)!] as Record<string, unknown>
     functions[name] = {
       type: 'object',

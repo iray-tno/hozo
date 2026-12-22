@@ -7,7 +7,24 @@ export function toBoolean(value: unknown): boolean {
   return Boolean(value)
 }
 
-export type A2uiFunctionReturnType = 'boolean' | 'string'
+export type A2uiFunctionReturnType = 'boolean' | 'string' | 'void'
+
+export type A2uiFunctionErrorCode = 'EXPRESSION_ERROR' | 'URL_BLOCKED'
+
+/** Thrown by a function an action runs. The store reports it to the agent. */
+export class A2uiFunctionError extends Error {
+  readonly code: A2uiFunctionErrorCode
+
+  constructor(code: A2uiFunctionErrorCode, message: string) {
+    super(message)
+    this.code = code
+  }
+}
+
+export interface A2uiFunctionContext {
+  /** Resolves a binding or a call written inside an argument, such as in a template. */
+  readonly resolve: (value: unknown) => unknown
+}
 
 export interface A2uiFunction {
   readonly description: string
@@ -15,8 +32,15 @@ export interface A2uiFunction {
   /** Shown when this fails as a check that has no message of its own. */
   readonly failureMessage?: string
   readonly args: z.ZodObject<z.ZodRawShape>
-  readonly run: (args: Record<string, unknown>) => boolean | string
+  /** Calls written inside an argument's text, to be checked with the message. */
+  readonly embeddedCalls?: (args: Record<string, unknown>) => readonly FunctionCall[]
+  readonly run: (
+    args: Record<string, unknown>,
+    context: A2uiFunctionContext,
+  ) => boolean | string | undefined
 }
+
+export type A2uiFunctions = Readonly<Record<string, A2uiFunction>>
 
 const condition = z
   .unknown()
@@ -53,9 +77,10 @@ function toFiniteNumber(value: unknown): number | undefined {
 }
 
 /**
- * Standard condition, validation, and string-formatting functions for A2UI v1.0.
+ * The condition, validation and formatting functions of Hozo's catalogs, and of
+ * any catalog that names none of its own.
  */
-export const a2uiFunctions: Readonly<Record<string, A2uiFunction>> = {
+export const a2uiFunctions: A2uiFunctions = {
   and: {
     description: 'True when every value is true.',
     returnType: 'boolean',
@@ -190,6 +215,7 @@ const IndexArgsSchema = z
 
 export interface FunctionCall {
   '@call': string
+  catalogId?: string
   args?: Record<string, unknown>
 }
 
@@ -197,37 +223,101 @@ export function isFunctionCall(value: unknown): value is FunctionCall {
   return typeof value === 'object' && value !== null && '@call' in value
 }
 
-function checkCall(call: FunctionCall, context: z.RefinementCtx): void {
-  // An agent chooses the name, so `constructor` must not find anything.
-  const known =
-    call['@call'] === INDEX_FUNCTION
-      ? { args: IndexArgsSchema }
-      : Object.hasOwn(a2uiFunctions, call['@call'])
-        ? a2uiFunctions[call['@call']]
-        : undefined
-  const parsed = known?.args.safeParse(call.args ?? {})
-  if (!parsed?.success) {
-    context.addIssue({
-      code: 'custom',
-      message: known
-        ? `Invalid arguments for "${call['@call']}": ${parsed?.error.issues[0]?.message}`
-        : `Unknown function "${call['@call']}".`,
-    })
-    return
-  }
-  for (const arg of Object.values(call.args ?? {}).flat())
-    if (isFunctionCall(arg)) checkCall(arg, context)
+/** A function an agent named, and never something from `Object.prototype`. */
+export function findFunction(functions: A2uiFunctions, name: string): A2uiFunction | undefined {
+  return Object.hasOwn(functions, name) ? functions[name] : undefined
 }
 
+// The shape alone. Which functions exist depends on the catalog, so the store
+// checks names and arguments when a message arrives (`functionCallProblems`).
 export const FunctionCallSchema = z
   .object({
-    '@call': z.enum([...Object.keys(a2uiFunctions), INDEX_FUNCTION]).meta({
+    '@call': z.string().min(1).meta({
       description:
         'A function of this catalog, or `@index`: the 0-based position of the current item, only inside a template child, plus an optional `offset`.',
     }),
+    catalogId: z.string().min(1).optional(),
     args: z.record(z.string(), z.unknown()).optional(),
   })
   .strict()
-  // Checked here and not in the shape: a recursive schema exports as a `$ref`
-  // that the catalog's per-component schemas cannot hold.
-  .superRefine(checkCall)
+
+export interface FunctionCallProblem {
+  readonly path: readonly (string | number)[]
+  readonly message: string
+}
+
+/**
+ * What is wrong with the function calls anywhere inside a component's props.
+ * `functionsFor` gives the functions of a call's own catalog, or of the default.
+ */
+export function functionCallProblems(
+  value: unknown,
+  functionsFor: (catalogId: string | undefined) => A2uiFunctions | undefined,
+): FunctionCallProblem[] {
+  const problems: FunctionCallProblem[] = []
+
+  // `template` is set for calls written inside a template's text. They belong to
+  // the template's catalog, and a path can only point at the text itself.
+  const checkCall = (
+    call: FunctionCall,
+    path: readonly (string | number)[],
+    template?: { readonly catalogId: string | undefined },
+  ): void => {
+    const name = call['@call']
+    const report = (message: string) => {
+      problems.push({ path, message })
+    }
+    if (name === INDEX_FUNCTION) {
+      if (!IndexArgsSchema.safeParse(call.args ?? {}).success)
+        report(`Invalid arguments for "${INDEX_FUNCTION}".`)
+      return
+    }
+    const catalogId = call.catalogId ?? template?.catalogId
+    const functions = functionsFor(catalogId)
+    if (!functions) {
+      report(`Catalog "${catalogId}" is not registered.`)
+      return
+    }
+    const known = findFunction(functions, name)
+    if (!known) {
+      report(`Unknown function "${name}".`)
+      return
+    }
+    const isAction =
+      !template && path.length === 2 && path[0] === 'action' && path[1] === 'functionCall'
+    if (known.returnType === 'void' && !isAction) {
+      report(`"${name}" can only run from an action.`)
+      return
+    }
+    const parsed = known.args.safeParse(call.args ?? {})
+    if (!parsed.success) {
+      report(`Invalid arguments for "${name}": ${parsed.error.issues[0]?.message}`)
+      return
+    }
+    walk(call.args, template ? path : [...path, 'args'], template)
+    let embedded: readonly FunctionCall[] = []
+    try {
+      embedded = known.embeddedCalls?.(call.args ?? {}) ?? []
+    } catch (error) {
+      report(`Invalid arguments for "${name}": ${error instanceof Error ? error.message : error}`)
+    }
+    for (const inner of embedded) checkCall(inner, path, { catalogId })
+  }
+
+  const walk = (
+    node: unknown,
+    path: readonly (string | number)[],
+    template?: { readonly catalogId: string | undefined },
+  ): void => {
+    if (typeof node !== 'object' || node === null) return
+    if (isFunctionCall(node)) {
+      checkCall(node, path, template)
+      return
+    }
+    for (const [key, item] of Object.entries(node))
+      walk(item, template ? path : [...path, Array.isArray(node) ? Number(key) : key], template)
+  }
+
+  walk(value, [])
+  return problems
+}

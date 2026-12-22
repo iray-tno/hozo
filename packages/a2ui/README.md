@@ -45,6 +45,7 @@ export function AgentPanel() {
 - **Both protocol versions as written**: v0.9.1's `{ call, args }` functions and v1.0's `@call` and `@index` are read, and each reply carries the version of the surface it answers. `createSurface.theme` and `metadata` are accepted and not used: the look comes from your Hozo theme.
 - **`sendDataModel`**: when `createSurface.sendDataModel` is `true`, dispatched actions include a cloned snapshot of the surface's `dataModel`.
 - **DOM-free JSONL / SSE streaming**: `createA2uiJsonlParser`, `createA2uiSseParser`, and `consumeA2uiStream(store, source, { format, signal })` work identically across Web, Node, and React Native (Hermes).
+- **Functions per catalog**: give `defineA2uiCatalog` or `extendA2uiCatalog` a `functions` table to add your own. A call names another registered catalog with `catalogId`. An action can run one with `functionCall`, which sends the agent nothing. A catalog without a table has the 9 above.
 - **Catalog extension**: layer domain-specific components onto `hozoUiCatalog` and `hozoUiSchemaCatalog` with `extendA2uiCatalog` / `extendA2uiSchemaCatalog`.
 
 ## Not the Basic Catalog
