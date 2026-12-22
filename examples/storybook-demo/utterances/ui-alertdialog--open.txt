@@ -1,0 +1,10 @@
+Lighthouse, 12 builds
+alertdialog, Delete this project?, Every build and report goes with it. This cannot be undone.
+alertdialog, Delete this project?, Every build and report goes with it. This cannot be undone.
+heading, Delete this project?, level 2
+paragraph
+Every build and report goes with it. This cannot be undone.
+end of paragraph
+button, Keep project
+button, Delete
+end of alertdialog, Delete this project?, Every build and report goes with it. This cannot be undone.

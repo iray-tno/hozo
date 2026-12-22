@@ -787,6 +787,54 @@ export const components = {
       },
     },
   ),
+  // #2929: no prepared carrier yet, as ContextMenu. On Native each slot is
+  // resolved at runtime from its classes, the buttons' with a button's facts.
+  AlertDialog: formSlots(
+    'className scrimClassName panelClassName titleClassName descriptionClassName actionsClassName confirmClassName cancelClassName',
+    '',
+    {
+      className: {
+        owner: 'alert-dialog-layer',
+        gate: 'open',
+        composition: 'classes',
+      },
+      scrimClassName: {
+        owner: 'alert-dialog-scrim',
+        gate: 'open',
+        composition: 'classes',
+      },
+      panelClassName: {
+        owner: 'alert-dialog-panel',
+        gate: 'open',
+        composition: 'classes; split-box-text',
+      },
+      titleClassName: {
+        owner: 'alert-dialog-title',
+        gate: 'open',
+        composition: 'panel-text inheritance; classes',
+      },
+      descriptionClassName: {
+        owner: 'alert-dialog-description',
+        gate: 'open',
+        composition: 'panel-text inheritance; classes',
+      },
+      actionsClassName: {
+        owner: 'alert-dialog-actions',
+        gate: 'open',
+        composition: 'classes',
+      },
+      confirmClassName: {
+        owner: 'alert-dialog-confirm-button',
+        gate: 'open',
+        composition: 'panel-text inheritance; classes; split-box-text',
+      },
+      cancelClassName: {
+        owner: 'alert-dialog-cancel-button',
+        gate: 'open',
+        composition: 'panel-text inheritance; classes; split-box-text',
+      },
+    },
+  ),
   // #2657: no prepared carrier yet. On Native each slot is resolved at
   // runtime from its classes with the menu item's facts, as Menu's are.
   Carousel: formSlots(

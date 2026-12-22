@@ -18,6 +18,14 @@ export {
   type HozoAccordionProps,
 } from './accordion.tsx'
 export {
+  AlertDialog,
+  type AlertDialogProps,
+  type AlertDialogTone,
+  HozoAlertDialog,
+  type HozoAlertDialogProps,
+  type HozoAlertDialogTone,
+} from './alert-dialog.tsx'
+export {
   Avatar,
   type AvatarProps,
   HozoAvatar,

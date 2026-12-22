@@ -64,6 +64,12 @@ export interface DialogProps {
    * on it at all (#297).
    */
   testID?: string
+  /**
+   * @internal The id of what describes it. `AlertDialog` gives this, and it
+   * makes the role `alertdialog`: that role is only right with a description,
+   * so the two are one prop.
+   */
+  hozoAlertDescribedBy?: string
   children?: ReactNode
 }
 
@@ -90,6 +96,7 @@ export function Dialog({
   restoreFocusTo,
   className,
   testID,
+  hozoAlertDescribedBy,
   children,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement | null>(null)
@@ -174,6 +181,8 @@ export function Dialog({
   return (
     <dialog
       ref={setRef}
+      role={hozoAlertDescribedBy ? 'alertdialog' : undefined}
+      aria-describedby={hozoAlertDescribedBy}
       className={className}
       aria-label={accessibilityLabelledBy ? undefined : accessibilityLabel}
       aria-labelledby={accessibilityLabelledBy}

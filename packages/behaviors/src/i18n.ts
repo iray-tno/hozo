@@ -22,6 +22,7 @@ import { createContext, createElement, type ReactNode, useCallback, useContext }
  * library this connects to interpolates by name.
  */
 export const hozoMessages = {
+  'hozo.alertDialog.cancel': 'Cancel',
   'hozo.code.label': 'Code',
   'hozo.code.contents': 'Code contents: {title}',
   'hozo.code.lines': '{title}, {count} lines',

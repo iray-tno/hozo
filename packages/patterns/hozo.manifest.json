@@ -19,6 +19,10 @@
       ]
     },
     {
+      "name": "AlertDialog",
+      "owners": []
+    },
+    {
       "name": "Avatar",
       "owners": [],
       "primitive": "Avatar"
@@ -113,6 +117,10 @@
       "owners": [
         "Alert.root"
       ]
+    },
+    {
+      "name": "HozoAlertDialog",
+      "owners": []
     },
     {
       "name": "HozoAvatar",

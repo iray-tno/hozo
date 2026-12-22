@@ -1,0 +1,74 @@
+---
+title: "Alert Dialog"
+description: "A question that needs an answer, with focus on the safe one, from @hozo/ui."
+storybook:
+  - story: ui-alertdialog--open
+    label: "Open"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { AlertDialogDemo } from '../../../../examples/ui/AlertDialogDemo.tsx'
+import source from '../../../../examples/ui/AlertDialogDemo.tsx?raw'
+
+An `AlertDialog` asks before something is done that cannot be taken back:
+deleting, discarding, signing out everywhere. For anything else that needs a
+modal, such as a form or details, use [Dialog](../dialog/).
+
+<UiExample source={source} file="AlertDialogDemo.tsx">
+  <AlertDialogDemo client:visible />
+</UiExample>
+
+- **`title`** and **`description`** are required. They are the dialog's
+  accessible name and description, which a screen reader says when it opens.
+  Ask the question in the title, and say what happens in the description.
+- **`confirmLabel`** is a verb: "Delete", not "OK" or "Yes", so the button
+  makes sense read alone. **`cancelLabel`** is "Cancel" unless you give one.
+- **`tone="danger"`** colours the confirming button for what cannot be undone.
+
+## Answering
+
+- **Focus starts on the safe button** on the Web, so an Enter pressed out of
+  habit declines.
+- **Escape**, and Android's Back, call `onCancel`, as the safe button does.
+- **A press on the scrim does nothing.** It is too easy to do by accident to
+  count as an answer.
+- Neither `onConfirm` nor `onCancel` closes the dialog. Set `open` to `false`
+  in them. Focus then goes back to what opened it.
+
+## Waiting for the answer to be carried out
+
+Return a promise from `onConfirm`, as the example does, and both buttons are
+disabled until it settles. It cannot be confirmed twice, and Escape does not
+close it meanwhile.
+
+If the promise rejects, the dialog is still open and the buttons work again.
+Say what went wrong in `children`, which are drawn between the description and
+the buttons. An `Alert` with `live="assertive"` is announced when it appears:
+
+```tsx
+<AlertDialog
+  open={open}
+  title="Delete this project?"
+  description="This cannot be undone."
+  confirmLabel="Delete"
+  onConfirm={async () => {
+    try {
+      await deleteProject()
+      setOpen(false)
+    } catch {
+      setError('The project could not be deleted. Try again.')
+    }
+  }}
+  onCancel={() => setOpen(false)}
+>
+  {error ? <Alert tone="danger" live="assertive">{error}</Alert> : null}
+</AlertDialog>
+```
+
+## On React Native
+
+It is a `Modal`, as `Dialog` is. A screen reader starts at the title and reads
+the description and the safe button in order; it is not moved to the button,
+which would skip the question. React Native has no alert dialog role that
+Android passes on, so TalkBack does not say that it is one. Pass
+`restoreFocusTo` with a ref to the opener, so focus lands back on it.

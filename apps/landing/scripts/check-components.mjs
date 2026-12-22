@@ -193,10 +193,31 @@ const pages = {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await page.getByRole('button', { name: 'Saved', exact: true }).waitFor()
   },
-  async dialog(page) {
+  async 'alert-dialog'(page) {
     const opener = page.getByRole('button', { name: 'Delete project', exact: true })
     await opener.click()
-    const dialog = page.getByRole('dialog', { name: 'Delete the project' })
+    const dialog = page.getByRole('alertdialog', { name: 'Delete this project?' })
+    await dialog.waitFor()
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Keep project')
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    assert.equal(
+      await opener.evaluate((element) => element === document.activeElement),
+      true,
+      'alert-dialog: focus did not return to the button that opened it',
+    )
+    await opener.click()
+    await page.mouse.click(5, 5)
+    const confirm = dialog.getByRole('button', { name: 'Delete' })
+    await confirm.click()
+    assert.equal(await confirm.isDisabled(), true, 'alert-dialog: can be confirmed twice')
+    await page.getByText('The project was deleted.').waitFor()
+    await dialog.waitFor({ state: 'hidden' })
+  },
+  async dialog(page) {
+    const opener = page.getByRole('button', { name: 'Rename project', exact: true })
+    await opener.click()
+    const dialog = page.getByRole('dialog', { name: 'Rename the project' })
     await dialog.waitFor()
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })

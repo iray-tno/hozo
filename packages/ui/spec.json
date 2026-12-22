@@ -129,6 +129,102 @@
       }
     },
     {
+      "name": "AlertDialog",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/alert-dialog.tsx",
+      "summary": "An alert dialog with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "title",
+          "optional": false,
+          "type": "string",
+          "description": "The question.",
+          "kind": "prop"
+        },
+        {
+          "name": "description",
+          "optional": false,
+          "type": "string",
+          "description": "What answering does, and whether it can be undone.",
+          "kind": "prop"
+        },
+        {
+          "name": "confirmLabel",
+          "optional": false,
+          "type": "string",
+          "description": "What the confirming button says.",
+          "kind": "prop"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\"",
+          "values": [
+            "accent",
+            "danger"
+          ],
+          "default": "'accent'",
+          "description": "`danger` for what cannot be undone.",
+          "kind": "prop"
+        },
+        {
+          "name": "open",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether it is showing.",
+          "kind": "prop"
+        },
+        {
+          "name": "cancelLabel",
+          "optional": true,
+          "type": "string",
+          "description": "What the safe button says.",
+          "kind": "prop"
+        },
+        {
+          "name": "onConfirm",
+          "optional": true,
+          "type": "(() => void) | (() => Promise<unknown>)",
+          "description": "Called when the person confirms.",
+          "kind": "event"
+        },
+        {
+          "name": "onCancel",
+          "optional": true,
+          "type": "() => void",
+          "description": "Called when the person declines: the safe button, Escape, or Android's Back.",
+          "kind": "event"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "Anything between the description and the buttons, such as an error.",
+          "kind": "prop"
+        },
+        {
+          "name": "restoreFocusTo",
+          "optional": true,
+          "type": "RefObject<HTMLElement | null>",
+          "description": "The control to return focus to when it closes.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Added to the panel."
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Avatar",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -307,6 +403,12 @@
           "kind": "prop"
         },
         {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
           "name": "onClose",
           "optional": true,
           "type": "() => void",
@@ -353,12 +455,6 @@
           "optional": true,
           "type": "boolean",
           "description": "Whether the sheet is rendered into the portal host.",
-          "kind": "prop"
-        },
-        {
-          "name": "children",
-          "optional": true,
-          "type": "ReactNode",
           "kind": "prop"
         }
       ],
@@ -2059,6 +2155,19 @@
           "kind": "prop"
         },
         {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "restoreFocusTo",
+          "optional": true,
+          "type": "RefObject<HTMLElement | null>",
+          "description": "The control to return focus to when the dialog closes, when it should not be whatever had focus at the moment it opened.",
+          "kind": "prop"
+        },
+        {
           "name": "onClose",
           "optional": true,
           "type": "() => void",
@@ -2071,12 +2180,6 @@
           "type": "string",
           "description": "The id of an element inside that names it, usually its heading, so the name is not written twice (#1715).",
           "kind": "a11y"
-        },
-        {
-          "name": "children",
-          "optional": true,
-          "type": "ReactNode",
-          "kind": "prop"
         },
         {
           "name": "closeOnBackdropPress",
@@ -2092,10 +2195,9 @@
           "kind": "a11y"
         },
         {
-          "name": "restoreFocusTo",
+          "name": "hozoAlertDescribedBy",
           "optional": true,
-          "type": "RefObject<HTMLElement | null>",
-          "description": "The control to return focus to when the dialog closes, when it should not be whatever had focus at the moment it opened.",
+          "type": "string",
           "kind": "prop"
         }
       ],
@@ -2137,6 +2239,12 @@
           "kind": "prop"
         },
         {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
           "name": "onClose",
           "optional": true,
           "type": "() => void",
@@ -2155,12 +2263,6 @@
           "optional": true,
           "type": "boolean",
           "description": "Whether the drawer is rendered into the portal host.",
-          "kind": "prop"
-        },
-        {
-          "name": "children",
-          "optional": true,
-          "type": "ReactNode",
           "kind": "prop"
         },
         {
@@ -2290,17 +2392,17 @@
           "kind": "a11y"
         },
         {
-          "name": "controlId",
-          "optional": true,
-          "type": "string",
-          "description": "The control's id, where the caller already has one (#2478).",
-          "kind": "prop"
-        },
-        {
           "name": "description",
           "optional": true,
           "type": "ReactNode",
           "description": "The rules, the format, the example.",
+          "kind": "prop"
+        },
+        {
+          "name": "controlId",
+          "optional": true,
+          "type": "string",
+          "description": "The control's id, where the caller already has one (#2478).",
           "kind": "prop"
         },
         {
@@ -2463,16 +2565,16 @@
           "kind": "a11y"
         },
         {
-          "name": "accessibilityLabelledBy",
-          "optional": true,
-          "type": "string",
-          "kind": "a11y"
-        },
-        {
           "name": "children",
           "optional": true,
           "type": "ReactNode",
           "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabelledBy",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
         },
         {
           "name": "onSubmit",
@@ -2728,6 +2830,13 @@
           "kind": "a11y"
         },
         {
+          "name": "cancelLabel",
+          "optional": true,
+          "type": "string",
+          "description": "What the Native fallback's dismiss says.",
+          "kind": "prop"
+        },
+        {
           "name": "accessibilityLabelledBy",
           "optional": true,
           "type": "string",
@@ -2806,13 +2915,6 @@
           "optional": true,
           "type": "() => void",
           "kind": "event"
-        },
-        {
-          "name": "cancelLabel",
-          "optional": true,
-          "type": "string",
-          "description": "What the Native fallback's dismiss says.",
-          "kind": "prop"
         }
       ],
       "slots": [],
@@ -3171,18 +3273,18 @@
           "kind": "prop"
         },
         {
-          "name": "accessibilityLabelledBy",
-          "optional": true,
-          "type": "string",
-          "description": "An id inside the panel that names it, when the name is already on screen.",
-          "kind": "a11y"
-        },
-        {
           "name": "children",
           "optional": true,
           "type": "ReactNode",
           "description": "The panel's contents, which are the caller's and may be anything.",
           "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabelledBy",
+          "optional": true,
+          "type": "string",
+          "description": "An id inside the panel that names it, when the name is already on screen.",
+          "kind": "a11y"
         },
         {
           "name": "defaultOpen",
