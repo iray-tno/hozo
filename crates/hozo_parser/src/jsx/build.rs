@@ -233,17 +233,15 @@ pub(super) fn build_node(
                     responder::fields(&mut props, name).expect("a responder prop, checked above");
                 capture_prop_expr(attr, field, passthrough, scope, diagnostics, consumed)
             }
-            name if accessibility_props::reads(primitive, name) => {
-                accessibility_props::capture(
-                    name,
-                    attr,
-                    &mut props,
-                    &mut literals,
-                    scope,
-                    diagnostics,
-                    consumed,
-                )
-            }
+            name if accessibility_props::reads(primitive, name) => accessibility_props::capture(
+                name,
+                attr,
+                &mut props,
+                &mut literals,
+                scope,
+                diagnostics,
+                consumed,
+            ),
             name if scroll_props::reads(primitive, name) => {
                 scroll_props::capture(name, attr, &mut props, scope, diagnostics, consumed)
             }
