@@ -115,6 +115,25 @@
         }
       ]
     },
+    "A11Y_LABEL_NOT_IN_NAME": {
+      "summary": "The accessible name of a control omits the text on its face.",
+      "example": {
+        "jsx": "<Button onPress={go} aria-label=\"Send\">Save</Button>",
+        "backend": "both"
+      },
+      "emitted": [
+        {
+          "backend": "web",
+          "severity": "warning",
+          "message": "The accessible name `Send` does not include `Save`. Include the visible label so people can speak it to activate the control."
+        },
+        {
+          "backend": "native",
+          "severity": "warning",
+          "message": "The accessible name `Send` does not include `Save`. Include the visible label so people can speak it to activate the control."
+        }
+      ]
+    },
     "A11Y_MISSING_ACCESSIBLE_NAME": {
       "summary": "An element that needs an accessible name and has none (proposal §10.2): a `TextInput`, a `Dialog`.\n\nOne code rather than one per element, because the fix is the same sentence every time -- give it a name -- and the message says which element it is.\n\nSeparate from the role diagnostic because the fix is different and the wrong fix is so common: a `placeholder` looks like a label, and is not one. Screen readers may not announce it, and it vanishes the moment the user types -- which is exactly when they would want to check what the field was for.",
       "example": {

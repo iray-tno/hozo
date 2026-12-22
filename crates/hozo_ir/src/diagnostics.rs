@@ -145,6 +145,8 @@ pub enum DiagnosticCode {
     /// vanishes the moment the user types -- which is exactly when they
     /// would want to check what the field was for.
     A11yMissingAccessibleName,
+    /// The accessible name of a control omits the text on its face.
+    A11yLabelNotInName,
     /// A semantic text container has a statically-known child that its Web
     /// element cannot contain (for example a Section inside a Paragraph).
     InvalidSemanticNesting,
@@ -446,6 +448,7 @@ impl DiagnosticCode {
             DiagnosticCode::TailwindImportantNotLowered => "TAILWIND_IMPORTANT_NOT_LOWERED",
             DiagnosticCode::TailwindOrderAsWritten => "TAILWIND_ORDER_AS_WRITTEN",
             DiagnosticCode::A11yMissingAccessibleName => "A11Y_MISSING_ACCESSIBLE_NAME",
+            DiagnosticCode::A11yLabelNotInName => "A11Y_LABEL_NOT_IN_NAME",
             DiagnosticCode::A11yDialogWithoutDismiss => "A11Y_DIALOG_WITHOUT_DISMISS",
             DiagnosticCode::InvalidSemanticNesting => "INVALID_SEMANTIC_NESTING",
             DiagnosticCode::UnsafePropSpreadAfterStyle => "UNSAFE_PROP_SPREAD_AFTER_STYLE",

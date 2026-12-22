@@ -109,6 +109,7 @@ const PROVOCATIONS: Record<string, Provocation> = {
   A11Y_DUPLICATE_ID: {
     source: '<View><View nativeID="x">a</View><View nativeID="x">b</View></View>',
   },
+  A11Y_LABEL_NOT_IN_NAME: { source: '<Button onPress={go} aria-label="Send">Save</Button>' },
   A11Y_NAME_NOT_FORWARDED: {
     source: '<Modal visible={open} onRequestClose={close} aria-label="Settings">x</Modal>',
   },
