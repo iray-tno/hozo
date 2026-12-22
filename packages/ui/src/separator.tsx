@@ -22,8 +22,11 @@ export type HozoSeparatorProps = SeparatorProps
 // squeezed to nothing in a flex row or column.
 const horizontal = 'h-px w-full shrink-0 border-0 bg-hozo-border'
 // `self-stretch` so an upright rule is as tall as the row it divides, which
-// has no height of its own to give it.
-const vertical = 'w-px self-stretch shrink-0 border-0 bg-hozo-border'
+// has no height of its own to give it. `h-auto` because only an automatic
+// height stretches, and both platforms give the rule another one: Tailwind's
+// preflight sets `hr { height: 0 }`, and the Native primitive is a line's
+// thickness tall until it knows the orientation.
+const vertical = 'h-auto w-px self-stretch shrink-0 border-0 bg-hozo-border'
 
 // Not named `HozoSeparator`, so the compiled output's runtime import has the
 // name to itself (#670).
