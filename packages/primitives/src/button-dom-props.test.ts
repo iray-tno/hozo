@@ -164,6 +164,13 @@ test('accessibilityState.disabled disables a Button as the disabled prop does', 
   assert.match(anchor, /aria-disabled="true"/)
 })
 
+test('a compiled Button spread keeps onMouseDown, on a button and on a link', () => {
+  // #2931: "Show password" refuses the mousedown that would take the focus.
+  const onMouseDown = () => {}
+  assert.deepEqual(hozoButtonDomProps({ onMouseDown }), { onMouseDown })
+  assert.deepEqual(hozoLinkDomProps({ onMouseDown }), { onMouseDown })
+})
+
 // #2501: what a dnd-kit sortable handle spreads, and what marks the open row
 // in a list of buttons. The compiled <button> already kept them; the
 // uncompiled Button, which a spread like this one stays as, dropped them.
