@@ -28,6 +28,7 @@ export const UI_DOC_PAGES = [
   'file-dropzone',
   'form',
   'input',
+  'input-group',
   'listbox',
   'markdown',
   'menu',
