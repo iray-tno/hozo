@@ -188,7 +188,13 @@ export function HozoCheckbox({
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={
+        // On Android, React Native writes "mixed" into the content description,
+        // which replaces the label's text: TalkBack said "mixed, Check box" and
+        // no name (#2932). Given the name as well, it writes both.
+        accessibilityLabel ??
+        (state === 'mixed' && typeof children === 'string' ? children : undefined)
+      }
       accessibilityHint={accessibilityHint}
       accessibilityState={{ checked: state, disabled }}
       disabled={disabled}

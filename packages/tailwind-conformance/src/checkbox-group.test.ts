@@ -32,6 +32,7 @@ function group(props: Tree) {
       .filter((node: Tree) => node.props.accessibilityRole === 'checkbox')
   return {
     states: () => boxes().map((node: Tree) => node.props.accessibilityState.checked),
+    names: () => boxes().map((node: Tree) => node.props.accessibilityLabel),
     hints: () => boxes().map((node: Tree) => node.props.accessibilityHint),
     press: (at: number) => renderer.act(() => boxes()[at].props.onPress()),
   }
@@ -69,4 +70,11 @@ test('the first box that can be reached carries the question, the error and the 
     said,
     undefined,
   ])
+})
+
+test('a mixed box is given its name, which Android drops otherwise', () => {
+  const days = group({ selectAllLabel: 'Every day', defaultValue: ['mon'] })
+  assert.deepEqual(days.names(), ['Every day', undefined, undefined, undefined])
+  days.press(0)
+  assert.deepEqual(days.names(), [undefined, undefined, undefined, undefined])
 })
