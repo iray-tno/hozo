@@ -290,3 +290,31 @@ export { Button } from '../button'
     ['Link'],
   )
 })
+
+test('a module exported whole publishes its components by path', () => {
+  const component = (name: string) => button.replace('HozoButton', name)
+  const manifest = buildManifest({
+    entry: '/pkg/index.ts',
+    readSource: memory({
+      '/pkg/index.ts': "export * as UI from './ui'\nexport { Kit } from './kit'\n",
+      '/pkg/ui/index.ts': "export { Button as default, Button } from './button'\n",
+      '/pkg/ui/button.tsx': component('Button'),
+      // A namespace that holds itself ends.
+      '/pkg/kit.ts': "import * as Kit from './ui'\nexport { Kit }\nexport * as Self from './kit'\n",
+    }),
+  })
+  assert.deepEqual(Object.keys(manifest.textForwarding), ['Kit.Button', 'UI.Button'])
+  const looped = buildManifest({
+    entry: '/pkg/index.ts',
+    readSource: memory({
+      '/pkg/index.ts': "export * as Self from './index'\nexport * from './button'\n",
+      '/pkg/button.tsx': component('Button'),
+    }),
+  })
+  assert.deepEqual(Object.keys(looped.textForwarding), [
+    'Button',
+    'Self.Button',
+    'Self.Self.Button',
+    'Self.Self.Self.Button',
+  ])
+})

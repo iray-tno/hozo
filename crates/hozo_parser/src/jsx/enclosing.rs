@@ -2,20 +2,18 @@
 
 use hozo_ir::{EnclosingComponent, EnclosingProp, EnclosingValue};
 use oxc_ast::ast::{
-    JSXAttributeItem, JSXAttributeName, JSXAttributeValue, JSXElement, JSXElementName,
-    JSXExpression,
+    JSXAttributeItem, JSXAttributeName, JSXAttributeValue, JSXElement, JSXExpression,
 };
 use oxc_span::GetSpan;
 
 use super::to_expr_ref;
+use crate::component_tag::component_path;
 
 /// The call-site facts of a component the compiler does not model, for a
-/// package's manifest to be applied to later (#950). `None` for a tag that
-/// is not a plain binding, such as `<ui.Button>`.
+/// package's manifest to be applied to later (#950). `None` for a tag
+/// that is not a component from a binding.
 pub(super) fn enclosing_component(element: &JSXElement) -> Option<EnclosingComponent> {
-    let JSXElementName::IdentifierReference(tag) = &element.opening_element.name else {
-        return None;
-    };
+    let local = component_path(&element.opening_element.name)?;
     let mut props = Vec::new();
     let mut spread = false;
     for attribute in &element.opening_element.attributes {
@@ -48,7 +46,7 @@ pub(super) fn enclosing_component(element: &JSXElement) -> Option<EnclosingCompo
         }
     }
     Some(EnclosingComponent {
-        local: tag.name.to_string(),
+        local,
         props,
         spread,
     })

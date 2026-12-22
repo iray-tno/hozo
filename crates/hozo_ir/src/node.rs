@@ -170,7 +170,7 @@ pub struct NestedNode {
 /// applied after parsing (#950).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnclosingComponent {
-    /// The tag's local binding.
+    /// The tag's local binding, or its dotted path from one: `UI.Button`.
     pub local: String,
     pub props: Vec<EnclosingProp>,
     /// A spread may set any prop, so what the literal props say is not

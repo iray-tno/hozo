@@ -16,6 +16,7 @@ pub use contrast::audit_static_text_contrast;
 mod canvas;
 mod class_helpers;
 mod class_literals;
+mod component_tag;
 mod control_arguments;
 mod control_names;
 mod dynamic_class;
@@ -105,8 +106,8 @@ pub use stylex::{
     ModuleSource as StylexModuleSource, ModuleSummary as StylexModuleSummary,
 };
 pub use text_forwarding::{
-    apply_text_forwarding, summarize_text_forwarding, ForwardingComponent, ForwardingProp,
-    ForwardingReexport, ForwardingTable, ForwardingVariant, TextForwardingSummary,
+    apply_text_forwarding, summarize_text_forwarding, ForwardingComponent, ForwardingNamespace,
+    ForwardingProp, ForwardingReexport, ForwardingTable, ForwardingVariant, TextForwardingSummary,
 };
 pub use unfold::unfold_jsx_calls;
 

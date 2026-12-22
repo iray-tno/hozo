@@ -35,7 +35,15 @@ export interface ExportSurface {
   reexports: { specifier: string; imported: string; exported: string }[]
   /** The specifier of each `export * from`. */
   stars: string[]
+  /** Each module exported whole under one name: `export * as ui from './ui'`. */
+  namespaces: { specifier: string; exported: string }[]
 }
+
+/**
+ * The most segments a manifest's key has: `UI.Form.Field` is three. Also
+ * what ends a namespace that holds itself.
+ */
+export const MAX_KEY_SEGMENTS = 4
 
 export interface Definition {
   file: string
@@ -47,7 +55,8 @@ export interface Definition {
  * Each name `entry` exports to the file that defines it, as ES modules
  * resolve one: a file's own exports win over `export *`, a star does not
  * pass on `default`, and two stars with two definitions of a name export
- * neither. A bare specifier is another package's business and is left out.
+ * neither. A member of a module exported whole is named by its path,
+ * `UI.Button`, as a caller's tag writes it. A bare specifier is another package's business and is left out.
  */
 export function definitions(
   entry: string,
@@ -87,24 +96,32 @@ export function definitions(
     return found
   }
 
-  const names = new Set<string>()
-  const seen = new Set<string>()
-  const list = (file: string, star: boolean) => {
+  const list = (file: string, star: boolean, names: Set<string>, seen: Set<string>) => {
     if (seen.has(file)) return
     seen.add(file)
     const shown = surface(file)
     for (const name of shown?.exports ?? []) if (!star || name !== 'default') names.add(name)
     for (const specifier of shown?.stars ?? []) {
       const target = relative(file, specifier)
-      if (target) list(target, true)
+      if (target) list(target, true, names, seen)
     }
   }
-  list(entry, false)
 
-  const out = new Map<string, Definition>()
-  for (const name of names) {
-    const found = define(entry, name, new Set())
-    if (found && found !== 'ambiguous') out.set(name, found)
+  const published = (file: string, segments: number): Map<string, Definition> => {
+    const names = new Set<string>()
+    list(file, false, names, new Set())
+    const out = new Map<string, Definition>()
+    for (const name of names) {
+      const found = define(file, name, new Set())
+      if (!found || found === 'ambiguous') continue
+      out.set(name, found)
+      const whole = surface(found.file)?.namespaces.find((entry) => entry.exported === found.name)
+      const target = whole && relative(found.file, whole.specifier)
+      if (!target || segments === MAX_KEY_SEGMENTS) continue
+      for (const [member, definition] of published(target, segments + 1))
+        if (member !== 'default') out.set(`${name}.${member}`, definition)
+    }
+    return out
   }
-  return out
+  return published(entry, 1)
 }

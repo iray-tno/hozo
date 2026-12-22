@@ -220,9 +220,9 @@ export function authoredPackageChannels(
   if (!files.length)
     throw new Error(`hozo manifest: --sources ${options.sources.join(' ')} matched no files`)
   return {
-    // `Form.Field` is a static of the export `Form`.
+    // `Form.Field` is a member of the export `Form`.
     exports: [
-      ...new Set([...Object.keys(text.textForwarding), ...Object.keys(controlNames).map(exportOf)]),
+      ...new Set([...Object.keys(text.textForwarding), ...Object.keys(controlNames)].map(exportOf)),
     ].map((name) => ({ name, owners: [] })),
     controlNames,
     owners: null,
@@ -235,7 +235,7 @@ export function authoredPackageChannels(
   }
 }
 
-/** The export a control-names key belongs to: `Form` for `Form.Field`. */
+/** The export a channel's key belongs to: `Form` for `Form.Field`. */
 function exportOf(key: string): string {
   return key.split('.', 1)[0]!
 }

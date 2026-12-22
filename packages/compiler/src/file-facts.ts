@@ -25,7 +25,7 @@ import {
 } from './index.ts'
 
 /** Bumped when a field is added or changes meaning; older records are recomputed. */
-export const FILE_FACTS_SCHEMA = 2
+export const FILE_FACTS_SCHEMA = 3
 
 const SCRIPT = /\.(?:[cm]?[jt]sx?)$/
 
@@ -52,6 +52,7 @@ const NOTHING_FORWARDED: TextForwardingSummary = {
   reexports: [],
   exports: [],
   stars: [],
+  namespaces: [],
 }
 
 // Each producer is the one the separate passes called. A source a parser
