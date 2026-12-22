@@ -10,6 +10,10 @@
       "owners": []
     },
     {
+      "name": "AlertDialog",
+      "owners": []
+    },
+    {
       "name": "Avatar",
       "owners": []
     },
@@ -119,6 +123,10 @@
     },
     {
       "name": "HozoAlert",
+      "owners": []
+    },
+    {
+      "name": "HozoAlertDialog",
       "owners": []
     },
     {
@@ -1268,6 +1276,7 @@
     "aria-selected:text-hozo-on-accent",
     "backdrop:backdrop-blur-xs",
     "backdrop:bg-hozo-scrim/50",
+    "backdrop:bg-transparent",
     "bg-hozo-accent",
     "bg-hozo-accent-subtle",
     "bg-hozo-accent-text",
@@ -1318,6 +1327,7 @@
     "border-transparent",
     "bottom-0",
     "bottom-4",
+    "box-border",
     "container",
     "cursor-col-resize",
     "cursor-grab",
@@ -1368,6 +1378,7 @@
     "focus-visible:outline-offset-0",
     "focus-visible:outline-offset-2",
     "focus-visible:rounded-full",
+    "font-bold",
     "font-medium",
     "font-mono",
     "font-semibold",
@@ -1414,10 +1425,12 @@
     "max-h-60",
     "max-h-80",
     "max-h-[85vh]",
+    "max-h-none",
     "max-w-[85vw]",
     "max-w-full",
     "max-w-lg",
     "max-w-md",
+    "max-w-none",
     "max-w-xl",
     "max-w-xs",
     "min-h-12",
@@ -1442,9 +1455,11 @@
     "no-underline",
     "object-cover",
     "opacity-60",
+    "open:flex",
     "outline-1",
     "outline-hozo-marker-on-dark",
     "outline-hozo-marker-on-light",
+    "outline-none",
     "overflow-hidden",
     "overflow-y-auto",
     "p-1",

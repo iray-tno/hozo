@@ -4,6 +4,7 @@
 export const UI_DOC_PAGES = [
   'accordion',
   'alert',
+  'alert-dialog',
   'avatar',
   'badge',
   'bottom-sheet',

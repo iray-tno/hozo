@@ -122,6 +122,9 @@ const EXTRA: ReadonlySet<string> = new Set([
   // `FileDropzone` (#151): a button with a drop target on it, which a real
   // reader should call a button and nothing else.
   'form-filedropzone--default',
+  // `AlertDialog` (#2929): the role is only worth having if a reader says the
+  // description with it when it opens.
+  'ui-alertdialog--open',
 ])
 
 /**

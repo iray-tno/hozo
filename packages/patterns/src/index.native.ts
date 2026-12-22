@@ -19,6 +19,12 @@ export {
   type HozoAlertProps,
 } from './alert.native.tsx'
 export {
+  AlertDialog,
+  type AlertDialogProps,
+  HozoAlertDialog,
+  type HozoAlertDialogProps,
+} from './alert-dialog.native.tsx'
+export {
   HozoAvatar as Avatar,
   HozoAvatar,
   type HozoAvatarProps as AvatarProps,

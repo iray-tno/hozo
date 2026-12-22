@@ -56,6 +56,7 @@ const form = new Proxy({} as Record<string, unknown>, {
 const PATTERN_FILES: Record<string, string> = {
   Accordion: 'accordion',
   Alert: 'alert',
+  AlertDialog: 'alert-dialog',
   BottomSheet: 'bottom-sheet',
   Carousel: 'carousel',
   Chip: 'chip',
@@ -100,6 +101,12 @@ const CASES: Record<string, () => unknown> = {
   'patterns/bottom-sheet:children': () =>
     react.createElement(patterns.BottomSheet, { open: true, accessibilityLabel: 'Sheet' }, LABEL),
   'patterns/chip:children': () => react.createElement(patterns.Chip, null, LABEL),
+  'patterns/alert-dialog:children': () =>
+    react.createElement(
+      patterns.AlertDialog,
+      { open: true, title: 'Title', description: 'Description', confirmLabel: 'Delete' },
+      LABEL,
+    ),
   'patterns/dialog:children': () =>
     react.createElement(patterns.Dialog, { open: true, accessibilityLabel: 'Dialog' }, LABEL),
   'patterns/drawer:children': () =>

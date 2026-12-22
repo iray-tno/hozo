@@ -101,6 +101,16 @@ export const Alert: Story = {
     />
   ),
 }
+export const AlertDialog: Story = {
+  render: () => (
+    <Preview
+      page="alert-dialog"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/AlertDialogDemo.tsx').AlertDialogDemo
+      }
+    />
+  ),
+}
 export const Avatar: Story = {
   render: () => (
     <Preview
