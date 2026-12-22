@@ -491,7 +491,7 @@ fn image_attrs(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'static 
         .passthrough
         .iter()
         .any(|p| p.name.as_deref() == Some("alt"));
-    if !alt && node.props.has_accessible_name() == Some(false) {
+    if !alt && node.props.missing_required_name() {
         diagnostics.push(Diagnostic {
             code: DiagnosticCode::A11yMissingAccessibleName,
             severity: Severity::Warning,
@@ -523,7 +523,7 @@ fn image_attrs(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'static 
 /// button on Android both arrive there, so without it the modal ignores
 /// both and reads as a trap.
 fn dialog_attrs(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'static str, AttrValue)> {
-    if node.props.has_accessible_name() == Some(false) {
+    if node.props.missing_required_name() {
         diagnostics.push(Diagnostic {
             code: DiagnosticCode::A11yMissingAccessibleName,
             severity: Severity::Warning,
@@ -576,7 +576,7 @@ fn missing_label(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'stati
         if wiring == hozo_ir::ControlWiring::Wired {
             return Vec::new();
         }
-        if node.props.has_accessible_name() == Some(false) {
+        if node.props.missing_required_name() {
             if let Some(message) = wiring.advice("Web") {
                 diagnostics.push(Diagnostic {
                     code: DiagnosticCode::A11yMissingAccessibleName,
@@ -588,7 +588,7 @@ fn missing_label(node: &Node, diagnostics: &mut Vec<Diagnostic>) -> Vec<(&'stati
             }
         }
     }
-    if node.props.has_accessible_name() == Some(false) && !may_be_label_target(node) {
+    if node.props.missing_required_name() && !may_be_label_target(node) {
         diagnostics.push(Diagnostic {
             code: DiagnosticCode::A11yMissingAccessibleName,
             severity: Severity::Warning,

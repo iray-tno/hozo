@@ -108,6 +108,9 @@ pub struct PropSet {
     /// classic thing people reach for instead -- it disappears on first
     /// keystroke and is not announced as a label.
     pub accessibility_label: Option<ExprRef>,
+    /// An explicit label was an empty or whitespace-only string. This is
+    /// evidence for diagnostics only. The original expression still emits.
+    pub accessibility_label_blank: bool,
     /// Supplemental screen-reader guidance. Lowered to `aria-description`
     /// on DOM elements and `accessibilityHint` on React Native.
     pub accessibility_hint: Option<ExprRef>,
@@ -415,6 +418,24 @@ impl PropSet {
             return None;
         }
         Some(false)
+    }
+
+    /// A required name needs some text. Keep this separate from prop
+    /// presence, which also controls how a named SVG is lowered. An empty
+    /// image `alt` is an intentional declaration of decoration.
+    pub fn missing_required_name(&self) -> bool {
+        if self.takes_unseen_props() {
+            return false;
+        }
+        if self.accessibility_label.is_some() && !self.accessibility_label_blank {
+            return false;
+        }
+        !self.passthrough.iter().any(|prop| {
+            prop.name
+                .as_deref()
+                .is_some_and(|name| NAMING_PROPS.contains(&name))
+                && prop.literal.as_deref().is_none_or(|s| !s.trim().is_empty())
+        })
     }
 
     /// Whether a `Dialog` may have an `onClose`: written, or possibly in a
