@@ -17,7 +17,12 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { globSync } from 'tinyglobby'
-import { buildControlNames, type ControlNames, exportedNames } from './control-names.ts'
+import {
+  buildControlNames,
+  type ControlNames,
+  exportedNames,
+  readFromDisk,
+} from './control-names.ts'
 import { buildPackageManifest, type PackageManifestOptions } from './package-manifest.ts'
 
 export { buildControlNames, type ControlNames, type ControlNamesOptions } from './control-names.ts'
@@ -84,10 +89,6 @@ export interface BuildManifestOptions {
 }
 
 const EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js']
-
-function readFromDisk(file: string): string | undefined {
-  return existsSync(file) ? readFileSync(file, 'utf8') : undefined
-}
 
 function resolveRelative(
   from: string,

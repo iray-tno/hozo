@@ -18,7 +18,7 @@
 //! A component hung on an exported one (`Form.Field = Field`) is listed under
 //! its path, `Form.Field`; see `statics`.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
@@ -27,13 +27,15 @@ use oxc_ast::ast::{
 use oxc_ast::AstKind;
 use oxc_parser::Parser;
 use oxc_semantic::{Scoping, SemanticBuilder};
-use oxc_span::{GetSpan, SourceType, Span};
+use oxc_span::{SourceType, Span};
 use oxc_syntax::module_record::{ExportExportName, ImportImportName};
 use oxc_syntax::symbol::SymbolId;
 
-use statics::{read_statics, StaticValue};
+use statics::read_statics;
+use values::{define, read_bindings, ComponentValue, Definition};
 
 mod statics;
+mod values;
 
 /// One exported component and the props of its render prop's argument
 /// that name the control.
@@ -107,45 +109,21 @@ pub fn summarize_control_names(source: &str) -> Vec<NamedControl> {
         }
     }
 
-    // Each top-level function an export names, with the span it covers.
-    let mut components: Vec<(String, Span)> = Vec::new();
-    // Every named function, exported or not: a static may be either.
-    let mut functions: HashMap<SymbolId, Span> = HashMap::new();
-    for node in nodes.iter() {
-        let (id, span) = match node.kind() {
-            AstKind::Function(function) => match &function.id {
-                Some(id) => (id, function.span),
-                None => continue,
-            },
-            AstKind::VariableDeclarator(declarator) => {
-                let (Some(id), Some(init)) =
-                    (declarator.id.get_binding_identifier(), &declarator.init)
-                else {
-                    continue;
-                };
-                match init.without_parentheses() {
-                    Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
-                        (id, init.span())
-                    }
-                    _ => continue,
-                }
-            }
-            _ => continue,
-        };
-        if let Some(symbol) = id.symbol_id.get() {
-            functions.insert(symbol, span);
-        }
-        if exported_as.contains_key(id.name.as_str()) {
-            components.push((id.name.to_string(), span));
-        }
-    }
-
+    let module = &ret.module_record;
+    let bindings = read_bindings(nodes, scoping, module);
+    let read = |value: ComponentValue| match define(value, &bindings, &imports, scoping)? {
+        Definition::Here(span) => read_component(span, &imports, scoping, nodes),
+        Definition::Imported(target) => Some((Vec::new(), Some(target.clone()))),
+    };
     let mut out = Vec::new();
-    for (local, span) in components {
-        let Some((keys, forwards)) = read_component(span, &imports, scoping, nodes) else {
+    for (symbol, value) in &bindings {
+        let Some(names) = exported_as.get(scoping.symbol_name(*symbol)) else {
             continue;
         };
-        for name in &exported_as[&local] {
+        let Some((keys, forwards)) = read(*value) else {
+            continue;
+        };
+        for name in names {
             out.push(NamedControl {
                 name: name.clone(),
                 keys: keys.clone(),
@@ -153,22 +131,11 @@ pub fn summarize_control_names(source: &str) -> Vec<NamedControl> {
             });
         }
     }
-    for found in read_statics(nodes, scoping) {
+    for found in read_statics(nodes, scoping, module) {
         let Some(owners) = exported_as.get(&found.owner) else {
             continue;
         };
-        let function = match found.value {
-            StaticValue::Inline(span) => Some(span),
-            StaticValue::Binding(symbol) => functions.get(&symbol).copied(),
-        };
-        let read = match (function, found.value) {
-            (Some(span), _) => read_component(span, &imports, scoping, nodes),
-            (None, StaticValue::Binding(symbol)) => imports
-                .get(scoping.symbol_name(symbol))
-                .map(|target| (Vec::new(), Some(target.clone()))),
-            (None, StaticValue::Inline(_)) => None,
-        };
-        let Some((keys, forwards)) = read else {
+        let Some((keys, forwards)) = read(found.value) else {
             continue;
         };
         for owner in owners {

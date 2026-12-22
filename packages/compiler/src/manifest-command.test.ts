@@ -346,3 +346,38 @@ export const Name = () => <${tag} label="Name">{${body}}</${tag}>
     assert.match(failed.out.error[0]!, message)
   }
 })
+
+// A directory exists but cannot be read, so its index has to be tried next.
+test('`hozo manifest` follows a re-export from a directory', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'hozo-manifest-command-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(path.join(dir, 'src', 'parts'), { recursive: true })
+  writeFileSync(
+    path.join(dir, 'src', 'index.ts'),
+    "export * from './parts'\nexport { Field as Named } from './parts'\n",
+  )
+  writeFileSync(
+    path.join(dir, 'src', 'parts', 'index.tsx'),
+    `export function Field({ children }) {
+  const id = useId()
+  return <><label htmlFor={id} />{children({ id })}</>
+}
+`,
+  )
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({
+      name: 'acme-parts',
+      exports: { '.': './src/index.ts' },
+      hozo: { manifest: './hozo.manifest.json' },
+    }),
+  )
+  const written = capture()
+  assert.equal(
+    runManifestCli(['.', '--sources', 'src/**/*.tsx', '--compiled-by-consumer'], dir, written.io),
+    0,
+    written.out.error.join('\n'),
+  )
+  const manifest = JSON.parse(readFileSync(path.join(dir, 'hozo.manifest.json'), 'utf8'))
+  assert.deepEqual(manifest.controlNames, { Field: { web: ['id'] }, Named: { web: ['id'] } })
+})

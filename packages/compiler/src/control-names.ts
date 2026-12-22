@@ -8,7 +8,7 @@
 // Native entries are walked separately, because the props differ: `id` for a
 // `<label for>`, `accessibilityLabelledBy` for a label's `nativeID`.
 
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import {
   type NamedControl,
@@ -47,8 +47,11 @@ const NATIVE_NAMING = new Set([
   'aria-labelledby',
 ])
 
-function readFromDisk(file: string): string | undefined {
-  return existsSync(file) ? readFileSync(file, 'utf8') : undefined
+/** Undefined for a directory too: `./parts` is tried before its index. */
+export function readFromDisk(file: string): string | undefined {
+  return statSync(file, { throwIfNoEntry: false })?.isFile()
+    ? readFileSync(file, 'utf8')
+    : undefined
 }
 
 type Read = (file: string) => string | undefined
@@ -105,41 +108,51 @@ interface FoundControl {
   file: string
 }
 
-/** Each exported name to what its file says, following relative re-exports. */
-function walk(entry: string, read: Read, native: boolean) {
-  const found = new Map<string, FoundControl>()
-  const seen = new Set<string>()
+/**
+ * Each exported name to what its file says, following the package's own
+ * re-exports: `export { A as B } from` and `export * from`.
+ */
+function walk(entry: string, read: Read, native: boolean): Map<string, FoundControl> {
   const resolve = resolver(read, native)
-  // `wanted` maps a name the file exports to the names the entry publishes
-  // it under; undefined is the entry itself, every name as itself.
-  const visit = (file: string, wanted: Map<string, string[]> | undefined) => {
-    const key = `${file}\u0000${wanted ? JSON.stringify([...wanted]) : '*'}`
-    if (seen.has(key)) return
-    seen.add(key)
+  const files = new Map<string, Map<string, FoundControl>>()
+  const visit = (file: string): Map<string, FoundControl> => {
+    const known = files.get(file)
+    if (known) return known
+    const found = new Map<string, FoundControl>()
+    // Before it is filled in, so files that re-export each other end.
+    files.set(file, found)
     const source = read(file)
-    if (source === undefined) return
-    const publishedAs = (name: string) => (wanted ? (wanted.get(name) ?? []) : [name])
-    for (const control of summarizeControlNames(source)) {
-      // `Form.Field` goes wherever its export `Form` does.
-      const [owner, ...members] = control.name.split('.')
-      for (const as of publishedAs(owner!)) found.set([as, ...members].join('.'), { control, file })
-    }
-    const next = new Map<string, Map<string, string[]>>()
+    if (source === undefined) return found
+    for (const control of summarizeControlNames(source)) found.set(control.name, { control, file })
     for (const reexport of summarizeTextForwarding(source).reexports) {
-      if (!reexport.specifier.startsWith('.')) continue
-      const names = next.get(reexport.specifier) ?? new Map<string, string[]>()
-      for (const as of publishedAs(reexport.exported)) {
-        names.set(reexport.imported, [...(names.get(reexport.imported) ?? []), as])
+      const target = reexport.specifier.startsWith('.') && resolve(file, reexport.specifier)
+      if (!target) continue
+      // `Form.Field` goes wherever its export `Form` does.
+      for (const [name, control] of [...visit(target)]) {
+        const [owner, ...members] = name.split('.')
+        if (owner === reexport.imported)
+          found.set([reexport.exported, ...members].join('.'), control)
       }
-      if (names.size > 0) next.set(reexport.specifier, names)
     }
-    for (const [specifier, names] of next) {
-      const target = resolve(file, specifier)
-      if (target) visit(target, names)
+    // What the file names itself wins over a star, whatever it is.
+    const { names, stars } = summarizeModuleExports(source)
+    const own = new Set([...names, 'default'])
+    const starred = new Map<string, FoundControl | undefined>()
+    for (const specifier of stars) {
+      const target = specifier.startsWith('.') && resolve(file, specifier)
+      if (!target) continue
+      for (const [name, control] of [...visit(target)]) {
+        if (own.has(name.split('.', 1)[0]!)) continue
+        const other = starred.get(name)
+        // Two stars with two components under one name export neither.
+        const same = other?.file === control.file && other.control.name === control.control.name
+        starred.set(name, !starred.has(name) || same ? control : undefined)
+      }
     }
+    for (const [name, control] of starred) if (control) found.set(name, control)
+    return found
   }
-  visit(entry, undefined)
-  return found
+  return visit(entry)
 }
 
 /**
