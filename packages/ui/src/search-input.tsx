@@ -88,7 +88,9 @@ export function HozoSearchInput({
         disabled={disabled}
         value={text}
         onChangeText={change}
-        onSubmitEditing={() => onSearch?.(text)}
+        // The event's text, not `text`: a phone's keyboard may correct the word
+        // as it submits, before this component has rendered the correction.
+        onSubmitEditing={(event) => onSearch?.(event.nativeEvent.text)}
         onKeyPress={(event) => {
           if (text === '' || hozoFieldKey(event) !== 'Escape') return
           event.preventDefault()

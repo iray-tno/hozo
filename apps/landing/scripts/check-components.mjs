@@ -194,13 +194,14 @@ const pages = {
     await field.fill('short')
     await page.getByRole('alert').filter({ hasText: 'at least 12' }).waitFor()
     await page.getByRole('button', { name: 'Show password' }).click()
-    assert.equal(await field.getAttribute('type'), 'text', 'password-input: not shown')
+    const type = () => field.evaluate((node) => node.type)
+    assert.equal(await type(), 'text', 'password-input: not shown')
     assert.ok(
       await field.evaluate((node) => node === document.activeElement),
       'password-input: the button took the focus',
     )
     await page.getByRole('button', { name: 'Hide password' }).click()
-    assert.equal(await field.getAttribute('type'), 'password', 'password-input: not hidden')
+    assert.equal(await type(), 'password', 'password-input: not hidden')
   },
   async 'search-input'(page) {
     const field = page.getByRole('searchbox', { name: 'Search projects' })

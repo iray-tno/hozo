@@ -50,3 +50,29 @@ test('a key is read from the event React Native sends', () => {
   assert.equal(hozoFieldKey({ nativeEvent: { key: 'Escape' } }), 'Escape')
   assert.equal(hozoFieldKey({}), undefined)
 })
+
+test('onSearch gets the text the keyboard submitted, before it is rendered', () => {
+  // Measured on Android: autocorrect turned "hozo" into "Hozo" and submitted
+  // in one step, and `onSearch` was given the text of the last render.
+  const { HozoSearchInput } = require('../../ui/src/search-input.tsx')
+  const seen: string[] = []
+  // biome-ignore lint/suspicious/noExplicitAny: as above
+  let tree: any
+  renderer.act(() => {
+    tree = renderer.create(
+      react.createElement(HozoSearchInput, {
+        accessibilityLabel: 'Search',
+        defaultValue: 'hozo',
+        onSearch: (text: string) => seen.push(text),
+      }),
+    )
+  })
+  renderer.act(() => {
+    const [field] = tree.root.findAll(
+      // biome-ignore lint/suspicious/noExplicitAny: as above
+      (node: any) => typeof node.type === 'string' && node.props.onSubmitEditing,
+    )
+    field.props.onSubmitEditing({ nativeEvent: { text: 'Hozo' } })
+  })
+  assert.deepEqual(seen, ['Hozo'])
+})
