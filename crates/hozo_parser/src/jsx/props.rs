@@ -211,7 +211,11 @@ pub(super) fn capture_literal(
 /// computed key, or an expression that is not an object literal at all.
 /// Guessing there would be worse than not knowing: the caller uses this to
 /// decide which attributes are safe to read off the value.
-pub(super) fn object_literal_keys(attr: &JSXAttribute) -> Option<Vec<String>> {
+/// Only use the visited values when the entire object was readable.
+pub(super) fn object_literal_keys(
+    attr: &JSXAttribute,
+    mut visit: impl FnMut(&str, &oxc_ast::ast::Expression),
+) -> Option<Vec<String>> {
     let Some(JSXAttributeValue::ExpressionContainer(container)) = &attr.value else {
         return None;
     };
@@ -226,11 +230,13 @@ pub(super) fn object_literal_keys(attr: &JSXAttribute) -> Option<Vec<String>> {
         if property.computed {
             return None;
         }
-        match &property.key {
-            PropertyKey::StaticIdentifier(name) => keys.push(name.name.to_string()),
-            PropertyKey::StringLiteral(literal) => keys.push(literal.value.to_string()),
+        let key = match &property.key {
+            PropertyKey::StaticIdentifier(name) => name.name.as_str(),
+            PropertyKey::StringLiteral(literal) => literal.value.as_str(),
             _ => return None,
-        }
+        };
+        visit(key, &property.value);
+        keys.push(key.to_string());
     }
     Some(keys)
 }

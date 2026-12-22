@@ -1,7 +1,7 @@
 //! Direct aria-* props on Hozo nodes. The role check is separate because
 //! even a control whose role is chosen at runtime can have a misspelled prop.
 
-use hozo_ir::{Diagnostic, DiagnosticCode, Node, Severity, SourceSpan};
+use hozo_ir::{AccessibilityRole, Diagnostic, DiagnosticCode, Node, PropSet, Severity, SourceSpan};
 
 use crate::aria::{attribute_type, AttributeType};
 
@@ -42,6 +42,13 @@ pub(super) fn check(node: &Node, diagnostics: &mut Vec<Diagnostic>) {
                 message: format!("Invalid value `{value}` for `{name}`. Expected {expected}."),
                 span: prop.span.0,
             });
+        } else if name == "aria-checked" && value.trim().eq_ignore_ascii_case("mixed") {
+            let state = node.props.accessibility_state_keys.as_ref();
+            let competing = node.props.accessibility_state.is_some()
+                && state.is_none_or(|keys| keys.iter().any(|key| key == "checked"));
+            if !competing {
+                check_mixed(&node.props, name, prop.span.0, diagnostics);
+            }
         } else {
             range.record(name, value.trim(), prop.span.0);
         }
@@ -49,17 +56,43 @@ pub(super) fn check(node: &Node, diagnostics: &mut Vec<Diagnostic>) {
     // The RN value object can also supply these properties. Do not
     // assume which spelling reaches the platform when both are used.
     if node.props.accessibility_value.is_none() {
-        range.check(diagnostics);
+        range.check(
+            ["aria-valuemin", "aria-valuemax", "aria-valuenow"],
+            diagnostics,
+        );
     }
+}
+
+// WAI-ARIA #aria-checked: mixed is a valid tristate token but these
+// roles treat it as false. Check either spelling against the resolved role.
+pub(crate) fn check_mixed(
+    props: &PropSet,
+    name: &str,
+    span: SourceSpan,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    let Some(AccessibilityRole::Aria(role)) = &props.accessibility_role else {
+        return;
+    };
+    let binary = matches!(role.as_str(), "radio" | "menuitemradio" | "switch");
+    if !binary || props.takes_unseen_props() {
+        return;
+    }
+    diagnostics.push(Diagnostic {
+        code: DiagnosticCode::AriaInvalidValue,
+        severity: Severity::Warning,
+        message: format!("`{name}` cannot be `mixed` for role `{role}`. Use `true` or `false`."),
+        span,
+    });
 }
 
 type Reading = (f64, SourceSpan);
 
 #[derive(Default)]
-struct Range {
-    min: Option<Reading>,
-    max: Option<Reading>,
-    now: Option<Reading>,
+pub(crate) struct Range {
+    pub(crate) min: Option<Reading>,
+    pub(crate) max: Option<Reading>,
+    pub(crate) now: Option<Reading>,
 }
 
 impl Range {
@@ -73,21 +106,22 @@ impl Range {
         *slot = value.parse().ok().map(|number| (number, span));
     }
 
-    fn check(self, diagnostics: &mut Vec<Diagnostic>) {
+    pub(crate) fn check(self, names: [&str; 3], diagnostics: &mut Vec<Diagnostic>) {
+        let [lower, upper, current] = names;
         // Compare only explicit bounds. Role defaults vary, and a reversed
         // interval is one mistake, not a second mistake in the current value.
         let (span, message) = match (self.min, self.max, self.now) {
             (Some((min, _)), Some((max, span)), _) if max < min => (
                 span,
-                format!("`aria-valuemax` ({max}) is below `aria-valuemin` ({min})."),
+                format!("`{upper}` ({max}) is below `{lower}` ({min})."),
             ),
             (Some((min, _)), _, Some((now, span))) if now < min => (
                 span,
-                format!("`aria-valuenow` ({now}) is below `aria-valuemin` ({min})."),
+                format!("`{current}` ({now}) is below `{lower}` ({min})."),
             ),
             (_, Some((max, _)), Some((now, span))) if now > max => (
                 span,
-                format!("`aria-valuenow` ({now}) exceeds `aria-valuemax` ({max})."),
+                format!("`{current}` ({now}) exceeds `{upper}` ({max})."),
             ),
             _ => return,
         };
@@ -130,9 +164,12 @@ fn mismatch(kind: AttributeType, value: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    fn view(props: &str) -> String {
+        format!("import {{ View }} from '@hozo/core'; const el = <View {props} />")
+    }
+
     fn warnings(props: &str) -> Vec<Diagnostic> {
-        let source = format!("import {{ View }} from '@hozo/core'; const el = <View {props} />");
-        crate::parse_tsx(&source)
+        crate::parse_tsx(&view(props))
             .diagnostics
             .into_iter()
             .filter(|d| {
@@ -203,6 +240,43 @@ mod tests {
             "aria-valuenow={120} {...props} aria-valuemax={100}",
             "aria-valuemax={100} aria-valuenow={120} aria-valuenow={80}",
             "aria-valuemax={100} aria-valuenow={120} accessibilityValue={value}",
+        ] {
+            assert!(warnings(props).is_empty(), "{props}");
+        }
+    }
+
+    #[test]
+    fn rn_diagnostics_point_at_the_member_value() {
+        for (props, expected) in [
+            ("accessibilityValue={{ min: -1, now: -1.5 }}", "-1.5"),
+            ("accessibilityValue={{ max: 2, min: 3, now: 4 }}", "2"),
+            (
+                r#"accessibilityState={{ checked: "mixed" }} role="switch""#,
+                r#""mixed""#,
+            ),
+        ] {
+            let found = warnings(props);
+            assert_eq!(found.len(), 1, "{props}: {found:?}");
+            let source = view(props);
+            let span = found[0].span;
+            assert_eq!(&source[span.start as usize..span.end as usize], expected);
+        }
+    }
+
+    #[test]
+    fn ambiguous_or_overwritten_members_do_not_warn() {
+        for props in [
+            "accessibilityValue={{ now: 8, max: 4, ...rest }}",
+            "accessibilityValue={{ now: 8, max: 4, [key]: value }}",
+            "accessibilityValue={{ now: 8, max: 4, now: current }}",
+            "accessibilityValue={{ now: 8, max: 4 }} aria-valuenow={2}",
+            "accessibilityValue={{ now: 8, max: 4 }} {...rest}",
+            r#"role="switch" accessibilityState={{ checked: "mixed", ...rest }}"#,
+            r#"role="radio" accessibilityState={{ checked: "mixed", checked: true }}"#,
+            r#"role="switch" aria-checked="mixed" accessibilityState={state}"#,
+            r#"role="switch" aria-checked={false} accessibilityState={{ checked: "mixed" }}"#,
+            r#"role="switch" aria-checked="mixed" aria-checked={false}"#,
+            r#"role="switch" aria-checked="mixed" {...rest}"#,
         ] {
             assert!(warnings(props).is_empty(), "{props}");
         }

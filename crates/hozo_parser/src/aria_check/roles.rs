@@ -33,6 +33,15 @@ pub(super) fn supplies(node: &Node, property: &str) -> Option<bool> {
             None => return None,
         }
     }
+    // Web emits aria-valuenow from accessibilityValue.now. A dynamic
+    // object could supply it, but a literal containing only min and max
+    // still needs a current value (possibly written as a direct prop).
+    if property == "aria-valuenow" && node.props.accessibility_value.is_some() {
+        let keys = node.props.accessibility_value_keys.as_ref()?;
+        if keys.iter().any(|key| key == "now") {
+            return Some(true);
+        }
+    }
     let modelled = match property {
         "aria-label" => node.props.accessibility_label.is_some(),
         "aria-description" => node.props.accessibility_hint.is_some(),

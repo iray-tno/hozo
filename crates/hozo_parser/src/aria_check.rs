@@ -35,6 +35,7 @@ mod interaction;
 mod naming;
 mod roles;
 
+pub(crate) use attributes::{check_mixed, Range};
 use document::{check_duplicate_ids, check_heading_levels};
 use focus::{check_hidden_focusable, check_tab_order};
 use interaction::{check_interactive_nesting, check_press_without_keyboard, interactive_role};
