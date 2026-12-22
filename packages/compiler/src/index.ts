@@ -486,6 +486,7 @@ interface NativeBinding {
   compile(source: string): CompiledComponent[]
   compileNative(source: string): CompiledNativeComponent[]
   compileNitroUi(source: string, options?: NitroUiCompileOptions): CompiledNitroUiComponent[]
+  compileExpoUi(source: string, options?: ExpoUiCompileOptions): CompiledExpoUiComponent[]
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
   moduleImports(source: string, module: string): string[]
   topLevelBindings(source: string): string[]
@@ -1224,6 +1225,38 @@ export function compileNitroUi(
   options?: NitroUiCompileOptions,
 ): CompiledNitroUiComponent[] {
   return loadNative().compileNitroUi(source, options)
+}
+
+/** @internal Output of the experimental `@expo/ui@58.2.0` lowering spike (#2529). */
+export interface CompiledExpoUiComponent {
+  jsx: string
+  prelude: string[]
+  uiImports: string[]
+  modifierImports: string[]
+  reactNativeImports: string[]
+  reactImports: string[]
+  hostCount: number
+  rnHostViewCount: number
+  hookSlot: number | null | undefined
+  diagnostics: CompileDiagnostic[]
+  spanStart: number
+  spanEnd: number
+}
+
+/** @internal Options for `compileExpoUi`. */
+export interface ExpoUiCompileOptions {
+  /** `'swift-ui'` (default) or `'jetpack-compose'`. */
+  target?: 'swift-ui' | 'jetpack-compose'
+  /** Wrap the root Hozo tree in a single `<Host>` (`true` by default). */
+  wrapHost?: boolean
+}
+
+/** @internal Experimental `hozo_ir` -> `@expo/ui@58.2.0` lowering (#2529). */
+export function compileExpoUi(
+  source: string,
+  options?: ExpoUiCompileOptions,
+): CompiledExpoUiComponent[] {
+  return loadNative().compileExpoUi(source, options)
 }
 
 /** Canvas-specific paint edits; kept separate from semantic component IR. */
