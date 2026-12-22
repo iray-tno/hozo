@@ -287,6 +287,7 @@ mod tests {
 
     #[test]
     fn only_empty_effective_id_references_are_invalid() {
+        assert_eq!(warnings(r#"aria-controls="&#32;""#).len(), 1);
         for name in [
             "aria-activedescendant",
             "aria-controls",
@@ -305,6 +306,7 @@ mod tests {
         }
         for props in [
             r#"aria-labelledby="a b" aria-controls="target""#,
+            r#"aria-controls={"&#32;"}"#,
             r#"aria-description="" aria-valuetext=" ""#,
             r#"aria-describedby="" {...props}"#,
             r#"aria-controls="" aria-controls="target""#,

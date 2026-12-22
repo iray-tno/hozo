@@ -11,13 +11,7 @@ use oxc_ast::AstKind;
 use oxc_semantic::{AstNodes, Scoping};
 use oxc_span::GetSpan;
 
-use super::attribute_name;
-use crate::aria::{attribute_type, AttributeType};
-
-pub(super) fn is_reference(name: &str) -> bool {
-    name == "accessibilityLabelledBy"
-        || matches!(attribute_type(name), Some(AttributeType::IdReference))
-}
+use super::{attribute_name, is_reference};
 
 /// Both named imports (including aliases) and React.useId. A function
 /// with the same spelling, including a shadowing local, proves nothing.
@@ -232,7 +226,10 @@ mod tests {
             "aria-describedby={label}"
         );
         assert_eq!(found[1].code, DiagnosticCode::A11yDuplicateId);
-        assert_eq!(found[1].span.start as usize, source.rfind("shared").unwrap());
+        assert_eq!(
+            found[1].span.start as usize,
+            source.rfind("shared").unwrap()
+        );
     }
 
     #[test]

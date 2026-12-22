@@ -27,7 +27,13 @@ use oxc_ast_visit::Visit;
 use oxc_semantic::{AstNodes, Scoping, SemanticBuilder};
 use oxc_syntax::symbol::SymbolId;
 
+use crate::aria::{attribute_type, AttributeType};
 use local_ids::LocalIds;
+
+pub(crate) fn is_reference(name: &str) -> bool {
+    name == "accessibilityLabelledBy"
+        || matches!(attribute_type(name), Some(AttributeType::IdReference))
+}
 
 /// Start offsets of `nativeID` attributes that nothing in the file labels.
 pub type UnlabelledIds = HashSet<u32>;
@@ -62,7 +68,7 @@ impl<'a> Visit<'a> for Probe {
         if attribute_name(attr).is_some_and(|name| {
             name == "nativeID"
                 || (matches!(&attr.value, Some(JSXAttributeValue::ExpressionContainer(_)))
-                    && local_ids::is_reference(name))
+                    && is_reference(name))
         }) {
             self.found = true;
         }
