@@ -5,6 +5,7 @@ import { openCandidateCache } from './index.ts'
 import type { HozoManifest } from './manifest.ts'
 import {
   type HozoPackageManifest,
+  MAX_EXPORTS,
   OWNER_PACKAGE_SCHEMA,
   type OwnerPackageShadow,
   PACKAGE_MANIFEST_VERSION,
@@ -62,6 +63,10 @@ export function buildPackageManifest(
   if (found > MAX_CANDIDATES)
     throw new Error(
       `Package manifest candidate budget exceeded: ${found} classes, at most ${MAX_CANDIDATES}`,
+    )
+  if (options.exports.length > MAX_EXPORTS)
+    throw new Error(
+      `Package manifest export budget exceeded: ${options.exports.length} exports, at most ${MAX_EXPORTS}`,
     )
   const byName = (a: { name: string }, b: { name: string }) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : 0
