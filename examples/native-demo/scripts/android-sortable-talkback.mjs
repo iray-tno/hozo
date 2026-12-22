@@ -18,6 +18,7 @@ import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { checkSteps, readSteps } from './sortable-speech.mjs'
+import { FIRST, MOVES } from './sortable-steps.mjs'
 
 const demo = resolve(import.meta.dirname, '..')
 const app = 'com.hozonativedemo'
@@ -67,9 +68,6 @@ async function step(name, act) {
   await sleep(500)
 }
 
-const MIDDLE = ['Move up', 'Move to top', 'Move down', 'Move to bottom', 'Move to Done']
-const FIRST = ['Move down', 'Move to bottom', 'Move to Done']
-const LAST = ['Move up', 'Move to top', 'Move to Done']
 const expected = [
   { step: 'focus Alpha', focus: 'Move Alpha', actions: FIRST, said: ['Move Alpha'] },
   {
@@ -80,41 +78,7 @@ const expected = [
     said: ['Move Pinned'],
   },
   { step: 'focus Alpha again', focus: 'Move Alpha', actions: FIRST },
-  {
-    step: 'Move down',
-    focus: 'Move Alpha',
-    actions: MIDDLE,
-    said: ['Alpha moved to position 2 of 4'],
-    order: { Tasks: ['Bravo', 'Alpha', 'Charlie', 'Pinned'], Done: ['Echo'] },
-  },
-  {
-    step: 'Move to bottom',
-    focus: 'Move Alpha',
-    actions: LAST,
-    said: ['Alpha moved to position 4 of 4'],
-    order: { Tasks: ['Bravo', 'Charlie', 'Pinned', 'Alpha'], Done: ['Echo'] },
-  },
-  {
-    step: 'Move up',
-    focus: 'Move Alpha',
-    actions: MIDDLE,
-    said: ['Alpha moved to position 3 of 4'],
-    order: { Tasks: ['Bravo', 'Charlie', 'Alpha', 'Pinned'], Done: ['Echo'] },
-  },
-  {
-    step: 'Move to top',
-    focus: 'Move Alpha',
-    actions: FIRST,
-    said: ['Alpha moved to position 1 of 4'],
-    order: { Tasks: ['Alpha', 'Bravo', 'Charlie', 'Pinned'], Done: ['Echo'] },
-  },
-  {
-    step: 'Move to Done',
-    focus: 'Move Alpha',
-    actions: ['Move down', 'Move to bottom', 'Move to Tasks'],
-    said: ['Alpha moved from Tasks to Done, position 1 of 2'],
-    order: { Tasks: ['Bravo', 'Charlie', 'Pinned'], Done: ['Alpha', 'Echo'] },
-  },
+  ...MOVES,
 ]
 
 const built = (directory) => {
