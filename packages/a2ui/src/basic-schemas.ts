@@ -132,6 +132,8 @@ const textField = {
 }
 
 const TEXT = 'Text with simple Markdown: headings, emphasis, inline code, lists and quotes.'
+const video = { url: DynamicStringSchema, weight }
+const VIDEO = 'Plays a video, with controls.'
 const TEXT_FIELD = 'A labelled text field, written back as a string.'
 const LIST = 'A scrollable list, down the page or across it.'
 
@@ -169,6 +171,12 @@ const COMPONENTS: readonly CatalogComponentSchemaEntry[] = [
     variant: z
       .enum(['icon', 'avatar', 'smallFeature', 'mediumFeature', 'largeFeature', 'header'])
       .optional(),
+    weight,
+  }),
+  entry('Video', VIDEO, { ...video, posterUrl: DynamicStringSchema.optional() }),
+  entry('AudioPlayer', 'Plays a sound, with controls and a line about what it is.', {
+    url: DynamicStringSchema,
+    description: DynamicStringSchema.optional(),
     weight,
   }),
   entry('Button', 'Sends its action when pressed. A failing check disables it.', {
@@ -234,6 +242,7 @@ const V0_9_COMPONENTS: readonly CatalogComponentSchemaEntry[] = [
     value: DynamicStringSchema.optional(),
     validationRegexp: z.string().optional(),
   }),
+  entry('Video', VIDEO, video),
 ]
 
 const byName = (entries: readonly CatalogComponentSchemaEntry[]) =>

@@ -2,9 +2,17 @@
 
 import { cx, View } from '@hozo/core'
 import { createContext, type ReactNode, useContext } from 'react'
+import type { A2uiBasicLabels } from './basic-labels.ts'
 import type { A2uiPresenterProps } from './engine.ts'
 
 export type Presenter = (args: A2uiPresenterProps) => ReactNode
+
+type MediaPresenter = (args: A2uiPresenterProps & { labels: A2uiBasicLabels }) => ReactNode
+/** What draws `Video` and `AudioPlayer`; see `@hozo/a2ui/basic/media`. */
+export interface A2uiBasicMedia {
+  readonly Video: MediaPresenter
+  readonly AudioPlayer: MediaPresenter
+}
 
 /**
  * What a component sits directly in. `slot` is the box `Slot` puts around a
@@ -25,7 +33,7 @@ export const InsideCardContext = createContext(false)
 const RIGID = new Set(['Button', 'Icon', 'Modal'])
 const RIGID_PICTURES = new Set<unknown>(['icon', 'avatar', 'smallFeature'])
 /** Nothing in it says how wide it is, so in a row it takes the room that is left. */
-const ROOMY = new Set(['Slider', 'TextField'])
+const ROOMY = new Set(['AudioPlayer', 'Slider', 'TextField', 'Video'])
 
 /**
  * A component's box in the `Row` or `Column` it is in.

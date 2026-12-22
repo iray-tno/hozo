@@ -53,6 +53,7 @@ export async function buildNativeCatalogHarness() {
     'packages/a2ui/src/basic-layout.tsx',
     'packages/a2ui/src/basic-inputs.tsx',
     'packages/a2ui/src/basic-images.tsx',
+    'packages/a2ui/src/basic-media.tsx',
     'packages/ui/src/chip.tsx',
     'packages/a2ui/src/charts-catalog.tsx',
   ]) {
@@ -148,6 +149,7 @@ export async function buildNativeCatalogHarness() {
       contents: `
         export { hozoUiCatalog } from ${JSON.stringify(filename('packages/a2ui/src/hozo-catalog.tsx'))}
         export { createA2uiBasicCatalogs, a2uiBasicCatalogs } from ${JSON.stringify(filename('packages/a2ui/src/basic-catalog.tsx'))}
+        export { a2uiBasicMedia } from ${JSON.stringify(filename('packages/a2ui/src/basic-media.tsx'))}
         export { hozoChartsCatalog } from ${JSON.stringify(filename('packages/a2ui/src/charts-catalog.tsx'))}
       `,
       resolveDir: repoRoot,
@@ -444,6 +446,8 @@ export async function buildNativeCatalogHarness() {
           },
         }
       }
+      if (name === '@hozo/media') return { Video: 'Video' }
+      if (name === '@hozo/media/audio') return { Audio: 'Audio' }
       if (name === '@hozo/svg') {
         // Keep the real Native chart layout; only its final drawing hosts are strings.
         return Object.fromEntries(
