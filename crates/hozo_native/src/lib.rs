@@ -87,6 +87,7 @@ mod text_region;
 mod transforms;
 mod transition;
 mod variants;
+pub mod widget;
 
 // Moved out of this file; the older modules still read them from the root.
 use children::{render_verbatim, spaced_children, subtree_for_children};

@@ -487,6 +487,7 @@ interface NativeBinding {
   compileNative(source: string): CompiledNativeComponent[]
   compileNitroUi(source: string, options?: NitroUiCompileOptions): CompiledNitroUiComponent[]
   compileExpoUi(source: string, options?: ExpoUiCompileOptions): CompiledExpoUiComponent[]
+  compileWidget(source: string, options?: WidgetCompileOptions): CompiledWidgetComponent[]
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
   moduleImports(source: string, module: string): string[]
   topLevelBindings(source: string): string[]
@@ -1257,6 +1258,34 @@ export function compileExpoUi(
   options?: ExpoUiCompileOptions,
 ): CompiledExpoUiComponent[] {
   return loadNative().compileExpoUi(source, options)
+}
+
+/** @internal Output of the experimental standalone SwiftUI / Jetpack Glance widget codegen spike (#2529 Track B). */
+export interface CompiledWidgetComponent {
+  code: string
+  componentName: string
+  dataTypeName: string
+  imports: string[]
+  propCount: number
+  diagnostics: CompileDiagnostic[]
+  spanStart: number
+  spanEnd: number
+}
+
+/** @internal Options for `compileWidget`. */
+export interface WidgetCompileOptions {
+  /** `'swiftui'` (default) or `'glance'`. */
+  target?: 'swiftui' | 'glance'
+  /** Kotlin package header for `'glance'` output (default `'com.hozo.widgets'`). */
+  packageName?: string
+}
+
+/** @internal Experimental purely declarative `hozo_ir` -> SwiftUI / Jetpack Glance codegen (#2529 Track B). */
+export function compileWidget(
+  source: string,
+  options?: WidgetCompileOptions,
+): CompiledWidgetComponent[] {
+  return loadNative().compileWidget(source, options)
 }
 
 /** Canvas-specific paint edits; kept separate from semantic component IR. */
