@@ -43,7 +43,7 @@ const rows = entries.map(([name, role]) => {
 })
 
 // Every known attribute has an entry, including free text and references.
-// The latter need the rendered text or the document to say anything more.
+// A reference must contain an id even when its target is outside this file.
 function attributeType(definition) {
   const tokens = (values) => values.map((value) => JSON.stringify(String(value))).join(', ')
   switch (definition.type) {
@@ -63,6 +63,7 @@ function attributeType(definition) {
       return 'Number'
     case 'id':
     case 'idlist':
+      return 'IdReference'
     case 'string':
       return 'Text'
     default:
@@ -133,6 +134,7 @@ pub(crate) enum AttributeType {
     TokenList(&'static [&'static str]),
     Integer,
     Number,
+    IdReference,
     Text,
 }
 

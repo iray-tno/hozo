@@ -529,11 +529,11 @@ fn parse(
         source_text,
         &bindings_facts.constants,
     );
-    let unlabelled_ids = label_targets::analyze(&ret.program);
+    let ids = label_targets::analyze(&ret.program);
     let control_arguments = control_arguments::analyze(&ret.program);
     let scope = jsx::Scope {
         rest_exclusions: &bindings_facts.rest,
-        unlabelled_ids: &unlabelled_ids,
+        unlabelled_ids: &ids.unlabelled,
         control_arguments: &control_arguments,
         constants: &bindings_facts.constants,
         helper_import_refs: &bindings_facts.imports,
@@ -561,6 +561,7 @@ fn parse(
 
     for root in &collector.roots {
         aria_check::check(&root.node, &mut collector.diagnostics);
+        ids.local.check(&root.node, &mut collector.diagnostics);
     }
     important::diagnose(
         &collector.roots,

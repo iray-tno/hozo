@@ -205,6 +205,25 @@
         }
       ]
     },
+    "A11Y_UNRESOLVED_ID": {
+      "summary": "A local React `useId()` value is referenced but never assigned to a target.",
+      "example": {
+        "module": "import { useId } from 'react'\nimport { TextInput } from '@hozo/core'\nexport function C() {\n  const label = useId()\n  return <TextInput aria-labelledby={label} />\n}\n",
+        "backend": "both"
+      },
+      "emitted": [
+        {
+          "backend": "web",
+          "severity": "warning",
+          "message": "`aria-labelledby` refers to a local `useId()` value with no target. Assign it to the intended element's `nativeID`."
+        },
+        {
+          "backend": "native",
+          "severity": "warning",
+          "message": "`aria-labelledby` refers to a local `useId()` value with no target. Assign it to the intended element's `nativeID`."
+        }
+      ]
+    },
     "ARIA_INCOMPLETE_PATTERN": {
       "summary": "An ARIA role written without what the specification says it needs.\n\nThe failure this names is quiet in every way that usually catches a defect: the element renders, nothing throws, and the page looks finished. What is wrong is only audible.",
       "example": {
