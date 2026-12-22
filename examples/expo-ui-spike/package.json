@@ -1,0 +1,24 @@
+{
+  "name": "@hozo/example-expo-ui-spike",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Spike harness measuring hozo_ir compatibility against @expo/ui@58.2.0 SwiftUI and Jetpack Compose contracts (#2529).",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p . --noEmit",
+    "test": "node --test --test-concurrency=1 scripts/check-expo-ui.test.mjs && tsc -p . --noEmit",
+    "measure": "node scripts/measure-catalog.mjs"
+  },
+  "dependencies": {
+    "@hozo/core": "workspace:*",
+    "react": "^19.2.8"
+  },
+  "devDependencies": {
+    "@hozo/compiler": "workspace:*",
+    "@types/react": "^19.2.18",
+    "esbuild": "0.28.2",
+    "react-test-renderer": "^19.2.8",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2"
+  }
+}
