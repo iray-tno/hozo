@@ -93,6 +93,11 @@ pub(super) fn check_press_without_keyboard(node: &Node, diagnostics: &mut Vec<Di
     if !matches!(node.primitive, Primitive::View | Primitive::Text) {
         return;
     }
+    // Native Text implements onPress. Only the Web renderer knows when
+    // that handler becomes a click on a span without keyboard activation.
+    if node.primitive == Primitive::Text && node.props.on_press.is_some() {
+        return;
+    }
     // `onPress` is modelled rather than carried, so it is on the props
     // and not in the passthrough list -- looking only at the latter found
     // `onClick` and missed the worse of the two.
