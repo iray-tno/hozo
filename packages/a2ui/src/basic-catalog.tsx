@@ -9,6 +9,7 @@
 import { openUrl } from '#open-url'
 import { type Presenter, Slot } from './basic-context.tsx'
 import { type A2uiBasicFunctionsOptions, createA2uiBasicFunctions } from './basic-functions.ts'
+import { type A2uiBasicIcons, imagePresenters } from './basic-images.tsx'
 import { type A2uiBasicLabels, inputPresenters } from './basic-inputs.tsx'
 import { LAYOUT_PRESENTERS } from './basic-layout.tsx'
 import {
@@ -28,6 +29,7 @@ function present(name: string, presenters: Readonly<Record<string, Presenter>>):
   return (args) => (
     <Slot
       name={name}
+      variant={args.props.variant}
       weight={typeof args.props.weight === 'number' ? args.props.weight : undefined}
       hidden={args.accessibility.hidden}
     >
@@ -52,11 +54,14 @@ function drawn(
   })
 }
 
-export type { A2uiBasicLabels }
+export type { A2uiBasicIconName } from './basic-schemas.ts'
+export type { A2uiBasicIcons, A2uiBasicLabels }
 
 export interface A2uiBasicCatalogOptions extends A2uiBasicFunctionsOptions {
   /** The few words the catalog itself shows or reads out. English by default. */
   readonly labels?: Partial<A2uiBasicLabels>
+  /** Your icon set's drawing for any of the names the catalog has. */
+  readonly icons?: A2uiBasicIcons
 }
 
 /**
@@ -66,10 +71,11 @@ export interface A2uiBasicCatalogOptions extends A2uiBasicFunctionsOptions {
  */
 export function createA2uiBasicCatalogs({
   labels,
+  icons,
   ...options
 }: A2uiBasicCatalogOptions = {}): readonly [v1: A2uiCatalog, v0_9: A2uiCatalog] {
   const functions = createA2uiBasicFunctions({ openUrl, ...options })
-  const presenters = { ...LAYOUT_PRESENTERS, ...inputPresenters(labels) }
+  const presenters = { ...LAYOUT_PRESENTERS, ...imagePresenters(icons), ...inputPresenters(labels) }
   return [
     drawn(a2uiBasicSchemaCatalog, functions, presenters),
     drawn(a2uiBasicSchemaCatalogV0_9, functions, presenters),

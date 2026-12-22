@@ -56,10 +56,13 @@ export const SITE = 'https://iray-tno.github.io/hozo/'
  */
 const PACKAGES = {
   a2ui: {
-    // Only the /charts presenters need the renderer. Prompt builders and
-    // the base UI catalog must work without installing it.
-    peerOverrides: { '@hozo/charts': 'workspace:^' },
-    peerMetadataOverrides: { '@hozo/charts': { optional: true } },
+    // Only the /charts and /basic presenters need the renderers. Prompt
+    // builders and the base UI catalog must work without installing them.
+    peerOverrides: { '@hozo/charts': 'workspace:^', '@hozo/svg': 'workspace:^' },
+    peerMetadataOverrides: {
+      '@hozo/charts': { optional: true },
+      '@hozo/svg': { optional: true },
+    },
     dependencyOverrides: {
       '@hozo/core': 'workspace:^',
       '@hozo/ui': 'workspace:^',
@@ -111,6 +114,7 @@ const PACKAGES = {
       peerDependenciesMeta: { 'react-native': { optional: true } },
       devDependencies: {
         '@hozo/charts': 'workspace:^',
+        '@hozo/svg': 'workspace:^',
         '@types/node': '26.2.0',
         '@types/react': '^19.2.18',
         react: '^19.2.8',

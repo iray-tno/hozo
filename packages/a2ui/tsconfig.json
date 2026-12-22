@@ -11,6 +11,7 @@
     "src/**/*.test.tsx",
     "src/*-catalog.tsx",
     "src/basic-*.tsx",
+    "src/basic-icons.ts",
     "src/open-url*.ts"
   ]
 }

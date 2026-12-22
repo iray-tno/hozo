@@ -612,3 +612,118 @@ test('a date with a zone is shown on the clock here and stays the same instant',
     assert.equal(due, local.toISOString().replace('.000Z', 'Z'))
   })
 })
+
+test('an icon takes the text colour around it, and names a button it is alone in', async () => {
+  const action = { event: { name: 'next', context: {} } }
+  const messages = surface(
+    {
+      root: ['Column', { children: ['plain', 'next', 'both', 'own', 'odd', 'bad'] }],
+      plain: ['Icon', { name: { '@path': '/icon' } }],
+      next: ['Button', { child: 'skip', variant: 'primary', action }],
+      skip: ['Icon', { name: 'skipNext' }],
+      both: ['Button', { child: 'line', action }],
+      line: ['Row', { children: ['sendIcon', 'sendText'] }],
+      sendIcon: ['Icon', { name: 'send' }],
+      sendText: ['Text', { text: 'Send' }],
+      own: ['Icon', { name: { svgPath: 'M2 2h20v20z' } }],
+      odd: ['Icon', { name: { '@path': '/unknown' } }],
+      bad: ['Icon', { name: { svgPath: 'url(#x)' } }],
+    },
+    { dataModel: { icon: 'mail', unknown: 'toString' } },
+  )
+  await onWeb(messages, async (page) => {
+    assert.equal(await page.locator('svg').count(), 4)
+    assert.equal(await page.getByRole('button', { name: 'skip next', exact: true }).count(), 1)
+    assert.equal(await page.getByRole('button', { name: 'Send', exact: true }).count(), 1)
+    const stroke = await page
+      .getByRole('button', { name: 'skip next' })
+      .locator('svg')
+      .evaluate((svg) => getComputedStyle(svg).stroke)
+    assert.equal(stroke, 'rgb(255, 255, 255)')
+  })
+  await onNative(messages, ({ root }) => {
+    const icons = root.findAllByType('Icon').map(({ props }) => props)
+    assert.deepEqual(
+      icons.map(({ color, accessibilityLabel }) => [color.toLowerCase(), accessibilityLabel]),
+      [
+        [harness.tokenHex('hozo-text-body'), undefined],
+        [harness.tokenHex('hozo-on-accent'), 'skip next'],
+        [harness.tokenHex('hozo-text-body'), undefined],
+        [harness.tokenHex('hozo-text-body'), undefined],
+      ],
+    )
+  })
+})
+
+test('an app can bring its own drawing of a named icon', async () => {
+  const mine = [['path', { d: 'M0 0h24' }]]
+  const store = createA2uiStore({
+    catalogs: harness.createA2uiBasicCatalogs({ icons: { mail: mine } }),
+  })
+  assert.deepEqual(store.processMessages(surface({ root: ['Icon', { name: 'mail' }] })), [])
+  let tree
+  await act(async () => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+  })
+  assert.equal(tree.root.findByType('Icon').props.icon, mine)
+  await act(async () => tree.unmount())
+})
+
+test('a picture is sized by its variant, and an address that is not allowed is not requested', async () => {
+  const safe = 'https://pictures.example/a.png'
+  const messages = surface({
+    root: ['Column', { children: ['face', 'photo', 'script', 'local'] }],
+    face: ['Image', { url: safe, variant: 'avatar', fit: 'cover', description: 'Ada' }],
+    photo: ['Image', { url: safe, fit: 'contain' }],
+    script: ['Image', { url: 'https:evil.example/x.png' }],
+    local: ['Image', { url: 'file:///etc/hosts' }],
+  })
+  await onWeb(messages, async (page) => {
+    assert.equal(await page.locator('img').count(), 2)
+    const face = page.getByRole('img', { name: 'Ada' })
+    const { width, height } = await face.boundingBox()
+    assert.deepEqual([width, height], [40, 40])
+    assert.equal(await face.evaluate((img) => getComputedStyle(img).objectFit), 'cover')
+    assert.equal(await page.locator('img').last().getAttribute('alt'), '')
+    const photo = await page.locator('img').last().boundingBox()
+    assert.deepEqual([photo.width, photo.height], [300, 200])
+  })
+  await onNative(messages, ({ root }) => {
+    const [face, photo, ...rest] = root.findAllByType('NativeImage')
+    assert.equal(rest.length, 0)
+    assert.equal(face.props.source.uri ?? face.props.source, safe)
+    const style = flat(face.props.style)
+    assert.deepEqual([style.width, style.height], [40, 40])
+    assert.equal(face.props.resizeMode ?? style.resizeMode ?? style.objectFit, 'cover')
+    assert.equal(flat(photo.props.style).height, 200)
+  })
+})
+
+test('a slider keeps its length in a centred column, and words in a row do not overlap', async () => {
+  const messages = surface(
+    {
+      root: ['Column', { children: ['slider', 'pair'], align: 'center' }],
+      slider: ['Slider', { max: 1, value: { '@path': '/at' } }],
+      pair: ['Row', { children: ['verb', 'name', 'who'] }],
+      verb: ['Text', { text: 'Celebrating' }],
+      name: ['Text', { text: 'Incomprehensibilities' }],
+      who: ['Text', { text: 'and everyone they have ever met', weight: 1 }],
+    },
+    { dataModel: { at: 0.5 } },
+  )
+  await onWeb(
+    messages,
+    async (page) => {
+      const track = await page
+        .getByRole('slider')
+        .evaluate((thumb) => thumb.parentElement.getBoundingClientRect().width)
+      assert.ok(track > 250)
+      const [verb, name] = [
+        await box(page, 'Celebrating'),
+        await box(page, 'Incomprehensibilities'),
+      ]
+      assert.ok(verb.x + verb.width <= name.x)
+    },
+    300,
+  )
+})

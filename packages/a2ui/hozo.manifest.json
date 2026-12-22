@@ -35,7 +35,8 @@
     "text-sm",
     "text-xl",
     "text-xs",
-    "visible"
+    "visible",
+    "w-full"
   ],
   "helpers": [],
   "compiledByConsumer": true

@@ -88,7 +88,8 @@
   "peerDependencies": {
     "react": "^19.0.0",
     "react-native": ">=0.87",
-    "@hozo/charts": "workspace:^"
+    "@hozo/charts": "workspace:^",
+    "@hozo/svg": "workspace:^"
   },
   "peerDependenciesMeta": {
     "react-native": {
@@ -96,10 +97,14 @@
     },
     "@hozo/charts": {
       "optional": true
+    },
+    "@hozo/svg": {
+      "optional": true
     }
   },
   "devDependencies": {
     "@hozo/charts": "workspace:^",
+    "@hozo/svg": "workspace:^",
     "@types/node": "26.2.0",
     "@types/react": "^19.2.18",
     "react": "^19.2.8",
