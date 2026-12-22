@@ -883,6 +883,43 @@ export const components = {
       },
     },
   ),
+  // #2932: no prepared carrier yet, as AlertDialog.
+  CheckboxGroup: formSlots(
+    'className labelClassName descriptionClassName errorClassName optionClassName listClassName',
+    '',
+    {
+      className: {
+        owner: 'checkbox-group-root',
+        gate: 'always',
+        composition: 'classes',
+      },
+      labelClassName: {
+        owner: 'checkbox-group-label',
+        gate: 'always',
+        composition: 'classes',
+      },
+      descriptionClassName: {
+        owner: 'checkbox-group-description',
+        gate: 'description-present',
+        composition: 'classes',
+      },
+      errorClassName: {
+        owner: 'checkbox-group-error',
+        gate: 'error-present',
+        composition: 'classes',
+      },
+      optionClassName: {
+        owner: 'checkbox-group-option',
+        gate: 'always',
+        composition: 'classes; split-box-text',
+      },
+      listClassName: {
+        owner: 'checkbox-group-list',
+        gate: 'always',
+        composition: 'classes',
+      },
+    },
+  ),
   ContextMenu: formSlots('className menuClassName itemClassName', 'className', {
     className: {
       owner: 'context-menu-region',

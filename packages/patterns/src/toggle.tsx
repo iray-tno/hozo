@@ -69,6 +69,10 @@ interface Shared<T extends HozoCheckedState> {
 }
 
 export interface HozoCheckboxProps extends Shared<HozoCheckedState> {
+  /** Said after the name and the state. */
+  accessibilityHint?: string
+  /** Whether what it says is wrong. A reader says so on the Web; React Native has no such state. */
+  invalid?: boolean
   checked?: HozoCheckedState
   defaultChecked?: HozoCheckedState
   /**
@@ -116,6 +120,8 @@ export function HozoCheckbox({
   onCheckedChange,
   children,
   accessibilityLabel,
+  accessibilityHint,
+  invalid,
   disabled,
   className,
   indicator,
@@ -128,6 +134,8 @@ export function HozoCheckbox({
       role="checkbox"
       aria-checked={state === 'mixed' ? 'mixed' : state}
       aria-label={accessibilityLabel}
+      aria-description={accessibilityHint}
+      aria-invalid={invalid || undefined}
       disabled={disabled}
       // Hozo's `disabled:` variant compiles to `[data-hozo-disabled]` (decision 001).
       data-hozo-disabled={disabled ? '' : undefined}

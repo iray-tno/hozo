@@ -46,6 +46,14 @@ export {
   type HozoCarouselProps,
 } from './carousel.native.tsx'
 export {
+  HozoCheckboxGroup,
+  HozoCheckboxGroup as CheckboxGroup,
+  type HozoCheckboxGroupProps,
+  type HozoCheckboxGroupProps as CheckboxGroupProps,
+  type HozoCheckboxOption,
+  type HozoCheckboxOption as CheckboxOption,
+} from './checkbox-group.native.tsx'
+export {
   HozoChip as Chip,
   HozoChip,
   type HozoChipProps as ChipProps,
