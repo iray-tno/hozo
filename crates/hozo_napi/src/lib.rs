@@ -43,6 +43,7 @@ mod stylex;
 mod text_forwarding;
 mod theme;
 mod web;
+mod widget;
 
 pub use bindings::{
     foreign_primitives, module_imports, top_level_binding_details, top_level_bindings,
@@ -89,6 +90,7 @@ pub use theme::{
 pub use web::{
     compile, CompiledComponent, CompiledOwnerClass, CompiledSourceCopy, CompiledTagDecision,
 };
+pub use widget::{compile_widget, CompiledWidgetComponent, WidgetCompileOptions};
 
 // Read by the older sibling modules through `super::`.
 use native::{emit_native_module, parse_native_module, NativeModuleOptions};

@@ -489,7 +489,7 @@ pub(super) fn diagnose_dynamic_classes(node: &Node, state: &mut LowerState) {
     }
 }
 
-pub(super) fn resolve_color_rgba(color: &Color, theme: &Theme) -> Option<(u8, u8, u8, u8)> {
+pub(crate) fn resolve_color_rgba(color: &Color, theme: &Theme) -> Option<(u8, u8, u8, u8)> {
     match color {
         Color::Keyword("transparent") => Some((0, 0, 0, 0)),
         Color::Keyword(_) => None,
@@ -540,7 +540,7 @@ pub(super) fn format_compose_color((r, g, b, a): (u8, u8, u8, u8)) -> String {
     }
 }
 
-pub(super) fn parse_css_color_rgba(raw: &str) -> Option<(u8, u8, u8, u8)> {
+pub(crate) fn parse_css_color_rgba(raw: &str) -> Option<(u8, u8, u8, u8)> {
     let trimmed = raw.trim();
     if trimmed.eq_ignore_ascii_case("transparent") {
         return Some((0, 0, 0, 0));
@@ -639,7 +639,7 @@ fn parse_alpha_byte(s: &str) -> Option<u8> {
         .then_some((frac.clamp(0.0, 1.0) * 255.0).round() as u8)
 }
 
-pub(super) struct ParsedShadow {
+pub(crate) struct ParsedShadow {
     pub offset_x: f64,
     pub offset_y: f64,
     pub blur: f64,
@@ -648,7 +648,7 @@ pub(super) struct ParsedShadow {
     pub inset: bool,
 }
 
-pub(super) fn parse_shadow_layers(
+pub(crate) fn parse_shadow_layers(
     css: &str,
     override_color: Option<(u8, u8, u8, u8)>,
     force_inset: bool,
@@ -721,7 +721,7 @@ fn split_ws_balanced(s: &str) -> Vec<&str> {
     out
 }
 
-pub(super) fn parse_css_px_token(tok: &str) -> Option<f64> {
+pub(crate) fn parse_css_px_token(tok: &str) -> Option<f64> {
     let t = tok.trim();
     if t == "0" {
         return Some(0.0);
@@ -740,7 +740,7 @@ pub(super) fn parse_css_px_token(tok: &str) -> Option<f64> {
 }
 
 /// Extracts the single argument inside a CSS filter function such as `blur(8px)`.
-pub(super) fn filter_fn_arg<'a>(raw: &'a str, name: &str) -> Option<&'a str> {
+pub(crate) fn filter_fn_arg<'a>(raw: &'a str, name: &str) -> Option<&'a str> {
     raw.trim()
         .strip_prefix(name)?
         .strip_prefix('(')?
@@ -749,7 +749,7 @@ pub(super) fn filter_fn_arg<'a>(raw: &'a str, name: &str) -> Option<&'a str> {
 }
 
 /// Parses a CSS percentage or ratio token (`150%` -> `1.5`, `0.5` -> `0.5`).
-pub(super) fn parse_css_ratio_or_percent(tok: &str) -> Option<f64> {
+pub(crate) fn parse_css_ratio_or_percent(tok: &str) -> Option<f64> {
     let t = tok.trim();
     if let Some(pct) = t.strip_suffix('%') {
         pct.trim()
@@ -763,7 +763,7 @@ pub(super) fn parse_css_ratio_or_percent(tok: &str) -> Option<f64> {
 }
 
 /// Parses a CSS angle token in degrees (`90deg` -> `90.0`, `0.5turn` -> `180.0`).
-pub(super) fn parse_css_angle_deg(tok: &str) -> Option<f64> {
+pub(crate) fn parse_css_angle_deg(tok: &str) -> Option<f64> {
     let t = tok.trim();
     if t == "0" {
         return Some(0.0);
@@ -790,7 +790,7 @@ pub(super) fn parse_css_angle_deg(tok: &str) -> Option<f64> {
     None
 }
 
-pub(super) fn parse_linear_gradient_points(prelude: &str) -> ((f64, f64), (f64, f64)) {
+pub(crate) fn parse_linear_gradient_points(prelude: &str) -> ((f64, f64), (f64, f64)) {
     let dir = prelude
         .split(" in ")
         .next()
@@ -825,7 +825,7 @@ pub(super) fn parse_linear_gradient_points(prelude: &str) -> ((f64, f64), (f64, 
     }
 }
 
-pub(super) fn length_px(len: &Length, theme: &Theme) -> Option<f64> {
+pub(crate) fn length_px(len: &Length, theme: &Theme) -> Option<f64> {
     if len.unresolved_unit().is_some() || len.css_expression().is_some() {
         return None;
     }
@@ -833,14 +833,14 @@ pub(super) fn length_px(len: &Length, theme: &Theme) -> Option<f64> {
     px.is_finite().then_some(px)
 }
 
-pub(super) fn dimension_px(dim: &Dimension, theme: &Theme) -> Option<f64> {
+pub(crate) fn dimension_px(dim: &Dimension, theme: &Theme) -> Option<f64> {
     match dim {
         Dimension::Length(len) => length_px(len, theme),
         _ => None,
     }
 }
 
-pub(super) fn resolve_radius_px(radius: &Radius, theme: &Theme) -> Option<(f64, bool)> {
+pub(crate) fn resolve_radius_px(radius: &Radius, theme: &Theme) -> Option<(f64, bool)> {
     match radius {
         Radius::Length(len) => length_px(len, theme)
             .filter(|px| *px >= 0.0)
@@ -858,7 +858,7 @@ pub(super) fn resolve_radius_px(radius: &Radius, theme: &Theme) -> Option<(f64, 
     }
 }
 
-pub(super) fn parse_aspect_ratio(raw: &str) -> Option<f64> {
+pub(crate) fn parse_aspect_ratio(raw: &str) -> Option<f64> {
     let trimmed = raw.trim();
     if let Some((num, den)) = trimmed.split_once('/') {
         let a = num.trim().parse::<f64>().ok()?;
@@ -874,7 +874,7 @@ pub(super) fn parse_aspect_ratio(raw: &str) -> Option<f64> {
         .filter(|v| v.is_finite() && *v > 0.0)
 }
 
-pub(super) fn format_num(value: f64) -> String {
+pub(crate) fn format_num(value: f64) -> String {
     let clean = if value.abs() < 1e-9 {
         0.0
     } else {
@@ -887,7 +887,7 @@ pub(super) fn format_num(value: f64) -> String {
     }
 }
 
-pub(super) fn describe_property(prop: &StyleProperty) -> String {
+pub(crate) fn describe_property(prop: &StyleProperty) -> String {
     match prop {
         StyleProperty::Keyword(k, v) => format!("{k}: {v}"),
         StyleProperty::Arbitrary(k, v) | StyleProperty::WebOnly(k, v) => format!("{k}: {v}"),
@@ -895,7 +895,7 @@ pub(super) fn describe_property(prop: &StyleProperty) -> String {
     }
 }
 
-pub(super) fn is_default_display(display: Display) -> bool {
+pub(crate) fn is_default_display(display: Display) -> bool {
     matches!(
         display,
         Display::Flex | Display::Block | Display::InlineFlex
