@@ -59,6 +59,7 @@ mod conditions;
 mod context;
 mod edge_projection;
 mod environment;
+pub mod expo_ui;
 mod expr;
 mod filters;
 mod gradients;

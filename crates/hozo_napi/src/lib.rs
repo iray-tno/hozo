@@ -34,6 +34,7 @@ mod classes;
 mod compiler;
 mod config;
 mod diagnostics;
+mod expo_ui;
 mod native;
 mod native_options;
 mod nitro_ui;
@@ -57,6 +58,7 @@ pub use classes::{
 pub use compiler::{Compiler, UnfoldedModule};
 pub use config::{config_shape, ConfigBinding, ConfigImport, ConfigNode, ConfigShape};
 pub use diagnostics::CompileDiagnostic;
+pub use expo_ui::{compile_expo_ui, CompiledExpoUiComponent, ExpoUiCompileOptions};
 pub use native::{
     compile_native, CompiledNativeComponent, CompiledNativeModule, CompiledOwnerCallback,
     CompiledOwnerStyle,
