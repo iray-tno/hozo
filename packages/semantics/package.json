@@ -1,6 +1,6 @@
 {
   "name": "@hozo/semantics",
-  "version": "0.9.0",
+  "version": "0.10.1",
   "description": "Universal landmarks, document sectioning, and semantic page structure primitives for Hozo.",
   "keywords": [
     "react-native",

@@ -287,6 +287,12 @@ export interface TextForwardingSummary {
   components: TextForwardingComponent[]
   /** `export { A as B } from './x'`, to follow an entry to its definitions. */
   reexports: { specifier: string; imported: string; exported: string }[]
+  /** Every value name the file exports itself, which win over a star. */
+  exports: string[]
+  /** The specifier of each `export * from`. */
+  stars: string[]
+  /** Each module exported whole under one name: `export * as ui from './ui'`. */
+  namespaces: { specifier: string; exported: string }[]
 }
 
 /**
@@ -302,6 +308,20 @@ export interface ClassHelper {
 }
 
 /** One package's text forwarding: the specifier callers import from, and its components. */
+/** One package's control names, as its manifest lists them (#2852). */
+export interface ControlNamesModule {
+  /** The specifier a caller imports the components from. */
+  module: string
+  components: ControlNamesComponent[]
+}
+
+/** The props of a render prop's argument that name the control it draws. */
+export interface ControlNamesComponent {
+  name: string
+  web?: string[] | null
+  native?: string[] | null
+}
+
 export interface TextForwardingModule {
   module: string
   components: TextForwardingComponent[]
@@ -466,6 +486,7 @@ interface NativeBinding {
   compile(source: string): CompiledComponent[]
   compileNative(source: string): CompiledNativeComponent[]
   compileNitroUi(source: string, options?: NitroUiCompileOptions): CompiledNitroUiComponent[]
+  compileExpoUi(source: string, options?: ExpoUiCompileOptions): CompiledExpoUiComponent[]
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
   moduleImports(source: string, module: string): string[]
   topLevelBindings(source: string): string[]
@@ -473,6 +494,8 @@ interface NativeBinding {
   foreignPrimitives(source: string, sources: string[]): string[]
   summarizeStylexModule(source: string, sourceFile?: string): StylexModuleSummary
   summarizeTextForwarding(source: string): TextForwardingSummary
+  summarizeControlNames(source: string): NamedControl[]
+  summarizeModuleExports(source: string): ModuleExports
   classHelperCandidates(source: string): { specifier: string; imported: string }[]
   scanTailwindOrderCandidates(source: string): string[]
   nativeClassReport(source: string): NativeClassFinding[]
@@ -539,6 +562,7 @@ interface NativeCompiler {
   unfoldJsxCalls(source: string): UnfoldedModule | undefined
   setStylexModules(modules: StylexModuleSource[]): void
   setTextForwarding(modules: TextForwardingModule[]): void
+  setControlNames(modules: ControlNamesModule[]): void
   /** Replace the project's own class-joining functions (#964); see `./project.ts`. */
   setClassHelpers(helpers: ClassHelper[]): void
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
@@ -1032,6 +1056,13 @@ export interface Compiler {
    * CSS inheritance already carries text styles down.
    */
   setTextForwarding(modules: TextForwardingModule[]): void
+  /**
+   * Replace which props of a dependency's render-prop argument name the
+   * control it draws, from the packages' manifests (#2852). A text field
+   * drawn under one is then reported as unnamed only when the function
+   * leaves those props off it, with advice to pass the argument on.
+   */
+  setControlNames(modules: ControlNamesModule[]): void
   /** Replace the project's own class-joining functions (#964); see `./project.ts`. */
   setClassHelpers(helpers: ClassHelper[]): void
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
@@ -1114,6 +1145,7 @@ export function createCompiler(
     unfoldJsxCalls: (source) => inner.unfoldJsxCalls(source) ?? undefined,
     setStylexModules: (modules) => inner.setStylexModules(modules),
     setTextForwarding: (modules) => inner.setTextForwarding(modules),
+    setControlNames: (modules) => inner.setControlNames(modules),
     setClassHelpers: (helpers) => inner.setClassHelpers(helpers),
     compileCanvasPaints: (source, native) => inner.compileCanvasPaints(source, native),
     sources: allowed,
@@ -1165,7 +1197,7 @@ export function compileNative(source: string): CompiledNativeComponent[] {
   return loadNative().compileNative(source)
 }
 
-/** @internal Output of the experimental NitroUI (`nitro-ui-renderer@0.4.0`) lowering spike (#2532). */
+/** @internal Output of the experimental NitroUI (`nitro-ui-renderer@0.7.0`) lowering spike (#2532). */
 export interface CompiledNitroUiComponent {
   jsx: string
   prelude: string[]
@@ -1180,19 +1212,51 @@ export interface CompiledNitroUiComponent {
 /** @internal Options for `compileNitroUi`. */
 export interface NitroUiCompileOptions {
   /**
-   * `'off'` (default): emit no accessibility props, which `nitro-ui-renderer@0.4.0`
+   * `'off'` (default): emit no accessibility props, which `nitro-ui-renderer@0.7.0`
    * does not have, and warn on each element that loses some. `'proposed'`: emit
-   * the API proposed on margelo/nitro-ui#838, which 0.4.0 does not accept.
+   * the API proposed on margelo/nitro-ui#838, which 0.7.0 does not accept.
    */
   accessibility?: 'off' | 'proposed'
 }
 
-/** @internal Experimental `hozo_ir` -> `nitro-ui-renderer@0.4.0` lowering (#2532, #2611). */
+/** @internal Experimental `hozo_ir` -> `nitro-ui-renderer@0.7.0` lowering (#2532, #2611). */
 export function compileNitroUi(
   source: string,
   options?: NitroUiCompileOptions,
 ): CompiledNitroUiComponent[] {
   return loadNative().compileNitroUi(source, options)
+}
+
+/** @internal Output of the experimental `@expo/ui@58.2.0` lowering spike (#2529). */
+export interface CompiledExpoUiComponent {
+  jsx: string
+  prelude: string[]
+  uiImports: string[]
+  modifierImports: string[]
+  reactNativeImports: string[]
+  reactImports: string[]
+  hostCount: number
+  rnHostViewCount: number
+  hookSlot: number | null | undefined
+  diagnostics: CompileDiagnostic[]
+  spanStart: number
+  spanEnd: number
+}
+
+/** @internal Options for `compileExpoUi`. */
+export interface ExpoUiCompileOptions {
+  /** `'swift-ui'` (default) or `'jetpack-compose'`. */
+  target?: 'swift-ui' | 'jetpack-compose'
+  /** Wrap the root Hozo tree in a single `<Host>` (`true` by default). */
+  wrapHost?: boolean
+}
+
+/** @internal Experimental `hozo_ir` -> `@expo/ui@58.2.0` lowering (#2529). */
+export function compileExpoUi(
+  source: string,
+  options?: ExpoUiCompileOptions,
+): CompiledExpoUiComponent[] {
+  return loadNative().compileExpoUi(source, options)
 }
 
 /** Canvas-specific paint edits; kept separate from semantic component IR. */
@@ -1306,6 +1370,47 @@ export function inspectOwnerClassSlots(
  */
 export function summarizeTextForwarding(source: string): TextForwardingSummary {
   return loadNative().summarizeTextForwarding(source)
+}
+
+/**
+ * An exported component whose render prop's argument names the control it
+ * draws, and which of the argument's props carry that name (#2852).
+ *
+ * `Field` on the Web: `['id']`, the target of its `<label htmlFor>`. On
+ * Native: `['accessibilityLabel', 'accessibilityLabelledBy']`.
+ */
+export interface NamedControl {
+  name: string
+  /** Empty when `forwards` is set. */
+  keys: string[]
+  /**
+   * The imported component it hands its children to, unread: `@hozo/ui`'s
+   * `Field` passes them on to `@hozo/form`'s. That package's manifest says
+   * the rest.
+   */
+  forwards?: { module: string; name: string } | null
+}
+
+/** Each exported component in `source` that names its render prop's control, and each static of one (`Form.Field`). */
+export function summarizeControlNames(source: string): NamedControl[] {
+  return loadNative().summarizeControlNames(source)
+}
+
+/** The value names one file exports, and the `export * from` it leaves to follow. */
+export interface ModuleExports {
+  /** Sorted; `default` for a default export. Types are left out. */
+  names: string[]
+  stars: string[]
+  /** False when the file did not parse, so `names` says nothing. */
+  parsed: boolean
+}
+
+/**
+ * The value names `source` exports, read from the file alone: what
+ * `hozo manifest` checks a name declared in `package.json` against (#2852).
+ */
+export function summarizeModuleExports(source: string): ModuleExports {
+  return loadNative().summarizeModuleExports(source)
 }
 
 /**

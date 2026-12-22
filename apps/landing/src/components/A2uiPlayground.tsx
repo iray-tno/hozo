@@ -24,6 +24,7 @@ type PresetId =
   | 'approval'
   | 'form'
   | 'rich-controls'
+  | 'status-table'
   | 'streaming'
   | 'markdown'
   | 'charts'
@@ -133,7 +134,7 @@ const STREAMING_MESSAGES: readonly AgentToRendererMessage[] = [
       value: [
         { label: 'web-bundle: passed' },
         { label: 'native-metro: passed' },
-        { label: 'a2ui-schemas: 19 strict components' },
+        { label: 'a2ui-schemas: 23 strict components' },
       ],
     },
   },
@@ -844,6 +845,82 @@ const PRESETS: readonly Preset[] = [
     ],
   },
   {
+    id: 'status-table',
+    label: 'Status + Table',
+    summary:
+      'Accessible Table, Progress bar, Spinner, and NumberInput spinbutton bound to one surface data model.',
+    messages: [
+      {
+        version: '1.0',
+        createSurface: {
+          surfaceId: SURFACE_ID,
+          catalogId: HOZO_A2UI_CATALOG_ID,
+          sendDataModel: true,
+          components: [
+            { id: 'root', component: 'Card', children: ['status_stack'] },
+            {
+              id: 'status_stack',
+              component: 'Stack',
+              gap: 'normal',
+              children: ['status_header', 'rollout_bar', 'replica_count', 'cluster_table'],
+            },
+            {
+              id: 'status_header',
+              component: 'Stack',
+              direction: 'row',
+              gap: 'tight',
+              align: 'center',
+              children: ['status_spinner', 'status_title'],
+            },
+            { id: 'status_spinner', component: 'Spinner', size: 'sm', decorative: true },
+            {
+              id: 'status_title',
+              component: 'Text',
+              text: 'Cluster Rollout Status',
+              variant: 'heading',
+            },
+            {
+              id: 'rollout_bar',
+              component: 'Progress',
+              label: 'Rollout completion',
+              value: { '@path': '/rollout/percent' },
+              max: 100,
+            },
+            {
+              id: 'replica_count',
+              component: 'NumberInput',
+              label: 'Target replicas',
+              value: { '@path': '/rollout/replicas' },
+              min: 1,
+              max: 12,
+              step: 1,
+              description: 'Use +/- or arrow keys to adjust replicas.',
+            },
+            {
+              id: 'cluster_table',
+              component: 'Table',
+              caption: 'Regional rollout health',
+              columns: [
+                { key: 'region', label: 'Region' },
+                { key: 'status', label: 'Status' },
+                { key: 'latencyMs', label: 'p95 (ms)', align: 'end' },
+              ],
+              rows: { '@path': '/regions' },
+            },
+          ],
+          dataModel: {
+            rollout: { percent: 72, replicas: 3 },
+            regions: [
+              { region: 'us-east', status: 'Healthy', latencyMs: 38 },
+              { region: 'eu-central', status: 'Rolling', latencyMs: 51 },
+              { region: 'ap-northeast', status: 'Healthy', latencyMs: 44 },
+            ],
+          },
+        },
+      },
+    ],
+  },
+  {
     id: 'security',
     label: 'Security boundary',
     summary:
@@ -1105,7 +1182,10 @@ export function A2uiPlayground() {
 
       <Text className="text-sm text-hozo-text-muted">{activePreset.summary}</Text>
 
-      <View className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+      {/* Starlight's article column is 45rem wide; two side-by-side panes leave
+          the inner surface card ~240px wide, crowding titles, badges, and action
+          bars. Stack the live surface above the inspector so both have room. */}
+      <View className="grid min-w-0 grid-cols-1 gap-4">
         <View className="flex min-w-0 flex-col gap-3 rounded-hozo-surface border border-hozo-border bg-hozo-surface-sunken p-4">
           <View className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-2">
             <View className="flex min-w-0 max-w-full shrink flex-row flex-wrap items-center gap-2">

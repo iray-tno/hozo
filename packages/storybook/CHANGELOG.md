@@ -1,5 +1,19 @@
 # @hozo/storybook
 
+## 0.10.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @hozo/vite@0.10.1
+
+## 0.10.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @hozo/vite@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes

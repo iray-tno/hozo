@@ -142,6 +142,7 @@ const projectionPresent = {
     'slider',
     'sortable-list',
     'sortable-target',
+    'sortable-window',
     'splitter',
     'stepper',
     'tabs',

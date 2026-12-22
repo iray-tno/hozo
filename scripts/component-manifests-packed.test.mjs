@@ -99,6 +99,13 @@ test('the real pnpm UI tarball carries reproducible candidate and legacy text ch
   const entry = path.join(instance, json.exports['.'])
   const channels = await sourcePackageChannels(instance, json.exports['.'], {
     packageName: json.name,
+    // The tarball installs nothing; `@hozo/form`'s published manifest is
+    // what an install would have read.
+    dependency: (specifier) =>
+      specifier === '@hozo/form'
+        ? JSON.parse(readFileSync(path.join(root, 'packages/form/hozo.manifest.json'), 'utf8'))
+            .controlNames
+        : undefined,
   })
   const sourceFiles = globSync('src/**/*.{ts,tsx}', { cwd: instance })
     .map((file) => file.replaceAll('\\', '/'))

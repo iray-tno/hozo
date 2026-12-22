@@ -115,6 +115,26 @@ test('class helpers and project text forwarding come from the scan records, with
   assert.deepEqual(projectTextForwarding(root, project.files), forwarding)
 })
 
+test('a barrel that stars its files hands on what they forward', (t) => {
+  const { root, caller } = app(t)
+  write(root, 'src/ui/index.ts', "export * from './label'\n")
+  const project = scanProject(root)
+  const forwarding = projectTextForwarding(root, project.files, project.facts)
+  assert.equal(project.facts.reads, 0)
+  assert.deepEqual(
+    forwarding.importers[caller]?.map(({ module, components }) => [
+      module,
+      components.map((component) => component.name),
+    ]),
+    [['./ui', ['Label']]],
+  )
+  // A running Metro is told when either changes.
+  assert.deepEqual(
+    forwarding.sources.map((file) => path.relative(root, file).replaceAll('\\', '/')),
+    ['src/ui/index.ts', 'src/ui/label.tsx'],
+  )
+})
+
 test("a bundler's per-transform helper lookup reads the helper's record, not the file", async (t) => {
   const { root, caller } = app(t)
   const project = scanProject(root)

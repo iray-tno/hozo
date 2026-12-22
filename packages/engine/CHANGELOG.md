@@ -1,5 +1,20 @@
 # @hozo/engine
 
+## 0.10.1
+
+## 0.10.0
+
+### Patch Changes
+
+- [#2816](https://github.com/iray-tno/hozo/pull/2816) [`a4c7681`](https://github.com/iray-tno/hozo/commit/a4c7681221192076a549f60048bb7617a948d637) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, `paddingVertical`, `paddingHorizontal`, `marginVertical` and `marginHorizontal` in a React Native style now give the padding and margin they name. Before, the browser ignored them. `start`, `end`, `paddingStart`, `borderTopStartRadius` and the other start and end names work too, a numeric `lineHeight` is a length in pixels rather than a multiple of the font size, and `writingDirection` sets the text direction.
+
+- [#2817](https://github.com/iray-tno/hozo/pull/2817) [`4d2f174`](https://github.com/iray-tno/hozo/commit/4d2f174d0f63a9f870c0703ceb93830e3424aecf) Thanks [@iray-tno](https://github.com/iray-tno)! - Make four React Native spellings work on the Web:
+  
+  - `<Pressable style={({ pressed }) => …}>` keeps its style, and a child written as `{({ pressed }) => …}` is drawn.
+  - `<ScrollView contentContainerStyle>` styles the content, including `gap`, `alignItems` and `flexGrow`. It used to reach the page as an HTML attribute. `contentInset`, `bounces` and the platform scroller's other props no longer do either.
+  - `{'\n'}` in a `Text`, `Paragraph` or `Heading` is a line break, and so is one in a string from your data. `whitespace-*` classes still decide.
+  - A `ScrollView` given callbacks or a spread can be scrolled from the keyboard, as a plain one could.
+
 ## 0.9.0
 
 ### Minor Changes

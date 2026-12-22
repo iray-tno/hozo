@@ -10,6 +10,21 @@ pub struct TextForwardingModule {
     pub components: Vec<ForwardingComponent>,
 }
 
+/// One package's control names, as its manifest lists them (#2852).
+#[napi(object)]
+pub struct ControlNamesModule {
+    /// The specifier a caller imports the components from.
+    pub module: String,
+    pub components: Vec<ControlNamesComponent>,
+}
+
+#[napi(object)]
+pub struct ControlNamesComponent {
+    pub name: String,
+    pub web: Option<Vec<String>>,
+    pub native: Option<Vec<String>>,
+}
+
 /// Primitive-named bindings a file must not have lowered.
 ///
 /// One implementation of the rule, shared with the backends: the Native
@@ -19,6 +34,12 @@ pub struct TextForwardingModule {
 pub struct TextForwardingSummary {
     pub components: Vec<ForwardingComponent>,
     pub reexports: Vec<ForwardingReexport>,
+    /// Every value name the file exports itself, which win over a star.
+    pub exports: Vec<String>,
+    /// The specifier of each `export * from`.
+    pub stars: Vec<String>,
+    /// Each module exported whole under one name: `export * as ui from`.
+    pub namespaces: Vec<ForwardingNamespace>,
 }
 
 #[napi(object)]
@@ -42,6 +63,12 @@ pub struct ForwardingProp {
 pub struct ForwardingVariant {
     pub when: Vec<String>,
     pub classes: String,
+}
+
+#[napi(object)]
+pub struct ForwardingNamespace {
+    pub specifier: String,
+    pub exported: String,
 }
 
 #[napi(object)]
@@ -94,5 +121,75 @@ pub fn summarize_text_forwarding(source: String) -> TextForwardingSummary {
                 exported: r.exported,
             })
             .collect(),
+        exports: summary.exports,
+        stars: summary.stars,
+        namespaces: summary
+            .namespaces
+            .into_iter()
+            .map(|n| ForwardingNamespace {
+                specifier: n.specifier,
+                exported: n.exported,
+            })
+            .collect(),
+    }
+}
+
+/// An exported component whose render prop's argument names the control.
+#[napi(object)]
+pub struct NamedControl {
+    pub name: String,
+    /// The argument's props that carry the name, sorted. Empty when the
+    /// component forwards its children instead.
+    pub keys: Vec<String>,
+    /// The imported component it hands its children to, unread.
+    pub forwards: Option<ControlForward>,
+}
+
+#[napi(object)]
+pub struct ControlForward {
+    /// The specifier as the file imports it.
+    pub module: String,
+    pub name: String,
+}
+
+/// Which props of a render prop's argument name the control, per exported
+/// component (#2852).
+///
+/// From one file alone, like the text forwarding: a package publishes it in
+/// its manifest, one list per platform, and a caller's compile can tell a
+/// control wired to its label from one that is not.
+#[napi]
+pub fn summarize_control_names(source: String) -> Vec<NamedControl> {
+    hozo_parser::summarize_control_names(&source)
+        .into_iter()
+        .map(|control| NamedControl {
+            name: control.name,
+            keys: control.keys,
+            forwards: control
+                .forwards
+                .map(|(module, name)| ControlForward { module, name }),
+        })
+        .collect()
+}
+
+/// The value names one file exports, and the `export * from` it leaves to
+/// follow (#2852).
+#[napi(object)]
+pub struct ModuleExports {
+    pub names: Vec<String>,
+    pub stars: Vec<String>,
+    /// False when the file did not parse, so `names` says nothing.
+    pub parsed: bool,
+}
+
+/// The value names one file exports: what `hozo manifest` checks a name
+/// declared in `package.json` against.
+#[napi]
+pub fn summarize_module_exports(source: String) -> ModuleExports {
+    let exports = hozo_parser::summarize_module_exports(&source);
+    ModuleExports {
+        names: exports.names,
+        stars: exports.stars,
+        parsed: exports.parsed,
     }
 }

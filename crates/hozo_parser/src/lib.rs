@@ -16,10 +16,15 @@ pub use contrast::audit_static_text_contrast;
 mod canvas;
 mod class_helpers;
 mod class_literals;
+mod component_tag;
+mod control_arguments;
+mod control_names;
 mod dynamic_class;
 mod function_value;
 mod important;
 mod jsx;
+mod label_targets;
+mod module_exports;
 mod owner_slots;
 mod plan_order;
 mod rest;
@@ -72,6 +77,9 @@ pub use jsx::is_primitive_name;
 pub fn jsx_attribute_string(raw: &str) -> String {
     jsx::decode_jsx_entities(raw)
 }
+pub use control_arguments::{apply_control_names, ControlNameTable, ControlPlatform};
+pub use control_names::{summarize_control_names, NamedControl};
+pub use module_exports::{summarize_module_exports, ModuleExports};
 pub use owner_slots::{
     inspect_owner_class_slots, OwnerSlotBinding, OwnerSlotInspection, OwnerSlotSite,
 };
@@ -98,8 +106,8 @@ pub use stylex::{
     ModuleSource as StylexModuleSource, ModuleSummary as StylexModuleSummary,
 };
 pub use text_forwarding::{
-    apply_text_forwarding, summarize_text_forwarding, ForwardingComponent, ForwardingProp,
-    ForwardingReexport, ForwardingTable, ForwardingVariant, TextForwardingSummary,
+    apply_text_forwarding, summarize_text_forwarding, ForwardingComponent, ForwardingNamespace,
+    ForwardingProp, ForwardingReexport, ForwardingTable, ForwardingVariant, TextForwardingSummary,
 };
 pub use unfold::unfold_jsx_calls;
 
@@ -522,8 +530,12 @@ fn parse(
         source_text,
         &bindings_facts.constants,
     );
+    let ids = label_targets::analyze(&ret.program);
+    let control_arguments = control_arguments::analyze(&ret.program);
     let scope = jsx::Scope {
         rest_exclusions: &bindings_facts.rest,
+        unlabelled_ids: &ids.unlabelled,
+        control_arguments: &control_arguments,
         constants: &bindings_facts.constants,
         helper_import_refs: &bindings_facts.imports,
         module_record: &ret.module_record,
@@ -550,6 +562,7 @@ fn parse(
 
     for root in &collector.roots {
         aria_check::check(&root.node, &mut collector.diagnostics);
+        ids.local.check(&root.node, &mut collector.diagnostics);
     }
     important::diagnose(
         &collector.roots,

@@ -73,6 +73,18 @@ const BACKING_COMPONENTS: Record<string, readonly string[]> = {
   CheckBox: ['Checkbox'],
   Switch: ['Switch'],
   RadioGroup: ['RadioGroup'],
+  Progress: ['Progress'],
+  Spinner: ['Spinner'],
+  NumberInput: ['NumberInput'],
+  Table: [
+    'Table',
+    'TableCaption',
+    'TableHeader',
+    'TableBody',
+    'TableRow',
+    'TableHead',
+    'TableCell',
+  ],
 }
 
 const A2UI_TEXT_TOKENS = [

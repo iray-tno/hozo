@@ -77,6 +77,8 @@ const PROVOCATIONS: Record<string, Provocation> = {
   A11Y_INTERACTIVE_WITHOUT_ROLE: { source: '<Pressable onPress={go}>x</Pressable>' },
   ROLE_HAS_NO_WEB_EQUIVALENT: { source: '<View role="drawerlayout">x</View>', backend: 'web' },
   ARIA_INCOMPLETE_PATTERN: { source: '<View role="checkbox">x</View>' },
+  ARIA_INVALID_VALUE: { source: '<View role="button" aria-expanded="yes">Go</View>' },
+  ARIA_UNKNOWN_ATTRIBUTE: { source: '<View aria-lable="Save">Save</View>' },
   // Written out by name, which is what `check_allowed` reads: an opaque
   // `accessibilityState` could carry anything, and this module's rule is
   // that an unreadable expression means "cannot tell" rather than "no".
@@ -102,11 +104,21 @@ const PROVOCATIONS: Record<string, Provocation> = {
     source: '<View><Heading level={1}>a</Heading><Heading level={3}>b</Heading></View>',
   },
   HOZO_ATTRIBUTE_IS_PRIVATE: { source: '<View className="data-[hozo-disabled]:p-4">x</View>' },
+  A11Y_UNRESOLVED_ID: {
+    module: `import { useId } from 'react'
+import { TextInput } from '@hozo/core'
+export function C() {
+  const label = useId()
+  return <TextInput aria-labelledby={label} />
+}
+`,
+  },
   // `nativeID`, which is the prop the compiler reads. `id` is a
   // different attribute and passes straight through.
   A11Y_DUPLICATE_ID: {
     source: '<View><View nativeID="x">a</View><View nativeID="x">b</View></View>',
   },
+  A11Y_LABEL_NOT_IN_NAME: { source: '<Button onPress={go} aria-label="Send">Save</Button>' },
   A11Y_NAME_NOT_FORWARDED: {
     source: '<Modal visible={open} onRequestClose={close} aria-label="Settings">x</Modal>',
   },

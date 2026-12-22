@@ -25,7 +25,7 @@ import {
 } from './index.ts'
 
 /** Bumped when a field is added or changes meaning; older records are recomputed. */
-export const FILE_FACTS_SCHEMA = 1
+export const FILE_FACTS_SCHEMA = 3
 
 const SCRIPT = /\.(?:[cm]?[jt]sx?)$/
 
@@ -47,7 +47,13 @@ export interface FileFacts {
   textForwarding: TextForwardingSummary
 }
 
-const NOTHING_FORWARDED: TextForwardingSummary = { components: [], reexports: [] }
+const NOTHING_FORWARDED: TextForwardingSummary = {
+  components: [],
+  reexports: [],
+  exports: [],
+  stars: [],
+  namespaces: [],
+}
 
 // Each producer is the one the separate passes called. A source a parser
 // refuses gives that fact nothing, as the passes did.

@@ -9,9 +9,10 @@
 // screen reader, which is the least likely thing to be noticed in review.
 //
 // What is checked comes from `aria.rs`, generated from the specification
-// itself, so the list is not a set of rules somebody thought of. Three
+// itself, so the list is not a set of rules somebody thought of. Several
 // kinds are derivable from a source file:
 //
+//   - explicit attribute names and literal value types
 //   - a role's required states and properties
 //   - the role it must be contained by
 //   - the roles it must contain
@@ -27,12 +28,14 @@ use hozo_ir::{Child, Diagnostic, Node};
 
 use crate::aria;
 
+mod attributes;
 mod document;
 mod focus;
 mod interaction;
 mod naming;
 mod roles;
 
+pub(crate) use attributes::{check_mixed, Range};
 use document::{check_duplicate_ids, check_heading_levels};
 use focus::{check_hidden_focusable, check_tab_order};
 use interaction::{check_interactive_nesting, check_press_without_keyboard, interactive_role};
@@ -72,6 +75,8 @@ fn walk_inner(
     interactive: Option<&str>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
+    // Attribute spelling and value types do not depend on a known role.
+    attributes::check(node, diagnostics);
     let own_role = aria_role(node);
     if let Some(name) = own_role {
         if let Some(spec) = aria::role(name) {

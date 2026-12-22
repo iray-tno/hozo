@@ -19,6 +19,7 @@ export const StackSchema = z
     direction: z.enum(HOZO_UI_SPEC_ENUMS.Stack.direction).optional(),
     gap: z.enum(HOZO_UI_SPEC_ENUMS.Stack.gap).optional(),
     align: z.enum(HOZO_UI_SPEC_ENUMS.Stack.align).optional(),
+    wrap: z.boolean().optional(),
     children: ChildListSchema,
   })
   .strict()
@@ -247,6 +248,60 @@ export const TabsSchema = z
   })
   .strict()
 
+export const ProgressSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DynamicNumberSchema.optional(),
+    max: z.number().positive().optional(),
+  })
+  .strict()
+
+export const SpinnerSchema = z
+  .object({
+    size: z.enum(HOZO_UI_SPEC_ENUMS.Spinner.size).optional(),
+    label: DynamicStringSchema.optional(),
+    decorative: z.boolean().optional(),
+  })
+  .strict()
+
+export const NumberInputSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DataBindingSchema,
+    min: z.number().optional(),
+    max: z.number().optional(),
+    step: z.number().positive().optional(),
+    description: DynamicStringSchema.optional(),
+    error: DynamicStringSchema.optional(),
+    disabled: DynamicBooleanSchema.optional(),
+    checks: ChecksSchema.optional(),
+  })
+  .strict()
+
+export const TableColumnSchema = z
+  .object({
+    key: z.string().regex(/\S/),
+    label: DynamicStringSchema,
+    align: z.enum(['start', 'end']).optional(),
+  })
+  .strict()
+
+// Inline rows carry literal scalar cells only; disallow `@call`/`@path` keys so
+// the A2UI dynamic resolver never mistakes a row object for an expression.
+export const TableRowSchema = z.record(
+  z.string().regex(/^(?!@(?:call|path)$)/),
+  z.union([z.string(), z.number().finite(), z.boolean(), z.null()]),
+)
+
+export const TableSchema = z
+  .object({
+    caption: DynamicStringSchema.optional(),
+    columns: z.array(TableColumnSchema).min(1).max(12),
+    rows: z.union([DataBindingSchema, z.array(TableRowSchema).max(100)]),
+    emptyMessage: DynamicStringSchema.optional(),
+  })
+  .strict()
+
 /**
  * Pure schema inventory for the semantic `@hozo/ui` catalog.
  *
@@ -261,7 +316,8 @@ export const hozoUiSchemaCatalog = {
       'Stack',
       {
         name: 'Stack',
-        description: 'Vertical or horizontal flex container with bounded design-system gaps.',
+        description:
+          'Vertical or horizontal flex container with bounded design-system gaps. Rows (`direction: "row"`) wrap by default (`wrap: true`) so titles, badges, and actions fit narrow cards and mobile screens.',
         schema: StackSchema,
       },
     ],
@@ -420,6 +476,42 @@ export const hozoUiSchemaCatalog = {
         description:
           'One choice out of several, written back to the bound value. Supports `description`, `error`, and client-side `checks`. Choosing sends nothing: a Button does. When one tap is the whole answer, use Buttons instead.',
         schema: RadioGroupSchema,
+      },
+    ],
+    [
+      'Progress',
+      {
+        name: 'Progress',
+        description:
+          'Accessible progress bar (`role="progressbar"`). Pass a numeric `value` (0 to `max`, default 100) for determinate progress, or omit `value` for an indeterminate busy bar.',
+        schema: ProgressSchema,
+      },
+    ],
+    [
+      'Spinner',
+      {
+        name: 'Spinner',
+        description:
+          'Compact loading indicator with bounded `size` (`sm`, `md`, `lg`). Set `decorative: true` when adjacent text already describes the loading state.',
+        schema: SpinnerSchema,
+      },
+    ],
+    [
+      'NumberInput',
+      {
+        name: 'NumberInput',
+        description:
+          'Labelled numeric spinbutton with +/- step buttons, keyboard stepping, and clamping to `min`/`max`/`step`. Writes a number or `null` back to the bound value and supports inline `checks`.',
+        schema: NumberInputSchema,
+      },
+    ],
+    [
+      'Table',
+      {
+        name: 'Table',
+        description:
+          'Accessible tabular summary backed by `@hozo/ui` `Table`. Bind `rows` to an array of plain records (or pass up to 100 inline rows) and declare `columns` with `key`, `label`, and optional `align` (`start` or `end` for numbers).',
+        schema: TableSchema,
       },
     ],
   ]),

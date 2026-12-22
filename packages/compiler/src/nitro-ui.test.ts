@@ -88,7 +88,7 @@ export function Action({ onSave }: { onSave: () => void }) {
   )
 })
 
-test('compileNitroUi reports unsupported v0.4.0 properties and variants explicitly', () => {
+test('compileNitroUi reports unsupported v0.7.0 properties and variants explicitly', () => {
   const source = `
 import { View, Text } from '@hozo/core'
 

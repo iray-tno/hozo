@@ -61,6 +61,7 @@ export {
   hozoMessages,
   type I18nextLike,
   type ReactIntlLike,
+  toI18nextMessages,
   useHozoI18n,
   useHozoMessage,
 } from './i18n.ts'
@@ -121,6 +122,15 @@ export {
   sortableScrollSpeed,
   sortableStep,
 } from './sortable-model.ts'
+export {
+  type SortableWindowRange,
+  sortableWindowDropIndex,
+  sortableWindowRange,
+  sortableWindowRevealOffset,
+  sortableWindowRowOffset,
+  sortableWindowStep,
+  sortableWindowTotalHeight,
+} from './sortable-window-model.ts'
 export { hozoTextChildren } from './text-child.native.tsx'
 export {
   isTypeaheadKey,

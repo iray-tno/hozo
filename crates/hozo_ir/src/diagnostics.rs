@@ -65,6 +65,10 @@ pub enum DiagnosticCode {
     /// defect: the element renders, nothing throws, and the page looks
     /// finished. What is wrong is only audible.
     AriaIncompletePattern,
+    /// An explicit aria-* name is missing from the compiler's ARIA attribute table.
+    AriaUnknownAttribute,
+    /// A literal ARIA or React Native value conflicts with its type, role or explicit range.
+    AriaInvalidValue,
     /// A state or property the element's role does not accept.
     ///
     /// `role="button"` takes `aria-expanded`, `aria-busy` and
@@ -141,6 +145,8 @@ pub enum DiagnosticCode {
     /// vanishes the moment the user types -- which is exactly when they
     /// would want to check what the field was for.
     A11yMissingAccessibleName,
+    /// The accessible name of a control omits the text on its face.
+    A11yLabelNotInName,
     /// A semantic text container has a statically-known child that its Web
     /// element cannot contain (for example a Section inside a Paragraph).
     InvalidSemanticNesting,
@@ -201,6 +207,8 @@ pub enum DiagnosticCode {
     /// points at the wrong element. It points *somewhere*, which is
     /// exactly why nothing about it looks broken.
     A11yDuplicateId,
+    /// A local React `useId()` value is referenced but never assigned to a target.
+    A11yUnresolvedId,
     /// One interactive element inside another.
     ///
     /// Not a style question: the DOM does not allow it, and a browser
@@ -432,6 +440,8 @@ impl DiagnosticCode {
             DiagnosticCode::A11yInteractiveWithoutRole => "A11Y_INTERACTIVE_WITHOUT_ROLE",
             DiagnosticCode::RoleHasNoWebEquivalent => "ROLE_HAS_NO_WEB_EQUIVALENT",
             DiagnosticCode::AriaIncompletePattern => "ARIA_INCOMPLETE_PATTERN",
+            DiagnosticCode::AriaUnknownAttribute => "ARIA_UNKNOWN_ATTRIBUTE",
+            DiagnosticCode::AriaInvalidValue => "ARIA_INVALID_VALUE",
             DiagnosticCode::AriaPropNotAllowed => "ARIA_PROP_NOT_ALLOWED",
             DiagnosticCode::AriaNameProhibited => "ARIA_NAME_PROHIBITED",
             DiagnosticCode::A11yNameNotForwarded => "A11Y_NAME_NOT_FORWARDED",
@@ -440,6 +450,7 @@ impl DiagnosticCode {
             DiagnosticCode::TailwindImportantNotLowered => "TAILWIND_IMPORTANT_NOT_LOWERED",
             DiagnosticCode::TailwindOrderAsWritten => "TAILWIND_ORDER_AS_WRITTEN",
             DiagnosticCode::A11yMissingAccessibleName => "A11Y_MISSING_ACCESSIBLE_NAME",
+            DiagnosticCode::A11yLabelNotInName => "A11Y_LABEL_NOT_IN_NAME",
             DiagnosticCode::A11yDialogWithoutDismiss => "A11Y_DIALOG_WITHOUT_DISMISS",
             DiagnosticCode::InvalidSemanticNesting => "INVALID_SEMANTIC_NESTING",
             DiagnosticCode::UnsafePropSpreadAfterStyle => "UNSAFE_PROP_SPREAD_AFTER_STYLE",
@@ -458,6 +469,7 @@ impl DiagnosticCode {
             DiagnosticCode::PropCollidesWithPlatformName => "PROP_COLLIDES_WITH_PLATFORM_NAME",
             DiagnosticCode::HozoAttributeIsPrivate => "HOZO_ATTRIBUTE_IS_PRIVATE",
             DiagnosticCode::A11yDuplicateId => "A11Y_DUPLICATE_ID",
+            DiagnosticCode::A11yUnresolvedId => "A11Y_UNRESOLVED_ID",
             DiagnosticCode::A11yInteractiveNesting => "A11Y_INTERACTIVE_NESTING",
             DiagnosticCode::A11yPressWithoutKeyboard => "A11Y_PRESS_WITHOUT_KEYBOARD",
             DiagnosticCode::PropHasNoNativeEquivalent => "PROP_HAS_NO_NATIVE_EQUIVALENT",

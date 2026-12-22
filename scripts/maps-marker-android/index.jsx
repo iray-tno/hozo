@@ -36,12 +36,16 @@ function Screen({ screen, next }) {
       setPosition(`anchor:${px(left + x)},${px(top + y)},${px(32)}`)
     })
   }
-  const pin = (
+  const pinStyle = { width: 32, height: 32, backgroundColor: '#dc2626' }
+  const pin = screen.passive ? (
+    <View pointerEvents={screen.pointerEvents} style={pinStyle} />
+  ) : (
     <Pressable
+      disabled={screen.disabled}
       accessibilityRole="button"
       accessibilityLabel="Office pin"
       onPress={() => log('child')}
-      style={{ width: 32, height: 32, backgroundColor: '#dc2626' }}
+      style={pinStyle}
     />
   )
   return (

@@ -6,6 +6,7 @@ use hozo_ir::{
 };
 
 use super::ForwardingComponent;
+use crate::component_tag::imported_component;
 use crate::tailwind;
 
 /// Manifests' text forwarding, keyed by the module a caller imports from and
@@ -91,14 +92,9 @@ pub(super) fn resolve(
     if component.spread {
         return Vec::new();
     }
-    let Some(import) = imports
-        .iter()
-        .find(|import| import.local == component.local)
+    let Some(entry) = imported_component(&component.local, imports)
+        .and_then(|imported| table.entries.get(&imported))
     else {
-        return Vec::new();
-    };
-    let key = (import.source.clone(), import.imported.clone());
-    let Some(entry) = table.entries.get(&key) else {
         return Vec::new();
     };
     let value_of = |name: &str| {

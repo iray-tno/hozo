@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { type Compiler, createCompiler, type Theme } from '@hozo/compiler'
+import { dependencyControlNames } from '@hozo/compiler/manifest'
 import { TailwindPreparationCancelled, TailwindProjectSession } from '@hozo/compiler/project'
 import {
   DEFAULT_CSS_FILES,
@@ -39,6 +40,9 @@ export class ViteTailwindEpoch {
     this.snapshot = snapshot
     this.theme = theme
     this.compiler = createCompiler(theme, options.sources, options.fontAvailability)
+    // Which props of a dependency's render prop name its control (#2852).
+    // Read once per epoch: a manifest changes only with an install.
+    this.compiler.setControlNames(dependencyControlNames(root).modules)
     this.watchFiles = snapshot?.watchFiles ?? discoveryPaths(root, options.css)
     if (snapshot) {
       this.session = new TailwindProjectSession(this.compiler, async (names, signal) => {

@@ -45,6 +45,8 @@ mod classes;
 mod component;
 mod params;
 
+pub(crate) use component::react_wrapper;
+
 pub use apply::{apply_text_forwarding, ForwardingTable};
 
 /// The `cx`-shaped helpers whose arguments are read one by one, as
@@ -58,6 +60,12 @@ pub struct TextForwardingSummary {
     /// `export { A as B } from './x'`, so a package's entry can be followed
     /// to the file that defines each component.
     pub reexports: Vec<ForwardingReexport>,
+    /// Every value name the file exports itself, which win over a star.
+    pub exports: Vec<String>,
+    /// The specifier of each `export * from`.
+    pub stars: Vec<String>,
+    /// Each module exported whole under one name: `export * as ui from`.
+    pub namespaces: Vec<ForwardingNamespace>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -98,6 +106,12 @@ pub struct ForwardingVariant {
 pub struct ForwardingReexport {
     pub specifier: String,
     pub imported: String,
+    pub exported: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForwardingNamespace {
+    pub specifier: String,
     pub exported: String,
 }
 
@@ -239,9 +253,20 @@ pub fn summarize_text_forwarding(source: &str) -> TextForwardingSummary {
         .collect();
     reexports.sort_by(|a, b| a.exported.cmp(&b.exported));
 
+    let exports = crate::module_exports::read_exports(module);
     TextForwardingSummary {
         components,
         reexports,
+        exports: exports.names,
+        stars: exports.stars,
+        namespaces: exports
+            .namespaces
+            .into_iter()
+            .map(|(exported, specifier)| ForwardingNamespace {
+                specifier,
+                exported,
+            })
+            .collect(),
     }
 }
 

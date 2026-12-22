@@ -17,6 +17,8 @@
     "absolute",
     "container",
     "flex",
+    "flex-nowrap",
+    "flex-wrap",
     "font-bold",
     "font-normal",
     "font-semibold",

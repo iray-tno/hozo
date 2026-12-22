@@ -255,3 +255,66 @@ export const Terms = () => <Checkbox disabled={off}><Text>I agree</Text></Checkb
   // own `off` switches the label to the disabled colour.
   assert.match(after.jsx, /\(off\) && hozoStyles\.\w+/)
 })
+
+test('a manifest follows `export *` as ES modules do', () => {
+  const component = (name: string) => button.replace('HozoButton', name)
+  // Two components in one file, under one set of imports.
+  const two = (first: string, second: string) =>
+    component(first) + component(second).slice(button.indexOf('export function'))
+  const names = (files: Record<string, string>) =>
+    Object.keys(buildManifest({ entry: '/pkg/index.ts', readSource: memory(files) }).textForwarding)
+  assert.deepEqual(
+    names({
+      '/pkg/index.ts': `export * from './button'
+export * from './parts'
+export * from 'another-package'
+export const Mine = 1
+`,
+      '/pkg/button.tsx': `${two('Button', 'Mine')}export default Button\n`,
+      // Files that star each other end, and one component by two ways is one.
+      '/pkg/parts/index.ts': `export * from '../index'
+export { Inner as Badge } from './inner'
+export { Button } from '../button'
+`,
+      '/pkg/parts/inner.tsx': component('Inner'),
+    }),
+    ['Badge', 'Button'],
+  )
+  // Two definitions under one name are neither, whatever the second is.
+  assert.deepEqual(
+    names({
+      '/pkg/index.ts': "export * from './a'\nexport * from './b'\n",
+      '/pkg/a.tsx': two('Button', 'Link'),
+      '/pkg/b.tsx': 'export const Button = 1\n',
+    }),
+    ['Link'],
+  )
+})
+
+test('a module exported whole publishes its components by path', () => {
+  const component = (name: string) => button.replace('HozoButton', name)
+  const manifest = buildManifest({
+    entry: '/pkg/index.ts',
+    readSource: memory({
+      '/pkg/index.ts': "export * as UI from './ui'\nexport { Kit } from './kit'\n",
+      '/pkg/ui/index.ts': "export { Button as default, Button } from './button'\n",
+      '/pkg/ui/button.tsx': component('Button'),
+      // A namespace that holds itself ends.
+      '/pkg/kit.ts': "import * as Kit from './ui'\nexport { Kit }\nexport * as Self from './kit'\n",
+    }),
+  })
+  assert.deepEqual(Object.keys(manifest.textForwarding), ['Kit.Button', 'UI.Button'])
+  const looped = buildManifest({
+    entry: '/pkg/index.ts',
+    readSource: memory({
+      '/pkg/index.ts': "export * as Self from './index'\nexport * from './button'\n",
+      '/pkg/button.tsx': component('Button'),
+    }),
+  })
+  assert.deepEqual(Object.keys(looped.textForwarding), [
+    'Button',
+    'Self.Button',
+    'Self.Self.Button',
+    'Self.Self.Self.Button',
+  ])
+})

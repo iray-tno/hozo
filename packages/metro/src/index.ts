@@ -19,7 +19,7 @@ import {
   type TextForwardingModule,
   type Theme,
 } from '@hozo/compiler'
-import { dependencyTextForwarding } from '@hozo/compiler/manifest'
+import { dependencyControlNames, dependencyTextForwarding } from '@hozo/compiler/manifest'
 import {
   CACHE_DIR,
   importSpecifier,
@@ -191,6 +191,8 @@ function createCompilerState(
   if (stylexModules) compiler.setStylexModules(stylexModules.moduleSources())
   const dependencyForwarding = projectRoot ? dependencyTextForwarding(projectRoot).modules : []
   if (projectRoot) compiler.setTextForwarding(dependencyForwarding)
+  // Covered by the same cache key: it hashes every manifest it reads.
+  if (projectRoot) compiler.setControlNames(dependencyControlNames(projectRoot).modules)
   return { compiler, stylexModules, dependencyForwarding }
 }
 

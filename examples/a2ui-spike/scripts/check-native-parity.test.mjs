@@ -216,9 +216,12 @@ async function buildNativeCatalogHarness() {
               `export { HozoInput as Input } from ${JSON.stringify(filename('packages/ui/src/input.tsx'))};`,
               `export { HozoListbox as Listbox } from ${JSON.stringify(filename('packages/ui/src/listbox.tsx'))};`,
               `export { HozoNativeSelect as NativeSelect } from ${JSON.stringify(filename('packages/ui/src/native-select.tsx'))};`,
+              `export { NumberInput } from ${JSON.stringify(filename('packages/ui/src/number-input.tsx'))};`,
+              `export { Progress, Spinner } from ${JSON.stringify(filename('packages/ui/src/progress.tsx'))};`,
               `export { HozoRadioGroup as RadioGroup } from ${JSON.stringify(filename('packages/ui/src/radio.tsx'))};`,
               `export { HozoSlider as Slider } from ${JSON.stringify(filename('packages/ui/src/slider.tsx'))};`,
               `export { HozoCheckbox as Checkbox, HozoSwitch as Switch } from ${JSON.stringify(filename('packages/ui/src/toggle.tsx'))};`,
+              `export { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from ${JSON.stringify(filename('packages/ui/src/table.tsx'))};`,
               `export { HozoTabs as Tabs } from ${JSON.stringify(filename('packages/ui/src/tabs.tsx'))};`,
               `export { HozoTextArea as TextArea } from ${JSON.stringify(filename('packages/ui/src/text-area.tsx'))};`,
               `export { HozoTimePicker as TimePicker } from ${JSON.stringify(filename('packages/ui/src/time-picker.tsx'))};`,
@@ -325,7 +328,10 @@ async function buildNativeCatalogHarness() {
           builder.onLoad({ filter: /.*/, namespace: 'hozo-core-subset' }, () => ({
             contents: [
               `export { cx } from ${JSON.stringify(filename('packages/engine/src/cx.ts'))};`,
-              `export { Badge } from ${JSON.stringify(filename('packages/semantics/src/index.native.tsx'))};`,
+              `export { Badge, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from ${JSON.stringify(filename('packages/semantics/src/index.native.tsx'))};`,
+              // What NumberInput and Progress read their strings and field from.
+              `export { hozoMessages, useHozoI18n } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
+              `export { TextInput } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
               `export { View, Text } from 'react-native';`,
               // What Markdown draws with.
               `export { List, ListItem, Separator } from ${JSON.stringify(filename('packages/semantics/src/elements.native.tsx'))};`,

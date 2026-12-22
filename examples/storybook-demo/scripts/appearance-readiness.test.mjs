@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
 import { waitForAppearanceStory, withAppearanceStory } from './appearance-readiness.mjs'
+import { appearanceRules } from './appearance-rules.mjs'
 
 function harness() {
   let time = 0
@@ -260,4 +261,59 @@ test('a previous renderer cannot replace the next story while its navigation is 
       await page.close()
     }
   }
+})
+
+test('appearance separates resets from rings and other links from prose', {
+  skip: !executablePath && !process.env.CI,
+}, async (t) => {
+  assert.ok(executablePath, 'appearance regression requires a browser in CI')
+  const browser = await chromium.launch({ executablePath, args: ['--no-sandbox', '--disable-gpu'] })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.setContent(`
+    <style>
+      button:focus-visible { outline: none; box-shadow: none }
+      .zero:focus { outline-width: 0 }
+      .clear:focus { box-shadow: none }
+      a { font: 12px Arial }
+    </style>
+    <button>Reset</button><button class="zero">Zero</button><button class="clear">Clear</button>
+    <button class="outline">Outline</button><button class="ring">Ring</button>
+    <div class="field"><button>Inside</button></div>
+    <nav><a href="#a">A</a> <a href="#b"><span>B</span></a></nav>
+    <p>Read <a href="#c">C</a> now</p><p><span>本文</span> <a href="#d">D</a></p>
+    <a href="#e" style="display:inline-block;width:24px;height:24px">E</a>
+  `)
+  await page.addScriptTag({ content: `window.rules = ${appearanceRules.toString()}` })
+  const indicators = () =>
+    page.evaluate(() => {
+      const { readFocus, ringed } = window.rules(document)
+      return { readFocus, rings: Array.from(document.querySelectorAll('button'), ringed) }
+    })
+  assert.deepEqual(await indicators(), { readFocus: true, rings: Array(6).fill(false) })
+  await page.addStyleTag({
+    content: `
+      .outline:focus-visible { outline: 2px solid blue }
+      .ring:focus { outline: none; box-shadow: 0 0 0 2px blue }
+      .field:focus-within { outline: 1px solid blue }
+    `,
+  })
+  assert.deepEqual(await indicators(), {
+    readFocus: true,
+    rings: [false, false, false, true, true, true],
+  })
+  const links = await page.evaluate(() => {
+    const { undersized } = window.rules(document)
+    return Array.from(document.links, (link) => {
+      const box = link.getBoundingClientRect()
+      return [box.width < 24 || box.height < 24, undersized(link, box)]
+    })
+  })
+  assert.deepEqual(links, [
+    [true, true],
+    [true, true],
+    [true, false],
+    [true, false],
+    [false, false],
+  ])
 })

@@ -72,8 +72,44 @@ pub(super) fn passthrough_prop(
             JSXAttributeName::Identifier(name) => Some(name.name.to_string()),
             JSXAttributeName::NamespacedName(_) => None,
         },
-        literal: attribute_literal(&attr.value),
+        // Whitespace can be written as a character reference in a JSX
+        // attribute. A JS string inside braces keeps the same bytes literally.
+        literal: match (&attr.name, &attr.value) {
+            (JSXAttributeName::Identifier(name), Some(JSXAttributeValue::StringLiteral(s)))
+                if crate::label_targets::is_reference(name.name.as_str()) =>
+            {
+                Some(super::decode_jsx_entities(s.value.as_str()))
+            }
+            _ => attribute_literal(&attr.value).or_else(|| negative_range_value(attr)),
+        },
         nested: finder.nested,
+    }
+}
+
+/// JSX represents `{-1}` as negation, not a numeric literal. Limit this
+/// extra fact to range props so it cannot change unrelated host lowering.
+fn negative_range_value(attr: &JSXAttribute) -> Option<String> {
+    let JSXAttributeName::Identifier(name) = &attr.name else {
+        return None;
+    };
+    if !matches!(
+        name.name.as_str(),
+        "aria-valuemin" | "aria-valuemax" | "aria-valuenow"
+    ) {
+        return None;
+    }
+    let JSXAttributeValue::ExpressionContainer(container) = attr.value.as_ref()? else {
+        return None;
+    };
+    let JSXExpression::UnaryExpression(unary) = &container.expression else {
+        return None;
+    };
+    if unary.operator != oxc_syntax::operator::UnaryOperator::UnaryNegation {
+        return None;
+    }
+    match &unary.argument {
+        oxc_ast::ast::Expression::NumericLiteral(n) => Some((-n.value).to_string()),
+        _ => None,
     }
 }
 
@@ -184,7 +220,11 @@ pub(super) fn capture_literal(
 /// computed key, or an expression that is not an object literal at all.
 /// Guessing there would be worse than not knowing: the caller uses this to
 /// decide which attributes are safe to read off the value.
-pub(super) fn object_literal_keys(attr: &JSXAttribute) -> Option<Vec<String>> {
+/// Only use the visited values when the entire object was readable.
+pub(super) fn object_literal_keys(
+    attr: &JSXAttribute,
+    mut visit: impl FnMut(&str, &oxc_ast::ast::Expression),
+) -> Option<Vec<String>> {
     let Some(JSXAttributeValue::ExpressionContainer(container)) = &attr.value else {
         return None;
     };
@@ -199,11 +239,13 @@ pub(super) fn object_literal_keys(attr: &JSXAttribute) -> Option<Vec<String>> {
         if property.computed {
             return None;
         }
-        match &property.key {
-            PropertyKey::StaticIdentifier(name) => keys.push(name.name.to_string()),
-            PropertyKey::StringLiteral(literal) => keys.push(literal.value.to_string()),
+        let key = match &property.key {
+            PropertyKey::StaticIdentifier(name) => name.name.as_str(),
+            PropertyKey::StringLiteral(literal) => literal.value.as_str(),
             _ => return None,
-        }
+        };
+        visit(key, &property.value);
+        keys.push(key.to_string());
     }
     Some(keys)
 }

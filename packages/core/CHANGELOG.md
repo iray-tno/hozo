@@ -1,5 +1,35 @@
 # @hozo/core
 
+## 0.10.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @hozo/behaviors@0.10.1
+  - @hozo/engine@0.10.1
+  - @hozo/patterns@0.10.1
+  - @hozo/primitives@0.10.1
+  - @hozo/semantics@0.10.1
+  - @hozo/typography@0.10.1
+
+## 0.10.0
+
+### Patch Changes
+
+- [#2817](https://github.com/iray-tno/hozo/pull/2817) [`4d2f174`](https://github.com/iray-tno/hozo/commit/4d2f174d0f63a9f870c0703ceb93830e3424aecf) Thanks [@iray-tno](https://github.com/iray-tno)! - Make four React Native spellings work on the Web:
+  
+  - `<Pressable style={({ pressed }) => …}>` keeps its style, and a child written as `{({ pressed }) => …}` is drawn.
+  - `<ScrollView contentContainerStyle>` styles the content, including `gap`, `alignItems` and `flexGrow`. It used to reach the page as an HTML attribute. `contentInset`, `bounces` and the platform scroller's other props no longer do either.
+  - `{'\n'}` in a `Text`, `Paragraph` or `Heading` is a line break, and so is one in a string from your data. `whitespace-*` classes still decide.
+  - A `ScrollView` given callbacks or a spread can be scrolled from the keyboard, as a plain one could.
+- Updated dependencies [[`a4c7681`](https://github.com/iray-tno/hozo/commit/a4c7681221192076a549f60048bb7617a948d637), [`61abbfe`](https://github.com/iray-tno/hozo/commit/61abbfe509496dc2466ea6b26cac86c7da96ce1e), [`4d2f174`](https://github.com/iray-tno/hozo/commit/4d2f174d0f63a9f870c0703ceb93830e3424aecf)]:
+  - @hozo/engine@0.10.0
+  - @hozo/primitives@0.10.0
+  - @hozo/typography@0.10.0
+  - @hozo/patterns@0.10.0
+  - @hozo/semantics@0.10.0
+  - @hozo/behaviors@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes

@@ -13,10 +13,20 @@ import {
   Input,
   Listbox,
   NativeSelect,
+  NumberInput,
+  Progress,
   RadioGroup,
   Slider,
+  Spinner,
   Stack,
   Switch,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Tabs,
   TextArea,
   TimePicker,
@@ -44,12 +54,16 @@ import {
   HOZO_A2UI_CATALOG_ID,
   ModalSchema,
   MultiSelectSchema,
+  NumberInputSchema,
+  ProgressSchema,
   RadioGroupSchema,
   SelectSchema,
   SeparatorSchema,
   SliderSchema,
+  SpinnerSchema,
   StackSchema,
   SwitchSchema,
+  TableSchema,
   TabsSchema,
   TEXT_DESCRIPTION,
   TextAreaSchema,
@@ -247,17 +261,26 @@ export const hozoUiCatalog = defineA2uiCatalog({
   components: [
     defineA2uiComponent({
       name: 'Stack',
-      description: 'Vertical or horizontal flex container with bounded design-system gaps.',
+      description:
+        'Vertical or horizontal flex container with bounded design-system gaps. Rows (`direction: "row"`) wrap by default (`wrap: true`) so titles, badges, and actions fit narrow cards and mobile screens.',
       schema: StackSchema,
-      presenter: ({ props, renderChildren }) => (
-        <Stack
-          direction={props.direction as 'row' | 'column' | undefined}
-          gap={props.gap as 'none' | 'tight' | 'normal' | 'loose' | undefined}
-          align={props.align as 'start' | 'center' | 'end' | 'stretch' | undefined}
-        >
-          {renderChildren(props.children as ChildList)}
-        </Stack>
-      ),
+      presenter: ({ props, renderChildren }) => {
+        const direction = props.direction as 'row' | 'column' | undefined
+        // Agents cannot pass `className="flex-wrap"`, so horizontal rows wrap by
+        // default to avoid overflowing narrow cards or phone screens unless
+        // explicitly opted out with `wrap: false`.
+        const wrap = typeof props.wrap === 'boolean' ? props.wrap : direction === 'row'
+        return (
+          <Stack
+            direction={direction}
+            gap={props.gap as 'none' | 'tight' | 'normal' | 'loose' | undefined}
+            align={props.align as 'start' | 'center' | 'end' | 'stretch' | undefined}
+            className={wrap ? 'flex-wrap' : 'flex-nowrap'}
+          >
+            {renderChildren(props.children as ChildList)}
+          </Stack>
+        )
+      },
     }),
     defineA2uiComponent({
       name: 'Card',
@@ -761,6 +784,131 @@ export const hozoUiCatalog = defineA2uiCatalog({
               </Text>
             ) : null}
           </View>
+        )
+      },
+    }),
+    defineA2uiComponent({
+      name: 'Progress',
+      description:
+        'Accessible progress bar (`role="progressbar"`). Pass a numeric `value` (0 to `max`, default 100) for determinate progress, or omit `value` for an indeterminate busy bar.',
+      schema: ProgressSchema,
+      presenter: ({ props, accessibility }) => {
+        const label = accessibility.label ?? textOf(props.label) ?? ''
+        const value =
+          typeof props.value === 'number' && Number.isFinite(props.value) ? props.value : undefined
+        const max = typeof props.max === 'number' && props.max > 0 ? props.max : 100
+        return <Progress accessibilityLabel={label} value={value} max={max} />
+      },
+    }),
+    defineA2uiComponent({
+      name: 'Spinner',
+      description:
+        'Compact loading indicator with bounded `size` (`sm`, `md`, `lg`). Set `decorative: true` when adjacent text already describes the loading state.',
+      schema: SpinnerSchema,
+      presenter: ({ props, accessibility }) => (
+        <Spinner
+          size={props.size as 'sm' | 'md' | 'lg' | undefined}
+          accessibilityLabel={accessibility.label ?? textOf(props.label)}
+          decorative={props.decorative === true}
+        />
+      ),
+    }),
+    defineA2uiComponent({
+      name: 'NumberInput',
+      description:
+        'Labelled numeric spinbutton with +/- step buttons, keyboard stepping, and clamping to `min`/`max`/`step`. Writes a number or `null` back to the bound value and supports inline `checks`.',
+      schema: NumberInputSchema,
+      presenter: ({ props, accessibility, validationErrors, write }) => {
+        const label = textOf(props.label) ?? ''
+        const description = textOf(props.description)
+        const errorText = textOf(props.error) ?? validationErrors[0]
+        const current =
+          typeof props.value === 'number' && Number.isFinite(props.value) ? props.value : null
+        return (
+          <View className="flex flex-col gap-2">
+            <Text className="text-sm font-medium text-hozo-text">{label}</Text>
+            {description ? (
+              <Text className="text-sm text-hozo-text-muted">{description}</Text>
+            ) : null}
+            <NumberInput
+              accessibilityLabel={accessibility.label ?? label}
+              value={current}
+              min={typeof props.min === 'number' ? props.min : undefined}
+              max={typeof props.max === 'number' ? props.max : undefined}
+              step={typeof props.step === 'number' ? props.step : undefined}
+              disabled={toBoolean(props.disabled)}
+              onValueChange={(next) => write('value', next)}
+            />
+            {errorText ? (
+              <Text role="alert" className="text-sm font-medium text-hozo-danger-text">
+                {errorText}
+              </Text>
+            ) : null}
+          </View>
+        )
+      },
+    }),
+    defineA2uiComponent({
+      name: 'Table',
+      description:
+        'Accessible tabular summary backed by `@hozo/ui` `Table`. Bind `rows` to an array of plain records (or pass up to 100 inline rows) and declare `columns` with `key`, `label`, and optional `align` (`start` or `end` for numbers).',
+      schema: TableSchema,
+      presenter: ({ props, accessibility }) => {
+        const caption = textOf(props.caption)
+        const emptyMessage = textOf(props.emptyMessage) ?? 'No rows'
+        const columns = props.columns as readonly {
+          key: string
+          label: unknown
+          align?: 'start' | 'end'
+        }[]
+        const rawRows = props.rows
+        if (rawRows === undefined) {
+          return <Text className="text-sm text-hozo-text-muted">Waiting for data</Text>
+        }
+        if (!Array.isArray(rawRows)) {
+          return <Text className="text-sm text-hozo-text-muted">Invalid table data</Text>
+        }
+        const rows = rawRows
+          .slice(0, 100)
+          .filter(
+            (item): item is Record<string, unknown> =>
+              typeof item === 'object' && item !== null && !Array.isArray(item),
+          )
+        if (rows.length === 0) {
+          return <Text className="text-sm text-hozo-text-muted">{emptyMessage}</Text>
+        }
+        const cellText = (value: unknown): string => {
+          if (value === null || value === undefined) return '—'
+          if (typeof value === 'string') return value
+          if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '—'
+          if (typeof value === 'boolean') return value ? 'true' : 'false'
+          return ''
+        }
+        return (
+          <Table accessibilityLabel={accessibility.label ?? caption}>
+            {caption ? <TableCaption>{caption}</TableCaption> : null}
+            <TableHeader>
+              <TableRow>
+                {columns.map((column) => (
+                  <TableHead key={column.key} align={column.align}>
+                    {textOf(column.label) ?? column.key}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row, rowIndex) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: bound A2UI row payloads do not require an id field
+                <TableRow key={rowIndex}>
+                  {columns.map((column) => (
+                    <TableCell key={column.key} align={column.align}>
+                      {cellText(row[column.key])}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )
       },
     }),

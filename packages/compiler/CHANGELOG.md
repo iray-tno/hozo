@@ -1,5 +1,30 @@
 # @hozo/compiler
 
+## 0.10.1
+
+### Patch Changes
+
+- [#2835](https://github.com/iray-tno/hozo/pull/2835) [`f0bcd09`](https://github.com/iray-tno/hozo/commit/f0bcd09f5c56b3be8d0cb5ae3fd221ac5e87d5be) Thanks [@iray-tno](https://github.com/iray-tno)! - The experimental NitroUI target now follows `nitro-ui-renderer@0.7.0`. That release removed `scaleZ`, so `scale-z-*` is reported with a diagnostic instead of emitted. The bundler plugin's context type also accepts the `target` that 0.7.0 passes.
+
+## 0.10.0
+
+### Minor Changes
+
+- [#2824](https://github.com/iray-tno/hozo/pull/2824) [`61abbfe`](https://github.com/iray-tno/hozo/commit/61abbfe509496dc2466ea6b26cac86c7da96ce1e) Thanks [@iray-tno](https://github.com/iray-tno)! - Lay out the children of `Pressable` and `TouchableOpacity` as a column on the Web, as React Native does. `flex-row`, `items-center`, `justify-center` and `gap-*` now work on them without `flex`.
+  
+  **Breaking on the Web:** a `Pressable` with several children, or with text beside an element, used to put them on one line and now stacks them. `flex` alone no longer makes a row, and the compiler says so (`FLEX_DIRECTION_UNSAID`). Write `flex-row`. A `Pressable` with `href` is now a block of its own instead of flowing inside a line; use `Link` there.
+
+### Patch Changes
+
+- [#2822](https://github.com/iray-tno/hozo/pull/2822) [`eeeb8bc`](https://github.com/iray-tno/hozo/commit/eeeb8bcd85122991f70a34f0ae728336155f7467) Thanks [@iray-tno](https://github.com/iray-tno)! - Keep a `Pressable`, `Button` or `Link` written as the child of an `asChild` component on the Web. `<Link href="/x" asChild><Pressable>` used to compile the `Pressable` to a `<div>`, so the address and the press handler `Link` gives its child did nothing.
+
+- [#2817](https://github.com/iray-tno/hozo/pull/2817) [`4d2f174`](https://github.com/iray-tno/hozo/commit/4d2f174d0f63a9f870c0703ceb93830e3424aecf) Thanks [@iray-tno](https://github.com/iray-tno)! - Make four React Native spellings work on the Web:
+  
+  - `<Pressable style={({ pressed }) => …}>` keeps its style, and a child written as `{({ pressed }) => …}` is drawn.
+  - `<ScrollView contentContainerStyle>` styles the content, including `gap`, `alignItems` and `flexGrow`. It used to reach the page as an HTML attribute. `contentInset`, `bounces` and the platform scroller's other props no longer do either.
+  - `{'\n'}` in a `Text`, `Paragraph` or `Heading` is a line break, and so is one in a string from your data. `whitespace-*` classes still decide.
+  - A `ScrollView` given callbacks or a spread can be scrolled from the keyboard, as a plain one could.
+
 ## 0.9.0
 
 ### Minor Changes

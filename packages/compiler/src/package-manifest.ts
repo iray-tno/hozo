@@ -22,6 +22,8 @@ export interface PackageManifestOptions {
   textPublish?: OwnerPackageShadow['textPublish']
   helpers: string[]
   compiledByConsumer: boolean
+  /** From `buildControlNames`; none when absent. */
+  controlNames?: OwnerPackageShadow['controlNames']
   /** Exactly the package-owned source set being published, not its tests,
    * stories or dependency implementations. No filesystem walk is implied.
    */
@@ -73,6 +75,7 @@ export function buildPackageManifest(
       helpers: [...options.helpers].sort(),
       compiledByConsumer: options.compiledByConsumer,
       textForwarding: text,
+      controlNames: options.controlNames ?? {},
     }),
   )
   const manifest: HozoPackageManifest = {
@@ -84,6 +87,11 @@ export function buildPackageManifest(
     candidates: validated.candidates,
     helpers: validated.helpers,
     compiledByConsumer: validated.compiledByConsumer,
+    // Written only when there is one, so a package without any keeps the
+    // manifest it had.
+    ...(Object.keys(validated.controlNames).length > 0
+      ? { controlNames: validated.controlNames }
+      : {}),
   }
   // Pretty-printed output is bounded too, not just its compact intermediate.
   parseOwnerPackageShadow(`${JSON.stringify(manifest, null, 2)}\n`)

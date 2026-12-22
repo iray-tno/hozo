@@ -115,6 +115,25 @@
         }
       ]
     },
+    "A11Y_LABEL_NOT_IN_NAME": {
+      "summary": "The accessible name of a control omits the text on its face.",
+      "example": {
+        "jsx": "<Button onPress={go} aria-label=\"Send\">Save</Button>",
+        "backend": "both"
+      },
+      "emitted": [
+        {
+          "backend": "web",
+          "severity": "warning",
+          "message": "The accessible name `Send` does not include `Save`. Include the visible label so people can speak it to activate the control."
+        },
+        {
+          "backend": "native",
+          "severity": "warning",
+          "message": "The accessible name `Send` does not include `Save`. Include the visible label so people can speak it to activate the control."
+        }
+      ]
+    },
     "A11Y_MISSING_ACCESSIBLE_NAME": {
       "summary": "An element that needs an accessible name and has none (proposal §10.2): a `TextInput`, a `Dialog`.\n\nOne code rather than one per element, because the fix is the same sentence every time -- give it a name -- and the message says which element it is.\n\nSeparate from the role diagnostic because the fix is different and the wrong fix is so common: a `placeholder` looks like a label, and is not one. Screen readers may not announce it, and it vanishes the moment the user types -- which is exactly when they would want to check what the field was for.",
       "example": {
@@ -186,6 +205,25 @@
         }
       ]
     },
+    "A11Y_UNRESOLVED_ID": {
+      "summary": "A local React `useId()` value is referenced but never assigned to a target.",
+      "example": {
+        "module": "import { useId } from 'react'\nimport { TextInput } from '@hozo/core'\nexport function C() {\n  const label = useId()\n  return <TextInput aria-labelledby={label} />\n}\n",
+        "backend": "both"
+      },
+      "emitted": [
+        {
+          "backend": "web",
+          "severity": "warning",
+          "message": "`aria-labelledby` refers to a local `useId()` value with no target. Assign it to the intended element's `nativeID`."
+        },
+        {
+          "backend": "native",
+          "severity": "warning",
+          "message": "`aria-labelledby` refers to a local `useId()` value with no target. Assign it to the intended element's `nativeID`."
+        }
+      ]
+    },
     "ARIA_INCOMPLETE_PATTERN": {
       "summary": "An ARIA role written without what the specification says it needs.\n\nThe failure this names is quiet in every way that usually catches a defect: the element renders, nothing throws, and the page looks finished. What is wrong is only audible.",
       "example": {
@@ -202,6 +240,25 @@
           "backend": "native",
           "severity": "warning",
           "message": "`role=\"checkbox\"` needs `aria-checked` to mean anything, and this element has  none of them. The element renders correctly either way; what changes is what a screen reader announces."
+        }
+      ]
+    },
+    "ARIA_INVALID_VALUE": {
+      "summary": "A literal ARIA or React Native value conflicts with its type, role or explicit range.",
+      "example": {
+        "jsx": "<View role=\"button\" aria-expanded=\"yes\">Go</View>",
+        "backend": "both"
+      },
+      "emitted": [
+        {
+          "backend": "web",
+          "severity": "warning",
+          "message": "Invalid value `yes` for `aria-expanded`. Expected one of false, true, undefined."
+        },
+        {
+          "backend": "native",
+          "severity": "warning",
+          "message": "Invalid value `yes` for `aria-expanded`. Expected one of false, true, undefined."
         }
       ]
     },
@@ -240,6 +297,25 @@
           "backend": "native",
           "severity": "warning",
           "message": "`role=\"button\"` does not take `aria-selected`. Assistive technology has nothing to do with it here, so the state is carried into the output and never announced."
+        }
+      ]
+    },
+    "ARIA_UNKNOWN_ATTRIBUTE": {
+      "summary": "An explicit aria-* name is missing from the compiler's ARIA attribute table.",
+      "example": {
+        "jsx": "<View aria-lable=\"Save\">Save</View>",
+        "backend": "both"
+      },
+      "emitted": [
+        {
+          "backend": "web",
+          "severity": "warning",
+          "message": "Unknown ARIA attribute `aria-lable`. Check the spelling."
+        },
+        {
+          "backend": "native",
+          "severity": "warning",
+          "message": "Unknown ARIA attribute `aria-lable`. Check the spelling."
         }
       ]
     },

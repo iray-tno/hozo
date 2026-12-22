@@ -17,12 +17,16 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { globSync } from 'tinyglobby'
+import { buildControlNames, type ControlNames, exportedNames } from './control-names.ts'
+import { definitions, readFromDisk, relativeResolver } from './package-exports.ts'
 import { buildPackageManifest, type PackageManifestOptions } from './package-manifest.ts'
 
+export { buildControlNames, type ControlNames, type ControlNamesOptions } from './control-names.ts'
 export type { HozoPackageManifest } from './owner-package.ts'
 export { buildPackageManifest, type PackageManifestOptions } from './package-manifest.ts'
 
 import {
+  type ControlNamesModule,
   summarizeTextForwarding,
   type TextForwardingComponent,
   type TextForwardingModule,
@@ -80,30 +84,6 @@ export interface BuildManifestOptions {
   summarize?: (file: string) => TextForwardingSummary | undefined
 }
 
-const EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js']
-
-function readFromDisk(file: string): string | undefined {
-  return existsSync(file) ? readFileSync(file, 'utf8') : undefined
-}
-
-function resolveRelative(
-  from: string,
-  specifier: string,
-  summarize: (file: string) => TextForwardingSummary | undefined,
-): { file: string; summary: TextForwardingSummary } | undefined {
-  const base = path.resolve(path.dirname(from), specifier)
-  const candidates = [
-    base,
-    ...EXTENSIONS.map((extension) => base + extension),
-    ...EXTENSIONS.map((extension) => path.join(base, `index${extension}`)),
-  ]
-  for (const file of candidates) {
-    const summary = summarize(file)
-    if (summary !== undefined) return { file, summary }
-  }
-  return undefined
-}
-
 function toEntry(component: TextForwardingComponent): TextForwardingEntry {
   return {
     props: component.props.map((prop) => ({
@@ -123,9 +103,9 @@ function toEntry(component: TextForwardingComponent): TextForwardingEntry {
 /**
  * The manifest for the package whose entry is `options.entry`.
  *
- * Follows relative re-exports from the entry to the files that define each
- * component. A bare specifier is another package's business and is left
- * alone: that package ships its own manifest.
+ * Follows relative re-exports from the entry, `export * from` included, to
+ * the files that define each component. A bare specifier is another
+ * package's business and is left alone: that package ships its own manifest.
  */
 export function buildManifest(options: BuildManifestOptions): HozoManifest {
   const read = options.readSource ?? readFromDisk
@@ -135,43 +115,15 @@ export function buildManifest(options: BuildManifestOptions): HozoManifest {
       const source = read(file)
       return source === undefined ? undefined : summarizeTextForwarding(source)
     })
+  if (summarize(options.entry) === undefined)
+    throw new Error(`hozo manifest: cannot read ${options.entry}`)
   const textForwarding: Record<string, TextForwardingEntry> = {}
-
-  // Each name `file` exports, mapped to the names the entry publishes it
-  // under -- one component can be published twice, as `HozoButton` and as
-  // `Button`. `undefined` means every name, as itself: the entry.
-  type Wanted = Map<string, string[]> | undefined
-  const publishedAs = (wanted: Wanted, name: string) => (wanted ? (wanted.get(name) ?? []) : [name])
-  const visit = (
-    file: string,
-    summary: TextForwardingSummary,
-    wanted: Wanted,
-    seen: Set<string>,
-  ) => {
-    const key = `${file}\u0000${wanted ? JSON.stringify([...wanted]) : '*'}`
-    if (seen.has(key)) return
-    seen.add(key)
-    for (const component of summary.components) {
-      for (const as of publishedAs(wanted, component.name)) textForwarding[as] = toEntry(component)
-    }
-    const next = new Map<string, Map<string, string[]>>()
-    for (const reexport of summary.reexports) {
-      if (!reexport.specifier.startsWith('.')) continue
-      const names = next.get(reexport.specifier) ?? new Map<string, string[]>()
-      for (const as of publishedAs(wanted, reexport.exported)) {
-        names.set(reexport.imported, [...(names.get(reexport.imported) ?? []), as])
-      }
-      if (names.size > 0) next.set(reexport.specifier, names)
-    }
-    for (const [specifier, names] of next) {
-      const target = resolveRelative(file, specifier, summarize)
-      if (target) visit(target.file, target.summary, names, seen)
-    }
+  const published = definitions(options.entry, summarize, relativeResolver(summarize))
+  // One component can be published twice, as `HozoButton` and as `Button`.
+  for (const [as, { file, name }] of published) {
+    const component = summarize(file)?.components.find((component) => component.name === name)
+    if (component) textForwarding[as] = toEntry(component)
   }
-
-  const entry = summarize(options.entry)
-  if (entry === undefined) throw new Error(`hozo manifest: cannot read ${options.entry}`)
-  visit(options.entry, entry, undefined, new Set())
 
   const sorted: Record<string, TextForwardingEntry> = {}
   for (const [name, entry] of Object.entries(textForwarding).sort(([a], [b]) => (a < b ? -1 : 1))) {
@@ -211,7 +163,7 @@ export function serializeManifest(manifest: HozoManifest): string {
 interface PackageJson {
   main?: string
   exports?: unknown
-  hozo?: { manifest?: string }
+  hozo?: { manifest?: string; controlNames?: unknown }
 }
 
 function packageEntry(json: PackageJson): string | undefined {
@@ -246,13 +198,15 @@ const NOT_PACKAGE_SOURCE = /\.(?:test|spec|stories|bench)\.[^./]+$|\.d\.[cm]?ts$
  * The package channels a third-party package can state without Hozo's
  * style-slot catalog: candidates from the named sources, and nothing that
  * needs an audit. No owner contracts, no class joiners and no text
- * publication, so `exports` only has to name what `textForwarding` keys on;
+ * publication, so `exports` only has to name what `textForwarding` and
+ * `controlNames` key on;
  * the reader uses the rest of `exports` for owner contracts alone.
  */
 export function authoredPackageChannels(
   packageDir: string,
   text: HozoManifest,
   options: ManifestCandidateOptions,
+  controlNames: ControlNames = {},
 ): PackageManifestOptions {
   if (!options.sources.length) throw new Error('hozo manifest: --sources names no files')
   const files = globSync([...options.sources], {
@@ -266,7 +220,11 @@ export function authoredPackageChannels(
   if (!files.length)
     throw new Error(`hozo manifest: --sources ${options.sources.join(' ')} matched no files`)
   return {
-    exports: Object.keys(text.textForwarding).map((name) => ({ name, owners: [] })),
+    // `Form.Field` is a member of the export `Form`.
+    exports: [
+      ...new Set([...Object.keys(text.textForwarding), ...Object.keys(controlNames)].map(exportOf)),
+    ].map((name) => ({ name, owners: [] })),
+    controlNames,
     owners: null,
     helpers: [],
     compiledByConsumer: options.compiledByConsumer,
@@ -275,6 +233,120 @@ export function authoredPackageChannels(
       source: readFileSync(path.join(packageDir, file), 'utf8'),
     })),
   }
+}
+
+/** The export a channel's key belongs to: `Form` for `Form.Field`. */
+function exportOf(key: string): string {
+  return key.split('.', 1)[0]!
+}
+
+/**
+ * What a package's `package.json` says of its own render props, under
+ * `hozo.controlNames` (#2852). For a component whose source does not show
+ * it: one published as built output, or wired through a hook.
+ *
+ * Checked here, in words the author can act on; the manifest reader's own
+ * errors name only the kind of field that is wrong.
+ */
+function declaredControlNames(json: PackageJson): ControlNames {
+  const declared = json.hozo?.controlNames
+  if (declared === undefined) return {}
+  const refuse = (at: string, expected: string): never => {
+    throw new Error(`hozo manifest: package.json's ${at} must be ${expected}`)
+  }
+  const isObject = (value: unknown): value is Record<string, unknown> =>
+    !!value && typeof value === 'object' && !Array.isArray(value)
+  if (!isObject(declared)) return refuse('hozo.controlNames', 'an object keyed by export')
+  const out: ControlNames = {}
+  for (const [name, entry] of Object.entries(declared)) {
+    const at = `hozo.controlNames.${name}`
+    // An export, or a compound component's static: `Form.Field`.
+    if (!/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(name))
+      refuse(
+        `the key ${JSON.stringify(name)} in hozo.controlNames`,
+        'an export name, or Export.Member',
+      )
+    if (
+      !isObject(entry) ||
+      Object.keys(entry).length === 0 ||
+      Object.keys(entry).some((key) => key !== 'web' && key !== 'native')
+    )
+      return refuse(at, 'an object with `web`, `native` or both')
+    for (const [platform, props] of Object.entries(entry)) {
+      if (
+        !Array.isArray(props) ||
+        props.length === 0 ||
+        props.length > 8 ||
+        new Set(props).size !== props.length ||
+        !props.every((prop) => typeof prop === 'string' && prop !== '')
+      )
+        refuse(`${at}.${platform}`, 'one to eight different prop names')
+    }
+    out[name] = entry
+  }
+  return out
+}
+
+/** The Native half of a package's entry: `index.native.ts` beside `index.ts`. */
+function nativeEntryBeside(entry: string): string | undefined {
+  const { dir, name } = path.parse(entry)
+  return ['.tsx', '.ts', '.jsx', '.js']
+    .map((extension) => path.join(dir, `${name}.native${extension}`))
+    .find((file) => existsSync(file))
+}
+
+/**
+ * Refuses a declaration about a name the platform's entry does not export.
+ * The consumer looks it up by the name its import uses, so a misspelt key
+ * would sit in the manifest and change nothing, with no one told.
+ */
+function checkDeclaredExports(packageDir: string, entry: string, declared: ControlNames) {
+  const entries = { web: entry, native: nativeEntryBeside(entry) ?? entry }
+  const known = new Map<'web' | 'native', Set<string> | undefined>()
+  for (const [name, row] of Object.entries(declared)) {
+    for (const platform of ['web', 'native'] as const) {
+      if (!row[platform]) continue
+      if (!known.has(platform))
+        known.set(platform, exportedNames(entries[platform], platform === 'native'))
+      const names = known.get(platform)
+      // Unknowable (a star from another package): the check would only guess.
+      if (names && !names.has(exportOf(name)))
+        throw new Error(
+          `hozo manifest: package.json's hozo.controlNames.${name} names no export of ${path.relative(packageDir, entries[platform]).replaceAll(path.sep, '/')}`,
+        )
+    }
+  }
+}
+
+/** Read from the source, with what `package.json` says of an export in place
+ * of what was read of it. */
+function authoredControlNames(
+  packageDir: string,
+  entry: string,
+  declared: ControlNames,
+): ControlNames {
+  const derived = buildControlNames({
+    entry,
+    nativeEntry: nativeEntryBeside(entry),
+    dependency: (specifier) => {
+      const installed = installedManifest(packageDir, specifier)
+      if (!installed) return undefined
+      return Object.fromEntries(
+        controlNamesModule(specifier, installed.manifest).components.map(
+          ({ name, web, native }) => [
+            name,
+            { ...(web ? { web } : {}), ...(native ? { native } : {}) },
+          ],
+        ),
+      )
+    },
+  })
+  const merged = { ...derived, ...declared }
+  return Object.fromEntries(
+    Object.keys(merged)
+      .sort()
+      .map((name) => [name, merged[name]!]),
+  )
 }
 
 export interface PackageManifestResult {
@@ -312,9 +384,20 @@ export function writeManifest(
   const legacy = buildManifest({ entry: path.join(packageDir, entry) })
   if (options.package && options.candidates)
     throw new Error('hozo manifest: package channels are given twice')
+  const declared = declaredControlNames(json)
+  // Version 1 has nowhere to put them; dropping them would read as done.
+  if (Object.keys(declared).length > 0 && !options.package && !options.candidates)
+    throw new Error('hozo manifest: hozo.controlNames in package.json needs --sources')
+  if (options.candidates) checkDeclaredExports(packageDir, path.join(packageDir, entry), declared)
   const channels =
     options.package ??
-    (options.candidates && authoredPackageChannels(packageDir, legacy, options.candidates))
+    (options.candidates &&
+      authoredPackageChannels(
+        packageDir,
+        legacy,
+        options.candidates,
+        authoredControlNames(packageDir, path.join(packageDir, entry), declared),
+      ))
   const text = serializeManifest(channels ? buildPackageManifest(legacy, channels) : legacy)
   if (options.check) return { file, text, current: readFromDisk(file) === text }
   writeFileSync(file, text)
@@ -338,13 +421,61 @@ export function dependencyTextForwarding(projectRoot: string): {
   modules: TextForwardingModule[]
   key: string
 } {
-  const modules: TextForwardingModule[] = []
+  const { manifests, key } = dependencyManifests(projectRoot)
+  return {
+    modules: manifests.map(({ name, manifest }) => textForwardingModule(name, manifest)),
+    key,
+  }
+}
+
+/**
+ * The control names of every direct dependency that ships a manifest
+ * (#2852), read as `dependencyTextForwarding` reads text forwarding, and
+ * keyed the same way: `key` covers every manifest read, so the two agree.
+ */
+export function dependencyControlNames(projectRoot: string): {
+  modules: ControlNamesModule[]
+  key: string
+} {
+  const { manifests, key } = dependencyManifests(projectRoot)
+  return {
+    modules: manifests.map(({ name, manifest }) => controlNamesModule(name, manifest)),
+    key,
+  }
+}
+
+/**
+ * A manifest's control names in the shape `Compiler.setControlNames`
+ * takes. Only version 2 has them; an entry that is not the shape this
+ * reader expects is skipped rather than guessed at, which leaves its
+ * callers diagnosed as they were without one.
+ */
+export function controlNamesModule(module: string, manifest: HozoManifest): ControlNamesModule {
+  const names = (manifest as { controlNames?: unknown }).controlNames
+  if (manifest.version !== MANIFEST_VERSION || !names || typeof names !== 'object')
+    return { module, components: [] }
+  const keys = (value: unknown) =>
+    Array.isArray(value) && value.every((key) => typeof key === 'string') ? value : undefined
+  const components: ControlNamesModule['components'] = []
+  for (const [name, entry] of Object.entries(names)) {
+    if (!entry || typeof entry !== 'object') continue
+    const { web, native } = entry as { web?: unknown; native?: unknown }
+    components.push({ name, web: keys(web), native: keys(native) })
+  }
+  return { module, components }
+}
+
+function dependencyManifests(projectRoot: string): {
+  manifests: { name: string; manifest: HozoManifest }[]
+  key: string
+} {
+  const manifests: { name: string; manifest: HozoManifest }[] = []
   const hash = createHash('sha256')
   let json: { dependencies?: object; devDependencies?: object; peerDependencies?: object }
   try {
     json = JSON.parse(readFileSync(path.join(projectRoot, 'package.json'), 'utf8'))
   } catch {
-    return { modules, key: '' }
+    return { manifests, key: '' }
   }
   const names = [
     ...new Set([
@@ -354,30 +485,34 @@ export function dependencyTextForwarding(projectRoot: string): {
     ]),
   ].sort()
   for (const name of names) {
-    const dir = installedPackage(projectRoot, name)
-    if (!dir) continue
-    let manifestFile: string | undefined
-    try {
-      const pkg = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')) as PackageJson
-      manifestFile = pkg.hozo?.manifest
-    } catch {
-      continue
-    }
-    if (!manifestFile) continue
-    const text = readFromDisk(path.join(dir, manifestFile))
-    if (text === undefined) continue
-    let manifest: HozoManifest
-    try {
-      manifest = JSON.parse(text)
-    } catch {
-      // A package's broken manifest is the package's bug. Reading nothing
-      // from it leaves its callers compiling as they did without one.
-      continue
-    }
+    const installed = installedManifest(projectRoot, name)
+    if (!installed) continue
+    const { text, manifest } = installed
     hash.update(`${name}\u0000${text}\u0000`)
-    modules.push(textForwardingModule(name, manifest))
+    manifests.push({ name, manifest })
   }
-  return { modules, key: modules.length > 0 ? hash.digest('hex') : '' }
+  return { manifests, key: manifests.length > 0 ? hash.digest('hex') : '' }
+}
+
+/**
+ * The manifest `name` ships, as installed for `from`. Undefined for a
+ * package with none, and for a broken one: that is the package's bug, and
+ * reading nothing leaves its callers compiling as they did without it.
+ */
+function installedManifest(
+  from: string,
+  name: string,
+): { text: string; manifest: HozoManifest } | undefined {
+  const dir = installedPackage(from, name)
+  if (!dir) return undefined
+  try {
+    const pkg = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')) as PackageJson
+    if (!pkg.hozo?.manifest) return undefined
+    const text = readFromDisk(path.join(dir, pkg.hozo.manifest))
+    return text === undefined ? undefined : { text, manifest: JSON.parse(text) }
+  } catch {
+    return undefined
+  }
 }
 
 /** Node's lookup: `node_modules/<name>` here or in any directory above. */

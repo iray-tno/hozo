@@ -51,6 +51,7 @@ pub(super) fn build_node(
         slotted: scope.slotted.contains(&el.span().start),
         ..PropSet::default()
     };
+    let mut literals = accessibility_props::Literals::default();
     let mut seen_class_name = false;
     // Every named attribute and where it starts, so a spread can know which
     // of them come after it (`PassthroughProp::later_names`).
@@ -232,9 +233,15 @@ pub(super) fn build_node(
                     responder::fields(&mut props, name).expect("a responder prop, checked above");
                 capture_prop_expr(attr, field, passthrough, scope, diagnostics, consumed)
             }
-            name if accessibility_props::reads(primitive, name) => {
-                accessibility_props::capture(name, attr, &mut props, scope, diagnostics, consumed)
-            }
+            name if accessibility_props::reads(primitive, name) => accessibility_props::capture(
+                name,
+                attr,
+                &mut props,
+                &mut literals,
+                scope,
+                diagnostics,
+                consumed,
+            ),
             name if scroll_props::reads(primitive, name) => {
                 scroll_props::capture(name, attr, &mut props, scope, diagnostics, consumed)
             }
@@ -313,6 +320,12 @@ pub(super) fn build_node(
         &class_name_fallback,
         expression_container,
     );
+    // Only a text field is diagnosed by what names it under a render prop.
+    if primitive == Primitive::TextInput {
+        props.control = scope.control_arguments.get(&el.span.start).cloned();
+    }
+    literals.check(&props, diagnostics);
+    super::label_in_name::check(el, primitive, &props, &children, diagnostics);
     validate_semantic_children(primitive, &children, diagnostics);
     validate_focusable_disabled(&props, to_span(el.span()), diagnostics);
     validate_flex_direction(primitive, &style, to_span(el.span()), diagnostics);

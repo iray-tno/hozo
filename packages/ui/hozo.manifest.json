@@ -1579,5 +1579,25 @@
     "z-50"
   ],
   "helpers": [],
-  "compiledByConsumer": true
+  "compiledByConsumer": true,
+  "controlNames": {
+    "Field": {
+      "web": [
+        "id"
+      ],
+      "native": [
+        "accessibilityLabel",
+        "accessibilityLabelledBy"
+      ]
+    },
+    "HozoField": {
+      "web": [
+        "id"
+      ],
+      "native": [
+        "accessibilityLabel",
+        "accessibilityLabelledBy"
+      ]
+    }
+  }
 }

@@ -161,9 +161,10 @@ started this decides whether to continue.
 ## 8. Status
 
 Implemented on Web and Native, in six pull requests. What §5 left out was
-filed as issues #2722 to #2727. Of those, auto-scroll (#2726) and horizontal
-and grid layouts (#2722, the `layout` prop) and several lists (#2723, §9) are
-implemented too, and a preview in place of the row (#2725, `renderPreview`), and targets (#2724, §10).
+filed as issues #2722 to #2727. Auto-scroll (#2726), horizontal and grid
+layouts (#2722, the `layout` prop), several lists (#2723, §9), a preview in
+place of the row (#2725, `renderPreview`), targets (#2724, §10) and windowed
+vertical lists (#2727, §11) are implemented.
 
 ## 9. Several lists
 
@@ -213,3 +214,25 @@ reach a list. It differs in three ways:
   no index, and what it does with the row is its own business.
 - **The focus goes to the row that takes the place of the one dropped**, since
   that row is usually gone.
+
+## 11. Windowed vertical lists
+
+Added for #2727. Passing a fixed `rowHeight` (and optional `overscan`, default
+`5`) switches a vertical single-list `SortableList` to windowed rendering on
+both Web and React Native:
+
+- **O(1) geometry.** `@hozo/behaviors` computes the visible + overscan slice,
+  drop index, per-row shift and minimal reveal scroll offset directly from
+  `rowHeight` without measuring offscreen rows or allocating per-row arrays.
+- **Pinned active row.** While a row is lifted by pointer or keyboard, its index
+  stays pinned in the mounted set even after it scrolls outside the window, so
+  pointer capture, `PanResponder` and keyboard focus survive arbitrary scroll
+  distances.
+- **Native `ScrollView`, not `FlatList`.** On React Native the windowed list
+  owns a `ScrollView` with an inner container sized to `items.length * rowHeight`
+  and mounts only the active window plus pinned row, avoiding `FlatList` cell
+  recycling mid-drag. Screen-reader `accessibilityActions` scroll the
+  destination row into view before moving accessibility focus to it.
+- **Semantic counts on Web.** Mounted `<li>` rows remain direct children of
+  `<ul>`/`<ol>` and set `aria-setsize` and `aria-posinset` so assistive
+  technology reports the full list count.

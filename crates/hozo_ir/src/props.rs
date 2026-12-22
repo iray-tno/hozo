@@ -33,6 +33,16 @@ pub struct PropSet {
     /// is invalid besides. The check needs the text; the span says only
     /// where it was written.
     pub native_id_literal: Option<String>,
+    /// The `nativeID` was made in this file -- a literal, or a `useId()`
+    /// local used nowhere else -- and nothing here labels it (#2848).
+    ///
+    /// False when it was passed in, because a label for it may be wherever
+    /// it came from: `@hozo/form`'s `Field` hands its render prop an id
+    /// and renders the `<label for>` itself.
+    pub native_id_unlabelled: bool,
+    /// The render-prop argument this element is drawn under, when a component
+    /// the compiler does not model hands its children function one (#2852).
+    pub control: Option<ControlArgument>,
     pub pointer_events: Option<ExprRef>,
     pub accessibility_state: Option<ExprRef>,
     /// The authored invalid attribute, also retained as a passthrough prop.
@@ -98,6 +108,9 @@ pub struct PropSet {
     /// classic thing people reach for instead -- it disappears on first
     /// keystroke and is not announced as a label.
     pub accessibility_label: Option<ExprRef>,
+    /// An explicit label was an empty or whitespace-only string. This is
+    /// evidence for diagnostics only. The original expression still emits.
+    pub accessibility_label_blank: bool,
     /// Supplemental screen-reader guidance. Lowered to `aria-description`
     /// on DOM elements and `accessibilityHint` on React Native.
     pub accessibility_hint: Option<ExprRef>,
@@ -242,6 +255,111 @@ pub struct TextInputProps {
 ///
 /// `alt` is not here: it names an image and nothing else, so the image
 /// check adds it rather than every check carrying it.
+/// The argument a component hands its children function, as the element
+/// drawn inside it sees it: `control` in
+/// `<Field label="Name">{(control) => <TextInput {...control} />}</Field>`.
+///
+/// The parser records what the function reads of it; which of its props
+/// name the control is the component's to say, in its package's manifest,
+/// and is filled in after parsing for the platform being compiled.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ControlArgument {
+    /// The component's tag, as written: its local binding.
+    pub component: String,
+    pub reads: ControlReads,
+    /// The argument's props that name the control on this platform, from
+    /// the component's manifest. `None` until something resolves it, and
+    /// when nothing says.
+    pub names: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ControlReads {
+    /// The function takes no argument, or never reads the one it takes.
+    Ignored,
+    /// Only these props, by name: `control.id`, or `({ id }) =>`.
+    Props(Vec<String>),
+    /// Anything else: a spread, or the whole argument handed on.
+    Opaque,
+}
+
+/// Whether the control under a render prop is wired to the label the
+/// component draws.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ControlWiring<'a> {
+    /// No manifest speaks for the component, or the function's use of
+    /// the argument cannot be followed.
+    Unknown,
+    /// One of the props that name it reaches it: named for sure.
+    Wired,
+    /// The argument is not read, so the label names nothing.
+    Ignored { component: &'a str },
+    /// Read, but none of the props that name it on this platform.
+    Unwired {
+        component: &'a str,
+        names: &'a [String],
+        reads: &'a [String],
+    },
+}
+
+impl ControlWiring<'_> {
+    /// What to tell the author of a nameless field drawn under the render
+    /// prop, when the argument is what should have named it. `platform` is
+    /// how the message names the target: `Web` or `Native`.
+    pub fn advice(&self, platform: &str) -> Option<String> {
+        match self {
+            ControlWiring::Unknown | ControlWiring::Wired => None,
+            ControlWiring::Ignored { component } => Some(format!(
+                "TextInput is drawn by `{component}`'s children function, which does not use \
+                 the argument `{component}` hands it, so the label `{component}` renders names \
+                 nothing. Take the argument and spread it on the field: \
+                 `{{(control) => <TextInput {{...control}} />}}`."
+            )),
+            ControlWiring::Unwired {
+                component,
+                names,
+                reads,
+            } => Some(format!(
+                "`{component}` names its control on {platform} through {}, and this children \
+                 function passes on only {} of its argument, so the field is unnamed there. \
+                 Spread the argument on the field instead: `{{...control}}`.",
+                quoted(names),
+                quoted(reads),
+            )),
+        }
+    }
+}
+
+fn quoted(names: &[String]) -> String {
+    names
+        .iter()
+        .map(|name| format!("`{name}`"))
+        .collect::<Vec<_>>()
+        .join(" and ")
+}
+
+impl ControlArgument {
+    pub fn wiring(&self) -> ControlWiring<'_> {
+        let Some(names) = &self.names else {
+            return ControlWiring::Unknown;
+        };
+        match &self.reads {
+            ControlReads::Opaque => ControlWiring::Unknown,
+            ControlReads::Ignored => ControlWiring::Ignored {
+                component: &self.component,
+            },
+            ControlReads::Props(reads) if reads.iter().any(|read| names.contains(read)) => {
+                ControlWiring::Wired
+            }
+            ControlReads::Props(reads) => ControlWiring::Unwired {
+                component: &self.component,
+                names,
+                reads,
+            },
+        }
+    }
+}
+
 pub(super) const NAMING_PROPS: &[&str] = &[
     "aria-label",
     "aria-labelledby",
@@ -300,6 +418,24 @@ impl PropSet {
             return None;
         }
         Some(false)
+    }
+
+    /// A required name needs some text. Keep this separate from prop
+    /// presence, which also controls how a named SVG is lowered. An empty
+    /// image `alt` is an intentional declaration of decoration.
+    pub fn missing_required_name(&self) -> bool {
+        if self.takes_unseen_props() {
+            return false;
+        }
+        if self.accessibility_label.is_some() && !self.accessibility_label_blank {
+            return false;
+        }
+        !self.passthrough.iter().any(|prop| {
+            prop.name
+                .as_deref()
+                .is_some_and(|name| NAMING_PROPS.contains(&name))
+                && prop.literal.as_deref().is_none_or(|s| !s.trim().is_empty())
+        })
     }
 
     /// Whether a `Dialog` may have an `onClose`: written, or possibly in a
