@@ -73,6 +73,8 @@ const PACKAGES = {
       './catalog': './src/hozo-catalog.tsx',
       './charts/schemas': './dist/charts-schemas.js',
       './charts': './src/charts-catalog.tsx',
+      './basic/schemas': './dist/basic-schemas.js',
+      './basic': './src/basic-catalog.tsx',
       './hozo.manifest.json': './hozo.manifest.json',
     },
     // On `react-native`, route internal `zod` loads through a CJS wrapper so
@@ -86,6 +88,10 @@ const PACKAGES = {
         },
         types: './src/zod-esm.d.mts',
         default: './src/zod-esm.mjs',
+      },
+      '#open-url': {
+        'react-native': './src/open-url.native.ts',
+        default: './src/open-url.ts',
       },
     },
     // `./catalog` ships as source so each consumer compiles it against its own theme,

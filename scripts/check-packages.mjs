@@ -139,10 +139,18 @@ for (const name of PACKAGE_NAMES) {
   const native = globSync(path.join(dir, 'src', '**', '*.native.{ts,tsx}')).filter(
     (file) => !file.includes('.test.'),
   )
+  // An internal import can carry the condition instead, as `@hozo/a2ui`'s
+  // `#open-url` does: then the file it names is the one Metro reaches.
+  const imported = new Set(
+    Object.values(json.imports ?? {})
+      .flatMap((entry) => exportTargets(entry?.['react-native']))
+      .map((target) => path.join(dir, target)),
+  )
+  const unreached = native.filter((file) => !imported.has(file))
   if (native.length > 0) {
     const condition = json.exports?.['.']?.['react-native']
-    if (!condition) {
-      fail(name, `has ${native.length} .native source(s) and no "react-native" export condition`)
+    if (unreached.length > 0 && !condition) {
+      fail(name, `has ${unreached.length} .native source(s) and no "react-native" export condition`)
     }
     if (!json.peerDependencies?.['react-native']) {
       fail(name, 'has .native sources and does not declare react-native as a peer')

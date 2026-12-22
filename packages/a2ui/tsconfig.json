@@ -6,5 +6,11 @@
     "types": ["react"]
   },
   "include": ["src/**/*"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/*-catalog.tsx"]
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/*-catalog.tsx",
+    "src/basic-*.tsx",
+    "src/open-url*.ts"
+  ]
 }

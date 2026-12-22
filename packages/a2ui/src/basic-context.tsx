@@ -1,0 +1,68 @@
+// Where a component of the Basic Catalog is, and the box that gives it there.
+
+import { cx, View } from '@hozo/core'
+import { createContext, type ReactNode, useContext } from 'react'
+import type { A2uiPresenterProps } from './engine.ts'
+
+export type Presenter = (args: A2uiPresenterProps) => ReactNode
+
+/**
+ * What a component sits directly in. `slot` is the box `Slot` puts around a
+ * child of a row, or around one with a weight: a container fills it, so cards
+ * side by side are as tall as each other. Anything that is not a `Row` or
+ * `Column` clears it, because `weight` means nothing there.
+ */
+export type Place = 'row' | 'column' | 'slot' | undefined
+export const PlaceContext = createContext<Place>(undefined)
+export const InsideCardContext = createContext(false)
+
+/** Its own size matters more than the room there is: it does not shrink in a row. */
+const RIGID = new Set<string>([])
+
+/**
+ * A component's box in the `Row` or `Column` it is in.
+ *
+ * React Native shrinks nothing on its own, so a sentence in a row would run
+ * past the edge of the screen where the Web wraps it. `basis-0` only in a
+ * row: in a column without a height it leaves nothing to see on React Native.
+ */
+export function Slot({
+  name,
+  weight,
+  hidden,
+  children,
+}: {
+  name: string
+  weight: number | undefined
+  hidden: boolean | undefined
+  children: ReactNode
+}) {
+  const place = useContext(PlaceContext)
+  const inLine = place === 'row' || place === 'column'
+  const grow = inLine && weight !== undefined && weight > 0 ? weight : undefined
+  // A `Divider` sizes itself across the row, which a box would hide from it.
+  const boxed = grow !== undefined || (place === 'row' && name !== 'Divider')
+  if (!boxed && !hidden) return children
+  return (
+    <PlaceContext.Provider value={boxed ? 'slot' : place}>
+      <View
+        aria-hidden={hidden || undefined}
+        className={cx(
+          boxed ? 'flex flex-col' : '',
+          !boxed ? '' : RIGID.has(name) ? 'max-w-full shrink-0' : 'shrink',
+          place === 'row' && grow !== undefined ? 'min-w-0 basis-0' : '',
+        )}
+        style={grow === undefined ? undefined : { flexGrow: grow }}
+      >
+        {children}
+      </View>
+    </PlaceContext.Provider>
+  )
+}
+
+/** The place its children are in, and whether it fills the box it has. */
+export function Container({ place, children }: { place: Place; children: ReactNode }) {
+  return <PlaceContext.Provider value={place}>{children}</PlaceContext.Provider>
+}
+
+export const useFills = () => useContext(PlaceContext) === 'slot'
