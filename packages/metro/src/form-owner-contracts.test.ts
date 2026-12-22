@@ -113,6 +113,7 @@ function loadNativeFormModule(
         useAnnounce: () => () => {},
         useHozoMessage: () => (key: string) => key,
         useHozoI18n: () => ({ locale: 'en-US' }),
+        useHozoNativeControls: () => null,
       }
     }
     if (specifier === '@hozo/behaviors/pressable-interaction') {

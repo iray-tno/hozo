@@ -112,6 +112,7 @@ async function checkBundles(t, evidence, manifest) {
       `
       exports.hozoTextChildren = value => value;
       exports.useHozoMessage = () => (key, args, label) => label ?? key;
+      exports.useHozoNativeControls = () => null;
     `,
     )
     writeFileSync(path.join(behaviors, 'native.js'), 'exports.useDrag1D = () => ({handlers:{}});')

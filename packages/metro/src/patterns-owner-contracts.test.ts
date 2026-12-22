@@ -153,6 +153,7 @@ function loadNativePatternModule(
             : children,
         useHozoMessage: () => (key: string) => key,
         useHozoI18n: () => ({ locale: 'en-US', dir: 'ltr' }),
+        useHozoNativeControls: () => null,
         useAnnounce: () => () => {},
         usePresence: (open: boolean) => ({
           mounted: open,
