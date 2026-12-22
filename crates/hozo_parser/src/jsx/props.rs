@@ -72,7 +72,16 @@ pub(super) fn passthrough_prop(
             JSXAttributeName::Identifier(name) => Some(name.name.to_string()),
             JSXAttributeName::NamespacedName(_) => None,
         },
-        literal: attribute_literal(&attr.value).or_else(|| negative_range_value(attr)),
+        // Whitespace can be written as a character reference in a JSX
+        // attribute. A JS string inside braces keeps the same bytes literally.
+        literal: match (&attr.name, &attr.value) {
+            (JSXAttributeName::Identifier(name), Some(JSXAttributeValue::StringLiteral(s)))
+                if crate::label_targets::is_reference(name.name.as_str()) =>
+            {
+                Some(super::decode_jsx_entities(s.value.as_str()))
+            }
+            _ => attribute_literal(&attr.value).or_else(|| negative_range_value(attr)),
+        },
         nested: finder.nested,
     }
 }

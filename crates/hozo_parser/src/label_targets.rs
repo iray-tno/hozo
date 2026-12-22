@@ -1,4 +1,5 @@
-//! Which `nativeID`s nothing in the file can be labelling (#2848).
+//! Which `nativeID`s nothing in the file can be labelling (#2848), and
+//! which direct ID uses refer to one local React hook result.
 //!
 //! On the Web an id is a name channel: `nativeID` becomes `id`, and a
 //! `<label for>` or an `aria-labelledby` elsewhere can name the element.
@@ -11,9 +12,10 @@
 //!   to anything but `nativeID`: every reference to it is in this file, so
 //!   if none of them labels the field, nothing does.
 //!
-//! Only the second is reported. The analysis returns the offsets of the
-//! `nativeID` attributes for which that is shown, and nothing else, so
-//! anything it cannot follow stays silent.
+//! The same binding pass indexes local ids for the separate reference
+//! check. Only the lowered tree can tell which uses coexist on primitives.
+
+mod local_ids;
 
 use std::collections::HashSet;
 
@@ -25,8 +27,22 @@ use oxc_ast_visit::Visit;
 use oxc_semantic::{AstNodes, Scoping, SemanticBuilder};
 use oxc_syntax::symbol::SymbolId;
 
+use crate::aria::{attribute_type, AttributeType};
+use local_ids::LocalIds;
+
+pub(crate) fn is_reference(name: &str) -> bool {
+    name == "accessibilityLabelledBy"
+        || matches!(attribute_type(name), Some(AttributeType::IdReference))
+}
+
 /// Start offsets of `nativeID` attributes that nothing in the file labels.
 pub type UnlabelledIds = HashSet<u32>;
+
+#[derive(Default)]
+pub struct Analysis {
+    pub unlabelled: UnlabelledIds,
+    pub local: LocalIds,
+}
 
 /// Attributes that point a label at an id.
 const LABELLING: [&str; 4] = [
@@ -48,7 +64,12 @@ struct Probe {
 
 impl<'a> Visit<'a> for Probe {
     fn visit_jsx_attribute(&mut self, attr: &JSXAttribute<'a>) {
-        if attribute_name(attr) == Some("nativeID") {
+        // Literal references need only the attribute check, no binding pass.
+        if attribute_name(attr).is_some_and(|name| {
+            name == "nativeID"
+                || (matches!(&attr.value, Some(JSXAttributeValue::ExpressionContainer(_)))
+                    && is_reference(name))
+        }) {
             self.found = true;
         }
     }
@@ -61,15 +82,15 @@ fn attribute_name<'n>(attr: &'n JSXAttribute<'_>) -> Option<&'n str> {
     }
 }
 
-pub fn analyze(program: &Program<'_>) -> UnlabelledIds {
+pub fn analyze(program: &Program<'_>) -> Analysis {
     let mut probe = Probe { found: false };
     probe.visit_program(program);
     if !probe.found {
-        return UnlabelledIds::default();
+        return Analysis::default();
     }
     let built = SemanticBuilder::new().with_build_nodes(true).build(program);
     if !built.diagnostics.is_empty() {
-        return UnlabelledIds::default();
+        return Analysis::default();
     }
     let semantic = built.semantic;
     let nodes = semantic.nodes();
@@ -80,7 +101,11 @@ pub fn analyze(program: &Program<'_>) -> UnlabelledIds {
     // as, say, `<MyLabel target="name">` may be how a component labels it.
     let mut mentioned: HashSet<String> = HashSet::new();
     let mut ids: Vec<(u32, &JSXAttribute<'_>)> = Vec::new();
+    let mut local = LocalIds::default();
     for node in nodes.iter() {
+        if let AstKind::VariableDeclarator(decl) = node.kind() {
+            local.index(decl, scoping, nodes);
+        }
         let AstKind::JSXAttribute(attr) = node.kind() else {
             continue;
         };
@@ -114,7 +139,10 @@ pub fn analyze(program: &Program<'_>) -> UnlabelledIds {
             out.insert(start);
         }
     }
-    out
+    Analysis {
+        unlabelled: out,
+        local,
+    }
 }
 
 /// What an attribute value refers to, if it can be followed.

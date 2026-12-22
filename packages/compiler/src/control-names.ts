@@ -15,7 +15,7 @@ import {
   summarizeTextForwarding,
 } from './index.ts'
 import type { ControlNames } from './owner-package.ts'
-import { definitions, readFromDisk, relativeResolver } from './package-exports.ts'
+import { definitions, MAX_KEY_SEGMENTS, readFromDisk, relativeResolver } from './package-exports.ts'
 
 export type { ControlNames }
 
@@ -95,7 +95,9 @@ function walk(entry: string, read: Read, native: boolean): Map<string, FoundCont
     for (const control of summarizeControlNames(read(file)!)) {
       // `Form.Field` goes wherever its export `Form` does.
       const [owner, ...members] = control.name.split('.')
-      if (owner === name) found.set([as, ...members].join('.'), { control, file })
+      const key = [as, ...members].join('.')
+      if (owner === name && key.split('.').length <= MAX_KEY_SEGMENTS)
+        found.set(key, { control, file })
     }
   }
   return found

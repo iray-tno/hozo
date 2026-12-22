@@ -207,6 +207,8 @@ pub enum DiagnosticCode {
     /// points at the wrong element. It points *somewhere*, which is
     /// exactly why nothing about it looks broken.
     A11yDuplicateId,
+    /// A local React `useId()` value is referenced but never assigned to a target.
+    A11yUnresolvedId,
     /// One interactive element inside another.
     ///
     /// Not a style question: the DOM does not allow it, and a browser
@@ -467,6 +469,7 @@ impl DiagnosticCode {
             DiagnosticCode::PropCollidesWithPlatformName => "PROP_COLLIDES_WITH_PLATFORM_NAME",
             DiagnosticCode::HozoAttributeIsPrivate => "HOZO_ATTRIBUTE_IS_PRIVATE",
             DiagnosticCode::A11yDuplicateId => "A11Y_DUPLICATE_ID",
+            DiagnosticCode::A11yUnresolvedId => "A11Y_UNRESOLVED_ID",
             DiagnosticCode::A11yInteractiveNesting => "A11Y_INTERACTIVE_NESTING",
             DiagnosticCode::A11yPressWithoutKeyboard => "A11Y_PRESS_WITHOUT_KEYBOARD",
             DiagnosticCode::PropHasNoNativeEquivalent => "PROP_HAS_NO_NATIVE_EQUIVALENT",

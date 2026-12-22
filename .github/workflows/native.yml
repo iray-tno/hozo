@@ -537,6 +537,13 @@ jobs:
             --tree ios-acceptance-tree.json \
             --source examples/native-demo/App.tsx
 
+      # A list reordered by its handles' actions, as the Android job does with
+      # TalkBack (#2729). VoiceOver does not run in the Simulator, so this
+      # checks what it would be offered and told. It replaces the acceptance
+      # app's bundle, as the two after it do.
+      - name: Reorder a list by the actions VoiceOver is offered
+        run: node examples/native-demo/scripts/ios-sortable-actions.mjs
+
       # The charts, which the acceptance screen above does not have: the
       # same app rebuilt from the Canvas entry, as the Android Canvas job
       # builds it, and a screenshot kept. After every step that reads the
@@ -567,6 +574,8 @@ jobs:
             ios-datePicker-tree.json
             ios-rangePicker-tree.json
             ios-dateTimePicker-tree.json
+            ios-sortable.json
+            ios-sortable.png
             ios-charts.png
             ios-charts-build.log
             charts-scale-ios.txt

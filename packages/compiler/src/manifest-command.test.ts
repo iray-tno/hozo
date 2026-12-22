@@ -347,6 +347,50 @@ export const Name = () => <${tag} label="Name">{${body}}</${tag}>
   }
 })
 
+// `export * as UI`: both channels list `UI.Field` under the export `UI`.
+test('`hozo manifest --sources` publishes a module exported whole', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'hozo-manifest-command-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(path.join(dir, 'src'))
+  const file = (name: string, text: string) => writeFileSync(path.join(dir, 'src', name), text)
+  file('index.ts', "export * as UI from './ui'\n")
+  file(
+    'ui.tsx',
+    `import { Pressable } from '@hozo/core'
+export function Button({ children, ...rest }) {
+  return <Pressable {...rest} className="text-white">{children}</Pressable>
+}
+export function Field({ children }) {
+  const id = useId()
+  return <><label htmlFor={id} />{children({ id })}</>
+}
+`,
+  )
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({
+      name: 'acme-ui',
+      exports: { '.': './src/index.ts' },
+      hozo: { manifest: './hozo.manifest.json' },
+    }),
+  )
+  const written = capture()
+  assert.equal(
+    runManifestCli(['.', '--sources', 'src/**/*.tsx', '--compiled-by-consumer'], dir, written.io),
+    0,
+    written.out.error.join('\n'),
+  )
+  const text = readFileSync(path.join(dir, 'hozo.manifest.json'), 'utf8')
+  const manifest = JSON.parse(text)
+  assert.deepEqual(manifest.controlNames, { 'UI.Field': { web: ['id'] } })
+  assert.deepEqual(Object.keys(manifest.textForwarding), ['UI.Button'])
+  assert.deepEqual(
+    manifest.exports.map((entry: { name: string }) => entry.name),
+    ['UI'],
+  )
+  parseOwnerPackageShadow(text)
+})
+
 // A directory exists but cannot be read, so its index has to be tried next.
 test('`hozo manifest` follows a re-export from a directory', (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'hozo-manifest-command-'))

@@ -83,8 +83,8 @@
     "falsePositives": 0
   },
   "diagnostics": {
-    "declared": 43,
-    "fires": 41,
+    "declared": 44,
+    "fires": 42,
     "silent": 0,
     "noCase": 0,
     "unreachable": 1,
