@@ -151,6 +151,79 @@ test('on Native: a data cell is named with its column, and every cell knows its 
   renderer.act(() => root.unmount())
 })
 
+test('on Native: parts wrapped in components are still a table, and its text styles reach every cell', () => {
+  // How `@hozo/ui` is written: a component around each part, with a look on
+  // it. The compiler reads one file at a time, so it cannot see the cells
+  // from the table, nor hand them the table's size and colour.
+  const parts = loadNativeModule(`
+    import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@hozo/core'
+    export const Whole = ({ children }) => <Table className="text-sm text-red-500">{children}</Table>
+    export const Top = ({ children }) => <TableHeader>{children}</TableHeader>
+    export const Middle = ({ children }) => <TableBody>{children}</TableBody>
+    export const Bottom = ({ children }) => <TableFooter className="font-semibold">{children}</TableFooter>
+    export const Line = ({ children }) => <TableRow className="border-b">{children}</TableRow>
+    export const Name = ({ children }) => <TableHead className="text-blue-500">{children}</TableHead>
+    export const Value = ({ children }) => <TableCell className="p-2">{children}</TableCell>
+    for (const [part, components] of [['section', [Top, Middle, Bottom]], ['row', [Line]], ['head', [Name]], ['cell', [Value]]])
+      for (const component of components) component.hozoTablePart = part`)
+  const e = react.createElement
+  const line = (Part: unknown, words: unknown[], key?: string) =>
+    e(parts.Line, { key }, ...words.map((word, index) => e(Part, { key: index }, word)))
+  let root: ReturnType<typeof renderer.create>
+  renderer.act(() => {
+    root = renderer.create(
+      e(
+        parts.Whole,
+        null,
+        e(parts.Top, null, line(parts.Name, ['Item', 'Price'])),
+        e(
+          parts.Middle,
+          null,
+          line(parts.Value, ['Tea', '$4'], 'tea'),
+          line(parts.Value, ['Shortbread', e(Rich, null)], 'shortbread'),
+        ),
+        e(parts.Bottom, null, line(parts.Value, ['Sum', '$16'])),
+      ),
+    )
+  })
+  const natural = [30, 40, 25, 15, 80, 22, 28, 24]
+  layout(table(root), 1000)
+  cells(root).forEach((cell: Tree, index: number) => {
+    layout(cell, natural[index] as number)
+  })
+  const all = cells(root)
+  assert.deepEqual(
+    all.map(
+      (cell: Tree) => (cell.props.accessibilityCollectionItem as { rowIndex: number }).rowIndex,
+    ),
+    [0, 0, 1, 1, 2, 2, 3, 3],
+  )
+  // The widest of each column, not whichever cell reported last.
+  assert.deepEqual(
+    all.map((cell: Tree) => flat(cell).width),
+    [80, 40, 80, 40, 80, 40, 80, 40],
+  )
+  assert.equal(all[3].props.accessibilityLabel, 'Price, $4')
+
+  const text = (index: number) => flat(all[index].findAll((node: Tree) => node.type === 'Text')[0])
+  const red = text(2).color
+  assert.equal(text(2).fontSize, 14)
+  assert.ok(red, 'the table gives its cells a colour')
+  assert.notEqual(text(0).color, red, "a header's own colour wins")
+  assert.equal(text(0).fontSize, 14)
+  assert.deepEqual([text(6).fontWeight, text(6).color], ['600', red])
+  // A cell holding more than words hands them to the Text inside it.
+  assert.deepEqual([text(5).fontSize, text(5).color], [14, red])
+  // None of it is left on a View, which React Native would warn about.
+  for (const view of root.root.findAll((node: Tree) => node.type === 'View'))
+    assert.equal(flat(view).color ?? flat(view).fontSize ?? flat(view).fontWeight, undefined)
+  renderer.act(() => root.unmount())
+})
+
+const { Rich } = loadNativeModule(`
+  import { Text } from '@hozo/core'
+  export const Rich = () => <Text>$12 each</Text>`)
+
 test('on Native: a change to a cell measures again', () => {
   const { root, C } = mount('')
   measure(root, 1000)

@@ -65,6 +65,16 @@ test("each part gets its own look, and the caller's class comes last", () => {
   assert.ok(classOf(tags(html, 'thead')[0]).includes('bg-hozo-surface-sunken'))
 })
 
+test('each part says which it is, so the React Native table can count its rows and columns', () => {
+  const part = (component: unknown) => (component as { hozoTablePart?: string }).hozoTablePart
+  assert.deepEqual([TableHeader, TableBody, TableFooter].map(part), [
+    'section',
+    'section',
+    'section',
+  ])
+  assert.deepEqual([TableRow, TableHead, TableCell].map(part), ['row', 'head', 'cell'])
+})
+
 test('align="end" puts a header and its cells at the end of the line, and start is the default', () => {
   const html = order()
   const [item, price] = tags(html, 'th')
