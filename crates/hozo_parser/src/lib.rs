@@ -10,6 +10,7 @@ mod rn_usage;
 pub mod aria;
 mod class_fallback;
 pub use class_fallback::{class_fallback_code, class_fallback_note, class_fallback_severity};
+pub mod aria_callers;
 mod aria_check;
 mod contrast;
 pub use contrast::audit_static_text_contrast;
@@ -561,8 +562,23 @@ fn parse(
     let mut jsx_bindings = JsxBindingCollector::default();
     jsx_bindings.visit_program(&ret.program);
 
+    let callers = if ret.diagnostics.is_empty()
+        && collector.roots.iter().any(|root| {
+            aria_check::aria_role(&root.node)
+                .and_then(aria::role)
+                .is_some_and(|spec| !spec.required_context.is_empty())
+        }) {
+        aria_callers::roots(&ret.program, &ret.module_record, &primitive_aliases)
+    } else {
+        Vec::new()
+    };
     for root in &collector.roots {
-        aria_check::check(&root.node, &mut collector.diagnostics);
+        let supplied = callers.iter().any(|r| {
+            r.exported.is_none()
+                && r.start == root.node.span.start
+                && Some(r.role) == aria_check::aria_role(&root.node)
+        });
+        aria_check::check(&root.node, supplied, &mut collector.diagnostics);
         ids.local.check(&root.node, &mut collector.diagnostics);
     }
     important::diagnose(

@@ -27,6 +27,10 @@ export function prepareAnalysisStylex(
   const contexts = new Map<string, string>()
   const resolutions: GraphResolution[] = []
   const graphs = {} as Record<AnalysisPlatform, StylexModuleCache>
+  const resolvers = {} as Record<
+    AnalysisPlatform,
+    (specifier: string, importer: string) => string[]
+  >
   const extensions = ['.tsx', '.ts', '.jsx', '.js', '.mts', '.mjs']
   for (const platform of ['web', 'ios', 'android'] as const) {
     const graph = new StylexModuleCache(undefined, { resolverOnly: true })
@@ -47,10 +51,7 @@ export function prepareAnalysisStylex(
       scanned.add(file)
     }
     for (const { file } of authored) scan(file)
-    // A project without a StyleX definition or consumer needs no StyleX
-    // resolver verdict on thousands of unrelated application reexports.
-    if (!authored.some(({ source }) => source.includes('@stylexjs/stylex'))) continue
-    const resolve = (specifier: string, importer: string): string | undefined => {
+    const resolveCandidates = (specifier: string, importer: string): string[] => {
       let bases: string[] = []
       if (specifier.startsWith('.')) bases = [path.resolve(path.dirname(importer), specifier)]
       else if (alias.fact.status === 'resolved') {
@@ -83,11 +84,11 @@ export function prepareAnalysisStylex(
       for (const base of bases) {
         // Explicit filenames are exact; ESM .js spelling may refer to TS.
         if (extensions.includes(path.extname(base))) {
-          if (admitted.has(base) && compatible(base)) return base
+          if (admitted.has(base) && compatible(base)) return [base]
           const stem = base.slice(0, -path.extname(base).length)
           if (base.endsWith('.js'))
             for (const ext of ['.ts', '.tsx']) {
-              if (admitted.has(stem + ext) && compatible(stem + ext)) return stem + ext
+              if (admitted.has(stem + ext) && compatible(stem + ext)) return [stem + ext]
             }
           continue
         }
@@ -99,13 +100,17 @@ export function prepareAnalysisStylex(
               .filter((file) => admitted.has(file) && compatible(file))
             // Different bundlers order extensions differently. Do not certify
             // whichever definition happens to come first in this tool's list.
-            if (matches.length > 1) return undefined
-            if (matches.length === 1) return matches[0]
+            if (matches.length) return matches
           }
         }
       }
-      return undefined
+      return []
     }
+    resolvers[platform] = (specifier, importer) =>
+      compatible(importer) ? resolveCandidates(specifier, importer) : []
+    // A project without a StyleX definition or consumer needs no StyleX
+    // resolver verdict on thousands of unrelated application reexports.
+    if (!authored.some(({ source }) => source.includes('@stylexjs/stylex'))) continue
     const done = new Set<string>()
     for (;;) {
       const requests = [...graph.resolutionRequests(), ...graph.importResolutionRequests()]
@@ -119,7 +124,8 @@ export function prepareAnalysisStylex(
         const { importer, specifier } = request
         const key = `${importer}\0${specifier}`
         if (links.get(importer)?.some((binding) => binding.specifier === specifier)) continue
-        const resolved = resolve(specifier, importer)
+        const matches = resolveCandidates(specifier, importer)
+        const resolved = matches.length === 1 ? matches[0] : undefined
         if (!done.has(key)) {
           resolutions.push({
             platform,
@@ -145,6 +151,7 @@ export function prepareAnalysisStylex(
   }
   return {
     graphs,
+    resolvers,
     registries: Object.fromEntries(
       Object.entries(graphs).map(([platform, graph]) => [platform, graph.moduleSources()]),
     ) as Record<AnalysisPlatform, ReturnType<StylexModuleCache['moduleSources']>>,
