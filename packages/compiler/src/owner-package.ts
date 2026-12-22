@@ -65,6 +65,14 @@ const V2_FIELDS = [
   'helpers',
   'compiledByConsumer',
 ]
+/**
+ * How many exports one package may publish. `@hozo/ui` names each component
+ * twice, `Button` and `HozoButton`, and had 126 of the 128 this allowed
+ * before (#2928). A bound at all is so a manifest from `node_modules` cannot
+ * make a build do unbounded work; the file's own 64 KiB is the tighter one.
+ */
+export const MAX_EXPORTS = 256
+
 function fail(at: string): never {
   throw new Error(`Invalid owner package: ${at}`)
 }
@@ -236,7 +244,7 @@ export function parseOwnerPackageShadow(text: string): OwnerPackageShadow {
   if (root.schema !== OWNER_PACKAGE_SCHEMA) fail('schema')
   const owners = root.owners === null ? null : parseOwnerContractShadow(JSON.stringify(root.owners))
   const declared = new Set(owners?.contracts.map((contract) => contract.owner) ?? [])
-  const exports = list(root.exports, 128).map((value): PackageExport => {
+  const exports = list(root.exports, MAX_EXPORTS).map((value): PackageExport => {
     const row = object(value, ['name', 'owners'], ['primitive'])
     const refs = unique(list(row.owners, 32).map((value) => string(value, 161)))
     if (!refs.every((ref) => declared.has(ref))) fail('owner reference')
@@ -247,7 +255,7 @@ export function parseOwnerPackageShadow(text: string): OwnerPackageShadow {
     }
   })
   const exported = new Set(unique(exports.map((entry) => entry.name)))
-  const textPublish = list(root.textPublish ?? [], 128).map((value) => {
+  const textPublish = list(root.textPublish ?? [], MAX_EXPORTS).map((value) => {
     const row = object(value, ['name', 'sharesState'])
     if (!exported.has(name(row.name))) fail('text publication export')
     if (typeof row.sharesState !== 'boolean') fail('text publication state')

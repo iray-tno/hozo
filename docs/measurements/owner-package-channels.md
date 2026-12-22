@@ -13,7 +13,7 @@ are errors. No primitive mapping is accepted: a custom component keeps its
 implementation. New text publication/erasure semantics are not inferred from
 legacy text-forwarding facts.
 
-The envelope is at most 64 KiB, 128 exports, 512 finite candidate tokens and 64
+The envelope is at most 64 KiB, 256 exports (128 until #2928), 512 finite candidate tokens and 64
 helper names, with additional per-channel limits. Text variants use the existing
 v1 converter's format, with finite validated conditions/defaults. Unknown fields,
 schemas, unsafe identifiers, duplicate declarations and unsupported claims fail
