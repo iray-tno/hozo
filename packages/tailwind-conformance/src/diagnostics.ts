@@ -104,6 +104,15 @@ const PROVOCATIONS: Record<string, Provocation> = {
     source: '<View><Heading level={1}>a</Heading><Heading level={3}>b</Heading></View>',
   },
   HOZO_ATTRIBUTE_IS_PRIVATE: { source: '<View className="data-[hozo-disabled]:p-4">x</View>' },
+  A11Y_UNRESOLVED_ID: {
+    module: `import { useId } from 'react'
+import { TextInput } from '@hozo/core'
+export function C() {
+  const label = useId()
+  return <TextInput aria-labelledby={label} />
+}
+`,
+  },
   // `nativeID`, which is the prop the compiler reads. `id` is a
   // different attribute and passes straight through.
   A11Y_DUPLICATE_ID: {

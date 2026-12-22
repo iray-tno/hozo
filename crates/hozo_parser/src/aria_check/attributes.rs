@@ -12,10 +12,12 @@ pub(super) fn check(node: &Node, diagnostics: &mut Vec<Diagnostic>) {
         let Some(name) = prop.name.as_deref() else {
             continue;
         };
-        if !name.starts_with("aria-") {
-            continue;
-        }
-        let Some(kind) = attribute_type(name) else {
+        let kind = match name {
+            "accessibilityLabelledBy" => Some(AttributeType::IdReference),
+            _ if name.starts_with("aria-") => attribute_type(name),
+            _ => continue,
+        };
+        let Some(kind) = kind else {
             diagnostics.push(Diagnostic {
                 code: DiagnosticCode::AriaUnknownAttribute,
                 severity: Severity::Warning,
@@ -134,7 +136,7 @@ impl Range {
     }
 }
 
-// Reference targets can live outside the file.
+// References can point outside the file, but an empty list names nothing.
 fn mismatch(kind: AttributeType, value: &str) -> Option<String> {
     fn accepts(tokens: &[&str], word: &str) -> bool {
         tokens.iter().any(|s| s.eq_ignore_ascii_case(word))
@@ -148,6 +150,7 @@ fn mismatch(kind: AttributeType, value: &str) -> Option<String> {
             let valid = !value.is_empty() && words.all(|s| accepts(tokens, s));
             (!valid).then(|| format!("space-separated tokens from {}", tokens.join(", ")))
         }
+        AttributeType::IdReference if value.is_empty() => Some("a nonempty ID reference".into()),
         AttributeType::Integer => {
             let digits = value.strip_prefix(['+', '-']).unwrap_or(value);
             (digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()))
@@ -277,6 +280,37 @@ mod tests {
             r#"role="switch" aria-checked={false} accessibilityState={{ checked: "mixed" }}"#,
             r#"role="switch" aria-checked="mixed" aria-checked={false}"#,
             r#"role="switch" aria-checked="mixed" {...rest}"#,
+        ] {
+            assert!(warnings(props).is_empty(), "{props}");
+        }
+    }
+
+    #[test]
+    fn only_empty_effective_id_references_are_invalid() {
+        assert_eq!(warnings(r#"aria-controls="&#32;""#).len(), 1);
+        for name in [
+            "aria-activedescendant",
+            "aria-controls",
+            "aria-describedby",
+            "aria-details",
+            "aria-errormessage",
+            "aria-flowto",
+            "aria-labelledby",
+            "aria-owns",
+            "accessibilityLabelledBy",
+        ] {
+            let found = warnings(&format!(r#"{name}="   ""#));
+            assert_eq!(found.len(), 1, "{name}");
+            assert_eq!(found[0].code, DiagnosticCode::AriaInvalidValue);
+            assert!(found[0].message.contains(name));
+        }
+        for props in [
+            r#"aria-labelledby="a b" aria-controls="target""#,
+            r#"aria-controls={"&#32;"}"#,
+            r#"aria-description="" aria-valuetext=" ""#,
+            r#"aria-describedby="" {...props}"#,
+            r#"aria-controls="" aria-controls="target""#,
+            "aria-labelledby={label} accessibilityLabelledBy={ids}",
         ] {
             assert!(warnings(props).is_empty(), "{props}");
         }
