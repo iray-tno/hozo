@@ -43,6 +43,12 @@ for (const platform of ['android', 'ios']) {
   assert.ok(sources.some((source) => source.includes('NativeHozoAccessibility')))
   assert.ok(sources.some((source) => source.includes('@hozo') && source.includes('button')))
   assert.ok(sources.some((source) => source.includes('@hozo') && source.includes('hozo-catalog')))
+  assert.ok(sources.some((source) => source.includes('@hozo') && source.includes('basic-catalog')))
+  // The package's own `#open-url` has to pick the file that uses `Linking`.
+  assert.ok(sources.some((source) => source.includes('open-url.native')))
+  assert.ok(!sources.some((source) => /open-url\.ts$/.test(source)))
+  // No player was asked for, so nothing may need the Expo packages.
+  assert.ok(!sources.some((source) => source.includes('basic-media')))
   assert.ok(!sources.some((source) => source.includes('react-native-web')))
 }
 // Use RN's own discovery and generators on the installed tarball. This is

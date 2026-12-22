@@ -1,60 +1,26 @@
 // A2UI's Basic Catalog, from the same messages on the Web (the built app in
 // Chromium) and on Native (Hozo's compiler, with the platform as strings).
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
-import { createServer } from 'node:http'
-import path from 'node:path'
 import { after, before, test } from 'node:test'
-import { fileURLToPath } from 'node:url'
 import { A2uiSurface, createA2uiStore } from '@hozo/a2ui'
-import { chromium } from 'playwright-core'
 import React, { act } from 'react'
 import { create } from 'react-test-renderer'
 import { SURFACE_ID } from '../src/fixtures.ts'
 import { buildNativeCatalogHarness, flat } from './native-harness.mjs'
+import { serveBuiltApp } from './web-harness.mjs'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const V1 = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json'
 const V0_9 = 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json'
-const distDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist')
-const executablePath = [
-  process.env.CHROME_PATH,
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-].find((file) => file && existsSync(file))
-
-if (process.env.CI) assert.ok(executablePath, 'CI must draw the Basic Catalog in a browser')
-
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
 let harness
-let server
-let browser
+let app
 
 before(async () => {
   harness = await buildNativeCatalogHarness()
-  if (!executablePath) return
-  server = createServer((req, res) => {
-    const target = path.join(distDir, req.url === '/' ? 'index.html' : req.url.split('?')[0])
-    if (!target.startsWith(distDir) || !existsSync(target)) {
-      res.statusCode = 404
-      res.end()
-      return
-    }
-    res.setHeader('Content-Type', MIME[path.extname(target)] ?? 'application/octet-stream')
-    res.end(readFileSync(target))
-  })
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] })
+  app = await serveBuiltApp()
 })
-
-after(async () => {
-  await browser?.close()
-  if (server) await new Promise((resolve) => server.close(resolve))
-})
+after(() => app?.close())
 
 /** The messages that put `components` on screen, as one protocol version writes them. */
 function surface(components, { version = '1.0', dataModel = {} } = {}) {
@@ -78,13 +44,11 @@ function surface(components, { version = '1.0', dataModel = {} } = {}) {
 }
 
 async function onWeb(messages, check, width = 360) {
-  if (!browser) return
-  const page = await browser.newPage({ viewport: { width, height: 700 } })
+  if (!app) return
+  const page = await app.open(width)
   const problems = []
   page.on('pageerror', (error) => problems.push(error.message))
   try {
-    await page.goto(`http://127.0.0.1:${server.address().port}/`)
-    await page.waitForFunction(() => Boolean(window.__a2uiSpike))
     assert.deepEqual(await page.evaluate((m) => window.__a2uiSpike.load(m), messages), [])
     await check(page)
     assert.deepEqual(problems, [])
