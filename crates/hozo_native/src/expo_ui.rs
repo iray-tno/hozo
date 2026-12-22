@@ -72,6 +72,8 @@ pub struct ExpoUiLowerOutput {
     pub modifier_imports: Vec<&'static str>,
     /// Named imports required from `react-native` (e.g. `useColorScheme`).
     pub react_native_imports: Vec<&'static str>,
+    /// Named imports required from `react` (e.g. `useRef` for deferred `useNativeState` init).
+    pub react_imports: Vec<&'static str>,
     /// Number of `<Host>` wrappers emitted for this component root.
     pub host_count: u32,
     /// Number of `<RNHostView>` wrappers emitted for foreign JSX children.
@@ -100,6 +102,7 @@ pub(super) struct LowerState {
     pub ui_imports: BTreeSet<&'static str>,
     pub modifier_imports: BTreeSet<&'static str>,
     pub react_native_imports: BTreeSet<&'static str>,
+    pub react_imports: BTreeSet<&'static str>,
     pub host_count: u32,
     pub rn_host_view_count: u32,
     pub diagnostics: Vec<Diagnostic>,
@@ -115,6 +118,7 @@ impl LowerState {
             ui_imports: BTreeSet::new(),
             modifier_imports: BTreeSet::new(),
             react_native_imports: BTreeSet::new(),
+            react_imports: BTreeSet::new(),
             host_count: 0,
             rn_host_view_count: 0,
             diagnostics: Vec::new(),
@@ -135,6 +139,10 @@ impl LowerState {
         self.react_native_imports.insert(name);
     }
 
+    pub(super) fn require_react(&mut self, name: &'static str) {
+        self.react_imports.insert(name);
+    }
+
     pub(super) fn require_color_scheme(&mut self) {
         if !self.needs_color_scheme {
             self.needs_color_scheme = true;
@@ -144,15 +152,33 @@ impl LowerState {
         }
     }
 
-    /// Allocates an `@expo/ui` `useNativeState(initial)` handle in the component
-    /// prelude for uncontrolled `TextInput` `defaultValue` props.
-    pub(super) fn alloc_native_state(&mut self, initial_expr: &str) -> String {
-        let name = format!("__hozoTextState{}", self.native_state_counter);
+    /// Allocates an `@expo/ui` `useNativeState` handle in the component prelude
+    /// for uncontrolled `TextInput` `defaultValue` props.
+    ///
+    /// String literals initialize directly inside `useNativeState("...")`.
+    /// Arbitrary JS expressions (which may reference local `const` bindings
+    /// declared after `hook_slot`, e.g. Redux selectors) initialize lazily on the
+    /// first render via a `useRef(false)` guard at the JSX site to avoid TDZ errors.
+    pub(super) fn alloc_native_state(&mut self, literal_js: Option<&str>, expr: &str) -> String {
+        let idx = self.native_state_counter;
         self.native_state_counter += 1;
+        let state_var = format!("__hozoTextState{idx}");
         self.require_ui("useNativeState");
-        self.prelude
-            .push(format!("const {name} = useNativeState({initial_expr})"));
-        name
+        if let Some(lit) = literal_js {
+            self.prelude
+                .push(format!("const {state_var} = useNativeState({lit})"));
+            state_var
+        } else {
+            let init_var = format!("__hozoTextInit{idx}");
+            self.require_react("useRef");
+            self.prelude
+                .push(format!("const {state_var} = useNativeState('')"));
+            self.prelude
+                .push(format!("const {init_var} = useRef(false)"));
+            format!(
+                "({init_var}.current ? undefined : (({init_var}.current = true), {state_var}.set({expr})), {state_var})"
+            )
+        }
     }
 
     pub(super) fn push_unsupported(&mut self, span: SourceSpan, message: impl Into<String>) {
@@ -203,6 +229,7 @@ pub fn lower_expo_ui(
         ui_imports: state.ui_imports.into_iter().collect(),
         modifier_imports: state.modifier_imports.into_iter().collect(),
         react_native_imports: state.react_native_imports.into_iter().collect(),
+        react_imports: state.react_imports.into_iter().collect(),
         host_count: state.host_count,
         rn_host_view_count: state.rn_host_view_count,
         diagnostics: state.diagnostics,
@@ -1038,30 +1065,51 @@ export function Screen({ count }: { count: number }) {
 
     #[test]
     fn lowers_uncontrolled_text_input_with_use_native_state_and_refuses_controlled_value() {
-        let ok_src = r#"
+        let lit_src = r#"
 import { TextInput } from '@hozo/core'
-export function Field({ initial, onChange }: { initial: string; onChange: (s: string) => void }) {
-  return <TextInput defaultValue={initial} placeholder="Name" onChangeText={onChange} accessibilityLabel="Name" className="w-full p-3" />
+export function LitField({ onChange }: { onChange: (s: string) => void }) {
+  return <TextInput defaultValue="Tokyo" placeholder="Name" onChangeText={onChange} accessibilityLabel="Name" className="w-full p-3" />
 }
 "#;
-        let swift = compile(ok_src, ExpoUiTarget::SwiftUi);
+        let lit_swift = compile(lit_src, ExpoUiTarget::SwiftUi);
+        assert!(
+            lit_swift.diagnostics.is_empty(),
+            "{:?}",
+            lit_swift.diagnostics
+        );
+        assert!(lit_swift
+            .prelude
+            .iter()
+            .any(|s| s.contains("useNativeState('Tokyo')")));
+        assert!(lit_swift.react_imports.is_empty());
+        assert!(lit_swift.jsx.contains("<TextField text={__hozoTextState0}"));
+
+        let expr_src = r#"
+import { TextInput } from '@hozo/core'
+export function Field({ onChange }: { onChange: (s: string) => void }) {
+  const localInitial = 'Draft'
+  return <TextInput defaultValue={localInitial} placeholder="Name" onChangeText={onChange} accessibilityLabel="Name" className="w-full p-3" />
+}
+"#;
+        let swift = compile(expr_src, ExpoUiTarget::SwiftUi);
         assert!(swift.diagnostics.is_empty(), "{:?}", swift.diagnostics);
         assert!(swift
             .prelude
             .iter()
-            .any(|s| s.contains("useNativeState(initial)")));
-        assert!(swift.jsx.contains("<TextField text={__hozoTextState0}"));
+            .any(|s| s.contains("useNativeState('')")));
+        assert!(swift.prelude.iter().any(|s| s.contains("useRef(false)")));
+        assert!(swift.react_imports.contains(&"useRef"));
+        assert!(swift.jsx.contains("__hozoTextState0.set(localInitial)"));
         assert!(swift.jsx.contains("onTextChange={onChange}"));
 
-        let compose = compile(ok_src, ExpoUiTarget::JetpackCompose);
+        let compose = compile(expr_src, ExpoUiTarget::JetpackCompose);
         assert!(compose.diagnostics.is_empty(), "{:?}", compose.diagnostics);
         assert!(compose
             .prelude
             .iter()
-            .any(|s| s.contains("useNativeState(initial)")));
-        assert!(compose
-            .jsx
-            .contains("<BasicTextField value={__hozoTextState0}"));
+            .any(|s| s.contains("useNativeState('')")));
+        assert!(compose.react_imports.contains(&"useRef"));
+        assert!(compose.jsx.contains("__hozoTextState0.set(localInitial)"));
         assert!(compose.jsx.contains("onValueChange={onChange}"));
         assert!(compose.jsx.contains("<BasicTextField.Placeholder>"));
 

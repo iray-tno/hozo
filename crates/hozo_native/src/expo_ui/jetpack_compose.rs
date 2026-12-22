@@ -627,16 +627,18 @@ fn lower_host_props(
         }
         HostKind::TextInput => {
             if let Some(default_val) = find_passthrough_attr(node, "defaultValue") {
-                let init_expr = match &default_val.literal {
-                    Some(lit) => js_string(lit),
-                    None => extract_attr_value_expr(
-                        &source_text(source, default_val.span),
-                        "defaultValue",
-                    )
-                    .to_string(),
+                let state_expr = match &default_val.literal {
+                    Some(lit) => {
+                        let lit_js = js_string(lit);
+                        state.alloc_native_state(Some(&lit_js), &lit_js)
+                    }
+                    None => {
+                        let raw = source_text(source, default_val.span);
+                        let expr = extract_attr_value_expr(&raw, "defaultValue");
+                        state.alloc_native_state(None, expr)
+                    }
                 };
-                let state_var = state.alloc_native_state(&init_expr);
-                attrs.push(format!("value={{{state_var}}}"));
+                attrs.push(format!("value={{{state_expr}}}"));
             }
             if let Some(val) = find_passthrough_attr(node, "value") {
                 state.push_unsupported(

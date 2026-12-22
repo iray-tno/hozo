@@ -1232,6 +1232,7 @@ export interface CompiledExpoUiComponent {
   uiImports: string[]
   modifierImports: string[]
   reactNativeImports: string[]
+  reactImports: string[]
   hostCount: number
   rnHostViewCount: number
   hookSlot: number | null | undefined

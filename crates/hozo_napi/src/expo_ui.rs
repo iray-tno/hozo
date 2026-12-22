@@ -13,6 +13,7 @@ pub struct CompiledExpoUiComponent {
     pub ui_imports: Vec<String>,
     pub modifier_imports: Vec<String>,
     pub react_native_imports: Vec<String>,
+    pub react_imports: Vec<String>,
     pub host_count: u32,
     pub rn_host_view_count: u32,
     pub hook_slot: Option<u32>,
@@ -77,6 +78,11 @@ pub fn compile_expo_ui(
                     .collect(),
                 react_native_imports: output
                     .react_native_imports
+                    .into_iter()
+                    .map(str::to_string)
+                    .collect(),
+                react_imports: output
+                    .react_imports
                     .into_iter()
                     .map(str::to_string)
                     .collect(),
