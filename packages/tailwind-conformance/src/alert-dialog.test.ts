@@ -46,6 +46,11 @@ test('on Native the question is read before the answers, the safe one first', ()
     .findAll((node: Tree) => node.type === 'Text')
     .map((node: Tree) => node.props.children)
   assert.deepEqual(said, ['Delete this project?', 'This cannot be undone.', 'Cancel', 'Delete'])
+  // A reader stops at the title when it opens, so the title says both.
+  const title = dialog.root.find(
+    (node: Tree) => node.type === 'Text' && node.props.accessibilityRole === 'header',
+  )
+  assert.equal(title.props.accessibilityHint, 'This cannot be undone.')
   dialog.unmount()
 })
 

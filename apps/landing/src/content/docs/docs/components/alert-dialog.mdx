@@ -67,8 +67,8 @@ the buttons. An `Alert` with `live="assertive"` is announced when it appears:
 
 ## On React Native
 
-It is a `Modal`, as `Dialog` is. A screen reader starts at the title and reads
-the description and the safe button in order; it is not moved to the button,
-which would skip the question. React Native has no alert dialog role that
+It is a `Modal`, as `Dialog` is. A screen reader starts at the title, which has
+the description as its hint, and reaches the safe button before the other. It
+is not moved to the button, which would skip the question. React Native has no alert dialog role that
 Android passes on, so TalkBack does not say that it is one. Pass
 `restoreFocusTo` with a ref to the opener, so focus lands back on it.

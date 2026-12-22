@@ -5,8 +5,13 @@
  * **A reader starts at the question, not at the safe button.** The Web half
  * puts focus on it, and the browser says the dialog's name and description on
  * the way. Nothing here does that for a `Modal`, so moving a reader's cursor to
- * the button would skip the question. It is read in order instead: the title,
- * the description, then the safe answer before the other one.
+ * the button would skip the question. It starts on the title instead, and the
+ * safe answer comes before the other one.
+ *
+ * **The description is the title's hint as well as its own text.** TalkBack
+ * reads the title when the `Modal` opens and stops there, and a keyboard's Tab
+ * goes from it to the buttons, so what the answer does was never said unless
+ * looked for. Measured on an emulator (#2929).
  */
 
 import { useHozoMessage } from '@hozo/behaviors'
@@ -134,7 +139,11 @@ export function HozoAlertDialog({
       testID={testID}
     >
       <PatternScrollContainer enabled style={panelBox}>
-        <Text accessibilityRole="header" style={[panelText, still(titleClassName)[1]]}>
+        <Text
+          accessibilityRole="header"
+          accessibilityHint={description}
+          style={[panelText, still(titleClassName)[1]]}
+        >
           {title}
         </Text>
         <Text style={[panelText, still(descriptionClassName)[1]]}>{description}</Text>
