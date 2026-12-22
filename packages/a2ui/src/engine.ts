@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
-import { a2uiFunctions, isFunctionCall, toBoolean } from './functions.ts'
+import { a2uiFunctions, INDEX_FUNCTION, isFunctionCall, toBoolean } from './functions.ts'
 import {
   type A2uiAction,
   type A2uiWritableValue,
@@ -11,10 +11,12 @@ import {
   type CatalogComponentSchemaEntry,
   type CheckRule,
   type ChildList,
+  componentChecks,
   type DataBinding,
   encodePointerSegment,
   getAtPointer,
   isDataBinding,
+  normalizeComponentProps,
   type ProtocolVersion,
   type RawComponent,
   type RendererErrorCode,
@@ -22,6 +24,7 @@ import {
   type RendererToAgentErrorMessage,
   type ResolvedAccessibility,
   resolvePointerPath,
+  SUPPORTED_PROTOCOL_VERSIONS,
   setAtPointer,
 } from './protocol.ts'
 
@@ -173,6 +176,27 @@ function stripEnvelope(raw: RawComponent): Record<string, unknown> {
   return props
 }
 
+/** The version a message claims, for answering one that did not parse. */
+function claimedVersion(raw: unknown): ProtocolVersion | undefined {
+  const version =
+    typeof raw === 'object' && raw !== null ? (raw as { version?: unknown }).version : undefined
+  return SUPPORTED_PROTOCOL_VERSIONS.find((known) => known === version)
+}
+
+/** The position of the template item that `scopePath` is inside, if it is in one. */
+function templateIndex(scopePath: string): number | undefined {
+  const last = scopePath.slice(scopePath.lastIndexOf('/') + 1)
+  return /^\d+$/.test(last) ? Number(last) : undefined
+}
+
+function failureMessage(condition: unknown, result: unknown): string {
+  if (typeof result === 'object' && result !== null && 'message' in result) {
+    if (typeof result.message === 'string' && result.message) return result.message
+  }
+  const known = isFunctionCall(condition) ? a2uiFunctions[condition['@call']] : undefined
+  return known?.failureMessage ?? 'Enter a valid value.'
+}
+
 function extractChildIds(props: Readonly<Record<string, unknown>>): string[] {
   const ids: string[] = []
   const children = props.children
@@ -248,6 +272,8 @@ export interface A2uiStore {
     surfaceId: string,
     path: string,
     message: string,
+    /** Used when the surface does not exist; otherwise the surface's own version is. */
+    version?: ProtocolVersion,
   ): RendererToAgentErrorMessage
   subscribe(listener: () => void): () => void
 }
@@ -269,9 +295,10 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
     surfaceId: string,
     path: string,
     message: string,
+    version?: ProtocolVersion,
   ): RendererToAgentErrorMessage => {
     const payload: RendererToAgentErrorMessage = {
-      version: '1.0',
+      version: surfaces.get(surfaceId)?.protocolVersion ?? version ?? '1.0',
       error: { code, surfaceId, path, message },
     }
     options.onError?.(payload)
@@ -281,6 +308,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
   const validateComponentBatch = (
     surfaceId: string,
     defaultCatalogId: string,
+    version: ProtocolVersion,
     existing: ReadonlyMap<string, ValidatedComponentRecord>,
     rawComponents: readonly RawComponent[],
   ): { nextMap?: Map<string, ValidatedComponentRecord>; errors: RendererToAgentErrorMessage[] } => {
@@ -303,7 +331,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
         continue
       }
 
-      const repeated = (['catalogId', 'accessibility'] as const).find(
+      const repeated = (['catalogId', 'accessibility', 'checks'] as const).find(
         (key) => raw[key] !== undefined && raw[`@${key}`] !== undefined,
       )
       if (repeated) {
@@ -345,11 +373,16 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
         continue
       }
 
-      const parsed = entry.schema.safeParse(stripEnvelope(raw))
+      const parsed = entry.schema.safeParse(
+        normalizeComponentProps(stripEnvelope(raw), version, entry.schema),
+      )
       if (!parsed.success) {
         const firstIssue = parsed.error.issues[0]
+        // Point at the name the agent wrote, not the one it was rewritten to.
+        const [first, ...rest] = firstIssue?.path ?? []
+        const written = first === '@checks' && !('@checks' in raw) ? 'checks' : first
         const issuePath = firstIssue?.path.length
-          ? `${basePath}/${firstIssue.path.map((part) => encodePointerSegment(String(part))).join('/')}`
+          ? `${basePath}/${[written, ...rest].map((part) => encodePointerSegment(String(part))).join('/')}`
           : basePath
         errors.push(
           reportError(
@@ -429,6 +462,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
           surfaceId,
           firstIssue?.path.length ? `/${firstIssue.path.join('/')}` : '/',
           firstIssue?.message ?? 'Invalid A2UI message envelope.',
+          claimedVersion(raw),
         ),
       ]
     }
@@ -455,6 +489,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
             surfaceId,
             '/createSurface/catalogId',
             `Catalog "${resolvedCatalogId}" is not registered.`,
+            message.version,
           ),
         ]
       }
@@ -464,6 +499,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
         const result = validateComponentBatch(
           surfaceId,
           resolvedCatalogId,
+          message.version,
           validatedComponents,
           components,
         )
@@ -493,6 +529,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
             surfaceId,
             '/updateComponents/surfaceId',
             `Surface "${surfaceId}" does not exist.`,
+            message.version,
           ),
         ]
       }
@@ -500,6 +537,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
       const result = validateComponentBatch(
         surfaceId,
         surface.catalogId,
+        message.version,
         surface.components,
         components,
       )
@@ -523,6 +561,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
             surfaceId,
             '/updateDataModel/surfaceId',
             `Surface "${surfaceId}" does not exist.`,
+            message.version,
           ),
         ]
       }
@@ -544,6 +583,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
             surfaceId,
             '/deleteSurface/surfaceId',
             `Surface "${surfaceId}" does not exist.`,
+            message.version,
           ),
         ]
       }
@@ -573,7 +613,12 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
       return getAtPointer(surface.dataModel, absolute)
     }
     if (isFunctionCall(value)) {
-      const args = resolveDynamicValue(surface, value.args, scopePath)
+      const args = resolveDynamicValue(surface, value.args ?? {}, scopePath)
+      if (value['@call'] === INDEX_FUNCTION) {
+        const index = templateIndex(scopePath)
+        const offset = Number((args as { offset?: unknown }).offset ?? 0)
+        return index === undefined ? undefined : index + offset
+      }
       return a2uiFunctions[value['@call']]?.run(args as Record<string, unknown>)
     }
     if (Array.isArray(value)) {
@@ -665,13 +710,14 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
     if (!checks || checks.length === 0) return []
     const failed: string[] = []
     for (const rule of checks) {
-      const ok = toBoolean(resolveDynamicValue(surface, rule.condition, scopePath))
-      if (!ok) {
-        const resolvedMsg = resolveDynamicValue(surface, rule.message, scopePath)
-        if (typeof resolvedMsg === 'string' && resolvedMsg.length > 0) {
-          failed.push(resolvedMsg)
-        }
-      }
+      const result = resolveDynamicValue(surface, rule.condition, scopePath)
+      if (toBoolean(result)) continue
+      const message = resolveDynamicValue(surface, rule.message, scopePath)
+      // A failure always says something: with nothing to report, the surface
+      // would count as valid.
+      failed.push(
+        typeof message === 'string' && message ? message : failureMessage(rule.condition, result),
+      )
     }
     return failed
   }
@@ -692,7 +738,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
       if (!record) return
       visited.add(edgeKey)
 
-      const checks = record.props.checks as readonly CheckRule[] | undefined
+      const checks = componentChecks(record.props)
       if (checks && checks.length > 0) {
         const failed = evaluateChecks(surface, checks, scopePath)
         if (failed.length > 0) {
@@ -747,7 +793,7 @@ export function createA2uiStore(options: A2uiStoreOptions): A2uiStore {
       ? resolveDynamicValue(surface, action.event.userMessage, scopePath)
       : undefined
     const payload: RendererToAgentActionMessage = {
-      version: '1.0',
+      version: surface.protocolVersion,
       action: {
         name: action.event.name,
         surfaceId,
