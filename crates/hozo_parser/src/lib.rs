@@ -409,7 +409,34 @@ pub fn parse_module_for_file_with_helpers(
         bindings,
         ReactNativeCompat::Lower,
         file,
-        ParseFeatures { class_helpers },
+        ParseFeatures {
+            class_helpers,
+            ..Default::default()
+        },
+    )
+}
+
+/// Parse for Native emission. The compatibility import policy alone
+/// cannot select diagnostics: Web can also opt into lowering those imports.
+pub fn parse_native_module_for_file(
+    source_text: &str,
+    sources: Option<&[String]>,
+    registry: Option<&StylexModuleRegistry>,
+    bindings: &[StylexExternalBinding],
+    file: Option<&str>,
+    class_helpers: &[ClassHelper],
+) -> ParseOutput {
+    parse(
+        source_text,
+        sources,
+        registry,
+        bindings,
+        ReactNativeCompat::Lower,
+        file,
+        ParseFeatures {
+            class_helpers,
+            native_accessibility: true,
+        },
     )
 }
 
@@ -474,13 +501,17 @@ pub fn parse_tsx_for_web_with_helpers(
         bindings,
         compat,
         None,
-        ParseFeatures { class_helpers },
+        ParseFeatures {
+            class_helpers,
+            ..Default::default()
+        },
     )
 }
 
 /// Per-call optional analyses stay named and default-off.
 #[derive(Default)]
 struct ParseFeatures<'a> {
+    native_accessibility: bool,
     class_helpers: &'a [ClassHelper],
 }
 
@@ -559,7 +590,12 @@ fn parse(
         root.tailwind_units = units.clone();
     }
 
-    let mut jsx_bindings = JsxBindingCollector::default();
+    let mut jsx_bindings = JsxBindingCollector {
+        native: features
+            .native_accessibility
+            .then(aria_check::NativeGrouping::default),
+        ..Default::default()
+    };
     jsx_bindings.visit_program(&ret.program);
 
     let callers = if ret.diagnostics.is_empty()
@@ -574,6 +610,7 @@ fn parse(
     };
     let checks = aria_check::Trees {
         branches: &jsx_bindings.branches,
+        native: jsx_bindings.native.as_ref(),
         ids: &ids.local,
     };
     for root in &collector.roots {
@@ -637,6 +674,7 @@ fn parse(
 /// `View`. Oxc has already separated JSX from comments and type syntax.
 #[derive(Default)]
 struct JsxBindingCollector {
+    native: Option<aria_check::NativeGrouping>,
     branches: aria_check::Branches,
     bindings: std::collections::HashSet<String>,
 }
@@ -648,6 +686,9 @@ impl<'a> Visit<'a> for JsxBindingCollector {
     }
 
     fn visit_jsx_element(&mut self, element: &oxc_ast::ast::JSXElement<'a>) {
+        if let Some(native) = &mut self.native {
+            native.record(element);
+        }
         match &element.opening_element.name {
             oxc_ast::ast::JSXElementName::IdentifierReference(identifier) => {
                 self.bindings.insert(identifier.name.to_string());
