@@ -29,3 +29,12 @@ test('only the Text warning moves when a View also has onPress', () => {
     assert.ok(issues.some((d) => d.message.includes('View')))
   }
 })
+
+test('Web checks Text inside a conditional child when it renders the span', () => {
+  const input = source('<View>{show && <Text onPress={go}>Go</Text>}</View>')
+  const [web] = compiler.compile(input)
+  const [native] = compiler.compileNative(input)
+  assert.match(web.jsx, /<span onClick=\{go\}>/)
+  assert.equal(web.diagnostics.filter((d) => d.code === warning).length, 1)
+  assert.ok(!native.diagnostics.some((d) => d.code === warning))
+})
