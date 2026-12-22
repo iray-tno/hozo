@@ -1,6 +1,6 @@
 import { createElement, Fragment, type ReactNode, useSyncExternalStore } from 'react'
 import type { A2uiStore, A2uiSurfaceSnapshot } from './engine.ts'
-import { type CheckRule, type ChildList, isDataBinding } from './protocol.ts'
+import { type ChildList, componentChecks, isDataBinding } from './protocol.ts'
 
 export interface A2uiSurfaceProps {
   readonly store: A2uiStore
@@ -44,11 +44,7 @@ function renderNode(
   nextAncestors.add(edgeKey)
 
   const props = store.resolveProps(surface, record, scopePath)
-  const validationErrors = store.evaluateChecks(
-    surface,
-    record.props.checks as readonly CheckRule[] | undefined,
-    scopePath,
-  )
+  const validationErrors = store.evaluateChecks(surface, componentChecks(record.props), scopePath)
 
   const renderChildren = (children: ChildList | undefined): ReactNode => {
     const refs = store.resolveChildren(surface, children, scopePath)

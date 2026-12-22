@@ -36,7 +36,7 @@ export type DynamicString = z.infer<typeof DynamicStringSchema>
 export const DynamicBooleanSchema = z.union([z.boolean(), DataBindingSchema, FunctionCallSchema])
 export type DynamicBoolean = z.infer<typeof DynamicBooleanSchema>
 
-export const DynamicNumberSchema = z.union([z.number(), DataBindingSchema])
+export const DynamicNumberSchema = z.union([z.number(), DataBindingSchema, FunctionCallSchema])
 export type DynamicNumber = z.infer<typeof DynamicNumberSchema>
 
 export const DynamicValueSchema: z.ZodType<unknown> = z.lazy(() =>
@@ -86,13 +86,64 @@ export interface ResolvedAccessibility {
 export const CheckRuleSchema = z
   .object({
     condition: DynamicBooleanSchema,
-    message: DynamicStringSchema,
+    /** Optional in v1.0. Without one, the failed condition supplies the message. */
+    message: DynamicStringSchema.optional(),
   })
   .strict()
 
 export type CheckRule = z.infer<typeof CheckRuleSchema>
 
 export const ChecksSchema = z.array(CheckRuleSchema)
+
+/** The field that holds a component's checks: v1.0's name, then v0.9's. */
+const CHECKS_KEYS = ['@checks', 'checks'] as const
+
+export function componentChecks(
+  props: Readonly<Record<string, unknown>>,
+): readonly CheckRule[] | undefined {
+  return (props['@checks'] ?? props.checks) as readonly CheckRule[] | undefined
+}
+
+/**
+ * v0.9 writes a function call as `{ call, args, returnType }`. An object without
+ * `args` is left alone: every function here takes arguments, and a table row may
+ * have a column named `call`.
+ */
+function upgradeFunctionCalls(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(upgradeFunctionCalls)
+  if (typeof value !== 'object' || value === null) return value
+  const record = value as Record<string, unknown>
+  const isCall =
+    typeof record.call === 'string' &&
+    typeof record.args === 'object' &&
+    record.args !== null &&
+    Object.keys(record).every((key) => key === 'call' || key === 'args' || key === 'returnType')
+  if (isCall) return { '@call': record.call, args: upgradeFunctionCalls(record.args) }
+  return Object.fromEntries(
+    Object.entries(record).map(([key, item]) => [key, upgradeFunctionCalls(item)]),
+  )
+}
+
+/**
+ * Rewrites a component's props into the one form the schemas and the engine
+ * read. A catalog's schema decides which name its checks have, so a custom
+ * catalog written with either name takes messages written with the other.
+ */
+export function normalizeComponentProps(
+  props: Record<string, unknown>,
+  version: ProtocolVersion,
+  schema: z.ZodObject<z.ZodRawShape>,
+): Record<string, unknown> {
+  const next =
+    version === '1.0' ? { ...props } : (upgradeFunctionCalls(props) as Record<string, unknown>)
+  const declared = CHECKS_KEYS.find((key) => key in schema.shape)
+  const written = CHECKS_KEYS.filter((key) => key in next)
+  if (declared && written.length === 1 && written[0] && written[0] !== declared) {
+    next[declared] = next[written[0]]
+    delete next[written[0]]
+  }
+  return next
+}
 
 export const ActionSchema = z
   .object({
@@ -138,10 +189,21 @@ export const CreateSurfaceMessageSchema = z
         sendDataModel: z.boolean().optional(),
         components: z.array(RawComponentSchema).min(1).optional(),
         dataModel: z.record(z.string(), z.unknown()).optional(),
+        // Read and not used: vendor extensions in v1.0, and v0.9's brand
+        // colour, which Hozo takes from the app's own theme instead.
+        metadata: z
+          .object({ extensions: z.record(z.string(), z.unknown()).optional() })
+          .strict()
+          .optional(),
+        theme: z.record(z.string(), z.unknown()).optional(),
       })
       .strict(),
   })
   .strict()
+  .refine((message) => message.version !== '1.0' || message.createSurface.theme === undefined, {
+    path: ['createSurface', 'theme'],
+    message: 'A2UI v1.0 has no "theme".',
+  })
 
 export const UpdateComponentsMessageSchema = z
   .object({
@@ -189,7 +251,8 @@ export const AgentToRendererMessageSchema = z.union([
 export type AgentToRendererMessage = z.infer<typeof AgentToRendererMessageSchema>
 
 export interface RendererToAgentActionMessage {
-  version: '1.0'
+  /** The version of the surface this answers. */
+  version: ProtocolVersion
   action: {
     name: string
     surfaceId: string
@@ -213,7 +276,8 @@ export type RendererErrorCode =
   | 'CYCLE_DETECTED'
 
 export interface RendererToAgentErrorMessage {
-  version: '1.0'
+  /** The version of the surface or message this answers. */
+  version: ProtocolVersion
   error: {
     code: RendererErrorCode
     surfaceId: string

@@ -12,6 +12,8 @@ export type A2uiFunctionReturnType = 'boolean' | 'string'
 export interface A2uiFunction {
   readonly description: string
   readonly returnType: A2uiFunctionReturnType
+  /** Shown when this fails as a check that has no message of its own. */
+  readonly failureMessage?: string
   readonly args: z.ZodObject<z.ZodRawShape>
   readonly run: (args: Record<string, unknown>) => boolean | string
 }
@@ -75,6 +77,7 @@ export const a2uiFunctions: Readonly<Record<string, A2uiFunction>> = {
   required: {
     description: 'True when the value is neither missing nor empty.',
     returnType: 'boolean',
+    failureMessage: 'This field is required.',
     args: z
       .object({ value: z.unknown().meta({ description: 'Usually a data binding.' }) })
       .strict(),
@@ -147,6 +150,7 @@ export const a2uiFunctions: Readonly<Record<string, A2uiFunction>> = {
   email: {
     description: 'True when the value is a syntactically valid email address.',
     returnType: 'boolean',
+    failureMessage: 'Enter a valid email address.',
     args: z
       .object({ value: z.unknown().meta({ description: 'Email string to validate.' }) })
       .strict(),
@@ -178,9 +182,15 @@ export const a2uiFunctions: Readonly<Record<string, A2uiFunction>> = {
   },
 }
 
+/** The one function A2UI v1.0 defines outside any catalog. */
+export const INDEX_FUNCTION = '@index'
+const IndexArgsSchema = z
+  .object({ offset: z.union([z.number(), z.record(z.string(), z.unknown())]).optional() })
+  .strict()
+
 export interface FunctionCall {
   '@call': string
-  args: Record<string, unknown>
+  args?: Record<string, unknown>
 }
 
 export function isFunctionCall(value: unknown): value is FunctionCall {
@@ -189,10 +199,13 @@ export function isFunctionCall(value: unknown): value is FunctionCall {
 
 function checkCall(call: FunctionCall, context: z.RefinementCtx): void {
   // An agent chooses the name, so `constructor` must not find anything.
-  const known = Object.hasOwn(a2uiFunctions, call['@call'])
-    ? a2uiFunctions[call['@call']]
-    : undefined
-  const parsed = known?.args.safeParse(call.args)
+  const known =
+    call['@call'] === INDEX_FUNCTION
+      ? { args: IndexArgsSchema }
+      : Object.hasOwn(a2uiFunctions, call['@call'])
+        ? a2uiFunctions[call['@call']]
+        : undefined
+  const parsed = known?.args.safeParse(call.args ?? {})
   if (!parsed?.success) {
     context.addIssue({
       code: 'custom',
@@ -202,14 +215,17 @@ function checkCall(call: FunctionCall, context: z.RefinementCtx): void {
     })
     return
   }
-  for (const arg of Object.values(call.args).flat())
+  for (const arg of Object.values(call.args ?? {}).flat())
     if (isFunctionCall(arg)) checkCall(arg, context)
 }
 
 export const FunctionCallSchema = z
   .object({
-    '@call': z.enum(Object.keys(a2uiFunctions)),
-    args: z.record(z.string(), z.unknown()),
+    '@call': z.enum([...Object.keys(a2uiFunctions), INDEX_FUNCTION]).meta({
+      description:
+        'A function of this catalog, or `@index`: the 0-based position of the current item, only inside a template child, plus an optional `offset`.',
+    }),
+    args: z.record(z.string(), z.unknown()).optional(),
   })
   .strict()
   // Checked here and not in the shape: a recursive schema exports as a `$ref`

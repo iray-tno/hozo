@@ -69,7 +69,7 @@ export const TextFieldSchema = z
     description: DynamicStringSchema.optional(),
     error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
-    checks: ChecksSchema.optional(),
+    '@checks': ChecksSchema.optional(),
   })
   .strict()
 
@@ -84,7 +84,7 @@ export const TextAreaSchema = z
     maxRows: z.number().int().min(1).max(40).optional(),
     maxLength: z.number().int().min(1).optional(),
     disabled: DynamicBooleanSchema.optional(),
-    checks: ChecksSchema.optional(),
+    '@checks': ChecksSchema.optional(),
   })
   .strict()
 
@@ -105,7 +105,7 @@ export const SelectSchema = z
     description: DynamicStringSchema.optional(),
     error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
-    checks: ChecksSchema.optional(),
+    '@checks': ChecksSchema.optional(),
   })
   .strict()
 
@@ -117,7 +117,7 @@ export const MultiSelectSchema = z
     description: DynamicStringSchema.optional(),
     error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
-    checks: ChecksSchema.optional(),
+    '@checks': ChecksSchema.optional(),
   })
   .strict()
 
@@ -132,7 +132,7 @@ export const SliderSchema = z
     description: DynamicStringSchema.optional(),
     error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
-    checks: ChecksSchema.optional(),
+    '@checks': ChecksSchema.optional(),
   })
   .strict()
 
@@ -147,7 +147,7 @@ export const DateTimeInputSchema = z
     description: DynamicStringSchema.optional(),
     error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
-    checks: ChecksSchema.optional(),
+    '@checks': ChecksSchema.optional(),
   })
   .strict()
 
@@ -187,7 +187,7 @@ export const CheckBoxSchema = z
     value: DataBindingSchema,
     error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
-    checks: ChecksSchema.optional(),
+    '@checks': ChecksSchema.optional(),
   })
   .strict()
 
@@ -197,7 +197,7 @@ export const SwitchSchema = z
     value: DataBindingSchema,
     error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
-    checks: ChecksSchema.optional(),
+    '@checks': ChecksSchema.optional(),
   })
   .strict()
 
@@ -212,7 +212,7 @@ export const RadioGroupSchema = z
     description: DynamicStringSchema.optional(),
     error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
-    checks: ChecksSchema.optional(),
+    '@checks': ChecksSchema.optional(),
   })
   .strict()
 
@@ -274,7 +274,7 @@ export const NumberInputSchema = z
     description: DynamicStringSchema.optional(),
     error: DynamicStringSchema.optional(),
     disabled: DynamicBooleanSchema.optional(),
-    checks: ChecksSchema.optional(),
+    '@checks': ChecksSchema.optional(),
   })
   .strict()
 
@@ -402,7 +402,7 @@ export const hozoUiSchemaCatalog = {
       {
         name: 'TextField',
         description:
-          'Labelled single-line text input, written back to the bound value. Supports inline client-side validation `checks`.',
+          'Labelled single-line text input, written back to the bound value. Supports inline client-side validation `@checks`.',
         schema: TextFieldSchema,
       },
     ],
@@ -411,7 +411,7 @@ export const hozoUiSchemaCatalog = {
       {
         name: 'TextArea',
         description:
-          'Labelled auto-growing multiline text input, written back to the bound string value. Use for notes, incident summaries, or multi-sentence input. Supports `minRows`, `maxRows`, `maxLength`, and inline `checks`.',
+          'Labelled auto-growing multiline text input, written back to the bound string value. Use for notes, incident summaries, or multi-sentence input. Supports `minRows`, `maxRows`, `maxLength`, and inline `@checks`.',
         schema: TextAreaSchema,
       },
     ],
@@ -429,7 +429,7 @@ export const hozoUiSchemaCatalog = {
       {
         name: 'MultiSelect',
         description:
-          'Accessible list choosing zero or more options, written back as a string array (`string[]`). Use `RadioGroup` or `Select` for a single choice. Supports `required` and `length` `checks`.',
+          'Accessible list choosing zero or more options, written back as a string array (`string[]`). Use `RadioGroup` or `Select` for a single choice. Supports `required` and `length` `@checks`.',
         schema: MultiSelectSchema,
       },
     ],
@@ -438,7 +438,7 @@ export const hozoUiSchemaCatalog = {
       {
         name: 'Slider',
         description:
-          'Numeric range slider with live value readout, written back as a number (`number`). Supports `min`, `max`, `step`, `orientation`, and `numeric` `checks`.',
+          'Numeric range slider with live value readout, written back as a number (`number`). Supports `min`, `max`, `step`, `orientation`, and `numeric` `@checks`.',
         schema: SliderSchema,
       },
     ],
@@ -447,7 +447,7 @@ export const hozoUiSchemaCatalog = {
       {
         name: 'DateTimeInput',
         description:
-          'Date, time, or date-time picker (`mode`: `"date"` | `"time"` | `"datetime"`, default `"date"`). Reads and writes civil ISO-8601 strings (`YYYY-MM-DD`, `HH:mm`, or `YYYY-MM-DDTHH:mm`). Supports `min`, `max`, and inline `checks`.',
+          'Date, time, or date-time picker (`mode`: `"date"` | `"time"` | `"datetime"`, default `"date"`). Reads and writes civil ISO-8601 strings (`YYYY-MM-DD`, `HH:mm`, or `YYYY-MM-DDTHH:mm`). Supports `min`, `max`, and inline `@checks`.',
         schema: DateTimeInputSchema,
       },
     ],
@@ -456,7 +456,7 @@ export const hozoUiSchemaCatalog = {
       {
         name: 'CheckBox',
         description:
-          'Labelled checkbox, written back to the bound value. Supports inline client-side validation `checks`.',
+          'Labelled checkbox, written back to the bound value. Supports inline client-side validation `@checks`.',
         schema: CheckBoxSchema,
       },
     ],
@@ -474,7 +474,7 @@ export const hozoUiSchemaCatalog = {
       {
         name: 'RadioGroup',
         description:
-          'One choice out of several, written back to the bound value. Supports `description`, `error`, and client-side `checks`. Choosing sends nothing: a Button does. When one tap is the whole answer, use Buttons instead.',
+          'One choice out of several, written back to the bound value. Supports `description`, `error`, and client-side `@checks`. Choosing sends nothing: a Button does. When one tap is the whole answer, use Buttons instead.',
         schema: RadioGroupSchema,
       },
     ],
@@ -501,7 +501,7 @@ export const hozoUiSchemaCatalog = {
       {
         name: 'NumberInput',
         description:
-          'Labelled numeric spinbutton with +/- step buttons, keyboard stepping, and clamping to `min`/`max`/`step`. Writes a number or `null` back to the bound value and supports inline `checks`.',
+          'Labelled numeric spinbutton with +/- step buttons, keyboard stepping, and clamping to `min`/`max`/`step`. Writes a number or `null` back to the bound value and supports inline `@checks`.',
         schema: NumberInputSchema,
       },
     ],

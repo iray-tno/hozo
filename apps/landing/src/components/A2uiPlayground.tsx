@@ -384,7 +384,7 @@ const PRESETS: readonly Preset[] = [
               label: 'Owner email',
               description: 'Notified if the rollout pauses.',
               value: { '@path': '/form/email' },
-              checks: [
+              '@checks': [
                 {
                   condition: { '@call': 'email', args: { value: { '@path': '/form/email' } } },
                   message: 'Enter a valid email address.',
@@ -407,7 +407,7 @@ const PRESETS: readonly Preset[] = [
                 { label: 'US East', value: 'us-east' },
                 { label: 'Tokyo', value: 'ap-northeast' },
               ],
-              checks: [
+              '@checks': [
                 {
                   condition: { '@call': 'required', args: { value: { '@path': '/form/region' } } },
                   message: 'Pick a target cluster.',
@@ -495,7 +495,7 @@ const PRESETS: readonly Preset[] = [
               label: 'Change summary',
               minRows: 2,
               value: { '@path': '/window/summary' },
-              checks: [
+              '@checks': [
                 {
                   condition: {
                     '@call': 'length',
@@ -518,7 +518,7 @@ const PRESETS: readonly Preset[] = [
                 { label: 'Tokyo (ap-northeast)', value: 'ap-northeast' },
                 { label: 'Singapore (ap-southeast)', value: 'ap-southeast' },
               ],
-              checks: [
+              '@checks': [
                 {
                   condition: {
                     '@call': 'required',
