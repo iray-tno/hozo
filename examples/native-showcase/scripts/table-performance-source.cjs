@@ -11,7 +11,6 @@ function instrumentTableSource(source) {
     assert.equal(output.split(before).length, 2, `Table instrumentation anchor changed: ${before}`)
     output = output.replace(before, after)
   }
-  replace('  useMemo,', '  useMemo,\n  useLayoutEffect,')
   replace(
     '  const info: ColumnInfo',
     '  useLayoutEffect(() => {\n    if (!measuring) tablePerformanceProbe.resolved()\n  }, [measuring])\n\n  const info: ColumnInfo',
