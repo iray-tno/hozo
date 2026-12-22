@@ -21,6 +21,7 @@ import { hozoClasses } from '@hozo/engine/project'
  * cannot move at all.
  */
 
+import { useHozoNativeControls } from '@hozo/behaviors'
 import { useDrag1D } from '@hozo/behaviors/native'
 import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { useRef, useState } from 'react'
@@ -113,6 +114,7 @@ export function HozoSlider({
     throw new Error('Prepared Slider styles must consume fillClassName')
   if (hozoRailStyle && railClassName !== undefined)
     throw new Error('Prepared Slider styles must consume railClassName')
+  const nativeControls = useHozoNativeControls()
   // View's non-touch focus events belong to the adjustable thumb, not the
   // track that receives the pan. A non-touch focus ring needs no pointer
   // subscriptions, Pressable host or change to drag hit testing.
@@ -179,6 +181,32 @@ export function HozoSlider({
     const next = snap(current + direction * step, range)
     change(next)
     onValueCommit?.(next)
+  }
+
+  if (nativeControls?.slider) {
+    const nativeSlider = nativeControls.slider({
+      value: current,
+      min,
+      max,
+      step,
+      orientation,
+      disabled: Boolean(disabled),
+      accessibilityLabel,
+      valueText,
+      onValueChange: (next) => {
+        if (disabled) return
+        change(snap(next, range))
+      },
+      onValueCommit: onValueCommit
+        ? (next) => {
+            if (disabled) return
+            onValueCommit(snap(next, range))
+          }
+        : undefined,
+      className,
+      style,
+    })
+    if (nativeSlider !== null && nativeSlider !== undefined) return nativeSlider
   }
 
   return (
