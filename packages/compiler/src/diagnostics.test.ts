@@ -3,6 +3,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 import {
+  diagnosticUrl,
   formatDiagnostic,
   hiddenWarningsSummary,
   isInstalledPackage,
@@ -25,11 +26,11 @@ const error = {
   column: 3,
 }
 
-test('warnings go to the caller, one line each', () => {
+test('warnings go to the caller, and the first of a code says where it is explained', () => {
   const seen: string[] = []
   reportDiagnostics([warning, warning], 'Page.tsx', (message) => seen.push(message))
   assert.deepEqual(seen, [
-    formatDiagnostic(warning, 'Page.tsx'),
+    `${formatDiagnostic(warning, 'Page.tsx')}\n  ${diagnosticUrl(warning.code)}`,
     formatDiagnostic(warning, 'Page.tsx'),
   ])
 })
@@ -44,6 +45,7 @@ test('an error stops the build, whichever integration is asking', () => {
     (thrown: Error) => {
       assert.match(thrown.message, /Page\.tsx cannot be compiled/)
       assert.match(thrown.message, /WEB_ONLY_PROPERTY_ON_NATIVE/)
+      assert.ok(thrown.message.endsWith(`\n  ${diagnosticUrl(error.code)}`), thrown.message)
       // Only the errors are listed; the warning is not an error.
       assert.ok(!thrown.message.includes('DYNAMIC_CLASS_NAME_NOT_RESOLVED'))
       return true
@@ -149,7 +151,8 @@ test('a class prop handed on is for the audits, not the build', () => {
   )
   // The reduced-motion hint is info too, and still printed: it says what
   // to write (decision 007).
-  assert.deepEqual(seen, [formatDiagnostic(hint, 'src/Card.tsx')])
+  assert.equal(seen.length, 1)
+  assert.ok(seen[0]?.startsWith(formatDiagnostic(hint, 'src/Card.tsx')), seen[0])
   // Nor is it counted among an installed package's hidden warnings.
   assert.equal(
     reportDiagnostics([handedOn], 'node_modules/@hozo/ui/src/card.tsx', () => {}),
