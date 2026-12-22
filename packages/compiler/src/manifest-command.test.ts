@@ -269,7 +269,7 @@ export const Name = () => <${tag} label="Name">{${body}}</${tag}>
 })
 
 // #2852: `<Acme.Field>` through a namespace import, and `<Form.Field>` for
-// a compound component's static, which the package declares by its path.
+// a compound component's static, read from the source.
 test('control names reach a member tag, through a namespace or a static', (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'hozo-manifest-command-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -296,7 +296,7 @@ Form.Field = Field
       }),
     )
   const args = [pkg, '--sources', 'src/**/*.tsx', '--compiled-by-consumer']
-  describe({ 'Form.Field': { web: ['id'] } })
+  describe(undefined)
   const written = capture()
   assert.equal(runManifestCli(args, dir, written.io), 0, written.out.error.join('\n'))
   const manifest = JSON.parse(readFileSync(path.join(pkg, 'hozo.manifest.json'), 'utf8'))
