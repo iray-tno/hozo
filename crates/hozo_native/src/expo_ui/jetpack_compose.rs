@@ -174,14 +174,15 @@ pub(super) fn lower_node(
         HostKind::View | HostKind::Pressable | HostKind::Link | HostKind::ScrollView
     ) {
         emit_compose_layout_props(tag, &base, node.span, state, &mut attrs);
-    } else if base.gap_px.is_some() || base.justify_content.is_some() || base.align_items.is_some()
+    } else if (base.gap_px.is_some()
+        || base.justify_content.is_some()
+        || base.align_items.is_some())
+        && host != HostKind::Button
     {
-        if host != HostKind::Button {
-            state.push_unsupported(
-                node.span,
-                format!("Layout arrangement/alignment props belong on Column/Row/FlowRow in `@expo/ui/jetpack-compose`, not `<{tag}>`."),
-            );
-        }
+        state.push_unsupported(
+            node.span,
+            format!("Layout arrangement/alignment props belong on Column/Row/FlowRow in `@expo/ui/jetpack-compose`, not `<{tag}>`."),
+        );
     }
 
     // Emit Compose `<Text>` top-level props + `style={{ ... }}`

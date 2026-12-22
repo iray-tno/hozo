@@ -215,8 +215,7 @@ pub(super) fn lower_node(
         all_base_mods.extend(extra_mods);
     } else if !extra_mods.is_empty() {
         // Keep events/disabled/a11y after guarded visual overrides.
-        let mut combined = all_base_mods;
-        let mut parts: Vec<String> = combined.drain(..).collect();
+        let mut parts = all_base_mods;
         for (guard, mods) in &guarded_mods {
             if !mods.is_empty() {
                 parts.push(format!("...({guard} ? [{}] : [])", mods.join(", ")));

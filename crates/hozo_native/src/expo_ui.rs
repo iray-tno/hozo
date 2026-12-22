@@ -668,10 +668,8 @@ pub(super) fn parse_shadow_layers(
                 inset = true;
             } else if let Some(px) = parse_css_px_token(tok) {
                 nums.push(px);
-            } else if let Some(rgba) = parse_css_color_rgba(tok) {
-                color = Some(rgba);
             } else {
-                return None;
+                color = Some(parse_css_color_rgba(tok)?);
             }
         }
         let (offset_x, offset_y, blur, spread) = match nums.as_slice() {
