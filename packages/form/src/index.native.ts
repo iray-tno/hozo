@@ -113,6 +113,15 @@ export {
   shouldSubmit,
 } from './form-rules.ts'
 export {
+  HozoInputGroup as InputGroup,
+  HozoInputGroup,
+  type HozoInputGroupProps as InputGroupProps,
+  type HozoInputGroupProps,
+  type HozoInputGroupState as InputGroupState,
+  type HozoInputGroupState,
+} from './input-group.native.tsx'
+export { type InputGroupFieldOptions, useInputGroupField } from './input-group-context.ts'
+export {
   HozoNativeSelect as NativeSelect,
   HozoNativeSelect,
   type HozoNativeSelectOption as NativeSelectOption,

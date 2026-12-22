@@ -166,6 +166,18 @@ export {
   type HozoInputProps,
 } from './input.tsx'
 export {
+  HozoInputGroup,
+  HozoInputGroup as InputGroup,
+  HozoInputGroupEnd,
+  HozoInputGroupEnd as InputGroupEnd,
+  type HozoInputGroupEndProps,
+  type HozoInputGroupEndProps as InputGroupEndProps,
+  type HozoInputGroupProps,
+  type HozoInputGroupProps as InputGroupProps,
+  HozoInputGroupStart,
+  HozoInputGroupStart as InputGroupStart,
+} from './input-group.tsx'
+export {
   HozoListbox as Listbox,
   HozoListbox,
   type HozoListboxOption as ListboxOption,
