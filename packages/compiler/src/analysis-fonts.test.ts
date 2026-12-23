@@ -187,7 +187,8 @@ test('font finding coordinates are honest after module rewriting and absent from
   })
   const findings = result.findings.filter(({ code }) => code.startsWith('FONT_'))
   assert.equal(findings.length, 2)
-  assert.equal(findings.find(({ backend }) => backend === 'web')!.location.status, 'unmapped')
+  assert.deepEqual(findings[0]!.location, findings[1]!.location)
+  assert.deepEqual(findings[0]!.subject, findings[1]!.subject)
   assert.equal(findings.find(({ backend }) => backend === 'native')!.location.status, 'authored')
   const unknown = analyzeModule(source.replaceAll("'Inter'", "'Other'"), {
     compiler: createCompiler(),

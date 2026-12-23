@@ -98,8 +98,9 @@ JSON schema version 3 retains every finding (message, backend, pipeline stage an
 per-file outcomes, stage timings, tool versions, the actual loaded binding and its SHA-256,
 checkout dirty status and an authored-source fingerprint. Summary samples remain capped at 12;
 JSON findings are not capped. `--details` expands all findings in Markdown. Positions use UTF-16
-code units, already converted by NAPI. Positions belonging to rewritten input without an
-authored source map are explicitly `unmapped`, not plausible-looking line numbers. Finding
+code units, already converted by NAPI. After an import or Canvas rewrite, a diagnostic gets an
+authored line, column and snippet only if its entire span survives in one unchanged or verified
+copied range. Generated text and spans crossing edits remain `unmapped`. Finding
 fingerprints are content hints, not unique identities or baseline matching guarantees.
 
 Web assessment uses the shared module lowering pipeline, including Canvas and import diagnostics.

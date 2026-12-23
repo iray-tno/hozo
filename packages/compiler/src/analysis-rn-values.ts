@@ -1,7 +1,7 @@
 import type { ReactNativeImportAnalysis } from './analysis-rn.ts'
 import { type ReactNativeMemberContract, reviewReactNativeMember } from './analysis-rn-contracts.ts'
 import type { ReactNativeUsage } from './index.ts'
-import { type SourceEdit, type SourceEvidence, SourceProvenance } from './source-provenance.ts'
+import type { SourceEvidence, SourceProvenance } from './source-provenance.ts'
 
 export interface ReactNativeValueOutcome {
   bindingIndex: number
@@ -34,10 +34,9 @@ export interface ReactNativeValueAnalysis {
  * Unsupported synthesized expressions stay unknown, not inferred from text.
  */
 export function reactNativeValueJournal(
-  source: string,
+  provenance: SourceProvenance,
   usage: (ReactNativeUsage & { status: 'completed' | 'failed' }) | undefined,
 ) {
-  const provenance = new SourceProvenance(source)
   const analysis: ReactNativeValueAnalysis = {
     status: usage?.status === 'completed' ? 'completed' : 'failed',
     scope: 'non-jsx-source-runs',
@@ -67,9 +66,6 @@ export function reactNativeValueJournal(
   }
   return {
     analysis,
-    edits(input: string, edits: readonly SourceEdit[]) {
-      provenance.apply(input, edits)
-    },
     finish(output: string | undefined, imports: ReactNativeImportAnalysis, succeeded: boolean) {
       if (output !== undefined && analysis.status !== 'failed') {
         if (provenance.matches(output)) {
