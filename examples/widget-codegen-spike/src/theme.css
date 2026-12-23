@@ -1,0 +1,20 @@
+/* Paired light/dark semantic tokens using Hozo's `--dark` twin convention
+ * (same shape as `@hozo/ui/theme.css`). Used to verify `hozo widget --css`
+ * lowers semantic tokens into SwiftUI `@Environment(\.colorScheme)` and
+ * Android Jetpack Glance `DayNightColorProvider(day = ..., night = ...)`
+ * without writing `dark:` classes on every widget element. */
+
+@theme {
+  --color-hozo-surface: #ffffff;
+  --color-hozo-surface--dark: #0f172a;
+  --color-hozo-surface-raised: #f1f5f9;
+  --color-hozo-surface-raised--dark: #1e293b;
+  --color-hozo-text: #0f172a;
+  --color-hozo-text--dark: #f8fafc;
+  --color-hozo-text-muted: #475569;
+  --color-hozo-text-muted--dark: #cbd5e1;
+  --color-hozo-accent: #4f46e5;
+  --color-hozo-accent--dark: #818cf8;
+  --color-hozo-on-accent: #ffffff;
+  --color-hozo-on-accent--dark: #020617;
+}

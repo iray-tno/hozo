@@ -86,6 +86,7 @@ local.properties
 *.apk
 .cxx/
 examples/native-demo/dashboard-generated/
+examples/widget-codegen-spike/glance-compile-check/generated/
 
 # iOS. Same rule as Android above: the project under examples/native-demo is
 # checked in, and everything Xcode and CocoaPods write into it is not. The
