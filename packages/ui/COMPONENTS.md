@@ -60,9 +60,9 @@ Switch: accessibilityLabel?: string; children?: ReactNode; disabled?: boolean; c
 Table: children?: ReactNode
 TableBody: children?: ReactNode
 TableCaption: children?: ReactNode
-TableCell: align?: "end" | "start"; children?: ReactNode
+TableCell: align?: "center" | "end" | "start"; children?: ReactNode
 TableFooter: children?: ReactNode
-TableHead: align?: "end" | "start"; children?: ReactNode
+TableHead: align?: "center" | "end" | "start"; children?: ReactNode
 TableHeader: children?: ReactNode
 TableRow: onPress?: (event: MouseEvent<HTMLTableRowElement, MouseEvent>) => void; children?: ReactNode
 Tabs: tabs: readonly Tab[]; accessibilityLabel?: string; orientation?: "both" | "horizontal" | "vertical"; defaultIndex?: number; index?: number; onIndexChange?: (index: number) => void

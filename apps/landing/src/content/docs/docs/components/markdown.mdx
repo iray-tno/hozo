@@ -53,6 +53,9 @@ whatever the text says, and the text cannot bring styles of its own.
   [`CodeBlock`](../code-block/) with its copy button. On React Native the
   button appears once the app supplies a clipboard with
   `CodeClipboardProvider`.
+- **Tables** draw as a [`Table`](../table/), with each column aligned as the
+  text asks. One that is too wide scrolls sideways in its own box. While a
+  table streams in, its rows appear as they arrive.
 - **A line break inside a paragraph** is a space, as Markdown says, on React
   Native as on the Web. A hard break (two spaces or a `\` at the end of a
   line) breaks the line on both, through [`LineBreak`](../../reference/typography-and-fonts/#line-breaks-linebreak-and-whitespace-pre-wrap).
@@ -64,10 +67,10 @@ whatever the text says, and the text cannot bring styles of its own.
 ## What it leaves out
 
 - **Raw HTML is dropped, never drawn.** The text may come from a model, and
-  HTML is the one part of Markdown that can do more than format.
+  HTML is the one part of Markdown that can do more than format. `<br>` is the
+  one exception: it breaks a line, which a table's cell has no other way to do.
 - **Images** show their alternative text.
 - **Links** show only their text unless you pass `onLinkPress`.
-- **Tables** show their source as text for now.
 
 ## Links
 

@@ -1,12 +1,14 @@
-import { hozoRowPress } from '@hozo/engine'
+import { hozoRowPress, hozoScrollable } from '@hozo/engine'
 import { type HozoDataProps, hozoDataProps } from '@hozo/primitives'
+import { hozoViewDomProps } from '@hozo/primitives/generated/view-dom-props'
 import type { CSSProperties, MouseEvent, ReactNode, Ref } from 'react'
 
 /**
  * A data table on the Web: the table elements themselves, which already lay
  * out their columns from every cell and give a reader row and column
  * navigation. These are what a file the compiler did not read renders;
- * compiled, the same names lower to the elements directly.
+ * compiled, the same names lower to the elements directly, except a `Table`
+ * that is or may be `scrollable`: that one is this `HozoTable`.
  *
  * The `Hozo…` names are the ones compiled Native output imports. They exist
  * here too so a module that names them type-checks on both platforms.
@@ -20,24 +22,28 @@ interface PartProps {
 }
 
 export interface HozoTableProps extends PartProps {
-  /** Native only: scroll sideways when the table does not fit. */
+  /**
+   * Scroll sideways, in a box of its own, when the table does not fit. Without
+   * it a wide table runs past its container. A keyboard reaches the box while
+   * there is something to scroll.
+   */
   scrollable?: boolean
   accessibilityLabel?: string
 }
 
-export function HozoTable({
-  children,
-  className,
-  style,
-  testID,
-  accessibilityLabel,
-}: HozoTableProps) {
+export function HozoTable({ scrollable, children, ...props }: HozoTableProps) {
+  // The translation a compiled `<table>`'s spread goes through, so what else
+  // a wrapper hands on reaches the element the same way.
+  const table = <table {...hozoViewDomProps(props)}>{children}</table>
+  if (!scrollable) return table
   return (
-    <table className={className} style={style} data-testid={testID} aria-label={accessibilityLabel}>
-      {children}
-    </table>
+    <div style={SCROLLER} {...hozoScrollable()}>
+      {table}
+    </div>
   )
 }
+
+const SCROLLER: CSSProperties = { maxWidth: '100%', minWidth: 0, overflowX: 'auto' }
 
 export type HozoTableCaptionProps = PartProps
 

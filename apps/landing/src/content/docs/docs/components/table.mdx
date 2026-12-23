@@ -29,8 +29,11 @@ takes a `className`, which is added after its look.
 
 - **`TableCaption`:** names the table, the way a heading names a section.
   Give every table one.
-- **`align`** on `TableHead` and `TableCell`: `start` (the default) or `end`.
-  Use `end` for a column of amounts. The header and its cells take the same
+- **`scrollable`** on `Table`: scroll sideways, in a box of its own, when the
+  table is wider than its container. A keyboard can reach that box while there
+  is something to scroll.
+- **`align`** on `TableHead` and `TableCell`: `start` (the default), `center`
+  or `end`. Use `end` for a column of amounts. The header and its cells take the same
   word, so the column lines up.
 - **`scope`** on `TableHead`: `col` for a column header, `row` for the first
   cell of a row that names it.
