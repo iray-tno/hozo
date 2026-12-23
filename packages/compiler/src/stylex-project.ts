@@ -7,8 +7,8 @@
 // did not. Keeping this beside rather than inside the Rust candidate snapshot
 // avoids making either cache answer the other's question.
 
-import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import {
@@ -334,9 +334,22 @@ export class StylexModuleCache {
   persist(): void {
     if (!this.#dirty || !this.#file) return
     mkdirSync(path.dirname(this.#file), { recursive: true })
-    const temporary = `${this.#file}.tmp`
-    writeFileSync(temporary, `${JSON.stringify(this.#snapshot, null, 2)}\n`)
-    renameSync(temporary, this.#file)
+    // Turbopack runs the loader in several processes over one cache. With one
+    // temporary name between them, the first rename took the file away and the
+    // second failed the build.
+    const temporary = `${this.#file}.${randomUUID()}.tmp`
+    try {
+      writeFileSync(temporary, `${JSON.stringify(this.#snapshot, null, 2)}\n`)
+      renameSync(temporary, this.#file)
+    } catch (error) {
+      rmSync(temporary, { force: true })
+      // Windows refuses to replace a file another process is replacing or
+      // reading. That process's snapshot stands, and what this one would have
+      // added costs a rescan, not the build.
+      const { code } = error as NodeJS.ErrnoException
+      if (process.platform === 'win32' && (code === 'EPERM' || code === 'EACCES')) return
+      throw error
+    }
     this.#dirty = false
   }
 }

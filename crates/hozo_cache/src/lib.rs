@@ -314,6 +314,30 @@ mod tests {
     }
 
     #[test]
+    fn builds_that_save_at_the_same_time_do_not_fail_one_another() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("candidates.json");
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    let mut cache = CandidateCache::open(Box::new(JsonFileStore::new(&path)));
+                    for modified in 0..200 {
+                        cache.record("a.tsx", modified, vec![format!("p-{modified}")], true);
+                        cache.persist().unwrap();
+                    }
+                });
+            }
+        });
+        let left: Vec<_> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(left, ["candidates.json"]);
+        let saved = CandidateCache::open(Box::new(JsonFileStore::new(&path)));
+        assert_eq!(saved.union().len(), 1);
+    }
+
+    #[test]
     fn a_snapshot_survives_a_round_trip_through_json() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("candidates.json");
