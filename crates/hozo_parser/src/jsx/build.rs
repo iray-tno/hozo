@@ -14,7 +14,7 @@ use super::label_props;
 use super::navigation_props;
 use super::props::{capture_flag, capture_prop_expr, passthrough_prop};
 use super::responder;
-use super::role::accessibility_role_from_value;
+use super::role::{accessibility_role_from_value, every_choice_names_a_role};
 use super::scope::Scope;
 use super::scroll_props;
 use super::spread;
@@ -301,6 +301,8 @@ pub(super) fn build_node(
                 .push(passthrough_prop(attr, scope, diagnostics, consumed)),
         }
     }
+
+    props.role_always_named = !props.takes_unseen_props() && every_choice_names_a_role(el);
 
     let children = build_children(el, scope, diagnostics, consumed);
 

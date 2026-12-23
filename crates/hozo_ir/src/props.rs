@@ -101,6 +101,11 @@ pub struct PropSet {
     /// Explicit override; `None` means derive the role from `Primitive`
     /// (e.g. `Button` -> `AccessibilityRole::Button`).
     pub accessibility_role: Option<AccessibilityRole>,
+    /// The role is chosen at run time, and every choice names a role both
+    /// platforms have. Evidence for the missing-role diagnostic only: there
+    /// is no one role to reason about, so `accessibility_role` stays `None`
+    /// and the expression is emitted as written.
+    pub role_always_named: bool,
     /// A `TextInput`'s accessible name, from `aria-label`/
     /// `accessibilityLabel`. Modelled rather than passed through because
     /// its *absence* is the diagnosis (proposal §10.2): a field with no
