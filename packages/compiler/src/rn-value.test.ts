@@ -126,7 +126,7 @@ test('unrecorded edits invalidate positive provenance; generated copies never ga
   const source = `import { Platform } from 'react-native'; const os = Platform.OS`
   const result = analyze(source, 'app.ts')
   const usage = { ...analyzeReactNativeUsage(source, 'app.ts'), status: 'completed' as const }
-  const journal = reactNativeValueJournal(source, usage)
+  const journal = reactNativeValueJournal(new SourceProvenance(source), usage)
   assert.equal(
     journal.finish(`${source}\n// unrecorded`, result.targets.web!.reactNativeImports!, true)
       .status,

@@ -913,6 +913,44 @@ export function Sheet() {
   assert.equal(report.diagnostics.byCode.CLASS_NOT_DRAWN_ON_NATIVE, 1)
 })
 
+test('dry-fit locates a missing expansion button role after a runtime import rewrite', async (t) => {
+  const jsx = '<Pressable onPress={expand} accessibilityLabel="Expand"><Icon /></Pressable>'
+  const prefix = 'export const App = () => visible && '
+  const source = `import { Platform, Pressable } from 'react-native'
+export const os = Platform.OS
+${prefix}${jsx}`
+  const control = source.replace('<Pressable ', '<Pressable accessibilityRole="button" ')
+  const audit = async (text) => {
+    const root = fixture(t, { 'src/App.tsx': text })
+    const report = await measureRealApp({ root })
+    assert.equal(report.lowering.parseOrCompileFailures, 0)
+    assert.ok(report.files[0].targets.web.semanticComponents > 0)
+    assert.ok(report.files[0].targets.native.semanticComponents > 0)
+    const buttons = report.findings.filter((f) => f.code === 'A11Y_INTERACTIVE_WITHOUT_ROLE')
+    return { report, buttons }
+  }
+  const clean = await audit(control)
+  assert.equal(clean.buttons.length, 0)
+  const { report, buttons } = await audit(source)
+  assert.deepEqual(
+    buttons.map((f) => f.backend),
+    ['web', 'native'],
+  )
+  for (const finding of buttons) {
+    assert.deepEqual(finding.location, {
+      status: 'authored',
+      line: 3,
+      column: prefix.length + 1,
+      spanStart: source.indexOf(jsx),
+      spanEnd: source.length,
+    })
+    assert.equal(finding.subject.snippet, jsx)
+  }
+  const details = renderRealAppMarkdown(report, { details: true })
+  assert.ok(details.includes(`src/App.tsx:3:${prefix.length + 1}`))
+  assert.ok(details.includes(escapeMarkdown(jsx)))
+})
+
 test('provenance records actual binding, stable authored fingerprint and unresolved project facts', async (t) => {
   const root = fixture(t, { 'src/App.tsx': simpleSource })
   const report = await measureRealApp({ root })

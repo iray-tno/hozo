@@ -56,7 +56,7 @@ test('authored spans are already UTF-16 offsets, including Unicode and CRLF', ()
   assert.ok(!result.stages.some((item) => item.backend === 'native'))
 })
 
-test('rewritten-input positions are never passed off as authored locations', () => {
+test('Canvas findings use the input before their own edits and after import rewriting', () => {
   const source = `import { Platform } from 'react-native'
 import { Canvas } from '@hozo/canvas'
 export const Example = () => <Canvas.Rect className="hover:fill-red-500" />`
@@ -65,12 +65,57 @@ export const Example = () => <Canvas.Rect className="hover:fill-red-500" />`
   const native = result.findings.find(
     (item) => item.backend === 'native' && item.stage === 'canvas',
   )!
-  assert.equal(web.location.status, 'unmapped')
-  assert.equal(web.subject, undefined)
   assert.equal(native.location.status, 'authored')
+  assert.deepEqual(web.location, native.location)
+  assert.deepEqual(web.subject, native.subject)
+  assert.match(web.subject?.snippet ?? '', /hover:fill-red-500/)
   const missing = result.findings.find((item) => item.code === 'RN_COMPAT_NOT_INSTALLED')
   // Resolution depends on the checkout, but if missing it is module-wide.
   if (missing) assert.deepEqual(missing.location, { status: 'file' })
+})
+
+test('identical JSX after import and Canvas edits maps to distinct authored UTF-16 spans', () => {
+  const jsx = '<View role="generic" accessibilityLabel="共有" />'
+  const source = [
+    "import { Platform, View } from 'react-native'",
+    "import { Canvas } from '@hozo/canvas'",
+    'export const drawing = <Canvas.Rect className="fill-blue-500" />',
+    `export const App = () => <>{/* 😀 */}${jsx}${jsx}</>`,
+  ].join('\r\n')
+  const result = analyzeModule(source, options)
+  for (const backend of ['web', 'native']) {
+    const names = result.findings.filter(
+      (f) => f.backend === backend && f.code === 'ARIA_NAME_PROHIBITED',
+    )
+    assert.equal(names.length, 2)
+    for (const [index, start] of [source.indexOf(jsx), source.lastIndexOf(jsx)].entries()) {
+      assert.deepEqual(names[index]!.location, {
+        status: 'authored',
+        spanStart: start,
+        spanEnd: start + jsx.length,
+        line: 4,
+        column: start - source.lastIndexOf('\n', start),
+      })
+      assert.equal(names[index]!.subject?.snippet, jsx)
+    }
+  }
+})
+
+test('a diagnostic spanning a generated Canvas replacement stays unmapped on both targets', () => {
+  const source = `import { View } from '@hozo/core'
+import { Canvas } from '@hozo/canvas'
+export const App = () => <View role="generic" accessibilityLabel="Chart"><Canvas.Rect className="fill-blue-500" /></View>`
+  const names = analyzeModule(source, options).findings.filter(
+    (f) => f.code === 'ARIA_NAME_PROHIBITED',
+  )
+  assert.deepEqual(
+    names.map((f) => f.backend),
+    ['web', 'native'],
+  )
+  for (const finding of names) {
+    assert.equal(finding.location.status, 'unmapped')
+    assert.equal(finding.subject, undefined)
+  }
 })
 
 test('partial Canvas findings survive a later semantic failure and other targets run', () => {
