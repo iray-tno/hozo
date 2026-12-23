@@ -282,6 +282,19 @@ const pages = {
       'checkbox: parent not mixed again',
     )
   },
+  async 'checkbox-group'(page) {
+    const group = page.getByRole('group', { name: 'Delivery days' })
+    const all = group.getByRole('checkbox', { name: 'Every day' })
+    const closed = group.getByRole('checkbox', { name: 'Sunday (closed)' })
+    assert.equal(await all.getAttribute('aria-checked'), 'mixed', 'checkbox-group: not mixed')
+    await all.click()
+    assert.equal(await all.getAttribute('aria-checked'), 'true', 'checkbox-group: not all')
+    assert.equal(await closed.getAttribute('aria-checked'), 'false', 'checkbox-group: disabled')
+    await all.click()
+    await group.getByRole('alert').filter({ hasText: 'at least one day' }).waitFor()
+    await group.getByRole('checkbox', { name: 'Tuesday' }).click()
+    assert.equal(await all.getAttribute('aria-checked'), 'mixed', 'checkbox-group: not mixed again')
+  },
   async switch(page) {
     const emails = page.getByRole('switch', { name: 'Email notifications' })
     await emails.click()

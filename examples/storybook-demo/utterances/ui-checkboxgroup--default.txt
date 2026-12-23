@@ -1,0 +1,16 @@
+group, Delivery days, We deliver in the morning.
+Delivery days
+We deliver in the morning.
+checkbox, Every day, partially checked
+checkbox, Monday, checked
+checkbox, Tuesday, not checked
+checkbox, Sunday, not checked, disabled
+end of group, Delivery days, We deliver in the morning.
+group, Contact by, Choose at least one.
+Contact by
+alert
+Choose at least one.
+end of alert
+checkbox, Email, not checked, invalid
+checkbox, Phone, not checked, invalid
+end of group, Contact by, Choose at least one.

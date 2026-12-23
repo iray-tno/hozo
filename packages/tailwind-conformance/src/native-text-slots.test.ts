@@ -69,6 +69,7 @@ const PATTERN_FILES: Record<string, string> = {
   RadioGroup: 'radio',
   Tabs: 'tabs',
   Checkbox: 'toggle',
+  CheckboxGroup: 'checkbox-group',
   Tooltip: 'tooltip',
   Avatar: 'avatar',
   Combobox: 'combobox',
@@ -115,6 +116,11 @@ const CASES: Record<string, () => unknown> = {
   'patterns/popover:trigger': () => react.createElement(patterns.Popover, { trigger: LABEL }),
   'patterns/popover:children': () =>
     react.createElement(patterns.Popover, { trigger: 'Open', defaultOpen: true }, LABEL),
+  'patterns/checkbox-group:label': () =>
+    react.createElement(patterns.CheckboxGroup, {
+      label: 'Group',
+      options: [{ value: 'a', label: LABEL }],
+    }),
   'patterns/radio:label': () =>
     react.createElement(patterns.RadioGroup, {
       options: [{ value: 'a', label: LABEL }],

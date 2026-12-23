@@ -48,6 +48,10 @@
       ]
     },
     {
+      "name": "CheckboxGroup",
+      "owners": []
+    },
+    {
       "name": "Chip",
       "owners": [],
       "primitive": "Chip"
@@ -145,6 +149,10 @@
       "owners": [
         "Checkbox.root"
       ]
+    },
+    {
+      "name": "HozoCheckboxGroup",
+      "owners": []
     },
     {
       "name": "HozoChip",
