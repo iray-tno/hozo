@@ -1,0 +1,14 @@
+Language
+combobox, Language, has popup listbox, not expanded
+日本語
+end of combobox, Language, has popup listbox, not expanded
+Second language
+combobox, Second language, Choose a language., has popup listbox, not expanded, invalid
+Choose a language
+end of combobox, Second language, Choose a language., has popup listbox, not expanded, invalid
+alert
+Choose a language.
+end of alert
+combobox, Locked language, has popup listbox, not expanded, disabled
+Français
+end of combobox, Locked language, has popup listbox, not expanded, disabled

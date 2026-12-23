@@ -463,6 +463,14 @@ export const SegmentedControl: Story = {
     />
   ),
 }
+export const Select: Story = {
+  render: () => (
+    <Preview
+      page="select"
+      load={() => require('../../../apps/landing/src/examples/ui/SelectDemo.tsx').SelectDemo}
+    />
+  ),
+}
 export const Separator: Story = {
   render: () => (
     <Preview

@@ -218,6 +218,10 @@
       ]
     },
     {
+      "name": "HozoSelect",
+      "owners": []
+    },
+    {
       "name": "HozoSlider",
       "owners": [
         "Slider.fill",
@@ -312,6 +316,10 @@
         "ResizablePane.pane",
         "ResizablePane.root"
       ]
+    },
+    {
+      "name": "Select",
+      "owners": []
     },
     {
       "name": "Slider",

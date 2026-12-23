@@ -55,6 +55,7 @@ RadioGroup: options: readonly RadioOption<T>[]; accessibilityLabel?: string; val
 ResizablePane: side: "bottom" | "end" | "start" | "top"; label: string; children: ReactNode; min: number; max: number; size?: number; defaultSize?: number; onSizeChange?: (size: number) => void; onSizeCommit?: (size: number) => void; onSizeCancel?: () => void; step?: number; bigStep?: number; largeStep?: number; collapsible?: boolean; collapsedSize?: number; collapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; valueText?: (size: number) => string
 SearchInput: value?: string; defaultValue?: string; onValueChange?: (value: string) => void; onSearch?: (value: string) => void; children?: ReactNode; placeholder?: string; disabled?: boolean
 SegmentedControl: options: readonly RadioOption<T>[]; accessibilityLabel?: string; value?: T; defaultValue?: T; onValueChange?: (value: T) => void
+Select: options: readonly (SelectOption | SelectGroup)[]; accessibilityLabel?: string; accessibilityLabelledBy?: string; value?: string; defaultValue?: string; onValueChange?: (value: string) => void; placeholder?: string; defaultOpen?: boolean; aria-invalid?: boolean; disabled?: boolean; accessibilityHint?: string; name?: string; id?: string; aria-describedby?: string; aria-required?: boolean; onFocus?: () => void; onBlur?: () => void; nativeID?: string
 Separator: children?: ReactNode
 Skeleton
 Slider: accessibilityLabel?: string; value?: number; min?: number; max?: number; defaultValue?: number; onValueChange?: (value: number) => void; disabled?: boolean; step?: number; orientation?: "horizontal" | "vertical"; bigStep?: number; onValueCommit?: (value: number) => void; onValueCancel?: () => void; valueText?: (value: number) => string
@@ -127,6 +128,8 @@ NativeSelectOption: { value: string; label: string; disabled?: boolean }
 PickedFile: { name: string; size: number; type: string; uri?: string; file?: File }
 PressableState: { pressed: boolean; hovered: boolean; focused: boolean }
 RadioOption: { id?: string; value: T; label: ReactNode; disabled?: boolean }
+SelectGroup: { label: string; options: readonly SelectOption[] }
+SelectOption: { value: string; label: string; description?: string; icon?: ReactNode; disabled?: boolean }
 Step: { label: string; description?: string; status?: "completed" | "current" | "error" | "upcoming"; disabled?: boolean }
 Tab: { label: ReactNode; content: ReactNode; disabled?: boolean }
 ToolbarItem: { render: (props: ToolbarItemProps) => ReactNode; disabled?: boolean }

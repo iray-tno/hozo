@@ -154,6 +154,16 @@ export {
   type HozoRadioOption,
 } from './radio.native.tsx'
 export {
+  HozoSelect,
+  HozoSelect as Select,
+  type HozoSelectGroup,
+  type HozoSelectGroup as SelectGroup,
+  type HozoSelectOption,
+  type HozoSelectOption as SelectOption,
+  type HozoSelectProps,
+  type HozoSelectProps as SelectProps,
+} from './select.native.tsx'
+export {
   clampToDetents,
   cycleDetent,
   fractionAfter,
