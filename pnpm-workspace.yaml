@@ -84,6 +84,13 @@ overrides:
   # on the 5.x line (avoiding 6.x's breaking BigInt return default) and remove
   # once both upstream ranges move past 5.0.1.
   plist: '>=5.2.2 <6'
+  # GHSA-6746-99mh-37fc (high), patched in 1.21.0. Reaches the tree only
+  # through `@hozo/test-reporter` > allure's Jira and TestOps plugins. Remove
+  # once allure's range moves past it.
+  axios@1: '>=1.21.0 <2'
+  # GHSA-mc5p-3gj7-h877 (high), patched in 1.53.1. Reaches the tree through
+  # Storybook's React Native UI, kept on 10.6 above.
+  es-toolkit@1: '>=1.53.1 <2'
 # High and above fail `pnpm audit` here and in CI (#934). These are the
 # findings with no patched release, accepted one by one rather than by a
 # lower threshold. Each says where it reaches the tree and when it goes.
@@ -96,3 +103,12 @@ auditConfig:
     # and micromatch -- which a React Native app installs whatever Hozo does.
     # Remove when a patch ships or that toolchain moves off micromatch.
     - GHSA-vfj7-8cjw-p6xm
+    # domutils 3, quadratic time in `removeSubsets` and in `getFeed` on
+    # hostile documents. Patched only in 4.1.0, which is ESM with a new major
+    # of each dependency; css-select 5 and 6 are built for 3. Neither function
+    # is called here: css-select reaches the tree through svgo (the landing
+    # site's build) and react-native-svg's CSS support, both of which hand it
+    # their own `removeSubsets`, and it has no use for `getFeed`. Remove when
+    # both are on css-select 7.
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
