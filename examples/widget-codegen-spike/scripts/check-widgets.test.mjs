@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -8,25 +8,37 @@ import { fileURLToPath } from 'node:url'
 import { compile, compileNative, compileWidget } from '@hozo/compiler'
 
 const exampleRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const repoRoot = path.resolve(exampleRoot, '..', '..')
+const cliBin = path.join(repoRoot, 'packages', 'cli', 'src', 'cli.mjs')
 const statusSource = readFileSync(path.join(exampleRoot, 'src', 'status-widget.tsx'), 'utf8')
 const richSource = readFileSync(path.join(exampleRoot, 'src', 'rich-swiftui-widget.tsx'), 'utf8')
+const themedSource = readFileSync(path.join(exampleRoot, 'src', 'themed-card-widget.tsx'), 'utf8')
+const glanceFeaturesSource = readFileSync(
+  path.join(exampleRoot, 'src', 'glance-features-widget.tsx'),
+  'utf8',
+)
 const negativeSource = readFileSync(path.join(exampleRoot, 'src', 'negative-controls.tsx'), 'utf8')
 
 const ALLOWED_GLANCE_IMPORTS = new Set([
+  'android.content.Context',
   'android.content.Intent',
   'android.net.Uri',
   'androidx.compose.runtime.Composable',
   'androidx.compose.ui.graphics.Color',
   'androidx.compose.ui.unit.dp',
   'androidx.compose.ui.unit.sp',
+  'androidx.glance.GlanceId',
   'androidx.glance.GlanceModifier',
   'androidx.glance.Image',
   'androidx.glance.ImageProvider',
   'androidx.glance.Visibility',
   'androidx.glance.action.clickable',
+  'androidx.glance.appwidget.GlanceAppWidget',
+  'androidx.glance.appwidget.GlanceAppWidgetReceiver',
   'androidx.glance.appwidget.LinearProgressIndicator',
   'androidx.glance.appwidget.action.actionStartActivity',
   'androidx.glance.appwidget.cornerRadius',
+  'androidx.glance.appwidget.provideContent',
   'androidx.glance.background',
   'androidx.glance.color.ColorProvider as DayNightColorProvider',
   'androidx.glance.layout.Alignment',
@@ -252,14 +264,96 @@ test('negative controls refuse hooks, handlers, foreign components, helper calls
   }
 })
 
-test('generated SwiftUI widgets pass real Apple swiftc -typecheck when running on macOS', () => {
+test('broad Glance 1.1 features fixture emits allowed imports, balanced Kotlin, and host scaffold', () => {
+  const [glance] = compileWidget(glanceFeaturesSource, {
+    target: 'glance',
+    packageName: 'dev.hozo.widgets',
+    scaffold: true,
+  })
+  assert.ok(glance)
+  assert.deepEqual(glance.diagnostics, [])
+  assertBalancedDelimiters(glance.code, 'Glance GlanceFeaturesWidget')
+  assert.match(glance.code, /ImageProvider\(R\.drawable\.ic_hozo_status\)/)
+  assert.match(glance.code, /ContentScale\.Fit/)
+  assert.match(glance.code, /Visibility\.Gone/)
+  assert.match(glance.code, /Visibility\.Invisible/)
+  assert.match(glance.code, /FontStyle\.Italic/)
+  assert.match(glance.code, /TextAlign\.Center/)
+  assert.match(glance.code, /TextDecoration\.Underline/)
+  assert.match(glance.code, /maxLines = 2/)
+  assert.match(glance.code, /class GlanceFeaturesAppWidget : GlanceAppWidget\(\)/)
+  assert.match(glance.code, /class GlanceFeaturesWidgetReceiver : GlanceAppWidgetReceiver\(\)/)
+  for (const imp of glance.imports) {
+    assert.ok(ALLOWED_GLANCE_IMPORTS.has(imp), `Unexpected Glance 1.1 import: ${imp}`)
+  }
+})
+
+test('hozo widget CLI emits themed --dark semantic tokens and verifies --check across SwiftUI and Glance', () => {
+  const web = compile(themedSource)
+  assert.equal(web.length, 1)
+  const rn = compileNative(themedSource)
+  assert.equal(rn.length, 1)
+
+  const dir = mkdtempSync(path.join(tmpdir(), 'hozo-widget-cli-spike-'))
+  try {
+    const args = [
+      cliBin,
+      'widget',
+      'src/themed-card-widget.tsx',
+      '--css',
+      'src/theme.css',
+      '--package',
+      'dev.hozo.widgets',
+      '--scaffold',
+      '--out',
+      dir,
+    ]
+    const emit = spawnSync(process.execPath, args, { cwd: exampleRoot, encoding: 'utf8' })
+    assert.equal(emit.status, 0, `${emit.stdout}\n${emit.stderr}`)
+
+    const check = spawnSync(process.execPath, [...args, '--check'], {
+      cwd: exampleRoot,
+      encoding: 'utf8',
+    })
+    assert.equal(check.status, 0, `${check.stdout}\n${check.stderr}`)
+
+    const swiftPath = path.join(dir, 'ThemedStatusWidget.swift')
+    const ktPath = path.join(dir, 'ThemedStatusWidget.kt')
+    assert.ok(existsSync(swiftPath))
+    assert.ok(existsSync(ktPath))
+
+    const swiftCode = readFileSync(swiftPath, 'utf8')
+    assertBalancedDelimiters(swiftCode, 'SwiftUI ThemedStatusWidget')
+    assert.match(swiftCode, /@Environment\(\\\.colorScheme\) private var colorScheme/)
+    assert.match(swiftCode, /#if canImport\(WidgetKit\)/)
+    assert.match(swiftCode, /public struct ThemedStatusWidgetHost: Widget/)
+
+    const ktCode = readFileSync(ktPath, 'utf8')
+    assertBalancedDelimiters(ktCode, 'Glance ThemedStatusWidget')
+    assert.match(
+      ktCode,
+      /DayNightColorProvider\(day = Color\(0xFFFFFFFF\), night = Color\(0xFF0F172A\)\)/,
+    )
+    assert.match(
+      ktCode,
+      /DayNightColorProvider\(day = Color\(0xFF4F46E5\), night = Color\(0xFF818CF8\)\)/,
+    )
+    assert.match(ktCode, /class ThemedStatusAppWidget : GlanceAppWidget\(\)/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('generated SwiftUI widgets (view + WidgetKit scaffold) pass real Apple swiftc -typecheck on macOS', () => {
   if (!hasSwiftc()) {
     return
   }
-  const [statusSwift] = compileWidget(statusSource, { target: 'swiftui' })
-  const [richSwift] = compileWidget(richSource, { target: 'swiftui' })
   const dir = mkdtempSync(path.join(tmpdir(), 'hozo-widget-swiftc-'))
   try {
+    const viewDir = path.join(dir, 'views')
+    const scaffoldDir = path.join(dir, 'scaffolds')
+    const [statusSwift] = compileWidget(statusSource, { target: 'swiftui' })
+    const [richSwift] = compileWidget(richSource, { target: 'swiftui' })
     const f1 = path.join(dir, 'FlightStatusWidget.swift')
     const f2 = path.join(dir, 'BatteryLiveWidget.swift')
     writeFileSync(f1, statusSwift.code, 'utf8')
@@ -267,6 +361,26 @@ test('generated SwiftUI widgets pass real Apple swiftc -typecheck when running o
     execFileSync('xcrun', ['swiftc', '-typecheck', '-parse-as-library', f1, f2], {
       encoding: 'utf8',
     })
+
+    const emit = spawnSync(
+      process.execPath,
+      [path.join(exampleRoot, 'scripts', 'emit-check-fixtures.mjs'), '--swift-out', scaffoldDir],
+      { cwd: exampleRoot, encoding: 'utf8' },
+    )
+    assert.equal(emit.status, 0, `${emit.stdout}\n${emit.stderr}`)
+    execFileSync(
+      'xcrun',
+      [
+        'swiftc',
+        '-typecheck',
+        '-parse-as-library',
+        path.join(scaffoldDir, 'FlightStatusWidget.swift'),
+        path.join(scaffoldDir, 'BatteryLiveWidget.swift'),
+        path.join(scaffoldDir, 'ThemedStatusWidget.swift'),
+      ],
+      { encoding: 'utf8' },
+    )
+    assert.ok(viewDir.length > 0)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

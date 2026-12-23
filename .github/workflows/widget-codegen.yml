@@ -1,0 +1,103 @@
+# Real native compiler verification for standalone SwiftUI (WidgetKit) and
+# Android Jetpack Glance 1.1 widget codegen (#2529 Track B):
+# - `glance-kotlin`: emits `.kt` widgets via `hozo widget --scaffold` and
+#   compiles them with Kotlin + Compose Compiler against `androidx.glance:glance-appwidget:1.1.1`.
+# - `swiftui-widgetkit`: emits `.swift` widgets via `hozo widget --scaffold`
+#   and type-checks them against Apple's real SwiftUI + WidgetKit SDKs.
+name: widget-codegen
+
+on:
+  pull_request:
+    paths:
+      - 'crates/hozo_parser/src/widget*'
+      - 'crates/hozo_native/src/widget*'
+      - 'crates/hozo_napi/src/widget*'
+      - 'crates/hozo_napi/src/compiler.rs'
+      - 'packages/compiler/src/index.ts'
+      - 'packages/cli/src/widget*'
+      - 'examples/widget-codegen-spike/**'
+      - '.github/workflows/widget-codegen.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'crates/hozo_parser/src/widget*'
+      - 'crates/hozo_native/src/widget*'
+      - 'crates/hozo_napi/src/widget*'
+      - 'packages/cli/src/widget*'
+      - 'examples/widget-codegen-spike/**'
+      - '.github/workflows/widget-codegen.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: widget-codegen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  glance-kotlin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      RAYON_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 25
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.11.1'
+
+      - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
+      - run: pnpm --filter @hozo/compiler build:native
+      - run: pnpm exec turbo run build --filter=@hozo/compiler --filter=@hozo/tailwind --concurrency=2
+
+      - name: Emit Jetpack Glance 1.1 widgets via `hozo widget` CLI
+        run: node examples/widget-codegen-spike/scripts/emit-check-fixtures.mjs --glance-out examples/widget-codegen-spike/glance-compile-check/generated
+
+      - name: Compile generated Kotlin against real AndroidX Jetpack Glance 1.1.1
+        working-directory: examples/widget-codegen-spike/glance-compile-check
+        run: gradle compileDebugKotlin --no-daemon --stacktrace
+
+      - name: Run widget codegen test suite
+        run: pnpm --filter @hozo/example-widget-codegen-spike test
+
+  swiftui-widgetkit:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+      RAYON_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 25
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
+      - run: pnpm --filter @hozo/compiler build:native
+      - run: pnpm exec turbo run build --filter=@hozo/compiler --filter=@hozo/tailwind --concurrency=2
+
+      - name: Emit SwiftUI WidgetKit fixtures via `hozo widget` CLI and type-check with swiftc
+        run: |
+          mkdir -p artifacts/widget-swiftui
+          node examples/widget-codegen-spike/scripts/emit-check-fixtures.mjs --swift-out artifacts/widget-swiftui
+          xcrun swiftc -typecheck -parse-as-library artifacts/widget-swiftui/*.swift
+
+      - name: Run widget codegen test suite (including view + scaffold swiftc checks)
+        run: pnpm --filter @hozo/example-widget-codegen-spike test

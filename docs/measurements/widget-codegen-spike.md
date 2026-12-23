@@ -144,20 +144,29 @@ every non-declarative construct is verified to emit an explicit `NOT_WIRED_ON_NA
 - Mutable local statements (`let total = ...`) → refused as mutable `let`/`var` statement
 - Untyped widget props (covered in Rust parser unit tests) → refused with required TypeScript type diagnostic
 
-## Not checked & next steps
+## Productionization & native compiler gates (follow-up)
 
-- **Kotlin / Gradle Glance compilation:** Generated `.kt` files were checked locally for balanced
-  delimiters, strict Glance 1.1 import allowlist conformance (`ALLOWED_GLANCE_IMPORTS`), and
-  structural invariants, but not yet compiled through `kotlinc` against AndroidX Glance 1.1 Maven
-  artifacts. Adding a Gradle/Kotlin compile smoke job would be the first prerequisite before
-  promoting `compileWidget` out of `@internal`.
-- **SwiftUI compilation (`swiftc -typecheck`):** Automated `xcrun swiftc -typecheck -parse-as-library`
-  checks live in both `packages/compiler/src/lower.test.ts` and
-  `examples/widget-codegen-spike/scripts/check-widgets.test.mjs` (plus optional bulk sampling in
-  `measure-catalog.mjs`). Local Windows measurement runs report `swiftc checked: 0`; macOS CI
-  (`platform-compat (macos-latest)`) executes the real Apple Swift typechecker against the generated
-  `.swift` widgets.
-- **Physical widget extension host (WidgetKit `TimelineProvider` / `GlanceAppWidget`):** This spike
-  proves pure view + data-struct emission. Promoting Track B into a public CLI command (e.g.
-  `hozo emit-widget`) would add thin opt-in scaffold wrappers (`WidgetConfiguration` /
-  `GlanceAppWidget` receiver) and keep the core view emitter purely declarative.
+- **Project `@theme` paired dark tokens:** `createCompiler(theme).compileWidget(...)` and
+  `hozo widget --css <file>` now read Hozo's `--color-*` / `--color-*--dark` semantic token twins
+  (such as `@hozo/ui/theme.css`) and automatically emit SwiftUI `@Environment(\.colorScheme)`
+  branching and Jetpack Glance `DayNightColorProvider(day = ..., night = ...)` without requiring
+  explicit `dark:*` classes on every element (while still honoring explicit `dark:*` overrides).
+- **Opt-in host scaffolds (`scaffold: true` / `hozo widget --scaffold`):** Emits thin host wrappers
+  alongside the pure view: SwiftUI `WidgetKit` (`#if canImport(WidgetKit)` with `TimelineEntry`,
+  `TimelineProvider`, and `Widget`) and Jetpack Glance 1.1 (`GlanceAppWidget` +
+  `GlanceAppWidgetReceiver`), leaving the default view-only output unchanged.
+- **Public CLI (`hozo widget <file>`):** Supports `--target swiftui|glance|both`, `--out <dir>`,
+  `--check` (CI drift verification), `--package <name>`, `--scaffold`, `--css <file>`,
+  `--format text|json`, and `--fail-on none|warning|error`.
+- **Real native compiler CI (`.github/workflows/widget-codegen.yml`):**
+  - **Android Jetpack Glance 1.1.1 (`glance-kotlin` on `ubuntu-latest`):** Generates
+    `FlightStatusWidget.kt`, `ThemedStatusWidget.kt`, and `GlanceFeaturesWidget.kt` via
+    `hozo widget --scaffold` into `examples/widget-codegen-spike/glance-compile-check/generated/`
+    and runs `gradle compileDebugKotlin` against real `androidx.glance:glance-appwidget:1.1.1` +
+    Kotlin 2.0 Compose Compiler.
+  - **Apple SwiftUI + WidgetKit (`swiftui-widgetkit` on `macos-latest`):** Type-checks both
+    view-only and `--scaffold` WidgetKit `.swift` fixtures (`FlightStatusWidget`,
+    `BatteryLiveWidget`, `ThemedStatusWidget`) with `xcrun swiftc -typecheck -parse-as-library`.
+- **Not yet checked on physical home-screen hosts:** Real iOS home-screen / Dynamic Island sizing
+  and Android launcher `AppWidgetHost` RemoteViews inflation require device/emulator testing
+  inside a host app extension.
