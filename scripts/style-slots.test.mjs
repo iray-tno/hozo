@@ -124,8 +124,8 @@ test('generated form facts separate live state from constants and unavailable ev
 test('the form inventory matches every public Web and Native class prop without inventing compiler slots', () => {
   validateCatalog(formComponents)
   assert.equal(checkPublicProps(formComponents, 'form'), '')
-  assert.equal(Object.keys(formComponents).length, 11)
-  assert.equal(Object.values(formComponents).flat().length, 52)
+  assert.equal(Object.keys(formComponents).length, 12)
+  assert.equal(Object.values(formComponents).flat().length, 53)
   const auditedFormOwners = new Set([
     'form-wrapper',
     'submit-button',
@@ -136,6 +136,7 @@ test('the form inventory matches every public Web and Native class prop without 
     'field-required-mark',
     'field-description',
     'field-error',
+    'input-group-box',
     'textarea-wrapper',
     'textarea-field',
     'textarea-count',

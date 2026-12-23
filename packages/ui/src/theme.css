@@ -171,3 +171,9 @@
    * rather than in case. */
   --shadow-hozo-surface: var(--shadow-sm);
 }
+
+/* `PasswordInput` has a button of its own, and Edge adds a second one. No
+   utility names this pseudo-element, and React Native has nothing like it. */
+[data-password-field]::-ms-reveal {
+  display: none;
+}

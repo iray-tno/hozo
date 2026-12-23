@@ -80,3 +80,25 @@ fn a_scroll_view_carried_verbatim_keeps_its_own_component() {
     assert!(!output.jsx.contains("hozoScrollable"), "{}", output.jsx);
     assert!(!output.runtime_imports.contains(&"hozoScrollable"));
 }
+
+#[test]
+fn a_table_that_may_scroll_is_the_component_that_can() {
+    // `scrollable` is no attribute of a `<table>`, and scrolling takes a box
+    // around it. A wrapper hands the prop on in a spread.
+    let table = |attributes: &str| {
+        lower_source(&format!(
+            r#"
+        import {{ Table, TableBody }} from '@hozo/core'
+        export const A = ({{ className, ...rest }}) => <Table {attributes} className="w-full"><TableBody /></Table>
+        "#
+        ))
+    };
+    for attributes in ["scrollable", "scrollable={wide}", "{...rest}"] {
+        let output = table(attributes);
+        assert!(output.jsx.contains("<HozoTable "), "{}", output.jsx);
+        assert!(output.runtime_imports.contains(&"HozoTable"));
+    }
+    let output = table("");
+    assert!(output.jsx.contains("<table "), "{}", output.jsx);
+    assert!(!output.runtime_imports.contains(&"HozoTable"));
+}

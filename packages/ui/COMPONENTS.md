@@ -37,6 +37,9 @@ Field: children: (control: FieldControl) => ReactNode; label: ReactNode; accessi
 FileDropzone: accessibilityLabel: string; onFilesSelected?: (files: PickedFile[]) => void; onRejected?: (rejections: FileRejection[]) => void; disabled?: boolean; children?: ReactNode; pickFiles?: {}; accept?: readonly string[]; maxSize?: number; minSize?: number; multiple?: boolean; maxFiles?: number
 Form: accessibilityLabel?: string; children?: ReactNode; accessibilityLabelledBy?: string; onSubmit?: () => void; focusInvalidOnSubmit?: boolean
 Input: multiline?: boolean; children?: ReactNode; value?: string; onChangeText?: (text: string) => void; placeholder?: string; disabled?: boolean
+InputGroup: children: ReactNode
+InputGroupEnd: children: ReactNode
+InputGroupStart: children: ReactNode
 Listbox: options: readonly ListboxOption<T>[]; multiple?: boolean; accessibilityLabel?: string; value?: T | readonly T[]; onValueChange?: (value: T) => void | (value: T[]) => void; defaultValue?: T | readonly T[]; orientation?: "both" | "horizontal" | "vertical"
 Markdown (from @hozo/ui/markdown): children: string; onLinkPress?: (href: string) => void
 Menu: items: readonly MenuItem[]; trigger: ReactNode; accessibilityLabel?: string; defaultOpen?: boolean
@@ -44,10 +47,12 @@ NativeSelect: options: readonly NativeSelectOption[]; accessibilityLabel?: strin
 NumberInput: accessibilityLabel: string; value?: number; defaultValue?: number; onValueChange?: (value: number | null) => void; min?: number; max?: number; step?: number; disabled?: boolean
 OtpInput: accessibilityLabel: string; length?: number; value?: string; defaultValue?: string; onChange?: (value: string) => void; onComplete?: (value: string) => void; type?: "number" | "text"; mask?: boolean; autoFocus?: boolean; disabled?: boolean; readOnly?: boolean; showCaret?: boolean
 Pagination: pageCount: number; page?: number; defaultPage?: number; onPageChange?: (page: number) => void; siblingCount?: number; boundaryCount?: number; getPageHref?: (page: number) => string; accessibilityLabel?: string; previousIcon?: ReactNode; nextIcon?: ReactNode
+PasswordInput: children?: ReactNode; value?: string; placeholder?: string; disabled?: boolean; onChangeText?: (text: string) => void
 Popover: trigger: ReactNode; accessibilityLabel?: string; open?: boolean; children?: ReactNode; accessibilityLabelledBy?: string; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; disabled?: boolean; modal?: boolean; placement?: "bottom-end" | "bottom-start" | "bottom" | "left-end" | "left-start" | "left" | "right-end" | "right-start" | "right" | "top-end" | "top-start" | "top"; offset?: number; triggerAccessibilityLabel?: string; triggerAccessibilityHint?: string; triggerTestID?: string
 Progress: value?: number; max?: number; accessibilityLabel?: string
 RadioGroup: options: readonly RadioOption<T>[]; accessibilityLabel?: string; value?: T; onValueChange?: (value: T) => void; defaultValue?: T; orientation?: "both" | "horizontal" | "vertical"
 ResizablePane: side: "bottom" | "end" | "start" | "top"; label: string; children: ReactNode; min: number; max: number; size?: number; defaultSize?: number; onSizeChange?: (size: number) => void; onSizeCommit?: (size: number) => void; onSizeCancel?: () => void; step?: number; bigStep?: number; largeStep?: number; collapsible?: boolean; collapsedSize?: number; collapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; valueText?: (size: number) => string
+SearchInput: value?: string; defaultValue?: string; onValueChange?: (value: string) => void; onSearch?: (value: string) => void; children?: ReactNode; placeholder?: string; disabled?: boolean
 SegmentedControl: options: readonly RadioOption<T>[]; accessibilityLabel?: string; value?: T; onValueChange?: (value: T) => void; defaultValue?: T
 Separator: children?: ReactNode
 Skeleton
@@ -60,9 +65,9 @@ Switch: accessibilityLabel?: string; children?: ReactNode; disabled?: boolean; c
 Table: children?: ReactNode
 TableBody: children?: ReactNode
 TableCaption: children?: ReactNode
-TableCell: align?: "end" | "start"; children?: ReactNode
+TableCell: align?: "center" | "end" | "start"; children?: ReactNode
 TableFooter: children?: ReactNode
-TableHead: align?: "end" | "start"; children?: ReactNode
+TableHead: align?: "center" | "end" | "start"; children?: ReactNode
 TableHeader: children?: ReactNode
 TableRow: onPress?: (event: MouseEvent<HTMLTableRowElement, MouseEvent>) => void; children?: ReactNode
 Tabs: tabs: readonly Tab[]; accessibilityLabel?: string; orientation?: "both" | "horizontal" | "vertical"; defaultIndex?: number; index?: number; onIndexChange?: (index: number) => void

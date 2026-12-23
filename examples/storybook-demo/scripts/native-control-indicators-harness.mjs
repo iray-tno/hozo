@@ -325,6 +325,7 @@ const bundled = await build({
         builder.onLoad({ filter: /.*/, namespace: 'public-behaviors' }, () => ({
           contents: [
             exportsFrom('useHozoMessage, useHozoI18n', 'packages/behaviors/src/i18n.ts'),
+            exportsFrom('useHozoNativeControls', 'packages/behaviors/src/native-controls.ts'),
             exportsFrom('hozoTextChildren', 'packages/behaviors/src/text-child.native.tsx'),
             exportsFrom('shouldRestoreFocus', 'packages/behaviors/src/focus-scope.native.tsx'),
             exportsFrom('useAnnounce', 'packages/behaviors/src/live-region.native.tsx'),

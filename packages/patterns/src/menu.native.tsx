@@ -1,3 +1,4 @@
+import { useHozoNativeControls } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
@@ -75,6 +76,7 @@ export function HozoMenu({
   hozoTriggerStyle,
   hozoItemStyle,
 }: HozoMenuProps) {
+  const nativeControls = useHozoNativeControls()
   const [open, setOpen] = useState(defaultOpen)
   const insets = useHozoProvidedSafeArea()
 
@@ -120,22 +122,41 @@ export function HozoMenu({
     setOpen(false)
   }
 
+  const renderTrigger = () => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      style={(interaction) => triggerLook(interaction)[0]}
+      onPress={() => setOpen(true)}
+    >
+      {(interaction) =>
+        typeof trigger === 'string' ? (
+          <Text style={triggerLook(interaction)[1]}>{trigger}</Text>
+        ) : (
+          trigger
+        )
+      }
+    </Pressable>
+  )
+
+  if (nativeControls?.menu) {
+    const nativeMenu = nativeControls.menu({
+      trigger,
+      triggerLabel: typeof trigger === 'string' ? trigger : undefined,
+      items,
+      accessibilityLabel,
+      open,
+      onOpenChange: setOpen,
+      renderTrigger,
+      className,
+      style,
+    })
+    if (nativeMenu !== null && nativeMenu !== undefined) return nativeMenu
+  }
+
   return (
     <View style={rootBox}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        style={(interaction) => triggerLook(interaction)[0]}
-        onPress={() => setOpen(true)}
-      >
-        {(interaction) =>
-          typeof trigger === 'string' ? (
-            <Text style={triggerLook(interaction)[1]}>{trigger}</Text>
-          ) : (
-            trigger
-          )
-        }
-      </Pressable>
+      {renderTrigger()}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable
           accessibilityElementsHidden

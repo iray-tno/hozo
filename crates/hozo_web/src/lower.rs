@@ -176,6 +176,9 @@ pub(super) fn lower_capturing(
     if jsx.contains("<HozoView") {
         runtime_imports.push("HozoView");
     }
+    if jsx.contains("<HozoTable") {
+        runtime_imports.push("HozoTable");
+    }
     if jsx.contains("<HozoScrollView") {
         runtime_imports.push("HozoScrollView");
     }

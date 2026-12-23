@@ -50,7 +50,8 @@ Things that look harmless and are not (details in `CONTRIBUTING.md`):
 - **Rebuild the native addon after a Rust change.** Otherwise every JS test is
   measuring the previous build, including the ones that pass.
 - **Generated docs are checked.** If `pnpm docs:check` fails, run the generator
-  it names (`pnpm docs:primitives`, `pnpm docs:layout`, `pnpm docs:readmes`);
+  it names (`pnpm docs:primitives`, `pnpm docs:diagnostics`, `pnpm docs:layout`,
+  `pnpm docs:readmes`);
   do not hand-edit the generated section.
 - **A conformance number that moves, in either direction, needs the snapshot
   committed and a reason in the PR.**

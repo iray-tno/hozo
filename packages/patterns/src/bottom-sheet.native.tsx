@@ -1,4 +1,4 @@
-import { hozoTextChildren, useHozoMessage } from '@hozo/behaviors'
+import { hozoTextChildren, useHozoMessage, useHozoNativeControls } from '@hozo/behaviors'
 import { useDrag1D } from '@hozo/behaviors/native'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
@@ -150,6 +150,7 @@ export function HozoBottomSheet({
   if (hozoHandleBarStyle && handleBarClassName !== undefined)
     throw new Error('Prepared BottomSheet handleBar styles must consume handleBarClassName')
   const interactiveHandleStyle = hozoInteractiveHandleStyle ?? hozoHandleStyle
+  const nativeControls = useHozoNativeControls()
   // A string from the prop, then the project's i18n, then English;
   // `locale` the same way (decision 008).
   const message = useHozoMessage()
@@ -207,6 +208,25 @@ export function HozoBottomSheet({
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     setHeight(event.nativeEvent.layout.height)
   }, [])
+
+  if (nativeControls?.bottomSheet) {
+    const nativeSheet = nativeControls.bottomSheet({
+      open,
+      onClose,
+      accessibilityLabel,
+      detents: stops,
+      defaultDetent: openAt,
+      dismissBelow,
+      handleAccessibilityLabel,
+      testID,
+      children,
+      className,
+      sheetClassName,
+      style,
+      sheetStyle,
+    })
+    if (nativeSheet !== null && nativeSheet !== undefined) return nativeSheet
+  }
 
   const resizable = stops.length > 1
   const bar =

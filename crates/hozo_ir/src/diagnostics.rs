@@ -79,12 +79,10 @@ pub enum DiagnosticCode {
     AriaPropNotAllowed,
     /// An accessible name on an element whose role forbids one.
     ///
-    /// Eleven ARIA roles prohibit `aria-label`, and `generic` -- what a
-    /// bare `<div>` or `<span>` is -- is one of them, as is `paragraph`.
-    /// The name is not merely redundant there; assistive technology may
-    /// ignore it, so the element is announced as if it had none. Which is
-    /// exactly the shape of defect nobody notices: written, rendered, and
-    /// silently absent where it was supposed to be heard.
+    /// Explicit roles such as `generic` and `paragraph` prohibit names
+    /// on both targets. Web also checks the implicit role of the HTML
+    /// element. A React Native View or Text can carry a label without
+    /// declaring a role.
     AriaNameProhibited,
     /// An accessible name on an element whose host never passes it on.
     ///
@@ -101,7 +99,6 @@ pub enum DiagnosticCode {
     /// offer it, because Android cannot produce it. React Native routes
     /// `disabled` to `View.setEnabled(false)`, and an Android view that is
     /// not enabled cannot take input focus however `focusable` is set.
-    /// See `docs/decisions/001-disabled-and-focus.md`.
     FocusableDisabledUnsupported,
     /// A Tailwind class Hozo does not compile.
     ///
@@ -128,9 +125,9 @@ pub enum DiagnosticCode {
     /// A `Dialog` that can't be dismissed (proposal §10.3).
     ///
     /// Escape on Web and the hardware back button on Android both arrive
-    /// as a request to close, and a modal that ignores them is a trap --
-    /// the one failure in §10.3's quality bar that a compiler *can* see,
-    /// since it is a missing prop rather than a runtime behaviour.
+    /// as a request to close, and a modal that ignores them is a trap. A
+    /// compiler can see it, since it is a missing prop rather than a runtime
+    /// behaviour.
     A11yDialogWithoutDismiss,
     /// An element that needs an accessible name and has none (proposal
     /// §10.2): a `TextInput`, a `Dialog`.
@@ -178,8 +175,7 @@ pub enum DiagnosticCode {
     /// selecting on is reachable through a variant that compiles to the
     /// identical selector, and one member of the family is named after
     /// source byte offsets -- so the namespace already contains something
-    /// that cannot be depended on. See
-    /// `Condition::hozo_private_attribute`.
+    /// that cannot be depended on.
     HozoAttributeIsPrivate,
     /// Two props on one element that compile to the same one.
     ///
@@ -191,11 +187,8 @@ pub enum DiagnosticCode {
     PropCollidesWithPlatformName,
     /// A Tailwind variant this platform cannot express, on Web.
     ///
-    /// The mirror of `NotWiredOnNative`, and the first diagnostic to point
-    /// that way: until the React Native accessibility settings were added,
-    /// every variant Hozo compiled could be asked of a browser. Three of
-    /// those four cannot, and one of them never will be -- see
-    /// `Environment::web_gap_message`.
+    /// The mirror of `NotWiredOnNative`: some variants ask about a React
+    /// Native accessibility setting that a browser does not report.
     ///
     /// Also a `Text` prop CSS cannot do: `ellipsizeMode` other than `tail`, or
     /// a `numberOfLines` past the rules Hozo writes for it.
@@ -211,19 +204,15 @@ pub enum DiagnosticCode {
     A11yUnresolvedId,
     /// One interactive element inside another.
     ///
-    /// Not a style question: the DOM does not allow it, and a browser
-    /// meeting one reparents the markup -- so what renders is not what
-    /// was written, and the inner control ends up beside the outer one.
-    /// Before that it is ambiguous to everyone, since a press goes to
-    /// whichever handler is closer and a screen reader announces two
-    /// controls occupying one place.
+    /// Nested controls can produce invalid HTML on Web. On Native,
+    /// VoiceOver or TalkBack may focus the enclosing control and leave
+    /// the inner action out of reach. Check each action independently.
     A11yInteractiveNesting,
     /// A press handler on something no keyboard can press.
     ///
     /// Two shapes that fail differently. `onClick` on a `View` works
     /// with a pointer and is not in the tab order and announces as
-    /// nothing -- proposal §10.2's own example. `onPress` on a `View` is
-    /// quieter and worse: neither platform has that prop on a plain
+    /// nothing. `onPress` on a `View` is quieter and worse: neither platform has that prop on a plain
     /// view, so it reaches the output and does nothing at all.
     A11yPressWithoutKeyboard,
     /// A `tabIndex` greater than zero.
@@ -328,22 +317,6 @@ pub enum DiagnosticCode {
     /// there is nothing to add and nothing to build, only a different
     /// utility to reach for.
     VisitedStyleIgnored,
-    /// A utility React Native could express, that Hozo doesn't lower yet.
-    ///
-    /// Distinct from `WebOnlyPropertyOnNative`, and the distinction is the
-    /// point: those utilities are impossible on this platform (Yoga has no
-    /// grid), whereas these are merely unbuilt. Keeping them apart is what
-    /// stops "not built yet" from hardening into "can't be built" -- and
-    /// the refusal audit (`@hozo/tailwind-conformance`) leans on it, since
-    /// only the Web-only claims are ones React Native's types can contradict.
-    ///
-    /// Covers a variant with nothing to drive it (`hover:`/`focus:`, which
-    /// are real on tablets with a pointer and on the desktop/visionOS
-    /// targets; `disabled:` with no `disabled` prop), a metric that needs a
-    /// font size the element doesn't set (`leading-tight` alone), and a
-    /// utility whose target primitive Hozo doesn't have yet
-    /// (`placeholder-*`, which React Native carries as `TextInput`'s
-    /// `placeholderTextColor`).
     /// A prop React Native has no equivalent for, on an element that
     /// behaves differently without it.
     ///

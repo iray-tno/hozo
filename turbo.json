@@ -241,6 +241,7 @@
         "$TURBO_ROOT$/packages/engine/src/gap-styles.ts",
         "$TURBO_ROOT$/packages/engine/src/spread-styles.ts",
         "$TURBO_ROOT$/packages/behaviors/src/drag-1d*.ts",
+        "$TURBO_ROOT$/packages/behaviors/src/native-controls.ts",
         "$TURBO_ROOT$/packages/behaviors/src/pressable-interaction.ts",
         "$TURBO_ROOT$/examples/native-showcase/src/Audio.stories.tsx",
         "$TURBO_ROOT$/examples/native-showcase/src/Video.stories.tsx",
@@ -309,6 +310,7 @@
         "$TURBO_ROOT$/packages/behaviors/src/pressable-interaction.ts",
         "$TURBO_ROOT$/packages/behaviors/src/drag-1d*.ts",
         "$TURBO_ROOT$/packages/behaviors/src/i18n.ts",
+        "$TURBO_ROOT$/packages/behaviors/src/native-controls.ts",
         "$TURBO_ROOT$/packages/behaviors/src/live-region.native.tsx",
         "$TURBO_ROOT$/packages/behaviors/src/live-region.tsx",
         "$TURBO_ROOT$/packages/behaviors/src/text-child.native.tsx",
@@ -426,6 +428,7 @@
         "$TURBO_ROOT$/packages/patterns/src/text-style.native.ts",
         "$TURBO_ROOT$/packages/semantics/src/**",
         "$TURBO_ROOT$/packages/behaviors/src/i18n.ts",
+        "$TURBO_ROOT$/packages/behaviors/src/native-controls.ts",
         "$TURBO_ROOT$/packages/behaviors/src/text-child.native.tsx",
         "$TURBO_ROOT$/packages/behaviors/src/pressable-interaction.ts",
         "$TURBO_ROOT$/packages/engine/src/**"

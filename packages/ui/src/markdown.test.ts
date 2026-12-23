@@ -78,6 +78,44 @@ test('a fenced code block has a copy button wherever there is a clipboard', () =
   assert.doesNotMatch(render('```sh\nnpm test\n```'), /<button/)
 })
 
+const TABLE = [
+  '| Plan | Seats | Price |',
+  '| :--- | :---: | ---: |',
+  '| Free | 1 | $0 |',
+  '| **Team** | `20` | a \\| b |',
+].join('\n')
+
+test('a table is a table: column headers, rows, and each column aligned as it says', () => {
+  const html = render(TABLE)
+  assert.match(html, /<table[^>]*><thead[^>]*><tr[^>]*><th scope="col"[^>]*>Plan<\/th>/)
+  const cells = [...html.matchAll(/<(t[hd])\b[^>]*class="([^"]*)"[^>]*>(.*?)<\/\1>/g)]
+  assert.deepEqual(
+    cells.map(([, tag, classes]) => [
+      tag,
+      classes?.split(' ').find((name) => /^text-(start|center|end)$/.test(name)),
+    ]),
+    [
+      ...['start', 'center', 'end'].map((align) => ['th', `text-${align}`]),
+      ...['start', 'center', 'end'].map((align) => ['td', `text-${align}`]),
+      ...['start', 'center', 'end'].map((align) => ['td', `text-${align}`]),
+    ],
+  )
+  assert.match(cells[6]?.[3] ?? '', /<strong>Team<\/strong>/)
+  assert.match(cells[7]?.[3] ?? '', /<code/)
+  assert.equal(cells[8]?.[3], 'a | b')
+})
+
+test('a wide table scrolls in a box of its own, so the page does not', () => {
+  assert.match(render(TABLE), /<div style="[^"]*overflow-x:auto[^"]*"><table/)
+})
+
+test('an empty corner is not a header, a short row is filled, and <br> breaks a line', () => {
+  const html = render('| | A |\n| --- | --- |\n| one |\n| x<br>y | z |')
+  assert.match(html, /<tr[^>]*><td[^>]*><\/td><th scope="col"/)
+  assert.equal([...html.matchAll(/<td/g)].length, 5)
+  assert.match(html, /x<br\/>y/)
+})
+
 test('raw HTML never reaches the page, though the text around it does', () => {
   const html = render(
     'Hello <b onclick="x()">there</b>\n\n<script>alert(1)</script>\n\n<div>block</div>',
@@ -157,7 +195,7 @@ test('entities resolve once: a written &amp; is one ampersand, not a literal ent
 
 test('every prefix of a streamed reply renders, as a stream delivers it', () => {
   const reply =
-    '# Release 0.7\n\nThe **charts** now cut _long names_ and `rowOfNames` fits them.\n\n- one\n- two\n\n> note\n\n```ts\nconst x = 1\n```\n\nDone.'
+    '# Release 0.7\n\nThe **charts** now cut _long names_ and `rowOfNames` fits them.\n\n- one\n- two\n\n> note\n\n```ts\nconst x = 1\n```\n\n| Plan | Price |\n| --- | ---: |\n| **Free** | $0 |\n\nDone.'
   for (let end = 0; end <= reply.length; end++) {
     assert.doesNotThrow(() => render(reply.slice(0, end)), `prefix of ${end} characters`)
   }
@@ -171,7 +209,7 @@ test('rendering reports no missing keys', () => {
   const original = console.error
   console.error = (...args: unknown[]) => errors.push(args.map(String).join(' '))
   try {
-    render('# A\n\npara **b** `c`\n\n- x\n- y\n\n> q\n\n---')
+    render(`# A\n\npara **b** \`c\`\n\n- x\n- y\n\n> q\n\n---\n\n${TABLE}`)
   } finally {
     console.error = original
   }

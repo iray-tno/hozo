@@ -21,7 +21,12 @@ import { webRole } from '../web-role.ts'
 type Props = Record<string, unknown>
 type Handler = ((value: unknown) => void) | undefined
 type Field = { value: string; blur(): void }
-type KeyEvent = { key: string; currentTarget: Field }
+type KeyEvent = {
+  key: string
+  keyCode?: number
+  nativeEvent?: { isComposing?: boolean }
+  currentTarget: Field
+}
 
 const INPUT_MODES: Record<string, string> = {
   'number-pad': 'numeric',
@@ -104,6 +109,9 @@ export function hozoTextInputDomProps<T>(props: T, multiline = false): T {
     out.onKeyDown = (event: KeyEvent) => {
       onKeyPress?.(event)
       if (event.key !== 'Enter' || !onSubmitEditing) return
+      // An IME takes this Enter to accept a conversion. Safari sends it after the
+      // composition has ended, with the key code 229 as the only sign.
+      if (event.nativeEvent?.isComposing || event.keyCode === 229) return
       if (!multiline || blurOnSubmit) {
         onSubmitEditing({ nativeEvent: { text: event.currentTarget.value } })
         if (blurOnSubmit) event.currentTarget.blur()

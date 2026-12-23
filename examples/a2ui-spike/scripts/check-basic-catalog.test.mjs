@@ -195,6 +195,39 @@ test('dividers have a length along either axis', async () => {
   })
 })
 
+test('a table in Text is a table on both platforms, with every cell under its column', async () => {
+  const messages = surface({
+    root: ['Text', { text: '| Plan | Price |\n| :-- | --: |\n| Free | $0 |\n| **Team** | $49 |' }],
+  })
+  await onWeb(messages, async (page) => {
+    assert.equal(await page.getByRole('columnheader', { name: 'Price' }).count(), 1)
+    assert.equal(await page.getByRole('cell', { name: 'Team' }).locator('strong').count(), 1)
+    assert.equal((await page.getByRole('row').count()) >= 3, true)
+  })
+  await onNative(messages, ({ root }) => {
+    const cells = root.findAll(
+      (node) => typeof node.type === 'string' && node.props.accessibilityCollectionItem,
+    )
+    assert.deepEqual(
+      cells.map(({ props: { accessibilityCollectionItem: at } }) => [
+        at.rowIndex,
+        at.columnIndex,
+        at.heading,
+      ]),
+      [
+        [0, 0, true],
+        [0, 1, true],
+        [1, 0, false],
+        [1, 1, false],
+        [2, 0, false],
+        [2, 1, false],
+      ],
+    )
+    assert.equal(cells[3].props.accessibilityLabel, 'Price, $0')
+    assert.ok(nativeText(root, 'Team'))
+  })
+})
+
 test('a list is one to a screen reader, and scrolls across when asked to', async () => {
   const messages = surface(
     {
