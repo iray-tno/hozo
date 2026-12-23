@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 import type { HozoDrawerSide } from './drawer-side.ts'
 import { useHozoDrawerSide } from './drawer-side-hook.native.ts'
+import { useKeyboardRoom } from './keyboard-room.native.ts'
 import { Pressable } from './pressable.native.tsx'
 import { insetPadding } from './safe-area-padding.native.ts'
 import { clampToDetents, fractionAfter, restingFraction, travelFor } from './sheet-rules.ts'
@@ -116,6 +117,7 @@ export function HozoDrawer({
   // The panel runs the window's height, under the status bar and the notch
   // at the top and the home indicator at the bottom (#1350).
   const insets = useHozoProvidedSafeArea()
+  const keyboard = useKeyboardRoom(open)
 
   useEffect(() => {
     if (open) setFraction(1)
@@ -184,6 +186,10 @@ export function HozoDrawer({
       ? hozoClasses(panelClassName)
       : undefined
   const [panelBox, panelText] = splitTextStyle([panelClassStyle, hozoAuthoredStyle(panelStyle)])
+  const rootStyle = [
+    hozoDrawerStyle ? hozoDrawerStyle() : className ? hozoClasses(className) : undefined,
+    hozoAuthoredStyle(style),
+  ]
 
   // The Web root is a `fixed inset-0` layer, and React Native drops `fixed`:
   // once the root became a row, a right-hand panel was only as tall as its
@@ -192,10 +198,13 @@ export function HozoDrawer({
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <View
+        onLayout={keyboard.onLayout}
         style={[
           { flex: 1 },
-          hozoDrawerStyle ? hozoDrawerStyle() : className ? hozoClasses(className) : undefined,
-          hozoAuthoredStyle(style),
+          rootStyle,
+          // The panel is as tall as the root's content, so it ends where the
+          // keyboard starts (#2957).
+          insetPadding(rootStyle, { ...insets, bottom: keyboard.room }, ['bottom']),
         ]}
       >
         {/*
@@ -229,7 +238,12 @@ export function HozoDrawer({
           onLayout={onLayout}
           style={[
             panelBox,
-            insetPadding([panelBox, panelStyle], insets, ['top', 'bottom', edge]),
+            // Above the keyboard there is no home indicator to clear.
+            insetPadding([panelBox, panelStyle], insets, [
+              'top',
+              ...(keyboard.room > 0 ? [] : (['bottom'] as const)),
+              edge,
+            ]),
             { transform: [{ translateX: away * travelFor(fraction, width) }] },
           ]}
           {...pan.panHandlers}

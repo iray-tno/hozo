@@ -2,6 +2,7 @@ import { hozoTextChildren, shouldRestoreFocus } from '@hozo/behaviors'
 import { moveAccessibilityFocus } from '@hozo/behaviors/native'
 import { hozoBackdropFilterAdapter } from '@hozo/engine'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
+import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
 import {
   type ComponentRef,
@@ -22,6 +23,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
+import { useKeyboardRoom } from './keyboard-room.native.ts'
 import { PatternScrollContainer } from './scroll-container.native.tsx'
 import { nonControlSlotConstants as nonControlSlotFacts } from './slot-facts.native.ts'
 import { splitTextStyle } from './text-style.native.ts'
@@ -39,6 +41,8 @@ const WINDOW_RESTORE_DELAY_MS = 250
 // One measured dismissal emitted no window-focus signal. Keep a later fallback
 // for that case; a real signal replaces it before it fires.
 const CLOSE_RESTORE_FALLBACK_MS = 500
+
+const SCROLLS_Y = /(?:^|\s)overflow-(?:y-)?(?:auto|scroll)(?:\s|$)/
 
 /**
  * The request this always sent, or `@hozo/native`'s request-and-check when the
@@ -145,6 +149,8 @@ export function Dialog({
   testID,
   children,
 }: DialogProps) {
+  const keyboard = useKeyboardRoom(open)
+  const insets = useHozoProvidedSafeArea()
   // The previous value of `open`, because the restore belongs to the
   // transition and not to the state: an effect that only sees `open === false`
   // also fires on the first render, when nothing was opened and nothing
@@ -212,10 +218,15 @@ export function Dialog({
 
   const rootClassStyle = className ? hozoClasses(className, nonControlSlotFacts) : undefined
   const scrim = scrimClassName !== undefined || scrimStyle !== undefined
+  // The compiler says so for a class list it can read. `@hozo/ui` hands its
+  // own over at runtime, and a panel that is shorter for the keyboard has to
+  // scroll to its buttons.
+  const scrollY = hozoScrollY ?? SCROLLS_Y.test(className ?? '')
   const panel = (
     <PatternScrollContainer
       pointerEvents={scrim ? 'box-none' : undefined}
-      enabled={hozoScrollY}
+      enabled={scrollY}
+      keyboardUp={keyboard.room > 0}
       style={[rootClassStyle, hozoAuthoredStyle(style)] as StyleProp<ViewStyle>}
       // A dialog is a container, not one combined accessibility element.
       // On iOS an accessible parent hides its descendant controls from AX.
@@ -254,10 +265,18 @@ export function Dialog({
     ) : null
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      {hozoScrollY || hozoBackdropStyle || hozoBackdropBlur || dismiss ? (
+      {scrollY || hozoBackdropStyle || hozoBackdropBlur || dismiss ? (
         <View
           accessible={false}
-          style={[{ flex: 1, justifyContent: 'center', alignItems: 'center' }, hozoBackdropStyle]}
+          onLayout={keyboard.onLayout}
+          style={[
+            { flex: 1, justifyContent: 'center', alignItems: 'center' },
+            hozoBackdropStyle,
+            // A tall panel then fills what is left, up to the status bar.
+            keyboard.room > 0
+              ? { paddingTop: insets.top, paddingBottom: keyboard.room }
+              : undefined,
+          ]}
         >
           {/* With nothing behind the panel this holds it alone, as before. */}
           {hozoBackdropBlur || dismiss ? (
@@ -271,7 +290,14 @@ export function Dialog({
           )}
         </View>
       ) : (
-        panel
+        // The panel lays itself out in the whole window, less the keyboard.
+        <View
+          accessible={false}
+          onLayout={keyboard.onLayout}
+          style={{ flex: 1, paddingBottom: keyboard.room }}
+        >
+          {panel}
+        </View>
       )}
     </Modal>
   )

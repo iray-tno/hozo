@@ -8,10 +8,12 @@ import {
   type LayoutChangeEvent,
   Modal,
   type StyleProp,
+  StyleSheet,
   type TextStyle,
   View,
   type ViewStyle,
 } from 'react-native'
+import { useKeyboardRoom } from './keyboard-room.native.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { insetPadding } from './safe-area-padding.native.ts'
 import {
@@ -168,6 +170,7 @@ export function HozoBottomSheet({
   // The sheet stands on the bottom edge, so its last line has to clear the
   // home indicator and the gesture handle (#1346).
   const insets = useHozoProvidedSafeArea()
+  const keyboard = useKeyboardRoom(open)
 
   useEffect(() => {
     if (open) setFraction(openAt)
@@ -258,6 +261,10 @@ export function HozoBottomSheet({
       ? splitTextStyle([sheetClassStyle, authoredSheetStyle])
       : [undefined, undefined]
 
+  const authoredMaxHeight = StyleSheet.flatten(sheetBox as StyleProp<ViewStyle>)?.maxHeight
+  const ownMaxHeight =
+    typeof authoredMaxHeight === 'number' ? authoredMaxHeight : Number.POSITIVE_INFINITY
+
   // The root is the layer over the window: `fixed inset-0` on the Web. React
   // Native has no `fixed` and drops it, which left `inset-0` on a relative
   // box -- a root as tall as its content, the sheet at the top of the screen
@@ -266,6 +273,7 @@ export function HozoBottomSheet({
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
       <View
+        onLayout={keyboard.onLayout}
         style={[
           { flex: 1 },
           rootClassStyle,
@@ -275,7 +283,12 @@ export function HozoBottomSheet({
           // on the screen. Keeping the root's content off the inset holds the
           // sheet clear either way, and the scrim is absolute, so it still
           // covers the strip under the notch.
-          insetPadding([rootClassStyle, style], insets, ['left', 'right']),
+          // The bottom is the keyboard's, which the sheet then stands on (#2957).
+          insetPadding([rootClassStyle, style], { ...insets, bottom: keyboard.room }, [
+            'left',
+            'right',
+            'bottom',
+          ]),
         ]}
       >
         {/*
@@ -313,7 +326,11 @@ export function HozoBottomSheet({
           onLayout={onLayout}
           style={[
             sheetBox,
-            insetPadding([sheetClassStyle, sheetStyle], insets, ['bottom']),
+            // Above the keyboard there is no home indicator to clear, and less
+            // height: a list in the sheet scrolls in what is left.
+            keyboard.room > 0
+              ? { maxHeight: Math.min(ownMaxHeight, keyboard.left - insets.top) }
+              : insetPadding([sheetClassStyle, sheetStyle], insets, ['bottom']),
             { transform: [{ translateY: travelFor(fraction, height) }] },
           ]}
         >

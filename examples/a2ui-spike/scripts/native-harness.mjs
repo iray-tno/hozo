@@ -412,6 +412,11 @@ export async function buildNativeCatalogHarness() {
             inOut: (fn) => fn,
           },
           Platform: { OS: 'android' },
+          Keyboard: {
+            dismiss() {},
+            metrics: () => undefined,
+            addListener: () => ({ remove() {} }),
+          },
           Linking: { openURL: async (url) => opened.push(url) },
           useColorScheme: () => 'light',
           AppState: {
@@ -447,6 +452,9 @@ export async function buildNativeCatalogHarness() {
             return classes
           },
         }
+      }
+      if (name === '@hozo/engine/generated/safe-area') {
+        return { useHozoProvidedSafeArea: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }
       }
       if (name === '@hozo/media') return { Video: 'Video' }
       if (name === '@hozo/media/audio') return { Audio: 'Audio' }
