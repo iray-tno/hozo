@@ -257,6 +257,21 @@ The audit retains all resolver observations, including unresolved imports that d
 file's static lowering requirements. It joins verdict modules/edges to those observations
 before comparison, rather than independently deciding what the compiler required.
 
+### Required ARIA ancestors
+
+Pass `prepareAnalysisProject(...).ariaContextAnalysis` to `analyzeModule` as
+`ariaContextAnalysis` to check direct imports in the selected source snapshot.
+The migration audit does this automatically. A single-file compile can use
+local callers of an unexported component.
+
+For a directly returned JSX root such as a tab, every observed use of its
+binding must be a direct JSX call under a matching literal role on a trusted
+primitive. This includes concise `.map()` callbacks. A missing caller, a
+conflicting use, a spread on the owner or an ambiguous target keeps the
+warning. Dynamic imports and consumers outside the snapshot are outside
+this check. Visible JSX ancestry cannot establish where a wrapper renders
+its children or what a platform exposes to assistive technology.
+
 ### Authored React Native usage
 
 `analyzeReactNativeUsage(source, sourceFile?)` is an opt-in Rust symbol-analysis API;

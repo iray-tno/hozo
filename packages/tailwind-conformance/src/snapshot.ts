@@ -75,6 +75,8 @@ const WORSE_WHEN_UP = new Set([
   // the first thing anyone does with a noisy one is turn it off, and the
   // real findings leave with it.
   'falsePositives',
+  'misses',
+  'missingOutput',
   // A declared diagnostic that no source makes fire, and one with no case
   // to try. Both mean the same thing from outside: a check whose absence
   // would look exactly like clean code.
@@ -128,6 +130,7 @@ const WORSE_WHEN_DOWN = new Set([
   // which is a decision that belongs in a diff.
   'declared',
   'fires',
+  'hits',
 ])
 
 type Section = Record<string, number | string>

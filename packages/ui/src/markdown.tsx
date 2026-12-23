@@ -12,7 +12,8 @@
  * marked because it imported a Button.
  *
  * Raw HTML is dropped, never rendered: the text may come from a model, and
- * HTML is the one thing in Markdown that can do more than format. Images
+ * HTML is the one thing in Markdown that can do more than format. `<br>` is
+ * the exception, as the only way to break a line inside a table's cell. Images
  * show their alternative text. A link is a link only when the caller says
  * what following one means (`onLinkPress`) and its address is one a person
  * expects a link to open; otherwise it is its text.
@@ -32,12 +33,14 @@ import {
   Paragraph,
   Separator,
   Strong,
+  Text,
   View,
 } from '@hozo/core'
 import { Lexer, type Token, type Tokens } from 'marked'
 import type { ReactNode } from 'react'
 
 import { CodeBlock } from './code-block.tsx'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table.tsx'
 
 export interface HozoMarkdownProps {
   /** The Markdown source. Text cut off partway, as a stream leaves it, renders as far as it goes. */
@@ -219,11 +222,97 @@ function Inline({
       case 'image':
         return decodeEntities(token.text)
       case 'html':
-        return null
+        return LINE_BREAK.test(token.raw) ? <LineBreak key={key} /> : null
       default:
         return 'text' in token && typeof token.text === 'string' ? decodeEntities(token.text) : null
     }
   })
+}
+
+const LINE_BREAK = /^<br\s*\/?>$/i
+
+/** What the tokens say once drawn, without their marks. */
+function wordsOf(tokens: readonly Token[] | undefined): string {
+  return (tokens ?? [])
+    .map((token) => {
+      if (token.type === 'br') return ' '
+      if (token.type === 'html') return LINE_BREAK.test(token.raw) ? ' ' : ''
+      if (token.type === 'escape') return token.text
+      if ('tokens' in token && token.tokens) return wordsOf(token.tokens)
+      return 'text' in token && typeof token.text === 'string'
+        ? softBreaks(decodeEntities(token.text))
+        : ''
+    })
+    .join('')
+}
+// How the React Native table names a cell with bold text or code in it with
+// its column. It reads elements, and cannot see into one of these.
+;(Inline as { hozoWords?: (props: { tokens: readonly Token[] | undefined }) => string }).hozoWords =
+  ({ tokens }) => wordsOf(tokens)
+
+/** Whether `Inline` draws a link that can be pressed. */
+const hasLink = (tokens: readonly Token[] | undefined): boolean =>
+  (tokens ?? []).some(
+    (token) =>
+      (token.type === 'link' && linkTarget(token.href) !== undefined) ||
+      ('tokens' in token && hasLink(token.tokens)),
+  )
+
+/** A cell's words when words are all it holds, or `undefined`. */
+function plainText(tokens: readonly Token[]): string | undefined {
+  let text = ''
+  for (const token of tokens) {
+    if (token.type === 'escape') text += token.text
+    else if (token.type === 'text' && !('tokens' in token && token.tokens))
+      text += softBreaks(decodeEntities(token.text))
+    else return undefined
+  }
+  return text
+}
+
+/**
+ * Words alone go to a cell as a string. Marks and links go in a `Text`, and
+ * the cell's key then says when to measure it again, since the same words may
+ * have become bold. The React Native table takes a cell given a press handler
+ * for one with something to press, and leaves it in pieces for a reader, so
+ * only a cell with a link in it gets the handler.
+ */
+function MarkdownTable({ table, onLinkPress }: { table: Tokens.Table; onLinkPress: OnLinkPress }) {
+  const cells = (row: readonly Tokens.TableCell[]) =>
+    row.map((cell, column) => {
+      const words = plainText(cell.tokens)
+      const align = cell.align === 'right' ? 'end' : cell.align === 'center' ? 'center' : 'start'
+      // A corner left empty heads nothing, so it is not a header cell.
+      const Part = cell.header && cell.text !== '' ? TableHead : TableCell
+      return (
+        <Part key={words === undefined ? `${column}:${cell.text}` : column} align={align}>
+          {words ?? (
+            <Text>
+              <Inline
+                tokens={cell.tokens}
+                onLinkPress={hasLink(cell.tokens) ? onLinkPress : undefined}
+              />
+            </Text>
+          )}
+        </Part>
+      )
+    })
+  return (
+    <Table scrollable>
+      <TableHeader>
+        <TableRow>{cells(table.header)}</TableRow>
+      </TableHeader>
+      <TableBody>
+        {atOffsets(
+          // A row has no source of its own to be keyed by, and rows only append.
+          table.rows.map((row) => ({ raw: ' ', row })),
+          ({ row }, key) => (
+            <TableRow key={key}>{cells(row)}</TableRow>
+          ),
+        )}
+      </TableBody>
+    </Table>
+  )
 }
 
 function Items({ list, onLinkPress }: { list: Tokens.List; onLinkPress: OnLinkPress }) {
@@ -315,6 +404,8 @@ function Blocks({
             <Items list={token as Tokens.List} onLinkPress={onLinkPress} />
           </List>
         )
+      case 'table':
+        return <MarkdownTable key={key} table={token as Tokens.Table} onLinkPress={onLinkPress} />
       case 'hr':
         return <Separator key={key} className={rule} />
       // Nothing to draw: blank lines, link definitions, and HTML, which is
@@ -323,8 +414,8 @@ function Blocks({
       case 'def':
       case 'html':
         return null
-      // Anything else -- a table, for now -- shows its source, which is
-      // still readable, rather than vanishing.
+      // Anything else shows its source, which is still readable, rather than
+      // vanishing.
       default:
         return <Paragraph key={key}>{decodeEntities(token.raw.trim())}</Paragraph>
     }

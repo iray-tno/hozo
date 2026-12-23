@@ -139,10 +139,18 @@ for (const name of PACKAGE_NAMES) {
   const native = globSync(path.join(dir, 'src', '**', '*.native.{ts,tsx}')).filter(
     (file) => !file.includes('.test.'),
   )
+  // An internal import can carry the condition instead, as `@hozo/a2ui`'s
+  // `#open-url` does: then the file it names is the one Metro reaches.
+  const imported = new Set(
+    Object.values(json.imports ?? {})
+      .flatMap((entry) => exportTargets(entry?.['react-native']))
+      .map((target) => path.join(dir, target)),
+  )
+  const unreached = native.filter((file) => !imported.has(file))
   if (native.length > 0) {
     const condition = json.exports?.['.']?.['react-native']
-    if (!condition) {
-      fail(name, `has ${native.length} .native source(s) and no "react-native" export condition`)
+    if (unreached.length > 0 && !condition) {
+      fail(name, `has ${unreached.length} .native source(s) and no "react-native" export condition`)
     }
     if (!json.peerDependencies?.['react-native']) {
       fail(name, 'has .native sources and does not declare react-native as a peer')
@@ -303,8 +311,10 @@ const treeShakingProbes = [
   // 907 bytes until Dialog kept itself shown through its exit (#1715): that
   // brought in `usePresence` (2,313), the same hook Popover already ships, so
   // an app with both pays for it once. The backdrop press makes it 2,714,
-  // and a scrim that is an element (#2786) 2,997.
-  { owner: 'patterns', name: 'Dialog', maxRaw: 3_000 },
+  // and a scrim that is an element (#2786) 2,997. 3,069 with the role and
+  // description AlertDialog gives the element (#2929): 72 bytes, the prop's
+  // name and two attributes.
+  { owner: 'patterns', name: 'Dialog', maxRaw: 3_100 },
   { owner: 'patterns', name: 'Tree', maxRaw: 5_000 },
   { owner: 'typography', name: 'Heading', maxRaw: 1_500 },
   // 1,500 exactly until the containers heard focus enter and leave them

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { performance } from 'node:perf_hooks'
+import type { AriaContextAnalyzer } from './analysis-aria.ts'
 import {
   contextVerdict,
   type StylexContextAnalyzer,
@@ -109,6 +110,7 @@ export interface AnalyzeModuleOptions {
   stylexRegistries?: Partial<Record<'web' | 'ios' | 'android', StylexModuleSource[]>>
   /** Compiler-owned prepared resolver/reference evidence; no audit-side graph reconstruction. */
   stylexContextAnalysis?: StylexContextAnalyzer
+  ariaContextAnalysis?: AriaContextAnalyzer
   nativePlatform?: 'ios' | 'android'
   fontAvailability?: FontAvailability
   unloweredReactNativeJsx?: LowerModuleOptions['unloweredReactNativeJsx']
@@ -161,6 +163,19 @@ export function analyzeModule(source: string, options: AnalyzeModuleOptions): Mo
       ])
       if (seen.has(key)) continue
       seen.add(key)
+      if (
+        diagnostic.code === 'ARIA_INCOMPLETE_PATTERN' &&
+        backend !== 'source' &&
+        input &&
+        options.ariaContextAnalysis?.(
+          file,
+          source,
+          input,
+          backend === 'web' ? 'web' : nativePlatform,
+          diagnostic,
+        )
+      )
+        continue
       const finding: AnalysisFinding = {
         backend,
         stage,

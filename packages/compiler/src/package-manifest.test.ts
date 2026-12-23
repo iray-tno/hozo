@@ -224,3 +224,22 @@ export function Button({ className, ...rest }) { return <Host {...rest} classNam
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('a package may publish 256 exports, and one more is refused in words', () => {
+  const own = options()
+  const named = (count: number) => ({
+    ...own,
+    exports: [
+      ...own.exports,
+      ...Array.from({ length: count - own.exports.length }, (_, index) => ({
+        name: `Part${index}`,
+        owners: [],
+      })),
+    ],
+  })
+  const manifest = buildPackageManifest(text, named(256))
+  assert.equal(parseOwnerPackageShadow(serializeManifest(manifest)).exports.length, 256)
+  assert.throws(() => buildPackageManifest(text, named(257)), /257 exports, at most 256/)
+  const over = { ...manifest, exports: [...manifest.exports, { name: 'Extra', owners: [] }] }
+  assert.throws(() => parseOwnerPackageShadow(JSON.stringify(over)), /list budget/)
+})

@@ -1,28 +1,27 @@
-import { Heading, Paragraph } from '@hozo/core'
-import { Button, Dialog, Stack } from '@hozo/ui'
+import { Heading } from '@hozo/core'
+import { Button, Dialog, Field, Input, Stack } from '@hozo/ui'
 import { useState } from 'react'
 
 export function DialogDemo() {
   const [open, setOpen] = useState(false)
+  const [name, setName] = useState('Lighthouse')
   return (
     <>
-      <Button tone="danger" onPress={() => setOpen(true)}>
-        Delete project
-      </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} accessibilityLabel="Delete the project">
+      <Button onPress={() => setOpen(true)}>Rename project</Button>
+      <Dialog open={open} onClose={() => setOpen(false)} accessibilityLabel="Rename the project">
         <Stack gap="normal">
           <Heading level={3} className="text-lg font-bold text-hozo-text">
-            Delete the project?
+            Rename the project
           </Heading>
-          <Paragraph className="text-sm text-hozo-text-body">
-            Every build and report goes with it. This cannot be undone.
-          </Paragraph>
+          <Field label="Name">
+            {(control) => <Input {...control} value={name} onChangeText={setName} />}
+          </Field>
           <Stack direction="row" gap="tight">
-            <Button tone="danger" onPress={() => setOpen(false)}>
-              Delete
+            <Button tone="accent" onPress={() => setOpen(false)}>
+              Save
             </Button>
             <Button tone="quiet" onPress={() => setOpen(false)}>
-              Keep it
+              Cancel
             </Button>
           </Stack>
         </Stack>

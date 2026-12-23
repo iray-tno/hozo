@@ -23,6 +23,17 @@ pub(crate) fn on_press_attrs(
     } = element;
     let source = cx.source;
     if let Some(on_press) = node.props.on_press {
+        if node.primitive == Primitive::Text && tag == "span" && !synthesized_control {
+            cx.diagnostics.push(hozo_ir::Diagnostic {
+                code: hozo_ir::DiagnosticCode::A11yPressWithoutKeyboard,
+                severity: hozo_ir::Severity::Warning,
+                message:
+                    "`Text` with `onPress` renders a clickable span on Web. A span has no \
+                          built-in keyboard activation. Use `Pressable` or provide a keyboard path."
+                        .to_string(),
+                span: node.span,
+            });
+        }
         let name = if is_hozo_component {
             "onPress"
         } else {

@@ -189,14 +189,78 @@ const pages = {
     await field.fill('a@b.co')
     assert.notEqual(await field.getAttribute('aria-invalid'), 'true', 'input: still invalid')
   },
+  async 'password-input'(page) {
+    const field = page.getByLabel('New password', { exact: true })
+    await field.fill('short')
+    await page.getByRole('alert').filter({ hasText: 'at least 12' }).waitFor()
+    await page.getByRole('button', { name: 'Show password' }).click()
+    const type = () => field.evaluate((node) => node.type)
+    assert.equal(await type(), 'text', 'password-input: not shown')
+    assert.ok(
+      await field.evaluate((node) => node === document.activeElement),
+      'password-input: the button took the focus',
+    )
+    await page.getByRole('button', { name: 'Hide password' }).click()
+    assert.equal(await type(), 'password', 'password-input: not hidden')
+  },
+  async 'search-input'(page) {
+    const field = page.getByRole('searchbox', { name: 'Search projects' })
+    const height = () => field.evaluate((node) => node.parentElement.offsetHeight)
+    const empty = await height()
+    await field.fill('hozo')
+    await page.getByRole('button', { name: 'Clear Search projects' }).waitFor()
+    assert.equal(await height(), empty, 'search-input: the box grew when Clear appeared')
+    await field.press('Enter')
+    await page.getByText('Searched for "hozo".').waitFor()
+    await page.getByRole('button', { name: 'Clear Search projects' }).click()
+    assert.equal(await field.inputValue(), '', 'search-input: not cleared')
+  },
+  async 'input-group'(page) {
+    const field = page.getByRole('textbox', { name: 'Site address' })
+    await page.getByText('https://', { exact: true }).click()
+    assert.ok(
+      await field.evaluate((node) => node === document.activeElement),
+      'input-group: a press on the text did not focus the field',
+    )
+    // The group's ring, and none on the field inside it.
+    const rings = await field.evaluate((node) =>
+      [node.parentElement, node].map((box) => getComputedStyle(box).outlineStyle),
+    )
+    assert.deepEqual(rings, ['solid', 'none'], 'input-group: not one ring, around the group')
+    await field.fill('a b')
+    await page.getByRole('alert').filter({ hasText: 'no spaces' }).waitFor()
+    await page.getByRole('button', { name: 'Clear', exact: true }).click()
+    assert.equal(await field.inputValue(), '', 'input-group: the button did not run')
+  },
   async card(page) {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await page.getByRole('button', { name: 'Saved', exact: true }).waitFor()
   },
-  async dialog(page) {
+  async 'alert-dialog'(page) {
     const opener = page.getByRole('button', { name: 'Delete project', exact: true })
     await opener.click()
-    const dialog = page.getByRole('dialog', { name: 'Delete the project' })
+    const dialog = page.getByRole('alertdialog', { name: 'Delete this project?' })
+    await dialog.waitFor()
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Keep project')
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    assert.equal(
+      await opener.evaluate((element) => element === document.activeElement),
+      true,
+      'alert-dialog: focus did not return to the button that opened it',
+    )
+    await opener.click()
+    await page.mouse.click(5, 5)
+    const confirm = dialog.getByRole('button', { name: 'Delete' })
+    await confirm.click()
+    assert.equal(await confirm.isDisabled(), true, 'alert-dialog: can be confirmed twice')
+    await page.getByText('The project was deleted.').waitFor()
+    await dialog.waitFor({ state: 'hidden' })
+  },
+  async dialog(page) {
+    const opener = page.getByRole('button', { name: 'Rename project', exact: true })
+    await opener.click()
+    const dialog = page.getByRole('dialog', { name: 'Rename the project' })
     await dialog.waitFor()
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
@@ -217,6 +281,19 @@ const pages = {
       'mixed',
       'checkbox: parent not mixed again',
     )
+  },
+  async 'checkbox-group'(page) {
+    const group = page.getByRole('group', { name: 'Delivery days' })
+    const all = group.getByRole('checkbox', { name: 'Every day' })
+    const closed = group.getByRole('checkbox', { name: 'Sunday (closed)' })
+    assert.equal(await all.getAttribute('aria-checked'), 'mixed', 'checkbox-group: not mixed')
+    await all.click()
+    assert.equal(await all.getAttribute('aria-checked'), 'true', 'checkbox-group: not all')
+    assert.equal(await closed.getAttribute('aria-checked'), 'false', 'checkbox-group: disabled')
+    await all.click()
+    await group.getByRole('alert').filter({ hasText: 'at least one day' }).waitFor()
+    await group.getByRole('checkbox', { name: 'Tuesday' }).click()
+    assert.equal(await all.getAttribute('aria-checked'), 'mixed', 'checkbox-group: not mixed again')
   },
   async switch(page) {
     const emails = page.getByRole('switch', { name: 'Email notifications' })

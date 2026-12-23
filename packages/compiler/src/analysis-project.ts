@@ -1,5 +1,6 @@
 import { performance } from 'node:perf_hooks'
 import type { ProjectFact } from './analysis.ts'
+import { createAriaContextAnalyzer } from './analysis-aria.ts'
 import { readAnalysisFonts } from './analysis-fonts.ts'
 import { prepareAnalysisStylex } from './analysis-stylex.ts'
 import type { FontAvailability } from './font-diagnostics.ts'
@@ -117,6 +118,11 @@ export async function prepareAnalysisProject(
   }
   return {
     stylex,
+    ariaContextAnalysis: createAriaContextAnalyzer(
+      options.authoredSources,
+      primitiveSources,
+      stylex.resolvers,
+    ),
     // Fonts are checked by analyzeModule against its actual selected Native
     // platform. The general createCompiler font hook checks both platforms.
     compiler: createCompiler(compilerInputs.theme, primitiveSources),

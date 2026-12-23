@@ -18,6 +18,14 @@ export {
   type HozoAccordionProps,
 } from './accordion.tsx'
 export {
+  AlertDialog,
+  type AlertDialogProps,
+  type AlertDialogTone,
+  HozoAlertDialog,
+  type HozoAlertDialogProps,
+  type HozoAlertDialogTone,
+} from './alert-dialog.tsx'
+export {
   Avatar,
   type AvatarProps,
   HozoAvatar,
@@ -62,6 +70,14 @@ export {
   HozoCarousel,
   type HozoCarouselProps,
 } from './carousel.tsx'
+export {
+  HozoCheckboxGroup,
+  HozoCheckboxGroup as CheckboxGroup,
+  type HozoCheckboxGroupProps,
+  type HozoCheckboxGroupProps as CheckboxGroupProps,
+  type HozoCheckboxOption,
+  type HozoCheckboxOption as CheckboxOption,
+} from './checkbox-group.tsx'
 export { Chip, type ChipProps, HozoChip, type HozoChipProps } from './chip.tsx'
 export { CodeBlock, type CodeBlockHandle, type CodeBlockProps } from './code-block.tsx'
 export {
@@ -158,6 +174,18 @@ export {
   type HozoInputProps,
 } from './input.tsx'
 export {
+  HozoInputGroup,
+  HozoInputGroup as InputGroup,
+  HozoInputGroupEnd,
+  HozoInputGroupEnd as InputGroupEnd,
+  type HozoInputGroupEndProps,
+  type HozoInputGroupEndProps as InputGroupEndProps,
+  type HozoInputGroupProps,
+  type HozoInputGroupProps as InputGroupProps,
+  HozoInputGroupStart,
+  HozoInputGroupStart as InputGroupStart,
+} from './input-group.tsx'
+export {
   HozoListbox as Listbox,
   HozoListbox,
   type HozoListboxOption as ListboxOption,
@@ -199,6 +227,12 @@ export {
   type PaginationProps,
 } from './pagination.tsx'
 export {
+  HozoPasswordInput,
+  HozoPasswordInput as PasswordInput,
+  type HozoPasswordInputProps,
+  type HozoPasswordInputProps as PasswordInputProps,
+} from './password-input.tsx'
+export {
   HozoPopover as Popover,
   HozoPopover,
   type HozoPopoverProps as PopoverProps,
@@ -224,6 +258,12 @@ export {
   type HozoRadioOption as RadioOption,
   type HozoRadioOption,
 } from './radio.tsx'
+export {
+  HozoSearchInput,
+  HozoSearchInput as SearchInput,
+  type HozoSearchInputProps,
+  type HozoSearchInputProps as SearchInputProps,
+} from './search-input.tsx'
 export {
   HozoSegmentedControl as SegmentedControl,
   HozoSegmentedControl,

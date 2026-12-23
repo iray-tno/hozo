@@ -523,6 +523,10 @@ jobs:
           # screen of the log rather than spread through the test output.
           grep -h "HOZO_CHOSEN" ios-uitest.log | sort -u || echo "::warning::the pickers were not opened and used: no HOZO_CHOSEN lines"
 
+      # Before the comparison below, which reads no positions.
+      - name: Check the screen keeps clear of the status bar and home indicator
+        run: node examples/native-demo/scripts/check-safe-area.mjs ios-acceptance-tree.json
+
       # The same comparison as the Android job runs, through the other
       # adapter. See that step for why it is here rather than only offline.
       - name: Check the tree against what the compiler emitted

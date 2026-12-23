@@ -56,10 +56,18 @@ export const SITE = 'https://iray-tno.github.io/hozo/'
  */
 const PACKAGES = {
   a2ui: {
-    // Only the /charts presenters need the renderer. Prompt builders and
-    // the base UI catalog must work without installing it.
-    peerOverrides: { '@hozo/charts': 'workspace:^' },
-    peerMetadataOverrides: { '@hozo/charts': { optional: true } },
+    // Only the /charts, /basic and /basic/media presenters need these. Prompt
+    // builders and the base UI catalog must work without installing them.
+    peerOverrides: {
+      '@hozo/charts': 'workspace:^',
+      '@hozo/media': 'workspace:^',
+      '@hozo/svg': 'workspace:^',
+    },
+    peerMetadataOverrides: {
+      '@hozo/charts': { optional: true },
+      '@hozo/media': { optional: true },
+      '@hozo/svg': { optional: true },
+    },
     dependencyOverrides: {
       '@hozo/core': 'workspace:^',
       '@hozo/ui': 'workspace:^',
@@ -73,6 +81,9 @@ const PACKAGES = {
       './catalog': './src/hozo-catalog.tsx',
       './charts/schemas': './dist/charts-schemas.js',
       './charts': './src/charts-catalog.tsx',
+      './basic/schemas': './dist/basic-schemas.js',
+      './basic': './src/basic-catalog.tsx',
+      './basic/media': './src/basic-media.tsx',
       './hozo.manifest.json': './hozo.manifest.json',
     },
     // On `react-native`, route internal `zod` loads through a CJS wrapper so
@@ -86,6 +97,10 @@ const PACKAGES = {
         },
         types: './src/zod-esm.d.mts',
         default: './src/zod-esm.mjs',
+      },
+      '#open-url': {
+        'react-native': './src/open-url.native.ts',
+        default: './src/open-url.ts',
       },
     },
     // `./catalog` ships as source so each consumer compiles it against its own theme,
@@ -105,6 +120,8 @@ const PACKAGES = {
       peerDependenciesMeta: { 'react-native': { optional: true } },
       devDependencies: {
         '@hozo/charts': 'workspace:^',
+        '@hozo/media': 'workspace:^',
+        '@hozo/svg': 'workspace:^',
         '@types/node': '26.2.0',
         '@types/react': '^19.2.18',
         react: '^19.2.8',

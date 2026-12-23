@@ -101,6 +101,16 @@ export const Alert: Story = {
     />
   ),
 }
+export const AlertDialog: Story = {
+  render: () => (
+    <Preview
+      page="alert-dialog"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/AlertDialogDemo.tsx').AlertDialogDemo
+      }
+    />
+  ),
+}
 export const Avatar: Story = {
   render: () => (
     <Preview
@@ -173,6 +183,16 @@ export const Checkbox: Story = {
     <Preview
       page="checkbox"
       load={() => require('../../../apps/landing/src/examples/ui/CheckboxDemo.tsx').CheckboxDemo}
+    />
+  ),
+}
+export const CheckboxGroup: Story = {
+  render: () => (
+    <Preview
+      page="checkbox-group"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/CheckboxGroupDemo.tsx').CheckboxGroupDemo
+      }
     />
   ),
 }
@@ -302,6 +322,17 @@ export const Input: Story = {
     />
   ),
 }
+
+export const InputGroup: Story = {
+  render: () => (
+    <Preview
+      page="input-group"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/InputGroupDemo.tsx').InputGroupDemo
+      }
+    />
+  ),
+}
 export const Listbox: Story = {
   render: () => (
     <Preview
@@ -364,6 +395,16 @@ export const Pagination: Story = {
     />
   ),
 }
+export const PasswordInput: Story = {
+  render: () => (
+    <Preview
+      page="password-input"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/PasswordInputDemo.tsx').PasswordInputDemo
+      }
+    />
+  ),
+}
 export const Popover: Story = {
   render: () => (
     <Preview
@@ -401,6 +442,16 @@ export const ResizablePane: Story = {
   ),
 }
 
+export const SearchInput: Story = {
+  render: () => (
+    <Preview
+      page="search-input"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/SearchInputDemo.tsx').SearchInputDemo
+      }
+    />
+  ),
+}
 export const SegmentedControl: Story = {
   render: () => (
     <Preview

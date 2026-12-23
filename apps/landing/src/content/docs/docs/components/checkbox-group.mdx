@@ -1,0 +1,32 @@
+---
+title: "CheckboxGroup"
+description: "Several checkboxes under one question, with a box that chooses all of them, from @hozo/ui."
+storybook:
+  - story: ui-checkboxgroup--default
+    label: "Some chosen, a disabled option, and an error"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { CheckboxGroupDemo } from '../../../../examples/ui/CheckboxGroupDemo.tsx'
+import source from '../../../../examples/ui/CheckboxGroupDemo.tsx?raw'
+
+`CheckboxGroup` asks one question that can have several answers. Press
+"Every day", then clear it to see the error:
+
+<UiExample source={source} file="CheckboxGroupDemo.tsx">
+  <CheckboxGroupDemo client:visible />
+</UiExample>
+
+- **`value`** is the list of chosen values, in the order of the options. Use
+  **`defaultValue`** to let the group keep it.
+- **`selectAllLabel`** adds a box for all of them. It shows a dash while only
+  some are chosen, and pressing it then chooses the rest.
+- **A disabled option keeps its value.** Select-all does not change it, and
+  does not wait for it before it says that everything is chosen.
+- **`label`** is the group's name. A screen reader says it on entering the
+  group, with the error and the description.
+- **Every box is a tab stop.** For one answer out of several, use
+  [`RadioGroup`](/hozo/docs/components/radio-group/), which is a single stop.
+
+In a [`Form`](/hozo/docs/components/form/) on the Web, a group with an `error`
+stops the submission and takes the focus, as a wrong field does.

@@ -20,15 +20,16 @@
 //
 // The second and third need the tree, and the tree is only sometimes
 // knowable: a `Child::Verbatim` between two elements may render nothing,
-// one element, or a hundred. Where that happens this says nothing at all
-// rather than guessing, which is the same rule the rest of the compiler
-// follows.
+// one element, or a hundred. A known JSX result can be checked on its
+// own without assuming that it renders alongside any other result.
 
 use hozo_ir::{Child, Diagnostic, Node};
 
 use crate::aria;
 
 mod attributes;
+mod branches;
+pub(crate) use branches::Branches;
 mod document;
 mod focus;
 mod interaction;
@@ -38,11 +39,12 @@ mod roles;
 pub(crate) use attributes::{check_mixed, Range};
 use document::{check_duplicate_ids, check_heading_levels};
 use focus::{check_hidden_focusable, check_tab_order};
+pub(crate) use interaction::NativeGrouping;
 use interaction::{check_interactive_nesting, check_press_without_keyboard, interactive_role};
 use naming::{check_name_allowed, check_name_forwarded, check_pattern_named};
+pub(crate) use roles::{aria_role, context_message};
 use roles::{
-    aria_role, check_allowed, check_context, check_owned, check_props, implicit_role,
-    ARIA_STATE_KEYS,
+    check_allowed, check_context, check_owned, check_props, implicit_role, ARIA_STATE_KEYS,
 };
 
 /// Whether `accessibilityState` is the prop that would carry `property`.
@@ -57,22 +59,33 @@ fn is_state_prop(property: &str) -> bool {
         .any(|(aria_name, _)| *aria_name == property)
 }
 
-pub fn check(root: &Node, diagnostics: &mut Vec<Diagnostic>) {
-    walk(root, &[], diagnostics);
-    check_heading_levels(root, diagnostics);
-    check_duplicate_ids(root, diagnostics);
+pub(crate) struct Trees<'a> {
+    pub branches: &'a Branches,
+    pub native: Option<&'a NativeGrouping>,
+    pub ids: &'a crate::label_targets::LocalIds,
 }
 
-fn walk(node: &Node, ancestors: &[&str], diagnostics: &mut Vec<Diagnostic>) {
-    walk_inner(node, ancestors, None, diagnostics)
+impl Trees<'_> {
+    pub fn check(&self, root: &Node, supplied: bool, diagnostics: &mut Vec<Diagnostic>) {
+        walk_inner(self, root, &[], None, supplied, diagnostics);
+        self.check_document(root, diagnostics);
+    }
+
+    fn check_document(&self, root: &Node, diagnostics: &mut Vec<Diagnostic>) {
+        check_heading_levels(root, diagnostics);
+        check_duplicate_ids(root, diagnostics);
+        self.ids.check(root, diagnostics);
+    }
 }
 
 /// `interactive` is the nearest interactive ancestor, once one has been
 /// seen on the way down.
 fn walk_inner(
+    trees: &Trees<'_>,
     node: &Node,
     ancestors: &[&str],
     interactive: Option<&str>,
+    supplied: bool,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     // Attribute spelling and value types do not depend on a known role.
@@ -81,13 +94,14 @@ fn walk_inner(
     if let Some(name) = own_role {
         if let Some(spec) = aria::role(name) {
             check_props(node, spec, diagnostics);
-            check_context(node, spec, ancestors, diagnostics);
+            if !supplied {
+                check_context(node, spec, ancestors, diagnostics);
+            }
             check_owned(node, spec, diagnostics);
         }
     }
-    // The name check also applies where no role was written, because the
-    // role is then whatever the element is -- and for `View`, `Text` and
-    // an unrolled `Pressable` that is `generic`, which prohibits a name.
+    // Only Web infers naming restrictions from its HTML host. React
+    // Native can carry a label on a View or Text without any role.
     if let Some(spec) = own_role
         .or_else(|| implicit_role(node))
         .and_then(aria::role)
@@ -97,26 +111,42 @@ fn walk_inner(
         // found. Required/context/owned checks above stay explicit-only:
         // native elements can supply those properties/relationships themselves.
         check_allowed(node, spec, diagnostics);
-        check_name_allowed(node, spec, diagnostics);
+        if trees.native.is_none() || own_role.is_some() {
+            check_name_allowed(node, spec, diagnostics);
+        }
     }
     check_name_forwarded(node, diagnostics);
     check_pattern_named(node, diagnostics);
     check_hidden_focusable(node, diagnostics);
     check_tab_order(node, diagnostics);
-    check_interactive_nesting(node, interactive, diagnostics);
+    check_interactive_nesting(node, interactive, trees.native.is_some(), diagnostics);
     check_press_without_keyboard(node, diagnostics);
 
     let mut inner: Vec<&str> = ancestors.to_vec();
     if let Some(name) = own_role {
         inner.push(name);
     }
-    // The nearest interactive ancestor for the children. Once one is
-    // found it stays: a button three levels down inside a link is the same
-    // problem as one directly inside it.
-    let enclosing = interactive_role(node).or(interactive);
+    // Opting out of grouping affects this control as a parent only.
+    // A higher interactive ancestor can still group the inner control.
+    let enclosing = interactive_role(node)
+        .filter(|_| !trees.native.is_some_and(|native| native.opts_out(node)))
+        .or(interactive);
     for child in &node.children {
-        if let Child::Node(child_node) = child {
-            walk_inner(child_node, &inner, enclosing, diagnostics);
+        match child {
+            Child::Node(child_node) => {
+                walk_inner(trees, child_node, &inner, enclosing, false, diagnostics)
+            }
+            Child::Verbatim { source, nested } => {
+                for result in nested {
+                    if trees.branches.contains(source.0.start, result.span.start) {
+                        // A rendered branch keeps its ancestors. Siblings from
+                        // different arms need not coexist or follow one another.
+                        walk_inner(trees, &result.node, &inner, enclosing, false, diagnostics);
+                        trees.check_document(&result.node, diagnostics);
+                    }
+                }
+            }
+            Child::Text(_) => {}
         }
     }
 }

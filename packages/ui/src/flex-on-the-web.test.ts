@@ -15,7 +15,8 @@ import path from 'node:path'
 import test from 'node:test'
 
 const LAYOUT = /(^|\s)(items-|justify-|gap-|flex-row|flex-col|flex-wrap)/
-const BOX = /(^|\s)(flex|inline-flex|grid|inline-grid)(\s|$)/
+// `open:flex` counts: a closed `<dialog>` is hidden, so it lays out nothing.
+const BOX = /(^|\s)(open:)?(flex|inline-flex|grid|inline-grid)(\s|$)/
 
 test('every class list that arranges children says flex or grid', () => {
   // The source, not the compiled test build this runs from.

@@ -25,6 +25,7 @@ test('the manifest covers every component that hands text to a caller’s childr
   // themselves, so there is no caller Text to hand anything to.
   // Stack's finite choices are now visible at the class boundary too;
   // keeping its inventory here prevents a helper refactor hiding it again.
+  // InputGroup's two ends take a caller's Text, a unit or a prefix (#2930).
   assert.deepEqual(Object.keys(manifest.textForwarding).sort(), [
     'Alert',
     'Button',
@@ -32,8 +33,12 @@ test('the manifest covers every component that hands text to a caller’s childr
     'HozoAlert',
     'HozoButton',
     'HozoCheckbox',
+    'HozoInputGroupEnd',
+    'HozoInputGroupStart',
     'HozoStack',
     'HozoSwitch',
+    'InputGroupEnd',
+    'InputGroupStart',
     'Stack',
     'Switch',
   ])

@@ -468,6 +468,24 @@ interface CandidateCacheConstructor {
  * the one to move to when `pack:native` grows up into its CLI.
  */
 interface NativeBinding {
+  ariaContextRoots(
+    source: string,
+    file: string,
+    sources: readonly string[],
+  ): {
+    spanStart: number
+    exported: string
+    role: string
+    message: string
+  }[]
+  ariaImporterContext(
+    source: string,
+    file: string,
+    sources: readonly string[],
+    specifier: string,
+    exported: string,
+    role: string,
+  ): boolean | null
   inspectStaticModuleImports(source: string, sourceFile?: string): StaticModuleImports
   inspectOwnerClassSlots(
     source: string,
@@ -487,6 +505,7 @@ interface NativeBinding {
   compileNative(source: string): CompiledNativeComponent[]
   compileNitroUi(source: string, options?: NitroUiCompileOptions): CompiledNitroUiComponent[]
   compileExpoUi(source: string, options?: ExpoUiCompileOptions): CompiledExpoUiComponent[]
+  compileWidget(source: string, options?: WidgetCompileOptions): CompiledWidgetComponent[]
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
   moduleImports(source: string, module: string): string[]
   topLevelBindings(source: string): string[]
@@ -1172,6 +1191,12 @@ export function reactNativeImports(source: string, sourceFile?: string): ReactNa
   return loadNative().reactNativeImports(source, sourceFile)
 }
 
+/** Structural evidence for required ancestors in a selected project snapshot. */
+export const ariaContextRoots: NativeBinding['ariaContextRoots'] = (...args) =>
+  loadNative().ariaContextRoots(...args)
+export const ariaImporterContext: NativeBinding['ariaImporterContext'] = (...args) =>
+  loadNative().ariaImporterContext(...args)
+
 /** Structural import metadata only: no Native/Web/StyleX lowering or resolution. */
 export function inspectStaticModuleImports(
   source: string,
@@ -1257,6 +1282,34 @@ export function compileExpoUi(
   options?: ExpoUiCompileOptions,
 ): CompiledExpoUiComponent[] {
   return loadNative().compileExpoUi(source, options)
+}
+
+/** @internal Output of the experimental standalone SwiftUI / Jetpack Glance widget codegen spike (#2529 Track B). */
+export interface CompiledWidgetComponent {
+  code: string
+  componentName: string
+  dataTypeName: string
+  imports: string[]
+  propCount: number
+  diagnostics: CompileDiagnostic[]
+  spanStart: number
+  spanEnd: number
+}
+
+/** @internal Options for `compileWidget`. */
+export interface WidgetCompileOptions {
+  /** `'swiftui'` (default) or `'glance'`. */
+  target?: 'swiftui' | 'glance'
+  /** Kotlin package header for `'glance'` output (default `'com.hozo.widgets'`). */
+  packageName?: string
+}
+
+/** @internal Experimental purely declarative `hozo_ir` -> SwiftUI / Jetpack Glance codegen (#2529 Track B). */
+export function compileWidget(
+  source: string,
+  options?: WidgetCompileOptions,
+): CompiledWidgetComponent[] {
+  return loadNative().compileWidget(source, options)
 }
 
 /** Canvas-specific paint edits; kept separate from semantic component IR. */

@@ -401,6 +401,10 @@ export const formComponents = {
       composition: 'prepared-owner-contract; web-only',
     },
   }),
+  // #2930: a function of the field's state, resolved at runtime on Native.
+  InputGroup: formSlots('className', '', {
+    className: { owner: 'input-group-box', gate: 'always', composition: 'classes' },
+  }),
   Form: formSlots('className', 'className', {
     className: {
       owner: 'form-wrapper',
@@ -787,6 +791,54 @@ export const components = {
       },
     },
   ),
+  // #2929: no prepared carrier yet, as ContextMenu. On Native each slot is
+  // resolved at runtime from its classes, the buttons' with a button's facts.
+  AlertDialog: formSlots(
+    'className scrimClassName panelClassName titleClassName descriptionClassName actionsClassName confirmClassName cancelClassName',
+    '',
+    {
+      className: {
+        owner: 'alert-dialog-layer',
+        gate: 'open',
+        composition: 'classes',
+      },
+      scrimClassName: {
+        owner: 'alert-dialog-scrim',
+        gate: 'open',
+        composition: 'classes',
+      },
+      panelClassName: {
+        owner: 'alert-dialog-panel',
+        gate: 'open',
+        composition: 'classes; split-box-text',
+      },
+      titleClassName: {
+        owner: 'alert-dialog-title',
+        gate: 'open',
+        composition: 'panel-text inheritance; classes',
+      },
+      descriptionClassName: {
+        owner: 'alert-dialog-description',
+        gate: 'open',
+        composition: 'panel-text inheritance; classes',
+      },
+      actionsClassName: {
+        owner: 'alert-dialog-actions',
+        gate: 'open',
+        composition: 'classes',
+      },
+      confirmClassName: {
+        owner: 'alert-dialog-confirm-button',
+        gate: 'open',
+        composition: 'panel-text inheritance; classes; split-box-text',
+      },
+      cancelClassName: {
+        owner: 'alert-dialog-cancel-button',
+        gate: 'open',
+        composition: 'panel-text inheritance; classes; split-box-text',
+      },
+    },
+  ),
   // #2657: no prepared carrier yet. On Native each slot is resolved at
   // runtime from its classes with the menu item's facts, as Menu's are.
   Carousel: formSlots(
@@ -832,6 +884,43 @@ export const components = {
         owner: 'carousel-picker-button',
         gate: 'current-slide-with-picker',
         composition: 'after-item classes; split-box',
+      },
+    },
+  ),
+  // #2932: no prepared carrier yet, as AlertDialog.
+  CheckboxGroup: formSlots(
+    'className labelClassName descriptionClassName errorClassName optionClassName listClassName',
+    '',
+    {
+      className: {
+        owner: 'checkbox-group-root',
+        gate: 'always',
+        composition: 'classes',
+      },
+      labelClassName: {
+        owner: 'checkbox-group-label',
+        gate: 'always',
+        composition: 'classes',
+      },
+      descriptionClassName: {
+        owner: 'checkbox-group-description',
+        gate: 'description-present',
+        composition: 'classes',
+      },
+      errorClassName: {
+        owner: 'checkbox-group-error',
+        gate: 'error-present',
+        composition: 'classes',
+      },
+      optionClassName: {
+        owner: 'checkbox-group-option',
+        gate: 'always',
+        composition: 'classes; split-box-text',
+      },
+      listClassName: {
+        owner: 'checkbox-group-list',
+        gate: 'always',
+        composition: 'classes',
       },
     },
   ),

@@ -155,10 +155,15 @@ const projectionPresent = {
 }
 const classOnly = [
   'packages/form/src/field.native.tsx',
+  // Classes only, from the field's state (#2930).
+  'packages/form/src/input-group.native.tsx',
   // The map's box only; what it draws is the style spec's (#2620).
   'packages/maps/src/native/components.tsx',
   // The player's box only, on top of its default size (#1674).
   'packages/media/src/video.native.tsx',
+  // Classes only, no `*Style` props (#2929, #2932).
+  'packages/patterns/src/alert-dialog.native.tsx',
+  'packages/patterns/src/checkbox-group.native.tsx',
   'packages/patterns/src/control-indicator.native.tsx',
 ]
 const pending = [

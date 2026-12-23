@@ -28,6 +28,8 @@ overrides:
   ws@7: '>=7.5.14 <8'
   ws@8: '>=8.23.0 <9'
   plist: '>=5.2.2 <6'
+  axios@1: '>=1.21.0 <2'
+  es-toolkit@1: '>=1.53.1 <2'
 
 importers:
 
@@ -343,6 +345,74 @@ importers:
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
+
+  examples/expo-ui-controls-spike:
+    dependencies:
+      '@hozo/behaviors':
+        specifier: workspace:*
+        version: link:../../packages/behaviors
+      '@hozo/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@hozo/form':
+        specifier: workspace:*
+        version: link:../../packages/form
+      '@hozo/patterns':
+        specifier: workspace:*
+        version: link:../../packages/patterns
+      '@hozo/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      react:
+        specifier: 19.2.8
+        version: 19.2.8
+    devDependencies:
+      '@hozo/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
+      '@types/react':
+        specifier: ^19.2.18
+        version: 19.2.18
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      react-dom:
+        specifier: 19.2.8
+        version: 19.2.8(react@19.2.8)
+      react-test-renderer:
+        specifier: 19.2.8
+        version: 19.2.8(react@19.2.8)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
+  examples/expo-ui-spike:
+    dependencies:
+      '@hozo/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      react:
+        specifier: ^19.2.8
+        version: 19.3.0
+    devDependencies:
+      '@hozo/compiler':
+        specifier: workspace:*
+        version: link:../../packages/compiler
+      '@types/react':
+        specifier: ^19.2.18
+        version: 19.2.18
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      react-test-renderer:
+        specifier: ^19.2.8
+        version: 19.2.8(react@19.3.0)
+      tailwindcss:
+        specifier: ^4.3.3
+        version: 4.3.3
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
 
   examples/login-demo:
     dependencies:
@@ -970,6 +1040,28 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
+  examples/widget-codegen-spike:
+    dependencies:
+      '@hozo/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      react:
+        specifier: ^19.2.8
+        version: 19.3.0
+    devDependencies:
+      '@hozo/compiler':
+        specifier: workspace:*
+        version: link:../../packages/compiler
+      '@types/react':
+        specifier: ^19.2.18
+        version: 19.2.18
+      tailwindcss:
+        specifier: ^4.3.3
+        version: 4.3.3
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/a2ui:
     dependencies:
       '@hozo/core':
@@ -985,6 +1077,12 @@ importers:
       '@hozo/charts':
         specifier: workspace:^
         version: link:../charts
+      '@hozo/media':
+        specifier: workspace:^
+        version: link:../media
+      '@hozo/svg':
+        specifier: workspace:^
+        version: link:../svg
       '@types/node':
         specifier: 26.2.0
         version: 26.2.0
@@ -6378,8 +6476,8 @@ packages:
     resolution: {integrity: sha512-UzGt8zg7Ny8djbYMhxl2zuEevVa7r2gJjYY5Lwr1xM7+XU2nd6CkIWFTVcCIbAP63vSz71NaVyyuSk9lHKcy0A==}
     engines: {node: '>=4'}
 
-  axios@1.20.0:
-    resolution: {integrity: sha512-r8aOh8j9cGKpgQAqpzrUHnSIc6a59Y3Xf/cv8sy1DrHCkZHzQGEuoq1tARk6qSyDdtQGSDgpb9kFlruzPvrgwg==}
+  axios@1.22.0:
+    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
 
   axobject-query@4.1.0:
     resolution: {integrity: sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==}
@@ -7254,8 +7352,8 @@ packages:
     resolution: {integrity: sha512-j6vWzfrGVfyXxge+O0x5sh6cvxAog0a/4Rdd2K36zCMV5eJ+/+tOAngRO8cODMNWbVRdVlmGZQL2YS3yR8bIUA==}
     engines: {node: '>= 0.4'}
 
-  es-toolkit@1.52.0:
-    resolution: {integrity: sha512-XTNEJQh1tY1ZJVcf6ayP/2n4ZPyaHlW2FWs7xvw5ddPuhUVjLD3olQVQS7kf58JbAB48iL0uL/jerTrjtV3lDA==}
+  es-toolkit@1.54.0:
+    resolution: {integrity: sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ==}
 
   esast-util-from-estree@2.0.0:
     resolution: {integrity: sha512-4CyanoAudUSBAn5K13H4JhsMH6L9ZP7XbLVe/dKybkxMO7eDyLsT8UHl9TRNrU2Gr9nz+FovfSIjuXWJ81uVwQ==}
@@ -9474,10 +9572,6 @@ packages:
   protocol-buffers-schema@3.6.1:
     resolution: {integrity: sha512-VG2K63Igkiv9p76tk1lilczEK1cT+kCjKtkdhw1dQZV3k3IXJbd3o6Ho8b9zJZaHSnT2hKe4I+ObmX9w6m5SmQ==}
 
-  proxy-from-env@2.1.0:
-    resolution: {integrity: sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA==}
-    engines: {node: '>=10'}
-
   punycode.js@2.3.1:
     resolution: {integrity: sha512-uxFIHU0YlHYhDQtV4R9J6a52SLx28BCjT+4ieh7IGbgwVJWO+km431c4yRlREUAsAmt/uMjQUyQHNEPf0M39CA==}
     engines: {node: '>=6'}
@@ -11251,7 +11345,7 @@ snapshots:
     dependencies:
       '@allurereport/core-api': 3.16.0
       '@allurereport/plugin-api': 3.16.0
-      axios: 1.20.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
+      axios: 1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -11287,7 +11381,7 @@ snapshots:
       '@allurereport/plugin-api': 3.16.0
       '@allurereport/reader-api': 3.16.0
       '@allurereport/service': 3.16.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
-      axios: 1.20.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
+      axios: 1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       form-data: 4.0.6
       lodash-es: 4.18.1
       p-limit: 7.3.1
@@ -11318,7 +11412,7 @@ snapshots:
     dependencies:
       '@allurereport/core-api': 3.16.0
       '@allurereport/plugin-api': 3.16.0
-      axios: 1.20.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
+      axios: 1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
       open: 11.0.1
     transitivePeerDependencies:
       - debug
@@ -16325,7 +16419,7 @@ snapshots:
       '@nozbe/microfuzz': 1.0.0
       '@storybook/react': 10.6.3(@types/react-dom@19.2.5(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(storybook@10.6.3(@types/react@19.2.18)(prettier@3.9.10)(react@19.3.0))(supports-color@8.1.1)(typescript@6.0.3)
       '@storybook/react-native-theming': 10.6.2(react-native@0.89.0(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
-      es-toolkit: 1.52.0
+      es-toolkit: 1.54.0
       memoizerific: 1.11.3
       react: 19.3.0
       react-native: 0.89.0(@babel/core@7.29.7(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.3.0)(supports-color@8.1.1)
@@ -17548,12 +17642,11 @@ snapshots:
 
   axe-core@4.13.0: {}
 
-  axios@1.20.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1):
+  axios@1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:
       follow-redirects: 1.16.2(debug@4.4.3(supports-color@8.1.1))
       form-data: 4.0.6
       https-proxy-agent: 5.0.1(supports-color@8.1.1)
-      proxy-from-env: 2.1.0
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -18445,7 +18538,7 @@ snapshots:
       has-tostringtag: 1.0.2
       hasown: 2.0.4
 
-  es-toolkit@1.52.0: {}
+  es-toolkit@1.54.0: {}
 
   esast-util-from-estree@2.0.0:
     dependencies:
@@ -21657,8 +21750,6 @@ snapshots:
   property-information@7.2.0: {}
 
   protocol-buffers-schema@3.6.1: {}
-
-  proxy-from-env@2.1.0: {}
 
   punycode.js@2.3.1: {}
 

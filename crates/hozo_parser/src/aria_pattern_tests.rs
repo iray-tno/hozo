@@ -96,3 +96,35 @@ fn a_layout_view_cannot_supply_a_missing_tab_or_borrow_an_inner_tab() {
         assert!(messages[0].contains("has to contain `tab`"));
     }
 }
+
+#[test]
+fn direct_callers_can_supply_the_returned_roots_context() {
+    let prefix = r#"import { View, View as Box } from 'react-native';
+        function Tab() { return (<View role="tab"/>); }
+        "#;
+    let warns = |rest: &str| {
+        parse_tsx_with(&format!("{prefix}{rest}"), Some(&["react-native".into()]))
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("tablist") && d.message.contains("ancestor"))
+    };
+    let good = r#"const Tabs = () => <Box accessibilityRole="tablist"><Wrapper><View>{xs.map(x => (<Tab/>))}</View></Wrapper></Box>;"#;
+    assert!(!warns(good));
+    assert!(!warns(
+        r#"const Tabs = () => <Box role="tablist"><Tab></Tab><Tab/></Box>"#
+    ));
+    for extra in [
+        "const bad = <Tab/>;",
+        "register(Tab);",
+        "export default Tab;",
+        "export {Tab};",
+        r#"const Bad = (Box) => <Box role="tablist"><Tab/></Box>"#,
+        r#"const Bad = <Box role="tablist" {...props}><Tab/></Box>"#,
+        r#"const Bad = <Box role="tablist">{portal(<Tab/>)}</Box>"#,
+        r#"const Bad = <Box role="tablist" render={() => <Tab/>}/>"#,
+        r#"const Bad = <Unknown role="tablist"><Tab/></Unknown>"#,
+    ] {
+        assert!(warns(&format!("{good}{extra}")), "{extra}");
+    }
+    assert!(warns(""));
+}

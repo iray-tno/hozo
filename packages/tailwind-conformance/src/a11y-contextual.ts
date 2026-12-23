@@ -6,7 +6,7 @@ export interface A11yContextualCase {
   source: string
   web: string[]
   native: string[]
-  diagnostics?: string[]
+  diagnostics?: string[] | { web: string[]; native: string[] }
 }
 
 export interface A11yContextualResult extends A11yContextualCase {
@@ -187,13 +187,9 @@ export const A11Y_CONTEXTUAL_CASES: A11yContextualCase[] = [
   },
   {
     name: 'named scrollable region',
-    purpose: 'a named scroll container is announced on both platforms, not only on one',
-    // The role is load-bearing and the contract is here to say so. Without
-    // it the Web lowering is a bare `div`, whose implicit role is
-    // `generic`, and `generic` prohibits an accessible name -- so the same
-    // source would be announced as "Feed" on a device and as nothing at all
-    // in a browser. The compiler says so (`ARIA_NAME_PROHIBITED`), which is
-    // the next case; this one is the shape that works.
+    purpose: 'a named scroll container carries its role and label on both platforms',
+    // Without the role, Web emits a bare div whose generic role
+    // prohibits a name. Native can still forward the label to ScrollView.
     //
     // The name is half of it. A scroll container also has to be *reachable*
     // -- a `div` with `overflow: auto` scrolls under a pointer and is
@@ -216,7 +212,7 @@ export const A11Y_CONTEXTUAL_CASES: A11yContextualCase[] = [
     source: '<ScrollView accessibilityLabel="Feed"><Text>a</Text></ScrollView>',
     web: ['<div className="hozo-scroll-view"'],
     native: ['<ScrollView accessibilityLabel={"Feed"}>'],
-    diagnostics: ['ARIA_NAME_PROHIBITED'],
+    diagnostics: { web: ['ARIA_NAME_PROHIBITED'], native: [] },
   },
   {
     name: 'virtualized list semantics',
@@ -758,18 +754,18 @@ export function compareA11yContextual(testCase: A11yContextualCase): A11yContext
   for (const marker of testCase.web) if (!web.jsx.includes(marker)) failures.push(`Web: ${marker}`)
   for (const marker of testCase.native)
     if (!native.jsx.includes(marker)) failures.push(`Native: ${marker}`)
-  const expectedDiagnostics = testCase.diagnostics ?? []
-  for (const code of expectedDiagnostics) {
-    if (!web.diagnostics.some((diagnostic) => diagnostic.code === code))
-      failures.push(`Web diagnostic: ${code}`)
-    if (!native.diagnostics.some((diagnostic) => diagnostic.code === code))
-      failures.push(`Native diagnostic: ${code}`)
-  }
-  if (expectedDiagnostics.length === 0) {
-    if (web.diagnostics.length > 0)
-      failures.push(`unexpected Web diagnostic: ${web.diagnostics[0].code}`)
-    if (native.diagnostics.length > 0)
-      failures.push(`unexpected Native diagnostic: ${native.diagnostics[0].code}`)
+  const diagnostics = testCase.diagnostics ?? []
+  for (const [target, component] of [
+    ['web', web],
+    ['native', native],
+  ] as const) {
+    const expected = Array.isArray(diagnostics) ? diagnostics : diagnostics[target]
+    for (const code of expected) {
+      if (!component.diagnostics.some((diagnostic) => diagnostic.code === code))
+        failures.push(`${target} diagnostic: ${code}`)
+    }
+    if (expected.length === 0 && component.diagnostics.length > 0)
+      failures.push(`unexpected ${target} diagnostic: ${component.diagnostics[0].code}`)
   }
   return failures.length === 0
     ? { ...testCase, covered: true }

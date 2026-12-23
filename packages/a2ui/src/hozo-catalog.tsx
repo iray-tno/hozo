@@ -70,6 +70,7 @@ import {
   TextFieldSchema,
   TextSchema,
 } from './hozo-catalog-schemas.ts'
+import { numberOf, stringArrayOf, textOf } from './presenter-values.ts'
 import type { A2uiAction, ChildList } from './protocol.ts'
 
 export { HOZO_A2UI_CATALOG_ID }
@@ -115,7 +116,8 @@ function A2uiText({
 
 // Static branches on `orientation` and `decorative` so both Web and Native
 // compilers see literal props and emit the exact `role="separator"` /
-// `role="none"` and axis dimensions at build time.
+// `role="none"` and axis dimensions at build time. `h-auto` upright, because
+// preflight sets `hr { height: 0 }` and only an automatic height stretches.
 function A2uiSeparator({
   orientation = 'horizontal',
   decorative = false,
@@ -130,13 +132,13 @@ function A2uiSeparator({
       <Separator
         orientation="vertical"
         decorative
-        className="w-px self-stretch bg-hozo-border border-0"
+        className="h-auto w-px self-stretch bg-hozo-border border-0"
       />
     ) : (
       <Separator
         orientation="vertical"
         accessibilityLabel={accessibilityLabel}
-        className="w-px self-stretch bg-hozo-border border-0"
+        className="h-auto w-px self-stretch bg-hozo-border border-0"
       />
     )
   }
@@ -148,22 +150,6 @@ function A2uiSeparator({
       className="h-px w-full bg-hozo-border border-0"
     />
   )
-}
-
-/** Bound data is whatever the agent sent; an empty string counts as absent. */
-function textOf(value: unknown): string | undefined {
-  if (typeof value === 'number') return String(value)
-  return typeof value === 'string' && value !== '' ? value : undefined
-}
-
-function stringArrayOf(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((item): item is string => typeof item === 'string')
-}
-
-function numberOf(value: unknown, fallback: number): number {
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  return fallback
 }
 
 type ModalOpenerRef =
@@ -460,7 +446,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
     defineA2uiComponent({
       name: 'TextField',
       description:
-        'Labelled single-line text input, written back to the bound value. Supports inline client-side validation `checks`.',
+        'Labelled single-line text input, written back to the bound value. Supports inline client-side validation `@checks`.',
       schema: TextFieldSchema,
       presenter: ({ props, accessibility, validationErrors, write }) => (
         <Field
@@ -483,7 +469,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
     defineA2uiComponent({
       name: 'TextArea',
       description:
-        'Labelled auto-growing multiline text input, written back to the bound string value. Use for notes, incident summaries, or multi-sentence input. Supports `minRows`, `maxRows`, `maxLength`, and inline `checks`.',
+        'Labelled auto-growing multiline text input, written back to the bound string value. Use for notes, incident summaries, or multi-sentence input. Supports `minRows`, `maxRows`, `maxLength`, and inline `@checks`.',
       schema: TextAreaSchema,
       presenter: ({ props, accessibility, validationErrors, write }) => (
         <Field
@@ -546,7 +532,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
     defineA2uiComponent({
       name: 'MultiSelect',
       description:
-        'Accessible list choosing zero or more options, written back as a string array (`string[]`). Use `RadioGroup` or `Select` for a single choice. Supports `required` and `length` `checks`.',
+        'Accessible list choosing zero or more options, written back as a string array (`string[]`). Use `RadioGroup` or `Select` for a single choice. Supports `required` and `length` `@checks`.',
       schema: MultiSelectSchema,
       presenter: ({ props, accessibility, validationErrors, write }) => {
         const label = textOf(props.label) ?? ''
@@ -589,7 +575,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
     defineA2uiComponent({
       name: 'Slider',
       description:
-        'Numeric range slider with live value readout, written back as a number (`number`). Supports `min`, `max`, `step`, `orientation`, and `numeric` `checks`.',
+        'Numeric range slider with live value readout, written back as a number (`number`). Supports `min`, `max`, `step`, `orientation`, and `numeric` `@checks`.',
       schema: SliderSchema,
       presenter: ({ props, accessibility, validationErrors, write }) => {
         const label = textOf(props.label) ?? ''
@@ -630,7 +616,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
     defineA2uiComponent({
       name: 'DateTimeInput',
       description:
-        'Date, time, or date-time picker (`mode`: `"date"` | `"time"` | `"datetime"`, default `"date"`). Reads and writes civil ISO-8601 strings (`YYYY-MM-DD`, `HH:mm`, or `YYYY-MM-DDTHH:mm`). Supports `min`, `max`, and inline `checks`.',
+        'Date, time, or date-time picker (`mode`: `"date"` | `"time"` | `"datetime"`, default `"date"`). Reads and writes civil ISO-8601 strings (`YYYY-MM-DD`, `HH:mm`, or `YYYY-MM-DDTHH:mm`). Supports `min`, `max`, and inline `@checks`.',
       schema: DateTimeInputSchema,
       presenter: ({ props, accessibility, validationErrors, write }) => {
         const label = textOf(props.label) ?? ''
@@ -698,7 +684,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
     defineA2uiComponent({
       name: 'CheckBox',
       description:
-        'Labelled checkbox, written back to the bound value. Supports inline client-side validation `checks`.',
+        'Labelled checkbox, written back to the bound value. Supports inline client-side validation `@checks`.',
       schema: CheckBoxSchema,
       presenter: ({ props, accessibility, validationErrors, write }) => {
         const errorText = textOf(props.error) ?? validationErrors[0]
@@ -754,7 +740,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
     defineA2uiComponent({
       name: 'RadioGroup',
       description:
-        'One choice out of several, written back to the bound value. Supports `description`, `error`, and client-side `checks`. Choosing sends nothing: a Button does. When one tap is the whole answer, use Buttons instead.',
+        'One choice out of several, written back to the bound value. Supports `description`, `error`, and client-side `@checks`. Choosing sends nothing: a Button does. When one tap is the whole answer, use Buttons instead.',
       schema: RadioGroupSchema,
       presenter: ({ props, accessibility, validationErrors, write }) => {
         const label = textOf(props.label) ?? ''
@@ -816,7 +802,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
     defineA2uiComponent({
       name: 'NumberInput',
       description:
-        'Labelled numeric spinbutton with +/- step buttons, keyboard stepping, and clamping to `min`/`max`/`step`. Writes a number or `null` back to the bound value and supports inline `checks`.',
+        'Labelled numeric spinbutton with +/- step buttons, keyboard stepping, and clamping to `min`/`max`/`step`. Writes a number or `null` back to the bound value and supports inline `@checks`.',
       schema: NumberInputSchema,
       presenter: ({ props, accessibility, validationErrors, write }) => {
         const label = textOf(props.label) ?? ''

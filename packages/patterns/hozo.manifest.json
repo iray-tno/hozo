@@ -19,6 +19,10 @@
       ]
     },
     {
+      "name": "AlertDialog",
+      "owners": []
+    },
+    {
       "name": "Avatar",
       "owners": [],
       "primitive": "Avatar"
@@ -42,6 +46,10 @@
       "owners": [
         "Checkbox.root"
       ]
+    },
+    {
+      "name": "CheckboxGroup",
+      "owners": []
     },
     {
       "name": "Chip",
@@ -115,6 +123,10 @@
       ]
     },
     {
+      "name": "HozoAlertDialog",
+      "owners": []
+    },
+    {
       "name": "HozoAvatar",
       "owners": []
     },
@@ -137,6 +149,10 @@
       "owners": [
         "Checkbox.root"
       ]
+    },
+    {
+      "name": "HozoCheckboxGroup",
+      "owners": []
     },
     {
       "name": "HozoChip",

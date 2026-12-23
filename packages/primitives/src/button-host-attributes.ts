@@ -17,6 +17,9 @@ export const buttonDataProps: (props: ButtonDataProps) => ButtonDataProps = hozo
  * `listeners` onto it, and a list of selectable rows marks the open one
  * with `aria-current` (#2501): a handle that dropped them announced as a
  * plain button and never started a pointer drag.
+ * A button inside a field keeps the focus where it is by refusing the
+ * `mousedown` that would take it (#2931); dropped, a press on "Show password"
+ * left the field and closed a phone's keyboard.
  * Still a list rather than "every leftover prop": the rule above stands,
  * and these are the ones a known wrapper writes.
  */
@@ -30,6 +33,7 @@ export const BUTTON_TRIGGER_PROPS_WEB = [
   'aria-describedby',
   'tabIndex',
   'onPointerDown',
+  'onMouseDown',
   'aria-roledescription',
   'aria-pressed',
   'aria-current',

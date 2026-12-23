@@ -3,14 +3,19 @@
 // The full report, which counts this as `noCase`, is too slow for a pull
 // request and runs on main. A diagnostic added without a case therefore
 // turned the Pages deploy red after merge, with nothing on the pull request
-// that added it. Whether a case exists is a lookup, not a compile, so it can
-// be asked here; whether the case still fires stays with the report.
+// that added it. Check both the lookup and the declared backends here
+// without running the full report.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-import { declaredDiagnosticCodes, diagnosticCodesWithoutCase } from './diagnostics.ts'
+import {
+  compareDiagnostic,
+  declaredDiagnosticCodes,
+  diagnosticCodesWithoutCase,
+  scoreDiagnostic,
+} from './diagnostics.ts'
 
 test('reads the declared codes from hozo_ir', () => {
   assert.ok(declaredDiagnosticCodes().length > 0)
@@ -22,6 +27,25 @@ test('every declared diagnostic has a provocation or a reason it has none', () =
     [],
     'add a case to PROVOCATIONS in diagnostics.ts, or a reason to UNREACHABLE',
   )
+})
+
+test('a diagnostic must fire on each requested backend', () => {
+  const web = { backend: 'web', code: 'EXPECTED' } as const
+  const native = { backend: 'native', code: 'OTHER' } as const
+  const result = scoreDiagnostic('EXPECTED', 'both', [web, web, native])
+  assert.equal(result.verdict, 'SILENT')
+  assert.equal(result.reason, 'missing EXPECTED on native')
+  assert.equal(scoreDiagnostic('EXPECTED', 'web', [web]).verdict, 'FIRES')
+  assert.equal(scoreDiagnostic('OTHER', 'both', [native]).reason, 'missing OTHER on web')
+})
+
+test('declared provocations fire, including Native module-only diagnostics', () => {
+  const results = declaredDiagnosticCodes().map(compareDiagnostic)
+  assert.deepEqual(
+    results.filter((result) => result.verdict === 'SILENT'),
+    [],
+  )
+  assert.equal(results.find((r) => r.code === 'CLASS_NOT_DRAWN_ON_NATIVE')?.verdict, 'FIRES')
 })
 
 // `hozo explain` reads `@hozo/compiler/diagnostics.json` (RFC 011 §5). It

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { test } from 'node:test'
 
-import { createCompiler } from './index.ts'
+import { compileWidget, createCompiler } from './index.ts'
 import {
   bindsUsedName,
   foldedPrimitiveCalls,
@@ -965,4 +968,118 @@ test('a member expression is not a bound name', () => {
     ),
     [],
   )
+})
+
+test('compileWidget emits standalone SwiftUI and Jetpack Glance code and typechecks on macOS (#2529)', () => {
+  const source = `import { View, Heading, Text, Link, Separator, Image, Progress } from '@hozo/core'
+
+interface Leg {
+  id: string
+  code: string
+  gate: string
+}
+
+interface FlightProps {
+  flight: string
+  destination: string
+  delayed: boolean
+  progress: number
+  note?: string
+  legs: Leg[]
+}
+
+export function FlightStatusWidget({ flight, destination, delayed, progress, note, legs }: FlightProps) {
+  const badge = delayed ? 'Delayed' : 'On Time'
+  return (
+    <View className="flex-col gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm">
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center gap-2">
+          <Image src="sf:airplane" className="w-4 h-4 object-contain" accessibilityLabel="Flight" />
+          <Heading level={3} className="text-base font-bold text-slate-900 dark:text-slate-50">
+            {flight}
+          </Heading>
+        </View>
+        <Text className={delayed ? 'text-xs font-semibold text-red-600' : 'text-xs font-semibold text-emerald-600'}>
+          {badge}
+        </Text>
+      </View>
+      <Text className="text-sm text-slate-600 dark:text-slate-300">{\`To \${destination}\`}</Text>
+      <Progress value={progress} max={100} className="w-full" />
+      {note && <Text className="text-xs text-amber-600">{note}</Text>}
+      <Separator />
+      <View className="flex-col gap-1">
+        {legs.map((leg) => (
+          <View key={leg.id} className="flex-row justify-between">
+            <Text className="text-xs font-medium text-slate-700 dark:text-slate-200">{leg.code}</Text>
+            <Text className="text-xs text-slate-500">{\`Gate \${leg.gate}\`}</Text>
+          </View>
+        ))}
+      </View>
+      <Link href="hozo://flight/details" className="text-xs font-semibold text-blue-600">
+        Open boarding pass
+      </Link>
+    </View>
+  )
+}
+`
+  const [swift] = compileWidget(source, { target: 'swiftui' })
+  assert.ok(swift)
+  assert.deepEqual(swift.diagnostics, [])
+  assert.equal(swift.componentName, 'FlightStatusWidget')
+  assert.equal(swift.dataTypeName, 'FlightData')
+  assert.equal(swift.propCount, 6)
+  assert.match(swift.code, /import SwiftUI/)
+  assert.match(swift.code, /public struct FlightStatusWidget: View/)
+  assert.match(swift.code, /@Environment\(\\\.colorScheme\) private var colorScheme/)
+  assert.match(swift.code, /\.accessibilityAddTraits\(\.isHeader\)/)
+  assert.match(swift.code, /ForEach\(data\.legs, id: \\\.id\)/)
+
+  // On macOS (including CI `platform-compat (macos-latest)`), prove the generated
+  // SwiftUI source type-checks against Apple's real SwiftUI SDK via `swiftc`.
+  if (process.platform === 'darwin') {
+    const dir = mkdtempSync(path.join(tmpdir(), 'hozo-swiftui-check-'))
+    try {
+      const swiftFile = path.join(dir, 'FlightStatusWidget.swift')
+      writeFileSync(swiftFile, swift.code, 'utf8')
+      execFileSync('xcrun', ['swiftc', '-typecheck', '-parse-as-library', swiftFile], {
+        encoding: 'utf8',
+      })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+
+  const glanceSource = `import { View, Text, Link } from '@hozo/core'
+
+interface StatusProps {
+  title: string
+  delayed: boolean
+  note?: string
+}
+
+export function StatusWidget({ title, delayed, note }: StatusProps) {
+  return (
+    <View className="flex-col gap-2 p-4 rounded-xl bg-white dark:bg-slate-900">
+      <Text className="text-base font-bold text-slate-900 dark:text-slate-50">{title}</Text>
+      <Text className={delayed ? 'text-xs font-medium text-red-600' : 'text-xs font-medium text-emerald-600'}>
+        {delayed ? 'Delayed' : 'On Time'}
+      </Text>
+      {note && <Text className="text-xs text-slate-600">{note}</Text>}
+      <Link href="hozo://status" className="text-xs font-bold text-blue-600">
+        Details
+      </Link>
+    </View>
+  )
+}
+`
+  const [glance] = compileWidget(glanceSource, {
+    target: 'glance',
+    packageName: 'dev.hozo.widgets',
+  })
+  assert.ok(glance)
+  assert.deepEqual(glance.diagnostics, [])
+  assert.match(glance.code, /package dev\.hozo\.widgets/)
+  assert.match(glance.code, /data class StatusData\(/)
+  assert.match(glance.code, /DayNightColorProvider\(/)
+  assert.match(glance.code, /actionStartActivity\(/)
 })

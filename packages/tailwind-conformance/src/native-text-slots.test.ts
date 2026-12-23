@@ -56,6 +56,7 @@ const form = new Proxy({} as Record<string, unknown>, {
 const PATTERN_FILES: Record<string, string> = {
   Accordion: 'accordion',
   Alert: 'alert',
+  AlertDialog: 'alert-dialog',
   BottomSheet: 'bottom-sheet',
   Carousel: 'carousel',
   Chip: 'chip',
@@ -68,6 +69,7 @@ const PATTERN_FILES: Record<string, string> = {
   RadioGroup: 'radio',
   Tabs: 'tabs',
   Checkbox: 'toggle',
+  CheckboxGroup: 'checkbox-group',
   Tooltip: 'tooltip',
   Avatar: 'avatar',
   Combobox: 'combobox',
@@ -100,6 +102,12 @@ const CASES: Record<string, () => unknown> = {
   'patterns/bottom-sheet:children': () =>
     react.createElement(patterns.BottomSheet, { open: true, accessibilityLabel: 'Sheet' }, LABEL),
   'patterns/chip:children': () => react.createElement(patterns.Chip, null, LABEL),
+  'patterns/alert-dialog:children': () =>
+    react.createElement(
+      patterns.AlertDialog,
+      { open: true, title: 'Title', description: 'Description', confirmLabel: 'Delete' },
+      LABEL,
+    ),
   'patterns/dialog:children': () =>
     react.createElement(patterns.Dialog, { open: true, accessibilityLabel: 'Dialog' }, LABEL),
   'patterns/drawer:children': () =>
@@ -108,6 +116,11 @@ const CASES: Record<string, () => unknown> = {
   'patterns/popover:trigger': () => react.createElement(patterns.Popover, { trigger: LABEL }),
   'patterns/popover:children': () =>
     react.createElement(patterns.Popover, { trigger: 'Open', defaultOpen: true }, LABEL),
+  'patterns/checkbox-group:label': () =>
+    react.createElement(patterns.CheckboxGroup, {
+      label: 'Group',
+      options: [{ value: 'a', label: LABEL }],
+    }),
   'patterns/radio:label': () =>
     react.createElement(patterns.RadioGroup, {
       options: [{ value: 'a', label: LABEL }],
@@ -224,6 +237,7 @@ const EXCUSED = new Map([
   ['patterns/sortable-scope:children', 'Lists and what is around them: context, not a box.'],
   ['patterns/splitter:children', 'A pane of layout around the caller\x27s own elements.'],
   ['form/form:children', 'A form holds fields, not text; it is a box around controls.'],
+  ['form/input-group:children', 'A box around a field and its ends, not text.'],
   ['form/native-select:children', 'The presenter provider: context, not a box.'],
   ['form/calendar:content', 'An internal day cell given text the calendar formats itself.'],
   ['form/field:label', 'Field wraps label, description and error in Text; see field tests.'],

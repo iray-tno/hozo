@@ -11,6 +11,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { duplicatedPackages } from './single-copies.mjs'
 
 const bundle = readFileSync(
   path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'canvas.bundle.js'),
@@ -24,6 +25,8 @@ const expect = (condition, description) => {
 
 expect(/canvas-surface/.test(bundle), 'the Canvas fixture is bundled')
 expect(/react-native-skia/.test(bundle), 'Skia is resolved and bundled')
+const twice = duplicatedPackages(bundle)
+expect(twice.length === 0, `one copy of each package, not two of ${twice.join(', ')}`)
 // The hit test and the paint predicate are shared with the Web surface.
 // Their presence here is what says the Native adapter reads the same
 // geometry rather than a parallel implementation nobody compares.

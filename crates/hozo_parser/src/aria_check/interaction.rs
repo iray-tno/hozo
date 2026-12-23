@@ -36,23 +36,46 @@ pub(super) fn interactive_role(node: &Node) -> Option<&'static str> {
     None
 }
 
-/// One interactive element inside another.
-///
-/// Not a style question. The DOM does not allow it -- a `<button>` inside
-/// a `<button>`, or anything interactive inside an `<a>` -- and a browser
-/// meeting one *reparents* the markup, so what renders is not what was
-/// written and the inner control ends up beside the outer one rather than
-/// in it. Before that it is ambiguous to everyone: a screen reader
-/// announces two controls occupying the same place, a keyboard user gets
-/// one tab stop or two depending on the engine, and a press is claimed by
-/// whichever handler happens to be closer.
-///
-/// Decidable here because both are in the same tree. Anything the compiler
-/// is only carrying between them means nothing is claimed, the same rule
-/// the rest of this file follows.
+/// Keep the boolean syntax: a passthrough literal alone cannot distinguish
+/// `accessible={false}` from the string `accessible="false"`.
+#[derive(Default)]
+pub(crate) struct NativeGrouping {
+    ungrouped: std::collections::HashSet<u32>,
+}
+
+impl NativeGrouping {
+    pub fn record(&mut self, element: &oxc_ast::ast::JSXElement<'_>) {
+        use oxc_ast::ast::{JSXAttributeItem, JSXAttributeName, JSXAttributeValue, JSXExpression};
+
+        // Only the last write can prove the opt-out. A later spread may
+        // supply a different value, so preserve the warning in that case.
+        for item in element.opening_element.attributes.iter().rev() {
+            let JSXAttributeItem::Attribute(attr) = item else {
+                break;
+            };
+            if !matches!(&attr.name, JSXAttributeName::Identifier(id) if id.name == "accessible") {
+                continue;
+            }
+            if let Some(JSXAttributeValue::ExpressionContainer(value)) = &attr.value {
+                if matches!(&value.expression, JSXExpression::BooleanLiteral(b) if !b.value) {
+                    self.ungrouped.insert(element.span.start);
+                }
+            }
+            break;
+        }
+    }
+
+    pub(super) fn opts_out(&self, node: &Node) -> bool {
+        self.ungrouped.contains(&node.span.start)
+    }
+}
+
+/// Nesting is a structural risk on Web. On Native, independent focus
+/// depends on the platform and the accessibility grouping of the parent.
 pub(super) fn check_interactive_nesting(
     node: &Node,
     outer: Option<&str>,
+    native: bool,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
     let (Some(outer), Some(inner)) = (outer, interactive_role(node)) else {
@@ -61,13 +84,21 @@ pub(super) fn check_interactive_nesting(
     diagnostics.push(Diagnostic {
         code: DiagnosticCode::A11yInteractiveNesting,
         severity: Severity::Warning,
-        message: format!(
-            "This is a `{inner}` inside a `{outer}`, which the DOM does not allow: a browser \
-             meeting one moves the inner element out, so what renders is not what is written \
-             here. Before that it is ambiguous to everyone -- a screen reader announces two \
-             controls in one place, and a press goes to whichever handler is closer. Put them \
-             side by side, or make the outer one a plain container."
-        ),
+        message: if native {
+            format!(
+                "This `{inner}` is inside a `{outer}`. VoiceOver or TalkBack may focus the \
+                 enclosing control instead. Check that each action can be reached independently, \
+                 or place the controls side by side."
+            )
+        } else {
+            format!(
+                "This is a `{inner}` inside a `{outer}`, which the DOM does not allow: a browser \
+                 meeting one moves the inner element out, so what renders is not what is written \
+                 here. Before that it is ambiguous to everyone -- a screen reader announces two \
+                 controls in one place, and a press goes to whichever handler is closer. Put them \
+                 side by side, or make the outer one a plain container."
+            )
+        },
         span: node.span,
     });
 }
@@ -91,6 +122,11 @@ pub(super) fn check_press_without_keyboard(node: &Node, diagnostics: &mut Vec<Di
         return;
     }
     if !matches!(node.primitive, Primitive::View | Primitive::Text) {
+        return;
+    }
+    // Native Text implements onPress. Only the Web renderer knows when
+    // that handler becomes a click on a span without keyboard activation.
+    if node.primitive == Primitive::Text && node.props.on_press.is_some() {
         return;
     }
     // `onPress` is modelled rather than carried, so it is on the props

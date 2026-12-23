@@ -1,0 +1,1051 @@
+//! Purely declarative `hozo_ir` -> native SwiftUI (WidgetKit / Live Activities)
+//! and Jetpack Glance (Android AppWidget) code generation spike (#2529 Track B).
+//!
+//! Unlike the React Native and `@expo/ui` backends (which rewrite JSX inside a
+//! JS runtime), this backend emits standalone `.swift` and `.kt` source files
+//! targeting OS widget surfaces where no JavaScript runtime exists:
+//!
+//! 1. **Typed data contract**: TypeScript prop interfaces/types compile to
+//!    `public struct <Name>Data: Codable, Hashable, Sendable` (SwiftUI) and
+//!    `data class <Name>Data(...)` (Jetpack Glance).
+//! 2. **Strict declarative subset**: React hooks, imperative statements,
+//!    JS event handlers (`onPress`, `onClick`), foreign JSX components, and
+//!    arbitrary JS helper calls are refused with explicit diagnostics.
+//! 3. **Zero silent drops**: Every `StyleProperty`, `Condition`, primitive,
+//!    and accessibility attribute is either emitted faithfully against native
+//!    SwiftUI / Jetpack Glance 1.1 APIs or diagnosed explicitly.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use hozo_ir::{
+    Condition, ConditionExpr, Diagnostic, DiagnosticCode, ExprRef, NestedNode, Node,
+    PassthroughProp, Primitive, Severity, SourceSpan, StyleProperty, Theme,
+};
+use hozo_parser::widget::{
+    analyze_widget_components, parse_widget_expression, WidgetBinOp, WidgetComponentInfo,
+    WidgetExpr, WidgetField, WidgetLogicalOp, WidgetParamBinding, WidgetType,
+};
+
+use crate::expr::source_text;
+
+mod glance;
+mod swiftui;
+
+/// Which standalone native widget target to generate.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum WidgetTarget {
+    /// Apple SwiftUI (`import SwiftUI`, WidgetKit / Live Activities compatible).
+    #[default]
+    SwiftUi,
+    /// Android Jetpack Glance 1.1 (`androidx.glance.*`, AppWidget compatible).
+    Glance,
+}
+
+/// Options controlling `lower_widget` / `compile_widgets`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WidgetOptions {
+    pub target: WidgetTarget,
+    /// Kotlin package header for Glance output (defaults to `"com.hozo.widgets"`).
+    pub package_name: Option<String>,
+}
+
+/// Standalone native source code emitted for one declarative Hozo component.
+#[derive(Debug, Clone)]
+pub struct WidgetLowerOutput {
+    pub code: String,
+    pub component_name: String,
+    pub data_type_name: String,
+    pub imports: Vec<String>,
+    pub prop_count: u32,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum WidgetHostKind {
+    Container,
+    Text,
+    Image,
+    Separator,
+    Link,
+    Progress,
+}
+
+/// Declarative condition resolved from `hozo_ir::Condition`.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) enum WidgetCond {
+    Always,
+    Dark,
+    Expr(WidgetExpr),
+    DarkAndExpr(WidgetExpr),
+    Unsupported(String),
+}
+
+/// Resolved expression scope (props, pure local consts, `.map` loop variables,
+/// and optional unwraps).
+#[derive(Debug, Clone)]
+pub(super) struct WidgetScope {
+    pub param_binding: WidgetParamBinding,
+    pub fields: BTreeMap<String, WidgetType>,
+    pub local_consts: BTreeMap<String, WidgetExpr>,
+    pub loop_vars: BTreeMap<String, WidgetType>,
+    pub unwrapped: BTreeMap<String, WidgetType>,
+}
+
+impl WidgetScope {
+    pub(super) fn from_component(comp: Option<&WidgetComponentInfo>) -> Self {
+        let Some(comp) = comp else {
+            return Self {
+                param_binding: WidgetParamBinding::None,
+                fields: BTreeMap::new(),
+                local_consts: BTreeMap::new(),
+                loop_vars: BTreeMap::new(),
+                unwrapped: BTreeMap::new(),
+            };
+        };
+        let fields = comp
+            .fields
+            .iter()
+            .map(|f| (f.name.clone(), f.ty.clone()))
+            .collect();
+        Self {
+            param_binding: comp.param_binding.clone(),
+            fields,
+            local_consts: comp.local_consts.clone(),
+            loop_vars: BTreeMap::new(),
+            unwrapped: BTreeMap::new(),
+        }
+    }
+
+    pub(super) fn with_loop_var(&self, name: String, ty: WidgetType) -> Self {
+        let mut next = self.clone();
+        next.loop_vars.insert(name, ty);
+        next
+    }
+
+    pub(super) fn with_unwrapped(&self, name: String, ty: WidgetType) -> Self {
+        let mut next = self.clone();
+        next.unwrapped.insert(name, ty);
+        next
+    }
+
+    /// Resolves a JS identifier/member path (`title`, `props.gate`, `item.code`)
+    /// into its generated native path (`data.title`, `data.gate`, `item.code`)
+    /// and static `WidgetType`, or returns an expanded local `const` expression.
+    pub(super) fn resolve_path(&self, segments: &[String]) -> Result<ResolvedPath, String> {
+        let Some(head) = segments.first() else {
+            return Err("empty identifier path".to_string());
+        };
+        let tail = &segments[1..];
+
+        if let Some(ty) = self.unwrapped.get(head) {
+            let final_ty = walk_field_type(ty, tail)?;
+            let mut out = vec![head.clone()];
+            out.extend_from_slice(tail);
+            return Ok(ResolvedPath::Access {
+                segments: out,
+                ty: final_ty,
+            });
+        }
+
+        if let Some(ty) = self.loop_vars.get(head) {
+            let final_ty = walk_field_type(ty, tail)?;
+            let mut out = vec![head.clone()];
+            out.extend_from_slice(tail);
+            return Ok(ResolvedPath::Access {
+                segments: out,
+                ty: final_ty,
+            });
+        }
+
+        if tail.is_empty() {
+            if let Some(const_expr) = self.local_consts.get(head) {
+                return Ok(ResolvedPath::InlineExpr(const_expr.clone()));
+            }
+        }
+
+        match &self.param_binding {
+            WidgetParamBinding::Whole(param_name) if head == param_name => {
+                if tail.is_empty() {
+                    return Err(format!(
+                        "whole props object `{param_name}` cannot be interpolated directly"
+                    ));
+                }
+                let field_ty = self.fields.get(&tail[0]).ok_or_else(|| {
+                    format!(
+                        "prop `{}` is not declared on the widget props type",
+                        tail[0]
+                    )
+                })?;
+                let final_ty = walk_field_type(field_ty, &tail[1..])?;
+                let mut out = vec!["data".to_string()];
+                out.extend_from_slice(tail);
+                Ok(ResolvedPath::Access {
+                    segments: out,
+                    ty: final_ty,
+                })
+            }
+            WidgetParamBinding::Destructured(pairs) => {
+                if let Some((_, prop_key)) = pairs.iter().find(|(local, _)| local == head) {
+                    let field_ty = self.fields.get(prop_key).ok_or_else(|| {
+                        format!(
+                            "destructured prop `{prop_key}` is not declared on the widget props type"
+                        )
+                    })?;
+                    let final_ty = walk_field_type(field_ty, tail)?;
+                    let mut out = vec!["data".to_string(), prop_key.clone()];
+                    out.extend_from_slice(tail);
+                    return Ok(ResolvedPath::Access {
+                        segments: out,
+                        ty: final_ty,
+                    });
+                }
+                Err(format!(
+                    "unbound identifier `{head}` is not a declared widget prop or loop variable"
+                ))
+            }
+            _ => Err(format!(
+                "unbound identifier `{head}` is not a declared widget prop or loop variable"
+            )),
+        }
+    }
+
+    /// Infers the static type of a `WidgetExpr`, returning `None` for JSX nodes
+    /// or expressions that cannot be typed.
+    pub(super) fn infer_type(&self, expr: &WidgetExpr) -> Option<WidgetType> {
+        match expr {
+            WidgetExpr::StringLit(_) | WidgetExpr::Template { .. } => Some(WidgetType::String),
+            WidgetExpr::NumberLit(_) | WidgetExpr::UnaryNeg(_) => Some(WidgetType::Double),
+            WidgetExpr::BoolLit(_) | WidgetExpr::UnaryNot(_) => Some(WidgetType::Bool),
+            WidgetExpr::NullLit | WidgetExpr::JsxNode(_) | WidgetExpr::MapLoop { .. } => None,
+            WidgetExpr::Path(segments) => match self.resolve_path(segments).ok()? {
+                ResolvedPath::Access { ty, .. } => Some(ty),
+                ResolvedPath::InlineExpr(inner) => self.infer_type(&inner),
+            },
+            WidgetExpr::Binary { op, left, right } => match op {
+                WidgetBinOp::Eq
+                | WidgetBinOp::Neq
+                | WidgetBinOp::Lt
+                | WidgetBinOp::Lte
+                | WidgetBinOp::Gt
+                | WidgetBinOp::Gte => Some(WidgetType::Bool),
+                WidgetBinOp::Add => {
+                    if matches!(self.infer_type(left), Some(WidgetType::String))
+                        || matches!(self.infer_type(right), Some(WidgetType::String))
+                    {
+                        Some(WidgetType::String)
+                    } else {
+                        Some(WidgetType::Double)
+                    }
+                }
+                WidgetBinOp::Sub | WidgetBinOp::Mul | WidgetBinOp::Div => Some(WidgetType::Double),
+            },
+            WidgetExpr::Logical { op, left, right } => match op {
+                WidgetLogicalOp::And | WidgetLogicalOp::Or => Some(WidgetType::Bool),
+                WidgetLogicalOp::NullishCoalesce => match self.infer_type(left) {
+                    Some(WidgetType::Optional(inner)) => Some(*inner),
+                    other => other.or_else(|| self.infer_type(right)),
+                },
+            },
+            WidgetExpr::Conditional {
+                consequent,
+                alternate,
+                ..
+            } => self
+                .infer_type(consequent)
+                .or_else(|| self.infer_type(alternate)),
+        }
+    }
+}
+
+pub(super) enum ResolvedPath {
+    Access {
+        segments: Vec<String>,
+        ty: WidgetType,
+    },
+    InlineExpr(WidgetExpr),
+}
+
+fn walk_field_type(ty: &WidgetType, tail: &[String]) -> Result<WidgetType, String> {
+    let mut current = ty.clone();
+    for seg in tail {
+        if seg == "length" && matches!(current, WidgetType::Array(_) | WidgetType::String) {
+            return Ok(WidgetType::Double);
+        }
+        let inner = match current {
+            WidgetType::Optional(boxed) => *boxed,
+            other => other,
+        };
+        match inner {
+            WidgetType::Record { fields, name } => {
+                let found = fields
+                    .iter()
+                    .find(|f| &f.name == seg)
+                    .ok_or_else(|| format!("field `{seg}` does not exist on `{name}`"))?;
+                current = found.ty.clone();
+            }
+            _ => {
+                return Err(format!(
+                    "cannot access property `.{seg}` on non-object widget type"
+                ));
+            }
+        }
+    }
+    Ok(current)
+}
+
+pub(super) struct WidgetState {
+    pub imports: BTreeSet<String>,
+    pub diagnostics: Vec<Diagnostic>,
+    pub uses_color_scheme: bool,
+}
+
+impl WidgetState {
+    pub(super) fn new() -> Self {
+        Self {
+            imports: BTreeSet::new(),
+            diagnostics: Vec::new(),
+            uses_color_scheme: false,
+        }
+    }
+
+    pub(super) fn require_import(&mut self, import: impl Into<String>) {
+        self.imports.insert(import.into());
+    }
+
+    pub(super) fn push_unsupported(&mut self, span: SourceSpan, message: impl Into<String>) {
+        self.diagnostics.push(Diagnostic {
+            code: DiagnosticCode::WebOnlyPropertyOnNative,
+            severity: Severity::Error,
+            message: message.into(),
+            span,
+        });
+    }
+
+    pub(super) fn push_unwired(&mut self, span: SourceSpan, message: impl Into<String>) {
+        self.diagnostics.push(Diagnostic {
+            code: DiagnosticCode::NotWiredOnNative,
+            severity: Severity::Error,
+            message: message.into(),
+            span,
+        });
+    }
+
+    pub(super) fn push_a11y_gap(&mut self, span: SourceSpan, message: impl Into<String>) {
+        self.diagnostics.push(Diagnostic {
+            code: DiagnosticCode::A11yNameNotForwarded,
+            severity: Severity::Warning,
+            message: message.into(),
+            span,
+        });
+    }
+}
+
+/// Compiles every top-level Hozo component in `source` into standalone SwiftUI
+/// or Jetpack Glance widget source files.
+pub fn compile_widgets(
+    source: &str,
+    theme: &Theme,
+    options: &WidgetOptions,
+) -> Vec<(WidgetLowerOutput, SourceSpan)> {
+    let parsed = hozo_parser::parse_tsx(source);
+    let components = analyze_widget_components(source);
+
+    parsed
+        .roots
+        .iter()
+        .enumerate()
+        .map(|(index, root)| {
+            let matched = components
+                .iter()
+                .find(|c| c.root_span == Some(root.node.span))
+                .or_else(|| components.get(index));
+            let mut output = lower_widget(&root.node, matched, source, theme, options);
+            // Attach parser diagnostics scoped to this root.
+            for diag in &parsed.diagnostics {
+                if diag.span.start >= root.node.span.start && diag.span.end <= root.node.span.end {
+                    output.diagnostics.push(diag.clone());
+                }
+            }
+            (output, root.node.span)
+        })
+        .collect()
+}
+
+/// Lowers one `hozo_ir::Node` tree and its extracted declarative contract to
+/// standalone SwiftUI or Jetpack Glance code.
+pub fn lower_widget(
+    node: &Node,
+    component: Option<&WidgetComponentInfo>,
+    source: &str,
+    theme: &Theme,
+    options: &WidgetOptions,
+) -> WidgetLowerOutput {
+    let mut state = WidgetState::new();
+    if let Some(comp) = component {
+        state.diagnostics.extend(comp.diagnostics.clone());
+    }
+    let scope = WidgetScope::from_component(component);
+    let comp_name = component
+        .map(|c| c.name.clone())
+        .unwrap_or_else(|| "HozoWidget".to_string());
+    let data_type_name = component
+        .map(|c| c.data_type_name.clone())
+        .unwrap_or_else(|| format!("{comp_name}Data"));
+    let fields: Vec<WidgetField> = component.map(|c| c.fields.clone()).unwrap_or_default();
+    let aux_records: Vec<(String, Vec<WidgetField>)> = component
+        .map(|c| c.auxiliary_records.clone())
+        .unwrap_or_default();
+    let prop_count = fields.len() as u32;
+
+    let code = match options.target {
+        WidgetTarget::SwiftUi => swiftui::emit_widget_file(
+            &comp_name,
+            &data_type_name,
+            &fields,
+            &aux_records,
+            node,
+            &scope,
+            source,
+            theme,
+            &mut state,
+        ),
+        WidgetTarget::Glance => {
+            let pkg = options
+                .package_name
+                .as_deref()
+                .unwrap_or("com.hozo.widgets");
+            glance::emit_widget_file(
+                pkg,
+                &comp_name,
+                &data_type_name,
+                &fields,
+                &aux_records,
+                node,
+                &scope,
+                source,
+                theme,
+                &mut state,
+            )
+        }
+    };
+
+    WidgetLowerOutput {
+        code,
+        component_name: comp_name,
+        data_type_name,
+        imports: state.imports.into_iter().collect(),
+        prop_count,
+        diagnostics: state.diagnostics,
+    }
+}
+
+pub(super) fn widget_host_kind(primitive: Primitive) -> Option<WidgetHostKind> {
+    match primitive {
+        Primitive::View
+        | Primitive::Section
+        | Primitive::Article
+        | Primitive::Nav
+        | Primitive::Main
+        | Primitive::Header
+        | Primitive::Footer
+        | Primitive::Aside
+        | Primitive::Search
+        | Primitive::Figure
+        | Primitive::Fieldset
+        | Primitive::Details
+        | Primitive::TermList
+        | Primitive::Description
+        | Primitive::List
+        | Primitive::ListItem
+        | Primitive::Address
+        | Primitive::Skeleton => Some(WidgetHostKind::Container),
+        Primitive::Text
+        | Primitive::Paragraph
+        | Primitive::Heading
+        | Primitive::Figcaption
+        | Primitive::Time
+        | Primitive::Legend
+        | Primitive::Term
+        | Primitive::Strong
+        | Primitive::Emphasis
+        | Primitive::Underline
+        | Primitive::Strikethrough
+        | Primitive::Sub
+        | Primitive::Sup
+        | Primitive::Code
+        | Primitive::Preformatted
+        | Primitive::Small
+        | Primitive::Mark
+        | Primitive::NoBreak => Some(WidgetHostKind::Text),
+        Primitive::Image => Some(WidgetHostKind::Image),
+        Primitive::Separator => Some(WidgetHostKind::Separator),
+        Primitive::Link => Some(WidgetHostKind::Link),
+        Primitive::Progress => Some(WidgetHostKind::Progress),
+        _ => None,
+    }
+}
+
+pub(super) fn diagnose_common_node_constraints(
+    node: &Node,
+    target_label: &str,
+    state: &mut WidgetState,
+) {
+    if !node.class_name_fallback.is_empty() {
+        state.push_unsupported(
+            node.span,
+            format!(
+                "Dynamic `className` expressions cannot run on standalone {target_label} widgets (no runtime CSS/StyleSheet resolver)."
+            ),
+        );
+    }
+    if !node.carried_classes.is_empty() {
+        state.push_unsupported(
+            node.span,
+            format!(
+                "Uncompiled class name(s) `{}` cannot be lowered to {target_label}.",
+                node.carried_classes.join(" ")
+            ),
+        );
+    }
+    if node.props.has_handler() {
+        state.push_unwired(
+            node.span,
+            format!(
+                "JavaScript event handlers (`onPress`/`onClick`/responders) cannot run in standalone {target_label} widgets; use `<Link href=\"...\">` for deep links."
+            ),
+        );
+    }
+    if node.props.has_spread() {
+        state.push_unwired(
+            node.span,
+            format!(
+                "JSX prop spreads (`{{...rest}}`) cannot be lowered statically to {target_label}."
+            ),
+        );
+    }
+}
+
+pub(super) fn resolve_widget_condition(
+    condition: &Condition,
+    source: &str,
+    target_label: &str,
+    span: SourceSpan,
+) -> WidgetCond {
+    match condition {
+        Condition::Always => WidgetCond::Always,
+        Condition::Dark => WidgetCond::Dark,
+        Condition::Expr(expr) => match lower_condition_expr(expr, source, span) {
+            Ok(wexpr) => WidgetCond::Expr(wexpr),
+            Err(diag) => WidgetCond::Unsupported(diag.message),
+        },
+        Condition::All(parts) => {
+            let mut has_dark = false;
+            let mut exprs: Vec<WidgetExpr> = Vec::new();
+            for part in parts {
+                match resolve_widget_condition(part, source, target_label, span) {
+                    WidgetCond::Always => {}
+                    WidgetCond::Dark => has_dark = true,
+                    WidgetCond::Expr(e) => exprs.push(e),
+                    WidgetCond::DarkAndExpr(e) => {
+                        has_dark = true;
+                        exprs.push(e);
+                    }
+                    WidgetCond::Unsupported(reason) => return WidgetCond::Unsupported(reason),
+                }
+            }
+            let combined = exprs.into_iter().reduce(|acc, next| WidgetExpr::Logical {
+                op: WidgetLogicalOp::And,
+                left: Box::new(acc),
+                right: Box::new(next),
+            });
+            match (has_dark, combined) {
+                (false, None) => WidgetCond::Always,
+                (true, None) => WidgetCond::Dark,
+                (false, Some(e)) => WidgetCond::Expr(e),
+                (true, Some(e)) => WidgetCond::DarkAndExpr(e),
+            }
+        }
+        Condition::Responsive(bp) => WidgetCond::Unsupported(format!(
+            "Responsive breakpoint `{bp:?}:` has no viewport width model in {target_label} widgets (use widget family / size classes instead)."
+        )),
+        other => WidgetCond::Unsupported(format!(
+            "Variant `{other:?}` cannot be lowered to purely declarative {target_label} widgets."
+        )),
+    }
+}
+
+fn lower_condition_expr(
+    cond: &ConditionExpr,
+    source: &str,
+    span: SourceSpan,
+) -> Result<WidgetExpr, Diagnostic> {
+    match cond {
+        ConditionExpr::Static(b) => Ok(WidgetExpr::BoolLit(*b)),
+        ConditionExpr::Ref(expr_ref) => {
+            let raw = source_text(source, *expr_ref);
+            parse_widget_expression(&raw, expr_ref.0.start, expr_ref.0)
+        }
+        ConditionExpr::Captured(capture) => {
+            let raw = source_text(source, capture.reference);
+            parse_widget_expression(&raw, capture.reference.0.start, capture.reference.0)
+        }
+        ConditionExpr::Not(inner) => Ok(WidgetExpr::UnaryNot(Box::new(lower_condition_expr(
+            inner, source, span,
+        )?))),
+        ConditionExpr::And(left, right) => Ok(WidgetExpr::Logical {
+            op: WidgetLogicalOp::And,
+            left: Box::new(lower_condition_expr(left, source, span)?),
+            right: Box::new(lower_condition_expr(right, source, span)?),
+        }),
+        ConditionExpr::Or(left, right) => Ok(WidgetExpr::Logical {
+            op: WidgetLogicalOp::Or,
+            left: Box::new(lower_condition_expr(left, source, span)?),
+            right: Box::new(lower_condition_expr(right, source, span)?),
+        }),
+        _ => Err(Diagnostic {
+            code: DiagnosticCode::NotWiredOnNative,
+            severity: Severity::Error,
+            message:
+                "Dynamic runtime state guard cannot lower to declarative SwiftUI/Glance widgets."
+                    .to_string(),
+            span,
+        }),
+    }
+}
+
+pub(super) fn find_passthrough_attr<'a>(node: &'a Node, name: &str) -> Option<&'a PassthroughProp> {
+    node.props
+        .passthrough
+        .iter()
+        .find(|prop| prop.name.as_deref() == Some(name))
+}
+
+pub(super) fn find_nested_node(nested: &[NestedNode], span: SourceSpan) -> Option<&Node> {
+    nested
+        .iter()
+        .find(|n| n.span == span || (n.span.start == span.start && n.span.end == span.end))
+        .map(|n| &n.node)
+}
+
+/// Extracts a prop value expression (after `=`) from a `PassthroughProp`.
+///
+/// Quoted JSX attributes (`href="hozo://..."`) become `StringLit`; expression
+/// containers (`max={100}`, `value={percent}`) are parsed via `oxc` so numeric
+/// and boolean literals keep their exact types instead of becoming strings.
+pub(super) fn parse_attr_widget_expr(
+    prop: &PassthroughProp,
+    source: &str,
+) -> Result<WidgetExpr, Diagnostic> {
+    let raw = source_text(source, prop.span);
+    let Some(eq_idx) = raw.find('=') else {
+        return Ok(WidgetExpr::BoolLit(true));
+    };
+    let value_part = &raw[eq_idx + 1..];
+    let trimmed = value_part.trim();
+    if let Some(lit) = prop
+        .literal
+        .as_ref()
+        .filter(|_| trimmed.starts_with('"') || trimmed.starts_with('\''))
+    {
+        return Ok(WidgetExpr::StringLit(lit.clone()));
+    }
+    let offset = prop.span.0.start + (eq_idx + 1) as u32;
+    parse_widget_expression(value_part, offset, prop.span.0)
+}
+
+pub(super) fn parse_expr_ref(expr_ref: ExprRef, source: &str) -> Result<WidgetExpr, Diagnostic> {
+    let raw = source_text(source, expr_ref);
+    let trimmed = raw.trim();
+    if trimmed.len() >= 2
+        && ((trimmed.starts_with('"') && trimmed.ends_with('"'))
+            || (trimmed.starts_with('\'') && trimmed.ends_with('\'')))
+    {
+        return Ok(WidgetExpr::StringLit(
+            trimmed[1..trimmed.len() - 1].to_string(),
+        ));
+    }
+    parse_widget_expression(&raw, expr_ref.0.start, expr_ref.0)
+}
+
+/// Semantic typography defaults for Hozo text primitives (`Heading`, `Strong`,
+/// `Emphasis`, `Code`, `Underline`, `Strikethrough`, `Small`).
+pub(super) fn push_semantic_text_defaults(node: &Node, base_props: &mut Vec<StyleProperty>) {
+    match node.primitive {
+        Primitive::Heading => {
+            let size = match node.props.heading_level {
+                Some(hozo_ir::HeadingLevel::Static(1)) => 30.0,
+                Some(hozo_ir::HeadingLevel::Static(2)) => 24.0,
+                Some(hozo_ir::HeadingLevel::Static(3)) => 20.0,
+                Some(hozo_ir::HeadingLevel::Static(4)) => 18.0,
+                Some(hozo_ir::HeadingLevel::Static(5)) => 16.0,
+                Some(hozo_ir::HeadingLevel::Static(6)) => 14.0,
+                _ => 22.0,
+            };
+            base_props.push(StyleProperty::FontSize(hozo_ir::Length::Px(size)));
+            base_props.push(StyleProperty::FontWeight(hozo_ir::FontWeight::Absolute(
+                700,
+            )));
+        }
+        Primitive::Strong => base_props.push(StyleProperty::FontWeight(
+            hozo_ir::FontWeight::Absolute(700),
+        )),
+        Primitive::Emphasis => base_props.push(StyleProperty::Keyword("font-style", "italic")),
+        Primitive::Underline => base_props.push(StyleProperty::TextDecorationLine("underline")),
+        Primitive::Strikethrough => {
+            base_props.push(StyleProperty::TextDecorationLine("line-through"))
+        }
+        Primitive::Code | Primitive::Preformatted => {
+            base_props.push(StyleProperty::FontFamily(hozo_ir::FontFamily::Theme {
+                name: "mono",
+                fallback: "monospace",
+            }));
+        }
+        Primitive::Small => {
+            base_props.push(StyleProperty::FontSize(hozo_ir::Length::Px(12.0)));
+        }
+        _ => {}
+    }
+}
+
+pub(super) fn indent_block(text: &str, spaces: usize) -> String {
+    let prefix = " ".repeat(spaces);
+    text.lines()
+        .map(|line| {
+            if line.is_empty() {
+                String::new()
+            } else {
+                format!("{prefix}{line}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Hoists identical declarations repeated in both arms of a ternary
+/// (`(Expr(e), P)` + `(Expr(!e), P)` -> `(Always, P)`) so shared typography or
+/// layout classes like `cond ? 'text-xs text-red-600' : 'text-xs text-green-600'`
+/// emit cleanly once instead of emitting redundant conditional branches.
+pub(super) fn hoist_complementary_decls(
+    decls: Vec<(WidgetCond, StyleProperty)>,
+) -> Vec<(WidgetCond, StyleProperty)> {
+    let mut skip = vec![false; decls.len()];
+    let mut out = Vec::with_capacity(decls.len());
+    for i in 0..decls.len() {
+        if skip[i] {
+            continue;
+        }
+        if let (WidgetCond::Expr(e1), prop1) = &decls[i] {
+            if let Some(j) = ((i + 1)..decls.len()).find(|&j| {
+                !skip[j]
+                    && decls[j].1 == *prop1
+                    && matches!(&decls[j].0, WidgetCond::Expr(e2) if is_negation_pair(e1, e2))
+            }) {
+                skip[j] = true;
+                out.push((WidgetCond::Always, prop1.clone()));
+                continue;
+            }
+        }
+        out.push(decls[i].clone());
+    }
+    out
+}
+
+pub(super) fn is_negation_pair(a: &WidgetExpr, b: &WidgetExpr) -> bool {
+    matches!(a, WidgetExpr::UnaryNot(inner) if inner.as_ref() == b)
+        || matches!(b, WidgetExpr::UnaryNot(inner) if inner.as_ref() == a)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn compile(src: &str, target: WidgetTarget) -> WidgetLowerOutput {
+        let out = compile_widgets(
+            src,
+            &Theme::default(),
+            &WidgetOptions {
+                target,
+                package_name: None,
+            },
+        );
+        assert!(!out.is_empty(), "expected at least one compiled widget");
+        out.into_iter().next().unwrap().0
+    }
+
+    #[test]
+    fn swiftui_lowers_typed_flight_widget_with_dark_mode_and_loop() {
+        let src = r#"
+import { View, Heading, Text, Link, Separator } from '@hozo/core'
+
+interface Leg {
+  id: string
+  code: string
+  gate: string
+}
+
+interface FlightProps {
+  flight: string
+  destination: string
+  delayed: boolean
+  note?: string
+  legs: Leg[]
+}
+
+export function FlightStatusWidget({ flight, destination, delayed, note, legs }: FlightProps) {
+  const badge = delayed ? 'Delayed' : 'On Time'
+  return (
+    <View className="flex-col gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+      <View className="flex-row items-center justify-between">
+        <Heading level={3} className="text-base font-bold text-slate-900 dark:text-slate-50">
+          {flight}
+        </Heading>
+        <Text className={delayed ? 'text-xs font-semibold text-red-600' : 'text-xs font-semibold text-emerald-600'}>
+          {badge}
+        </Text>
+      </View>
+      <Text className="text-sm text-slate-600 dark:text-slate-300">{`To ${destination}`}</Text>
+      {note && <Text className="text-xs text-amber-600">{note}</Text>}
+      <Separator />
+      <View className="flex-col gap-1">
+        {legs.map((leg) => (
+          <View key={leg.id} className="flex-row justify-between">
+            <Text className="text-xs font-medium text-slate-700 dark:text-slate-200">{leg.code}</Text>
+            <Text className="text-xs text-slate-500">{`Gate ${leg.gate}`}</Text>
+          </View>
+        ))}
+      </View>
+      <Link href="hozo://flight/details" className="text-xs font-semibold text-blue-600">
+        Open boarding pass
+      </Link>
+    </View>
+  )
+}
+"#;
+        let out = compile(src, WidgetTarget::SwiftUi);
+        assert!(
+            out.diagnostics.is_empty(),
+            "unexpected SwiftUI diagnostics: {:?}",
+            out.diagnostics
+        );
+        assert!(out.code.contains("import SwiftUI"), "{}", out.code);
+        assert!(
+            out.code
+                .contains("public struct Leg: Codable, Hashable, Sendable"),
+            "{}",
+            out.code
+        );
+        assert!(
+            out.code
+                .contains("public struct FlightData: Codable, Hashable, Sendable"),
+            "{}",
+            out.code
+        );
+        assert!(
+            out.code.contains("public struct FlightStatusWidget: View"),
+            "{}",
+            out.code
+        );
+        assert!(
+            out.code
+                .contains("@Environment(\\.colorScheme) private var colorScheme"),
+            "{}",
+            out.code
+        );
+        assert!(
+            out.code.contains(".accessibilityAddTraits(.isHeader)"),
+            "{}",
+            out.code
+        );
+        assert!(out.code.contains("ForEach(data.legs"), "{}", out.code);
+        assert!(out.code.contains("if let note = data.note"), "{}", out.code);
+        assert!(out.code.contains("Divider()"), "{}", out.code);
+        assert!(out.code.contains("Link(destination:"), "{}", out.code);
+    }
+
+    #[test]
+    fn swiftui_lowers_gradients_per_corner_radii_progress_and_sf_symbols() {
+        let src = r#"
+import { View, Text, Image, Progress } from '@hozo/core'
+
+interface MeterProps {
+  percent: number
+}
+
+export function MeterWidget({ percent }: MeterProps) {
+  return (
+    <View className="flex-col gap-2 p-4 rounded-t-2xl rounded-b-md bg-linear-to-r from-indigo-600 to-sky-500 shadow-md">
+      <View className="flex-row items-center gap-2">
+        <Image src="sf:bolt.fill" className="w-5 h-5 object-contain" accessibilityLabel="Battery" />
+        <Text className="text-sm font-bold text-white tabular-nums">{`${percent}%`}</Text>
+      </View>
+      <Progress value={percent} max={100} className="w-full" />
+    </View>
+  )
+}
+"#;
+        let out = compile(src, WidgetTarget::SwiftUi);
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+        assert!(out.code.contains("UnevenRoundedRectangle("), "{}", out.code);
+        assert!(out.code.contains("LinearGradient("), "{}", out.code);
+        assert!(
+            out.code.contains("Image(systemName: \"bolt.fill\")"),
+            "{}",
+            out.code
+        );
+        assert!(out.code.contains(".monospacedDigit()"), "{}", out.code);
+        assert!(
+            out.code
+                .contains("ProgressView(value: Double(data.percent), total: Double(100))"),
+            "{}",
+            out.code
+        );
+    }
+
+    #[test]
+    fn diagnoses_remote_http_images_and_glance_unsupported_font_weight() {
+        let img_src = r#"
+import { Image } from '@hozo/core'
+export function RemoteImg() {
+  return <Image src="https://example.com/a.png" className="w-12 h-12" />
+}
+"#;
+        for target in [WidgetTarget::SwiftUi, WidgetTarget::Glance] {
+            let out = compile(img_src, target);
+            assert!(
+                out.diagnostics
+                    .iter()
+                    .any(|d| d.message.contains("remote HTTP(S)")),
+                "{target:?}: {:?}",
+                out.diagnostics
+            );
+        }
+
+        let fw_src = r#"
+import { Text } from '@hozo/core'
+export function SemiBoldCard() {
+  return <Text className="font-semibold">Hello</Text>
+}
+"#;
+        let out = compile(fw_src, WidgetTarget::Glance);
+        assert!(
+            out.diagnostics
+                .iter()
+                .any(|d| d.message.contains("FontWeight")),
+            "{:?}",
+            out.diagnostics
+        );
+    }
+
+    #[test]
+    fn glance_lowers_typed_widget_with_day_night_color_provider_and_diagnoses_gaps() {
+        let src = r#"
+import { View, Text, Link } from '@hozo/core'
+
+interface StatusProps {
+  title: string
+  delayed: boolean
+  note?: string
+}
+
+export function StatusWidget({ title, delayed, note }: StatusProps) {
+  return (
+    <View className="flex-col gap-2 p-4 rounded-xl bg-white dark:bg-slate-900">
+      <Text className="text-base font-bold text-slate-900 dark:text-slate-50">{title}</Text>
+      <Text className={delayed ? 'text-xs font-medium text-red-600' : 'text-xs font-medium text-emerald-600'}>
+        {delayed ? 'Delayed' : 'On Time'}
+      </Text>
+      {note && <Text className="text-xs text-slate-600">{note}</Text>}
+      <Link href="hozo://status" className="text-xs font-bold text-blue-600">
+        Details
+      </Link>
+    </View>
+  )
+}
+"#;
+        let out = compile(src, WidgetTarget::Glance);
+        assert!(
+            out.diagnostics.is_empty(),
+            "unexpected Glance diagnostics: {:?}",
+            out.diagnostics
+        );
+        assert!(
+            out.code.contains("package com.hozo.widgets"),
+            "{}",
+            out.code
+        );
+        assert!(out.code.contains("data class StatusData("), "{}", out.code);
+        assert!(
+            out.code
+                .contains("@Composable\nfun StatusWidget(data: StatusData)"),
+            "{}",
+            out.code
+        );
+        assert!(out.code.contains("DayNightColorProvider("), "{}", out.code);
+        assert!(out.code.contains(".cornerRadius(12.dp)"), "{}", out.code);
+        assert!(out.code.contains("actionStartActivity("), "{}", out.code);
+
+        // Verify Glance explicitly diagnoses unsupported RemoteViews effects (shadow / opacity / border).
+        let gap_src = r#"
+import { View, Text } from '@hozo/core'
+export function GapCard() {
+  return <View className="p-4 shadow-md opacity-80 border border-slate-200"><Text>Hi</Text></View>
+}
+"#;
+        let gap_out = compile(gap_src, WidgetTarget::Glance);
+        let msgs: Vec<&str> = gap_out
+            .diagnostics
+            .iter()
+            .map(|d| d.message.as_str())
+            .collect();
+        assert!(
+            msgs.iter().any(|m| m.contains("shadow")),
+            "expected shadow gap: {msgs:?}"
+        );
+        assert!(
+            msgs.iter().any(|m| m.contains("opacity")),
+            "expected opacity gap: {msgs:?}"
+        );
+        assert!(
+            msgs.iter().any(|m| m.contains("border")),
+            "expected border gap: {msgs:?}"
+        );
+    }
+
+    #[test]
+    fn diagnoses_hooks_event_handlers_and_foreign_components_on_both_targets() {
+        let src = r#"
+import { useState } from 'react'
+import { View, Text, Pressable } from '@hozo/core'
+import { CustomBadge } from './CustomBadge'
+
+export function InvalidWidget({ label }: { label: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <View className="p-4">
+      <Pressable onPress={() => setOpen(!open)}>
+        <Text>{label}</Text>
+      </Pressable>
+      <CustomBadge />
+    </View>
+  )
+}
+"#;
+        for target in [WidgetTarget::SwiftUi, WidgetTarget::Glance] {
+            let out = compile(src, target);
+            let msgs: Vec<&str> = out.diagnostics.iter().map(|d| d.message.as_str()).collect();
+            assert!(
+                msgs.iter().any(|m| m.contains("useState")),
+                "{target:?}: expected useState diagnostic: {msgs:?}"
+            );
+            assert!(
+                msgs.iter().any(|m| m.contains("CustomBadge")),
+                "{target:?}: expected foreign component diagnostic: {msgs:?}"
+            );
+            assert!(
+                msgs.iter()
+                    .any(|m| m.contains("Pressable") || m.contains("event handler")),
+                "{target:?}: expected Pressable/handler diagnostic: {msgs:?}"
+            );
+        }
+    }
+}

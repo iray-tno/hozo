@@ -76,6 +76,62 @@
     "primitives": 77,
     "uncontracted": 0
   },
+  "a11yMutationsWeb": {
+    "cases": 10,
+    "hits": 10,
+    "misses": 0,
+    "falsePositives": 0,
+    "missingOutput": 0
+  },
+  "a11yMutationsNative": {
+    "cases": 10,
+    "hits": 10,
+    "misses": 0,
+    "falsePositives": 0,
+    "missingOutput": 0
+  },
+  "a11yMutationsLogicalWeb": {
+    "cases": 10,
+    "hits": 10,
+    "misses": 0,
+    "falsePositives": 0,
+    "missingOutput": 0
+  },
+  "a11yMutationsLogicalNative": {
+    "cases": 10,
+    "hits": 10,
+    "misses": 0,
+    "falsePositives": 0,
+    "missingOutput": 0
+  },
+  "a11yMutationsTernaryWeb": {
+    "cases": 10,
+    "hits": 10,
+    "misses": 0,
+    "falsePositives": 0,
+    "missingOutput": 0
+  },
+  "a11yMutationsTernaryNative": {
+    "cases": 10,
+    "hits": 10,
+    "misses": 0,
+    "falsePositives": 0,
+    "missingOutput": 0
+  },
+  "a11yMutationsMapWeb": {
+    "cases": 10,
+    "hits": 10,
+    "misses": 0,
+    "falsePositives": 0,
+    "missingOutput": 0
+  },
+  "a11yMutationsMapNative": {
+    "cases": 10,
+    "hits": 10,
+    "misses": 0,
+    "falsePositives": 0,
+    "missingOutput": 0
+  },
   "ariaRoles": {
     "roles": 113,
     "staticRoles": 83,

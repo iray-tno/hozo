@@ -260,7 +260,7 @@ export interface DiagnosticResult {
   verdict: DiagnosticVerdict
   /** What the case did raise, when it did not raise the code it was for. */
   raised: string[]
-  /** Why, for the ones nothing can provoke. */
+  /** Missing backends, or why this case cannot be provoked here. */
   reason?: string
 }
 
@@ -346,11 +346,23 @@ export function compareDiagnostic(code: string): DiagnosticResult {
     }
   const provocation = PROVOCATIONS[code]
   if (!provocation) return { code, verdict: 'NO_CASE', raised: [] }
-  const raised = new Set(raise(provocation).map((diagnostic) => diagnostic.code))
+  return scoreDiagnostic(code, provocation.backend ?? 'both', raise(provocation))
+}
+
+export function scoreDiagnostic(
+  code: string,
+  backend: 'web' | 'native' | 'both',
+  raised: Pick<Raised, 'backend' | 'code'>[],
+): DiagnosticResult {
+  const expected = backend === 'both' ? ['web', 'native'] : [backend]
+  const missing = expected.filter(
+    (target) => !raised.some((item) => item.backend === target && item.code === code),
+  )
   return {
     code,
-    verdict: raised.has(code) ? 'FIRES' : 'SILENT',
-    raised: [...raised],
+    verdict: missing.length ? 'SILENT' : 'FIRES',
+    raised: [...new Set(raised.map((item) => item.code))],
+    ...(missing.length ? { reason: `missing ${code} on ${missing.join(' and ')}` } : {}),
   }
 }
 

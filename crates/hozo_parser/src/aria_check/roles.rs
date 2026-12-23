@@ -7,7 +7,7 @@ use super::{is_state_prop, list};
 use crate::aria;
 
 /// The ARIA role a node carries, if it is one the specification names.
-pub(super) fn aria_role(node: &Node) -> Option<&str> {
+pub(crate) fn aria_role(node: &Node) -> Option<&str> {
     match &node.props.accessibility_role {
         Some(AccessibilityRole::Button) => Some("button"),
         Some(AccessibilityRole::Link) => Some("link"),
@@ -108,20 +108,20 @@ pub(super) fn check_context(
     {
         return;
     }
-    // An unreadable expression anywhere above could be supplying the
-    // container, so a missing one is only a finding when the whole chain
-    // was visible.
     diagnostics.push(Diagnostic {
         code: DiagnosticCode::AriaIncompletePattern,
         severity: Severity::Warning,
-        message: format!(
-            "`role=\"{}\"` has to be inside {}, and nothing above it here is. Assistive \
-             technology reads the two together; on its own this announces as ordinary content.",
-            spec.name,
-            list(spec.required_context),
-        ),
+        message: context_message(spec),
         span: node.span,
     });
+}
+
+pub(crate) fn context_message(spec: &aria::AriaRole) -> String {
+    format!(
+        "`role=\"{}\"` needs an ancestor with role {}. No matching ancestor is visible in this JSX tree. Check whether the caller supplies it.",
+        spec.name,
+        spec.required_context.iter().map(|name| format!("`{name}`")).collect::<Vec<_>>().join(" or "),
+    )
 }
 
 // A layout View does not establish a new owner. Stop at widgets so an
