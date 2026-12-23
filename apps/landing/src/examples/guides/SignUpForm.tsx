@@ -35,7 +35,7 @@ export function SignUpForm() {
   const errors = {
     email: email.includes('@') ? undefined : 'Enter an email address, such as ada@example.com.',
     plan: plan ? undefined : 'Choose a plan.',
-    agreed: !agreed,
+    agreed: agreed ? undefined : 'Agree to the terms to continue.',
   }
   const valid = !errors.email && !errors.plan && !errors.agreed
 
@@ -92,12 +92,17 @@ export function SignUpForm() {
               />
             )}
           </Field>
-          <Checkbox checked={agreed} onCheckedChange={setAgreed} invalid={tried && errors.agreed}>
+          <Checkbox
+            checked={agreed}
+            onCheckedChange={setAgreed}
+            invalid={tried && !agreed}
+            accessibilityHint={tried ? errors.agreed : undefined}
+          >
             I agree to the terms
           </Checkbox>
           {tried && errors.agreed ? (
-            <Paragraph className="text-sm text-hozo-danger-text">
-              Agree to the terms to continue.
+            <Paragraph className="text-sm font-medium text-hozo-danger-text">
+              {errors.agreed}
             </Paragraph>
           ) : null}
           <Stack direction="row">

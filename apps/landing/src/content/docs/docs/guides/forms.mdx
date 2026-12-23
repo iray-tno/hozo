@@ -47,6 +47,10 @@ What a `Field` does with an `error`:
 - It shows the text and announces it.
 - It marks the control `aria-invalid`, which is also what turns the border red.
 
+A `Checkbox` has no place for an error, so the example shows the text below it
+and passes the same text as `accessibilityHint`, which a screen reader says with
+the checkbox.
+
 Decide when to show it. The example waits for the first press of the button,
 so nobody is told off for a field they have not reached. After that, an error
 goes away as soon as the value is right.
