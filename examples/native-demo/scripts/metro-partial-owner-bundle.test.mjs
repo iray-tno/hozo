@@ -161,6 +161,7 @@ export { Toolbar, HozoToolbar } from './toolbar.native.js';`,
       'bottom-sheet.native.js',
       'toolbar.native.js',
       'sheet-rules.js',
+      'keyboard-room.native.js',
       'safe-area-padding.native.js',
       textStyle('.native.js'),
     ])
