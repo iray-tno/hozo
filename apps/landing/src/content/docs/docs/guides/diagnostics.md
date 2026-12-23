@@ -9,6 +9,8 @@ Every build prints Hozo's diagnostics: `@hozo/vite` warns per file, and `@hozo/m
 
 Warnings about files in `node_modules` are left out. They come from packages that ship source, such as `@hozo/ui`, and you can't edit those files. An error in one still stops the build. A Vite build or Metro bundle that left warnings out ends with one line counting them. To see them, for example while working on a library from inside an app, set `HOZO_SHOW_DEPENDENCY_WARNINGS=1`.
 
+The first time a build raises a code, it prints a link to that code in the [diagnostics reference](../../reference/diagnostics/): what it means, and a source that raises it. `npx @hozo/cli explain CODE` prints the same in a terminal.
+
 To check a whole project without building it, for an agent's loop or for CI, run the audit:
 
 ```sh

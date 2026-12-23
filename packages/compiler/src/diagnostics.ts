@@ -27,6 +27,28 @@ export function formatDiagnostic(diagnostic: CompileDiagnostic, filename?: strin
   return `[hozo] ${where}${diagnostic.code}: ${diagnostic.message}`
 }
 
+/**
+ * Where the documentation explains a code. The page is generated from the
+ * catalog `hozo explain` reads (`scripts/diagnostics-reference.mjs`), one
+ * heading to a code, and a heading's anchor is its text in lower case.
+ */
+export function diagnosticUrl(code: string): string {
+  return `https://iray-tno.github.io/hozo/docs/reference/diagnostics/#${code.toLowerCase()}`
+}
+
+/**
+ * Codes this process has already linked. A message says what to change but
+ * not always why, and nothing told a reader there was more to read. Once per
+ * code, since a build can raise the same one from every file.
+ */
+const linked = new Set<string>()
+
+function linkOnce(code: string): string {
+  if (linked.has(code)) return ''
+  linked.add(code)
+  return `\n  ${diagnosticUrl(code)}`
+}
+
 /** Relative to where the build was started, when it is under it. */
 function displayPath(filename: string): string {
   const file = filename.replaceAll('\\', '/')
@@ -81,7 +103,7 @@ export function hiddenWarningsSummary(count: number): string | undefined {
  * By code rather than by `info` severity: the reduced-motion hint is `info`
  * too, and it does say what to write (decision 007).
  */
-const AUDIT_ONLY = new Set(['CLASS_NAME_PASSED_THROUGH'])
+export const AUDIT_ONLY: ReadonlySet<string> = new Set(['CLASS_NAME_PASSED_THROUGH'])
 
 /**
  * Reports every diagnostic, throwing if any of them is an error, and
@@ -103,14 +125,17 @@ export function reportDiagnostics(
     const detail = errors
       .map((diagnostic) => `  ${diagnostic.code}: ${diagnostic.message}`)
       .join('\n')
-    throw new Error(`[hozo] ${filename} cannot be compiled:\n${detail}`)
+    // Every time, not once: a failed build is read on its own, and a watcher
+    // that fails twice shows only the second.
+    const links = [...new Set(errors.map(({ code }) => `  ${diagnosticUrl(code)}`))].join('\n')
+    throw new Error(`[hozo] ${filename} cannot be compiled:\n${detail}\n${links}`)
   }
   // After the errors: an installed package that cannot be compiled still
   // stops the build, which is a problem the app does have.
   const shown = diagnostics.filter((diagnostic) => !AUDIT_ONLY.has(diagnostic.code))
   if (isInstalledPackage(filename) && !showInstalledWarnings()) return shown.length
   for (const diagnostic of shown) {
-    warn(formatDiagnostic(diagnostic, filename))
+    warn(formatDiagnostic(diagnostic, filename) + linkOnce(diagnostic.code))
   }
   return 0
 }
