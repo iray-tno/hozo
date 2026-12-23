@@ -30,4 +30,5 @@ then press Escape, click the scrim, or press Close:
 - **There is no close button**, for the reason `Dialog` has none: put one in
   the children, as the example does.
 - **On React Native** it is drawn over a `Modal`, and a swipe toward the edge
-  closes it.
+  closes it. The panel ends where the keyboard starts. Put a `ScrollView` in it
+  when its content may not fit.

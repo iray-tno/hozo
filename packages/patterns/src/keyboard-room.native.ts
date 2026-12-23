@@ -13,59 +13,53 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import {
-  Dimensions,
-  Keyboard,
-  type KeyboardMetrics,
-  type LayoutChangeEvent,
-  Platform,
-} from 'react-native'
+import { Keyboard, type KeyboardMetrics, type LayoutChangeEvent, Platform } from 'react-native'
 
-/** The top of a keyboard that covers the window's lower edge, or null. */
+/** The top of a keyboard that covers the lower edge of a root this wide, or null. */
 export function keyboardTop(
   frame: KeyboardMetrics | null | undefined,
-  windowWidth: number,
+  rootWidth: number,
 ): number | null {
   // With "Prefer Cross-Fade Transitions" iOS reports a hidden keyboard at 0.
   if (!frame || frame.height <= 0 || frame.screenY <= 0) return null
   // A floating keyboard is narrower, and is moved out of the way by hand.
   // Android's two widths differ in the last decimals.
-  if (frame.width + 1 < windowWidth) return null
+  if (frame.width + 1 < rootWidth) return null
   return frame.screenY
 }
 
 export function useKeyboardRoom(open: boolean) {
-  const [height, setHeight] = useState(0)
-  const [top, setTop] = useState<number | null>(null)
+  const [root, setRoot] = useState({ width: 0, height: 0 })
+  const [frame, setFrame] = useState<KeyboardMetrics | null>(null)
 
   useEffect(() => {
     if (!open) return
-    const read = (frame: KeyboardMetrics | null | undefined) =>
-      setTop(keyboardTop(frame, Dimensions.get('window').width))
     // It may be up already, for a field on the screen behind.
-    read(Keyboard.metrics())
+    setFrame(Keyboard.metrics() ?? null)
     const shown = Keyboard.addListener(
       Platform.OS === 'ios' ? 'keyboardWillChangeFrame' : 'keyboardDidShow',
-      (event) => read(event.endCoordinates),
+      (event) => setFrame(event.endCoordinates),
     )
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setTop(null))
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setFrame(null))
     return () => {
       shown.remove()
       hidden.remove()
-      setTop(null)
+      setFrame(null)
     }
   }, [open])
 
   const onLayout = useCallback((event: LayoutChangeEvent) => {
-    setHeight(event.nativeEvent.layout.height)
+    const { width, height } = event.nativeEvent.layout
+    setRoot({ width, height })
   }, [])
 
+  const top = keyboardTop(frame, root.width)
   return {
     /** For the root of the `Modal`. */
     onLayout,
     /** What the keyboard covers of the root's lower edge. */
-    room: top === null ? 0 : Math.max(0, height - top),
+    room: top === null ? 0 : Math.max(0, root.height - top),
     /** What is left above it. */
-    left: top === null ? height : Math.min(height, top),
+    left: top === null ? root.height : Math.min(root.height, top),
   }
 }

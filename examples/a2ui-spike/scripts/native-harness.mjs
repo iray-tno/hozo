@@ -412,6 +412,11 @@ export async function buildNativeCatalogHarness() {
             inOut: (fn) => fn,
           },
           Platform: { OS: 'android' },
+          Keyboard: {
+            dismiss() {},
+            metrics: () => undefined,
+            addListener: () => ({ remove() {} }),
+          },
           Linking: { openURL: async (url) => opened.push(url) },
           useColorScheme: () => 'light',
           AppState: {

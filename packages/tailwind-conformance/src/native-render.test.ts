@@ -383,7 +383,8 @@ test('a Dialog renders its children only while it is open', () => {
   assert.equal(open?.props.visible, true)
   // The accessible name and the modal semantics reach the view inside,
   // which is what a screen reader reads when the dialog appears.
-  const [inner] = children(open)
+  // Around it is the root that makes room for the keyboard (#2957).
+  const [inner] = children(children(open)[0])
   assert.equal(inner.props.accessibilityLabel, 'Confirm')
   assert.equal(inner.props.accessibilityViewIsModal, true)
   const { StyleSheet } = require('react-native') as {

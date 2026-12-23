@@ -536,6 +536,9 @@ test('Native Dialog isolates its modal without combining descendant controls', (
     if (name === '@hozo/engine/project') return { hozoClasses: () => [] }
     // This source probe needs the real projection, not a no-op substitute.
     if (name === '@hozo/engine/generated/gap-styles') return gapStyles
+    // No keyboard is up in this probe (#2957).
+    if (name === './keyboard-room.native.ts')
+      return { useKeyboardRoom: () => ({ onLayout: () => {}, room: 0, left: 0 }) }
     // The scrim blur's adapter (#1310); none is configured in this probe.
     if (name === '@hozo/engine') return { hozoBackdropFilterAdapter: () => undefined }
     throw new Error(`Unexpected Native Dialog dependency: ${name}`)
@@ -560,7 +563,7 @@ test('Native Dialog isolates its modal without combining descendant controls', (
   assert.equal(modal.type, native.Modal)
   assert.equal(modal.props.visible, true)
   assert.equal(modal.props.onRequestClose, onClose)
-  const panelElement = modal.props.children
+  const panelElement = modal.props.children.props.children
   const panel = panelElement.type(panelElement.props)
   assert.equal(panel.type, native.View)
   assert.equal(panel.props.accessible, false)
@@ -581,7 +584,8 @@ test('Native Dialog isolates its modal without combining descendant controls', (
   const frame = styled.props.children
   assert.equal(frame.type, native.View)
   assert.equal(frame.props.accessible, false)
-  const scroll = frame.props.children.type(frame.props.children.props)
+  const owner = frame.props.children.type(frame.props.children.props)
+  const scroll = owner.type(owner.props)
   assert.equal(scroll.type, native.ScrollView)
   assert.equal(scroll.props.accessible, false)
   assert.equal(scroll.props.accessibilityViewIsModal, true)

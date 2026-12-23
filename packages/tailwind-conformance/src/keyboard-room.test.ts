@@ -30,14 +30,14 @@ function open(component: Any, props: object = {}) {
   const hosts = () => tree.root.findAll((node: Any) => typeof node.type === 'string')
   const root = () => hosts().find((node: Any) => node.type !== 'Modal')
   const panel = () => hosts().find((node: Any) => node.props.accessibilityLabel === 'Panel')
-  renderer.act(() => root().props.onLayout({ nativeEvent: { layout: { height: 800 } } }))
+  renderer.act(() => root().props.onLayout({ nativeEvent: { layout: { width, height: 800 } } }))
   return {
     root,
     panel,
     raise: () => renderer.act(() => native.Keyboard.emitForTest(shown, frame)),
     lower: () => renderer.act(() => native.Keyboard.emitForTest('keyboardDidHide')),
     resize: (height: number) =>
-      renderer.act(() => root().props.onLayout({ nativeEvent: { layout: { height } } })),
+      renderer.act(() => root().props.onLayout({ nativeEvent: { layout: { width, height } } })),
     close: () => renderer.act(() => tree.unmount()),
   }
 }

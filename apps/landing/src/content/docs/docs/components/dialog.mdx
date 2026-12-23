@@ -55,7 +55,8 @@ z-index to manage.
   does. Escape works without one.
 - **On React Native** it is a `Modal`. Pass `restoreFocusTo` with a ref to the
   opener so TalkBack and VoiceOver land back on it, since React Native cannot
-  report what had focus.
+  report what had focus. The panel stays above the keyboard, and scrolls when
+  it no longer fits.
 
 ## A scrim that animates out
 
