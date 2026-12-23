@@ -1,6 +1,6 @@
 //! Accessibility roles from `role` and `accessibilityRole` values.
 
-use hozo_ir::AccessibilityRole;
+use hozo_ir::{AccessibilityRole, RN_ROLE_RENAMES, SHARED_RN_ROLES};
 use oxc_ast::ast::{
     Expression, JSXAttributeItem, JSXAttributeName, JSXAttributeValue, JSXElement, JSXExpression,
 };
@@ -62,70 +62,35 @@ pub(super) fn every_choice_names_a_role(el: &JSXElement<'_>) -> bool {
 }
 
 fn always_names_a_role(expression: &Expression<'_>, aria: bool) -> bool {
+    every_literal(expression, &|name| {
+        if aria {
+            crate::aria::is_role(name) && !matches!(name, "none" | "presentation" | "generic")
+        } else {
+            SHARED_RN_ROLES.contains(&name)
+        }
+    })
+}
+
+pub(super) fn shared_touchable_role(value: &Option<JSXAttributeValue>) -> bool {
+    let Some(JSXAttributeValue::ExpressionContainer(container)) = value else {
+        return false;
+    };
+    container.expression.as_expression().is_some_and(|expr| {
+        every_literal(expr, &|name| {
+            SHARED_RN_ROLES.contains(&name) && !RN_ROLE_RENAMES.iter().any(|(rn, _)| *rn == name)
+        })
+    })
+}
+
+fn every_literal(expression: &Expression<'_>, accepts: &impl Fn(&str) -> bool) -> bool {
     match expression.get_inner_expression() {
         Expression::ConditionalExpression(choice) => {
-            always_names_a_role(&choice.consequent, aria)
-                && always_names_a_role(&choice.alternate, aria)
+            every_literal(&choice.consequent, accepts) && every_literal(&choice.alternate, accepts)
         }
-        Expression::StringLiteral(literal) => {
-            let name = literal.value.as_str();
-            if aria {
-                // These are real roles that say the element has none.
-                crate::aria::is_role(name) && !matches!(name, "none" | "presentation" | "generic")
-            } else {
-                SHARED_RN_ROLES.contains(&name)
-            }
-        }
+        Expression::StringLiteral(literal) => accepts(literal.value.as_str()),
         _ => false,
     }
 }
-
-/// The `accessibilityRole` values with an ARIA meaning, renames included.
-///
-/// A dynamic value is emitted under the name it was written with, so unlike
-/// a literal it cannot be moved to `role` when only ARIA has it: Android
-/// announces nothing for `accessibilityRole="option"`. The names only React
-/// Native has are left out because the DOM would get them as written.
-const SHARED_RN_ROLES: &[&str] = &[
-    "adjustable",
-    "alert",
-    "button",
-    "checkbox",
-    "combobox",
-    "grid",
-    "header",
-    "image",
-    "link",
-    "list",
-    "menu",
-    "menubar",
-    "menuitem",
-    "progressbar",
-    "radio",
-    "radiogroup",
-    "scrollbar",
-    "search",
-    "spinbutton",
-    "switch",
-    "tab",
-    "tablist",
-    "timer",
-    "toolbar",
-];
-
-/// The ARIA roles React Native spells differently in its own vocabulary.
-///
-/// Only the renames. Every other React Native role name that means
-/// something in ARIA *is* the ARIA name -- `checkbox`, `combobox`, `menu`,
-/// `tablist` and the rest -- so membership is asked of the ARIA role list
-/// rather than restated here, and a name absent from both is one this
-/// platform invented.
-pub(super) const RN_ROLE_RENAMES: &[(&str, &str)] = &[
-    ("header", "heading"),
-    ("search", "searchbox"),
-    ("image", "img"),
-    ("adjustable", "slider"),
-];
 
 /// Reads a role literal, in either vocabulary.
 ///

@@ -27,7 +27,7 @@ To check a whole project without building it, see
 | [`A11Y_HEADING_LEVEL_SKIPPED`](#a11y_heading_level_skipped) | Heading levels that jump. | Warning |
 | [`A11Y_HIDDEN_BUT_FOCUSABLE`](#a11y_hidden_but_focusable) | Hidden from assistive technology and still in the tab order. | Warning |
 | [`A11Y_INTERACTIVE_NESTING`](#a11y_interactive_nesting) | One interactive element inside another. | Warning |
-| [`A11Y_INTERACTIVE_WITHOUT_ROLE`](#a11y_interactive_without_role) | Interactive Pressable/Button with no accessible role. | Warning |
+| [`A11Y_INTERACTIVE_WITHOUT_ROLE`](#a11y_interactive_without_role) | An interactive Pressable, TouchableOpacity or TouchableWithoutFeedback has no known role. | Warning |
 | [`A11Y_LABEL_NOT_IN_NAME`](#a11y_label_not_in_name) | The accessible name of a control omits the text on its face. | Warning |
 | [`A11Y_MISSING_ACCESSIBLE_NAME`](#a11y_missing_accessible_name) | An element that needs an accessible name and has none. | Warning |
 | [`A11Y_NAME_NOT_FORWARDED`](#a11y_name_not_forwarded) | An accessible name on an element whose host never passes it on. | Warning |
@@ -142,7 +142,7 @@ The compiler says, for Native:
 
 **Warning** · Web and Native
 
-Interactive Pressable/Button with no accessible role.
+An interactive Pressable, TouchableOpacity or TouchableWithoutFeedback has no known role.
 
 Raised by:
 

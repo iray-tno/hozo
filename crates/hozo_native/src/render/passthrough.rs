@@ -113,20 +113,29 @@ pub(super) fn render_passthrough<'n>(
         {
             continue;
         }
-        rendered.push((
-            prop,
-            render_verbatim(
-                prop.span,
-                &prop.nested,
-                descend,
-                child_interaction_context,
-                group_ancestor,
-                subtree_report,
-                &[],
-                None,
-                cx,
-            ),
-        ));
+        // Keep capture slots, nested JSX and copy evidence for the value
+        // when only the name of a Touchable's role has to change.
+        let alias = node.props.touchable_role_alias && prop.name.as_deref() == Some("role");
+        let mut span = prop.span;
+        if alias {
+            span.0.start += "role".len() as u32;
+        }
+        let mut text = render_verbatim(
+            span,
+            &prop.nested,
+            descend,
+            child_interaction_context,
+            group_ancestor,
+            subtree_report,
+            &[],
+            None,
+            cx,
+        );
+        if alias {
+            let renamed = format!("accessibilityRole{}", text.text);
+            text = text.wrap(renamed, 0);
+        }
+        rendered.push((prop, text));
     }
     rendered
 }

@@ -73,6 +73,8 @@ pub(super) fn build_node(
         let attr = match attr_item {
             JSXAttributeItem::Attribute(attr) => attr,
             JSXAttributeItem::SpreadAttribute(spread) => {
+                // A later spread can overwrite an earlier opt-out.
+                props.native_ungrouped = false;
                 if spread::stylex_spread(spread, scope, &mut style, &mut props, diagnostics) {
                     continue;
                 }
@@ -220,9 +222,22 @@ pub(super) fn build_node(
                     span: to_span(attr.span()),
                 });
             }
+            "accessible" => {
+                // Preserve the difference between {false} and the string "false".
+                props.native_ungrouped = matches!(&attr.value,
+                    Some(JSXAttributeValue::ExpressionContainer(value))
+                        if matches!(&value.expression, JSXExpression::BooleanLiteral(b) if !b.value));
+                props
+                    .passthrough
+                    .push(passthrough_prop(attr, scope, diagnostics, consumed));
+            }
             "onPress" => match &attr.value {
                 Some(JSXAttributeValue::ExpressionContainer(container)) => {
                     props.on_press = Some(to_expr_ref(container.expression.span()));
+                    props.on_press_nullish = container
+                        .expression
+                        .as_expression()
+                        .is_some_and(|e| e.get_inner_expression().is_null_or_undefined());
                 }
                 _ => props
                     .passthrough
@@ -288,6 +303,14 @@ pub(super) fn build_node(
                 props.accessibility_role =
                     accessibility_role_from_value(&attr.value, attr_name.name.as_str() == "role");
                 if props.accessibility_role.is_none() {
+                    if matches!(
+                        primitive,
+                        Primitive::TouchableOpacity | Primitive::TouchableWithoutFeedback
+                    ) && attr_name.name == "role"
+                    {
+                        props.touchable_role_alias =
+                            super::role::shared_touchable_role(&attr.value);
+                    }
                     // A dynamic/unrecognized role isn't modeled, but must
                     // still reach the output -- Hozo only declines to
                     // *reason* about it, not to emit it.
@@ -304,6 +327,7 @@ pub(super) fn build_node(
 
     props.role_always_named = !props.takes_unseen_props() && every_choice_names_a_role(el);
 
+    props.touchable_role_alias &= props.role_always_named;
     let children = build_children(el, scope, diagnostics, consumed);
 
     // Each input keeps its own ordering semantics; grouping must retain

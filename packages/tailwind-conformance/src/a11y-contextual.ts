@@ -643,7 +643,9 @@ export const A11Y_CONTEXTUAL_CASES: A11yContextualCase[] = [
     source:
       '<TouchableOpacity onPress={go} accessibilityRole="button" accessibilityLabel="Go"><Text>Go</Text></TouchableOpacity>',
     web: ['<HozoTouchableOpacity className="hozo-view" role="button"', '{...hozoInteractive(go)}'],
-    native: ['<TouchableOpacity role="button" accessibilityLabel={"Go"} onPress={go}>'],
+    native: [
+      '<TouchableOpacity accessibilityRole="button" accessibilityLabel={"Go"} onPress={go}>',
+    ],
   },
   {
     name: 'a press target without feedback',
@@ -651,7 +653,9 @@ export const A11Y_CONTEXTUAL_CASES: A11yContextualCase[] = [
     source:
       '<TouchableWithoutFeedback onPress={go} accessibilityRole="button" accessibilityLabel="Go"><View><Text>Go</Text></View></TouchableWithoutFeedback>',
     web: ['<HozoTouchableWithoutFeedback role="button"', '{...hozoInteractive(go)}'],
-    native: ['<TouchableWithoutFeedback role="button" accessibilityLabel={"Go"} onPress={go}>'],
+    native: [
+      '<TouchableWithoutFeedback accessibilityRole="button" accessibilityLabel={"Go"} onPress={go}>',
+    ],
   },
   {
     name: 'a modal and its system dismissal',

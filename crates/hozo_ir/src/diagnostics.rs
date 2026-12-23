@@ -50,7 +50,7 @@ pub enum DiagnosticCode {
     /// are not a passing result. Choose a more contrasting pair; this is not a
     /// WCAG certification and does not check the 4.5:1 normal-text threshold.
     LowContrastTextOnSurface,
-    /// Interactive Pressable/Button with no accessible role (proposal §10.2).
+    /// An interactive Pressable, TouchableOpacity or TouchableWithoutFeedback has no known role.
     A11yInteractiveWithoutRole,
     /// A role only React Native has, on a target that is the DOM.
     ///
