@@ -16,6 +16,9 @@
  * - **Required** has no state to put it in -- React Native maps no
  *   `aria-required` -- so the hint ends with it. The asterisk stays hidden,
  *   as on the Web: it is a picture of what the hint now says.
+ * - **Invalid** has no accessibility state either, so the hint's error is what a
+ *   reader says. The control is still told, as on the Web: it is what
+ *   `aria-[invalid=true]:` styles, such as `@hozo/ui`'s red border, look at.
  * - **The error is announced** when it appears, as `role="alert"` makes it on
  *   the Web, through `announceForAccessibility`.
  *
@@ -44,6 +47,8 @@ export interface HozoFieldControl {
   accessibilityLabelledBy: string
   /** The error, the description and whether it is required, in that order. */
   accessibilityHint: string | undefined
+  /** True when there is an error, for how the control looks. */
+  'aria-invalid': true | undefined
   /**
    * The caller's `controlId`, where one was given, so the control can be
    * found by it. Absent otherwise: nothing on React Native points at a
@@ -169,6 +174,7 @@ export function HozoField({
         accessibilityLabel: name,
         accessibilityLabelledBy: labelId,
         accessibilityHint: hint,
+        'aria-invalid': error === undefined ? undefined : true,
         ...(controlId === undefined ? {} : { nativeID: controlId }),
       })}
       {error === undefined ? null : (
