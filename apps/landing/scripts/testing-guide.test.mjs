@@ -4,14 +4,16 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 
-const read = (url) =>
-  readFileSync(new URL(url, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+const read = (url) => readFileSync(new URL(url, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 const demo = '../../../examples/testing-demo/'
 const guide = read('../src/content/docs/docs/guides/testing.md')
 // The React Native half is Jest's, and the example does not run it.
 const web = guide.slice(0, guide.indexOf('## On React Native'))
 const blocks = new Map(
-  [...web.matchAll(/^```\w+ title="(.+)"\n([\s\S]*?)^```$/gm)].map(([, file, code]) => [file, code]),
+  [...web.matchAll(/^```\w+ title="(.+)"\n([\s\S]*?)^```$/gm)].map(([, file, code]) => [
+    file,
+    code,
+  ]),
 )
 
 test('the page shows the files the example runs', () => {
