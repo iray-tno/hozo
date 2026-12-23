@@ -40,7 +40,6 @@ jobs:
     env:
       EXPO_NO_TELEMETRY: '1'
       APP: ${{ github.workspace }}/../expo-app
-      APP_ID: com.anonymous.hozoexpostarter
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -88,7 +87,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
-          script: node scripts/drive-expo-template.mjs android "$APP/android/app/build/outputs/apk/release/app-release.apk" "$APP_ID" artifacts/expo-template
+          script: node scripts/drive-expo-template.mjs android "$APP/android/app/build/outputs/apk/release/app-release.apk" artifacts/expo-template
 
       - name: Install the iOS pods
         if: matrix.platform == 'ios'
@@ -125,7 +124,7 @@ jobs:
           brew install facebook/fb/idb
       - name: Use the app on iOS
         if: matrix.platform == 'ios'
-        run: node scripts/drive-expo-template.mjs ios "$(ls -d "$APP"/ios/build/Build/Products/Release-iphonesimulator/*.app)" "$APP_ID" artifacts/expo-template
+        run: node scripts/drive-expo-template.mjs ios "$(ls -d "$APP"/ios/build/Build/Products/Release-iphonesimulator/*.app)" artifacts/expo-template
 
       - uses: actions/upload-artifact@v6
         if: always()

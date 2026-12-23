@@ -1,8 +1,8 @@
 // Use the Expo template on an Android emulator or an iOS simulator: open it,
 // send the empty form, then add a guest.
 //
-//   node scripts/drive-expo-template.mjs android <app.apk> <application id> <evidence directory>
-//   node scripts/drive-expo-template.mjs ios <App.app> <bundle id> <evidence directory>
+//   node scripts/drive-expo-template.mjs android <app.apk> <evidence directory>
+//   node scripts/drive-expo-template.mjs ios <App.app> <evidence directory>
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -41,14 +41,23 @@ export function iosNodes(json) {
 }
 
 const run = (command, args) =>
-  execFileSync(command, args.map(String), { timeout: 120_000, maxBuffer: 32 * 1024 * 1024 })
+  execFileSync(command, args.map(String), {
+    timeout: 120_000,
+    maxBuffer: 32 * 1024 * 1024,
+    // A failure's own words go to the log; the error holds them as bytes.
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
 
-function android(apk, id) {
+// What `expo prebuild` makes of the slug for an app with no id of its own. iOS
+// keeps the slug's hyphens, so there it is read from the app instead.
+const ANDROID_ID = 'com.anonymous.hozoexpostarter'
+
+function android(apk) {
   const adb = (...args) => run('adb', args)
   return {
     start() {
       adb('install', '-r', apk)
-      adb('shell', 'monkey', '-p', id, '-c', 'android.intent.category.LAUNCHER', '1')
+      adb('shell', 'monkey', '-p', ANDROID_ID, '-c', 'android.intent.category.LAUNCHER', '1')
     },
     tree() {
       adb('shell', 'rm', '-f', '/sdcard/hozo.xml')
@@ -64,7 +73,10 @@ function android(apk, id) {
   }
 }
 
-function ios(app, id) {
+function ios(app) {
+  const id = run('plutil', ['-extract', 'CFBundleIdentifier', 'raw', path.join(app, 'Info.plist')])
+    .toString()
+    .trim()
   const simctl = (...args) => run('xcrun', ['simctl', ...args])
   const { devices } = JSON.parse(simctl('list', 'devices', 'available', '-j'))
   const device = Object.values(devices)
@@ -103,8 +115,8 @@ function ios(app, id) {
   }
 }
 
-async function main([platform, app, id, output]) {
-  const device = { android, ios }[platform](app, id)
+async function main([platform, app, output]) {
+  const device = { android, ios }[platform](app)
   mkdirSync(output, { recursive: true })
   let step = 0
   async function see(name, predicate, timeout = 90_000) {
