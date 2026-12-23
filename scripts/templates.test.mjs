@@ -43,6 +43,23 @@ function importedPackages(dir) {
   return names
 }
 
+function namesPublishedVersions(name, manifest) {
+  test(`templates/${name} names published versions`, () => {
+    const { current, text } = applyTemplateMetadata(name)
+    assert.equal(current, text, 'run node scripts/template-metadata.mjs')
+    for (const [dep, range] of Object.entries({
+      ...manifest.dependencies,
+      ...manifest.devDependencies,
+    })) {
+      assert.doesNotMatch(range, /^(?:workspace|file|link):/, `${dep} is not from npm`)
+    }
+  })
+}
+
+// StackBlitz runs a Web server and nothing else, so a template whose point is
+// iOS and Android is copied instead, and is not linked there.
+const COPIED_ONLY = new Set(['expo'])
+
 for (const name of templateNames()) {
   const dir = path.join(TEMPLATES_DIR, name)
   const manifest = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'))
@@ -58,6 +75,22 @@ for (const name of templateNames()) {
       assert.ok(declared[dep], `${dep} is imported but not declared`)
     }
   })
+
+  if (COPIED_ONLY.has(name)) {
+    test(`templates/${name} is copied, and the README says how`, () => {
+      assert.equal(manifest.stackblitz, undefined)
+      const degit = `npx degit iray-tno/hozo/templates/${name} my-app`
+      assert.ok(readFileSync(path.join(dir, 'README.md'), 'utf8').includes(degit))
+      assert.ok(
+        readFileSync(new URL('../README.md', import.meta.url), 'utf8').includes(
+          `(templates/${name}/)`,
+        ),
+        `README.md does not link templates/${name}`,
+      )
+    })
+    namesPublishedVersions(name, manifest)
+    continue
+  }
 
   test(`templates/${name} installs the WASI compiler when StackBlitz starts it`, () => {
     assert.match(
@@ -82,16 +115,7 @@ for (const name of templateNames()) {
     )
   })
 
-  test(`templates/${name} names published versions`, () => {
-    const { current, text } = applyTemplateMetadata(name)
-    assert.equal(current, text, 'run node scripts/template-metadata.mjs')
-    for (const [dep, range] of Object.entries({
-      ...manifest.dependencies,
-      ...manifest.devDependencies,
-    })) {
-      assert.doesNotMatch(range, /^(?:workspace|file|link):/, `${dep} is not from npm`)
-    }
-  })
+  namesPublishedVersions(name, manifest)
 
   // A template named after a getting-started guide is that guide's project.
   if (!existsSync(guidePath(name))) continue
@@ -125,6 +149,21 @@ for (const name of templateNames()) {
     }
   })
 }
+
+test("templates/expo runs the testing guide's React Native code", () => {
+  const guide = readFileSync(
+    new URL('../apps/landing/src/content/docs/docs/guides/testing.md', import.meta.url),
+    'utf8',
+  ).replaceAll('\r\n', '\n')
+  const blocks = [...guide.matchAll(/^```\w+ title="(.+)"\n([\s\S]*?)^```$/gm)]
+  for (const file of ['src/ContactForm.tsx', 'src/ContactForm.test.tsx', 'jest.config.js']) {
+    // The last of a name: the Web's test and the plain React Native config
+    // come before Expo's.
+    const shown = blocks.findLast(([, name]) => name === file)?.[2]
+    const at = path.join(TEMPLATES_DIR, 'expo', file)
+    assert.equal(readFileSync(at, 'utf8').replaceAll('\r\n', '\n'), shown, file)
+  }
+})
 
 test("a release moves a start command's WASI version and keeps the rest of it", () => {
   const command = (version) =>

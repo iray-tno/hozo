@@ -198,6 +198,28 @@ test('says what is wrong, then sends', async () => {
 })
 ```
 
+### With Expo
+
+Install Expo's preset instead, with `npx expo install jest-expo jest`, and use
+this config. The test stays the same.
+
+```js title="jest.config.js"
+const { transformIgnorePatterns } = require('jest-expo/jest-preset')
+
+module.exports = {
+  preset: 'jest-expo',
+  // Hozo's packages are ES modules, so Jest transforms them, as it does Expo's.
+  transformIgnorePatterns: transformIgnorePatterns.map((pattern) =>
+    pattern.replace('(?!', '(?!@hozo|'),
+  ),
+}
+```
+
+The [Expo template](https://github.com/iray-tno/hozo/tree/main/templates/expo)
+comes with this component, its test and this config.
+
+### What Jest does not see
+
 **Jest does not run Metro, so Hozo does not compile these files.** The
 components still work, with their roles, names and presses, but `className` is
 not turned into styles. Test what the component does here, and look at the

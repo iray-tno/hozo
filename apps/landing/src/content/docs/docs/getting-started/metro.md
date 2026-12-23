@@ -5,6 +5,18 @@ sidebar:
   order: 3
 ---
 
+**Starting a new app?** Copy the Expo template. It runs on iOS, Android and the
+Web, with Expo Router, a form, dark mode and a test already set up:
+
+```sh
+npx degit iray-tno/hozo/templates/expo my-app
+cd my-app
+npm install
+npm start
+```
+
+To add Hozo to an app you already have:
+
 ```sh
 npm install --save-dev @hozo/metro @hozo/compiler
 npm install @hozo/core
