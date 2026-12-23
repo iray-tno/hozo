@@ -26,6 +26,8 @@ if (current.startsWith('docs/')) {
 const currentLabel = entry.data.sidebar.label
 const title = currentLabel && currentLabel !== 'Overview' ? currentLabel : entry.data.title
 const stories = entry.data.storybook ?? []
+// Each export has a heading of its own in the generated reference.
+const api = entry.data.component?.api ?? []
 ---
 
 {ancestors.length > 0 && (
@@ -45,8 +47,19 @@ const stories = entry.data.storybook ?? []
   </nav>
 )}
 <Default />
+{api.length > 0 && (
+  <p class="links" data-pagefind-ignore>
+    <span>All props:</span>
+    {api.map((name, index) => (
+      <>
+        {index > 0 && <span aria-hidden="true">·</span>}
+        <a href={`${base}/docs/reference/components/#${name.toLowerCase()}`}><code>{name}</code></a>
+      </>
+    ))}
+  </p>
+)}
 {stories.length > 0 && (
-  <p class="storybook" data-pagefind-ignore>
+  <p class="links storybook" data-pagefind-ignore>
     <span>Storybook:</span>
     {stories.map(({ story, label }, index) => (
       <>
@@ -80,7 +93,7 @@ const stories = entry.data.storybook ?? []
     color: inherit;
   }
 
-  .storybook {
+  .links {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 0.5rem;
@@ -89,7 +102,7 @@ const stories = entry.data.storybook ?? []
     color: var(--sl-color-gray-3);
   }
 
-  .storybook a {
+  .links a {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }

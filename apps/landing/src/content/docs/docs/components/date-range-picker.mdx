@@ -1,6 +1,9 @@
 ---
-title: "Date Range Picker"
+title: "DateRangePicker"
 description: "A button that opens a calendar to choose a start and an end day, built on @hozo/form, from @hozo/ui."
+component:
+  group: Dates and times
+  api: [DateRangePicker]
 storybook:
   - story: ui-gallery--default
     label: "In the UI gallery"
@@ -14,7 +17,7 @@ import UiExample from '../../../../components/docs/UiExample.astro'
 import { DateRangePickerDemo } from '../../../../examples/ui/DateRangePickerDemo.tsx'
 import source from '../../../../examples/ui/DateRangePickerDemo.tsx?raw'
 
-`DateRangePicker` works like [Date Picker](../date-picker/), but chooses two
+`DateRangePicker` works like [DatePicker](../date-picker/), but chooses two
 days. Open it, click a first day, then a second:
 
 <UiExample source={source} file="DateRangePickerDemo.tsx">
@@ -27,5 +30,5 @@ days. Open it, click a first day, then a second:
   styled from data attributes. A reader hears **`rangeStartLabel`** and
   **`rangeEndLabel`** on the ends.
 - **`rangeSeparator`** goes between the two dates on the button.
-- Everything else is as in Date Picker: the popover is modal, Escape closes it,
+- Everything else is as in DatePicker: the popover is modal, Escape closes it,
   and `min`, `max` and `locale` pass to the calendar.

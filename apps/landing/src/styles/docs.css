@@ -172,11 +172,14 @@
     color: inherit;
     background-color: transparent;
   }
+  /* Without it a row's rule is not drawn, and the cells stand apart. */
+  :where(.hozo-ui-example) table {
+    border-collapse: collapse;
+  }
 }
 
 /* A sidebar group's heading stays at the top of the sidebar while its own
- * links scroll under it, so a long group (Components has over forty pages)
- * can be closed from the middle of it. It is sticky within its `<details>`,
+ * links scroll under it, so a long group can be closed from the middle of it. It is sticky within its `<details>`,
  * so the next group's heading pushes it away. The background is the pane's,
  * which Starlight sets differently on narrow and wide screens. */
 .sidebar-content .top-level > li > details > summary {

@@ -294,6 +294,10 @@
       "owners": []
     },
     {
+      "name": "HozoSelect",
+      "owners": []
+    },
+    {
       "name": "HozoSeparator",
       "owners": []
     },
@@ -447,6 +451,10 @@
     },
     {
       "name": "SegmentedControl",
+      "owners": []
+    },
+    {
+      "name": "Select",
       "owners": []
     },
     {
@@ -1331,6 +1339,7 @@
     "-mb-px",
     "-me-px",
     "-ms-3",
+    "-outline-offset-2",
     "-rotate-135",
     "-rotate-45",
     "-translate-y-1/2",
@@ -1374,6 +1383,7 @@
     "bg-hozo-presence",
     "bg-hozo-scrim/50",
     "bg-hozo-surface",
+    "bg-hozo-surface-hover",
     "bg-hozo-surface-inverse",
     "bg-hozo-surface-raised",
     "bg-hozo-surface-sunken",
@@ -1457,6 +1467,7 @@
     "flex-row",
     "flex-wrap",
     "focus-visible:-outline-offset-1",
+    "focus-visible:-outline-offset-2",
     "focus-visible:outline-2",
     "focus-visible:outline-hozo-focus",
     "focus-visible:outline-offset-0",
@@ -1465,6 +1476,7 @@
     "font-bold",
     "font-medium",
     "font-mono",
+    "font-normal",
     "font-semibold",
     "gap-1",
     "gap-2",

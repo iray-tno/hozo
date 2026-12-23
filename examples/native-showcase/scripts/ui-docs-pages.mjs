@@ -44,6 +44,7 @@ export const UI_DOC_PAGES = [
   'resizable-pane',
   'search-input',
   'segmented-control',
+  'select',
   'separator',
   'skeleton',
   'slider',

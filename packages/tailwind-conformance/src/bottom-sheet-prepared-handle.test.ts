@@ -847,8 +847,9 @@ test('one prepared callback evaluation reads one frozen author and retains real 
   renderer.act(() => (handle(tree, true).props.onHoverIn as (e: object) => void)({}))
   assert.equal(style(handle(tree, true)).rowGap, 24)
   assert.equal(reads, 2)
+  // The Modal's root is measured too, for the keyboard (#2957).
   const panels = tree.root.findAll(
-    (node) => typeof node.type === 'string' && typeof node.props.onLayout === 'function',
+    (node) => typeof node.type === 'string' && node.props.accessibilityViewIsModal === true,
   )
   assert.equal(panels.length, 1)
   renderer.act(() =>

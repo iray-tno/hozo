@@ -1,6 +1,9 @@
 ---
-title: "Native select"
+title: "NativeSelect"
 description: "The platform's own select, styled when closed, from @hozo/ui."
+component:
+  group: Choices
+  api: [NativeSelect]
 storybook:
   - story: ui-gallery--default
     label: "In the UI gallery"
@@ -24,5 +27,6 @@ Native, it is an action sheet on iOS and a modal list on Android.
 - **`value`** and **`onValueChange`**, or **`defaultValue`**.
 - **`placeholder`:** shown until something is chosen, and not choosable itself.
 - Inside a [`Field`](../input/), `{...control}` gives it its label, as it does
-  for `Input`. When you need a list you can style, use `Listbox` or
-  `Combobox`.
+  for `Input`. When you need a list you can
+  style, use [`Select`](/hozo/docs/components/select/), whose page compares the
+  four that choose from a list.

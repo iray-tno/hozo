@@ -282,7 +282,7 @@ for (const [docPath, expectedText] of [
   ['graphics-and-media/media', 'useWebVTTCaptions'],
   ['graphics-and-media/media/bundled-assets', 'resolveExpoMediaAsset'],
   ['graphics-and-media/webview', 'react-native-webview'],
-  ['reference/primitives', 'primitives, each compiled through both backends'],
+  ['reference/primitives', 'Choose one by what the content'],
   ['reference/patterns-and-form', 'CalendarDate'],
   ['reference/behaviors', 'FloatingPositioner'],
   ['reference/navigation', 'createExpoRouterNavigationPrimitives'],

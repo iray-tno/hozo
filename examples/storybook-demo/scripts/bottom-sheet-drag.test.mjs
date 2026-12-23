@@ -401,6 +401,9 @@ test('Native sheet preserves tap negotiation and velocity while cancelling pendi
     Modal: 'NativeModal',
     Pressable: 'NativePressable',
     I18nManager: { isRTL: false },
+    Platform: { OS: 'ios' },
+    // None comes up here; the sheet asks (#2957).
+    Keyboard: { metrics: () => undefined, addListener: () => ({ remove() {} }) },
     PanResponder: { create: (handlers) => ({ panHandlers: handlers }) },
     // For the sheet's text half, which a caller's string is drawn with (#1205).
     Text: 'NativeText',

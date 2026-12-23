@@ -1,6 +1,6 @@
 ---
-title: "Reading what the compiler says"
-description: "Where diagnostics appear, and how to check a whole project in CI."
+title: "Diagnostics in builds, CI and agents"
+description: "Where diagnostics appear, how to check a whole project in CI, and the MCP server for coding agents."
 sidebar:
   order: 6
 ---

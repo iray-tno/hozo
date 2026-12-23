@@ -1,6 +1,9 @@
 ---
-title: "Bottom Sheet"
+title: "BottomSheet"
 description: "A modal panel against the bottom edge that can be dragged, built on @hozo/patterns, from @hozo/ui."
+component:
+  group: Overlays
+  api: [BottomSheet]
 storybook:
   - story: ui-gallery--default
     label: "In the UI gallery"
@@ -35,3 +38,5 @@ Open it, then drag the handle, press Escape, or click the scrim:
   page has already said the page is unavailable.
 - **There is no close button**: put one in the children when the design wants
   one visible.
+- **On React Native** the sheet stands on the keyboard while it is up. Put a
+  `ScrollView` in it when its content may not fit in what is left.

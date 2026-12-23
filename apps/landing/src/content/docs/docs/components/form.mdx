@@ -1,6 +1,9 @@
 ---
 title: "Form and Field"
 description: "A form that submits through one path, and a labelled field, built on @hozo/form, from @hozo/ui."
+component:
+  group: Forms and text fields
+  api: [Form, Field]
 storybook:
   - story: ui-gallery--default
     label: "In the UI gallery"
@@ -18,6 +21,9 @@ the address and send again:
   <FormDemo client:visible />
 </UiExample>
 
+[Building a form](../../guides/forms/) puts them together with validation and
+a server.
+
 ## Form
 
 - **`onSubmit`** is called with no event. Enter in a field, a real submit
@@ -32,7 +38,8 @@ the address and send again:
   the example's `Submit` does.
 - **It does not submit past a control marked `aria-invalid`.** It focuses that
   control instead, so a screen reader hears which field is wrong, not only a
-  sighted person. **`focusInvalidOnSubmit={false}`** turns that off.
+  sighted person. When `onSubmit` is what shows the first error, focus moves
+  there too. This is the Web; React Native calls `onSubmit` every time. **`focusInvalidOnSubmit={false}`** turns that off.
 - **`accessibilityLabel`** names the form.
 
 ## Field

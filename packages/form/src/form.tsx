@@ -4,8 +4,10 @@ import {
   type ReactNode,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
+  useState,
 } from 'react'
 
 import { type FormControlState, firstInvalid, shouldSubmit } from './form-rules.ts'
@@ -32,6 +34,11 @@ export interface HozoFormProps {
    * instead of submitting. Nothing about which fields are invalid, or why, or in
    * what words, is this component's business; it only declines to submit past an
    * answer the application has already written down.
+   *
+   * Most forms show no error until the first submission, so nothing is marked yet
+   * and `onSubmit` is called. When that call marks a control, focus moves there
+   * too. An error that arrives later, from a server, moves nothing: by then the
+   * person may be somewhere else.
    *
    * False leaves the submission alone entirely, for a form that validates on the
    * server and has nothing marked yet.
@@ -63,6 +70,23 @@ const FormContext = createContext<FormContextValue | null>(null)
 export function useFormSubmit(): () => void {
   const context = useContext(FormContext)
   return useMemo(() => context?.submit ?? (() => {}), [context])
+}
+
+/** Focuses the first control marked invalid, and says what was marked. */
+function focusFirstInvalid(form: HTMLFormElement): FormControlState[] {
+  // Document order, which is what `querySelectorAll` returns and what makes
+  // "the first invalid one" mean the one highest up the page.
+  const marked = [...form.querySelectorAll<HTMLElement>('[aria-invalid="true"]')]
+  const states: FormControlState[] = marked.map((element) => ({
+    invalid: true,
+    // A control can be marked invalid and be unreachable, and focusing it would
+    // land on `<body>`. `tabIndex` of -1 is still focusable by script, so the
+    // question is connectedness and whether it is disabled.
+    focusable: element.isConnected && !element.hasAttribute('disabled'),
+  }))
+  const at = firstInvalid(states)
+  if (at !== null) marked[at]?.focus()
+  return states
 }
 
 /**
@@ -107,6 +131,9 @@ export function HozoForm({
   children,
 }: HozoFormProps) {
   const ref = useRef<HTMLFormElement>(null)
+  // What had focus when `onSubmit` was called, until its render has been looked at.
+  const asked = useRef<{ from: Element | null } | null>(null)
+  const [submissions, setSubmissions] = useState(0)
 
   const attempt = useCallback(() => {
     const form = ref.current
@@ -114,20 +141,26 @@ export function HozoForm({
       onSubmit?.()
       return
     }
-    // Document order, which is what `querySelectorAll` returns and what makes
-    // "the first invalid one" mean the one highest up the page.
-    const marked = [...form.querySelectorAll<HTMLElement>('[aria-invalid="true"]')]
-    const states: FormControlState[] = marked.map((element) => ({
-      invalid: true,
-      // A control can be marked invalid and be unreachable, and focusing it would
-      // land on `<body>`. `tabIndex` of -1 is still focusable by script, so the
-      // question is connectedness and whether it is disabled.
-      focusable: element.isConnected && !element.hasAttribute('disabled'),
-    }))
-    const at = firstInvalid(states)
-    if (at !== null) marked[at]?.focus()
-    if (shouldSubmit(states)) onSubmit?.()
+    if (!shouldSubmit(focusFirstInvalid(form))) return
+    asked.current = { from: form.ownerDocument.activeElement }
+    onSubmit?.()
+    // In the same batch as whatever `onSubmit` set, so the effect below runs on
+    // the render that shows its errors and on no later one.
+    setSubmissions((count) => count + 1)
   }, [focusInvalidOnSubmit, onSubmit])
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a submission is what this answers.
+  useEffect(() => {
+    const from = asked.current?.from
+    const form = ref.current
+    if (asked.current === null || !form) return
+    asked.current = null
+    // `onSubmit` may have moved focus itself, to a summary or a dialog, and that
+    // is the application's answer. `<body>` is where focus falls when the pressed
+    // button was disabled or removed, which is nobody's.
+    const { activeElement, body } = form.ownerDocument
+    if (activeElement === from || activeElement === body) focusFirstInvalid(form)
+  }, [submissions])
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     // Always, and before anything else: a form that navigated because a handler

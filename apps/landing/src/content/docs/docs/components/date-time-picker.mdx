@@ -1,6 +1,9 @@
 ---
-title: "Date Time Picker"
+title: "DateTimePicker"
 description: "A button that opens a calendar and a clock to choose a day and a time, built on @hozo/form, from @hozo/ui."
+component:
+  group: Dates and times
+  api: [DateTimePicker]
 storybook:
   - story: ui-gallery--default
     label: "In the UI gallery"
@@ -14,7 +17,7 @@ import UiExample from '../../../../components/docs/UiExample.astro'
 import { DateTimePickerDemo } from '../../../../examples/ui/DateTimePickerDemo.tsx'
 import source from '../../../../examples/ui/DateTimePickerDemo.tsx?raw'
 
-`DateTimePicker` opens a calendar with a [Time Picker](../time-picker/) under
+`DateTimePicker` opens a calendar with a [TimePicker](../time-picker/) under
 it. Choose a day, set the time, then press Done:
 
 <UiExample source={source} file="DateTimePickerDemo.tsx">
@@ -31,4 +34,4 @@ it. Choose a day, set the time, then press Done:
   **`doneLabel`** renames the button.
 - **`hour12`** chooses a twelve-hour clock. By default `locale` decides.
 - **`min`** and **`max`** are moments, not days.
-- Everything else is as in [Date Picker](../date-picker/).
+- Everything else is as in [DatePicker](../date-picker/).

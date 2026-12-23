@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { type ComponentRef, type ReactNode, useRef } from 'react'
 import {
   ScrollView,
   type StyleProp,
   StyleSheet,
+  TextInput,
   View,
   type ViewProps,
   type ViewStyle,
@@ -31,6 +32,8 @@ const contentKeys = new Set([
 
 interface Props extends ViewProps {
   enabled?: boolean
+  /** The keyboard has taken part of the height, so the field in use may be below the edge. */
+  keyboardUp?: boolean
   style?: StyleProp<ViewStyle>
   children?: ReactNode
 }
@@ -40,8 +43,28 @@ interface Props extends ViewProps {
  * Bounds/border/background stay on the viewport; gap, alignment and padding
  * lay out its content. Passing all of them as ScrollView.style is not equivalent.
  */
-export function PatternScrollContainer({ enabled, style, ...props }: Props) {
+export function PatternScrollContainer({ enabled, keyboardUp, style, ...props }: Props) {
   if (!enabled) return <View {...props} style={style} />
+  return <ScrollOwner {...props} keyboardUp={keyboardUp} style={style} />
+}
+
+function ScrollOwner({ keyboardUp, style, ...props }: Omit<Props, 'enabled'>) {
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
+  const offset = useRef(0)
+  // iOS scrolls to a field when it takes focus, which is before the keyboard
+  // has made the viewport shorter. One in the lower half goes to the middle,
+  // so that what follows it, often the button, shows too.
+  const reveal = () => {
+    const field = TextInput.State.currentlyFocusedInput()
+    if (!keyboardUp || !field) return
+    const viewportHost = scroller.current?.getNativeScrollRef()
+    viewportHost?.measureInWindow((_x, top, _width, height) => {
+      field.measureInWindow((_fieldX, fieldTop, _fieldWidth, fieldHeight) => {
+        const below = fieldTop + fieldHeight / 2 - (top + height / 2)
+        if (below > 0) scroller.current?.scrollTo({ y: offset.current + below, animated: false })
+      })
+    })
+  }
   const viewport: Record<string, unknown> = { flexGrow: 0, flexShrink: 1 }
   const content: Record<string, unknown> = {}
   const flat = StyleSheet.flatten(style) ?? {}
@@ -52,6 +75,12 @@ export function PatternScrollContainer({ enabled, style, ...props }: Props) {
   return (
     <ScrollView
       {...props}
+      ref={scroller}
+      onLayout={reveal}
+      onScroll={(event) => {
+        offset.current = event.nativeEvent.contentOffset.y
+      }}
+      scrollEventThrottle={16}
       horizontal={false}
       keyboardShouldPersistTaps="handled"
       scrollEnabled={flat.overflow !== 'hidden'}

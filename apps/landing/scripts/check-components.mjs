@@ -310,6 +310,21 @@ const pages = {
     await page.keyboard.press('ArrowDown')
     await page.getByText('Shipping: standard').waitFor()
   },
+  async select(page) {
+    const field = page.getByRole('combobox', { name: 'Language' })
+    await field.click()
+    await page.getByRole('option', { name: 'Korean' }).click()
+    assert.equal(await field.textContent(), '한국어', 'select: the choice is not shown')
+    await field.press('ArrowDown')
+    const active = page.locator(`[id="${await field.getAttribute('aria-activedescendant')}"]`)
+    assert.equal(
+      await active.evaluate((node) => getComputedStyle(node).outlineStyle),
+      'solid',
+      'select: the option the keys are on has no ring',
+    )
+    await field.press('Escape')
+    await page.getByRole('listbox').waitFor({ state: 'hidden' })
+  },
   async 'segmented-control'(page) {
     await page.getByRole('radio', { name: 'Month' }).click()
     await page.getByText('Showing one month.').waitFor()

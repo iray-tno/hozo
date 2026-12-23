@@ -1,0 +1,48 @@
+---
+title: "Select"
+description: "Choose one option from a list that opens and is styled like the page, from @hozo/ui."
+component:
+  group: Choices
+  api: [Select]
+storybook:
+  - story: ui-select--default
+    label: "Chosen, with an error, and disabled"
+  - story: ui-select--open
+    label: "Open, with groups and descriptions"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { SelectDemo } from '../../../../examples/ui/SelectDemo.tsx'
+import source from '../../../../examples/ui/SelectDemo.tsx?raw'
+
+`Select` is a field that opens a list to choose one option from. The list has
+your theme, and an option can have a description and an icon:
+
+<UiExample source={source} file="SelectDemo.tsx">
+  <SelectDemo client:visible />
+</UiExample>
+
+- **`options`:** `{ value, label, description?, icon?, disabled? }`, or groups
+  of them as `{ label, options }`. Values are strings, and each is used once.
+- **`value`** and **`onValueChange`**, or **`defaultValue`**. An empty string
+  is nothing chosen, and shows the `placeholder`.
+- **`name`** submits the value in a Web form.
+- **In a [`Field`](/hozo/docs/components/form/)**, spread `control` onto it for
+  its name, description, error and required state.
+
+On React Native the list is a sheet from the bottom of the screen.
+
+## Keys
+
+The arrow keys, Enter and Space open the list. Then the arrows, Home, End and
+Page Up and Down move in it, and typing jumps to a label. Enter and Space
+choose. Tab chooses and moves on. Escape closes without choosing.
+
+## Which one to use
+
+| Component | Use it when |
+| --- | --- |
+| [`NativeSelect`](/hozo/docs/components/native-select/) | The options are plain text. It is the platform's own list, which works best on a phone and for long lists. |
+| `Select` | The options need a description, an icon or your theme. |
+| [`Listbox`](/hozo/docs/components/listbox/) | There is room to show every option at once, or several can be chosen. |
+| [`Combobox`](/hozo/docs/components/combobox/) | There are many options, and people know what to type. |

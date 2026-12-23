@@ -19,7 +19,7 @@ entries. Pin `androidx.collection:collection:1.4.4`. See
 
 `className="flex"` does not make a row. Hozo's boxes follow React Native,
 where the direction is column. Write `flex-row`. The compiler warns with
-`FLEX_DIRECTION_UNSAID`. See [A box is a column](../guides/layout/).
+`FLEX_DIRECTION_UNSAID`. See [Layout: boxes are columns](../guides/layout/).
 
 ## On React Native, `hover:`, `active:` or `disabled:` do nothing through `cn()`
 
@@ -63,5 +63,5 @@ a line and a code:
 npx @hozo/cli dry-fit . --format json
 ```
 
-See [Reading what the compiler says](../guides/diagnostics/). If that does not
+See [Diagnostics in builds, CI and agents](../guides/diagnostics/). If that does not
 explain it, [open an issue](https://github.com/iray-tno/hozo/issues/new).

@@ -415,7 +415,11 @@ new Function('require', 'module', 'exports', bundled.outputFiles[0].text)(
         Animated: nativeAnimated,
         Easing: { quad: (value) => value * value, out: (easing) => easing },
         PanResponder: nativePanResponder,
-        Keyboard: { dismiss: () => hostState.keyboardDismissals++ },
+        Keyboard: {
+          dismiss: () => hostState.keyboardDismissals++,
+          metrics: () => undefined,
+          addListener: () => ({ remove() {} }),
+        },
         I18nManager: nativeI18n,
         Pressable: NativePressable,
         StyleSheet: { flatten: flat, create: (styles) => styles },
