@@ -74,23 +74,24 @@ apps/
   landing/    Landing site, interactive REPL playground, and the live conformance matrix.
 
 examples/
-  a2ui-spike/            @hozo/example-a2ui-spike            — Phase 1 A2UI v1.0 renderer spike over @hozo/ui on Web and Native (#2251).
-  astro-demo/            @hozo/example-astro                 — Astro, with static components and an island.
-  expo-router-demo/      @hozo/example-expo-router-demo      — Real Expo Router type and production-export fixture for @hozo/navigation.
-  expo-ui-spike/         @hozo/example-expo-ui-spike         — Spike harness measuring hozo_ir compatibility against @expo/ui@58.2.0 SwiftUI and Jetpack Compose contracts (#2529).
-  login-demo/            login-demo                          — Phase 0 benchmark app -- exercises @hozo/core through @hozo/vite end to end.
-  maps-native-probe/     @hozo/example-maps-native-probe     — Android emulator and iOS simulator probe for @hozo/maps over @maplibre/maplibre-react-native (RFC 022).
-  native-demo/           @hozo/example-native-demo           — React Native example, and the end-to-end check that a Hozo source survives a real Metro bundle.
-  native-showcase/       @hozo/example-native-showcase       — Expo development app with on-device React Native Storybook and shared Hozo demos.
-  next-demo/             @hozo/example-next                  — Next.js, on both bundlers.
-  nitro-ui-spike/        @hozo/example-nitro-ui-spike        — Spike harness measuring hozo_ir compatibility and Rolldown lowering for NitroUI v0.7.0 (#2532).
-  screen-readers/        @hozo/example-screen-readers        — Real screen readers, NVDA and VoiceOver, reading the Storybook catalogue through Guidepup.
-  showcase/              @hozo/example-showcase              — Platform-neutral demo bodies shared by Web and Native Storybook hosts.
-  storybook-demo/        @hozo/example-storybook             — Storybook, audited against axe-core in CI.
-  tanstack-start-demo/   @hozo/example-tanstack-start        — TanStack Start.
-  three-kumimono/        @hozo/example-three-kumimono        — Shared DOM-free Kumimono Three.js scene for the landing page and Native GPU probe.
-  three-native-probe/    @hozo/example-three-native-probe    — Device probe for candidate Native GPU hosts used by @hozo/three.
-  widget-codegen-spike/  @hozo/example-widget-codegen-spike  — Spike harness measuring purely declarative SwiftUI (WidgetKit) and Android Jetpack Glance code generation (#2529 Track B).
+  a2ui-spike/              @hozo/example-a2ui-spike              — Phase 1 A2UI v1.0 renderer spike over @hozo/ui on Web and Native (#2251).
+  astro-demo/              @hozo/example-astro                   — Astro, with static components and an island.
+  expo-router-demo/        @hozo/example-expo-router-demo        — Real Expo Router type and production-export fixture for @hozo/navigation.
+  expo-ui-controls-spike/  @hozo/example-expo-ui-controls-spike  — Selective native controls adapter and verification harness pairing HozoNativeControlsProvider with @expo/ui@58.2.1 SwiftUI and Jetpack Compose controls (#2529 Track A-2).
+  expo-ui-spike/           @hozo/example-expo-ui-spike           — Spike harness measuring hozo_ir compatibility against @expo/ui@58.2.0 SwiftUI and Jetpack Compose contracts (#2529).
+  login-demo/              login-demo                            — Phase 0 benchmark app -- exercises @hozo/core through @hozo/vite end to end.
+  maps-native-probe/       @hozo/example-maps-native-probe       — Android emulator and iOS simulator probe for @hozo/maps over @maplibre/maplibre-react-native (RFC 022).
+  native-demo/             @hozo/example-native-demo             — React Native example, and the end-to-end check that a Hozo source survives a real Metro bundle.
+  native-showcase/         @hozo/example-native-showcase         — Expo development app with on-device React Native Storybook and shared Hozo demos.
+  next-demo/               @hozo/example-next                    — Next.js, on both bundlers.
+  nitro-ui-spike/          @hozo/example-nitro-ui-spike          — Spike harness measuring hozo_ir compatibility and Rolldown lowering for NitroUI v0.7.0 (#2532).
+  screen-readers/          @hozo/example-screen-readers          — Real screen readers, NVDA and VoiceOver, reading the Storybook catalogue through Guidepup.
+  showcase/                @hozo/example-showcase                — Platform-neutral demo bodies shared by Web and Native Storybook hosts.
+  storybook-demo/          @hozo/example-storybook               — Storybook, audited against axe-core in CI.
+  tanstack-start-demo/     @hozo/example-tanstack-start          — TanStack Start.
+  three-kumimono/          @hozo/example-three-kumimono          — Shared DOM-free Kumimono Three.js scene for the landing page and Native GPU probe.
+  three-native-probe/      @hozo/example-three-native-probe      — Device probe for candidate Native GPU hosts used by @hozo/three.
+  widget-codegen-spike/    @hozo/example-widget-codegen-spike    — Spike harness measuring purely declarative SwiftUI (WidgetKit) and Android Jetpack Glance code generation (#2529 Track B).
 
 docs/
   proposal.md      the full design document
