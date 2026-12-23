@@ -306,6 +306,73 @@ test('on Native: a cell holding more than text is measured again when its key ch
   renderer.act(() => root.unmount())
 })
 
+test('on Native: a control in a cell stays a control of its own', () => {
+  // Merged into its cell, a button has no focus of its own: VoiceOver does
+  // not look inside an accessible view.
+  const press = () => {}
+  const { C } = loadNativeModule(`
+    import { Button, Link, Table, TableCell, TableHead, TableRow, Text } from '@hozo/core'
+    export const C = ({ press }) => (
+      <Table>
+        <TableRow><TableHead>Act</TableHead><TableHead><Link href="/s" onPress={press}>State</Link></TableHead></TableRow>
+        <TableRow><TableCell><Button onPress={press}>Edit</Button></TableCell><TableCell>See <Link href="/x" onPress={press}>more</Link></TableCell></TableRow>
+        <TableRow><TableCell><Text>None</Text></TableCell><TableCell>Open</TableCell></TableRow>
+      </Table>
+    )`)
+  let root: ReturnType<typeof renderer.create>
+  renderer.act(() => {
+    root = renderer.create(react.createElement(C, { press }))
+  })
+  const all = cells(root)
+  const [, linked, button, mixed, , open] = all
+  for (const cell of [linked, button, mixed]) {
+    assert.equal(cell.props.accessible, undefined)
+    assert.equal(cell.props.accessibilityLabel, undefined)
+  }
+  // The button is a box, so it is not drawn inside a line of text.
+  const pressable = button.findAll((node: Tree) => node.props.onPress === press)[0]
+  assert.ok(pressable, 'the button was not drawn')
+  for (let at = pressable.parent; at && at !== button; at = at.parent)
+    assert.notEqual(at.type, 'Text')
+  // Words beside a link still need a Text around them.
+  assert.ok(mixed.findAll((node: Tree) => node.type === 'Text').length > 0)
+  // A linked header still names the cells under it.
+  assert.equal(open.props.accessibilityLabel, 'State, Open')
+  renderer.act(() => root.unmount())
+})
+
+test('on Native: a component can say its words, and is left alone when it has something to press', () => {
+  // How `Markdown` draws a cell with bold text or a link in it.
+  const semantics = require('@hozo/semantics') as Record<string, unknown>
+  const e = react.createElement
+  const Marked = ({ words }: { words: string; onLinkPress?: () => void }) =>
+    e(stub.Text, null, words)
+  Marked.hozoWords = ({ words }: { words: string }) => words
+  const row = (part: unknown, ...contents: unknown[]) =>
+    e(semantics.TableRow, null, ...contents.map((content) => e(part, null, content)))
+  let root: ReturnType<typeof renderer.create>
+  renderer.act(() => {
+    root = renderer.create(
+      e(
+        semantics.Table,
+        null,
+        row(semantics.TableHead, e(Marked, { words: ' Price ', onLinkPress: () => {} })),
+        row(semantics.TableCell, e(Marked, { words: '\u00a0$4\u00a0' })),
+        row(semantics.TableCell, e(Marked, { words: 'Ask', onLinkPress: () => {} })),
+      ),
+    )
+  })
+  assert.deepEqual(
+    cells(root).map(({ props }: Tree) => [props.accessible, props.accessibilityLabel]),
+    [
+      [undefined, undefined],
+      [true, 'Price, $4'],
+      [undefined, undefined],
+    ],
+  )
+  renderer.act(() => root.unmount())
+})
+
 test('uncompiled, the public names are the same table', async () => {
   const semantics = (await import('@hozo/semantics')) as Record<string, unknown>
   const e = react.createElement
