@@ -187,7 +187,7 @@ pub(super) fn parse_native_module(
         Some((registry, bindings)) => (Some(registry), bindings),
         None => (None, &[][..]),
     };
-    let mut parsed = hozo_parser::parse_module_for_file_with_helpers(
+    let mut parsed = hozo_parser::parse_native_module_for_file(
         source,
         sources,
         registry,

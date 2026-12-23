@@ -79,12 +79,10 @@ pub enum DiagnosticCode {
     AriaPropNotAllowed,
     /// An accessible name on an element whose role forbids one.
     ///
-    /// Eleven ARIA roles prohibit `aria-label`, and `generic` -- what a
-    /// bare `<div>` or `<span>` is -- is one of them, as is `paragraph`.
-    /// The name is not merely redundant there; assistive technology may
-    /// ignore it, so the element is announced as if it had none. Which is
-    /// exactly the shape of defect nobody notices: written, rendered, and
-    /// silently absent where it was supposed to be heard.
+    /// Explicit roles such as `generic` and `paragraph` prohibit names
+    /// on both targets. Web also checks the implicit role of the HTML
+    /// element. A React Native View or Text can carry a label without
+    /// declaring a role.
     AriaNameProhibited,
     /// An accessible name on an element whose host never passes it on.
     ///
@@ -211,12 +209,9 @@ pub enum DiagnosticCode {
     A11yUnresolvedId,
     /// One interactive element inside another.
     ///
-    /// Not a style question: the DOM does not allow it, and a browser
-    /// meeting one reparents the markup -- so what renders is not what
-    /// was written, and the inner control ends up beside the outer one.
-    /// Before that it is ambiguous to everyone, since a press goes to
-    /// whichever handler is closer and a screen reader announces two
-    /// controls occupying one place.
+    /// Nested controls can produce invalid HTML on Web. On Native,
+    /// VoiceOver or TalkBack may focus the enclosing control and leave
+    /// the inner action out of reach. Check each action independently.
     A11yInteractiveNesting,
     /// A press handler on something no keyboard can press.
     ///
