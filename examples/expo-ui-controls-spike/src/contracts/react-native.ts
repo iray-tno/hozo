@@ -62,6 +62,7 @@ export const BackHandler = {
 }
 
 export const Keyboard = {
+  metrics: () => undefined,
   dismiss() {},
 }
 
