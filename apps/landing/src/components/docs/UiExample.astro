@@ -57,7 +57,7 @@ const shots = platforms.flatMap((platform) => {
   return run && shot ? [{ platform, run, shot }] : []
 })
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-// The page's own title ("Date Picker"), so each image says which demo it is
+// The page's own title ("DatePicker"), so each image says which demo it is
 // of without the page around it.
 const component = Astro.locals.starlightRoute?.entry.data.title ?? slug
 ---
