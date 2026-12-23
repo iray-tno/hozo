@@ -312,6 +312,17 @@ export const Input: Story = {
     />
   ),
 }
+
+export const InputGroup: Story = {
+  render: () => (
+    <Preview
+      page="input-group"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/InputGroupDemo.tsx').InputGroupDemo
+      }
+    />
+  ),
+}
 export const Listbox: Story = {
   render: () => (
     <Preview

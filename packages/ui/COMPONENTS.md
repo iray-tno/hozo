@@ -37,6 +37,9 @@ Field: children: (control: FieldControl) => ReactNode; label: ReactNode; accessi
 FileDropzone: accessibilityLabel: string; onFilesSelected?: (files: PickedFile[]) => void; onRejected?: (rejections: FileRejection[]) => void; disabled?: boolean; children?: ReactNode; pickFiles?: {}; accept?: readonly string[]; maxSize?: number; minSize?: number; multiple?: boolean; maxFiles?: number
 Form: accessibilityLabel?: string; children?: ReactNode; accessibilityLabelledBy?: string; onSubmit?: () => void; focusInvalidOnSubmit?: boolean
 Input: multiline?: boolean; children?: ReactNode; value?: string; onChangeText?: (text: string) => void; placeholder?: string; disabled?: boolean
+InputGroup: children: ReactNode
+InputGroupEnd: children: ReactNode
+InputGroupStart: children: ReactNode
 Listbox: options: readonly ListboxOption<T>[]; multiple?: boolean; accessibilityLabel?: string; value?: T | readonly T[]; onValueChange?: (value: T) => void | (value: T[]) => void; defaultValue?: T | readonly T[]; orientation?: "both" | "horizontal" | "vertical"
 Markdown (from @hozo/ui/markdown): children: string; onLinkPress?: (href: string) => void
 Menu: items: readonly MenuItem[]; trigger: ReactNode; accessibilityLabel?: string; defaultOpen?: boolean

@@ -189,6 +189,23 @@ const pages = {
     await field.fill('a@b.co')
     assert.notEqual(await field.getAttribute('aria-invalid'), 'true', 'input: still invalid')
   },
+  async 'input-group'(page) {
+    const field = page.getByRole('textbox', { name: 'Site address' })
+    await page.getByText('https://', { exact: true }).click()
+    assert.ok(
+      await field.evaluate((node) => node === document.activeElement),
+      'input-group: a press on the text did not focus the field',
+    )
+    // The group's ring, and none on the field inside it.
+    const rings = await field.evaluate((node) =>
+      [node.parentElement, node].map((box) => getComputedStyle(box).outlineStyle),
+    )
+    assert.deepEqual(rings, ['solid', 'none'], 'input-group: not one ring, around the group')
+    await field.fill('a b')
+    await page.getByRole('alert').filter({ hasText: 'no spaces' }).waitFor()
+    await page.getByRole('button', { name: 'Clear', exact: true }).click()
+    assert.equal(await field.inputValue(), '', 'input-group: the button did not run')
+  },
   async card(page) {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await page.getByRole('button', { name: 'Saved', exact: true }).waitFor()

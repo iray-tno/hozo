@@ -152,6 +152,10 @@
       ]
     },
     {
+      "name": "HozoInputGroup",
+      "owners": []
+    },
+    {
       "name": "HozoNativeSelect",
       "owners": [
         "NativeSelect.indicator",
@@ -184,6 +188,10 @@
         "TimePicker.step",
         "TimePicker.value"
       ]
+    },
+    {
+      "name": "InputGroup",
+      "owners": []
     },
     {
       "name": "NativeSelect",
@@ -453,6 +461,10 @@
     },
     {
       "name": "useFormSubmit",
+      "owners": []
+    },
+    {
+      "name": "useInputGroupField",
       "owners": []
     },
     {
