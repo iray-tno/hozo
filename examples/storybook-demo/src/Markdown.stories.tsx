@@ -59,3 +59,20 @@ export const PartwayThroughAStream: StoryObj<typeof meta> = {
 2. Rebuild, then **check the charts`,
   },
 }
+
+/**
+ * Tables: one that fits, with a column aligned each way, and one too wide for
+ * its box, which scrolls sideways on its own.
+ */
+export const Tables: StoryObj<typeof meta> = {
+  args: {
+    text: `| Plan | Seats | Price |
+| :-- | :-: | --: |
+| Free | 1 | $0 |
+| **Team** | \`20\` | $49.00 |
+
+| Package | Compatibility | Accessibility | Documentation | Screenshots |
+| --- | --- | --- | --- | --- |
+| @hozo/charts | React-Native-0.87 | keyboard-and-touch | documentation-site | light-and-dark |`,
+  },
+}

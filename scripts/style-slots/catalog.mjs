@@ -401,6 +401,10 @@ export const formComponents = {
       composition: 'prepared-owner-contract; web-only',
     },
   }),
+  // #2930: a function of the field's state, resolved at runtime on Native.
+  InputGroup: formSlots('className', '', {
+    className: { owner: 'input-group-box', gate: 'always', composition: 'classes' },
+  }),
   Form: formSlots('className', 'className', {
     className: {
       owner: 'form-wrapper',

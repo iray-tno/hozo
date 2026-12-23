@@ -98,6 +98,14 @@ registerHooks({
       if (entry === undefined) throw new Error(`no native entry for ${specifier}`)
       return { url: pathToFileURL(entry).href, shortCircuit: true }
     }
+    // Not a dependency of this package, so found from here: `@hozo/ui`'s Input
+    // asks it whether it is in an `InputGroup`.
+    if (specifier === '@hozo/form') {
+      return {
+        url: new URL('../../form/src/index.native.ts', import.meta.url).href,
+        shortCircuit: true,
+      }
+    }
     if (specifier === '@hozo/engine/project') {
       const root = path.dirname(require.resolve('@hozo/engine/package.json'))
       return {

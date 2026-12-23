@@ -1,0 +1,46 @@
+---
+title: "InputGroup"
+description: "A text field with a unit, an icon or a button inside its border, from @hozo/ui."
+storybook:
+  - story: ui-inputgroup--default
+    label: "With text, a button, an error and a disabled field"
+  - story: ui-inputgroup--right-to-left
+    label: "Right to left"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { InputGroupDemo } from '../../../../examples/ui/InputGroupDemo.tsx'
+import source from '../../../../examples/ui/InputGroupDemo.tsx?raw'
+
+`InputGroup` puts something inside a field's border: a unit, an icon, a button.
+Press "https://" and the field takes focus. Type a space to see the error:
+
+<UiExample source={source} file="InputGroupDemo.tsx">
+  <InputGroupDemo client:visible />
+</UiExample>
+
+The group draws the border, the focus ring, the error and the disabled look,
+and the [`Input`](/hozo/docs/components/input/) inside it draws none of them.
+There is nothing to turn off by hand.
+
+- **The state comes from the field.** Spread `Field`'s `control` onto the
+  `Input` as usual. The group has no `invalid` or `disabled` prop that could
+  disagree with it.
+- **The ring is the field's.** A button in the group has a ring of its own, so
+  the group shows none while the button has focus.
+- **`InputGroupStart` and `InputGroupEnd`** are the two ends in reading order.
+  They swap sides in a right-to-left layout.
+- **One field to a group.** Put `Input` in it, not `TextArea`, which draws its
+  own border.
+
+## Say what the text means
+
+Text beside the field is not part of its name or its description. A screen
+reader that lands on the field does not say "https://" or "kg". Where the text
+carries meaning, put it in the `Field`'s `description`, as the example does. A
+button with only an icon needs an `accessibilityLabel`.
+
+The look appears once the page is interactive: on a server-rendered page, a
+field that starts out wrong or disabled gets the group's error or disabled
+look when React hydrates. Its `aria-invalid` and `disabled` are in the HTML
+from the start.

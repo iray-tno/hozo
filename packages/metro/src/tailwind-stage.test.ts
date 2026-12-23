@@ -23,7 +23,11 @@ const source = `import {View,Text,Avatar} from '@hozo/core';import {Canvas} from
 
 test('ordinary and staged Native finalization preserve complete code and diagnostics across module shapes', async (t) => {
   let warnings: string[] = []
-  t.mock.method(console, 'warn', (message) => warnings.push(message))
+  // Without the link to a code's explanation, which only its first warning in
+  // a process carries: here that is always the ordinary path's.
+  t.mock.method(console, 'warn', (message) =>
+    warnings.push(message.replace(/\n {2}https:\S+$/, '')),
+  )
   for (const input of [
     source,
     `import {View as Box,Text} from 'react-native';import {Button as Foreign} from '@expo/ui/swift-ui';export const Row=()=> <Box className="p-2"><Foreign>OK</Foreign><Text>Text</Text></Box>`,

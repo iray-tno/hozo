@@ -383,6 +383,7 @@ test('Native sheet preserves tap negotiation and velocity while cancelling pendi
           build.onLoad({ filter: /.*/, namespace: 'behaviors-root' }, () => ({
             contents: [
               `export * from ${JSON.stringify(path.join(root, 'packages/behaviors/src/i18n.ts'))}`,
+              `export { useHozoNativeControls } from ${JSON.stringify(path.join(root, 'packages/behaviors/src/native-controls.ts'))}`,
               `export { hozoTextChildren } from ${JSON.stringify(path.join(root, 'packages/behaviors/src/text-child.native.tsx'))}`,
             ].join('\n'),
             loader: 'ts',

@@ -1,0 +1,34 @@
+---
+title: "SearchInput"
+description: "A search field with a clear button, from @hozo/ui."
+storybook:
+  - story: ui-passwordsearch--search
+    label: "Empty, and with text"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { SearchInputDemo } from '../../../../examples/ui/SearchInputDemo.tsx'
+import source from '../../../../examples/ui/SearchInputDemo.tsx?raw'
+
+`SearchInput` is a text field for a search. Type something and press Enter:
+
+<UiExample source={source} file="SearchInputDemo.tsx">
+  <SearchInputDemo client:visible />
+</UiExample>
+
+- **`onValueChange`** is called on each change, for results that follow the
+  typing. **`onSearch`** is called on Enter, or on the search key of a phone's
+  keyboard. The Enter that accepts a Japanese, Chinese or Korean conversion
+  does not search.
+- **Clear appears once there is text.** It empties the field and leaves the
+  focus in it.
+- **Escape clears too.** In a dialog, the first Escape clears the search and
+  the next one closes the dialog.
+- **Name it.** `accessibilityLabel` names the field, and the clear button with
+  it: "Clear Search projects". A placeholder is not a name.
+
+It does not show results. For a list to choose from, use
+[`Combobox`](/hozo/docs/components/combobox/).
+
+The words are English unless you translate them: see `hozo.searchInput.clear`
+and `clearLabel` in `hozoMessages`.

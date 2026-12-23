@@ -265,6 +265,7 @@ export async function buildNativeCatalogHarness() {
               `export { HozoDatePicker as DatePicker } from ${JSON.stringify(filename('packages/form/src/date-picker.native.tsx'))};`,
               `export { HozoDateTimePicker as DateTimePicker } from ${JSON.stringify(filename('packages/form/src/date-time-picker.native.tsx'))};`,
               `export { Field } from ${JSON.stringify(filename('packages/form/src/field.native.tsx'))};`,
+              `export { useInputGroupField } from ${JSON.stringify(filename('packages/form/src/input-group-context.ts'))};`,
               `export { HozoNativeSelect as NativeSelect } from ${JSON.stringify(filename('packages/form/src/native-select.native.tsx'))};`,
               `export { HozoTextArea as TextArea } from ${JSON.stringify(filename('packages/form/src/text-area.native.tsx'))};`,
               `export { HozoTimePicker as TimePicker } from ${JSON.stringify(filename('packages/form/src/time-picker.native.tsx'))};`,
@@ -282,6 +283,7 @@ export async function buildNativeCatalogHarness() {
           builder.onLoad({ filter: /.*/, namespace: 'hozo-behaviors-subset' }, () => ({
             contents: [
               `export { useHozoI18n, useHozoMessage } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
+              `export { useHozoNativeControls } from ${JSON.stringify(filename('packages/behaviors/src/native-controls.ts'))};`,
               `export { hozoTextChildren } from ${JSON.stringify(filename('packages/behaviors/src/text-child.native.tsx'))};`,
               `export { useAnnounce } from ${JSON.stringify(filename('packages/behaviors/src/live-region.native.tsx'))};`,
               `export { shouldRestoreFocus } from ${JSON.stringify(filename('packages/behaviors/src/focus-scope.native.tsx'))};`,

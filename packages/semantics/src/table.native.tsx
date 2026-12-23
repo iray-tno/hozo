@@ -3,6 +3,10 @@ import {
   hozoDescribesCollections,
 } from '@hozo/engine/generated/native-collection'
 import {
+  HozoInheritedLeafText,
+  HozoInheritedScope,
+} from '@hozo/primitives/generated/inherited-leaves'
+import {
   Children,
   type ComponentRef,
   createContext,
@@ -12,6 +16,7 @@ import {
   type Ref,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -22,7 +27,6 @@ import {
   ScrollView,
   type StyleProp,
   StyleSheet,
-  Text,
   type TextStyle,
   View,
   type ViewStyle,
@@ -49,7 +53,15 @@ import {
  *
  * The table is invisible until the measurement is in, so the frame with
  * every row its own width is never seen; a change to a cell's text measures
- * again.
+ * again. A cell holding more than text is one the table cannot read: give it
+ * a `key` that changes with what it holds, and it is measured again too.
+ *
+ * A cell is asked for its width in a layout effect, and answers before
+ * anything is drawn. `onLayout` alone is not enough: React Native does not
+ * repeat it for a frame that did not change, and the widest cell of a column
+ * is already as wide as the column. After a change the table waited for that
+ * cell and stayed invisible. It is still listened to, for a table laid out
+ * later than it was mounted.
  *
  * ## A reader hears the column with the cell
  *
@@ -102,7 +114,9 @@ const elements = (children: ReactNode) =>
  * What a child of the table is: read off a marker on its component rather
  * than by identity, so `TableHeader` and `TableHead` -- the names an
  * uncompiled file renders -- are recognised as the section and the header
- * cell they stand for.
+ * cell they stand for. A component wrapped around a part says which it is the
+ * same way, as `@hozo/ui`'s do: without the marker a table does not know how
+ * many rows and columns it has.
  */
 type Part = 'section' | 'row' | 'cell' | 'head'
 const part = (element: Element): Part | undefined =>
@@ -150,11 +164,14 @@ export function HozoTable({
     ...rows.map((cells) => cells.reduce((sum, cell) => sum + span(cell), 0)),
   )
   // What the measurement depends on: every cell's text, and the shape. A
-  // cell holding more than text contributes only its place.
+  // cell holding more than text contributes only its place and its key.
   const signature = rows
     .map((cells) =>
       cells
-        .map((cell) => `${span(cell)}:${textOf(cell.props.children as ReactNode) ?? '*'}`)
+        .map(
+          (cell) =>
+            `${span(cell)}:${textOf(cell.props.children as ReactNode) ?? `*${cell.key ?? ''}`}`,
+        )
         .join('|'),
     )
     .join('\n')
@@ -199,7 +216,12 @@ export function HozoTable({
     [columnCount, expected, signature],
   )
 
-  const flat = (StyleSheet.flatten(style) ?? {}) as ViewStyle
+  // As the cells do, so the first widths drawn are already the scaled ones.
+  const outer = useRef<ComponentRef<typeof View>>(null)
+  useLayoutEffect(() => widthOf(outer.current, setAvailable), [])
+
+  const { box, text } = splitText(style)
+  const flat = box as ViewStyle
   const fills = flat.width !== undefined || flat.flex !== undefined || flat.alignSelf === 'stretch'
   const widths = useMemo(() => {
     if (!natural || measuring) return null
@@ -220,15 +242,16 @@ export function HozoTable({
   }
   const table = (
     <View
-      style={[TABLE, style, measuring ? HIDDEN : null]}
+      style={[TABLE, flat, measuring ? HIDDEN : null]}
       accessibilityLabel={described ? undefined : accessibilityLabel}
       testID={testID}
     >
-      <TableContext.Provider value={info}>{numbered(children)}</TableContext.Provider>
+      <TableContext.Provider value={info}>{passOn(text, numbered(children))}</TableContext.Provider>
     </View>
   )
   return (
     <View
+      ref={outer}
       onLayout={(event: LayoutChangeEvent) => setAvailable(event.nativeEvent.layout.width)}
       style={OUTER}
     >
@@ -264,6 +287,13 @@ export function HozoTable({
   )
 }
 
+/** The width `view` was just laid out at, if it has been. */
+function widthOf(view: ComponentRef<typeof View> | null, take: (width: number) => void) {
+  view?.measure?.((_x, _y, width) => {
+    if (width > 0) take(width)
+  })
+}
+
 const isHead = (value: unknown) => value !== undefined && value !== false
 
 /** Gives each row its index in document order, sections included. */
@@ -290,7 +320,7 @@ function numbered(children: ReactNode): ReactNode {
 export interface HozoTableSectionProps {
   children?: ReactNode
   section?: 'header' | 'body' | 'footer'
-  style?: StyleProp<ViewStyle>
+  style?: StyleProp<ViewStyle | TextStyle>
   testID?: string
   /** Read by the compiler; see `SemanticsNativeProps.className`. */
   className?: string
@@ -298,16 +328,17 @@ export interface HozoTableSectionProps {
 
 /** `<thead>`, `<tbody>` or `<tfoot>`: a group of rows, and nothing to read. */
 export function HozoTableSection({ children, style, testID }: HozoTableSectionProps) {
+  const { box, text } = splitText(style)
   return (
-    <View style={style} testID={testID}>
-      {children}
+    <View style={box} testID={testID}>
+      {passOn(text, children)}
     </View>
   )
 }
 
 export interface HozoTableRowProps {
   children?: ReactNode
-  style?: StyleProp<ViewStyle>
+  style?: StyleProp<ViewStyle | TextStyle>
   testID?: string
   /** Read by the compiler; see `SemanticsNativeProps.className`. */
   className?: string
@@ -327,17 +358,19 @@ export function HozoTableRow({ children, style, testID, ref, onPress }: HozoTabl
   const press = onPress
     ? { onStartShouldSetResponder: () => true, onResponderRelease: onPress }
     : undefined
+  const { box, text } = splitText(style)
+  const cells = elements(children).map((cell, index) => {
+    const at = column
+    column += span(cell)
+    return (
+      <CellContext.Provider key={cell.key ?? index} value={{ column: at, span: span(cell) }}>
+        {cell}
+      </CellContext.Provider>
+    )
+  })
   return (
-    <View ref={ref} style={[ROW, style]} testID={testID} {...press}>
-      {elements(children).map((cell, index) => {
-        const at = column
-        column += span(cell)
-        return (
-          <CellContext.Provider key={cell.key ?? index} value={{ column: at, span: span(cell) }}>
-            {cell}
-          </CellContext.Provider>
-        )
-      })}
+    <View ref={ref} style={[ROW, box]} testID={testID} {...press}>
+      {passOn(text, cells)}
     </View>
   )
 }
@@ -361,7 +394,11 @@ export interface HozoTableCellProps {
   ref?: Ref<ComponentRef<typeof View>>
 }
 
-/** What a `View` cannot draw: handed to the cell's `Text`. */
+/**
+ * What a `View` cannot draw. A cell hands it to its `Text`; the table, a
+ * section and a row pass it on to the cells inside, as the elements they stand
+ * for do by CSS inheritance.
+ */
 const TEXT_KEYS = new Set([
   'color',
   'fontFamily',
@@ -375,6 +412,21 @@ const TEXT_KEYS = new Set([
   'textDecorationLine',
   'textTransform',
 ])
+
+function splitText(style: StyleProp<ViewStyle | TextStyle>) {
+  const box: Record<string, unknown> = {}
+  const text: Record<string, unknown> = {}
+  for (const [name, value] of Object.entries(StyleSheet.flatten(style) ?? {})) {
+    ;(TEXT_KEYS.has(name) ? text : box)[name] = value
+  }
+  return { box, text }
+}
+
+// Around the children whether or not there is anything to pass on, so that a
+// style coming or going does not mount them again.
+const passOn = (text: Record<string, unknown>, children: ReactNode) => (
+  <HozoInheritedScope style={text}>{children}</HozoInheritedScope>
+)
 
 /** `<th>` or `<td>`. */
 export function HozoTableCell({
@@ -393,11 +445,7 @@ export function HozoTableCell({
   // Of something else's, such as a list's.
   const inCollection = useContext(HozoCollectionContext) && collection === undefined
   const key = `${row?.row ?? 0}:${cell.column}`
-  const box: Record<string, unknown> = {}
-  const text: Record<string, unknown> = {}
-  for (const [name, value] of Object.entries(StyleSheet.flatten(style) ?? {})) {
-    ;(TEXT_KEYS.has(name) ? text : box)[name] = value
-  }
+  const { box, text } = splitText(style)
   const width = table?.widths
     ? table.widths.slice(cell.column, cell.column + cell.span).reduce((sum, w) => sum + w, 0)
     : undefined
@@ -411,9 +459,24 @@ export function HozoTableCell({
       ? `${columnHeader}, ${words}`
       : undefined)
 
+  const view = useRef<ComponentRef<typeof View>>(null)
+  const { report, measuring } = table ?? {}
+  useLayoutEffect(() => {
+    if (measuring && cell.span === 1)
+      widthOf(view.current, (natural) => report?.(key, cell.column, natural))
+  }, [measuring, report, key, cell.column, cell.span])
+  const attach = useCallback(
+    (node: ComponentRef<typeof View> | null) => {
+      view.current = node
+      if (typeof ref === 'function') return ref(node)
+      if (ref) ref.current = node
+    },
+    [ref],
+  )
+
   return (
     <View
-      ref={ref}
+      ref={attach}
       style={[CELL, box, width !== undefined ? { width } : null]}
       testID={testID}
       onLayout={
@@ -451,7 +514,11 @@ export function HozoTableCell({
             },
           }) as object)}
     >
-      {words !== undefined ? <Text style={text}>{children}</Text> : children}
+      {words !== undefined ? (
+        <HozoInheritedLeafText style={text}>{children}</HozoInheritedLeafText>
+      ) : (
+        passOn(text, children)
+      )}
     </View>
   )
 }
@@ -467,9 +534,9 @@ export interface HozoTableCaptionProps {
 /** `<caption>`: the table's name, above it. */
 export function HozoTableCaption({ children, style, testID }: HozoTableCaptionProps) {
   return (
-    <Text style={style} testID={testID}>
+    <HozoInheritedLeafText style={style} testID={testID}>
       {children}
-    </Text>
+    </HozoInheritedLeafText>
   )
 }
 

@@ -1,0 +1,49 @@
+table
+rowgroup
+row, Plan Seats Price
+columnheader, Plan
+columnheader, Seats
+columnheader, Price
+end of row, Plan Seats Price
+end of rowgroup
+rowgroup
+row, Free 1 $0
+cell, Free
+cell, 1
+cell, $0
+end of row, Free 1 $0
+row, Team 20 $49.00
+cell, Team
+strong
+Team
+end of strong
+end of cell, Team
+cell, 20
+code
+20
+end of code
+end of cell, 20
+cell, $49.00
+end of row, Team 20 $49.00
+end of rowgroup
+end of table
+table
+rowgroup
+row, Package Compatibility Accessibility Documentation Screenshots
+columnheader, Package
+columnheader, Compatibility
+columnheader, Accessibility
+columnheader, Documentation
+columnheader, Screenshots
+end of row, Package Compatibility Accessibility Documentation Screenshots
+end of rowgroup
+rowgroup
+row, @hozo/charts React-Native-0.87 keyboard-and-touch documentation-site light-and-dark
+cell, @hozo/charts
+cell, React-Native-0.87
+cell, keyboard-and-touch
+cell, documentation-site
+cell, light-and-dark
+end of row, @hozo/charts React-Native-0.87 keyboard-and-touch documentation-site light-and-dark
+end of rowgroup
+end of table

@@ -42,6 +42,15 @@ pub(super) fn hand_down_text(
                 .cloned()
                 .partition(|d| is_text_property(&d.property))
         };
+    // A table, its sections and its rows pass their text styles to the cells
+    // below them at run time, so they keep them as well as handing them down:
+    // a cell is often rendered by a component the compiler cannot see into.
+    let passes_text_on = matches!(component, "HozoTable" | "HozoTableSection" | "HozoTableRow");
+    let own_declarations = if passes_text_on {
+        style.to_vec()
+    } else {
+        own_declarations
+    };
     // Ambient font size for child relative typography:
     let current_font_size = style
         .iter()
@@ -126,7 +135,7 @@ pub(super) fn hand_down_text(
         && text_declarations
             .iter()
             .all(|d| crate::text_region::protocol_scalar(d, cx.theme));
-    if !text_declarations.is_empty() && !forwards_label && !scope_carries_all {
+    if !text_declarations.is_empty() && !forwards_label && !scope_carries_all && !passes_text_on {
         match text_reach(node) {
             TextReach::Certain => {}
             TextReach::Opaque => cx.diagnostics.push(unwired_variant(
