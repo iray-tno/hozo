@@ -33,7 +33,8 @@ jobs:
           - platform: android
             runner: ubuntu-latest
           - platform: ios
-            runner: macos-15
+            # Expo SDK 58 needs Swift 6.2, which is Xcode 26.
+            runner: macos-26
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
