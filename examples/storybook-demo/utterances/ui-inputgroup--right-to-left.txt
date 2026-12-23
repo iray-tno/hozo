@@ -1,0 +1,14 @@
+Site address
+https://
+textbox, Site address, hozo.dev, The part after https://
+button, Copy
+The part after https://
+Weight
+textbox, Weight, heavy, Enter a number. In kilograms, invalid
+kg
+alert
+Enter a number.
+end of alert
+In kilograms
+@
+textbox, Handle, ada, disabled

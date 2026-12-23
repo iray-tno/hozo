@@ -1079,6 +1079,7 @@ async function patternHarness(cacheName, look) {
         hozoTextChildren: (children) => children,
         useHozoMessage: () => (key, _values, fallback) => fallback ?? key,
         useHozoI18n: () => ({ dir: 'ltr', locale: 'en' }),
+        useHozoNativeControls: () => null,
       },
       // An accordion panel's exit, which these resting probes never start.
       '@hozo/behaviors/native': {

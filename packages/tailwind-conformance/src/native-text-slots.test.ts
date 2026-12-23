@@ -238,6 +238,7 @@ const EXCUSED = new Map([
   ['patterns/sortable-scope:children', 'Lists and what is around them: context, not a box.'],
   ['patterns/splitter:children', 'A pane of layout around the caller\x27s own elements.'],
   ['form/form:children', 'A form holds fields, not text; it is a box around controls.'],
+  ['form/input-group:children', 'A box around a field and its ends, not text.'],
   ['form/native-select:children', 'The presenter provider: context, not a box.'],
   ['form/calendar:content', 'An internal day cell given text the calendar formats itself.'],
   ['form/field:label', 'Field wraps label, description and error in Text; see field tests.'],

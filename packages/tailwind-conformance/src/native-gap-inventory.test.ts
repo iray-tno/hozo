@@ -155,6 +155,8 @@ const projectionPresent = {
 }
 const classOnly = [
   'packages/form/src/field.native.tsx',
+  // Classes only, from the field's state (#2930).
+  'packages/form/src/input-group.native.tsx',
   // The map's box only; what it draws is the style spec's (#2620).
   'packages/maps/src/native/components.tsx',
   // The player's box only, on top of its default size (#1674).

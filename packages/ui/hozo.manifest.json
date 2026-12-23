@@ -226,6 +226,18 @@
       "owners": []
     },
     {
+      "name": "HozoInputGroup",
+      "owners": []
+    },
+    {
+      "name": "HozoInputGroupEnd",
+      "owners": []
+    },
+    {
+      "name": "HozoInputGroupStart",
+      "owners": []
+    },
+    {
       "name": "HozoListbox",
       "owners": []
     },
@@ -250,6 +262,10 @@
       "owners": []
     },
     {
+      "name": "HozoPasswordInput",
+      "owners": []
+    },
+    {
       "name": "HozoPopover",
       "owners": []
     },
@@ -259,6 +275,10 @@
     },
     {
       "name": "HozoRadioGroup",
+      "owners": []
+    },
+    {
+      "name": "HozoSearchInput",
       "owners": []
     },
     {
@@ -362,6 +382,18 @@
       "owners": []
     },
     {
+      "name": "InputGroup",
+      "owners": []
+    },
+    {
+      "name": "InputGroupEnd",
+      "owners": []
+    },
+    {
+      "name": "InputGroupStart",
+      "owners": []
+    },
+    {
       "name": "Listbox",
       "owners": []
     },
@@ -386,6 +418,10 @@
       "owners": []
     },
     {
+      "name": "PasswordInput",
+      "owners": []
+    },
+    {
       "name": "Popover",
       "owners": []
     },
@@ -399,6 +435,10 @@
     },
     {
       "name": "ResizablePane",
+      "owners": []
+    },
+    {
+      "name": "SearchInput",
       "owners": []
     },
     {
@@ -777,6 +817,24 @@
       "disabledProp": "disabled",
       "hostStates": true
     },
+    "HozoInputGroupEnd": {
+      "props": [],
+      "variants": [
+        {
+          "when": [],
+          "classes": "flex flex-row items-center gap-1 py-1 pe-1"
+        }
+      ]
+    },
+    "HozoInputGroupStart": {
+      "props": [],
+      "variants": [
+        {
+          "when": [],
+          "classes": "flex flex-row items-center gap-1 py-1 ps-3"
+        }
+      ]
+    },
     "HozoStack": {
       "props": [
         {
@@ -1012,6 +1070,24 @@
       ],
       "disabledProp": "disabled",
       "hostStates": true
+    },
+    "InputGroupEnd": {
+      "props": [],
+      "variants": [
+        {
+          "when": [],
+          "classes": "flex flex-row items-center gap-1 py-1 pe-1"
+        }
+      ]
+    },
+    "InputGroupStart": {
+      "props": [],
+      "variants": [
+        {
+          "when": [],
+          "classes": "flex flex-row items-center gap-1 py-1 ps-3"
+        }
+      ]
     },
     "Stack": {
       "props": [
@@ -1474,6 +1550,7 @@
     "outline-hozo-marker-on-dark",
     "outline-hozo-marker-on-light",
     "outline-none",
+    "outline-offset-2",
     "overflow-hidden",
     "overflow-y-auto",
     "p-1",

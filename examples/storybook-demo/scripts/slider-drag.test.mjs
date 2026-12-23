@@ -270,7 +270,16 @@ test('Native Slider maps track-local starts and final deltas in both axes and di
         name: 'real-drag',
         setup(builder) {
           builder.onResolve({ filter: /^@hozo\/behaviors$/ }, () => ({
-            path: path.join(root, 'packages/behaviors/src/i18n.ts'),
+            path: 'slider-behaviors-root',
+            namespace: 'slider-behaviors-root',
+          }))
+          builder.onLoad({ filter: /.*/, namespace: 'slider-behaviors-root' }, () => ({
+            contents: [
+              `export * from ${JSON.stringify(path.join(root, 'packages/behaviors/src/i18n.ts'))}`,
+              `export { useHozoNativeControls } from ${JSON.stringify(path.join(root, 'packages/behaviors/src/native-controls.ts'))}`,
+            ].join('\n'),
+            loader: 'ts',
+            resolveDir: root,
           }))
           builder.onResolve({ filter: /^@hozo\/behaviors\/native$/ }, () => ({
             path: path.join(root, 'packages/behaviors/src/drag-1d.native.ts'),

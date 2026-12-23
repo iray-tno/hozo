@@ -42,12 +42,23 @@ function summaries() {
   const codes = new Map()
   for (const [, variant, code] of source.matchAll(/DiagnosticCode::(\w+)\s*=>\s*"([A-Z0-9_]+)"/g))
     codes.set(code, variant)
+  // The comments point their maintainers at a proposal section, a decision or
+  // an issue, and name another code by its Rust variant. A user has none of
+  // those: the pointers go, and a code is called what the build prints.
+  const codeOf = new Map([...codes].map(([code, variant]) => [variant, code]))
+  const forUsers = (paragraph) =>
+    paragraph
+      .replace(/ \((?:proposal §[\d.]+(?:'s [\w ]+)?|decision \d+|#\d+)\)/g, '')
+      .replace(/`(\w+)`/g, (written, name) =>
+        codeOf.has(name) ? `\`${codeOf.get(name)}\`` : written,
+      )
   // Paragraphs stay paragraphs; the lines inside one are rejoined.
   const prose = (lines) =>
     lines
       .join('\n')
       .split(/\n\s*\n/)
       .map((paragraph) => paragraph.replace(/\s*\n\s*/g, ' ').trim())
+      .map(forUsers)
       .filter(Boolean)
       .join('\n\n')
   return new Map([...codes].map(([code, variant]) => [code, prose(docs.get(variant) ?? [])]))

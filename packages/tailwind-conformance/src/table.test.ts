@@ -151,6 +151,79 @@ test('on Native: a data cell is named with its column, and every cell knows its 
   renderer.act(() => root.unmount())
 })
 
+test('on Native: parts wrapped in components are still a table, and its text styles reach every cell', () => {
+  // How `@hozo/ui` is written: a component around each part, with a look on
+  // it. The compiler reads one file at a time, so it cannot see the cells
+  // from the table, nor hand them the table's size and colour.
+  const parts = loadNativeModule(`
+    import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@hozo/core'
+    export const Whole = ({ children }) => <Table className="text-sm text-red-500">{children}</Table>
+    export const Top = ({ children }) => <TableHeader>{children}</TableHeader>
+    export const Middle = ({ children }) => <TableBody>{children}</TableBody>
+    export const Bottom = ({ children }) => <TableFooter className="font-semibold">{children}</TableFooter>
+    export const Line = ({ children }) => <TableRow className="border-b">{children}</TableRow>
+    export const Name = ({ children }) => <TableHead className="text-blue-500">{children}</TableHead>
+    export const Value = ({ children }) => <TableCell className="p-2">{children}</TableCell>
+    for (const [part, components] of [['section', [Top, Middle, Bottom]], ['row', [Line]], ['head', [Name]], ['cell', [Value]]])
+      for (const component of components) component.hozoTablePart = part`)
+  const e = react.createElement
+  const line = (Part: unknown, words: unknown[], key?: string) =>
+    e(parts.Line, { key }, ...words.map((word, index) => e(Part, { key: index }, word)))
+  let root: ReturnType<typeof renderer.create>
+  renderer.act(() => {
+    root = renderer.create(
+      e(
+        parts.Whole,
+        null,
+        e(parts.Top, null, line(parts.Name, ['Item', 'Price'])),
+        e(
+          parts.Middle,
+          null,
+          line(parts.Value, ['Tea', '$4'], 'tea'),
+          line(parts.Value, ['Shortbread', e(Rich, null)], 'shortbread'),
+        ),
+        e(parts.Bottom, null, line(parts.Value, ['Sum', '$16'])),
+      ),
+    )
+  })
+  const natural = [30, 40, 25, 15, 80, 22, 28, 24]
+  layout(table(root), 1000)
+  cells(root).forEach((cell: Tree, index: number) => {
+    layout(cell, natural[index] as number)
+  })
+  const all = cells(root)
+  assert.deepEqual(
+    all.map(
+      (cell: Tree) => (cell.props.accessibilityCollectionItem as { rowIndex: number }).rowIndex,
+    ),
+    [0, 0, 1, 1, 2, 2, 3, 3],
+  )
+  // The widest of each column, not whichever cell reported last.
+  assert.deepEqual(
+    all.map((cell: Tree) => flat(cell).width),
+    [80, 40, 80, 40, 80, 40, 80, 40],
+  )
+  assert.equal(all[3].props.accessibilityLabel, 'Price, $4')
+
+  const text = (index: number) => flat(all[index].findAll((node: Tree) => node.type === 'Text')[0])
+  const red = text(2).color
+  assert.equal(text(2).fontSize, 14)
+  assert.ok(red, 'the table gives its cells a colour')
+  assert.notEqual(text(0).color, red, "a header's own colour wins")
+  assert.equal(text(0).fontSize, 14)
+  assert.deepEqual([text(6).fontWeight, text(6).color], ['600', red])
+  // A cell holding more than words hands them to the Text inside it.
+  assert.deepEqual([text(5).fontSize, text(5).color], [14, red])
+  // None of it is left on a View, which React Native would warn about.
+  for (const view of root.root.findAll((node: Tree) => node.type === 'View'))
+    assert.equal(flat(view).color ?? flat(view).fontSize ?? flat(view).fontWeight, undefined)
+  renderer.act(() => root.unmount())
+})
+
+const { Rich } = loadNativeModule(`
+  import { Text } from '@hozo/core'
+  export const Rich = () => <Text>$12 each</Text>`)
+
 test('on Native: a change to a cell measures again', () => {
   const { root, C } = mount('')
   measure(root, 1000)
@@ -160,6 +233,76 @@ test('on Native: a change to a cell measures again', () => {
   const hidden = root.root.findAll((node: Tree) => node.type === 'View' && flat(node).opacity === 0)
   assert.equal(hidden.length, 1, 'a new row was drawn before it was measured')
   assert.ok(cells(root).every((cell: Tree) => flat(cell).width === undefined))
+  renderer.act(() => root.unmount())
+})
+
+test('on Native: a changed table is measured without waiting for a layout event', () => {
+  // React Native does not repeat `onLayout` for a frame that did not change,
+  // and the widest cell of a column never changes it: here "Shortbread" and
+  // "Price". No event is fired below, as none would come for those two.
+  const natural = [
+    [30, 40],
+    [25, 15],
+    [80, 22],
+  ]
+  const nodes = {
+    createNodeMock: ({ props }: { props: Record<string, unknown> }) => ({
+      measure(done: (...box: number[]) => void) {
+        const at = props.accessibilityCollectionItem as
+          | { rowIndex: number; columnIndex: number }
+          | undefined
+        const width = at ? natural[at.rowIndex]?.[at.columnIndex] : 1000
+        done(0, 0, width ?? 0, 20, 0, 0)
+      },
+    }),
+  }
+  const { C } = loadNativeModule(source(''))
+  let root: ReturnType<typeof renderer.create>
+  const render = (rows: { name: string; price: unknown }[]) =>
+    renderer.act(() => {
+      const element = react.createElement(C, { rows })
+      if (root) root.update(element)
+      else root = renderer.create(element, nodes)
+    })
+  const state = () => ({
+    hidden: root.root.findAll((node: Tree) => node.type === 'View' && flat(node).opacity === 0)
+      .length,
+    widths: cells(root).map((cell: Tree) => flat(cell).width),
+  })
+  render(ROWS)
+  assert.deepEqual(state(), { hidden: 0, widths: [80, 40, 80, 40, 80, 40] })
+
+  natural[1] = [25, 60]
+  render([{ name: 'Tea', price: '$4,000' }, ROWS[1] as (typeof ROWS)[number]])
+  assert.deepEqual(state(), { hidden: 0, widths: [80, 60, 80, 60, 80, 60] })
+  renderer.act(() => root.unmount())
+})
+
+test('on Native: a cell holding more than text is measured again when its key changes', () => {
+  const semantics = require('@hozo/semantics') as Record<string, unknown>
+  let width = 50
+  const e = react.createElement
+  const Price = ({ amount }: { amount: string }) => e(stub.Text, null, amount)
+  const table = (amount: string) =>
+    e(
+      semantics.Table,
+      null,
+      e(semantics.TableRow, null, e(semantics.TableCell, { key: amount }, e(Price, { amount }))),
+    )
+  let root: ReturnType<typeof renderer.create>
+  renderer.act(() => {
+    root = renderer.create(table('$4'), {
+      // The table's own box has room for either.
+      createNodeMock: ({ props }: { props: Record<string, unknown> }) => ({
+        measure: (done: (...box: number[]) => void) =>
+          done(0, 0, props.accessibilityCollectionItem ? width : 1000, 20, 0, 0),
+      }),
+    })
+  })
+  assert.equal(flat(cells(root)[0]).width, 50)
+  width = 90
+  renderer.act(() => root.update(table('$4,000')))
+  assert.equal(flat(cells(root)[0]).width, 90)
   renderer.act(() => root.unmount())
 })
 

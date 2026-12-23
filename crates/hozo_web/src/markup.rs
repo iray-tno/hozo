@@ -278,6 +278,18 @@ fn element_shape_inner(
         Primitive::Listbox => ("HozoListbox", Vec::new()),
         Primitive::Menu => ("HozoMenu", Vec::new()),
         Primitive::ColorPicker => ("HozoColorPicker", Vec::new()),
+        // `scrollable` puts the table in a box of its own that scrolls, and
+        // is no attribute of a `<table>`. A wrapper hands it on in a spread.
+        Primitive::Table
+            if node.props.spread_may_carry(&["scrollable"])
+                || node
+                    .props
+                    .passthrough
+                    .iter()
+                    .any(|prop| prop.name.as_deref() == Some("scrollable")) =>
+        {
+            ("HozoTable", Vec::new())
+        }
         Primitive::Table => ("table", Vec::new()),
         Primitive::TableCaption => ("caption", Vec::new()),
         Primitive::TableHeader => ("thead", Vec::new()),

@@ -27,8 +27,15 @@ const color = (token: string) => theme.colors.find((entry) => entry.token === to
 test('actual UI Input owns static state styles on both backends; only the caller is dynamic', () => {
   const native = compiler.compileNative(source)
   const web = compiler.compile(source)
-  assert.equal(native.length, 2)
-  assert.equal(web.length, 2)
+  // Two in an `InputGroup`, which draws the border for them, and two alone.
+  assert.equal(native.length, 4)
+  assert.equal(web.length, 4)
+  for (const grouped of [
+    ...native.slice(0, 2).map((r) => r.jsx + r.styles),
+    ...web.slice(0, 2).map((r) => r.css),
+  ]) {
+    assert.doesNotMatch(grouped, /outlineWidth: 2|:focus-visible|hozo-danger|aria-invalid="true"/)
+  }
   for (const result of [...native, ...web]) {
     assert.deepEqual(
       // The caller's `className` is passed through (#2048); nothing else may warn.
@@ -40,23 +47,26 @@ test('actual UI Input owns static state styles on both backends; only the caller
       /aria-\[invalid=true\]:|focus-visible:outline-2|disabled:bg-hozo/,
     )
   }
-  assert.match(native[0].styles, /outlineWidth: 2/)
-  assert.match(native[0].styles, /cursor: 'auto'/)
-  assert.match(native[0].styles, /minHeight: 96/)
-  assert.match(native[0].jsx, /hozoClasses\(className,/)
-  assert.match(web[0].css, /resize:\s*none/)
-  assert.match(web[0].css, /:focus-visible/)
-  assert.match(web[0].css, /aria-invalid/)
+  assert.match(native[2].styles, /outlineWidth: 2/)
+  assert.match(native[2].styles, /cursor: 'auto'/)
+  assert.match(native[2].styles, /minHeight: 96/)
+  assert.match(native[2].jsx, /hozoClasses\(className,/)
+  assert.match(web[2].css, /resize:\s*none/)
+  assert.match(web[2].css, /:focus-visible/)
+  assert.match(web[2].css, /aria-invalid/)
   // Native has no such cursor and falls back to `auto`, above.
-  assert.match(web[0].css, /cursor:\s*not-allowed/)
-  assert.doesNotMatch(web[0].css, /resize:vertical/)
+  assert.match(web[2].css, /cursor:\s*not-allowed/)
+  assert.doesNotMatch(web[2].css, /resize:vertical/)
   const rendered = renderWeb(
-    web.map((result, index) => ({ name: `Input${index}`, jsx: result.jsx })),
+    web.slice(2).map((result, index) => ({ name: `Input${index}`, jsx: result.jsx })),
     {
       rest: { defaultValue: 'Ada' },
       disabled: false,
       editable: true,
       readOnly: false,
+      ref: undefined,
+      onFocus: undefined,
+      onBlur: undefined,
       invalid: true,
       className: 'caller-field',
     },

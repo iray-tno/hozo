@@ -22,6 +22,7 @@
  */
 
 import { cx } from '@hozo/core'
+import { useInputGroupField } from '@hozo/form'
 import { TextInput, type TextInputProps } from '@hozo/primitives'
 
 export interface HozoInputProps extends TextInputProps {
@@ -47,6 +48,9 @@ export interface HozoInputProps extends TextInputProps {
  * refused on Native, not silently ignored. Use TextArea for measured growth.
  * The disabled cursor is `auto`, the same portable choice as Button; RN
  * cannot express `not-allowed`.
+ *
+ * Inside an `InputGroup` the field draws no border, ring or background: the
+ * group does, from what this reports to it (#2930).
  */
 export function HozoInput({
   multiline,
@@ -55,12 +59,63 @@ export function HozoInput({
   editable,
   readOnly,
   'aria-invalid': invalid,
+  ref,
+  onFocus,
+  onBlur,
   ...rest
 }: HozoInputProps) {
+  const field = useInputGroupField({
+    ref,
+    invalid: invalid === true || invalid === 'true',
+    disabled: disabled === true || editable === false,
+    onFocus,
+    onBlur,
+  })
+  if (field.inGroup && multiline === true) {
+    return (
+      <TextInput
+        {...rest}
+        ref={field.ref}
+        onFocus={field.onFocus}
+        onBlur={field.onBlur}
+        multiline={true}
+        disabled={disabled}
+        editable={editable}
+        readOnly={readOnly}
+        aria-invalid={invalid}
+        className={cx(
+          'min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-sm text-hozo-text placeholder:text-hozo-text-subtle outline-none disabled:text-hozo-text-subtle disabled:cursor-not-allowed resize-none min-h-24',
+          className,
+        )}
+      />
+    )
+  }
+  if (field.inGroup) {
+    return (
+      <TextInput
+        {...rest}
+        ref={field.ref}
+        onFocus={field.onFocus}
+        onBlur={field.onBlur}
+        multiline={false}
+        disabled={disabled}
+        editable={editable}
+        readOnly={readOnly}
+        aria-invalid={invalid}
+        className={cx(
+          'min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-sm text-hozo-text placeholder:text-hozo-text-subtle outline-none disabled:text-hozo-text-subtle disabled:cursor-not-allowed resize-none',
+          className,
+        )}
+      />
+    )
+  }
   if (multiline === true) {
     return (
       <TextInput
         {...rest}
+        ref={ref}
+        onFocus={onFocus}
+        onBlur={onBlur}
         multiline={true}
         disabled={disabled}
         editable={editable}
@@ -76,6 +131,9 @@ export function HozoInput({
   return (
     <TextInput
       {...rest}
+      ref={ref}
+      onFocus={onFocus}
+      onBlur={onBlur}
       multiline={false}
       disabled={disabled}
       editable={editable}
