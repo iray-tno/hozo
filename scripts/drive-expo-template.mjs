@@ -56,6 +56,9 @@ function android(apk) {
   const adb = (...args) => run('adb', args)
   return {
     start() {
+      // The emulator's launcher can stop responding under load, and its dialog
+      // then covers the app (see examples/native-demo/scripts/android-smoke.sh).
+      adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
       adb('install', '-r', apk)
       adb('shell', 'monkey', '-p', ANDROID_ID, '-c', 'android.intent.category.LAUNCHER', '1')
     },
@@ -68,7 +71,7 @@ function android(apk) {
     isField: (node) => node.kind.endsWith('EditText'),
     tap: ({ x, y }) => adb('shell', 'input', 'tap', x, y),
     type: (text) => adb('shell', 'input', 'text', text),
-    screenshot: () => adb('exec-out', 'screencap', '-p'),
+    screenshot: (file) => writeFileSync(file, adb('exec-out', 'screencap', '-p')),
     log: () => adb('logcat', '-d', '-t', '2000'),
   }
 }
@@ -100,7 +103,7 @@ function ios(app) {
     isField: (node) => /TextField/.test(node.kind),
     tap: ({ x, y }) => idb('ui', 'tap', x, y),
     type: (text) => idb('ui', 'text', text),
-    screenshot: () => simctl('io', udid, 'screenshot', '-'),
+    screenshot: (file) => simctl('io', udid, 'screenshot', path.resolve(file)),
     log: () =>
       simctl(
         'spawn',
@@ -129,7 +132,7 @@ async function main([platform, app, output]) {
         last = device.tree()
         const found = device.nodes(last).find(predicate)
         if (found) {
-          writeFileSync(path.join(output, `${step}-${name}.png`), device.screenshot())
+          device.screenshot(path.join(output, `${step}-${name}.png`))
           console.log(`PASS: ${name}`)
           return found
         }
@@ -140,7 +143,7 @@ async function main([platform, app, output]) {
       await sleep(1000)
     }
     writeFileSync(path.join(output, `${step}-${name}-missing.txt`), last ?? String(error))
-    writeFileSync(path.join(output, `${step}-${name}-missing.png`), device.screenshot())
+    device.screenshot(path.join(output, `${step}-${name}-missing.png`))
     throw new Error(`${name} did not appear in ${timeout / 1000}s`, { cause: error })
   }
   const labelled = (label) => (node) => node.labels.includes(label)
