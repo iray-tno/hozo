@@ -1,0 +1,157 @@
+// Use the Expo template on an Android emulator or an iOS simulator: open it,
+// send the empty form, then add a guest.
+//
+//   node scripts/drive-expo-template.mjs android <app.apk> <application id> <evidence directory>
+//   node scripts/drive-expo-template.mjs ios <App.app> <bundle id> <evidence directory>
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+/** What `uiautomator dump` wrote, as `{ labels, x, y }` with the centre of each node. */
+export function androidNodes(xml) {
+  return [...xml.matchAll(/<node\b[^>]*>/g)].flatMap(([node]) => {
+    const value = (key) => node.match(new RegExp(` ${key}="([^"]*)"`))?.[1] ?? ''
+    const box = value('bounds').match(/\d+/g)?.map(Number)
+    if (box?.length !== 4) return []
+    return [
+      {
+        labels: [value('text'), value('content-desc')].filter(Boolean),
+        kind: value('class'),
+        x: Math.round((box[0] + box[2]) / 2),
+        y: Math.round((box[1] + box[3]) / 2),
+      },
+    ]
+  })
+}
+
+/** What `idb ui describe-all --nested` printed, in the same shape. */
+export function iosNodes(json) {
+  const flat = (node) => [node, ...(node.children ?? []).flatMap(flat)]
+  return [JSON.parse(json)]
+    .flat()
+    .flatMap(flat)
+    .filter((node) => node.frame)
+    .map(({ AXLabel, AXValue, type, frame }) => ({
+      labels: [AXLabel, AXValue].filter((label) => typeof label === 'string' && label !== ''),
+      kind: type ?? '',
+      x: Math.round(frame.x + frame.width / 2),
+      y: Math.round(frame.y + frame.height / 2),
+    }))
+}
+
+const run = (command, args) =>
+  execFileSync(command, args.map(String), { timeout: 120_000, maxBuffer: 32 * 1024 * 1024 })
+
+function android(apk, id) {
+  const adb = (...args) => run('adb', args)
+  return {
+    start() {
+      adb('install', '-r', apk)
+      adb('shell', 'monkey', '-p', id, '-c', 'android.intent.category.LAUNCHER', '1')
+    },
+    tree() {
+      adb('shell', 'rm', '-f', '/sdcard/hozo.xml')
+      adb('shell', 'uiautomator', 'dump', '/sdcard/hozo.xml')
+      return adb('exec-out', 'cat', '/sdcard/hozo.xml').toString()
+    },
+    nodes: androidNodes,
+    isField: (node) => node.kind.endsWith('EditText'),
+    tap: ({ x, y }) => adb('shell', 'input', 'tap', x, y),
+    type: (text) => adb('shell', 'input', 'text', text),
+    screenshot: () => adb('exec-out', 'screencap', '-p'),
+    log: () => adb('logcat', '-d', '-t', '2000'),
+  }
+}
+
+function ios(app, id) {
+  const simctl = (...args) => run('xcrun', ['simctl', ...args])
+  const { devices } = JSON.parse(simctl('list', 'devices', 'available', '-j'))
+  const device = Object.values(devices)
+    .flat()
+    .find(({ name }) => name === 'iPhone 16')
+  if (!device) throw new Error('no iPhone 16 simulator')
+  const { udid } = device
+  const idb = (...args) => run('idb', [...args, '--udid', udid])
+  return {
+    start() {
+      if (device.state !== 'Booted') simctl('boot', udid)
+      execFileSync('xcrun', ['simctl', 'bootstatus', udid, '-b'], { timeout: 600_000 })
+      simctl('install', udid, app)
+      simctl('launch', udid, id)
+    },
+    tree: () => idb('ui', 'describe-all', '--nested').toString(),
+    nodes: iosNodes,
+    isField: (node) => /TextField/.test(node.kind),
+    tap: ({ x, y }) => idb('ui', 'tap', x, y),
+    type: (text) => idb('ui', 'text', text),
+    screenshot: () => simctl('io', udid, 'screenshot', '-'),
+    log: () =>
+      simctl(
+        'spawn',
+        udid,
+        'log',
+        'show',
+        '--last',
+        '5m',
+        '--predicate',
+        `process == "${path.basename(app, '.app')}"`,
+      ),
+  }
+}
+
+async function main([platform, app, id, output]) {
+  const device = { android, ios }[platform](app, id)
+  mkdirSync(output, { recursive: true })
+  let step = 0
+  async function see(name, predicate, timeout = 90_000) {
+    step += 1
+    const until = Date.now() + timeout
+    let last
+    let error
+    while (Date.now() < until) {
+      try {
+        last = device.tree()
+        const found = device.nodes(last).find(predicate)
+        if (found) {
+          writeFileSync(path.join(output, `${step}-${name}.png`), device.screenshot())
+          console.log(`PASS: ${name}`)
+          return found
+        }
+      } catch (caught) {
+        // The tree cannot be read while the screen is still moving.
+        error = caught
+      }
+      await sleep(1000)
+    }
+    writeFileSync(path.join(output, `${step}-${name}-missing.txt`), last ?? String(error))
+    writeFileSync(path.join(output, `${step}-${name}-missing.png`), device.screenshot())
+    throw new Error(`${name} did not appear in ${timeout / 1000}s`, { cause: error })
+  }
+  const labelled = (label) => (node) => node.labels.includes(label)
+  // A tap that lands during the screen transition is lost, so look twice.
+  async function tap(name, predicate) {
+    await see(name, predicate)
+    await sleep(1500)
+    device.tap(await see(name, predicate))
+  }
+
+  try {
+    device.start()
+    await see('home', labelled('Who is coming?'), 180_000)
+    await tap('invite', labelled('Invite a guest'))
+    await tap('send-empty', labelled('Send'))
+    await see('error', labelled('Enter an email address.'))
+    await tap('email', device.isField)
+    await sleep(1500)
+    device.type('ada@example.com')
+    await see('typed', (node) => device.isField(node) && node.labels.includes('ada@example.com'))
+    await tap('send', labelled('Send'))
+    await see('home-again', labelled('Who is coming?'))
+    await see('guest', labelled('ada@example.com'))
+  } finally {
+    writeFileSync(path.join(output, 'device.log'), device.log())
+  }
+}
+
+if (import.meta.filename === process.argv[1]) await main(process.argv.slice(2))
