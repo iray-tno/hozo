@@ -38,7 +38,8 @@ a server.
   the example's `Submit` does.
 - **It does not submit past a control marked `aria-invalid`.** It focuses that
   control instead, so a screen reader hears which field is wrong, not only a
-  sighted person. **`focusInvalidOnSubmit={false}`** turns that off.
+  sighted person. When `onSubmit` is what shows the first error, focus moves
+  there too. This is the Web; React Native calls `onSubmit` every time. **`focusInvalidOnSubmit={false}`** turns that off.
 - **`accessibilityLabel`** names the form.
 
 ## Field
