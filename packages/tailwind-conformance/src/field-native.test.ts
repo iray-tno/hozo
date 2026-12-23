@@ -66,6 +66,15 @@ test('the error, the description and required become the hint, error first', () 
   }
 })
 
+test('an error marks the control invalid, for how it looks, and only an error does', () => {
+  // The hint already says the error. This is what `aria-[invalid=true]:` reads:
+  // without it no control in a Field ever drew its error border on a device.
+  const invalid = (props: Record<string, unknown>) => control(mount(props)).props['aria-invalid']
+  assert.equal(invalid({ error: 'That is not an email.' }), true)
+  assert.equal(invalid({ error: react.createElement('Text', null, 'Wrong') }), true)
+  assert.equal(invalid({ description: 'We never share it.', required: true }), undefined)
+})
+
 test('a label that is an element takes its name from accessibilityLabel', () => {
   const root = mount({
     label: react.createElement('Text', null, 'Email'),
