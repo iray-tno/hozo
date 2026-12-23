@@ -116,7 +116,8 @@ function A2uiText({
 
 // Static branches on `orientation` and `decorative` so both Web and Native
 // compilers see literal props and emit the exact `role="separator"` /
-// `role="none"` and axis dimensions at build time.
+// `role="none"` and axis dimensions at build time. `h-auto` upright, because
+// preflight sets `hr { height: 0 }` and only an automatic height stretches.
 function A2uiSeparator({
   orientation = 'horizontal',
   decorative = false,
@@ -131,13 +132,13 @@ function A2uiSeparator({
       <Separator
         orientation="vertical"
         decorative
-        className="w-px self-stretch bg-hozo-border border-0"
+        className="h-auto w-px self-stretch bg-hozo-border border-0"
       />
     ) : (
       <Separator
         orientation="vertical"
         accessibilityLabel={accessibilityLabel}
-        className="w-px self-stretch bg-hozo-border border-0"
+        className="h-auto w-px self-stretch bg-hozo-border border-0"
       />
     )
   }

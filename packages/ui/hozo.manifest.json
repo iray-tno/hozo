@@ -1482,6 +1482,7 @@
     "h-6",
     "h-9",
     "h-[var(--hozo-panel-height)]",
+    "h-auto",
     "h-full",
     "h-px",
     "hover:bg-hozo-accent",

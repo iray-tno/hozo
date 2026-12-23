@@ -71,8 +71,12 @@ export interface InputGroupFieldOptions<T, E> {
 /**
  * The field's side. `inGroup` is false outside a group, and then the ref and
  * the handlers come back as they were given.
+ *
+ * `T` is not held to `Focusable`. A field's ref is typed as an HTML element,
+ * and in a React Native project without the DOM library that type is empty.
+ * `@hozo/ui` ships as source, so the constraint would be that project's error.
  */
-export function useInputGroupField<T extends Focusable, E>({
+export function useInputGroupField<T, E>({
   ref,
   invalid,
   disabled,
@@ -91,7 +95,7 @@ export function useInputGroupField<T extends Focusable, E>({
 
   const joined = useCallback(
     (node: T | null) => {
-      if (group) group.field.current = node
+      if (group) group.field.current = node as Focusable | null
       if (typeof ref === 'function') {
         const cleanup = ref(node)
         if (typeof cleanup === 'function') {
