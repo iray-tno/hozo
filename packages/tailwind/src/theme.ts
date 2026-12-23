@@ -346,7 +346,7 @@ function themeFromDesign(design: DesignSystem): Theme {
     const hex = toHex(oklch)
     const darkToken = `${token}${DARK_SUFFIX}`
     const paired = declared.get(`--color-${darkToken}`)
-    const pairedOklch = paired === undefined ? null : dereference(paired, light)
+    const pairedOklch = paired === undefined ? null : dereference(paired, dark)
     // A token whose variable the dark selector changes has a dark value too.
     // On the Web the variable itself changes, so only Native is told of it.
     const switched = pairedOklch ?? dereference(dark.get(name) ?? declaration, dark)

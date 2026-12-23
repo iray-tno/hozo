@@ -39,6 +39,15 @@ test('a colour the root and the dark selector set reaches React Native', async (
   assert.match(border.native, /hozo0_dark: \{\s*borderColor: '#ffffff1a'/)
 })
 
+test('a dark half that points at a switched variable takes its dark value', async () => {
+  // How `@hozo/ui`'s tokens are given a shadcn/ui project's colours.
+  const css = `${SHADCN}
+    @theme { --color-panel: var(--primary); --color-panel--dark: var(--primary); }`
+  const { native } = await compiled(css, 'bg-panel')
+  assert.match(native, /hozo0: \{\s*backgroundColor: '#171717'/)
+  assert.match(native, /hozo0_dark: \{\s*backgroundColor: '#e5e5e5'/)
+})
+
 test('an opacity modifier takes its share of a transparent colour', async () => {
   const { native } = await compiled(SHADCN, 'bg-border/50')
   assert.match(native, /hozo0_dark: \{\s*backgroundColor: 'rgba\(255, 255, 255, 0\.05\d*\)'/)
