@@ -7,6 +7,7 @@ import path from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { SURFACE_ID } from '../src/fixtures.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const distDir = path.join(root, 'dist')
@@ -166,6 +167,55 @@ test('Web bundle renders A2UI v1.0 surface with compiled Hozo DOM, live updates,
     assert.deepEqual(v091Errors, [])
     assert.equal(await approveBtn.isDisabled(), true)
     assert.equal(await alertEl.textContent(), 'Approval is locked until all checks turn green.')
+  } finally {
+    await page.close()
+  }
+})
+
+test('a vertical Separator is as tall as its row, decorative or not', {
+  skip: !executablePath,
+}, async () => {
+  const page = await browser.newPage()
+  try {
+    await page.goto(baseUrl, { waitUntil: 'networkidle' })
+    const errors = await page.evaluate(
+      (messages) => window.__a2uiSpike.load(messages),
+      [
+        {
+          version: '1.0',
+          createSurface: {
+            surfaceId: SURFACE_ID,
+            catalogId: 'urn:hozo:a2ui:ui:v1',
+            components: [
+              {
+                id: 'root',
+                component: 'Stack',
+                direction: 'row',
+                children: ['left', 'rule', 'middle', 'quiet', 'right'],
+              },
+              { id: 'left', component: 'Text', text: 'Left' },
+              { id: 'rule', component: 'Separator', orientation: 'vertical' },
+              { id: 'middle', component: 'Text', text: 'Middle' },
+              { id: 'quiet', component: 'Separator', orientation: 'vertical', decorative: true },
+              { id: 'right', component: 'Text', text: 'Right' },
+            ],
+          },
+        },
+      ],
+    )
+    assert.deepEqual(errors, [])
+    await page.getByText('Middle').waitFor()
+    const rules = await page.evaluate(() =>
+      [...document.querySelectorAll('hr')].map((rule) => {
+        const { width, height } = rule.getBoundingClientRect()
+        return { width, height }
+      }),
+    )
+    assert.equal(rules.length, 2)
+    for (const { width, height } of rules) {
+      assert.equal(width, 1)
+      assert.ok(height > 10, `${height}px tall`)
+    }
   } finally {
     await page.close()
   }
