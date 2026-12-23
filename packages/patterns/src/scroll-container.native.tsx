@@ -52,16 +52,16 @@ function ScrollOwner({ keyboardUp, style, ...props }: Omit<Props, 'enabled'>) {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
   const offset = useRef(0)
   // iOS scrolls to a field when it takes focus, which is before the keyboard
-  // has made the viewport shorter. Centred, so what follows the field shows.
+  // has made the viewport shorter. One in the lower half goes to the middle,
+  // so that what follows it, often the button, shows too.
   const reveal = () => {
     const field = TextInput.State.currentlyFocusedInput()
     if (!keyboardUp || !field) return
     const viewportHost = scroller.current?.getNativeScrollRef()
     viewportHost?.measureInWindow((_x, top, _width, height) => {
       field.measureInWindow((_fieldX, fieldTop, _fieldWidth, fieldHeight) => {
-        if (fieldTop >= top && fieldTop + fieldHeight <= top + height) return
-        const y = offset.current + fieldTop + fieldHeight / 2 - (top + height / 2)
-        scroller.current?.scrollTo({ y: Math.max(0, y), animated: false })
+        const below = fieldTop + fieldHeight / 2 - (top + height / 2)
+        if (below > 0) scroller.current?.scrollTo({ y: offset.current + below, animated: false })
       })
     })
   }

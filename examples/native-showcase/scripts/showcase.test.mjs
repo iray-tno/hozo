@@ -539,6 +539,8 @@ test('Native Dialog isolates its modal without combining descendant controls', (
     // No keyboard is up in this probe (#2957).
     if (name === './keyboard-room.native.ts')
       return { useKeyboardRoom: () => ({ onLayout: () => {}, room: 0, left: 0 }) }
+    if (name === '@hozo/engine/generated/safe-area')
+      return { useHozoProvidedSafeArea: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }
     // The scrim blur's adapter (#1310); none is configured in this probe.
     if (name === '@hozo/engine') return { hozoBackdropFilterAdapter: () => undefined }
     throw new Error(`Unexpected Native Dialog dependency: ${name}`)

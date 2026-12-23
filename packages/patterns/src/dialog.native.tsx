@@ -2,6 +2,7 @@ import { hozoTextChildren, shouldRestoreFocus } from '@hozo/behaviors'
 import { moveAccessibilityFocus } from '@hozo/behaviors/native'
 import { hozoBackdropFilterAdapter } from '@hozo/engine'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
+import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
 import {
   type ComponentRef,
@@ -149,6 +150,7 @@ export function Dialog({
   children,
 }: DialogProps) {
   const keyboard = useKeyboardRoom(open)
+  const insets = useHozoProvidedSafeArea()
   // The previous value of `open`, because the restore belongs to the
   // transition and not to the state: an effect that only sees `open === false`
   // also fires on the first render, when nothing was opened and nothing
@@ -270,7 +272,10 @@ export function Dialog({
           style={[
             { flex: 1, justifyContent: 'center', alignItems: 'center' },
             hozoBackdropStyle,
-            { paddingBottom: keyboard.room },
+            // A tall panel then fills what is left, up to the status bar.
+            keyboard.room > 0
+              ? { paddingTop: insets.top, paddingBottom: keyboard.room }
+              : undefined,
           ]}
         >
           {/* With nothing behind the panel this holds it alone, as before. */}
