@@ -16,6 +16,8 @@ on:
       - 'apps/landing/src/content/docs/docs/tutorial.md'
       - 'apps/landing/src/content/docs/docs/tutorial-native.md'
       - 'templates/vite/**'
+      - 'scripts/packed-expo.mjs'
+      - 'templates/expo/**'
   schedule:
     - cron: '15 4 * * 1'
 
@@ -29,7 +31,7 @@ jobs:
       matrix:
         node: [22, 24]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
