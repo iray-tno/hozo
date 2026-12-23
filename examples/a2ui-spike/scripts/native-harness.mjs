@@ -283,6 +283,7 @@ export async function buildNativeCatalogHarness() {
           builder.onLoad({ filter: /.*/, namespace: 'hozo-behaviors-subset' }, () => ({
             contents: [
               `export { useHozoI18n, useHozoMessage } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
+              `export { useHozoNativeControls } from ${JSON.stringify(filename('packages/behaviors/src/native-controls.ts'))};`,
               `export { hozoTextChildren } from ${JSON.stringify(filename('packages/behaviors/src/text-child.native.tsx'))};`,
               `export { useAnnounce } from ${JSON.stringify(filename('packages/behaviors/src/live-region.native.tsx'))};`,
               `export { shouldRestoreFocus } from ${JSON.stringify(filename('packages/behaviors/src/focus-scope.native.tsx'))};`,

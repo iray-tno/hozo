@@ -18,6 +18,7 @@
  * the same reason `RadioGroup` here is a `Pressable` and not a picker.
  */
 
+import { useHozoNativeControls } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useCallback, useState } from 'react'
@@ -106,7 +107,14 @@ function useToggle(
     if (controlled === undefined) setUncontrolled(next)
     notify?.(next)
   }, [controlled, notify, state])
-  return { state, press }
+  const set = useCallback(
+    (next: boolean) => {
+      if (controlled === undefined) setUncontrolled(next)
+      notify?.(next)
+    },
+    [controlled, notify],
+  )
+  return { state, press, set }
 }
 
 const EMPTY_LOOK: [ViewStyle, TextStyle] = [{}, {}]
@@ -227,7 +235,24 @@ export function HozoSwitch({
 }: HozoSwitchProps) {
   if (hozoSwitchStyle && className !== undefined)
     throw new Error('Prepared Switch styles must consume className')
-  const { state, press } = useToggle(checked, defaultChecked, onCheckedChange)
+  const nativeControls = useHozoNativeControls()
+  const { state, press, set } = useToggle(checked, defaultChecked, onCheckedChange)
+  if (nativeControls?.switch) {
+    const nativeSwitch = nativeControls.switch({
+      checked: state === true,
+      onCheckedChange: (next) => {
+        if (disabled) return
+        set(next)
+      },
+      disabled: Boolean(disabled),
+      accessibilityLabel,
+      label: typeof children === 'string' ? children : undefined,
+      children,
+      className,
+      style,
+    })
+    if (nativeSwitch !== null && nativeSwitch !== undefined) return nativeSwitch
+  }
   return (
     <Pressable
       accessibilityRole="switch"

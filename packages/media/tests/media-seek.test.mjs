@@ -53,13 +53,20 @@ async function load(native = false, slider = false, rtl = false) {
               new URL('../../behaviors/src/pressable-interaction.ts', import.meta.url),
             ),
           }))
-          builder.onResolve({ filter: /^@hozo\/behaviors(?:\/native)?$/ }, ({ path }) => ({
-            path: fileURLToPath(
-              new URL(
-                `../../behaviors/src/drag-1d${path.endsWith('/native') ? '.native' : ''}.ts`,
-                import.meta.url,
-              ),
-            ),
+          builder.onResolve({ filter: /^@hozo\/behaviors\/native$/ }, () => ({
+            path: fileURLToPath(new URL('../../behaviors/src/drag-1d.native.ts', import.meta.url)),
+          }))
+          builder.onResolve({ filter: /^@hozo\/behaviors$/ }, () => ({
+            path: 'media-behaviors-root',
+            namespace: 'media-behaviors-root',
+          }))
+          builder.onLoad({ filter: /.*/, namespace: 'media-behaviors-root' }, () => ({
+            contents: [
+              `export * from ${JSON.stringify(fileURLToPath(new URL('../../behaviors/src/drag-1d.ts', import.meta.url)))}`,
+              `export { useHozoNativeControls } from ${JSON.stringify(fileURLToPath(new URL('../../behaviors/src/native-controls.ts', import.meta.url)))}`,
+            ].join('\n'),
+            loader: 'ts',
+            resolveDir: root,
           }))
         },
       },

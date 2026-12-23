@@ -1,4 +1,4 @@
-import { useHozoMessage } from '@hozo/behaviors'
+import { useHozoMessage, useHozoNativeControls } from '@hozo/behaviors'
 import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { hozoSplitTextStyle } from '@hozo/engine'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
@@ -225,6 +225,7 @@ export function HozoNativeSelect({
   const message = useHozoMessage()
   const cancelLabel = message('hozo.nativeSelect.cancel', {}, cancelLabelProp)
   const presenter = useNativeSelectPresenter()
+  const nativeControls = useHozoNativeControls()
   const [uncontrolled, setUncontrolled] = useState(defaultValue)
   const [open, setOpen] = useState(false)
   const { state: interaction, handlers } = usePressableInteraction({ focusVisible: true })
@@ -330,53 +331,84 @@ export function HozoNativeSelect({
     setOpen(true)
   }
 
+  const renderTrigger = (onPress: () => void = openPicker) => (
+    <Pressable
+      accessibilityRole="combobox"
+      accessibilityLabel={accessibilityLabel}
+      // The value through `accessibilityValue` rather than the label, so the
+      // field keeps its name. See the component comment.
+      accessibilityValue={{ text: shown }}
+      accessibilityState={{ disabled: Boolean(disabled), expanded: open }}
+      disabled={disabled}
+      testID={testID}
+      style={hasIndicator ? [WITH_INDICATOR, controlBox as ViewStyle] : (controlBox as ViewStyle)}
+      onPress={onPress}
+      onHoverIn={handlers.hoverIn}
+      onHoverOut={handlers.hoverOut}
+      onPressIn={() => {
+        if (!disabled) handlers.pressIn()
+      }}
+      onPressOut={handlers.pressOut}
+      onPointerDown={handlers.pointerDown}
+      onKeyDown={handlers.keyDown}
+      onBlur={() => {
+        handlers.blur()
+        onBlur?.()
+      }}
+      onFocus={() => {
+        if (!disabled) handlers.focus()
+        onFocus?.()
+      }}
+    >
+      <Text style={[hasIndicator ? VALUE : null, controlText as TextStyle, textStyle]}>
+        {shown}
+      </Text>
+      {hasIndicator ? (
+        <View
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={
+            hozoIndicatorStyle ? hozoIndicatorStyle(facts) : hozoClasses(indicatorClassName, facts)
+          }
+        />
+      ) : null}
+    </Pressable>
+  )
+
+  if (!presenter && nativeControls?.nativeSelect) {
+    const nativeSelect = nativeControls.nativeSelect({
+      options,
+      value: current,
+      onValueChange: (next) => {
+        if (disabled) return
+        select(next)
+      },
+      placeholder,
+      displayValue: shown,
+      accessibilityLabel,
+      cancelLabel,
+      disabled: Boolean(disabled),
+      open,
+      onOpenChange: (next) => {
+        if (disabled && next) return
+        setOpen(next)
+      },
+      renderTrigger: () =>
+        renderTrigger(() => {
+          if (!disabled) setOpen(true)
+        }),
+      className,
+      style,
+      testID,
+    })
+    if (nativeSelect !== null && nativeSelect !== undefined) return nativeSelect
+  }
+
   return (
     <>
-      <Pressable
-        accessibilityRole="combobox"
-        accessibilityLabel={accessibilityLabel}
-        // The value through `accessibilityValue` rather than the label, so the
-        // field keeps its name. See the component comment.
-        accessibilityValue={{ text: shown }}
-        accessibilityState={{ disabled: Boolean(disabled), expanded: open }}
-        disabled={disabled}
-        testID={testID}
-        style={hasIndicator ? [WITH_INDICATOR, controlBox as ViewStyle] : (controlBox as ViewStyle)}
-        onPress={openPicker}
-        onHoverIn={handlers.hoverIn}
-        onHoverOut={handlers.hoverOut}
-        onPressIn={() => {
-          if (!disabled) handlers.pressIn()
-        }}
-        onPressOut={handlers.pressOut}
-        onPointerDown={handlers.pointerDown}
-        onKeyDown={handlers.keyDown}
-        onBlur={() => {
-          handlers.blur()
-          onBlur?.()
-        }}
-        onFocus={() => {
-          if (!disabled) handlers.focus()
-          onFocus?.()
-        }}
-      >
-        <Text style={[hasIndicator ? VALUE : null, controlText as TextStyle, textStyle]}>
-          {shown}
-        </Text>
-        {hasIndicator ? (
-          <View
-            accessible={false}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            pointerEvents="none"
-            style={
-              hozoIndicatorStyle
-                ? hozoIndicatorStyle(facts)
-                : hozoClasses(indicatorClassName, facts)
-            }
-          />
-        ) : null}
-      </Pressable>
+      {renderTrigger()}
       <Modal
         visible={open}
         transparent

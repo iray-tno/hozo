@@ -65,8 +65,14 @@ import { cx, Text, View } from '@hozo/core'
  * A caller who passes their own `renderDay` replaces the underline with it,
  * which is the bargain `Tree` makes for the same reason.
  */
-export const renderCalendarDay = (day: CalendarDayFacts) =>
-  day.today ? <TodayMark {...day}>{day.date.day}</TodayMark> : day.date.day
+export const renderCalendarDay = Object.assign(
+  (day: CalendarDayFacts) =>
+    day.today ? <TodayMark {...day}>{day.date.day}</TodayMark> : day.date.day,
+  {
+    /** Marks `@hozo/ui`'s default today-underline renderer so native date picker adapters do not mistake it for a custom caller `renderDay`. */
+    hozoDefaultDayRenderer: true as const,
+  },
+)
 
 /** The parts of `HozoCalendarDay` a day cell's look depends on. */
 interface CalendarDayFacts {
