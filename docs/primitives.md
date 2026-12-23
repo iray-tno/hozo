@@ -173,7 +173,7 @@ for, and those are the ones that are genuinely lost.
 
 **`Figure`** — A figure container: `<figure>` on Web and `role="figure"` `View` on React Native.
 
-**`FlatList`** — A data-driven list. Web keeps the lightweight core renderer while Native lowers to React Native's virtualized FlatList.
+**`FlatList`** — A data-driven list that mounts only the rows near the viewport: Hozo's own windowing on Web, and React Native's `FlatList` on Native.
 
 **`Footer`** — A landmark footer/contentinfo: `<footer>` on Web and `role="contentinfo"` `View` on React Native.
 
