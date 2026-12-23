@@ -61,7 +61,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
       - run: pnpm --filter @hozo/compiler build:native
-      - run: pnpm exec turbo run build --filter=@hozo/compiler --filter=@hozo/tailwind --concurrency=2
+      - run: pnpm exec turbo run build --filter='@hozo/example-widget-codegen-spike^...' --filter=@hozo/tailwind --concurrency=2
 
       - name: Emit Jetpack Glance 1.1 widgets via `hozo widget` CLI
         run: node examples/widget-codegen-spike/scripts/emit-check-fixtures.mjs --glance-out examples/widget-codegen-spike/glance-compile-check/generated
@@ -91,7 +91,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
       - run: pnpm --filter @hozo/compiler build:native
-      - run: pnpm exec turbo run build --filter=@hozo/compiler --filter=@hozo/tailwind --concurrency=2
+      - run: pnpm exec turbo run build --filter='@hozo/example-widget-codegen-spike^...' --filter=@hozo/tailwind --concurrency=2
 
       - name: Emit SwiftUI WidgetKit fixtures via `hozo widget` CLI and type-check with swiftc
         run: |
