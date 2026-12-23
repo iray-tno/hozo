@@ -109,6 +109,15 @@ function StyledTableCell({ align = 'start', className, ...rest }: HozoTableCellP
   )
 }
 
+// Which part each one is, for the React Native table: it counts its rows and
+// columns before they render, and could not tell what these are otherwise.
+StyledTableHeader.hozoTablePart = 'section' as const
+StyledTableBody.hozoTablePart = 'section' as const
+StyledTableFooter.hozoTablePart = 'section' as const
+StyledTableRow.hozoTablePart = 'row' as const
+StyledTableHead.hozoTablePart = 'head' as const
+StyledTableCell.hozoTablePart = 'cell' as const
+
 export {
   StyledTable as HozoTable,
   StyledTable as Table,
