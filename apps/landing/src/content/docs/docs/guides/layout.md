@@ -1,5 +1,5 @@
 ---
-title: "A box is a column"
+title: "Layout: boxes are columns"
 description: "Why `flex` alone does not give you a row, and what to write instead."
 sidebar:
   order: 4
