@@ -69,8 +69,11 @@ function ios(app, id) {
   const { devices } = JSON.parse(simctl('list', 'devices', 'available', '-j'))
   const device = Object.values(devices)
     .flat()
-    .find(({ name }) => name === 'iPhone 16')
-  if (!device) throw new Error('no iPhone 16 simulator')
+    .filter(({ name }) => /^iPhone \d+$/.test(name))
+    // Each Xcode ships other models, so take the newest plain one it has.
+    .sort((a, b) => Number(b.name.slice(7)) - Number(a.name.slice(7)))[0]
+  if (!device) throw new Error(`no iPhone simulator in ${JSON.stringify(devices)}`)
+  console.log(`using ${device.name}`)
   const { udid } = device
   const idb = (...args) => run('idb', [...args, '--udid', udid])
   return {
@@ -80,7 +83,7 @@ function ios(app, id) {
       simctl('install', udid, app)
       simctl('launch', udid, id)
     },
-    tree: () => idb('ui', 'describe-all', '--nested').toString(),
+    tree: () => idb('ui', 'describe-all', '--api', 'ax', '--nested').toString(),
     nodes: iosNodes,
     isField: (node) => /TextField/.test(node.kind),
     tap: ({ x, y }) => idb('ui', 'tap', x, y),
