@@ -356,7 +356,7 @@ which sets `--tw-outline-style`, remains a barrier; see
 Policy v20 adds `cursor` and `object-fit`, one declaration each; see
 [cursor and object fit evidence](../measurements/tailwind-cursor-object-fit-order.md).
 Policy v21 adds `inline-flex` to the display arm; Native's synthetic
-`alignSelf` now reads the ordered input; see
+`alignSelf` read the ordered input until it was removed; see
 [inline-flex evidence](../measurements/tailwind-inline-flex-order.md).
 Policy v22 adds every `overflow`, `overflow-x` and `overflow-y` value; the
 values Native lacks stay refused there; see

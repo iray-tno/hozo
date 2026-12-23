@@ -1,47 +1,12 @@
-//! Layout values React Native takes in another form: inline flex, safe-area
-//! insets and viewport units.
+//! Layout values React Native takes in another form: safe-area insets and
+//! viewport units.
 
 use hozo_ir::{
-    AlignSelf, Axis, Color, Dimension, Display, Edge, Length, LengthUnit, LetterSpacing,
-    LineHeight, PropertyValue, Radius, StyleDeclaration, StyleProperty, Theme,
+    Axis, Color, Dimension, Edge, Length, LengthUnit, LetterSpacing, LineHeight, PropertyValue,
+    Radius, StyleDeclaration, StyleProperty, Theme,
 };
 
 use super::conditions::RuntimeHook;
-
-/// Yoga has no inline formatting context, but an inline-flex box's useful
-/// layout characteristic can be approximated by a flex container that does
-/// not stretch across its parent's cross axis. Keep the authored `self-*`
-/// authoritative across every condition: synthesizing a base or conditional
-/// flex-start beside one could otherwise win only while that condition is on.
-pub(super) fn lower_inline_flex(mut declarations: Vec<StyleDeclaration>) -> Vec<StyleDeclaration> {
-    let has_authored_align_self = declarations
-        .iter()
-        .any(|declaration| matches!(declaration.property, StyleProperty::AlignSelf(_)));
-    if has_authored_align_self {
-        return declarations;
-    }
-
-    let synthetic: Vec<_> = declarations
-        .iter()
-        .enumerate()
-        .filter(|(index, declaration)| {
-            matches!(
-                declaration.property,
-                StyleProperty::Display(Display::InlineFlex)
-            ) && !declarations[index + 1..].iter().any(|later| {
-                later.condition == declaration.condition
-                    && matches!(later.property, StyleProperty::Display(_))
-            })
-        })
-        .map(|(_, declaration)| StyleDeclaration {
-            source: declaration.source,
-            property: StyleProperty::AlignSelf(AlignSelf::Start),
-            condition: declaration.condition.clone(),
-        })
-        .collect();
-    declarations.extend(synthetic);
-    declarations
-}
 
 pub(super) fn is_safe_area_inset(prop: &StyleProperty) -> bool {
     matches!(prop, StyleProperty::Arbitrary(property, value)
