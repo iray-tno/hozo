@@ -54,7 +54,8 @@ export function iosNodes(json) {
 
 const run = (command, args) =>
   execFileSync(command, args.map(String), {
-    timeout: 120_000,
+    // The first call to a simulator that has just started can take minutes.
+    timeout: 300_000,
     maxBuffer: 32 * 1024 * 1024,
     // A failure's own words go to the log; the error holds them as bytes.
     stdio: ['ignore', 'pipe', 'inherit'],
