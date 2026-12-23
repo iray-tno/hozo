@@ -13,6 +13,7 @@
 // compiler wrote before the spread must survive it.
 
 import { type HozoDomStyle, hozoDomStyle } from '@hozo/engine'
+import { BUTTON_TRIGGER_PROPS_WEB } from '../button-host-attributes.ts'
 
 type Props = Record<string, unknown>
 
@@ -30,7 +31,16 @@ const stateDisabled = (props: Props) =>
 
 const prevent = (event: { preventDefault(): void }) => event.preventDefault()
 
-function common(props: Props, out: Props, name: string, value: unknown): boolean {
+/**
+ * What a wrapper writes to make the Button a trigger: read from the list the
+ * uncompiled Button forwards, so the two cannot come apart (#2949). Each
+ * caller has its own rule for `tabIndex`.
+ */
+const TRIGGER_PROPS = new Set<string>(
+  BUTTON_TRIGGER_PROPS_WEB.filter((name) => name !== 'tabIndex'),
+)
+
+function common(out: Props, name: string, value: unknown): boolean {
   switch (name) {
     case 'accessibilityLabel':
       out['aria-label'] = value
@@ -46,18 +56,6 @@ function common(props: Props, out: Props, name: string, value: unknown): boolean
       return true
     case 'className':
     case 'children':
-    // What a wrapper writes to make the Button a trigger: `Tooltip` clones
-    // its child with these (#1137). The uncompiled Button forwards the same
-    // list, `BUTTON_TRIGGER_PROPS_WEB`.
-    case 'ref':
-    case 'onFocus':
-    case 'onBlur':
-    case 'onKeyDown':
-    case 'onPointerEnter':
-    case 'onPointerLeave':
-    // A button inside a field keeps the focus there with it (#2931).
-    case 'onMouseDown':
-    case 'aria-describedby':
     // A disclosure trigger names what it opens (#1704).
     case 'aria-controls':
       out[name] = value
@@ -75,8 +73,8 @@ function common(props: Props, out: Props, name: string, value: unknown): boolean
       out.style = hozoDomStyle(value as HozoDomStyle)
       return true
   }
-  if (name.startsWith('data-')) {
-    out[name] = props[name]
+  if (TRIGGER_PROPS.has(name) || name.startsWith('data-')) {
+    out[name] = value
     return true
   }
   return false
@@ -90,7 +88,7 @@ export function hozoButtonDomProps<T>(props: T): T {
   for (const name in source) {
     if (!Object.hasOwn(source, name)) continue
     const value = source[name]
-    if (common(source, out, name, value)) continue
+    if (common(out, name, value)) continue
     if (name === 'tabIndex') {
       // A roving tab stop, as `Toolbar` hands its items (BUTTON_TRIGGER_PROPS_WEB).
       out.tabIndex = value
@@ -137,7 +135,7 @@ export function hozoLinkDomProps<T>(props: T, disabled?: unknown): T {
   for (const name in source) {
     if (!Object.hasOwn(source, name)) continue
     const value = source[name]
-    if (common(source, out, name, value)) continue
+    if (common(out, name, value)) continue
     switch (name) {
       case 'onPress':
         out.onClick = off ? prevent : value
