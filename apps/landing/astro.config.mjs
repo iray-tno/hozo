@@ -5,6 +5,7 @@ import { hozo } from '@hozo/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'astro/config'
 import { checkPagefind } from './scripts/check-pagefind.mjs'
+import { COMPONENT_GROUPS, pagesInGroup } from './scripts/component-pages.mjs'
 import { docsMarkdown } from './src/lib/docs-markdown.ts'
 
 const base = process.env.BASE_PATH || '/hozo'
@@ -48,7 +49,17 @@ export default defineConfig({
         { label: 'Tutorial: a dashboard', link: '/docs/tutorial/' },
         { label: 'Tutorial: the dashboard on iOS and Android', link: '/docs/tutorial-native/' },
         { label: 'Guides', items: [{ autogenerate: { directory: 'docs/guides' } }] },
-        { label: 'Components', items: [{ autogenerate: { directory: 'docs/components' } }] },
+        {
+          label: 'Components',
+          items: [
+            { slug: 'docs/components', label: 'Overview' },
+            ...COMPONENT_GROUPS.map((group) => ({
+              label: group,
+              collapsed: true,
+              items: pagesInGroup(group).map(({ slug }) => ({ slug: `docs/components/${slug}` })),
+            })),
+          ],
+        },
         {
           label: 'Graphics & Embedded Content',
           collapsed: true,

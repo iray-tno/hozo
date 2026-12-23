@@ -7,7 +7,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/accordion.tsx",
-      "summary": "An accordion with a look, wearing `@hozo/patterns`.",
+      "summary": "Sections that open and close.",
       "props": [
         {
           "name": "items",
@@ -80,7 +80,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/status.tsx",
-      "summary": "A badge and an alert: a word with a colour, and a sentence with a role.",
+      "summary": "A notice, announced or not.",
       "props": [
         {
           "name": "children",
@@ -133,7 +133,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/alert-dialog.tsx",
-      "summary": "An alert dialog with a look, wearing `@hozo/patterns`.",
+      "summary": "A question that needs an answer, with focus on the safe one.",
       "props": [
         {
           "name": "title",
@@ -229,7 +229,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/avatar.tsx",
-      "summary": "An avatar with a look, wearing `@hozo/patterns`.",
+      "summary": "A picture or initials, with a presence dot.",
       "props": [
         {
           "name": "size",
@@ -325,7 +325,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/status.tsx",
-      "summary": "A badge and an alert: a word with a colour, and a sentence with a role.",
+      "summary": "A short status word or a count.",
       "props": [
         {
           "name": "children",
@@ -386,7 +386,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/bottom-sheet.tsx",
-      "summary": "A bottom sheet with a look, wearing `@hozo/patterns`.",
+      "summary": "A modal panel against the bottom edge that can be dragged.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -472,7 +472,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/breadcrumb.tsx",
-      "summary": "Only the ink differs; the semantic trail still owns every link and label.",
+      "summary": "A themed trail of parent links and the current page.",
       "props": [
         {
           "name": "current",
@@ -529,7 +529,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/button.tsx",
-      "summary": "A button with a look, wrapping the `Button` primitive and adding nothing.",
+      "summary": "A pressable control in four tones and two sizes.",
       "props": [
         {
           "name": "tone",
@@ -597,7 +597,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/calendar.tsx",
-      "summary": "A month grid with a look, wearing `@hozo/form`.",
+      "summary": "A month grid to choose a day or a range from.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -757,7 +757,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/card.tsx",
-      "summary": "A surface with a border, a radius and a shadow.",
+      "summary": "A raised or flat surface for grouping content.",
       "props": [
         {
           "name": "children",
@@ -790,7 +790,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/carousel.tsx",
-      "summary": "A carousel with a look (#2657), wearing `@hozo/patterns`.",
+      "summary": "Slides shown one at a time, moved by previous and next or a swipe.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -908,7 +908,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/toggle.tsx",
-      "summary": "A checkbox and a switch with a look, wearing `@hozo/patterns`.",
+      "summary": "A checkbox with a mixed state.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -994,7 +994,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/checkbox-group.tsx",
-      "summary": "A checkbox group with a look, wearing `@hozo/patterns`.",
+      "summary": "Several checkboxes under one question, with a box that chooses all of them.",
       "props": [
         {
           "name": "label",
@@ -1067,7 +1067,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/chip.tsx",
-      "summary": "A chip with a look, wearing `@hozo/patterns`' `Chip` through `@hozo/core`.",
+      "summary": "A filter that is on or off, or an entry that can be removed.",
       "props": [
         {
           "name": "children",
@@ -1154,6 +1154,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/code-block.tsx",
+      "summary": "Lines of code with token colours, added and removed lines, and a copy button.",
       "props": [
         {
           "name": "lines",
@@ -1289,7 +1290,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "../patterns/dist/code-clipboard.d.ts",
-      "summary": "Native applications supply expo-clipboard or another application-owned clipboard.",
+      "summary": "Gives `CodeBlock` a clipboard to copy to on React Native.",
       "props": [
         {
           "name": "value",
@@ -1315,7 +1316,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/color-picker.tsx",
-      "summary": "A colour picker with a look, wearing `@hozo/patterns`.",
+      "summary": "A colour chosen from swatches, three sliders or its hex.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -1425,7 +1426,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/combobox.tsx",
-      "summary": "A combobox with a look, wearing `@hozo/patterns`.",
+      "summary": "A text field that filters a list of options as you type.",
       "props": [
         {
           "name": "options",
@@ -1527,7 +1528,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/command-palette.tsx",
-      "summary": "A command palette with a look, wearing `@hozo/patterns`.",
+      "summary": "A searchable list of commands in a modal.",
       "props": [
         {
           "name": "commands",
@@ -1629,7 +1630,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/context-menu.tsx",
-      "summary": "A context menu with a look (#2657), wearing `@hozo/patterns`.",
+      "summary": "A menu for a region, opened by a right-click, Shift+F10 or a long press.",
       "props": [
         {
           "name": "items",
@@ -1672,7 +1673,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/date-picker.tsx",
-      "summary": "A date picker with a look, wearing `@hozo/form`.",
+      "summary": "A button that opens a calendar to choose a day.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -1843,7 +1844,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/date-range-picker.tsx",
-      "summary": "A date range picker with a look, wearing `@hozo/form`.",
+      "summary": "A button that opens a calendar to choose a start and an end day.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -2034,7 +2035,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/date-time-picker.tsx",
-      "summary": "A day and a time in one dialog, with a look, wearing `@hozo/form`.",
+      "summary": "A button that opens a calendar and a clock to choose a day and a time.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -2226,7 +2227,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/dialog.tsx",
-      "summary": "A modal dialog with a look, wearing `@hozo/patterns`.",
+      "summary": "A modal dialog with a panel and a scrim.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -2310,7 +2311,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/drawer.tsx",
-      "summary": "A drawer with a look, wearing `@hozo/patterns`.",
+      "summary": "A modal panel against the edge of the screen.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -2381,7 +2382,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/error-boundary.tsx",
-      "summary": "An error boundary whose fallback wears the theme, and that fallback on its own.",
+      "summary": "Shows a fallback in place of children that threw while rendering.",
       "props": [
         {
           "name": "children",
@@ -2401,7 +2402,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/error-boundary.tsx",
-      "summary": "An error boundary whose fallback wears the theme, and that fallback on its own.",
+      "summary": "The message and retry button `ErrorBoundary` shows, on their own.",
       "props": [
         {
           "name": "title",
@@ -2457,7 +2458,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/field.tsx",
-      "summary": "A field with a look, wearing `@hozo/form`.",
+      "summary": "A label, a description and an error, wired to the control inside it.",
       "props": [
         {
           "name": "children",
@@ -2542,7 +2543,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/file-dropzone.tsx",
-      "summary": "A file dropzone with a look, wearing `@hozo/form`.",
+      "summary": "A place to drop files that is also a button for the file picker.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -2643,7 +2644,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/form.tsx",
-      "summary": "A form with a look, wearing `@hozo/form`.",
+      "summary": "A form that submits through one path.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -2693,7 +2694,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/input.tsx",
-      "summary": "A text field with a look, wrapping the `TextInput` primitive.",
+      "summary": "A text field, and the Field that wires its label, description and error.",
       "props": [
         {
           "name": "multiline",
@@ -2750,7 +2751,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/input-group.tsx",
-      "summary": "A field with something inside its border (#2930): a unit, an icon, a button.",
+      "summary": "A text field with a unit, an icon or a button inside its border.",
       "props": [
         {
           "name": "children",
@@ -2778,7 +2779,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/input-group.tsx",
-      "summary": "A field with something inside its border (#2930): a unit, an icon, a button.",
+      "summary": "What sits after the field in an `InputGroup`.",
       "props": [
         {
           "name": "children",
@@ -2804,7 +2805,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/input-group.tsx",
-      "summary": "A field with something inside its border (#2930): a unit, an icon, a button.",
+      "summary": "What sits before the field in an `InputGroup`.",
       "props": [
         {
           "name": "children",
@@ -2830,7 +2831,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/listbox.tsx",
-      "summary": "A listbox with a look, wearing `@hozo/patterns`.",
+      "summary": "A list to choose one or several options from.",
       "props": [
         {
           "name": "options",
@@ -2899,7 +2900,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui/markdown",
       "sourceFile": "src/markdown.tsx",
-      "summary": "Markdown that arrives while the app runs -- an agent's reply, an A2UI `Text` -- drawn with Hozo components, the same on the Web and on Native.",
+      "summary": "Markdown that arrives at runtime, such as an agent's reply, drawn with Hozo components on the Web and React Native.",
       "props": [
         {
           "name": "children",
@@ -2934,7 +2935,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/menu.tsx",
-      "summary": "A menu with a look, wearing `@hozo/patterns`.",
+      "summary": "A button that opens a list of commands.",
       "props": [
         {
           "name": "items",
@@ -2983,7 +2984,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/native-select.tsx",
-      "summary": "A platform select with a look, wearing `@hozo/form`.",
+      "summary": "The platform's own select, styled when closed.",
       "props": [
         {
           "name": "options",
@@ -3102,7 +3103,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/number-input.tsx",
-      "summary": "A number field with a step down and a step up (#2657).",
+      "summary": "A number field with a step down and a step up.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -3176,7 +3177,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/otp-input.tsx",
-      "summary": "A code input with a look, wearing `@hozo/patterns`.",
+      "summary": "A one-time code or a PIN, one real input drawn as cells.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -3305,7 +3306,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/pagination.tsx",
-      "summary": "Pagination with a look, wearing `@hozo/patterns`.",
+      "summary": "Numbered pages with previous and next.",
       "props": [
         {
           "name": "pageCount",
@@ -3417,7 +3418,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/password-input.tsx",
-      "summary": "A password field that can show what was typed (#2931).",
+      "summary": "A password field with a button that shows what was typed.",
       "props": [
         {
           "name": "children",
@@ -3468,7 +3469,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/popover.tsx",
-      "summary": "A popover with a look, wearing `@hozo/patterns`.",
+      "summary": "A panel anchored to the button that opens it.",
       "props": [
         {
           "name": "trigger",
@@ -3599,7 +3600,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/progress.tsx",
-      "summary": "A progress bar and a spinner, with a look (#2657).",
+      "summary": "A bar for how far along something is, or that it is busy.",
       "props": [
         {
           "name": "value",
@@ -3644,7 +3645,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/radio.tsx",
-      "summary": "A radio group with a look, wearing `@hozo/patterns`.",
+      "summary": "Choose one of several options.",
       "props": [
         {
           "name": "options",
@@ -3707,6 +3708,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/splitter.tsx",
+      "summary": "A pane whose edge can be dragged, or moved with the keyboard or a screen reader.",
       "props": [
         {
           "name": "side",
@@ -3852,7 +3854,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/search-input.tsx",
-      "summary": "A search field with a clear button (#2931).",
+      "summary": "A search field with a clear button.",
       "props": [
         {
           "name": "value",
@@ -3917,7 +3919,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/segmented-control.tsx",
-      "summary": "A segmented control, which is a radio group and nothing else.",
+      "summary": "A radio group drawn as a strip.",
       "props": [
         {
           "name": "options",
@@ -3963,7 +3965,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/select.tsx",
-      "summary": "A select with a look, wearing `@hozo/patterns`.",
+      "summary": "Choose one option from a list that opens and is styled like the page.",
       "props": [
         {
           "name": "options",
@@ -4098,7 +4100,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/separator.tsx",
-      "summary": "A separator with a look, over `@hozo/semantics`' `Separator`.",
+      "summary": "A one-pixel rule between groups, across or upright.",
       "props": [
         {
           "name": "children",
@@ -4124,7 +4126,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/skeleton.tsx",
-      "summary": "A loading placeholder with a look, over `@hozo/semantics`' `Skeleton`.",
+      "summary": "A loading placeholder.",
       "props": [],
       "slots": [
         {
@@ -4144,7 +4146,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/slider.tsx",
-      "summary": "A slider with a look, wearing `@hozo/patterns`.",
+      "summary": "A slider with a 24px thumb.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -4254,7 +4256,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/progress.tsx",
-      "summary": "A progress bar and a spinner, with a look (#2657).",
+      "summary": "A turning ring for work with no known end.",
       "props": [
         {
           "name": "size",
@@ -4303,6 +4305,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/splitter.tsx",
+      "summary": "Used with `ResizablePane`.",
       "props": [
         {
           "name": "label",
@@ -4448,7 +4451,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/stack.tsx",
-      "summary": "Children in a row or a column, with one gap between them.",
+      "summary": "A row or a column with one of four gaps.",
       "props": [
         {
           "name": "children",
@@ -4512,7 +4515,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/stepper.tsx",
-      "summary": "A stepper with a look, wearing `@hozo/patterns`.",
+      "summary": "Where a person is in a process of several steps.",
       "props": [
         {
           "name": "steps",
@@ -4609,7 +4612,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/toggle.tsx",
-      "summary": "A checkbox and a switch with a look, wearing `@hozo/patterns`.",
+      "summary": "An on/off switch.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -4669,7 +4672,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/table.tsx",
-      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "summary": "A small table with a caption, header cells and rules between rows.",
       "props": [
         {
           "name": "children",
@@ -4695,7 +4698,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/table.tsx",
-      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "summary": "Used with `Table`.",
       "props": [
         {
           "name": "children",
@@ -4721,7 +4724,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/table.tsx",
-      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "summary": "Used with `Table`.",
       "props": [
         {
           "name": "children",
@@ -4747,7 +4750,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/table.tsx",
-      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "summary": "Used with `Table`.",
       "props": [
         {
           "name": "align",
@@ -4786,7 +4789,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/table.tsx",
-      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "summary": "Used with `Table`.",
       "props": [
         {
           "name": "children",
@@ -4812,7 +4815,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/table.tsx",
-      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "summary": "Used with `Table`.",
       "props": [
         {
           "name": "align",
@@ -4851,7 +4854,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/table.tsx",
-      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "summary": "Used with `Table`.",
       "props": [
         {
           "name": "children",
@@ -4877,7 +4880,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/table.tsx",
-      "summary": "A small table with a look, over `@hozo/semantics`' table (#2657).",
+      "summary": "Used with `Table`.",
       "props": [
         {
           "name": "onPress",
@@ -4910,7 +4913,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/tabs.tsx",
-      "summary": "A tab strip with a look, wearing `@hozo/patterns`.",
+      "summary": "A tab strip with panels.",
       "props": [
         {
           "name": "tabs",
@@ -4976,7 +4979,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/text-area.tsx",
-      "summary": "An auto-growing multiline field with a look, wearing `@hozo/form`.",
+      "summary": "A multiline field that grows as it is typed into.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -5135,7 +5138,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/time-picker.tsx",
-      "summary": "A clock with a look, wearing `@hozo/form`.",
+      "summary": "A field for an hour and a minute.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -5267,7 +5270,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/toast.tsx",
-      "summary": "Toasts with a look (#2657): `@hozo/patterns`' queue and viewport, drawn as cards stacked in the bottom end corner.",
+      "summary": "Draws the messages `useToast()` sends, in a corner of the screen.",
       "props": [
         {
           "name": "accessibilityLabel",
@@ -5297,7 +5300,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "../patterns/dist/toast-queue.d.ts",
-      "summary": "Owns the queue and the clocks.",
+      "summary": "Holds the messages and times them. `useToast()` needs one above it.",
       "props": [
         {
           "name": "children",
@@ -5331,7 +5334,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/toolbar.tsx",
-      "summary": "A toolbar with a look, wearing `@hozo/patterns`.",
+      "summary": "A row of controls that is one tab stop.",
       "props": [
         {
           "name": "items",
@@ -5382,7 +5385,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/tooltip.tsx",
-      "summary": "A tooltip with a look, wearing `@hozo/patterns`.",
+      "summary": "A short label shown on hover or focus.",
       "props": [
         {
           "name": "content",
@@ -5478,7 +5481,7 @@
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
       "sourceFile": "src/tree.tsx",
-      "summary": "A tree with a look, wearing `@hozo/patterns`.",
+      "summary": "A nested list that expands and collapses.",
       "props": [
         {
           "name": "nodes",
