@@ -217,6 +217,9 @@ test(
       assert.equal((await now(page))[3], true, 'and the field did not take the focus')
       assert.equal(await page.getByRole('group').count(), 0)
       await page.keyboard.press('ArrowDown')
-      assert.equal(await page.getByRole('group', { name: 'Asia' }).getByRole('option').count(), 2)
+      const asia = page.getByRole('group', { name: 'Asia' })
+      // The list is hidden until its place is known, which is after the key.
+      await asia.waitFor()
+      assert.equal(await asia.getByRole('option').count(), 2)
     }),
 )
