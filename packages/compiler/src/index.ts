@@ -585,6 +585,7 @@ interface NativeCompiler {
   /** Replace the project's own class-joining functions (#964); see `./project.ts`. */
   setClassHelpers(helpers: ClassHelper[]): void
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
+  compileWidget(source: string, options?: WidgetCompileOptions): CompiledWidgetComponent[]
 }
 
 interface CompilerConstructor {
@@ -1086,6 +1087,13 @@ export interface Compiler {
   setClassHelpers(helpers: ClassHelper[]): void
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
   /**
+   * Compiles purely declarative Hozo components (`props -> JSX`, no hooks or JS
+   * event handlers) into standalone Apple SwiftUI (WidgetKit) or Android Jetpack
+   * Glance 1.1 source files using this compiler's project theme (including paired
+   * light/dark semantic tokens) and primitive sources.
+   */
+  compileWidget(source: string, options?: WidgetCompileOptions): CompiledWidgetComponent[]
+  /**
    * The modules the compiler will lower a primitive-named tag from.
    *
    * Readable because callers need the same list for a cheap reject before
@@ -1167,6 +1175,7 @@ export function createCompiler(
     setControlNames: (modules) => inner.setControlNames(modules),
     setClassHelpers: (helpers) => inner.setClassHelpers(helpers),
     compileCanvasPaints: (source, native) => inner.compileCanvasPaints(source, native),
+    compileWidget: (source, options) => inner.compileWidget(source, options),
     sources: allowed,
   }
 }
@@ -1284,7 +1293,7 @@ export function compileExpoUi(
   return loadNative().compileExpoUi(source, options)
 }
 
-/** @internal Output of the experimental standalone SwiftUI / Jetpack Glance widget codegen spike (#2529 Track B). */
+/** Output of standalone SwiftUI (WidgetKit) or Android Jetpack Glance 1.1 widget codegen. */
 export interface CompiledWidgetComponent {
   code: string
   componentName: string
@@ -1296,15 +1305,26 @@ export interface CompiledWidgetComponent {
   spanEnd: number
 }
 
-/** @internal Options for `compileWidget`. */
+/** Options for `compileWidget` / `compiler.compileWidget`. */
 export interface WidgetCompileOptions {
   /** `'swiftui'` (default) or `'glance'`. */
   target?: 'swiftui' | 'glance'
   /** Kotlin package header for `'glance'` output (default `'com.hozo.widgets'`). */
   packageName?: string
+  /**
+   * When `true`, appends thin opt-in host wrappers alongside the view:
+   * SwiftUI `WidgetKit` (`TimelineEntry`, `TimelineProvider`, `Widget`) or
+   * Android Jetpack Glance (`GlanceAppWidget`, `GlanceAppWidgetReceiver`).
+   */
+  scaffold?: boolean
 }
 
-/** @internal Experimental purely declarative `hozo_ir` -> SwiftUI / Jetpack Glance codegen (#2529 Track B). */
+/**
+ * Compiles purely declarative Hozo components (`props -> JSX`, no hooks or JS
+ * event handlers) into standalone SwiftUI or Android Jetpack Glance 1.1 source
+ * using Tailwind's default theme. Use `createCompiler(theme).compileWidget(...)`
+ * to compile against a project's `@theme` tokens and dark palette.
+ */
 export function compileWidget(
   source: string,
   options?: WidgetCompileOptions,

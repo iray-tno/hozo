@@ -1035,13 +1035,27 @@ export function FlightStatusWidget({ flight, destination, delayed, progress, not
   assert.match(swift.code, /ForEach\(data\.legs, id: \\\.id\)/)
 
   // On macOS (including CI `platform-compat (macos-latest)`), prove the generated
-  // SwiftUI source type-checks against Apple's real SwiftUI SDK via `swiftc`.
+  // SwiftUI source (both view-only and WidgetKit host scaffold) type-checks
+  // against Apple's real SwiftUI + WidgetKit SDKs via `swiftc`.
+  const [swiftScaffold] = compileWidget(source, { target: 'swiftui', scaffold: true })
+  assert.ok(swiftScaffold)
+  assert.deepEqual(swiftScaffold.diagnostics, [])
+  assert.match(swiftScaffold.code, /#if canImport\(WidgetKit\)/)
+  assert.match(swiftScaffold.code, /public struct FlightStatusWidgetEntry: TimelineEntry/)
+  assert.match(swiftScaffold.code, /public struct FlightStatusWidgetProvider: TimelineProvider/)
+  assert.match(swiftScaffold.code, /public struct FlightStatusWidgetHost: Widget/)
+
   if (process.platform === 'darwin') {
     const dir = mkdtempSync(path.join(tmpdir(), 'hozo-swiftui-check-'))
     try {
       const swiftFile = path.join(dir, 'FlightStatusWidget.swift')
       writeFileSync(swiftFile, swift.code, 'utf8')
       execFileSync('xcrun', ['swiftc', '-typecheck', '-parse-as-library', swiftFile], {
+        encoding: 'utf8',
+      })
+      const scaffoldFile = path.join(dir, 'FlightStatusWidgetScaffold.swift')
+      writeFileSync(scaffoldFile, swiftScaffold.code, 'utf8')
+      execFileSync('xcrun', ['swiftc', '-typecheck', '-parse-as-library', scaffoldFile], {
         encoding: 'utf8',
       })
     } finally {
@@ -1075,6 +1089,7 @@ export function StatusWidget({ title, delayed, note }: StatusProps) {
   const [glance] = compileWidget(glanceSource, {
     target: 'glance',
     packageName: 'dev.hozo.widgets',
+    scaffold: true,
   })
   assert.ok(glance)
   assert.deepEqual(glance.diagnostics, [])
@@ -1082,4 +1097,53 @@ export function StatusWidget({ title, delayed, note }: StatusProps) {
   assert.match(glance.code, /data class StatusData\(/)
   assert.match(glance.code, /DayNightColorProvider\(/)
   assert.match(glance.code, /actionStartActivity\(/)
+  assert.match(glance.code, /class StatusAppWidget : GlanceAppWidget\(\)/)
+  assert.match(glance.code, /class StatusWidgetReceiver : GlanceAppWidgetReceiver\(\)/)
+
+  // Project `@theme` paired light/dark semantic tokens flow through `createCompiler(theme).compileWidget`.
+  const themedCompiler = createCompiler({
+    colors: [
+      {
+        token: 'hozo-surface',
+        oklch: 'oklch(1 0 0)',
+        hex: '#ffffff',
+        dark: { oklch: 'oklch(0.18 0 0)', hex: '#0f172a' },
+      },
+      {
+        token: 'hozo-ink',
+        oklch: 'oklch(0.2 0 0)',
+        hex: '#0f172a',
+        dark: { oklch: 'oklch(0.96 0 0)', hex: '#f8fafc' },
+      },
+    ],
+  })
+  const themedSource = `import { View, Text } from '@hozo/core'
+export function BrandWidget({ label }: { label: string }) {
+  return (
+    <View className="p-4 rounded-xl bg-hozo-surface">
+      <Text className="text-sm font-bold text-hozo-ink">{label}</Text>
+    </View>
+  )
+}
+`
+  const [themedSwift] = themedCompiler.compileWidget(themedSource, { target: 'swiftui' })
+  assert.ok(themedSwift)
+  assert.deepEqual(themedSwift.diagnostics, [])
+  assert.match(themedSwift.code, /@Environment\(\\\.colorScheme\) private var colorScheme/)
+  assert.match(themedSwift.code, /colorScheme == \.dark/)
+
+  const [themedGlance] = themedCompiler.compileWidget(themedSource, {
+    target: 'glance',
+    packageName: 'dev.hozo.brand',
+  })
+  assert.ok(themedGlance)
+  assert.deepEqual(themedGlance.diagnostics, [])
+  assert.match(
+    themedGlance.code,
+    /DayNightColorProvider\(day = Color\(0xFFFFFFFF\), night = Color\(0xFF0F172A\)\)/,
+  )
+  assert.match(
+    themedGlance.code,
+    /DayNightColorProvider\(day = Color\(0xFF0F172A\), night = Color\(0xFFF8FAFC\)\)/,
+  )
 })

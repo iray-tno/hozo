@@ -18,7 +18,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use hozo_ir::{
-    Condition, ConditionExpr, Diagnostic, DiagnosticCode, ExprRef, NestedNode, Node,
+    Color, Condition, ConditionExpr, Diagnostic, DiagnosticCode, ExprRef, NestedNode, Node,
     PassthroughProp, Primitive, Severity, SourceSpan, StyleProperty, Theme,
 };
 use hozo_parser::widget::{
@@ -26,6 +26,7 @@ use hozo_parser::widget::{
     WidgetExpr, WidgetField, WidgetLogicalOp, WidgetParamBinding, WidgetType,
 };
 
+use crate::expo_ui::resolve_color_rgba;
 use crate::expr::source_text;
 
 mod glance;
@@ -47,6 +48,10 @@ pub struct WidgetOptions {
     pub target: WidgetTarget,
     /// Kotlin package header for Glance output (defaults to `"com.hozo.widgets"`).
     pub package_name: Option<String>,
+    /// When `true`, appends thin opt-in host wrappers alongside the pure view:
+    /// SwiftUI `WidgetKit` (`TimelineEntry`, `TimelineProvider`, `Widget`) or
+    /// Android Jetpack Glance (`GlanceAppWidget`, `GlanceAppWidgetReceiver`).
+    pub scaffold: bool,
 }
 
 /// Standalone native source code emitted for one declarative Hozo component.
@@ -257,6 +262,25 @@ impl WidgetScope {
     }
 }
 
+pub(super) type WidgetRgba = (u8, u8, u8, u8);
+
+pub(super) fn resolve_color_pair(
+    color: &Color,
+    cond: &WidgetCond,
+    theme: &Theme,
+    dark_theme: Option<&Theme>,
+) -> Option<(WidgetRgba, Option<WidgetRgba>)> {
+    if matches!(cond, WidgetCond::Dark | WidgetCond::DarkAndExpr(_)) {
+        let active = dark_theme.unwrap_or(theme);
+        return resolve_color_rgba(color, active).map(|rgba| (rgba, None));
+    }
+    let light = resolve_color_rgba(color, theme)?;
+    let dark = dark_theme
+        .and_then(|dt| resolve_color_rgba(color, dt))
+        .filter(|d| *d != light);
+    Some((light, dark))
+}
+
 pub(super) enum ResolvedPath {
     Access {
         segments: Vec<String>,
@@ -347,7 +371,18 @@ pub fn compile_widgets(
     theme: &Theme,
     options: &WidgetOptions,
 ) -> Vec<(WidgetLowerOutput, SourceSpan)> {
-    let parsed = hozo_parser::parse_tsx(source);
+    compile_widgets_with_sources(source, theme, None, options)
+}
+
+/// Like [`compile_widgets`], honouring the project's trusted primitive import
+/// `sources` list (the same list held by `Compiler`).
+pub fn compile_widgets_with_sources(
+    source: &str,
+    theme: &Theme,
+    sources: Option<&[String]>,
+    options: &WidgetOptions,
+) -> Vec<(WidgetLowerOutput, SourceSpan)> {
+    let parsed = hozo_parser::parse_tsx_with(source, sources);
     let components = analyze_widget_components(source);
 
     parsed
@@ -407,6 +442,7 @@ pub fn lower_widget(
             &scope,
             source,
             theme,
+            options.scaffold,
             &mut state,
         ),
         WidgetTarget::Glance => {
@@ -424,6 +460,7 @@ pub fn lower_widget(
                 &scope,
                 source,
                 theme,
+                options.scaffold,
                 &mut state,
             )
         }
@@ -766,6 +803,7 @@ mod tests {
             &WidgetOptions {
                 target,
                 package_name: None,
+                scaffold: false,
             },
         );
         assert!(!out.is_empty(), "expected at least one compiled widget");
@@ -1047,5 +1085,241 @@ export function InvalidWidget({ label }: { label: string }) {
                 "{target:?}: expected Pressable/handler diagnostic: {msgs:?}"
             );
         }
+    }
+
+    #[test]
+    fn lowers_paired_dark_semantic_theme_tokens_and_explicit_overrides() {
+        use std::collections::HashMap;
+        let mut light = HashMap::new();
+        light.insert(
+            "hozo-surface".to_string(),
+            hozo_ir::ThemeColor {
+                oklch: "oklch(1 0 0)".to_string(),
+                hex: "#ffffff".to_string(),
+            },
+        );
+        light.insert(
+            "hozo-ink".to_string(),
+            hozo_ir::ThemeColor {
+                oklch: "oklch(0.2 0 0)".to_string(),
+                hex: "#0f172a".to_string(),
+            },
+        );
+        let mut dark = HashMap::new();
+        dark.insert(
+            "hozo-surface".to_string(),
+            hozo_ir::ThemeColor {
+                oklch: "oklch(0.18 0 0)".to_string(),
+                hex: "#0f172a".to_string(),
+            },
+        );
+        dark.insert(
+            "hozo-ink".to_string(),
+            hozo_ir::ThemeColor {
+                oklch: "oklch(0.96 0 0)".to_string(),
+                hex: "#f8fafc".to_string(),
+            },
+        );
+        let theme = Theme::with_dark(light, dark, Some(4.0), false);
+
+        let src = r#"
+import { View, Text } from '@hozo/core'
+export function ThemedCard({ label }: { label: string }) {
+  return (
+    <View className="p-4 rounded-xl bg-hozo-surface">
+      <Text className="text-sm font-bold text-hozo-ink">{label}</Text>
+      <Text className="text-xs text-hozo-ink dark:text-amber-300">Override</Text>
+    </View>
+  )
+}
+"#;
+        let swift = compile_widgets(
+            src,
+            &theme,
+            &WidgetOptions {
+                target: WidgetTarget::SwiftUi,
+                package_name: None,
+                scaffold: false,
+            },
+        )
+        .into_iter()
+        .next()
+        .expect("swift")
+        .0;
+        assert!(swift.diagnostics.is_empty(), "{:?}", swift.diagnostics);
+        assert!(
+            swift
+                .code
+                .contains("@Environment(\\.colorScheme) private var colorScheme"),
+            "{}",
+            swift.code
+        );
+        assert!(
+            swift.code.contains("colorScheme == .dark"),
+            "{}",
+            swift.code
+        );
+        // Explicit `dark:text-amber-300` replaces the implicit paired dark branch cleanly.
+        assert_eq!(
+            swift.code.matches("colorScheme == .dark").count(),
+            3,
+            "expected one dark check per themed node without duplicate nesting:\n{}",
+            swift.code
+        );
+
+        let glance = compile_widgets(
+            src,
+            &theme,
+            &WidgetOptions {
+                target: WidgetTarget::Glance,
+                package_name: Some("dev.hozo.themed".to_string()),
+                scaffold: false,
+            },
+        )
+        .into_iter()
+        .next()
+        .expect("glance")
+        .0;
+        assert!(glance.diagnostics.is_empty(), "{:?}", glance.diagnostics);
+        assert!(
+            glance.code.contains(
+                "DayNightColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF0F172A))"
+            ),
+            "{}",
+            glance.code
+        );
+        assert!(
+            glance.code.contains(
+                "DayNightColorProvider(day = Color(0xFF0F172A), night = Color(0xFFF8FAFC))"
+            ),
+            "{}",
+            glance.code
+        );
+        // Explicit dark override (`dark:text-amber-300`, Tailwind v4 `#FFD230`) wins over paired dark token.
+        assert!(
+            glance.code.contains(
+                "DayNightColorProvider(day = Color(0xFF0F172A), night = Color(0xFFFFD230))"
+            ),
+            "{}",
+            glance.code
+        );
+    }
+
+    #[test]
+    fn emits_opt_in_widgetkit_and_glance_host_scaffolds() {
+        let src = r#"
+import { View, Text } from '@hozo/core'
+interface Leg { id: string; code: string }
+interface FlightProps { flight: string; onTime: boolean; progress: number; note?: string; legs: Leg[] }
+export function FlightStatusWidget({ flight, onTime, progress, note, legs }: FlightProps) {
+  return (
+    <View className="p-4 bg-white">
+      <Text className="text-sm font-bold text-slate-900">{flight}</Text>
+      {note && <Text className="text-xs text-slate-600">{note}</Text>}
+      <Text className="text-xs text-slate-500">{onTime ? `${progress}%` : `${legs.length}`}</Text>
+    </View>
+  )
+}
+"#;
+        let swift = compile_widgets(
+            src,
+            &Theme::default(),
+            &WidgetOptions {
+                target: WidgetTarget::SwiftUi,
+                package_name: None,
+                scaffold: true,
+            },
+        )
+        .into_iter()
+        .next()
+        .expect("swift")
+        .0;
+        assert!(swift.diagnostics.is_empty(), "{:?}", swift.diagnostics);
+        assert!(
+            swift.code.contains("#if canImport(WidgetKit)"),
+            "{}",
+            swift.code
+        );
+        assert!(
+            swift
+                .code
+                .contains("public struct FlightStatusWidgetEntry: TimelineEntry"),
+            "{}",
+            swift.code
+        );
+        assert!(
+            swift
+                .code
+                .contains("public struct FlightStatusWidgetProvider: TimelineProvider"),
+            "{}",
+            swift.code
+        );
+        assert!(
+            swift
+                .code
+                .contains("public struct FlightStatusWidgetHost: Widget"),
+            "{}",
+            swift.code
+        );
+        assert!(
+            swift.code.contains("FlightStatusWidget(data: entry.data)"),
+            "{}",
+            swift.code
+        );
+
+        let glance = compile_widgets(
+            src,
+            &Theme::default(),
+            &WidgetOptions {
+                target: WidgetTarget::Glance,
+                package_name: Some("dev.hozo.widgets".to_string()),
+                scaffold: true,
+            },
+        )
+        .into_iter()
+        .next()
+        .expect("glance")
+        .0;
+        assert!(glance.diagnostics.is_empty(), "{:?}", glance.diagnostics);
+        assert!(
+            glance
+                .code
+                .contains("import androidx.glance.appwidget.GlanceAppWidget"),
+            "{}",
+            glance.code
+        );
+        assert!(
+            glance
+                .code
+                .contains("import androidx.glance.appwidget.GlanceAppWidgetReceiver"),
+            "{}",
+            glance.code
+        );
+        assert!(
+            glance
+                .code
+                .contains("import androidx.glance.appwidget.provideContent"),
+            "{}",
+            glance.code
+        );
+        assert!(
+            glance
+                .code
+                .contains("class FlightStatusAppWidget : GlanceAppWidget()"),
+            "{}",
+            glance.code
+        );
+        assert!(
+            glance
+                .code
+                .contains("class FlightStatusWidgetReceiver : GlanceAppWidgetReceiver()"),
+            "{}",
+            glance.code
+        );
+        assert!(
+            glance.code.contains("FlightStatusWidget(data = data)"),
+            "{}",
+            glance.code
+        );
     }
 }
