@@ -8,6 +8,11 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { enterIosText } from '../examples/native-showcase/scripts/ios-form-input.mjs'
+
+// Short, because iOS is typed at one key at a time.
+const GUEST = 'g@b.co'
+
 /** What `uiautomator dump` wrote, as `{ labels, x, y }` with the centre of each node. */
 export function androidNodes(xml) {
   return [...xml.matchAll(/<node\b[^>]*>/g)].flatMap(([node]) => {
@@ -32,11 +37,18 @@ export function iosNodes(json) {
     .flat()
     .flatMap(flat)
     .filter((node) => node.frame)
-    .map(({ AXLabel, AXValue, type, frame }) => ({
+    .map(({ AXLabel, AXValue, AXUniqueId, type, frame }) => ({
       labels: [AXLabel, AXValue].filter((label) => typeof label === 'string' && label !== ''),
       kind: type ?? '',
       x: Math.round(frame.x + frame.width / 2),
       y: Math.round(frame.y + frame.height / 2),
+      ...(AXUniqueId === 'PopoverDismissRegion' && {
+        // Near its top, away from the popup's own keys.
+        dismiss: {
+          x: Math.round(frame.x + frame.width / 2),
+          y: Math.round(frame.y + frame.height / 20),
+        },
+      }),
     }))
 }
 
@@ -76,6 +88,9 @@ function android(apk) {
   }
 }
 
+const isIosField = (node) => /TextField/.test(node.kind)
+const holds = (node, value) => isIosField(node) && node.labels.includes(value)
+
 function ios(app) {
   const id = run('plutil', ['-extract', 'CFBundleIdentifier', 'raw', path.join(app, 'Info.plist')])
     .toString()
@@ -100,9 +115,21 @@ function ios(app) {
     },
     tree: () => idb('ui', 'describe-all', '--api', 'ax', '--nested').toString(),
     nodes: iosNodes,
-    isField: (node) => /TextField/.test(node.kind),
+    isField: isIosField,
     tap: ({ x, y }) => idb('ui', 'tap', x, y),
-    type: (text) => idb('ui', 'text', text),
+    // Sent all at once, the last keys can go missing on a loaded runner.
+    type: (text, find) =>
+      enterIosText(text, {
+        send: (character) => idb('ui', 'text', character),
+        // A key held too long opens a popup over the field (#1279).
+        waitForValue: async (value) =>
+          (await find((node) => node.dismiss || holds(node, value))).dismiss ? 'popup' : 'value',
+        dismissPopup: async () => {
+          const { x, y } = (await find((node) => node.dismiss)).dismiss
+          idb('ui', 'tap', x, y)
+        },
+        observation: {},
+      }),
     screenshot: (file) => simctl('io', udid, 'screenshot', path.resolve(file)),
     log: () =>
       simctl(
@@ -122,6 +149,20 @@ async function main([platform, app, output]) {
   const device = { android, ios }[platform](app)
   mkdirSync(output, { recursive: true })
   let step = 0
+  async function find(predicate, timeout) {
+    const until = Date.now() + timeout
+    while (Date.now() < until) {
+      try {
+        const found = device.nodes(device.tree()).find(predicate)
+        if (found) return found
+      } catch {
+        // Read again: the tree cannot be read while the screen is moving.
+      }
+      await sleep(500)
+    }
+    device.screenshot(path.join(output, 'typing.png'))
+    throw new Error(`typing: not seen in ${timeout / 1000}s`)
+  }
   async function see(name, predicate, timeout = 90_000) {
     step += 1
     const until = Date.now() + timeout
@@ -162,11 +203,11 @@ async function main([platform, app, output]) {
     await see('error', labelled('Enter an email address.'))
     await tap('email', device.isField)
     await sleep(1500)
-    device.type('ada@example.com')
-    await see('typed', (node) => device.isField(node) && node.labels.includes('ada@example.com'))
+    await device.type(GUEST, (predicate) => find(predicate, 30_000))
+    await see('typed', (node) => device.isField(node) && node.labels.includes(GUEST))
     await tap('send', labelled('Send'))
     await see('home-again', labelled('Who is coming?'))
-    await see('guest', labelled('ada@example.com'))
+    await see('guest', labelled(GUEST))
   } finally {
     writeFileSync(path.join(output, 'device.log'), device.log())
   }
