@@ -12,6 +12,7 @@ import {
   type Ref,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -49,7 +50,15 @@ import {
  *
  * The table is invisible until the measurement is in, so the frame with
  * every row its own width is never seen; a change to a cell's text measures
- * again.
+ * again. A cell holding more than text is one the table cannot read: give it
+ * a `key` that changes with what it holds, and it is measured again too.
+ *
+ * A cell is asked for its width in a layout effect, and answers before
+ * anything is drawn. `onLayout` alone is not enough: React Native does not
+ * repeat it for a frame that did not change, and the widest cell of a column
+ * is already as wide as the column. After a change the table waited for that
+ * cell and stayed invisible. It is still listened to, for a table laid out
+ * later than it was mounted.
  *
  * ## A reader hears the column with the cell
  *
@@ -150,11 +159,14 @@ export function HozoTable({
     ...rows.map((cells) => cells.reduce((sum, cell) => sum + span(cell), 0)),
   )
   // What the measurement depends on: every cell's text, and the shape. A
-  // cell holding more than text contributes only its place.
+  // cell holding more than text contributes only its place and its key.
   const signature = rows
     .map((cells) =>
       cells
-        .map((cell) => `${span(cell)}:${textOf(cell.props.children as ReactNode) ?? '*'}`)
+        .map(
+          (cell) =>
+            `${span(cell)}:${textOf(cell.props.children as ReactNode) ?? `*${cell.key ?? ''}`}`,
+        )
         .join('|'),
     )
     .join('\n')
@@ -199,6 +211,10 @@ export function HozoTable({
     [columnCount, expected, signature],
   )
 
+  // As the cells do, so the first widths drawn are already the scaled ones.
+  const outer = useRef<ComponentRef<typeof View>>(null)
+  useLayoutEffect(() => widthOf(outer.current, setAvailable), [])
+
   const flat = (StyleSheet.flatten(style) ?? {}) as ViewStyle
   const fills = flat.width !== undefined || flat.flex !== undefined || flat.alignSelf === 'stretch'
   const widths = useMemo(() => {
@@ -229,6 +245,7 @@ export function HozoTable({
   )
   return (
     <View
+      ref={outer}
       onLayout={(event: LayoutChangeEvent) => setAvailable(event.nativeEvent.layout.width)}
       style={OUTER}
     >
@@ -262,6 +279,13 @@ export function HozoTable({
       )}
     </View>
   )
+}
+
+/** The width `view` was just laid out at, if it has been. */
+function widthOf(view: ComponentRef<typeof View> | null, take: (width: number) => void) {
+  view?.measure?.((_x, _y, width) => {
+    if (width > 0) take(width)
+  })
 }
 
 const isHead = (value: unknown) => value !== undefined && value !== false
@@ -411,9 +435,24 @@ export function HozoTableCell({
       ? `${columnHeader}, ${words}`
       : undefined)
 
+  const view = useRef<ComponentRef<typeof View>>(null)
+  const { report, measuring } = table ?? {}
+  useLayoutEffect(() => {
+    if (measuring && cell.span === 1)
+      widthOf(view.current, (natural) => report?.(key, cell.column, natural))
+  }, [measuring, report, key, cell.column, cell.span])
+  const attach = useCallback(
+    (node: ComponentRef<typeof View> | null) => {
+      view.current = node
+      if (typeof ref === 'function') return ref(node)
+      if (ref) ref.current = node
+    },
+    [ref],
+  )
+
   return (
     <View
-      ref={ref}
+      ref={attach}
       style={[CELL, box, width !== undefined ? { width } : null]}
       testID={testID}
       onLayout={
