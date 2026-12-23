@@ -25,7 +25,8 @@ tokens from:
 
 That file is an `@theme` block and nothing else: `bg-hozo-accent`,
 `rounded-hozo-control` and the rest. Redefining one of them, below the import,
-re-themes every component that uses it.
+re-themes every component that uses it; see
+[Theming and dark mode](../guides/theming/).
 
 The package's source imports its own files with their extensions, which
 TypeScript refuses by default. Unless your project already sets it, as Vite's
