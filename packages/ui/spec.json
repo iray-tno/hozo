@@ -3325,6 +3325,57 @@
       }
     },
     {
+      "name": "PasswordInput",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/password-input.tsx",
+      "summary": "A password field that can show what was typed (#2931).",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "placeholder",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "onChangeText",
+          "optional": true,
+          "type": "(text: string) => void",
+          "kind": "event"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Added to the box: its width, its margin."
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Popover",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -3701,6 +3752,71 @@
           "name": "paneClassName",
           "optional": true,
           "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "SearchInput",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/search-input.tsx",
+      "summary": "A search field with a clear button (#2931).",
+      "props": [
+        {
+          "name": "value",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "default": "''",
+          "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: string) => void",
+          "kind": "event"
+        },
+        {
+          "name": "onSearch",
+          "optional": true,
+          "type": "(value: string) => void",
+          "description": "Enter, or the keyboard's search key.",
+          "kind": "event"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "placeholder",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Added to the box: its width, its margin."
         }
       ],
       "a11y": {

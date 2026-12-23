@@ -164,6 +164,13 @@ test('accessibilityState.disabled disables a Button as the disabled prop does', 
   assert.match(anchor, /aria-disabled="true"/)
 })
 
+test('a compiled Button spread keeps onMouseDown, on a button and on a link', () => {
+  // #2931: "Show password" refuses the mousedown that would take the focus.
+  const onMouseDown = () => {}
+  assert.deepEqual(hozoButtonDomProps({ onMouseDown }), { onMouseDown })
+  assert.deepEqual(hozoLinkDomProps({ onMouseDown }), { onMouseDown })
+})
+
 // #2501: what a dnd-kit sortable handle spreads, and what marks the open row
 // in a list of buttons. The compiled <button> already kept them; the
 // uncompiled Button, which a spread like this one stays as, dropped them.
@@ -177,7 +184,8 @@ test('the uncompiled Button keeps a sortable handle’s attributes and listeners
     'aria-roledescription': 'sortable',
     'aria-describedby': 'dnd-help',
   }
-  const listeners = { onPointerDown, onKeyDown: () => {} }
+  const onMouseDown = () => {}
+  const listeners = { onPointerDown, onMouseDown, onKeyDown: () => {} }
   const html = renderToStaticMarkup(
     createElement(Button, { ...attributes, ...listeners, 'aria-current': 'true' }, 'Drag'),
   )
@@ -194,7 +202,11 @@ test('the uncompiled Button keeps a sortable handle’s attributes and listeners
     if (!node || typeof node !== 'object' || !('props' in node)) return []
     const { props, type } = node as { props: Record<string, unknown>; type: unknown }
     if (typeof type === 'function') return handlers((type as (p: unknown) => unknown)(props))
-    return [...(props.onPointerDown ? [props.onPointerDown] : []), ...handlers(props.children)]
+    const own = [props.onPointerDown, props.onMouseDown].filter(Boolean)
+    return [...own, ...handlers(props.children)]
   }
-  assert.deepEqual(handlers(Button({ ...listeners, children: 'Drag' })), [onPointerDown])
+  assert.deepEqual(handlers(Button({ ...listeners, children: 'Drag' })), [
+    onPointerDown,
+    onMouseDown,
+  ])
 })

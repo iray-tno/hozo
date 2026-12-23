@@ -55,6 +55,8 @@ function common(props: Props, out: Props, name: string, value: unknown): boolean
     case 'onKeyDown':
     case 'onPointerEnter':
     case 'onPointerLeave':
+    // A button inside a field keeps the focus there with it (#2931).
+    case 'onMouseDown':
     case 'aria-describedby':
     // A disclosure trigger names what it opens (#1704).
     case 'aria-controls':

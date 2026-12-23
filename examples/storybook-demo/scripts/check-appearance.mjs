@@ -129,6 +129,13 @@ const KNOWN = {
     'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
   'ui-inputgroup--right-to-left/focus-visible/INPUT':
     'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
+  // The same group, inside PasswordInput and SearchInput (#2931).
+  'ui-passwordsearch--password/focus-visible/INPUT':
+    'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
+  'ui-passwordsearch--search/focus-visible/Search projects':
+    'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
+  'ui-passwordsearch--search/focus-visible/Search people':
+    'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
 }
 
 const index = JSON.parse(readFileSync(path.join(STATIC, 'index.json'), 'utf8'))

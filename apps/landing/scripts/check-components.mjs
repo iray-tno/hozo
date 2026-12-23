@@ -189,6 +189,32 @@ const pages = {
     await field.fill('a@b.co')
     assert.notEqual(await field.getAttribute('aria-invalid'), 'true', 'input: still invalid')
   },
+  async 'password-input'(page) {
+    const field = page.getByLabel('New password', { exact: true })
+    await field.fill('short')
+    await page.getByRole('alert').filter({ hasText: 'at least 12' }).waitFor()
+    await page.getByRole('button', { name: 'Show password' }).click()
+    const type = () => field.evaluate((node) => node.type)
+    assert.equal(await type(), 'text', 'password-input: not shown')
+    assert.ok(
+      await field.evaluate((node) => node === document.activeElement),
+      'password-input: the button took the focus',
+    )
+    await page.getByRole('button', { name: 'Hide password' }).click()
+    assert.equal(await type(), 'password', 'password-input: not hidden')
+  },
+  async 'search-input'(page) {
+    const field = page.getByRole('searchbox', { name: 'Search projects' })
+    const height = () => field.evaluate((node) => node.parentElement.offsetHeight)
+    const empty = await height()
+    await field.fill('hozo')
+    await page.getByRole('button', { name: 'Clear Search projects' }).waitFor()
+    assert.equal(await height(), empty, 'search-input: the box grew when Clear appeared')
+    await field.press('Enter')
+    await page.getByText('Searched for "hozo".').waitFor()
+    await page.getByRole('button', { name: 'Clear Search projects' }).click()
+    assert.equal(await field.inputValue(), '', 'search-input: not cleared')
+  },
   async 'input-group'(page) {
     const field = page.getByRole('textbox', { name: 'Site address' })
     await page.getByText('https://', { exact: true }).click()

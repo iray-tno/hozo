@@ -328,6 +328,14 @@
       "owners": []
     },
     {
+      "name": "hozoFieldButtonProps",
+      "owners": []
+    },
+    {
+      "name": "hozoFieldKey",
+      "owners": []
+    },
+    {
       "name": "isAccepted",
       "owners": []
     },
@@ -468,7 +476,15 @@
       "owners": []
     },
     {
+      "name": "useJoinedRef",
+      "owners": []
+    },
+    {
       "name": "useNativeSelectPresenter",
+      "owners": []
+    },
+    {
+      "name": "usePasswordReveal",
       "owners": []
     },
     {

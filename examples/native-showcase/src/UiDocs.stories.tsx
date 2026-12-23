@@ -385,6 +385,16 @@ export const Pagination: Story = {
     />
   ),
 }
+export const PasswordInput: Story = {
+  render: () => (
+    <Preview
+      page="password-input"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/PasswordInputDemo.tsx').PasswordInputDemo
+      }
+    />
+  ),
+}
 export const Popover: Story = {
   render: () => (
     <Preview
@@ -422,6 +432,16 @@ export const ResizablePane: Story = {
   ),
 }
 
+export const SearchInput: Story = {
+  render: () => (
+    <Preview
+      page="search-input"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/SearchInputDemo.tsx').SearchInputDemo
+      }
+    />
+  ),
+}
 export const SegmentedControl: Story = {
   render: () => (
     <Preview
