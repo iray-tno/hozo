@@ -6,8 +6,10 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
@@ -132,9 +134,42 @@ impl SnapshotStore for JsonFileStore {
         // Written to a sibling and renamed, so an interrupted build (Ctrl-C
         // mid-write) can't leave a truncated file behind for the next one
         // to choke on. Rename is atomic on both platforms Hozo targets.
-        let temp = self.path.with_extension("json.tmp");
-        fs::write(&temp, serde_json::to_string_pretty(snapshot)?)?;
-        fs::rename(&temp, &self.path)
+        let text = serde_json::to_string_pretty(snapshot)?;
+        let (temp, mut file) = create_sibling(&self.path)?;
+        let written = file.write_all(text.as_bytes());
+        drop(file);
+        let published = written.and_then(|()| fs::rename(&temp, &self.path));
+        if published.is_err() {
+            let _ = fs::remove_file(&temp);
+        }
+        match published {
+            // Windows refuses to replace a file another process is replacing
+            // or reading. That process's snapshot stands, and what this one
+            // would have added costs a rescan, not the build.
+            Err(err) if cfg!(windows) && err.kind() == io::ErrorKind::PermissionDenied => Ok(()),
+            result => result,
+        }
+    }
+}
+
+/// A new file beside `path` that no other writer has.
+///
+/// Turbopack runs the loader in several processes over one cache. With one
+/// name between them, the first rename took the file away and the second
+/// failed the build. Not named by process id: WASI has none to give.
+fn create_sibling(path: &Path) -> io::Result<(PathBuf, fs::File)> {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    loop {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_nanos());
+        let count = NEXT.fetch_add(1, Ordering::Relaxed);
+        let temp = path.with_extension(format!("json.{nanos}-{count}.tmp"));
+        match fs::File::create_new(&temp) {
+            Ok(file) => return Ok((temp, file)),
+            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(err) => return Err(err),
+        }
     }
 }
 
