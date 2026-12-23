@@ -1,8 +1,8 @@
 ---
-title: "Text styles reach the text"
+title: "Inheriting text styles"
 description: "How a container's text classes reach a Text on React Native, which only inherits from another Text."
 sidebar:
-  order: 4
+  order: 4.5
 ---
 
 On the Web, a container's `text-*`, `font-*`, `leading-*` and `tracking-*` classes reach every piece of text inside it, whatever component renders that text. React Native's `Text` inherits only from an enclosing `Text`, never from a `View`. Hozo closes that gap, so this behaves the same on both platforms:

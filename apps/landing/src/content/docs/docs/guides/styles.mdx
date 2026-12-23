@@ -1,6 +1,6 @@
 ---
 title: "How styles are resolved"
-description: "The three tiers: compiled away, compiled into a conditional, and the runtime fallback."
+description: "Which class names compile away, which become a conditional, and which are resolved at run time."
 sidebar:
   order: 1
 ---
@@ -9,18 +9,28 @@ import CompiledExample from '../../../../components/docs/CompiledExample.astro'
 import { Filter } from '../../../../examples/Filter.tsx'
 import filter from '../../../../examples/Filter.tsx?raw'
 
-Hozo does not treat a dynamic `className` as a single thing to give up on.
-There are three tiers, and only the last one costs anything at runtime.
+How much of a `className` is left at run time depends on what the build can
+read in it:
 
-**Static — compiled away.**
+| You write | What happens |
+| --- | --- |
+| `className="p-4 bg-blue-500"` | Compiled. Nothing is left at run time. |
+| `className={cx('p-4', active && 'bg-blue-500')}` | Every class is compiled. Choosing between them is a condition at run time. |
+| `className={classNameFromProps}` | The styles are in the build. Matching names to them happens at run time. |
+
+All three work. You do not have to rewrite a dynamic class name for it to be
+styled, but the first two cost less.
+
+## Written out in full
 
 ```tsx
 <View className="p-4 bg-blue-500" />
 ```
 
-Becomes a scoped class in a real stylesheet. Nothing is left at runtime.
+Becomes a scoped class in a real stylesheet on the Web, and a `StyleSheet`
+entry on React Native.
 
-**Structurally dynamic — compiled into a conditional.**
+## Chosen by a condition
 
 ```tsx
 import { cx, View } from '@hozo/core'
@@ -29,8 +39,11 @@ import { cx, View } from '@hozo/core'
 ```
 
 The compiler does not need to know what `active` is. It keeps the shape of
-the expression and compiles each branch, so all three classes are real CSS
-and the choice between them is a boolean at runtime.
+the expression and compiles each branch.
+
+It can read a string, `&&`, a ternary, a template literal, and a call to `cx`
+from `@hozo/core`, `clsx` or `classnames`. A part it cannot read, such as a
+caller's `className`, falls back alone and the rest still compiles.
 
 Here is a filter chip in that shape, rendered by this site's build. Open the
 outputs: each `cx` becomes a conditional over class names that already exist
@@ -44,85 +57,74 @@ in the stylesheet, on the Web, and over `StyleSheet` entries on React Native.
   </div>
 </CompiledExample>
 
-The shapes it reads are a string, `&&`, a ternary, a template literal, and a
-call to `cx` from `@hozo/core`, or to a function imported from `clsx` or
-`classnames`. Inside them, a part it cannot read, such as
-a caller's `className`, falls back alone and the rest still compiles.
-
-A project's own helper is not one of them, even when it only wraps those
-libraries, as a `cn` in `@/lib/utils` often does. The compiler reads one
-file at a time, so it cannot see what `cn` does, and the whole call takes the
-runtime fallback below.
-
-So Hozo follows the import to the helper's file and reads it. A
-function that only hands its arguments to `clsx`, `classnames`, `cx`,
-or `twMerge` is then read argument by argument (#964, #1676). Direct `twJoin`
-calls compile when all class tokens are known and supported. Its opaque
-arguments and wrappers stay at runtime to preserve array flattening;
-`twJoin` does not share `clsx`'s object-dictionary semantics.
-
-When the call uses `twMerge` or a helper such as shadcn/ui's `cn`, Hozo can
-apply the merger's conflict rules at compile time. Vite resolves the actual
-dependency and checks its shipped entry against the implementation used to
-generate Hozo's conflict table. A different or unverified implementation
-stays at runtime. This includes externalized imports, generated dependency
-entries without matching bytes, Metro's startup scan, and source-only tools without
-bundler resolution for the merger. Static conflicts
-(`twMerge('p-4', 'px-2')`) and conditional overrides
-(`cn('px-3', active && 'px-2')`) are resolved into the
-compiled rules and guards. This requires every possible class token to be
-known and supported by the compiler. If any argument contains an opaque
-caller class list (`cn('px-3 py-1 hover:bg-blue-500', className)`) or an
-unsupported token, the whole merge stays at runtime. Custom classes and
-ambiguous arbitrary values cannot be classified by prefix alone, and a
-token removed by a later token must not suppress an earlier class.
-The merger decides which tokens survive. Tailwind's CSS cascade decides
-the precedence of the utilities that survive.
-On Native, a `Pressable` can apply runtime `hover:` and `active:` candidates
-from the project map using its own interaction state. Runtime variant support
-depends on what the candidate map can represent and what state the component
-supplies. Custom mergers built with `extendTailwindMerge` or
-`createTailwindMerge` also stay at runtime so their configured conflict groups
-remain authoritative.
-
-Pure joiners can also be declared:
-
-```ts
-hozo({ classHelpers: [{ module: '@/lib/utils', name: 'cn' }] })
-```
-
-`module` is the specifier as callers write it, and `recognize: false` undoes
-a function found automatically. `merge: true` identifies a conflict merger
-and keeps the original call when the build has no proof of its rules. The
-same options work for `withHozo` on Metro. Vite resolves the import as the
-build does and re-reads the helper
-when it changes. Metro reads helpers once when it starts, resolving relative
-imports and tsconfig `paths`, so a helper edited while it runs needs a
-restart, and one behind any other alias needs declaring. Or use `cx` from
-`@hozo/core`, which needs neither.
-
-**Truly dynamic — a runtime fallback.**
+## Known only at run time
 
 ```tsx
 <View className={classNameFromProps} />
 ```
 
-Here the compiler genuinely cannot tell. Every class *any* source file in
-the project mentions is scanned and emitted into one project-wide
-stylesheet, so whatever the expression produces is already defined. The
-scan is cached and incremental.
+Here the compiler cannot tell which classes will arrive. So the build scans
+the project's source for every class that is written anywhere in it, and puts
+them all in one project-wide stylesheet. Whatever the expression produces is
+already defined, as long as the full name is written somewhere. A name put
+together from pieces is not; see
+[A class name built at runtime has no style](../../troubleshooting/#a-class-name-built-at-runtime-has-no-style).
 
-The theme behind all of this is read from the project's own Tailwind
-entry stylesheet by running Tailwind's resolver, rather than by parsing a
-config file — the same discipline the conformance suite uses when it asks
-Tailwind for its own class list instead of keeping a copy. See the
-[Tailwind CSS guide](../tailwind/) for how `@theme` tokens, variants and
-React Native layout helpers work, or the [StyleX guide](../stylex/) for
-combining static StyleX sheets with Tailwind in the same compiler pass.
-On React Native, [Text styles reach the text](../native-text/) explains how
-a container's text classes reach a `Text` the compiler cannot see.
+## Your own `cn` helper
 
-To see it compiled, the [Tailwind page](../../../tailwind/) puts one component
-beside the CSS and the `StyleSheet` the build makes from it, and the
-[Conformance Matrix](../../../conformance/) shows class by class how close the
-output is to Tailwind's own.
+Many projects join classes with a function of their own, such as `cn` in
+`@/lib/utils`. Hozo follows the import to the helper's file and reads it, so
+usually there is nothing to set up:
+
+| The helper | What happens |
+| --- | --- |
+| Hands its arguments to `clsx`, `classnames` or `cx` | Compiled, like `cx` |
+| Merges conflicts with `twMerge`, as shadcn/ui's `cn` does | Compiled when every class in the call is known; otherwise the whole call runs at run time |
+| Anything else | Runs at run time |
+
+If Hozo does not find yours, for example behind an alias Metro cannot
+resolve, name it in the options:
+
+```ts
+hozo({ classHelpers: [{ module: '@/lib/utils', name: 'cn' }] })
+```
+
+`module` is the import path as your code writes it. `withHozo` takes the same
+option on Metro. The other fields are `recognize: false`, which stops Hozo
+from reading a helper it found, and `merge: true`, which says that the helper
+resolves conflicts and must not be read as a plain joiner.
+
+Vite re-reads a helper when it changes. Metro reads helpers once, when it
+starts: restart it after editing one.
+
+### When a merge is compiled
+
+A merging helper decides which of two conflicting classes survives.
+`cn('px-3', active && 'px-2')` compiles, because every class in it is known.
+`cn('px-3 py-1', className)` does not: the caller's list might remove any of
+the others, so the whole call stays at run time. So does a call with a class
+Hozo does not support, and these:
+
+- **A merger that is not the one Hozo knows.** Vite checks the installed
+  `tailwind-merge` against the version Hozo's conflict table was generated from.
+- **A merger found by Metro**, which has no such check at startup.
+- **One made with `extendTailwindMerge` or `createTailwindMerge`**, whose own
+  configuration decides.
+- **`twJoin`**, unless every class in the call is known.
+
+On React Native, a `Pressable` can still apply `hover:` and `active:` classes
+from a call resolved at run time, using its own state. Other components may
+not have the state a variant needs; see
+[Troubleshooting](../../troubleshooting/).
+
+## Where to go next
+
+- [Tailwind CSS](../tailwind/): `@theme` tokens, variants, and layout features
+  React Native lacks. Hozo reads your theme by running Tailwind's own resolver
+  on your stylesheet.
+- [StyleX](../stylex/): static StyleX sheets in the same build.
+- [Inheriting text styles](../native-text/): how a container's text classes
+  reach a `Text` on React Native.
+- [One component beside its output](../../../tailwind/), and the
+  [Conformance Matrix](../../../conformance/), which shows class by class how
+  close the output is to Tailwind's own.
