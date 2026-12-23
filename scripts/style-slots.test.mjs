@@ -220,7 +220,7 @@ test('form and pattern runtime facts are generated from one NonControl profile w
   assert.doesNotMatch(formFacts, /hovered|focused|pressed|createContext|useContext/)
 })
 
-test('UI sources add no definitely unused Native class props beyond the known drag-only slot', () => {
+test('UI sources add no definitely unused Native class props beyond the known Web-only slots', () => {
   const directory = path.join(root, 'packages/ui/src')
   const findings = readdirSync(directory, { withFileTypes: true })
     .filter((entry) => entry.isFile() && /(?<!\.test)\.tsx$/.test(entry.name))
@@ -233,7 +233,13 @@ test('UI sources add no definitely unused Native class props beyond the known dr
     )
   // Web file-drag activity has no Native equivalent; keep the residual
   // visible until there is actual Native file-drag delivery.
-  assert.deepEqual(findings, [['file-dropzone.tsx', 'FileDropzone', 'activeClassName']])
+  // A Select's list is a sheet there, with its own classes, and a row in it
+  // takes the focus itself instead of being named as active (#2933).
+  assert.deepEqual(findings, [
+    ['file-dropzone.tsx', 'FileDropzone', 'activeClassName'],
+    ['select.tsx', 'SelectPattern', 'listClassName'],
+    ['select.tsx', 'SelectPattern', 'activeOptionClassName'],
+  ])
 })
 
 test('slot usage keeps findings for distinct imported JSX names and narrows by preview element', (t) => {

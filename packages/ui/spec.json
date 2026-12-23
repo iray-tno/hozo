@@ -3675,6 +3675,141 @@
       }
     },
     {
+      "name": "Select",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/select.tsx",
+      "summary": "A select with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "options",
+          "optional": false,
+          "type": "readonly (SelectOption | SelectGroup)[]",
+          "description": "Options, or groups of them.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabelledBy",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: string) => void",
+          "kind": "event"
+        },
+        {
+          "name": "placeholder",
+          "optional": true,
+          "type": "string",
+          "description": "Shown while nothing is chosen.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "optional": true,
+          "type": "boolean",
+          "description": "The list open on mount, as `Combobox`'s can be: for an audit that reads it.",
+          "kind": "prop"
+        },
+        {
+          "name": "aria-invalid",
+          "optional": true,
+          "type": "boolean",
+          "kind": "a11y"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityHint",
+          "optional": true,
+          "type": "string",
+          "description": "React Native's, carried and unused here.",
+          "kind": "a11y"
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "string",
+          "description": "Submits the value under this name in a Web form.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "id",
+          "optional": true,
+          "type": "string",
+          "description": "What a `Field` hands its control.",
+          "kind": "prop"
+        },
+        {
+          "name": "aria-describedby",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "aria-required",
+          "optional": true,
+          "type": "boolean",
+          "kind": "a11y"
+        },
+        {
+          "name": "onFocus",
+          "optional": true,
+          "type": "() => void",
+          "kind": "event"
+        },
+        {
+          "name": "onBlur",
+          "optional": true,
+          "type": "() => void",
+          "kind": "event"
+        },
+        {
+          "name": "nativeID",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [
+          "accessibilityLabel",
+          "accessibilityLabelledBy",
+          "aria-invalid",
+          "accessibilityHint",
+          "aria-describedby",
+          "aria-required"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Separator",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -6054,6 +6189,55 @@
           "name": "label",
           "optional": false,
           "type": "ReactNode"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "SelectGroup",
+      "fields": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "options",
+          "optional": false,
+          "type": "readonly SelectOption[]"
+        }
+      ]
+    },
+    {
+      "name": "SelectOption",
+      "fields": [
+        {
+          "name": "value",
+          "optional": false,
+          "type": "string",
+          "description": "A string, as in `NativeSelect`: it is what a form submits."
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "description": "What is shown, chosen or not, and what typing matches."
+        },
+        {
+          "name": "description",
+          "optional": true,
+          "type": "string",
+          "description": "A second line in the list."
+        },
+        {
+          "name": "icon",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "A picture before the label in the list."
         },
         {
           "name": "disabled",

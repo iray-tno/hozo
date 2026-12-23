@@ -67,6 +67,7 @@ const PATTERN_FILES: Record<string, string> = {
   Menu: 'menu',
   Popover: 'popover',
   RadioGroup: 'radio',
+  Select: 'select',
   Tabs: 'tabs',
   Checkbox: 'toggle',
   Tooltip: 'tooltip',
@@ -119,6 +120,12 @@ const CASES: Record<string, () => unknown> = {
     react.createElement(patterns.RadioGroup, {
       options: [{ value: 'a', label: LABEL }],
       accessibilityLabel: 'Group',
+    }),
+  'patterns/select:icon': () =>
+    react.createElement(patterns.Select, {
+      accessibilityLabel: 'Select',
+      defaultOpen: true,
+      options: [{ value: 'a', label: 'A', icon: LABEL }],
     }),
   'patterns/tabs:label': () =>
     react.createElement(patterns.Tabs, { tabs: [{ label: LABEL, content: 'x' }] }),

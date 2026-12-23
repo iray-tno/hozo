@@ -40,6 +40,7 @@ export const UI_DOC_PAGES = [
   'radio-group',
   'resizable-pane',
   'segmented-control',
+  'select',
   'separator',
   'skeleton',
   'slider',

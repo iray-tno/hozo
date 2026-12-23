@@ -241,6 +241,16 @@ export {
   type HozoSegmentedOption,
 } from './segmented-control.tsx'
 export {
+  HozoSelect,
+  HozoSelect as Select,
+  type HozoSelectGroup,
+  type HozoSelectGroup as SelectGroup,
+  type HozoSelectOption,
+  type HozoSelectOption as SelectOption,
+  type HozoSelectProps,
+  type HozoSelectProps as SelectProps,
+} from './select.tsx'
+export {
   HozoSeparator,
   type HozoSeparatorProps,
   Separator,

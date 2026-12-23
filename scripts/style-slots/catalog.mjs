@@ -883,6 +883,83 @@ export const components = {
       },
     },
   ),
+  // #2933: no prepared carrier yet, as AlertDialog.
+  Select: formSlots(
+    'className valueClassName placeholderClassName indicatorClassName listClassName groupClassName groupLabelClassName optionClassName activeOptionClassName optionTextClassName descriptionClassName sheetRootClassName scrimClassName sheetClassName',
+    '',
+    {
+      className: {
+        owner: 'select-field',
+        gate: 'always',
+        composition: 'classes',
+      },
+      valueClassName: {
+        owner: 'select-value',
+        gate: 'value-present',
+        composition: 'classes',
+      },
+      placeholderClassName: {
+        owner: 'select-value',
+        gate: 'value-absent',
+        composition: 'classes',
+      },
+      indicatorClassName: {
+        owner: 'select-indicator',
+        gate: 'always',
+        composition: 'classes',
+      },
+      listClassName: {
+        owner: 'select-list',
+        gate: 'web-open',
+        composition: 'classes',
+      },
+      groupClassName: {
+        owner: 'select-group',
+        gate: 'open',
+        composition: 'classes',
+      },
+      groupLabelClassName: {
+        owner: 'select-group-label',
+        gate: 'open',
+        composition: 'classes',
+      },
+      optionClassName: {
+        owner: 'select-option',
+        gate: 'open',
+        composition: 'classes',
+      },
+      activeOptionClassName: {
+        owner: 'select-option-active',
+        gate: 'web-open',
+        composition: 'classes',
+      },
+      optionTextClassName: {
+        owner: 'select-option-text',
+        gate: 'open',
+        composition: 'classes',
+      },
+      descriptionClassName: {
+        owner: 'select-option-description',
+        gate: 'description-present',
+        composition: 'classes',
+      },
+      sheetRootClassName: {
+        owner: 'select-sheet-root',
+        gate: 'native-open',
+        composition: 'classes',
+      },
+      scrimClassName: {
+        owner: 'select-sheet-scrim',
+        gate: 'native-open',
+        composition: 'classes',
+      },
+      sheetClassName: {
+        owner: 'select-sheet',
+        gate: 'native-open',
+        composition: 'classes',
+      },
+    },
+  ),
   ContextMenu: formSlots('className menuClassName itemClassName', 'className', {
     className: {
       owner: 'context-menu-region',

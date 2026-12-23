@@ -1,0 +1,27 @@
+combobox, Language, has popup listbox, expanded, 1 control
+日本語
+end of combobox, Language, has popup listbox, expanded, 1 control
+listbox, Language, orientated vertically
+group, Asia
+Asia
+option, 日本語 Japanese, selected, position 1, set size 2
+日本語
+Japanese
+end of option, 日本語 Japanese, selected, position 1, set size 2
+option, 한국어 Korean, not selected, position 2, set size 2
+한국어
+Korean
+end of option, 한국어 Korean, not selected, position 2, set size 2
+end of group, Asia
+group, Europe
+Europe
+option, Français French, not selected, position 1, set size 2
+Français
+French
+end of option, Français French, not selected, position 1, set size 2
+option, Italiano Italian, coming soon, not selected, disabled, position 2, set size 2
+Italiano
+Italian, coming soon
+end of option, Italiano Italian, coming soon, not selected, disabled, position 2, set size 2
+end of group, Europe
+end of listbox, Language, orientated vertically
