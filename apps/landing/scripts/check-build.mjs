@@ -285,6 +285,7 @@ for (const [docPath, expectedText] of [
   ['reference/primitives', 'Choose one by what the content'],
   ['reference/patterns-and-form', 'CalendarDate'],
   ['reference/behaviors', 'FloatingPositioner'],
+  ['reference/behaviors', 'HozoNativeControlsProvider'],
   ['reference/navigation', 'createExpoRouterNavigationPrimitives'],
   ['reference/typography-and-fonts', 'createFontAvailability'],
   ['reference/native', 'moveAccessibilityFocus'],
