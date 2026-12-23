@@ -48,6 +48,14 @@ test('a dark half that points at a switched variable takes its dark value', asyn
   assert.match(native, /hozo0_dark: \{\s*backgroundColor: '#e5e5e5'/)
 })
 
+test('a dark half written the same as the light one is still a dark half', async () => {
+  const theme = await loadTheme(
+    '@import "tailwindcss"; @theme { --color-mark: #fff; --color-mark--dark: #fff; }',
+    process.cwd(),
+  )
+  assert.equal(theme.colors.find((color) => color.token === 'mark')?.dark?.hex, '#ffffff')
+})
+
 test('an opacity modifier takes its share of a transparent colour', async () => {
   const { native } = await compiled(SHADCN, 'bg-border/50')
   assert.match(native, /hozo0_dark: \{\s*backgroundColor: 'rgba\(255, 255, 255, 0\.05\d*\)'/)

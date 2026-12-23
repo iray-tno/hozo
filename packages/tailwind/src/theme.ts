@@ -349,8 +349,8 @@ function themeFromDesign(design: DesignSystem): Theme {
     const pairedOklch = paired === undefined ? null : dereference(paired, dark)
     // A token whose variable the dark selector changes has a dark value too.
     // On the Web the variable itself changes, so only Native is told of it.
-    const switched = pairedOklch ?? dereference(dark.get(name) ?? declaration, dark)
-    const darkOklch = switched === oklch ? null : switched
+    const switched = dereference(dark.get(name) ?? declaration, dark)
+    const darkOklch = pairedOklch ?? (switched === oklch ? null : switched)
     const darkHex = darkOklch === null ? null : toHex(darkOklch)
     // A default is still a CSS variable a selector can override. Tailwind's
     // resolver decides whether to reference it or use an inline declaration.
