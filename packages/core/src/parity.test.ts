@@ -121,6 +121,40 @@ test('every Web export in a split package also exists on React Native', () => {
   )
 })
 
+// These come from a package of their own, `@hozo/rn-compat` or `@hozo/svg`.
+const NOT_IN_CORE = new Set([
+  'ActivityIndicator',
+  'AnimatedView',
+  'Modal',
+  'Svg',
+  'TouchableOpacity',
+  'TouchableWithoutFeedback',
+])
+
+test('every primitive the compiler takes from core is exported there', () => {
+  // The compiler replaces the import, so a compiled app never misses the name.
+  // TypeScript does, and so does code the compiler has not seen: a test under
+  // Jest, or a file the plugin leaves alone. `RefreshControl` was that name.
+  const source = readFileSync(
+    path.join(workspaceRoot(), 'crates', 'hozo_ir', 'src', 'primitive.rs'),
+    'utf8',
+  )
+  const start = source.indexOf('pub enum Primitive {')
+  const body = source.slice(start, source.indexOf('\n}', start))
+  const primitives = [...body.matchAll(/^ {4}([A-Z][A-Za-z]*)[,(]/gm)].map(
+    (match) => match[1] as string,
+  )
+  assert.ok(start !== -1 && primitives.length > 50, 'the enum did not parse')
+  for (const native of [false, true]) {
+    const names = exported(sourceFor('@hozo/core', native), native)
+    assert.deepEqual(
+      primitives.filter((name) => !NOT_IN_CORE.has(name) && !names.has(name)),
+      [],
+      native ? 'on React Native' : 'on the Web',
+    )
+  }
+})
+
 test('the deliberate exceptions are still exceptions', () => {
   // A name listed as Web-only that has since gained a native export is a
   // stale comment, and the next person reads it as a rule.
