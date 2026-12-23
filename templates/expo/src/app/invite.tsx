@@ -8,7 +8,11 @@ export default function Invite() {
   const router = useRouter()
   const { invite } = useGuests()
   return (
-    <ScrollView className="flex-1 bg-hozo-surface" keyboardShouldPersistTaps="handled">
+    <ScrollView
+      className="flex-1 bg-hozo-surface"
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+    >
       <ContactForm
         onSend={(email) => {
           invite(email)
