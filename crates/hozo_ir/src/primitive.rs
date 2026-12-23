@@ -211,8 +211,8 @@ pub enum Primitive {
     /// A viewport that scrolls vertically by default and horizontally when
     /// `horizontal` is set. Its content layout stays explicit in children.
     ScrollView,
-    /// A data-driven list. Web keeps the lightweight core renderer while
-    /// Native lowers to React Native's virtualized FlatList.
+    /// A data-driven list that mounts only the rows near the viewport: Hozo's
+    /// own windowing on Web, and React Native's `FlatList` on Native.
     FlatList,
     /// Pull-to-refresh intent nested in a ScrollView or FlatList.
     RefreshControl,

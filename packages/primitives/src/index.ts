@@ -22,7 +22,9 @@ export * from './foundation.tsx'
 export { Presence, type PresenceProps } from './presence.tsx'
 export {
   HozoRefreshControl,
+  HozoRefreshControl as RefreshControl,
   type HozoRefreshControlProps,
+  type HozoRefreshControlProps as RefreshControlProps,
   type HozoScrollEvent,
   HozoScrollView,
   HozoScrollView as ScrollView,
