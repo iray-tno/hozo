@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
-import { converter, formatHex } from 'culori'
+import { converter, formatHex, formatHex8 } from 'culori'
 import { __unstable__loadDesignSystem } from 'tailwindcss'
 import {
   describeTailwindOrder,
@@ -24,6 +24,7 @@ import {
   orderingHash,
   type PreparedTailwindOrder,
 } from './ordering.ts'
+import { type RootVariables, readRootVariables } from './root-variables.ts'
 import { assertStaticStylesheet, ExecutableStylesheetError } from './static-css.ts'
 
 export interface ThemeColor {
@@ -131,10 +132,10 @@ const THEME_REFERENCE = 2
  * the same answer every time for the same input. The theme and the class
  * order are two questions about one object.
  */
-const designSystems = new Map<
-  string,
-  Promise<Awaited<ReturnType<typeof __unstable__loadDesignSystem>>>
->()
+type DesignSystem = Awaited<ReturnType<typeof __unstable__loadDesignSystem>>
+const designSystems = new Map<string, Promise<DesignSystem>>()
+/** What each design system was built from, an import before its importer. */
+const designSheets = new WeakMap<DesignSystem, readonly string[]>()
 
 export interface ThemeLoadOptions {
   /** Project watch epochs must re-read imports, not reuse an entry-text cache. */
@@ -151,6 +152,7 @@ function designSystemFor(css: string, base: string, options: ThemeLoadOptions = 
   const key = `${base}\u0000${css}`
   let pending = options.fresh ? undefined : designSystems.get(key)
   if (!pending) {
+    const sheets: string[] = []
     pending = __unstable__loadDesignSystem(css, {
       base,
       // `from` is a *base directory*, not a file: Tailwind hands back the
@@ -161,8 +163,13 @@ function designSystemFor(css: string, base: string, options: ThemeLoadOptions = 
       // `tailwindcss`, which is answered without looking at `from` at all.
       loadStylesheet: async (id: string, from: string) => {
         const file = stylesheetPath(id, from)
-        return { path: file, base: path.dirname(file), content: readFileSync(file, 'utf8') }
+        const content = readFileSync(file, 'utf8')
+        sheets.push(content)
+        return { path: file, base: path.dirname(file), content }
       },
+    }).then((design) => {
+      designSheets.set(design, [...sheets, css])
+      return design
     })
     if (!options.fresh) designSystems.set(key, pending)
   }
@@ -190,6 +197,7 @@ async function staticDesignSystem(
   inspect(options.file ?? path.join(base, '<entry>'), css)
   let failure: unknown
   let reads = 0
+  const sheets: string[] = []
   const design = await __unstable__loadDesignSystem(css, {
     base,
     loadStylesheet: async (id, from) => {
@@ -199,6 +207,7 @@ async function staticDesignSystem(
           throw new ExecutableStylesheetError('CSS import limit exceeded; not assessed')
         const stylesheet = read(id, from)
         inspect(stylesheet.path, stylesheet.content)
+        sheets.push(stylesheet.content)
         return stylesheet
       } catch (error) {
         failure ??= error
@@ -216,6 +225,7 @@ async function staticDesignSystem(
   // Some design-system queries tolerate loader failures. Tolerating one must
   // never turn an unsafe/incomplete theme into a trustworthy analysis result.
   if (failure) throw failure
+  designSheets.set(design, [...sheets, css])
   return design
 }
 
@@ -303,11 +313,16 @@ export async function loadTheme(
   return themeFromDesign(design)
 }
 
-function themeFromDesign(design: Awaited<ReturnType<typeof __unstable__loadDesignSystem>>): Theme {
+function themeFromDesign(design: DesignSystem): Theme {
   const declared = new Map<string, string>()
   for (const [name, value] of design.theme.entries()) {
     declared.set(name, String(value.value).trim())
   }
+  const root: RootVariables = readRootVariables(designSheets.get(design) ?? [])
+  // What a reference reaches at run time. A `:root` rule beats the theme's
+  // own layer, so its value is the one in force.
+  const light = new Map([...declared, ...root.light])
+  const dark = new Map([...light, ...root.dark])
 
   const colors: ThemeColor[] = []
   const webColors: NonNullable<Theme['webColors']> = []
@@ -327,20 +342,24 @@ function themeFromDesign(design: Awaited<ReturnType<typeof __unstable__loadDesig
     // `bg-brand--dark` as a utility beside `bg-brand`.
     if (name.endsWith(DARK_SUFFIX)) continue
     const token = name.slice('--color-'.length)
-    const oklch = dereference(declaration, declared)
+    const oklch = dereference(light.get(name) ?? declaration, light)
     const hex = toHex(oklch)
     const darkToken = `${token}${DARK_SUFFIX}`
     const paired = declared.get(`--color-${darkToken}`)
-    const darkOklch = paired === undefined ? null : dereference(paired, declared)
+    const pairedOklch = paired === undefined ? null : dereference(paired, light)
+    // A token whose variable the dark selector changes has a dark value too.
+    // On the Web the variable itself changes, so only Native is told of it.
+    const switched = pairedOklch ?? dereference(dark.get(name) ?? declaration, dark)
+    const darkOklch = switched === oklch ? null : switched
     const darkHex = darkOklch === null ? null : toHex(darkOklch)
     // A default is still a CSS variable a selector can override. Tailwind's
     // resolver decides whether to reference it or use an inline declaration.
     const value = design.theme.resolve(token, ['--color'])
-    const dark =
-      hex !== null && darkHex !== null && darkOklch !== null
+    const webDark =
+      hex !== null && darkHex !== null && pairedOklch !== null
         ? design.theme.resolve(darkToken, ['--color'])
         : undefined
-    if (value !== null) webColors.push({ token, value, ...(dark && { dark }) })
+    if (value !== null) webColors.push({ token, value, ...(webDark && { dark: webDark }) })
     // Native and Canvas still need a color that can be resolved at build time.
     if (hex === null) continue
     colors.push({
@@ -361,13 +380,13 @@ function themeFromDesign(design: Awaited<ReturnType<typeof __unstable__loadDesig
     ...(webVariables.length > 0 && { webVariables }),
     spacingPx: readSpacing(design),
     animations: readAnimations(design, declared),
-    radii: readRadii(declared),
-    shadows: readShadows(declared),
+    radii: readRadii(light),
+    shadows: readShadows(light),
     fontWeights: [...declared]
       .filter(([name]) => name.startsWith('--font-weight-'))
       .map(([name, value]) => ({
         name: name.slice('--font-weight-'.length),
-        value: dereference(value, declared),
+        value: dereference(value, light),
       })),
     fontFamilies: readFontFamilies(design, declared),
     ...readUtilityLeadingRegisters(design, declared),
@@ -648,7 +667,7 @@ function readShadows(declared: ReadonlyMap<string, string>): { name: string; val
   const shadows: { name: string; value: string }[] = []
   for (const [name, declaration] of declared) {
     if (!name.startsWith('--shadow-')) continue
-    const value = dereference(declaration, declared).replace(/s+/g, ' ').trim()
+    const value = dereference(declaration, declared).replace(/\s+/g, ' ').trim()
     if (value && !value.includes('var('))
       shadows.push({ name: name.slice('--shadow-'.length), value })
   }
@@ -660,19 +679,36 @@ function readRadii(declared: ReadonlyMap<string, string>): ThemeRadius[] {
   for (const [name, declaration] of declared) {
     if (!name.startsWith('--radius-')) continue
     const px = lengthPx(dereference(declaration, declared))
-    if (px !== undefined) radii.push({ name: name.slice('--radius-'.length), px })
+    if (px !== undefined) radii.push({ name: name.slice('--radius-'.length), px: Math.max(px, 0) })
   }
   return radii
 }
 
-/** A `rem` or `px` length in pixels, or `undefined` for anything else. */
+/**
+ * A `rem` or `px` length in pixels, or a `calc()` that multiplies, divides,
+ * adds or subtracts them, as shadcn/ui's scale does:
+ * `calc(var(--radius) * 0.8)`. `undefined` for anything else.
+ */
 function lengthPx(value: string): number | undefined {
+  const calc = /^calc\(\s*(\S+)\s+([-+*/])\s+(\S+)\s*\)$/.exec(value)
+  if (calc) {
+    const [, left = '', operator, right = ''] = calc
+    const [a, b] = [lengthPx(left), lengthPx(right)]
+    if (operator === '*' && a !== undefined && isNumber(right)) return a * Number(right)
+    if (operator === '*' && b !== undefined && isNumber(left)) return b * Number(left)
+    if (operator === '/' && a !== undefined && isNumber(right)) return a / Number(right)
+    if (operator === '+' && a !== undefined && b !== undefined) return a + b
+    if (operator === '-' && a !== undefined && b !== undefined) return a - b
+    return undefined
+  }
   const rem = /^(-?[\d.]+)rem$/.exec(value)
   if (rem) return parseFloat(rem[1]!) * ROOT_FONT_SIZE_PX
   const px = /^(-?[\d.]+)px$/.exec(value)
   if (px) return parseFloat(px[1]!)
   return undefined
 }
+
+const isNumber = (value: string) => /^-?(?:\d+\.?\d*|\.\d+)$/.test(value) && Number(value) !== 0
 
 /** Tailwind's own animations, which Hozo implements itself. */
 const BUILT_IN_ANIMATIONS = new Set(['spin', 'ping', 'pulse', 'bounce'])
@@ -744,6 +780,8 @@ const VAR_HOPS = 8
 
 /** `var(--name)` or `var(--name, fallback)`, and nothing else. */
 const VAR_REFERENCE = /^var\(\s*(--[A-Za-z0-9_-]+)\s*(?:,([\s\S]+))?\)$/
+/** One with no fallback, inside something longer. */
+const NESTED_REFERENCE = /var\(\s*(--[A-Za-z0-9_-]+)\s*\)/g
 
 /**
  * Follows a token that is defined as another token.
@@ -768,6 +806,9 @@ const VAR_REFERENCE = /^var\(\s*(--[A-Za-z0-9_-]+)\s*(?:,([\s\S]+))?\)$/
  * the same idea one level on, and `VAR_HOPS` bounds it so a token that refers
  * to itself ends the walk rather than the process.
  *
+ * One inside another function is followed too: `hsl(var(--primary))`, and
+ * `calc(var(--radius) * 0.8)`.
+ *
  * `var(--x, fallback)` takes the fallback when `--x` is not a theme entry,
  * which is what CSS does with it. A reference to something outside the theme
  * and with no fallback is left as it was written: it is then a colour this
@@ -777,7 +818,15 @@ function dereference(value: string, declared: ReadonlyMap<string, string>): stri
   let current = value.trim()
   for (let hop = 0; hop < VAR_HOPS; hop++) {
     const match = VAR_REFERENCE.exec(current)
-    if (match === null) return current
+    if (match === null) {
+      const next = current.replace(
+        NESTED_REFERENCE,
+        (reference, name: string) => declared.get(name)?.trim() ?? reference,
+      )
+      if (next === current) return current
+      current = next
+      continue
+    }
     const [, name, fallback] = match
     const target = name === undefined ? undefined : declared.get(name)
     if (target !== undefined) {
@@ -791,8 +840,8 @@ function dereference(value: string, declared: ReadonlyMap<string, string>): stri
 }
 
 /**
- * `oklch(...)` to `#rrggbb`, or `null` if it isn't a colour this can
- * convert.
+ * `oklch(...)` to `#rrggbb`, or `#rrggbbaa` when it is transparent in part,
+ * or `null` if it isn't a colour this can convert.
  *
  * Through `culori` rather than by hand: the same library, and the same
  * conversion, that produced Hozo's built-in copy of the default palette,
@@ -802,7 +851,8 @@ function dereference(value: string, declared: ReadonlyMap<string, string>): stri
 export function toHex(value: string): string | null {
   try {
     const rgb = toRgb(value)
-    return rgb ? formatHex(rgb) : null
+    if (!rgb) return null
+    return (rgb.alpha ?? 1) < 1 ? formatHex8(rgb) : formatHex(rgb)
   } catch {
     return null
   }

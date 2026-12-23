@@ -199,6 +199,19 @@ pub fn hex_rgb_channels(hex: &str) -> Option<(u8, u8, u8)> {
     Some((pair(0)?, pair(1)?, pair(2)?))
 }
 
+/// The channels and the alpha of a theme colour's hex: `#rrggbbaa` when the
+/// project wrote it transparent in part, as shadcn/ui's dark `--border` is.
+/// An opacity modifier takes its share of that alpha, as `color-mix` does.
+pub fn hex_rgba_channels(hex: &str) -> Option<(u8, u8, u8, f64)> {
+    if let Some((r, g, b)) = hex_rgb_channels(hex) {
+        return Some((r, g, b, 1.0));
+    }
+    let (rgb, alpha) = hex.split_at_checked(7).filter(|(_, a)| a.len() == 2)?;
+    let (r, g, b) = hex_rgb_channels(rgb)?;
+    let alpha = u8::from_str_radix(alpha, 16).ok()?;
+    Some((r, g, b, f64::from(alpha) / 255.0))
+}
+
 /// Applies a normalized alpha (`0.0..=1.0`) to a concrete CSS colour literal
 /// for React Native and Canvas (`#rgb`, `#rrggbb`, `rgb(...)`, `hsl(...)`,
 /// `hwb(...)`, `lab(...)`, `lch(...)`, `oklab(...)`, `oklch(...)`,
@@ -213,8 +226,8 @@ pub fn apply_alpha_to_native_color(css: &str, alpha: f64) -> Option<String> {
     if trimmed.eq_ignore_ascii_case("transparent") {
         return Some("transparent".to_string());
     }
-    if let Some((r, g, b)) = hex_rgb_channels(trimmed) {
-        return Some(format!("rgba({r}, {g}, {b}, {alpha})"));
+    if let Some((r, g, b, own)) = hex_rgba_channels(trimmed) {
+        return Some(format!("rgba({r}, {g}, {b}, {})", round(own * alpha)));
     }
     if let Some(open) = trimmed.find('(') {
         if let Some(args) = trimmed[open + 1..].strip_suffix(')') {
@@ -309,8 +322,7 @@ pub fn resolve_canvas_color(color: &Color, theme: &Theme, native: bool) -> Optio
                 }
                 Some(alpha) => {
                     if native {
-                        hex_rgb_channels(&resolved.hex)
-                            .map(|(r, g, b)| format!("rgba({r}, {g}, {b}, {alpha})"))
+                        apply_alpha_to_native_color(&resolved.hex, alpha)
                     } else if let Some(inner) = resolved
                         .oklch
                         .strip_prefix("oklch(")
@@ -321,9 +333,8 @@ pub fn resolve_canvas_color(color: &Color, theme: &Theme, native: bool) -> Optio
                     {
                         Some(format!("oklch({inner} / {alpha})"))
                     } else {
-                        hex_rgb_channels(&resolved.oklch)
-                            .or_else(|| hex_rgb_channels(&resolved.hex))
-                            .map(|(r, g, b)| format!("rgba({r}, {g}, {b}, {alpha})"))
+                        apply_alpha_to_native_color(&resolved.oklch, alpha)
+                            .or_else(|| apply_alpha_to_native_color(&resolved.hex, alpha))
                     }
                 }
             }

@@ -46,20 +46,14 @@ pub(crate) fn resolve_theme_color(color: &Color, theme: &Theme) -> String {
         // is folded into the colour itself. `rgba()` rather than an
         // eight-digit hex because React Native accepts both and this one
         // survives a glance in a style object.
-        Some(alpha) => match rgb_channels(&resolved) {
-            Some((r, g, b)) => js_string(&format!("rgba({r}, {g}, {b}, {alpha})")),
+        Some(alpha) => match hozo_ir::apply_alpha_to_native_color(&resolved, alpha) {
+            Some(shared) => js_string(&shared),
             // A theme colour that is not a hex triple -- a project can put
             // anything in `--color-*`. Refusing here rather than emitting
             // half of it.
             None => format!("'hozo-unresolved:{token}/{}'", alpha * 100.0),
         },
     }
-}
-
-/// The three channels of a `#rrggbb`, which is the shape both the palette
-/// and `@hozo/tailwind`'s theme extraction produce.
-pub(super) fn rgb_channels(hex: &str) -> Option<(u8, u8, u8)> {
-    hozo_ir::hex_rgb_channels(hex)
 }
 
 /// A placeholder colour as `placeholderTextColor` wants it -- the same
