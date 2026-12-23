@@ -41,7 +41,22 @@ export const FlatList = 'FlatList'
 export const RefreshControl = 'RefreshControl'
 export const Modal = 'Modal'
 
-export const Keyboard = { dismiss() {} }
+const keyboardListeners = new Set()
+export const Keyboard = {
+  dismiss() {},
+  metrics: () => undefined,
+  addListener(name, listener) {
+    const entry = { name, listener }
+    keyboardListeners.add(entry)
+    return { remove: () => keyboardListeners.delete(entry) }
+  },
+  /** Not React Native's: what a test calls to raise and lower one. */
+  emitForTest(name, endCoordinates) {
+    for (const entry of keyboardListeners) {
+      if (entry.name === name) entry.listener({ endCoordinates })
+    }
+  },
+}
 
 // A public form barrel imports the NativeSelect transport even when a probe
 // only renders other controls. Do not pretend this harness can open an OS UI.
