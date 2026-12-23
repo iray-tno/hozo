@@ -228,6 +228,24 @@ test('a table in Text is a table on both platforms, with every cell under its co
   })
 })
 
+test('a marked cell is named with its column on Native, and a marked header names it', async () => {
+  const names = async (text) => {
+    let labels
+    await onNative(surface({ root: ['Text', { text }] }), ({ root }) => {
+      labels = root
+        .findAll((node) => typeof node.type === 'string' && node.props.accessibilityCollectionItem)
+        .map((node) => node.props.accessibilityLabel)
+    })
+    return labels
+  }
+  assert.deepEqual(
+    await names(
+      '| Plan | **Price** |\n| -- | -- |\n| **Team** _x_ | `$49` |\n| [Free](https://a.example)<br>now | ~~$1~~ $0 |',
+    ),
+    [undefined, undefined, 'Plan, Team x', 'Price, $49', 'Plan, Free now', 'Price, $1 $0'],
+  )
+})
+
 test('a list is one to a screen reader, and scrolls across when asked to', async () => {
   const messages = surface(
     {

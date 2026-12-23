@@ -231,6 +231,33 @@ function Inline({
 
 const LINE_BREAK = /^<br\s*\/?>$/i
 
+/** What the tokens say once drawn, without their marks. */
+function wordsOf(tokens: readonly Token[] | undefined): string {
+  return (tokens ?? [])
+    .map((token) => {
+      if (token.type === 'br') return ' '
+      if (token.type === 'html') return LINE_BREAK.test(token.raw) ? ' ' : ''
+      if (token.type === 'escape') return token.text
+      if ('tokens' in token && token.tokens) return wordsOf(token.tokens)
+      return 'text' in token && typeof token.text === 'string'
+        ? softBreaks(decodeEntities(token.text))
+        : ''
+    })
+    .join('')
+}
+// How the React Native table names a cell with bold text or code in it with
+// its column. It reads elements, and cannot see into one of these.
+;(Inline as { hozoWords?: (props: { tokens: readonly Token[] | undefined }) => string }).hozoWords =
+  ({ tokens }) => wordsOf(tokens)
+
+/** Whether `Inline` draws a link that can be pressed. */
+const hasLink = (tokens: readonly Token[] | undefined): boolean =>
+  (tokens ?? []).some(
+    (token) =>
+      (token.type === 'link' && linkTarget(token.href) !== undefined) ||
+      ('tokens' in token && hasLink(token.tokens)),
+  )
+
 /** A cell's words when words are all it holds, or `undefined`. */
 function plainText(tokens: readonly Token[]): string | undefined {
   let text = ''
@@ -244,10 +271,11 @@ function plainText(tokens: readonly Token[]): string | undefined {
 }
 
 /**
- * Words go to a cell as a string, which is what lets the React Native table
- * name the cell with its column and notice that it changed. Marks and links
- * go in a `Text`, and the table cannot read those, so the cell's key says when
- * to measure it again.
+ * Words alone go to a cell as a string. Marks and links go in a `Text`, and
+ * the cell's key then says when to measure it again, since the same words may
+ * have become bold. The React Native table takes a cell given a press handler
+ * for one with something to press, and leaves it in pieces for a reader, so
+ * only a cell with a link in it gets the handler.
  */
 function MarkdownTable({ table, onLinkPress }: { table: Tokens.Table; onLinkPress: OnLinkPress }) {
   const cells = (row: readonly Tokens.TableCell[]) =>
@@ -260,7 +288,10 @@ function MarkdownTable({ table, onLinkPress }: { table: Tokens.Table; onLinkPres
         <Part key={words === undefined ? `${column}:${cell.text}` : column} align={align}>
           {words ?? (
             <Text>
-              <Inline tokens={cell.tokens} onLinkPress={onLinkPress} />
+              <Inline
+                tokens={cell.tokens}
+                onLinkPress={hasLink(cell.tokens) ? onLinkPress : undefined}
+              />
             </Text>
           )}
         </Part>

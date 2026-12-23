@@ -931,6 +931,13 @@
           "kind": "prop"
         },
         {
+          "name": "accessibilityHint",
+          "optional": true,
+          "type": "string",
+          "description": "Said after the name and the state.",
+          "kind": "a11y"
+        },
+        {
           "name": "checked",
           "optional": true,
           "type": "\"mixed\" | boolean",
@@ -953,6 +960,13 @@
           "kind": "prop"
         },
         {
+          "name": "invalid",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether what it says is wrong.",
+          "kind": "prop"
+        },
+        {
           "name": "onCheckedChange",
           "optional": true,
           "type": "(checked: boolean) => void",
@@ -969,8 +983,82 @@
       ],
       "a11y": {
         "props": [
-          "accessibilityLabel"
+          "accessibilityLabel",
+          "accessibilityHint"
         ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "CheckboxGroup",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/checkbox-group.tsx",
+      "summary": "A checkbox group with a look, wearing `@hozo/patterns`.",
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "description": "The question.",
+          "kind": "prop"
+        },
+        {
+          "name": "options",
+          "optional": false,
+          "type": "readonly CheckboxOption<T>[]",
+          "kind": "prop"
+        },
+        {
+          "name": "description",
+          "optional": true,
+          "type": "string",
+          "description": "The rules.",
+          "kind": "prop"
+        },
+        {
+          "name": "value",
+          "optional": true,
+          "type": "readonly T[]",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "readonly T[]",
+          "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: T[]) => void",
+          "description": "The whole choice, in the order of the options.",
+          "kind": "event"
+        },
+        {
+          "name": "selectAllLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Adds a box that chooses or clears every option, with this name.",
+          "kind": "prop"
+        },
+        {
+          "name": "error",
+          "optional": true,
+          "type": "string",
+          "description": "What is wrong.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
         "requiresLabel": false
       }
     },
@@ -2399,17 +2487,17 @@
           "kind": "prop"
         },
         {
-          "name": "controlId",
-          "optional": true,
-          "type": "string",
-          "description": "The control's id, where the caller already has one (#2478).",
-          "kind": "prop"
-        },
-        {
           "name": "error",
           "optional": true,
           "type": "ReactNode",
           "description": "What is wrong.",
+          "kind": "prop"
+        },
+        {
+          "name": "controlId",
+          "optional": true,
+          "type": "string",
+          "description": "The control's id, where the caller already has one (#2478).",
           "kind": "prop"
         },
         {
@@ -2769,16 +2857,16 @@
           "kind": "prop"
         },
         {
-          "name": "onValueChange",
-          "optional": true,
-          "type": "(value: T) => void | (value: T[]) => void",
-          "kind": "event"
-        },
-        {
           "name": "defaultValue",
           "optional": true,
           "type": "T | readonly T[]",
           "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: T) => void | (value: T[]) => void",
+          "kind": "event"
         },
         {
           "name": "orientation",
@@ -2929,6 +3017,12 @@
           "kind": "prop"
         },
         {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
           "name": "onValueChange",
           "optional": true,
           "type": "(value: string) => void",
@@ -2955,12 +3049,6 @@
         },
         {
           "name": "name",
-          "optional": true,
-          "type": "string",
-          "kind": "prop"
-        },
-        {
-          "name": "defaultValue",
           "optional": true,
           "type": "string",
           "kind": "prop"
@@ -3577,16 +3665,16 @@
           "kind": "prop"
         },
         {
-          "name": "onValueChange",
-          "optional": true,
-          "type": "(value: T) => void",
-          "kind": "event"
-        },
-        {
           "name": "defaultValue",
           "optional": true,
           "type": "T",
           "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: T) => void",
+          "kind": "event"
         },
         {
           "name": "orientation",
@@ -3850,16 +3938,16 @@
           "kind": "prop"
         },
         {
-          "name": "onValueChange",
-          "optional": true,
-          "type": "(value: T) => void",
-          "kind": "event"
-        },
-        {
           "name": "defaultValue",
           "optional": true,
           "type": "T",
           "kind": "prop"
+        },
+        {
+          "name": "onValueChange",
+          "optional": true,
+          "type": "(value: T) => void",
+          "kind": "event"
         }
       ],
       "slots": [],
@@ -3898,6 +3986,12 @@
         },
         {
           "name": "value",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
           "optional": true,
           "type": "string",
           "kind": "prop"
@@ -3946,12 +4040,6 @@
           "optional": true,
           "type": "string",
           "description": "Submits the value under this name in a Web form.",
-          "kind": "prop"
-        },
-        {
-          "name": "defaultValue",
-          "optional": true,
-          "type": "string",
           "kind": "prop"
         },
         {
@@ -4083,6 +4171,12 @@
           "kind": "prop"
         },
         {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "number",
+          "kind": "prop"
+        },
+        {
           "name": "onValueChange",
           "optional": true,
           "type": "(value: number) => void",
@@ -4099,12 +4193,6 @@
           "optional": true,
           "type": "number",
           "description": "The smallest change a key or a drag can make.",
-          "kind": "prop"
-        },
-        {
-          "name": "defaultValue",
-          "optional": true,
-          "type": "number",
           "kind": "prop"
         },
         {
@@ -4910,6 +4998,12 @@
           "kind": "prop"
         },
         {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
           "name": "placeholder",
           "optional": true,
           "type": "string",
@@ -4941,12 +5035,6 @@
         },
         {
           "name": "name",
-          "optional": true,
-          "type": "string",
-          "kind": "prop"
-        },
-        {
-          "name": "defaultValue",
           "optional": true,
           "type": "string",
           "kind": "prop"
@@ -5088,6 +5176,13 @@
           "kind": "prop"
         },
         {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "CalendarTime",
+          "description": "The time the fields start on while uncontrolled.",
+          "kind": "prop"
+        },
+        {
           "name": "disabled",
           "optional": true,
           "type": "boolean",
@@ -5105,13 +5200,6 @@
           "optional": true,
           "type": "number",
           "description": "Minutes the minute field steps by.",
-          "kind": "prop"
-        },
-        {
-          "name": "defaultValue",
-          "optional": true,
-          "type": "CalendarTime",
-          "description": "The time the fields start on while uncontrolled.",
           "kind": "prop"
         },
         {
@@ -5986,6 +6074,33 @@
           "optional": true,
           "type": "number",
           "description": "Optional, and zero when it is not there."
+        }
+      ]
+    },
+    {
+      "name": "CheckboxOption",
+      "fields": [
+        {
+          "name": "id",
+          "optional": true,
+          "type": "string",
+          "description": "An identity of the caller's own, when the value has none, as in `RadioGroup`."
+        },
+        {
+          "name": "value",
+          "optional": false,
+          "type": "T"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "description": "Keeps its value, and does not count towards \"all\"."
         }
       ]
     },

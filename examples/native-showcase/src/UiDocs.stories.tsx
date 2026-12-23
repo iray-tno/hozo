@@ -186,6 +186,16 @@ export const Checkbox: Story = {
     />
   ),
 }
+export const CheckboxGroup: Story = {
+  render: () => (
+    <Preview
+      page="checkbox-group"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/CheckboxGroupDemo.tsx').CheckboxGroupDemo
+      }
+    />
+  ),
+}
 export const Chip: Story = {
   render: () => (
     <Preview

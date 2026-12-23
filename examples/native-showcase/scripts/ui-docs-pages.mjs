@@ -14,6 +14,7 @@ export const UI_DOC_PAGES = [
   'card',
   'carousel',
   'checkbox',
+  'checkbox-group',
   'chip',
   'code-block',
   'color-picker',

@@ -70,6 +70,14 @@ export {
   HozoCarousel,
   type HozoCarouselProps,
 } from './carousel.tsx'
+export {
+  HozoCheckboxGroup,
+  HozoCheckboxGroup as CheckboxGroup,
+  type HozoCheckboxGroupProps,
+  type HozoCheckboxGroupProps as CheckboxGroupProps,
+  type HozoCheckboxOption,
+  type HozoCheckboxOption as CheckboxOption,
+} from './checkbox-group.tsx'
 export { Chip, type ChipProps, HozoChip, type HozoChipProps } from './chip.tsx'
 export { CodeBlock, type CodeBlockHandle, type CodeBlockProps } from './code-block.tsx'
 export {

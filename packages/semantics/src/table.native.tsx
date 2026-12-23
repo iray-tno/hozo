@@ -100,12 +100,43 @@ const CellContext = createContext<{ column: number; span: number } | null>(null)
 function textOf(node: ReactNode): string | undefined {
   if (typeof node === 'string' || typeof node === 'number') return String(node)
   if (Array.isArray(node)) {
-    const parts = node.map(textOf)
+    const parts = node.map((part) =>
+      part === null || part === undefined || typeof part === 'boolean' ? '' : textOf(part),
+    )
     return parts.every((part) => part !== undefined) ? parts.join('') : undefined
   }
-  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children)
+  if (isValidElement<{ children?: ReactNode }>(node)) {
+    // A component that draws words it was not given as children says which:
+    // nothing here has rendered yet, so it cannot be looked into.
+    const { hozoWords } = node.type as { hozoWords?: (props: object) => string | undefined }
+    return hozoWords ? hozoWords(node.props) : textOf(node.props.children)
+  }
   return undefined
 }
+
+/** As said aloud: the padding drawn around inline code is not part of it. */
+const spoken = (words: string | undefined) => words?.replace(/\s+/g, ' ').trim()
+
+const handles = (name: string) => /^on[A-Z]/.test(name) && name !== 'onLayout'
+
+/**
+ * Whether something in a cell can be operated: a button, a link, a field. Read
+ * off its props, since a component's own output is not known here.
+ */
+function operable(node: ReactNode): boolean {
+  if (Array.isArray(node)) return node.some(operable)
+  if (!isValidElement<Record<string, unknown>>(node)) return false
+  const { props } = node
+  return (
+    props.href !== undefined ||
+    Object.keys(props).some((name) => handles(name) && props[name] !== undefined) ||
+    operable(props.children as ReactNode)
+  )
+}
+
+/** Whether React Native would refuse these directly inside a `View`. */
+const hasBareWords = (children: ReactNode) =>
+  Children.toArray(children).some((child) => typeof child === 'string' || typeof child === 'number')
 
 const elements = (children: ReactNode) =>
   Children.toArray(children).filter(isValidElement) as Element[]
@@ -163,14 +194,15 @@ export function HozoTable({
     0,
     ...rows.map((cells) => cells.reduce((sum, cell) => sum + span(cell), 0)),
   )
-  // What the measurement depends on: every cell's text, and the shape. A
-  // cell holding more than text contributes only its place and its key.
+  // What the measurement depends on: every cell's text and key, and the
+  // shape. The key is how a cell holding more than text, or the same words
+  // in another weight, says that it changed.
   const signature = rows
     .map((cells) =>
       cells
         .map(
           (cell) =>
-            `${span(cell)}:${textOf(cell.props.children as ReactNode) ?? `*${cell.key ?? ''}`}`,
+            `${span(cell)}:${cell.key ?? ''}:${textOf(cell.props.children as ReactNode) ?? '*'}`,
         )
         .join('|'),
     )
@@ -180,7 +212,7 @@ export function HozoTable({
     let column = 0
     for (const cell of cells) {
       if (isHeadCell(cell) && cell.props.scope !== 'row' && headers[column] === undefined) {
-        headers[column] = textOf(cell.props.children as ReactNode)
+        headers[column] = spoken(textOf(cell.props.children as ReactNode))
       }
       column += span(cell)
     }
@@ -450,13 +482,17 @@ export function HozoTableCell({
     ? table.widths.slice(cell.column, cell.column + cell.span).reduce((sum, w) => sum + w, 0)
     : undefined
   const words = textOf(children)
+  // Read as one, a cell hides what is inside it: VoiceOver could not reach
+  // its button. So such a cell is left to its contents, without a name.
+  const controls = operable(children)
+  const merged = words !== undefined && !controls
   const header = isHead(head)
   const columnHeader = table?.headers[cell.column]
   const heading = header && scope !== 'row'
   const label =
     accessibilityLabel ??
-    (!header && words !== undefined && columnHeader && collection === undefined
-      ? `${columnHeader}, ${words}`
+    (!header && merged && columnHeader && collection === undefined
+      ? `${columnHeader}, ${spoken(words)}`
       : undefined)
 
   const view = useRef<ComponentRef<typeof View>>(null)
@@ -485,7 +521,7 @@ export function HozoTableCell({
               table.report(key, cell.column, event.nativeEvent.layout.width)
           : undefined
       }
-      accessible={words !== undefined ? true : undefined}
+      accessible={merged ? true : undefined}
       accessibilityLabel={label}
       // Not `accessibilityRole="header"`: TalkBack calls that a heading,
       // and it made row headers headings too (#804). A column header is
@@ -514,7 +550,7 @@ export function HozoTableCell({
             },
           }) as object)}
     >
-      {words !== undefined ? (
+      {merged || (words !== undefined && hasBareWords(children)) ? (
         <HozoInheritedLeafText style={text}>{children}</HozoInheritedLeafText>
       ) : (
         passOn(text, children)
