@@ -17,6 +17,7 @@ use super::tailwind_order::TailwindOrderInspection;
 use super::text_forwarding::{ControlNamesModule, TextForwardingModule};
 use super::theme::{to_theme, JsTheme};
 use super::web::{lower_web, CompiledComponent, TailwindPlanOptions, WebModuleOptions};
+use super::widget::{lower_widget_components, CompiledWidgetComponent, WidgetCompileOptions};
 
 /// A compiler holding what a project decided once: its theme and which
 /// modules its primitives may come from.
@@ -344,5 +345,17 @@ impl Compiler {
     #[napi]
     pub fn compile_canvas_paints(&self, source: String, native: bool) -> Vec<CompiledCanvasPaint> {
         lower_canvas_paints(&source, &self.theme, native)
+    }
+
+    /// Compiles purely declarative Hozo components into standalone SwiftUI or
+    /// Jetpack Glance widget source files using this compiler's project theme
+    /// (including paired light/dark semantic tokens) and primitive sources.
+    #[napi]
+    pub fn compile_widget(
+        &self,
+        source: String,
+        options: Option<WidgetCompileOptions>,
+    ) -> napi::Result<Vec<CompiledWidgetComponent>> {
+        lower_widget_components(&source, &self.theme, self.sources.as_deref(), options)
     }
 }

@@ -25,8 +25,8 @@ use crate::expr::source_text;
 use super::{
     diagnose_common_node_constraints, find_nested_node, find_passthrough_attr,
     hoist_complementary_decls, indent_block, is_negation_pair, parse_attr_widget_expr,
-    parse_expr_ref, push_semantic_text_defaults, resolve_widget_condition, widget_host_kind,
-    ResolvedPath, WidgetCond, WidgetHostKind, WidgetScope, WidgetState,
+    parse_expr_ref, push_semantic_text_defaults, resolve_color_pair, resolve_widget_condition,
+    widget_host_kind, ResolvedPath, WidgetCond, WidgetHostKind, WidgetScope, WidgetState,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -39,6 +39,7 @@ pub(super) fn emit_widget_file(
     scope: &WidgetScope,
     source: &str,
     theme: &Theme,
+    scaffold: bool,
     state: &mut WidgetState,
 ) -> String {
     state.require_import("SwiftUI");
@@ -77,7 +78,171 @@ pub(super) fn emit_widget_file(
     out.push('\n');
     out.push_str("    }\n");
     out.push_str("}\n");
+
+    if scaffold {
+        out.push('\n');
+        emit_swift_widgetkit_scaffold(
+            &mut out,
+            component_name,
+            data_type_name,
+            fields,
+            aux_records,
+        );
+    }
     out
+}
+
+fn swift_host_struct_name(component_name: &str) -> String {
+    if component_name.ends_with("Widget") {
+        format!("{component_name}Host")
+    } else {
+        format!("{component_name}Widget")
+    }
+}
+
+fn swift_default_value(
+    ty: &WidgetType,
+    aux_records: &[(String, Vec<WidgetField>)],
+    depth: usize,
+) -> String {
+    match ty {
+        WidgetType::String => "\"\"".to_string(),
+        WidgetType::Double => "0.0".to_string(),
+        WidgetType::Bool => "false".to_string(),
+        WidgetType::Optional(_) => "nil".to_string(),
+        WidgetType::Array(_) => "[]".to_string(),
+        WidgetType::Record { name, .. } => {
+            if depth >= 4 {
+                return format!("{name}()");
+            }
+            if let Some((_, rec_fields)) = aux_records.iter().find(|(n, _)| n == name) {
+                let args: Vec<String> = rec_fields
+                    .iter()
+                    .map(|f| {
+                        let ident = swift_ident(&f.name);
+                        let val = swift_default_value(&f.ty, aux_records, depth + 1);
+                        format!("{ident}: {val}")
+                    })
+                    .collect();
+                format!("{name}({})", args.join(", "))
+            } else {
+                format!("{name}()")
+            }
+        }
+    }
+}
+
+fn emit_swift_widgetkit_scaffold(
+    out: &mut String,
+    component_name: &str,
+    data_type_name: &str,
+    fields: &[WidgetField],
+    aux_records: &[(String, Vec<WidgetField>)],
+) {
+    let entry_name = format!("{component_name}Entry");
+    let provider_name = format!("{component_name}Provider");
+    let host_name = swift_host_struct_name(component_name);
+    let kind_lit = swift_string_lit(component_name);
+
+    out.push_str("#if canImport(WidgetKit)\n");
+    out.push_str("import WidgetKit\n\n");
+
+    out.push_str(&format!("public struct {entry_name}: TimelineEntry {{\n"));
+    out.push_str("    public let date: Date\n");
+    if !fields.is_empty() {
+        out.push_str(&format!("    public let data: {data_type_name}\n\n"));
+        out.push_str(&format!(
+            "    public init(date: Date, data: {data_type_name}) {{\n"
+        ));
+        out.push_str("        self.date = date\n");
+        out.push_str("        self.data = data\n");
+        out.push_str("    }\n");
+    } else {
+        out.push_str("\n    public init(date: Date) {\n");
+        out.push_str("        self.date = date\n");
+        out.push_str("    }\n");
+    }
+    out.push_str("}\n\n");
+
+    out.push_str(&format!(
+        "public struct {provider_name}: TimelineProvider {{\n"
+    ));
+    out.push_str("    public init() {}\n\n");
+    if !fields.is_empty() {
+        out.push_str(&format!(
+            "    public func placeholder(in context: Context) -> {entry_name} {{\n"
+        ));
+        out.push_str(&format!(
+            "        {entry_name}(date: Date(), data: Self.placeholderData)\n"
+        ));
+        out.push_str("    }\n\n");
+        out.push_str(&format!(
+            "    public func getSnapshot(in context: Context, completion: @escaping ({entry_name}) -> Void) {{\n"
+        ));
+        out.push_str(&format!(
+            "        completion({entry_name}(date: Date(), data: Self.placeholderData))\n"
+        ));
+        out.push_str("    }\n\n");
+        out.push_str(&format!(
+            "    public func getTimeline(in context: Context, completion: @escaping (Timeline<{entry_name}>) -> Void) {{\n"
+        ));
+        out.push_str(&format!(
+            "        let entry = {entry_name}(date: Date(), data: Self.placeholderData)\n"
+        ));
+        out.push_str("        completion(Timeline(entries: [entry], policy: .never))\n");
+        out.push_str("    }\n\n");
+        out.push_str(&format!(
+            "    public static var placeholderData: {data_type_name} {{\n"
+        ));
+        out.push_str(&format!("        {data_type_name}(\n"));
+        for (idx, field) in fields.iter().enumerate() {
+            let ident = swift_ident(&field.name);
+            let val = swift_default_value(&field.ty, aux_records, 0);
+            let comma = if idx + 1 < fields.len() { "," } else { "" };
+            out.push_str(&format!("            {ident}: {val}{comma}\n"));
+        }
+        out.push_str("        )\n");
+        out.push_str("    }\n");
+    } else {
+        out.push_str(&format!(
+            "    public func placeholder(in context: Context) -> {entry_name} {{\n"
+        ));
+        out.push_str(&format!("        {entry_name}(date: Date())\n"));
+        out.push_str("    }\n\n");
+        out.push_str(&format!(
+            "    public func getSnapshot(in context: Context, completion: @escaping ({entry_name}) -> Void) {{\n"
+        ));
+        out.push_str(&format!("        completion({entry_name}(date: Date()))\n"));
+        out.push_str("    }\n\n");
+        out.push_str(&format!(
+            "    public func getTimeline(in context: Context, completion: @escaping (Timeline<{entry_name}>) -> Void) {{\n"
+        ));
+        out.push_str(&format!("        let entry = {entry_name}(date: Date())\n"));
+        out.push_str("        completion(Timeline(entries: [entry], policy: .never))\n");
+        out.push_str("    }\n");
+    }
+    out.push_str("}\n\n");
+
+    out.push_str(&format!("public struct {host_name}: Widget {{\n"));
+    out.push_str(&format!("    public let kind: String = {kind_lit}\n\n"));
+    out.push_str("    public init() {}\n\n");
+    out.push_str("    public var body: some WidgetConfiguration {\n");
+    if !fields.is_empty() {
+        out.push_str(&format!(
+            "        StaticConfiguration(kind: kind, provider: {provider_name}()) {{ entry in\n"
+        ));
+        out.push_str(&format!("            {component_name}(data: entry.data)\n"));
+    } else {
+        out.push_str(&format!(
+            "        StaticConfiguration(kind: kind, provider: {provider_name}()) {{ _ in\n"
+        ));
+        out.push_str(&format!("            {component_name}()\n"));
+    }
+    out.push_str("        }\n");
+    out.push_str(&format!("        .configurationDisplayName({kind_lit})\n"));
+    out.push_str("    }\n");
+    out.push_str("}\n");
+    out.push_str("#endif\n");
 }
 
 fn emit_swift_struct(out: &mut String, name: &str, fields: &[WidgetField]) {
@@ -169,14 +334,53 @@ fn swift_color((r, g, b, a): (u8, u8, u8, u8)) -> String {
 #[derive(Default)]
 struct ConditionalVal<T> {
     base: Option<T>,
-    guarded: Vec<(WidgetCond, T)>,
+    /// `(cond, value, is_implicit_paired_dark)`
+    guarded: Vec<(WidgetCond, T, bool)>,
 }
 
 impl<T> ConditionalVal<T> {
     fn set(&mut self, cond: WidgetCond, val: T) {
+        self.set_with_paired_dark(cond, val, None);
+    }
+
+    fn set_with_paired_dark(&mut self, cond: WidgetCond, val: T, paired_dark: Option<T>) {
         match cond {
-            WidgetCond::Always => self.base = Some(val),
-            other => self.guarded.push((other, val)),
+            WidgetCond::Always => {
+                self.base = Some(val);
+                // Replace any earlier implicit paired dark branch while keeping explicit `dark:*`.
+                self.guarded
+                    .retain(|(c, _, implicit)| !(*implicit && matches!(c, WidgetCond::Dark)));
+                if let Some(dark_val) = paired_dark {
+                    if !self
+                        .guarded
+                        .iter()
+                        .any(|(c, _, implicit)| !*implicit && matches!(c, WidgetCond::Dark))
+                    {
+                        self.guarded.push((WidgetCond::Dark, dark_val, true));
+                    }
+                }
+            }
+            WidgetCond::Expr(expr) => {
+                let target_cond = WidgetCond::Expr(expr.clone());
+                self.guarded.retain(|(c, _, _)| *c != target_cond);
+                self.guarded.push((target_cond, val, false));
+                let dark_cond = WidgetCond::DarkAndExpr(expr);
+                self.guarded
+                    .retain(|(c, _, implicit)| !(*implicit && *c == dark_cond));
+                if let Some(dark_val) = paired_dark {
+                    if !self
+                        .guarded
+                        .iter()
+                        .any(|(c, _, implicit)| !*implicit && *c == dark_cond)
+                    {
+                        self.guarded.push((dark_cond, dark_val, true));
+                    }
+                }
+            }
+            other => {
+                self.guarded.retain(|(c, _, _)| *c != other);
+                self.guarded.push((other, val, false));
+            }
         }
     }
 
@@ -222,7 +426,7 @@ where
         .as_ref()
         .map(&fmt)
         .unwrap_or_else(|| fallback.to_string());
-    for (cond, item) in &val.guarded {
+    for (cond, item, _) in &val.guarded {
         let rhs = fmt(item);
         let guard_str = render_swift_cond(cond, scope, span, state);
         acc = format!("({guard_str} ? {rhs} : {acc})");
@@ -1115,6 +1319,7 @@ fn compile_style(
     let mut aspect_ratio: Option<f64> = None;
 
     // Background & gradient
+    let dark_theme = theme.dark();
     let mut bg_color: ConditionalVal<(u8, u8, u8, u8)> = ConditionalVal::default();
     let mut gradient_kind: Option<(GradientKind, String)> = None;
     let mut gradient_stops: [Option<(u8, u8, u8, u8)>; 3] = [None, None, None];
@@ -1313,14 +1518,18 @@ fn compile_style(
             StyleProperty::Overflow(Overflow::Hidden) if is_always => clipped = true,
             StyleProperty::Overflow(Overflow::Visible) => {}
             StyleProperty::ZIndex(Some(z)) if is_always => z_index = Some(*z),
-            // Background & Gradients (supports dark: and Expr!)
-            StyleProperty::BackgroundColor(color) => match resolve_color_rgba(color, theme) {
-                Some(rgba) => bg_color.set(cond.clone(), rgba),
-                None => state.push_unsupported(
-                    span,
-                    format!("Background colour `{color:?}` cannot be resolved for SwiftUI."),
-                ),
-            },
+            // Background & Gradients (supports dark:, paired semantic dark tokens, and Expr!)
+            StyleProperty::BackgroundColor(color) => {
+                match resolve_color_pair(color, cond, theme, dark_theme.as_ref()) {
+                    Some((rgba, paired_dark)) => {
+                        bg_color.set_with_paired_dark(cond.clone(), rgba, paired_dark);
+                    }
+                    None => state.push_unsupported(
+                        span,
+                        format!("Background colour `{color:?}` cannot be resolved for SwiftUI."),
+                    ),
+                }
+            }
             StyleProperty::Gradient(kind, prelude) if is_always => {
                 gradient_kind = Some((*kind, prelude.clone()));
             }
@@ -1380,18 +1589,20 @@ fn compile_style(
                     ),
                 }
             }
-            StyleProperty::BorderColor(color) => match resolve_color_rgba(color, theme) {
-                Some(rgba) => {
-                    border_color.set(cond.clone(), rgba);
-                    if is_always {
-                        border_side_colors = [Some(rgba); 4];
+            StyleProperty::BorderColor(color) => {
+                match resolve_color_pair(color, cond, theme, dark_theme.as_ref()) {
+                    Some((rgba, paired_dark)) => {
+                        border_color.set_with_paired_dark(cond.clone(), rgba, paired_dark);
+                        if is_always {
+                            border_side_colors = [Some(rgba); 4];
+                        }
                     }
+                    None => state.push_unsupported(
+                        span,
+                        format!("Border colour `{color:?}` cannot be resolved for SwiftUI."),
+                    ),
                 }
-                None => state.push_unsupported(
-                    span,
-                    format!("Border colour `{color:?}` cannot be resolved for SwiftUI."),
-                ),
-            },
+            }
             StyleProperty::BorderTopColor(c) if is_always => record_bc(0, c, theme, span, state, &mut border_side_colors),
             StyleProperty::BorderRightColor(c) if is_always => record_bc(1, c, theme, span, state, &mut border_side_colors),
             StyleProperty::BorderBottomColor(c) if is_always => record_bc(2, c, theme, span, state, &mut border_side_colors),
@@ -1609,14 +1820,20 @@ fn compile_style(
                     format!("Filter `{other:?}` (`{raw}`) has no direct SwiftUI widget modifier."),
                 ),
             },
-            // Typography (supports dark: and Expr on text color!)
-            StyleProperty::TextColor(color) if is_text_host => match resolve_color_rgba(color, theme) {
-                Some(rgba) => text_color.set(cond.clone(), rgba),
-                None => state.push_unsupported(
-                    span,
-                    format!("Text colour `{color:?}` cannot be resolved for SwiftUI `foregroundStyle`."),
-                ),
-            },
+            // Typography (supports dark:, paired semantic dark tokens, and Expr on text color!)
+            StyleProperty::TextColor(color) if is_text_host => {
+                match resolve_color_pair(color, cond, theme, dark_theme.as_ref()) {
+                    Some((rgba, paired_dark)) => {
+                        text_color.set_with_paired_dark(cond.clone(), rgba, paired_dark);
+                    }
+                    None => state.push_unsupported(
+                        span,
+                        format!(
+                            "Text colour `{color:?}` cannot be resolved for SwiftUI `foregroundStyle`."
+                        ),
+                    ),
+                }
+            }
             StyleProperty::FontSize(len) if is_always && is_text_host => match length_px(len, theme) {
                 Some(px) => font_size = Some(px),
                 None => state.push_unsupported(span, "`font-size` must resolve to points for SwiftUI."),
