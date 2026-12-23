@@ -1,0 +1,93 @@
+---
+title: "Building a form"
+description: "Labels, validation, errors a screen reader hears, and submitting to a server, with one form for the Web and React Native."
+sidebar:
+  order: 4.8
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { SignUpForm } from '../../../../examples/guides/SignUpForm.tsx'
+import source from '../../../../examples/guides/SignUpForm.tsx?raw'
+
+Your component holds the values and decides what is wrong with them. Hozo
+connects the labels and errors to the controls, and keeps a form with an error
+in it from being submitted.
+
+Press the button with nothing filled in, then use `taken@example.com` to see an
+error from the server:
+
+<UiExample source={source} file="SignUpForm.tsx">
+  <SignUpForm client:visible />
+</UiExample>
+
+## Give each control a label
+
+`Field` takes a function and hands it `control`: the id and the ARIA attributes
+that connect the control to its label, its description and its error. Spread it
+onto the control, and the wiring is done.
+
+Some controls carry their own label instead, and do not go in a `Field`:
+
+| Control | Where its label goes |
+| --- | --- |
+| `Input`, `PasswordInput`, `TextArea`, `Select`, `NativeSelect` | In a `Field` |
+| `Checkbox`, `Switch` | Its children |
+| `CheckboxGroup` | `label`, with `description` and `error` beside it |
+| `RadioGroup`, `SegmentedControl`, `NumberInput`, `Combobox` | `accessibilityLabel`, with visible text of your own |
+
+## Say what is wrong
+
+Hozo has no validation rules and no error messages. Use a condition, as the
+example does, or a schema library. Either way, work the errors out from the
+values each time the component renders, so there is no second copy to keep in
+step.
+
+What a `Field` does with an `error`:
+
+- It shows the text and announces it.
+- It marks the control `aria-invalid`, which is also what turns the border red.
+
+Decide when to show it. The example waits for the first press of the button,
+so nobody is told off for a field they have not reached. After that, an error
+goes away as soon as the value is right.
+
+## Submit
+
+`Form` calls `onSubmit` for a press on the button and for Enter in a field.
+Before it does, it looks for a control marked `aria-invalid`. If there is one,
+it moves focus there and does not call `onSubmit`.
+
+That check reads what is on the screen, so **check the values in `onSubmit`
+too**. On the first press no error is shown yet, and `onSubmit` is called: that
+is where the example starts to show them.
+
+A `Button` does not submit by itself. Call `useFormSubmit()` in a component
+inside the `Form`, as `SubmitButton` does here. If the form has more than one
+field, Enter submits it on the Web only when there is a real submit button:
+use the unstyled `SubmitButton` from `@hozo/form` and give it your classes.
+
+## Talk to a server
+
+- **While it runs,** disable the button and change its text. Ignore a second
+  submission in `onSubmit` as well, because Enter can still arrive.
+- **When it fails for one field,** such as a name already taken, pass the
+  message as that field's `error`.
+- **When it fails as a whole,** show an `Alert` with `live="assertive"`, so it is
+  announced when it appears.
+- **When it works,** say so with `live="polite"`, or move to the next screen.
+
+## On React Native
+
+The same component works unchanged. Three things are worth adding:
+
+- **The right keyboard:** `inputMode="email"`, `"numeric"` or `"tel"`.
+- **Autofill:** `autoComplete="email"`, `"current-password"` or `"one-time-code"`.
+- **Room for the keyboard:** put a long form in a `ScrollView`, so the field
+  being typed in can be scrolled above it.
+
+## More
+
+- [Form and Field](../../components/form/) has every prop.
+- [The other controls](../../components/#forms-and-text-fields), and
+  [choices](../../components/#choices).
+- [Accessibility](../accessibility/): what Hozo checks at build time.

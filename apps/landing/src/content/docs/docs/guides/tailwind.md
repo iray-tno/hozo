@@ -50,7 +50,7 @@ On the Web, variants compile to real CSS selectors and media queries (`:hover`, 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 ```
 
-A selector with `&` for the element and a single at-rule are both read. React Native keeps following the OS (`useColorScheme()`); an app with its own switch sets it with `Appearance.setColorScheme`.
+A selector with `&` for the element and a single at-rule are both read. React Native keeps following the OS (`useColorScheme()`); an app with its own switch sets it with `Appearance.setColorScheme`. [Theming and dark mode](../theming/) has a switch for both platforms.
 
 On React Native there is no selector engine. A variant compiles where the
 element, its props or the JSX around it supply the fact the selector would
