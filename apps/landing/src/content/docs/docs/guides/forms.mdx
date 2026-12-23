@@ -63,7 +63,11 @@ it moves focus there and does not call `onSubmit`.
 
 That check reads what is on the screen, so **check the values in `onSubmit`
 too**. On the first press no error is shown yet, and `onSubmit` is called: that
-is where the example starts to show them.
+is where the example starts to show them, and `Form` then moves focus to the
+first one. An error that arrives later, from a server, does not move focus.
+
+React Native has no way to move a screen reader to a field, so there `Form`
+closes the keyboard and calls `onSubmit` every time, whatever is marked.
 
 A `Button` does not submit by itself. Call `useFormSubmit()` in a component
 inside the `Form`, as `SubmitButton` does here. If the form has more than one
