@@ -194,7 +194,7 @@ export function shortTag(tag) {
 export function primitivesPage(rows) {
   const row = new Map(rows.map((entry) => [entry.name, entry]))
   return [
-    `Hozo compiles these ${rows.length} primitives to plain HTML on the Web and to React Native's own components on iOS and Android.`,
+    `Hozo compiles these ${rows.length} primitives to plain HTML on the Web and to React Native's own components on iOS and Android, or to a small component of Hozo's where the platform has none.`,
     '',
     'Choose one by what the content **is**, not by how it looks. The Web and React Native',
     'columns show what each becomes. HTML elements carry their role already; React Native has',
