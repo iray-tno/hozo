@@ -15,9 +15,19 @@
  *
  * No striped rows: a stripe is an `:nth-child` selector, which React Native
  * does not have, and a stripe drawn on one platform only is a look the two do
- * not share. Rows are divided by a rule instead. No sorting either: a
- * sortable header is a button with `aria-sort`, a behaviour rather than a
- * look, and it belongs in a pattern.
+ * not share. Rows are divided by a rule instead. No resizing, reordering or
+ * pinning of columns either, and no editing.
+ *
+ * ## Sorting and choosing rows
+ *
+ * `TableSortHead` is a header that is a button, and `TableSelectHead` and
+ * `TableSelectCell` are cells that hold a checkbox. They are cells of their
+ * own, so a table that uses none of them is what it was. The behaviour is
+ * `@hozo/patterns`' (#3004): which column comes next, and which rows are
+ * chosen. The rows are the application's, and it puts them in order.
+ *
+ * A chosen row has no `aria-selected`: that is for a row of a `grid`, and
+ * this is a `table`. Its checkbox says it.
  *
  * ## Numbers line up at the end
  *
@@ -43,6 +53,15 @@ import {
   type TableRowProps,
   type TableSectionProps,
 } from '@hozo/core'
+import {
+  Checkbox,
+  type CheckedState,
+  nextTableSort,
+  SortButton,
+  type SortDirection,
+  type TableSort,
+} from '@hozo/patterns'
+import { checkboxIndicator } from './toggle.tsx'
 
 export type HozoTableAlign = 'start' | 'center' | 'end'
 
@@ -55,6 +74,27 @@ export interface HozoTableCellProps extends Omit<TableCellProps, 'head'> {
   align?: HozoTableAlign
 }
 
+export interface HozoTableSortHeadProps<Column extends string>
+  extends Omit<HozoTableCellProps, 'children' | 'aria-sort' | 'accessibilityLabel'> {
+  /** The column's name. Words only: they are the button's name as well. */
+  children: string
+  /** Which column this is, as `sort.column` names it. */
+  column: Column
+  /** How the rows are sorted now, or `null` when no header explains their order. */
+  sort: TableSort<Column> | null
+  /** A press: this column ascending, or the other way when it already is. */
+  onSortChange: (sort: TableSort<Column>) => void
+}
+
+export interface HozoTableSelectProps
+  extends Omit<HozoTableCellProps, 'children' | 'align' | 'colSpan' | 'accessibilityLabel'> {
+  /** What a reader calls the checkbox: the row's own name, or "Select all orders". */
+  label: string
+  checked: CheckedState
+  disabled?: boolean
+  onCheckedChange: () => void
+}
+
 // No `border-collapse`: it is Web-only, and Tailwind's preflight already
 // collapses a table's borders, which is what lets a row's rule draw as one
 // line there. A Native row is a View, which draws its own border either way.
@@ -64,6 +104,32 @@ const header = 'bg-hozo-surface-sunken'
 const row = 'border-b border-hozo-border'
 const head = 'px-3 py-2 font-semibold text-hozo-text'
 const cell = 'px-3 py-2'
+// The button fills its cell, so the padding is the button's.
+const sortHead = 'p-0 font-semibold text-hozo-text'
+const sortButton =
+  'flex w-full flex-row items-center gap-1 border-0 bg-transparent px-3 py-2 text-sm font-semibold text-hozo-text cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hozo-focus'
+// Reversed at the end of the line, so the words stay above the cells' edge and
+// the arrow is on their inner side.
+const sortEnd = 'flex-row-reverse'
+const sortCenter = 'justify-center'
+const selectCell = 'w-8 p-0'
+// `checkboxIndicator` puts its 16px box 8px in and 12px down, the middle of this.
+const selectBox =
+  'relative block h-10 w-8 border-0 bg-transparent p-0 rounded-hozo-control cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hozo-focus disabled:hover:bg-transparent disabled:cursor-not-allowed'
+
+// An arrow is two sides of a turned square, and all four say "either way". The
+// square is there in each state, so a column does not change width.
+function sortIndicator({ direction }: { direction?: SortDirection }) {
+  return {
+    className: 'flex size-4 items-center justify-center',
+    markClassName:
+      direction === 'ascending'
+        ? 'size-2 rotate-45 border-l-2 border-t-2 border-hozo-text'
+        : direction === 'descending'
+          ? 'size-2 rotate-45 border-b-2 border-r-2 border-hozo-text'
+          : 'size-2 rotate-45 border border-hozo-text-subtle',
+  }
+}
 
 // Each local name differs from the primitive it wraps: compiled output
 // imports a runtime component under the primitive's own name (#670).
@@ -117,6 +183,77 @@ function StyledTableCell({ align = 'start', className, ...rest }: HozoTableCellP
   )
 }
 
+function StyledTableSortHead<Column extends string>({
+  column,
+  sort,
+  onSortChange,
+  align = 'start',
+  className,
+  children,
+  ...rest
+}: HozoTableSortHeadProps<Column>) {
+  const direction = sort?.column === column ? sort.direction : undefined
+  return (
+    <TableHead {...rest} aria-sort={direction} className={cx(sortHead, className)}>
+      <SortButton
+        direction={direction}
+        onPress={() => onSortChange(nextTableSort(sort, column))}
+        className={cx(
+          sortButton,
+          align === 'end' ? sortEnd : align === 'center' ? sortCenter : undefined,
+        )}
+        indicator={sortIndicator}
+      >
+        {children}
+      </SortButton>
+    </TableHead>
+  )
+}
+
+function StyledTableSelectHead({
+  label,
+  checked,
+  disabled,
+  onCheckedChange,
+  className,
+  ...rest
+}: HozoTableSelectProps) {
+  return (
+    <TableHead {...rest} className={cx(selectCell, className)}>
+      <Checkbox
+        accessibilityLabel={label}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onCheckedChange}
+        className={selectBox}
+        indicator={checkboxIndicator}
+      />
+    </TableHead>
+  )
+}
+
+function StyledTableSelectCell({
+  label,
+  checked,
+  disabled,
+  onCheckedChange,
+  className,
+  ...rest
+}: HozoTableSelectProps) {
+  return (
+    <TableCell {...rest} className={cx(selectCell, className)}>
+      <Checkbox
+        accessibilityLabel={label}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onCheckedChange}
+        className={selectBox}
+        indicator={checkboxIndicator}
+      />
+    </TableCell>
+  )
+}
+
 // Which part each one is, for the React Native table: it counts its rows and
 // columns before they render, and could not tell what these are otherwise.
 StyledTableHeader.hozoTablePart = 'section' as const
@@ -125,6 +262,9 @@ StyledTableFooter.hozoTablePart = 'section' as const
 StyledTableRow.hozoTablePart = 'row' as const
 StyledTableHead.hozoTablePart = 'head' as const
 StyledTableCell.hozoTablePart = 'cell' as const
+StyledTableSortHead.hozoTablePart = 'head' as const
+StyledTableSelectHead.hozoTablePart = 'head' as const
+StyledTableSelectCell.hozoTablePart = 'cell' as const
 
 export {
   StyledTable as HozoTable,
@@ -143,4 +283,10 @@ export {
   StyledTableHeader as TableHeader,
   StyledTableRow as HozoTableRow,
   StyledTableRow as TableRow,
+  StyledTableSelectCell as HozoTableSelectCell,
+  StyledTableSelectCell as TableSelectCell,
+  StyledTableSelectHead as HozoTableSelectHead,
+  StyledTableSelectHead as TableSelectHead,
+  StyledTableSortHead as HozoTableSortHead,
+  StyledTableSortHead as TableSortHead,
 }

@@ -104,6 +104,15 @@ test('every hoverable control carries its keyboard-owner ring', () => {
   for (const { name, strings } of components) {
     for (const value of strings) {
       if (!value.includes('hover:')) continue
+      // With `multiple` aria-selected is what is chosen (its weight says so), and
+      // the ring is a class the highlighted row alone is given (#3003).
+      if (name === 'combobox.tsx' && value.includes('aria-selected:font-semibold')) {
+        assert.ok(
+          strings.some((each) => /^outline-2 -?outline-offset-2 outline-hozo-focus$/.test(each)),
+          'combobox.tsx has no ring for the highlighted row of a multiple list',
+        )
+        continue
+      }
       const activeDescendant =
         name === 'combobox.tsx' && value.includes('aria-selected:bg-hozo-accent-subtle')
       assert.match(
