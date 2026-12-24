@@ -146,6 +146,20 @@ pub(super) enum WidgetCond {
     Dark,
     Expr(WidgetExpr),
     DarkAndExpr(WidgetExpr),
+}
+
+/// Result of resolving a `hozo_ir::Condition` for a specific standalone widget target.
+pub(super) enum ResolvedWidgetCond {
+    /// Statically false on this target (`web:`, `android:` on SwiftUI, `ios:` on Glance, etc.).
+    Pruned,
+    /// Statically active (or runtime-evaluated on widget props/colorScheme).
+    /// `has_platform` is `true` when the authored class carried a platform variant,
+    /// which outranks unqualified classes regardless of authored order.
+    Active {
+        cond: WidgetCond,
+        has_platform: bool,
+    },
+    /// Unsupported variant that must be diagnosed explicitly on this target.
     Unsupported(String),
 }
 
@@ -658,54 +672,168 @@ pub(super) fn diagnose_common_node_constraints(
     }
 }
 
+fn eval_widget_platform(env: hozo_ir::Environment, target: WidgetTarget) -> Option<bool> {
+    match env {
+        hozo_ir::Environment::Web => Some(false),
+        hozo_ir::Environment::Native => Some(true),
+        hozo_ir::Environment::Ios => Some(target == WidgetTarget::SwiftUi),
+        hozo_ir::Environment::Android => Some(target == WidgetTarget::Glance),
+        _ => None,
+    }
+}
+
 pub(super) fn resolve_widget_condition(
     condition: &Condition,
+    target: WidgetTarget,
     source: &str,
-    target_label: &str,
     span: SourceSpan,
-) -> WidgetCond {
+) -> ResolvedWidgetCond {
+    let target_label = match target {
+        WidgetTarget::SwiftUi => "SwiftUI",
+        WidgetTarget::Glance => "Jetpack Glance",
+    };
     match condition {
-        Condition::Always => WidgetCond::Always,
-        Condition::Environment(hozo_ir::Environment::Native) => WidgetCond::Always,
-        Condition::Dark => WidgetCond::Dark,
+        Condition::Always => ResolvedWidgetCond::Active {
+            cond: WidgetCond::Always,
+            has_platform: false,
+        },
+        Condition::Environment(env) => {
+            if let Some(holds) = eval_widget_platform(*env, target) {
+                if holds {
+                    ResolvedWidgetCond::Active {
+                        cond: WidgetCond::Always,
+                        has_platform: true,
+                    }
+                } else {
+                    ResolvedWidgetCond::Pruned
+                }
+            } else {
+                ResolvedWidgetCond::Unsupported(format!(
+                    "Variant `{condition:?}` cannot be lowered to purely declarative {target_label} widgets."
+                ))
+            }
+        }
+        Condition::Not(inner) if inner.is_platform() => {
+            match resolve_widget_condition(inner, target, source, span) {
+                ResolvedWidgetCond::Pruned => ResolvedWidgetCond::Active {
+                    cond: WidgetCond::Always,
+                    has_platform: true,
+                },
+                ResolvedWidgetCond::Active {
+                    cond: WidgetCond::Always,
+                    ..
+                } => ResolvedWidgetCond::Pruned,
+                ResolvedWidgetCond::Unsupported(reason) => ResolvedWidgetCond::Unsupported(reason),
+                _ => ResolvedWidgetCond::Unsupported(format!(
+                    "Variant `{condition:?}` cannot be lowered to purely declarative {target_label} widgets."
+                )),
+            }
+        }
+        Condition::Dark => ResolvedWidgetCond::Active {
+            cond: WidgetCond::Dark,
+            has_platform: false,
+        },
         Condition::Expr(expr) => match lower_condition_expr(expr, source, span) {
-            Ok(wexpr) => WidgetCond::Expr(wexpr),
-            Err(diag) => WidgetCond::Unsupported(diag.message),
+            Ok(wexpr) => ResolvedWidgetCond::Active {
+                cond: WidgetCond::Expr(wexpr),
+                has_platform: false,
+            },
+            Err(diag) => ResolvedWidgetCond::Unsupported(diag.message),
         },
         Condition::All(parts) => {
             let mut has_dark = false;
+            let mut has_platform = false;
             let mut exprs: Vec<WidgetExpr> = Vec::new();
+            let mut first_unsupported: Option<String> = None;
             for part in parts {
-                match resolve_widget_condition(part, source, target_label, span) {
-                    WidgetCond::Always => {}
-                    WidgetCond::Dark => has_dark = true,
-                    WidgetCond::Expr(e) => exprs.push(e),
-                    WidgetCond::DarkAndExpr(e) => {
-                        has_dark = true;
-                        exprs.push(e);
+                match resolve_widget_condition(part, target, source, span) {
+                    // A false platform guard (`web:hover:...`, `ios:shadow-md` on Glance)
+                    // prunes the entire declaration even if sibling variants are unsupported.
+                    ResolvedWidgetCond::Pruned => return ResolvedWidgetCond::Pruned,
+                    ResolvedWidgetCond::Unsupported(reason) => {
+                        if first_unsupported.is_none() {
+                            first_unsupported = Some(reason);
+                        }
                     }
-                    WidgetCond::Unsupported(reason) => return WidgetCond::Unsupported(reason),
+                    ResolvedWidgetCond::Active {
+                        cond,
+                        has_platform: part_platform,
+                    } => {
+                        has_platform |= part_platform;
+                        match cond {
+                            WidgetCond::Always => {}
+                            WidgetCond::Dark => has_dark = true,
+                            WidgetCond::Expr(e) => exprs.push(e),
+                            WidgetCond::DarkAndExpr(e) => {
+                                has_dark = true;
+                                exprs.push(e);
+                            }
+                        }
+                    }
                 }
+            }
+            if let Some(reason) = first_unsupported {
+                return ResolvedWidgetCond::Unsupported(reason);
             }
             let combined = exprs.into_iter().reduce(|acc, next| WidgetExpr::Logical {
                 op: WidgetLogicalOp::And,
                 left: Box::new(acc),
                 right: Box::new(next),
             });
-            match (has_dark, combined) {
+            let cond = match (has_dark, combined) {
                 (false, None) => WidgetCond::Always,
                 (true, None) => WidgetCond::Dark,
                 (false, Some(e)) => WidgetCond::Expr(e),
                 (true, Some(e)) => WidgetCond::DarkAndExpr(e),
-            }
+            };
+            ResolvedWidgetCond::Active { cond, has_platform }
         }
-        Condition::Responsive(bp) => WidgetCond::Unsupported(format!(
+        Condition::Responsive(bp) => ResolvedWidgetCond::Unsupported(format!(
             "Responsive breakpoint `{bp:?}:` has no viewport width model in {target_label} widgets (use widget family / size classes instead)."
         )),
-        other => WidgetCond::Unsupported(format!(
+        other => ResolvedWidgetCond::Unsupported(format!(
             "Variant `{other:?}` cannot be lowered to purely declarative {target_label} widgets."
         )),
     }
+}
+
+/// Collects and orders style declarations for a widget node on `target`:
+/// 1. Semantic text defaults (`Heading`, `Strong`, etc.)
+/// 2. Unqualified declarations (authored order)
+/// 3. Matching platform-variant declarations (`ios:`, `android:`, `native:`, `not-*`),
+///    placed after unqualified declarations so they win regardless of authored order.
+///
+/// Declarations for other platforms (`web:`, `android:` on SwiftUI, `ios:` on Glance)
+/// are pruned statically with zero diagnostics.
+pub(super) fn collect_widget_style_decls(
+    node: &Node,
+    target: WidgetTarget,
+    source: &str,
+    state: &mut WidgetState,
+) -> Vec<(WidgetCond, StyleProperty)> {
+    let mut base: Vec<(WidgetCond, StyleProperty)> = Vec::new();
+    let mut defaults = Vec::new();
+    push_semantic_text_defaults(node, &mut defaults);
+    for prop in defaults {
+        base.push((WidgetCond::Always, prop));
+    }
+    let mut platform_overrides: Vec<(WidgetCond, StyleProperty)> = Vec::new();
+    for decl in &node.style {
+        match resolve_widget_condition(&decl.condition, target, source, node.span) {
+            ResolvedWidgetCond::Pruned => {}
+            ResolvedWidgetCond::Active { cond, has_platform } => {
+                if has_platform {
+                    platform_overrides.push((cond, decl.property.clone()));
+                } else {
+                    base.push((cond, decl.property.clone()));
+                }
+            }
+            ResolvedWidgetCond::Unsupported(reason) => state.push_unwired(node.span, reason),
+        }
+    }
+    let mut decls = hoist_complementary_decls(base);
+    decls.extend(hoist_complementary_decls(platform_overrides));
+    decls
 }
 
 fn lower_condition_expr(
@@ -1684,6 +1812,111 @@ export function BatteryLiveWidget({ device, percent }: BatteryProps) {
                     .any(|d| d.severity == Severity::Error),
                 "{kind:?}: {:?}",
                 glance_unsupported.diagnostics
+            );
+        }
+    }
+
+    #[test]
+    fn resolves_platform_variants_statically_with_precedence_and_zero_cross_target_noise() {
+        // Shared widget using SwiftUI-only shadows, borders, gradients, per-corner radii,
+        // font-semibold under `ios:`, Glance-safe fallbacks under `android:`, and web-only
+        // utilities (`web:cursor-pointer`, `web:hover:underline`, `web:md:p-8`) that must
+        // all prune cleanly without diagnostics on both widget targets.
+        let src = r#"
+import { View, Text } from '@hozo/core'
+export function PlatformCard({ title }: { title: string }) {
+  return (
+    <View className="ios:p-6 p-4 android:p-3 web:cursor-pointer web:md:p-8 ios:rounded-t-2xl ios:rounded-b-lg android:rounded-xl ios:shadow-md ios:border ios:border-white/25 ios:bg-linear-to-r ios:from-indigo-600 ios:to-sky-500 android:bg-indigo-600 not-ios:bg-emerald-600">
+      <Text className="text-sm ios:font-semibold android:font-bold text-white web:hover:underline ios:dark:text-amber-300 android:dark:text-sky-200">{title}</Text>
+    </View>
+  )
+}
+"#;
+        let swift = compile(src, WidgetTarget::SwiftUi);
+        assert!(
+            swift.diagnostics.is_empty(),
+            "unexpected SwiftUI diagnostics: {:?}",
+            swift.diagnostics
+        );
+        // `ios:p-6` wins over later unqualified `p-4` -> 24pt padding.
+        assert!(swift.code.contains(".padding(24)"), "{}", swift.code);
+        assert!(!swift.code.contains(".padding(16)"), "{}", swift.code);
+        assert!(
+            swift.code.contains("UnevenRoundedRectangle("),
+            "{}",
+            swift.code
+        );
+        assert!(swift.code.contains("LinearGradient("), "{}", swift.code);
+        assert!(swift.code.contains(".shadow("), "{}", swift.code);
+        assert!(swift.code.contains("weight: .semibold"), "{}", swift.code);
+        // `ios:dark:text-amber-300` activates dark colorScheme branching on SwiftUI.
+        assert!(
+            swift.code.contains("colorScheme == .dark"),
+            "{}",
+            swift.code
+        );
+
+        let glance = compile(src, WidgetTarget::Glance);
+        assert!(
+            glance.diagnostics.is_empty(),
+            "unexpected Glance diagnostics (ios:/web: utilities must be pruned): {:?}",
+            glance.diagnostics
+        );
+        // `android:p-3` wins over earlier unqualified `p-4` -> 12.dp padding.
+        assert!(glance.code.contains(".padding(12.dp)"), "{}", glance.code);
+        assert!(!glance.code.contains(".padding(16.dp)"), "{}", glance.code);
+        assert!(
+            glance.code.contains(".cornerRadius(12.dp)"),
+            "{}",
+            glance.code
+        );
+        assert!(glance.code.contains("FontWeight.Bold"), "{}", glance.code);
+        // `not-ios:bg-emerald-600` (written after `android:bg-indigo-600`) applies on Glance.
+        assert!(glance.code.contains("Color(0xFF009966)"), "{}", glance.code);
+        // `android:dark:text-sky-200` lowers to DayNightColorProvider on Glance.
+        assert!(
+            glance.code.contains("DayNightColorProvider("),
+            "{}",
+            glance.code
+        );
+
+        // Verify `not-web:` and `native:` apply on both, while `not-native:` and `not-android:`
+        // resolve accurately regardless of authored order (`ios:gap-2 gap-1` vs `gap-1 ios:gap-2`).
+        for (classes, expect_swift, expect_glance) in [
+            ("ios:p-6 p-4", ".padding(24)", ".padding(16.dp)"),
+            ("p-4 ios:p-6", ".padding(24)", ".padding(16.dp)"),
+            ("android:p-6 p-4", ".padding(16)", ".padding(24.dp)"),
+            ("p-4 android:p-6", ".padding(16)", ".padding(24.dp)"),
+            ("native:p-6 p-4", ".padding(24)", ".padding(24.dp)"),
+            ("not-web:p-6 p-4", ".padding(24)", ".padding(24.dp)"),
+            ("not-native:p-6 p-4", ".padding(16)", ".padding(16.dp)"),
+            ("not-android:p-6 p-4", ".padding(24)", ".padding(16.dp)"),
+            ("not-ios:p-6 p-4", ".padding(16)", ".padding(24.dp)"),
+        ] {
+            let case_src = format!(
+                "import {{ View, Text }} from '@hozo/core'\nexport function Box() {{ return <View className=\"{classes}\"><Text>Hi</Text></View> }}"
+            );
+            let sw = compile(&case_src, WidgetTarget::SwiftUi);
+            assert!(
+                sw.diagnostics.is_empty(),
+                "{classes} swift: {:?}",
+                sw.diagnostics
+            );
+            assert!(
+                sw.code.contains(expect_swift),
+                "{classes} swift:\n{}",
+                sw.code
+            );
+            let gl = compile(&case_src, WidgetTarget::Glance);
+            assert!(
+                gl.diagnostics.is_empty(),
+                "{classes} glance: {:?}",
+                gl.diagnostics
+            );
+            assert!(
+                gl.code.contains(expect_glance),
+                "{classes} glance:\n{}",
+                gl.code
             );
         }
     }

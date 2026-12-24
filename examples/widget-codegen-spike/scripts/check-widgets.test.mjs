@@ -408,6 +408,61 @@ test('multi-family, AppIntentConfiguration, and ActivityKit Live Activity scaffo
   }
 })
 
+test('platform variants (ios:, android:, native:, web:, not-*) resolve statically across all 4 targets with zero Glance noise', () => {
+  const platformSrc = `import { Text, View } from '@hozo/core'
+
+export interface MetricProps {
+  label: string
+  value: string
+}
+
+export function PlatformMetricWidget({ label, value }: MetricProps) {
+  return (
+    <View className="flex-col gap-2 ios:p-5 p-4 android:p-3 web:cursor-pointer ios:rounded-t-2xl ios:rounded-b-lg android:rounded-xl ios:shadow-md ios:border ios:border-white/25 ios:bg-linear-to-r ios:from-indigo-600 ios:to-sky-500 android:bg-indigo-600">
+      <Text className="text-xs text-white/80 web:hover:underline">{label}</Text>
+      <Text className="text-lg ios:font-semibold android:font-bold text-white">{value}</Text>
+    </View>
+  )
+}
+`
+  const [web] = compile(platformSrc)
+  assert.ok(web)
+  assert.deepEqual(
+    web.diagnostics.filter((d) => d.severity === 'error'),
+    [],
+  )
+  const [rn] = compileNative(platformSrc)
+  assert.ok(rn)
+  assert.deepEqual(
+    rn.diagnostics.filter((d) => d.severity === 'error'),
+    [],
+  )
+
+  const [swift] = compileWidget(platformSrc, { target: 'swiftui' })
+  assert.ok(swift)
+  assert.deepEqual(swift.diagnostics, [])
+  assertBalancedDelimiters(swift.code, 'SwiftUI PlatformMetricWidget')
+  assert.match(swift.code, /\.padding\(20\)/)
+  assert.match(swift.code, /LinearGradient\(stops:/)
+  assert.match(swift.code, /UnevenRoundedRectangle\(/)
+  assert.match(swift.code, /\.shadow\(/)
+  assert.match(swift.code, /weight: \.semibold/)
+
+  const [glance] = compileWidget(platformSrc, {
+    target: 'glance',
+    packageName: 'dev.hozo.widgets',
+  })
+  assert.ok(glance)
+  assert.deepEqual(glance.diagnostics, [])
+  assertBalancedDelimiters(glance.code, 'Glance PlatformMetricWidget')
+  assert.match(glance.code, /\.padding\(12\.dp\)/)
+  assert.match(glance.code, /\.cornerRadius\(12\.dp\)/)
+  assert.match(glance.code, /FontWeight\.Bold/)
+  for (const imp of glance.imports) {
+    assert.ok(ALLOWED_GLANCE_IMPORTS.has(imp), `Unexpected Glance 1.1 import: ${imp}`)
+  }
+})
+
 test('generated SwiftUI widgets (view + WidgetKit, AppIntents, and Live Activities) pass real Apple swiftc -typecheck on macOS and iOS Simulator SDK', () => {
   if (!hasSwiftc()) {
     return
