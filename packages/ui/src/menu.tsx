@@ -33,7 +33,7 @@ export type HozoMenuProps = Omit<MenuProps, 'triggerClassName' | 'menuClassName'
 export type { MenuItem as HozoMenuItem } from '@hozo/patterns'
 
 const trigger =
-  'inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-hozo-control transition-colors cursor-pointer bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  'inline-flex flex-row items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-hozo-control transition-colors cursor-pointer bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 
 const panel =
   'flex flex-col gap-1 min-w-40 rounded-hozo-surface border border-hozo-border bg-hozo-surface text-hozo-text-body p-1 shadow-hozo-surface'
