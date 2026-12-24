@@ -47,11 +47,14 @@ const design = await __unstable__loadDesignSystem(
   },
 )
 
-// Hozo's own four, ranked here as they are in a captured project.
+// Hozo's own names, ranked here as they are in a captured project.
 const { addPlatformVariants } = await import(
   pathToFileURL(path.join(root, 'packages/tailwind/src/platform-variants.ts')).href
 )
-addPlatformVariants(design)
+const { addSafeAreaUtilities } = await import(
+  pathToFileURL(path.join(root, 'packages/tailwind/src/safe-area-utilities.ts')).href
+)
+addSafeAreaUtilities(addPlatformVariants(design))
 
 const rust = (value) => JSON.stringify(value)
 function node(n, slot) {

@@ -122,6 +122,18 @@ pub(super) fn classify_candidates<'n>(
             [property] => crate::text::relative_metric(property),
             _ => None,
         };
+        // The number comes from a hook, and nothing calls one for a class
+        // found while the app runs.
+        if properties
+            .iter()
+            .any(|property| property.safe_area().is_some())
+        {
+            if let Some(plan) = plan.as_deref_mut() {
+                plan.refused(name, "unsupported-property");
+            }
+            unsupported.push((name, format!("`{name}` reads the device's safe area, which a runtime-resolved class cannot do on React Native. Write it as a static className so it compiles.")));
+            continue;
+        }
         if let Some(reason) = properties
             .iter()
             .filter(|_| relative_metric.is_none())

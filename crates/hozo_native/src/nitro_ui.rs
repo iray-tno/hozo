@@ -1547,15 +1547,6 @@ fn compile_property_group(
                     format!("`flex-wrap: {other}` is not supported by nitro-ui-renderer@0.7.0."),
                 ),
             },
-            // Safe-area insets (`pt-[env(safe-area-inset-top)]`, etc.) lower to `useSafeAreaInsets()`.
-            StyleProperty::Arbitrary(property, value)
-                if hozo_ir::safe_area_inset(property, value).is_some() =>
-            {
-                if let Some((key, side)) = hozo_ir::safe_area_inset(property, value) {
-                    state.require_safe_area();
-                    ChannelProps::set(&mut out.layout, key, format!("__hozoSafeArea.{side}"));
-                }
-            }
             // Explicit refusals for all remaining IR properties (ZERO silent drops!)
             other => {
                 state.push_unsupported(
@@ -1726,9 +1717,13 @@ fn set_layout_len(
             ChannelProps::set(&mut out.layout, nitro_key, "'auto'".to_string());
         }
         Dimension::Css(css) => {
-            if let Some((_, side)) = hozo_ir::safe_area_inset(css_name, css) {
+            if let Some(inset) = hozo_ir::SafeAreaInset::parse(css) {
                 state.require_safe_area();
-                ChannelProps::set(&mut out.layout, nitro_key, format!("__hozoSafeArea.{side}"));
+                ChannelProps::set(
+                    &mut out.layout,
+                    nitro_key,
+                    inset.js("__hozoSafeArea", theme),
+                );
             } else {
                 state.push_unsupported(
                     span,
