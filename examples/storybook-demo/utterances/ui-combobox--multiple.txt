@@ -1,0 +1,11 @@
+list, Chosen
+listitem, level 1, position 1, set size 2
+Grace Hopper
+button, Remove Grace Hopper
+end of listitem, level 1, position 1, set size 2
+listitem, level 1, position 2, set size 2
+Margaret Hamilton
+end of listitem, level 1, position 2, set size 2
+end of list, Chosen
+combobox, Reviewers, has popup listbox, not expanded, autocomplete in list
+status

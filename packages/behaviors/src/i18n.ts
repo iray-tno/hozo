@@ -113,6 +113,8 @@ export const hozoMessages = {
   'hozo.colorPicker.percent': '{value}%',
   'hozo.colorPicker.presets': 'Presets',
   'hozo.colorPicker.saturation': 'Saturation',
+  'hozo.combobox.chosen': 'Chosen',
+  'hozo.combobox.removed': '{label} removed',
   'hozo.commandPalette.empty': 'No results',
   'hozo.commandPalette.label': 'Command palette',
   'hozo.commandPalette.oneResult': '1 result',
