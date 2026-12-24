@@ -18,6 +18,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableSelectCell,
+  TableSelectHead,
+  TableSortHead,
 } from './index.ts'
 
 const order = () =>
@@ -73,6 +76,11 @@ test('each part says which it is, so the React Native table can count its rows a
     'section',
   ])
   assert.deepEqual([TableRow, TableHead, TableCell].map(part), ['row', 'head', 'cell'])
+  assert.deepEqual([TableSelectHead, TableSortHead, TableSelectCell].map(part), [
+    'head',
+    'head',
+    'cell',
+  ])
 })
 
 test('align="center" centres a header and its cells', () => {
@@ -91,4 +99,37 @@ test('align="end" puts a header and its cells at the end of the line, and start 
   const cells = tags(html, 'td')
   assert.ok(classOf(cells[0]).includes('text-start'))
   assert.ok(classOf(cells[1]).includes('text-end'))
+})
+
+test('aria-sort is on the sorted header alone, and the button is named by its words', () => {
+  const head = (column: string) => {
+    const props = {
+      column,
+      sort: { column: 'price', direction: 'descending' as const },
+      onSortChange: () => {},
+      children: 'Price',
+    }
+    return renderToStaticMarkup(h(TableSortHead<string>, props))
+  }
+  assert.match(head('price'), /^<th scope="col" aria-sort="descending"/)
+  assert.doesNotMatch(head('name'), /aria-sort/)
+  // The arrow has no words, so the name is the column's alone.
+  assert.equal(head('price').replace(/<[^>]*>/g, ''), 'Price')
+  assert.match(head('price'), /<span aria-hidden="true"/)
+})
+
+test('a row is chosen by a checkbox named after it, and the row itself says nothing', () => {
+  const box = { checked: 'mixed' as const, onCheckedChange: () => {} }
+  const html = renderToStaticMarkup(
+    h(TableRow, null, h(TableSelectHead, { ...box, label: 'All orders' })),
+  )
+  assert.match(
+    html,
+    /<th [^>]*><button [^>]*role="checkbox" aria-checked="mixed" aria-label="All orders"/,
+  )
+  assert.doesNotMatch(html, /aria-selected/)
+  assert.match(
+    renderToStaticMarkup(h(TableSelectCell, { ...box, checked: true, label: '1042' })),
+    /^<td .*aria-checked="true" aria-label="1042"/,
+  )
 })

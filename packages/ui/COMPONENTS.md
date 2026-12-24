@@ -72,6 +72,9 @@ TableFooter: children?: ReactNode
 TableHead: align?: "center" | "end" | "start"; children?: ReactNode
 TableHeader: children?: ReactNode
 TableRow: onPress?: (event: MouseEvent<HTMLTableRowElement, MouseEvent>) => void; children?: ReactNode
+TableSelectCell: label: string; checked: "mixed" | boolean; onCheckedChange: () => void; disabled?: boolean
+TableSelectHead: label: string; checked: "mixed" | boolean; onCheckedChange: () => void; disabled?: boolean
+TableSortHead: children: string; column: Column; sort: TableSort<Column>; onSortChange: (sort: TableSort<Column>) => void; align?: "center" | "end" | "start"
 Tabs: tabs: readonly Tab[]; accessibilityLabel?: string; orientation?: "both" | "horizontal" | "vertical"; defaultIndex?: number; index?: number; onIndexChange?: (index: number) => void
 TextArea: accessibilityLabel?: string; accessibilityLabelledBy?: string; value?: string; defaultValue?: string; placeholder?: string; aria-invalid?: boolean; disabled?: boolean; readOnly?: boolean; maxLength?: number; name?: string; id?: string; aria-describedby?: string; aria-required?: boolean; onFocus?: () => void; onBlur?: () => void; onChangeText?: (text: string) => void; autoGrow?: boolean; minRows?: number; maxRows?: number; formatCount?: (remaining: number, maxLength: number) => string; announceRemaining?: number; rows?: number
 TimePicker: accessibilityLabel?: string; value?: CalendarTime; onChange?: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; defaultValue?: CalendarTime; disabled?: boolean; hour12?: boolean; step?: number; hourFieldLabel?: string; minuteFieldLabel?: string; periodFieldLabel?: string; periodLabels?: { am: string; pm: string; }; increaseLabel?: string; decreaseLabel?: string; emptyLabel?: string
@@ -133,6 +136,7 @@ SelectGroup: { label: string; options: readonly SelectOption[] }
 SelectOption: { value: string; label: string; description?: string; icon?: ReactNode; disabled?: boolean }
 Step: { label: string; description?: string; status?: "completed" | "current" | "error" | "upcoming"; disabled?: boolean }
 Tab: { label: ReactNode; content: ReactNode; disabled?: boolean }
+TableSort: { column: Column; direction: "ascending" | "descending" }
 ToolbarItem: { render: (props: ToolbarItemProps) => ReactNode; disabled?: boolean }
 TreeNode: { id: string; label: string; children?: readonly TreeNode[]; disabled?: boolean }
 ```

@@ -402,10 +402,26 @@ const pages = {
   },
   async table(page) {
     const preview = page.locator('.hozo-ui-example')
-    const table = preview.getByRole('table', { name: 'Your order' })
+    const table = preview.getByRole('table', { name: 'Unpaid invoices' })
     await table.waitFor()
     assert.equal(await table.getByRole('columnheader').count(), 3, 'table: column headers')
-    assert.equal(await table.getByRole('row').count(), 5, 'table: header, three items, total')
+    assert.equal(await table.getByRole('row').count(), 4, 'table: header and three invoices')
+    const box = (name) => table.getByRole('checkbox', { name, exact: true })
+    await box('Field Notes').click()
+    await preview.getByText('1 selected').waitFor()
+    assert.equal(
+      await box('Select all invoices').getAttribute('aria-checked'),
+      'mixed',
+      'table: one of three rows is chosen',
+    )
+    await table.getByRole('button', { name: 'Amount' }).click()
+    await table.locator('th[aria-sort="ascending"]', { hasText: 'Amount' }).waitFor()
+    assert.match(
+      await table.getByRole('row').nth(1).textContent(),
+      /Field Notes/,
+      'table: the smallest amount comes first',
+    )
+    assert.equal(await box('Field Notes').getAttribute('aria-checked'), 'true')
   },
   async toast(page) {
     const preview = page.locator('.hozo-ui-example')
