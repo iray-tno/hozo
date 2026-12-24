@@ -24,7 +24,9 @@ const servers: ViteDevServer[] = []
 
 after(async () => {
   for (const server of servers) await server.close()
-  for (const root of roots) rmSync(root, { recursive: true, force: true })
+  // Vite can still be writing its dependency cache just after `close`, and the
+  // folder it writes into is then not empty when it is removed.
+  for (const root of roots) rmSync(root, { recursive: true, force: true, maxRetries: 5 })
 })
 
 function write(file: string, content: string) {
