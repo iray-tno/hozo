@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@hozo/ui/theme.css";
 
 /* The example's own tokens, so the bundle proves the theme actually
    reaches the compiler rather than only that the API exists. */

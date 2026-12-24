@@ -68,6 +68,6 @@ module.exports = withHozo(config, {
   // runtime the other screens never use into the bundles measured here.
   content: dashboard
     ? { exclude: ['scripts/**'] }
-    : { exclude: ['scripts/**', 'dashboard-generated/**'], packages: [] },
-  ...(dashboard ? {} : { sources: ['@hozo/core'] }),
+    : { exclude: ['scripts/**', 'dashboard-generated/**'] },
+  ...(dashboard ? {} : { sources: ['@hozo/core', '@hozo/primitives', '@hozo/patterns'] }),
 })
