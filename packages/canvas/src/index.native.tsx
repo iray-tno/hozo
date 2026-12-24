@@ -1,5 +1,6 @@
 import { activateHozoNavigation, useHozoNavigation } from '@hozo/engine/navigation'
 import {
+  type CanvasRef,
   type DrawingNodeProps,
   FillType,
   FilterMode,
@@ -715,6 +716,44 @@ function Scene({ scene, transform }: { scene: CanvasScene; transform?: Transform
   return transform ? <SkiaGroup transform={transform}>{nodes}</SkiaGroup> : nodes
 }
 
+/**
+ * How long a scene stays unchanged before it is drawn once more.
+ *
+ * Longer than a frame, so that an animation pays for one more drawing when it
+ * stops and not for one per frame.
+ */
+const SETTLED_REDRAW_MS = 100
+const EMPTY_SCENE: CanvasScene = []
+
+/**
+ * Skia's canvas, holding a scene it cannot be left showing an old version of.
+ *
+ * `@shopify/react-native-skia` 2.x loses a request to redraw that arrives
+ * while it draws: it clears the request after drawing, not before, so a scene
+ * handed over meanwhile is never shown (`RNSkView::requestRedraw`). The first
+ * drawing, as Android hands over the surface, is the slowest, and a canvas
+ * mounted empty was then left blank (#3032). Skia 3 takes the request first,
+ * under another package name, `react-native-skia`.
+ *
+ * So the caller mounts this once there is something to draw, and a scene that
+ * has settled is drawn again. That request cannot be lost the same way on
+ * Android: the timer runs from the frame callback of the thread that draws, so
+ * a drawing under way when the scene arrived has ended by then.
+ */
+function SkiaScene({ scene, transform }: { scene: CanvasScene; transform?: Transforms3d }) {
+  const canvas = useRef<CanvasRef>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what is drawn, and so when to draw it again.
+  useEffect(() => {
+    const timer = setTimeout(() => canvas.current?.redraw(), SETTLED_REDRAW_MS)
+    return () => clearTimeout(timer)
+  }, [scene, transform])
+  return (
+    <SkiaCanvas ref={canvas} style={StyleSheet.absoluteFill}>
+      <Scene scene={scene} transform={transform} />
+    </SkiaCanvas>
+  )
+}
+
 function Root({
   children,
   className,
@@ -757,6 +796,9 @@ function Root({
   )
   const hasValidViewport =
     !viewBox || (layout.width > 0 && layout.height > 0 && viewBox[2] > 0 && viewBox[3] > 0)
+  // Kept once mounted: a scene emptied for a moment must not cost a new surface.
+  const hasDrawn = useRef(false)
+  if (hasValidViewport && scene.length > 0) hasDrawn.current = true
   const nativeClass = { className } as Record<string, unknown>
   const accessibilityMode = canvasAccessibilityMode({ decorative, accessibleFallback })
   const fallbackContent =
@@ -916,9 +958,9 @@ function Root({
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
       >
-        <SkiaCanvas style={StyleSheet.absoluteFill}>
-          {hasValidViewport ? <Scene scene={scene} transform={transform} /> : null}
-        </SkiaCanvas>
+        {hasDrawn.current ? (
+          <SkiaScene scene={hasValidViewport ? scene : EMPTY_SCENE} transform={transform} />
+        ) : null}
       </View>
       {/*
         The same real controls the Web surface renders, in the shape this
