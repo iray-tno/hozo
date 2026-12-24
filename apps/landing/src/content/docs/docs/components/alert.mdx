@@ -29,3 +29,16 @@ politely. The two that were there when the page loaded are not.
   defaults to silence because an alert rendered with the page is announced on
   load, and a notice that speaks on every visit is one people turn their
   reader off for. Use `'assertive'` only for something that went wrong.
+- **`title`:** what happened, in a few words, above the message. It is not a
+  heading, because only the page knows which level it would be.
+- **`action`:** one thing to do about it, as `{ label, onPress }`. Pressing it
+  does not dismiss the alert.
+- **`onDismiss`:** draws a dismiss button and calls this when it is pressed. The
+  alert does not hide itself: stop rendering it, as the example does. If the
+  person may still need the keyboard there, move focus to what comes next.
+
+With `live`, what is announced is the title and the message. The buttons are
+beside the live region, so they are reached by moving to them and are not read
+out as part of the news. The dismiss button is named after the alert, "Dismiss:
+Payment failed". Its words are `hozo.alert.dismiss` and
+`hozo.alert.dismissNamed` in `hozoMessages`.

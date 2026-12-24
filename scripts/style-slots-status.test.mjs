@@ -1492,9 +1492,9 @@ test('inventory stays separate from scoped evidence and missing global measures 
   const report = stylingFactStatus({ commit, receipts: [browser()] })
   assert.deepEqual(report.inventory, {
     components: 36,
-    slots: 155,
+    slots: 160,
     pendingOwners: 0,
-    componentManaged: 99,
+    componentManaged: 104,
     componentManagedPending: 0,
     formComponents: 12,
     formSlots: 53,

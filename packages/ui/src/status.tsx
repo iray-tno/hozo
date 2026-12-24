@@ -17,6 +17,9 @@
  * reader interrupts itself to say it. That is a decision about urgency, which
  * is the caller's, so it is a prop.
  *
+ * With a title, an action or a dismiss button it is a row, and the live
+ * region is the words in it: the buttons are not part of what is announced.
+ *
  * An alert rendered with the page rather than in response to something is
  * announced on load, which is right for "your session expired" and wrong for
  * a decorative notice. The caller who wants the second one wants `tone`
@@ -24,7 +27,7 @@
  */
 
 import { Badge, cx } from '@hozo/core'
-import { Alert as AlertPattern } from '@hozo/patterns'
+import { type AlertAction, Alert as AlertPattern } from '@hozo/patterns'
 import type { ReactNode } from 'react'
 
 export type HozoStatusTone = 'neutral' | 'accent' | 'danger'
@@ -43,6 +46,15 @@ export interface HozoBadgeProps {
 
 export interface HozoAlertProps {
   children?: ReactNode
+  /** What happened, in a few words, above the message. Not a heading. */
+  title?: string
+  /** One thing to do about it. Pressing it does not dismiss the alert. */
+  action?: AlertAction
+  /**
+   * Draws a button that calls this. The alert does not hide itself: stop
+   * rendering it here.
+   */
+  onDismiss?: () => void
   tone?: HozoStatusTone
   /**
    * Whether a reader announces it when it appears.
@@ -69,6 +81,19 @@ const alertAccent =
   'rounded-hozo-surface border px-4 py-3 text-sm border-hozo-accent bg-hozo-accent-subtle text-hozo-accent-text'
 const alertDanger =
   'rounded-hozo-surface border px-4 py-3 text-sm border-hozo-danger bg-hozo-danger-subtle text-hozo-danger-text'
+
+const alertRow = 'flex flex-row items-start gap-3'
+const alertContent = 'flex min-w-0 flex-1 flex-col items-start gap-2'
+const alertTitle = 'font-semibold'
+
+// The browser gives a `<button>` a colour of its own, so the alert's is said again.
+const wordsNeutral = 'text-hozo-text-body'
+const wordsAccent = 'text-hozo-accent-text'
+const wordsDanger = 'text-hozo-danger-text'
+const alertAction =
+  'inline-flex items-center rounded-hozo-control border-0 bg-transparent p-0 text-start text-sm leading-6 font-semibold underline cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+const alertDismiss =
+  'inline-flex size-6 items-center justify-center rounded-hozo-control border-0 bg-transparent p-0 text-base cursor-pointer active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 
 // Not named `HozoBadge` here: compiled output imports a runtime component
 // under that name for the `<Badge>` below (#670), so the local binding takes
@@ -98,10 +123,37 @@ function StyledBadge({
   )
 }
 
-export function HozoAlert({ children, tone = 'neutral', live = false, className }: HozoAlertProps) {
+export function HozoAlert({
+  children,
+  title,
+  action,
+  onDismiss,
+  tone = 'neutral',
+  live = false,
+  className,
+}: HozoAlertProps) {
+  // Written this way for the compiler, which reads it to hand the alert's text
+  // styles to a `Text` a caller puts inside (see `text_forwarding.rs`).
   const own = tone === 'accent' ? alertAccent : tone === 'danger' ? alertDanger : alertNeutral
   return (
-    <AlertPattern live={live} className={className ? `${own} ${className}` : own}>
+    <AlertPattern
+      live={live}
+      title={title}
+      action={action}
+      onDismiss={onDismiss}
+      className={className ? `${own} ${className}` : own}
+      rowClassName={alertRow}
+      contentClassName={alertContent}
+      titleClassName={alertTitle}
+      actionClassName={cx(
+        alertAction,
+        tone === 'accent' ? wordsAccent : tone === 'danger' ? wordsDanger : wordsNeutral,
+      )}
+      dismissClassName={cx(
+        alertDismiss,
+        tone === 'accent' ? wordsAccent : tone === 'danger' ? wordsDanger : wordsNeutral,
+      )}
+    >
       {children}
     </AlertPattern>
   )
