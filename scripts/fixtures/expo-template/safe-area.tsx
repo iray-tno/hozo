@@ -8,7 +8,7 @@ import { ScrollView, Text, View } from '@hozo/core'
 import { Button } from '@hozo/ui'
 import { Stack } from 'expo-router'
 import { useState } from 'react'
-import { I18nManager, type LayoutChangeEvent } from 'react-native'
+import { I18nManager, type LayoutChangeEvent, type LayoutRectangle } from 'react-native'
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 /**
@@ -18,6 +18,10 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
  */
 const SIDES = { top: 10, right: 20, bottom: 20, left: 50 }
 const BOX = 96
+
+/** The space left on each side of a box, as top, right, bottom, left. */
+const spaceAround = ({ x, y, width, height }: LayoutRectangle, across: number, down: number) =>
+  [y, across - x - width, down - y - height, x].join()
 
 type On = (name: string) => (event: LayoutChangeEvent) => void
 
@@ -69,26 +73,16 @@ function Sides({ on }: { on: On }) {
 export default function SafeArea() {
   const insets = useSafeAreaInsets()
   const [root, setRoot] = useState({ width: 0, height: 0 })
+  const [safe, setSafe] = useState<LayoutRectangle>()
   const [boxes, setBoxes] = useState<Record<string, string>>({})
   const [forced, setForced] = useState(false)
 
   const record = (name: string, value: string) =>
     setBoxes((current) => (current[name] === value ? current : { ...current, [name]: value }))
-  // The space left on each side of the box, as top, right, bottom, left.
-  const within =
-    (width: number, height: number): On =>
+  const inBox: On =
     (name) =>
     ({ nativeEvent: { layout } }) =>
-      record(
-        name,
-        [
-          layout.y,
-          width - layout.x - layout.width,
-          height - layout.y - layout.height,
-          layout.x,
-        ].join(),
-      )
-  const inBox = within(BOX, BOX)
+      record(name, spaceAround(layout, BOX, BOX))
   const height: On =
     (name) =>
     ({ nativeEvent: { layout } }) =>
@@ -99,6 +93,7 @@ export default function SafeArea() {
     `rtl=${I18nManager.isRTL}`,
     `root=${root.width},${root.height}`,
     `insets=${[insets.top, insets.right, insets.bottom, insets.left].join()}`,
+    ...(safe ? [`inset-safe=${spaceAround(safe, root.width, root.height)}`] : []),
     ...Object.entries(boxes).map(([name, value]) => `${name}=${value}`),
   ].join(' ')
 
@@ -110,13 +105,13 @@ export default function SafeArea() {
       }
     >
       <Stack.Screen options={{ headerShown: false }} />
-      {root.height > 0 && (
-        // Its red edge is the safe area, for the screenshot.
-        <View
-          className="absolute top-safe right-safe bottom-safe left-safe border-2 border-red-600"
-          onLayout={within(root.width, root.height)('inset-safe')}
-        />
-      )}
+      {/* Its red edge is the safe area, for the screenshot. There from the first
+          render: mounted once the root was measured, it was drawn on iOS but its
+          onLayout never came. */}
+      <View
+        className="absolute top-safe right-safe bottom-safe left-safe border-2 border-red-600"
+        onLayout={({ nativeEvent: { layout } }) => setSafe(layout)}
+      />
       <View
         className="absolute top-0 left-0 h-screen-safe w-1"
         onLayout={height('h-screen-safe')}
