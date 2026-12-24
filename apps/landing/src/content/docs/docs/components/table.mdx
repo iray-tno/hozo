@@ -3,10 +3,12 @@ title: "Table"
 description: "A small table with a caption, header cells and rules between rows, from @hozo/ui."
 component:
   group: Layout and content
-  api: [Table, TableCaption, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell]
+  api: [Table, TableCaption, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell, TableSortHead, TableSelectHead, TableSelectCell]
 storybook:
   - story: ui-table--default
     label: "An order"
+  - story: ui-table--sort-and-select
+    label: "Sorting and choosing rows"
   - story: semantics-data-display--default
     label: "The unstyled semantic table"
 ---
@@ -14,6 +16,8 @@ storybook:
 import UiExample from '../../../../components/docs/UiExample.astro'
 import { TableDemo } from '../../../../examples/ui/TableDemo.tsx'
 import source from '../../../../examples/ui/TableDemo.tsx?raw'
+import { TableSortDemo } from '../../../../examples/ui/TableSortDemo.tsx'
+import sortSource from '../../../../examples/ui/TableSortDemo.tsx?raw'
 
 A `Table` is for rows and columns that fit on a screen: an order, a
 comparison, a settings summary. It is a look over `@hozo/semantics`' table.
@@ -48,9 +52,35 @@ takes a `className`, which is added after its look.
   a row it can read has none.
 
 Rows are divided by a rule rather than striped. A stripe needs an
-`:nth-child` selector, which React Native does not have. There is no
-sorting: a sortable header is a button with `aria-sort`, which is behaviour,
-not a look.
+`:nth-child` selector, which React Native does not have.
+
+## Sorting and choosing rows
+
+<UiExample source={sortSource} file="TableSortDemo.tsx">
+  <TableSortDemo client:visible />
+</UiExample>
+
+**`TableSortHead`** is a header that is a button. Give it the `column` it
+stands for, the current `sort`, and `onSortChange`. A press asks for that
+column ascending, and the next one turns it round.
+
+- **You sort the rows.** The table draws them in the order you give it, so the
+  same header works for rows a server sorts.
+- On the Web the sorted header has `aria-sort`. React Native has no such
+  state, so there the button's name says it: "Amount, sorted ascending".
+- Its children are the column's name, as a string.
+
+**`useRowSelection`** holds which rows are chosen. Spread `selection.all` on a
+`TableSelectHead` and `selection.row(value)` on a `TableSelectCell` in each row.
+
+- **`label`** names each checkbox. Use what identifies the row, such as its
+  number, and not "Select row" for all of them.
+- The box in the header is mixed while only some rows are chosen.
+- **"All" is the rows you pass.** A chosen row that you filter out stays
+  chosen. A row with `disabled: true` keeps its state and does not count.
+- Pass `value` and `onValueChange` to hold the choice yourself.
+
+Give each row a `key` that stays with it when the order changes.
 
 For hundreds of rows, use `WindowedTable` from `@hozo/patterns` (see
 [Patterns and forms](../../reference/patterns-and-form/)), which mounts only

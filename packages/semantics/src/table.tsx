@@ -119,6 +119,8 @@ export interface HozoTableCellProps extends PartProps, HozoDataProps {
   scope?: 'col' | 'row'
   colSpan?: number
   accessibilityLabel?: string
+  /** On the header of the column the rows are sorted by, and only there. */
+  'aria-sort'?: 'ascending' | 'descending' | 'none' | 'other'
 }
 
 export function HozoTableCell({
@@ -131,12 +133,14 @@ export function HozoTableCell({
   style,
   testID,
   ref,
+  'aria-sort': sort,
   ...props
 }: HozoTableCellProps) {
   return head ? (
     <th
       ref={ref}
       scope={scope ?? 'col'}
+      aria-sort={sort}
       colSpan={colSpan}
       aria-label={accessibilityLabel}
       className={className}

@@ -291,3 +291,27 @@ export {
   type WindowedTableColumn,
   type WindowedTableProps,
 } from './windowed-table.native.tsx'
+export {
+  type HozoRowSelection,
+  type HozoRowSelection as RowSelection,
+  type HozoRowSelectionBox,
+  type HozoRowSelectionBox as RowSelectionBox,
+  type HozoRowSelectionOptions,
+  type HozoRowSelectionOptions as RowSelectionOptions,
+  type HozoSelectableRow,
+  type HozoSelectableRow as SelectableRow,
+  useRowSelection,
+} from './row-selection.ts'
+export {
+  HozoSortButton,
+  HozoSortButton as SortButton,
+  type HozoSortButtonProps,
+  type HozoSortButtonProps as SortButtonProps,
+} from './sort-button.native.tsx'
+export {
+  type HozoSortDirection,
+  type HozoSortDirection as SortDirection,
+  type HozoTableSort,
+  type HozoTableSort as TableSort,
+  nextTableSort,
+} from './table-sort.ts'

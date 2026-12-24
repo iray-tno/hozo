@@ -401,6 +401,10 @@ export const formComponents = {
       composition: 'prepared-owner-contract; web-only',
     },
   }),
+  // #3004: `@hozo/ui`'s table header draws it; no prepared carrier yet.
+  SortButton: formSlots('className', '', {
+    className: { owner: 'sort-button', gate: 'always', composition: 'classes; split-box-text' },
+  }),
   // #2930: a function of the field's state, resolved at runtime on Native.
   InputGroup: formSlots('className', '', {
     className: { owner: 'input-group-box', gate: 'always', composition: 'classes' },
