@@ -317,6 +317,9 @@ const PACKAGES = {
     keywords: ['react-native', 'compatibility', 'migration', 'react-native-web'],
   },
   webview: {
+    // Native resolves `className` through the project's candidate map, as
+    // `@hozo/media`'s Video does.
+    dependencyOverrides: { '@hozo/engine': 'workspace:^' },
     exports: { '.': './dist/index.js' },
     native: true,
     peerOverrides: { 'react-native-webview': '>=13' },
