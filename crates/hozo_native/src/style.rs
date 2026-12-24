@@ -124,6 +124,9 @@ pub fn property_and_value<'a>(prop: &'a StyleProperty, theme: &Theme) -> Vec<(&'
             // Yoga has no block formatting context: every visible View is
             // a flex container. Emitting flex (rather than dropping block)
             // is important because it can override an earlier display:none.
+            // `inline-flex` too: every parent here is a flex container, and
+            // CSS makes a flex container's inline item a block, so the parent
+            // stretches or aligns it as it does any other.
             Display::Flex | Display::Block | Display::InlineFlex => {
                 vec![("display", "'flex'".to_string())]
             }

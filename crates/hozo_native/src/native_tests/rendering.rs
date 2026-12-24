@@ -435,7 +435,10 @@ fn a_gradient_goes_under_the_unprefixed_key() {
 }
 
 #[test]
-fn inline_flex_lowers_to_a_shrink_wrapped_flex_container() {
+fn inline_flex_leaves_its_place_to_the_parent() {
+    // In a browser a flex container's `inline-flex` item is laid out as
+    // `flex`: `items-center` centres it, and a plain column stretches it. An
+    // `alignSelf` written here would override both.
     let source = r#"
             import { View } from '@hozo/core'
             const el = <View className="inline-flex" />
@@ -449,38 +452,7 @@ fn inline_flex_lowers_to_a_shrink_wrapped_flex_container() {
         "{}",
         output.styles
     );
-    assert!(
-        output.styles.contains("alignSelf: 'flex-start',"),
-        "{}",
-        output.styles
-    );
-}
-
-#[test]
-fn inline_flex_never_overrides_an_authored_align_self() {
-    let source = r#"
-            import { View } from '@hozo/core'
-            const el = <View className="self-center md:inline-flex" />
-            "#;
-    let parsed = hozo_parser::parse_tsx(source);
-    let output = lower(&parsed.roots[0].node, source, &Theme::default());
-
-    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
-    assert!(
-        output.styles.contains("alignSelf: 'center',"),
-        "{}",
-        output.styles
-    );
-    assert!(
-        !output.styles.contains("alignSelf: 'flex-start',"),
-        "{}",
-        output.styles
-    );
-    assert!(
-        output.styles.contains("display: 'flex',"),
-        "{}",
-        output.styles
-    );
+    assert!(!output.styles.contains("alignSelf"), "{}", output.styles);
 }
 
 #[test]
