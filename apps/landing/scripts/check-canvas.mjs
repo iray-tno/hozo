@@ -114,16 +114,28 @@ try {
           ),
         pattern.source,
       )
+    // Waited for between the two, or a tooltip left behind by one would pass as
+    // the other's.
+    const tooltipGoes = () =>
+      page.waitForFunction(
+        () =>
+          ![...document.querySelectorAll('span')].some(
+            (span) => /^Sep \d+$/.test(span.textContent ?? '') && !span.closest('table, button'),
+          ),
+      )
     await controls.nth(3).focus()
     await tooltipShows(/^Sep 4$/)
     await controls.nth(3).blur()
+    await tooltipGoes()
 
-    // Pointer: hovering the chart indicates whatever candle is under it.
+    // Pointer: hovering a candle indicates it. The point is on the body of Sep
+    // 11; most of the chart, its centre included, is beside a candle.
     if (width === 1280) {
       const box = await canvas.boundingBox()
-      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.4)
-      await tooltipShows(/^Sep \d+$/)
+      await page.mouse.move(box.x + box.width * 0.4725, box.y + box.height * 0.36)
+      await tooltipShows(/^Sep 11$/)
       await page.mouse.move(0, 0)
+      await tooltipGoes()
     }
 
     // The visible copy is the same table, and stays out of the tree.
