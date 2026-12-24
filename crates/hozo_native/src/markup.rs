@@ -207,8 +207,37 @@ fn native_component_inner(
         Primitive::List => ("View", vec![("accessibilityRole", "list".to_string())]),
         Primitive::ListItem => ("View", vec![("role", "listitem".to_string())]),
         Primitive::ActivityIndicator => ("ActivityIndicator", Vec::new()),
-        Primitive::TouchableOpacity => ("TouchableOpacity", Vec::new()),
-        Primitive::TouchableWithoutFeedback => ("TouchableWithoutFeedback", Vec::new()),
+        Primitive::TouchableOpacity | Primitive::TouchableWithoutFeedback => {
+            let name = if node.primitive == Primitive::TouchableOpacity {
+                "TouchableOpacity"
+            } else {
+                "TouchableWithoutFeedback"
+            };
+            // WithoutFeedback clones its one child. Opacity creates its own
+            // accessible Animated.View, so a role below it cannot name the host.
+            let child_role = node.primitive == Primitive::TouchableWithoutFeedback
+                && matches!(node.children.as_slice(), [hozo_ir::Child::Node(child)]
+                    if child.props.accessibility_role.is_some() || child.props.role_always_named);
+            if node.props.on_press.is_some()
+                && !node.props.on_press_nullish
+                && !node.props.native_ungrouped
+                && node.props.accessibility_role.is_none()
+                && !node.props.role_always_named
+                && !child_role
+            {
+                diagnostics.push(Diagnostic {
+                    code: DiagnosticCode::A11yInteractiveWithoutRole,
+                    severity: Severity::Warning,
+                    message: format!(
+                        "Interactive {name} has no known accessible role. Give the action an \
+                         accessibilityRole such as `button`. If the wrapper only handles touches \
+                         for its children, check whether it should be accessible."
+                    ),
+                    span: node.span,
+                });
+            }
+            (name, Vec::new())
+        }
         Primitive::Button | Primitive::Pressable
             if node
                 .props
@@ -432,6 +461,16 @@ fn apply_authored_role(
         return attrs;
     };
     attrs.retain(|(key, _)| *key != "role" && *key != "accessibilityRole");
+    // These two RN components forward accessibilityRole but omit role.
+    if matches!(
+        node.primitive,
+        Primitive::TouchableOpacity | Primitive::TouchableWithoutFeedback
+    ) {
+        if let Some(name) = role.touchable_role() {
+            attrs.push(("accessibilityRole", name.to_string()));
+            return attrs;
+        }
+    }
     match role {
         AccessibilityRole::Button => attrs.push(("role", "button".to_string())),
         AccessibilityRole::Link => attrs.push(("role", "link".to_string())),

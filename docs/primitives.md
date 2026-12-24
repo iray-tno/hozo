@@ -86,8 +86,8 @@ columns are what the compiler emitted for a snippet, in the same run that wrote 
 | `Text` | `<span>` | `<Text>` | generic container; named scrollable region; unnamed scrollable region diagnostic; virtualized list semantics; an opacity press target; a press target without feedback; a modal and its system dismissal; pull to refresh, spelled as React Native spells it |
 | `TextInput` | `<input aria-label={"Name"} />` | `<TextInput accessibilityLabel={"Name"} />` | named TextInput; missing field name diagnostic |
 | `Time` | `<time dateTime="2026-09-11">` | `<Text dateTime="2026-09-11">` | a machine-readable time |
-| `TouchableOpacity` | `<HozoTouchableOpacity className="hozo-view" role="button" {...hozoInteractive(go)}>` | `<TouchableOpacity role="button" onPress={go}>` | an opacity press target |
-| `TouchableWithoutFeedback` | `<HozoTouchableWithoutFeedback role="button" {...hozoInteractive(go)}>` | `<TouchableWithoutFeedback role="button" onPress={go}>` | a press target without feedback |
+| `TouchableOpacity` | `<HozoTouchableOpacity className="hozo-view" role="button" {...hozoInteractive(go)}>` | `<TouchableOpacity accessibilityRole="button" onPress={go}>` | an opacity press target |
+| `TouchableWithoutFeedback` | `<HozoTouchableWithoutFeedback role="button" {...hozoInteractive(go)}>` | `<TouchableWithoutFeedback accessibilityRole="button" onPress={go}>` | a press target without feedback |
 | `Underline` | `<u>` | `<Text>` | inline emphasis and its meaning |
 | `View` | `<div className="hozo-view">` | `<View>` | generic container; a press target without feedback |
 

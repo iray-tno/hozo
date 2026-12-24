@@ -6,6 +6,11 @@ use super::*;
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PropSet {
     pub on_press: Option<ExprRef>,
+    /// The handler expression must still be emitted, even if statically nullish.
+    pub on_press_nullish: bool,
+    /// The last effective accessible prop is the boolean false. A Native
+    /// wrapper then leaves its children independently accessible.
+    pub native_ungrouped: bool,
     /// Gesture Responder System callbacks. Web lowers these through a
     /// lightweight fallback only when present; Native keeps RN's contract.
     pub on_start_should_set_responder: Option<ExprRef>,
@@ -106,6 +111,9 @@ pub struct PropSet {
     /// is no one role to reason about, so `accessibility_role` stays `None`
     /// and the expression is emitted as written.
     pub role_always_named: bool,
+    /// A dynamic role on a Touchable can be sent through accessibilityRole
+    /// unchanged only when every possible value uses the same spelling.
+    pub touchable_role_alias: bool,
     /// A `TextInput`'s accessible name, from `aria-label`/
     /// `accessibilityLabel`. Modelled rather than passed through because
     /// its *absence* is the diagnosis (proposal §10.2): a field with no
@@ -557,6 +565,74 @@ pub enum AccessibilityRole {
     /// for itself -- React Native understands these and the DOM does not,
     /// which is a difference to report rather than to erase.
     NativeOnly(String),
+}
+
+/// The `accessibilityRole` values with an ARIA meaning, renames included.
+///
+/// A dynamic value is emitted under the name it was written with, so unlike
+/// a literal it cannot be moved to `role` when only ARIA has it: Android
+/// announces nothing for `accessibilityRole="option"`. The names only React
+/// Native has are left out because the DOM would get them as written.
+pub const SHARED_RN_ROLES: &[&str] = &[
+    "adjustable",
+    "alert",
+    "button",
+    "checkbox",
+    "combobox",
+    "grid",
+    "header",
+    "image",
+    "link",
+    "list",
+    "menu",
+    "menubar",
+    "menuitem",
+    "progressbar",
+    "radio",
+    "radiogroup",
+    "scrollbar",
+    "search",
+    "spinbutton",
+    "switch",
+    "tab",
+    "tablist",
+    "timer",
+    "toolbar",
+];
+
+/// The ARIA roles React Native spells differently in its own vocabulary.
+///
+/// Only the renames. Every other React Native role name that means
+/// something in ARIA *is* the ARIA name -- `checkbox`, `combobox`, `menu`,
+/// `tablist` and the rest -- so membership is asked of the ARIA role list
+/// rather than restated here, and a name absent from both is one this
+/// platform invented.
+pub const RN_ROLE_RENAMES: &[(&str, &str)] = &[
+    ("header", "heading"),
+    ("search", "searchbox"),
+    ("image", "img"),
+    ("adjustable", "slider"),
+];
+
+impl AccessibilityRole {
+    /// The older role vocabulary used by RN's two Touchable components.
+    /// Leave ARIA-only names alone instead of inventing an RN equivalent.
+    pub fn touchable_role(&self) -> Option<&str> {
+        match self {
+            Self::Button => Some("button"),
+            Self::Link => Some("link"),
+            Self::NativeOnly(name) => Some(name),
+            Self::Aria(name) => RN_ROLE_RENAMES
+                .iter()
+                .find(|(_, aria)| *aria == name)
+                .map(|(rn, _)| *rn)
+                .or_else(|| {
+                    SHARED_RN_ROLES
+                        .contains(&name.as_str())
+                        .then_some(name.as_str())
+                }),
+        }
+    }
 }
 
 impl TextInputProps {
