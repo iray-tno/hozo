@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 export function AlertDemo() {
   const [saved, setSaved] = useState(false)
+  const [failed, setFailed] = useState(true)
   return (
     <View className="w-full max-w-md gap-3">
       <Alert>A notice that is simply on the page, and is not announced.</Alert>
@@ -13,11 +14,20 @@ export function AlertDemo() {
         </Button>
       </View>
       {saved ? (
-        <Alert tone="accent" live="polite">
+        <Alert tone="accent" live="polite" onDismiss={() => setSaved(false)}>
           Draft saved.
         </Alert>
       ) : null}
-      <Alert tone="danger">Your session expires in two minutes.</Alert>
+      {failed ? (
+        <Alert
+          tone="danger"
+          title="Payment failed"
+          action={{ label: 'Try again', onPress: () => setFailed(false) }}
+          onDismiss={() => setFailed(false)}
+        >
+          Your card was declined. Nothing was charged.
+        </Alert>
+      ) : null}
     </View>
   )
 }
