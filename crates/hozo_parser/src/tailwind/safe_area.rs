@@ -6,8 +6,9 @@ use hozo_ir::{Dimension, StyleProperty};
 
 /// The class's writes, or `None` for any other class.
 ///
-/// Physical sides only. `ps-safe` would have to mean the inset on whichever
-/// side the line starts, and `env()` has no word for that.
+/// `ps-safe` is the inset on whichever side the line starts. `env()` has no
+/// word for that, so it is held as one it does not have and each backend
+/// writes the real side; see `SafeAreaInset`.
 pub(super) fn expand_safe_area(token: &str) -> Option<Vec<StyleProperty>> {
     use StyleProperty::*;
     // Every class passes through here, and almost none are these.
@@ -28,6 +29,9 @@ pub(super) fn expand_safe_area(token: &str) -> Option<Vec<StyleProperty>> {
     let right = || Dimension::Css(css("right"));
     let bottom = || Dimension::Css(css("bottom"));
     let left = || Dimension::Css(css("left"));
+    let start = || Dimension::Css(css("start"));
+    let end = || Dimension::Css(css("end"));
+    let screen = || Dimension::Css(hozo_ir::SAFE_SCREEN_HEIGHT.to_string());
     Some(match family {
         "p" => vec![
             PaddingTop(top()),
@@ -41,6 +45,8 @@ pub(super) fn expand_safe_area(token: &str) -> Option<Vec<StyleProperty>> {
         "pr" => vec![PaddingRight(right())],
         "pb" => vec![PaddingBottom(bottom())],
         "pl" => vec![PaddingLeft(left())],
+        "ps" => vec![PaddingInlineStart(start())],
+        "pe" => vec![PaddingInlineEnd(end())],
         "m" => vec![
             MarginTop(top()),
             MarginRight(right()),
@@ -53,6 +59,8 @@ pub(super) fn expand_safe_area(token: &str) -> Option<Vec<StyleProperty>> {
         "mr" => vec![MarginRight(right())],
         "mb" => vec![MarginBottom(bottom())],
         "ml" => vec![MarginLeft(left())],
+        "ms" => vec![MarginInlineStart(start())],
+        "me" => vec![MarginInlineEnd(end())],
         "inset" => vec![
             InsetTop(top()),
             InsetRight(right()),
@@ -65,6 +73,11 @@ pub(super) fn expand_safe_area(token: &str) -> Option<Vec<StyleProperty>> {
         "right" => vec![InsetRight(right())],
         "bottom" => vec![InsetBottom(bottom())],
         "left" => vec![InsetLeft(left())],
+        "start" => vec![InsetInlineStart(start())],
+        "end" => vec![InsetInlineEnd(end())],
+        "h-screen" if rest.is_empty() => vec![Height(screen())],
+        "min-h-screen" if rest.is_empty() => vec![MinHeight(screen())],
+        "max-h-screen" if rest.is_empty() => vec![MaxHeight(screen())],
         _ => return None,
     })
 }
@@ -106,7 +119,7 @@ mod tests {
             "pt-safe-or-0.3",
             "pt-safe-offset--4",
             "pt-safe-or-[calc(1rem_+_2px)]",
-            "ps-safe",
+            "h-screen-safe-or-4",
             "gap-safe",
             "-mt-safe",
         ] {

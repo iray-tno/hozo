@@ -94,7 +94,6 @@ They are the same components on a device. For `TouchableOpacity`, use
 
 | NativeWind | Hozo |
 | --- | --- |
-| `ps-safe`, `pe-safe`, `h-screen-safe` | `pl-safe`, `pr-safe`, and `flex-1` with `py-safe`. |
 | `border-hairline`, `elevation-4` | `border`, and `shadow-md`. |
 | `useColorScheme()` from `nativewind` | `useColorScheme()` from `react-native`. To set it, `Appearance.setColorScheme()`; see [Theming and dark mode](../../guides/theming/). |
 | `cssInterop`, `remapProps` | None. Give another library's component `style`, or put it in a `View` that has the classes. |
@@ -102,9 +101,12 @@ They are the same components on a device. For `TouchableOpacity`, use
 `ios:`, `android:`, `native:` and `web:` work as they do in NativeWind; see
 [Code for one platform](../../guides/platforms/). So do `p-safe`,
 `pt-safe-or-4`, `pt-safe-offset-4` and the other
-[safe-area classes](../../guides/tailwind/#safe-areas).
+[safe-area classes](../../guides/tailwind/#safe-areas). One differs: in a
+right-to-left layout `ps-safe` is the inset on the right, where the line starts,
+and NativeWind's stays the left one.
 
-Hozo does not warn about the first row. Search your project for it.
+Hozo does not warn about `border-hairline` and `elevation-4`. Search your
+project for them.
 
 ## Warnings you may see
 

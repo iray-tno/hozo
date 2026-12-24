@@ -29,8 +29,14 @@ pub(super) fn safe_area_object(props: &[StyleProperty], theme: &Theme) -> Option
         let Some((key, inset)) = prop.safe_area() else {
             continue;
         };
-        let value = inset.js(&RuntimeHook::SafeArea.binding(), theme);
-        pairs.push(format!("{key}: {value}"));
+        let from = hozo_ir::SafeAreaBindings {
+            insets: &RuntimeHook::SafeArea.binding(),
+            rtl: Some(&RuntimeHook::Environment(hozo_ir::Environment::Rtl).binding()),
+            viewport: Some(&RuntimeHook::Viewport.binding()),
+        };
+        if let Some(value) = inset.js(&from, theme) {
+            pairs.push(format!("{key}: {value}"));
+        }
     }
     (!pairs.is_empty()).then(|| format!("{{ {} }}", pairs.join(", ")))
 }

@@ -18,7 +18,24 @@ pub enum SafeAreaWith {
     Plus(Length),
 }
 
+/// What `js` reads the numbers from. An expression a renderer cannot supply is
+/// `None`, and a value that needs it is refused there.
+#[derive(Debug, Clone, Copy)]
+pub struct SafeAreaBindings<'a> {
+    pub insets: &'a str,
+    pub rtl: Option<&'a str>,
+    pub viewport: Option<&'a str>,
+}
+
+/// The height between the top and bottom insets, as `h-screen-safe` holds it.
+pub const SAFE_SCREEN_HEIGHT: &str =
+    "calc(100vh - (env(safe-area-inset-top) + env(safe-area-inset-bottom)))";
+
 /// `env(safe-area-inset-top)`, alone or with one length.
+///
+/// `start` and `end` are sides too, though no browser has them:
+/// `ps-safe` is held as `env(safe-area-inset-start)` and each backend turns
+/// it into the side the line starts on. `screen` is `SAFE_SCREEN_HEIGHT`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SafeAreaInset {
     pub side: &'static str,
@@ -42,10 +59,18 @@ impl SafeAreaInset {
                 "right" => Some("right"),
                 "bottom" => Some("bottom"),
                 "left" => Some("left"),
+                "start" => Some("start"),
+                "end" => Some("end"),
                 _ => None,
             }
         }
         let css = css.trim();
+        if css == SAFE_SCREEN_HEIGHT {
+            return Some(Self {
+                side: "screen",
+                with: SafeAreaWith::Nothing,
+            });
+        }
         if let Some(side) = side(css) {
             return Some(Self {
                 side,
@@ -75,14 +100,26 @@ impl SafeAreaInset {
         })
     }
 
-    /// The JavaScript that computes it from `insets`.
-    pub fn js(&self, insets: &str, theme: &Theme) -> String {
-        let inset = format!("{insets}.{}", self.side);
-        match &self.with {
+    /// Whether the side depends on the direction the text runs.
+    pub fn follows_direction(&self) -> bool {
+        matches!(self.side, "start" | "end")
+    }
+
+    /// The JavaScript that computes it, or `None` when `from` lacks
+    /// something it needs.
+    pub fn js(&self, from: &SafeAreaBindings<'_>, theme: &Theme) -> Option<String> {
+        let insets = from.insets;
+        let inset = match self.side {
+            "start" => format!("({} ? {insets}.right : {insets}.left)", from.rtl?),
+            "end" => format!("({} ? {insets}.left : {insets}.right)", from.rtl?),
+            "screen" => format!("{}.height - {insets}.top - {insets}.bottom", from.viewport?),
+            side => format!("{insets}.{side}"),
+        };
+        Some(match &self.with {
             SafeAreaWith::Nothing => inset,
             SafeAreaWith::AtLeast(least) => format!("Math.max({inset}, {})", least.px(theme)),
             SafeAreaWith::Plus(more) => format!("{inset} + {}", more.px(theme)),
-        }
+        })
     }
 }
 
@@ -164,14 +201,100 @@ impl StyleProperty {
             InsetLeft(_) => "left",
             InsetInlineStart(_) => "start",
             InsetInlineEnd(_) => "end",
+            Height(_) => "height",
+            MinHeight(_) => "minHeight",
+            MaxHeight(_) => "maxHeight",
             _ => return None,
         };
         let css = match self.dimension()? {
             Dimension::Css(css) | Dimension::Length(Length::Css(css)) => css,
             _ => return None,
         };
-        Some((key, SafeAreaInset::parse(css)?))
+        let inset = SafeAreaInset::parse(css)?;
+        // A height takes the screen's, and an edge takes a side's.
+        let is_height = matches!(self, Height(_) | MinHeight(_) | MaxHeight(_));
+        ((inset.side == "screen") == is_height).then_some((key, inset))
     }
+
+    /// Whether this writes one edge of the box: padding, margin or offset.
+    fn is_box_edge(&self) -> bool {
+        use StyleProperty::*;
+        matches!(
+            self,
+            PaddingTop(_)
+                | PaddingRight(_)
+                | PaddingBottom(_)
+                | PaddingLeft(_)
+                | PaddingInlineStart(_)
+                | PaddingInlineEnd(_)
+                | MarginTop(_)
+                | MarginRight(_)
+                | MarginBottom(_)
+                | MarginLeft(_)
+                | MarginInlineStart(_)
+                | MarginInlineEnd(_)
+                | InsetTop(_)
+                | InsetRight(_)
+                | InsetBottom(_)
+                | InsetLeft(_)
+                | InsetInlineStart(_)
+                | InsetInlineEnd(_)
+                | InsetInline(_)
+        )
+    }
+
+    /// This with a `start` or `end` inset written as the side it is.
+    fn with_line_side(&self, rtl: bool) -> Option<StyleProperty> {
+        use StyleProperty::*;
+        if !self.safe_area()?.1.follows_direction() {
+            return None;
+        }
+        let (start, end) = if rtl {
+            ("inset-right)", "inset-left)")
+        } else {
+            ("inset-left)", "inset-right)")
+        };
+        let Some(Dimension::Css(css)) = self.dimension() else {
+            return None;
+        };
+        let value = Dimension::Css(
+            css.replace("inset-start)", start)
+                .replace("inset-end)", end),
+        );
+        Some(match self {
+            PaddingInlineStart(_) => PaddingInlineStart(value),
+            PaddingInlineEnd(_) => PaddingInlineEnd(value),
+            MarginInlineStart(_) => MarginInlineStart(value),
+            MarginInlineEnd(_) => MarginInlineEnd(value),
+            InsetInlineStart(_) => InsetInlineStart(value),
+            InsetInlineEnd(_) => InsetInlineEnd(value),
+            _ => return None,
+        })
+    }
+}
+
+/// A rule's writes as a stylesheet needs them when `ps-safe` or one like it is
+/// among them: the rule left-to-right, and what a second one right-to-left has
+/// to say. `None` for every other rule.
+///
+/// The second repeats the edges written after the inset, not the inset alone.
+/// `ps-safe pr-4` is 16px on the right in both directions, and a second rule
+/// with only the inset would come after `pr-4` and win.
+pub fn split_line_insets(
+    props: &[StyleProperty],
+) -> Option<(Vec<StyleProperty>, Vec<StyleProperty>)> {
+    let first = props
+        .iter()
+        .position(|prop| prop.with_line_side(false).is_some())?;
+    let side = |prop: &StyleProperty, rtl| prop.with_line_side(rtl).unwrap_or_else(|| prop.clone());
+    Some((
+        props.iter().map(|prop| side(prop, false)).collect(),
+        props[first..]
+            .iter()
+            .filter(|prop| prop.is_box_edge())
+            .map(|prop| side(prop, true))
+            .collect(),
+    ))
 }
 
 #[cfg(test)]
@@ -197,7 +320,12 @@ mod tests {
             ),
         ] {
             let inset = SafeAreaInset::parse(css).expect(css);
-            assert_eq!(inset.js("i", &theme), js);
+            let from = SafeAreaBindings {
+                insets: "i",
+                rtl: None,
+                viewport: None,
+            };
+            assert_eq!(inset.js(&from, &theme).as_deref(), Some(js));
         }
     }
 

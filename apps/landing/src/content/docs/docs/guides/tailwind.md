@@ -97,9 +97,12 @@ classes keep content out from under them, on both platforms:
 | `pt-safe-offset-4` | the inset, and `4` more |
 
 - They exist for padding, margin and offsets: `p` `px` `py` `pt` `pr` `pb`
-  `pl`, the same with `m`, and `inset` `inset-x` `inset-y` `top` `right`
-  `bottom` `left`. There is no `ps-safe` or `pe-safe`; use `pl-safe` and
-  `pr-safe`.
+  `pl` `ps` `pe`, the same with `m`, and `inset` `inset-x` `inset-y` `top`
+  `right` `bottom` `left` `start` `end`.
+- `ps-safe` is the inset on the side a line starts: the left one, and the right
+  one in a right-to-left layout.
+- `h-screen-safe`, `min-h-screen-safe` and `max-h-screen-safe` are the height of
+  the screen without the top and bottom insets. They take no `or` or `offset`.
 - The value after `or` and `offset` is a spacing step or a length, as in
   `bottom-safe-or-[12px]`.
 - They sort like the class they belong to: `pt-safe` wins over `p-4`, and
