@@ -314,7 +314,8 @@ For maintainers, fixed Android key setup and failure recovery are in
   checks preference changes, disabled selection, tab content, dialog Back
   cancellation and confirmation. This is not a TalkBack focus-restoration
   claim; the known modal-window timing boundary remains separate (#484).
-- **A2UI / Surface**, **Data / Charts**, **Media / Icons** and **Primitives / Presence**: the same
+- **A2UI / Surface**, **Data / Charts**, **Media / Icons**,
+  **Media / WebView**, **Maps / Map** and **Primitives / Presence**: the same
   demos as in Web Storybook. The `ui-docs` walk opens each one and captures it
   as `package-<file>-<story>.png`.
 - **Three / Kumimono**: the same procedural scene used by the landing page,

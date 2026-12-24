@@ -8,7 +8,9 @@
     ".": "./src/index.tsx",
     "./a2ui": "./src/a2ui.tsx",
     "./charts": "./src/charts.tsx",
-    "./svg-filter-scene": "./src/svg-filter-scene.tsx"
+    "./maps": "./src/maps.tsx",
+    "./svg-filter-scene": "./src/svg-filter-scene.tsx",
+    "./webview": "./src/webview.tsx"
   },
   "scripts": {
     "test": "node --test scripts/svg-filter-pixels.test.mjs && node scripts/check-svg-filter-pixels.mjs && node scripts/check-semantic-layout.mjs",
@@ -18,13 +20,15 @@
     "@hozo/a2ui": "workspace:^",
     "@hozo/charts": "workspace:^",
     "@hozo/core": "workspace:^",
+    "@hozo/maps": "workspace:^",
     "@hozo/media": "workspace:^",
     "@hozo/patterns": "workspace:^",
     "@hozo/primitives": "workspace:^",
     "@hozo/semantics": "workspace:^",
     "@hozo/svg": "workspace:^",
     "@hozo/typography": "workspace:^",
-    "@hozo/ui": "workspace:^"
+    "@hozo/ui": "workspace:^",
+    "@hozo/webview": "workspace:^"
   },
   "peerDependencies": {
     "react": "^19.0.0"
