@@ -135,7 +135,7 @@ test('a reader gets the named table of the data, and the drawing is hidden from 
   const hidden = (markup: string) => markup.split('position:absolute;width:1px').length - 1
   assert.equal(hidden(html), 2)
   assert.equal(hidden(shown), 1, 'showTable puts the table on screen')
-  assert.match(shown, /<th scope="col">Category<\/th>/, 'a default header when x has no label')
+  assert.match(shown, /<th scope="col"[^>]*>Category<\/th>/, 'a default header when x has no label')
 })
 
 test('the drawing is one named tab stop, with a polite live region beside it', () => {

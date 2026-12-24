@@ -33,7 +33,7 @@ import {
   TUTORIAL_STARTER,
 } from './guide-snippets.mjs'
 import { PACKAGE_NAMES } from './package-metadata.mjs'
-import { driveExpoWeb, prepareExpoTemplate } from './packed-expo.mjs'
+import { addDeviceScreen, driveExpoWeb, prepareExpoTemplate } from './packed-expo.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const fixtureRoot = path.join(root, 'scripts/fixtures/packed-consumer')
@@ -705,7 +705,10 @@ async function main() {
       prepareExpoTemplate(app, tarballs, workspaceYaml(tarballs))
       pnpm('install-expo', ['install', '--ignore-scripts'], app)
       if (appAt !== -1) {
-        evidence.scope = 'The Expo template installed from local release tarballs, and not checked.'
+        addDeviceScreen(app)
+        pnpm('typecheck-expo-device', ['exec', 'tsc', '--noEmit'], app)
+        evidence.scope =
+          'The Expo template installed from local release tarballs, with the screen a device check adds. Only its types were checked.'
         evidence.passed = true
         return
       }

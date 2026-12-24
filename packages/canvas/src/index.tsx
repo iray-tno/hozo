@@ -12,6 +12,7 @@ import {
 } from 'react'
 
 import { type CanvasAccessibilityProps, canvasAccessibilityMode } from './accessibility.ts'
+import { canvasFocusRing, drawCanvasFocusRing } from './focus-ring.ts'
 import {
   type CanvasPoint,
   type CanvasTextMetrics,
@@ -168,6 +169,13 @@ export type CanvasProps = CanvasAccessibilityProps & {
   height?: number
   viewBox?: readonly [x: number, y: number, width: number, height: number]
   fit?: 'contain' | 'stretch'
+  /**
+   * Draw a ring around the shape the keyboard has reached. Turn it off only
+   * to draw one of your own, from `onActiveChange`. Web only: on React Native
+   * each shape's control lies over it, and the platform marks that.
+   * @default true
+   */
+  focusRing?: boolean
   testID?: string
 }
 
@@ -191,6 +199,7 @@ function Root({
   accessibilityLabel,
   accessibleFallback,
   onSizeChange,
+  focusRing = true,
   testID,
 }: CanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -208,6 +217,7 @@ function Root({
   const textureImages = useRef(new Map<string, HTMLImageElement>())
   const textureMounted = useRef(false)
   const [textureRevision, setTextureRevision] = useState(0)
+  const [focused, setFocused] = useState<string>()
 
   useEffect(() => {
     textureMounted.current = true
@@ -302,7 +312,12 @@ function Root({
     const context = canvasRef.current?.getContext('2d')
     if (!context) return
     renderCanvas2D(context, scene, { ...size, viewBox, fit }, textureImage)
-  }, [scene, size, viewBox, fit, textureImage, textureRevision])
+    if (!focusRing || focused === undefined) return
+    const ring = canvasFocusRing(scene, focused, { ...size, viewBox, fit }, (props) =>
+      measureWith(context, props),
+    )
+    if (ring) drawCanvasFocusRing(context, ring, size.pixelRatio)
+  }, [scene, size, viewBox, fit, textureImage, textureRevision, focusRing, focused])
 
   const rootStyle: CSSProperties = {
     width: width ?? style?.width ?? 300,
@@ -471,6 +486,17 @@ function Root({
       surfacePoint: { x: 0, y: 0 },
     }
 
+  const focusHandlers = (id: string, at: ReturnType<typeof pointFor>) => ({
+    onFocus: () => {
+      setFocused(id)
+      activate(id, canvasPressEvent(at.point, at.surfacePoint))
+    },
+    onBlur: () => {
+      setFocused(undefined)
+      activate(undefined, undefined)
+    },
+  })
+
   return (
     <>
       <canvas
@@ -528,10 +554,7 @@ function Root({
                     press(control.id, pressEvent)
                     if (pressEvent.defaultPrevented) event.preventDefault()
                   }}
-                  onFocus={() =>
-                    activate(control.id, canvasPressEvent(point.point, point.surfacePoint))
-                  }
-                  onBlur={() => activate(undefined, undefined)}
+                  {...focusHandlers(control.id, point)}
                 >
                   {control.label}
                 </a>
@@ -543,10 +566,7 @@ function Root({
                 key={control.id}
                 type="button"
                 onClick={() => press(control.id, canvasPressEvent(point.point, point.surfacePoint))}
-                onFocus={() =>
-                  activate(control.id, canvasPressEvent(point.point, point.surfacePoint))
-                }
-                onBlur={() => activate(undefined, undefined)}
+                {...focusHandlers(control.id, point)}
               >
                 {control.label}
               </button>

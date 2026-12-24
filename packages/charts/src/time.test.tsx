@@ -23,6 +23,11 @@ test('time ticks fall on calendar boundaries, with the year where it turns', () 
     weeks.every((tick) => new Date(tick.value).getUTCDay() === 1),
     'weeks start on a Monday',
   )
+  // A month on a narrow screen: one tick for the month said almost nothing.
+  const fortnights = timeTicks(utc(2026, 3, 1), utc(2026, 3, 30), 2)
+  assert.deepEqual(labels(fortnights), ['Apr 13', 'Apr 27'])
+  const moved = timeTicks(utc(2026, 3, 8), utc(2026, 4, 7), 2)
+  assert.deepEqual(labels(moved), ['Apr 13', 'Apr 27'], 'the same Mondays as the range moves')
   const years = timeTicks(utc(2000, 5, 1), utc(2030, 0, 1), 4)
   assert.deepEqual(labels(years), ['2010', '2020', '2030'])
 })
@@ -128,4 +133,23 @@ test('Line and Scatter take the scales as props', () => {
     />,
   )
   assert.match(scatter, /Values on a log scale\./)
+})
+
+test('a table on screen has room between its columns, and one out of sight carries no style', () => {
+  const chart = (showTable: boolean) =>
+    renderToStaticMarkup(
+      <LineChart
+        accessibilityLabel="Visits"
+        data={visits}
+        x={{ key: 'day' }}
+        series={[{ key: 'v', label: 'Visits' }]}
+        width={600}
+        height={240}
+        showTable={showTable}
+      />,
+    )
+  const cells = (html: string) => html.match(/<t[hd]\b[^>]*>/g) ?? []
+  assert.ok(cells(chart(true)).length > 0)
+  for (const cell of cells(chart(true))) assert.match(cell, /padding-inline-end:16px/)
+  for (const cell of cells(chart(false))) assert.doesNotMatch(cell, /style=/)
 })

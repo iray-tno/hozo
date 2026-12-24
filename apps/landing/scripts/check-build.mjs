@@ -273,6 +273,7 @@ for (const [docPath, expectedText] of [
   ['guides/diagnostics', 'hozo_widget'],
   ['renderers/widgets', 'ActivityConfiguration'],
   ['renderers/widgets', 'GlanceAppWidget'],
+  ['renderers/widgets', 'actionRunCallback'],
   ['concepts/architecture', 'What stays at runtime'],
   ['concepts/rfcs', 'docs/rfcs/README.md'],
   ['status', 'Native device and accessibility evidence'],

@@ -3,6 +3,8 @@
 //! Kept as a child module of the backend so rendering can use the lowering
 //! helpers without widening their visibility outside this crate.
 
+use std::borrow::Cow;
+
 use super::text::*;
 use super::*;
 
@@ -207,8 +209,9 @@ pub(super) fn render_node(
     // outside this file. Read before this element's own children raise it.
     let outermost_text = cx.text_depth == 0;
 
-    let resolved_node = resolve_first_that_works(node);
-    let node = resolved_node.as_ref().unwrap_or(node);
+    let node = &*crate::flex_row::with_browser_row(
+        resolve_first_that_works(node).map_or(Cow::Borrowed(node), Cow::Owned),
+    );
     // Every copy of an attribute this element's plan evaluates reads the
     // plan's value instead, for as long as the element renders (#1879).
     let _captured = hozo_ir::attribute_capture::enter(node.root_class_evaluation(), source);

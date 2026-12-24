@@ -79,6 +79,19 @@ import {
  * It names the column from the header cells itself, so there a data cell is
  * not named with it as well. A table that does not scroll is not put in a
  * scroll area to be heard: that would change how it is laid out.
+ *
+ * ## The table and its rows stay views
+ *
+ * React Native leaves a view that only lays out its children out of the native
+ * tree, and puts the children beside it even when it is drawn. Both hurt a
+ * keyboard on Android, so both say `collapsable={false}`:
+ *
+ * - Android orders what is in one parent by where it is. With every cell of
+ *   the table in one, Tab went down each column in turn.
+ * - The table is transparent while it measures, and a transparent view is
+ *   kept. So each change to a cell put the table into the native tree and took
+ *   it out again, everything in it was attached anew, and a button that changed
+ *   the table lost focus to the first one in it.
  */
 
 type Element = ReactElement<Record<string, unknown>>
@@ -274,6 +287,8 @@ export function HozoTable({
   }
   const table = (
     <View
+      // Kept, see "The table and its rows stay views" above.
+      collapsable={false}
       style={[TABLE, flat, measuring ? HIDDEN : null]}
       accessibilityLabel={described ? undefined : accessibilityLabel}
       testID={testID}
@@ -401,7 +416,7 @@ export function HozoTableRow({ children, style, testID, ref, onPress }: HozoTabl
     )
   })
   return (
-    <View ref={ref} style={[ROW, box]} testID={testID} {...press}>
+    <View ref={ref} collapsable={false} style={[ROW, box]} testID={testID} {...press}>
       {passOn(text, cells)}
     </View>
   )
