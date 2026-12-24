@@ -2,7 +2,7 @@
 // (scripts/fixtures/expo-template/safe-area.tsx) must have measured.
 
 // The insets the screen gives the classes that follow the text's direction.
-const SIDES = { right: 30, left: 50 }
+const SIDES = { right: 20, left: 50 }
 
 /** The screen's `measured name=1,2 …` line, by name. */
 export function readMeasurements(label) {

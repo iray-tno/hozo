@@ -11,8 +11,12 @@ import { useState } from 'react'
 import { I18nManager, type LayoutChangeEvent } from 'react-native'
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context'
 
-/** Insets of its own for the sides, which are 0 on a phone held upright. */
-const SIDES = { top: 10, right: 30, bottom: 20, left: 50 }
+/**
+ * Insets of its own for the sides, which are 0 on a phone held upright. With a
+ * box of 16 in one of 96, they must not add up to 80: a box put at the wrong
+ * side would then measure the same.
+ */
+const SIDES = { top: 10, right: 20, bottom: 20, left: 50 }
 const BOX = 96
 
 type On = (name: string) => (event: LayoutChangeEvent) => void
