@@ -2,7 +2,7 @@ import { Text, View } from '@hozo/core'
 import { type TableSort, useRowSelection, WindowedTable } from '@hozo/ui'
 import { useState } from 'react'
 
-const CUSTOMERS = ['Marlow & Sons', 'Atelier Brun', 'Field Notes', 'North Pier']
+const CUSTOMERS = ['Marlow', 'Atelier', 'Field Notes', 'North Pier']
 
 const ORDERS = Array.from({ length: 200 }, (_, index) => ({
   id: `INV-${1001 + index}`,
@@ -14,12 +14,12 @@ type Order = (typeof ORDERS)[number]
 type Column = 'id' | 'customer' | 'amount'
 
 const COLUMNS = [
-  { key: 'id', header: 'Invoice', width: 100, sortable: true, getText: (row: Order) => row.id },
-  { key: 'customer', header: 'Customer', width: 140, getText: (row: Order) => row.customer },
+  { key: 'id', header: 'Invoice', width: 94, sortable: true, getText: (row: Order) => row.id },
+  { key: 'customer', header: 'Customer', width: 98, getText: (row: Order) => row.customer },
   {
     key: 'amount',
     header: 'Amount',
-    width: 110,
+    width: 94,
     align: 'end',
     sortable: true,
     getText: (row: Order) => `$${row.amount}`,
