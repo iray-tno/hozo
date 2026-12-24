@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
+    "./charts": "./src/charts.tsx",
     "./svg-filter-scene": "./src/svg-filter-scene.tsx"
   },
   "scripts": {
@@ -13,10 +14,12 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@hozo/charts": "workspace:^",
     "@hozo/core": "workspace:^",
     "@hozo/media": "workspace:^",
     "@hozo/patterns": "workspace:^",
     "@hozo/primitives": "workspace:^",
+    "@hozo/semantics": "workspace:^",
     "@hozo/svg": "workspace:^",
     "@hozo/typography": "workspace:^",
     "@hozo/ui": "workspace:^"

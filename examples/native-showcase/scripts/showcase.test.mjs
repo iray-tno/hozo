@@ -758,6 +758,8 @@ test('the actual shared name field disables dictionary corrections without bypas
     if (name === '@hozo/core/generated/text-input') return { HozoTextInput: 'TextInput' }
     if (name === '@hozo/core/generated/authored-edges') return { hozoAuthoredEdges }
     if (name === './patterns.tsx') return {}
+    if (name === './icons.tsx') return {}
+    if (name === './presence.tsx') return {}
     if (name === './ui-states.tsx') return {}
     if (name === './svg-filters.tsx') return {}
     if (name === './video.tsx') return {}
