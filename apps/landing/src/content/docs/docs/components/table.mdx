@@ -16,8 +16,6 @@ storybook:
 import UiExample from '../../../../components/docs/UiExample.astro'
 import { TableDemo } from '../../../../examples/ui/TableDemo.tsx'
 import source from '../../../../examples/ui/TableDemo.tsx?raw'
-import { TableSortDemo } from '../../../../examples/ui/TableSortDemo.tsx'
-import sortSource from '../../../../examples/ui/TableSortDemo.tsx?raw'
 
 A `Table` is for rows and columns that fit on a screen: an order, a
 comparison, a settings summary. It is a look over `@hozo/semantics`' table.
@@ -29,6 +27,26 @@ comparison, a settings summary. It is a look over `@hozo/semantics`' table.
 <UiExample source={source} file="TableDemo.tsx">
   <TableDemo client:visible />
 </UiExample>
+
+A table that only shows its rows needs none of the state in that example:
+
+```tsx
+<Table>
+  <TableCaption>Your order</TableCaption>
+  <TableHeader>
+    <TableRow>
+      <TableHead>Item</TableHead>
+      <TableHead align="end">Price</TableHead>
+    </TableRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Green tea</TableCell>
+      <TableCell align="end">$8.00</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
 
 The parts are `Table`, `TableCaption`, `TableHeader`, `TableBody`,
 `TableFooter`, `TableRow`, `TableHead` (a header cell) and `TableCell`. Each
@@ -56,9 +74,7 @@ Rows are divided by a rule rather than striped. A stripe needs an
 
 ## Sorting and choosing rows
 
-<UiExample source={sortSource} file="TableSortDemo.tsx">
-  <TableSortDemo client:visible />
-</UiExample>
+The example at the top of this page does both.
 
 **`TableSortHead`** is a header that is a button. Give it the `column` it
 stands for, the current `sort`, and `onSortChange`. A press asks for that

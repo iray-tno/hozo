@@ -21,7 +21,11 @@ const h = react.createElement
 function SortHead({ column, sort, onSortChange, children }: Tree) {
   const direction = sort?.column === column ? sort.direction : undefined
   const onPress = () => onSortChange(nextTableSort(sort, column))
-  return h(TableHead, { 'aria-sort': direction }, h(HozoSortButton, { direction, onPress }, children))
+  return h(
+    TableHead,
+    { 'aria-sort': direction },
+    h(HozoSortButton, { direction, onPress }, children),
+  )
 }
 SortHead.hozoTablePart = 'head'
 const box = (props: Tree, label: string) => h(HozoCheckbox, { ...props, accessibilityLabel: label })
@@ -88,7 +92,8 @@ function orders() {
     cells: () =>
       tree.root
         .findAll(
-          (node: Tree) => node.type === 'View' && /^Price, /.test(node.props.accessibilityLabel ?? ''),
+          (node: Tree) =>
+            node.type === 'View' && /^Price, /.test(node.props.accessibilityLabel ?? ''),
         )
         .map((node: Tree) => node.props.accessibilityLabel),
   }

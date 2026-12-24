@@ -84,7 +84,8 @@ const now = (page) =>
     boxes: [...document.querySelectorAll('[role=checkbox]')].map((box) =>
       box.getAttribute('aria-checked'),
     ),
-    focused: document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent,
+    focused:
+      document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent,
   }))
 
 test(

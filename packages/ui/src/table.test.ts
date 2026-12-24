@@ -102,14 +102,15 @@ test('align="end" puts a header and its cells at the end of the line, and start 
 })
 
 test('aria-sort is on the sorted header alone, and the button is named by its words', () => {
-  const head = (column: string) =>
-    renderToStaticMarkup(
-      h(
-        TableSortHead<string>,
-        { column, sort: { column: 'price', direction: 'descending' }, onSortChange: () => {} },
-        'Price',
-      ),
-    )
+  const head = (column: string) => {
+    const props = {
+      column,
+      sort: { column: 'price', direction: 'descending' as const },
+      onSortChange: () => {},
+      children: 'Price',
+    }
+    return renderToStaticMarkup(h(TableSortHead<string>, props))
+  }
   assert.match(head('price'), /^<th scope="col" aria-sort="descending"/)
   assert.doesNotMatch(head('name'), /aria-sort/)
   // The arrow has no words, so the name is the column's alone.
@@ -122,7 +123,10 @@ test('a row is chosen by a checkbox named after it, and the row itself says noth
   const html = renderToStaticMarkup(
     h(TableRow, null, h(TableSelectHead, { ...box, label: 'All orders' })),
   )
-  assert.match(html, /<th [^>]*><button [^>]*role="checkbox" aria-checked="mixed" aria-label="All orders"/)
+  assert.match(
+    html,
+    /<th [^>]*><button [^>]*role="checkbox" aria-checked="mixed" aria-label="All orders"/,
+  )
   assert.doesNotMatch(html, /aria-selected/)
   assert.match(
     renderToStaticMarkup(h(TableSelectCell, { ...box, checked: true, label: '1042' })),

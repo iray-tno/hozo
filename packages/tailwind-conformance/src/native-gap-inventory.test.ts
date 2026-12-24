@@ -161,11 +161,12 @@ const classOnly = [
   'packages/maps/src/native/components.tsx',
   // The player's box only, on top of its default size (#1674).
   'packages/media/src/video.native.tsx',
-  // Classes only, no `*Style` props (#2929, #2932, #2933).
+  // Classes only, no `*Style` props (#2929, #2932, #2933, #3004).
   'packages/patterns/src/alert-dialog.native.tsx',
   'packages/patterns/src/checkbox-group.native.tsx',
   'packages/patterns/src/control-indicator.native.tsx',
   'packages/patterns/src/select.native.tsx',
+  'packages/patterns/src/sort-button.native.tsx',
 ]
 const pending = [
   'packages/patterns/src/code-block.native.tsx',

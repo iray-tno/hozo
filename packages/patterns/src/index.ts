@@ -160,6 +160,17 @@ export {
   type HozoRadioOption,
 } from './radio.tsx'
 export {
+  type HozoRowSelection,
+  type HozoRowSelection as RowSelection,
+  type HozoRowSelectionBox,
+  type HozoRowSelectionBox as RowSelectionBox,
+  type HozoRowSelectionOptions,
+  type HozoRowSelectionOptions as RowSelectionOptions,
+  type HozoSelectableRow,
+  type HozoSelectableRow as SelectableRow,
+  useRowSelection,
+} from './row-selection.ts'
+export {
   HozoSelect,
   HozoSelect as Select,
   type HozoSelectGroup,
@@ -198,6 +209,12 @@ export {
   valueAt,
 } from './slider-rules.ts'
 export {
+  HozoSortButton,
+  HozoSortButton as SortButton,
+  type HozoSortButtonProps,
+  type HozoSortButtonProps as SortButtonProps,
+} from './sort-button.tsx'
+export {
   SortableHandle,
   type SortableHandleProps,
   SortableList,
@@ -223,6 +240,13 @@ export {
   type HozoStepStatus as StepStatus,
   type HozoStepStatus,
 } from './stepper.tsx'
+export {
+  type HozoSortDirection,
+  type HozoSortDirection as SortDirection,
+  type HozoTableSort,
+  type HozoTableSort as TableSort,
+  nextTableSort,
+} from './table-sort.ts'
 export {
   type HozoTab as Tab,
   type HozoTab,
@@ -291,27 +315,3 @@ export {
   type WindowedTableColumn,
   type WindowedTableProps,
 } from './windowed-table.tsx'
-export {
-  type HozoRowSelection,
-  type HozoRowSelection as RowSelection,
-  type HozoRowSelectionBox,
-  type HozoRowSelectionBox as RowSelectionBox,
-  type HozoRowSelectionOptions,
-  type HozoRowSelectionOptions as RowSelectionOptions,
-  type HozoSelectableRow,
-  type HozoSelectableRow as SelectableRow,
-  useRowSelection,
-} from './row-selection.ts'
-export {
-  HozoSortButton,
-  HozoSortButton as SortButton,
-  type HozoSortButtonProps,
-  type HozoSortButtonProps as SortButtonProps,
-} from './sort-button.tsx'
-export {
-  type HozoSortDirection,
-  type HozoSortDirection as SortDirection,
-  type HozoTableSort,
-  type HozoTableSort as TableSort,
-  nextTableSort,
-} from './table-sort.ts'

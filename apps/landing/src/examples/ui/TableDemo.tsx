@@ -1,55 +1,66 @@
+import { Text, View } from '@hozo/core'
 import {
   Table,
   TableBody,
   TableCaption,
   TableCell,
-  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
+  TableSelectCell,
+  TableSelectHead,
+  type TableSort,
+  TableSortHead,
+  useRowSelection,
 } from '@hozo/ui'
+import { useState } from 'react'
 
-const ITEMS = [
-  { name: 'Green tea', quantity: 2, price: 4 },
-  { name: 'Matcha latte', quantity: 1, price: 5.5 },
-  { name: 'Mochi', quantity: 3, price: 2.25 },
+const INVOICES = [
+  { id: 'INV-201', customer: 'Marlow & Sons', amount: 420 },
+  { id: 'INV-202', customer: 'Atelier Brun', amount: 1280 },
+  { id: 'INV-203', customer: 'Field Notes', amount: 95 },
 ]
 
-const money = (amount: number) => `$${amount.toFixed(2)}`
+type Column = 'customer' | 'amount'
 
 export function TableDemo() {
-  const total = ITEMS.reduce((sum, item) => sum + item.quantity * item.price, 0)
-  const count = ITEMS.reduce((sum, item) => sum + item.quantity, 0)
+  const [sort, setSort] = useState<TableSort<Column> | null>(null)
+  const invoices = sort
+    ? [...INVOICES].sort((a, b) => {
+        const order =
+          sort.column === 'amount' ? a.amount - b.amount : a.customer.localeCompare(b.customer)
+        return sort.direction === 'ascending' ? order : -order
+      })
+    : INVOICES
+  const selection = useRowSelection({ rows: invoices.map(({ id }) => ({ value: id })) })
   return (
-    <Table>
-      <TableCaption>Your order</TableCaption>
-      <TableHeader>
-        <TableRow>
-          <TableHead scope="col">Item</TableHead>
-          <TableHead scope="col" align="end">
-            Qty
-          </TableHead>
-          <TableHead scope="col" align="end">
-            Price
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {ITEMS.map((item) => (
-          <TableRow key={item.name}>
-            <TableCell>{item.name}</TableCell>
-            <TableCell align="end">{item.quantity}</TableCell>
-            <TableCell align="end">{money(item.quantity * item.price)}</TableCell>
+    <View className="flex-col gap-3">
+      <Table className="w-full">
+        <TableCaption>Unpaid invoices</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableSelectHead {...selection.all} label="Select all invoices" />
+            <TableHead>Number</TableHead>
+            <TableSortHead column="customer" sort={sort} onSortChange={setSort}>
+              Customer
+            </TableSortHead>
+            <TableSortHead column="amount" sort={sort} onSortChange={setSort} align="end">
+              Amount
+            </TableSortHead>
           </TableRow>
-        ))}
-      </TableBody>
-      <TableFooter>
-        <TableRow>
-          <TableCell>Total</TableCell>
-          <TableCell align="end">{count}</TableCell>
-          <TableCell align="end">{money(total)}</TableCell>
-        </TableRow>
-      </TableFooter>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {invoices.map((invoice) => (
+            <TableRow key={invoice.id}>
+              <TableSelectCell {...selection.row(invoice.id)} label={invoice.id} />
+              <TableCell>{invoice.id}</TableCell>
+              <TableCell>{invoice.customer}</TableCell>
+              <TableCell align="end">{`$${invoice.amount}`}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <Text className="text-sm text-hozo-text-muted">{`${selection.value.length} selected`}</Text>
+    </View>
   )
 }

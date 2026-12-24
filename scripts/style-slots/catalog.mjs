@@ -401,10 +401,6 @@ export const formComponents = {
       composition: 'prepared-owner-contract; web-only',
     },
   }),
-  // #3004: `@hozo/ui`'s table header draws it; no prepared carrier yet.
-  SortButton: formSlots('className', '', {
-    className: { owner: 'sort-button', gate: 'always', composition: 'classes; split-box-text' },
-  }),
   // #2930: a function of the field's state, resolved at runtime on Native.
   InputGroup: formSlots('className', '', {
     className: { owner: 'input-group-box', gate: 'always', composition: 'classes' },
@@ -829,6 +825,10 @@ export const components = {
       },
     },
   ),
+  // #3004: `@hozo/ui`'s table header draws it; no prepared carrier yet.
+  SortButton: formSlots('className', '', {
+    className: { owner: 'sort-button', gate: 'always', composition: 'classes; split-box-text' },
+  }),
   // #2929: no prepared carrier yet, as ContextMenu. On Native each slot is
   // resolved at runtime from its classes, the buttons' with a button's facts.
   AlertDialog: formSlots(
