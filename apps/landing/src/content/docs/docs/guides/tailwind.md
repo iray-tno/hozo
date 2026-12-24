@@ -81,6 +81,47 @@ fields inside does not call it. On React Native it counts the same focusable
 descendants `focus-within:` does, so it hears the fields compiled in the same
 file.
 
+## Safe areas
+
+A notch, a home indicator and a status bar cover part of the screen. These
+classes keep content out from under them, on both platforms:
+
+```tsx
+<View className="flex-1 px-4 pt-safe pb-safe-or-4" />
+```
+
+| Class | Space |
+| --- | --- |
+| `pt-safe` | the inset at the top |
+| `pt-safe-or-4` | the inset, and at least `4` |
+| `pt-safe-offset-4` | the inset, and `4` more |
+
+- They exist for padding, margin and offsets: `p` `px` `py` `pt` `pr` `pb`
+  `pl`, the same with `m`, and `inset` `inset-x` `inset-y` `top` `right`
+  `bottom` `left`. There is no `ps-safe` or `pe-safe`; use `pl-safe` and
+  `pr-safe`.
+- The value after `or` and `offset` is a spacing step or a length, as in
+  `bottom-safe-or-[12px]`.
+- They sort like the class they belong to: `pt-safe` wins over `p-4`, and
+  `pt-4` wins over `p-safe`.
+
+They are not Tailwind's own. They are short for Tailwind classes that work here
+too, such as `pt-[max(env(safe-area-inset-top),1rem)]`.
+
+**On React Native** the insets come from
+[`react-native-safe-area-context`](https://github.com/AppAndFlow/react-native-safe-area-context),
+which Expo Router already installs and provides. In another app, install it and
+put its `<SafeAreaProvider>` around the root; without the package the insets are
+zero and Hozo warns. They have to be written in `className` where the compiler
+can read them, not built while the app runs.
+
+**On the Web** the browser reports zero unless the page asks to use the whole
+screen:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+```
+
 ## Right-to-left layouts
 
 Physical and logical edges mean what they mean in Tailwind, in both directions and on both platforms:

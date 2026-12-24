@@ -637,6 +637,26 @@ descendant runs where the element does.
 There is no variant for a value in JavaScript. `Platform` from
 `@hozo/rn-compat` already answers that on every platform.
 
+## `p-safe` and its family
+
+Not variants, and recorded here because the question is the same one. Hozo
+first took only `pt-[env(safe-area-inset-top)]`, which is Tailwind's own, and
+declined `pt-safe` as a spelling nobody had asked it for.
+
+Two things changed that. The names are shared vocabulary rather than
+Hozo's: NativeWind has them and so does the `tailwindcss-safe-area` plugin.
+And an app that moved from NativeWind lost them with no warning, which puts
+its first line of text under a notch.
+
+They are short for the Tailwind class and parse to the same value, so nothing
+downstream knows the difference. Each is ranked with the family it belongs
+to, by a rule given to the design system Hozo asks for order; a project with
+the plugin keeps the plugin's.
+
+There is no `ps-safe`. It would mean the inset on whichever side the line
+starts, and `env()` has no word for that; NativeWind's takes the left one in
+both directions.
+
 ## A JSX compiler can do what a stylesheet cannot
 
 Several variants were first listed as having no React Native counterpart

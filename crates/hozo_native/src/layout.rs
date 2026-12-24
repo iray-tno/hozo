@@ -8,11 +8,6 @@ use hozo_ir::{
 
 use super::conditions::RuntimeHook;
 
-pub(super) fn is_safe_area_inset(prop: &StyleProperty) -> bool {
-    matches!(prop, StyleProperty::Arbitrary(property, value)
-        if hozo_ir::safe_area_inset(property, value).is_some())
-}
-
 /// The inline style object for a group's safe-area insets, if it has any.
 ///
 /// Like viewport styles, this cannot go in the StyleSheet: the
@@ -28,16 +23,14 @@ pub(super) fn is_safe_area_inset(prop: &StyleProperty) -> bool {
 /// So the choice was a native module of our own or a wrapper around the
 /// one every React Native app already has, and the wrapper keeps `@hozo/*`
 /// installable without a rebuild.
-pub(super) fn safe_area_object(props: &[StyleProperty]) -> Option<String> {
+pub(super) fn safe_area_object(props: &[StyleProperty], theme: &Theme) -> Option<String> {
     let mut pairs: Vec<String> = Vec::new();
     for prop in props {
-        let StyleProperty::Arbitrary(property, value) = prop else {
+        let Some((key, inset)) = prop.safe_area() else {
             continue;
         };
-        let Some((key, side)) = hozo_ir::safe_area_inset(property, value) else {
-            continue;
-        };
-        pairs.push(format!("{key}: {}.{side}", RuntimeHook::SafeArea.binding()));
+        let value = inset.js(&RuntimeHook::SafeArea.binding(), theme);
+        pairs.push(format!("{key}: {value}"));
     }
     (!pairs.is_empty()).then(|| format!("{{ {} }}", pairs.join(", ")))
 }

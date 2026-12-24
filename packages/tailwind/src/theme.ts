@@ -26,6 +26,7 @@ import {
 } from './ordering.ts'
 import { addPlatformVariants } from './platform-variants.ts'
 import { type RootVariables, readRootVariables } from './root-variables.ts'
+import { addSafeAreaUtilities } from './safe-area-utilities.ts'
 import { assertStaticStylesheet, ExecutableStylesheetError } from './static-css.ts'
 
 export interface ThemeColor {
@@ -170,7 +171,7 @@ function designSystemFor(css: string, base: string, options: ThemeLoadOptions = 
       },
     }).then((design) => {
       designSheets.set(design, [...sheets, css])
-      return addPlatformVariants(design)
+      return addSafeAreaUtilities(addPlatformVariants(design))
     })
     if (!options.fresh) designSystems.set(key, pending)
   }
@@ -227,7 +228,7 @@ async function staticDesignSystem(
   // never turn an unsafe/incomplete theme into a trustworthy analysis result.
   if (failure) throw failure
   designSheets.set(design, [...sheets, css])
-  return addPlatformVariants(design)
+  return addSafeAreaUtilities(addPlatformVariants(design))
 }
 
 /**

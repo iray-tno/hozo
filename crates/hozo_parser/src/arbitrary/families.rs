@@ -400,8 +400,15 @@ pub(super) fn spacing(prefix: &str, value: &str) -> Option<Vec<StyleProperty>> {
         _ => return None,
     };
 
+    // Kept as the edge it is written on, so a later `pt-4` replaces it and
+    // React Native can read the inset.
+    let inset = || {
+        (!matches!(prefix, "p" | "px" | "py") && hozo_ir::SafeAreaInset::parse(value).is_some())
+            .then(|| Dimension::Css(value.to_string()))
+    };
     let Some(d) = parse_length(value)
         .map(Dimension::Length)
+        .or_else(inset)
         .or_else(|| parse_non_negative_percent(value).map(Dimension::Percent))
     else {
         return Some(vec![StyleProperty::Arbitrary(

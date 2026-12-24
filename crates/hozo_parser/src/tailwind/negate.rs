@@ -20,7 +20,9 @@ pub(super) fn expand_negatable(token: &str) -> Vec<StyleProperty> {
             .into_iter()
             .map(negated)
             .collect::<Option<Vec<_>>>(),
-        None => Some(expand_base_utility(token)),
+        None => Some(
+            super::safe_area::expand_safe_area(token).unwrap_or_else(|| expand_base_utility(token)),
+        ),
     }
     .unwrap_or_default()
 }

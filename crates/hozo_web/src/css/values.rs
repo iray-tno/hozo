@@ -22,7 +22,7 @@ pub(super) fn length_px(length: &Length, theme: &Theme) -> String {
         // Printed as written, for the same reason and one step further:
         // there is nothing here to convert. Tailwind splices the expression
         // into its own output untouched, and so does this.
-        Length::Css(css) => css.to_string(),
+        Length::Css(css) => hozo_ir::resolve_spacing_steps(css, theme).into_owned(),
         _ => format!("{}px", length.px(theme)),
     }
 }
@@ -34,7 +34,7 @@ pub(super) fn dimension_value(dim: &Dimension, theme: &Theme) -> String {
         Dimension::Auto => "auto".to_string(),
         Dimension::ViewportWidth(pct) => format!("{pct}vw"),
         Dimension::ViewportHeight(pct) => format!("{pct}vh"),
-        Dimension::Css(text) => text.to_string(),
+        Dimension::Css(text) => hozo_ir::resolve_spacing_steps(text, theme).into_owned(),
     }
 }
 
