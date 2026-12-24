@@ -97,7 +97,8 @@ test('the static UI Input runs without a project candidate sheet and keeps one f
   try {
     assert.equal(style().color, color('hozo-text'))
     assert.equal(style().fontSize, 14)
-    assert.equal(style().minHeight, undefined)
+    // iOS: the 20px line, its padding and its border (#2978).
+    assert.equal(style().minHeight, 38)
     assert.equal(field().props.placeholderTextColor, color('hozo-text-subtle'))
     renderer.act(() => stub.Appearance.__hozoSetColorScheme('dark'))
     const dark = theme.colors.find((entry) => entry.token === 'hozo-text-subtle')?.dark?.hex
