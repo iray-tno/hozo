@@ -308,18 +308,12 @@ adb shell am start -a android.intent.action.VIEW -d 'hozonativedemo://census' "$
 sleep 8
 step() { adb shell log -t ReactNativeJS "'[tb] $1'"; adb shell input keyevent "$2"; sleep 5; }
 adb exec-out screencap -p > ./talkback-start.png
-step 'tab 1' KEYCODE_TAB
-step 'tab 2' KEYCODE_TAB
+for n in 1 2 3 4 5 6 7 8 9; do step "tab $n" KEYCODE_TAB; done
+for _ in 1 2 3 4 5 6 7; do adb shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_TAB; sleep 4; done
 step 'enter sorts' KEYCODE_ENTER
 step 'enter turns' KEYCODE_ENTER
-step 'tab 3' KEYCODE_TAB
-step 'tab 4' KEYCODE_TAB
+step 'tab after' KEYCODE_TAB
+step 'tab after' KEYCODE_TAB
 step 'enter chooses' KEYCODE_ENTER
-step 'tab 5' KEYCODE_TAB
-step 'tab 6' KEYCODE_TAB
-adb shell log -t ReactNativeJS "'[tb] back to the header box'"
-for _ in 1 2 3 4 5; do adb shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_TAB; sleep 4; done
-step 'enter all' KEYCODE_ENTER
-step 'enter none' KEYCODE_ENTER
 adb exec-out screencap -p > ./talkback-al.png
 adb logcat -d -v time -s ReactNativeJS:I HozoSpeech:I | tr -d '\r' | sed 's/^/DIAG /'

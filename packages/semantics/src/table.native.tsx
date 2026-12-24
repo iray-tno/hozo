@@ -401,7 +401,7 @@ export function HozoTableRow({ children, style, testID, ref, onPress }: HozoTabl
     )
   })
   return (
-    <View ref={ref} style={[ROW, box]} testID={testID} {...press}>
+    <View ref={ref} collapsable={false} style={[ROW, box]} testID={testID} {...press}>
       {passOn(text, cells)}
     </View>
   )
