@@ -270,6 +270,9 @@ checks.push([docsPages.length >= 70, `only ${docsPages.length} docs pages were f
 for (const [docPath, expectedText] of [
   ['guides/tailwind', 'loadProjectTheme'],
   ['guides/stylex', '505/522'],
+  ['guides/diagnostics', 'hozo_widget'],
+  ['renderers/widgets', 'ActivityConfiguration'],
+  ['renderers/widgets', 'GlanceAppWidget'],
   ['concepts/architecture', 'What stays at runtime'],
   ['concepts/rfcs', 'docs/rfcs/README.md'],
   ['status', 'Native device and accessibility evidence'],
