@@ -1,8 +1,20 @@
+import { hozoSplitTextStyle } from '@hozo/engine'
 import { hozoDescribesCollections } from '@hozo/engine/generated/native-collection'
 import { HozoTextSizeContext } from '@hozo/engine/generated/text-size-context'
+import { hozoClasses } from '@hozo/engine/project'
 import { HozoFlatList } from '@hozo/primitives/generated/flat-list'
 import { type ComponentProps, type ReactNode, useContext } from 'react'
-import { type FlatList, type FlatListProps, Platform, ScrollView, Text, View } from 'react-native'
+import {
+  type FlatList,
+  type FlatListProps,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  type TextStyle,
+  View,
+  type ViewStyle,
+} from 'react-native'
 import { useWindowedTable, type WindowedTableProps } from './windowed-table-types.ts'
 
 export type { WindowedTableColumn, WindowedTableProps } from './windowed-table-types.ts'
@@ -32,6 +44,7 @@ function TableCell({
   columnIndex,
   heading = false,
   control = false,
+  className,
 }: {
   label: string
   content: ReactNode
@@ -42,6 +55,7 @@ function TableCell({
   heading?: boolean
   /** The content is a control: it fills the cell, and a reader reaches it. */
   control?: boolean
+  className?: string
 }) {
   const fontSize = useContext(HozoTextSizeContext)
   // Given inside a list as well, unlike a `Table`'s: wherever a list counts
@@ -68,6 +82,16 @@ function TableCell({
       </View>
     )
   }
+  // The box takes what a View draws and the words the rest: React Native does
+  // not inherit a View's colour or size.
+  const [box, words] =
+    className === undefined
+      ? [{ padding: 4 }, { fontSize, lineHeight: fontSize * 1.5 }]
+      : (hozoSplitTextStyle(StyleSheet.flatten(hozoClasses(className)) ?? {}) as [
+          ViewStyle,
+          TextStyle,
+        ])
+  const boxStyle = className === undefined ? box : [box, { height }]
   return (
     <View
       {...metadata}
@@ -78,16 +102,16 @@ function TableCell({
     >
       {/* Keep padding inside the clip: Yoga otherwise grows a sub-8px cell. */}
       <View
-        style={{ padding: 4 }}
+        style={boxStyle}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
         {typeof content === 'string' || typeof content === 'number' ? (
-          <Text numberOfLines={1} style={{ fontSize, lineHeight: fontSize * 1.5 }}>
+          <Text numberOfLines={1} style={words}>
             {content}
           </Text>
         ) : (
-          hozoTextChildren(content, { fontSize, lineHeight: fontSize * 1.5 })
+          hozoTextChildren(content, words)
         )}
       </View>
     </View>
@@ -153,6 +177,7 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
                 height={rowHeight}
                 content={column.renderHeader ? column.renderHeader(column.header) : column.header}
                 control={column.renderHeader !== undefined}
+                className={column.headerClassName}
                 label={column.header}
                 rowIndex={0}
                 columnIndex={columnIndex}
@@ -178,6 +203,7 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
                         : text
                   }
                   control={column.renderControl !== undefined}
+                  className={column.cellClassName}
                   // TalkBack names the column from the header cell itself
                   // where it knows the table's shape.
                   label={described ? text : `${column.header}, ${text}`}

@@ -5731,6 +5731,84 @@
       }
     },
     {
+      "name": "WindowedTable",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/windowed-table.tsx",
+      "summary": "A table for hundreds of rows, with sorting and row selection.",
+      "props": [
+        {
+          "name": "data",
+          "optional": false,
+          "type": "readonly Row[]",
+          "kind": "prop"
+        },
+        {
+          "name": "getRowKey",
+          "optional": false,
+          "type": "(row: Row) => string",
+          "description": "Unique, and the same for a row wherever it moves.",
+          "kind": "prop"
+        },
+        {
+          "name": "columns",
+          "optional": false,
+          "type": "readonly WindowedTableColumn<Row, Column>[]",
+          "kind": "prop"
+        },
+        {
+          "name": "maxHeight",
+          "optional": false,
+          "type": "number",
+          "description": "The most height the table takes, header included.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": false,
+          "type": "string",
+          "description": "The table's name.",
+          "kind": "a11y"
+        },
+        {
+          "name": "rowHeight",
+          "optional": true,
+          "type": "number",
+          "default": "40",
+          "description": "In logical pixels, 40 when not given.",
+          "kind": "prop"
+        },
+        {
+          "name": "sort",
+          "optional": true,
+          "type": "TableSort<Column>",
+          "description": "How the rows are sorted now, or `null` when no header explains their order.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSortChange",
+          "optional": true,
+          "type": "(sort: TableSort<Column>) => void",
+          "description": "A press on a `sortable` header.",
+          "kind": "event"
+        },
+        {
+          "name": "selection",
+          "optional": true,
+          "type": "WindowedTableSelection<Row>",
+          "description": "From `useRowSelection`, with each row's `getRowKey` as its value.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": true
+      }
+    },
+    {
       "name": "Image",
       "package": "@hozo/core",
       "importPath": "@hozo/core",
@@ -6725,6 +6803,31 @@
       ]
     },
     {
+      "name": "RowSelectionBox",
+      "fields": [
+        {
+          "name": "checked",
+          "optional": false,
+          "type": "\"mixed\" | boolean",
+          "values": [
+            false,
+            "mixed",
+            true
+          ]
+        },
+        {
+          "name": "disabled",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "name": "onCheckedChange",
+          "optional": false,
+          "type": "() => void"
+        }
+      ]
+    },
+    {
       "name": "SelectGroup",
       "fields": [
         {
@@ -6886,6 +6989,87 @@
           "name": "disabled",
           "optional": true,
           "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "WindowedTableColumn",
+      "fields": [
+        {
+          "name": "key",
+          "optional": false,
+          "type": "Column",
+          "description": "Which column this is, as `sort.column` names it."
+        },
+        {
+          "name": "header",
+          "optional": false,
+          "type": "string",
+          "description": "The column's name."
+        },
+        {
+          "name": "width",
+          "optional": false,
+          "type": "number",
+          "description": "In logical pixels, with the cell's 12 on each side."
+        },
+        {
+          "name": "getText",
+          "optional": false,
+          "type": "(row: Row) => string",
+          "description": "The cell's words, and what a reader says for it."
+        },
+        {
+          "name": "renderCell",
+          "optional": true,
+          "type": "(text: string, row: Row) => ReactNode",
+          "description": "Draws the cell in place of its words."
+        },
+        {
+          "name": "align",
+          "optional": true,
+          "type": "\"center\" | \"end\" | \"start\"",
+          "values": [
+            "center",
+            "end",
+            "start"
+          ],
+          "description": "Where the text sits: `end` for amounts."
+        },
+        {
+          "name": "sortable",
+          "optional": true,
+          "type": "boolean",
+          "description": "Makes the header a button that asks for this column's order."
+        }
+      ]
+    },
+    {
+      "name": "WindowedTableSelection",
+      "fields": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "description": "What a reader calls the box in the header: \"Select all orders\"."
+        },
+        {
+          "name": "getRowLabel",
+          "optional": false,
+          "type": "(row: Row) => string",
+          "description": "What a reader calls the box in a row: the row's own name."
+        },
+        {
+          "name": "row",
+          "optional": false,
+          "type": "(value: string) => RowSelectionBox",
+          "description": "For the box in one row."
+        },
+        {
+          "name": "all",
+          "optional": false,
+          "type": "RowSelectionBox",
+          "description": "For the box in the header: `mixed` while only some rows are chosen."
         }
       ]
     }

@@ -398,6 +398,10 @@
       "owners": []
     },
     {
+      "name": "HozoWindowedTable",
+      "owners": []
+    },
+    {
       "name": "Input",
       "owners": []
     },
@@ -575,6 +579,10 @@
     },
     {
       "name": "Tree",
+      "owners": []
+    },
+    {
+      "name": "WindowedTable",
       "owners": []
     },
     {
@@ -1684,6 +1692,7 @@
     "tabular-nums",
     "text-base",
     "text-center",
+    "text-end",
     "text-hozo-accent-text",
     "text-hozo-code-delete",
     "text-hozo-code-highlight",

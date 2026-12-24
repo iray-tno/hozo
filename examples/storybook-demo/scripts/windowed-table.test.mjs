@@ -14,7 +14,7 @@ const { act, create } = require('react-test-renderer')
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const rootPath = fileURLToPath(new URL('../../../', import.meta.url))
 
-async function nativeWindowedTable() {
+async function nativeWindowedTable(styles = {}) {
   const bundle = await build({
     entryPoints: [path.join(rootPath, 'packages/patterns/src/windowed-table.native.tsx')],
     bundle: true,
@@ -23,6 +23,22 @@ async function nativeWindowedTable() {
     platform: 'node',
     conditions: ['react-native'],
     external: ['react', 'react/jsx-runtime', 'react-native'],
+    // The project's class map, which the application's build writes.
+    plugins: [
+      {
+        name: 'classes',
+        setup(builder) {
+          builder.onResolve({ filter: /^@hozo\/engine\/project$/ }, () => ({
+            path: 'classes',
+            namespace: 'classes',
+          }))
+          builder.onLoad({ filter: /.*/, namespace: 'classes' }, () => ({
+            contents: `const styles = ${JSON.stringify(styles)}
+              export const hozoClasses = (names) => names.split(' ').map((name) => styles[name])`,
+          }))
+        },
+      },
+    ],
   })
   const module = { exports: {} }
   new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(
@@ -34,6 +50,7 @@ async function nativeWindowedTable() {
             ScrollView: 'ScrollView',
             FlatList: 'FlatList',
             Platform: { OS: 'android' },
+            StyleSheet: { flatten: (style) => Object.assign({}, ...[style].flat(Infinity)) },
           }
         : require(name),
     module,
@@ -118,6 +135,57 @@ test('Native declared widths/heights survive oversized content and padding in re
         root.unmount()
       })
     }
+  }
+})
+
+test('Native gives a column’s box to a View that fills the cell, and its words to the Text', async () => {
+  const WindowedTable = await nativeWindowedTable({
+    rule: { borderBottomWidth: 1, paddingLeft: 12 },
+    end: { textAlign: 'right' },
+    small: { fontSize: 14, lineHeight: 20 },
+    bold: { fontWeight: '600' },
+  })
+  let root, rows
+  act(() => {
+    root = create(
+      createElement(WindowedTable, {
+        data,
+        columns: [
+          { ...columns[2], headerClassName: 'rule bold end', cellClassName: 'rule small end' },
+        ],
+        getRowKey: (row) => row.id,
+        rowHeight: 40,
+        maxHeight: 200,
+        accessibilityLabel: 'Look',
+      }),
+    )
+  })
+  const list = root.root.findByType('FlatList').props
+  act(() => {
+    rows = create(
+      createElement(
+        Fragment,
+        null,
+        list.ListHeaderComponent,
+        list.renderItem({ item: data[0], index: 0 }),
+      ),
+    )
+  })
+  try {
+    const drawn = rows.toJSON().map((row) => {
+      const box = row.children[0].children[0]
+      return [Object.assign({}, ...[box.props.style].flat()), box.children[0].props.style]
+    })
+    const box = { borderBottomWidth: 1, paddingLeft: 12, height: 40 }
+    assert.deepEqual(drawn, [
+      [box, { fontWeight: '600', textAlign: 'right' }],
+      [box, { fontSize: 14, lineHeight: 20, textAlign: 'right' }],
+    ])
+  } finally {
+    act(() => {
+      rows.unmount()
+      root.unmount()
+    })
   }
 })
 

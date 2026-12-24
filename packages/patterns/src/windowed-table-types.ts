@@ -28,6 +28,14 @@ export interface WindowedTableColumn<Row> {
    * it in its name.
    */
   sort?: 'ascending' | 'descending'
+  /**
+   * Tailwind classes for the box the header's words are in. It fills the cell
+   * and has no padding of its own. Without it the words have four pixels round
+   * them. A `renderHeader` draws its own box.
+   */
+  headerClassName?: string
+  /** The same for each cell's words or decoration, not for a `renderControl`. */
+  cellClassName?: string
 }
 
 export interface WindowedTableProps<Row> {
