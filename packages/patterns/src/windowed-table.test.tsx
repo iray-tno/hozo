@@ -70,6 +70,33 @@ test('Web formats all rows once and decoration keeps the full accessible value',
   assert.equal([...result.matchAll(/<strong>Decorated<\/strong>/g)].length, 1000)
 })
 
+test('a header and a cell can hold a control, and the header says how it is sorted', () => {
+  const result = html({
+    data: data.slice(0, 2),
+    columns: [
+      {
+        key: 'pick',
+        header: 'Select all',
+        width: 32,
+        getText: (row) => row.value,
+        renderHeader: (header) => <button type="button">{header}</button>,
+        renderControl: (text) => <button type="button">{text}</button>,
+        renderCell: () => 'not drawn',
+      },
+      { ...columns[1]!, sort: 'descending' },
+    ],
+  })
+  assert.match(result, /<th id="[^"]+" scope="col" style="[^"]+"><div style="[^"]+"><button/)
+  assert.match(result, /<th id="[^"]+" scope="col" aria-sort="descending"/)
+  assert.equal([...result.matchAll(/aria-sort/g)].length, 1)
+  // The control is the cell's content: neither hidden nor named over.
+  assert.match(
+    result,
+    /<td headers="[^"]+" style="[^"]+"><div style="height:32px;box-sizing:border-box"><button type="button">Value 1</,
+  )
+  assert.doesNotMatch(result, /aria-hidden|not drawn/)
+})
+
 test('empty data still has a labeled header and a bounded viewport', () => {
   const result = html({ data: [] })
   assert.match(result, /max-height:32px/)

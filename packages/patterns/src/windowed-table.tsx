@@ -15,6 +15,8 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
     overflow: 'hidden',
     whiteSpace: 'nowrap',
   }
+  // Not clipped, or a control that fills it would lose its focus ring.
+  const control: CSSProperties = { height: rowHeight, boxSizing: 'border-box' }
   return (
     <div style={{ maxHeight: height, overflow: 'auto' }}>
       <table
@@ -29,10 +31,20 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
         <thead>
           <tr>
             {columns.map((column, index) => (
-              <th key={column.key} id={`${id}-column-${index}`} scope="col" style={cell}>
-                <div style={content}>
-                  <div style={{ padding: 4 }}>{column.header}</div>
-                </div>
+              <th
+                key={column.key}
+                id={`${id}-column-${index}`}
+                scope="col"
+                aria-sort={column.sort}
+                style={cell}
+              >
+                {column.renderHeader ? (
+                  <div style={control}>{column.renderHeader(column.header)}</div>
+                ) : (
+                  <div style={content}>
+                    <div style={{ padding: 4 }}>{column.header}</div>
+                  </div>
+                )}
               </th>
             ))}
           </tr>
@@ -42,6 +54,13 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
             <tr key={keys[index]}>
               {columns.map((column, columnIndex) => {
                 const text = column.getText(row)
+                if (column.renderControl) {
+                  return (
+                    <td key={column.key} headers={`${id}-column-${columnIndex}`} style={cell}>
+                      <div style={control}>{column.renderControl(text, row)}</div>
+                    </td>
+                  )
+                }
                 return (
                   <td
                     key={column.key}
