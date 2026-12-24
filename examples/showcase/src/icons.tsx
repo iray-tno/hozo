@@ -33,11 +33,11 @@ const WIFI: IconNode = [
 ]
 
 const BUTTON =
-  'cursor-pointer inline-flex items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600'
+  'cursor-pointer inline-flex flex-row items-center gap-2 self-start rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600'
 
 export function IconsDemo() {
   return (
-    <View className="max-w-xl space-y-6 rounded-2xl bg-white p-8">
+    <View className="w-full max-w-xl space-y-6 rounded-2xl bg-white p-8">
       <View className="space-y-2">
         <Heading level={1} className="text-2xl font-bold text-slate-900">
           Icons
@@ -50,7 +50,7 @@ export function IconsDemo() {
         <Text className="text-xs font-semibold uppercase tracking-wide text-slate-600">
           Beside a word
         </Text>
-        <Button className={BUTTON}>
+        <Button className={`${BUTTON} text-slate-800`}>
           <Icon icon={SEARCH} size={16} />
           Search
         </Button>
