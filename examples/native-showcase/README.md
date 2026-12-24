@@ -314,6 +314,9 @@ For maintainers, fixed Android key setup and failure recovery are in
   checks preference changes, disabled selection, tab content, dialog Back
   cancellation and confirmation. This is not a TalkBack focus-restoration
   claim; the known modal-window timing boundary remains separate (#484).
+- **Data / Charts**, **Media / Icons** and **Primitives / Presence**: the same
+  demos as in Web Storybook. The `ui-docs` walk opens each one and captures it
+  as `package-<file>-<story>.png`.
 - **Three / Kumimono**: the same procedural scene used by the landing page,
   rendered with `@hozo/three/r3f-native` and Expo GL. Assembly/disassembly uses
   demand rendering, honors reduced motion and pauses in the background.

@@ -5,6 +5,7 @@ import { useState } from 'react'
 export { AudioDemo } from './audio.tsx'
 export { AudioPlaybackProbe } from './audio-probe.tsx'
 export { AudioSettingsProbe } from './audio-settings-probe.tsx'
+export { IconsDemo } from './icons.tsx'
 export {
   DialogDemo,
   PathEditorDemo,
@@ -18,6 +19,7 @@ export {
   SortableTargetDemo,
   TabsDemo,
 } from './patterns.tsx'
+export { PresenceDemo } from './presence.tsx'
 export { SvgFiltersDemo } from './svg-filters.tsx'
 export { uiStateScenes } from './ui-states.tsx'
 export { VideoDemo } from './video.tsx'
