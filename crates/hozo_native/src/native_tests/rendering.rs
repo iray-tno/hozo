@@ -1498,3 +1498,65 @@ fn whitespace_pre_wrap_is_what_native_text_already_does() {
         refusal.message
     );
 }
+
+/// `flex` on a `<button>` or an `<a>` is a row in a browser: they have no
+/// column base, as a Hozo box has. A Pressable draws both here.
+#[test]
+fn flex_on_a_button_or_a_link_is_a_row_unless_it_says_otherwise() {
+    let styles = |element: &str| {
+        let source = format!(
+            "import {{ Button, Link, Pressable, View }} from '@hozo/core'; const el = {element}"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let out = lower(&parsed.roots[0].node, &source, &Theme::default());
+        format!("{} {}", out.styles, out.jsx)
+    };
+    for element in [
+        r#"<Button className="inline-flex gap-2"><View/></Button>"#,
+        r#"<Button className="flex"><View/></Button>"#,
+        r#"<Link href="/a" className="inline-flex"><View/></Link>"#,
+    ] {
+        let out = styles(element);
+        assert!(out.contains("flexDirection: 'row'"), "{element}: {out}");
+    }
+    // Said by the author, or not a flex container in a browser at all.
+    for element in [
+        r#"<Button className="inline-flex flex-col"><View/></Button>"#,
+        r#"<Button className="flex-col md:flex"><View/></Button>"#,
+        r#"<Button className="gap-2"><View/></Button>"#,
+        // Boxes, which are columns on the Web too.
+        r#"<Pressable className="flex"><View/></Pressable>"#,
+        r#"<View className="flex"><View/></View>"#,
+    ] {
+        let out = styles(element);
+        assert!(!out.contains("flexDirection: 'row'"), "{element}: {out}");
+    }
+    // Under the condition its `flex` has, in the same style object.
+    let out = styles(r#"<Button className="md:flex"><View/></Button>"#);
+    assert!(out.contains("hozo0_md: {"), "{out}");
+    assert!(!out.contains("cascade"), "{out}");
+    // A direction in a state still wins over the row.
+    let out = styles(r#"<Button className="flex hover:flex-col"><View/></Button>"#);
+    let row = out.find("flexDirection: 'row'").expect("a resting row");
+    assert!(
+        row < out
+            .find("flexDirection: 'column'")
+            .expect("the state's column")
+    );
+}
+
+/// Classes read on the device are told which element they are on.
+#[test]
+fn runtime_classes_on_a_button_are_told_that_flex_is_a_row() {
+    let jsx = |element: &str| {
+        let source =
+            format!("import {{ Button, Pressable }} from '@hozo/core'; const el = {element}");
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default()).jsx
+    };
+    assert!(jsx("<Button className={x}>a</Button>").contains("hozoFlexRow: true"));
+    assert!(!jsx("<Pressable className={x}/>").contains("hozoFlexRow"));
+    // The source already said column, which the runtime `flex` must not undo.
+    let said = jsx("<Button className={`flex-col ${x}`}>a</Button>");
+    assert!(!said.contains("hozoFlexRow"), "{said}");
+}

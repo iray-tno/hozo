@@ -229,7 +229,10 @@ test('ordinary Metro keeps shared state ranks across a candidate universe change
       filename: file,
       options: { projectRoot: root, platform: 'android' },
     })
-    assert.match(output, /hozoClasses\(classes, \{ pressed, hovered, focused, focusVisible \}\)/)
+    assert.match(
+      output,
+      /hozoClasses\(classes, \{ pressed, hovered, focused, focusVisible, hozoFlexRow: true \}\)/,
+    )
   }
 })
 

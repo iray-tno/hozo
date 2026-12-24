@@ -61,7 +61,7 @@ const panel =
   'flex flex-col gap-4 rounded-hozo-panel border border-hozo-border bg-hozo-surface p-2 shadow-hozo-surface text-hozo-text'
 
 const done =
-  'inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-hozo-control transition-colors cursor-pointer bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  'inline-flex w-full flex-row items-center justify-center gap-2 px-4 py-3 text-sm font-semibold rounded-hozo-control transition-colors cursor-pointer bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 
 export function HozoDateTimePicker({
   className,

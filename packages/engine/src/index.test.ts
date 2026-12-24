@@ -235,3 +235,18 @@ test('partial owner state names missing facts once without treating known false 
     warn.mock.restore()
   }
 })
+
+test('flex with no direction is a row where the compiler says the element is a button or a link', () => {
+  const cx = createClassResolver({
+    'inline-flex': { display: 'flex' },
+    'flex-col': { flexDirection: 'column' },
+    'p-2': { padding: 8 },
+  })
+  const direction = (value: string, hozoFlexRow?: boolean) =>
+    Object.assign({}, ...cx(value, { pressed: false, ...(hozoFlexRow && { hozoFlexRow }) }))
+      .flexDirection
+  assert.equal(direction('inline-flex p-2', true), 'row')
+  assert.equal(direction('inline-flex flex-col', true), 'column')
+  assert.equal(direction('p-2', true), undefined)
+  assert.equal(direction('inline-flex p-2'), undefined)
+})
