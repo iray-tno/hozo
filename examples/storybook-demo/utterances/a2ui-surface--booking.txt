@@ -1,0 +1,11 @@
+paragraph
+Book a table
+end of paragraph
+Name
+textbox, Name, Aki, not disabled
+Table
+radiogroup, Table, orientated vertically
+radio, For two, checked, position 1, set size 2
+radio, For four, not checked, position 2, set size 2
+end of radiogroup, Table, orientated vertically
+button, Book, not disabled

@@ -12,6 +12,7 @@
     "check:a11y": "node scripts/check-a11y.mjs"
   },
   "dependencies": {
+    "@hozo/a2ui": "workspace:*",
     "@hozo/behaviors": "workspace:*",
     "@hozo/charts": "workspace:*",
     "@hozo/core": "workspace:*",
