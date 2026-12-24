@@ -1456,6 +1456,13 @@
           "kind": "prop"
         },
         {
+          "name": "multiple",
+          "optional": true,
+          "type": "boolean",
+          "description": "Several can be chosen.",
+          "kind": "prop"
+        },
+        {
           "name": "accessibilityLabel",
           "optional": true,
           "type": "string",
@@ -1464,13 +1471,13 @@
         {
           "name": "value",
           "optional": true,
-          "type": "T",
+          "type": "T | readonly T[]",
           "kind": "prop"
         },
         {
           "name": "onValueChange",
           "optional": true,
-          "type": "(value: T) => void",
+          "type": "(value: T) => void | (value: T[]) => void",
           "kind": "event"
         },
         {
@@ -1526,6 +1533,12 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "readonly T[]",
           "kind": "prop"
         }
       ],

@@ -34,5 +34,10 @@ as you type. Type "j", then use the arrow keys and Enter, or click an option:
 - **`autocomplete`** is `list` by default, which filters the list. `both` also
   completes the rest of the first match inline, and `none` shows every option.
 - **`emptyMessage`** is shown when nothing matches.
+- **`multiple`** lets several be chosen. Then `value` and `onValueChange` hold an
+  array. The list stays open after a choice, choosing an option again takes it
+  away, and what is chosen is listed before the field, each with a remove
+  button. Backspace in an empty field removes the last one. An option that is
+  `disabled` cannot be removed.
 - **`accessibilityLabel`** names the field. **`placeholder`** is a hint inside
   it, not a label.

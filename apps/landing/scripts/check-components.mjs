@@ -657,6 +657,14 @@ const pages = {
       true,
       'combobox: focus left the field',
     )
+    const reviewers = page.getByRole('combobox', { name: 'Reviewers' })
+    await reviewers.fill('ada')
+    await reviewers.press('ArrowDown')
+    await reviewers.press('Enter')
+    await page.getByRole('button', { name: 'Remove Ada Lovelace' }).waitFor()
+    await reviewers.press('Backspace')
+    await page.getByRole('button', { name: 'Remove Ada Lovelace' }).waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: 'Remove Grace Hopper' }).waitFor()
   },
   async tree(page) {
     const crates = page.getByRole('treeitem', { name: 'crates' })

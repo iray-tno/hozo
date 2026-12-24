@@ -79,10 +79,14 @@ export { colorName, type Hsla, hexToHsla, hslaToHex } from './color-rules.ts'
 export {
   HozoCombobox as Combobox,
   HozoCombobox,
+  type HozoComboboxMultipleProps as ComboboxMultipleProps,
+  type HozoComboboxMultipleProps,
   type HozoComboboxOption as ComboboxOption,
   type HozoComboboxOption,
   type HozoComboboxProps as ComboboxProps,
   type HozoComboboxProps,
+  type HozoComboboxSingleProps as ComboboxSingleProps,
+  type HozoComboboxSingleProps,
 } from './combobox.native.tsx'
 export type { Autocomplete } from './combobox-rules.ts'
 export {

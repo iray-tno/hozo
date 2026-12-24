@@ -434,15 +434,17 @@ A text field that filters a list of options as you type.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `options` | `readonly ComboboxOption<T>[]` | — |  |
+| `multiple?` | `boolean` | — | Several can be chosen. |
 | `accessibilityLabel?` | `string` | — |  |
-| `value?` | `T` | — |  |
-| `onValueChange?` | `(value: T) => void` | — |  |
+| `value?` | `T \| readonly T[]` | — |  |
+| `onValueChange?` | `(value: T) => void \| (value: T[]) => void` | — |  |
 | `autocomplete?` | `"both" \| "list" \| "none"` | — |  |
 | `match?` | `"contains" \| "starts"` | — |  |
 | `placeholder?` | `string` | — |  |
 | `defaultOpen?` | `boolean` | — | The list open on mount, nothing active, as `Menu`'s and `Popover`'s can be. |
 | `aria-invalid?` | `"false" \| "grammar" \| "spelling" \| "true" \| boolean` | — | Application validation state belongs to the editable field. |
 | `emptyMessage?` | `ReactNode` | — |  |
+| `defaultValue?` | `readonly T[]` | — |  |
 
 Styling slots: `className`
 
