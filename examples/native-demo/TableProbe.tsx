@@ -13,7 +13,6 @@ const DATA = Array.from({ length: 300 }, (_, index) => ({
   id: `Order ${index}`,
   total: (index * 37) % 300,
 }))
-const WATCHED = ['Order 0', 'Order 252', 'Order 299']
 const say = (text: string) => console.info(`[tb] ${text}`)
 
 function Box({
@@ -26,16 +25,18 @@ function Box({
   onCheckedChange: () => void
 }) {
   useEffect(() => {
-    if (!WATCHED.includes(name)) return
+    if (Number(name.slice(6)) > 12) return
     say(`mounted ${name}`)
     return () => say(`unmounted ${name}`)
   }, [name])
   return (
+    <View onFocusCapture={() => say(`focus ${name}`)} onBlurCapture={() => say(`blur ${name}`)}>
     <Checkbox
       {...box}
       accessibilityLabel={name}
       className="h-10 w-10 border-2 border-slate-400 bg-white aria-checked:bg-blue-600 focus:border-red-600"
     />
+    </View>
   )
 }
 

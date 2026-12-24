@@ -268,30 +268,35 @@ note() { adb shell log -t ReactNativeJS "'[tb] >> $1'"; }
 step() { note "$1"; adb shell input keyevent "$2"; sleep "${3:-3}"; }
 tabs() { for _ in $(seq 1 "$1"); do adb shell input keyevent KEYCODE_TAB; sleep 1; done; }
 wheel() { for _ in $(seq 1 "$1"); do adb shell input mouse scroll 400 900 --axis "VSCROLL,$2" || true; done; sleep 3; }
-# Keyboard alone first: TalkBack has a focus of its own.
-step 'tab: select all' KEYCODE_TAB
-step 'tab: total' KEYCODE_TAB
-step 'enter sorts' KEYCODE_ENTER
-step 'enter turns' KEYCODE_ENTER
-step 'enter turns back' KEYCODE_ENTER
-step 'tab: first row' KEYCODE_TAB
-step 'enter chooses' KEYCODE_ENTER
-note '24 tabs'
-tabs 24
-step 'enter chooses the 25th' KEYCODE_ENTER
-adb exec-out screencap -p > ./talkback-start.png
-adb shell input 2>&1 | grep -i -A3 'scroll' || true
+mode() { note "touch mode $(adb shell dumpsys input | tr -d '\r' | grep -i 'touchmode' | head -2 | xargs)"; }
+# The first key attaches a keyboard and Android starts the activity again.
+adb shell input keyevent KEYCODE_TAB
+sleep 8
+step 'tab a' KEYCODE_TAB
+step 'tab b' KEYCODE_TAB
+step 'tab c' KEYCODE_TAB
+step 'enter' KEYCODE_ENTER
+step 'enter' KEYCODE_ENTER
+note '22 tabs'
+tabs 22
+step 'enter' KEYCODE_ENTER
+mode
+note 'wheel a little'
+wheel 2 -2
+mode
+step 'enter, a little away' KEYCODE_ENTER
 note 'wheel far down'
 wheel 60 -10
-adb exec-out screencap -p > ./talkback-al.png
-step 'enter, with its row far above' KEYCODE_ENTER
+mode
+adb exec-out screencap -p > ./talkback-start.png
+step 'enter, far away' KEYCODE_ENTER
 step 'tab from there' KEYCODE_TAB
-step 'enter chooses the 26th' KEYCODE_ENTER
+step 'tab from there' KEYCODE_TAB
+step 'tab from there' KEYCODE_TAB
+adb exec-out screencap -p > ./talkback-al.png
+step 'enter after three tabs' KEYCODE_ENTER
 adb logcat -d -v time -s ReactNativeJS:I | tr -d '\r' | sed 's/^/DIAG KEY /'
-adb shell am force-stop "$package"
-adb logcat -c
-adb shell am start -W -n "$activity" > /dev/null
-sleep 8
+exit 0
 
 # On after the app, so its first announcement is of this screen rather than
 # of the launcher.
