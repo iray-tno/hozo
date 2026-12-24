@@ -105,6 +105,11 @@ pub(super) const ENVIRONMENT_VARIANTS: &[(&str, Environment)] = &[
     ("bold-text:", Environment::BoldText),
     ("grayscale:", Environment::Grayscale),
     ("screen-reader:", Environment::ScreenReader),
+    // Not Tailwind's either: NativeWind's names for where the code runs.
+    ("ios:", Environment::Ios),
+    ("android:", Environment::Android),
+    ("native:", Environment::Native),
+    ("web:", Environment::Web),
 ];
 
 /// Strips one recognized `variant:` prefix, or returns `Always` and the
@@ -149,7 +154,8 @@ pub(super) fn parse_one_variant(token: &str) -> (Condition, &str) {
         // one condition: `has-starting:` would have to mean "has a
         // descendant that is having its first frame", and Tailwind emits
         // nothing for it.
-        if condition.is_elemental() || condition.is_queryable() {
+        // A platform has no descendants to have it.
+        if (condition.is_elemental() || condition.is_queryable()) && !condition.is_platform() {
             return (Condition::Has(Box::new(condition)), tail);
         }
     }

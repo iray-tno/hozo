@@ -100,7 +100,7 @@ pub(super) fn render_scanned_candidates(
     let mut uses_leading = false;
     let mut uses_content = false;
     let mut register_names = std::collections::BTreeSet::new();
-    for mut utility in utilities {
+    for mut utility in utilities.filter_map(|utility| utility.on(hozo_ir::CompileTarget::Web)) {
         for (_, props) in &mut utility.groups {
             *props = theme.resolve_shadow_tokens(std::mem::take(props));
         }

@@ -262,6 +262,18 @@ pub enum Environment {
     /// *lacks*, because those are different facts and only one of them
     /// might change.
     ScreenReader,
+    /// `ios:`. The four below are not queries about the user or the screen
+    /// but about where the code is running, and NativeWind spells them the
+    /// same way. A stylesheet has no word for it; a compiler that writes one
+    /// output per platform already knows most of the answer, so
+    /// `Condition::on` settles them before a backend sees them.
+    Ios,
+    /// `android:`.
+    Android,
+    /// `native:`: React Native, whichever system it runs on.
+    Native,
+    /// `web:`.
+    Web,
 }
 
 impl Environment {
@@ -293,9 +305,23 @@ impl Environment {
             // is the safe end of that: a rule with no condition applies to
             // everyone, which is worse than one that does not apply.
             Environment::BoldText | Environment::Grayscale | Environment::ScreenReader => "",
+            // Always true, and still a condition: a class with a variant
+            // comes after the same class without one, so `web:p-2 p-4` has
+            // to keep the at-rule that says which of the two it is.
+            Environment::Web => "@media all",
+            Environment::Ios | Environment::Android | Environment::Native => "@media not all",
             // Selectors, handled by the caller.
             Environment::Ltr | Environment::Rtl => "",
         }
+    }
+
+    /// Whether this asks where the code is running, not about the user or
+    /// the screen.
+    pub fn is_platform(self) -> bool {
+        matches!(
+            self,
+            Environment::Ios | Environment::Android | Environment::Native | Environment::Web
+        )
     }
 
     /// Whether the Web can express this at all.

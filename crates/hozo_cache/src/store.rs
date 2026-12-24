@@ -26,7 +26,9 @@ use serde::{Deserialize, Serialize};
 /// cannot validate facts collected under a different trusted-source list.
 /// 6: important syntax is retained as a recognized-but-unlowered candidate,
 /// rather than missed or confused with a normal color value.
-pub const SNAPSHOT_VERSION: u32 = 6;
+/// 7: `ios:`, `android:`, `native:` and `web:` are variants, so a class
+/// written with one is a candidate now and was not before.
+pub const SNAPSHOT_VERSION: u32 = 7;
 
 /// What one source file contributed.
 ///

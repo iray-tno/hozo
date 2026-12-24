@@ -122,7 +122,7 @@ test('pre-important scan snapshots and exported receipts are rejected even with 
   cache.scanFile('entry', `export const classes='p-2!'`, 10)
   cache.persist()
   const record = JSON.parse(cache.exportFile('entry')!)
-  assert.equal(record.scanVersion, 6)
+  assert.equal(record.scanVersion, 7)
   record.scanVersion = 5
   const target = openCandidateCache()
   assert.throws(

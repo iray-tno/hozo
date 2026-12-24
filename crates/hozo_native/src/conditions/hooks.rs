@@ -85,6 +85,7 @@ impl RuntimeHook {
             RuntimeHook::SafeArea => "useHozoSafeArea",
             RuntimeHook::Animation(_) => "useHozoAnimation",
             RuntimeHook::Keyframes { .. } => "useHozoKeyframes",
+            RuntimeHook::Environment(query) if query.is_platform() => "hozoPlatform",
             RuntimeHook::Environment(_) => "useHozoEnvironment",
             RuntimeHook::WidthAtLeast(_) => "useHozoWidthAtLeast",
         }
@@ -111,6 +112,13 @@ impl RuntimeHook {
                 "const {} = useHozoAnimation('{}')",
                 self.binding(),
                 animation_name(*name)
+            ),
+            // Not a hook: the platform cannot change while the app runs, so
+            // there is nothing to subscribe to.
+            RuntimeHook::Environment(query) if query.is_platform() => format!(
+                "const {} = hozoPlatform('{}')",
+                self.binding(),
+                environment_name(*query)
             ),
             // The query goes through as Tailwind's name, the way the
             // breakpoint one does -- so the generated call reads as the

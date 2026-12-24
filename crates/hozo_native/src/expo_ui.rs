@@ -418,6 +418,8 @@ pub(super) fn resolve_expo_condition(
     };
     match condition {
         Condition::Always => ConditionOutcome::Always,
+        // The caller has taken out what is not for React Native.
+        Condition::Environment(hozo_ir::Environment::Native) => ConditionOutcome::Always,
         Condition::Dark => {
             state.require_color_scheme();
             ConditionOutcome::Guarded("__hozoColorScheme === 'dark'".to_string())

@@ -42,6 +42,15 @@ pub struct ScannedUtility {
     pub groups: Vec<(Condition, Vec<StyleProperty>)>,
 }
 
+impl ScannedUtility {
+    /// The class as one platform sees it, or `None` when it is only for the
+    /// other one (`ios:p-4` on the Web).
+    pub fn on(mut self, target: hozo_ir::CompileTarget) -> Option<Self> {
+        hozo_ir::retain_target_groups(&mut self.groups, target);
+        (!self.groups.is_empty()).then_some(self)
+    }
+}
+
 /// Bytes that can appear inside a Tailwind class, *outside* an arbitrary
 /// value. Anything else ends a candidate.
 ///
