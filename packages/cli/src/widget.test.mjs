@@ -74,6 +74,7 @@ test('hozo widget emits SwiftUI and Jetpack Glance to stdout, writes files, and 
   assert.equal(report.schemaVersion, 1)
   assert.equal(report.components, 1)
   assert.equal(report.scaffold, true)
+  assert.equal(report.scaffoldKind, 'widget')
   assert.equal(report.diagnostics.length, 0)
   assert.equal(report.files.length, 2)
   const swiftFile = report.files.find((f) => f.target === 'swiftui')
@@ -217,12 +218,148 @@ export function BadWidget({ label }: { label: string }) {
     [['widget', path.join(root, 'src/BadWidget.tsx'), '--target', 'web'], 'invalid-option'],
     [['widget', path.join(root, 'src/BadWidget.tsx'), '--check'], 'invalid-option'],
     [['widget', path.join(root, 'src/BadWidget.tsx'), '--package', 'bad-pkg'], 'invalid-option'],
+    [
+      ['widget', path.join(root, 'src/BadWidget.tsx'), '--scaffold-kind', 'unknown'],
+      'invalid-option',
+    ],
+    [
+      ['widget', path.join(root, 'src/BadWidget.tsx'), '--families', 'small,medium'],
+      'invalid-option',
+    ],
+    [
+      ['widget', path.join(root, 'src/BadWidget.tsx'), '--scaffold', '--families', 'tiny'],
+      'invalid-option',
+    ],
     [['widget', path.join(root, 'src/BadWidget.tsx'), '--unknown'], 'unknown-option'],
   ]) {
     const streams = io()
     assert.equal(await run([...argv, '--format', 'json'], streams), 2, argv.join(' '))
     assert.equal(JSON.parse(streams.stdout.output).error.code, code, argv.join(' '))
   }
+})
+
+test('hozo widget supports --families, --scaffold-kind app-intent, and --scaffold-kind live-activity', async (t) => {
+  const root = fixture(t, {
+    'package.json': JSON.stringify({ name: 'widget-families-app' }),
+    'src/StatusWidget.tsx': SAMPLE_WIDGET,
+  })
+
+  // Multi-family StaticConfiguration + Glance SizeMode.Responsive
+  const multi = io()
+  assert.equal(
+    (
+      await runWidget(
+        [
+          'src/StatusWidget.tsx',
+          '--scaffold',
+          '--families',
+          'small,medium,large',
+          '--format',
+          'json',
+        ],
+        multi,
+        root,
+      )
+    ).exit,
+    0,
+    multi.stderr.output,
+  )
+  const multiReport = JSON.parse(multi.stdout.output)
+  assert.deepEqual(multiReport.families, ['small', 'medium', 'large'])
+  const multiSwift = multiReport.files.find((f) => f.target === 'swiftui')
+  const multiGlance = multiReport.files.find((f) => f.target === 'glance')
+  assert.match(
+    multiSwift.code,
+    /\.supportedFamilies\(\[\.systemSmall, \.systemMedium, \.systemLarge\]\)/,
+  )
+  assert.match(multiGlance.code, /override val sizeMode: SizeMode = SizeMode\.Responsive\(/)
+  assert.match(multiGlance.code, /DpSize\(110\.dp, 110\.dp\)/)
+
+  // SwiftUI AppIntentConfiguration with accessory family guard
+  const intent = io()
+  assert.equal(
+    (
+      await runWidget(
+        [
+          'src/StatusWidget.tsx',
+          '--target',
+          'swiftui',
+          '--scaffold-kind',
+          'app-intent',
+          '--families',
+          'small,accessoryRectangular',
+          '--format',
+          'json',
+        ],
+        intent,
+        root,
+      )
+    ).exit,
+    0,
+    intent.stderr.output,
+  )
+  const intentReport = JSON.parse(intent.stdout.output)
+  assert.equal(intentReport.scaffold, true)
+  assert.equal(intentReport.scaffoldKind, 'app-intent')
+  assert.match(intentReport.files[0].code, /AppIntentConfiguration\(/)
+  assert.match(intentReport.files[0].code, /StatusConfigurationIntent: WidgetConfigurationIntent/)
+  assert.match(intentReport.files[0].code, /#if os\(iOS\) \|\| os\(watchOS\)/)
+
+  // SwiftUI Live Activity (ActivityKit + DynamicIsland)
+  const live = io()
+  assert.equal(
+    (
+      await runWidget(
+        [
+          'src/StatusWidget.tsx',
+          '--target',
+          'swiftui',
+          '--scaffold-kind',
+          'live-activity',
+          '--format',
+          'json',
+        ],
+        live,
+        root,
+      )
+    ).exit,
+    0,
+    live.stderr.output,
+  )
+  const liveReport = JSON.parse(live.stdout.output)
+  assert.equal(liveReport.scaffoldKind, 'live-activity')
+  assert.match(
+    liveReport.files[0].code,
+    /ActivityConfiguration\(for: StatusActivityAttributes\.self\)/,
+  )
+  assert.match(liveReport.files[0].code, /DynamicIslandExpandedRegion\(\.bottom\)/)
+
+  // Glance refuses iOS-only live-activity scaffold explicitly with exit 1
+  const badGlance = io()
+  assert.equal(
+    (
+      await runWidget(
+        [
+          'src/StatusWidget.tsx',
+          '--target',
+          'glance',
+          '--scaffold-kind',
+          'live-activity',
+          '--format',
+          'json',
+        ],
+        badGlance,
+        root,
+      )
+    ).exit,
+    1,
+  )
+  const badGlanceReport = JSON.parse(badGlance.stdout.output)
+  assert.ok(
+    badGlanceReport.diagnostics.some(
+      (d) => d.severity === 'error' && d.message.includes('live-activity'),
+    ),
+  )
 })
 
 test('hozo widget --help loads no compiler addon', () => {

@@ -25,6 +25,7 @@ const ALLOWED_GLANCE_IMPORTS = new Set([
   'android.net.Uri',
   'androidx.compose.runtime.Composable',
   'androidx.compose.ui.graphics.Color',
+  'androidx.compose.ui.unit.DpSize',
   'androidx.compose.ui.unit.dp',
   'androidx.compose.ui.unit.sp',
   'androidx.glance.GlanceId',
@@ -36,6 +37,7 @@ const ALLOWED_GLANCE_IMPORTS = new Set([
   'androidx.glance.appwidget.GlanceAppWidget',
   'androidx.glance.appwidget.GlanceAppWidgetReceiver',
   'androidx.glance.appwidget.LinearProgressIndicator',
+  'androidx.glance.appwidget.SizeMode',
   'androidx.glance.appwidget.action.actionStartActivity',
   'androidx.glance.appwidget.cornerRadius',
   'androidx.glance.appwidget.provideContent',
@@ -116,6 +118,19 @@ function hasSwiftc() {
     return true
   } catch {
     return false
+  }
+}
+
+function iosSimulatorSdkPath() {
+  if (process.platform !== 'darwin') return null
+  try {
+    const out = execFileSync('xcrun', ['--sdk', 'iphonesimulator', '--show-sdk-path'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+    return out.length > 0 ? out : null
+  } catch {
+    return null
   }
 }
 
@@ -344,13 +359,61 @@ test('hozo widget CLI emits themed --dark semantic tokens and verifies --check a
   }
 })
 
-test('generated SwiftUI widgets (view + WidgetKit scaffold) pass real Apple swiftc -typecheck on macOS', () => {
+test('multi-family, AppIntentConfiguration, and ActivityKit Live Activity scaffolds emit balanced Swift/Kotlin', () => {
+  const [live] = compileWidget(richSource, {
+    target: 'swiftui',
+    scaffoldKind: 'live-activity',
+  })
+  assert.ok(live)
+  assert.deepEqual(live.diagnostics, [])
+  assertBalancedDelimiters(live.code, 'SwiftUI BatteryLiveActivity')
+  assert.match(live.code, /#if canImport\(ActivityKit\) && canImport\(WidgetKit\) && os\(iOS\)/)
+  assert.match(
+    live.code,
+    /public struct BatteryLiveActivityAttributes: ActivityAttributes, Sendable/,
+  )
+  assert.match(live.code, /ActivityConfiguration\(for: BatteryLiveActivityAttributes\.self\)/)
+  assert.match(live.code, /DynamicIslandExpandedRegion\(\.bottom\)/)
+
+  const [intent] = compileWidget(statusSource, {
+    target: 'swiftui',
+    scaffoldKind: 'app-intent',
+    families: ['small', 'medium', 'accessoryRectangular'],
+  })
+  assert.ok(intent)
+  assert.deepEqual(intent.diagnostics, [])
+  assertBalancedDelimiters(intent.code, 'SwiftUI FlightStatus AppIntentConfiguration')
+  assert.match(intent.code, /#if canImport\(WidgetKit\) && canImport\(AppIntents\)/)
+  assert.match(intent.code, /FlightStatusConfigurationIntent: WidgetConfigurationIntent/)
+  assert.match(intent.code, /AppIntentTimelineProvider/)
+  assert.match(intent.code, /AppIntentConfiguration\(/)
+  assert.match(intent.code, /\.containerBackground\(Color\.clear, for: \.widget\)/)
+  assert.match(intent.code, /\.accessoryRectangular/)
+
+  const [glanceMulti] = compileWidget(statusSource, {
+    target: 'glance',
+    packageName: 'dev.hozo.widgets',
+    scaffold: true,
+    families: ['small', 'medium', 'large'],
+  })
+  assert.ok(glanceMulti)
+  assert.deepEqual(glanceMulti.diagnostics, [])
+  assertBalancedDelimiters(glanceMulti.code, 'Glance FlightStatus SizeMode.Responsive')
+  assert.match(glanceMulti.code, /override val sizeMode: SizeMode = SizeMode\.Responsive\(/)
+  assert.match(glanceMulti.code, /DpSize\(110\.dp, 110\.dp\)/)
+  assert.match(glanceMulti.code, /DpSize\(250\.dp, 110\.dp\)/)
+  assert.match(glanceMulti.code, /DpSize\(250\.dp, 250\.dp\)/)
+  for (const imp of glanceMulti.imports) {
+    assert.ok(ALLOWED_GLANCE_IMPORTS.has(imp), `Unexpected Glance 1.1 import: ${imp}`)
+  }
+})
+
+test('generated SwiftUI widgets (view + WidgetKit, AppIntents, and Live Activities) pass real Apple swiftc -typecheck on macOS and iOS Simulator SDK', () => {
   if (!hasSwiftc()) {
     return
   }
   const dir = mkdtempSync(path.join(tmpdir(), 'hozo-widget-swiftc-'))
   try {
-    const viewDir = path.join(dir, 'views')
     const scaffoldDir = path.join(dir, 'scaffolds')
     const [statusSwift] = compileWidget(statusSource, { target: 'swiftui' })
     const [richSwift] = compileWidget(richSource, { target: 'swiftui' })
@@ -368,19 +431,35 @@ test('generated SwiftUI widgets (view + WidgetKit scaffold) pass real Apple swif
       { cwd: exampleRoot, encoding: 'utf8' },
     )
     assert.equal(emit.status, 0, `${emit.stdout}\n${emit.stderr}`)
-    execFileSync(
-      'xcrun',
-      [
-        'swiftc',
-        '-typecheck',
-        '-parse-as-library',
-        path.join(scaffoldDir, 'FlightStatusWidget.swift'),
-        path.join(scaffoldDir, 'BatteryLiveWidget.swift'),
-        path.join(scaffoldDir, 'ThemedStatusWidget.swift'),
-      ],
-      { encoding: 'utf8' },
-    )
-    assert.ok(viewDir.length > 0)
+    const scaffoldFiles = [
+      path.join(scaffoldDir, 'FlightStatusWidget.swift'),
+      path.join(scaffoldDir, 'BatteryLiveWidget.swift'),
+      path.join(scaffoldDir, 'ThemedStatusWidget.swift'),
+    ]
+    execFileSync('xcrun', ['swiftc', '-typecheck', '-parse-as-library', ...scaffoldFiles], {
+      encoding: 'utf8',
+    })
+
+    const iosSdk = iosSimulatorSdkPath()
+    if (iosSdk) {
+      const arch = process.arch === 'arm64' ? 'arm64' : 'x86_64'
+      execFileSync(
+        'xcrun',
+        [
+          '--sdk',
+          'iphonesimulator',
+          'swiftc',
+          '-typecheck',
+          '-parse-as-library',
+          '-sdk',
+          iosSdk,
+          '-target',
+          `${arch}-apple-ios17.0-simulator`,
+          ...scaffoldFiles,
+        ],
+        { encoding: 'utf8' },
+      )
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

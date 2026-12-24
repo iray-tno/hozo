@@ -93,11 +93,16 @@ jobs:
       - run: pnpm --filter @hozo/compiler build:native
       - run: pnpm exec turbo run build --filter='@hozo/example-widget-codegen-spike^...' --filter=@hozo/tailwind --concurrency=2
 
-      - name: Emit SwiftUI WidgetKit fixtures via `hozo widget` CLI and type-check with swiftc
+      - name: Emit SwiftUI WidgetKit, AppIntents & Live Activity fixtures via `hozo widget` CLI and type-check on macOS + iOS Simulator SDKs
         run: |
           mkdir -p artifacts/widget-swiftui
           node examples/widget-codegen-spike/scripts/emit-check-fixtures.mjs --swift-out artifacts/widget-swiftui
           xcrun swiftc -typecheck -parse-as-library artifacts/widget-swiftui/*.swift
+          IOS_SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
+          xcrun --sdk iphonesimulator swiftc -typecheck -parse-as-library \
+            -sdk "$IOS_SDK" \
+            -target "$(uname -m)-apple-ios17.0-simulator" \
+            artifacts/widget-swiftui/*.swift
 
       - name: Run widget codegen test suite (including view + scaffold swiftc checks)
         run: pnpm --filter @hozo/example-widget-codegen-spike test
