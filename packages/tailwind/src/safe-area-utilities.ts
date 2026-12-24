@@ -16,6 +16,8 @@ const FAMILIES: readonly (readonly [string, readonly string[], string?])[] = [
   ['pr', ['padding-right']],
   ['pb', ['padding-bottom']],
   ['pl', ['padding-left']],
+  ['ps', ['padding-inline-start']],
+  ['pe', ['padding-inline-end']],
   ['m', ['margin']],
   ['mx', ['margin-inline']],
   ['my', ['margin-block']],
@@ -23,6 +25,8 @@ const FAMILIES: readonly (readonly [string, readonly string[], string?])[] = [
   ['mr', ['margin-right']],
   ['mb', ['margin-bottom']],
   ['ml', ['margin-left']],
+  ['ms', ['margin-inline-start']],
+  ['me', ['margin-inline-end']],
   ['inset', ['inset']],
   ['inset-x', ['right', 'left'], 'inset-inline'],
   ['inset-y', ['top', 'bottom'], 'inset-block'],
@@ -30,6 +34,11 @@ const FAMILIES: readonly (readonly [string, readonly string[], string?])[] = [
   ['right', ['right']],
   ['bottom', ['bottom']],
   ['left', ['left']],
+  ['start', ['inset-inline-start']],
+  ['end', ['inset-inline-end']],
+  ['h-screen', ['height']],
+  ['min-h-screen', ['min-height']],
+  ['max-h-screen', ['max-height']],
 ]
 
 export function addSafeAreaUtilities(design: DesignSystem): DesignSystem {

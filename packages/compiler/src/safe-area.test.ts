@@ -16,10 +16,12 @@ function onDevice(classes: string, rtl = false): Record<string, unknown> {
   const styles = new Function(
     'useHozoSafeArea',
     'useHozoEnvironment',
+    'useHozoViewport',
     `const hozoStyles = ${out.styles}\n${out.prelude.join('\n')}\nreturn [${expression}].flat(9)`,
   )(
     () => INSETS,
     (query: string) => (query === 'rtl') === rtl,
+    () => ({ width: 390, height: 844 }),
   ) as (false | object)[]
   return Object.assign({}, ...styles.filter(Boolean))
 }
@@ -88,9 +90,48 @@ test('an inset and a padding on the same side follow the cascade on both platfor
   }
 })
 
+test('the side a line starts on follows the direction of the text', () => {
+  const [out] = compile(source('ps-safe-or-4'))
+  const rules = [...(out?.css ?? '').matchAll(/(\.hozo-0[^{]*) \{([^}]*)\}/g)]
+  assert.equal(rules.length, 2)
+  assert.match(
+    rules[0]?.[2] ?? '',
+    /padding-inline-start: max\(env\(safe-area-inset-left\), 16px\)/,
+  )
+  assert.match(rules[1]?.[1] ?? '', /:dir\(rtl\)/)
+  assert.match(
+    rules[1]?.[2] ?? '',
+    /padding-inline-start: max\(env\(safe-area-inset-right\), 16px\)/,
+  )
+
+  assert.deepEqual(onDevice('ps-safe pe-safe'), { paddingStart: 5, paddingEnd: 10 })
+  assert.deepEqual(onDevice('ps-safe pe-safe', true), { paddingStart: 10, paddingEnd: 5 })
+  assert.deepEqual(onDevice('ms-safe-offset-2', true), { marginStart: 18 })
+})
+
+test('a later edge still replaces the inset when the text runs the other way', () => {
+  // On the right in both directions, and there the inset is only in one.
+  const [out] = compile(source('ps-safe pr-4 bg-red-500'))
+  const last = out?.css.slice(out.css.lastIndexOf('{')) ?? ''
+  assert.match(last, /padding-inline-start: env\(safe-area-inset-right\);\s*padding-right: 16px;/)
+  assert.doesNotMatch(last, /background/)
+  assert.equal(onDevice('ps-safe pr-4', true).paddingStart, 16)
+  assert.equal(onDevice('ps-safe pr-4').paddingStart, 5)
+})
+
+test('a screen height leaves out the top and the bottom', () => {
+  assert.equal(
+    css('min-h-screen-safe'),
+    'min-height: calc(100vh - (env(safe-area-inset-top) + env(safe-area-inset-bottom)));',
+  )
+  assert.deepEqual(onDevice('h-screen-safe'), { height: 844 - 47 - 34 })
+})
+
 test('a class found while the app runs says that it cannot read the inset', () => {
   const cache = openCandidateCache()
   cache.scanFile('a.tsx', "const classes = 'pt-safe'", 1)
   assert.match(cache.renderCss(), /\.pt-safe/)
+  cache.scanFile('b.tsx', "const classes = 'ps-safe'", 1)
+  assert.match(cache.renderCss(), /\.ps-safe[^{]*:dir\(rtl\)[^{]*\{[^}]*inset-right/)
   assert.match(cache.renderNativeModule(), /"pt-safe": "`pt-safe` reads the device's safe area/)
 })

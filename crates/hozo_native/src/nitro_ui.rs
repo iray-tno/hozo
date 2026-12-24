@@ -1717,13 +1717,16 @@ fn set_layout_len(
             ChannelProps::set(&mut out.layout, nitro_key, "'auto'".to_string());
         }
         Dimension::Css(css) => {
-            if let Some(inset) = hozo_ir::SafeAreaInset::parse(css) {
+            let from = hozo_ir::SafeAreaBindings {
+                insets: "__hozoSafeArea",
+                rtl: None,
+                viewport: None,
+            };
+            if let Some(value) =
+                hozo_ir::SafeAreaInset::parse(css).and_then(|inset| inset.js(&from, theme))
+            {
                 state.require_safe_area();
-                ChannelProps::set(
-                    &mut out.layout,
-                    nitro_key,
-                    inset.js("__hozoSafeArea", theme),
-                );
+                ChannelProps::set(&mut out.layout, nitro_key, value);
             } else {
                 state.push_unsupported(
                     span,

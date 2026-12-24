@@ -653,9 +653,12 @@ downstream knows the difference. Each is ranked with the family it belongs
 to, by a rule given to the design system Hozo asks for order; a project with
 the plugin keeps the plugin's.
 
-There is no `ps-safe`. It would mean the inset on whichever side the line
-starts, and `env()` has no word for that; NativeWind's takes the left one in
-both directions.
+`ps-safe` is the inset on whichever side the line starts. `env()` has no word
+for that, so the Web gets a second rule under `:dir(rtl)` and React Native
+reads the direction. NativeWind's takes the left inset in both directions,
+which pads the wrong side of a notch in a right-to-left layout; keeping the
+name and not the fault is the better reading of what someone who writes it
+wants.
 
 ## A JSX compiler can do what a stylesheet cannot
 

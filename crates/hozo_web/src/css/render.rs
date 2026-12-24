@@ -50,6 +50,24 @@ pub(super) fn render_rule_for(
     theme: &Theme,
     portable_disabled: bool,
 ) -> String {
+    // `ps-safe` is a different `env()` in each direction, so it takes a
+    // rule for each. `:dir()` sits in `:where()` and weighs nothing: the
+    // second wins by coming later, and anything after both still wins.
+    if let Some((left_to_right, right_to_left)) = hozo_ir::split_line_insets(props) {
+        let rtl = Condition::Environment(hozo_ir::Environment::Rtl);
+        let rtl = match condition {
+            Condition::Always => rtl,
+            other => Condition::all(vec![other.clone(), rtl]),
+        };
+        let rule = |condition: &Condition, props: &[StyleProperty]| {
+            render_rule_for(class_name, condition, props, theme, portable_disabled)
+        };
+        return format!(
+            "{}\n\n{}",
+            rule(condition, &left_to_right),
+            rule(&rtl, &right_to_left)
+        );
+    }
     // One condition can be several rules -- `marker:` is four and
     // `not-hover:` is two -- so this is a loop rather than a call. In
     // written order, which is the order Tailwind emits them and therefore

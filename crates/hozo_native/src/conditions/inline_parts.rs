@@ -69,6 +69,15 @@ pub(super) fn inline_parts(
     let safe_area = safe_area_object(&safe_area_props, theme);
     if safe_area.is_some() {
         runtime.hooks.push(RuntimeHook::SafeArea);
+        for (_, inset) in safe_area_props.iter().filter_map(|prop| prop.safe_area()) {
+            if inset.follows_direction() {
+                runtime
+                    .hooks
+                    .push(RuntimeHook::Environment(hozo_ir::Environment::Rtl));
+            } else if inset.side == "screen" {
+                runtime.hooks.push(RuntimeHook::Viewport);
+            }
+        }
     }
     let (animation_props, props): (Vec<_>, Vec<_>) = props
         .into_iter()
