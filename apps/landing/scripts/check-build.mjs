@@ -466,7 +466,7 @@ for (const [page, element] of [
   ['text-area', /<textarea [^>]*maxLength="160"/],
   ['native-select', /<select\b/],
   ['badge', /<span aria-hidden="true">99\+<\/span>/],
-  ['alert', /Your session expires in two minutes\./],
+  ['alert', /Payment failed<\/div>Your card was declined\./],
   ['avatar', /<span role="img" aria-label="Ada Lovelace, online"/],
   ['skeleton', /<div [^>]*aria-hidden="true"[^>]*data-hozo-skeleton=""/],
   ['tabs', /<div role="tablist" aria-label="Product"/],
