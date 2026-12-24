@@ -747,9 +747,13 @@ function SkiaScene({ scene, transform }: { scene: CanvasScene; transform?: Trans
     const timer = setTimeout(() => canvas.current?.redraw(), SETTLED_REDRAW_MS)
     return () => clearTimeout(timer)
   }, [scene, transform])
+  // One element per scene. Skia records and draws whenever its children are a
+  // new element, and a change here renders twice: once with the scene still to
+  // be collected, then with the new one, which landed in the first's drawing.
+  const drawing = useMemo(() => <Scene scene={scene} transform={transform} />, [scene, transform])
   return (
     <SkiaCanvas ref={canvas} style={StyleSheet.absoluteFill}>
-      <Scene scene={scene} transform={transform} />
+      {drawing}
     </SkiaCanvas>
   )
 }
