@@ -1,5 +1,6 @@
 // Use the Expo template on an Android emulator or an iOS simulator: open it,
-// send the empty form, then add a guest.
+// send the empty form, then add a guest. Then measure the safe-area classes and
+// the platform variants, reading left to right and right to left.
 //
 //   node scripts/drive-expo-template.mjs android <app.apk> <evidence directory>
 //   node scripts/drive-expo-template.mjs ios <App.app> <evidence directory>
@@ -9,6 +10,7 @@ import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { enterIosText } from '../examples/native-showcase/scripts/ios-form-input.mjs'
+import { readMeasurements, safeAreaProblems } from './expo-safe-area.mjs'
 
 // Short, because iOS is typed at one key at a time.
 const GUEST = 'g@b.co'
@@ -67,13 +69,19 @@ const ANDROID_ID = 'com.anonymous.hozoexpostarter'
 
 function android(apk) {
   const adb = (...args) => run('adb', args)
+  const launch = () =>
+    adb('shell', 'monkey', '-p', ANDROID_ID, '-c', 'android.intent.category.LAUNCHER', '1')
   return {
     start() {
       // The emulator's launcher can stop responding under load, and its dialog
       // then covers the app (see examples/native-demo/scripts/android-smoke.sh).
       adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
       adb('install', '-r', apk)
-      adb('shell', 'monkey', '-p', ANDROID_ID, '-c', 'android.intent.category.LAUNCHER', '1')
+      launch()
+    },
+    restart() {
+      adb('shell', 'am', 'force-stop', ANDROID_ID)
+      launch()
     },
     tree() {
       adb('shell', 'rm', '-f', '/sdcard/hozo.xml')
@@ -112,6 +120,10 @@ function ios(app) {
       if (device.state !== 'Booted') simctl('boot', udid)
       execFileSync('xcrun', ['simctl', 'bootstatus', udid, '-b'], { timeout: 600_000 })
       simctl('install', udid, app)
+      simctl('launch', udid, id)
+    },
+    restart() {
+      simctl('terminate', udid, id)
       simctl('launch', udid, id)
     },
     tree: () => idb('ui', 'describe-all', '--api', 'ax', '--nested').toString(),
@@ -196,6 +208,19 @@ async function main([platform, app, output]) {
     device.tap(await see(name, predicate))
   }
 
+  async function measure(name, rtl) {
+    let problems = ['the measurements were not shown']
+    try {
+      await see(name, (node) => {
+        const measured = node.labels.map(readMeasurements).find(Boolean)
+        if (measured) problems = safeAreaProblems(platform, rtl, measured)
+        return measured && problems.length === 0
+      })
+    } catch (cause) {
+      throw new Error(`${name}:\n${problems.join('\n')}`, { cause })
+    }
+  }
+
   try {
     device.start()
     await see('home', labelled('Who is coming?'), 180_000)
@@ -209,6 +234,16 @@ async function main([platform, app, output]) {
     await tap('send', labelled('Send'))
     await see('home-again', labelled('Who is coming?'))
     await see('guest', labelled(GUEST))
+
+    await tap('safe-area', labelled('Safe area'))
+    await measure('left-to-right', false)
+    await tap('read-right-to-left', labelled('Read right to left'))
+    await see('direction-set', labelled('Restart to read right to left'))
+    // The setting is written in the background.
+    await sleep(3000)
+    device.restart()
+    await tap('safe-area-again', labelled('Safe area'))
+    await measure('right-to-left', true)
   } finally {
     writeFileSync(path.join(output, 'device.log'), device.log())
   }
