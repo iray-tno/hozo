@@ -166,6 +166,8 @@ const classOnly = [
   'packages/patterns/src/checkbox-group.native.tsx',
   'packages/patterns/src/control-indicator.native.tsx',
   'packages/patterns/src/select.native.tsx',
+  // The box around the view only; the page draws itself (#3019).
+  'packages/webview/src/webview.native.tsx',
 ]
 const pending = [
   'packages/patterns/src/code-block.native.tsx',
