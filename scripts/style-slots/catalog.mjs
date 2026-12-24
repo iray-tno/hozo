@@ -655,16 +655,50 @@ export const components = {
       },
     },
   ),
-  Alert: slots('className', {
-    overrides: {
-      className: {
-        lowering: 'component-managed',
-        owner: 'alert-root',
-        gate: 'always',
-        composition: 'prepared-owner-contract; split-box-text',
+  Alert: [
+    ...slots('className', {
+      overrides: {
+        className: {
+          lowering: 'component-managed',
+          owner: 'alert-root',
+          gate: 'always',
+          composition: 'prepared-owner-contract; split-box-text',
+        },
       },
-    },
-  }),
+    }),
+    // #3002: no prepared carrier yet, as AlertDialog.
+    ...formSlots(
+      'rowClassName contentClassName titleClassName actionClassName dismissClassName',
+      '',
+      {
+        rowClassName: {
+          owner: 'alert-row',
+          gate: 'title-action-or-dismiss-present',
+          composition: 'classes; split-box',
+        },
+        contentClassName: {
+          owner: 'alert-content',
+          gate: 'title-action-or-dismiss-present',
+          composition: 'classes; split-box',
+        },
+        titleClassName: {
+          owner: 'alert-title',
+          gate: 'title-present',
+          composition: 'root-text inheritance; classes',
+        },
+        actionClassName: {
+          owner: 'alert-action-button',
+          gate: 'action-present',
+          composition: 'root-text inheritance; classes; split-box-text',
+        },
+        dismissClassName: {
+          owner: 'alert-dismiss-button',
+          gate: 'dismiss-present',
+          composition: 'root-text inheritance; classes; split-box-text',
+        },
+      },
+    ),
+  ],
   Avatar: slots('className imageClassName fallbackClassName statusClassName', {
     secondary: true,
     overrides: {

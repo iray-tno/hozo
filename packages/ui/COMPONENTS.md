@@ -8,7 +8,7 @@ Every component and its props, in one file for coding agents. `?` marks an optio
 
 ```ts
 Accordion: items: readonly AccordionItem[]; multiple?: boolean; defaultExpanded?: string | readonly string[]; expanded?: string | readonly string[]; onExpandedChange?: (expanded: string | null) => void | (expanded: string[]) => void; accessibilityLabel?: string; headingLevel?: 1 | 2 | 3 | 4 | 5 | 6
-Alert: children?: ReactNode; tone?: "accent" | "danger" | "neutral"; live?: "assertive" | "polite" | false
+Alert: children?: ReactNode; title?: string; action?: AlertAction; onDismiss?: () => void; tone?: "accent" | "danger" | "neutral"; live?: "assertive" | "polite" | false
 AlertDialog: title: string; description: string; confirmLabel: string; tone?: "accent" | "danger"; open?: boolean; cancelLabel?: string; onConfirm?: (() => void) | (() => Promise<unknown>); onCancel?: () => void; children?: ReactNode; restoreFocusTo?: RefObject<HTMLElement | null>
 Avatar: size?: "lg" | "md" | "sm"; src?: string; name?: string; initials?: string; fallback?: ReactNode; status?: "busy" | "offline" | "online"; accessibilityLabel?: string
 Badge: children?: ReactNode; count?: number; max?: number; accessibilityLabel?: string; tone?: "accent" | "danger" | "neutral"
@@ -104,6 +104,7 @@ View: children?: ReactNode; role?: AriaRole; accessibilityRole?: string; accessi
 
 ```ts
 AccordionItem: { id?: string; header: ReactNode; content: ReactNode; disabled?: boolean }
+AlertAction: { label: string; onPress: () => void }
 BreadcrumbAncestor: { label: string; href: string; external?: boolean }
 CalendarDate: { year: number; month: number; day: number }
 CalendarDateTime: { year: number; month: number; day: number; hour: number; minute: number; second?: number }

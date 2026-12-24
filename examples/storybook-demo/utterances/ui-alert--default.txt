@@ -1,0 +1,13 @@
+alert
+Payment failed
+Your card was declined.
+end of alert
+button, Try again
+button, Dismiss: Payment failed
+status
+Draft saved.
+end of status
+button, Dismiss: Draft saved.
+Read only
+You can look at this page but not change it.
+button, Ask for access

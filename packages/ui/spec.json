@@ -89,6 +89,27 @@
           "kind": "prop"
         },
         {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "What happened, in a few words, above the message.",
+          "kind": "prop"
+        },
+        {
+          "name": "action",
+          "optional": true,
+          "type": "AlertAction",
+          "description": "One thing to do about it.",
+          "kind": "prop"
+        },
+        {
+          "name": "onDismiss",
+          "optional": true,
+          "type": "() => void",
+          "description": "Draws a button that calls this.",
+          "kind": "event"
+        },
+        {
           "name": "tone",
           "optional": true,
           "type": "\"accent\" | \"danger\" | \"neutral\"",
@@ -5887,6 +5908,22 @@
           "name": "disabled",
           "optional": true,
           "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "AlertAction",
+      "fields": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "description": "The button's words: \"Try again\", \"View\"."
+        },
+        {
+          "name": "onPress",
+          "optional": false,
+          "type": "() => void"
         }
       ]
     },

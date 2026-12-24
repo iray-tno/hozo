@@ -13,6 +13,8 @@ export {
 export {
   HozoAlert as Alert,
   HozoAlert,
+  type HozoAlertAction as AlertAction,
+  type HozoAlertAction,
   type HozoAlertLive as AlertLive,
   type HozoAlertLive,
   type HozoAlertProps as AlertProps,

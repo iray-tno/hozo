@@ -53,3 +53,36 @@ test('an alert that is not live says nothing on either platform', () => {
     assert.deepEqual(announced, [])
   }
 })
+
+test('the title is said before the message, and the buttons are outside the live region', () => {
+  const pressed: string[] = []
+  const props = {
+    live: 'assertive',
+    title: 'Payment failed',
+    children: 'Declined.',
+    action: { label: 'Try again', onPress: () => pressed.push('action') },
+    onDismiss: () => pressed.push('dismiss'),
+  }
+  assert.deepEqual(alert(props, 'ios').announced, [
+    'Payment failed. Declined.',
+    'Payment failed. Saved again.',
+  ])
+
+  const { view, announced } = alert(props, 'android')
+  assert.deepEqual(announced, [])
+  assert.equal(view.props.accessibilityLiveRegion, undefined)
+  const [region] = view.findAll(
+    (node: Tree) => node.type === 'View' && node.props.accessibilityLiveRegion === 'assertive',
+  )
+  const buttons = (from: Tree) =>
+    from.findAll(
+      (node: Tree) => typeof node.type === 'string' && node.props.accessibilityRole === 'button',
+    )
+  assert.equal(region.props.role, 'alert')
+  assert.equal(buttons(region).length, 0)
+  const [action, dismiss] = buttons(view)
+  assert.equal(dismiss.props.accessibilityLabel, 'Dismiss: Payment failed')
+  renderer.act(() => action.props.onPress())
+  renderer.act(() => dismiss.props.onPress())
+  assert.deepEqual(pressed, ['action', 'dismiss'])
+})

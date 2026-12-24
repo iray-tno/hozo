@@ -366,6 +366,10 @@ const pages = {
     )
     await preview.getByRole('button', { name: 'Save draft' }).click()
     await preview.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor()
+    await preview.getByRole('button', { name: 'Dismiss: Draft saved.' }).click()
+    await preview.getByRole('status').waitFor({ state: 'detached' })
+    await preview.getByRole('button', { name: 'Dismiss: Payment failed' }).click()
+    await preview.getByText('Payment failed').waitFor({ state: 'detached' })
   },
   async chip(page) {
     const preview = page.locator('.hozo-ui-example')
