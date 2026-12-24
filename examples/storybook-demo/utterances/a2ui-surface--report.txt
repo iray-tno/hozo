@@ -1,0 +1,54 @@
+paragraph
+Orders this spring
+end of paragraph
+paragraph
+Online passed the shop in March.
+end of paragraph
+Orders by month
+chart, Orders by month, 3 categories, Feb to Apr. Online: lowest 48 at Feb, highest 95 at Apr. Shop: lowest 58 at Mar, highest 63 at Apr.
+table, Orders by month
+rowgroup
+row, Month Online Shop
+columnheader, Month
+columnheader, Online
+columnheader, Shop
+end of row, Month Online Shop
+end of rowgroup
+rowgroup
+row, Feb 48 61
+rowheader, Feb
+cell, 48
+cell, 61
+end of row, Feb 48 61
+row, Mar 72 58
+rowheader, Mar
+cell, 72
+cell, 58
+end of row, Mar 72 58
+row, Apr 95 63
+rowheader, Apr
+cell, 95
+cell, 63
+end of row, Apr 95 63
+end of rowgroup
+end of table, Orders by month
+Orders by channel
+chart, Orders by channel, 2 categories, Online to Shop. Orders: lowest 182 (45.8%) at Shop, highest 215 (54.2%) at Online.
+table, Orders by channel
+rowgroup
+row, Channel Orders
+columnheader, Channel
+columnheader, Orders
+end of row, Channel Orders
+end of rowgroup
+rowgroup
+row, Online 215 (54.2%)
+rowheader, Online
+cell, 215 (54.2%)
+end of row, Online 215 (54.2%)
+row, Shop 182 (45.8%)
+rowheader, Shop
+cell, 182 (45.8%)
+end of row, Shop 182 (45.8%)
+end of rowgroup
+end of table, Orders by channel

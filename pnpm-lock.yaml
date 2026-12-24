@@ -551,6 +551,9 @@ importers:
       '@gorhom/bottom-sheet':
         specifier: ^5.2.8
         version: 5.2.14(6df52b05c21248c85dcf06edfae47042)
+      '@hozo/a2ui':
+        specifier: workspace:^
+        version: link:../../packages/a2ui
       '@hozo/behaviors':
         specifier: workspace:^
         version: link:../../packages/behaviors
@@ -779,6 +782,9 @@ importers:
 
   examples/showcase:
     dependencies:
+      '@hozo/a2ui':
+        specifier: workspace:^
+        version: link:../../packages/a2ui
       '@hozo/charts':
         specifier: workspace:^
         version: link:../../packages/charts
@@ -831,6 +837,9 @@ importers:
 
   examples/storybook-demo:
     dependencies:
+      '@hozo/a2ui':
+        specifier: workspace:*
+        version: link:../../packages/a2ui
       '@hozo/behaviors':
         specifier: workspace:*
         version: link:../../packages/behaviors

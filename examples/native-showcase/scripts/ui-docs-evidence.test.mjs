@@ -409,7 +409,7 @@ test('packages are walked by their own ids, under their own key', async () => {
       capture: () => {},
     },
     output,
-    { pages: ['button'], packages: PACKAGE_SCENES.slice(0, 1) },
+    { pages: ['button'], packages: PACKAGE_SCENES.filter(({ name }) => name === 'ChartsDefault') },
   )
   assert.equal(opened.at(-1), 'data-charts--default')
   assert.deepEqual(manifest.packages, {

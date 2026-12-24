@@ -74,6 +74,7 @@ export const uiFailureStoryId = (name) => `ui-failures--${kebab(name)}`
 // whose `withScene` shows `Showcase <story id>`. Images are
 // `package-<file>-<story>.png`.
 export const PACKAGE_STORIES = [
+  { file: 'A2ui', title: 'A2UI/Surface', stories: ['Booking', 'Report'] },
   {
     file: 'Charts',
     title: 'Data/Charts',
