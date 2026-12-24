@@ -74,6 +74,7 @@ pub fn compile_web(source: &str) -> String {
     // No project CSS here: Tailwind's order from the built-in facts, as the
     // standalone native API does.
     hozo_parser::order_module_tailwind_builtin(&mut parsed);
+    parsed.retain_target(hozo_ir::CompileTarget::Web);
     let offsets = Utf16Offsets::new(source);
     let theme = Theme::default();
     let components: Vec<WebComponent> = parsed
@@ -107,6 +108,7 @@ pub fn compile_native(source: &str) -> String {
     // No project CSS here: Tailwind's order from the built-in facts, as the
     // standalone native API does.
     hozo_parser::order_module_tailwind_builtin(&mut parsed);
+    parsed.retain_target(hozo_ir::CompileTarget::Native);
     let offsets = Utf16Offsets::new(source);
     let theme = Theme::default();
     let components: Vec<NativeComponent> = parsed

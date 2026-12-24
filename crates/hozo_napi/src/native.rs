@@ -121,6 +121,7 @@ pub(super) fn lower_native(
     );
     hozo_parser::capture_utility_leading(&mut parsed, theme);
     let plans = tailwind.apply(&mut parsed);
+    parsed.retain_target(hozo_ir::CompileTarget::Native);
     lower_native_components(
         source,
         theme,
@@ -210,6 +211,7 @@ pub(super) fn emit_native_module(
 ) -> CompiledNativeModule {
     hozo_parser::capture_utility_leading(parsed, theme);
     let plans = options.tailwind.apply(parsed);
+    parsed.retain_target(hozo_ir::CompileTarget::Native);
     let mut components = lower_native_components(source, theme, parsed, &options, plans);
     let imports = parsed
         .imports

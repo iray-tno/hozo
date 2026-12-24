@@ -42,7 +42,8 @@ pub fn compile_nitro_ui(
     };
     let options = NitroUiOptions { accessibility };
     let theme = Theme::default();
-    let parsed = hozo_parser::parse_tsx(&source);
+    let mut parsed = hozo_parser::parse_tsx(&source);
+    parsed.retain_target(hozo_ir::CompileTarget::Native);
     let offsets = Utf16Offsets::new(&source);
     Ok(parsed
         .roots

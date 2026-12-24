@@ -54,6 +54,7 @@ what would drive it.
 | Container | `@*`, `@min-*`, `@max-*` and `/name` | a component that measures itself |
 | Settings | `dark` `motion-safe` `motion-reduce` `contrast-more` `inverted-colors` `ltr` `rtl` | the platform's own settings, read at run time |
 | Platform settings | `reduce-transparency` `bold-text` `grayscale` `screen-reader` (not Tailwind's) | `AccessibilityInfo`; three have no CSS query, so these compile on Native only |
+| Platform | `ios` `android` `native` `web` (not Tailwind's; NativeWind's names) | the build, and `Platform.OS` for which of iOS and Android |
 | Form state | `required` `optional` `valid` `invalid` `user-valid` `user-invalid` `read-only` `placeholder-shown` | `TextInput`'s `required`, `aria-required`, `aria-invalid`, `readOnly`, `value`, and `HozoTextInput`'s touched state |
 | Pseudo-element | `before` `after` `marker` `first-letter` `backdrop`; `placeholder` and `selection` colours | synthesized children on box and text hosts, list markers on `List`/`ListItem`, inline nested `Text`, `Dialog`'s backdrop, `placeholderTextColor` and `selectionColor` |
 | Feature query | `supports-[…]` | evaluated at build time against Yoga and StyleSheet |

@@ -64,6 +64,7 @@ have asked about:
 | `first:` `last:` `odd:` `even:` `nth-*:` `empty:` | the sibling position, read from the JSX at build time |
 | `sm:`…`2xl:`, `min-*:` `max-*:`, `portrait:` `landscape:`, `@md:` and other container queries | the window size, or a container that measures itself |
 | `dark:` `motion-safe:` `motion-reduce:` `contrast-more:` `rtl:` and others | the platform's settings, read at run time |
+| `ios:` `android:` `native:` `web:` (not Tailwind's) | the platform; see [Code for one platform](../platforms/) |
 | `before:` `after:` `marker:` `first-letter:` `backdrop:` | extra children the compiler writes into the JSX |
 
 A component subscribes to the window size or the settings only when it uses

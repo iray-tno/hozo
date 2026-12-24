@@ -570,6 +570,7 @@ pub(super) fn resolve_widget_condition(
 ) -> WidgetCond {
     match condition {
         Condition::Always => WidgetCond::Always,
+        Condition::Environment(hozo_ir::Environment::Native) => WidgetCond::Always,
         Condition::Dark => WidgetCond::Dark,
         Condition::Expr(expr) => match lower_condition_expr(expr, source, span) {
             Ok(wexpr) => WidgetCond::Expr(wexpr),

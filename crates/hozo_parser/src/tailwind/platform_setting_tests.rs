@@ -76,3 +76,28 @@ fn a_remembered_token_expands_to_what_it_did_the_first_time() {
         assert_eq!(expand_utility(token), expand_utility(token));
     }
 }
+
+#[test]
+fn the_platforms_parse_and_belong_to_no_other_element() {
+    for (class, query) in [
+        ("ios:p-4", Environment::Ios),
+        ("android:p-4", Environment::Android),
+        ("native:p-4", Environment::Native),
+        ("web:p-4", Environment::Web),
+    ] {
+        assert_eq!(
+            expand_utility(class).0,
+            Condition::Environment(query),
+            "{class}"
+        );
+    }
+    // An ancestor or a descendant runs where the element does.
+    for class in [
+        "group-ios:p-4",
+        "peer-web:p-4",
+        "has-native:p-4",
+        "in-web:p-4",
+    ] {
+        assert_eq!(expand_utility(class).0, Condition::Always, "{class}");
+    }
+}

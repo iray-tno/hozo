@@ -260,6 +260,8 @@ pub(super) fn resolve(
                 if state == "invalid" { "an `aria-invalid` prop" } else { "an `accessibilityState`" }
             )),
         Condition::DataAttribute(selector) => data_attribute_guard(node, source, selector, None),
+        Condition::Environment(Environment::Native) => Ok(Guard::Known(true)),
+        Condition::Environment(Environment::Web) => Ok(Guard::Known(false)),
         Condition::Environment(query) => {
             let query = native_environment(*query).ok_or_else(|| environment_unwired_message(*query))?;
             let hook = RuntimeHook::Environment(query);

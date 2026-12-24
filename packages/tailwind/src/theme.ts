@@ -24,6 +24,7 @@ import {
   orderingHash,
   type PreparedTailwindOrder,
 } from './ordering.ts'
+import { addPlatformVariants } from './platform-variants.ts'
 import { type RootVariables, readRootVariables } from './root-variables.ts'
 import { assertStaticStylesheet, ExecutableStylesheetError } from './static-css.ts'
 
@@ -169,7 +170,7 @@ function designSystemFor(css: string, base: string, options: ThemeLoadOptions = 
       },
     }).then((design) => {
       designSheets.set(design, [...sheets, css])
-      return design
+      return addPlatformVariants(design)
     })
     if (!options.fresh) designSystems.set(key, pending)
   }
@@ -226,7 +227,7 @@ async function staticDesignSystem(
   // never turn an unsafe/incomplete theme into a trustworthy analysis result.
   if (failure) throw failure
   designSheets.set(design, [...sheets, css])
-  return design
+  return addPlatformVariants(design)
 }
 
 /**

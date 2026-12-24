@@ -52,7 +52,8 @@ pub fn compile_expo_ui(
         wrap_host: opts.wrap_host.unwrap_or(true),
     };
     let theme = Theme::default();
-    let parsed = hozo_parser::parse_tsx(&source);
+    let mut parsed = hozo_parser::parse_tsx(&source);
+    parsed.retain_target(hozo_ir::CompileTarget::Native);
     let offsets = Utf16Offsets::new(&source);
     Ok(parsed
         .roots

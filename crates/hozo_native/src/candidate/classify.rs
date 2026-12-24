@@ -46,6 +46,14 @@ pub(super) fn classify_candidates<'n>(
             }
             continue;
         };
+        // For the Web alone: nothing to draw here, and nothing to report.
+        hozo_ir::retain_target_groups(&mut utility.groups, hozo_ir::CompileTarget::Native);
+        if utility.groups.is_empty() {
+            if let Some(plan) = plan.as_deref_mut() {
+                plan.refused(name, "no-native-output");
+            }
+            continue;
+        }
         for (_, props) in &mut utility.groups {
             *props = theme.resolve_shadow_tokens(std::mem::take(props));
         }

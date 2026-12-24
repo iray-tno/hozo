@@ -193,6 +193,17 @@ pub struct ParseOutput {
     pub runtime_class_lists: Vec<RuntimeClassList>,
 }
 
+impl ParseOutput {
+    /// Takes out what `ios:`, `android:`, `native:` and `web:` keep from
+    /// `target`, in every root. Before lowering and after ordering.
+    pub fn retain_target(&mut self, target: hozo_ir::CompileTarget) {
+        for root in &mut self.roots {
+            root.node.retain_target(target);
+            hozo_ir::retain_target(&mut root.forwarded, target);
+        }
+    }
+}
+
 pub struct ParseSyntaxError {
     pub message: String,
     pub span: hozo_ir::SourceSpan,

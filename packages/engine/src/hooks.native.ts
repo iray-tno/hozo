@@ -16,6 +16,7 @@ import {
   Dimensions,
   Easing,
   I18nManager,
+  Platform,
   type ScaledSize,
 } from 'react-native'
 
@@ -334,6 +335,17 @@ track('isDarkerSystemColorsEnabled', 'darkerSystemColorsChanged', darkerSystemCo
 // increase. Read as the nearest thing that platform has rather than left
 // unanswered, which would make `contrast-more:` iOS-only in practice.
 track('isHighTextContrastEnabled', 'highTextContrastChanged', highTextContrastStore)
+
+/**
+ * Whether this is the platform a class names. Drives `ios:` and
+ * `android:`; `native:` and `web:` are settled in the build.
+ *
+ * Not a hook, unlike what follows: the answer cannot change while the app
+ * runs, so there is nothing to subscribe to.
+ */
+export function hozoPlatform(name: 'ios' | 'android'): boolean {
+  return Platform.OS === name
+}
 
 /**
  * Whether an environment query holds. Drives `motion-reduce:`, `ltr:` and

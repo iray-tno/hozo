@@ -187,6 +187,8 @@ pub(super) fn emit_web(
 ) -> Vec<CompiledComponent> {
     hozo_parser::capture_utility_leading(parsed, theme);
     let mut plans = options.tailwind.apply(parsed).into_iter();
+    // After ordering, which reads a class list as it was written.
+    parsed.retain_target(hozo_ir::CompileTarget::Web);
     let evidence = options.evidence;
     let offsets = Utf16Offsets::new(source);
     parsed

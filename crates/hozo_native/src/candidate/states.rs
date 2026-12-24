@@ -98,7 +98,13 @@ pub(super) fn state_keys(condition: &Condition) -> Option<Vec<String>> {
         Condition::Disabled => vec!["disabled".to_string()],
         Condition::FormState(FormState::ReadOnly) => vec!["readOnly".to_string()],
         Condition::Aria(state) => vec![format!("aria-{state}")],
+        Condition::Environment(query) if query.is_platform() => {
+            vec![environment_name(*query).to_string()]
+        }
         Condition::Not(inner) => match inner.as_ref() {
+            Condition::Environment(query) if query.is_platform() => {
+                vec![format!("!{}", environment_name(*query))]
+            }
             Condition::Aria(state) => vec![format!("!aria-{state}")],
             _ => return None,
         },
