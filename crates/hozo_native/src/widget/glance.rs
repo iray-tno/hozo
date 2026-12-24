@@ -28,7 +28,8 @@ use super::{
     diagnose_common_node_constraints, find_nested_node, find_passthrough_attr,
     hoist_complementary_decls, indent_block, is_negation_pair, parse_attr_widget_expr,
     parse_expr_ref, push_semantic_text_defaults, resolve_color_pair, resolve_widget_condition,
-    widget_host_kind, ResolvedPath, WidgetCond, WidgetHostKind, WidgetScope, WidgetState,
+    widget_host_kind, ResolvedPath, WidgetCond, WidgetFamily, WidgetHostKind, WidgetScaffoldKind,
+    WidgetScope, WidgetState,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,18 +51,38 @@ pub(super) fn emit_widget_file(
     source: &str,
     theme: &Theme,
     scaffold: bool,
+    scaffold_kind: WidgetScaffoldKind,
+    families: &[WidgetFamily],
     state: &mut WidgetState,
 ) -> String {
     state.require_import("androidx.compose.runtime.Composable");
     let body = emit_node(node, ParentAxis::None, scope, source, theme, state);
     let scaffold_code = if scaffold {
-        Some(emit_glance_host_scaffold(
-            component_name,
-            data_type_name,
-            fields,
-            aux_records,
-            state,
-        ))
+        match scaffold_kind {
+            WidgetScaffoldKind::Widget => Some(emit_glance_host_scaffold(
+                component_name,
+                data_type_name,
+                fields,
+                aux_records,
+                families,
+                node.span,
+                state,
+            )),
+            WidgetScaffoldKind::AppIntent => {
+                state.push_unwired(
+                    node.span,
+                    "Widget scaffold kind `app-intent` (`AppIntentConfiguration`) is Apple SwiftUI/WidgetKit-only; target `swiftui` or use `widget` scaffold on Jetpack Glance.",
+                );
+                None
+            }
+            WidgetScaffoldKind::LiveActivity => {
+                state.push_unwired(
+                    node.span,
+                    "Widget scaffold kind `live-activity` (`ActivityKit` / `DynamicIsland`) is iOS SwiftUI-only; target `swiftui` or use `widget` scaffold on Jetpack Glance.",
+                );
+                None
+            }
+        }
     } else {
         None
     };
@@ -143,11 +164,25 @@ fn kotlin_default_value(
     }
 }
 
+fn glance_dp_size(family: WidgetFamily) -> Option<(&'static str, &'static str)> {
+    match family {
+        WidgetFamily::Small => Some(("110.dp", "110.dp")),
+        WidgetFamily::Medium => Some(("250.dp", "110.dp")),
+        WidgetFamily::Large => Some(("250.dp", "250.dp")),
+        WidgetFamily::ExtraLarge => Some(("360.dp", "250.dp")),
+        WidgetFamily::AccessoryCircular
+        | WidgetFamily::AccessoryRectangular
+        | WidgetFamily::AccessoryInline => None,
+    }
+}
+
 fn emit_glance_host_scaffold(
     component_name: &str,
     data_type_name: &str,
     fields: &[WidgetField],
     aux_records: &[(String, Vec<WidgetField>)],
+    families: &[WidgetFamily],
+    span: SourceSpan,
     state: &mut WidgetState,
 ) -> String {
     state.require_import("android.content.Context");
@@ -156,9 +191,37 @@ fn emit_glance_host_scaffold(
     state.require_import("androidx.glance.appwidget.GlanceAppWidgetReceiver");
     state.require_import("androidx.glance.appwidget.provideContent");
 
+    let mut dp_sizes = Vec::new();
+    for &family in families {
+        if let Some(size) = glance_dp_size(family) {
+            dp_sizes.push(size);
+        } else {
+            state.push_scaffold_warning(
+                span,
+                format!(
+                    "Widget family `{}` is an Apple Lock Screen accessory family with no Android Jetpack Glance AppWidget equivalent.",
+                    family.as_str()
+                ),
+            );
+        }
+    }
+
     let (app_widget_name, receiver_name) = glance_host_names(component_name);
     let mut out = String::new();
     out.push_str(&format!("class {app_widget_name} : GlanceAppWidget() {{\n"));
+    if !dp_sizes.is_empty() {
+        state.require_import("androidx.compose.ui.unit.DpSize");
+        state.require_import("androidx.compose.ui.unit.dp");
+        state.require_import("androidx.glance.appwidget.SizeMode");
+        out.push_str("    override val sizeMode: SizeMode = SizeMode.Responsive(\n");
+        out.push_str("        setOf(\n");
+        for (idx, (w, h)) in dp_sizes.iter().enumerate() {
+            let comma = if idx + 1 < dp_sizes.len() { "," } else { "" };
+            out.push_str(&format!("            DpSize({w}, {h}){comma}\n"));
+        }
+        out.push_str("        )\n");
+        out.push_str("    )\n\n");
+    }
     out.push_str("    override suspend fun provideGlance(context: Context, id: GlanceId) {\n");
     if !fields.is_empty() {
         out.push_str("        val data = defaultData()\n");

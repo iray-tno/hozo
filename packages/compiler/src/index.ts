@@ -1305,6 +1305,19 @@ export interface CompiledWidgetComponent {
   spanEnd: number
 }
 
+/** Host wrapper shape appended when scaffolding standalone widgets. */
+export type WidgetScaffoldKind = 'widget' | 'app-intent' | 'live-activity'
+
+/** Supported OS widget size family for generated host wrappers. */
+export type WidgetFamily =
+  | 'small'
+  | 'medium'
+  | 'large'
+  | 'extraLarge'
+  | 'accessoryCircular'
+  | 'accessoryRectangular'
+  | 'accessoryInline'
+
 /** Options for `compileWidget` / `compiler.compileWidget`. */
 export interface WidgetCompileOptions {
   /** `'swiftui'` (default) or `'glance'`. */
@@ -1313,10 +1326,22 @@ export interface WidgetCompileOptions {
   packageName?: string
   /**
    * When `true`, appends thin opt-in host wrappers alongside the view:
-   * SwiftUI `WidgetKit` (`TimelineEntry`, `TimelineProvider`, `Widget`) or
-   * Android Jetpack Glance (`GlanceAppWidget`, `GlanceAppWidgetReceiver`).
+   * SwiftUI `WidgetKit` / `AppIntents` / `ActivityKit` or Android Jetpack Glance.
    */
   scaffold?: boolean
+  /**
+   * Host wrapper kind when scaffolding: `'widget'` (default `StaticConfiguration` /
+   * `GlanceAppWidget`), `'app-intent'` (iOS 17+ / macOS 14+ `AppIntentConfiguration`),
+   * or `'live-activity'` (iOS 16.1+ `ActivityKit` / `DynamicIsland`). Setting
+   * `scaffoldKind` implies `scaffold: true` unless `scaffold: false` is passed.
+   */
+  scaffoldKind?: WidgetScaffoldKind
+  /**
+   * Supported widget size families for the generated host wrapper:
+   * `.supportedFamilies([...])` on SwiftUI WidgetKit and `SizeMode.Responsive(...)`
+   * on Jetpack Glance (Apple Lock Screen accessory families warn on Glance).
+   */
+  families?: readonly WidgetFamily[]
 }
 
 /**

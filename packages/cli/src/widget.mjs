@@ -25,6 +25,11 @@ Options:
   --package <name>       Kotlin package header for Glance output (default: com.hozo.widgets)
   --scaffold             Append opt-in WidgetKit (TimelineProvider/Widget) and
                          Jetpack Glance (GlanceAppWidget/Receiver) host wrappers
+  --scaffold-kind <kind> Host wrapper shape: widget, app-intent, or live-activity
+                         (implies --scaffold; app-intent and live-activity are SwiftUI-only)
+  --families <list>      Comma-separated widget families for the host wrapper:
+                         small, medium, large, extraLarge, accessoryCircular,
+                         accessoryRectangular, accessoryInline (requires --scaffold)
   --css <file>           Stylesheet to read @theme tokens from, relative to the project
   --format text|json     Output format (default: text)
   --fail-on <level>      Exit 1 on diagnostics at or above: none, warning, or error
@@ -33,7 +38,17 @@ Options:
 
 const SEVERITY_RANK = { info: 0, warning: 1, error: 2 }
 const FAIL_ON = { none: Number.POSITIVE_INFINITY, warning: 1, error: 2 }
-const VALID_TARGETS = ['swiftui', 'glance', 'both']
+export const VALID_TARGETS = ['swiftui', 'glance', 'both']
+export const VALID_SCAFFOLD_KINDS = ['widget', 'app-intent', 'live-activity']
+export const VALID_FAMILIES = [
+  'small',
+  'medium',
+  'large',
+  'extraLarge',
+  'accessoryCircular',
+  'accessoryRectangular',
+  'accessoryInline',
+]
 
 class WidgetInputError extends Error {
   constructor(message, code) {
@@ -47,6 +62,8 @@ function parseArgs(argv) {
     target: 'both',
     packageName: 'com.hozo.widgets',
     scaffold: false,
+    scaffoldKind: 'widget',
+    families: [],
     check: false,
     format: 'text',
     failOn: 'error',
@@ -56,6 +73,39 @@ function parseArgs(argv) {
     if (argument === '--help' || argument === '-h') return { help: true }
     if (argument === '--scaffold') {
       options.scaffold = true
+    } else if (argument === '--scaffold-kind') {
+      const value = argv[++index]
+      if (!VALID_SCAFFOLD_KINDS.includes(value))
+        throw new WidgetInputError(
+          `--scaffold-kind takes ${VALID_SCAFFOLD_KINDS.join(', ')}${value === undefined ? '' : `, got ${value}`}`,
+          value === undefined ? 'missing-value' : 'invalid-option',
+        )
+      options.scaffold = true
+      options.scaffoldKind = value
+    } else if (argument === '--families') {
+      const value = argv[++index]
+      if (value === undefined || value.startsWith('-'))
+        throw new WidgetInputError(
+          `--families takes a comma-separated list of ${VALID_FAMILIES.join(', ')}`,
+          'missing-value',
+        )
+      const parsed = value
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+      if (parsed.length === 0)
+        throw new WidgetInputError(
+          `--families requires at least one of ${VALID_FAMILIES.join(', ')}`,
+          'invalid-option',
+        )
+      for (const family of parsed) {
+        if (!VALID_FAMILIES.includes(family))
+          throw new WidgetInputError(
+            `--families entries must be one of ${VALID_FAMILIES.join(', ')}, got ${family}`,
+            'invalid-option',
+          )
+        if (!options.families.includes(family)) options.families.push(family)
+      }
     } else if (argument === '--check') {
       options.check = true
     } else if (argument === '--target') {
@@ -113,6 +163,11 @@ function parseArgs(argv) {
     )
   if (options.check && !options.out)
     throw new WidgetInputError('--check requires --out <dir>', 'invalid-option')
+  if (options.families.length > 0 && !options.scaffold)
+    throw new WidgetInputError(
+      '--families requires --scaffold or --scaffold-kind',
+      'invalid-option',
+    )
   return options
 }
 
@@ -254,6 +309,8 @@ export async function runWidget(argv, io, cwd = process.cwd()) {
       target,
       ...(target === 'glance' ? { packageName: options.packageName } : {}),
       scaffold: options.scaffold,
+      ...(options.scaffold ? { scaffoldKind: options.scaffoldKind } : {}),
+      ...(options.families.length > 0 ? { families: options.families } : {}),
     })
     const ext = target === 'swiftui' ? '.swift' : '.kt'
     for (const component of compiled) {
@@ -338,6 +395,8 @@ export async function runWidget(argv, io, cwd = process.cwd()) {
     project: project ?? null,
     targets,
     scaffold: options.scaffold,
+    ...(options.scaffold ? { scaffoldKind: options.scaffoldKind } : {}),
+    ...(options.families.length > 0 ? { families: options.families } : {}),
     ...(targets.includes('glance') ? { packageName: options.packageName } : {}),
     theme:
       theme.status === 'resolved'

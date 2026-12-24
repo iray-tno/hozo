@@ -42,6 +42,66 @@ pub enum WidgetTarget {
     Glance,
 }
 
+/// Host wrapper kind appended when `scaffold` is enabled.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum WidgetScaffoldKind {
+    /// Standard static widget host: SwiftUI `StaticConfiguration` (`TimelineProvider` / `Widget`)
+    /// or Jetpack Glance `GlanceAppWidget` + `GlanceAppWidgetReceiver`.
+    #[default]
+    Widget,
+    /// iOS 17+ / macOS 14+ configurable WidgetKit host using `AppIntents`
+    /// (`WidgetConfigurationIntent`, `AppIntentTimelineProvider`, `AppIntentConfiguration`).
+    AppIntent,
+    /// iOS 16.1+ Live Activities host (`ActivityKit` `ActivityAttributes` +
+    /// `ActivityConfiguration` + `DynamicIsland`).
+    LiveActivity,
+}
+
+/// Supported OS widget size family requested for the generated host wrapper.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum WidgetFamily {
+    Small,
+    Medium,
+    Large,
+    ExtraLarge,
+    AccessoryCircular,
+    AccessoryRectangular,
+    AccessoryInline,
+}
+
+impl WidgetFamily {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Small => "small",
+            Self::Medium => "medium",
+            Self::Large => "large",
+            Self::ExtraLarge => "extraLarge",
+            Self::AccessoryCircular => "accessoryCircular",
+            Self::AccessoryRectangular => "accessoryRectangular",
+            Self::AccessoryInline => "accessoryInline",
+        }
+    }
+
+    pub fn is_accessory(self) -> bool {
+        matches!(
+            self,
+            Self::AccessoryCircular | Self::AccessoryRectangular | Self::AccessoryInline
+        )
+    }
+
+    pub fn swift_case(self) -> &'static str {
+        match self {
+            Self::Small => ".systemSmall",
+            Self::Medium => ".systemMedium",
+            Self::Large => ".systemLarge",
+            Self::ExtraLarge => ".systemExtraLarge",
+            Self::AccessoryCircular => ".accessoryCircular",
+            Self::AccessoryRectangular => ".accessoryRectangular",
+            Self::AccessoryInline => ".accessoryInline",
+        }
+    }
+}
+
 /// Options controlling `lower_widget` / `compile_widgets`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WidgetOptions {
@@ -49,9 +109,13 @@ pub struct WidgetOptions {
     /// Kotlin package header for Glance output (defaults to `"com.hozo.widgets"`).
     pub package_name: Option<String>,
     /// When `true`, appends thin opt-in host wrappers alongside the pure view:
-    /// SwiftUI `WidgetKit` (`TimelineEntry`, `TimelineProvider`, `Widget`) or
-    /// Android Jetpack Glance (`GlanceAppWidget`, `GlanceAppWidgetReceiver`).
+    /// SwiftUI `WidgetKit` / `AppIntents` / `ActivityKit` or Android Jetpack Glance.
     pub scaffold: bool,
+    /// Which host wrapper shape to emit when `scaffold` is `true` (default: `Widget`).
+    pub scaffold_kind: WidgetScaffoldKind,
+    /// Supported widget size families for the generated host wrapper (`.supportedFamilies`
+    /// on SwiftUI WidgetKit, `SizeMode.Responsive` on Jetpack Glance).
+    pub families: Vec<WidgetFamily>,
 }
 
 /// Standalone native source code emitted for one declarative Hozo component.
@@ -362,6 +426,26 @@ impl WidgetState {
             span,
         });
     }
+
+    pub(super) fn push_scaffold_warning(&mut self, span: SourceSpan, message: impl Into<String>) {
+        self.diagnostics.push(Diagnostic {
+            code: DiagnosticCode::NotWiredOnNative,
+            severity: Severity::Warning,
+            message: message.into(),
+            span,
+        });
+    }
+}
+
+pub(super) fn dedup_families(families: &[WidgetFamily]) -> Vec<WidgetFamily> {
+    let mut seen = BTreeSet::new();
+    let mut out = Vec::with_capacity(families.len());
+    for &family in families {
+        if seen.insert(family) {
+            out.push(family);
+        }
+    }
+    out
 }
 
 /// Compiles every top-level Hozo component in `source` into standalone SwiftUI
@@ -432,6 +516,14 @@ pub fn lower_widget(
         .unwrap_or_default();
     let prop_count = fields.len() as u32;
 
+    let families = dedup_families(&options.families);
+    if !options.scaffold && !families.is_empty() {
+        state.push_scaffold_warning(
+            node.span,
+            "`families` only affects generated host wrappers; enable `scaffold: true` (or `scaffoldKind`) to emit `.supportedFamilies(...)` / `SizeMode.Responsive`.",
+        );
+    }
+
     let code = match options.target {
         WidgetTarget::SwiftUi => swiftui::emit_widget_file(
             &comp_name,
@@ -443,6 +535,8 @@ pub fn lower_widget(
             source,
             theme,
             options.scaffold,
+            options.scaffold_kind,
+            &families,
             &mut state,
         ),
         WidgetTarget::Glance => {
@@ -461,6 +555,8 @@ pub fn lower_widget(
                 source,
                 theme,
                 options.scaffold,
+                options.scaffold_kind,
+                &families,
                 &mut state,
             )
         }
@@ -802,8 +898,7 @@ mod tests {
             &Theme::default(),
             &WidgetOptions {
                 target,
-                package_name: None,
-                scaffold: false,
+                ..Default::default()
             },
         );
         assert!(!out.is_empty(), "expected at least one compiled widget");
@@ -1138,8 +1233,7 @@ export function ThemedCard({ label }: { label: string }) {
             &theme,
             &WidgetOptions {
                 target: WidgetTarget::SwiftUi,
-                package_name: None,
-                scaffold: false,
+                ..Default::default()
             },
         )
         .into_iter()
@@ -1173,7 +1267,7 @@ export function ThemedCard({ label }: { label: string }) {
             &WidgetOptions {
                 target: WidgetTarget::Glance,
                 package_name: Some("dev.hozo.themed".to_string()),
-                scaffold: false,
+                ..Default::default()
             },
         )
         .into_iter()
@@ -1226,8 +1320,8 @@ export function FlightStatusWidget({ flight, onTime, progress, note, legs }: Fli
             &Theme::default(),
             &WidgetOptions {
                 target: WidgetTarget::SwiftUi,
-                package_name: None,
                 scaffold: true,
+                ..Default::default()
             },
         )
         .into_iter()
@@ -1274,6 +1368,7 @@ export function FlightStatusWidget({ flight, onTime, progress, note, legs }: Fli
                 target: WidgetTarget::Glance,
                 package_name: Some("dev.hozo.widgets".to_string()),
                 scaffold: true,
+                ..Default::default()
             },
         )
         .into_iter()
@@ -1321,5 +1416,274 @@ export function FlightStatusWidget({ flight, onTime, progress, note, legs }: Fli
             "{}",
             glance.code
         );
+    }
+
+    #[test]
+    fn emits_widget_families_app_intent_and_live_activity_scaffolds() {
+        let src = r#"
+import { View, Text } from '@hozo/core'
+interface BatteryProps { device: string; percent: number }
+export function BatteryLiveWidget({ device, percent }: BatteryProps) {
+  return (
+    <View className="flex-col gap-1 p-4 bg-white">
+      <Text className="text-sm font-bold text-slate-900">{device}</Text>
+      <Text className="text-xs text-slate-600">{`${percent}%`}</Text>
+    </View>
+  )
+}
+"#;
+        // 1. SwiftUI StaticConfiguration with system + accessory families.
+        let static_multi = compile_widgets(
+            src,
+            &Theme::default(),
+            &WidgetOptions {
+                target: WidgetTarget::SwiftUi,
+                scaffold: true,
+                scaffold_kind: WidgetScaffoldKind::Widget,
+                families: vec![
+                    WidgetFamily::Small,
+                    WidgetFamily::Medium,
+                    WidgetFamily::AccessoryRectangular,
+                ],
+                ..Default::default()
+            },
+        )
+        .into_iter()
+        .next()
+        .expect("static multi")
+        .0;
+        assert!(
+            static_multi.diagnostics.is_empty(),
+            "{:?}",
+            static_multi.diagnostics
+        );
+        assert!(
+            static_multi.code.contains("#if os(iOS) || os(watchOS)"),
+            "{}",
+            static_multi.code
+        );
+        assert!(
+            static_multi
+                .code
+                .contains(".supportedFamilies(Self.supportedWidgetFamilies)"),
+            "{}",
+            static_multi.code
+        );
+        assert!(
+            static_multi.code.contains(".accessoryRectangular"),
+            "{}",
+            static_multi.code
+        );
+
+        // 2. SwiftUI AppIntentConfiguration (iOS 17+ / macOS 14+).
+        let app_intent = compile_widgets(
+            src,
+            &Theme::default(),
+            &WidgetOptions {
+                target: WidgetTarget::SwiftUi,
+                scaffold: true,
+                scaffold_kind: WidgetScaffoldKind::AppIntent,
+                families: vec![WidgetFamily::Small, WidgetFamily::Medium],
+                ..Default::default()
+            },
+        )
+        .into_iter()
+        .next()
+        .expect("app intent")
+        .0;
+        assert!(
+            app_intent.diagnostics.is_empty(),
+            "{:?}",
+            app_intent.diagnostics
+        );
+        assert!(
+            app_intent
+                .code
+                .contains("#if canImport(WidgetKit) && canImport(AppIntents)"),
+            "{}",
+            app_intent.code
+        );
+        assert!(
+            app_intent.code.contains(
+                "public struct BatteryLiveConfigurationIntent: WidgetConfigurationIntent"
+            ),
+            "{}",
+            app_intent.code
+        );
+        assert!(
+            app_intent
+                .code
+                .contains("public struct BatteryLiveWidgetProvider: AppIntentTimelineProvider"),
+            "{}",
+            app_intent.code
+        );
+        assert!(
+            app_intent.code.contains(
+                "AppIntentConfiguration(kind: kind, intent: BatteryLiveConfigurationIntent.self"
+            ),
+            "{}",
+            app_intent.code
+        );
+        assert!(
+            app_intent
+                .code
+                .contains(".containerBackground(Color.clear, for: .widget)"),
+            "{}",
+            app_intent.code
+        );
+        assert!(
+            app_intent
+                .code
+                .contains(".supportedFamilies([.systemSmall, .systemMedium])"),
+            "{}",
+            app_intent.code
+        );
+
+        // 3. SwiftUI Live Activities (ActivityKit + DynamicIsland).
+        let live = compile_widgets(
+            src,
+            &Theme::default(),
+            &WidgetOptions {
+                target: WidgetTarget::SwiftUi,
+                scaffold: true,
+                scaffold_kind: WidgetScaffoldKind::LiveActivity,
+                ..Default::default()
+            },
+        )
+        .into_iter()
+        .next()
+        .expect("live activity")
+        .0;
+        assert!(live.diagnostics.is_empty(), "{:?}", live.diagnostics);
+        assert!(
+            live.code
+                .contains("#if canImport(ActivityKit) && canImport(WidgetKit) && os(iOS)"),
+            "{}",
+            live.code
+        );
+        assert!(
+            live.code.contains(
+                "public struct BatteryLiveActivityAttributes: ActivityAttributes, Sendable"
+            ),
+            "{}",
+            live.code
+        );
+        assert!(
+            live.code
+                .contains("public struct BatteryLiveActivity: Widget"),
+            "{}",
+            live.code
+        );
+        assert!(
+            live.code
+                .contains("ActivityConfiguration(for: BatteryLiveActivityAttributes.self)"),
+            "{}",
+            live.code
+        );
+        assert!(
+            live.code.contains("DynamicIslandExpandedRegion(.bottom)"),
+            "{}",
+            live.code
+        );
+
+        // Passing `families` alongside `live-activity` emits an explicit warning.
+        let live_with_families = compile_widgets(
+            src,
+            &Theme::default(),
+            &WidgetOptions {
+                target: WidgetTarget::SwiftUi,
+                scaffold: true,
+                scaffold_kind: WidgetScaffoldKind::LiveActivity,
+                families: vec![WidgetFamily::Small],
+                ..Default::default()
+            },
+        )
+        .into_iter()
+        .next()
+        .expect("live with families")
+        .0;
+        assert!(
+            live_with_families
+                .diagnostics
+                .iter()
+                .any(|d| d.severity == Severity::Warning && d.message.contains("Live Activities")),
+            "{:?}",
+            live_with_families.diagnostics
+        );
+
+        // 4. Jetpack Glance SizeMode.Responsive + explicit accessory warning & iOS-only scaffold errors.
+        let glance_responsive = compile_widgets(
+            src,
+            &Theme::default(),
+            &WidgetOptions {
+                target: WidgetTarget::Glance,
+                package_name: Some("dev.hozo.widgets".to_string()),
+                scaffold: true,
+                scaffold_kind: WidgetScaffoldKind::Widget,
+                families: vec![
+                    WidgetFamily::Small,
+                    WidgetFamily::Medium,
+                    WidgetFamily::AccessoryCircular,
+                ],
+            },
+        )
+        .into_iter()
+        .next()
+        .expect("glance responsive")
+        .0;
+        assert!(
+            glance_responsive
+                .code
+                .contains("override val sizeMode: SizeMode = SizeMode.Responsive("),
+            "{}",
+            glance_responsive.code
+        );
+        assert!(
+            glance_responsive.code.contains("DpSize(110.dp, 110.dp)"),
+            "{}",
+            glance_responsive.code
+        );
+        assert!(
+            glance_responsive.code.contains("DpSize(250.dp, 110.dp)"),
+            "{}",
+            glance_responsive.code
+        );
+        assert!(
+            glance_responsive
+                .diagnostics
+                .iter()
+                .any(|d| d.severity == Severity::Warning
+                    && d.message.contains("accessoryCircular")),
+            "{:?}",
+            glance_responsive.diagnostics
+        );
+
+        for kind in [
+            WidgetScaffoldKind::AppIntent,
+            WidgetScaffoldKind::LiveActivity,
+        ] {
+            let glance_unsupported = compile_widgets(
+                src,
+                &Theme::default(),
+                &WidgetOptions {
+                    target: WidgetTarget::Glance,
+                    scaffold: true,
+                    scaffold_kind: kind,
+                    ..Default::default()
+                },
+            )
+            .into_iter()
+            .next()
+            .expect("glance unsupported")
+            .0;
+            assert!(
+                glance_unsupported
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.severity == Severity::Error),
+                "{kind:?}: {:?}",
+                glance_unsupported.diagnostics
+            );
+        }
     }
 }

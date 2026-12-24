@@ -26,7 +26,8 @@ use super::{
     diagnose_common_node_constraints, find_nested_node, find_passthrough_attr,
     hoist_complementary_decls, indent_block, is_negation_pair, parse_attr_widget_expr,
     parse_expr_ref, push_semantic_text_defaults, resolve_color_pair, resolve_widget_condition,
-    widget_host_kind, ResolvedPath, WidgetCond, WidgetHostKind, WidgetScope, WidgetState,
+    widget_host_kind, ResolvedPath, WidgetCond, WidgetFamily, WidgetHostKind, WidgetScaffoldKind,
+    WidgetScope, WidgetState,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -40,6 +41,8 @@ pub(super) fn emit_widget_file(
     source: &str,
     theme: &Theme,
     scaffold: bool,
+    scaffold_kind: WidgetScaffoldKind,
+    families: &[WidgetFamily],
     state: &mut WidgetState,
 ) -> String {
     state.require_import("SwiftUI");
@@ -81,15 +84,42 @@ pub(super) fn emit_widget_file(
 
     if scaffold {
         out.push('\n');
-        emit_swift_widgetkit_scaffold(
-            &mut out,
-            component_name,
-            data_type_name,
-            fields,
-            aux_records,
-        );
+        match scaffold_kind {
+            WidgetScaffoldKind::Widget => emit_swift_widgetkit_scaffold(
+                &mut out,
+                component_name,
+                data_type_name,
+                fields,
+                aux_records,
+                families,
+            ),
+            WidgetScaffoldKind::AppIntent => emit_swift_app_intent_scaffold(
+                &mut out,
+                component_name,
+                data_type_name,
+                fields,
+                aux_records,
+                families,
+            ),
+            WidgetScaffoldKind::LiveActivity => {
+                if !families.is_empty() {
+                    state.push_scaffold_warning(
+                        node.span,
+                        "Widget `families` do not apply to iOS Live Activities (`ActivityConfiguration`); ignoring `families`.",
+                    );
+                }
+                emit_swift_live_activity_scaffold(&mut out, component_name, data_type_name, fields);
+            }
+        }
     }
     out
+}
+
+fn swift_component_stem(component_name: &str) -> &str {
+    component_name
+        .strip_suffix("Widget")
+        .filter(|s| !s.is_empty())
+        .unwrap_or(component_name)
 }
 
 fn swift_host_struct_name(component_name: &str) -> String {
@@ -97,6 +127,17 @@ fn swift_host_struct_name(component_name: &str) -> String {
         format!("{component_name}Host")
     } else {
         format!("{component_name}Widget")
+    }
+}
+
+fn swift_live_activity_host_name(component_name: &str) -> String {
+    let stem = swift_component_stem(component_name);
+    if stem.ends_with("LiveActivity") {
+        format!("{stem}Host")
+    } else if stem.ends_with("Live") {
+        format!("{stem}Activity")
+    } else {
+        format!("{stem}LiveActivity")
     }
 }
 
@@ -132,12 +173,133 @@ fn swift_default_value(
     }
 }
 
+fn emit_swift_placeholder_data_prop(
+    out: &mut String,
+    data_type_name: &str,
+    fields: &[WidgetField],
+    aux_records: &[(String, Vec<WidgetField>)],
+) {
+    out.push_str(&format!(
+        "    public static var placeholderData: {data_type_name} {{\n"
+    ));
+    out.push_str(&format!("        {data_type_name}(\n"));
+    for (idx, field) in fields.iter().enumerate() {
+        let ident = swift_ident(&field.name);
+        let val = swift_default_value(&field.ty, aux_records, 0);
+        let comma = if idx + 1 < fields.len() { "," } else { "" };
+        out.push_str(&format!("            {ident}: {val}{comma}\n"));
+    }
+    out.push_str("        )\n");
+    out.push_str("    }\n");
+}
+
+/// Emits a cross-platform `supportedWidgetFamilies` static member when `families`
+/// mixes iOS-only accessory families or `extraLarge` availability guards, and
+/// returns the expression to pass to `.supportedFamilies(...)`.
+fn emit_swift_supported_families_member(
+    out: &mut String,
+    families: &[WidgetFamily],
+    already_ios17_macos14: bool,
+) -> Option<String> {
+    if families.is_empty() {
+        return None;
+    }
+    let has_accessory = families.iter().any(|f| f.is_accessory());
+    let has_extra_large = families.contains(&WidgetFamily::ExtraLarge);
+    if !has_accessory && (already_ios17_macos14 || !has_extra_large) {
+        let list = families
+            .iter()
+            .map(|f| f.swift_case())
+            .collect::<Vec<_>>()
+            .join(", ");
+        return Some(format!("[{list}]"));
+    }
+
+    let base_system: Vec<&'static str> = families
+        .iter()
+        .filter(|f| !f.is_accessory() && (already_ios17_macos14 || **f != WidgetFamily::ExtraLarge))
+        .map(|f| f.swift_case())
+        .collect();
+    let accessory: Vec<&'static str> = families
+        .iter()
+        .filter(|f| f.is_accessory())
+        .map(|f| f.swift_case())
+        .collect();
+
+    if already_ios17_macos14 {
+        let all: Vec<&'static str> = families.iter().map(|f| f.swift_case()).collect();
+        out.push_str("    #if os(iOS) || os(watchOS)\n");
+        out.push_str(&format!(
+            "    private static let supportedWidgetFamilies: [WidgetFamily] = [{}]\n",
+            all.join(", ")
+        ));
+        out.push_str("    #else\n");
+        out.push_str(&format!(
+            "    private static let supportedWidgetFamilies: [WidgetFamily] = [{}]\n",
+            base_system.join(", ")
+        ));
+        out.push_str("    #endif\n\n");
+    } else if has_extra_large {
+        out.push_str("    private static var supportedWidgetFamilies: [WidgetFamily] {\n");
+        out.push_str(&format!(
+            "        var families: [WidgetFamily] = [{}]\n",
+            base_system.join(", ")
+        ));
+        out.push_str("        if #available(iOS 15.0, macOS 14.0, *) {\n");
+        out.push_str("            families.append(.systemExtraLarge)\n");
+        out.push_str("        }\n");
+        if !accessory.is_empty() {
+            out.push_str("        #if os(iOS) || os(watchOS)\n");
+            out.push_str("        if #available(iOS 16.0, watchOS 9.0, *) {\n");
+            out.push_str(&format!(
+                "            families.append(contentsOf: [{}])\n",
+                accessory.join(", ")
+            ));
+            out.push_str("        }\n");
+            out.push_str("        #endif\n");
+        }
+        out.push_str("        return families\n");
+        out.push_str("    }\n\n");
+    } else {
+        out.push_str("    #if os(iOS) || os(watchOS)\n");
+        out.push_str("    private static var supportedWidgetFamilies: [WidgetFamily] {\n");
+        if base_system.is_empty() {
+            out.push_str("        if #available(iOS 16.0, watchOS 9.0, *) {\n");
+            out.push_str(&format!("            return [{}]\n", accessory.join(", ")));
+            out.push_str("        }\n");
+            out.push_str("        return []\n");
+        } else {
+            out.push_str(&format!(
+                "        var families: [WidgetFamily] = [{}]\n",
+                base_system.join(", ")
+            ));
+            out.push_str("        if #available(iOS 16.0, watchOS 9.0, *) {\n");
+            out.push_str(&format!(
+                "            families.append(contentsOf: [{}])\n",
+                accessory.join(", ")
+            ));
+            out.push_str("        }\n");
+            out.push_str("        return families\n");
+        }
+        out.push_str("    }\n");
+        out.push_str("    #else\n");
+        out.push_str(&format!(
+            "    private static let supportedWidgetFamilies: [WidgetFamily] = [{}]\n",
+            base_system.join(", ")
+        ));
+        out.push_str("    #endif\n\n");
+    }
+
+    Some("Self.supportedWidgetFamilies".to_string())
+}
+
 fn emit_swift_widgetkit_scaffold(
     out: &mut String,
     component_name: &str,
     data_type_name: &str,
     fields: &[WidgetField],
     aux_records: &[(String, Vec<WidgetField>)],
+    families: &[WidgetFamily],
 ) {
     let entry_name = format!("{component_name}Entry");
     let provider_name = format!("{component_name}Provider");
@@ -191,18 +353,7 @@ fn emit_swift_widgetkit_scaffold(
         ));
         out.push_str("        completion(Timeline(entries: [entry], policy: .never))\n");
         out.push_str("    }\n\n");
-        out.push_str(&format!(
-            "    public static var placeholderData: {data_type_name} {{\n"
-        ));
-        out.push_str(&format!("        {data_type_name}(\n"));
-        for (idx, field) in fields.iter().enumerate() {
-            let ident = swift_ident(&field.name);
-            let val = swift_default_value(&field.ty, aux_records, 0);
-            let comma = if idx + 1 < fields.len() { "," } else { "" };
-            out.push_str(&format!("            {ident}: {val}{comma}\n"));
-        }
-        out.push_str("        )\n");
-        out.push_str("    }\n");
+        emit_swift_placeholder_data_prop(out, data_type_name, fields, aux_records);
     } else {
         out.push_str(&format!(
             "    public func placeholder(in context: Context) -> {entry_name} {{\n"
@@ -226,6 +377,7 @@ fn emit_swift_widgetkit_scaffold(
     out.push_str(&format!("public struct {host_name}: Widget {{\n"));
     out.push_str(&format!("    public let kind: String = {kind_lit}\n\n"));
     out.push_str("    public init() {}\n\n");
+    let families_expr = emit_swift_supported_families_member(out, families, false);
     out.push_str("    public var body: some WidgetConfiguration {\n");
     if !fields.is_empty() {
         out.push_str(&format!(
@@ -240,6 +392,229 @@ fn emit_swift_widgetkit_scaffold(
     }
     out.push_str("        }\n");
     out.push_str(&format!("        .configurationDisplayName({kind_lit})\n"));
+    if let Some(expr) = families_expr {
+        out.push_str(&format!("        .supportedFamilies({expr})\n"));
+    }
+    out.push_str("    }\n");
+    out.push_str("}\n");
+    out.push_str("#endif\n");
+}
+
+fn emit_swift_app_intent_scaffold(
+    out: &mut String,
+    component_name: &str,
+    data_type_name: &str,
+    fields: &[WidgetField],
+    aux_records: &[(String, Vec<WidgetField>)],
+    families: &[WidgetFamily],
+) {
+    let stem = swift_component_stem(component_name);
+    let intent_name = format!("{stem}ConfigurationIntent");
+    let entry_name = format!("{component_name}Entry");
+    let provider_name = format!("{component_name}Provider");
+    let host_name = swift_host_struct_name(component_name);
+    let kind_lit = swift_string_lit(component_name);
+
+    out.push_str("#if canImport(WidgetKit) && canImport(AppIntents)\n");
+    out.push_str("import AppIntents\n");
+    out.push_str("import WidgetKit\n\n");
+
+    out.push_str("@available(iOS 17.0, macOS 14.0, *)\n");
+    out.push_str(&format!(
+        "public struct {intent_name}: WidgetConfigurationIntent {{\n"
+    ));
+    out.push_str(&format!(
+        "    public static var title: LocalizedStringResource {{ {kind_lit} }}\n\n"
+    ));
+    out.push_str("    public init() {}\n");
+    out.push_str("}\n\n");
+
+    out.push_str("@available(iOS 17.0, macOS 14.0, *)\n");
+    out.push_str(&format!("public struct {entry_name}: TimelineEntry {{\n"));
+    out.push_str("    public let date: Date\n");
+    out.push_str(&format!("    public let configuration: {intent_name}\n"));
+    if !fields.is_empty() {
+        out.push_str(&format!("    public let data: {data_type_name}\n\n"));
+        out.push_str(&format!(
+            "    public init(date: Date, configuration: {intent_name}, data: {data_type_name}) {{\n"
+        ));
+        out.push_str("        self.date = date\n");
+        out.push_str("        self.configuration = configuration\n");
+        out.push_str("        self.data = data\n");
+        out.push_str("    }\n");
+    } else {
+        out.push_str(&format!(
+            "\n    public init(date: Date, configuration: {intent_name}) {{\n"
+        ));
+        out.push_str("        self.date = date\n");
+        out.push_str("        self.configuration = configuration\n");
+        out.push_str("    }\n");
+    }
+    out.push_str("}\n\n");
+
+    out.push_str("@available(iOS 17.0, macOS 14.0, *)\n");
+    out.push_str(&format!(
+        "public struct {provider_name}: AppIntentTimelineProvider {{\n"
+    ));
+    out.push_str(&format!("    public typealias Entry = {entry_name}\n"));
+    out.push_str(&format!("    public typealias Intent = {intent_name}\n\n"));
+    out.push_str("    public init() {}\n\n");
+    if !fields.is_empty() {
+        out.push_str(&format!(
+            "    public func placeholder(in context: Context) -> {entry_name} {{\n"
+        ));
+        out.push_str(&format!(
+            "        {entry_name}(date: Date(), configuration: {intent_name}(), data: Self.placeholderData)\n"
+        ));
+        out.push_str("    }\n\n");
+        out.push_str(&format!(
+            "    public func snapshot(for configuration: {intent_name}, in context: Context) async -> {entry_name} {{\n"
+        ));
+        out.push_str(&format!(
+            "        {entry_name}(date: Date(), configuration: configuration, data: Self.placeholderData)\n"
+        ));
+        out.push_str("    }\n\n");
+        out.push_str(&format!(
+            "    public func timeline(for configuration: {intent_name}, in context: Context) async -> Timeline<{entry_name}> {{\n"
+        ));
+        out.push_str(&format!(
+            "        let entry = {entry_name}(date: Date(), configuration: configuration, data: Self.placeholderData)\n"
+        ));
+        out.push_str("        return Timeline(entries: [entry], policy: .never)\n");
+        out.push_str("    }\n\n");
+        emit_swift_placeholder_data_prop(out, data_type_name, fields, aux_records);
+    } else {
+        out.push_str(&format!(
+            "    public func placeholder(in context: Context) -> {entry_name} {{\n"
+        ));
+        out.push_str(&format!(
+            "        {entry_name}(date: Date(), configuration: {intent_name}())\n"
+        ));
+        out.push_str("    }\n\n");
+        out.push_str(&format!(
+            "    public func snapshot(for configuration: {intent_name}, in context: Context) async -> {entry_name} {{\n"
+        ));
+        out.push_str(&format!(
+            "        {entry_name}(date: Date(), configuration: configuration)\n"
+        ));
+        out.push_str("    }\n\n");
+        out.push_str(&format!(
+            "    public func timeline(for configuration: {intent_name}, in context: Context) async -> Timeline<{entry_name}> {{\n"
+        ));
+        out.push_str(&format!(
+            "        let entry = {entry_name}(date: Date(), configuration: configuration)\n"
+        ));
+        out.push_str("        return Timeline(entries: [entry], policy: .never)\n");
+        out.push_str("    }\n");
+    }
+    out.push_str("}\n\n");
+
+    out.push_str("@available(iOS 17.0, macOS 14.0, *)\n");
+    out.push_str(&format!("public struct {host_name}: Widget {{\n"));
+    out.push_str(&format!("    public let kind: String = {kind_lit}\n\n"));
+    out.push_str("    public init() {}\n\n");
+    let families_expr = emit_swift_supported_families_member(out, families, true);
+    out.push_str("    public var body: some WidgetConfiguration {\n");
+    if !fields.is_empty() {
+        out.push_str(&format!(
+            "        AppIntentConfiguration(kind: kind, intent: {intent_name}.self, provider: {provider_name}()) {{ entry in\n"
+        ));
+        out.push_str(&format!("            {component_name}(data: entry.data)\n"));
+    } else {
+        out.push_str(&format!(
+            "        AppIntentConfiguration(kind: kind, intent: {intent_name}.self, provider: {provider_name}()) {{ _ in\n"
+        ));
+        out.push_str(&format!("            {component_name}()\n"));
+    }
+    out.push_str("                .containerBackground(Color.clear, for: .widget)\n");
+    out.push_str("        }\n");
+    out.push_str(&format!("        .configurationDisplayName({kind_lit})\n"));
+    if let Some(expr) = families_expr {
+        out.push_str(&format!("        .supportedFamilies({expr})\n"));
+    }
+    out.push_str("    }\n");
+    out.push_str("}\n");
+    out.push_str("#endif\n");
+}
+
+fn emit_swift_live_activity_scaffold(
+    out: &mut String,
+    component_name: &str,
+    data_type_name: &str,
+    fields: &[WidgetField],
+) {
+    let stem = swift_component_stem(component_name);
+    let attrs_name = format!("{stem}ActivityAttributes");
+    let host_name = swift_live_activity_host_name(component_name);
+    let kind_lit = swift_string_lit(component_name);
+
+    out.push_str("#if canImport(ActivityKit) && canImport(WidgetKit) && os(iOS)\n");
+    out.push_str("import ActivityKit\n");
+    out.push_str("import WidgetKit\n\n");
+
+    out.push_str("@available(iOS 16.1, *)\n");
+    out.push_str(&format!(
+        "public struct {attrs_name}: ActivityAttributes, Sendable {{\n"
+    ));
+    out.push_str("    public struct ContentState: Codable, Hashable, Sendable {\n");
+    if !fields.is_empty() {
+        out.push_str(&format!("        public var data: {data_type_name}\n"));
+    }
+    out.push_str("        public var compactLeading: String\n");
+    out.push_str("        public var compactTrailing: String\n");
+    out.push_str("        public var minimal: String\n\n");
+    out.push_str("        public init(\n");
+    if !fields.is_empty() {
+        out.push_str(&format!("            data: {data_type_name},\n"));
+    }
+    out.push_str(&format!(
+        "            compactLeading: String = {kind_lit},\n"
+    ));
+    out.push_str("            compactTrailing: String = \"\",\n");
+    out.push_str("            minimal: String = \"\"\n");
+    out.push_str("        ) {\n");
+    if !fields.is_empty() {
+        out.push_str("            self.data = data\n");
+    }
+    out.push_str("            self.compactLeading = compactLeading\n");
+    out.push_str("            self.compactTrailing = compactTrailing\n");
+    out.push_str("            self.minimal = minimal\n");
+    out.push_str("        }\n");
+    out.push_str("    }\n\n");
+    out.push_str("    public var activityId: String\n\n");
+    out.push_str(&format!(
+        "    public init(activityId: String = {kind_lit}) {{\n"
+    ));
+    out.push_str("        self.activityId = activityId\n");
+    out.push_str("    }\n");
+    out.push_str("}\n\n");
+
+    out.push_str("@available(iOS 16.1, *)\n");
+    out.push_str(&format!("public struct {host_name}: Widget {{\n"));
+    out.push_str("    public init() {}\n\n");
+    out.push_str("    public var body: some WidgetConfiguration {\n");
+    let view_expr = if !fields.is_empty() {
+        format!("{component_name}(data: context.state.data)")
+    } else {
+        format!("{component_name}()")
+    };
+    out.push_str(&format!(
+        "        ActivityConfiguration(for: {attrs_name}.self) {{ context in\n"
+    ));
+    out.push_str(&format!("            {view_expr}\n"));
+    out.push_str("        } dynamicIsland: { context in\n");
+    out.push_str("            DynamicIsland {\n");
+    out.push_str("                DynamicIslandExpandedRegion(.bottom) {\n");
+    out.push_str(&format!("                    {view_expr}\n"));
+    out.push_str("                }\n");
+    out.push_str("            } compactLeading: {\n");
+    out.push_str("                Text(context.state.compactLeading)\n");
+    out.push_str("            } compactTrailing: {\n");
+    out.push_str("                Text(context.state.compactTrailing)\n");
+    out.push_str("            } minimal: {\n");
+    out.push_str("                Text(context.state.minimal)\n");
+    out.push_str("            }\n");
+    out.push_str("        }\n");
     out.push_str("    }\n");
     out.push_str("}\n");
     out.push_str("#endif\n");
