@@ -29,6 +29,8 @@ for (const platform of ['android', 'ios']) {
         'A2UI/Surface',
         'Data/Charts',
         'Media/Icons',
+        'Media/WebView',
+        'Maps/Map',
         'Primitives/Presence',
         'Media/Video',
         'Media/Audio',

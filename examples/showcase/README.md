@@ -4,7 +4,7 @@ Private, source-only example package for the Web Storybook and Expo Native
 showcase. The hosts own their Storybook version, decorators, platform focus
 treatment, scrolling and bundler configuration. This package owns the actual
 button, typography, form, preferences (checkbox/switch), tabs, confirmation
-dialog, SVG filter, chart, icon, presence and A2UI examples, without DOM or React Native imports. The dialog has closed
+dialog, SVG filter, chart, icon, presence, map, web view and A2UI examples, without DOM or React Native imports. The dialog has closed
 and initially-open stories in both hosts; the latter also audits its initial
 reading order. Its opener ref uses the host's Pressable instance rather than
 an HTMLElement or React Native-specific type.

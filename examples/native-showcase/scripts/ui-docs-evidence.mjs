@@ -106,7 +106,9 @@ export const PACKAGE_STORIES = [
     ],
   },
   { file: 'Icons', title: 'Media/Icons', stories: ['Default'] },
+  { file: 'Maps', title: 'Maps/Map', stories: ['Default'] },
   { file: 'Presence', title: 'Primitives/Presence', stories: ['Default'] },
+  { file: 'WebView', title: 'Media/WebView', stories: ['Default'] },
 ]
 export const PACKAGE_SCENES = PACKAGE_STORIES.flatMap(({ file, title, stories }) =>
   stories.map((story) => {

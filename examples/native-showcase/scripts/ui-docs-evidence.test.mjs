@@ -386,7 +386,7 @@ test('the package scenes the walk captures are the stories each file exports', (
     const exported = [...source.matchAll(/^export const (\w+): Story/gm)].map((m) => m[1])
     assert.deepEqual(exported, stories, file)
     assert.ok(source.includes(`title: '${title}'`), `the ${file} story ids assume this title`)
-    assert.ok(source.includes('withScene'), `${file} shows no label to wait for`)
+    assert.match(source, /decorators: \[with(Still)?Scene\]/, `${file} shows no label to wait for`)
   }
   assert.deepEqual(
     PACKAGE_SCENES.find(({ name }) => name === 'ChartsPieAndDonut'),
