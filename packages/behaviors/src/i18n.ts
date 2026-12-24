@@ -22,6 +22,8 @@ import { createContext, createElement, type ReactNode, useCallback, useContext }
  * library this connects to interpolates by name.
  */
 export const hozoMessages = {
+  'hozo.alert.dismiss': 'Dismiss',
+  'hozo.alert.dismissNamed': 'Dismiss: {title}',
   'hozo.alertDialog.cancel': 'Cancel',
   'hozo.passwordInput.show': 'Show',
   'hozo.passwordInput.showLabel': 'Show password',
@@ -38,6 +40,8 @@ export const hozoMessages = {
   'hozo.code.copy': 'Copy code',
   'hozo.code.copied': 'Copied',
   'hozo.code.copyFailed': 'Could not copy code',
+  'hozo.sortButton.ascending': '{label}, sorted ascending',
+  'hozo.sortButton.descending': '{label}, sorted descending',
   'hozo.spinner.label': 'Loading',
   'hozo.splitter.label': 'Resize {label}',
   'hozo.splitter.value': '{size} pixels',
@@ -113,6 +117,8 @@ export const hozoMessages = {
   'hozo.colorPicker.percent': '{value}%',
   'hozo.colorPicker.presets': 'Presets',
   'hozo.colorPicker.saturation': 'Saturation',
+  'hozo.combobox.chosen': 'Chosen',
+  'hozo.combobox.removed': '{label} removed',
   'hozo.commandPalette.empty': 'No results',
   'hozo.commandPalette.label': 'Command palette',
   'hozo.commandPalette.oneResult': '1 result',

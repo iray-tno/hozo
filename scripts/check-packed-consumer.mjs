@@ -33,6 +33,7 @@ import {
   TUTORIAL_STARTER,
 } from './guide-snippets.mjs'
 import { PACKAGE_NAMES } from './package-metadata.mjs'
+import { addDeviceScreen, driveExpoWeb, prepareExpoTemplate } from './packed-expo.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const fixtureRoot = path.join(root, 'scripts/fixtures/packed-consumer')
@@ -209,6 +210,7 @@ async function main() {
   assert.ok(!path.resolve(work).startsWith(path.resolve(root)))
   const evidence = {
     passed: false,
+    onlyExpo: process.argv.includes('--only-expo'),
     commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
     dirty: execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim(),
     runnerSha256: createHash('sha256')
@@ -225,9 +227,9 @@ async function main() {
     wasi,
     scope: wasi
       ? 'Local release tarballs with the WASI compiler binding as the only one installable (pnpm supportedArchitectures cpu: wasm32); the Vite getting-started guide built as written, and the binding that compiled it identified. Not a WebContainer itself, and not the other apps or guides.'
-      : 'Local release tarballs; compiler execution, SSR, Vite browser interaction, Next.js UI and CSS on both bundlers, Android/iOS Metro, Android autolink/codegen, the Vite and Astro getting-started guides built as written, the tutorial built after each step, and `hozo init --write` over the Vite starter, built. Not registry authentication, Gradle compilation or device rendering.',
+      : 'Local release tarballs; compiler execution, SSR, Vite browser interaction, Next.js UI and CSS on both bundlers, Android/iOS Metro, Android autolink/codegen, the Vite and Astro getting-started guides built as written, the tutorial built after each step, `hozo init --write` over the Vite starter, built, and the Expo template tested, exported for three platforms and used on the Web. Not registry authentication, Gradle compilation or device rendering.',
   }
-  const env = consumerEnvironment(process.env)
+  const env = { ...consumerEnvironment(process.env), EXPO_NO_TELEMETRY: '1' }
   const save = () =>
     writeFileSync(path.join(output, 'evidence.json'), `${JSON.stringify(evidence, null, 2)}\n`)
   function command(name, executable, args, cwd, timeout = 300_000) {
@@ -258,6 +260,9 @@ async function main() {
     assert.equal(result.error, undefined)
     return result.stdout
   }
+  // `--only-expo` packs the packages and checks the Expo template alone.
+  const onlyExpo = process.argv.includes('--only-expo')
+  const skipped = wasi || onlyExpo
   const pnpm = (name, args, cwd) => command(name, ...pnpmCommand(args), cwd)
   save()
   console.log(`[packed-consumer] evidence: ${output}`)
@@ -312,7 +317,7 @@ async function main() {
         'metro',
         'native',
         'behaviors',
-        ...(wasi ? [] : ['cli', 'charts', 'next', 'a2ui']),
+        ...(wasi ? [] : ['cli', 'charts', 'next', 'a2ui', 'navigation']),
       ],
       manifests,
     )
@@ -386,7 +391,7 @@ async function main() {
       metro: installedVersion('examples/native-demo', 'metro'),
     }
     evidence.peers = { web: webPeers, native: nativePeers }
-    for (const [kind, peers, hozo] of wasi
+    for (const [kind, peers, hozo] of skipped
       ? []
       : [
           ['web', webPeers, WEB_CONSUMER_PACKAGES],
@@ -452,7 +457,7 @@ async function main() {
         }
       }
     }
-    if (!wasi) {
+    if (!skipped) {
       const app = path.join(work, 'next')
       cpSync(path.join(fixtureRoot, 'next'), app, { recursive: true })
       const dependencies = {
@@ -486,7 +491,7 @@ async function main() {
     }
     // The getting-started guides, built from their own code blocks over a
     // stand-in for the framework's starter (`guide-snippets.mjs`).
-    for (const name of wasi ? ['vite'] : BUILT_GUIDES) {
+    for (const name of onlyExpo ? [] : wasi ? ['vite'] : BUILT_GUIDES) {
       const guide = readGuide(name)
       const starter = GUIDE_STARTERS[name]
       const app = path.join(work, `guide-${name}`)
@@ -545,7 +550,7 @@ async function main() {
     }
     // The tutorial, built after every step (`parseSteps`): a reader stops
     // at each one to look, so each has to build, not only the last.
-    if (!wasi) {
+    if (!skipped) {
       const steps = readTutorial()
       const starter = json(path.join(TUTORIAL_STARTER, 'package.json'))
       const app = path.join(work, 'tutorial')
@@ -615,7 +620,7 @@ async function main() {
     // `hozo init` over the Vite starter as it ships (RFC 013 step 5): the
     // starter's own config and stylesheet, the guide's App, and the packed
     // CLI doing what the guide says to do by hand.
-    if (!wasi) {
+    if (!skipped) {
       const app = path.join(work, 'init-vite')
       cpSync(path.join(root, 'scripts/fixtures/starters/vite'), app, { recursive: true })
       cpSync(path.join(fixtureRoot, 'guides/vite'), app, { recursive: true })
@@ -690,6 +695,44 @@ async function main() {
       save()
       assert.deepEqual(problems, [], "hozo init's Vite build is wrong")
     }
+    // The Expo template: its own test, its types, and an export for each
+    // platform it promises. The Web export is opened and used.
+    if (!wasi) {
+      // `--expo-app <directory>` puts the installed app there and stops, for
+      // a job that builds and runs it on a device.
+      const appAt = process.argv.indexOf('--expo-app')
+      const app = appAt === -1 ? path.join(work, 'expo') : path.resolve(process.argv[appAt + 1])
+      prepareExpoTemplate(app, tarballs, workspaceYaml(tarballs))
+      pnpm('install-expo', ['install', '--ignore-scripts'], app)
+      if (appAt !== -1) {
+        addDeviceScreen(app)
+        pnpm('typecheck-expo-device', ['exec', 'tsc', '--noEmit'], app)
+        evidence.scope =
+          'The Expo template installed from local release tarballs, with the screen a device check adds. Only its types were checked.'
+        evidence.passed = true
+        return
+      }
+      pnpm('typecheck-expo', ['exec', 'tsc', '--noEmit'], app)
+      pnpm('jest-expo', ['exec', 'jest', '--maxWorkers=1'], app)
+      for (const platform of ['web', 'android', 'ios']) {
+        pnpm(
+          `export-expo-${platform}`,
+          ['exec', 'expo', 'export', '--platform', platform, '--output-dir', `dist/${platform}`],
+          app,
+        )
+      }
+      const browser = await launchChrome()
+      try {
+        await driveExpoWeb(browser, path.join(app, 'dist/web'), output)
+        evidence.checks.push({ name: 'browser-expo-web', passed: true })
+      } catch (error) {
+        evidence.checks.push({ name: 'browser-expo-web', passed: false, error: String(error) })
+        throw error
+      } finally {
+        await browser.close()
+      }
+      save()
+    }
     evidence.passed = true
   } catch (error) {
     evidence.error = String(error.stack ?? error)
@@ -702,9 +745,9 @@ async function main() {
   }
 }
 
-async function browserCheck(app, output, evidence) {
+function launchChrome() {
   // The browser driver is a test tool, not a dependency available to the
-  // consumer app. Vite and every Hozo import still resolve inside that app.
+  // consumer app. The app's own imports still resolve inside that app.
   const require = createRequire(path.join(root, 'examples/showcase/package.json'))
   const { chromium } = require('playwright-core')
   const executablePath = [
@@ -717,6 +760,10 @@ async function browserCheck(app, output, evidence) {
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   ].find((file) => file && existsSync(file))
   assert.ok(executablePath, 'Chrome is required; set CHROME_PATH')
+  return chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] })
+}
+
+async function browserCheck(app, output, evidence) {
   const appRequire = createRequire(path.join(app, 'package.json'))
   const { preview } = await import(pathToFileURL(appRequire.resolve('vite')).href)
   const server = await preview({
@@ -728,7 +775,7 @@ async function browserCheck(app, output, evidence) {
   let page
   const errors = []
   try {
-    browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] })
+    browser = await launchChrome()
     page = await browser.newPage()
     page.on('pageerror', (error) => errors.push(String(error)))
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`)

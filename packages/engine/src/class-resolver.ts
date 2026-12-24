@@ -205,6 +205,22 @@ export type ClassResolver = ((
   warnUnknownClasses?: (markers: readonly string[]) => void
 }
 
+const ROW: StyleObject = { flexDirection: 'row' }
+
+/**
+ * `flex` with no direction is a row on a `<button>` and an `<a>`, which the
+ * compiler names with `hozoFlexRow`: a Pressable draws them on React Native,
+ * and its direction is column.
+ */
+function inBrowserRow(styles: StyleObject[]): StyleObject[] {
+  let display: unknown
+  for (const style of styles) {
+    if (style.flexDirection !== undefined) return styles
+    if (style.display !== undefined) display = style.display
+  }
+  return display === 'flex' ? [...styles, ROW] : styles
+}
+
 /** @internal Generated-data ABI, not a utility parser or a public cascade API. */
 export interface ClassResolverPlan {
   schema: 1
@@ -680,6 +696,11 @@ export function createClassResolver(
   }
 
   const hozoClasses: ClassResolver = (value, state, deferred) => {
+    const styles = select(value, state, deferred)
+    return state?.hozoFlexRow ? inBrowserRow(styles) : styles
+  }
+
+  function select(value: unknown, state?: ClassState, deferred?: number): StyleObject[] {
     // Falsy is the normal case, not an error: `cond && 'p-4'` yields
     // `false` whenever the condition is off.
     if (typeof value !== 'string' || value === '') {

@@ -67,3 +67,31 @@ i18next.addResourceBundle('en', 'translation', toI18nextMessages())
 ## Native pressable interaction facts
 
 `@hozo/behaviors/pressable-interaction` exports `usePressableInteraction`, shared by compiled primitives and runtime patterns on React Native. It tracks `{ pressed, hovered, focused, focusVisible }` and returns eventless handlers that compose caller callbacks and feed Hozo's Native interaction style callbacks and `Animated` transition driver without extra wrapper views.
+
+## Opt-in native controls (`HozoNativeControlsProvider`)
+
+`@hozo/behaviors` (`.` and `./native`) exports `HozoNativeControlsProvider`, `useHozoNativeControls`, and `mergeHozoNativeControls` so a React Native application can selectively plug in platform-native controls (such as an `@expo/ui` SwiftUI or Jetpack Compose adapter) without adding a native dependency or `require()` call to any core Hozo package ([decision 006](https://github.com/iray-tno/hozo/blob/main/docs/decisions/006-shipping-native-code.md)).
+
+- **Platform-neutral wrapper:** Wrap shared application code once. Web controls ignore this provider and keep rendering semantic HTML and ARIA.
+- **Six selective React Native slots:** `switch`, `slider`, `datePicker`, `bottomSheet`, `menu`, and `nativeSelect`. Any unregistered slot — or any renderer that returns `null` or `undefined` when a prop has no faithful OS equivalent (for example vertical SwiftUI sliders or custom `renderDay` calendars) — falls back transparently to Hozo's built-in accessible React Native control.
+- **Scoped overrides and precedence:** Nested providers inherit omitted slots by default (`inherit={true}`). Pass `{ slider: null }` to opt a single control back into Hozo's React Native implementation for a subtree, or `controls={null}` to disable all inherited renderers. For `NativeSelect`, an explicit `NativeSelectProvider` presenter always takes precedence over `nativeSelect`.
+
+```tsx
+import { HozoNativeControlsProvider } from '@hozo/behaviors'
+
+export function App({ children }: { children: React.ReactNode }) {
+  return (
+    <HozoNativeControlsProvider
+      controls={{
+        switch: renderNativeSwitch,
+        slider: (props) => (props.orientation === 'vertical' ? null : renderNativeSlider(props)),
+        datePicker: (props) => (props.hasCustomDayRenderer ? null : renderNativeDatePicker(props)),
+      }}
+    >
+      {children}
+    </HozoNativeControlsProvider>
+  )
+}
+```
+
+See the selective `@expo/ui` measurement report ([`docs/measurements/expo-ui-controls-spike.md`](https://github.com/iray-tno/hozo/blob/main/docs/measurements/expo-ui-controls-spike.md)) and reference adapter (`examples/expo-ui-controls-spike/`) for boundary counts, iOS/Android parity notes, and fallback rules.

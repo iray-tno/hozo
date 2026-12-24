@@ -86,12 +86,15 @@ use the unstyled `SubmitButton` from `@hozo/form` and give it your classes.
 
 ## On React Native
 
-The same component works unchanged. Three things are worth adding:
+The same component works unchanged. Four things are worth adding:
 
 - **The right keyboard:** `inputMode="email"`, `"numeric"` or `"tel"`.
+- **No capital letter:** `autoCapitalize="none"` for an email address or a user
+  name. A phone starts a field with a capital otherwise.
 - **Autofill:** `autoComplete="email"`, `"current-password"` or `"one-time-code"`.
-- **Room for the keyboard:** put a long form in a `ScrollView`, so the field
-  being typed in can be scrolled above it.
+- **Room for the keyboard:** it covers a field near the bottom of a page, also
+  one in a `ScrollView`. See
+  [Keeping a field above the keyboard](../keyboard/).
 
 ## More
 

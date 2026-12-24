@@ -1,12 +1,18 @@
 export {
   type CodeClipboard,
   CodeClipboardProvider,
+  type RowSelection,
+  type RowSelectionOptions,
+  type SelectableRow,
+  type SortDirection,
+  type TableSort,
   type ToastAction,
   type ToastHandle,
   type ToastOptions,
   ToastProvider,
   type ToastProviderProps,
   type ToastTone,
+  useRowSelection,
   useToast,
 } from '@hozo/patterns'
 export {
@@ -347,6 +353,11 @@ export {
   HozoTableRow,
   type HozoTableRowProps,
   type HozoTableSectionProps,
+  HozoTableSelectCell,
+  HozoTableSelectHead,
+  type HozoTableSelectProps,
+  HozoTableSortHead,
+  type HozoTableSortHeadProps,
   Table,
   TableBody,
   TableCaption,
@@ -355,6 +366,9 @@ export {
   TableHead,
   TableHeader,
   TableRow,
+  TableSelectCell,
+  TableSelectHead,
+  TableSortHead,
 } from './table.tsx'
 export {
   type HozoTab as Tab,

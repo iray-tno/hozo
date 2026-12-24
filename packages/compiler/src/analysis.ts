@@ -24,6 +24,7 @@ import type {
 import { analyzeReactNativeUsage } from './index.ts'
 import { type LowerModuleOptions, lowerModule } from './lower.ts'
 import { semanticModuleEligible } from './project.ts'
+import { SourceProvenance } from './source-provenance.ts'
 import type { StylexModuleCache } from './stylex-project.ts'
 
 export { REQUIRED_CONTEXT_POLICY, type StylexContextVerdict } from './analysis-context.ts'
@@ -148,10 +149,11 @@ export function analyzeModule(source: string, options: AnalyzeModuleOptions): Mo
     stage: string,
     diagnostics: readonly CompileDiagnostic[],
     input?: string,
+    provenance?: SourceProvenance,
   ) {
     for (const diagnostic of diagnostics) {
       // Stage is not identity: one true occurrence can be exposed by two stages.
-      // Input text IS identity until a source map can join transformed coordinates.
+      // Keep stage coordinates for identity and ARIA context. Remap only for reporting.
       const key = JSON.stringify([
         backend,
         diagnostic.code,
@@ -186,25 +188,23 @@ export function analyzeModule(source: string, options: AnalyzeModuleOptions): Mo
       }
       const { spanStart, spanEnd } = diagnostic
       if (input !== undefined && (spanStart !== 0 || spanEnd !== 0)) {
-        if (
-          input === source &&
-          spanStart >= 0 &&
-          spanEnd >= spanStart &&
-          spanEnd <= source.length
-        ) {
-          // NAPI has already converted Rust byte spans to UTF-16 offsets.
-          const before = source.slice(0, spanStart)
-          const lastNewline = before.lastIndexOf('\n')
+        // NAPI has already converted Rust byte spans to UTF-16 offsets.
+        // Only a whole, verified run can supply a snippet from the original file.
+        const authored =
+          input === source && spanStart >= 0 && spanEnd >= spanStart && spanEnd <= source.length
+            ? { spanStart, spanEnd }
+            : provenance?.authored(input, spanStart, spanEnd)
+        if (authored) {
+          const before = source.slice(0, authored.spanStart)
           finding.location = {
             status: 'authored',
-            spanStart,
-            spanEnd,
+            ...authored,
             line: before.split('\n').length,
-            column: spanStart - lastNewline,
+            column: authored.spanStart - before.lastIndexOf('\n'),
           }
           finding.subject = {
             kind: 'diagnostic-span',
-            snippet: source.slice(spanStart, spanEnd).replace(/\s+/g, ' ').trim(),
+            snippet: source.slice(authored.spanStart, authored.spanEnd).replace(/\s+/g, ' ').trim(),
           }
         } else {
           finding.location = {
@@ -213,7 +213,7 @@ export function analyzeModule(source: string, options: AnalyzeModuleOptions): Mo
             spanEnd,
             reason:
               input !== source
-                ? 'Diagnostic coordinates belong to rewritten input; no authored source map yet.'
+                ? 'Rewritten diagnostic span has no verified contiguous authored range.'
                 : 'Compiler span falls outside authored source.',
           }
         }
@@ -332,14 +332,17 @@ export function analyzeModule(source: string, options: AnalyzeModuleOptions): Mo
       (options.unloweredReactNativeJsx ?? 'warn') !== 'allow',
     )
     const referenceJournal = reactNativeReferenceJournal(source, result.reactNativeUsage)
-    const valueJournal = reactNativeValueJournal(source, result.reactNativeUsage)
+    // The value journal and diagnostic spans follow the same sequence of Web edits.
+    const provenance = new SourceProvenance(source)
+    const valueJournal = reactNativeValueJournal(provenance, result.reactNativeUsage)
     run('web', 'module-lowering', () => {
       const observed = new Set<CompileDiagnostic>()
       const lowered = lowerModule(source, file, file, compiler, root, webGraph, {
         unloweredReactNativeJsx: options.unloweredReactNativeJsx ?? 'warn',
         observe: (event) => {
           for (const diagnostic of event.diagnostics) observed.add(diagnostic)
-          collect('web', event.stage, event.diagnostics, event.source)
+          // Findings belong to this stage's input. Advance the map only after collecting them.
+          collect('web', event.stage, event.diagnostics, event.source, provenance)
           if (event.components) target.semanticComponents = event.components.length
           if (event.components && options.fontAvailability) {
             run('web', 'fonts', () =>
@@ -356,13 +359,14 @@ export function analyzeModule(source: string, options: AnalyzeModuleOptions): Mo
                   ),
                 ),
                 event.source,
+                provenance,
               ),
             )
           }
           if (event.source !== undefined) {
             if (event.edits) {
               referenceJournal.edits(event.source, event.edits)
-              valueJournal.edits(event.source, event.edits)
+              provenance.apply(event.source, event.edits)
             }
             if (event.components) referenceJournal.semantic(event.source, event.components)
           }
@@ -394,6 +398,7 @@ export function analyzeModule(source: string, options: AnalyzeModuleOptions): Mo
               code: 'LOWERED_SYNTAX_ERROR',
             })),
             target.code,
+            provenance,
           )
           throw new Error(
             'Rewritten Web output has parser-reported syntax errors; residue is not assessed.',
@@ -432,6 +437,8 @@ export function analyzeModule(source: string, options: AnalyzeModuleOptions): Mo
     const canvas = run('native', 'canvas', () => lowerCanvasPaints(source, compiler, true))
     if (canvas) {
       collect('native', 'canvas', canvas.diagnostics, source)
+      const provenance = canvas.changed ? new SourceProvenance(source) : undefined
+      provenance?.apply(source, canvas.edits)
       const module = run('native', 'semantic', () => {
         if (canvas.code === source && original) return original
         return compiler.compileNativeModule(
@@ -450,6 +457,7 @@ export function analyzeModule(source: string, options: AnalyzeModuleOptions): Mo
               code: 'LOWERED_SYNTAX_ERROR',
             })),
             canvas.code,
+            provenance,
           )
           target.status = 'failed'
         } else target.semanticComponents = module.components.length
@@ -458,6 +466,7 @@ export function analyzeModule(source: string, options: AnalyzeModuleOptions): Mo
           'semantic',
           [...module.diagnostics, ...module.components.flatMap((entry) => entry.diagnostics)],
           canvas.code,
+          provenance,
         )
         if (options.fontAvailability && module.syntaxDiagnostics.length === 0) {
           run('native', 'fonts', () =>
@@ -475,6 +484,7 @@ export function analyzeModule(source: string, options: AnalyzeModuleOptions): Mo
                 ),
               ),
               canvas.code,
+              provenance,
             ),
           )
         }

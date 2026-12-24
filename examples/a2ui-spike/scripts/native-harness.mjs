@@ -250,6 +250,8 @@ export async function buildNativeCatalogHarness() {
               `export { HozoRadioGroup as RadioGroup } from ${JSON.stringify(filename('packages/patterns/src/radio.native.tsx'))};`,
               `export { HozoSlider as Slider } from ${JSON.stringify(filename('packages/patterns/src/slider.native.tsx'))};`,
               `export { HozoCheckbox as Checkbox, HozoSwitch as Switch } from ${JSON.stringify(filename('packages/patterns/src/toggle.native.tsx'))};`,
+              `export { SortButton } from ${JSON.stringify(filename('packages/patterns/src/sort-button.native.tsx'))};`,
+              `export { nextTableSort } from ${JSON.stringify(filename('packages/patterns/src/table-sort.ts'))};`,
               `export { HozoTabs as Tabs } from ${JSON.stringify(filename('packages/patterns/src/tabs.native.tsx'))};`,
               `export { CodeBlock } from ${JSON.stringify(filename('packages/patterns/src/code-block.native.tsx'))};`,
             ].join('\n'),

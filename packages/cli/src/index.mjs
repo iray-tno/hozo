@@ -48,6 +48,10 @@ const COMMANDS = {
     summary: 'Print what a file compiles to on the Web and on Native, with its diagnostics',
     run: show,
   },
+  widget: {
+    summary: 'Emit standalone SwiftUI (WidgetKit) and Android Jetpack Glance widgets from TSX',
+    run: widget,
+  },
   init: {
     summary: 'Add Hozo to a project that already builds: install, stylesheet, config',
     run: init,
@@ -178,6 +182,12 @@ async function show(argv, io) {
   const { runShow } = await import('./show.mjs')
   const { exit, error } = await runShow(argv, io)
   return error ? fail(io, 'hozo show', new CliError(error.message, error.code), argv) : exit
+}
+
+async function widget(argv, io) {
+  const { runWidget } = await import('./widget.mjs')
+  const { exit, error } = await runWidget(argv, io)
+  return error ? fail(io, 'hozo widget', new CliError(error.message, error.code), argv) : exit
 }
 
 async function init(argv, io) {

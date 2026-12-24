@@ -1,5 +1,14 @@
+import { hozoClasses } from '@hozo/engine/project'
 import { createElement, type JSXElementConstructor } from 'react'
-import { Linking, Pressable, type StyleProp, Text, View, type ViewStyle } from 'react-native'
+import {
+  Linking,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  type ViewStyle,
+} from 'react-native'
 import type { HozoWebMessage, HozoWebViewProps as WebProps } from './webview.tsx'
 
 export type { HozoWebMessage }
@@ -33,6 +42,9 @@ function resolveWebView(): WebViewComponent | null {
   }
 }
 
+/** What gives a box a height of its own, or its share of the parent's. */
+const SIZES = ['height', 'minHeight', 'aspectRatio', 'flex', 'flexGrow', 'flexBasis'] as const
+
 let resolved: WebViewComponent | null | undefined
 let warned = false
 
@@ -51,6 +63,11 @@ function parse(data: unknown): unknown {
  * named for a reader by `title`, the way the Web half's frame is. Its
  * messages arrive parsed from JSON where they can be, so the same handler
  * reads a page posting `JSON.stringify({ paid: true })` on both platforms.
+ *
+ * `className` and `style` go to a box around the view, which fills it. The
+ * package puts its own `flex: 1` box around the view and gives `style` only
+ * to what is inside, so a height there left the outer box with none in a
+ * parent sized by its content. With no size given, it fills its parent.
  */
 export function HozoWebView({
   src,
@@ -59,11 +76,13 @@ export function HozoWebView({
   onMessage,
   onLoad,
   onError,
+  className,
   style,
   testID,
 }: HozoWebViewProps) {
   if (resolved === undefined) resolved = resolveWebView()
   const WebView = resolved
+  const box = [hozoClasses(className), style]
   if (!WebView) {
     if (!warned) {
       warned = true
@@ -73,7 +92,7 @@ export function HozoWebView({
       )
     }
     return (
-      <View style={style} testID={testID}>
+      <View style={box} testID={testID}>
         {src ? (
           <Pressable
             accessibilityRole="link"
@@ -86,18 +105,25 @@ export function HozoWebView({
       </View>
     )
   }
-  return createElement(WebView, {
-    source: srcDoc !== undefined ? { html: srcDoc } : { uri: src },
-    accessibilityLabel: title,
-    style,
-    testID,
-    onLoad,
-    onError,
-    onMessage: onMessage
-      ? (event: { nativeEvent: { data: unknown } }) =>
-          onMessage({ data: parse(event.nativeEvent.data) })
-      : undefined,
-  })
+  // The package draws its own white behind the page unless it is told another.
+  const { backgroundColor, ...given } = StyleSheet.flatten(box) ?? {}
+  const sized = SIZES.some((name) => given[name] !== undefined)
+  return (
+    <View style={[!sized && { flex: 1 }, box, { overflow: 'hidden' }]}>
+      {createElement(WebView, {
+        source: srcDoc !== undefined ? { html: srcDoc } : { uri: src },
+        accessibilityLabel: title,
+        style: backgroundColor === undefined ? undefined : { backgroundColor },
+        testID,
+        onLoad,
+        onError,
+        onMessage: onMessage
+          ? (event: { nativeEvent: { data: unknown } }) =>
+              onMessage({ data: parse(event.nativeEvent.data) })
+          : undefined,
+      })}
+    </View>
+  )
 }
 
 export { HozoWebView as WebView }

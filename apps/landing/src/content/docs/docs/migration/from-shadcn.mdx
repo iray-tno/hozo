@@ -1,0 +1,146 @@
+---
+title: "Coming from shadcn/ui"
+description: "Add Hozo beside shadcn/ui, keep your theme, and move one screen at a time to components that also run on React Native."
+sidebar:
+  order: 0
+  label: "From shadcn/ui"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { AccountSettings } from '../../../../examples/guides/AccountSettings.tsx'
+import source from '../../../../examples/guides/AccountSettings.tsx?raw'
+
+shadcn/ui and Hozo can live in one project, so you can move a screen at a time.
+Tailwind, your theme and the screens you have not moved stay as they are.
+
+What you gain is a screen that also runs on React Native, from the same file.
+If you only build for the Web and shadcn/ui suits you, there is no need to move.
+
+## 1. Add Hozo
+
+In the project, run:
+
+```sh
+npx @hozo/cli init --write
+npm install @hozo/ui
+```
+
+`init` reads your setup. It points Hozo at the stylesheet you have
+(`src/index.css`, or `app/globals.css` in Next.js), and leaves Tailwind's reset
+to Tailwind. Your shadcn/ui components still build as before.
+
+## 2. Share your theme
+
+Import `@hozo/ui`'s tokens after Tailwind's, and give them your shadcn/ui
+colours. Each has a second line for dark mode:
+
+```css title="src/index.css"
+@import "tailwindcss";
+@import "@hozo/ui/theme.css";
+/* … your other imports, then: */
+
+@theme {
+  --color-hozo-surface: var(--card);
+  --color-hozo-surface--dark: var(--card);
+  --color-hozo-surface-sunken: var(--muted);
+  --color-hozo-surface-sunken--dark: var(--muted);
+  --color-hozo-surface-raised: var(--secondary);
+  --color-hozo-surface-raised--dark: var(--secondary);
+  --color-hozo-surface-hover: var(--accent);
+  --color-hozo-surface-hover--dark: var(--accent);
+  --color-hozo-text: var(--foreground);
+  --color-hozo-text--dark: var(--foreground);
+  --color-hozo-text-body: var(--foreground);
+  --color-hozo-text-body--dark: var(--foreground);
+  --color-hozo-text-muted: var(--muted-foreground);
+  --color-hozo-text-muted--dark: var(--muted-foreground);
+  --color-hozo-border: var(--border);
+  --color-hozo-border--dark: var(--border);
+  --color-hozo-border-strong: var(--input);
+  --color-hozo-border-strong--dark: var(--input);
+  --color-hozo-accent: var(--primary);
+  --color-hozo-accent--dark: var(--primary);
+  --color-hozo-accent-hover: var(--primary);
+  --color-hozo-accent-hover--dark: var(--primary);
+  --color-hozo-on-accent: var(--primary-foreground);
+  --color-hozo-on-accent--dark: var(--primary-foreground);
+  --color-hozo-focus: var(--ring);
+  --color-hozo-focus--dark: var(--ring);
+}
+```
+
+`bg-muted`, `text-primary` and your other classes work on Hozo's components
+too. On React Native, Hozo reads the values from your `:root` and `.dark`
+blocks when it builds, and follows the system's light or dark setting.
+
+Corners need nothing: `@hozo/ui` uses Tailwind's radius scale, which shadcn/ui
+sets from `--radius`.
+
+## 3. Move a screen
+
+This is a settings card, after the move. The original used shadcn/ui's `Card`,
+`Badge`, `Label`, `Input`, `Select`, `Switch`, `Button` and `Dialog`.
+
+<UiExample source={source} file="AccountSettings.tsx">
+  <AccountSettings client:visible />
+</UiExample>
+
+What changes, in most screens:
+
+- **Tags become components.** `div` is `View`, `p` and `span` are `Text`, and
+  `h2` is `<Heading level={2}>`. They come from `@hozo/core`.
+- **A `View` is a column.** `flex flex-col` can go, and a row says `flex-row`.
+- **Text goes inside `Text` or `Heading`,** not straight into a `View`. React
+  Native requires it.
+- **Handlers have React Native's names.** `onClick` is `onPress`, and
+  `onChange={(event) => setName(event.target.value)}` is
+  `onChangeText={setName}`.
+- **A label and its error belong to a `Field`,** which connects them to the
+  control. You write no `id` or `htmlFor`.
+- **A list is data, not children.** `Select`, `Tabs`, `Menu` and `Accordion`
+  take an array, because React Native draws them in its own way.
+
+If the screen should stay on the Web, you can move only part of it: a Hozo
+component can sit inside a shadcn/ui `Card`, and the other way round.
+
+## Which component replaces which
+
+| shadcn/ui | Hozo | What is different |
+| --- | --- | --- |
+| `Button` | [`Button`](../../components/button/) | `variant="default"` is `tone="accent"`, `outline` is `neutral` (the default), `ghost` is `quiet`, `destructive` is `danger`. A link is `href`, not `asChild` or `render`. |
+| `Card`, `CardHeader`, `CardContent` … | [`Card`](../../components/card/) | One component. Lay out the inside with [`Stack`](../../components/stack/). |
+| `Label`, `Input`, error text | [`Field` and `Input`](../../components/input/) | `Field` draws the label, the description and the error. |
+| `Textarea` | [`TextArea`](../../components/text-area/) | Grows as it is typed into. |
+| `Select`, `SelectItem` … | [`Select`](../../components/select/) | `options` and `value`. |
+| `Checkbox`, `Switch` | [`Checkbox`](../../components/checkbox/), [`Switch`](../../components/switch/) | The label is the child. `checked` and `onCheckedChange` are the same. |
+| `RadioGroup` | [`RadioGroup`](../../components/radio-group/) | `options`. |
+| `Dialog`, `DialogContent` … | [`Dialog`](../../components/dialog/) | `open` and `onClose`. Keep the state yourself: there is no trigger part. |
+| `AlertDialog` | [`AlertDialog`](../../components/alert-dialog/) | `title`, `description` and `confirmLabel`. |
+| `Sheet`, `Drawer` | [`Drawer`](../../components/drawer/), [`BottomSheet`](../../components/bottom-sheet/) | From a side, or from the bottom. |
+| `DropdownMenu` | [`Menu`](../../components/menu/) | `trigger` and `items`. |
+| `ContextMenu` | [`ContextMenu`](../../components/context-menu/) | `items`. |
+| `Popover`, `Tooltip` | [`Popover`](../../components/popover/), [`Tooltip`](../../components/tooltip/) | `trigger`, and `content`. |
+| `Command` | [`CommandPalette`](../../components/command-palette/), [`Combobox`](../../components/combobox/) | In a dialog, or as a field. |
+| `Tabs`, `Accordion` | [`Tabs`](../../components/tabs/), [`Accordion`](../../components/accordion/) | `tabs`, and `items`. |
+| `Sonner` | [`Toast`](../../components/toast/) | `useToast()` inside a `ToastProvider`. |
+| `Calendar`, date picker | [`Calendar`](../../components/calendar/), [`DatePicker`](../../components/date-picker/) | A day is `{ year, month, day }`, not a `Date`. |
+| `Table`, `Badge`, `Alert`, `Avatar`, `Skeleton`, `Progress`, `Separator`, `Slider`, `Breadcrumb`, `Pagination`, `Carousel` | The same names | See [every component](../../components/). |
+| `Chart` | [`@hozo/charts`](../../graphics-and-media/charts/) | A package of its own. |
+| `Sidebar`, `NavigationMenu`, `Menubar`, `HoverCard` | None yet | Keep yours, or build one from the parts above. |
+
+## Good to know
+
+- **You no longer own the component's code.** shadcn/ui copies it into your
+  project; `@hozo/ui` is a package. Change its look with the theme and
+  `className`, and use [`@hozo/patterns`](../../reference/patterns-and-form/)
+  for the behaviour with none of the look.
+- **Your `cn` still works** in a `className`. New shadcn/ui projects take it
+  from the `cn` package, whose rules Hozo does not read, so those calls run in
+  the browser or on the device rather than at build time. For classes chosen by
+  a condition, `cx` from `@hozo/core` compiles; see
+  [How styles are resolved](../../guides/styles/).
+- **Icons:** `lucide-react` draws on the Web only. For both platforms, use
+  [`@hozo/svg`](../../graphics-and-media/svg/).
+
+When every screen has moved, delete `components/ui` and the packages only it
+used. Keep Tailwind's own plugin: your stylesheet still needs it.

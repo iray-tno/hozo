@@ -143,6 +143,8 @@ export type CanvasProps = CanvasAccessibilityProps & {
   height?: number
   viewBox?: readonly [x: number, y: number, width: number, height: number]
   fit?: 'contain' | 'stretch'
+  /** The Web's ring around the shape the keyboard has reached. Nothing here. */
+  focusRing?: boolean
   testID?: string
 }
 

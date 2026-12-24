@@ -97,6 +97,8 @@ with charts and forms,
 [the Next.js guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/next),
 or [the TanStack Start guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/tanstack-start).
 These projects are in [`templates/`](templates/), ready to copy with `npx degit`.
+So is [one app for iOS, Android and the Web](templates/expo/), on Expo, which
+runs on your machine rather than in StackBlitz.
 
 On Vite, for example:
 

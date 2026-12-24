@@ -39,7 +39,6 @@ mod roles;
 pub(crate) use attributes::{check_mixed, Range};
 use document::{check_duplicate_ids, check_heading_levels};
 use focus::{check_hidden_focusable, check_tab_order};
-pub(crate) use interaction::NativeGrouping;
 use interaction::{check_interactive_nesting, check_press_without_keyboard, interactive_role};
 use naming::{check_name_allowed, check_name_forwarded, check_pattern_named};
 pub(crate) use roles::{aria_role, context_message};
@@ -61,7 +60,7 @@ fn is_state_prop(property: &str) -> bool {
 
 pub(crate) struct Trees<'a> {
     pub branches: &'a Branches,
-    pub native: Option<&'a NativeGrouping>,
+    pub native: bool,
     pub ids: &'a crate::label_targets::LocalIds,
 }
 
@@ -111,7 +110,7 @@ fn walk_inner(
         // found. Required/context/owned checks above stay explicit-only:
         // native elements can supply those properties/relationships themselves.
         check_allowed(node, spec, diagnostics);
-        if trees.native.is_none() || own_role.is_some() {
+        if !trees.native || own_role.is_some() {
             check_name_allowed(node, spec, diagnostics);
         }
     }
@@ -119,7 +118,7 @@ fn walk_inner(
     check_pattern_named(node, diagnostics);
     check_hidden_focusable(node, diagnostics);
     check_tab_order(node, diagnostics);
-    check_interactive_nesting(node, interactive, trees.native.is_some(), diagnostics);
+    check_interactive_nesting(node, interactive, trees.native, diagnostics);
     check_press_without_keyboard(node, diagnostics);
 
     let mut inner: Vec<&str> = ancestors.to_vec();
@@ -129,7 +128,7 @@ fn walk_inner(
     // Opting out of grouping affects this control as a parent only.
     // A higher interactive ancestor can still group the inner control.
     let enclosing = interactive_role(node)
-        .filter(|_| !trees.native.is_some_and(|native| native.opts_out(node)))
+        .filter(|_| !(trees.native && node.props.native_ungrouped))
         .or(interactive);
     for child in &node.children {
         match child {

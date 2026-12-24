@@ -1,0 +1,94 @@
+// The Expo template over the packed packages: what someone who copies it gets
+// from the next release. The template names published versions, so only this
+// shows that a change here has not broken it before the release does.
+import assert from 'node:assert/strict'
+import { cpSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const EXPO_TEMPLATE = fileURLToPath(new URL('../templates/expo/', import.meta.url))
+
+/** The template's manifest with each `@hozo/*` dependency at its tarball. */
+export function packedManifest(manifest, tarballs) {
+  const next = structuredClone(manifest)
+  for (const field of ['dependencies', 'devDependencies']) {
+    for (const name of Object.keys(next[field])) {
+      if (!name.startsWith('@hozo/')) continue
+      assert.ok(tarballs[name], `${name} was not packed`)
+      next[field][name] = tarballs[name]
+    }
+  }
+  return next
+}
+
+export function prepareExpoTemplate(app, tarballs, workspace) {
+  cpSync(EXPO_TEMPLATE, app, {
+    recursive: true,
+    filter: (from) => !/[\\/](?:node_modules|dist|\.expo)$/.test(from),
+  })
+  const file = path.join(app, 'package.json')
+  const manifest = packedManifest(JSON.parse(readFileSync(file, 'utf8')), tarballs)
+  writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
+  writeFileSync(path.join(app, 'pnpm-workspace.yaml'), workspace)
+}
+
+/** The template's home screen with a link to the screen only a device check has. */
+export function deviceHome(source) {
+  const button = '<Button href="/invite">'
+  assert.ok(source.includes(button), 'the home screen has no link to put the other one before')
+  return source.replace(button, `<Button href="/safe-area">Safe area</Button>\n        ${button}`)
+}
+
+/** Add the screen that measures classes the published packages may not have yet. */
+export function addDeviceScreen(app) {
+  const home = path.join(app, 'src/app/index.tsx')
+  writeFileSync(home, deviceHome(readFileSync(home, 'utf8')))
+  cpSync(
+    fileURLToPath(new URL('fixtures/expo-template/safe-area.tsx', import.meta.url)),
+    path.join(app, 'src/app/safe-area.tsx'),
+  )
+}
+
+/** Open the Web export and add a guest, as a visitor would. */
+export async function driveExpoWeb(browser, out, screenshots) {
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
+  // A single-page export: every route is index.html.
+  const server = createServer((request, response) => {
+    const { pathname } = new URL(request.url, 'http://localhost')
+    let file = path.join(out, decodeURIComponent(pathname))
+    if (!file.startsWith(out) || !existsSync(file) || statSync(file).isDirectory())
+      file = path.join(out, 'index.html')
+    response.writeHead(200, {
+      'content-type': types[path.extname(file)] ?? 'application/octet-stream',
+    })
+    response.end(readFileSync(file))
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const page = await browser.newPage({ viewport: { width: 390, height: 700 } })
+  const problems = []
+  page.on('pageerror', (error) => problems.push(String(error)))
+  page.on('console', (message) => {
+    if (['error', 'warning'].includes(message.type())) problems.push(message.text())
+  })
+  try {
+    await page.goto(`http://127.0.0.1:${server.address().port}/`)
+    await page.getByRole('heading', { name: 'Who is coming?' }).waitFor()
+    await page.getByRole('link', { name: 'Invite a guest' }).click()
+    const form = page.getByRole('form', { name: 'Contact' })
+    await form.waitFor()
+    // `w-80`: Hozo's stylesheet arrived through Expo's export.
+    assert.equal((await form.boundingBox()).width, 256)
+    const send = page.getByRole('button', { name: 'Send' })
+    await send.click()
+    await page.getByText('Enter an email address.').waitFor()
+    await page.getByRole('textbox', { name: 'Email' }).fill('ada@example.com')
+    await send.click()
+    await page.getByText('ada@example.com', { exact: true }).waitFor()
+    assert.deepEqual(problems, [], 'the page reports problems')
+  } finally {
+    await page.screenshot({ path: path.join(screenshots, 'expo-web.png') }).catch(() => {})
+    await page.close()
+    await new Promise((resolve) => server.close(resolve))
+  }
+}

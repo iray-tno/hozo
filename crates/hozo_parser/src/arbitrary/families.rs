@@ -1,7 +1,7 @@
 //! Utility families whose arbitrary values share one reading: sizing,
 //! spacing, radii, scroll offsets, filters and mask stops.
 
-use hozo_ir::{Color, Dimension, Edge, FilterFunction, MaskStop, Radius, StyleProperty};
+use hozo_ir::{Color, Dimension, Edge, FilterFunction, Length, MaskStop, Radius, StyleProperty};
 
 use super::color::looks_like_color;
 use super::length::{parse_dimension, parse_length, parse_non_negative_percent};
@@ -291,7 +291,7 @@ pub(super) fn sizing(prefix: &str, value: &str) -> Option<Vec<StyleProperty>> {
             // A value with a space in it is several values -- `inset` is a
             // shorthand and takes up to four. Splitting it across the four
             // longhands would give each edge the whole list.
-            if value.contains(' ') {
+            if value.contains(' ') && !is_spacing(value) {
                 return Some(vec![StyleProperty::Arbitrary(
                     "inset".to_string(),
                     value.to_string(),
@@ -309,6 +309,11 @@ pub(super) fn sizing(prefix: &str, value: &str) -> Option<Vec<StyleProperty>> {
     Some(vec![property])
 }
 
+/// One step of the scale, which `--spacing()` writes with spaces in it.
+fn is_spacing(value: &str) -> bool {
+    matches!(parse_length(value), Some(Length::Spacing(_)))
+}
+
 /// The padding/margin/gap families, which take a bare `Length`.
 pub(super) fn spacing(prefix: &str, value: &str) -> Option<Vec<StyleProperty>> {
     // Margins take `auto`, so they are dimensions; paddings and gaps are
@@ -316,7 +321,7 @@ pub(super) fn spacing(prefix: &str, value: &str) -> Option<Vec<StyleProperty>> {
     // A margin shorthand takes up to four values, so a value with a space
     // in it cannot be distributed across the longhands -- each edge would
     // get the whole list.
-    if value.contains(' ') {
+    if value.contains(' ') && !is_spacing(value) {
         let shorthand = match prefix {
             "m" => "margin",
             "mx" => "margin-inline",
@@ -395,8 +400,15 @@ pub(super) fn spacing(prefix: &str, value: &str) -> Option<Vec<StyleProperty>> {
         _ => return None,
     };
 
+    // Kept as the edge it is written on, so a later `pt-4` replaces it and
+    // React Native can read the inset.
+    let inset = || {
+        (!matches!(prefix, "p" | "px" | "py") && hozo_ir::SafeAreaInset::parse(value).is_some())
+            .then(|| Dimension::Css(value.to_string()))
+    };
     let Some(d) = parse_length(value)
         .map(Dimension::Length)
+        .or_else(inset)
         .or_else(|| parse_non_negative_percent(value).map(Dimension::Percent))
     else {
         return Some(vec![StyleProperty::Arbitrary(

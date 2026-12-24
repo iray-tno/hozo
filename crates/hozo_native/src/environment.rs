@@ -41,6 +41,10 @@ pub(super) fn native_environment(query: Environment) -> Option<Environment> {
             // text. See `useHozoEnvironment` for why they are read as two
             // facts and combined rather than written into one store.
             | Environment::ContrastMore
+            // Read from `Platform.OS`. `native` and `web` never get here:
+            // the build already knows the answer.
+            | Environment::Ios
+            | Environment::Android
     )
     .then_some(query)
 }
@@ -76,6 +80,10 @@ pub(super) fn environment_name(query: Environment) -> &'static str {
         Environment::BoldText => "bold-text",
         Environment::Grayscale => "grayscale",
         Environment::ScreenReader => "screen-reader",
+        Environment::Ios => "ios",
+        Environment::Android => "android",
+        Environment::Native => "native",
+        Environment::Web => "web",
     }
 }
 

@@ -11,6 +11,10 @@ input with it kept its authored order: `md:hidden inline-flex` showed the
 item at `md`, and `inline-flex flex` let `flex` win where Tailwind's
 alphanumeric tiebreak puts `inline-flex` last.
 
+> **Later:** the synthetic `alignSelf` described below is gone. It overrode the
+> parent's `items-*`, which a browser applies to an `inline-flex` item. Static
+> output and the generated map now agree.
+
 ## What changed
 
 `Display(InlineFlex)` joins the `display` arm of `scalar_css_property`. On

@@ -102,7 +102,8 @@ fn cosmetic(property: &StyleProperty) -> bool {
 /// What React Native makes of one class: `None` when it can draw it, or
 /// when it may, given state its owner supplies.
 pub fn native_class_verdict(class_name: &str) -> Option<NativeClassVerdict> {
-    let utility = hozo_parser::resolve_class_name(class_name)?;
+    let utility =
+        hozo_parser::resolve_class_name(class_name)?.on(hozo_ir::CompileTarget::Native)?;
     if utility.important {
         return Some(NativeClassVerdict {
             kind: NativeClassKind::Missing,

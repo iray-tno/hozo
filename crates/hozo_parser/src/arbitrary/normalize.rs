@@ -12,12 +12,69 @@ pub(super) const MATH_FUNCTIONS: &[&str] = &[
 
 /// Turns the text between the brackets into the CSS it stands for.
 ///
-/// Two transformations, in this order because Tailwind does them in this
-/// order: underscores become spaces, then math operators get breathing
-/// room. Doing it the other way round would leave `calc(100%_-_2rem)`
-/// with the operator still glued to an underscore.
+/// Three transformations, in this order because Tailwind does them in this
+/// order: underscores become spaces, math operators get breathing room, and
+/// Tailwind's own functions become CSS. Doing the first two the other way
+/// round would leave `calc(100%_-_2rem)` with the operator still glued to an
+/// underscore.
 pub fn normalize(raw: &str) -> String {
-    space_math_operators(&substitute_underscores(raw))
+    expand_functions(&space_math_operators(&substitute_underscores(raw)))
+}
+
+/// `--spacing(4)`, `--alpha(red / 50%)` and `--theme(--x)` as the CSS they
+/// stand for.
+///
+/// They are Tailwind's, not CSS's. Printed as written, a browser drops the
+/// declaration, and `@tailwindcss/vite`, which reads the CSS Hozo generates
+/// too, stops the build. shadcn/ui's `Card` holds `[--card-spacing:--spacing(4)]`.
+///
+/// A form not read here is left as written: `--theme()` with a fallback needs
+/// the theme, which the parser does not have.
+fn expand_functions(css: &str) -> String {
+    const FUNCTIONS: [&str; 3] = ["--spacing(", "--alpha(", "--theme("];
+    let Some((start, name)) = FUNCTIONS
+        .iter()
+        .filter_map(|name| css.find(name).map(|at| (at, *name)))
+        .min()
+    else {
+        return css.to_string();
+    };
+    let open = start + name.len();
+    let Some(length) = closing_paren(&css[open..]) else {
+        return css.to_string();
+    };
+    let argument = expand_functions(css[open..open + length].trim());
+    let expanded = match name {
+        "--spacing(" if !argument.is_empty() => Some(format!("calc(var(--spacing) * {argument})")),
+        "--alpha(" => argument.rsplit_once('/').map(|(color, alpha)| {
+            format!(
+                "color-mix(in oklab, {} {}, transparent)",
+                color.trim(),
+                alpha.trim()
+            )
+        }),
+        "--theme(" if argument.starts_with("--") && !argument.contains([',', ' ']) => {
+            Some(format!("var({argument})"))
+        }
+        _ => None,
+    }
+    .unwrap_or_else(|| format!("{name}{argument})"));
+    let rest = expand_functions(&css[open + length + 1..]);
+    format!("{}{expanded}{rest}", &css[..start])
+}
+
+/// Where the parenthesis already open before `text` closes.
+fn closing_paren(text: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    for (index, ch) in text.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' if depth == 0 => return Some(index),
+            ')' => depth -= 1,
+            _ => {}
+        }
+    }
+    None
 }
 
 /// `_` means a space, because a CSS class can't contain one.

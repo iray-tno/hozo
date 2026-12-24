@@ -36,6 +36,10 @@ To try Hozo without installing anything, open a starter in StackBlitz:
 [a sales dashboard](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/dashboard)
 with charts, a table and forms built from the published packages,
 or [an agent's UI over A2UI](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/a2ui).
+For an app on iOS, Android and the Web, copy
+[the Expo template](https://github.com/iray-tno/hozo/tree/main/templates/expo)
+with `npx degit iray-tno/hozo/templates/expo my-app`.
+
 To build a smaller one yourself, step by step, follow
 [the tutorial](../tutorial/).
 

@@ -366,6 +366,10 @@ const pages = {
     )
     await preview.getByRole('button', { name: 'Save draft' }).click()
     await preview.getByRole('status').filter({ hasText: 'Draft saved.' }).waitFor()
+    await preview.getByRole('button', { name: 'Dismiss: Draft saved.' }).click()
+    await preview.getByRole('status').waitFor({ state: 'detached' })
+    await preview.getByRole('button', { name: 'Dismiss: Payment failed' }).click()
+    await preview.getByText('Payment failed').waitFor({ state: 'detached' })
   },
   async chip(page) {
     const preview = page.locator('.hozo-ui-example')
@@ -398,10 +402,26 @@ const pages = {
   },
   async table(page) {
     const preview = page.locator('.hozo-ui-example')
-    const table = preview.getByRole('table', { name: 'Your order' })
+    const table = preview.getByRole('table', { name: 'Unpaid invoices' })
     await table.waitFor()
     assert.equal(await table.getByRole('columnheader').count(), 3, 'table: column headers')
-    assert.equal(await table.getByRole('row').count(), 5, 'table: header, three items, total')
+    assert.equal(await table.getByRole('row').count(), 4, 'table: header and three invoices')
+    const box = (name) => table.getByRole('checkbox', { name, exact: true })
+    await box('Field Notes').click()
+    await preview.getByText('1 selected').waitFor()
+    assert.equal(
+      await box('Select all invoices').getAttribute('aria-checked'),
+      'mixed',
+      'table: one of three rows is chosen',
+    )
+    await table.getByRole('button', { name: 'Amount' }).click()
+    await table.locator('th[aria-sort="ascending"]', { hasText: 'Amount' }).waitFor()
+    assert.match(
+      await table.getByRole('row').nth(1).textContent(),
+      /Field Notes/,
+      'table: the smallest amount comes first',
+    )
+    assert.equal(await box('Field Notes').getAttribute('aria-checked'), 'true')
   },
   async toast(page) {
     const preview = page.locator('.hozo-ui-example')
@@ -653,6 +673,14 @@ const pages = {
       true,
       'combobox: focus left the field',
     )
+    const reviewers = page.getByRole('combobox', { name: 'Reviewers' })
+    await reviewers.fill('ada')
+    await reviewers.press('ArrowDown')
+    await reviewers.press('Enter')
+    await page.getByRole('button', { name: 'Remove Ada Lovelace' }).waitFor()
+    await reviewers.press('Backspace')
+    await page.getByRole('button', { name: 'Remove Ada Lovelace' }).waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: 'Remove Grace Hopper' }).waitFor()
   },
   async tree(page) {
     const crates = page.getByRole('treeitem', { name: 'crates' })

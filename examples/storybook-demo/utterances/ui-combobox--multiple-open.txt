@@ -1,0 +1,17 @@
+list, Chosen
+listitem, level 1, position 1, set size 2
+Grace Hopper
+button, Remove Grace Hopper
+end of listitem, level 1, position 1, set size 2
+listitem, level 1, position 2, set size 2
+Margaret Hamilton
+end of listitem, level 1, position 2, set size 2
+end of list, Chosen
+combobox, Reviewers, has popup listbox, expanded, autocomplete in list, 1 control
+listbox, Reviewers, orientated vertically, multi-selectable
+option, Ada Lovelace, not selected, position 1, set size 4
+option, Grace Hopper, selected, position 2, set size 4
+option, Katherine Johnson, not selected, position 3, set size 4
+option, Margaret Hamilton, selected, disabled, position 4, set size 4
+end of listbox, Reviewers, orientated vertically, multi-selectable
+status

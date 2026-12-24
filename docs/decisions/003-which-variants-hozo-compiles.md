@@ -610,6 +610,56 @@ these should add the matching `@custom-variant` lines to its entry
 stylesheet; only `reduce-transparency` produces CSS on Web, so it is the
 only one where the difference is visible.
 
+## The platform itself
+
+`ios:`, `android:`, `native:` and `web:` are not Tailwind's. The case for
+them is the one `screen-reader:` rests on, and stronger: a stylesheet serves
+one platform and has no use for the word, while one class list here is
+compiled for all of them. The names are NativeWind's, so an app that moves
+from it keeps its classes, and a React Native author already knows them.
+
+Three things follow from what they ask:
+
+- **They are settled before a backend sees them** (`Condition::on`). A
+  declaration for the other platform is not a gap in this one, so
+  `web:cursor-pointer` must not make the Native backend report that React
+  Native has no cursor.
+- **One that always holds is still a condition.** `web:p-2 p-4` is 8px on the
+  Web. Dropping the variant would leave two plain classes, and the later one
+  in Tailwind's order would win. So the Web keeps `@media all`.
+- **They rank last**, after every variant Tailwind has, where a project's own
+  `@custom-variant` goes. The design system Hozo asks for order is given the
+  four names unless the project declares them.
+
+`group-ios:`, `peer-ios:` and `has-ios:` stay unsupported: an ancestor or a
+descendant runs where the element does.
+
+There is no variant for a value in JavaScript. `Platform` from
+`@hozo/rn-compat` already answers that on every platform.
+
+## `p-safe` and its family
+
+Not variants, and recorded here because the question is the same one. Hozo
+first took only `pt-[env(safe-area-inset-top)]`, which is Tailwind's own, and
+declined `pt-safe` as a spelling nobody had asked it for.
+
+Two things changed that. The names are shared vocabulary rather than
+Hozo's: NativeWind has them and so does the `tailwindcss-safe-area` plugin.
+And an app that moved from NativeWind lost them with no warning, which puts
+its first line of text under a notch.
+
+They are short for the Tailwind class and parse to the same value, so nothing
+downstream knows the difference. Each is ranked with the family it belongs
+to, by a rule given to the design system Hozo asks for order; a project with
+the plugin keeps the plugin's.
+
+`ps-safe` is the inset on whichever side the line starts. `env()` has no word
+for that, so the Web gets a second rule under `:dir(rtl)` and React Native
+reads the direction. NativeWind's takes the left inset in both directions,
+which pads the wrong side of a notch in a right-to-left layout; keeping the
+name and not the fault is the better reading of what someone who writes it
+wants.
+
 ## A JSX compiler can do what a stylesheet cannot
 
 Several variants were first listed as having no React Native counterpart

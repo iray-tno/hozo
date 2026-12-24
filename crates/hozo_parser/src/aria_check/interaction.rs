@@ -36,40 +36,6 @@ pub(super) fn interactive_role(node: &Node) -> Option<&'static str> {
     None
 }
 
-/// Keep the boolean syntax: a passthrough literal alone cannot distinguish
-/// `accessible={false}` from the string `accessible="false"`.
-#[derive(Default)]
-pub(crate) struct NativeGrouping {
-    ungrouped: std::collections::HashSet<u32>,
-}
-
-impl NativeGrouping {
-    pub fn record(&mut self, element: &oxc_ast::ast::JSXElement<'_>) {
-        use oxc_ast::ast::{JSXAttributeItem, JSXAttributeName, JSXAttributeValue, JSXExpression};
-
-        // Only the last write can prove the opt-out. A later spread may
-        // supply a different value, so preserve the warning in that case.
-        for item in element.opening_element.attributes.iter().rev() {
-            let JSXAttributeItem::Attribute(attr) = item else {
-                break;
-            };
-            if !matches!(&attr.name, JSXAttributeName::Identifier(id) if id.name == "accessible") {
-                continue;
-            }
-            if let Some(JSXAttributeValue::ExpressionContainer(value)) = &attr.value {
-                if matches!(&value.expression, JSXExpression::BooleanLiteral(b) if !b.value) {
-                    self.ungrouped.insert(element.span.start);
-                }
-            }
-            break;
-        }
-    }
-
-    pub(super) fn opts_out(&self, node: &Node) -> bool {
-        self.ungrouped.contains(&node.span.start)
-    }
-}
-
 /// Nesting is a structural risk on Web. On Native, independent focus
 /// depends on the platform and the accessibility grouping of the parent.
 pub(super) fn check_interactive_nesting(

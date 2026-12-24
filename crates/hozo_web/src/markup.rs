@@ -446,7 +446,7 @@ fn element_shape_inner(
                 // emitted.
                 Some(AccessibilityRole::NativeOnly(_)) => {}
                 None => {
-                    if node.props.on_press.is_some() {
+                    if node.props.on_press.is_some() && !node.props.role_always_named {
                         let name = match node.primitive {
                             Primitive::TouchableOpacity => "TouchableOpacity",
                             Primitive::TouchableWithoutFeedback => "TouchableWithoutFeedback",

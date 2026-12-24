@@ -45,7 +45,7 @@ test('inline-flex settles in Tailwind order, whichever is written first', async 
   }
 })
 
-test('static Native and the dynamic map settle on the same display', async () => {
+test('static Native and the dynamic map settle on the same display and alignment', async () => {
   const names = ['inline-flex', 'flex', 'hidden', 'self-center', 'flex-row']
   const final = await context(names)
   const compiler = createCompiler()
@@ -72,15 +72,6 @@ test('static Native and the dynamic map settle on the same display', async () =>
     const value = (key: string) => styles.match(new RegExp(`${key}: '([^']+)'`))?.[1]
     const actual = dynamic(classes)
     assert.equal(actual.display, value('display'), `${classes} display:\n${styles}`)
-    // Only the static path synthesizes `alignSelf: 'flex-start'`; the generated map
-    // never has. That gap predates ordering and is pinned here, not hidden.
-    if (actual.alignSelf !== value('alignSelf')) {
-      assert.equal(
-        actual.alignSelf,
-        classes.includes('self-center') ? 'center' : undefined,
-        classes,
-      )
-      assert.equal(value('alignSelf'), 'flex-start', classes)
-    }
+    assert.equal(actual.alignSelf, value('alignSelf'), `${classes} alignSelf:\n${styles}`)
   }
 })

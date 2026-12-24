@@ -2,7 +2,7 @@
 title: "NitroUI (@hozo/nitro-ui)"
 description: "Experimental: compile Hozo components to NitroUI host views at build time. Emits no accessibility props yet."
 sidebar:
-  order: 2
+  order: 3
   badge:
     text: Experimental
     variant: caution

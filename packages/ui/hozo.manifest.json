@@ -358,6 +358,18 @@
       "owners": []
     },
     {
+      "name": "HozoTableSelectCell",
+      "owners": []
+    },
+    {
+      "name": "HozoTableSelectHead",
+      "owners": []
+    },
+    {
+      "name": "HozoTableSortHead",
+      "owners": []
+    },
+    {
       "name": "HozoTabs",
       "owners": []
     },
@@ -522,6 +534,18 @@
       "owners": []
     },
     {
+      "name": "TableSelectCell",
+      "owners": []
+    },
+    {
+      "name": "TableSelectHead",
+      "owners": []
+    },
+    {
+      "name": "TableSortHead",
+      "owners": []
+    },
+    {
       "name": "Tabs",
       "owners": []
     },
@@ -563,6 +587,10 @@
     },
     {
       "name": "useFormSubmit",
+      "owners": []
+    },
+    {
+      "name": "useRowSelection",
       "owners": []
     },
     {
@@ -1410,13 +1438,16 @@
     "border-hozo-marker-on-light",
     "border-hozo-on-accent",
     "border-hozo-surface",
+    "border-hozo-text",
     "border-hozo-text-muted",
     "border-hozo-text-subtle",
     "border-l",
+    "border-l-2",
     "border-r",
     "border-r-2",
     "border-s-4",
     "border-t",
+    "border-t-2",
     "border-t-hozo-accent",
     "border-transparent",
     "bottom-0",
@@ -1465,6 +1496,7 @@
     "flex-auto",
     "flex-col",
     "flex-row",
+    "flex-row-reverse",
     "flex-wrap",
     "focus-visible:-outline-offset-1",
     "focus-visible:-outline-offset-2",
@@ -1483,6 +1515,7 @@
     "gap-3",
     "gap-4",
     "h-1",
+    "h-10",
     "h-2",
     "h-3",
     "h-4",
@@ -1517,6 +1550,7 @@
     "leading-4",
     "leading-6",
     "leading-7",
+    "list-none",
     "m-0",
     "m-auto",
     "max-h-60",
@@ -1562,6 +1596,7 @@
     "outline-offset-2",
     "overflow-hidden",
     "overflow-y-auto",
+    "p-0",
     "p-1",
     "p-2",
     "p-3",

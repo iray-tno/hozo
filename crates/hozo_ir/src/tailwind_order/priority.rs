@@ -327,6 +327,12 @@ impl<'c> Query<'c> {
             Condition::StartingStyle => Self::Exact("@starting-style", ""),
             // `not-<x>:` around a selector is `&:not(*<x>)`, around a media
             // query `@media not <query>`. Anything else is unassessed.
+            // Tailwind cancels a double negation, and three of these are one.
+            Condition::Not(inner) if inner.is_platform() => match Self::of(inner)? {
+                Self::Exact("@media", "all") => Self::Exact("@media", "not all"),
+                Self::Exact("@media", "not all") => Self::Exact("@media", "all"),
+                _ => return None,
+            },
             Condition::Not(inner) => match Self::of(inner)? {
                 Self::Selector(text) => {
                     Self::Selector(Cow::Owned(format!("&:not(*{})", text.strip_prefix('&')?)))

@@ -186,11 +186,27 @@ fn render_candidate_module_impl(
         }))
         .fold(0, |slots, next| slots | next);
     let needs_shadow_slots = crate::shadows::needs_composition(shadow_slots);
-    let ambient = states.iter().any(|(_, groups)| {
-        groups
-            .iter()
-            .any(|group| group.keys.iter().any(|key| key == "rtl" || key == "ltr"))
-    });
+    let reads = |fact: &str| {
+        states.iter().any(|(_, groups)| {
+            groups
+                .iter()
+                .any(|group| group.keys.iter().any(|key| key == fact))
+        })
+    };
+    let ambient = reads("rtl") || reads("ltr");
+    // The facts that cannot change while the app runs, which the module
+    // supplies itself: only the ones some class here asks for.
+    let platform_facts: Vec<&str> = [
+        ("ios", "ios: Platform.OS === 'ios'"),
+        ("!ios", "'!ios': Platform.OS !== 'ios'"),
+        ("android", "android: Platform.OS === 'android'"),
+        ("!android", "'!android': Platform.OS !== 'android'"),
+        ("native", "native: true"),
+    ]
+    .into_iter()
+    .filter(|(fact, _)| reads(fact))
+    .map(|(_, code)| code)
+    .collect();
     let (edge_mix, edge_uneven) = edge_projection(&supported, &states);
     let mut out = String::new();
     let mut body = String::from("\nconst styles = {\n");
@@ -225,13 +241,22 @@ fn render_candidate_module_impl(
     // logical ones: a ranked map's mixed families (#2018), and any map's
     // uneven physical writes (#2050).
     let edge_direction = (ordering.is_some() && edge_mix) || edge_uneven;
+    let ambient_facts = |direction: bool| {
+        let mut facts = Vec::new();
+        if direction {
+            facts.push("rtl: I18nManager.isRTL, ltr: !I18nManager.isRTL");
+        }
+        facts.extend(platform_facts.iter().copied());
+        (!facts.is_empty()).then(|| format!("{{ {} }}", facts.join(", ")))
+    };
+    let ambient_facts = ambient_facts(ambient || edge_direction);
     // Only when there are any, so a project without state classes keeps the
     // module it had.
     let mut emit_owner_ranks = false;
     let states_argument = if states.is_empty() && edge_direction {
-        ", {}, { rtl: I18nManager.isRTL, ltr: !I18nManager.isRTL }"
+        ", {}, { rtl: I18nManager.isRTL, ltr: !I18nManager.isRTL }".to_string()
     } else if states.is_empty() {
-        ""
+        String::new()
     } else {
         // Tied owner groups always keep the authored string order in the
         // fallback. Don't ship rank data if no pair could change that order.
@@ -246,10 +271,9 @@ fn render_candidate_module_impl(
                 .next()
                 .is_some_and(|first| owner_ranks.any(|rank| rank != first));
         states::write_states(&mut body, "const states = {\n", &states, emit_owner_ranks);
-        if ambient || edge_direction {
-            ", states, { rtl: I18nManager.isRTL, ltr: !I18nManager.isRTL }"
-        } else {
-            ", states"
+        match &ambient_facts {
+            Some(facts) => format!(", states, {facts}"),
+            None => ", states".to_string(),
         }
     };
     if let Some(dark) = &dark {
@@ -309,8 +333,22 @@ fn render_candidate_module_impl(
             "import { hozoTextMetricStyles } from '@hozo/core/generated/class-resolver'\n",
         );
     }
-    if needs_direction_ambient {
-        out.push_str("import { I18nManager } from 'react-native'\n");
+    let react_native: Vec<&str> = [
+        ("I18nManager", needs_direction_ambient),
+        (
+            "Platform",
+            platform_facts.iter().any(|fact| fact.contains("Platform.")),
+        ),
+    ]
+    .into_iter()
+    .filter(|(_, needed)| *needed)
+    .map(|(name, _)| name)
+    .collect();
+    if !react_native.is_empty() {
+        out.push_str(&format!(
+            "import {{ {} }} from 'react-native'\n",
+            react_native.join(", ")
+        ));
     }
     if needs_transform_slots {
         out.push_str(
@@ -336,8 +374,8 @@ fn render_candidate_module_impl(
         if !states.is_empty() {
             call.push_str(" states,");
         }
-        if needs_direction_ambient {
-            call.push_str(" ambient: { rtl: I18nManager.isRTL, ltr: !I18nManager.isRTL },");
+        if let Some(facts) = &ambient_facts {
+            call.push_str(&format!(" ambient: {facts},"));
         }
         if let Some(compose) = compose {
             call.push_str(&format!(" compose: {compose},"));

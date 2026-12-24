@@ -214,10 +214,7 @@ pub(crate) fn scalar_css_property(write: &StyleProperty) -> Option<&'static str>
         // `Block` is one Native key too: Yoga has no block context, so it
         // projects to `display: 'flex'`, which still has to beat an earlier
         // `display: 'none'` in the same order Tailwind's rules do.
-        // `InlineFlex` is also `display: 'flex'`; Native adds a synthetic
-        // `alignSelf: 'flex-start'` after ordering, only when no `self-*`
-        // is authored and no later display in the same condition replaces
-        // it, so ranking decides which display is "later" as Tailwind does.
+        // `InlineFlex` is also `display: 'flex'`.
         Display(
             crate::Display::Flex
             | crate::Display::None

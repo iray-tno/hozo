@@ -59,6 +59,10 @@ function project() {
     path.join(root, 'Card.tsx'),
     `import { View } from '@hozo/core'\n\nexport function Card() {\n  return <View className="p-4" />\n}\n`,
   )
+  writeFileSync(
+    path.join(root, 'StatusWidget.tsx'),
+    `import { View, Text } from '@hozo/core'\n\ninterface StatusProps {\n  title: string\n}\n\nexport function StatusWidget({ title }: StatusProps) {\n  return (\n    <View className="p-4 rounded-xl bg-white dark:bg-slate-900">\n      <Text className="text-sm font-bold text-slate-900 dark:text-slate-50">{title}</Text>\n    </View>\n  )\n}\n`,
+  )
   return root
 }
 
@@ -80,7 +84,7 @@ test('hozo mcp answers the handshake and lists the read-only commands as tools',
   const { tools } = (await mcp.request('tools/list')).result
   assert.deepEqual(
     tools.map((tool) => tool.name),
-    ['hozo_show', 'hozo_explain', 'hozo_square', 'hozo_spec'],
+    ['hozo_show', 'hozo_explain', 'hozo_square', 'hozo_spec', 'hozo_widget'],
   )
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, 'object', tool.name)
@@ -137,6 +141,69 @@ test("each tool returns the command's own JSON report", async (t) => {
   ).result
   assert.equal(squared.isError, false)
   assert.ok(squared.structuredContent)
+
+  const widget = (
+    await mcp.request('tools/call', {
+      name: 'hozo_widget',
+      arguments: {
+        file: 'StatusWidget.tsx',
+        target: 'swiftui',
+        scaffoldKind: 'live-activity',
+      },
+    })
+  ).result
+  assert.equal(widget.isError, false, widget.content[0].text)
+  assert.deepEqual(JSON.parse(widget.content[0].text), widget.structuredContent)
+  assert.equal(widget.structuredContent.scaffoldKind, 'live-activity')
+  assert.equal(widget.structuredContent.files.length, 1)
+  assert.match(widget.structuredContent.files[0].code, /ActivityConfiguration\(/)
+
+  const glanceMulti = (
+    await mcp.request('tools/call', {
+      name: 'hozo_widget',
+      arguments: {
+        file: 'StatusWidget.tsx',
+        target: 'glance',
+        packageName: 'dev.hozo.mcp',
+        scaffold: true,
+        families: ['small', 'medium'],
+      },
+    })
+  ).result
+  assert.equal(glanceMulti.isError, false, glanceMulti.content[0].text)
+  assert.match(glanceMulti.structuredContent.files[0].code, /package dev\.hozo\.mcp/)
+  assert.match(glanceMulti.structuredContent.files[0].code, /SizeMode\.Responsive\(/)
+
+  // Widget diagnostics are findings in the report (`--fail-on none`), not a failed MCP call.
+  const glanceLive = (
+    await mcp.request('tools/call', {
+      name: 'hozo_widget',
+      arguments: {
+        file: 'StatusWidget.tsx',
+        target: 'glance',
+        scaffoldKind: 'live-activity',
+      },
+    })
+  ).result
+  assert.equal(glanceLive.isError, false)
+  assert.ok(
+    glanceLive.structuredContent.diagnostics.some(
+      (d) => d.severity === 'error' && d.message.includes('live-activity'),
+    ),
+  )
+
+  // Invalid option combination (families without scaffold) is a tool error (exit 2).
+  const badFamilies = (
+    await mcp.request('tools/call', {
+      name: 'hozo_widget',
+      arguments: {
+        file: 'StatusWidget.tsx',
+        families: ['small'],
+      },
+    })
+  ).result
+  assert.equal(badFamilies.isError, true)
+  assert.equal(badFamilies.structuredContent.error.code, 'invalid-option')
 })
 
 test('a command that cannot run is a tool error carrying its reason', async (t) => {
@@ -161,6 +228,17 @@ test('no tool runs a command that writes files', () => {
   const commands = TOOLS.map((tool) => tool.argv({ file: 'x' })[0])
   for (const writes of ['init', 'add', 'manifest', 'links', 'dry-fit'])
     assert.ok(!commands.includes(writes), writes)
+  for (const tool of TOOLS) {
+    const argv = tool.argv({
+      file: 'x',
+      target: 'both',
+      scaffold: true,
+      families: ['small'],
+    })
+    for (const flag of ['--out', '--write', '--fix']) {
+      assert.ok(!argv.includes(flag), `${tool.name} must never pass ${flag}`)
+    }
+  }
 })
 
 test('hozo_spec reads the components from the project it is pointed at', async (t) => {
@@ -186,6 +264,12 @@ test('hozo mcp rejects missing, mistyped, unknown, or flag-like tool arguments w
     { name: 'hozo_show', arguments: { file: '--help' } },
     { name: 'hozo_square', arguments: { setup: 'yes' } },
     { name: 'hozo_explain', arguments: ['ARIA_NAME_PROHIBITED'] },
+    { name: 'hozo_widget', arguments: {} },
+    { name: 'hozo_widget', arguments: { file: 'StatusWidget.tsx', out: './gen' } },
+    { name: 'hozo_widget', arguments: { file: 'StatusWidget.tsx', target: 'web' } },
+    { name: 'hozo_widget', arguments: { file: 'StatusWidget.tsx', scaffoldKind: 'bogus' } },
+    { name: 'hozo_widget', arguments: { file: 'StatusWidget.tsx', families: 'small' } },
+    { name: 'hozo_widget', arguments: { file: 'StatusWidget.tsx', families: ['tiny'] } },
   ]
   for (const params of cases) {
     const res = await mcp.request('tools/call', params)

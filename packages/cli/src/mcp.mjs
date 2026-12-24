@@ -12,6 +12,7 @@
 
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
+import { VALID_FAMILIES, VALID_SCAFFOLD_KINDS, VALID_TARGETS } from './widget.mjs'
 
 const help = `Usage: hozo mcp
 
@@ -23,6 +24,7 @@ each returning the same JSON as \`--format json\`:
   hozo_explain  hozo explain [CODE]
   hozo_square   hozo square [project]
   hozo_spec     hozo spec [Component | tokens | types | a2ui] [name]
+  hozo_widget   hozo widget <file> (read-only; never writes files)
 
 Paths are relative to the directory the client starts the server in.
 
@@ -114,6 +116,52 @@ export const TOOLS = [
       ...(project ? ['--project', project] : []),
     ],
   },
+  {
+    name: 'hozo_widget',
+    description:
+      'Compile a purely declarative Hozo TSX widget into standalone Apple SwiftUI (WidgetKit / AppIntents / Live Activities) and/or Android Jetpack Glance 1.1 Kotlin source, with diagnostics and project @theme dark tokens. The same report as `hozo widget <file> --format json --fail-on none`. It reads the file and writes nothing.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file: string('The widget TSX file to compile, relative to the server directory'),
+        target: string('Target platform: swiftui, glance, or both (default)', {
+          enum: VALID_TARGETS,
+        }),
+        packageName: string('Kotlin package header for Glance output (default: com.hozo.widgets)'),
+        scaffold: {
+          type: 'boolean',
+          description: 'Append opt-in WidgetKit / Glance host wrappers alongside the pure view',
+        },
+        scaffoldKind: string(
+          'Host wrapper shape: widget (default), app-intent (SwiftUI), or live-activity (iOS SwiftUI). Implies scaffold: true.',
+          { enum: VALID_SCAFFOLD_KINDS },
+        ),
+        families: {
+          type: 'array',
+          items: { type: 'string', enum: VALID_FAMILIES },
+          description:
+            'Supported widget size families for the host wrapper (requires scaffold or scaffoldKind)',
+        },
+        css: string('Stylesheet to read @theme tokens from, relative to the project'),
+      },
+      required: ['file'],
+      additionalProperties: false,
+    },
+    // Read-only: never passes `--out` or `--check`. `--fail-on none`: diagnostics
+    // are returned as structured content rather than failing the MCP tool call.
+    argv: ({ file, target, packageName, scaffold, scaffoldKind, families, css }) => [
+      'widget',
+      file,
+      ...(target ? ['--target', target] : []),
+      ...(packageName ? ['--package', packageName] : []),
+      ...(scaffold ? ['--scaffold'] : []),
+      ...(scaffoldKind ? ['--scaffold-kind', scaffoldKind] : []),
+      ...(families && families.length > 0 ? ['--families', families.join(',')] : []),
+      ...(css ? ['--css', css] : []),
+      '--fail-on',
+      'none',
+    ],
+  },
 ]
 
 /** A writable that keeps what it is given, standing in for stdout or stderr. */
@@ -162,6 +210,20 @@ export function validateToolArgs(tool, rawArgs) {
       }
     } else if (spec.type === 'boolean' && typeof value !== 'boolean') {
       return `Argument "${key}" must be a boolean`
+    } else if (spec.type === 'array') {
+      if (!Array.isArray(value)) return `Argument "${key}" must be an array`
+      const itemSpec = spec.items
+      for (const item of value) {
+        if (itemSpec?.type === 'string') {
+          if (typeof item !== 'string') return `Every item of "${key}" must be a string`
+          if (itemSpec.enum && !itemSpec.enum.includes(item)) {
+            return `Every item of "${key}" must be one of: ${itemSpec.enum.join(', ')}`
+          }
+          if (item.startsWith('-')) {
+            return `Every item of "${key}" must not start with "-"`
+          }
+        }
+      }
     }
   }
   return null

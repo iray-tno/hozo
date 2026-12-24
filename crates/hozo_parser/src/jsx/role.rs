@@ -1,7 +1,9 @@
 //! Accessibility roles from `role` and `accessibilityRole` values.
 
-use hozo_ir::AccessibilityRole;
-use oxc_ast::ast::{JSXAttributeValue, JSXExpression};
+use hozo_ir::{AccessibilityRole, RN_ROLE_RENAMES, SHARED_RN_ROLES};
+use oxc_ast::ast::{
+    Expression, JSXAttributeItem, JSXAttributeName, JSXAttributeValue, JSXElement, JSXExpression,
+};
 
 /// Only a statically-known `"button"`/`"link"` string literal is
 /// recognized -- `accessibilityRole` drives real ARIA/native role output
@@ -25,19 +27,70 @@ pub(super) fn accessibility_role_from_value(
     role_from_literal(literal?, aria)
 }
 
-/// The ARIA roles React Native spells differently in its own vocabulary.
+/// Whether the element's one role attribute names a role whichever way its
+/// conditions go: `radio ? 'radio' : 'checkbox'`.
 ///
-/// Only the renames. Every other React Native role name that means
-/// something in ARIA *is* the ARIA name -- `checkbox`, `combobox`, `menu`,
-/// `tablist` and the rest -- so membership is asked of the ARIA role list
-/// rather than restated here, and a name absent from both is one this
-/// platform invented.
-pub(super) const RN_ROLE_RENAMES: &[(&str, &str)] = &[
-    ("header", "heading"),
-    ("search", "searchbox"),
-    ("image", "img"),
-    ("adjustable", "slider"),
-];
+/// A second role attribute, in either spelling, is refused rather than
+/// ranked: React Native prefers `role` and Web's `Pressable` prefers
+/// `accessibilityRole`. The caller rules out spreads, which can carry one.
+pub(super) fn every_choice_names_a_role(el: &JSXElement<'_>) -> bool {
+    let mut roles = el
+        .opening_element
+        .attributes
+        .iter()
+        .filter_map(|item| match item {
+            JSXAttributeItem::Attribute(attr) => match &attr.name {
+                JSXAttributeName::Identifier(name)
+                    if matches!(name.name.as_str(), "role" | "accessibilityRole") =>
+                {
+                    Some((name.name.as_str() == "role", &attr.value))
+                }
+                _ => None,
+            },
+            JSXAttributeItem::SpreadAttribute(_) => None,
+        });
+    let (Some((aria, value)), None) = (roles.next(), roles.next()) else {
+        return false;
+    };
+    let Some(JSXAttributeValue::ExpressionContainer(container)) = value else {
+        return false;
+    };
+    container
+        .expression
+        .as_expression()
+        .is_some_and(|expression| always_names_a_role(expression, aria))
+}
+
+fn always_names_a_role(expression: &Expression<'_>, aria: bool) -> bool {
+    every_literal(expression, &|name| {
+        if aria {
+            crate::aria::is_role(name) && !matches!(name, "none" | "presentation" | "generic")
+        } else {
+            SHARED_RN_ROLES.contains(&name)
+        }
+    })
+}
+
+pub(super) fn shared_touchable_role(value: &Option<JSXAttributeValue>) -> bool {
+    let Some(JSXAttributeValue::ExpressionContainer(container)) = value else {
+        return false;
+    };
+    container.expression.as_expression().is_some_and(|expr| {
+        every_literal(expr, &|name| {
+            SHARED_RN_ROLES.contains(&name) && !RN_ROLE_RENAMES.iter().any(|(rn, _)| *rn == name)
+        })
+    })
+}
+
+fn every_literal(expression: &Expression<'_>, accepts: &impl Fn(&str) -> bool) -> bool {
+    match expression.get_inner_expression() {
+        Expression::ConditionalExpression(choice) => {
+            every_literal(&choice.consequent, accepts) && every_literal(&choice.alternate, accepts)
+        }
+        Expression::StringLiteral(literal) => accepts(literal.value.as_str()),
+        _ => false,
+    }
+}
 
 /// Reads a role literal, in either vocabulary.
 ///

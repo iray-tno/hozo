@@ -698,6 +698,8 @@ fn resolve_nitro_condition(
 ) -> ConditionOutcome {
     match condition {
         Condition::Always => ConditionOutcome::Always,
+        // The caller has taken out what is not for React Native.
+        Condition::Environment(hozo_ir::Environment::Native) => ConditionOutcome::Always,
         Condition::Dark => {
             state.require_color_scheme();
             ConditionOutcome::Guarded("__hozoColorScheme === 'dark'".to_string())
@@ -1545,15 +1547,6 @@ fn compile_property_group(
                     format!("`flex-wrap: {other}` is not supported by nitro-ui-renderer@0.7.0."),
                 ),
             },
-            // Safe-area insets (`pt-[env(safe-area-inset-top)]`, etc.) lower to `useSafeAreaInsets()`.
-            StyleProperty::Arbitrary(property, value)
-                if hozo_ir::safe_area_inset(property, value).is_some() =>
-            {
-                if let Some((key, side)) = hozo_ir::safe_area_inset(property, value) {
-                    state.require_safe_area();
-                    ChannelProps::set(&mut out.layout, key, format!("__hozoSafeArea.{side}"));
-                }
-            }
             // Explicit refusals for all remaining IR properties (ZERO silent drops!)
             other => {
                 state.push_unsupported(
@@ -1724,9 +1717,16 @@ fn set_layout_len(
             ChannelProps::set(&mut out.layout, nitro_key, "'auto'".to_string());
         }
         Dimension::Css(css) => {
-            if let Some((_, side)) = hozo_ir::safe_area_inset(css_name, css) {
+            let from = hozo_ir::SafeAreaBindings {
+                insets: "__hozoSafeArea",
+                rtl: None,
+                viewport: None,
+            };
+            if let Some(value) =
+                hozo_ir::SafeAreaInset::parse(css).and_then(|inset| inset.js(&from, theme))
+            {
                 state.require_safe_area();
-                ChannelProps::set(&mut out.layout, nitro_key, format!("__hozoSafeArea.{side}"));
+                ChannelProps::set(&mut out.layout, nitro_key, value);
             } else {
                 state.push_unsupported(
                     span,
@@ -2250,11 +2250,8 @@ pub fn resolve_nitro_color_u32(color: &Color, theme: &Theme) -> Option<u32> {
                 return None;
             }
             let resolved = theme.color(base)?;
-            let (r, g, b) = hozo_ir::hex_rgb_channels(&resolved.hex)?;
-            let a = match alpha {
-                Some(frac) => (frac.clamp(0.0, 1.0) * 255.0).round() as u8,
-                None => 0xff,
-            };
+            let (r, g, b, own) = hozo_ir::hex_rgba_channels(&resolved.hex)?;
+            let a = (own * alpha.unwrap_or(1.0).clamp(0.0, 1.0) * 255.0).round() as u8;
             Some(pack_rgba(r, g, b, a))
         }
     }

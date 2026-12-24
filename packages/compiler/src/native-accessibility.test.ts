@@ -93,6 +93,52 @@ test('an explicit opt-out after a spread preserves independent role checks', () 
   assert.ok(native.diagnostics.some((d) => d.code === 'A11Y_INTERACTIVE_WITHOUT_ROLE'))
 })
 
+test('a role chosen at run time is missing only when a choice can leave it out', () => {
+  const missing = (props: string) =>
+    [compile, compileNative].map((run) => {
+      const [out] = run(source(`<Pressable onPress={go} ${props} />`))
+      assert.ok(out, props)
+      return out.diagnostics.some((d) => d.code === 'A11Y_INTERACTIVE_WITHOUT_ROLE')
+    })
+  for (const props of [
+    "accessibilityRole={radio ? 'radio' : 'checkbox'}",
+    "role={radio ? 'radio' : 'checkbox'}",
+    "accessibilityRole={(radio ? 'radio' : many ? 'checkbox' : 'switch') as Role}",
+  ]) {
+    assert.deepEqual(missing(props), [false, false], props)
+  }
+  for (const props of [
+    "accessibilityRole={radio ? 'radio' : undefined}",
+    "accessibilityRole={radio ? 'radio' : ''}",
+    "accessibilityRole={radio ? 'radio' : 'none'}",
+    "role={radio ? 'radio' : 'presentation'}",
+    "accessibilityRole={radio ? 'radio' : other}",
+    "accessibilityRole={radio ? 'radio' : 'chekbox'}",
+    // Emitted as written, where Android has no such accessibilityRole.
+    "accessibilityRole={radio ? 'radio' : 'option'}",
+    "accessibilityRole={radio && 'radio'}",
+    "accessibilityRole={radio ? 'radio' : 'checkbox'} accessibilityRole={other}",
+    "accessibilityRole={radio ? 'radio' : 'checkbox'} role={other}",
+  ]) {
+    assert.deepEqual(missing(props), [true, true], props)
+  }
+  // Web leaves an element with a spread to the runtime Pressable and has
+  // never reported its role; Native still cannot tell what the spread holds.
+  assert.deepEqual(missing("accessibilityRole={radio ? 'radio' : 'checkbox'} {...rest}"), [
+    false,
+    true,
+  ])
+})
+
+test('a role chosen at run time is emitted, not reduced to one role', () => {
+  const role = "radio ? 'radio' : 'checkbox'"
+  const input = source(`<Pressable onPress={go} accessibilityRole={${role}} />`)
+  for (const run of [compile, compileNative]) {
+    const [out] = run(input)
+    assert.ok(out?.jsx.includes(role), out?.jsx)
+  }
+})
+
 test('Native module analysis keeps explicit diagnostics separate from implicit labels', () => {
   const input = source(
     '<View accessible accessibilityLabel="Card"><View role="generic" accessibilityLabel="Explicit" /></View>',

@@ -1,0 +1,145 @@
+# The Expo template on an Android emulator and an iOS simulator, installed
+# from this commit's packages. `packed-consumer` covers its test, its types
+# and its bundles; this is the app itself, built and used.
+name: expo-template
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/expo-template.yml'
+      - 'scripts/drive-expo-template*'
+      - 'scripts/packed-expo.mjs'
+      - 'scripts/expo-safe-area.mjs'
+      - 'scripts/fixtures/expo-template/**'
+      # Not its package.json: a release changes only the versions there.
+      - 'templates/expo/app.json'
+      - 'templates/expo/metro.config.js'
+      - 'templates/expo/src/**'
+      # The field the form is typed into, whose text only a device draws.
+      - 'packages/primitives/src/text-input*'
+      # The insets and the platform, which the added screen measures.
+      - 'packages/engine/src/safe-area*'
+      - 'packages/engine/src/hooks.native.ts'
+      - 'crates/hozo_ir/src/safe_area.rs'
+      - 'crates/hozo_ir/src/platform.rs'
+  schedule:
+    - cron: '15 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expo-template-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  device:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-latest
+          - platform: ios
+            # Expo SDK 58 needs Swift 6.2, which is Xcode 26.
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      APP: ${{ github.workspace }}/../expo-app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 25
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter='./packages/*'
+      - run: node scripts/check-packed-consumer.mjs --only-expo --expo-app "$APP"
+      - name: Generate the platform project
+        working-directory: ${{ github.workspace }}/../expo-app
+        run: pnpm exec expo prebuild --platform ${{ matrix.platform }} --no-install
+
+      - uses: actions/setup-java@v5
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        if: matrix.platform == 'android'
+      - run: node scripts/prepare-android-ndk.mjs
+        if: matrix.platform == 'android'
+      - name: Build the release APK
+        if: matrix.platform == 'android'
+        working-directory: ${{ github.workspace }}/../expo-app/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+      - name: Enable KVM
+        if: matrix.platform == 'android'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Use the app on Android
+        if: matrix.platform == 'android'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
+          script: node scripts/drive-expo-template.mjs android "$APP/android/app/build/outputs/apk/release/app-release.apk" artifacts/expo-template
+
+      - name: Install the iOS pods
+        if: matrix.platform == 'ios'
+        working-directory: ${{ github.workspace }}/../expo-app/ios
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/expo-pod-install.log"
+          pod install 2>&1 | tee "$log" && exit 0
+          # Retry only the known CocoaPods path lookup flake (see native.yml).
+          grep -Fq 'ArgumentError - pathname contains null byte' "$log" || exit 1
+          echo '::warning::CocoaPods hit the known null-byte pathname error; retrying once'
+          pod install
+      - name: Build the release app
+        if: matrix.platform == 'ios'
+        working-directory: ${{ github.workspace }}/../expo-app/ios
+        run: |
+          set -o pipefail
+          mkdir -p "$GITHUB_WORKSPACE/artifacts/expo-template"
+          workspace="$(ls -d *.xcworkspace)"
+          xcodebuild build \
+            -workspace "$workspace" \
+            -scheme "${workspace%.xcworkspace}" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+            | tee "$GITHUB_WORKSPACE/artifacts/expo-template/xcodebuild.log" | tail -200
+      - name: Install the simulator input driver
+        if: matrix.platform == 'ios'
+        run: |
+          brew tap facebook/fb
+          brew trust facebook/fb
+          brew install facebook/fb/idb
+      - name: Use the app on iOS
+        if: matrix.platform == 'ios'
+        run: node scripts/drive-expo-template.mjs ios "$(ls -d "$APP"/ios/build/Build/Products/Release-iphonesimulator/*.app)" artifacts/expo-template
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: expo-template-${{ matrix.platform }}
+          path: |
+            artifacts/expo-template/
+            artifacts/packed-consumer/*/*.log
+          retention-days: 14

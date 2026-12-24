@@ -418,6 +418,8 @@ pub(super) fn resolve_expo_condition(
     };
     match condition {
         Condition::Always => ConditionOutcome::Always,
+        // The caller has taken out what is not for React Native.
+        Condition::Environment(hozo_ir::Environment::Native) => ConditionOutcome::Always,
         Condition::Dark => {
             state.require_color_scheme();
             ConditionOutcome::Guarded("__hozoColorScheme === 'dark'".to_string())
@@ -508,11 +510,8 @@ pub(crate) fn resolve_color_rgba(color: &Color, theme: &Theme) -> Option<(u8, u8
                 return None;
             }
             let resolved = theme.color(base)?;
-            let (r, g, b) = hozo_ir::hex_rgb_channels(&resolved.hex)?;
-            let a = match alpha {
-                Some(frac) => (frac.clamp(0.0, 1.0) * 255.0).round() as u8,
-                None => 0xff,
-            };
+            let (r, g, b, own) = hozo_ir::hex_rgba_channels(&resolved.hex)?;
+            let a = (own * alpha.unwrap_or(1.0).clamp(0.0, 1.0) * 255.0).round() as u8;
             Some((r, g, b, a))
         }
     }

@@ -199,6 +199,19 @@ pub fn hex_rgb_channels(hex: &str) -> Option<(u8, u8, u8)> {
     Some((pair(0)?, pair(1)?, pair(2)?))
 }
 
+/// The channels and the alpha of a theme colour's hex: `#rrggbbaa` when the
+/// project wrote it transparent in part, as shadcn/ui's dark `--border` is.
+/// An opacity modifier takes its share of that alpha, as `color-mix` does.
+pub fn hex_rgba_channels(hex: &str) -> Option<(u8, u8, u8, f64)> {
+    if let Some((r, g, b)) = hex_rgb_channels(hex) {
+        return Some((r, g, b, 1.0));
+    }
+    let (rgb, alpha) = hex.split_at_checked(7).filter(|(_, a)| a.len() == 2)?;
+    let (r, g, b) = hex_rgb_channels(rgb)?;
+    let alpha = u8::from_str_radix(alpha, 16).ok()?;
+    Some((r, g, b, f64::from(alpha) / 255.0))
+}
+
 /// Applies a normalized alpha (`0.0..=1.0`) to a concrete CSS colour literal
 /// for React Native and Canvas (`#rgb`, `#rrggbb`, `rgb(...)`, `hsl(...)`,
 /// `hwb(...)`, `lab(...)`, `lch(...)`, `oklab(...)`, `oklch(...)`,
@@ -213,8 +226,8 @@ pub fn apply_alpha_to_native_color(css: &str, alpha: f64) -> Option<String> {
     if trimmed.eq_ignore_ascii_case("transparent") {
         return Some("transparent".to_string());
     }
-    if let Some((r, g, b)) = hex_rgb_channels(trimmed) {
-        return Some(format!("rgba({r}, {g}, {b}, {alpha})"));
+    if let Some((r, g, b, own)) = hex_rgba_channels(trimmed) {
+        return Some(format!("rgba({r}, {g}, {b}, {})", round(own * alpha)));
     }
     if let Some(open) = trimmed.find('(') {
         if let Some(args) = trimmed[open + 1..].strip_suffix(')') {
@@ -309,8 +322,7 @@ pub fn resolve_canvas_color(color: &Color, theme: &Theme, native: bool) -> Optio
                 }
                 Some(alpha) => {
                     if native {
-                        hex_rgb_channels(&resolved.hex)
-                            .map(|(r, g, b)| format!("rgba({r}, {g}, {b}, {alpha})"))
+                        apply_alpha_to_native_color(&resolved.hex, alpha)
                     } else if let Some(inner) = resolved
                         .oklch
                         .strip_prefix("oklch(")
@@ -321,9 +333,8 @@ pub fn resolve_canvas_color(color: &Color, theme: &Theme, native: bool) -> Optio
                     {
                         Some(format!("oklch({inner} / {alpha})"))
                     } else {
-                        hex_rgb_channels(&resolved.oklch)
-                            .or_else(|| hex_rgb_channels(&resolved.hex))
-                            .map(|(r, g, b)| format!("rgba({r}, {g}, {b}, {alpha})"))
+                        apply_alpha_to_native_color(&resolved.oklch, alpha)
+                            .or_else(|| apply_alpha_to_native_color(&resolved.hex, alpha))
                     }
                 }
             }
@@ -684,62 +695,6 @@ pub fn resolve_canvas_shadows_css(css: &str) -> Option<Vec<CanvasShadow>> {
         });
     }
     Some(result)
-}
-
-/// The React Native style key and inset side an `env(safe-area-inset-*)`
-/// arbitrary value asks for, if it is one.
-///
-/// The one CSS function React Native can answer. A notch, a home indicator
-/// and a status bar are all real on both platforms; what differs is how the
-/// number arrives -- the cascade on Web, a hook on Native -- and that is a
-/// difference this compiler exists to absorb.
-///
-/// No new class names. `pt-[env(safe-area-inset-top)]` is a class Tailwind
-/// itself produces, and the Web backend already emits exactly the CSS
-/// Tailwind emits for it; inventing a `pt-safe` would put a spelling in
-/// Hozo's mouth that the conformance suite's denominator has never heard
-/// of.
-///
-/// The properties are the ones an inset is written on: padding, margin, and
-/// the four insets. Not width or height -- `w-[env(safe-area-inset-left)]`
-/// parses and means nothing -- and not the shorthands, because
-/// `padding: env(safe-area-inset-top)` on Web sets all four sides to the
-/// top inset, which nobody writes on purpose.
-pub fn safe_area_inset(property: &str, value: &str) -> Option<(&'static str, &'static str)> {
-    let side = value
-        .strip_prefix("env(safe-area-inset-")
-        .and_then(|rest| rest.strip_suffix(')'))
-        .and_then(|side| match side {
-            "top" | "right" | "bottom" | "left" => Some(side),
-            // A fallback -- `env(safe-area-inset-top, 0px)` -- is the same
-            // value with a default the runtime hook does not need, but
-            // parsing it would mean deciding what a *non-zero* fallback
-            // means on a platform where the value is never missing. Left
-            // refused until somebody writes one.
-            _ => None,
-        })?;
-    let side = match side {
-        "top" => "top",
-        "right" => "right",
-        "bottom" => "bottom",
-        _ => "left",
-    };
-    let key = match property {
-        "padding-top" => "paddingTop",
-        "padding-right" => "paddingRight",
-        "padding-bottom" => "paddingBottom",
-        "padding-left" => "paddingLeft",
-        "margin-top" => "marginTop",
-        "margin-right" => "marginRight",
-        "margin-bottom" => "marginBottom",
-        "margin-left" => "marginLeft",
-        "top" => "top",
-        "right" => "right",
-        "bottom" => "bottom",
-        "left" => "left",
-        _ => return None,
-    };
-    Some((key, side))
 }
 
 /// One complete `text-shadow` declaration.

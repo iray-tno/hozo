@@ -16,6 +16,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import test from 'node:test'
+import { useState } from 'react'
 
 import { Canvas, type CanvasPressEvent } from './index.tsx'
 
@@ -24,7 +25,10 @@ const testRenderer = require('react-test-renderer') as {
   create: (
     element: unknown,
     options?: { createNodeMock?: (element: { type: string }) => unknown },
-  ) => { root: { findByType: (type: string) => { props: Record<string, unknown> } | undefined } }
+  ) => {
+    root: { findByType: (type: string) => { props: Record<string, unknown> } | undefined }
+    unmount: () => void
+  }
   act(callback: () => void | Promise<void>): Promise<void>
 }
 
@@ -222,4 +226,47 @@ test('a finger does not hover', async () => {
 
   surface.moveAsTouch(20, 50)
   assert.deepEqual(changes, [])
+})
+
+test('a handler that renders the shape again is still told when it stops being active', async () => {
+  const canvasNode = surface()
+  const changes: string[] = []
+  function Chart() {
+    const [active, setActive] = useState(false)
+    changes.push(active ? 'active' : 'idle')
+    return (
+      <Canvas width={100} height={100} accessibilityLabel="Chart">
+        <Canvas.Rect
+          x={0}
+          y={0}
+          width={50}
+          height={100}
+          accessibilityLabel="January"
+          onPress={() => {}}
+          // A new function on every render, as an app writes it.
+          onActiveChange={(event) => setActive(event !== undefined)}
+        />
+      </Canvas>
+    )
+  }
+  let renderer: ReturnType<typeof testRenderer.create> | undefined
+  await testRenderer.act(async () => {
+    renderer = testRenderer.create(<Chart />, {
+      createNodeMock: (element) => (element.type === 'canvas' ? canvasNode : null),
+    })
+  })
+  const send = (name: 'onFocus' | 'onBlur') =>
+    testRenderer.act(async () => {
+      const button = renderer?.root.findByType('button')
+      assert.ok(button)
+      ;(button.props[name] as () => void)()
+    })
+  await send('onFocus')
+  assert.equal(changes.at(-1), 'active')
+  await send('onBlur')
+  assert.equal(changes.at(-1), 'idle')
+  // And again: the first round must not have left anything behind.
+  await send('onFocus')
+  assert.equal(changes.at(-1), 'active')
+  await testRenderer.act(async () => renderer?.unmount())
 })

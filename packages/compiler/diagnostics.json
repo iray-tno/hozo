@@ -97,7 +97,7 @@
       ]
     },
     "A11Y_INTERACTIVE_WITHOUT_ROLE": {
-      "summary": "Interactive Pressable/Button with no accessible role.",
+      "summary": "An interactive Pressable, TouchableOpacity or TouchableWithoutFeedback has no known role.",
       "example": {
         "jsx": "<Pressable onPress={go}>x</Pressable>",
         "backend": "both"

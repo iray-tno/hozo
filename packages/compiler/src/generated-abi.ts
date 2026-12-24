@@ -61,6 +61,7 @@ export const GENERATED_ABI: Readonly<Record<string, string>> = {
   HozoParentSizeQuery: '@hozo/core/generated/measured-box',
   HozoPeerQuery: '@hozo/core/generated/peer',
   HozoPeerScope: '@hozo/core/generated/peer',
+  hozoPlatform: '@hozo/core/generated/environment',
   HozoPressable: '@hozo/core/generated/pressable',
   HozoRefreshControl: '@hozo/core/generated/refresh-control',
   HozoRelativeText: '@hozo/core/generated/text-size',

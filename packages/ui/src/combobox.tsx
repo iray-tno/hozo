@@ -20,6 +20,10 @@
  * combobox whose highlighted row looks chosen tells you that arrowing past an
  * option selected it.
  *
+ * With `multiple` the attribute does mean chosen, because the chosen values
+ * are no longer in the input. So that list wears `Listbox`'s weight change, and
+ * the highlight is a class of its own.
+ *
  * ## The field's class list is `Input`'s, written out again
  *
  * The pattern renders a plain `<input>`; `Input` wraps the `TextInput`
@@ -31,12 +35,24 @@
  * this file saying so.
  */
 
-import { Combobox as ComboboxPattern, type ComboboxProps } from '@hozo/patterns'
+import {
+  type ComboboxMultipleProps,
+  Combobox as ComboboxPattern,
+  type ComboboxSingleProps,
+} from '@hozo/patterns'
 
-export type HozoComboboxProps<T> = Omit<
-  ComboboxProps<T>,
-  'inputClassName' | 'listClassName' | 'optionClassName'
->
+type Drawn =
+  | 'inputClassName'
+  | 'listClassName'
+  | 'optionClassName'
+  | 'chosenClassName'
+  | 'chosenItemClassName'
+  | 'removeClassName'
+  | 'activeOptionClassName'
+
+export type HozoComboboxProps<T> =
+  | Omit<ComboboxSingleProps<T>, Drawn>
+  | Omit<ComboboxMultipleProps<T>, Drawn>
 export type { ComboboxOption as HozoComboboxOption } from '@hozo/patterns'
 
 const field =
@@ -57,9 +73,35 @@ const list =
 const option =
   'cursor-pointer rounded-hozo-control px-3 py-2 text-sm text-hozo-text hover:bg-hozo-surface-hover aria-selected:outline-2 aria-selected:outline-offset-2 aria-selected:outline-hozo-focus aria-selected:bg-hozo-accent-subtle aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent'
 
+const optionOfSeveral =
+  'cursor-pointer rounded-hozo-control px-3 py-2 text-sm text-hozo-text hover:bg-hozo-surface-hover aria-selected:bg-hozo-accent-subtle aria-selected:font-semibold aria-selected:text-hozo-accent-text aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent'
+const active = 'outline-2 -outline-offset-2 outline-hozo-focus'
+
+const chosen = 'm-0 flex list-none flex-row flex-wrap gap-2 p-0 pb-2'
+// `Chip`'s pill and its remove button, for the reason the field gives above.
+const chosenItem =
+  'inline-flex flex-row items-center gap-1 rounded-full border border-hozo-border bg-hozo-surface px-3 py-1 text-sm leading-6 text-hozo-text-body'
+const remove =
+  'inline-flex size-6 items-center justify-center rounded-full border-0 bg-transparent p-0 text-hozo-text-muted cursor-pointer hover:bg-hozo-surface-hover hover:text-hozo-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+
 // Compiled output imports HozoCombobox for the pattern below; an export alias
 // preserves the public name without colliding with that generated binding.
 function StyledCombobox<T>({ className, ...rest }: HozoComboboxProps<T>) {
+  if (rest.multiple)
+    return (
+      // Named, because the Native half's types infer an array of arrays here.
+      <ComboboxPattern<T>
+        {...rest}
+        className={className}
+        inputClassName={field}
+        listClassName={list}
+        optionClassName={optionOfSeveral}
+        activeOptionClassName={active}
+        chosenClassName={chosen}
+        chosenItemClassName={chosenItem}
+        removeClassName={remove}
+      />
+    )
   return (
     <ComboboxPattern
       {...rest}

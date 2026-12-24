@@ -6,6 +6,7 @@ import { type ComponentRef, type Ref, useContext, useLayoutEffect, useState } fr
 import { TextInput, type TextInputProps } from 'react-native'
 import { HozoPeerContext } from './peer-context.native.ts'
 import { HozoSubtreeContext, useReportSubtreeInteraction } from './subtree-context.native.ts'
+import { singleLineInputStyle } from './text-input-line-height.native.ts'
 import { type NativeTextInputProps, nativeTextInputProps } from './text-input-props.native.ts'
 
 export interface HozoTextInputInteractionState extends HozoPressableInteractionState {
@@ -58,7 +59,13 @@ export function HozoTextInput(props: HozoTextInputProps) {
       ref,
       ...hostProps
     } = props
-    return <TextInput {...nativeTextInputProps(hostProps)} ref={ref} />
+    return (
+      <TextInput
+        {...nativeTextInputProps(hostProps)}
+        ref={ref}
+        style={singleLineInputStyle(hostProps.style, hostProps.multiline)}
+      />
+    )
   }
   return <FocusedTextInput {...props} />
 }
@@ -98,7 +105,10 @@ function FocusedTextInput({
       selectionColor={normalized.selectionColor ?? fieldColors?.selectionColor}
       cursorColor={normalized.cursorColor ?? fieldColors?.cursorColor}
       ref={ref}
-      style={hozoStyle ? [hozoStyle(inputState), style] : style}
+      style={singleLineInputStyle(
+        hozoStyle ? [hozoStyle(inputState), style] : style,
+        normalized.multiline,
+      )}
       onFocus={(event) => {
         handlers.focus()
         onFocus?.(event)

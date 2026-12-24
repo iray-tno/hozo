@@ -8,7 +8,7 @@ Every component and its props, in one file for coding agents. `?` marks an optio
 
 ```ts
 Accordion: items: readonly AccordionItem[]; multiple?: boolean; defaultExpanded?: string | readonly string[]; expanded?: string | readonly string[]; onExpandedChange?: (expanded: string | null) => void | (expanded: string[]) => void; accessibilityLabel?: string; headingLevel?: 1 | 2 | 3 | 4 | 5 | 6
-Alert: children?: ReactNode; tone?: "accent" | "danger" | "neutral"; live?: "assertive" | "polite" | false
+Alert: children?: ReactNode; title?: string; action?: AlertAction; onDismiss?: () => void; tone?: "accent" | "danger" | "neutral"; live?: "assertive" | "polite" | false
 AlertDialog: title: string; description: string; confirmLabel: string; tone?: "accent" | "danger"; open?: boolean; cancelLabel?: string; onConfirm?: (() => void) | (() => Promise<unknown>); onCancel?: () => void; children?: ReactNode; restoreFocusTo?: RefObject<HTMLElement | null>
 Avatar: size?: "lg" | "md" | "sm"; src?: string; name?: string; initials?: string; fallback?: ReactNode; status?: "busy" | "offline" | "online"; accessibilityLabel?: string
 Badge: children?: ReactNode; count?: number; max?: number; accessibilityLabel?: string; tone?: "accent" | "danger" | "neutral"
@@ -24,7 +24,7 @@ Chip: children?: ReactNode; accessibilityLabel?: string; selected?: boolean; def
 CodeBlock: lines: string | readonly CodeLine[]; ref?: ((instance: CodeBlockHandle | null) => void | (() => VoidOrUndefinedOnly)) | RefObject<CodeBlockHandle | null>; title?: string; language?: string; accessibilityLabel?: string; lineNumbers?: boolean | { start: number; }; wrap?: boolean; tabSize?: number; theme?: string; copy?: boolean | { text: string; }; maxHeight?: number; windowing?: "auto" | "off" | "on"
 CodeClipboardProvider: value: CodeClipboard; children: ReactNode
 ColorPicker: accessibilityLabel: string; value?: string; defaultValue?: string; onChange?: (hex: string) => void; presets?: readonly string[]; alpha?: boolean; showEyeDropper?: boolean; disabled?: boolean
-Combobox: options: readonly ComboboxOption<T>[]; accessibilityLabel?: string; value?: T; onValueChange?: (value: T) => void; autocomplete?: "both" | "list" | "none"; match?: "contains" | "starts"; placeholder?: string; defaultOpen?: boolean; aria-invalid?: "false" | "grammar" | "spelling" | "true" | boolean; emptyMessage?: ReactNode
+Combobox: options: readonly ComboboxOption<T>[]; multiple?: boolean; accessibilityLabel?: string; value?: T | readonly T[]; onValueChange?: (value: T) => void | (value: T[]) => void; autocomplete?: "both" | "list" | "none"; match?: "contains" | "starts"; placeholder?: string; defaultOpen?: boolean; aria-invalid?: "false" | "grammar" | "spelling" | "true" | boolean; emptyMessage?: ReactNode; defaultValue?: readonly T[]
 CommandPalette: commands: readonly Command[]; accessibilityLabel?: string; open?: boolean; portal?: boolean; placeholder?: string; onOpenChange?: (open: boolean) => void
 ContextMenu: items: readonly MenuItem[]; accessibilityLabel?: string; children?: ReactNode
 DatePicker: accessibilityLabel?: string; value?: CalendarDate; onChange?: (date: CalendarDate) => void; defaultMonth?: CalendarMonth; month?: CalendarMonth; onMonthChange?: (month: CalendarMonth) => void; min?: CalendarDate; max?: CalendarDate; locale?: string; firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6; today?: CalendarDate; weeks?: number; previousMonthLabel?: string; nextMonthLabel?: string; todayLabel?: string; renderDay?: (day: CalendarDay) => ReactNode; placeholder?: string; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; disabled?: boolean; formatValue?: (date: CalendarDate, locale?: string) => string; dialogLabel?: string
@@ -72,6 +72,9 @@ TableFooter: children?: ReactNode
 TableHead: align?: "center" | "end" | "start"; children?: ReactNode
 TableHeader: children?: ReactNode
 TableRow: onPress?: (event: MouseEvent<HTMLTableRowElement, MouseEvent>) => void; children?: ReactNode
+TableSelectCell: label: string; checked: "mixed" | boolean; onCheckedChange: () => void; disabled?: boolean
+TableSelectHead: label: string; checked: "mixed" | boolean; onCheckedChange: () => void; disabled?: boolean
+TableSortHead: children: string; column: Column; sort: TableSort<Column>; onSortChange: (sort: TableSort<Column>) => void; align?: "center" | "end" | "start"
 Tabs: tabs: readonly Tab[]; accessibilityLabel?: string; orientation?: "both" | "horizontal" | "vertical"; defaultIndex?: number; index?: number; onIndexChange?: (index: number) => void
 TextArea: accessibilityLabel?: string; accessibilityLabelledBy?: string; value?: string; defaultValue?: string; placeholder?: string; aria-invalid?: boolean; disabled?: boolean; readOnly?: boolean; maxLength?: number; name?: string; id?: string; aria-describedby?: string; aria-required?: boolean; onFocus?: () => void; onBlur?: () => void; onChangeText?: (text: string) => void; autoGrow?: boolean; minRows?: number; maxRows?: number; formatCount?: (remaining: number, maxLength: number) => string; announceRemaining?: number; rows?: number
 TimePicker: accessibilityLabel?: string; value?: CalendarTime; onChange?: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; defaultValue?: CalendarTime; disabled?: boolean; hour12?: boolean; step?: number; hourFieldLabel?: string; minuteFieldLabel?: string; periodFieldLabel?: string; periodLabels?: { am: string; pm: string; }; increaseLabel?: string; decreaseLabel?: string; emptyLabel?: string
@@ -104,6 +107,7 @@ View: children?: ReactNode; role?: AriaRole; accessibilityRole?: string; accessi
 
 ```ts
 AccordionItem: { id?: string; header: ReactNode; content: ReactNode; disabled?: boolean }
+AlertAction: { label: string; onPress: () => void }
 BreadcrumbAncestor: { label: string; href: string; external?: boolean }
 CalendarDate: { year: number; month: number; day: number }
 CalendarDateTime: { year: number; month: number; day: number; hour: number; minute: number; second?: number }
@@ -132,6 +136,7 @@ SelectGroup: { label: string; options: readonly SelectOption[] }
 SelectOption: { value: string; label: string; description?: string; icon?: ReactNode; disabled?: boolean }
 Step: { label: string; description?: string; status?: "completed" | "current" | "error" | "upcoming"; disabled?: boolean }
 Tab: { label: ReactNode; content: ReactNode; disabled?: boolean }
+TableSort: { column: Column; direction: "ascending" | "descending" }
 ToolbarItem: { render: (props: ToolbarItemProps) => ReactNode; disabled?: boolean }
 TreeNode: { id: string; label: string; children?: readonly TreeNode[]; disabled?: boolean }
 ```

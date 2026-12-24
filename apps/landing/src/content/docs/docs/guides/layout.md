@@ -16,4 +16,6 @@ So `className="flex"` on a box is two things at once: redundant, because the box
 
 A direction written under any variant counts as having said so, so `flex md:flex-row` is quiet.
 
+`Button` and `Link` are the exception, because on the Web they are the browser's own `<button>` and `<a>`. There `flex` and `inline-flex` with no direction are a row, and React Native follows: `<Button className="inline-flex items-center gap-2">` puts an icon beside its label on both. `Pressable` is a box, so it is a column.
+
 This applies to every primitive that becomes a React Native `View` — `View`, `Section`, `Article`, `Nav`, `Main`, `Header`, `Footer`, `Aside`, `Search`, `Figure`, `Address`, `Fieldset`, `List`, `ListItem` and the description-list pair. `Text` is a React Native `Text` and keeps CSS's own default, so nothing is said about it.

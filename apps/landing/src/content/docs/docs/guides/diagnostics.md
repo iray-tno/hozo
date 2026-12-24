@@ -36,11 +36,12 @@ For MCP clients that cannot run `hozo` directly from a shell, `@hozo/cli` also s
 }
 ```
 
-The server exposes four read-only tools (each marked with MCP `readOnlyHint: true`, returning both text and `structuredContent` matching `--format json`):
+The server exposes five read-only tools (each marked with MCP `readOnlyHint: true`, returning both text and `structuredContent` matching `--format json`):
 
 - `hozo_show` — compile one file and inspect Web JSX/CSS, Native JSX/StyleSheet, and diagnostics (`hozo show <file>`)
 - `hozo_explain` — look up any Hozo diagnostic code (`hozo explain [CODE]`)
 - `hozo_square` — check project setup and compile diagnostics without modifying files (`hozo square [project]`)
 - `hozo_spec` — query `@hozo/ui` / `@hozo/core` component specs, theme tokens, types, or the `@hozo/a2ui` catalog JSON Schema (`hozo spec ...`)
+- `hozo_widget` — compile a declarative Hozo TSX widget to standalone SwiftUI (WidgetKit / AppIntents / Live Activities) and/or Android Jetpack Glance 1.1 source and inspect diagnostics without writing files (`hozo widget <file>`; see [Widgets](../../renderers/widgets/))
 
-Write commands (`init`, `add`, `dry-fit --fix`) stay shell-only so the host environment's file-write permissions remain in control.
+Write commands (`init`, `add`, `dry-fit --fix`, `widget --out`) stay shell-only so the host environment's file-write permissions remain in control.

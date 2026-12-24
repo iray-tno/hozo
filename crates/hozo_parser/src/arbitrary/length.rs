@@ -4,7 +4,20 @@ use hozo_ir::{Dimension, Length, LengthUnit};
 
 use super::normalize::is_math;
 
+/// `--spacing(4)`, once `normalize` has written it out: the length `p-4` holds,
+/// so it follows the project's scale on React Native too.
+fn parse_spacing(css: &str) -> Option<Length> {
+    css.strip_prefix("calc(var(--spacing) * ")?
+        .strip_suffix(')')?
+        .parse()
+        .ok()
+        .map(Length::Spacing)
+}
+
 pub fn parse_length(css: &str) -> Option<Length> {
+    if let Some(spacing) = parse_spacing(css) {
+        return Some(spacing);
+    }
     if is_math(css) {
         return Some(Length::Css(css.to_string()));
     }
@@ -37,6 +50,9 @@ pub fn parse_dimension(css: &str) -> Dimension {
         if let Ok(value) = percent.parse::<f64>() {
             return Dimension::Percent(value);
         }
+    }
+    if let Some(spacing) = parse_spacing(css) {
+        return Dimension::Length(spacing);
     }
     // Asked before `parse_length`, which now answers for math functions
     // too. A `Dimension` has carried its own `Css` variant since long

@@ -26,6 +26,7 @@ export type { BreakpointName, Viewport } from './ambient.ts'
 export { type HozoDomStyle, hozoDomProps, hozoDomStyle } from './dom-style.native.ts'
 export {
   type HozoAnimation,
+  hozoPlatform,
   useHozoAnimation,
   useHozoBreakpoint,
   useHozoDark,

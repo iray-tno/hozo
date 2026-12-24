@@ -89,6 +89,27 @@
           "kind": "prop"
         },
         {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "What happened, in a few words, above the message.",
+          "kind": "prop"
+        },
+        {
+          "name": "action",
+          "optional": true,
+          "type": "AlertAction",
+          "description": "One thing to do about it.",
+          "kind": "prop"
+        },
+        {
+          "name": "onDismiss",
+          "optional": true,
+          "type": "() => void",
+          "description": "Draws a button that calls this.",
+          "kind": "event"
+        },
+        {
           "name": "tone",
           "optional": true,
           "type": "\"accent\" | \"danger\" | \"neutral\"",
@@ -1435,6 +1456,13 @@
           "kind": "prop"
         },
         {
+          "name": "multiple",
+          "optional": true,
+          "type": "boolean",
+          "description": "Several can be chosen.",
+          "kind": "prop"
+        },
+        {
           "name": "accessibilityLabel",
           "optional": true,
           "type": "string",
@@ -1443,13 +1471,13 @@
         {
           "name": "value",
           "optional": true,
-          "type": "T",
+          "type": "T | readonly T[]",
           "kind": "prop"
         },
         {
           "name": "onValueChange",
           "optional": true,
-          "type": "(value: T) => void",
+          "type": "(value: T) => void | (value: T[]) => void",
           "kind": "event"
         },
         {
@@ -1505,6 +1533,12 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "optional": true,
+          "type": "readonly T[]",
           "kind": "prop"
         }
       ],
@@ -4909,6 +4943,167 @@
       }
     },
     {
+      "name": "TableSelectCell",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/table.tsx",
+      "summary": "Used with `Table`.",
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "description": "What a reader calls the checkbox: the row's own name, or \"Select all orders\".",
+          "kind": "prop"
+        },
+        {
+          "name": "checked",
+          "optional": false,
+          "type": "\"mixed\" | boolean",
+          "values": [
+            false,
+            "mixed",
+            true
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "onCheckedChange",
+          "optional": false,
+          "type": "() => void",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "TableSelectHead",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/table.tsx",
+      "summary": "Used with `Table`.",
+      "props": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "description": "What a reader calls the checkbox: the row's own name, or \"Select all orders\".",
+          "kind": "prop"
+        },
+        {
+          "name": "checked",
+          "optional": false,
+          "type": "\"mixed\" | boolean",
+          "values": [
+            false,
+            "mixed",
+            true
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "onCheckedChange",
+          "optional": false,
+          "type": "() => void",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "TableSortHead",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/table.tsx",
+      "summary": "Used with `Table`.",
+      "props": [
+        {
+          "name": "children",
+          "optional": false,
+          "type": "string",
+          "description": "The column's name.",
+          "kind": "prop"
+        },
+        {
+          "name": "column",
+          "optional": false,
+          "type": "Column",
+          "description": "Which column this is, as `sort.column` names it.",
+          "kind": "prop"
+        },
+        {
+          "name": "sort",
+          "optional": false,
+          "type": "TableSort<Column>",
+          "description": "How the rows are sorted now, or `null` when no header explains their order.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSortChange",
+          "optional": false,
+          "type": "(sort: TableSort<Column>) => void",
+          "description": "A press: this column ascending, or the other way when it already is.",
+          "kind": "event"
+        },
+        {
+          "name": "align",
+          "optional": true,
+          "type": "\"center\" | \"end\" | \"start\"",
+          "values": [
+            "center",
+            "end",
+            "start"
+          ],
+          "default": "'start'",
+          "description": "Where the text sits: `end` for amounts.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Tabs",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -5891,6 +6086,22 @@
       ]
     },
     {
+      "name": "AlertAction",
+      "fields": [
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string",
+          "description": "The button's words: \"Try again\", \"View\"."
+        },
+        {
+          "name": "onPress",
+          "optional": false,
+          "type": "() => void"
+        }
+      ]
+    },
+    {
       "name": "BreadcrumbAncestor",
       "fields": [
         {
@@ -6615,6 +6826,25 @@
           "optional": true,
           "type": "boolean",
           "description": "Unavailable, but still present."
+        }
+      ]
+    },
+    {
+      "name": "TableSort",
+      "fields": [
+        {
+          "name": "column",
+          "optional": false,
+          "type": "Column"
+        },
+        {
+          "name": "direction",
+          "optional": false,
+          "type": "\"ascending\" | \"descending\"",
+          "values": [
+            "ascending",
+            "descending"
+          ]
         }
       ]
     },

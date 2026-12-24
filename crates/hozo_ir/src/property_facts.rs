@@ -417,6 +417,13 @@ impl StyleProperty {
                     )
                 });
         }
+        // A safe-area inset is CSS text and still a number React Native has:
+        // it arrives through a hook rather than through the cascade. Same
+        // shape as the viewport sizes below, and for the same reason: only
+        // the device knows it, and it changes when the device rotates.
+        if self.safe_area().is_some() {
+            return None;
+        }
         // A length with nothing to resolve it against. Asked before the
         // property match because it is about the value rather than the
         // property: an `em` is unresolvable in a padding for the same
@@ -459,14 +466,6 @@ impl StyleProperty {
         // because the arbitrary catalogue is checked for *fidelity* on Web
         // and never for silence on Native.
         if let StyleProperty::Arbitrary(property, value) = self {
-            // Except a safe-area inset, which is a value React Native does
-            // have -- it arrives through a hook rather than through the
-            // cascade. Same shape as the viewport sizes below, and for the
-            // same reason: a number only the device knows, that changes
-            // when the device rotates.
-            if safe_area_inset(property, value).is_some() {
-                return None;
-            }
             return Some(format!(
                 "`{property}: {value}`: an arbitrary value is a CSS property by name, and React \
                  Native's style keys are a different vocabulary -- there is nothing to translate \

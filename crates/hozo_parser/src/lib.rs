@@ -193,6 +193,17 @@ pub struct ParseOutput {
     pub runtime_class_lists: Vec<RuntimeClassList>,
 }
 
+impl ParseOutput {
+    /// Takes out what `ios:`, `android:`, `native:` and `web:` keep from
+    /// `target`, in every root. Before lowering and after ordering.
+    pub fn retain_target(&mut self, target: hozo_ir::CompileTarget) {
+        for root in &mut self.roots {
+            root.node.retain_target(target);
+            hozo_ir::retain_target(&mut root.forwarded, target);
+        }
+    }
+}
+
 pub struct ParseSyntaxError {
     pub message: String,
     pub span: hozo_ir::SourceSpan,
@@ -590,12 +601,7 @@ fn parse(
         root.tailwind_units = units.clone();
     }
 
-    let mut jsx_bindings = JsxBindingCollector {
-        native: features
-            .native_accessibility
-            .then(aria_check::NativeGrouping::default),
-        ..Default::default()
-    };
+    let mut jsx_bindings = JsxBindingCollector::default();
     jsx_bindings.visit_program(&ret.program);
 
     let callers = if ret.diagnostics.is_empty()
@@ -610,7 +616,7 @@ fn parse(
     };
     let checks = aria_check::Trees {
         branches: &jsx_bindings.branches,
-        native: jsx_bindings.native.as_ref(),
+        native: features.native_accessibility,
         ids: &ids.local,
     };
     for root in &collector.roots {
@@ -674,7 +680,6 @@ fn parse(
 /// `View`. Oxc has already separated JSX from comments and type syntax.
 #[derive(Default)]
 struct JsxBindingCollector {
-    native: Option<aria_check::NativeGrouping>,
     branches: aria_check::Branches,
     bindings: std::collections::HashSet<String>,
 }
@@ -686,9 +691,6 @@ impl<'a> Visit<'a> for JsxBindingCollector {
     }
 
     fn visit_jsx_element(&mut self, element: &oxc_ast::ast::JSXElement<'a>) {
-        if let Some(native) = &mut self.native {
-            native.record(element);
-        }
         match &element.opening_element.name {
             oxc_ast::ast::JSXElementName::IdentifierReference(identifier) => {
                 self.bindings.insert(identifier.name.to_string());

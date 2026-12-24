@@ -13,6 +13,7 @@ import { AccessibilityInfo, Text, View } from 'react-native'
 import { allState, toggleAll, toggleOne } from './checkbox-group-state.ts'
 import type { HozoControlIndicatorClasses } from './control-indicator-classes.ts'
 import { optionKey } from './option-key.ts'
+import { sentences } from './sentences.ts'
 import { HozoCheckbox, type HozoCheckedState } from './toggle.native.tsx'
 
 export interface HozoCheckboxOption<T> {
@@ -42,15 +43,6 @@ export interface HozoCheckboxGroupProps<T> {
     disabled: boolean
   }) => HozoControlIndicatorClasses
 }
-
-/** Sentences, so a reader pauses between them. */
-const sentences = (parts: readonly (string | undefined)[]) =>
-  parts
-    .filter((part): part is string => part !== undefined && part !== '')
-    .reduce((text, part) => {
-      if (!text) return part
-      return `${text}${/[.!?。]$/.test(text) ? ' ' : '. '}${part}`
-    }, '')
 
 export function HozoCheckboxGroup<T>({
   label,
