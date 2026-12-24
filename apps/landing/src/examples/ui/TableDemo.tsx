@@ -4,7 +4,6 @@ import {
   TableBody,
   TableCaption,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
   TableSelectCell,
@@ -34,13 +33,12 @@ export function TableDemo() {
     : INVOICES
   const selection = useRowSelection({ rows: invoices.map(({ id }) => ({ value: id })) })
   return (
-    <View className="flex-col gap-3">
+    <View className="w-full flex-col gap-3">
       <Table className="w-full">
         <TableCaption>Unpaid invoices</TableCaption>
         <TableHeader>
           <TableRow>
             <TableSelectHead {...selection.all} label="Select all invoices" />
-            <TableHead>Number</TableHead>
             <TableSortHead column="customer" sort={sort} onSortChange={setSort}>
               Customer
             </TableSortHead>
@@ -52,8 +50,7 @@ export function TableDemo() {
         <TableBody>
           {invoices.map((invoice) => (
             <TableRow key={invoice.id}>
-              <TableSelectCell {...selection.row(invoice.id)} label={invoice.id} />
-              <TableCell>{invoice.id}</TableCell>
+              <TableSelectCell {...selection.row(invoice.id)} label={invoice.customer} />
               <TableCell>{invoice.customer}</TableCell>
               <TableCell align="end">{`$${invoice.amount}`}</TableCell>
             </TableRow>

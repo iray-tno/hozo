@@ -1,8 +1,15 @@
-/** The sorting button on React Native: `sort-button.tsx` says what it is. */
+/**
+ * The sorting button on React Native: `sort-button.tsx` says what it is.
+ *
+ * Its name changes under a reader's focus, and TalkBack says nothing of that,
+ * so what a press came to is announced. A change the button did not ask for,
+ * such as a saved order arriving, is not.
+ */
 
 import { useHozoMessage } from '@hozo/behaviors'
 import { hozoClasses } from '@hozo/engine/project'
-import { Text } from 'react-native'
+import { useEffect, useRef } from 'react'
+import { AccessibilityInfo, Text } from 'react-native'
 import { controlIndicator } from './control-indicator.native.tsx'
 import type { HozoControlIndicatorClasses } from './control-indicator-classes.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
@@ -38,21 +45,28 @@ export function HozoSortButton({
   indicator,
 }: HozoSortButtonProps) {
   const message = useHozoMessage()
+  const name =
+    direction === undefined
+      ? children
+      : message(
+          direction === 'ascending' ? 'hozo.sortButton.ascending' : 'hozo.sortButton.descending',
+          { label: children },
+        )
+  const pressed = useRef(false)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the direction is what a press changes; the words alone, as in another language, are not news.
+  useEffect(() => {
+    if (pressed.current && direction !== undefined) AccessibilityInfo.announceForAccessibility(name)
+    pressed.current = false
+  }, [direction])
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={
-        direction === undefined
-          ? children
-          : message(
-              direction === 'ascending'
-                ? 'hozo.sortButton.ascending'
-                : 'hozo.sortButton.descending',
-              { label: children },
-            )
-      }
+      accessibilityLabel={name}
       style={(interaction) => splitTextStyle(hozoClasses(className, facts(interaction)))[0]}
-      onPress={() => onPress()}
+      onPress={() => {
+        pressed.current = true
+        onPress()
+      }}
     >
       {(interaction) => (
         <>
