@@ -4,7 +4,7 @@ use hozo_ir::{
 };
 
 use super::color::{is_color, looks_like_color};
-use super::length::parse_length;
+use super::length::{parse_dimension, parse_length};
 use super::*;
 
 #[test]
@@ -63,6 +63,51 @@ fn a_negative_number_is_not_a_subtraction() {
 #[test]
 fn an_exponent_sign_is_not_an_operator() {
     assert_eq!(normalize("calc(1e-3px)"), "calc(1e-3px)");
+}
+
+#[test]
+fn tailwinds_own_functions_become_css() {
+    // Each right-hand side is what Tailwind prints for the same value.
+    for (raw, css) in [
+        ("--spacing(4)", "calc(var(--spacing) * 4)"),
+        ("--spacing(var(--n))", "calc(var(--spacing) * var(--n))"),
+        (
+            "calc(--spacing(4)-1px)",
+            "calc(calc(var(--spacing) * 4) - 1px)",
+        ),
+        (
+            "--spacing(1)_--spacing(2)",
+            "calc(var(--spacing) * 1) calc(var(--spacing) * 2)",
+        ),
+        (
+            "--alpha(red/50%)",
+            "color-mix(in oklab, red 50%, transparent)",
+        ),
+        ("--theme(--spacing)", "var(--spacing)"),
+    ] {
+        assert_eq!(normalize(raw), css, "{raw}");
+    }
+    // A name that only starts like one, and a form that needs the theme.
+    for raw in [
+        "var(--spacing)",
+        "var(--alpha)",
+        "--theme(--x, 1px)",
+        "--spacing(",
+    ] {
+        assert_eq!(normalize(raw), raw);
+    }
+}
+
+#[test]
+fn a_spacing_function_is_the_scale_step_it_names() {
+    assert_eq!(
+        parse_length(&normalize("--spacing(4)")),
+        Some(Length::Spacing(4.0))
+    );
+    assert_eq!(
+        parse_dimension(&normalize("--spacing(5.5)")),
+        Dimension::Length(Length::Spacing(5.5))
+    );
 }
 
 #[test]
