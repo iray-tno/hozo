@@ -89,7 +89,8 @@ const remove =
 function StyledCombobox<T>({ className, ...rest }: HozoComboboxProps<T>) {
   if (rest.multiple)
     return (
-      <ComboboxPattern
+      // Named, because the Native half's types infer an array of arrays here.
+      <ComboboxPattern<T>
         {...rest}
         className={className}
         inputClassName={field}
