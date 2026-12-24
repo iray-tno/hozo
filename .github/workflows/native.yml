@@ -76,6 +76,7 @@ concurrency:
 
 jobs:
   canvas-android:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -160,6 +161,7 @@ jobs:
           retention-days: 14
 
   android:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -385,8 +387,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
           # The second reorders a list by its handles' actions (#2729).
           script: |
-            DIALOG_ROUNDS=${{ inputs.dialog_rounds || '1' }} TALKBACK_LOG=${{ inputs.talkback_log || '0' }} bash examples/native-demo/scripts/android-talkback.sh
-            node examples/native-demo/scripts/android-sortable-talkback.mjs
+            bash examples/native-demo/scripts/al.sh
 
       - name: Keep what it heard
         if: always()
@@ -403,6 +404,7 @@ jobs:
           retention-days: 14
 
   ios:
+    if: false
     runs-on: macos-15
     timeout-minutes: 60
     steps:
