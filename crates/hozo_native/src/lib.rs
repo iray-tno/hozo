@@ -62,6 +62,7 @@ mod environment;
 pub mod expo_ui;
 mod expr;
 mod filters;
+mod flex_row;
 mod gradients;
 mod grid;
 mod interaction;

@@ -423,6 +423,7 @@ export function createChartKit(
       () =>
         withTable ? (
           <ChartTable
+            shown={showTable}
             model={data}
             series={series}
             accessibilityLabel={tableLabel}
@@ -430,7 +431,7 @@ export function createChartKit(
             format={y?.format}
           />
         ) : null,
-      [withTable, data, series, tableLabel, x.label, y?.format],
+      [withTable, showTable, data, series, tableLabel, x.label, y?.format],
     )
     return (
       <ChartBox

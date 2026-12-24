@@ -34,7 +34,7 @@ export interface CanvasHitTestResult {
   localPoint: CanvasPoint
 }
 
-type Matrix = readonly [a: number, b: number, c: number, d: number, e: number, f: number]
+export type Matrix = readonly [a: number, b: number, c: number, d: number, e: number, f: number]
 
 const identity: Matrix = [1, 0, 0, 1, 0, 0]
 
@@ -85,7 +85,7 @@ function invert(matrix: Matrix): Matrix | undefined {
   ]
 }
 
-function apply(matrix: Matrix, point: CanvasPoint): CanvasPoint {
+export function apply(matrix: Matrix, point: CanvasPoint): CanvasPoint {
   return {
     x: matrix[0] * point.x + matrix[2] * point.y + matrix[4],
     y: matrix[1] * point.x + matrix[3] * point.y + matrix[5],
@@ -390,7 +390,7 @@ export interface CanvasRendererQueries {
  * `textAlign` moves the run rather than the anchor, which is what it
  * does on the screen.
  */
-function textBox(props: TextProps, metrics: CanvasTextMetrics) {
+export function textBox(props: TextProps, metrics: CanvasTextMetrics) {
   const align = props.textAlign ?? 'left'
   const left =
     align === 'left'
@@ -455,6 +455,33 @@ function localCentre(node: CanvasSceneNode): CanvasPoint | undefined {
   }
 }
 
+/** A shape and the matrix from its own coordinates to the surface's. */
+export function findCanvasNode(
+  scene: CanvasScene,
+  id: string,
+  viewport: CanvasHitTestViewport,
+): { node: CanvasSceneNode; matrix: Matrix } | undefined {
+  const visit = (
+    nodes: CanvasScene,
+    matrix: Matrix,
+  ): { node: CanvasSceneNode; matrix: Matrix } | undefined => {
+    for (const node of nodes) {
+      if (node.kind === 'group' || node.kind === 'clip') {
+        const found = visit(
+          node.children,
+          node.kind === 'group' ? multiply(matrix, groupMatrix(node.props.transform)) : matrix,
+        )
+        if (found) return found
+      } else if (node.id === id) {
+        return { node, matrix }
+      }
+    }
+    return undefined
+  }
+  const root = viewportMatrix(viewport)
+  return root && visit(scene, root)
+}
+
 /**
  * Where a shape is, for something that arrives without a pointer.
  *
@@ -469,38 +496,18 @@ export function canvasNodePoint(
   viewport: CanvasHitTestViewport,
 ): { point: CanvasPoint; surfacePoint: CanvasPoint } | undefined {
   const rootMatrix = viewportMatrix(viewport)
-  if (!rootMatrix) return undefined
-
-  const visit = (
-    nodes: CanvasScene,
-    matrix: Matrix,
-  ): { point: CanvasPoint; surfacePoint: CanvasPoint } | undefined => {
-    for (const node of nodes) {
-      if (node.kind === 'group') {
-        const found = visit(node.children, multiply(matrix, groupMatrix(node.props.transform)))
-        if (found) return found
-        continue
-      }
-      if (node.kind === 'clip') {
-        const found = visit(node.children, matrix)
-        if (found) return found
-        continue
-      }
-      if (node.id !== id) continue
-      const centre = localCentre(node)
-      if (!centre) return undefined
-      // `matrix` already carries the viewport, so the ancestor transforms
-      // give the scene point and the whole thing gives the surface one.
-      const sceneMatrix = invert(rootMatrix)
-      const surfacePoint = apply(matrix, centre)
-      return {
-        point: sceneMatrix ? apply(sceneMatrix, surfacePoint) : centre,
-        surfacePoint,
-      }
-    }
-    return undefined
+  const found = findCanvasNode(scene, id, viewport)
+  if (!rootMatrix || !found) return undefined
+  const centre = localCentre(found.node)
+  if (!centre) return undefined
+  // The matrix already carries the viewport, so the ancestor transforms
+  // give the scene point and the whole thing gives the surface one.
+  const sceneMatrix = invert(rootMatrix)
+  const surfacePoint = apply(found.matrix, centre)
+  return {
+    point: sceneMatrix ? apply(sceneMatrix, surfacePoint) : centre,
+    surfacePoint,
   }
-  return visit(scene, rootMatrix)
 }
 
 /**

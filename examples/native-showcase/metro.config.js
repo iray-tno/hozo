@@ -13,6 +13,8 @@ config.resolver.nodeModulesPaths = [
   path.join(workspaceRoot, 'node_modules'),
 ]
 
+// `@hozo/maps` and `@hozo/webview` have development copies of their bindings,
+// and a second copy would register the same native views twice.
 // The workspace libraries must share this host's R3F hooks and Three loader
 // patches, rather than resolving their separate development dependencies.
 const singletons = new Map(
@@ -22,6 +24,8 @@ const singletons = new Map(
     'react/jsx-dev-runtime',
     'react-native',
     'react-native-svg',
+    'react-native-webview',
+    '@maplibre/maplibre-react-native',
     'expo-video',
     '@react-three/fiber',
     '@react-three/fiber/native',

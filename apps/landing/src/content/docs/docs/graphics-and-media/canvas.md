@@ -92,6 +92,7 @@ Every Canvas leaf supports portable `onPress` and destination-bearing `href`:
 - **Geometry, not pixel readback:** hit-testing walks the retained scene in reverse paint order, accounting for `viewBox`, `fit`, nested group `translate`/`rotate`/`scale`/`origin`, and clip rectangles. Changing only an event handler or `disabled` updates the interaction registry without redrawing the canvas.
 - **Navigation integration:** `href` connects to [`@hozo/navigation`](../../reference/navigation/), preserving Ctrl/Command-click and middle-click in the browser.
 - **Keyboard and screen-reader reach:** because painted pixels cannot receive focus, every named interactive shape (`onPress` or `href` + `accessibilityLabel`) automatically gets a real `<button>` or `<a href>` in a visually hidden sibling layer on the Web and an accessible node on React Native.
+- **A visible focus:** that button is out of sight, so on the Web the canvas draws a ring around the shape it stands for. To draw your own, pass `focusRing={false}` and use the shape's `onActiveChange`.
 
 ## The three accessibility modes
 

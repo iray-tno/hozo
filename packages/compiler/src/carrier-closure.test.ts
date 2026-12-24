@@ -262,7 +262,7 @@ test('carrier sources: only what a captured carrier ships for its consumer to co
   })
 })
 
-test('carrier sources of a real app: @hozo/ui, the one package that ships only source', () => {
+test('carrier sources of a real app: the packages whose classes are in shipped source', () => {
   const app = path.join(repo, 'examples/native-showcase')
   const closure = captureCarrierClosure(app, options)
   const admitted = carrierSources(closure)
@@ -273,7 +273,7 @@ test('carrier sources of a real app: @hozo/ui, the one package that ships only s
   const owners = new Set(
     carrierSourceFiles(closure).map((file) => path.relative(repo, file).split(path.sep)[1]),
   )
-  assert.deepEqual([...owners], ['ui'])
+  assert.deepEqual([...owners].sort(), ['a2ui', 'ui'])
 })
 
 test('requireCarrierClosure: nothing to capture, a named package list, or a failure', () => {

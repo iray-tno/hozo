@@ -14,6 +14,8 @@ const SECOND = 1000
 const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
+/** 5 January 1970. */
+const FIRST_MONDAY = 4 * DAY
 
 /** A row's time in milliseconds: a `Date`, a number, or a string `Date.parse` reads. */
 export function timeValue(value: unknown): number | undefined {
@@ -41,7 +43,7 @@ interface Interval {
 const INTERVALS: Interval[] = [
   ...[1, 5, 15, 30].map((step) => ({ unit: 'minute' as const, step, approx: step * MINUTE })),
   ...[1, 3, 6, 12].map((step) => ({ unit: 'hour' as const, step, approx: step * HOUR })),
-  ...[1, 2, 7].map((step) => ({ unit: 'day' as const, step, approx: step * DAY })),
+  ...[1, 2, 7, 14].map((step) => ({ unit: 'day' as const, step, approx: step * DAY })),
   ...[1, 3, 6].map((step) => ({ unit: 'month' as const, step, approx: step * 30 * DAY })),
   ...[1, 2, 5, 10, 25, 50, 100].map((step) => ({
     unit: 'year' as const,
@@ -72,7 +74,14 @@ function ceilTo(ms: number, interval: Interval, zone: TimeZone): number {
   const { unit, step } = interval
   // The boundary at or before `ms`, then forward until it is not before.
   const down = (value: number, base = 0) => base + Math.floor((value - base) / step) * step
-  const week = unit === 'day' && step === 7
+  const week = unit === 'day' && step % 7 === 0
+  // Every second Monday counted from one fixed Monday, so that the ticks
+  // stay on their dates while a brush moves the range under them.
+  const off = (at: number) => {
+    if (weekday(at, zone) !== 1) return true
+    const [year = 0, month = 0, date = 1] = fields(at, zone)
+    return Math.round((Date.UTC(year, month, date) - FIRST_MONDAY) / DAY) % step !== 0
+  }
   let at = {
     minute: () => compose(zone, y, mo, d, h, down(mi)),
     hour: () => compose(zone, y, mo, d, down(h)),
@@ -82,7 +91,7 @@ function ceilTo(ms: number, interval: Interval, zone: TimeZone): number {
     year: () => compose(zone, down(y)),
   }[unit]()
   const next = week ? { unit: 'day' as const, step: 1, approx: DAY } : interval
-  while (at < ms || (week && weekday(at, zone) !== 1)) at = advance(at, next, zone)
+  while (at < ms || (week && off(at))) at = advance(at, next, zone)
   return at
 }
 

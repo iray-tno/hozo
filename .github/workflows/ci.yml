@@ -94,6 +94,12 @@ jobs:
       # Keep Metro export costs in main's integration report, but catch a
       # broken Storybook/Hozo transformer composition in a bounded unit check.
       - run: pnpm --filter @hozo/example-native-showcase test:unit
+      # The A2UI catalogue, drawn on Web in Chrome and on Native through a
+      # harness that lists by hand what it takes from each package. A new
+      # import in `@hozo/ui` breaks that list, and only main's report, which
+      # does not fail, used to run this (#3012).
+      - run: pnpm --filter @hozo/example-a2ui-spike test
+        timeout-minutes: 10
       # Expo's Metro stack, not Hozo's Vite plugin, bundles Expo's Web output,
       # so its CSS pipeline and the compiled DOM meet only in this export.
       # Built, served as static files and driven in Chrome; fails on any

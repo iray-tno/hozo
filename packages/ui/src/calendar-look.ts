@@ -70,7 +70,7 @@ export const CALENDAR = {
    * positioner already has one.
    */
   trigger:
-    'inline-flex items-center justify-start gap-2 px-4 py-3 text-sm font-semibold rounded-hozo-control transition-colors cursor-pointer bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle disabled:cursor-not-allowed disabled:hover:bg-transparent',
+    'inline-flex flex-row items-center justify-start gap-2 px-4 py-3 text-sm font-semibold rounded-hozo-control transition-colors cursor-pointer bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle disabled:cursor-not-allowed disabled:hover:bg-transparent',
   panel:
     'rounded-hozo-panel border border-hozo-border bg-hozo-surface p-2 shadow-hozo-surface text-hozo-text',
 } as const

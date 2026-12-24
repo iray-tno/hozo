@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url'
 import { hozoMessages } from '../../../packages/behaviors/src/i18n.ts'
 import {
   exerciseUiDocs,
+  PACKAGE_SCENES,
+  PACKAGE_STORIES,
   STORYBOOK_FAILURE,
   UI_FAILURE_SCENES,
   UI_LANDSCAPE_OVERLAY_SCENES,
@@ -375,6 +377,43 @@ test('caught errors are walked under their own key, after the overlays', async (
   assert.deepEqual(manifest.failures, {
     Themed: { status: 'ok', image: 'failure-themed.png' },
     Bare: { status: 'failed', image: 'failure-bare.png' },
+  })
+})
+
+test('the package scenes the walk captures are the stories each file exports', () => {
+  for (const { file, title, stories } of PACKAGE_STORIES) {
+    const source = readFileSync(join(root, `src/${file}.stories.tsx`), 'utf8')
+    const exported = [...source.matchAll(/^export const (\w+): Story/gm)].map((m) => m[1])
+    assert.deepEqual(exported, stories, file)
+    assert.ok(source.includes(`title: '${title}'`), `the ${file} story ids assume this title`)
+    assert.match(source, /decorators: \[with(Still)?Scene\]/, `${file} shows no label to wait for`)
+  }
+  assert.deepEqual(
+    PACKAGE_SCENES.find(({ name }) => name === 'ChartsPieAndDonut'),
+    {
+      name: 'ChartsPieAndDonut',
+      id: 'data-charts--pie-and-donut',
+      ready: 'Showcase data-charts--pie-and-donut',
+    },
+  )
+})
+
+test('packages are walked by their own ids, under their own key', async () => {
+  const output = mkdtempSync(join(tmpdir(), 'ui-docs-'))
+  const opened = []
+  const manifest = await exerciseUiDocs(
+    {
+      open: (id) => opened.push(id),
+      waitForEither: async (labels) => labels.at(-1),
+      settle: async () => {},
+      capture: () => {},
+    },
+    output,
+    { pages: ['button'], packages: PACKAGE_SCENES.filter(({ name }) => name === 'ChartsDefault') },
+  )
+  assert.equal(opened.at(-1), 'data-charts--default')
+  assert.deepEqual(manifest.packages, {
+    ChartsDefault: { status: 'ok', image: 'package-charts-default.png' },
   })
 })
 

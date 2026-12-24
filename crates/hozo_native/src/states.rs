@@ -263,6 +263,9 @@ pub(super) fn runtime_class_state(node: &Node, source: &str, interaction: bool) 
             }
         }
     }
+    if interaction && crate::flex_row::runtime_row(node) {
+        fields.push("hozoFlexRow: true".to_string());
+    }
     (!fields.is_empty()).then(|| format!("{{ {} }}", fields.join(", ")))
 }
 

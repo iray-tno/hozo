@@ -26,6 +26,12 @@ for (const platform of ['android', 'ios']) {
       ).replace(/\\u([\da-f]{4})/gi, (_, hex) => String.fromCharCode(Number.parseInt(hex, 16)))
       for (const label of [
         'Primitives/Shared showcase',
+        'A2UI/Surface',
+        'Data/Charts',
+        'Media/Icons',
+        'Media/WebView',
+        'Maps/Map',
+        'Primitives/Presence',
         'Media/Video',
         'Media/Audio',
         'Animation captions',

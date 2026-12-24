@@ -70,6 +70,53 @@ export const UI_FAILURE_SCENES = [
 ]
 export const uiFailureStoryId = (name) => `ui-failures--${kebab(name)}`
 
+// Whole packages the docs pages do not cover, by story file: `src/<file>.stories.tsx`,
+// whose `withScene` shows `Showcase <story id>`. Images are
+// `package-<file>-<story>.png`.
+export const PACKAGE_STORIES = [
+  { file: 'A2ui', title: 'A2UI/Surface', stories: ['Booking', 'Report'] },
+  {
+    file: 'Charts',
+    title: 'Data/Charts',
+    stories: [
+      'Default',
+      'WithTables',
+      'PieAndDonut',
+      'Funnel',
+      'Treemap',
+      'Heatmap',
+      'Sankey',
+      'Radar',
+      'RadialBars',
+      'Brush',
+      'Sparklines',
+      'ManyValues',
+      'HorizontalBars',
+      'Scatter',
+      'BarsAndLine',
+      'RightAxis',
+      'ReferenceLines',
+      'Theming',
+      'Textures',
+      'EndLabels',
+      'Curves',
+      'TimeAndLog',
+      'Synced',
+      'Animation',
+    ],
+  },
+  { file: 'Icons', title: 'Media/Icons', stories: ['Default'] },
+  { file: 'Maps', title: 'Maps/Map', stories: ['Default'] },
+  { file: 'Presence', title: 'Primitives/Presence', stories: ['Default'] },
+  { file: 'WebView', title: 'Media/WebView', stories: ['Default'] },
+]
+export const PACKAGE_SCENES = PACKAGE_STORIES.flatMap(({ file, title, stories }) =>
+  stories.map((story) => {
+    const id = `${title.toLowerCase().replaceAll('/', '-')}--${kebab(story)}`
+    return { name: `${file}${story}`, id, ready: `Showcase ${id}` }
+  }),
+)
+
 /** What Storybook's own boundary shows when a story throws past ours. */
 export const STORYBOOK_FAILURE = 'Something went wrong rendering your story'
 
@@ -104,6 +151,7 @@ export async function exerciseUiDocs(
     overlays = [],
     landscape = [],
     failures = [],
+    packages = [],
   } = {},
 ) {
   const manifest = {
@@ -115,6 +163,7 @@ export async function exerciseUiDocs(
     overlays: {},
     landscape: {},
     failures: {},
+    packages: {},
   }
   let deviceFailure
   const requireDevice = () => {
@@ -185,7 +234,7 @@ export async function exerciseUiDocs(
   // The open overlays, last and under their own key. Images are
   // `overlay-<name>.png`.
   const visitOverlay = async (
-    { name, ready },
+    { name, ready, id },
     key = 'overlays',
     prefix = 'overlay',
     storyId = uiOverlayStoryId,
@@ -193,7 +242,7 @@ export async function exerciseUiDocs(
     const image = `${prefix}-${kebab(name)}`
     try {
       requireDevice()
-      device.open(storyId(name))
+      device.open(id ?? storyId(name))
       const seen = await device.waitForEither([STORYBOOK_FAILURE, ready], timeout)
       await device.settle()
       device.capture(image)
@@ -214,6 +263,8 @@ export async function exerciseUiDocs(
   // Upright, before the landscape turn.
   for (const failure of failures)
     await visitOverlay(failure, 'failures', 'failure', uiFailureStoryId)
+  // The packages, under their own key and upright too.
+  for (const scene of packages) await visitOverlay(scene, 'packages', 'package')
   // The same overlays turned sideways, under their own key. Images are
   // `landscape-<name>.png`. Turned back afterwards whatever happened, so a
   // walk that goes on is upright. A failed turn is recorded like a scene that
