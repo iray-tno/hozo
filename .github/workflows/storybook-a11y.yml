@@ -19,7 +19,9 @@ concurrency:
 jobs:
   browser-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # A passing run takes 10 to 13 minutes, and each story adds to it. One was
+    # cancelled at 15 with every check already passed.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
