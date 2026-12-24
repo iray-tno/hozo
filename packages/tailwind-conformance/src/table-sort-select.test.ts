@@ -8,6 +8,7 @@ import './native-render.ts'
 const require = createRequire(import.meta.url)
 const react = require('react')
 const renderer = require('react-test-renderer')
+const stub = require('react-native')
 // biome-ignore lint/suspicious/noExplicitAny: the test renderer has no types here
 type Tree = any
 
@@ -120,4 +121,28 @@ test('a choice follows its row, and a disabled row is neither chosen nor counted
   assert.deepEqual(table.boxes(), ['All true', 'Mochi true', 'Cake false', 'Tea true'])
   table.press(0)
   assert.deepEqual(table.boxes(), ['All false', 'Mochi false', 'Cake false', 'Tea false'])
+})
+
+test('a press says how the table is sorted now, and a change from outside does not', () => {
+  const said: string[] = []
+  const original = stub.AccessibilityInfo.announceForAccessibility
+  stub.AccessibilityInfo.announceForAccessibility = (text: string) => said.push(text)
+  try {
+    const table = orders()
+    table.sort()
+    table.press(1)
+    table.sort()
+    assert.deepEqual(said, ['Price, sorted ascending', 'Price, sorted descending'])
+
+    const button = (direction?: string) =>
+      h(HozoSortButton, { direction, onPress: () => {} }, 'Price')
+    let tree: Tree
+    renderer.act(() => {
+      tree = renderer.create(button('ascending'))
+    })
+    renderer.act(() => tree.update(button('descending')))
+    assert.equal(said.length, 2)
+  } finally {
+    stub.AccessibilityInfo.announceForAccessibility = original
+  }
 })
