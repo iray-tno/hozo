@@ -23,11 +23,10 @@ use crate::expo_ui::{
 use crate::expr::source_text;
 
 use super::{
-    diagnose_common_node_constraints, find_nested_node, find_passthrough_attr,
-    hoist_complementary_decls, indent_block, is_negation_pair, parse_attr_widget_expr,
-    parse_expr_ref, push_semantic_text_defaults, resolve_color_pair, resolve_widget_condition,
-    widget_host_kind, ResolvedPath, WidgetCond, WidgetFamily, WidgetHostKind, WidgetScaffoldKind,
-    WidgetScope, WidgetState,
+    collect_widget_style_decls, diagnose_common_node_constraints, find_nested_node,
+    find_passthrough_attr, indent_block, is_negation_pair, parse_attr_widget_expr, parse_expr_ref,
+    resolve_color_pair, widget_host_kind, ResolvedPath, WidgetCond, WidgetFamily, WidgetHostKind,
+    WidgetScaffoldKind, WidgetScope, WidgetState, WidgetTarget,
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -827,7 +826,6 @@ fn render_swift_cond(
             let e = render_swift_bool(expr, scope, span, state);
             format!("(colorScheme == .dark && {e})")
         }
-        WidgetCond::Unsupported(_) => "false".to_string(),
     }
 }
 
@@ -1649,19 +1647,7 @@ fn compile_style(
     let span = node.span;
     let mut out = SwiftCompiledStyle::default();
 
-    let mut decls: Vec<(WidgetCond, StyleProperty)> = Vec::new();
-    let mut defaults = Vec::new();
-    push_semantic_text_defaults(node, &mut defaults);
-    for prop in defaults {
-        decls.push((WidgetCond::Always, prop));
-    }
-    for decl in &node.style {
-        match resolve_widget_condition(&decl.condition, source, "SwiftUI", span) {
-            WidgetCond::Unsupported(reason) => state.push_unwired(span, reason),
-            cond => decls.push((cond, decl.property.clone())),
-        }
-    }
-    let decls = hoist_complementary_decls(decls);
+    let decls = collect_widget_style_decls(node, WidgetTarget::SwiftUi, source, state);
 
     // Text styling
     let mut font_size: Option<f64> = None;

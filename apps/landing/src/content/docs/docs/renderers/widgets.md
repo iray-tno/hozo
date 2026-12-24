@@ -146,7 +146,7 @@ Jetpack Glance 1.1 runs on top of Android `RemoteViews`, which supports a much s
 | Deep links & progress | `Link(destination:)`, `ProgressView(value:total:)` | `actionStartActivity(Intent(ACTION_VIEW, ...))`, `LinearProgressIndicator` |
 | Accessibility | Labels, values, hints, `.accessibilityAddTraits(.isHeader)` | `semantics { contentDescription = ... }` (`<Heading>` warns: Glance 1.1 has no TalkBack `heading()`) |
 
-For cross-platform widgets shared across iOS and Android, stick to uniform `rounded-*`, solid/themed background contrast, `font-normal`/`font-medium`/`font-bold`, and fixed sizes or `w-full`/`h-full`. For iOS-only widgets or Live Activities, target `--target swiftui` to use gradients, borders, shadows, SF Symbols, and `tabular-nums`.
+For cross-platform widgets shared across iOS and Android, stick to uniform `rounded-*`, solid/themed background contrast, `font-normal`/`font-medium`/`font-bold`, and fixed sizes or `w-full`/`h-full` — or use [`ios:` / `android:` / `native:` / `web:`](../../guides/platforms/) platform variants in the same file. Standalone widget codegen resolves platform variants statically at compile time (including `not-*` and stacked `ios:dark:*` / `android:dark:*`), so `ios:shadow-md ios:border ios:bg-linear-to-r ios:from-indigo-600 ios:to-sky-500 android:bg-indigo-600 web:cursor-pointer` emits rich SwiftUI styling on iOS and solid Glance styling on Android with zero cross-platform diagnostics. For iOS-only widgets or Live Activities, target `--target swiftui` directly.
 
 ## Programmatic API and MCP tool
 
