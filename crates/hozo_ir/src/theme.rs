@@ -387,7 +387,11 @@ impl Theme {
         }
         let mut web_colors = self.web_colors.clone();
         for token in self.dark_colors.keys() {
-            if let Some((_, Some(dark))) = web_colors.remove(token) {
+            // No dark half here means the variable itself changes on the Web,
+            // under the project's own selector: the same reference is right
+            // in both, and only Native needs the dark value.
+            if let Some((_, Some(dark))) = web_colors.get(token) {
+                let dark = dark.clone();
                 web_colors.insert(token.clone(), (dark, None));
             }
         }
