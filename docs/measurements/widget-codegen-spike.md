@@ -172,15 +172,17 @@ every non-declarative construct is verified to emit an explicit `NOT_WIRED_ON_NA
   `--format text|json`, and `--fail-on none|warning|error`.
 - **Real native compiler CI (`.github/workflows/widget-codegen.yml`):**
   - **Android Jetpack Glance 1.1.1 (`glance-kotlin` on `ubuntu-latest`):** Generates
-    `FlightStatusWidget.kt` (`SizeMode.Responsive`), `ThemedStatusWidget.kt`, and
-    `GlanceFeaturesWidget.kt` via `hozo widget --scaffold` into
+    `FlightStatusWidget.kt` (`SizeMode.Responsive`), `ThemedStatusWidget.kt`,
+    `GlanceFeaturesWidget.kt`, and `TaskToggleWidget.kt` (`ActionCallback` + `actionRunCallback` +
+    `actionParametersOf`) via `hozo widget --scaffold` into
     `examples/widget-codegen-spike/glance-compile-check/generated/` and runs
     `gradle compileDebugKotlin` against real `androidx.glance:glance-appwidget:1.1.1` + Kotlin 2.0
     Compose Compiler.
   - **Apple SwiftUI + WidgetKit + AppIntents + ActivityKit (`swiftui-widgetkit` on `macos-latest`):**
     Type-checks view-only, `StaticConfiguration` (`--families small,medium,large`),
-    `AppIntentConfiguration` (`--families small,medium,accessoryRectangular`), and `ActivityKit`
-    Live Activity / `DynamicIsland` `.swift` fixtures against **both** the macOS SDK
+    `AppIntentConfiguration` (`--families small,medium,accessoryRectangular`), interactive
+    `Button(intent:)` (`AppIntent` with typed `@Parameter`s), and `ActivityKit` Live Activity /
+    `DynamicIsland` `.swift` fixtures against **both** the macOS SDK
     (`xcrun swiftc -typecheck -parse-as-library`) and Apple's real iOS Simulator SDK
     (`xcrun --sdk iphonesimulator swiftc -typecheck -parse-as-library -target *-apple-ios17.0-simulator`).
 - **Not yet checked on physical home-screen hosts:** Real iOS home-screen / Dynamic Island sizing

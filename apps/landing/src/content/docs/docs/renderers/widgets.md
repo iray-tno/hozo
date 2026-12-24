@@ -122,12 +122,33 @@ Passing `app-intent` or `live-activity` with `--target glance` emits an explicit
 
 Explicit `dark:*` utilities still take precedence over the paired token's dark value.
 
+## Interactive widget actions (`Button(intent:)` & `ActionCallback`)
+
+Standalone widgets cannot execute JavaScript `onPress` closures, so Hozo models native widget buttons declaratively with `@hozo/core`'s `<Button>` and `data-widget-action`:
+
+```tsx
+<Button
+  data-widget-action="ToggleTask"
+  data-widget-task-id={taskId}
+  data-widget-completed={!done}
+  data-widget-step={step + 1}
+  disabled={locked}
+  className="px-3 py-1 rounded-md bg-hozo-accent text-xs font-bold text-hozo-on-accent"
+>
+  {done ? 'Reopen' : 'Complete'}
+</Button>
+```
+
+- **SwiftUI (iOS 17+ / macOS 14+)**: emits a typed `public struct ToggleTaskIntent: AppIntent` (or `LiveActivityIntent` on iOS when scaffolding `live-activity`) with `@Parameter` fields for every `data-widget-*` scalar payload, and lowers `<Button>` to `Button(intent: ToggleTaskIntent(...))` guarded by `#if canImport(AppIntents)` and `if #available(iOS 17.0, macOS 14.0, *)`.
+- **Android Jetpack Glance 1.1**: emits `open class ToggleTaskActionCallback : ActionCallback` with typed `ActionParameters.Key<String | Double | Boolean>` constants in its `companion object`, and attaches `.clickable(actionRunCallback<ToggleTaskActionCallback>(actionParametersOf(...)))`.
+- **Typed scalar contract**: every `data-widget-*` parameter must infer to a non-null `string`, `number`, or `boolean` (optional props require an explicit fallback such as `note ?? ''`). `<Button href="...">` lowers as a deep link, while `<Button onPress={...}>` and bare `<Button>` without `data-widget-action` or `href` are refused explicitly.
+
 ## Strict declarative contract
 
 Widget codegen is intentionally **not** a general React-to-Swift/Kotlin transpiler. Anything that requires a JavaScript runtime is refused with an explicit compile-time diagnostic (`0` silent drops):
 
 - React hooks (`useState`, `useEffect`, etc.)
-- JS event handlers (`onPress`, `onClick`, responders) and interactive primitives (`<Pressable>`) — use `<Link href="myapp://...">` for deep links
+- JS event handlers (`onPress`, `onClick`, responders) and `<Pressable>` — use `<Link href="myapp://...">` for deep links and `<Button data-widget-action="...">` for native actions
 - Foreign JSX components outside `@hozo/core` primitives
 - Arbitrary JS helper function calls and mutable `let`/`var` bindings
 - Remote `http://` / `https://` image URLs (widgets cannot synchronously fetch HTTP) — use `sf:<symbol>` / `asset:<name>` on SwiftUI and `drawable:<name>` on Glance
@@ -143,7 +164,7 @@ Jetpack Glance 1.1 runs on top of Android `RemoteViews`, which supports a much s
 | Gradients, shadows, borders | `LinearGradient`, `.shadow(...)`, `.overlay { ...stroke(...) }` | Refused explicitly (no Glance 1.1 modifier) |
 | Typography | Full scale, 9 weights, `leading-*`, `tracking-*`, `tabular-nums` | Size, `{Normal, Medium, Bold}`, italic, underline/strikethrough, `maxLines`, align |
 | Sizing | Points, `full`, `min-*`/`max-*`, `aspect-*` | Points, `fillMaxWidth`, `fillMaxHeight`, `fillMaxSize` |
-| Deep links & progress | `Link(destination:)`, `ProgressView(value:total:)` | `actionStartActivity(Intent(ACTION_VIEW, ...))`, `LinearProgressIndicator` |
+| Deep links, actions & progress | `Link(destination:)`, `Button(intent:)` (`AppIntent`), `ProgressView(value:total:)` | `actionStartActivity(...)`, `actionRunCallback<ActionCallback>(...)`, `LinearProgressIndicator` |
 | Accessibility | Labels, values, hints, `.accessibilityAddTraits(.isHeader)` | `semantics { contentDescription = ... }` (`<Heading>` warns: Glance 1.1 has no TalkBack `heading()`) |
 
 For cross-platform widgets shared across iOS and Android, stick to uniform `rounded-*`, solid/themed background contrast, `font-normal`/`font-medium`/`font-bold`, and fixed sizes or `w-full`/`h-full` — or use [`ios:` / `android:` / `native:` / `web:`](../../guides/platforms/) platform variants in the same file. Standalone widget codegen resolves platform variants statically at compile time (including `not-*` and stacked `ios:dark:*` / `android:dark:*`), so `ios:shadow-md ios:border ios:bg-linear-to-r ios:from-indigo-600 ios:to-sky-500 android:bg-indigo-600 web:cursor-pointer` emits rich SwiftUI styling on iOS and solid Glance styling on Android with zero cross-platform diagnostics. For iOS-only widgets or Live Activities, target `--target swiftui` directly.

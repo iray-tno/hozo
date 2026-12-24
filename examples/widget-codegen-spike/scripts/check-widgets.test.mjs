@@ -17,6 +17,10 @@ const glanceFeaturesSource = readFileSync(
   path.join(exampleRoot, 'src', 'glance-features-widget.tsx'),
   'utf8',
 )
+const interactiveSource = readFileSync(
+  path.join(exampleRoot, 'src', 'interactive-widget.tsx'),
+  'utf8',
+)
 const negativeSource = readFileSync(path.join(exampleRoot, 'src', 'negative-controls.tsx'), 'utf8')
 
 const ALLOWED_GLANCE_IMPORTS = new Set([
@@ -33,11 +37,15 @@ const ALLOWED_GLANCE_IMPORTS = new Set([
   'androidx.glance.Image',
   'androidx.glance.ImageProvider',
   'androidx.glance.Visibility',
+  'androidx.glance.action.ActionParameters',
+  'androidx.glance.action.actionParametersOf',
   'androidx.glance.action.clickable',
   'androidx.glance.appwidget.GlanceAppWidget',
   'androidx.glance.appwidget.GlanceAppWidgetReceiver',
   'androidx.glance.appwidget.LinearProgressIndicator',
   'androidx.glance.appwidget.SizeMode',
+  'androidx.glance.appwidget.action.ActionCallback',
+  'androidx.glance.appwidget.action.actionRunCallback',
   'androidx.glance.appwidget.action.actionStartActivity',
   'androidx.glance.appwidget.cornerRadius',
   'androidx.glance.appwidget.provideContent',
@@ -463,6 +471,55 @@ export function PlatformMetricWidget({ label, value }: MetricProps) {
   }
 })
 
+test('interactive widget actions compile cleanly across all 4 targets (AppIntent Button + Glance ActionCallback)', () => {
+  const [web] = compile(interactiveSource)
+  assert.ok(web)
+  assert.deepEqual(
+    web.diagnostics.filter((d) => d.severity === 'error'),
+    [],
+  )
+  assert.match(web.jsx, /data-widget-action="ToggleTask"/)
+
+  const [rn] = compileNative(interactiveSource)
+  assert.ok(rn)
+  assert.deepEqual(
+    rn.diagnostics.filter((d) => d.severity === 'error'),
+    [],
+  )
+
+  const [swift] = compileWidget(interactiveSource, {
+    target: 'swiftui',
+    scaffold: true,
+    families: ['small', 'medium'],
+  })
+  assert.ok(swift)
+  assert.deepEqual(swift.diagnostics, [])
+  assertBalancedDelimiters(swift.code, 'SwiftUI TaskToggleWidget')
+  assert.match(swift.code, /import AppIntents/)
+  assert.match(swift.code, /public struct ToggleTaskIntent: AppIntent/)
+  assert.match(swift.code, /public struct RefreshTasksIntent: AppIntent/)
+  assert.match(swift.code, /Button\(intent: ToggleTaskIntent\(/)
+  assert.match(swift.code, /Button\(intent: RefreshTasksIntent\(\)\)/)
+  assert.match(swift.code, /\.disabled\(data\.locked\)/)
+
+  const [glance] = compileWidget(interactiveSource, {
+    target: 'glance',
+    packageName: 'dev.hozo.widgets',
+    scaffold: true,
+  })
+  assert.ok(glance)
+  assert.deepEqual(glance.diagnostics, [])
+  assertBalancedDelimiters(glance.code, 'Glance TaskToggleWidget')
+  assert.match(glance.code, /open class ToggleTaskActionCallback : ActionCallback/)
+  assert.match(glance.code, /open class RefreshTasksActionCallback : ActionCallback/)
+  assert.match(glance.code, /actionRunCallback<ToggleTaskActionCallback>\(actionParametersOf\(/)
+  assert.match(glance.code, /actionRunCallback<RefreshTasksActionCallback>\(\)/)
+  assert.match(glance.code, /\.then\(if \(!\(data\.locked\)\) GlanceModifier\.clickable\(/)
+  for (const imp of glance.imports) {
+    assert.ok(ALLOWED_GLANCE_IMPORTS.has(imp), `Unexpected Glance 1.1 import: ${imp}`)
+  }
+})
+
 test('generated SwiftUI widgets (view + WidgetKit, AppIntents, and Live Activities) pass real Apple swiftc -typecheck on macOS and iOS Simulator SDK', () => {
   if (!hasSwiftc()) {
     return
@@ -490,6 +547,7 @@ test('generated SwiftUI widgets (view + WidgetKit, AppIntents, and Live Activiti
       path.join(scaffoldDir, 'FlightStatusWidget.swift'),
       path.join(scaffoldDir, 'BatteryLiveWidget.swift'),
       path.join(scaffoldDir, 'ThemedStatusWidget.swift'),
+      path.join(scaffoldDir, 'TaskToggleWidget.swift'),
     ]
     execFileSync('xcrun', ['swiftc', '-typecheck', '-parse-as-library', ...scaffoldFiles], {
       encoding: 'utf8',
