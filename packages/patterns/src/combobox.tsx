@@ -1,4 +1,4 @@
-import { FloatingPositioner } from '@hozo/behaviors'
+import { FloatingPositioner, LiveRegion, useHozoMessage } from '@hozo/behaviors'
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react'
 
+import { chosenOptions, lastRemovable, toggleChosen } from './combobox-chosen.ts'
 import {
   type Autocomplete,
   activeAfter,
@@ -23,10 +24,8 @@ export interface HozoComboboxOption<T> {
   disabled?: boolean
 }
 
-export interface HozoComboboxProps<T> {
+interface Shared<T> {
   options: readonly HozoComboboxOption<T>[]
-  value?: T
-  onValueChange?: (value: T) => void
   autocomplete?: Autocomplete
   match?: 'starts' | 'contains'
   accessibilityLabel?: string
@@ -45,25 +44,60 @@ export interface HozoComboboxProps<T> {
   emptyMessage?: ReactNode
 }
 
-export function HozoCombobox<T>({
-  options,
-  value,
-  onValueChange,
-  autocomplete = 'list',
-  match = 'starts',
-  accessibilityLabel,
-  placeholder,
-  defaultOpen = false,
-  'aria-invalid': invalid,
-  className,
-  inputClassName,
-  listClassName,
-  optionClassName,
-  emptyMessage,
-}: HozoComboboxProps<T>) {
+export interface HozoComboboxSingleProps<T> extends Shared<T> {
+  multiple?: false
+  value?: T
+  onValueChange?: (value: T) => void
+}
+
+export interface HozoComboboxMultipleProps<T> extends Shared<T> {
+  /**
+   * Several can be chosen. The list stays open after a choice, choosing one
+   * again takes it away, and what is chosen is listed before the field.
+   */
+  multiple: true
+  value?: readonly T[]
+  defaultValue?: readonly T[]
+  onValueChange?: (value: T[]) => void
+  /** The list of what is chosen, before the field. */
+  chosenClassName?: string
+  /** One chosen value, which holds its label and its remove button. */
+  chosenItemClassName?: string
+  removeClassName?: string
+  /** Added to the option the arrow keys have moved to. */
+  activeOptionClassName?: string
+}
+
+export type HozoComboboxProps<T> = HozoComboboxSingleProps<T> | HozoComboboxMultipleProps<T>
+
+const join = (...classes: (string | undefined)[]) => classes.filter(Boolean).join(' ') || undefined
+
+export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
+  const {
+    options,
+    autocomplete = 'list',
+    match = 'starts',
+    accessibilityLabel,
+    placeholder,
+    defaultOpen = false,
+    'aria-invalid': invalid,
+    className,
+    inputClassName,
+    listClassName,
+    optionClassName,
+    emptyMessage,
+  } = props
+  const message = useHozoMessage()
   const base = useId()
-  const chosen = options.find((option) => option.value === value)
-  const [query, setQuery] = useState(chosen?.label ?? '')
+  const several = props.multiple === true ? props : undefined
+  const [own, setOwn] = useState<readonly T[]>(several?.defaultValue ?? [])
+  const chosen = several ? (several.value ?? own) : undefined
+  const shown = chosen ? chosenOptions(options, chosen) : []
+  const [removed, setRemoved] = useState('')
+  const [query, setQuery] = useState(
+    () =>
+      (several ? undefined : options.find((option) => option.value === props.value)?.label) ?? '',
+  )
   const [open, setOpen] = useState(defaultOpen)
   const [active, setActive] = useState<number | null>(null)
   const input = useRef<HTMLInputElement | null>(null)
@@ -79,17 +113,36 @@ export function HozoCombobox<T>({
     setActive(null)
   }, [])
 
-  const commit = useCallback(
-    (at: number) => {
-      const option = options[visible[at] ?? -1]
-      if (!option || option.disabled) return
-      setQuery(option.label)
-      onValueChange?.(option.value)
-      close()
-      input.current?.focus()
-    },
-    [close, onValueChange, options, visible],
-  )
+  const toggle = (option: HozoComboboxOption<T>) => {
+    if (!several || !chosen) return
+    const next = toggleChosen(chosen, option.value)
+    if (several.value === undefined) setOwn(next)
+    // Said only when nothing else says it: an option in the list has a state.
+    setRemoved('')
+    several.onValueChange?.(next)
+  }
+
+  const remove = (option: HozoComboboxOption<T>) => {
+    toggle(option)
+    setRemoved(message('hozo.combobox.removed', { label: option.label }))
+  }
+
+  const commit = (at: number) => {
+    const index = visible[at] ?? -1
+    const option = options[index]
+    if (!option || option.disabled) return
+    input.current?.focus()
+    if (several) {
+      toggle(option)
+      // The whole list again, for the next one, with the highlight still here.
+      setQuery('')
+      setActive(index)
+      return
+    }
+    setQuery(option.label)
+    if (props.multiple !== true) props.onValueChange?.(option.value)
+    close()
+  }
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
     const typed = event.target.value
@@ -123,6 +176,12 @@ export function HozoCombobox<T>({
       setActive(activeAfter(event.key, active, visible.length))
       return
     }
+    // Not while the key is held: it is still taking letters away.
+    if (event.key === 'Backspace' && query === '' && !event.repeat) {
+      const last = lastRemovable(shown)
+      if (last) remove(last)
+      return
+    }
     if (event.key === 'Enter' && open && active !== null) {
       event.preventDefault()
       commit(active)
@@ -140,6 +199,34 @@ export function HozoCombobox<T>({
 
   return (
     <div className={className}>
+      {several && shown.length > 0 ? (
+        <ul
+          // biome-ignore lint/a11y/noRedundantRoles: Safari drops the role of a list drawn without markers
+          role="list"
+          aria-label={message('hozo.combobox.chosen')}
+          className={several.chosenClassName}
+        >
+          {shown.map((option) => (
+            <li key={`chosen-${options.indexOf(option)}`} className={several.chosenItemClassName}>
+              <span>{option.label}</span>
+              {option.disabled ? null : (
+                <button
+                  type="button"
+                  className={several.removeClassName}
+                  aria-label={message('hozo.chip.remove', { label: option.label })}
+                  onClick={() => {
+                    remove(option)
+                    // The button goes away with the value, and focus with it.
+                    input.current?.focus()
+                  }}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <input
         ref={input}
         type="text"
@@ -173,6 +260,7 @@ export function HozoCombobox<T>({
               role="listbox"
               id={`${base}-list`}
               aria-label={accessibilityLabel}
+              aria-multiselectable={several ? true : undefined}
               className={listClassName}
             >
               {visible.length === 0
@@ -186,9 +274,15 @@ export function HozoCombobox<T>({
                         role="option"
                         data-hozo-pressable=""
                         id={`${base}-option-${index}`}
-                        aria-selected={at === active}
+                        // With one value it is where the arrows are; with
+                        // several it is what is chosen.
+                        aria-selected={chosen ? chosen.includes(option.value) : at === active}
                         aria-disabled={option.disabled || undefined}
-                        className={optionClassName}
+                        className={
+                          several && at === active
+                            ? join(optionClassName, several.activeOptionClassName)
+                            : optionClassName
+                        }
                         onMouseDown={(event) => {
                           event.preventDefault()
                           commit(at)
@@ -202,6 +296,7 @@ export function HozoCombobox<T>({
           )}
         </FloatingPositioner>
       ) : null}
+      {several ? <LiveRegion>{removed}</LiveRegion> : null}
     </div>
   )
 }
@@ -209,6 +304,8 @@ export function HozoCombobox<T>({
 export {
   type Autocomplete,
   HozoCombobox as Combobox,
+  type HozoComboboxMultipleProps as ComboboxMultipleProps,
   type HozoComboboxOption as ComboboxOption,
   type HozoComboboxProps as ComboboxProps,
+  type HozoComboboxSingleProps as ComboboxSingleProps,
 }

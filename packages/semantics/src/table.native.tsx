@@ -415,6 +415,11 @@ export interface HozoTableCellProps {
   scope?: 'col' | 'row'
   colSpan?: number
   accessibilityLabel?: string
+  /**
+   * Taken and not used: React Native has no such state. The button in the
+   * header says the direction in its name, as `@hozo/ui`'s `TableSortHead`.
+   */
+  'aria-sort'?: 'ascending' | 'descending' | 'none' | 'other'
   style?: StyleProp<ViewStyle | TextStyle>
   testID?: string
   /** Read by the compiler; see `SemanticsNativeProps.className`. */

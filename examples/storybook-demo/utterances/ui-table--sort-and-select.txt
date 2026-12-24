@@ -1,0 +1,39 @@
+table, Files
+caption, Files
+rowgroup
+row, Select all files Name Size
+columnheader, Select all files
+checkbox, Select all files, partially checked
+end of columnheader, Select all files
+columnheader, Name
+button, Name
+end of columnheader, Name
+columnheader, Size, sorted in ascending order
+button, Size
+end of columnheader, Size, sorted in ascending order
+end of row, Select all files Name Size
+end of rowgroup
+rowgroup
+row, Budget Budget 12 kB
+cell, Budget
+checkbox, Budget, not checked
+end of cell, Budget
+cell, Budget
+cell, 12 kB
+end of row, Budget Budget 12 kB
+row, Report Report 48 kB
+cell, Report
+checkbox, Report, checked
+end of cell, Report
+cell, Report
+cell, 48 kB
+end of row, Report Report 48 kB
+row, Archive Archive 300 kB
+cell, Archive
+checkbox, Archive, not checked, disabled
+end of cell, Archive
+cell, Archive
+cell, 300 kB
+end of row, Archive Archive 300 kB
+end of rowgroup
+end of table, Files

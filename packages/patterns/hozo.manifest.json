@@ -231,6 +231,10 @@
       ]
     },
     {
+      "name": "HozoSortButton",
+      "owners": []
+    },
+    {
       "name": "HozoStepper",
       "owners": []
     },
@@ -329,6 +333,10 @@
         "Slider.root",
         "Slider.thumb"
       ]
+    },
+    {
+      "name": "SortButton",
+      "owners": []
     },
     {
       "name": "SortableHandle",
@@ -448,6 +456,10 @@
       "owners": []
     },
     {
+      "name": "nextTableSort",
+      "owners": []
+    },
+    {
       "name": "normalizeDetents",
       "owners": []
     },
@@ -477,6 +489,10 @@
     },
     {
       "name": "useHozoDrawerSide",
+      "owners": []
+    },
+    {
+      "name": "useRowSelection",
       "owners": []
     },
     {

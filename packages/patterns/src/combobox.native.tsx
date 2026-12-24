@@ -1,9 +1,10 @@
-import { hozoTextChildren } from '@hozo/behaviors'
+import { hozoTextChildren, useHozoMessage } from '@hozo/behaviors'
 import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useCallback, useState } from 'react'
 import {
+  AccessibilityInfo,
   type ColorValue,
   type StyleProp,
   Text,
@@ -12,6 +13,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
+import { chosenOptions, lastRemovable, toggleChosen } from './combobox-chosen.ts'
 import { activeAfter, filterOptions } from './combobox-rules.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { PatternScrollContainer } from './scroll-container.native.tsx'
@@ -35,7 +37,7 @@ export interface HozoComboboxOption<T> {
   disabled?: boolean
 }
 
-export interface HozoComboboxProps<T> {
+interface Shared<T> {
   /**
    * Tailwind classes, the same prop the Web half takes.
    *
@@ -50,8 +52,6 @@ export interface HozoComboboxProps<T> {
   listClassName?: string
   optionClassName?: string
   options: readonly HozoComboboxOption<T>[]
-  value?: T
-  onValueChange?: (value: T) => void
   match?: 'starts' | 'contains'
   accessibilityLabel?: string
   placeholder?: string
@@ -77,31 +77,63 @@ export interface HozoComboboxProps<T> {
   emptyMessage?: ReactNode
 }
 
-export function HozoCombobox<T>({
-  className,
-  inputClassName,
-  listClassName,
-  optionClassName,
-  options,
-  value,
-  onValueChange,
-  match = 'starts',
-  accessibilityLabel,
-  placeholder,
-  defaultOpen = false,
-  'aria-invalid': invalid,
-  style,
-  inputStyle,
-  listStyle,
-  optionStyle,
-  hozoInputStyle,
-  hozoInputPlaceholderTextColor,
-  hozoListScrollY,
-  hozoOptionStyle,
-  emptyMessage,
-}: HozoComboboxProps<T>) {
-  const chosen = options.find((option) => option.value === value)
-  const [query, setQuery] = useState(chosen?.label ?? '')
+export interface HozoComboboxSingleProps<T> extends Shared<T> {
+  multiple?: false
+  value?: T
+  onValueChange?: (value: T) => void
+}
+
+export interface HozoComboboxMultipleProps<T> extends Shared<T> {
+  /**
+   * Several can be chosen. The list stays open after a choice, choosing one
+   * again takes it away, and what is chosen is listed before the field.
+   */
+  multiple: true
+  value?: readonly T[]
+  defaultValue?: readonly T[]
+  onValueChange?: (value: T[]) => void
+  /** The list of what is chosen, before the field. */
+  chosenClassName?: string
+  /** One chosen value, which holds its label and its remove button. */
+  chosenItemClassName?: string
+  removeClassName?: string
+  /** Added to the option the arrow keys have moved to. */
+  activeOptionClassName?: string
+}
+
+export type HozoComboboxProps<T> = HozoComboboxSingleProps<T> | HozoComboboxMultipleProps<T>
+
+export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
+  const {
+    className,
+    inputClassName,
+    listClassName,
+    optionClassName,
+    options,
+    match = 'starts',
+    accessibilityLabel,
+    placeholder,
+    defaultOpen = false,
+    'aria-invalid': invalid,
+    style,
+    inputStyle,
+    listStyle,
+    optionStyle,
+    hozoInputStyle,
+    hozoInputPlaceholderTextColor,
+    hozoListScrollY,
+    hozoOptionStyle,
+    emptyMessage,
+  } = props
+  const message = useHozoMessage()
+  const several = props.multiple === true ? props : undefined
+  const [own, setOwn] = useState<readonly T[]>(several?.defaultValue ?? [])
+  const chosen = several ? (several.value ?? own) : undefined
+  const shown = chosen ? chosenOptions(options, chosen) : []
+  const [query, setQuery] = useState(
+    () =>
+      (several ? undefined : options.find((option) => option.value === props.value)?.label) ?? '',
+  )
   const [open, setOpen] = useState(defaultOpen)
   const [active, setActive] = useState<number | null>(null)
   const { state: inputInteraction, handlers: inputHandlers } = usePressableInteraction({
@@ -115,16 +147,34 @@ export function HozoCombobox<T>({
     setActive(null)
   }, [])
 
-  const commit = useCallback(
-    (index: number) => {
-      const option = options[index]
-      if (!option || option.disabled) return
-      setQuery(option.label)
-      onValueChange?.(option.value)
-      close()
-    },
-    [close, onValueChange, options],
-  )
+  const toggle = (option: HozoComboboxOption<T>) => {
+    if (!several || !chosen) return
+    const next = toggleChosen(chosen, option.value)
+    if (several.value === undefined) setOwn(next)
+    several.onValueChange?.(next)
+  }
+
+  const remove = (option: HozoComboboxOption<T>) => {
+    toggle(option)
+    AccessibilityInfo.announceForAccessibility(
+      message('hozo.combobox.removed', { label: option.label }),
+    )
+  }
+
+  const commit = (index: number) => {
+    const option = options[index]
+    if (!option || option.disabled) return
+    if (several) {
+      toggle(option)
+      // The whole list again, for the next one, with the highlight still here.
+      setQuery('')
+      setActive(index)
+      return
+    }
+    setQuery(option.label)
+    if (props.multiple !== true) props.onValueChange?.(option.value)
+    close()
+  }
 
   const [rootBox, rootText] = splitTextStyle([
     hozoClasses(className, nonControlSlotFacts),
@@ -144,8 +194,47 @@ export function HozoCombobox<T>({
     'aria-invalid': String(invalid) === 'true',
   } satisfies ComboboxInputSlotFacts
 
+  const [chosenItemBox, chosenItemText] = several
+    ? splitTextStyle(hozoClasses(several.chosenItemClassName, nonControlSlotFacts))
+    : []
+
   return (
     <View style={rootBox}>
+      {several && shown.length > 0 ? (
+        <View
+          accessibilityRole="list"
+          accessibilityLabel={message('hozo.combobox.chosen')}
+          style={splitTextStyle(hozoClasses(several.chosenClassName, nonControlSlotFacts))[0]}
+        >
+          {shown.map((option) => (
+            <View key={`chosen-${options.indexOf(option)}`} style={chosenItemBox}>
+              <Text style={[rootText, chosenItemText]}>{option.label}</Text>
+              {option.disabled ? null : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={message('hozo.chip.remove', { label: option.label })}
+                  style={(interaction) => removeLook(several.removeClassName, interaction)[0]}
+                  onPress={() => remove(option)}
+                >
+                  {(interaction) => (
+                    <Text
+                      style={[
+                        rootText,
+                        chosenItemText,
+                        removeLook(several.removeClassName, interaction)[1],
+                      ]}
+                      importantForAccessibility="no"
+                      accessibilityElementsHidden
+                    >
+                      ×
+                    </Text>
+                  )}
+                </Pressable>
+              )}
+            </View>
+          ))}
+        </View>
+      ) : null}
       <TextInput
         style={[
           rootText,
@@ -179,6 +268,9 @@ export function HozoCombobox<T>({
           if (key === 'ArrowDown' || key === 'ArrowUp') {
             setOpen(true)
             setActive(activeAfter(key, open ? active : null, visible.length))
+          } else if (key === 'Backspace' && query === '') {
+            const last = lastRemovable(shown)
+            if (last) remove(last)
           } else if (key === 'Enter' && open && active !== null) {
             commit(visible[active] ?? -1)
           } else if (key === 'Escape') {
@@ -201,18 +293,24 @@ export function HozoCombobox<T>({
                 if (!option) return null
                 // A Native menuitem announces disabled, but its Web div does
                 // not become :disabled/:enabled or own DOM focus as a result.
+                // With one value `selected` is where the arrows are; with
+                // several it is what is chosen.
+                const selected = chosen ? chosen.includes(option.value) : at === active
                 const look = (interaction: InteractionState) => {
                   const facts = {
                     hovered: interaction.hovered,
                     pressed: interaction.pressed,
                     ...listOptionSlotConstants,
-                    'aria-selected': at === active,
+                    'aria-selected': selected,
                     'aria-disabled': Boolean(option.disabled),
                   } satisfies OptionState
                   return splitTextStyle([
                     rootText,
                     listText,
                     hozoClasses(optionClassName, facts),
+                    several && at === active
+                      ? hozoClasses(several.activeOptionClassName, facts)
+                      : undefined,
                     hozoOptionStyle?.(facts),
                     hozoAuthoredStyle(optionStyle),
                   ])
@@ -223,7 +321,7 @@ export function HozoCombobox<T>({
                     key={`option-${index}`}
                     accessibilityRole="menuitem"
                     accessibilityState={{
-                      selected: at === active,
+                      selected,
                       disabled: option.disabled,
                     }}
                     disabled={option.disabled}
@@ -246,8 +344,23 @@ export function HozoCombobox<T>({
   )
 }
 
+const removeLook = (classes: string | undefined, interaction: InteractionState) =>
+  splitTextStyle(
+    hozoClasses(classes, {
+      ...interaction,
+      disabled: false,
+      enabled: true,
+      readOnly: true,
+      'aria-disabled': false,
+      'aria-selected': false,
+      'aria-checked': false,
+    }),
+  )
+
 export {
   HozoCombobox as Combobox,
+  type HozoComboboxMultipleProps as ComboboxMultipleProps,
   type HozoComboboxOption as ComboboxOption,
   type HozoComboboxProps as ComboboxProps,
+  type HozoComboboxSingleProps as ComboboxSingleProps,
 }

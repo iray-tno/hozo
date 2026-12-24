@@ -825,6 +825,10 @@ export const components = {
       },
     },
   ),
+  // #3004: `@hozo/ui`'s table header draws it; no prepared carrier yet.
+  SortButton: formSlots('className', '', {
+    className: { owner: 'sort-button', gate: 'always', composition: 'classes; split-box-text' },
+  }),
   // #2929: no prepared carrier yet, as ContextMenu. On Native each slot is
   // resolved at runtime from its classes, the buttons' with a button's facts.
   AlertDialog: formSlots(
@@ -1052,38 +1056,64 @@ export const components = {
       composition: 'root/menu-text inheritance; classes/explicit-style; split-box-text',
     },
   }),
-  Combobox: slots('className inputClassName listClassName optionClassName', {
-    secondary: true,
-    overrides: {
-      className: {
-        owner: 'non-control-wrapper-div',
-        profile: 'NonControl',
-        events: 'unavailable',
-        gate: 'always',
-        composition: 'classes/explicit-style; split-box-text inheritance',
-      },
-      inputClassName: {
-        ...owned('real-combobox-input', 'ComboboxInput', 'hozoInputStyle', {
-          pointer: false,
-          composition: 'root-text inheritance; classes/callback/explicit-style',
+  Combobox: [
+    ...slots('className inputClassName listClassName optionClassName', {
+      secondary: true,
+      overrides: {
+        className: {
+          owner: 'non-control-wrapper-div',
+          profile: 'NonControl',
+          events: 'unavailable',
+          gate: 'always',
+          composition: 'classes/explicit-style; split-box-text inheritance',
+        },
+        inputClassName: {
+          ...owned('real-combobox-input', 'ComboboxInput', 'hozoInputStyle', {
+            pointer: false,
+            composition: 'root-text inheritance; classes/callback/explicit-style',
+          }),
+          placeholderColorProp: 'hozoInputPlaceholderTextColor',
+        },
+        listClassName: {
+          owner: 'non-control-listbox-div',
+          scrollYProp: 'hozoListScrollY',
+          profile: 'NonControl',
+          events: 'unavailable',
+          gate: 'popup-open',
+          composition: 'root-text inheritance; classes/explicit-style; split-box-text',
+        },
+        optionClassName: owned('option-div', 'ListOption', 'hozoOptionStyle', {
+          focus: false,
+          gate: 'each-filtered-option',
+          composition:
+            'root/list-text inheritance; classes/callback/explicit-style; split-box-text',
         }),
-        placeholderColorProp: 'hozoInputPlaceholderTextColor',
       },
-      listClassName: {
-        owner: 'non-control-listbox-div',
-        scrollYProp: 'hozoListScrollY',
-        profile: 'NonControl',
-        events: 'unavailable',
-        gate: 'popup-open',
-        composition: 'root-text inheritance; classes/explicit-style; split-box-text',
+    }),
+    // #3003, with `multiple`: no prepared carrier yet, as AlertDialog.
+    ...formSlots('chosenClassName chosenItemClassName removeClassName activeOptionClassName', '', {
+      chosenClassName: {
+        owner: 'combobox-chosen-list',
+        gate: 'multiple-and-chosen',
+        composition: 'classes; split-box',
       },
-      optionClassName: owned('option-div', 'ListOption', 'hozoOptionStyle', {
-        focus: false,
-        gate: 'each-filtered-option',
-        composition: 'root/list-text inheritance; classes/callback/explicit-style; split-box-text',
-      }),
-    },
-  }),
+      chosenItemClassName: {
+        owner: 'combobox-chosen-item',
+        gate: 'each-chosen',
+        composition: 'root-text inheritance; classes; split-box-text',
+      },
+      removeClassName: {
+        owner: 'combobox-remove-button',
+        gate: 'each-chosen-enabled',
+        composition: 'root/item-text inheritance; classes; split-box-text',
+      },
+      activeOptionClassName: {
+        owner: 'option-div',
+        gate: 'multiple-and-active',
+        composition: 'after the option classes; split-box-text',
+      },
+    }),
+  ],
   CommandPalette: slots(
     'className scrimClassName panelClassName inputClassName listClassName groupHeadingClassName itemClassName activeItemClassName detailClassName shortcutClassName emptyClassName',
     {
