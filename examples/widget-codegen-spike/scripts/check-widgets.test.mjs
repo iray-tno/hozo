@@ -17,6 +17,10 @@ const glanceFeaturesSource = readFileSync(
   path.join(exampleRoot, 'src', 'glance-features-widget.tsx'),
   'utf8',
 )
+const interactiveSource = readFileSync(
+  path.join(exampleRoot, 'src', 'interactive-widget.tsx'),
+  'utf8',
+)
 const negativeSource = readFileSync(path.join(exampleRoot, 'src', 'negative-controls.tsx'), 'utf8')
 
 const ALLOWED_GLANCE_IMPORTS = new Set([
@@ -33,11 +37,15 @@ const ALLOWED_GLANCE_IMPORTS = new Set([
   'androidx.glance.Image',
   'androidx.glance.ImageProvider',
   'androidx.glance.Visibility',
+  'androidx.glance.action.ActionParameters',
+  'androidx.glance.action.actionParametersOf',
   'androidx.glance.action.clickable',
   'androidx.glance.appwidget.GlanceAppWidget',
   'androidx.glance.appwidget.GlanceAppWidgetReceiver',
   'androidx.glance.appwidget.LinearProgressIndicator',
   'androidx.glance.appwidget.SizeMode',
+  'androidx.glance.appwidget.action.ActionCallback',
+  'androidx.glance.appwidget.action.actionRunCallback',
   'androidx.glance.appwidget.action.actionStartActivity',
   'androidx.glance.appwidget.cornerRadius',
   'androidx.glance.appwidget.provideContent',
@@ -408,6 +416,110 @@ test('multi-family, AppIntentConfiguration, and ActivityKit Live Activity scaffo
   }
 })
 
+test('platform variants (ios:, android:, native:, web:, not-*) resolve statically across all 4 targets with zero Glance noise', () => {
+  const platformSrc = `import { Text, View } from '@hozo/core'
+
+export interface MetricProps {
+  label: string
+  value: string
+}
+
+export function PlatformMetricWidget({ label, value }: MetricProps) {
+  return (
+    <View className="flex-col gap-2 ios:p-5 p-4 android:p-3 web:cursor-pointer ios:rounded-t-2xl ios:rounded-b-lg android:rounded-xl ios:shadow-md ios:border ios:border-white/25 ios:bg-linear-to-r ios:from-indigo-600 ios:to-sky-500 android:bg-indigo-600">
+      <Text className="text-xs text-white/80 web:hover:underline">{label}</Text>
+      <Text className="text-lg ios:font-semibold android:font-bold text-white">{value}</Text>
+    </View>
+  )
+}
+`
+  const [web] = compile(platformSrc)
+  assert.ok(web)
+  assert.deepEqual(
+    web.diagnostics.filter((d) => d.severity === 'error'),
+    [],
+  )
+  const [rn] = compileNative(platformSrc)
+  assert.ok(rn)
+  assert.deepEqual(
+    rn.diagnostics.filter((d) => d.severity === 'error'),
+    [],
+  )
+
+  const [swift] = compileWidget(platformSrc, { target: 'swiftui' })
+  assert.ok(swift)
+  assert.deepEqual(swift.diagnostics, [])
+  assertBalancedDelimiters(swift.code, 'SwiftUI PlatformMetricWidget')
+  assert.match(swift.code, /\.padding\(20\)/)
+  assert.match(swift.code, /LinearGradient\(stops:/)
+  assert.match(swift.code, /UnevenRoundedRectangle\(/)
+  assert.match(swift.code, /\.shadow\(/)
+  assert.match(swift.code, /weight: \.semibold/)
+
+  const [glance] = compileWidget(platformSrc, {
+    target: 'glance',
+    packageName: 'dev.hozo.widgets',
+  })
+  assert.ok(glance)
+  assert.deepEqual(glance.diagnostics, [])
+  assertBalancedDelimiters(glance.code, 'Glance PlatformMetricWidget')
+  assert.match(glance.code, /\.padding\(12\.dp\)/)
+  assert.match(glance.code, /\.cornerRadius\(12\.dp\)/)
+  assert.match(glance.code, /FontWeight\.Bold/)
+  for (const imp of glance.imports) {
+    assert.ok(ALLOWED_GLANCE_IMPORTS.has(imp), `Unexpected Glance 1.1 import: ${imp}`)
+  }
+})
+
+test('interactive widget actions compile cleanly across all 4 targets (AppIntent Button + Glance ActionCallback)', () => {
+  const [web] = compile(interactiveSource)
+  assert.ok(web)
+  assert.deepEqual(
+    web.diagnostics.filter((d) => d.severity === 'error'),
+    [],
+  )
+  assert.match(web.jsx, /data-widget-action="ToggleTask"/)
+
+  const [rn] = compileNative(interactiveSource)
+  assert.ok(rn)
+  assert.deepEqual(
+    rn.diagnostics.filter((d) => d.severity === 'error'),
+    [],
+  )
+
+  const [swift] = compileWidget(interactiveSource, {
+    target: 'swiftui',
+    scaffold: true,
+    families: ['small', 'medium'],
+  })
+  assert.ok(swift)
+  assert.deepEqual(swift.diagnostics, [])
+  assertBalancedDelimiters(swift.code, 'SwiftUI TaskToggleWidget')
+  assert.match(swift.code, /import AppIntents/)
+  assert.match(swift.code, /public struct ToggleTaskIntent: AppIntent/)
+  assert.match(swift.code, /public struct RefreshTasksIntent: AppIntent/)
+  assert.match(swift.code, /Button\(intent: ToggleTaskIntent\(/)
+  assert.match(swift.code, /Button\(intent: RefreshTasksIntent\(\)\)/)
+  assert.match(swift.code, /\.disabled\(data\.locked\)/)
+
+  const [glance] = compileWidget(interactiveSource, {
+    target: 'glance',
+    packageName: 'dev.hozo.widgets',
+    scaffold: true,
+  })
+  assert.ok(glance)
+  assert.deepEqual(glance.diagnostics, [])
+  assertBalancedDelimiters(glance.code, 'Glance TaskToggleWidget')
+  assert.match(glance.code, /open class ToggleTaskActionCallback : ActionCallback/)
+  assert.match(glance.code, /open class RefreshTasksActionCallback : ActionCallback/)
+  assert.match(glance.code, /actionRunCallback<ToggleTaskActionCallback>\(actionParametersOf\(/)
+  assert.match(glance.code, /actionRunCallback<RefreshTasksActionCallback>\(\)/)
+  assert.match(glance.code, /\.then\(if \(!\(data\.locked\)\) GlanceModifier\.clickable\(/)
+  for (const imp of glance.imports) {
+    assert.ok(ALLOWED_GLANCE_IMPORTS.has(imp), `Unexpected Glance 1.1 import: ${imp}`)
+  }
+})
+
 test('generated SwiftUI widgets (view + WidgetKit, AppIntents, and Live Activities) pass real Apple swiftc -typecheck on macOS and iOS Simulator SDK', () => {
   if (!hasSwiftc()) {
     return
@@ -435,6 +547,7 @@ test('generated SwiftUI widgets (view + WidgetKit, AppIntents, and Live Activiti
       path.join(scaffoldDir, 'FlightStatusWidget.swift'),
       path.join(scaffoldDir, 'BatteryLiveWidget.swift'),
       path.join(scaffoldDir, 'ThemedStatusWidget.swift'),
+      path.join(scaffoldDir, 'TaskToggleWidget.swift'),
     ]
     execFileSync('xcrun', ['swiftc', '-typecheck', '-parse-as-library', ...scaffoldFiles], {
       encoding: 'utf8',

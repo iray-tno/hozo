@@ -33,6 +33,23 @@ export function prepareExpoTemplate(app, tarballs, workspace) {
   writeFileSync(path.join(app, 'pnpm-workspace.yaml'), workspace)
 }
 
+/** The template's home screen with a link to the screen only a device check has. */
+export function deviceHome(source) {
+  const button = '<Button href="/invite">'
+  assert.ok(source.includes(button), 'the home screen has no link to put the other one before')
+  return source.replace(button, `<Button href="/safe-area">Safe area</Button>\n        ${button}`)
+}
+
+/** Add the screen that measures classes the published packages may not have yet. */
+export function addDeviceScreen(app) {
+  const home = path.join(app, 'src/app/index.tsx')
+  writeFileSync(home, deviceHome(readFileSync(home, 'utf8')))
+  cpSync(
+    fileURLToPath(new URL('fixtures/expo-template/safe-area.tsx', import.meta.url)),
+    path.join(app, 'src/app/safe-area.tsx'),
+  )
+}
+
 /** Open the Web export and add a guest, as a visitor would. */
 export async function driveExpoWeb(browser, out, screenshots) {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }

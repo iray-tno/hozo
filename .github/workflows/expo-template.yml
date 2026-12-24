@@ -10,12 +10,19 @@ on:
       - '.github/workflows/expo-template.yml'
       - 'scripts/drive-expo-template*'
       - 'scripts/packed-expo.mjs'
+      - 'scripts/expo-safe-area.mjs'
+      - 'scripts/fixtures/expo-template/**'
       # Not its package.json: a release changes only the versions there.
       - 'templates/expo/app.json'
       - 'templates/expo/metro.config.js'
       - 'templates/expo/src/**'
       # The field the form is typed into, whose text only a device draws.
       - 'packages/primitives/src/text-input*'
+      # The insets and the platform, which the added screen measures.
+      - 'packages/engine/src/safe-area*'
+      - 'packages/engine/src/hooks.native.ts'
+      - 'crates/hozo_ir/src/safe_area.rs'
+      - 'crates/hozo_ir/src/platform.rs'
   schedule:
     - cron: '15 6 * * 1'
 

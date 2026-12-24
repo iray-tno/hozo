@@ -1,73 +1,102 @@
 import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHeader,
-  TableRow,
-  TableSelectCell,
-  TableSelectHead,
+  Checkbox,
+  nextTableSort,
+  SortButton,
   type TableSort,
-  TableSortHead,
   useRowSelection,
-} from '@hozo/ui'
-import { useState } from 'react'
+  WindowedTable,
+} from '@hozo/patterns'
+import { useEffect, useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 
-const DATA = [
-  { id: 'INV-201', customer: 'Marlow', amount: 420 },
-  { id: 'INV-202', customer: 'Atelier', amount: 1280 },
-  { id: 'INV-203', customer: 'Field', amount: 95 },
-]
+const DATA = Array.from({ length: 300 }, (_, index) => ({
+  id: `Order ${index}`,
+  total: (index * 37) % 300,
+}))
+const WATCHED = ['Order 0', 'Order 252', 'Order 299']
+const say = (text: string) => console.info(`[tb] ${text}`)
+
+function Box({
+  name,
+  ...box
+}: {
+  name: string
+  checked: boolean | 'mixed'
+  disabled: boolean
+  onCheckedChange: () => void
+}) {
+  useEffect(() => {
+    if (!WATCHED.includes(name)) return
+    say(`mounted ${name}`)
+    return () => say(`unmounted ${name}`)
+  }, [name])
+  return (
+    <Checkbox
+      {...box}
+      accessibilityLabel={name}
+      className="h-10 w-10 border-2 border-slate-400 bg-white aria-checked:bg-blue-600 focus:border-red-600"
+    />
+  )
+}
 
 export default function App() {
-  const [sort, setSort] = useState<TableSort<'customer' | 'amount'> | null>(null)
-  const rows = sort
-    ? [...DATA].sort(
-        (a, b) =>
-          (sort.column === 'amount' ? a.amount - b.amount : a.customer < b.customer ? -1 : 1) *
-          (sort.direction === 'ascending' ? 1 : -1),
-      )
-    : DATA
+  const [sort, setSort] = useState<TableSort<'total'> | null>(null)
+  const rows = useMemo(
+    () =>
+      sort
+        ? [...DATA].sort(
+            (a, b) => (a.total - b.total) * (sort.direction === 'ascending' ? 1 : -1),
+          )
+        : DATA,
+    [sort],
+  )
   const selection = useRowSelection({
     rows: rows.map(({ id }) => ({ value: id })),
-    onValueChange: (value) => console.info(`[tb] chosen ${value.join(' ')}`),
+    onValueChange: (value) => say(`chosen ${value.length}: ${value.slice(0, 4).join(', ')}`),
   })
   return (
     <View
       style={{ flex: 1, paddingTop: 80, paddingHorizontal: 20, gap: 16, backgroundColor: '#fff' }}
     >
       <Text>Table probe</Text>
-      <Table>
-        <TableCaption>Unpaid invoices</TableCaption>
-        <TableHeader>
-          <TableRow>
-            <TableSelectHead {...selection.all} label="Select all invoices" />
-            <TableSortHead
-              column="customer"
-              sort={sort}
-              onSortChange={(next) => {
-                console.info(`[tb] sort ${next.column} ${next.direction}`)
-                setSort(next)
-              }}
-            >
-              Customer
-            </TableSortHead>
-            <TableSortHead column="amount" sort={sort} onSortChange={(next) => { console.info(`[tb] sort ${next.column} ${next.direction}`); setSort(next) }} align="end">
-              Amount
-            </TableSortHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.id}>
-              <TableSelectCell {...selection.row(row.id)} label={row.id} />
-              <TableCell>{row.customer}</TableCell>
-              <TableCell align="end">{`$${row.amount}`}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <WindowedTable
+        data={rows}
+        getRowKey={(row) => row.id}
+        rowHeight={40}
+        maxHeight={400}
+        accessibilityLabel="Orders"
+        columns={[
+          {
+            key: 'pick',
+            header: 'Select all orders',
+            width: 40,
+            getText: (row) => row.id,
+            renderHeader: (header) => <Box {...selection.all} name={header} />,
+            renderControl: (text, row) => <Box {...selection.row(row.id)} name={text} />,
+          },
+          { key: 'id', header: 'Order', width: 120, getText: (row) => row.id },
+          {
+            key: 'total',
+            header: 'Total',
+            width: 120,
+            sort: sort?.direction,
+            getText: (row) => `$${row.total}`,
+            renderHeader: (header) => (
+              <SortButton
+                direction={sort?.direction}
+                className="h-10 w-full bg-slate-100 focus:bg-red-200"
+                onPress={() => {
+                  const next = nextTableSort(sort, 'total')
+                  say(`sort ${next.direction}`)
+                  setSort(next)
+                }}
+              >
+                {header}
+              </SortButton>
+            ),
+          },
+        ]}
+      />
     </View>
   )
 }

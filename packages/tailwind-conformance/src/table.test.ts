@@ -236,6 +236,19 @@ test('on Native: a change to a cell measures again', () => {
   renderer.act(() => root.unmount())
 })
 
+test('on Native: the table and each row stay views of their own, measured or not', () => {
+  // What this buys is Android's to show: Tab goes row by row, and a button
+  // that changes the table keeps focus. Here, that no state drops it.
+  const { root } = mount('')
+  const kept = () =>
+    root.root.findAll((node: Tree) => node.type === 'View' && node.props.collapsable === false)
+      .length
+  assert.equal(kept(), 1 + 1 + ROWS.length, 'while it measures')
+  measure(root, 1000)
+  assert.equal(kept(), 1 + 1 + ROWS.length)
+  renderer.act(() => root.unmount())
+})
+
 test('on Native: a changed table is measured without waiting for a layout event', () => {
   // React Native does not repeat `onLayout` for a frame that did not change,
   // and the widest cell of a column never changes it: here "Shortbread" and

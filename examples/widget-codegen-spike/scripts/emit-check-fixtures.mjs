@@ -78,12 +78,24 @@ if (glanceOut) {
       '--out',
       glanceOut,
     ],
+    [
+      'src/interactive-widget.tsx',
+      '--target',
+      'glance',
+      '--package',
+      'dev.hozo.widgets',
+      '--scaffold',
+      '--out',
+      glanceOut,
+    ],
   ]
   for (const args of glanceCases) {
     runHozoWidget(args)
     runHozoWidget([...args, '--check'])
   }
-  console.log(`Emitted & verified 3 Jetpack Glance 1.1 fixtures in ${glanceOut}`)
+  console.log(
+    `Emitted & verified ${glanceCases.length} Jetpack Glance 1.1 fixtures in ${glanceOut}`,
+  )
 }
 
 if (swiftOut) {
@@ -122,10 +134,20 @@ if (swiftOut) {
       '--out',
       swiftOut,
     ],
+    [
+      'src/interactive-widget.tsx',
+      '--target',
+      'swiftui',
+      '--scaffold',
+      '--families',
+      'small,medium',
+      '--out',
+      swiftOut,
+    ],
   ]
   for (const args of swiftCases) {
     runHozoWidget(args)
     runHozoWidget([...args, '--check'])
   }
-  console.log(`Emitted & verified 3 SwiftUI WidgetKit fixtures in ${swiftOut}`)
+  console.log(`Emitted & verified ${swiftCases.length} SwiftUI WidgetKit fixtures in ${swiftOut}`)
 }

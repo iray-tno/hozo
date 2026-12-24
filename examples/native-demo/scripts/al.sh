@@ -264,6 +264,35 @@ adb shell am start -W -n "$activity" > /dev/null
 sleep 12
 [ -n "$(adb shell pidof "$package" | tr -d '\r')" ] || fail "$package did not stay up"
 
+note() { adb shell log -t ReactNativeJS "'[tb] >> $1'"; }
+step() { note "$1"; adb shell input keyevent "$2"; sleep "${3:-3}"; }
+tabs() { for _ in $(seq 1 "$1"); do adb shell input keyevent KEYCODE_TAB; sleep 1; done; }
+wheel() { for _ in $(seq 1 "$1"); do adb shell input mouse scroll 400 900 --axis "VSCROLL,$2" || true; done; sleep 3; }
+# Keyboard alone first: TalkBack has a focus of its own.
+step 'tab: select all' KEYCODE_TAB
+step 'tab: total' KEYCODE_TAB
+step 'enter sorts' KEYCODE_ENTER
+step 'enter turns' KEYCODE_ENTER
+step 'enter turns back' KEYCODE_ENTER
+step 'tab: first row' KEYCODE_TAB
+step 'enter chooses' KEYCODE_ENTER
+note '24 tabs'
+tabs 24
+step 'enter chooses the 25th' KEYCODE_ENTER
+adb exec-out screencap -p > ./talkback-start.png
+adb shell input 2>&1 | grep -i -A3 'scroll' || true
+note 'wheel far down'
+wheel 60 -10
+adb exec-out screencap -p > ./talkback-al.png
+step 'enter, with its row far above' KEYCODE_ENTER
+step 'tab from there' KEYCODE_TAB
+step 'enter chooses the 26th' KEYCODE_ENTER
+adb logcat -d -v time -s ReactNativeJS:I | tr -d '\r' | sed 's/^/DIAG KEY /'
+adb shell am force-stop "$package"
+adb logcat -c
+adb shell am start -W -n "$activity" > /dev/null
+sleep 8
+
 # On after the app, so its first announcement is of this screen rather than
 # of the launcher.
 #
@@ -304,20 +333,14 @@ fi
 initial="$(spoken)"
 echo "said on start:"
 printf '%s\n' "$initial" | sed 's/^/  /'
-adb shell am start -a android.intent.action.VIEW -d 'hozonativedemo://census' "$package" || true
-sleep 8
-step() { adb shell log -t ReactNativeJS "'[tb] $1'"; adb shell input keyevent "$2"; sleep 5; }
-adb exec-out screencap -p > ./talkback-start.png
-step 'tab 1' KEYCODE_TAB
-step 'tab 2' KEYCODE_TAB
-step 'enter sorts' KEYCODE_ENTER
-step 'enter turns' KEYCODE_ENTER
-step 'enter turns back' KEYCODE_ENTER
-step 'tab 3' KEYCODE_TAB
-step 'enter sorts amount' KEYCODE_ENTER
-step 'tab 4' KEYCODE_TAB
-step 'enter chooses' KEYCODE_ENTER
-for _ in 1 2 3; do adb shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_TAB; sleep 4; done
-step 'enter all' KEYCODE_ENTER
-adb exec-out screencap -p > ./talkback-al.png
-adb logcat -d -v time -s ReactNativeJS:I HozoSpeech:I | tr -d '\r' | sed 's/^/DIAG /'
+step 'tab: select all' KEYCODE_TAB 5
+step 'tab: total' KEYCODE_TAB 5
+step 'enter sorts' KEYCODE_ENTER 5
+step 'tab: first row' KEYCODE_TAB 5
+step 'enter chooses' KEYCODE_ENTER 5
+step 'tab: second row' KEYCODE_TAB 5
+note '20 tabs'
+tabs 20
+sleep 4
+step 'enter chooses the 22nd' KEYCODE_ENTER 5
+adb logcat -d -v time -s ReactNativeJS:I HozoSpeech:I | tr -d '\r' | sed 's/^/DIAG TB /'

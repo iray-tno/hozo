@@ -1080,8 +1080,12 @@ function interactiveLeaf<P extends CanvasInteractionProps>(
         return
       }
       context.active.set(context.id, onActiveChange, accessibilityControlId)
-      return () => context.active.remove(context.id)
     }, [context.active, context.id, onActiveChange, accessibilityControlId, disabled])
+    // Removed only with the shape. A new handler replaces the last one: taking
+    // the shape out in between forgot that it was the active one, so a handler
+    // written inline, whose own state change renders it again, was never told
+    // that the shape stopped being active.
+    useIsoLayoutEffect(() => () => context.active.remove(context.id), [context.active, context.id])
     return null
   }
   Component.displayName = `Canvas.${kind}`
