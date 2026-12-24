@@ -302,7 +302,7 @@ fn native_component_inner(
                     props.push(("accessibilityRole", role.clone()));
                 }
                 None => {
-                    if node.props.on_press.is_some() {
+                    if node.props.on_press.is_some() && !node.props.role_always_named {
                         diagnostics.push(Diagnostic {
                             code: DiagnosticCode::A11yInteractiveWithoutRole,
                             severity: Severity::Warning,

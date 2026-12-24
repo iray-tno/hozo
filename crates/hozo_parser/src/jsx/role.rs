@@ -1,7 +1,9 @@
 //! Accessibility roles from `role` and `accessibilityRole` values.
 
 use hozo_ir::AccessibilityRole;
-use oxc_ast::ast::{JSXAttributeValue, JSXExpression};
+use oxc_ast::ast::{
+    Expression, JSXAttributeItem, JSXAttributeName, JSXAttributeValue, JSXElement, JSXExpression,
+};
 
 /// Only a statically-known `"button"`/`"link"` string literal is
 /// recognized -- `accessibilityRole` drives real ARIA/native role output
@@ -24,6 +26,92 @@ pub(super) fn accessibility_role_from_value(
     };
     role_from_literal(literal?, aria)
 }
+
+/// Whether the element's one role attribute names a role whichever way its
+/// conditions go: `radio ? 'radio' : 'checkbox'`.
+///
+/// A second role attribute, in either spelling, is refused rather than
+/// ranked: React Native prefers `role` and Web's `Pressable` prefers
+/// `accessibilityRole`. The caller rules out spreads, which can carry one.
+pub(super) fn every_choice_names_a_role(el: &JSXElement<'_>) -> bool {
+    let mut roles = el
+        .opening_element
+        .attributes
+        .iter()
+        .filter_map(|item| match item {
+            JSXAttributeItem::Attribute(attr) => match &attr.name {
+                JSXAttributeName::Identifier(name)
+                    if matches!(name.name.as_str(), "role" | "accessibilityRole") =>
+                {
+                    Some((name.name.as_str() == "role", &attr.value))
+                }
+                _ => None,
+            },
+            JSXAttributeItem::SpreadAttribute(_) => None,
+        });
+    let (Some((aria, value)), None) = (roles.next(), roles.next()) else {
+        return false;
+    };
+    let Some(JSXAttributeValue::ExpressionContainer(container)) = value else {
+        return false;
+    };
+    container
+        .expression
+        .as_expression()
+        .is_some_and(|expression| always_names_a_role(expression, aria))
+}
+
+fn always_names_a_role(expression: &Expression<'_>, aria: bool) -> bool {
+    match expression.get_inner_expression() {
+        Expression::ConditionalExpression(choice) => {
+            always_names_a_role(&choice.consequent, aria)
+                && always_names_a_role(&choice.alternate, aria)
+        }
+        Expression::StringLiteral(literal) => {
+            let name = literal.value.as_str();
+            if aria {
+                // These are real roles that say the element has none.
+                crate::aria::is_role(name) && !matches!(name, "none" | "presentation" | "generic")
+            } else {
+                SHARED_RN_ROLES.contains(&name)
+            }
+        }
+        _ => false,
+    }
+}
+
+/// The `accessibilityRole` values with an ARIA meaning, renames included.
+///
+/// A dynamic value is emitted under the name it was written with, so unlike
+/// a literal it cannot be moved to `role` when only ARIA has it: Android
+/// announces nothing for `accessibilityRole="option"`. The names only React
+/// Native has are left out because the DOM would get them as written.
+const SHARED_RN_ROLES: &[&str] = &[
+    "adjustable",
+    "alert",
+    "button",
+    "checkbox",
+    "combobox",
+    "grid",
+    "header",
+    "image",
+    "link",
+    "list",
+    "menu",
+    "menubar",
+    "menuitem",
+    "progressbar",
+    "radio",
+    "radiogroup",
+    "scrollbar",
+    "search",
+    "spinbutton",
+    "switch",
+    "tab",
+    "tablist",
+    "timer",
+    "toolbar",
+];
 
 /// The ARIA roles React Native spells differently in its own vocabulary.
 ///
