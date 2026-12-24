@@ -25,10 +25,11 @@ use crate::expo_ui::{
 use crate::expr::source_text;
 
 use super::{
-    collect_widget_style_decls, diagnose_common_node_constraints, find_nested_node,
-    find_passthrough_attr, indent_block, is_negation_pair, parse_attr_widget_expr, parse_expr_ref,
-    resolve_color_pair, widget_host_kind, ResolvedPath, WidgetCond, WidgetFamily, WidgetHostKind,
-    WidgetScaffoldKind, WidgetScope, WidgetState, WidgetTarget,
+    collect_widget_style_decls, diagnose_common_node_constraints, extract_widget_button_action,
+    extract_widget_disabled_expr, find_nested_node, find_passthrough_attr, indent_block,
+    is_negation_pair, parse_attr_widget_expr, parse_expr_ref, resolve_color_pair, widget_host_kind,
+    ResolvedPath, WidgetActionParamType, WidgetActionSpec, WidgetCond, WidgetFamily,
+    WidgetHostKind, WidgetScaffoldKind, WidgetScope, WidgetState, WidgetTarget,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,6 +57,11 @@ pub(super) fn emit_widget_file(
 ) -> String {
     state.require_import("androidx.compose.runtime.Composable");
     let body = emit_node(node, ParentAxis::None, scope, source, theme, state);
+    let action_callbacks_code = if !state.actions.is_empty() {
+        Some(emit_glance_action_callbacks(&state.actions.clone(), state))
+    } else {
+        None
+    };
     let scaffold_code = if scaffold {
         match scaffold_kind {
             WidgetScaffoldKind::Widget => Some(emit_glance_host_scaffold(
@@ -115,6 +121,11 @@ pub(super) fn emit_widget_file(
     out.push_str(&indent_block(&body, 4));
     out.push('\n');
     out.push_str("}\n");
+
+    if let Some(actions_block) = action_callbacks_code {
+        out.push('\n');
+        out.push_str(&actions_block);
+    }
 
     if let Some(scaffold_block) = scaffold_code {
         out.push('\n');
@@ -254,6 +265,65 @@ fn emit_glance_host_scaffold(
         "    override val glanceAppWidget: GlanceAppWidget = {app_widget_name}()\n"
     ));
     out.push_str("}\n");
+    out
+}
+
+fn glance_callback_name(action_name: &str) -> String {
+    if action_name.ends_with("ActionCallback") || action_name.ends_with("Callback") {
+        action_name.to_string()
+    } else {
+        format!("{action_name}ActionCallback")
+    }
+}
+
+fn kotlin_action_param_type(ty: WidgetActionParamType) -> &'static str {
+    match ty {
+        WidgetActionParamType::String => "String",
+        WidgetActionParamType::Double => "Double",
+        WidgetActionParamType::Bool => "Boolean",
+    }
+}
+
+fn emit_glance_action_callbacks(
+    actions: &std::collections::BTreeMap<String, WidgetActionSpec>,
+    state: &mut WidgetState,
+) -> String {
+    state.require_import("android.content.Context");
+    state.require_import("androidx.glance.GlanceId");
+    state.require_import("androidx.glance.action.ActionParameters");
+    state.require_import("androidx.glance.appwidget.action.ActionCallback");
+
+    let mut out = String::new();
+    for (idx, spec) in actions.values().enumerate() {
+        if idx > 0 {
+            out.push('\n');
+        }
+        let class_name = glance_callback_name(&spec.name);
+        out.push_str(&format!("open class {class_name} : ActionCallback {{\n"));
+        out.push_str("    override suspend fun onAction(\n");
+        out.push_str("        context: Context,\n");
+        out.push_str("        glanceId: GlanceId,\n");
+        out.push_str("        parameters: ActionParameters\n");
+        out.push_str("    ) {\n");
+        out.push_str(&format!(
+            "        // Implement widget action handling for {}\n",
+            spec.name
+        ));
+        out.push_str("    }\n");
+        if !spec.params.is_empty() {
+            out.push_str("\n    companion object {\n");
+            for param in &spec.params {
+                let ident = kotlin_ident(&param.name);
+                let ty = kotlin_action_param_type(param.ty);
+                let key_lit = kotlin_string_lit(&param.name);
+                out.push_str(&format!(
+                    "        val {ident}: ActionParameters.Key<{ty}> = ActionParameters.Key({key_lit})\n"
+                ));
+            }
+            out.push_str("    }\n");
+        }
+        out.push_str("}\n");
+    }
     out
 }
 
@@ -545,6 +615,7 @@ fn emit_node(
         WidgetHostKind::Image => emit_image(node, &style, scope, source, state),
         WidgetHostKind::Separator => emit_separator(&style, state),
         WidgetHostKind::Link => emit_link(node, &mut style, scope, source, theme, state),
+        WidgetHostKind::Button => emit_button(node, &mut style, scope, source, theme, state),
         WidgetHostKind::Progress => emit_progress(node, &style, scope, source, state),
     }
 }
@@ -1168,6 +1239,102 @@ fn emit_link(
     }
 }
 
+fn emit_button(
+    node: &Node,
+    style: &mut GlanceCompiledStyle,
+    scope: &WidgetScope,
+    source: &str,
+    theme: &Theme,
+    state: &mut WidgetState,
+) -> String {
+    let has_href = find_passthrough_attr(node, "href").is_some();
+    let has_action_attr = find_passthrough_attr(node, "data-widget-action").is_some();
+    let disabled_expr = extract_widget_disabled_expr(node, source, state);
+
+    if has_href && has_action_attr {
+        state.push_unwired(
+            node.span,
+            "Widget `<Button>` cannot declare both `data-widget-action` and `href`; use `<Link href=...>` for deep links or `<Button data-widget-action=...>` for native ActionCallback actions.",
+        );
+        return "Spacer()".to_string();
+    }
+    if has_href {
+        if matches!(disabled_expr, Some(WidgetExpr::BoolLit(true))) {
+            return if node.children.iter().all(|c| !matches!(c, Child::Node(_))) {
+                emit_text(node, style, scope, source, state)
+            } else {
+                emit_container(node, style, scope, source, theme, state)
+            };
+        }
+        return emit_link(node, style, scope, source, theme, state);
+    }
+
+    let Some(call) = extract_widget_button_action(node, scope, source, state) else {
+        if !has_action_attr && !node.props.has_handler() {
+            state.push_unwired(
+                node.span,
+                "Jetpack Glance widget `<Button>` requires `data-widget-action=\"ActionName\"` (for an `ActionCallback`) or `href=\"...\"` (for a deep link); JS `onPress` handlers cannot run in standalone widgets.",
+            );
+        }
+        return "Spacer()".to_string();
+    };
+
+    let callback_class = glance_callback_name(&call.action_name);
+    let action_expr = if call.args.is_empty() {
+        format!("actionRunCallback<{callback_class}>()")
+    } else {
+        state.require_import("androidx.glance.action.actionParametersOf");
+        let pairs: Vec<String> = call
+            .args
+            .iter()
+            .map(|(spec, expr, span)| {
+                let ident = kotlin_ident(&spec.name);
+                let rendered = match spec.ty {
+                    WidgetActionParamType::String => {
+                        render_kotlin_text_expr(expr, scope, *span, state)
+                    }
+                    WidgetActionParamType::Double => {
+                        format!(
+                            "({}).toDouble()",
+                            render_kotlin_value(expr, scope, *span, state)
+                        )
+                    }
+                    WidgetActionParamType::Bool => render_kotlin_bool(expr, scope, *span, state),
+                };
+                format!("{callback_class}.{ident} to {rendered}")
+            })
+            .collect();
+        format!(
+            "actionRunCallback<{callback_class}>(actionParametersOf({}))",
+            pairs.join(", ")
+        )
+    };
+
+    match disabled_expr {
+        Some(WidgetExpr::BoolLit(true)) => {}
+        None | Some(WidgetExpr::BoolLit(false)) => {
+            state.require_import("androidx.glance.action.clickable");
+            state.require_import("androidx.glance.appwidget.action.actionRunCallback");
+            style.modifiers.push(format!(".clickable({action_expr})"));
+        }
+        Some(cond_expr) => {
+            state.require_import("androidx.glance.GlanceModifier");
+            state.require_import("androidx.glance.action.clickable");
+            state.require_import("androidx.glance.appwidget.action.actionRunCallback");
+            let cond_code = render_kotlin_bool(&cond_expr, scope, node.span, state);
+            style.modifiers.push(format!(
+                ".then(if (!({cond_code})) GlanceModifier.clickable({action_expr}) else GlanceModifier)"
+            ));
+        }
+    }
+
+    if node.children.iter().all(|c| !matches!(c, Child::Node(_))) {
+        emit_text(node, style, scope, source, state)
+    } else {
+        emit_container(node, style, scope, source, theme, state)
+    }
+}
+
 fn emit_progress(
     node: &Node,
     style: &GlanceCompiledStyle,
@@ -1448,8 +1615,14 @@ fn compile_style(
     let mut corner_radius: Option<f64> = None;
     let mut visibility_mode: Option<&'static str> = None;
 
-    let is_text_host = matches!(host, WidgetHostKind::Text | WidgetHostKind::Link);
-    let is_container_host = matches!(host, WidgetHostKind::Container | WidgetHostKind::Link);
+    let is_text_host = matches!(
+        host,
+        WidgetHostKind::Text | WidgetHostKind::Link | WidgetHostKind::Button
+    );
+    let is_container_host = matches!(
+        host,
+        WidgetHostKind::Container | WidgetHostKind::Link | WidgetHostKind::Button
+    );
 
     for (cond, prop) in &decls {
         let is_always = matches!(cond, WidgetCond::Always);

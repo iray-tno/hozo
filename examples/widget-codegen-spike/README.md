@@ -33,15 +33,17 @@ gradle -p glance-compile-check compileDebugKotlin --no-daemon
 3. **Real native compiler gates (`.github/workflows/widget-codegen.yml`)**:
    - **Android Jetpack Glance 1.1.1 (`glance-compile-check/`)**: emits
      `FlightStatusWidget.kt` (`--families small,medium,large` -> `SizeMode.Responsive`),
-     `ThemedStatusWidget.kt`, and `GlanceFeaturesWidget.kt` (with `--scaffold`
-     `GlanceAppWidget` + `GlanceAppWidgetReceiver` wrappers and `R.drawable.ic_hozo_status`)
+     `ThemedStatusWidget.kt`, `GlanceFeaturesWidget.kt`, and `TaskToggleWidget.kt`
+     (`ActionCallback` + `actionRunCallback` + `actionParametersOf`) with `--scaffold`
+     `GlanceAppWidget` + `GlanceAppWidgetReceiver` wrappers and `R.drawable.ic_hozo_status`
      via `hozo widget` and compiles them with Kotlin 2.0 + Compose Compiler against
      `androidx.glance:glance-appwidget:1.1.1`.
    - **Apple SwiftUI + WidgetKit + AppIntents + ActivityKit (`swiftui-widgetkit`)**:
      type-checks view-only, multi-family `StaticConfiguration`, `AppIntentConfiguration`
-     (including cross-platform accessory family guards), and `ActivityKit` Live Activity /
-     `DynamicIsland` `.swift` files on **both** macOS (`xcrun swiftc -typecheck -parse-as-library`)
-     and Apple's iOS Simulator SDK (`xcrun --sdk iphonesimulator swiftc -typecheck`).
+     (including cross-platform accessory family guards), interactive `Button(intent:)`
+     (`AppIntent`), and `ActivityKit` Live Activity / `DynamicIsland` `.swift` files on **both**
+     macOS (`xcrun swiftc -typecheck -parse-as-library`) and Apple's iOS Simulator SDK
+     (`xcrun --sdk iphonesimulator swiftc -typecheck`).
 4. **Strict declarative negative controls (`src/negative-controls.tsx`)**:
    React hooks (`useState`/`useEffect`), JS event handlers (`onPress`), foreign
    JSX components, arbitrary JS helper calls, remote HTTP images, mutable `let`
