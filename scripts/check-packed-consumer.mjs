@@ -698,9 +698,17 @@ async function main() {
     // The Expo template: its own test, its types, and an export for each
     // platform it promises. The Web export is opened and used.
     if (!wasi) {
-      const app = path.join(work, 'expo')
+      // `--expo-app <directory>` puts the installed app there and stops, for
+      // a job that builds and runs it on a device.
+      const appAt = process.argv.indexOf('--expo-app')
+      const app = appAt === -1 ? path.join(work, 'expo') : path.resolve(process.argv[appAt + 1])
       prepareExpoTemplate(app, tarballs, workspaceYaml(tarballs))
       pnpm('install-expo', ['install', '--ignore-scripts'], app)
+      if (appAt !== -1) {
+        evidence.scope = 'The Expo template installed from local release tarballs, and not checked.'
+        evidence.passed = true
+        return
+      }
       pnpm('typecheck-expo', ['exec', 'tsc', '--noEmit'], app)
       pnpm('jest-expo', ['exec', 'jest', '--maxWorkers=1'], app)
       for (const platform of ['web', 'android', 'ios']) {
