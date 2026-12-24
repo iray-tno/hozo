@@ -274,6 +274,7 @@ export function HozoTable({
   }
   const table = (
     <View
+      collapsable={false}
       style={[TABLE, flat, measuring ? HIDDEN : null]}
       accessibilityLabel={described ? undefined : accessibilityLabel}
       testID={testID}

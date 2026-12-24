@@ -53,7 +53,7 @@ export default function App() {
             >
               Customer
             </TableSortHead>
-            <TableSortHead column="amount" sort={sort} onSortChange={setSort} align="end">
+            <TableSortHead column="amount" sort={sort} onSortChange={(next) => { console.info(`[tb] sort ${next.column} ${next.direction}`); setSort(next) }} align="end">
               Amount
             </TableSortHead>
           </TableRow>
