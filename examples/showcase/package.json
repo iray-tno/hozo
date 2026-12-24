@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.tsx",
     "./a2ui": "./src/a2ui.tsx",
+    "./canvas": "./src/canvas.tsx",
     "./charts": "./src/charts.tsx",
     "./maps": "./src/maps.tsx",
     "./svg-filter-scene": "./src/svg-filter-scene.tsx",
@@ -18,6 +19,7 @@
   },
   "dependencies": {
     "@hozo/a2ui": "workspace:^",
+    "@hozo/canvas": "workspace:^",
     "@hozo/charts": "workspace:^",
     "@hozo/core": "workspace:^",
     "@hozo/maps": "workspace:^",

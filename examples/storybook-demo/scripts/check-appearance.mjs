@@ -125,6 +125,8 @@ const KNOWN = {
     'Spacing: a 24px circle on this attribution link, which maplibre-gl draws, meets no other target',
   'maps-map--default/focus-visible':
     "the browser's own ring, on the white panels of maplibre-gl and of @hozo/maps, which ships no stylesheet to write a rule in",
+  'media-canvas--default/focus-visible':
+    'the controls are clipped, so a ring on them could not be seen; the picture draws one from `onActiveChange`, and `canvas-focus.test.mjs` presses Tab and looks for it',
   'ui-inputgroup--default/focus-visible/INPUT':
     'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
   'ui-inputgroup--right-to-left/focus-visible/INPUT':
