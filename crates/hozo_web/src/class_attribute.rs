@@ -76,17 +76,23 @@ pub(crate) fn class_attribute(
     // A className branch's guard, as the class its rules select on: present
     // when the source's condition holds. See `css::expr_ref_class`.
     let guards = class_guards(&node.style, source);
-    let mut attrs =
-        if node.class_name_fallback.is_empty()
-            && node.props.stylex_residuals.is_empty()
-            && guards.is_empty()
-        {
+    let fixed = node.class_name_fallback.is_empty() && node.props.stylex_residuals.is_empty();
+    let mut attrs = match guards.as_slice() {
+        [] if fixed => {
             if classes.is_empty() {
                 String::new()
             } else {
                 format!(r#" className="{classes}""#)
             }
-        } else {
+        }
+        // One guard leaves only two possible strings. Select them directly
+        // instead of allocating and filtering a list per render (#3092).
+        // Don't duplicate arbitrary amounts of author-supplied class text.
+        [ClassGuard { condition, class }] if fixed && node.carried_classes.is_empty() => {
+            let space = if classes.is_empty() { "" } else { " " };
+            format!(r#" className={{({condition}) ? "{classes}{space}{class}" : "{classes}"}}"#)
+        }
+        _ => {
             for expr_ref in &node.class_name_fallback {
                 let code =
                     hozo_parser::class_fallback_code(authored_text(source, *expr_ref), "className");
@@ -105,7 +111,7 @@ pub(crate) fn class_attribute(
             }
             let parts: Vec<String> =
                 std::iter::once(format!(r#""{classes}""#))
-                    .chain(guards)
+                    .chain(guards.into_iter().map(ClassGuard::list_item))
                     .chain(node.props.stylex_residuals.iter().map(|residual| {
                         format!("({}).className", residual.render_expression(source))
                     }))
@@ -127,7 +133,8 @@ pub(crate) fn class_attribute(
                 });
             }
             format!(" className={{{value}}}")
-        };
+        }
+    };
     class_slots::class_slot_attrs(node, &mut attrs, cx);
     // A secondary list the compiler carries whole reaches the component as
     // written and its CSS comes from the candidate stylesheet, as an opaque

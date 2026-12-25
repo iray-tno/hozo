@@ -521,7 +521,18 @@ pub(super) fn render_verbatim(
     out
 }
 
-pub(super) fn class_guards(style: &[hozo_ir::StyleDeclaration], source: &str) -> Vec<String> {
+pub(super) struct ClassGuard {
+    pub condition: String,
+    pub class: String,
+}
+
+impl ClassGuard {
+    pub fn list_item(self) -> String {
+        format!("({}) && '{}'", self.condition, self.class)
+    }
+}
+
+pub(super) fn class_guards(style: &[hozo_ir::StyleDeclaration], source: &str) -> Vec<ClassGuard> {
     let mut refs = Vec::new();
     for decl in style {
         collect_from_condition(&decl.condition, &mut refs);
@@ -531,12 +542,9 @@ pub(super) fn class_guards(style: &[hozo_ir::StyleDeclaration], source: &str) ->
     });
     refs.dedup_by(|(a_ref, a_kind, _), (b_ref, b_kind, _)| a_ref == b_ref && a_kind == b_kind);
     refs.into_iter()
-        .map(|(_, class_name, expression)| {
-            format!(
-                "({}) && '{}'",
-                render_condition_expr(source, expression),
-                class_name
-            )
+        .map(|(_, class, expression)| ClassGuard {
+            class,
+            condition: render_condition_expr(source, expression),
         })
         .collect()
 }
