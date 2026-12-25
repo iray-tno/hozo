@@ -160,6 +160,22 @@ export const Sheet = ({className, ...rest}) => <BottomSheet {...rest} handleClas
   }
 })
 
+test('a list is compiled when only a primitive would need more than the class', () => {
+  // A primitive that scrolls gets a tab stop, and one with a bare `flex` is
+  // told that it was a column already. A built component's element is its own.
+  for (const own of ['max-h-60 overflow-y-auto', 'inline-flex items-center'])
+    for (const [value, disposition] of [
+      [JSON.stringify(own), 'prepared-literal'],
+      [`{cx('${own}', pick)}`, 'prepared-mixed'],
+    ]) {
+      const input = `import {cx} from '@hozo/core';${caller(`handleClassName=${value}`)}`
+      const result = previewOwnerLiteralCallers(input, createCompiler(), options)
+      assert.equal(result.findings[0]!.disposition, disposition, value)
+      assert.match(result.css!, /overflow-y: auto|display: inline-flex/)
+      assert.doesNotMatch(result.code, /hozoScrollable|overflow-y-auto|inline-flex/)
+    }
+})
+
 test('a list asks its conditions once and in order, and two lists of a module keep theirs apart', () => {
   const input = `import {BottomSheet} from '@hozo/patterns';import {cx} from '@hozo/core';
 export const A = ({next, pick}) => <BottomSheet handleClassName={cx('p-2', next() ? 'm-2' : 'm-4', pick())}/>

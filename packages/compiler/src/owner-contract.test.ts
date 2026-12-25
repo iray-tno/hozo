@@ -352,7 +352,7 @@ test('single-platform contracts declare null host/carrier on the absent platform
   rejects((doc) => {
     const entry = doc.contracts.find((row) => row.owner === 'FileDropzone.active')!
     entry.shapes[0]!.inputs = { facts: [], splitText: false }
-  }, /inputs require native host/)
+  }, /inputs require native carrier/)
   rejects((doc) => {
     const entry = doc.contracts.find((row) => row.owner === 'FileDropzone.active')!
     entry.abi.nativePreparedProp = 'hozoActiveStyle'
@@ -365,6 +365,30 @@ test('single-platform contracts declare null host/carrier on the absent platform
     const entry = doc.contracts.find((row) => row.owner === 'NativeSelect.option')!
     entry.shapes[0]!.events = ['pressed', 'hovered']
   }, /full control snapshot/)
+})
+test('an element that resolves its class where it is drawn names both hosts and no carrier (#3090)', () => {
+  const button = parsed().contracts.find((row) => row.owner === 'Carousel.control')!
+  assert.deepEqual(button.abi, { nativePreparedProp: null, webClassProp: 'controlClassName' })
+  assert.deepEqual(button.authoredStyles, [])
+  assert.deepEqual(button.shapes, [
+    {
+      id: 'control',
+      when: { eq: ['present', true] },
+      nativeHost: 'Pressable',
+      webHost: 'button',
+      events: ['pressed', 'hovered', 'focused', 'focusVisible'],
+    },
+  ])
+  // Facts and split text are how a prepared style is made, and there is none.
+  rejects((doc) => {
+    const entry = doc.contracts.find((row) => row.owner === 'Carousel.control')!
+    entry.shapes[0]!.inputs = { facts: ['disabled'], splitText: true }
+  }, /inputs require native carrier/)
+  // Which pairs of hosts exist is still held.
+  rejects((doc) => {
+    const entry = doc.contracts.find((row) => row.owner === 'Carousel.control')!
+    entry.shapes[0]!.webHost = 'fieldset'
+  }, /control host/)
 })
 test('Drawer scrim and panel contracts declare a resting Pressable and split-text View (#2046)', () => {
   const scrim = parsed().contracts.find((row) => row.owner === 'Drawer.scrim')!

@@ -38,6 +38,14 @@ const exports = [
   'Tooltip',
   'Tree',
   'HozoTree',
+  'AlertDialog',
+  'HozoAlertDialog',
+  'Carousel',
+  'HozoCarousel',
+  'CheckboxGroup',
+  'HozoCheckboxGroup',
+  'ToastViewport',
+  'HozoToastViewport',
 ]
 const patternsShadow = {
   schema: ownerShadow.schema,
@@ -63,6 +71,7 @@ test('catalog publication owns the contract once and attaches only actual packag
       ],
     },
     { name: 'Alert', owners: ['Alert.root'] },
+    { name: 'AlertDialog', owners: ['AlertDialog.panel'] },
     {
       name: 'BottomSheet',
       owners: [
@@ -73,7 +82,21 @@ test('catalog publication owns the contract once and attaches only actual packag
         'BottomSheet.sheet',
       ],
     },
+    {
+      name: 'Carousel',
+      owners: [
+        'Carousel.control',
+        'Carousel.controls',
+        'Carousel.currentPickerItem',
+        'Carousel.picker',
+        'Carousel.pickerItem',
+        'Carousel.position',
+        'Carousel.root',
+        'Carousel.slide',
+      ],
+    },
     { name: 'Checkbox', owners: ['Checkbox.root'] },
+    { name: 'CheckboxGroup', owners: ['CheckboxGroup.root'] },
     {
       name: 'CodeBlock',
       owners: [
@@ -100,6 +123,7 @@ test('catalog publication owns the contract once and attaches only actual packag
       ],
     },
     { name: 'HozoAlert', owners: ['Alert.root'] },
+    { name: 'HozoAlertDialog', owners: ['AlertDialog.panel'] },
     {
       name: 'HozoBottomSheet',
       owners: [
@@ -110,13 +134,28 @@ test('catalog publication owns the contract once and attaches only actual packag
         'BottomSheet.sheet',
       ],
     },
+    {
+      name: 'HozoCarousel',
+      owners: [
+        'Carousel.control',
+        'Carousel.controls',
+        'Carousel.currentPickerItem',
+        'Carousel.picker',
+        'Carousel.pickerItem',
+        'Carousel.position',
+        'Carousel.root',
+        'Carousel.slide',
+      ],
+    },
     { name: 'HozoCheckbox', owners: ['Checkbox.root'] },
+    { name: 'HozoCheckboxGroup', owners: ['CheckboxGroup.root'] },
     { name: 'HozoDrawer', owners: ['Drawer.panel', 'Drawer.root', 'Drawer.scrim'] },
     { name: 'HozoPopover', owners: ['Popover.panel', 'Popover.root', 'Popover.trigger'] },
     { name: 'HozoRadioGroup', owners: ['RadioGroup.option', 'RadioGroup.root'] },
     { name: 'HozoSlider', owners: ['Slider.fill', 'Slider.rail', 'Slider.root', 'Slider.thumb'] },
     { name: 'HozoSwitch', owners: ['Switch.root'] },
     { name: 'HozoTabs', owners: ['Tabs.Tab', 'Tabs.panel', 'Tabs.root', 'Tabs.tabList'] },
+    { name: 'HozoToastViewport', owners: ['ToastViewport.root'] },
     { name: 'HozoToolbar', owners: ['Toolbar.root'] },
     { name: 'HozoTree', owners: ['Tree.root', 'Tree.row'] },
     { name: 'Other', owners: [] },
@@ -130,11 +169,12 @@ test('catalog publication owns the contract once and attaches only actual packag
     { name: 'Splitter', owners: ['Splitter.root'] },
     { name: 'Switch', owners: ['Switch.root'] },
     { name: 'Tabs', owners: ['Tabs.Tab', 'Tabs.panel', 'Tabs.root', 'Tabs.tabList'] },
+    { name: 'ToastViewport', owners: ['ToastViewport.root'] },
     { name: 'Toolbar', owners: ['Toolbar.root'] },
     { name: 'Tooltip', owners: ['Tooltip.root'] },
     { name: 'Tree', owners: ['Tree.root', 'Tree.row'] },
   ])
-  assert.equal(result.owners.contracts.length, 46)
+  assert.equal(result.owners.contracts.length, 57)
   assert.deepEqual(
     result.owners.contracts.map((row) => [row.owner, row.audit]),
     [
@@ -184,6 +224,17 @@ test('catalog publication owns the contract once and attaches only actual packag
       ['Slider.root', 'audited'],
       ['Tabs.root', 'audited'],
       ['Tree.root', 'audited'],
+      ['Carousel.root', 'audited'],
+      ['Carousel.controls', 'audited'],
+      ['Carousel.control', 'audited'],
+      ['Carousel.position', 'audited'],
+      ['Carousel.slide', 'audited'],
+      ['Carousel.picker', 'audited'],
+      ['Carousel.pickerItem', 'audited'],
+      ['Carousel.currentPickerItem', 'audited'],
+      ['AlertDialog.panel', 'audited'],
+      ['CheckboxGroup.root', 'audited'],
+      ['ToastViewport.root', 'audited'],
     ],
   )
   const tab = result.owners.contracts.find((row) => row.owner === 'Tabs.Tab')

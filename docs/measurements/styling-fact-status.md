@@ -35,12 +35,13 @@ independently audited contracts.
 On `76bb7926` the inventory has 0 pending out of 100 pattern slots (46
 component-managed), 0 pending out of 52 form slots, and 98 contracts declared
 `audited` with none `unknown`. The declaration count alone is not an audit.
+#3090 added 11, all for patterns: 109 contracts.
 
 ### Phase B: the shipped owner shapes and their host tests
 
 The two shipped [Patterns](../../packages/patterns/hozo.manifest.json) and
-[Form](../../packages/form/hozo.manifest.json) manifests declare **98 owners,
-99 shapes and 193 applicable shape/platform pairs** (95 Web, 98 Native).
+[Form](../../packages/form/hozo.manifest.json) manifests declare **109 owners,
+110 shapes and 215 applicable shape/platform pairs** (106 Web, 109 Native).
 Count each non-null host once per shape, not once per public export alias,
 utility, or interaction state. A component named below covers its declared
 owner prefix, not every public prop.
@@ -50,7 +51,9 @@ Web receipts are marker assertions on the real component's DOM in
 Native receipts use real component implementations with host stand-ins in the
 [`patterns-owner-contracts`](../../packages/metro/src/patterns-owner-contracts.test.ts)
 or [`form-owner-contracts`](../../packages/metro/src/form-owner-contracts.test.ts)
-suite. The compiler-only comparisons and the declared host inventory do not
+suite. An owner without a prepared style on Native has both its receipts in
+[`caller-classes`](../../packages/tailwind-conformance/src/caller-classes.test.ts),
+where React's test renderer draws both halves of the real component. The compiler-only comparisons and the declared host inventory do not
 substitute for those renders.
 
 | Owner groups in the manifests | Web | Native | Host receipts |
@@ -65,15 +68,17 @@ substitute for those renders.
 | Calendar | 5 | 5 | #2045 root, header, grid, month navigation and day |
 | DatePicker, DateRangePicker, DateTimePicker | 25 | 25 | #2045 trigger and Done state; the same fixtures separately assert the root, open dialog and all forwarded Calendar hosts for each picker |
 | TimePicker | 5 | 5 | #2045 root, field, value, period and step |
-| **Applicable declared pairs** | **95** | **98** | |
+| Carousel, AlertDialog, CheckboxGroup, ToastViewport | 11 | 11 | #3090 all eight Carousel props, the AlertDialog panel and the other two roots; no prepared style on Native |
+| **Applicable declared pairs** | **106** | **109** | |
 
 For a stateful owner, the third-rung claim is where a marker lands, not
 exhaustive agreement over all states. The decorative BottomSheet handle
 has only a resting-style receipt; it does not acquire a press state.
-`Animated.View` is the View host for the Native Popover panel. Missing hosts
-are explicit: FileDropzone's active slot is Web-only and four NativeSelect
-slots are Native-only. The #2149 Primitive comparisons are separate; those
-slots are not part of the two manifests' prepared-owner denominator.
+`Animated.View` is the View host for the Native Popover panel, and
+`ScrollView` for the Native AlertDialog panel. Missing hosts are explicit:
+FileDropzone's active slot is Web-only and four NativeSelect slots are
+Native-only. The #2149 Primitive comparisons are separate; those slots are not
+part of the two manifests' prepared-owner denominator.
 
 This is an index to existing tests, not a dashboard or a change to the
 status script's selected receipt scope. It does not raise the global RFC 010

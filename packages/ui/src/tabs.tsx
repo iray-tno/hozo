@@ -32,6 +32,7 @@
  * would otherwise cut.
  */
 
+import { cx } from '@hozo/core'
 import { type Tab, Tabs as TabsPattern, type TabsProps } from '@hozo/patterns'
 
 export type HozoTabsProps = Omit<TabsProps, 'tabListClassName' | 'tabClassName' | 'panelClassName'>
@@ -66,12 +67,11 @@ const panelBeside = 'flex-1 text-sm text-hozo-text-body'
 export function HozoTabs({ className, orientation, ...rest }: HozoTabsProps) {
   const vertical = orientation === 'vertical'
   const own = vertical ? VERTICAL : HORIZONTAL
-  const outer = vertical ? sideBySide : shell
   return (
     <TabsPattern
       {...rest}
       orientation={orientation}
-      className={className ? `${outer} ${className}` : outer}
+      className={cx(vertical ? sideBySide : shell, className)}
       tabListClassName={own.list}
       tabClassName={own.tab}
       panelClassName={vertical ? panelBeside : panel}

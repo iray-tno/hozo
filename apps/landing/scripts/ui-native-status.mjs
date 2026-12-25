@@ -6,7 +6,7 @@
 // class lists handed to patterns such as `BottomSheet`, which it does not
 // lower -- and says which classes React Native cannot draw. It reads a value
 // as far as the file spells it out, which stops at a lookup object
-// (`own.track`, `ROOT[edge]`) and at a look module's constants
+// (`own.rail`, `ROOT[edge]`) and at a look module's constants
 // (`calendar-look.ts`). So every string literal in the component's file and
 // in the look modules it imports also goes through `nativeClassVerdicts`,
 // the same verdict for loose class names. In @hozo/ui's sources the string

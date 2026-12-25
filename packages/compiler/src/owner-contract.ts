@@ -50,6 +50,8 @@ export interface OwnerShape {
     | 'heading'
     | 'figure'
     | 'figcaption'
+    | 'fieldset'
+    | 'ol'
     | null
   events: ('pressed' | 'hovered' | 'focused' | 'focusVisible')[]
   /** Explicit preparation inputs, not inferred from a synthetic host. */
@@ -65,6 +67,12 @@ export interface ShadowOwnerContract {
   /** Symbolic booleans supplied by the owner; never JS expressions. */
   bindings: string[]
   abi: {
+    /**
+     * `null` where React Native has no such element, and also where it has one
+     * that resolves its own class string as it is drawn. The shapes'
+     * `nativeHost` tells the two apart: the second kind still needs to know
+     * where a wrapper's caller begins (#3090).
+     */
     nativePreparedProp: string | null
     webClassProp: string | null
     /** One interactive shape consumes this carrier; the original class stays. */
@@ -233,6 +241,8 @@ export function parseOwnerContractShadow(text: string): OwnerContractShadow {
       'heading',
       'figure',
       'figcaption',
+      'fieldset',
+      'ol',
     ]
     const shapes = list(contract.shapes, 16, `${at}.shapes`).map((value): OwnerShape => {
       const shape = object(
@@ -247,7 +257,7 @@ export function parseOwnerContractShadow(text: string): OwnerContractShadow {
       const validWeb = shape.webHost === null || webHosts.includes(shape.webHost as string)
       if (!validNative || !validWeb || (shape.nativeHost === null && shape.webHost === null))
         fail(`${at}.shape host`)
-      if ((shape.nativeHost !== null) !== (nativePreparedProp !== null))
+      if (shape.nativeHost === null && nativePreparedProp !== null)
         fail(`${at}.shape native host/carrier mismatch`)
       if ((shape.webHost !== null) !== (webClassProp !== null))
         fail(`${at}.shape web host/carrier mismatch`)
@@ -282,9 +292,17 @@ export function parseOwnerContractShadow(text: string): OwnerContractShadow {
       if (dualPlatform) {
         if (
           shape.nativeHost === 'View' &&
-          (!['div', 'form', 'table', 'section', 'heading', 'span', 'figure'].includes(
-            shape.webHost as string,
-          ) ||
+          (![
+            'div',
+            'form',
+            'table',
+            'section',
+            'heading',
+            'span',
+            'figure',
+            'fieldset',
+            'ol',
+          ].includes(shape.webHost as string) ||
             (events.length !== 0 && !interactiveViewEvents))
         )
           fail(`${at}.decoration events/host`)
@@ -314,9 +332,18 @@ export function parseOwnerContractShadow(text: string): OwnerContractShadow {
           fail(`${at}.input events/host`)
       } else if (webOnly) {
         if (
-          ['label', 'span', 'form', 'table', 'section', 'heading', 'figure', 'figcaption'].includes(
-            shape.webHost as string,
-          ) &&
+          [
+            'label',
+            'span',
+            'form',
+            'table',
+            'section',
+            'heading',
+            'figure',
+            'figcaption',
+            'fieldset',
+            'ol',
+          ].includes(shape.webHost as string) &&
           events.length !== 0
         )
           fail(`${at}.decoration events/host`)
@@ -330,7 +357,7 @@ export function parseOwnerContractShadow(text: string): OwnerContractShadow {
       }
       let inputs: OwnerShape['inputs']
       if (Object.hasOwn(shape, 'inputs')) {
-        if (shape.nativeHost === null) fail(`${at}.shape inputs require native host`)
+        if (nativePreparedProp === null) fail(`${at}.shape inputs require native carrier`)
         const supplied = object(shape.inputs, ['facts', 'splitText'], `${at}.shape inputs`)
         if (
           !Array.isArray(supplied.facts) ||

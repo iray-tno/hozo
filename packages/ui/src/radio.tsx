@@ -28,6 +28,7 @@
  * ring-and-dot is what says "one of these" at a glance.
  */
 
+import { cx } from '@hozo/core'
 import { RadioGroup as RadioGroupPattern, type RadioGroupProps } from '@hozo/patterns'
 
 export type HozoRadioGroupProps<T> = Omit<RadioGroupProps<T>, 'optionClassName' | 'indicator'>
@@ -54,12 +55,11 @@ export function radioIndicator({ checked, disabled }: { checked: boolean; disabl
 }
 
 export function HozoRadioGroup<T>({ className, orientation, ...rest }: HozoRadioGroupProps<T>) {
-  const own = orientation === 'horizontal' ? HORIZONTAL : VERTICAL
   return (
     <RadioGroupPattern
       {...rest}
       orientation={orientation}
-      className={className ? `${own} ${className}` : own}
+      className={cx(orientation === 'horizontal' ? HORIZONTAL : VERTICAL, className)}
       optionClassName={option}
       indicator={radioIndicator}
     />

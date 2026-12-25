@@ -56,6 +56,7 @@
  * the track. Insets alone mean the same thing to a browser and to Yoga.
  */
 
+import { cx } from '@hozo/core'
 import { Slider as SliderPattern, type SliderProps } from '@hozo/patterns'
 
 /**
@@ -79,7 +80,6 @@ export type HozoSliderProps = Omit<
  * The colours behind `web:forced-colors:` are for the reason `toggle.tsx` gives.
  */
 const HORIZONTAL = {
-  track: 'relative h-6 w-full touch-none select-none cursor-pointer disabled:cursor-not-allowed',
   rail: 'absolute inset-x-0 inset-y-2 rounded-full bg-hozo-border web:forced-colors:outline-1 web:forced-colors:-outline-offset-1',
   fill: 'absolute inset-y-2 start-0 rounded-full bg-hozo-accent web:forced-colors:bg-[Highlight]',
   thumb:
@@ -88,17 +88,21 @@ const HORIZONTAL = {
 
 /**
  * The vertical set, which the pattern drives from `bottom` rather than
- * `insetInlineStart` -- so the thumb is centred the other way round, and a
- * height has to come from somewhere. `h-40` is a default and not a decision;
- * pass `className` to say otherwise.
+ * `insetInlineStart` -- so the thumb is centred the other way round.
  */
 const VERTICAL = {
-  track: 'relative h-40 w-6 touch-none select-none cursor-pointer disabled:cursor-not-allowed',
   rail: 'absolute inset-y-0 inset-x-2 rounded-full bg-hozo-border web:forced-colors:outline-1 web:forced-colors:-outline-offset-1',
   fill: 'absolute inset-x-2 bottom-0 rounded-full bg-hozo-accent web:forced-colors:bg-[Highlight]',
   thumb:
     'absolute inset-x-0 -mb-3 size-6 rounded-full border-2 border-hozo-accent bg-hozo-surface shadow-hozo-surface cursor-grab hover:border-hozo-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-disabled:cursor-not-allowed aria-disabled:border-hozo-border-strong aria-disabled:bg-hozo-surface-raised web:forced-colors:aria-disabled:border-[GrayText]',
 } as const
+
+/**
+ * The track, apart from the two sets because a caller's class joins it, and so
+ * the compiler has to read the list (#3090). It reads a constant, not a
+ * property of one, and no `disabled:` in a class that is there on a condition.
+ */
+const TRACK = 'relative touch-none select-none cursor-pointer disabled:cursor-not-allowed'
 
 export function HozoSlider({ className, orientation, ...rest }: HozoSliderProps) {
   const own = orientation === 'vertical' ? VERTICAL : HORIZONTAL
@@ -106,7 +110,9 @@ export function HozoSlider({ className, orientation, ...rest }: HozoSliderProps)
     <SliderPattern
       {...rest}
       orientation={orientation}
-      className={className ? `${own.track} ${className}` : own.track}
+      // A vertical track has to get its height from somewhere. `h-40` is a
+      // default and not a decision; pass `className` to say otherwise.
+      className={cx(TRACK, orientation === 'vertical' ? 'h-40 w-6' : 'h-6 w-full', className)}
       railClassName={own.rail}
       fillClassName={own.fill}
       thumbClassName={own.thumb}
