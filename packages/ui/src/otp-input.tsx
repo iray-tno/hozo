@@ -18,7 +18,6 @@ const row = 'flex flex-row gap-2 rounded-hozo-control'
 const cell =
   'flex size-11 items-center justify-center rounded-hozo-control border border-hozo-border-strong bg-hozo-surface text-lg font-medium text-hozo-text'
 const active = 'border-2 border-hozo-accent'
-const filled = 'border-hozo-border-strong'
 const input =
   'rounded-hozo-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 
@@ -38,7 +37,7 @@ function StyledOtpInput({
       className={cx(row, className)}
       cellClassName={cx(cell, cellClassName)}
       activeCellClassName={cx(active, activeCellClassName)}
-      filledCellClassName={cx(filled, filledCellClassName)}
+      filledCellClassName={filledCellClassName}
       inputClassName={cx(input, inputClassName)}
     />
   )
