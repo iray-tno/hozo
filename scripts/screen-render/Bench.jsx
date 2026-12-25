@@ -41,7 +41,7 @@ export default function Bench({ Hand, Host, height, finish }) {
       const components = { hand: Hand, compiled: Compiled, dynamic: Dynamic }
       const samples = []
       for (let round = -2; round < rounds; round++) {
-        for (const mode of order(round + 6)) {
+        for (const mode of order(round + 6).filter((m) => m === location.search.slice(1))) {
           const Row = components[mode]
           const mount = await sample(Row, false)
           const update = await sample(Row, true)
