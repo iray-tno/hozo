@@ -82,7 +82,7 @@ pub struct ForwardingReexport {
 ///
 /// Computed from one file alone, so a package can ship it in its manifest
 /// and a caller's build can read it without the component's source.
-#[napi]
+#[napi(catch_unwind)]
 pub fn summarize_text_forwarding(source: String) -> TextForwardingSummary {
     let summary = hozo_parser::summarize_text_forwarding(&source);
     TextForwardingSummary {
@@ -158,7 +158,7 @@ pub struct ControlForward {
 /// From one file alone, like the text forwarding: a package publishes it in
 /// its manifest, one list per platform, and a caller's compile can tell a
 /// control wired to its label from one that is not.
-#[napi]
+#[napi(catch_unwind)]
 pub fn summarize_control_names(source: String) -> Vec<NamedControl> {
     hozo_parser::summarize_control_names(&source)
         .into_iter()
@@ -184,7 +184,7 @@ pub struct ModuleExports {
 
 /// The value names one file exports: what `hozo manifest` checks a name
 /// declared in `package.json` against.
-#[napi]
+#[napi(catch_unwind)]
 pub fn summarize_module_exports(source: String) -> ModuleExports {
     let exports = hozo_parser::summarize_module_exports(&source);
     ModuleExports {

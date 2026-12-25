@@ -81,7 +81,7 @@ pub struct CompiledNativeModule {
 /// + a StyleSheet object) instead of DOM/CSS. See `hozo_native`'s module
 /// docs for the current Phase 0 scope/limitations (non-Always conditions
 /// aren't wired into the rendered `style` prop yet).
-#[napi]
+#[napi(catch_unwind)]
 pub fn compile_native(source: String) -> Vec<CompiledNativeComponent> {
     lower_native(
         &source,

@@ -49,6 +49,14 @@
  * The knob sits 4px inside a 28px track at either end: 12 to 20 unchecked,
  * 24 to 32 checked, against a track running 8 to 36. Logical insets, rather
  * than a physical translate-x, also keep the same contract in RTL.
+ *
+ * ## In a contrast theme
+ *
+ * Windows lets people replace a page's colours with a few of their own. A
+ * browser then drops every fill the author chose, and a track, a knob and a
+ * dash are nothing but fills. It keeps a fill that names one of the theme's
+ * own colours, so behind `web:forced-colors:` each shape has one. The track
+ * also gets an outline there, drawn inside it so that nothing moves.
  */
 
 import {
@@ -88,8 +96,8 @@ export function checkboxIndicator({
   const markClassName =
     checked === 'mixed'
       ? disabled
-        ? 'h-1 w-2 bg-hozo-text-subtle'
-        : 'h-1 w-2 bg-hozo-accent-text'
+        ? 'h-1 w-2 bg-hozo-text-subtle web:forced-colors:bg-[GrayText]'
+        : 'h-1 w-2 bg-hozo-accent-text web:forced-colors:bg-[CanvasText]'
       : checked
         ? disabled
           ? 'h-2 w-1 rotate-45 border-b-2 border-r-2 border-hozo-text-subtle'
@@ -107,17 +115,17 @@ export function checkboxIndicator({
 // colour still changes.
 export function switchIndicator({ checked, disabled }: { checked: boolean; disabled: boolean }) {
   const className = disabled
-    ? 'absolute start-2 top-3 h-4 w-7 rounded-full bg-hozo-border transition-colors duration-150 ease-out'
+    ? 'absolute start-2 top-3 h-4 w-7 rounded-full bg-hozo-border transition-colors duration-150 ease-out web:forced-colors:outline-1 web:forced-colors:-outline-offset-1'
     : checked
-      ? 'absolute start-2 top-3 h-4 w-7 rounded-full bg-hozo-accent transition-colors duration-150 ease-out'
-      : 'absolute start-2 top-3 h-4 w-7 rounded-full bg-hozo-border-strong transition-colors duration-150 ease-out'
+      ? 'absolute start-2 top-3 h-4 w-7 rounded-full bg-hozo-accent transition-colors duration-150 ease-out web:forced-colors:outline-1 web:forced-colors:-outline-offset-1 web:forced-colors:bg-[Highlight]'
+      : 'absolute start-2 top-3 h-4 w-7 rounded-full bg-hozo-border-strong transition-colors duration-150 ease-out web:forced-colors:outline-1 web:forced-colors:-outline-offset-1'
   const markClassName = checked
     ? disabled
-      ? 'absolute start-4 top-1 size-2 rounded-full bg-hozo-text-subtle transition-[inset-inline-start,background-color] duration-150 ease-out motion-reduce:transition-colors'
-      : 'absolute start-4 top-1 size-2 rounded-full bg-hozo-surface transition-[inset-inline-start,background-color] duration-150 ease-out motion-reduce:transition-colors'
+      ? 'absolute start-4 top-1 size-2 rounded-full bg-hozo-text-subtle transition-[inset-inline-start,background-color] duration-150 ease-out motion-reduce:transition-colors web:forced-colors:bg-[GrayText]'
+      : 'absolute start-4 top-1 size-2 rounded-full bg-hozo-surface transition-[inset-inline-start,background-color] duration-150 ease-out motion-reduce:transition-colors web:forced-colors:bg-[HighlightText]'
     : disabled
-      ? 'absolute start-1 top-1 size-2 rounded-full bg-hozo-text-subtle transition-[inset-inline-start,background-color] duration-150 ease-out motion-reduce:transition-colors'
-      : 'absolute start-1 top-1 size-2 rounded-full bg-hozo-surface transition-[inset-inline-start,background-color] duration-150 ease-out motion-reduce:transition-colors'
+      ? 'absolute start-1 top-1 size-2 rounded-full bg-hozo-text-subtle transition-[inset-inline-start,background-color] duration-150 ease-out motion-reduce:transition-colors web:forced-colors:bg-[GrayText]'
+      : 'absolute start-1 top-1 size-2 rounded-full bg-hozo-surface transition-[inset-inline-start,background-color] duration-150 ease-out motion-reduce:transition-colors web:forced-colors:bg-[CanvasText]'
   return { className, markClassName }
 }
 

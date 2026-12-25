@@ -68,8 +68,9 @@ export type { TreeNode as HozoTreeNode } from '@hozo/patterns'
 const container =
   'flex flex-col gap-1 rounded-hozo-surface border border-hozo-border bg-hozo-surface text-hozo-text-body p-1'
 
+// The chosen row's colours in a contrast theme are `listbox.tsx`'s.
 const row =
-  'cursor-pointer rounded-hozo-control p-2 text-sm text-hozo-text hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-selected:bg-hozo-accent-subtle aria-selected:font-semibold aria-selected:text-hozo-accent-text aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent'
+  'cursor-pointer rounded-hozo-control p-2 text-sm text-hozo-text hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-selected:bg-hozo-accent-subtle aria-selected:font-semibold aria-selected:text-hozo-accent-text aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent web:forced-colors:aria-disabled:text-[GrayText] web:forced-colors:aria-selected:forced-color-adjust-none web:forced-colors:aria-selected:bg-[Highlight] web:forced-colors:aria-selected:text-[HighlightText] web:forced-colors:aria-selected:[&_*]:bg-transparent web:forced-colors:aria-selected:[&_*]:text-inherit web:forced-colors:aria-selected:outline-[Highlight] web:forced-colors:aria-disabled:aria-selected:bg-[GrayText] web:forced-colors:aria-disabled:aria-selected:text-[Canvas]'
 
 /** One literal per depth, because a computed class name emits no CSS. */
 const INDENT = ['ps-0', 'ps-5', 'ps-10', 'ps-15', 'ps-20'] as const
@@ -90,9 +91,9 @@ const INSIDE = 'flex flex-row items-center gap-2'
  * exiting rows (#1451).
  */
 const OPEN =
-  'size-2 rotate-45 rtl:-rotate-45 border-b-2 border-e-2 border-hozo-text-muted transition-transform duration-150 ease-out motion-reduce:transition-none'
+  'size-2 rotate-45 rtl:-rotate-45 border-b-2 border-e-2 border-hozo-text-muted web:forced-colors:border-current transition-transform duration-150 ease-out motion-reduce:transition-none'
 const CLOSED =
-  'size-2 -rotate-45 rtl:rotate-45 border-b-2 border-e-2 border-hozo-text-muted transition-transform duration-150 ease-out motion-reduce:transition-none'
+  'size-2 -rotate-45 rtl:rotate-45 border-b-2 border-e-2 border-hozo-text-muted web:forced-colors:border-current transition-transform duration-150 ease-out motion-reduce:transition-none'
 const LEAF = 'size-2'
 
 export function HozoTree({ className, ...rest }: HozoTreeProps) {

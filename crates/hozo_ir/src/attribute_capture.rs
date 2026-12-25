@@ -293,6 +293,27 @@ mod tests {
     }
 
     #[test]
+    fn a_panic_while_an_element_renders_leaves_nothing_for_the_next_compile() {
+        // The addon turns a panic into an error and goes on compiling on this
+        // thread, so a slot left behind would be written into another file.
+        let source = "<V a={f()} />";
+        let plan = ClassEvaluation {
+            span: span(0, 13),
+            steps: vec![ClassEvaluationStep::Attribute(ExprRef(span(6, 9)))],
+            scope: ClassCaptureScope::Subtree {
+                expression_container: false,
+            },
+        };
+        let crashed = std::panic::catch_unwind(|| {
+            let _scope = enter(Some(&plan), source);
+            assert_eq!(text(source, 6, 9), "__hozoClassPlan0[0]");
+            panic!("while rendering");
+        });
+        assert!(crashed.is_err());
+        assert_eq!(text(source, 6, 9), "f()");
+    }
+
+    #[test]
     fn an_element_inside_a_captured_value_is_lowered_into_the_plan() {
         // `<V a={f(<T />)} b={<U />} c={g()} />`: `<T />` sits in a captured
         // value, `<U />` in one the plan leaves alone.

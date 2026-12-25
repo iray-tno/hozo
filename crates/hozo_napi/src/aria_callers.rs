@@ -11,7 +11,7 @@ pub struct AriaContextRoot {
     pub message: String,
 }
 
-#[napi]
+#[napi(catch_unwind)]
 pub fn aria_context_roots(
     source: String,
     file: String,
@@ -31,7 +31,7 @@ pub fn aria_context_roots(
         .collect()
 }
 
-#[napi]
+#[napi(catch_unwind)]
 pub fn aria_importer_context(
     source: String,
     file: String,

@@ -1,0 +1,72 @@
+/* Ocean — cool slate surfaces with a deep sky accent in light mode and bright
+ * cyan-sky in dark. Drop this file in as your Hozo `css` entry to re-theme
+ * `@hozo/ui` on the Web and React Native.
+ */
+@import "tailwindcss";
+@import "@hozo/ui/theme.css";
+
+@theme {
+  /* Surfaces */
+  --color-hozo-surface: var(--color-white);
+  --color-hozo-surface--dark: var(--color-slate-900);
+  --color-hozo-surface-sunken: var(--color-sky-50);
+  --color-hozo-surface-sunken--dark: var(--color-slate-950);
+  --color-hozo-surface-raised: var(--color-slate-100);
+  --color-hozo-surface-raised--dark: var(--color-slate-800);
+  --color-hozo-surface-hover: var(--color-sky-50);
+  --color-hozo-surface-hover--dark: var(--color-slate-800);
+  --color-hozo-surface-inverse: var(--color-slate-900);
+  --color-hozo-surface-inverse--dark: var(--color-white);
+
+  /* Borders */
+  --color-hozo-border-subtle: var(--color-slate-100);
+  --color-hozo-border-subtle--dark: var(--color-slate-800);
+  --color-hozo-border: var(--color-slate-200);
+  --color-hozo-border--dark: var(--color-slate-700);
+  --color-hozo-border-strong: var(--color-slate-300);
+  --color-hozo-border-strong--dark: var(--color-slate-600);
+
+  /* Text */
+  --color-hozo-text: var(--color-slate-900);
+  --color-hozo-text--dark: var(--color-slate-50);
+  --color-hozo-text-body: var(--color-slate-700);
+  --color-hozo-text-body--dark: var(--color-slate-200);
+  --color-hozo-text-muted: var(--color-slate-600);
+  --color-hozo-text-muted--dark: var(--color-slate-300);
+  --color-hozo-text-subtle: var(--color-slate-600);
+  --color-hozo-text-subtle--dark: var(--color-slate-400);
+  --color-hozo-text-inverse: var(--color-white);
+  --color-hozo-text-inverse--dark: var(--color-slate-900);
+
+  /* Accent */
+  --color-hozo-accent: var(--color-sky-700);
+  --color-hozo-accent--dark: var(--color-sky-400);
+  --color-hozo-accent-hover: var(--color-sky-800);
+  --color-hozo-accent-hover--dark: var(--color-sky-300);
+  --color-hozo-accent-subtle: var(--color-sky-50);
+  --color-hozo-accent-subtle--dark: var(--color-sky-950);
+  --color-hozo-accent-text: var(--color-sky-800);
+  --color-hozo-accent-text--dark: var(--color-sky-300);
+  --color-hozo-on-accent: var(--color-white);
+  --color-hozo-on-accent--dark: var(--color-slate-950);
+
+  /* Scrim and focus */
+  --color-hozo-scrim: var(--color-slate-900);
+  --color-hozo-scrim--dark: var(--color-slate-950);
+  --color-hozo-focus: var(--color-sky-700);
+  --color-hozo-focus--dark: var(--color-sky-400);
+
+  /* Danger */
+  --color-hozo-danger: var(--color-red-600);
+  --color-hozo-danger--dark: var(--color-red-400);
+  --color-hozo-danger-text: var(--color-red-700);
+  --color-hozo-danger-text--dark: var(--color-red-300);
+  --color-hozo-danger-subtle: var(--color-red-50);
+  --color-hozo-danger-subtle--dark: var(--color-red-950);
+  --color-hozo-on-danger: var(--color-white);
+  --color-hozo-on-danger--dark: var(--color-slate-950);
+
+  /* Presence */
+  --color-hozo-presence: var(--color-emerald-600);
+  --color-hozo-presence--dark: var(--color-emerald-400);
+}
