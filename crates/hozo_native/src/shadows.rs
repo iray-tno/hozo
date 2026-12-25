@@ -106,16 +106,18 @@ fn shadow(value: &str) -> String {
     let layers: Vec<_> = style::split_shadow_layers(value).collect();
     if !layers
         .iter()
-        .any(|layer| style::shadow_paint_parts(layer).is_some())
+        .any(|layer| hozo_ir::shadow_paint(layer).is_some())
     {
         return style::js_string(value);
     }
     let parts = layers
         .iter()
-        .map(|layer| match style::shadow_paint_parts(layer) {
-            Some((head, tail)) => {
-                format!("[{}, {}]", style::js_string(head), style::js_string(tail))
-            }
+        .map(|layer| match hozo_ir::shadow_paint(layer) {
+            Some(found) => format!(
+                "[{}, {}]",
+                style::js_string(&found.head()),
+                style::js_string(found.tail())
+            ),
             None => style::js_string(layer.trim()),
         })
         .collect::<Vec<_>>()
@@ -142,6 +144,12 @@ pub(super) fn metadata(props: &[StyleProperty], theme: &Theme) -> Option<Metadat
                 StyleProperty::RingWidth(value)
                 | StyleProperty::InsetRingWidth(value)
                 | StyleProperty::RingOffsetWidth(value) => value.px(theme).to_string(),
+                // As in `box_shadow_entry`: the shadow keeps its own colour.
+                StyleProperty::ShadowColor(value) | StyleProperty::InsetShadowColor(value)
+                    if !value.is_valid_native_color() =>
+                {
+                    "null".to_string()
+                }
                 StyleProperty::ShadowColor(value)
                 | StyleProperty::InsetShadowColor(value)
                 | StyleProperty::RingColor(value)
