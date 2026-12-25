@@ -95,6 +95,9 @@ importers:
       '@hozo/example-three-kanawa':
         specifier: workspace:*
         version: link:../../examples/three-kanawa
+      '@hozo/example-three-kawai':
+        specifier: workspace:*
+        version: link:../../examples/three-kawai
       '@hozo/example-three-kumihimo':
         specifier: workspace:*
         version: link:../../examples/three-kumihimo
@@ -1129,6 +1132,22 @@ importers:
         version: 5.9.3
 
   examples/three-kanawa:
+    dependencies:
+      '@hozo/example-three-common':
+        specifier: workspace:*
+        version: link:../three-common
+      three:
+        specifier: ^0.180.0
+        version: 0.180.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.180.0
+        version: 0.180.0
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+
+  examples/three-kawai:
     dependencies:
       '@hozo/example-three-common':
         specifier: workspace:*

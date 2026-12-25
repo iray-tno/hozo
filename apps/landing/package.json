@@ -23,6 +23,7 @@
     "@hozo/core": "workspace:*",
     "@hozo/example-three-chidori": "workspace:*",
     "@hozo/example-three-kanawa": "workspace:*",
+    "@hozo/example-three-kawai": "workspace:*",
     "@hozo/example-three-kumihimo": "workspace:*",
     "@hozo/example-three-kumiko": "workspace:*",
     "@hozo/example-three-kumimono": "workspace:*",

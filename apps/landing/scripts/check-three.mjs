@@ -80,6 +80,13 @@ const STUDIES = [
     lit: 'r > 150 && r > b * 1.25',
   },
   {
+    id: 'kawai',
+    choices: ['frame', 'chair', 'cube'],
+    presses: ['Keep the joints open', 'Let the joints close', 'Keep the joints open'],
+    /** Whether it is wood, light or dark, and none of the floor under it. */
+    lit: 'r > 100 && r > b * 1.35',
+  },
+  {
     id: 'kumihimo',
     choices: ['dots', 'swirl', 'stripes'],
     presses: ['Look through the silk', 'Look at the silk again', 'Look through the silk'],
