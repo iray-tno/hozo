@@ -25,7 +25,7 @@ interface StudyFrameProps<S extends StudyScene, Choice extends string> {
   onChoice: (choice: Choice) => void
   /** About what is chosen. */
   note: string
-  /** What is drawn, in a corner of the picture. */
+  /** What is drawn, as a caption to the picture. */
   drawn: string
   /** Its directory under `examples/`. */
   source: string
@@ -121,17 +121,14 @@ export function StudyFrame<S extends StudyScene, Choice extends string>({
             {failed ? 'The animation needs WebGL. You can still explore the source.' : name}
           </Paragraph>
         )}
-        <Text
-          aria-hidden
-          className="absolute bottom-5 left-6 font-mono text-[10px] text-[#a39a88] pointer-events-none"
-        >
-          {drawn}
-        </Text>
       </View>
       <View className="p-4 sm:px-6 sm:py-[18px] border border-t-0 border-[#c8a06a26] rounded-b-xl bg-[#100f0b] text-xs">
-        {/* As tall as the longest note is on a phone, so that a scene that plays
-            does not move the page under it. */}
-        <Paragraph className="mb-3.5 min-h-8 sm:min-h-4 text-[#a39a88]">{note}</Paragraph>
+        <View className="mb-3.5 flex flex-col-reverse sm:flex-row sm:justify-between gap-1.5 sm:gap-5 text-[#a39a88]">
+          {/* As tall as the longest note is on a phone, so that a scene that plays
+              does not move the page under it. */}
+          <Paragraph className="min-h-8 sm:min-h-4">{note}</Paragraph>
+          <Text className="shrink-0 font-mono text-[10px]">{drawn}</Text>
+        </View>
         <View className="flex flex-row flex-wrap items-center gap-3.5 sm:gap-5">
           <Button
             disabled={!ready}
