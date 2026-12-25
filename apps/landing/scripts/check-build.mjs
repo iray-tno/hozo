@@ -846,7 +846,7 @@ checks.push(
 
   // The /three/ page has a study to itself in each island, so that one nobody
   // scrolls to is never loaded.
-  const studies = ['Kumiko', 'Kanawa', 'KumimonoProof']
+  const studies = ['Kumiko', 'Kanawa', 'Kumihimo', 'KumimonoProof']
   const threePage = readFileSync(path.join(dist, 'three', 'index.html'), 'utf8')
   const threeIslands = threePage.match(/<astro-island\b[^>]*>/g) ?? []
   for (const study of studies) {

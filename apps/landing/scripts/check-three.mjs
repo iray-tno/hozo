@@ -79,6 +79,13 @@ const STUDIES = [
     /** Whether it is wood under the lamp, and none of the haze behind it. */
     lit: 'r > 150 && r > b * 1.25',
   },
+  {
+    id: 'kumihimo',
+    choices: ['dots', 'swirl', 'stripes'],
+    presses: ['Look through the silk', 'Look at the silk again', 'Look through the silk'],
+    /** Whether it is silk of the first pattern, indigo or gold. */
+    lit: '(b > 90 && b > r * 1.3) || (r > 150 && r > b * 1.5)',
+  },
 ].filter(({ id }) => !only || id === only)
 assert.ok(STUDIES.length > 0, `there is no study called ${only}`)
 

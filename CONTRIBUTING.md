@@ -91,6 +91,7 @@ examples/
   tanstack-start-demo/     @hozo/example-tanstack-start          — TanStack Start.
   testing-demo/            @hozo/example-testing                 — The code of the testing guide, run: Hozo components under Vitest, in jsdom and in a browser.
   three-kanawa/            @hozo/example-three-kanawa            — DOM-free Kanawa-tsugi timber splice animation in Three.js, shown on the landing page through @hozo/three.
+  three-kumihimo/          @hozo/example-three-kumihimo          — DOM-free Kumihimo braiding animation in Three.js, shown on the landing page through @hozo/three.
   three-kumiko/            @hozo/example-three-kumiko            — DOM-free Kumiko lattice animation in Three.js, shown on the landing page through @hozo/three.
   three-kumimono/          @hozo/example-three-kumimono          — Shared DOM-free Kumimono Three.js scene for the landing page and Native GPU probe.
   three-native-probe/      @hozo/example-three-native-probe      — Device probe for candidate Native GPU hosts used by @hozo/three.
