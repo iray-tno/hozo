@@ -7,27 +7,31 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { PACKAGE_NAMES } from './package-metadata.mjs'
+import { PACKAGE_NAMES, packageNameFor, tarballSlugFor } from './package-metadata.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
+function dirForPackageName(pkgName) {
+  return pkgName.replace(/^@hozo\//, '')
+}
+
 export function publicationOrder(names, manifests) {
   const selected = new Set(names)
-  const byName = new Map(
-    manifests.map((manifest) => [manifest.name.replace(/^@hozo\//, ''), manifest]),
-  )
+  const byName = new Map(manifests.map((manifest) => [dirForPackageName(manifest.name), manifest]))
   const ordered = []
   const visiting = new Set()
   const visited = new Set()
 
   function visit(name) {
     if (visited.has(name)) return
-    if (visiting.has(name)) throw new Error(`workspace dependency cycle reaches @hozo/${name}`)
+    if (visiting.has(name)) {
+      throw new Error(`workspace dependency cycle reaches ${packageNameFor(name)}`)
+    }
     visiting.add(name)
     const manifest = byName.get(name)
-    if (!manifest) throw new Error(`no package.json found for @hozo/${name}`)
+    if (!manifest) throw new Error(`no package.json found for ${packageNameFor(name)}`)
     for (const dependency of Object.keys(manifest.dependencies ?? {})) {
-      const dependencyName = dependency.replace(/^@hozo\//, '')
+      const dependencyName = dirForPackageName(dependency)
       if (selected.has(dependencyName)) visit(dependencyName)
     }
     visiting.delete(name)
@@ -40,7 +44,7 @@ export function publicationOrder(names, manifests) {
 }
 
 export function packArguments(name, output) {
-  return ['--filter', `@hozo/${name}`, 'pack', '--out', output]
+  return ['--filter', packageNameFor(name), 'pack', '--out', output]
 }
 
 function runPnpm(args) {
@@ -71,8 +75,8 @@ export function packPublicPackages(destination, names = PACKAGE_NAMES) {
   const order = publicationOrder(names, manifests)
   const tarballs = []
   for (const name of order) {
-    const manifest = manifests.find((candidate) => candidate.name === `@hozo/${name}`)
-    const tarball = path.join(absolute, `hozo-${name}-${manifest.version}.tgz`)
+    const manifest = manifests.find((candidate) => candidate.name === packageNameFor(name))
+    const tarball = path.join(absolute, `${tarballSlugFor(name)}-${manifest.version}.tgz`)
     runPnpm(packArguments(name, tarball))
     tarballs.push(slash(path.relative(root, tarball)))
   }
@@ -85,12 +89,15 @@ function slash(value) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const targetAt = process.argv.indexOf('--target')
+  const targetRaw = targetAt === -1 ? undefined : process.argv[targetAt + 1]
   const names =
     targetAt === -1
       ? PACKAGE_NAMES
-      : [process.argv[targetAt + 1]?.replace(/^@hozo\//, '')].filter(Boolean)
+      : [
+          PACKAGE_NAMES.find((dir) => dir === targetRaw || packageNameFor(dir) === targetRaw),
+        ].filter(Boolean)
   if (names.length === 0 || names.some((name) => !PACKAGE_NAMES.includes(name))) {
-    console.error('target is not a public @hozo workspace package')
+    console.error('target is not a public workspace package')
     process.exit(1)
   }
   const destinationAt = process.argv.indexOf('--destination')

@@ -32,37 +32,38 @@ itself (`pnpm docs:layout`).
 
 ```
 packages/
-  a2ui/                    DOM-free A2UI v1.0 renderer and strict semantic @hozo/ui catalog for Web and React Native.
-  behaviors/               Hozo's accessibility and internationalisation behaviours (FocusScope, RovingFocus, LiveRegion, Portal, DismissableLayer, FloatingPositioner), shared by Web and React Native.
-  canvas/                  A declarative Canvas scene for Hozo, rendered by Canvas 2D on Web and Skia on React Native.
-  charts/                  Accessible Bar and Line charts for Hozo on Web and Native: one tab stop, a live region, and a table of the data.
-  cli/                     The `hozo` command: one entry point for Hozo's command-line tools.
-  compiler/                JS-facing entry point for the Hozo Rust compiler (TSX analysis, Hozo IR, Web/Native lowering, diagnostics).
-  core/                    Zero-setup facade over Hozo's canonical authoring packages.
-  engine/                  Runtime fallback for genuinely dynamic styles, interactive behavior, and accessibility behavior.
-  form/                    Accessible universal form and date-selection components for Hozo applications.
-  maps/                    Interactive MapLibre maps on Web and Native from one description, with a list a screen reader can walk.
-  media/                   Universal video and audio playback with shared controls and platform-owned engines.
-  metro/                   Metro integration for the Hozo compiler (Native lowering backend).
-  migration-audit/         Measure how safely Hozo can lower a real React Native application.
-  native/                  Hozo's optional native module: the accessibility capabilities React Native does not expose to JavaScript.
-  navigation/              Router-agnostic universal navigation for Hozo links and destination-bearing controls.
-  next/                    Next.js integration for the Hozo compiler (Web lowering backend).
-  nitro-ui/                Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.7.0). Emits no accessibility props yet.
-  patterns/                Accessible composite UI patterns for Hozo applications.
-  primitives/              Canonical universal UI primitives for Hozo applications.
-  rn-compat/               Optional React Native compatibility APIs for incrementally migrating applications to Hozo.
-  semantics/               Universal landmarks, document sectioning, and semantic page structure primitives for Hozo.
-  storybook/               Zero-config Storybook Vite preset for Hozo.
-  svg/                     Universal SVG primitives for Hozo, backed by browser SVG and react-native-svg.
-  tailwind/                Tailwind integration for Hozo's Style IR.
-  tailwind-conformance/    Differential test: compares Hozo's compiled CSS against the real Tailwind engine's output, per utility.
-  test-reporter/           JUnit normalization and Allure 3 test report generator for Hozo
-  three/                   Projects Three.js scenes into portable Hozo Canvas scenes.
-  typography/              Universal typography, semantic text formatting, and accessible CJK ruby primitives for Hozo.
-  ui/                      A styled component library for Hozo, shipped as source and compiled by your own build.
-  vite/                    Vite integration for the Hozo compiler (Web lowering backend).
-  webview/                 Universal embedded web content for Hozo: an iframe on the Web and react-native-webview on Native.
+  a2ui/                               DOM-free A2UI v1.0 renderer and strict semantic @hozo/ui catalog for Web and React Native.
+  behaviors/                          Hozo's accessibility and internationalisation behaviours (FocusScope, RovingFocus, LiveRegion, Portal, DismissableLayer, FloatingPositioner), shared by Web and React Native.
+  canvas/                             A declarative Canvas scene for Hozo, rendered by Canvas 2D on Web and Skia on React Native.
+  charts/                             Accessible Bar and Line charts for Hozo on Web and Native: one tab stop, a live region, and a table of the data.
+  cli/                                The `hozo` command: one entry point for Hozo's command-line tools.
+  compiler/                           JS-facing entry point for the Hozo Rust compiler (TSX analysis, Hozo IR, Web/Native lowering, diagnostics).
+  core/                               Zero-setup facade over Hozo's canonical authoring packages.
+  create-hozo/           create-hozo  — Scaffold a new Hozo app in one command (npm create hozo@latest).
+  engine/                             Runtime fallback for genuinely dynamic styles, interactive behavior, and accessibility behavior.
+  form/                               Accessible universal form and date-selection components for Hozo applications.
+  maps/                               Interactive MapLibre maps on Web and Native from one description, with a list a screen reader can walk.
+  media/                              Universal video and audio playback with shared controls and platform-owned engines.
+  metro/                              Metro integration for the Hozo compiler (Native lowering backend).
+  migration-audit/                    Measure how safely Hozo can lower a real React Native application.
+  native/                             Hozo's optional native module: the accessibility capabilities React Native does not expose to JavaScript.
+  navigation/                         Router-agnostic universal navigation for Hozo links and destination-bearing controls.
+  next/                               Next.js integration for the Hozo compiler (Web lowering backend).
+  nitro-ui/                           Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.7.0). Emits no accessibility props yet.
+  patterns/                           Accessible composite UI patterns for Hozo applications.
+  primitives/                         Canonical universal UI primitives for Hozo applications.
+  rn-compat/                          Optional React Native compatibility APIs for incrementally migrating applications to Hozo.
+  semantics/                          Universal landmarks, document sectioning, and semantic page structure primitives for Hozo.
+  storybook/                          Zero-config Storybook Vite preset for Hozo.
+  svg/                                Universal SVG primitives for Hozo, backed by browser SVG and react-native-svg.
+  tailwind/                           Tailwind integration for Hozo's Style IR.
+  tailwind-conformance/               Differential test: compares Hozo's compiled CSS against the real Tailwind engine's output, per utility.
+  test-reporter/                      JUnit normalization and Allure 3 test report generator for Hozo
+  three/                              Projects Three.js scenes into portable Hozo Canvas scenes.
+  typography/                         Universal typography, semantic text formatting, and accessible CJK ruby primitives for Hozo.
+  ui/                                 A styled component library for Hozo, shipped as source and compiled by your own build.
+  vite/                               Vite integration for the Hozo compiler (Web lowering backend).
+  webview/                            Universal embedded web content for Hozo: an iframe on the Web and react-native-webview on Native.
 
 crates/
   hozo_cache/     Build cache for Hozo's candidate-class scan, with a swappable backing store.

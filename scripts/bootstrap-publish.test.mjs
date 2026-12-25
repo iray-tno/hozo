@@ -28,6 +28,17 @@ test('an intended public workspace package is a bootstrap target', () => {
   assert.equal(target.path, 'packages/core')
 })
 
+test('unscoped create-hozo is release-listed and admitted for bootstrap', async () => {
+  assert.ok(PACKAGE_NAMES.includes('create-hozo'))
+  const plan = await bootstrapPlan('npm', 'create-hozo', {
+    fetch: async () => ({ status: 404, ok: false }),
+  })
+  assert.equal(plan.kind, 'workspace')
+  assert.equal(plan.name, 'create-hozo')
+  assert.equal(plan.path, 'packages/create-hozo')
+  assert.equal(plan.version, VERSION)
+})
+
 test('source-distributed UI is release-listed and admitted for bootstrap', async () => {
   assert.ok(PACKAGE_NAMES.includes('ui'))
   const metadata = metadataFor('ui')
