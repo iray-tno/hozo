@@ -844,6 +844,21 @@ checks.push(
     ])
   }
 
+  // The /three/ page has a study to itself in each island, so that one nobody
+  // scrolls to is never loaded.
+  const studies = ['Kumiko', 'Kanawa', 'Kumihimo', 'Chidori', 'KumimonoProof']
+  const threePage = readFileSync(path.join(dist, 'three', 'index.html'), 'utf8')
+  const threeIslands = threePage.match(/<astro-island\b[^>]*>/g) ?? []
+  for (const study of studies) {
+    checks.push([
+      threeIslands.some(
+        (island) =>
+          island.includes(`component-export="${study}"`) && island.includes('client="visible"'),
+      ),
+      `three: ${study} is not an island that hydrates when visible`,
+    ])
+  }
+
   // Compare rendered text, so neither JSX escaping nor the page compiler can
   // quietly change an example while the highlighter's unit tests still pass.
   for (const [name, snippet] of Object.entries(CODE_SNIPPETS)) {
@@ -864,8 +879,8 @@ checks.push(
         `${name}: the static example became interactive`,
       ],
       [
-        (page.match(/<astro-island\b/g) ?? []).length === 1,
-        `${name}: expected only its existing demo island`,
+        (page.match(/<astro-island\b/g) ?? []).length === (name === 'three' ? studies.length : 1),
+        `${name}: expected only its existing demo islands`,
       ],
     )
   }

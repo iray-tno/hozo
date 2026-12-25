@@ -40,6 +40,7 @@ import {
   Combobox as ComboboxPattern,
   type ComboboxSingleProps,
 } from '@hozo/patterns'
+import type { JSX } from 'react'
 
 type Drawn =
   | 'inputClassName'
@@ -50,9 +51,10 @@ type Drawn =
   | 'removeClassName'
   | 'activeOptionClassName'
 
-export type HozoComboboxProps<T> =
-  | Omit<ComboboxSingleProps<T>, Drawn>
-  | Omit<ComboboxMultipleProps<T>, Drawn>
+type Single<T> = Omit<ComboboxSingleProps<T>, Drawn>
+type Multiple<T> = Omit<ComboboxMultipleProps<T>, Drawn>
+
+export type HozoComboboxProps<T> = Single<T> | Multiple<T>
 export type { ComboboxOption as HozoComboboxOption } from '@hozo/patterns'
 
 const field =
@@ -90,11 +92,14 @@ const remove =
 
 // Compiled output imports HozoCombobox for the pattern below; an export alias
 // preserves the public name without colliding with that generated binding.
+// It has the pattern's signatures, for the pattern's reason.
+function StyledCombobox<T>(props: Multiple<T>): JSX.Element
+function StyledCombobox<T>(props: Single<T>): JSX.Element
+function StyledCombobox<T>(props: HozoComboboxProps<T>): JSX.Element
 function StyledCombobox<T>({ className, ...rest }: HozoComboboxProps<T>) {
   if (rest.multiple)
     return (
-      // Named, because the Native half's types infer an array of arrays here.
-      <ComboboxPattern<T>
+      <ComboboxPattern
         {...rest}
         className={className}
         inputClassName={field}

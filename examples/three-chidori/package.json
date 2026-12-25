@@ -1,0 +1,19 @@
+{
+  "name": "@hozo/example-three-chidori",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DOM-free Chidori-goshi weaving animation in Three.js, shown on the landing page through @hozo/three.",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "node --test src/loom.test.ts src/scene.test.ts src/view.test.ts",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "typescript": "^5.8.2"
+  }
+}

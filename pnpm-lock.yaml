@@ -89,6 +89,18 @@ importers:
       '@hozo/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@hozo/example-three-chidori':
+        specifier: workspace:*
+        version: link:../../examples/three-chidori
+      '@hozo/example-three-kanawa':
+        specifier: workspace:*
+        version: link:../../examples/three-kanawa
+      '@hozo/example-three-kumihimo':
+        specifier: workspace:*
+        version: link:../../examples/three-kumihimo
+      '@hozo/example-three-kumiko':
+        specifier: workspace:*
+        version: link:../../examples/three-kumiko
       '@hozo/example-three-kumimono':
         specifier: workspace:*
         version: link:../../examples/three-kumimono
@@ -1086,6 +1098,58 @@ importers:
       vitest-browser-react:
         specifier: ^2.3.0
         version: 2.3.0(@types/react-dom@19.2.5(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@5.1.2)
+
+  examples/three-chidori:
+    dependencies:
+      three:
+        specifier: ^0.180.0
+        version: 0.180.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.180.0
+        version: 0.180.0
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+
+  examples/three-kanawa:
+    dependencies:
+      three:
+        specifier: ^0.180.0
+        version: 0.180.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.180.0
+        version: 0.180.0
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+
+  examples/three-kumihimo:
+    dependencies:
+      three:
+        specifier: ^0.180.0
+        version: 0.180.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.180.0
+        version: 0.180.0
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+
+  examples/three-kumiko:
+    dependencies:
+      three:
+        specifier: ^0.180.0
+        version: 0.180.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.180.0
+        version: 0.180.0
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
 
   examples/three-kumimono:
     dependencies:

@@ -46,6 +46,12 @@ test('spec.json captures @hozo/ui, @hozo/ui/markdown, @hozo/core, slots, bounded
   assert.equal(markdown.importPath, '@hozo/ui/markdown')
   assert.ok(markdown.props.some((p) => p.name === 'children' && !p.optional))
 
+  // One with a signature for each shape is listed with all of them
+  for (const name of ['Combobox', 'Listbox']) {
+    const multiple = byName.get(name)?.props.find((p) => p.name === 'multiple')
+    assert.equal(multiple?.optional, true, `expected ${name} to do without multiple`)
+  }
+
   // Extra *ClassName slots are captured cleanly
   const commandPalette = byName.get('CommandPalette')
   assert.ok(commandPalette)
