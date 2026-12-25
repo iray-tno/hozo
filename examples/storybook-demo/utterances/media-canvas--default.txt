@@ -1,0 +1,12 @@
+heading, Canvas, level 1
+paragraph
+Kilometres run each day.
+end of paragraph
+image, Kilometres run each day, Monday to Friday
+button, Mon, 12 kilometres
+button, Tue, 21 kilometres
+button, Wed, 8 kilometres
+button, Thu, 27 kilometres
+button, Fri, 18 kilometres
+button, Target, 20 kilometres
+Press a bar, or the target line.

@@ -83,6 +83,7 @@ ToastProvider: children?: ReactNode; duration?: number; max?: number
 Toolbar: items: readonly ToolbarItem[]; orientation?: "both" | "horizontal" | "vertical"; wrap?: boolean; accessibilityLabel?: string
 Tooltip: content: ReactNode; children?: ReactNode | ((props: { ref: RefObject<HTMLElement | null>; triggerProps: TriggerProps; isOpen: boolean; }) => ReactNode); placement?: "bottom-end" | "bottom-start" | "bottom" | "left-end" | "left-start" | "left" | "right-end" | "right-start" | "right" | "top-end" | "top-start" | "top"; offset?: number; crossAxisOffset?: number; flip?: boolean; shift?: boolean; portal?: boolean; arrowPadding?: number; disabled?: boolean
 Tree: nodes: readonly TreeNode[]; defaultExpanded?: readonly string[]; accessibilityLabel?: string; onSelect?: (id: string) => void; selectedId?: string; renderRow?: (row: { id: string; label: string; level: number; expanded: boolean; branch: boolean; toggle: () => void; }) => ReactNode
+WindowedTable: data: readonly Row[]; getRowKey: (row: Row) => string; columns: readonly WindowedTableColumn<Row, Column>[]; maxHeight: number; accessibilityLabel: string; rowHeight?: number; sort?: TableSort<Column>; onSortChange?: (sort: TableSort<Column>) => void; selection?: WindowedTableSelection<Row>
 ```
 
 ## `@hozo/core`
@@ -132,6 +133,7 @@ NativeSelectOption: { value: string; label: string; disabled?: boolean }
 PickedFile: { name: string; size: number; type: string; uri?: string; file?: File }
 PressableState: { pressed: boolean; hovered: boolean; focused: boolean }
 RadioOption: { id?: string; value: T; label: ReactNode; disabled?: boolean }
+RowSelectionBox: { checked: "mixed" | boolean; disabled: boolean; onCheckedChange: () => void }
 SelectGroup: { label: string; options: readonly SelectOption[] }
 SelectOption: { value: string; label: string; description?: string; icon?: ReactNode; disabled?: boolean }
 Step: { label: string; description?: string; status?: "completed" | "current" | "error" | "upcoming"; disabled?: boolean }
@@ -139,4 +141,6 @@ Tab: { label: ReactNode; content: ReactNode; disabled?: boolean }
 TableSort: { column: Column; direction: "ascending" | "descending" }
 ToolbarItem: { render: (props: ToolbarItemProps) => ReactNode; disabled?: boolean }
 TreeNode: { id: string; label: string; children?: readonly TreeNode[]; disabled?: boolean }
+WindowedTableColumn: { key: Column; header: string; width: number; getText: (row: Row) => string; renderCell?: (text: string, row: Row) => ReactNode; align?: "center" | "end" | "start"; sortable?: boolean }
+WindowedTableSelection: { label: string; getRowLabel: (row: Row) => string; row: (value: string) => RowSelectionBox; all: RowSelectionBox }
 ```

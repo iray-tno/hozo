@@ -423,6 +423,33 @@ const pages = {
     )
     assert.equal(await box('Field Notes').getAttribute('aria-checked'), 'true')
   },
+  async 'windowed-table'(page) {
+    const preview = page.locator('.hozo-ui-example')
+    const table = preview.getByRole('table', { name: 'Invoices' })
+    await table.waitFor()
+    assert.equal(await table.getByRole('row').count(), 201, 'windowed-table: every row is there')
+    const box = (name) => table.getByRole('checkbox', { name, exact: true })
+    await box('INV-1001').click()
+    await preview.getByText('1 selected').waitFor()
+    await table.getByRole('button', { name: 'Amount' }).click()
+    await table.locator('th[aria-sort="ascending"]', { hasText: 'Amount' }).waitFor()
+    assert.equal(
+      await table.getByRole('row').nth(1).getByRole('cell').last().textContent(),
+      '$20',
+      'windowed-table: the smallest amount comes first',
+    )
+    assert.equal(await box('INV-1001').getAttribute('aria-checked'), 'true')
+    // The look reaches the cells: the header's words and an amount share an edge.
+    const edges = await table.evaluate((el) => {
+      const right = (cell) => {
+        const range = document.createRange()
+        range.selectNodeContents(cell)
+        return range.getBoundingClientRect().right - cell.getBoundingClientRect().right
+      }
+      return [...el.rows].slice(1, 4).map((row) => Math.round(right(row.cells[3])))
+    })
+    assert.equal(new Set(edges).size, 1, `windowed-table: amounts line up, ${edges}`)
+  },
   async toast(page) {
     const preview = page.locator('.hozo-ui-example')
     await preview.getByRole('button', { name: 'Delete draft' }).click()

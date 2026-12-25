@@ -21,7 +21,7 @@ function send(message) {
 </script>
 </body></html>`
 
-export function WebViewDemo() {
+export function WebViewDemo({ onLoad }: { onLoad?: () => void }) {
   const [last, setLast] = useState('nothing yet')
   return (
     <View className="max-w-xl space-y-6 rounded-2xl bg-white p-8">
@@ -34,6 +34,7 @@ export function WebViewDemo() {
       <WebView
         srcDoc={PAGE}
         title="Embedded example page"
+        onLoad={onLoad}
         onMessage={({ data }) => setLast(JSON.stringify(data))}
         className="h-40 w-full rounded-lg border border-slate-300"
       />

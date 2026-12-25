@@ -428,3 +428,13 @@ export {
   type HozoTreeProps as TreeProps,
   type HozoTreeProps,
 } from './tree.tsx'
+export {
+  HozoWindowedTable,
+  type HozoWindowedTableColumn,
+  type HozoWindowedTableColumn as WindowedTableColumn,
+  type HozoWindowedTableProps,
+  type HozoWindowedTableProps as WindowedTableProps,
+  type HozoWindowedTableSelection,
+  type HozoWindowedTableSelection as WindowedTableSelection,
+  WindowedTable,
+} from './windowed-table.tsx'

@@ -302,6 +302,76 @@ test('Native decoration arrays and fragments normalize text without inspecting c
   })
 })
 
+test('on Native a control in a header or a cell is reached itself, in a row of its own', (t) => {
+  const platform = { OS: stub.Platform.OS, constants: stub.Platform.constants }
+  t.after(() => {
+    Object.assign(stub.Platform, platform)
+  })
+  stub.Platform.OS = 'android'
+  const control = (name: string) =>
+    createElement(stub.Pressable, { accessibilityRole: 'button', accessibilityLabel: name })
+  let root: ReturnType<typeof renderer.create>
+  let slice: ReturnType<typeof renderer.create>
+  renderer.act(() => {
+    root = renderer.create(
+      createElement(WindowedTable, {
+        data,
+        columns: [
+          {
+            ...columns[0],
+            header: 'Select all',
+            renderHeader: control,
+            renderControl: control,
+          },
+          columns[1],
+        ],
+        getRowKey,
+        rowHeight: 32,
+        maxHeight: 240,
+        accessibilityLabel: 'Orders',
+      }),
+    )
+  })
+  const list = root.root.findByType('FlatList').props
+  renderer.act(() => {
+    slice = renderer.create(
+      createElement(
+        Fragment,
+        null,
+        list.ListHeaderComponent,
+        list.renderItem({ item: data[4], index: 4 }),
+      ),
+    )
+  })
+  type Node = { type: string; props: Record<string, unknown>; parent: Node }
+  const controls = slice.root.findAll(
+    (node: Node) => node.type === 'Pressable' && node.props.accessibilityRole === 'button',
+  )
+  assert.deepEqual(
+    controls.map((node: Node) => node.props.accessibilityLabel),
+    ['Select all', 'row-4'],
+  )
+  for (const [index, node] of controls.entries()) {
+    const around: Node[] = []
+    for (let at = node.parent; at; at = at.parent) if (at.type === 'View') around.push(at)
+    for (const view of around) {
+      assert.equal(view.props.accessible, undefined)
+      assert.equal(view.props.importantForAccessibility, undefined)
+    }
+    // The cell still gives its place, and the row is not flattened away.
+    const [cell, row] = around as [Node, Node]
+    const place = cell.props.accessibilityCollectionItem as Record<string, unknown>
+    assert.equal(place.rowIndex, index === 0 ? 0 : 5)
+    assert.equal(place.heading, index === 0)
+    assert.equal(row.props.collapsable, false)
+    assert.equal((row.props.style as Record<string, unknown>).flexDirection, 'row')
+  }
+  renderer.act(() => {
+    slice.unmount()
+    root.unmount()
+  })
+})
+
 test('before React Native 0.89 a cell is named with its header, and no shape is given', (t) => {
   // The prop crashes the app there (#512), and without it TalkBack says
   // neither the column nor the row.

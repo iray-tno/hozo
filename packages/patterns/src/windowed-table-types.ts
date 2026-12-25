@@ -10,6 +10,32 @@ export interface WindowedTableColumn<Row> {
   getText: (row: Row) => string
   /** Noninteractive decoration; return platform-appropriate elements. */
   renderCell?: (text: string, row: Row) => ReactNode
+  /**
+   * A control that fills the header, such as a `SortButton`. It takes the place
+   * of the words and is what a reader reaches, so give it a name; `header` is
+   * passed for that.
+   */
+  renderHeader?: (header: string) => ReactNode
+  /**
+   * A control that fills each cell, such as a `Checkbox`, in place of
+   * `renderCell`. A reader reaches the control and not the cell, so name it
+   * after its row; `getText` is passed for that.
+   */
+  renderControl?: (text: string, row: Row) => ReactNode
+  /**
+   * How the rows are sorted by this column now. The Web says it with
+   * `aria-sort`. React Native has no such state, and a `SortButton` there says
+   * it in its name.
+   */
+  sort?: 'ascending' | 'descending'
+  /**
+   * Tailwind classes for the box the header's words are in. It fills the cell
+   * and has no padding of its own. Without it the words have four pixels round
+   * them. A `renderHeader` draws its own box.
+   */
+  headerClassName?: string
+  /** The same for each cell's words or decoration, not for a `renderControl`. */
+  cellClassName?: string
 }
 
 export interface WindowedTableProps<Row> {

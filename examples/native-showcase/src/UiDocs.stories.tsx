@@ -593,3 +593,13 @@ export const Tree: Story = {
     />
   ),
 }
+export const WindowedTable: Story = {
+  render: () => (
+    <Preview
+      page="windowed-table"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/WindowedTableDemo.tsx').WindowedTableDemo
+      }
+    />
+  ),
+}

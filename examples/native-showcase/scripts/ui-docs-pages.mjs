@@ -60,4 +60,5 @@ export const UI_DOC_PAGES = [
   'toolbar',
   'tooltip',
   'tree',
+  'windowed-table',
 ]
