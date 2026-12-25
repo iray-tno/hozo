@@ -108,10 +108,12 @@ export const profiles = {
       disabled: supplied('__hozoSlotDisabled'),
       enabled: supplied('__hozoSlotEnabled'),
       'aria-pressed': supplied('__hozoSlotAriaPressed'),
+      'has-disabled': supplied('__hozoSlotHasDisabled'),
+      'has-aria-pressed': supplied('__hozoSlotHasAriaPressed'),
       'aria-checked': false,
       'aria-disabled': false,
     },
-    note: 'A standalone toggle or composite span and its remove button have different facts; the actual Chip supplies them. Neither invents aria-checked/disabled.',
+    note: 'A standalone toggle or composite span and its remove button have different facts; the actual Chip supplies them. Neither invents aria-checked/disabled. The span is told about the buttons inside it, as `:has()` finds them on the Web.',
   },
   Pagination: {
     facts: {

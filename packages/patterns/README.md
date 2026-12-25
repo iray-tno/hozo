@@ -214,6 +214,8 @@ Native still announces that toggle as `togglebutton` with `checked`; that
 platform announcement does not create a Web `aria-checked` attribute.
 With removal, `className` belongs to the outer span/View, so it does not
 match the inner toggle's `aria-pressed:*`, `disabled:*` or `enabled:*`.
+It matches `has-aria-pressed:*` and `has-disabled:*` instead: `:has()` finds
+the buttons on the Web, and the chip answers for them on Native.
 `removeClassName` belongs to the separate button and only gets that button's
 disabled/enabled state, never selection. Neither Web owner writes
 `aria-checked` or `aria-disabled`; those attributes must not be inferred

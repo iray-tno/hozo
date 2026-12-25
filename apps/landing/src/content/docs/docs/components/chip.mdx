@@ -9,6 +9,8 @@ storybook:
     label: "Filters"
   - story: ui-chip--removable
     label: "Removable entries"
+  - story: ui-chip--saved-filters
+    label: "Filters that can be removed"
   - story: patterns-chip--default
     label: "The unstyled pattern"
 ---
@@ -42,3 +44,13 @@ is both is two controls, not one control with two jobs.
 - **`disabled`:** greys the chip out and takes it out of the tab order.
 - **`className`** and **`removeClassName`** are added after the look, so a
   class you pass wins.
+
+To change how a chosen or disabled chip looks, use the variant that the chip
+itself uses. With a remove button, `className` is on the row round the two
+buttons, which is neither pressed nor disabled itself, so it asks about the
+buttons inside. Both work on React Native too.
+
+| State | Filter | Filter with a remove button |
+| --- | --- | --- |
+| Chosen | `aria-pressed:` | `has-aria-pressed:` |
+| Disabled | `disabled:` | `has-disabled:` |

@@ -369,7 +369,7 @@ fn a_chip_is_hozo_chip_and_its_class_lists_are_style_props() {
     // The remove button now consumes a compiler callback with its own state.
     let hovered = compile(r#"<Chip onRemove={drop} removeClassName="hover:bg-red-500">x</Chip>"#);
     assert!(hovered.diagnostics.is_empty(), "{:?}", hovered.diagnostics);
-    assert!(hovered.jsx.contains("hozoRemoveStyle={({ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed }) => [hovered && hozoStyles.hozo1_hover]}"), "{}", hovered.jsx);
+    assert!(hovered.jsx.contains("hozoRemoveStyle={({ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed, 'has-disabled': __hozoSlotHasDisabled, 'has-aria-pressed': __hozoSlotHasAriaPressed }) => [hovered && hozoStyles.hozo1_hover]}"), "{}", hovered.jsx);
 }
 
 #[test]
@@ -464,6 +464,57 @@ fn dynamic_secondary_pattern_classes_reach_only_registered_owners() {
 }
 
 #[test]
+fn a_chip_answers_for_the_buttons_inside_it() {
+    // With a remove button the class owner is a row round two buttons. It has
+    // neither state itself, and `:has()` finds both on the Web.
+    let compile = |element: &str| {
+        let source =
+            format!("import {{ Chip, View, Pressable }} from '@hozo/core'\nconst el = {element}\n");
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default())
+    };
+    let chip = compile(
+        r#"<Chip defaultSelected onRemove={drop} className="has-aria-pressed:p-2 has-disabled:p-4 has-disabled:has-aria-pressed:p-8 not-has-disabled:m-2">x</Chip>"#,
+    );
+    assert!(chip.diagnostics.is_empty(), "{:?}", chip.diagnostics);
+    assert!(
+        chip.jsx.contains(
+            "'has-disabled': __hozoSlotHasDisabled, 'has-aria-pressed': __hozoSlotHasAriaPressed"
+        ),
+        "{}",
+        chip.jsx
+    );
+    for guard in [
+        "[__hozoSlotHasAriaPressed && ",
+        ", __hozoSlotHasDisabled && hozoStyles",
+        "__hozoSlotHasDisabled && __hozoSlotHasAriaPressed && ",
+        "!(__hozoSlotHasDisabled) && ",
+    ] {
+        assert!(
+            chip.jsx.contains(guard),
+            "{guard} missing from {}",
+            chip.jsx
+        );
+    }
+    // Any other element, and any other question to a chip, is still reported.
+    for element in [
+        r#"<View className="has-disabled:p-4"><Pressable disabled>x</Pressable></View>"#,
+        r#"<Chip onRemove={drop} className="has-aria-checked:p-4">x</Chip>"#,
+        r#"<Chip onRemove={drop} className="has-checked:p-4">x</Chip>"#,
+    ] {
+        let output = compile(element);
+        assert!(
+            output
+                .diagnostics
+                .iter()
+                .any(|d| d.code == hozo_ir::DiagnosticCode::NotWiredOnNative),
+            "{element}: {:?}",
+            output.diagnostics
+        );
+    }
+}
+
+#[test]
 fn chip_static_state_callbacks_keep_base_styles_and_explicit_overrides() {
     let source = r#"import { Chip } from '@hozo/core'
         const el = <Chip defaultSelected={false} onRemove={drop} disabled={busy}
@@ -473,7 +524,7 @@ fn chip_static_state_callbacks_keep_base_styles_and_explicit_overrides() {
     let parsed = hozo_parser::parse_tsx(source);
     let output = lower(&parsed.roots[0].node, source, &Theme::default());
     assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
-    assert!(output.jsx.contains("hozoStyle={({ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed }) => ["), "{}", output.jsx);
+    assert!(output.jsx.contains("hozoStyle={({ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed, 'has-disabled': __hozoSlotHasDisabled, 'has-aria-pressed': __hozoSlotHasAriaPressed }) => ["), "{}", output.jsx);
     for guard in [
         "hovered &&",
         "pressed &&",

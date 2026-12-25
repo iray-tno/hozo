@@ -23,7 +23,7 @@ export interface NonControlSlotFacts {
   'aria-checked': false
 }
 
-/** A standalone toggle or composite span and its remove button have different facts; the actual Chip supplies them. Neither invents aria-checked/disabled. */
+/** A standalone toggle or composite span and its remove button have different facts; the actual Chip supplies them. Neither invents aria-checked/disabled. The span is told about the buttons inside it, as `:has()` finds them on the Web. */
 export const chipSlotConstants = {
   'aria-checked': false,
   'aria-disabled': false,
@@ -34,6 +34,8 @@ export interface ChipSlotFacts {
   disabled: boolean
   enabled: boolean
   'aria-pressed': boolean
+  'has-disabled': boolean
+  'has-aria-pressed': boolean
   'aria-checked': false
   'aria-disabled': false
 }

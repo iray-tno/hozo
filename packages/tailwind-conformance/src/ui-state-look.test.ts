@@ -162,6 +162,31 @@ test('what is chosen and disabled is grey, and has a fill where a choice has one
   )
 })
 
+test('a chip with a remove button looks chosen, disabled, or both, as a whole', () => {
+  const { Chip } = require('../../ui/src/chip.tsx')
+  const colors = (props: object) => {
+    const root = draw(h(Chip, { ...props, onRemove() {} }, 'A'))
+    const row = look(root.findAll((node: Tree) => node.type === 'View')[0])
+    const text = (words: string) =>
+      look(root.find((node: Tree) => node.type === 'Text' && node.props.children === words)).color
+    return [row.backgroundColor, row.borderColor, text('A'), text('×')]
+  }
+  const named = (...names: string[]) => names.map((name) => color(`hozo-${name}`))
+  const resting = named('surface', 'border', 'text-body', 'text-muted')
+  const chosen = named('accent-subtle', 'accent', 'accent-text', 'text-muted')
+
+  assert.deepEqual(colors({}), resting)
+  assert.deepEqual(colors({ defaultSelected: false }), resting)
+  assert.deepEqual(colors({ defaultSelected: true }), chosen)
+  const pale = named('surface', 'border', 'text-subtle', 'text-subtle')
+  assert.deepEqual(colors({ disabled: true }), pale)
+  assert.deepEqual(colors({ selected: false, disabled: true }), pale)
+  assert.deepEqual(
+    colors({ selected: true, disabled: true }),
+    named('surface-raised', 'border-strong', 'text-subtle', 'text-subtle'),
+  )
+})
+
 test('a command that is disabled looks it', () => {
   const commands = ['B', 'A'].map((id) => ({ id, label: id, disabled: id === 'A', onSelect() {} }))
   assert.deepEqual(disabledLook('command-palette', 'CommandPalette', { open: true, commands }), [
