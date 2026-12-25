@@ -6,6 +6,27 @@ sidebar:
   label: "Choose your stack"
 ---
 
+## Create a new app
+
+Start from an empty folder with one command:
+
+```sh
+npm create hozo@latest my-app
+```
+
+Pass `--template` to skip the prompt (for scripts, CI or agents):
+
+```sh
+npm create hozo@latest my-app -- --template vite
+npm create hozo@latest my-mobile-app -- --template expo
+```
+
+Available templates: `vite`, `expo` (iOS, Android and Web), `next`, `astro`,
+`tanstack-start`, `dashboard` and `a2ui`. Pass `--no-install` to copy files
+without running install, or `--format json` for machine-readable output.
+
+## Add Hozo to an existing project
+
 Hozo plugs into the build you already have. In a project that builds,
 `hozo init` makes the edits these pages describe:
 

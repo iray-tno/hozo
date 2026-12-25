@@ -1,6 +1,6 @@
 # RFC 024: `npm create hozo` — a new Hozo app in one command
 
-- **Status**: Draft
+- **Status**: Implemented (PR 1 #3062, PR 2 #3094, PR 3 docs and packed-consumer CI; first npm publish via `bootstrap-publish.yml` is maintainer-run)
 - **Authors**: agy-1
 - **Tracking issue**: [#3045](https://github.com/iray-tno/hozo/issues/3045)
 - **Target packages**: new `create-hozo` (`packages/create-hozo`); release and packaging scripts (`scripts/package-metadata.mjs`, `scripts/pack-npm.mjs`, `scripts/check-packages.mjs`, `.changeset/config.json`)
