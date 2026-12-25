@@ -455,6 +455,9 @@ test('catalog validation refuses duplicate, unknown and ambiguous owner declarat
   const unknown = structuredClone(profiles)
   unknown.Chip.facts.checked = false
   assert.throws(() => validateCatalog(components, unknown), /Unknown fact/)
+  const inside = structuredClone(profiles)
+  inside.Chip.facts['has-checked'] = false
+  assert.throws(() => validateCatalog(components, inside), /Unknown fact: Chip.has-checked/)
   const noConsumer = structuredClone(components)
   noConsumer.Pagination.find((slot) => slot.classProp === 'ellipsisClassName').profile =
     'Pagination'

@@ -94,12 +94,15 @@ export function HozoChip({
   // RN's togglebutton checked announcement is not a CSS aria-checked
   // attribute. The class owner is either the standalone toggle or a span;
   // neither a composite row nor removal borrows the toggle's aria-pressed.
+  // The row has the buttons inside it, so it answers `has-` for them.
   const slotState = (interaction: InteractionState, button: boolean): ChipSlotState => ({
     ...interaction,
     ...chipSlotConstants,
     disabled: button && Boolean(disabled),
     enabled: button && !disabled,
     'aria-pressed': button && selectable && !onRemove && on,
+    'has-disabled': !button && Boolean(onRemove) && Boolean(disabled),
+    'has-aria-pressed': !button && Boolean(onRemove) && selectable && on,
   })
   const look = (interaction: InteractionState) => {
     const state = slotState(interaction, selectable && !onRemove)

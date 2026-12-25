@@ -326,6 +326,49 @@ test('compiled Chip semantic variants use the current class owner across all fou
   }
 })
 
+test('a Chip row answers for the buttons inside it, and no other shape does', () => {
+  const classes =
+    'has-aria-pressed:border-2 has-disabled:opacity-25 has-disabled:has-aria-pressed:p-4 not-has-disabled:m-2'
+  const source = `import {Chip} from '@hozo/core'
+    export function C(props) { return <Chip {...props} className="${classes}" removeClassName="${classes}">Remote</Chip> }`
+  for (const selectable of [false, true])
+    for (const removable of [false, true])
+      for (const disabled of [false, true]) {
+        const tree = mountCompiled(source, {
+          ...(selectable ? { defaultSelected: true } : {}),
+          ...(removable ? { onRemove: () => {} } : {}),
+          disabled,
+        })
+        const reads = (node: Instance, pressed: boolean, off: boolean) => {
+          const { borderTopWidth, opacity, paddingTop, marginTop } = flat(node)
+          assert.deepEqual(
+            [borderTopWidth, opacity, paddingTop, marginTop],
+            [
+              pressed ? 2 : undefined,
+              off ? 0.25 : undefined,
+              pressed && off ? 16 : undefined,
+              off ? undefined : 8,
+            ],
+            JSON.stringify({ selectable, removable, disabled }),
+          )
+        }
+        try {
+          const row = tree.root.findAll((node) => node.type === 'View')[0]
+          const owner = selectable && !removable ? pressables(tree)[0] : row
+          assert.ok(owner)
+          reads(owner, selectable && removable, disabled && removable)
+          // The remove button has nothing inside it that can be either.
+          if (removable) reads(pressables(tree).at(-1)!, false, false)
+          if (selectable && !disabled) {
+            dispatch(pressables(tree)[0]!, 'onPress')
+            reads(owner, false, false)
+          }
+        } finally {
+          renderer.act(() => tree.unmount())
+        }
+      }
+})
+
 test('compiled Chip selection is not a pointer press; negation, stacks and explicit styles still work', () => {
   const source = `import {Chip} from '@hozo/core'
     export function C(props) {return <Chip {...props}

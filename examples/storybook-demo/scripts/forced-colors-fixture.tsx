@@ -163,6 +163,35 @@ const CASES: Record<string, Case> = {
       </Chip>
     ),
   },
+  'Chip with a remove button: disabled': {
+    draw: (on) => (
+      <Chip onRemove={() => {}} disabled={on}>
+        {label}
+      </Chip>
+    ),
+  },
+  'Chip with a remove button: pressed': {
+    draw: (on) => (
+      <Chip selected={on} onRemove={() => {}}>
+        {label}
+      </Chip>
+    ),
+  },
+  'Chip, on its remove button: pressed': {
+    draw: (on) => (
+      <Chip selected={on} onRemove={() => {}}>
+        {label}
+      </Chip>
+    ),
+    item: '[aria-label]',
+  },
+  'Chip with a remove button, pressed: disabled': {
+    draw: (on) => (
+      <Chip selected onRemove={() => {}} disabled={on}>
+        {label}
+      </Chip>
+    ),
+  },
   'Listbox: chosen': {
     draw: (on) => <Listbox {...name} options={rich} value={on ? 'a' : 'b'} />,
   },

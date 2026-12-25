@@ -38,11 +38,11 @@ export function C() { return <Chip defaultSelected={false} onRemove={drop}
   assert.match(output, /color: '#123456'/)
   assert.match(
     output,
-    /hozoStyle=\{\(\{ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed \}\) =>/,
+    /hozoStyle=\{\(\{ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed, 'has-disabled': __hozoSlotHasDisabled, 'has-aria-pressed': __hozoSlotHasAriaPressed \}\) =>/,
   )
   assert.match(
     output,
-    /hozoRemoveStyle=\{\(\{ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed \}\) =>/,
+    /hozoRemoveStyle=\{\(\{ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed, 'has-disabled': __hozoSlotHasDisabled, 'has-aria-pressed': __hozoSlotHasAriaPressed \}\) =>/,
   )
   assert.match(output, /style=\{\[\{ opacity: 0\.9 \}\]\}/)
   assert.doesNotMatch(output, /hozoClasses|candidate|HozoPressable|HozoText/)

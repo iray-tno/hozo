@@ -56,16 +56,17 @@ describe('@hozo/ui: what a state looks like', { skip: !executablePath, concurren
       const cases = await page.evaluate(() => window.cases)
       assert.ok(cases.length > 40, `only ${cases.length} cases`)
       const problems = []
-      const check = async (what, off, on, least) => {
-        const { apart, unreadable } = await compare(off, on)
-        if (apart < least) problems.push(`${what}: ${apart} pixels tell the two apart`)
+      const check = async (what, off, on, ring) => {
+        const { apart, clear, unreadable } = await compare(off, on)
+        if (apart < MARK) problems.push(`${what}: ${apart} pixels tell the two apart`)
+        if (ring && clear < RING) problems.push(`${what}: ${clear} pixels of a ring stand out`)
         for (const text of unreadable) problems.push(`${what}: "${text}" cannot be read`)
       }
 
       for (const each of cases) {
         const off = await drawState(page, each, false)
         const on = await drawState(page, each, true)
-        await check(each.name, off, on, MARK)
+        await check(each.name, off, on)
         const item = await itemOf(page, each)
         if (!item) continue
         const box = await item.boundingBox()
@@ -78,7 +79,7 @@ describe('@hozo/ui: what a state looks like', { skip: !executablePath, concurren
             node.focus()
             return node === document.activeElement
           })
-          if (focused) await check(`${each.name}, focused`, on, await picture(page), RING)
+          if (focused) await check(`${each.name}, focused`, on, await picture(page), true)
         }
 
         // A hover class can outrank the class that says what is chosen.
@@ -86,7 +87,6 @@ describe('@hozo/ui: what a state looks like', { skip: !executablePath, concurren
           `${each.name}, under the pointer`,
           await drawState(page, each, false, centre),
           await drawState(page, each, true, centre),
-          MARK,
         )
       }
       assert.deepEqual(problems, [])

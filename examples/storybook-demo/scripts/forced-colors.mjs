@@ -180,6 +180,9 @@ export async function itemOf(page, { only, item: own }) {
  * do not stand out from what is behind them. A pixel counts from `least` of 255
  * in one channel. 48 is less than between a contrast theme's text and its text
  * for something disabled, which is the closest pair of its colours.
+ *
+ * It also says how many pixels changed by a contrast of 3, which is how WCAG
+ * 2.4.13 measures a ring round what has the focus.
  */
 export async function openReader(browser) {
   const page = await browser.newPage()
@@ -221,17 +224,19 @@ export async function openReader(browser) {
 
     window.compare = async (one, two, least) => {
       const [first, second] = await Promise.all([read(one), read(two)])
-      const apart = first.colours.reduce(
-        (sum, colour, at) =>
-          sum +
-          (colour !== second.colours[at] && differ(colour, second.colours[at], least) ? 1 : 0),
-        0,
-      )
+      const count = (differs) =>
+        first.colours.reduce(
+          (sum, colour, at) =>
+            sum + (colour !== second.colours[at] && differs(colour, second.colours[at]) ? 1 : 0),
+          0,
+        )
+      const apart = count((one, two) => differ(one, two, least))
+      const clear = count((one, two) => contrast(channels(one), channels(two)) >= 3)
       const unreadable = [
         ...one.texts.filter((text) => lost(first, text)),
         ...two.texts.filter((text) => lost(second, text)),
       ].map(({ text }) => text)
-      return { apart, unreadable: [...new Set(unreadable)] }
+      return { apart, clear, unreadable: [...new Set(unreadable)] }
     }
   })
   return (one, two, least = 48) => page.evaluate((all) => window.compare(...all), [one, two, least])
