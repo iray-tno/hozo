@@ -13,6 +13,9 @@ the project as source, shadcn/ui style, so the project owns it and edits it.
 This RFC specifies what is copied, where it goes, how a copied component
 learns of a newer upstream, and what has to be measured before it ships.
 
+[RFC 026](026-hozo-add-screens.md) proposes a separate `screen/` namespace
+for whole screens. The update rules here apply to components and the theme.
+
 `@hozo/ui` is already shipped as source and compiled by the project's own
 build. What `add` changes is ownership: after `add`, the file is the
 project's to edit, and `@hozo/ui` no longer changes it on upgrade.

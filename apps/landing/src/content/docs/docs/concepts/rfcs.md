@@ -48,6 +48,8 @@ today, use its guide or reference page instead.
 
 ## Tooling
 
+- [Screen copies (026)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/026-hozo-add-screens.md)
+  proposes adding editable sign-in, settings and search screens with `hozo add`.
 - [CLI (011)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/011-hozo-cli.md),
   [add (012)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/012-hozo-add.md)
   and [init (013)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/013-hozo-init.md)
