@@ -1,5 +1,59 @@
 # Hozo changelog
 
+## 0.11.0
+
+Hozo 0.11.0 adds classes for one platform (`ios:`, `android:`, `native:`, `web:`) and for the safe area (`pt-safe`), seven components to `@hozo/ui`, and A2UI's own Basic Catalog. On React Native, `Button` and `Link` lay out `flex` in a row as a browser does, which can change how an existing app looks. Public npm packages and Rust library crates still release together.
+
+### Upgrading from 0.10
+
+- **Update every `@hozo/*` package together.** The manifests in the new `@hozo/form` and `@hozo/ui` hold entries an older `@hozo/compiler` refuses as invalid.
+- **On React Native, `flex` and `inline-flex` on a `Button` or `Link` make a row.** An icon used to stand above its label. Add `flex-col` to keep a column; it means the same on both platforms. `Pressable` and the other boxes are still columns.
+- **On React Native, `Button`, `Badge`, `Chip`, `SegmentedControl` and other `inline-flex` components become as wide as a plain column,** as on the Web, and sit in the centre inside `items-center`. Add `self-start` to keep one at its own width.
+- **On the Web, `Canvas` draws a ring around the shape the keyboard has reached.** If your app already marks that shape from `onActiveChange`, turn the ring off with `focusRing={false}`.
+- **`ios:`, `android:`, `native:` and `web:` now have a meaning.** They did nothing before. A `@custom-variant` of your own under one of these names gets Hozo's meaning on the elements Hozo compiles.
+- **A2UI: if you read a component's checks from Hozo's schemas, the name is now `@checks`.** Messages with `checks` are still accepted. `A2uiAction` is now a union of `event` and `functionCall`, and `CheckRule.message` is optional.
+- **The compiler warns about more accessibility mistakes,** such as misspelled `aria-*` names, invalid literal values, blank labels, and a label that leaves out the visible text. These are warnings, so a build that passed still passes.
+
+### Classes
+
+- `p-4 ios:pt-6 web:max-w-xl` works, with the names NativeWind uses. A platform variant stacks with other variants, takes `not-`, and wins over the same class without one. A class for another platform is left out of the build and causes no warning there.
+- `p-safe`, `pb-safe-or-4`, `bottom-safe-offset-2` and the rest use the safe-area insets on both platforms, for padding, margin and offsets. `ps-safe` and `pe-safe` follow the direction of the text, and `h-screen-safe` is the screen without its insets. On React Native they need `react-native-safe-area-context`.
+- A theme that points at variables in `:root` and `.dark`, as shadcn/ui's does, works on React Native.
+- Tailwind's `--spacing()`, `--alpha()` and `--theme()` work inside brackets. Beside `@tailwindcss/vite`, `p-[--spacing(4)]` used to stop the build.
+
+### Components
+
+- `@hozo/ui` gains `AlertDialog`, `Select`, `CheckboxGroup`, `InputGroup`, `PasswordInput`, `SearchInput`, `WindowedTable`, and sortable, selectable `Table` rows.
+- `Combobox` takes `multiple`. `Alert` takes a `title`, an `action` and a dismiss button. `SortableList` draws only the rows in view when given a `rowHeight`.
+- `Markdown` draws tables. `Table`'s `scrollable` works on the Web.
+- `Form` moves focus to the first error on the submission that reveals it, on the Web. It used to wait for the second press.
+- On the Web, the Enter that accepts a Japanese, Chinese or Korean conversion no longer submits a `TextInput`.
+- A vertical `Separator` is as tall as its row.
+- A chart's time axis can count in steps of two weeks, and a table shown with `showTable` has room between its columns.
+
+### React Native
+
+- A `Canvas` no longer stays blank, or keeps an old drawing, when its scene changes while Skia is drawing.
+- A `Table` in `@hozo/ui` is a real table to a screen reader. Its rows were all read as the first one. It stays visible when its contents change, and a button in a cell can be reached.
+- `Dialog`, `AlertDialog`, `BottomSheet` and `Drawer` stay above the keyboard.
+- On iOS, the lower edge of typed text is no longer cut off in `Input`.
+- An `Input` in a `Field` with an error shows its red border.
+- `WebView` draws its `className` and keeps the height it is given.
+- `HozoNativeControlsProvider` lets an app use the platform's own controls for `Switch`, `Slider`, `Menu` and others. Without it nothing changes.
+
+### A2UI
+
+- `@hozo/a2ui/basic` draws A2UI's own Basic Catalog, all 18 components and 14 functions, so an agent written for it works without changes. It needs `@hozo/svg`, and `react-native-svg` on Native.
+- Messages are read as v1.0 and v0.9.1 write them. `@checks`, `@index` and `createSurface.metadata` were refused before.
+- A catalog can have functions of its own. Hozo's catalog adds `Progress`, `Spinner`, `NumberInput` and `Table`.
+
+### Tools
+
+- `hozo widget` compiles a declarative component to SwiftUI or Jetpack Glance source, for home-screen widgets and iOS Live Activities. `hozo mcp` has it as a tool that writes no files.
+- Each diagnostic links to its explanation in the [diagnostics reference](https://iray-tno.github.io/hozo/docs/reference/diagnostics/).
+- `hozo manifest --sources` records what names a field drawn by your package's own `Field`, so apps that use it get the same accessible-name check.
+- `next build` no longer fails now and then with `ENOENT … rename`.
+
 ## 0.10.1
 
 Hozo 0.10.1 adds `hozo mcp`, which gives AI coding tools the CLI's read-only commands as Model Context Protocol tools. The experimental NitroUI target moves to NitroUI 0.7.0. Nothing changes when you upgrade from 0.10.0 unless you use `@hozo/nitro-ui`.
