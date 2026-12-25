@@ -74,6 +74,9 @@ def swipe(x, y, dest_x, dest_y):
 def main():
     OUTPUT.mkdir(exist_ok=True)
     adb("install", "-r", "examples/native-demo/android/app/build/outputs/apk/release/app-release.apk")
+    # Another app's "isn't responding" dialog would be the window in front, and
+    # so the tree that `snapshot` reads. android-smoke.sh has the whole reason.
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     print(adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity").decode(), flush=True)
     start = snapshot(
         "figures",
