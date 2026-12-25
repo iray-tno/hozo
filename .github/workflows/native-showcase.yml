@@ -288,8 +288,9 @@ jobs:
     name: ${{ inputs.reuse-build-run != '' && 'ios (reused binary diagnostic)' || 'ios' }}
     if: github.event_name != 'workflow_dispatch' || inputs.platform != 'android'
     runs-on: macos-26
-    # The weekly run also walks the 39 docs previews after the full showcase.
-    timeout-minutes: ${{ github.event_name == 'schedule' && 90 || 60 }}
+    # Building the app takes 11 to 31 minutes, depending on the runner, and the
+    # whole job 28 to 61. The weekly run adds 5 for the 39 docs previews.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v5
