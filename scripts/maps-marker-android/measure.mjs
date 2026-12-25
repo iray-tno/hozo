@@ -96,6 +96,10 @@ async function measure(screen, advance) {
 
 try {
   adb('install', '-r', `${project}/android/app/build/outputs/apk/release/app-release.apk`)
+  // Another app's "isn't responding" dialog would be the window in front, and so
+  // the picture and the tree. examples/native-demo/scripts/android-smoke.sh has
+  // the whole reason.
+  shell('settings', 'put', 'global', 'hide_error_dialogs', '1')
   shell('monkey', '-p', app, '1')
   const screens = hozo
     ? ['hozo', 'passive', 'disabled', 'transparent', 'raw', 'raw-stop', 'popup']

@@ -59,7 +59,7 @@ pub struct CompiledSourceCopy {
 /// Parses `source` as TSX and lowers every top-level JSX element found (one
 /// per component's returned JSX, see `hozo_parser::parse_tsx`) to Web
 /// output. Returns one `CompiledComponent` per root found, in source order.
-#[napi]
+#[napi(catch_unwind)]
 pub fn compile(source: String) -> Vec<CompiledComponent> {
     // Trusts every module, and every compatibility component with it: this
     // entry point is for tests and one-off inspection, not a project build.

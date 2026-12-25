@@ -113,13 +113,13 @@ test("today's underline and number take the colour of the fill they sit on", () 
     [
       'selected',
       { value: TODAY },
-      /after:border-hozo-on-accent"/,
+      /after:border-hozo-on-accent[ "]/,
       /text-hozo-on-accent font-semibold/,
     ],
     [
       'a range end',
       { range: true, value: { start: TODAY, end: { year: 2026, month: 9, day: 26 } } },
-      /after:border-hozo-on-accent"/,
+      /after:border-hozo-on-accent[ "]/,
       /text-hozo-on-accent font-semibold/,
     ],
     [

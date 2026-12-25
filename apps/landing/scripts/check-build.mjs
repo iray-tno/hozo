@@ -894,6 +894,18 @@ checks.push(
       )
     }
   }
+  const themeGalleryPath = path.join(dist, 'docs', 'guides', 'theme-gallery', 'index.html')
+  checks.push([existsSync(themeGalleryPath), 'docs/guides/theme-gallery/index.html was not built'])
+  if (existsSync(themeGalleryPath)) {
+    const themeGalleryHtml = readFileSync(themeGalleryPath, 'utf8')
+    for (const id of ['timber', 'forest', 'ocean', 'rose', 'graphite', 'dusk']) {
+      checks.push([
+        themeGalleryHtml.includes(`data-theme-gallery-preview="${id}"`) &&
+          themeGalleryHtml.includes(`data-theme-copy="${id}"`),
+        `docs/guides/theme-gallery is missing the ${id} preview or copy button`,
+      ])
+    }
+  }
 }
 
 for (const [ok, message] of checks) {

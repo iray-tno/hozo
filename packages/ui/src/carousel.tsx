@@ -27,12 +27,16 @@ const picker = 'flex flex-row flex-wrap items-center justify-center gap-1'
 // border, so the dot can stay small without the target shrinking with it. A
 // contrast theme would draw that border as a ring, so it is the page's colour
 // there, and the current dot is a larger one.
+//
+// The current dot has this list and `pickerCurrent`. On the Web the later rule
+// in the sheet decides between them, which is the grey, so there the grey is
+// for the other dots. `:where` keeps it from outweighing a caller's class.
 const pickerItem =
-  'size-6 rounded-full border-8 border-hozo-surface bg-hozo-border cursor-pointer hover:bg-hozo-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border-[Canvas] web:forced-colors:bg-[CanvasText] web:forced-colors:hover:bg-[CanvasText]'
+  'size-6 rounded-full border-8 border-hozo-surface native:bg-hozo-border native:hover:bg-hozo-border-strong web:[:where(&:not([aria-current]))]:bg-hozo-border web:[:where(&:not([aria-current]))]:hover:bg-hozo-border-strong cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border-[Canvas] web:forced-colors:bg-[CanvasText] web:forced-colors:hover:bg-[CanvasText]'
 // It repeats the ring: a class list that styles hover carries its own ring, so
 // none of them can lose it when another is dropped.
 const pickerCurrent =
-  'bg-hozo-accent hover:bg-hozo-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border-4 web:forced-colors:bg-[Highlight] web:forced-colors:hover:bg-[Highlight]'
+  'bg-hozo-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border-4 web:forced-colors:bg-[Highlight] web:forced-colors:hover:bg-[Highlight]'
 
 // Not named `HozoCarousel` here: compiled output imports a runtime
 // component by that name, and a local binding of the same name would

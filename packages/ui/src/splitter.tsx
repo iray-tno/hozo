@@ -18,9 +18,10 @@ type Side = NonNullable<SplitterProps['side']>
 // hover and drag recolour the line. What a pointer grabs is the pattern's
 // reach (Web) or `hitSlop` (Native), which extends the same distance both
 // ways. Before that the 8px was filled in a text colour, a band that read as
-// a heavy bar rather than a division (#1448).
+// a heavy bar rather than a division (#1448). A contrast theme drops every one
+// of these colours, so each has one of the theme's own (`toggle.tsx`).
 const handle =
-  'self-stretch shrink-0 bg-hozo-border-strong hover:bg-hozo-accent-hover focus-visible:rounded-full focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-hozo-focus data-[dragging]:bg-hozo-accent data-[collapsed]:bg-hozo-text-subtle'
+  'self-stretch shrink-0 bg-hozo-border-strong hover:bg-hozo-accent-hover focus-visible:rounded-full focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-hozo-focus data-[dragging]:bg-hozo-accent data-[collapsed]:bg-hozo-text-subtle web:forced-colors:bg-[CanvasText] web:forced-colors:hover:bg-[Highlight] web:forced-colors:data-[dragging]:bg-[Highlight] web:forced-colors:data-[collapsed]:bg-[CanvasText]'
 
 const line: Record<Side, string> = {
   start: 'w-px cursor-col-resize',

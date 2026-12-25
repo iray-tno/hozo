@@ -46,7 +46,7 @@ pub struct TopLevelBindingsReport {
 /// The Native backend prepends `import { View, StyleSheet } from
 /// 'react-native'`, and a React Native file already has its own -- so it
 /// needs to know which names are taken before adding to them.
-#[napi]
+#[napi(catch_unwind)]
 pub fn module_imports(source: String, module: String) -> Vec<String> {
     hozo_parser::module_imports(&source, &module)
 }
@@ -57,7 +57,7 @@ pub fn module_imports(source: String, module: String) -> Vec<String> {
 /// module that already binds one would declare it twice -- a parse error in
 /// generated code the author never wrote (#670). Parsed rather than searched,
 /// so a comment or string mentioning a name does not count.
-#[napi]
+#[napi(catch_unwind)]
 pub fn top_level_bindings(source: String) -> Vec<String> {
     hozo_parser::top_level_bindings(&source)
 }
@@ -65,7 +65,7 @@ pub fn top_level_bindings(source: String) -> Vec<String> {
 /// Detailed top-level runtime value bindings and value `import` declarations
 /// with UTF-16 spans so lowering can strip superseded Hozo import aliases or
 /// diagnose genuine import collisions accurately (#670, #2573).
-#[napi]
+#[napi(catch_unwind)]
 pub fn top_level_binding_details(source: String) -> TopLevelBindingsReport {
     let report = hozo_parser::top_level_binding_details(&source);
     let offsets = Utf16Offsets::new(&source);
@@ -115,7 +115,7 @@ pub fn top_level_binding_details(source: String) -> TopLevelBindingsReport {
     }
 }
 
-#[napi]
+#[napi(catch_unwind)]
 pub fn foreign_primitives(source: String, sources: Vec<String>) -> Vec<String> {
     let mut names: Vec<String> = hozo_parser::foreign_primitives(&source, &sources)
         .into_iter()

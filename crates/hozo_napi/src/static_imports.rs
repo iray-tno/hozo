@@ -8,7 +8,7 @@ pub struct StaticModuleImports {
     pub diagnostics: Vec<CompileDiagnostic>,
 }
 
-#[napi]
+#[napi(catch_unwind)]
 pub fn inspect_static_module_imports(
     source: String,
     source_file: Option<String>,

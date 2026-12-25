@@ -41,9 +41,10 @@ body {
 }
 
 /* Preflight leaves `dialog` alone; Hozo's Dialog lowers to one and wants a
- * surface of its own rather than the browser's centred white box. */
+ * surface of its own rather than the browser's centred white box. No `border`
+ * here: Preflight has taken the browser's, and a rule outside the layers would
+ * take `@hozo/ui`'s as well, which is all a contrast theme leaves of the box. */
 dialog {
-  border: none;
   padding: 0;
   margin: auto;
   background: transparent;

@@ -60,6 +60,7 @@ mod validate;
 
 pub use primitives::is_primitive_name;
 pub(crate) use primitives::is_react_native_compat_name;
+pub(crate) use root_capture::pure;
 pub(crate) use scope::Scope;
 
 fn to_span(span: Span) -> SourceSpan {

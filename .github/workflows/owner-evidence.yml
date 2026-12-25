@@ -89,11 +89,13 @@ jobs:
       CARGO_BUILD_JOBS: '2'
       GOMAXPROCS: '1'
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - uses: pnpm/action-setup@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 25
           cache: pnpm
@@ -108,7 +110,7 @@ jobs:
       - run: node --test --test-concurrency=1 examples/storybook-demo/scripts/owner-toolbar.test.mjs
       - run: node --test --test-concurrency=1 examples/storybook-demo/scripts/owner-vite.test.mjs
       - run: node --test --test-concurrency=1 examples/native-demo/scripts/metro-partial-owner-bundle.test.mjs
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: metro-partial-owner-bundle
@@ -127,7 +129,7 @@ jobs:
         if: always()
       - run: node scripts/style-slots/handle-contract-assessment.mjs
         if: always()
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: handle-contract-assessment
@@ -146,25 +148,25 @@ jobs:
       - name: Summarize scoped styling evidence
         if: always()
         run: node scripts/style-slots/status-summary.mjs artifacts/style-fact-model/styling-fact-status.json >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: styling-fact-status
           path: artifacts/style-fact-model/styling-fact-status.json
           if-no-files-found: error
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: tabs-contract-audit
           path: artifacts/style-fact-model/tabs-contract-audit.json
           if-no-files-found: error
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: owner-input-audit
           path: artifacts/style-fact-model/owner-input-audit.json
           if-no-files-found: error
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: owner-handle-browser-evidence
@@ -176,19 +178,19 @@ jobs:
             artifacts/style-fact-model/handle-inputs-browser.json
             artifacts/style-fact-model/handle-bundle.json
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: owner-vite-evidence
           path: artifacts/style-fact-model/vite-owner-browser.json
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: owner-vite-fallback-evidence
           path: artifacts/style-fact-model/vite-owner-fallback-browser.json
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: owner-tabs-evidence
@@ -197,7 +199,7 @@ jobs:
             artifacts/style-fact-model/tabs-native.json
             artifacts/style-fact-model/tabs-compiled-native.json
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: owner-toolbar-evidence

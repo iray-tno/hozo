@@ -55,13 +55,17 @@ const NOTHING_FORWARDED: TextForwardingSummary = {
   namespaces: [],
 }
 
-// Each producer is the one the separate passes called. A source a parser
-// refuses gives that fact nothing, as the passes did.
-function attempt<T>(produce: () => T, fallback: T): T {
+// A source past the import inventory's limits gives that fact nothing. Any
+// other error is a crash in the compiler, and an empty fact would hide it in
+// output that is only a little wrong.
+function importedSources(source: string, file: string): string[] {
   try {
-    return produce()
-  } catch {
-    return fallback
+    const { bindings } = inspectStaticModuleImports(source, file)
+    return [...new Set(bindings.map((binding) => binding.source))]
+  } catch (error) {
+    if (error instanceof Error && /MODULE_IMPORT_(SOURCE|REQUEST)_BUDGET/.test(error.message))
+      return []
+    throw error
   }
 }
 
@@ -72,23 +76,12 @@ export function fileFacts(file: string, source: string, modifiedMs: number): Fil
     modifiedMs,
     contentHash: createHash('sha256').update(source).digest('hex'),
     order: scanTailwindOrderCandidates(source),
-    imports: script
-      ? attempt(
-          () => [
-            ...new Set(
-              inspectStaticModuleImports(source, file).bindings.map((binding) => binding.source),
-            ),
-          ],
-          [],
-        )
-      : [],
+    imports: script ? importedSources(source, file) : [],
     mentionsClassName: source.includes('className'),
-    helperImports: attempt(() => classHelperCandidates(source), []),
-    helperExports: script ? attempt(() => summarizeClassHelpers(source), []) : [],
-    helperMerges: script ? attempt(() => summarizeClassHelperMerges(source), []) : [],
-    textForwarding: script
-      ? attempt(() => summarizeTextForwarding(source), NOTHING_FORWARDED)
-      : NOTHING_FORWARDED,
+    helperImports: classHelperCandidates(source),
+    helperExports: script ? summarizeClassHelpers(source) : [],
+    helperMerges: script ? summarizeClassHelperMerges(source) : [],
+    textForwarding: script ? summarizeTextForwarding(source) : NOTHING_FORWARDED,
   }
 }
 
