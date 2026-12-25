@@ -145,6 +145,8 @@ claimed: see the [Conformance Matrix](https://iray-tno.github.io/hozo/conformanc
 [CONTRIBUTING.md](CONTRIBUTING.md) has the repository layout, setup, and the
 checks a pull request runs. Agents also read [AGENTS.md](AGENTS.md).
 
+Found a security problem? [SECURITY.md](SECURITY.md) says how to report it in private.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

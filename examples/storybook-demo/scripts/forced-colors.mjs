@@ -12,7 +12,7 @@ import { build } from 'vite'
 const demo = fileURLToPath(new URL('../', import.meta.url))
 const FIXTURE = 'scripts/forced-colors-fixture.tsx'
 
-export async function buildFixture() {
+export async function buildFixture(fixture = FIXTURE) {
   const result = await build(
     viteFinal(
       {
@@ -22,10 +22,10 @@ export async function buildFixture() {
         define: { 'process.env.NODE_ENV': '"production"' },
         build: {
           write: false,
-          lib: { entry: path.join(demo, FIXTURE), formats: ['iife'], name: 'fixture' },
+          lib: { entry: path.join(demo, fixture), formats: ['iife'], name: 'fixture' },
         },
       },
-      { content: { include: [FIXTURE] } },
+      { content: { include: [fixture] } },
     ),
   )
   const { output } = [result].flat()[0]

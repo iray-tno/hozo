@@ -160,7 +160,8 @@ test('the token file defines every token the components ask for', () => {
 
   for (const { name, strings } of components) {
     for (const value of strings) {
-      for (const [, token] of value.matchAll(/\b[a-z-]+-(hozo-[a-z-]+)\b/g)) {
+      // `[data-hozo-…]` in a variant is an attribute of the element, not a token.
+      for (const [, token] of value.matchAll(/(?<!\[)\b[a-z-]+-(hozo-[a-z-]+)\b/g)) {
         if (token === undefined) continue
         assert.ok(defined.has(token), `${name} uses ${token}, which theme.css does not define`)
       }

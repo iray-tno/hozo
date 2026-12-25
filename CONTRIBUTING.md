@@ -7,6 +7,9 @@ of things a newcomer would otherwise learn by breaking them.
 Changes land through pull requests. `main` is protected; nothing is pushed to it
 directly.
 
+A security problem is the exception to working in public: report it as
+[SECURITY.md](SECURITY.md) describes, not in an issue or a pull request.
+
 ## The shape of the repository
 
 | | |
