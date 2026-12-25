@@ -39,7 +39,13 @@
  */
 
 import { cx } from '@hozo/core'
-import { Listbox as ListboxPattern, type ListboxProps } from '@hozo/patterns'
+import {
+  type ListboxMultipleProps,
+  Listbox as ListboxPattern,
+  type ListboxProps,
+  type ListboxSingleProps,
+} from '@hozo/patterns'
+import type { JSX } from 'react'
 
 /**
  * Distributed over the union, for the reason `Accordion` gives at more length:
@@ -58,6 +64,10 @@ const box =
 const option =
   'cursor-pointer rounded-hozo-control px-3 py-2 text-sm text-hozo-text hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-selected:bg-hozo-accent-subtle aria-selected:font-semibold aria-selected:text-hozo-accent-text aria-disabled:hover:bg-transparent web:forced-colors:aria-disabled:text-[GrayText] web:forced-colors:aria-selected:forced-color-adjust-none web:forced-colors:aria-selected:bg-[Highlight] web:forced-colors:aria-selected:text-[HighlightText] web:forced-colors:aria-selected:[&_*]:bg-transparent web:forced-colors:aria-selected:[&_*]:text-inherit web:forced-colors:aria-selected:outline-[Highlight] web:forced-colors:aria-disabled:aria-selected:bg-[GrayText] web:forced-colors:aria-disabled:aria-selected:text-[Canvas]'
 
+// The pattern's signatures, for the pattern's reason.
+function StyledListbox<T>(props: Styled<ListboxMultipleProps<T>>): JSX.Element
+function StyledListbox<T>(props: Styled<ListboxSingleProps<T>>): JSX.Element
+function StyledListbox<T>(props: HozoListboxProps<T>): JSX.Element
 function StyledListbox<T>({ className, ...rest }: HozoListboxProps<T>) {
   return (
     <ListboxPattern

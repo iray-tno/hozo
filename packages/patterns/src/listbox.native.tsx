@@ -1,6 +1,6 @@
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
-import { type ReactNode, useCallback, useState } from 'react'
+import { type JSX, type ReactNode, useCallback, useState } from 'react'
 import { type StyleProp, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { optionKey } from './option-key.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
@@ -71,6 +71,10 @@ export interface HozoListboxMultipleProps<T> extends Shared<T> {
 
 export type HozoListboxProps<T> = HozoListboxSingleProps<T> | HozoListboxMultipleProps<T>
 
+// A signature for each, for the reason `combobox.tsx` gives.
+export function HozoListbox<T>(props: HozoListboxMultipleProps<T>): JSX.Element
+export function HozoListbox<T>(props: HozoListboxSingleProps<T>): JSX.Element
+export function HozoListbox<T>(props: HozoListboxProps<T>): JSX.Element
 export function HozoListbox<T>(props: HozoListboxProps<T>) {
   const {
     className,
