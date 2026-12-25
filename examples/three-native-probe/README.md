@@ -26,10 +26,11 @@ rotation across rendered frames; the Android harness activates its public
 pillar control. This is separate from the six version-pinned library corpus
 fixtures and does not change portable coverage totals.
 
-Each fixture switches to demand rendering after actual draw and animation evidence
-has been collected, while still waiting for Android's real semantic activation.
-Continuously drawing the heavy study can otherwise prevent UiAutomator from
-obtaining an idle accessibility tree. The iOS completion wait has a separate
+Each fixture stops drawing once its draw and animation evidence has been
+collected, while still waiting for Android's real semantic activation, and asks
+for no frame before the last one is drawn. Frames of the heavy study would
+otherwise queue up and keep the app from answering UiAutomator, or a key within
+the 5 seconds Android allows. The iOS completion wait has a separate
 bounded 120-second budget for the full seven-fixture sequence and teardown;
 ordinary lifecycle transitions retain their 30-second budget. Completion still
 requires the persisted renderer-unmounted event and all collector assertions.
