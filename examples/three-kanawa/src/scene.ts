@@ -1,7 +1,7 @@
+import { createNoiseTexture, createSoftTexture, solid } from '@hozo/example-three-common'
 import * as THREE from 'three'
 import { createDust } from './dust.ts'
 import { keyFaces, PITCH, timberFaces } from './joint.ts'
-import { solid } from './solid.ts'
 import {
   type KanawaStep,
   keyOut,
@@ -16,7 +16,7 @@ import {
   stepAt,
   upClose,
 } from './timeline.ts'
-import { createNoiseTexture, createSoftTexture, wood } from './wood.ts'
+import { wood } from './wood.ts'
 
 /** Two timbers in the joint, the next one on its way, and one of slack. */
 const TIMBERS = 4

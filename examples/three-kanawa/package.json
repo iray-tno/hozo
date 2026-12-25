@@ -10,6 +10,7 @@
     "typecheck": "tsc -p . --noEmit"
   },
   "dependencies": {
+    "@hozo/example-three-common": "workspace:*",
     "three": "^0.180.0"
   },
   "devDependencies": {

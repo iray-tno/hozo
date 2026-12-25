@@ -95,6 +95,7 @@ examples/
   tanstack-start-demo/     @hozo/example-tanstack-start          — TanStack Start.
   testing-demo/            @hozo/example-testing                 — The code of the testing guide, run: Hozo components under Vitest, in jsdom and in a browser.
   three-chidori/           @hozo/example-three-chidori           — DOM-free Chidori-goshi weaving animation in Three.js, shown on the landing page through @hozo/three.
+  three-common/            @hozo/example-three-common            — What the Three.js studies share: closed solids, DOM-free textures and the grain of wood.
   three-kanawa/            @hozo/example-three-kanawa            — DOM-free Kanawa-tsugi timber splice animation in Three.js, shown on the landing page through @hozo/three.
   three-kumihimo/          @hozo/example-three-kumihimo          — DOM-free Kumihimo braiding animation in Three.js, shown on the landing page through @hozo/three.
   three-kumiko/            @hozo/example-three-kumiko            — DOM-free Kumiko lattice animation in Three.js, shown on the landing page through @hozo/three.

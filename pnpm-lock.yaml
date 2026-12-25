@@ -1101,6 +1101,22 @@ importers:
 
   examples/three-chidori:
     dependencies:
+      '@hozo/example-three-common':
+        specifier: workspace:*
+        version: link:../three-common
+      three:
+        specifier: ^0.180.0
+        version: 0.180.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.180.0
+        version: 0.180.0
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+
+  examples/three-common:
+    dependencies:
       three:
         specifier: ^0.180.0
         version: 0.180.0
@@ -1114,6 +1130,9 @@ importers:
 
   examples/three-kanawa:
     dependencies:
+      '@hozo/example-three-common':
+        specifier: workspace:*
+        version: link:../three-common
       three:
         specifier: ^0.180.0
         version: 0.180.0
@@ -1127,6 +1146,9 @@ importers:
 
   examples/three-kumihimo:
     dependencies:
+      '@hozo/example-three-common':
+        specifier: workspace:*
+        version: link:../three-common
       three:
         specifier: ^0.180.0
         version: 0.180.0

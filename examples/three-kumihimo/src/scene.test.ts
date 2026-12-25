@@ -4,7 +4,7 @@ import { type BufferGeometry, type Color, DataTexture, type Material, Mesh, Shad
 import { STRANDS } from './braid.ts'
 import { dye, KUMIHIMO_PATTERNS, type KumihimoPattern } from './dye.ts'
 import { createKumihimoScene } from './scene.ts'
-import { createLines, createSoftTexture, silk, silkDepth } from './silk.ts'
+import { createLines, silk, silkDepth } from './silk.ts'
 import { FRAME, linesOf, play, pointsOf, settle, strandsOf, uniformsOf } from './test-study.ts'
 
 /** Which pattern a strand is dyed for at a point, if it is one of them. */
@@ -214,13 +214,6 @@ test('the silk still finds its place in the shaders of Three.js', () => {
   assert.ok(silk({}, light).transparent, 'or it could not fade')
   // The shadows are of the same strands.
   assert.match(compile(silkDepth(light), 'depth').vertexShader, /transformed = strand\(along/)
-})
-
-test('the glow is a deterministic DOM-free image', () => {
-  assert.equal(typeof globalThis.document, 'undefined')
-  const [first, second] = [createSoftTexture(), createSoftTexture()]
-  assert.equal(first.image.data.length, first.image.width * first.image.height * 4)
-  assert.deepEqual(first.image.data, second.image.data)
 })
 
 test('disposing releases every geometry, material and texture', () => {
