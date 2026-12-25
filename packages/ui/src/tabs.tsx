@@ -23,6 +23,11 @@
  * inline end. `border-e-2` rather than `border-r-2`, so the mark is on the
  * inside edge in both directions of text -- the strip flips with the document
  * and a right border would not.
+ *
+ * A contrast theme draws a transparent border in the colour of text, which
+ * marked every tab. There the edge has the page's colour until the tab is
+ * chosen, and the tab no longer overlaps the strip's own line, which the edge
+ * would otherwise cut.
  */
 
 import { type Tab, Tabs as TabsPattern, type TabsProps } from '@hozo/patterns'
@@ -32,12 +37,12 @@ export type { Tab as HozoTab }
 
 const HORIZONTAL = {
   list: 'flex flex-row gap-1 border-b border-hozo-border',
-  tab: 'cursor-pointer px-4 py-2 text-sm font-semibold text-hozo-text-muted border-b-2 border-transparent -mb-px transition-colors hover:text-hozo-text hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-selected:border-hozo-accent aria-selected:text-hozo-accent-text aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent',
+  tab: 'cursor-pointer px-4 py-2 text-sm font-semibold text-hozo-text-muted border-b-2 border-transparent -mb-px transition-colors hover:text-hozo-text hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-selected:border-hozo-accent aria-selected:text-hozo-accent-text aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent web:forced-colors:mb-0 web:forced-colors:border-[Canvas] web:forced-colors:aria-selected:border-[Highlight]',
 } as const
 
 const VERTICAL = {
   list: 'flex flex-col gap-1 border-e border-hozo-border',
-  tab: 'cursor-pointer px-4 py-2 text-start text-sm font-semibold text-hozo-text-muted border-e-2 border-transparent -me-px transition-colors hover:text-hozo-text hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-selected:border-hozo-accent aria-selected:text-hozo-accent-text aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent',
+  tab: 'cursor-pointer px-4 py-2 text-start text-sm font-semibold text-hozo-text-muted border-e-2 border-transparent -me-px transition-colors hover:text-hozo-text hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-selected:border-hozo-accent aria-selected:text-hozo-accent-text aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent web:forced-colors:me-0 web:forced-colors:border-[Canvas] web:forced-colors:aria-selected:border-[Highlight]',
 } as const
 
 /** A row of tabs beside their panel when vertical, stacked when not. */

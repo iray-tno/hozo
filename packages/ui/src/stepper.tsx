@@ -21,7 +21,10 @@ const step = 'flex flex-row items-center gap-3 rounded-hozo-control'
 const indicator =
   'flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-hozo-border-strong text-xs font-medium text-hozo-text-subtle'
 const indicatorDone = 'border-hozo-accent bg-hozo-accent text-hozo-on-accent'
-const indicatorCurrent = 'border-hozo-accent text-hozo-accent-text'
+// Filled in a contrast theme, where the colours of the three are one. See
+// `listbox.tsx` for the classes.
+const indicatorCurrent =
+  'border-hozo-accent text-hozo-accent-text web:forced-colors:forced-color-adjust-none web:forced-colors:border-[Highlight] web:forced-colors:bg-[Highlight] web:forced-colors:text-[HighlightText]'
 const indicatorError = 'border-hozo-danger bg-hozo-danger text-hozo-on-danger'
 const current = 'font-medium text-hozo-text'
 const description = 'text-xs text-hozo-text-subtle'

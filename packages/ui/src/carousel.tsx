@@ -24,13 +24,15 @@ const position = 'text-sm text-hozo-text-subtle tabular-nums'
 const slide = 'flex flex-col gap-2'
 const picker = 'flex flex-row flex-wrap items-center justify-center gap-1'
 // A 24-pixel target with an 8-pixel dot drawn inside it by the surface-coloured
-// border, so the dot can stay small without the target shrinking with it.
+// border, so the dot can stay small without the target shrinking with it. A
+// contrast theme would draw that border as a ring, so it is the page's colour
+// there, and the current dot is a larger one.
 const pickerItem =
-  'size-6 rounded-full border-8 border-hozo-surface bg-hozo-border cursor-pointer hover:bg-hozo-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  'size-6 rounded-full border-8 border-hozo-surface bg-hozo-border cursor-pointer hover:bg-hozo-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border-[Canvas] web:forced-colors:bg-[CanvasText] web:forced-colors:hover:bg-[CanvasText]'
 // It repeats the ring: a class list that styles hover carries its own ring, so
 // none of them can lose it when another is dropped.
 const pickerCurrent =
-  'bg-hozo-accent hover:bg-hozo-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  'bg-hozo-accent hover:bg-hozo-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border-4 web:forced-colors:bg-[Highlight] web:forced-colors:hover:bg-[Highlight]'
 
 // Not named `HozoCarousel` here: compiled output imports a runtime
 // component by that name, and a local binding of the same name would
