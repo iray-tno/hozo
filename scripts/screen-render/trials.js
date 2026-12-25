@@ -1,6 +1,6 @@
 export const rows = 300
-export const modes = ['hand', 'compiled', 'dynamic']
-export const rounds = 18
+export const modes = ['hand', 'joined', 'compiled']
+export const rounds = 60
 
 // Use all six permutations so position and immediate predecessor are balanced.
 export function order(round) {
