@@ -1,5 +1,22 @@
 # @hozo/primitives
 
+## 0.11.0
+
+### Patch Changes
+
+- [#2956](https://github.com/iray-tno/hozo/pull/2956) [`a9079a2`](https://github.com/iray-tno/hozo/commit/a9079a28f3badd46b42e0b21f0561ac39c4be23a) Thanks [@iray-tno](https://github.com/iray-tno)! - A compiled `Button` keeps `aria-current`, `aria-pressed`, `aria-roledescription` and `onPointerDown` when they reach it in a spread, as the uncompiled one does. `Button` from `@hozo/ui` passes its props on that way, so it lost all four.
+
+- [#2945](https://github.com/iray-tno/hozo/pull/2945) [`9cc7d7a`](https://github.com/iray-tno/hozo/commit/9cc7d7a20d6070270cb0ec94001d18138fb2e39b) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, Enter that accepts an IME conversion no longer calls `TextInput`'s `onSubmitEditing`, so a Japanese, Chinese or Korean word is not submitted half converted. `Combobox` and `CommandPalette` leave the IME its arrow keys, Enter and Escape too.
+
+- [#2989](https://github.com/iray-tno/hozo/pull/2989) [`3121c7f`](https://github.com/iray-tno/hozo/commit/3121c7fe621afe56a517fb01cd5d2d49a9ec7f46) Thanks [@iray-tno](https://github.com/iray-tno)! - On iOS, the lower edge of text typed into `Input` and the other one-line fields is no longer cut off. iOS draws the text of a line taller than its font at the bottom of the field, so the tails of letters like "g" and "p" were missing.
+
+- [#2945](https://github.com/iray-tno/hozo/pull/2945) [`edbd3d3`](https://github.com/iray-tno/hozo/commit/edbd3d382c1a50b6dcf4cbb64ca24484b8353679) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `PasswordInput`, a password field with a button that shows what was typed, and `SearchInput`, a search field with a clear button. The password is hidden again when its form is submitted. Escape clears a search, and Enter calls `onSearch`, but not the Enter an IME takes. The built-in words are in `hozoMessages`. `Button` now keeps `onMouseDown` on the Web.
+
+- [#2965](https://github.com/iray-tno/hozo/pull/2965) [`8b3f483`](https://github.com/iray-tno/hozo/commit/8b3f483baed26446c01c7f0592d94fd88b4b18f4) Thanks [@iray-tno](https://github.com/iray-tno)! - `RefreshControl` can be imported from `@hozo/core`, as the documentation says. Only `HozoRefreshControl` was exported. A compiled app worked, because the compiler replaces the import, but TypeScript refused the name and code Hozo does not compile got `undefined`.
+- Updated dependencies [[`3c449d7`](https://github.com/iray-tno/hozo/commit/3c449d71a821b1af8afdd438b405fdda24bf9b41), [`e34b6bf`](https://github.com/iray-tno/hozo/commit/e34b6bf0b2babf552e32d214dc9809819ae25c0c), [`cfb4f5d`](https://github.com/iray-tno/hozo/commit/cfb4f5d9296fef618fcd402472e5962b3ec00a11), [`6fff525`](https://github.com/iray-tno/hozo/commit/6fff5253b12827f2b4d71d1333b43d2e3d6f2337), [`118049e`](https://github.com/iray-tno/hozo/commit/118049e37b796e55a7b1b7df57458fede5e06abd), [`9c17bcd`](https://github.com/iray-tno/hozo/commit/9c17bcd984e4713581bd0104a74885569969e44d), [`edbd3d3`](https://github.com/iray-tno/hozo/commit/edbd3d382c1a50b6dcf4cbb64ca24484b8353679), [`1f34b62`](https://github.com/iray-tno/hozo/commit/1f34b62a8ea662f4ad4fec00335ddea77eed4a26), [`bab6c3d`](https://github.com/iray-tno/hozo/commit/bab6c3d3afb5aa0ed6df3cf44a51784dcc72d76b), [`289c00a`](https://github.com/iray-tno/hozo/commit/289c00af617a711474108c48c6f3fbb4c8e542f5), [`b975d9a`](https://github.com/iray-tno/hozo/commit/b975d9aa779770745d8d9bba5878b800f802170b)]:
+  - @hozo/behaviors@0.11.0
+  - @hozo/engine@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes

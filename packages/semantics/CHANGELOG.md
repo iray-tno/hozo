@@ -1,5 +1,29 @@
 # @hozo/semantics
 
+## 0.11.0
+
+### Minor Changes
+
+- [#2950](https://github.com/iray-tno/hozo/pull/2950) [`e6d8ab0`](https://github.com/iray-tno/hozo/commit/e6d8ab0ac4c9b766c671909f99dfdae024fef60c) Thanks [@iray-tno](https://github.com/iray-tno)! - `Markdown` draws tables, with each column aligned as the text asks, instead of showing their source. `<br>` in Markdown breaks a line.
+  
+  `Table`'s `scrollable` now works on the Web: a table too wide for its container scrolls sideways in a box of its own. Before, the prop reached the `<table>` as an unknown attribute. `TableHead` and `TableCell` in `@hozo/ui` also take `align="center"`.
+
+### Patch Changes
+
+- [#2954](https://github.com/iray-tno/hozo/pull/2954) [`d5b7cd5`](https://github.com/iray-tno/hozo/commit/d5b7cd5b11398f414c46824522280e32e86a4bec) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a button or link in a `TableCell` keeps its own focus for a screen reader. The cell was read as one element, so VoiceOver could not reach the control inside it. In `Markdown`, a table cell with bold text or code is now read with its column's name, and a bold header names the cells under it.
+
+- [#3015](https://github.com/iray-tno/hozo/pull/3015) [`2a1b7e4`](https://github.com/iray-tno/hozo/commit/2a1b7e4a0e8159aa42fabfcbb05a06465909d102) Thanks [@iray-tno](https://github.com/iray-tno)! - On Android, Tab goes through a `Table` row by row and not column by column, and a button that changes the table keeps keyboard focus.
+
+- [#2946](https://github.com/iray-tno/hozo/pull/2946) [`fef7d63`](https://github.com/iray-tno/hozo/commit/fef7d633dd796a7ae390a567246b3a4e3cd66469) Thanks [@iray-tno](https://github.com/iray-tno)! - Keep a `Table` visible on React Native when its contents change. After a change it waited for a layout event that React Native does not repeat for a cell whose size stayed the same, and a table no wider than its columns stayed invisible. Cells are now measured before anything is drawn, so an update no longer blinks either. A cell holding more than text is measured again when its `key` changes.
+
+- [#3012](https://github.com/iray-tno/hozo/pull/3012) [`b975d9a`](https://github.com/iray-tno/hozo/commit/b975d9aa779770745d8d9bba5878b800f802170b) Thanks [@iray-tno](https://github.com/iray-tno)! - `Table` can sort and choose rows. `TableSortHead` is a header that is a button, with `aria-sort` on the Web and the direction in its name on React Native. `useRowSelection` holds which rows are chosen, for the checkboxes `TableSelectHead` and `TableSelectCell` draw. The application puts its own rows in order. A table that uses none of them renders as before.
+
+- [#2947](https://github.com/iray-tno/hozo/pull/2947) [`6201369`](https://github.com/iray-tno/hozo/commit/6201369aac17245979651aea27881ce51a373307) Thanks [@iray-tno](https://github.com/iray-tno)! - Make `@hozo/ui`'s `Table` a real table on React Native. Its rows were all read as the first one, no cell was named with its column, and each column was sized from whichever cell was measured last. Text styles on `Table`, a section or a row now reach the cells inside it, as they do on the Web. Body text was drawn in the platform's default colour instead of the theme's.
+- Updated dependencies [[`3c449d7`](https://github.com/iray-tno/hozo/commit/3c449d71a821b1af8afdd438b405fdda24bf9b41), [`e34b6bf`](https://github.com/iray-tno/hozo/commit/e34b6bf0b2babf552e32d214dc9809819ae25c0c), [`cfb4f5d`](https://github.com/iray-tno/hozo/commit/cfb4f5d9296fef618fcd402472e5962b3ec00a11), [`a9079a2`](https://github.com/iray-tno/hozo/commit/a9079a28f3badd46b42e0b21f0561ac39c4be23a), [`6fff525`](https://github.com/iray-tno/hozo/commit/6fff5253b12827f2b4d71d1333b43d2e3d6f2337), [`9cc7d7a`](https://github.com/iray-tno/hozo/commit/9cc7d7a20d6070270cb0ec94001d18138fb2e39b), [`3121c7f`](https://github.com/iray-tno/hozo/commit/3121c7fe621afe56a517fb01cd5d2d49a9ec7f46), [`118049e`](https://github.com/iray-tno/hozo/commit/118049e37b796e55a7b1b7df57458fede5e06abd), [`9c17bcd`](https://github.com/iray-tno/hozo/commit/9c17bcd984e4713581bd0104a74885569969e44d), [`edbd3d3`](https://github.com/iray-tno/hozo/commit/edbd3d382c1a50b6dcf4cbb64ca24484b8353679), [`1f34b62`](https://github.com/iray-tno/hozo/commit/1f34b62a8ea662f4ad4fec00335ddea77eed4a26), [`8b3f483`](https://github.com/iray-tno/hozo/commit/8b3f483baed26446c01c7f0592d94fd88b4b18f4), [`bab6c3d`](https://github.com/iray-tno/hozo/commit/bab6c3d3afb5aa0ed6df3cf44a51784dcc72d76b), [`289c00a`](https://github.com/iray-tno/hozo/commit/289c00af617a711474108c48c6f3fbb4c8e542f5), [`b975d9a`](https://github.com/iray-tno/hozo/commit/b975d9aa779770745d8d9bba5878b800f802170b)]:
+  - @hozo/behaviors@0.11.0
+  - @hozo/primitives@0.11.0
+  - @hozo/engine@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes

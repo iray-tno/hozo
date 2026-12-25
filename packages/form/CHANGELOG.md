@@ -1,5 +1,28 @@
 # @hozo/form
 
+## 0.11.0
+
+### Minor Changes
+
+- [#2859](https://github.com/iray-tno/hozo/pull/2859) [`482d6fd`](https://github.com/iray-tno/hozo/commit/482d6fd158f8e3a59a107397fdc1ad831748c623) Thanks [@iray-tno](https://github.com/iray-tno)! - Package manifests gain a `controlNames` channel, which records the props of a render prop's argument that name the control it draws, per platform. `@hozo/form`'s `Field` and `@hozo/ui`'s `Field` publish `{ web: ['id'], native: ['accessibilityLabel', 'accessibilityLabelledBy'] }`. The compiler derives it from source: either a `<label htmlFor>` or a `nativeID`-labelled `Text` wired to the `children(...)` argument, or the children handed on to a component that has one.
+  
+  Breaking: a `@hozo/compiler` older than this release rejects the new `@hozo/form` and `@hozo/ui` manifests as invalid. Upgrade `@hozo/*` together.
+
+### Patch Changes
+
+- [#2963](https://github.com/iray-tno/hozo/pull/2963) [`647e543`](https://github.com/iray-tno/hozo/commit/647e543652fe5ed5179dc95b91eac48604a65bd6) Thanks [@iray-tno](https://github.com/iray-tno)! - `Form` moves focus to the first error on the submission that reveals it. Most forms show no error until the first press, and that press called `onSubmit`, showed the errors and left focus on the button; only the second one moved it. If `onSubmit` moves focus itself, that is kept, and an error that arrives later, from a server, moves nothing. On the Web only: React Native has no way to move a screen reader to a field.
+
+- [#2936](https://github.com/iray-tno/hozo/pull/2936) [`e466599`](https://github.com/iray-tno/hozo/commit/e46659991e1c3afb4738e03af704e6824467d3be) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `InputGroup`, `InputGroupStart` and `InputGroupEnd`: a field with a unit, an icon or a button inside its border. The group draws the border, focus ring, error and disabled looks from the state of the `Input` in it, and pressing its text focuses the field.
+
+- [#2940](https://github.com/iray-tno/hozo/pull/2940) [`9c17bcd`](https://github.com/iray-tno/hozo/commit/9c17bcd984e4713581bd0104a74885569969e44d) Thanks [@iray-tno](https://github.com/iray-tno)! - Add opt-in `HozoNativeControlsProvider` and `useHozoNativeControls` seam in `@hozo/behaviors` and wire it into the React Native halves of `Switch`, `Slider`, `BottomSheet`, `Menu`, `DatePicker`, and `NativeSelect` so applications can plug in platform-native controls (such as `@expo/ui` SwiftUI / Jetpack Compose adapters) with automatic fallback to Hozo's built-in accessible controls and zero changes to Web or default Native output.
+
+- [#2981](https://github.com/iray-tno/hozo/pull/2981) [`e09a15b`](https://github.com/iray-tno/hozo/commit/e09a15b5ca00523db0142ead234349f33c23b3d7) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a control in a `Field` with an `error` now gets its error look, such as the red border of `Input`. `Field` handed over the error's text and never said the control was invalid, so only the Web drew it.
+
+- [#2945](https://github.com/iray-tno/hozo/pull/2945) [`edbd3d3`](https://github.com/iray-tno/hozo/commit/edbd3d382c1a50b6dcf4cbb64ca24484b8353679) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `PasswordInput`, a password field with a button that shows what was typed, and `SearchInput`, a search field with a clear button. The password is hidden again when its form is submitted. Escape clears a search, and Enter calls `onSearch`, but not the Enter an IME takes. The built-in words are in `hozoMessages`. `Button` now keeps `onMouseDown` on the Web.
+- Updated dependencies [[`3c449d7`](https://github.com/iray-tno/hozo/commit/3c449d71a821b1af8afdd438b405fdda24bf9b41), [`e34b6bf`](https://github.com/iray-tno/hozo/commit/e34b6bf0b2babf552e32d214dc9809819ae25c0c), [`cfb4f5d`](https://github.com/iray-tno/hozo/commit/cfb4f5d9296fef618fcd402472e5962b3ec00a11), [`6fff525`](https://github.com/iray-tno/hozo/commit/6fff5253b12827f2b4d71d1333b43d2e3d6f2337), [`118049e`](https://github.com/iray-tno/hozo/commit/118049e37b796e55a7b1b7df57458fede5e06abd), [`9c17bcd`](https://github.com/iray-tno/hozo/commit/9c17bcd984e4713581bd0104a74885569969e44d), [`edbd3d3`](https://github.com/iray-tno/hozo/commit/edbd3d382c1a50b6dcf4cbb64ca24484b8353679), [`1f34b62`](https://github.com/iray-tno/hozo/commit/1f34b62a8ea662f4ad4fec00335ddea77eed4a26), [`bab6c3d`](https://github.com/iray-tno/hozo/commit/bab6c3d3afb5aa0ed6df3cf44a51784dcc72d76b), [`289c00a`](https://github.com/iray-tno/hozo/commit/289c00af617a711474108c48c6f3fbb4c8e542f5), [`b975d9a`](https://github.com/iray-tno/hozo/commit/b975d9aa779770745d8d9bba5878b800f802170b)]:
+  - @hozo/behaviors@0.11.0
+  - @hozo/engine@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes

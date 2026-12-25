@@ -1,5 +1,25 @@
 # @hozo/tailwind
 
+## 0.11.0
+
+### Minor Changes
+
+- [#2994](https://github.com/iray-tno/hozo/pull/2994) [`1f34b62`](https://github.com/iray-tno/hozo/commit/1f34b62a8ea662f4ad4fec00335ddea77eed4a26) Thanks [@iray-tno](https://github.com/iray-tno)! - Add the variants `ios:`, `android:`, `native:` and `web:`, with the names NativeWind uses: `p-4 ios:pt-6 web:max-w-xl`. They stack with other variants, `not-ios:` works, and they win over the same class without a variant whichever is written first. A class for another platform is left out of the build and causes no warning there. Before, these classes did nothing. A project with a `@custom-variant` of its own under one of these names now gets Hozo's meaning on the elements Hozo compiles.
+
+- [#3005](https://github.com/iray-tno/hozo/pull/3005) [`f822716`](https://github.com/iray-tno/hozo/commit/f8227164bd47e4e8441a6651646e50c9f48f8639) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `ps-safe`, `pe-safe`, `ms-safe`, `me-safe`, `start-safe` and `end-safe`, with their `-or-` and `-offset-` forms, and `h-screen-safe`, `min-h-screen-safe` and `max-h-screen-safe`. The first six follow the direction of the text: `ps-safe` is the left inset, and the right one in a right-to-left layout.
+
+- [#2995](https://github.com/iray-tno/hozo/pull/2995) [`d9c78f0`](https://github.com/iray-tno/hozo/commit/d9c78f049fbaeb86ddeeacb3d5c9a083fd99c2d3) Thanks [@iray-tno](https://github.com/iray-tno)! - Add safe-area classes on both platforms, with the names NativeWind and `tailwindcss-safe-area` use: `p-safe`, `pt-safe`, `pb-safe-or-4` (the inset, and at least `4`) and `bottom-safe-offset-2` (the inset, and `2` more), for padding, margin and offsets. Before, they did nothing.
+  
+  On React Native, Tailwind's own spelling now works on more than padding: `mt-[env(safe-area-inset-top)]` and `bottom-[env(safe-area-inset-bottom)]` failed the build, and so did `pt-[max(env(safe-area-inset-top),1rem)]`. A padding that wins over an inset on the Web, as in `pt-[env(safe-area-inset-top)] pt-4`, now wins there too; before, the inset always did.
+  
+  On the Web, `--spacing(4)` inside a longer expression is written as pixels, as `p-4` is, so it no longer needs `--spacing` to be on the page.
+
+- [#2986](https://github.com/iray-tno/hozo/pull/2986) [`4cc067c`](https://github.com/iray-tno/hozo/commit/4cc067c1d906edac364d739dd877d4c9ffd3e689) Thanks [@iray-tno](https://github.com/iray-tno)! - A theme that points at variables set in `:root` and `.dark`, as shadcn/ui's does, now works on React Native. Hozo read `@theme` alone, so `bg-primary` over `--color-primary: var(--primary)` had no colour there, in light or dark mode. A dark block may be `.dark`, `[data-theme=dark]` or `prefers-color-scheme: dark`.
+  
+  On both platforms, a radius made from such a variable, like `calc(var(--radius) * 0.8)`, is worked out from the project's value. It fell back to Tailwind's default before, so `@hozo/ui` inside a shadcn/ui project had nearly square corners.
+  
+  A theme colour that is transparent in part keeps its alpha on React Native, and a project's own `--shadow-*` no longer loses the letter "s" from its value, which broke `inset`.
+
 ## 0.10.1
 
 ## 0.10.0
