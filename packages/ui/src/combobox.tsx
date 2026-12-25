@@ -40,6 +40,7 @@ import {
   Combobox as ComboboxPattern,
   type ComboboxSingleProps,
 } from '@hozo/patterns'
+import type { JSX } from 'react'
 
 type Drawn =
   | 'inputClassName'
@@ -50,9 +51,10 @@ type Drawn =
   | 'removeClassName'
   | 'activeOptionClassName'
 
-export type HozoComboboxProps<T> =
-  | Omit<ComboboxSingleProps<T>, Drawn>
-  | Omit<ComboboxMultipleProps<T>, Drawn>
+type Single<T> = Omit<ComboboxSingleProps<T>, Drawn>
+type Multiple<T> = Omit<ComboboxMultipleProps<T>, Drawn>
+
+export type HozoComboboxProps<T> = Single<T> | Multiple<T>
 export type { ComboboxOption as HozoComboboxOption } from '@hozo/patterns'
 
 const field =
@@ -73,11 +75,12 @@ const list =
 const option =
   'cursor-pointer rounded-hozo-control px-3 py-2 text-sm text-hozo-text hover:bg-hozo-surface-hover aria-selected:outline-2 aria-selected:outline-offset-2 aria-selected:outline-hozo-focus aria-selected:bg-hozo-accent-subtle aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent web:forced-colors:aria-disabled:text-[GrayText]'
 
-// The chosen ones' colours in a contrast theme, and the order of the states,
-// are `listbox.tsx`'s. The ring of the highlighted row lies on that fill, so
-// there it is drawn further in and in the text's colour.
+// The chosen ones' colours when disabled and in a contrast theme, and the order
+// of the states, are `listbox.tsx`'s. In a contrast theme the ring of the
+// highlighted row lies on their fill, so it is drawn further in there and in
+// the text's colour.
 const optionOfSeveral =
-  'cursor-pointer rounded-hozo-control px-3 py-2 text-sm text-hozo-text hover:bg-hozo-surface-hover aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-selected:bg-hozo-accent-subtle aria-selected:font-semibold aria-selected:text-hozo-accent-text aria-disabled:hover:bg-transparent web:forced-colors:aria-disabled:text-[GrayText] web:forced-colors:aria-selected:forced-color-adjust-none web:forced-colors:aria-selected:bg-[Highlight] web:forced-colors:aria-selected:text-[HighlightText] web:forced-colors:aria-selected:[&_*]:bg-transparent web:forced-colors:aria-selected:[&_*]:text-inherit web:forced-colors:aria-selected:outline-[HighlightText] web:forced-colors:aria-selected:-outline-offset-4 web:forced-colors:aria-disabled:aria-selected:bg-[GrayText] web:forced-colors:aria-disabled:aria-selected:text-[Canvas]'
+  'cursor-pointer rounded-hozo-control px-3 py-2 text-sm text-hozo-text hover:bg-hozo-surface-hover aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-selected:bg-hozo-accent-subtle aria-selected:font-semibold aria-selected:text-hozo-accent-text aria-disabled:hover:bg-transparent aria-disabled:aria-selected:bg-hozo-surface-raised aria-disabled:aria-selected:text-hozo-text-subtle web:forced-colors:aria-disabled:text-[GrayText] web:forced-colors:aria-selected:forced-color-adjust-none web:forced-colors:aria-selected:bg-[Highlight] web:forced-colors:aria-selected:text-[HighlightText] web:forced-colors:aria-selected:[&_*]:bg-transparent web:forced-colors:aria-selected:[&_*]:text-inherit web:forced-colors:aria-selected:outline-[HighlightText] web:forced-colors:aria-selected:-outline-offset-4 web:forced-colors:aria-disabled:aria-selected:bg-[GrayText] web:forced-colors:aria-disabled:aria-selected:text-[Canvas]'
 const active = 'outline-2 -outline-offset-2 outline-hozo-focus'
 
 const chosen = 'm-0 flex list-none flex-row flex-wrap gap-2 p-0 pb-2'
@@ -89,11 +92,14 @@ const remove =
 
 // Compiled output imports HozoCombobox for the pattern below; an export alias
 // preserves the public name without colliding with that generated binding.
+// It has the pattern's signatures, for the pattern's reason.
+function StyledCombobox<T>(props: Multiple<T>): JSX.Element
+function StyledCombobox<T>(props: Single<T>): JSX.Element
+function StyledCombobox<T>(props: HozoComboboxProps<T>): JSX.Element
 function StyledCombobox<T>({ className, ...rest }: HozoComboboxProps<T>) {
   if (rest.multiple)
     return (
-      // Named, because the Native half's types infer an array of arrays here.
-      <ComboboxPattern<T>
+      <ComboboxPattern
         {...rest}
         className={className}
         inputClassName={field}

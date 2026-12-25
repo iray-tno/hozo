@@ -337,7 +337,10 @@ export async function buildUiSpec() {
       const symbol =
         exported.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported
       if (!(symbol.flags & SymbolFlags.Value)) continue
-      const parameter = checker.getTypeOfSymbol(symbol).getCallSignatures()[0]?.getParameters()[0]
+      // Of several signatures the last takes every shape of the props. TypeScript
+      // reads that one too, for `ComponentProps<typeof Combobox>`.
+      const signature = checker.getTypeOfSymbol(symbol).getCallSignatures().at(-1)
+      const parameter = signature?.getParameters()[0]
       const paramType = parameter && checker.getTypeOfSymbol(parameter)
       const defaults = literalDefaultsFor(symbol)
 

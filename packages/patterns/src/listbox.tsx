@@ -6,7 +6,7 @@ import {
   type RovingKey,
   searchIndex,
 } from '@hozo/behaviors'
-import { type KeyboardEvent, type ReactNode, useCallback, useRef, useState } from 'react'
+import { type JSX, type KeyboardEvent, type ReactNode, useCallback, useRef, useState } from 'react'
 import { optionKey } from './option-key.ts'
 
 export interface HozoListboxOption<T> {
@@ -49,6 +49,10 @@ export interface HozoListboxMultipleProps<T> extends Shared<T> {
 
 export type HozoListboxProps<T> = HozoListboxSingleProps<T> | HozoListboxMultipleProps<T>
 
+// A signature for each, for the reason `combobox.tsx` gives.
+export function HozoListbox<T>(props: HozoListboxMultipleProps<T>): JSX.Element
+export function HozoListbox<T>(props: HozoListboxSingleProps<T>): JSX.Element
+export function HozoListbox<T>(props: HozoListboxProps<T>): JSX.Element
 export function HozoListbox<T>(props: HozoListboxProps<T>) {
   const {
     options,

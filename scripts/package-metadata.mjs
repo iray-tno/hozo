@@ -600,6 +600,27 @@ const PACKAGES = {
       devDependencies: { '@hozo/navigation': 'workspace:^' },
     },
   },
+  'create-hozo': {
+    // Unscoped so `npm create hozo`, `pnpm create hozo`, `yarn create hozo`,
+    // and `bun create hozo` all resolve it (RFC 024). Bundles `templates/`
+    // during `build` with zero runtime dependencies.
+    packageName: 'create-hozo',
+    description: 'Scaffold a new Hozo app in one command (npm create hozo@latest).',
+    exports: { '.': './src/index.mjs' },
+    bin: { 'create-hozo': './src/cli.mjs' },
+    engines: { node: '>=22' },
+    excludeMjsTests: true,
+    files: ['src', 'templates'],
+    keywords: ['hozo', 'create-hozo', 'react-native', 'react', 'scaffold', 'cli', 'template'],
+    initial: {
+      name: 'create-hozo',
+      type: 'module',
+      scripts: {
+        build: 'node scripts/sync-templates.mjs',
+        test: 'node scripts/sync-templates.mjs && node --test --test-concurrency=1 src/*.test.mjs',
+      },
+    },
+  },
   storybook: {
     // Same reason as the Next loader: Storybook reads `preset.js` itself.
     exports: { '.': './preset.js', './preset': './preset.js' },
@@ -718,6 +739,7 @@ export function metadataFor(name) {
     exports: exportsField,
     ...(spec.imports ? { imports: spec.imports } : {}),
     ...(spec.bin ? { bin: spec.bin } : {}),
+    ...(spec.engines ? { engines: spec.engines } : {}),
     ...(spec.hozo ? { hozo: spec.hozo } : {}),
     // Bundlers cannot cross a package boundary safely until the package says
     // which modules execute work merely by being imported. One explicit
@@ -747,6 +769,16 @@ export function metadataFor(name) {
 
 export const PACKAGE_NAMES = Object.keys(PACKAGES)
 
+/** The published npm package name for a directory under `packages/`. */
+export function packageNameFor(dir) {
+  return PACKAGES[dir]?.packageName ?? `@hozo/${dir}`
+}
+
+/** The tarball file prefix `pack-npm.mjs` uses for a directory under `packages/`. */
+export function tarballSlugFor(dir) {
+  return packageNameFor(dir).replace(/^@/, '').replace('/', '-')
+}
+
 /** The order `package.json` keys are written in, for a readable diff. */
 const KEY_ORDER = [
   'name',
@@ -762,6 +794,7 @@ const KEY_ORDER = [
   'types',
   'sideEffects',
   'bin',
+  'engines',
   'exports',
   'imports',
   'files',
@@ -786,7 +819,7 @@ export function applyMetadata(name) {
   const json = existsSync(file)
     ? { ...PACKAGES[name].initial, ...JSON.parse(readFileSync(file, 'utf8')) }
     : PACKAGES[name].initial
-  if (!json) throw new Error(`No manifest or initial metadata for @hozo/${name}`)
+  if (!json) throw new Error(`No manifest or initial metadata for ${packageNameFor(name)}`)
   // `initial` is only the first manifest. Once one exists its peers win, so a
   // peer range edited in `initial` changes nothing: @hozo/media's expo-video
   // stayed on SDK 57 that way while its other Expo peers moved to 58.
@@ -794,7 +827,7 @@ export function applyMetadata(name) {
     for (const [peer, range] of Object.entries(PACKAGES[name].initial?.peerDependencies ?? {}))
       if ((PACKAGES[name].peerOverrides?.[peer] ?? json.peerDependencies?.[peer]) !== range)
         throw new Error(
-          `@hozo/${name}: initial.peerDependencies['${peer}'] is ${range}, but the manifest says ${json.peerDependencies?.[peer]}; initial no longer applies, so put the range in peerOverrides`,
+          `${packageNameFor(name)}: initial.peerDependencies['${peer}'] is ${range}, but the manifest says ${json.peerDependencies?.[peer]}; initial no longer applies, so put the range in peerOverrides`,
         )
   delete json.private
   const merged = { ...json, ...metadataFor(name) }

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createCompiler, inspectOwnerClassSlots, type OwnerSlotBinding } from './index.ts'
+import {
+  CLOSED_LIST_JOIN,
+  createCompiler,
+  inspectOwnerClassSlots,
+  type OwnerSlotBinding,
+} from './index.ts'
 
 const target: OwnerSlotBinding = {
   source: '@hozo/patterns',
@@ -46,8 +51,8 @@ test('caller edit coordinates are UTF-16 and literal values come from the AST', 
 
 test('spreads, duplicates, private carriers, opaque values and namespaces stay explicitly unassessed', () => {
   for (const [props, reason, count] of [
-    ['{...props} handleClassName="p-2"', 'spread', 1],
     ['handleClassName="p-2" {...props}', 'spread', 1],
+    ['{...first} handleClassName="p-2" {...props}', 'spread', 1],
     ['handleClassName="p-2" handleClassName="p-3"', 'duplicate-class', 2],
     ['handleClassName="p-2" hozoHandleStyle={mine}', 'prepared-present', 1],
     ['handleClassName={input.value}', 'nonliteral', 1],
@@ -61,6 +66,7 @@ test('spreads, duplicates, private carriers, opaque values and namespaces stay e
     for (const site of result.sites) {
       assert.equal(site.reason, reason)
       assert.ok(site.classes == null)
+      assert.ok(site.list == null)
     }
   }
   const namespace = inspect(
@@ -68,6 +74,21 @@ test('spreads, duplicates, private carriers, opaque values and namespaces stay e
   )
   assert.equal(namespace.sites.length, 1)
   assert.equal(namespace.sites[0]!.reason, 'namespace-import')
+})
+
+test('a spread before the class prop is told beside the value, and a mixed list comes closed', () => {
+  const [site] = inspect(`import {BottomSheet} from '@hozo/patterns'
+import {cx} from '@hozo/core'
+const own = 'p-2'
+export const Sheet = ({className, ...rest}) => <BottomSheet {...rest} handleClassName={cx(own, className)}/>`).sites
+  assert.equal(site!.afterSpread, true)
+  assert.equal(site!.reason, 'nonliteral')
+  assert.equal(site!.list, `${CLOSED_LIST_JOIN}("p-2", className)`)
+  const [literal] = inspect(
+    `import {BottomSheet} from '@hozo/patterns'; const a=<BottomSheet {...props} handleClassName="p-2"/>`,
+  ).sites
+  assert.deepEqual([literal!.afterSpread, literal!.classes], [true, 'p-2'])
+  assert.ok(literal!.reason == null)
 })
 
 test('syntax and mutable import failures cannot masquerade as a valid empty census', () => {

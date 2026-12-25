@@ -202,7 +202,15 @@ pub(super) fn filter(prefix: &str, value: &str) -> Option<Vec<StyleProperty>> {
         "opacity" if backdrop => FilterFunction::Opacity,
         _ => return None,
     };
-    let css = format!("{name}({value})");
+    let css = if function == FilterFunction::DropShadow {
+        // One `drop-shadow()` takes one shadow, so a list is several.
+        hozo_ir::shadow_layers(value)
+            .map(|layer| format!("{name}({layer})"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    } else {
+        format!("{name}({value})")
+    };
     Some(vec![if backdrop {
         StyleProperty::BackdropFilter(function, css)
     } else {

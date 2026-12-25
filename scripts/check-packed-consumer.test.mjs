@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import test from 'node:test'
 import { NATIVE_TARGETS, WASI_TARGET } from '../packages/compiler/src/native-targets.ts'
 import {
   consumerClosure,
   consumerEnvironment,
+  prepareScaffoldedApp,
   WEB_CONSUMER_PACKAGES,
   workspaceYaml,
 } from './check-packed-consumer.mjs'
@@ -85,4 +89,27 @@ test('the WASI run leaves Hozo nothing native to load, and Vite its own binding'
     )
   assert.ok(!wasi.includes(`'${WASI_TARGET.packageName}': '-'`))
   assert.ok(wasi.includes("  '@hozo/compiler': 'file:/c.tgz'"))
+})
+
+test('prepareScaffoldedApp rewrites @hozo/* dependencies to local tarballs and writes workspace overrides', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'packed-scaffold-'))
+  try {
+    writeFileSync(
+      path.join(dir, 'package.json'),
+      `${JSON.stringify({ name: 'created-vite', dependencies: { '@hozo/core': '^0.11.0', react: '^19.2.8' }, devDependencies: { '@hozo/vite': '^0.11.0', vite: '^8.2.4' } }, null, 2)}\n`,
+    )
+    const tarballs = {
+      '@hozo/core': 'file:/t/hozo-core.tgz',
+      '@hozo/vite': 'file:/t/hozo-vite.tgz',
+    }
+    prepareScaffoldedApp(dir, tarballs, workspaceYaml(tarballs))
+    const manifest = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'))
+    assert.equal(manifest.dependencies['@hozo/core'], 'file:/t/hozo-core.tgz')
+    assert.equal(manifest.dependencies.react, '^19.2.8')
+    assert.equal(manifest.devDependencies['@hozo/vite'], 'file:/t/hozo-vite.tgz')
+    const ws = readFileSync(path.join(dir, 'pnpm-workspace.yaml'), 'utf8')
+    assert.ok(ws.includes("'@hozo/core': 'file:/t/hozo-core.tgz'"))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

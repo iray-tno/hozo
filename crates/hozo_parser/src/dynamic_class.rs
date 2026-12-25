@@ -22,12 +22,15 @@ use crate::tailwind;
 
 mod classify;
 mod closed_call;
+mod closed_list;
 mod evaluation;
 mod guards;
 mod helpers;
 
 use classify::{classify_argument, classify_expression, classify_jsx_expression, Target};
 use closed_call::decompose_closed_call;
+pub(crate) use closed_list::closed_list;
+pub use closed_list::CLOSED_LIST_JOIN;
 pub(crate) use evaluation::{
     capture_evaluation, capture_template_parts, copies, outline, repeats_a_condition, Conditions,
 };

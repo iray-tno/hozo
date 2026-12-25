@@ -12,7 +12,7 @@ import {
   type WebGLRenderer,
 } from 'three'
 
-import { ThreeCanvas, type ThreeCanvasHandle } from './webgl-renderer.tsx'
+import { ThreeCanvas, type ThreeCanvasHandle, type ThreeCanvasProps } from './webgl-renderer.tsx'
 
 const require = createRequire(import.meta.url)
 const testRenderer = require('react-test-renderer') as {
@@ -362,6 +362,89 @@ test('classic WebGL raycasts pointer activation and exposes one semantic control
   ;(button.props.onClick as () => void)()
   assert.equal((events[1] as { object: unknown }).object, mesh)
   await testRenderer.act(async () => root?.unmount())
+})
+
+test('classic WebGL raycasts a pointer that moves only for someone who hears of it', async () => {
+  const scene = new Scene()
+  const mesh = new Mesh(new BoxGeometry(2, 2, 2), new MeshBasicMaterial())
+  scene.add(mesh)
+  const camera = new PerspectiveCamera(90, 1, 1, 10)
+  camera.position.z = 5
+  scene.updateMatrixWorld(true)
+  camera.updateMatrixWorld(true)
+  let raycasts = 0
+  mesh.raycast = (...args) => {
+    raycasts += 1
+    Mesh.prototype.raycast.apply(mesh, args)
+  }
+  const renderer = {
+    dispose: () => undefined,
+    render: () => undefined,
+    setPixelRatio: () => undefined,
+    setSize: () => undefined,
+  } as unknown as WebGLRenderer
+  const surface = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+    setPointerCapture: () => undefined,
+  }
+  const moves: unknown[] = []
+  const pressed: unknown[] = []
+  const active: unknown[] = []
+  const canvasWith = async (
+    callbacks: Pick<ThreeCanvasProps, 'onObjectActiveChange' | 'onObjectPress'>,
+  ) => {
+    let root: ReturnType<typeof testRenderer.create> | undefined
+    await testRenderer.act(async () => {
+      root = testRenderer.create(
+        <ThreeCanvas
+          accessibilityLabel="Cube scene"
+          scene={scene}
+          camera={camera}
+          width={100}
+          height={100}
+          createRenderer={() => renderer}
+          onPointerMove={(event) => moves.push(event)}
+          {...callbacks}
+        />,
+        { createNodeMock: (element) => (element.type === 'canvas' ? surface : null) },
+      )
+    })
+    assert.ok(root)
+    return root
+  }
+  const pointer = {
+    clientX: 50,
+    clientY: 50,
+    currentTarget: surface,
+    button: 0,
+    isPrimary: true,
+    pointerId: 1,
+    pointerType: 'mouse',
+  }
+  type Handler = (event: typeof pointer) => void
+
+  // Every triangle of the scene is tested in a raycast, and a pointer moves in
+  // every frame. Nobody is told here what it is over.
+  for (const callbacks of [{}, { onObjectPress: (event: unknown) => pressed.push(event) }]) {
+    const root = await canvasWith(callbacks)
+    const { props } = root.root.findByType('canvas')
+    raycasts = 0
+    ;(props.onPointerMove as Handler)(pointer)
+    assert.equal(raycasts, 0)
+    ;(props.onPointerDown as Handler)(pointer)
+    ;(props.onPointerUp as Handler)(pointer)
+    await testRenderer.act(async () => root.unmount())
+  }
+  assert.equal(moves.length, 2, "the application's own handler was left out")
+  assert.equal((pressed[0] as { object: unknown }).object, mesh)
+  assert.equal(pressed.length, 1)
+
+  const root = await canvasWith({ onObjectActiveChange: (event) => active.push(event) })
+  raycasts = 0
+  ;(root.root.findByType('canvas').props.onPointerMove as Handler)(pointer)
+  assert.equal(raycasts, 1)
+  assert.equal((active[0] as { object: unknown }).object, mesh)
+  await testRenderer.act(async () => root.unmount())
 })
 
 test('classic WebGL touch indicates while held and clears on release', async () => {

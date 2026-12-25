@@ -89,8 +89,14 @@ test('unsafe, opaque, incomplete and foreign Web callers retain the whole author
   for (const props of [
     'handleClassName={input.value}',
     'handleClassName="p-2 unknown-owner-class"',
-    '{...rest} handleClassName="p-2"',
+    'handleClassName="p-2" {...rest}',
     'handleClassName="p-2" hozoHandleStyle={own}',
+    // A project's class would be carried with `p-2` beside it, and a radius
+    // the theme lacks would be dropped.
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: authored TSX fixture
+    'handleClassName={`my-card p-2 ${input.value}`}',
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: authored TSX fixture
+    'handleClassName={`p-2 rounded-card ${input.value}`}',
   ]) {
     const input = caller(props)
     const result = previewOwnerLiteralCallers(input, compiler, options)
@@ -108,6 +114,84 @@ test('unsafe, opaque, incomplete and foreign Web callers retain the whole author
       }),
     /Unsupported owner caller target/,
   )
+})
+
+/** The value a caller's class prop was given, run with `scope`. */
+const evaluate = (code: string, scope: Record<string, unknown>) => {
+  const [, value] = code.match(/handleClassName=\{(.*)\}\/>/)!
+  return new Function(...Object.keys(scope), `return ${value}`)(...Object.values(scope))
+}
+
+test("a Web caller's own classes are compiled where another part of the list is the program's", () => {
+  const compiler = createCompiler()
+  const own = 'p-2 hover:opacity-50'
+  // biome-ignore-start lint/suspicious/noTemplateCurlyInString: authored TSX fixtures
+  for (const list of [
+    'cx(own, className)',
+    '`${own} ${className}`',
+    'className ? `${own} ${className}` : own',
+  ]) {
+    // biome-ignore-end lint/suspicious/noTemplateCurlyInString: authored TSX fixtures
+    const input = `import {BottomSheet} from '@hozo/patterns';import {cx} from '@hozo/core';
+const own = '${own}';
+export const Sheet = ({className, ...rest}) => <BottomSheet {...rest} handleClassName={${list}}/>`
+    const result = previewOwnerLiteralCallers(input, compiler, options)
+    assert.deepEqual(result.diagnostics, [])
+    assert.deepEqual(
+      result.findings.map((row) => [row.disposition, row.reason]),
+      [['prepared-mixed', undefined]],
+    )
+    // The caller's half stays a class of the candidate stylesheet, whose rule
+    // for a marked element is above the component's and below its states'.
+    const classes: string[] = evaluate(result.code, { className: 'p-6' }).split(' ')
+    assert.equal(classes.length, 3, list)
+    assert.equal(classes[0], 'hozo-candidate-owner')
+    assert.match(classes[1]!, /^hozo-owner-[0-9a-f]+-r0-0$/)
+    assert.equal(classes[2], 'p-6')
+    assert.ok(result.css!.includes(`.${classes[1]} {`))
+    assert.ok(result.css!.includes(`.${classes[1]}:hover`))
+    assert.equal(
+      evaluate(result.code, { className: undefined }),
+      `hozo-candidate-owner ${classes[1]}`,
+    )
+    // Nothing of the module it was compiled in is left in the author's.
+    assert.doesNotMatch(result.code, /Owner[^-]|__hozoCx|@hozo\/primitives/)
+    assert.equal(previewOwnerLiteralCallers(result.code, compiler, options).css, '')
+  }
+})
+
+test('a list asks its conditions once and in order, and two lists of a module keep theirs apart', () => {
+  const input = `import {BottomSheet} from '@hozo/patterns';import {cx} from '@hozo/core';
+export const A = ({next, pick}) => <BottomSheet handleClassName={cx('p-2', next() ? 'm-2' : 'm-4', pick())}/>
+export const B = ({next, pick}) => <BottomSheet handleClassName={cx('p-4', next() ? 'm-6' : 'm-8', pick())}/>`
+  const result = previewOwnerLiteralCallers(input, createCompiler(), options)
+  assert.deepEqual(
+    result.findings.map((row) => row.disposition),
+    ['prepared-mixed', 'prepared-mixed'],
+  )
+  const branches = result.code
+    .split('\n')
+    .slice(-2)
+    .map((component) => {
+      const asked: string[] = []
+      const ask = (name: string, answer: unknown) => () => {
+        asked.push(name)
+        return answer
+      }
+      const classes: string[] = evaluate(component, {
+        next: ask('next', true),
+        pick: ask('pick', 'p-6'),
+      }).split(' ')
+      assert.deepEqual(asked, ['next', 'pick'])
+      assert.equal(classes.at(-1), 'p-6')
+      const branch = classes.find((name) => name.includes('-cond-'))!
+      // A branch is chosen without adding weight, so that a caller's class
+      // still beats it.
+      assert.ok(result.css!.includes(`:where(.${branch})`), branch)
+      return branch
+    })
+  // Both are the same distance into their list, which is what names a branch.
+  assert.notEqual(branches[0], branches[1])
 })
 
 test('collected Web callers own one parse per distinct shape and consume the same supplied context once', () => {

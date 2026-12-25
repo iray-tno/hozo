@@ -43,6 +43,10 @@
  * CSS"). Those three carried no CSS at all until #679, because the scanner cut
  * a class name at its `=`.
  *
+ * A chosen day that is disabled is grey, for the reason `listbox.tsx` gives.
+ * The end of a range is a step darker than the days between, as it is in the
+ * accent.
+ *
  * In a contrast theme, one chosen day and the ends of a range have the colours
  * `listbox.tsx` gives what is chosen, and a day between the ends has a thin box.
  * A range that began last month shows no first day, so the two must differ. The
@@ -54,12 +58,12 @@
  * `GrayText` over any class here.
  */
 const DAY_BASE =
-  'cursor-pointer select-none text-center align-middle text-sm leading-6 text-hozo-text p-2 min-w-9 rounded-hozo-control hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus data-[hozo-outside]:text-hozo-text-subtle data-[hozo-disabled]:text-hozo-text-subtle data-[hozo-disabled]:cursor-not-allowed data-[hozo-disabled]:hover:bg-transparent web:forced-colors:aria-disabled:text-[GrayText] web:forced-colors:data-[hozo-outside]:not-aria-selected:text-[GrayText]'
+  'cursor-pointer select-none text-center align-middle text-sm leading-6 text-hozo-text p-2 min-w-9 rounded-hozo-control hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus data-[hozo-outside]:not-aria-selected:text-hozo-text-subtle data-[hozo-disabled]:text-hozo-text-subtle data-[hozo-disabled]:cursor-not-allowed data-[hozo-disabled]:hover:bg-transparent web:forced-colors:aria-disabled:text-[GrayText] web:forced-colors:data-[hozo-outside]:not-aria-selected:text-[GrayText]'
 
 export const CALENDAR = {
   /** The `role="group"` around the header and the grid. */
   group:
-    'inline-flex flex-col gap-2 rounded-hozo-surface border border-hozo-border bg-hozo-surface p-4',
+    'inline-flex flex-col gap-2 rounded-hozo-surface border border-hozo-border bg-hozo-surface text-hozo-text p-4',
   /** The month row: two buttons and the month's name between them. */
   header: 'flex flex-row items-center justify-between gap-2 text-sm font-semibold text-hozo-text',
   /** Both month buttons, 36px square. See the note above. */
@@ -68,8 +72,8 @@ export const CALENDAR = {
   /** The `<table>`, which is the element that wants these. */
   grid: 'w-full border-collapse text-sm',
   day: {
-    single: `${DAY_BASE} aria-selected:bg-hozo-accent aria-selected:text-hozo-on-accent aria-selected:font-semibold web:forced-colors:aria-selected:forced-color-adjust-none web:forced-colors:aria-selected:bg-[Highlight] web:forced-colors:aria-selected:text-[HighlightText] web:forced-colors:aria-selected:[&_*]:bg-transparent web:forced-colors:aria-selected:[&_*]:text-inherit web:forced-colors:aria-selected:outline-[Highlight] web:forced-colors:aria-disabled:aria-selected:bg-[Canvas] web:forced-colors:aria-disabled:aria-selected:text-[GrayText] web:forced-colors:aria-disabled:aria-selected:inset-ring-2 web:forced-colors:aria-disabled:aria-selected:inset-ring-[GrayText]`,
-    range: `${DAY_BASE} data-[hozo-in-range]:bg-hozo-accent-subtle data-[hozo-in-range]:text-hozo-accent-text data-[hozo-range-start]:bg-hozo-accent data-[hozo-range-start]:text-hozo-on-accent data-[hozo-range-start]:font-semibold data-[hozo-range-end]:bg-hozo-accent data-[hozo-range-end]:text-hozo-on-accent data-[hozo-range-end]:font-semibold web:forced-colors:aria-selected:not-data-[hozo-in-range]:forced-color-adjust-none web:forced-colors:aria-selected:not-data-[hozo-in-range]:bg-[Highlight] web:forced-colors:aria-selected:not-data-[hozo-in-range]:text-[HighlightText] web:forced-colors:aria-selected:not-data-[hozo-in-range]:[&_*]:bg-transparent web:forced-colors:aria-selected:not-data-[hozo-in-range]:[&_*]:text-inherit web:forced-colors:aria-selected:not-data-[hozo-in-range]:outline-[Highlight] web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:bg-[Canvas] web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:text-[GrayText] web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:inset-ring-2 web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:inset-ring-[GrayText] web:forced-colors:data-[hozo-in-range]:not-focus-visible:outline-1 web:forced-colors:data-[hozo-in-range]:not-focus-visible:-outline-offset-1`,
+    single: `${DAY_BASE} aria-selected:bg-hozo-accent aria-selected:text-hozo-on-accent aria-selected:font-semibold data-[hozo-disabled]:aria-selected:bg-hozo-border data-[hozo-disabled]:aria-selected:text-hozo-text-muted web:forced-colors:aria-selected:forced-color-adjust-none web:forced-colors:aria-selected:bg-[Highlight] web:forced-colors:aria-selected:text-[HighlightText] web:forced-colors:aria-selected:[&_*]:bg-transparent web:forced-colors:aria-selected:[&_*]:text-inherit web:forced-colors:aria-selected:outline-[Highlight] web:forced-colors:aria-disabled:aria-selected:bg-[Canvas] web:forced-colors:aria-disabled:aria-selected:text-[GrayText] web:forced-colors:aria-disabled:aria-selected:inset-ring-2 web:forced-colors:aria-disabled:aria-selected:inset-ring-[GrayText]`,
+    range: `${DAY_BASE} data-[hozo-in-range]:bg-hozo-accent-subtle data-[hozo-in-range]:text-hozo-accent-text data-[hozo-range-start]:bg-hozo-accent data-[hozo-range-start]:text-hozo-on-accent data-[hozo-range-start]:font-semibold data-[hozo-range-end]:bg-hozo-accent data-[hozo-range-end]:text-hozo-on-accent data-[hozo-range-end]:font-semibold data-[hozo-disabled]:data-[hozo-in-range]:bg-hozo-surface-raised data-[hozo-disabled]:data-[hozo-in-range]:text-hozo-text-subtle data-[hozo-disabled]:data-[hozo-range-start]:bg-hozo-border data-[hozo-disabled]:data-[hozo-range-start]:text-hozo-text-muted data-[hozo-disabled]:data-[hozo-range-end]:bg-hozo-border data-[hozo-disabled]:data-[hozo-range-end]:text-hozo-text-muted web:forced-colors:aria-selected:not-data-[hozo-in-range]:forced-color-adjust-none web:forced-colors:aria-selected:not-data-[hozo-in-range]:bg-[Highlight] web:forced-colors:aria-selected:not-data-[hozo-in-range]:text-[HighlightText] web:forced-colors:aria-selected:not-data-[hozo-in-range]:[&_*]:bg-transparent web:forced-colors:aria-selected:not-data-[hozo-in-range]:[&_*]:text-inherit web:forced-colors:aria-selected:not-data-[hozo-in-range]:outline-[Highlight] web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:bg-[Canvas] web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:text-[GrayText] web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:inset-ring-2 web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:inset-ring-[GrayText] web:forced-colors:data-[hozo-in-range]:not-focus-visible:outline-1 web:forced-colors:data-[hozo-in-range]:not-focus-visible:-outline-offset-1`,
   },
   /**
    * A picker's trigger and the panel its grid sits in.

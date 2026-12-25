@@ -18,6 +18,14 @@
  * padding on every row in a control that is often a dropdown's inside. The
  * weight is cheaper and reads at the same distance.
  *
+ * ## Chosen and disabled at once
+ *
+ * A choice that can no longer be changed is both, and the accent would say it
+ * still can. Such a row keeps its fill and its weight, which say it is the
+ * chosen one, in the grey of a disabled button. The two have to be named
+ * together for that: of `aria-disabled:` and `aria-selected:` alone, the later
+ * one in the sheet wins, property by property.
+ *
  * ## `max-h-60 overflow-y-auto`
  *
  * A listbox with more options than fit is the normal case, and a scroll
@@ -39,7 +47,13 @@
  */
 
 import { cx } from '@hozo/core'
-import { Listbox as ListboxPattern, type ListboxProps } from '@hozo/patterns'
+import {
+  type ListboxMultipleProps,
+  Listbox as ListboxPattern,
+  type ListboxProps,
+  type ListboxSingleProps,
+} from '@hozo/patterns'
+import type { JSX } from 'react'
 
 /**
  * Distributed over the union, for the reason `Accordion` gives at more length:
@@ -56,8 +70,12 @@ const box =
   'flex flex-col gap-1 max-h-60 overflow-y-auto rounded-hozo-surface border border-hozo-border bg-hozo-surface text-hozo-text-body p-1'
 
 const option =
-  'cursor-pointer rounded-hozo-control px-3 py-2 text-sm text-hozo-text hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-selected:bg-hozo-accent-subtle aria-selected:font-semibold aria-selected:text-hozo-accent-text aria-disabled:hover:bg-transparent web:forced-colors:aria-disabled:text-[GrayText] web:forced-colors:aria-selected:forced-color-adjust-none web:forced-colors:aria-selected:bg-[Highlight] web:forced-colors:aria-selected:text-[HighlightText] web:forced-colors:aria-selected:[&_*]:bg-transparent web:forced-colors:aria-selected:[&_*]:text-inherit web:forced-colors:aria-selected:outline-[Highlight] web:forced-colors:aria-disabled:aria-selected:bg-[GrayText] web:forced-colors:aria-disabled:aria-selected:text-[Canvas]'
+  'cursor-pointer rounded-hozo-control px-3 py-2 text-sm text-hozo-text hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-selected:bg-hozo-accent-subtle aria-selected:font-semibold aria-selected:text-hozo-accent-text aria-disabled:hover:bg-transparent aria-disabled:aria-selected:bg-hozo-surface-raised aria-disabled:aria-selected:text-hozo-text-subtle web:forced-colors:aria-disabled:text-[GrayText] web:forced-colors:aria-selected:forced-color-adjust-none web:forced-colors:aria-selected:bg-[Highlight] web:forced-colors:aria-selected:text-[HighlightText] web:forced-colors:aria-selected:[&_*]:bg-transparent web:forced-colors:aria-selected:[&_*]:text-inherit web:forced-colors:aria-selected:outline-[Highlight] web:forced-colors:aria-disabled:aria-selected:bg-[GrayText] web:forced-colors:aria-disabled:aria-selected:text-[Canvas]'
 
+// The pattern's signatures, for the pattern's reason.
+function StyledListbox<T>(props: Styled<ListboxMultipleProps<T>>): JSX.Element
+function StyledListbox<T>(props: Styled<ListboxSingleProps<T>>): JSX.Element
+function StyledListbox<T>(props: HozoListboxProps<T>): JSX.Element
 function StyledListbox<T>({ className, ...rest }: HozoListboxProps<T>) {
   return (
     <ListboxPattern

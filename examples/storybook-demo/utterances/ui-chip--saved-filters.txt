@@ -1,0 +1,9 @@
+Saved filters
+button, Near me, pressed
+button, Remove Near me
+button, Open late, not pressed
+button, Remove Open late
+button, Quiet, not pressed
+button, Remove Quiet
+button, Members only, disabled, pressed
+button, Remove Members only, disabled

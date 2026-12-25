@@ -22,7 +22,13 @@ import { gzipSync } from 'node:zlib'
 import { build } from 'esbuild'
 
 import { facadedOwners, generatedLeaves } from './generated-abi.mjs'
-import { applyMetadata, metadataFor, PACKAGE_NAMES, VERSION } from './package-metadata.mjs'
+import {
+  applyMetadata,
+  metadataFor,
+  PACKAGE_NAMES,
+  packageNameFor,
+  VERSION,
+} from './package-metadata.mjs'
 import { generateViewBase } from './view-base.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -32,7 +38,7 @@ const packedPackages = []
 generateViewBase(true)
 
 function fail(pkg, message) {
-  problems.push(`@hozo/${pkg}: ${message}`)
+  problems.push(`${packageNameFor(pkg)}: ${message}`)
 }
 
 /** The paths `npm pack` would put in the tarball, relative and slash-separated. */
@@ -105,6 +111,7 @@ for (const name of PACKAGE_NAMES) {
   for (const target of [
     json.main,
     json.types,
+    ...exportTargets(json.bin),
     ...exportTargets(json.exports),
     ...exportTargets(json.imports),
   ]) {
@@ -123,7 +130,11 @@ for (const name of PACKAGE_NAMES) {
     if ((name === 'ui' || name === 'a2ui') && file.endsWith('.hozo.css')) {
       fail(name, `${file} is consumer-generated CSS and should not ship`)
     }
-    if (/\.test\.tsx?$/.test(file)) fail(name, `${file} is a test and should not ship`)
+    // Starter templates bundled inside `create-hozo` intentionally ship
+    // example tests (such as `templates/expo/src/ContactForm.test.tsx`).
+    if (/\.test\.tsx?$/.test(file) && !(name === 'create-hozo' && file.startsWith('templates/'))) {
+      fail(name, `${file} is a test and should not ship`)
+    }
     if (file.endsWith('.node')) {
       fail(name, `${file} is a platform-specific addon; it belongs in its own package`)
     }
@@ -433,7 +444,7 @@ for (const { owner, leaf } of generatedLeaves()) {
 console.log('npm package sizes (tarball / unpacked / files)')
 for (const packed of packedPackages) {
   console.log(
-    `  @hozo/${packed.name}: ${packed.tarballBytes} / ${packed.unpackedBytes} bytes / ${packed.fileCount}`,
+    `  ${packageNameFor(packed.name)}: ${packed.tarballBytes} / ${packed.unpackedBytes} bytes / ${packed.fileCount}`,
   )
 }
 

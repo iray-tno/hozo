@@ -229,7 +229,7 @@ test('Vite publishes captured caller code and companion CSS through the ordinary
   assert.doesNotMatch(readFileSync(`${f.entry}.hozo.css`, 'utf8'), /hozo-owner-/)
 })
 
-test('Vite retains opaque, unsupported and spread caller carriers and replaces stale prepared CSS', {
+test('Vite retains opaque, unsupported and overwritten caller carriers and replaces stale prepared CSS', {
   timeout: 15000,
 }, async (t) => {
   const f = callerFixture(t)
@@ -238,12 +238,22 @@ test('Vite retains opaque, unsupported and spread caller carriers and replaces s
   for (const carrier of [
     'handleClassName={globalThis.classes}',
     'handleClassName="p-2 unknown-owner"',
-    '{...globalThis.props} handleClassName="p-2"',
+    'handleClassName="p-2" {...globalThis.props}',
   ]) {
     writeFileSync(f.entry, source.replace('handleClassName="p-2"', carrier))
     const output = JSON.stringify(await f.run())
     assert.doesNotMatch(output, /hozo-owner-[a-f0-9]{16}-r/)
     assert.doesNotMatch(readFileSync(`${f.entry}.hozo.css`, 'utf8'), /hozo-owner-/)
+  }
+  for (const carrier of [
+    '{...globalThis.props} handleClassName="p-2"',
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: authored TSX fixture
+    '{...globalThis.props} handleClassName={`p-2 ${globalThis.classes}`}',
+  ]) {
+    writeFileSync(f.entry, source.replace('handleClassName="p-2"', carrier))
+    const output = JSON.stringify(await f.run())
+    assert.match(output, /hozo-owner-[a-f0-9]{16}-r0-0/, carrier)
+    assert.match(readFileSync(`${f.entry}.hozo.css`, 'utf8'), /\.hozo-owner-[a-f0-9]{16}-r0-0 \{/)
   }
 })
 

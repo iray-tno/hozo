@@ -81,6 +81,9 @@ ${live.map((fact) => `  readonly ${key(fact)}: boolean`).join('\n')}
   )
 }
 
+// A fact about what is inside the owner, and not about the owner itself.
+const HAS = /^has-/
+
 export function validateCatalog(catalog = components, facts = profiles) {
   for (const [component, slots] of Object.entries(catalog)) {
     if (!/^[A-Z][A-Za-z]+$/.test(component)) throw new Error(`Invalid component: ${component}`)
@@ -137,7 +140,8 @@ export function validateCatalog(catalog = components, facts = profiles) {
   }
   for (const [name, profile] of Object.entries(facts))
     for (const [fact, binding] of Object.entries(profile.facts)) {
-      if (!['disabled', 'enabled', 'readOnly'].includes(fact) && !/^aria-[a-z]+$/.test(fact))
+      const asked = fact.replace(HAS, '')
+      if (!['disabled', 'enabled', 'readOnly'].includes(asked) && !/^aria-[a-z]+$/.test(asked))
         throw new Error(`Unknown fact: ${name}.${fact}`)
       if (typeof binding !== 'boolean' && !/^__hozoSlot[A-Za-z]+$/.test(binding?.alias))
         throw new Error(`Invalid binding: ${name}.${fact}`)
@@ -145,6 +149,8 @@ export function validateCatalog(catalog = components, facts = profiles) {
 }
 
 function condition(fact) {
+  if (HAS.test(fact))
+    return `Condition::Has(inner) if matches!(inner.as_ref(), ${condition(fact.replace(HAS, ''))})`
   if (fact.startsWith('aria-')) return `Condition::Aria(state) if state == ${quoted(fact.slice(5))}`
   return {
     disabled: 'Condition::Disabled',

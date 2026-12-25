@@ -45,6 +45,25 @@ test('colour, offset and inset modifiers write registers without asserting box-s
   assert.doesNotMatch(css, /^ +box-shadow:/m)
 })
 
+test('a drop shadow and its colour are registers that the filter reads', () => {
+  const css = sheet(['drop-shadow-md', 'drop-shadow-red-500', 'hover:drop-shadow-none'])
+  // The nine that `filter` reads, and the two behind the drop shadow.
+  assert.equal([...css.matchAll(/@property --hozo-/g)].length, 11)
+  assert.match(css, /@property --hozo-drop-shadow-color \{\s+syntax: "\*";\s+inherits: false;/)
+  assert.match(css, /--hozo-drop-shadow: var\(--hozo-drop-shadow-size\);/)
+  // A size and `none` have a reader, in the plain copy and in the owned one.
+  // A colour has none: it draws nothing of its own.
+  assert.equal([...css.matchAll(/^ +filter: [^;]*var\(--hozo-drop-shadow,\);/gm)].length, 4)
+})
+
+test('a text shadow reads its colour from a register', () => {
+  const css = sheet(['text-shadow-md', 'text-shadow-red-500'])
+  assert.equal([...css.matchAll(/@property --hozo-/g)].length, 1)
+  assert.match(css, /@property --hozo-text-shadow-color \{\s+syntax: "\*";\s+inherits: false;/)
+  assert.match(css, /^ +text-shadow: 0 1px 1px var\(--hozo-text-shadow-color, rgb\(/m)
+  assert.match(css, /--hozo-text-shadow-color: oklch\(/)
+})
+
 test('shadow registrations are deduplicated alongside other used families', () => {
   assert.doesNotMatch(sheet(['p-4']), /@property/)
   const css = sheet(['shadow-sm', 'ring-2', 'backdrop-blur-sm'])

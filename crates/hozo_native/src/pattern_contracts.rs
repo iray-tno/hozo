@@ -12,11 +12,13 @@ pub(super) fn semantic_binding(primitive: Primitive, class_prop: &str, condition
             Condition::Aria(state) if state == "checked" => Some("false"),
             _ => None,
         },
-        // A standalone toggle or composite span and its remove button have different facts; the actual Chip supplies them. Neither invents aria-checked/disabled.
+        // A standalone toggle or composite span and its remove button have different facts; the actual Chip supplies them. Neither invents aria-checked/disabled. The span is told about the buttons inside it, as `:has()` finds them on the Web.
         (Primitive::Chip, "className" | "removeClassName") => match condition {
             Condition::Disabled => Some("__hozoSlotDisabled"),
             Condition::Enabled => Some("__hozoSlotEnabled"),
             Condition::Aria(state) if state == "pressed" => Some("__hozoSlotAriaPressed"),
+            Condition::Has(inner) if matches!(inner.as_ref(), Condition::Disabled) => Some("__hozoSlotHasDisabled"),
+            Condition::Has(inner) if matches!(inner.as_ref(), Condition::Aria(state) if state == "pressed") => Some("__hozoSlotHasAriaPressed"),
             Condition::Aria(state) if state == "checked" => Some("false"),
             Condition::Aria(state) if state == "disabled" => Some("false"),
             _ => None,
@@ -265,7 +267,7 @@ pub(super) fn semantic_binding(primitive: Primitive, class_prop: &str, condition
 
 pub(super) fn semantic_parameters(primitive: Primitive, class_prop: &str) -> &'static str {
     match (primitive, class_prop) {
-        (Primitive::Chip, "className" | "removeClassName") => ", disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed",
+        (Primitive::Chip, "className" | "removeClassName") => ", disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed, 'has-disabled': __hozoSlotHasDisabled, 'has-aria-pressed': __hozoSlotHasAriaPressed",
         (Primitive::ColorPicker, "swatchClassName" | "selectedSwatchClassName") => ", disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-checked': __hozoSlotAriaChecked",
         (Primitive::ColorPicker, "thumbClassName") => ", 'aria-disabled': __hozoSlotAriaDisabled",
         (Primitive::ColorPicker, "inputClassName") => ", disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, readOnly: __hozoSlotReadOnly",

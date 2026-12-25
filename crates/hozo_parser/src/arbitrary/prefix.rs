@@ -3,7 +3,7 @@
 use hozo_ir::{
     Angle, BorderStyle, Clamp, Color, ColumnCount, Dimension, Edge, FlexShorthand, GradientKind,
     GradientStop, GridSpan, GridTracks, LetterSpacing, LineHeight, MaskSlot, Radius, Scale,
-    StrokeWidth, StyleProperty,
+    StrokeWidth, StyleProperty, TextShadowValue,
 };
 
 use super::color::{is_color, looks_like_color};
@@ -129,6 +129,19 @@ fn from_prefix_with_alpha(
     }
     if let Some(properties) = corner_radius(prefix, value) {
         return Some(properties);
+    }
+    // A shadow's colour is a utility of its own: it is what the matching size
+    // paints with, as `shadow-red-500` is. Only a value that is a colour by
+    // itself reads as one. `shadow-[var(--x)]` is a whole shadow, as in
+    // Tailwind, and `shadow-[color:var(--x)]` is how to say otherwise.
+    if looks_like_color(value, hint) {
+        match prefix {
+            "shadow" => return one(StyleProperty::ShadowColor(color())),
+            "inset-shadow" => return one(StyleProperty::InsetShadowColor(color())),
+            "drop-shadow" => return one(StyleProperty::DropShadowColor(color())),
+            "text-shadow" => return one(StyleProperty::TextShadowColor(color())),
+            _ => {}
+        }
     }
     if let Some(properties) = filter(prefix, value) {
         return Some(properties);
@@ -688,17 +701,14 @@ fn from_prefix_with_alpha(
         // The shadow layers, carried as the CSS text they are:
         // `shadow-[0_0_4px_red]` is a whole `box-shadow` value, and
         // parsing it into offsets would only be printing it back.
-        //
-        // No colour arm here on purpose. `shadow-<colour>` sets a register
-        // that paints nothing on its own, so Tailwind's own output for it
-        // isn't a declaration and the harness classes it as
-        // composition-only -- there is nothing here for it to be measured
-        // against, and inventing a variant would be inventing meaning.
         "shadow" => one(StyleProperty::BoxShadow(value.to_string())),
         // Tailwind writes the `inset` keyword itself rather than expecting
         // it in the value, so an author's `inset-shadow-[0_0_4px_red]`
         // becomes `inset 0 0 4px red`.
         "inset-shadow" => one(StyleProperty::InsetShadow(format!("inset {value}"))),
+        "text-shadow" => one(StyleProperty::TextShadow(TextShadowValue::Web(
+            value.to_string(),
+        ))),
         "inset-ring" if is_color(value, hint) => one(StyleProperty::InsetRingColor(color())),
         "inset-ring" => one(StyleProperty::InsetRingWidth(length()?)),
 
@@ -810,7 +820,6 @@ pub(super) const PASSTHROUGH: &[(&str, &str)] = &[
     ("scale", "scale"),
     ("skew", "transform"),
     ("tab", "tab-size"),
-    ("text-shadow", "text-shadow"),
     ("transform", "transform"),
     ("translate", "translate"),
     ("will-change", "will-change"),

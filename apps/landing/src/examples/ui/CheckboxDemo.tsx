@@ -12,18 +12,19 @@ export function CheckboxDemo() {
       <Checkbox checked={all} onCheckedChange={(next) => setMeals(next ? MEALS : [])}>
         All meals
       </Checkbox>
-      {MEALS.map((meal) => (
-        <Checkbox
-          key={meal}
-          className="ps-6"
-          checked={meals.includes(meal)}
-          onCheckedChange={(next) =>
-            setMeals((chosen) => (next ? [...chosen, meal] : chosen.filter((m) => m !== meal)))
-          }
-        >
-          {meal}
-        </Checkbox>
-      ))}
+      <View className="gap-2 ps-6">
+        {MEALS.map((meal) => (
+          <Checkbox
+            key={meal}
+            checked={meals.includes(meal)}
+            onCheckedChange={(next) =>
+              setMeals((chosen) => (next ? [...chosen, meal] : chosen.filter((m) => m !== meal)))
+            }
+          >
+            {meal}
+          </Checkbox>
+        ))}
+      </View>
       <Text className="text-sm text-hozo-text-muted">Chosen: {meals.join(', ') || 'none'}</Text>
     </View>
   )

@@ -3,10 +3,12 @@
 import { createHash } from 'node:crypto'
 import { namespaceHozoClasses } from './class-namespace.ts'
 import {
+  CLOSED_LIST_JOIN,
   type CompileDiagnostic,
   type Compiler,
   inspectOwnerClassSlots,
   type NativeCompileOptions,
+  type OwnerSlotSite,
   type PreparedModule,
   type PreparedTailwindContext,
 } from './index.ts'
@@ -33,7 +35,7 @@ export interface OwnerCallerPreview {
   findings: {
     spanStart: number
     spanEnd: number
-    disposition: 'prepared-literal' | 'prepared-partial' | 'retained'
+    disposition: 'prepared-literal' | 'prepared-mixed' | 'prepared-partial' | 'retained'
     reason?: string
     /** Preparation messages have no falsely remapped synthetic-source spans. */
     notes: string[]
@@ -41,9 +43,9 @@ export interface OwnerCallerPreview {
 }
 
 /** @internal One explicitly selected shadow contract, not manifest lookup.
- * Literal carriers must be equivalent on every declared host shape. Stateful
+ * Carriers must be equivalent on every declared host shape. Stateful
  * carriers additionally require explicit input/destination declarations.
- * Expression capture and ABI/owner auditing remain separate.
+ * ABI/owner auditing remains separate.
  */
 interface OwnerCallerOptions {
   target?: 'native' | 'web'
@@ -232,24 +234,38 @@ function collectOwnerLiteralCallers(
     return () => result
   }
   const partialByStart = new Map(partialSites?.sites.map((site) => [site.spanStart, site]))
+  /** The class value to compile for a site, as source, or why there is none. */
+  const assess = (site: OwnerSlotSite): { value: string } | { reason: string } => {
+    // There the plan is a prop of its own, and the spread's class would reach
+    // the component beside it.
+    if (!web && site.afterSpread) return { reason: site.reason ?? 'spread' }
+    // A plan on React Native is a module constant, with no place for the
+    // values a list takes where it is written (#3090).
+    if (web && site.list !== undefined) return { value: site.list }
+    if (site.reason || site.classes == null) return { reason: site.reason ?? 'nonliteral' }
+    return { value: JSON.stringify(site.classes) }
+  }
 
   // Deduplicate before suspension, not after lowering. The modules hold the
   // compiler/theme snapshot and actual candidates, never just a lexical guess.
   const collected = new Map<string, { shape: OwnerShape; emit: ReturnType<typeof prepare> }[]>()
   for (const site of inspection.sites) {
-    if (site.reason || site.classes == null || collected.has(site.classes)) continue
+    const assessed = assess(site)
+    if ('reason' in assessed || collected.has(assessed.value)) continue
+    const { value } = assessed
     collected.set(
-      site.classes,
-      contract.shapes.map((shape) => {
-        const primitive = syntheticPrimitiveFor(shape, web)
-        return {
+      value,
+      contract.shapes.map((shape) => ({
+        shape,
+        emit: prepare(
+          // The list comes first, so that the names made from its offsets are
+          // the same on every shape.
+          `export function Plan(){return <Owner className={${value}}/>}
+import {${syntheticPrimitiveFor(shape, web)} as Owner} from '@hozo/primitives'
+import {cx as ${CLOSED_LIST_JOIN}} from '@hozo/core'`,
           shape,
-          emit: prepare(
-            `import {${primitive}} from '@hozo/primitives'; export function Plan(){return <${primitive} className={${JSON.stringify(site.classes)}}/>}`,
-            shape,
-          ),
-        }
-      }),
+        ),
+      })),
     )
   }
 
@@ -285,10 +301,12 @@ function collectOwnerLiteralCallers(
         notes: [],
       }
       result.findings.push(finding)
-      if (site.reason || site.classes == null) {
-        finding.reason = site.reason ?? 'nonliteral'
+      const assessed = assess(site)
+      if ('reason' in assessed) {
+        finding.reason = assessed.reason
         continue
       }
+      const { value } = assessed
       if (partial) {
         const checked = partialByStart.get(site.spanStart)
         if (
@@ -301,9 +319,9 @@ function collectOwnerLiteralCallers(
           continue
         }
       }
-      let plan = plans.get(site.classes)
+      let plan = plans.get(value)
       if (!plan) {
-        const shapes = collected.get(site.classes)!
+        const shapes = collected.get(value)!
         const prepared = shapes.map(({ emit }) => emit(context))
         const first = prepared[0]?.carrier
         const equivalent =
@@ -320,8 +338,16 @@ function collectOwnerLiteralCallers(
               .digest('hex')
               .slice(0, 16)}`
             const index = plans.size
-            result.css! += namespaceHozoClasses(first.css, index, scope)
-            plan = { name: namespaceHozoClasses(first.className, index, scope), notes }
+            // A condition's class is named by its offset in the list, and two
+            // lists of one component may meet on an element.
+            const own = (text: string) =>
+              namespaceHozoClasses(text, index, scope).replace(
+                /\bhozo-cond-(?=\d)/g,
+                `hozo-${scope}-r${index}-cond-`,
+              )
+            result.css! += own(first.css)
+            const name = own(first.className)
+            plan = { name: first.expression ? name : JSON.stringify(name), notes }
           } else {
             plan = { name: nativePlan(first), notes }
           }
@@ -339,14 +365,18 @@ function collectOwnerLiteralCallers(
           if (interactive?.target === 'native' && interactive.ownerStyle.callback)
             plan = { name: nativePlan(interactive), notes, partial: true }
         }
-        plans.set(site.classes, plan)
+        plans.set(value, plan)
       }
       finding.notes = plan.notes
       if (plan.name === undefined) {
         finding.reason = 'shape-unassessed'
         continue
       }
-      finding.disposition = plan.partial ? 'prepared-partial' : 'prepared-literal'
+      finding.disposition = plan.partial
+        ? 'prepared-partial'
+        : site.classes == null
+          ? 'prepared-mixed'
+          : 'prepared-literal'
       if (plan.partial) {
         edits.push({
           start: site.spanEnd,
@@ -358,9 +388,7 @@ function collectOwnerLiteralCallers(
       edits.push({
         start: site.spanStart,
         end: site.spanEnd,
-        value: web
-          ? `${contract.abi.webClassProp}={${JSON.stringify(plan.name)}}`
-          : `${contract.abi.nativePreparedProp}={${plan.name}}`,
+        value: `${web ? contract.abi.webClassProp : contract.abi.nativePreparedProp}={${plan.name}}`,
       })
     }
     if (!edits.length) return result

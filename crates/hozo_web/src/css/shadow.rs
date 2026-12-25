@@ -42,72 +42,12 @@ pub(super) fn is_shadow_layer(prop: &StyleProperty) -> bool {
 /// what makes `shadow-lg shadow-blue-500` one blue shadow rather than a
 /// black one with a colour beside it. Tailwind does the same substitution
 /// through `--tw-shadow-color`.
-///
-/// The colour is the tail of each layer, so it is cut at the last `rgb(`
-/// rather than parsed. That holds because the table this reads from is in
-/// this repository: every shadow Hozo knows is written with an `rgb()`
-/// colour last. An arbitrary `shadow-[…]` has no default colour to
-/// replace and is left as written.
 pub(super) fn repaint_shadow(shadow: &str, color: Option<&Color>, theme: &Theme) -> String {
     let Some(color) = color else {
         return shadow.to_string();
     };
     let paint = resolve_theme_color(color, theme);
-    split_layers(shadow)
-        .into_iter()
-        .map(|layer| match layer.rfind("rgb(") {
-            // The colour's own extent, not everything after it. A
-            // `box-shadow` layer ends at the colour so truncating worked;
-            // a `drop-shadow(…)` layer has the wrapper's `)` behind it,
-            // and dropping that produced a filter one bracket short of
-            // parsing.
-            Some(cut) => {
-                let end = close_paren(layer, cut + "rgb(".len() - 1);
-                format!("{}{paint}{}", &layer[..cut], &layer[end + 1..])
-            }
-            None => layer.to_string(),
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
-/// The index of the `)` closing the `(` at `open`.
-pub(super) fn close_paren(value: &str, open: usize) -> usize {
-    let mut depth = 0usize;
-    for (index, ch) in value.char_indices().skip(open) {
-        match ch {
-            '(' => depth += 1,
-            ')' => {
-                depth -= 1;
-                if depth == 0 {
-                    return index;
-                }
-            }
-            _ => {}
-        }
-    }
-    value.len() - 1
-}
-
-/// A comma-separated shadow list, split on the commas *between* layers --
-/// `rgb(0 0 0 / 0.1)` has none, but `color-mix(in oklab, …)` does.
-pub(super) fn split_layers(value: &str) -> Vec<&str> {
-    let mut layers = Vec::new();
-    let mut depth = 0usize;
-    let mut start = 0usize;
-    for (index, ch) in value.char_indices() {
-        match ch {
-            '(' => depth += 1,
-            ')' => depth = depth.saturating_sub(1),
-            ',' if depth == 0 => {
-                layers.push(value[start..index].trim());
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    layers.push(value[start..].trim());
-    layers
+    hozo_ir::repaint_shadow(shadow, |_| paint.clone())
 }
 
 /// A shadow with each layer's default colour read through `register`, as
@@ -116,22 +56,9 @@ pub(super) fn shadow_through(shadow: &str, register: &str) -> String {
     if shadow == "none" {
         return "0 0 #0000".to_string();
     }
-    split_layers(shadow)
-        .into_iter()
-        .map(|layer| match layer.rfind("rgb(") {
-            Some(cut) => {
-                let end = close_paren(layer, cut + "rgb(".len() - 1);
-                format!(
-                    "{}var({register}, {}){}",
-                    &layer[..cut],
-                    &layer[cut..=end],
-                    &layer[end + 1..]
-                )
-            }
-            None => layer.to_string(),
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
+    hozo_ir::repaint_shadow(shadow, |color| {
+        format!("var({register}, {})", color.unwrap_or("currentcolor"))
+    })
 }
 
 /// Turn shadow and ring writes into Tailwind's registers when conditions
@@ -148,7 +75,50 @@ pub fn register_split_shadows(
     groups: &mut [(Condition, Vec<StyleProperty>)],
     theme: &Theme,
 ) -> bool {
-    register_shadows(groups, theme, false)
+    let layers = register_shadows(groups, theme, false);
+    let text = register_text_shadows(groups, theme, false);
+    layers || text
+}
+
+/// A colour as a register holds it.
+pub(super) fn register_paint(color: &Color, theme: &Theme) -> String {
+    if color.is_initial() {
+        // Guaranteed-invalid, so the reader falls back to its default.
+        "initial".to_string()
+    } else {
+        resolve_theme_color(color, theme)
+    }
+}
+
+/// `text-shadow` has one register, the colour. The size reads it, so a colour
+/// under another condition or in another class still repaints the shadow.
+pub(super) fn register_text_shadows(
+    groups: &mut [(Condition, Vec<StyleProperty>)],
+    theme: &Theme,
+    candidate: bool,
+) -> bool {
+    const COLOR: &str = "--hozo-text-shadow-color";
+    let masks = groups.iter().map(|(_, props)| {
+        props.iter().fold(0, |slots, p| match p {
+            StyleProperty::TextShadow(_) => slots | 1,
+            StyleProperty::TextShadowColor(_) => slots | 1 << 1,
+            _ => slots,
+        })
+    });
+    if !split_register_writers(masks, candidate) {
+        return false;
+    }
+    for property in groups.iter_mut().flat_map(|(_, props)| props) {
+        let (name, value) = match property {
+            // Nothing in it to paint, and nothing a colour could bring back.
+            StyleProperty::TextShadow(value) if value.css() == "none" => continue,
+            StyleProperty::TextShadow(value) => ("text-shadow", shadow_through(value.css(), COLOR)),
+            StyleProperty::TextShadowColor(color) => (COLOR, register_paint(color, theme)),
+            _ => continue,
+        };
+        *property = StyleProperty::Arbitrary(name.to_string(), value);
+    }
+    true
 }
 
 pub(super) fn register_shadows(
@@ -178,14 +148,7 @@ pub(super) fn register_shadows(
     if !split_register_writers(masks, candidate) {
         return false;
     }
-    let color = |c: &Color| {
-        if c.is_initial() {
-            // Guaranteed-invalid, so the reader falls back to its default.
-            "initial".to_string()
-        } else {
-            resolve_theme_color(c, theme)
-        }
-    };
+    let color = |c: &Color| register_paint(c, theme);
     let set = |name: &str, value: String| StyleProperty::Arbitrary(format!("--hozo-{name}"), value);
     for (_, props) in groups.iter_mut() {
         if !props.iter().any(|p| slot(p) != 0) {

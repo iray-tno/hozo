@@ -389,7 +389,9 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
           onPointerCancel?.(event)
         }}
         onPointerMove={(event) => {
-          if (event.pointerType === 'touch') {
+          // A raycast tests every triangle of the scene, and `onObjectActiveChange`
+          // is the only one to hear what a pointer is over.
+          if (event.pointerType === 'touch' || !onObjectActiveChange) {
             onPointerMove?.(event)
             return
           }

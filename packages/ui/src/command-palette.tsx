@@ -31,14 +31,15 @@ const input =
 const list = 'max-h-80 overflow-y-auto p-2'
 const heading = 'px-2 pt-3 pb-1 text-xs font-medium text-hozo-text-subtle'
 const item =
-  'flex flex-row items-center justify-between rounded-hozo-control px-2 py-2 cursor-pointer'
+  'flex flex-row items-center justify-between rounded-hozo-control px-2 py-2 cursor-pointer aria-disabled:cursor-not-allowed aria-disabled:text-hozo-text-subtle web:forced-colors:aria-disabled:text-[GrayText]'
 // Outlined in a contrast theme, which drops the fill.
 const active =
   'bg-hozo-accent-subtle text-hozo-accent-text web:forced-colors:outline-2 web:forced-colors:-outline-offset-2'
 // Muted, not subtle: detail and shortcut text also sit on the active row's
-// accent-subtle fill, where subtle measured 4.26:1 at 12px in light.
-const detail = 'text-xs text-hozo-text-muted'
-const shortcut = 'text-xs text-hozo-text-muted'
+// accent-subtle fill, where subtle measured 4.26:1 at 12px in light. A disabled
+// command's take the grey of its row, which only the Web can ask about here.
+const detail = 'text-xs text-hozo-text-muted web:in-aria-disabled:text-inherit'
+const shortcut = 'text-xs text-hozo-text-muted web:in-aria-disabled:text-inherit'
 const empty = 'px-4 py-6 text-center text-hozo-text-subtle'
 
 // Not named `HozoCommandPalette` here: compiled output imports a runtime

@@ -314,7 +314,7 @@ fn format_px_token(token: &str, px: f64) -> String {
     format!("{px}px")
 }
 
-fn split_top_level(text: &str, sep: char) -> Vec<&str> {
+pub(crate) fn split_top_level(text: &str, sep: char) -> Vec<&str> {
     let mut parts = Vec::new();
     let mut depth = 0usize;
     let mut start = 0usize;
@@ -333,7 +333,7 @@ fn split_top_level(text: &str, sep: char) -> Vec<&str> {
     parts
 }
 
-fn split_top_level_whitespace(text: &str) -> Vec<&str> {
+pub(crate) fn split_top_level_whitespace(text: &str) -> Vec<&str> {
     let mut parts = Vec::new();
     let mut depth = 0usize;
     let mut start: Option<usize> = None;
@@ -466,6 +466,22 @@ pub fn resolve_native_filter(function: FilterFunction, css: &str) -> Option<Stri
     if contains_dynamic_css(trimmed) {
         return None;
     }
+    if function == FilterFunction::DropShadow {
+        // A list of shadows is one function for each, and React Native draws
+        // them all.
+        return split_top_level_whitespace(trimmed)
+            .into_iter()
+            .map(|call| {
+                let (name, shadow) = has_balanced_outer_parens(call)?;
+                if !name.eq_ignore_ascii_case("drop-shadow") {
+                    return None;
+                }
+                let (shadow, _) = resolve_shadow_layer(shadow, false, 3)?;
+                Some(format!("drop-shadow({shadow})"))
+            })
+            .collect::<Option<Vec<_>>>()
+            .map(|calls| calls.join(" "));
+    }
     let (name, arg) = has_balanced_outer_parens(trimmed)?;
     if arg.is_empty() {
         return None;
@@ -510,13 +526,8 @@ pub fn resolve_native_filter(function: FilterFunction, css: &str) -> Option<Stri
             let value = numeric.parse::<f64>().ok()?;
             (value.is_finite() && value >= 0.0).then(|| trimmed.to_string())
         }
-        FilterFunction::DropShadow => {
-            if lower_name != "drop-shadow" {
-                return None;
-            }
-            let (inner, _) = resolve_shadow_layer(arg, false, 3)?;
-            Some(format!("drop-shadow({inner})"))
-        }
+        // Read above: it is the one that can be several.
+        FilterFunction::DropShadow => None,
     }
 }
 
@@ -734,9 +745,24 @@ mod tests {
             Some("drop-shadow(0 1px 2px rgb(0 0 0 / 0.15))".to_string())
         );
         assert_eq!(
-            resolve_native_filter(FilterFunction::DropShadow, "drop-shadow(10px)"),
-            None
+            resolve_native_filter(
+                FilterFunction::DropShadow,
+                "drop-shadow(0 1px 2px red) drop-shadow(0 0.125rem 4px rgb(0, 0, 0))"
+            ),
+            Some("drop-shadow(0 1px 2px red) drop-shadow(0 2px 4px rgb(0, 0, 0))".to_string())
         );
+        for value in [
+            "drop-shadow(10px)",
+            "drop-shadow(0 1px 2px red) drop-shadow(10px)",
+            "drop-shadow(0 1px 2px red) blur(4px)",
+            "drop-shadow(0 1px 2px red, 0 2px 4px blue)",
+        ] {
+            assert_eq!(
+                resolve_native_filter(FilterFunction::DropShadow, value),
+                None,
+                "{value}"
+            );
+        }
     }
 
     #[test]
