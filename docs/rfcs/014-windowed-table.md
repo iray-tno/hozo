@@ -97,6 +97,7 @@ become an incompatible API corner:
 
 Merged cells, variable row heights, editing, sorting, selection, pinned
 columns and a second virtualization engine are outside the initial feature.
+Sorting and selection came later, as controls in a header or a cell (section 4).
 Callers needing spanning/automatic document-style layout keep using Table.
 
 ## 3. Layering and compiler contribution
@@ -148,6 +149,22 @@ tree. Overscan and the initial render batch can remain mounted outside the
 viewport, and Android can expose clipped/inverted bounds for those nodes.
 Document that reachability limitation and test scrolling to real visible
 rows. Interactive cells require focused-row retention before supported.
+
+#### Controls in headers and cells (#3024)
+
+The retention is React Native's: its list keeps the rows around the one that
+last took focus, and this table hands it the focus events. Measured on the CI
+emulator (API 36, React Native 0.89, 300 rows, one run): with the checkbox of
+row 7 focused and the list then scrolled to its end by a mouse wheel, rows 11 to
+13 stayed mounted, and were unmounted as soon as focus went to row 291. The wheel
+itself put Android into touch mode, where no such view keeps keyboard focus, so
+the next key press put focus on a visible row. A row leaving while it still
+holds focus, as when an application scrolls, was not measured.
+
+With TalkBack, a header reads "Total, Button, Column heading", a press on it
+"Total, sorted ascending", and a cell "not checked, Order 73, Check box, Row 3".
+The name of a checkbox column is its header's control, so TalkBack says "Select
+all orders" where it names the column. VoiceOver was not checked.
 
 ## 5. Measurement
 

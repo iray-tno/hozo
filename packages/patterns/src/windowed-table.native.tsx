@@ -31,6 +31,7 @@ function TableCell({
   rowIndex,
   columnIndex,
   heading = false,
+  control = false,
 }: {
   label: string
   content: ReactNode
@@ -39,6 +40,8 @@ function TableCell({
   rowIndex: number
   columnIndex: number
   heading?: boolean
+  /** The content is a control: it fills the cell, and a reader reaches it. */
+  control?: boolean
 }) {
   const fontSize = useContext(HozoTextSizeContext)
   // Given inside a list as well, unlike a `Table`'s: wherever a list counts
@@ -56,6 +59,15 @@ function TableCell({
           },
         }
       : {}
+  if (control) {
+    // Not accessible itself: iOS does not look inside an accessible view, so
+    // the control would be out of reach. Not clipped, for its focus ring.
+    return (
+      <View {...metadata} collapsable={false} style={{ width, height, flexShrink: 0 }}>
+        {hozoTextChildren(content, { fontSize, lineHeight: fontSize * 1.5 })}
+      </View>
+    )
+  }
   return (
     <View
       {...metadata}
@@ -131,13 +143,16 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
         CellRendererComponent={TableListCell}
         extraData={columns}
         ListHeaderComponent={
-          <View style={{ width, height: rowHeight, flexDirection: 'row' }}>
+          // Each row stays a view of its own, or Android puts the controls of
+          // every row in one parent and Tab goes down a column at a time.
+          <View collapsable={false} style={{ width, height: rowHeight, flexDirection: 'row' }}>
             {columns.map((column, columnIndex) => (
               <TableCell
                 key={column.key}
                 width={column.width}
                 height={rowHeight}
-                content={column.header}
+                content={column.renderHeader ? column.renderHeader(column.header) : column.header}
+                control={column.renderHeader !== undefined}
                 label={column.header}
                 rowIndex={0}
                 columnIndex={columnIndex}
@@ -147,7 +162,7 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
           </View>
         }
         renderItem={({ item: row, index }) => (
-          <View style={{ width, height: rowHeight, flexDirection: 'row' }}>
+          <View collapsable={false} style={{ width, height: rowHeight, flexDirection: 'row' }}>
             {columns.map((column, columnIndex) => {
               const text = column.getText(row)
               return (
@@ -155,7 +170,14 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
                   key={column.key}
                   width={column.width}
                   height={rowHeight}
-                  content={column.renderCell ? column.renderCell(text, row) : text}
+                  content={
+                    column.renderControl
+                      ? column.renderControl(text, row)
+                      : column.renderCell
+                        ? column.renderCell(text, row)
+                        : text
+                  }
+                  control={column.renderControl !== undefined}
                   // TalkBack names the column from the header cell itself
                   // where it knows the table's shape.
                   label={described ? text : `${column.header}, ${text}`}

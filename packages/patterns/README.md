@@ -6,7 +6,7 @@ Accessible stateful widgets for Hozo: `Dialog`, `Tabs`, `Menu`, `Listbox`, `Comb
 keyboard contract on the Web and the matching accessibility semantics on React Native.
 
 `WindowedTable` is a separate data-based table for declared column widths and
-fixed-height, noninteractive cells. Native uses HozoFlatList; Web keeps every
+fixed-height cells. Native uses HozoFlatList; Web keeps every
 row in a semantic HTML table, including offscreen rows for browser find and
 selection. Ordinary `Table` retains its JSX and automatic column sizing.
 
@@ -57,8 +57,46 @@ window. A data cell's own name is then its value alone. React Native 0.87 and 0.
 scroll area gives its shape, so there, and on iOS, a cell is named with its header and no count is
 said; a caller may include counts in its localized `accessibilityLabel`. No platform claims native
 table navigation. What has been heard on a real screen reader is recorded in
-[RFC 014](../../docs/rfcs/014-windowed-table.md). Interactive cells, automatic
+[RFC 014](../../docs/rfcs/014-windowed-table.md). Automatic
 widths, variable row heights and Web windowing are outside this first slice.
+
+A column can hold a control instead of words: `renderHeader(header)` in its header, and
+`renderControl(text, row)` in each cell. The control fills the cell, and is what a reader reaches, so
+name it with what it is given. `sort` says how the rows are sorted by that column; the application
+puts them in order.
+
+```tsx
+const chosen = useRowSelection({ rows: orders.map((order) => ({ value: order.id })) })
+
+const columns: WindowedTableColumn<Order>[] = [
+  {
+    key: 'pick',
+    header: 'Select all orders',
+    width: 40,
+    getText: (order) => order.item,
+    renderHeader: (header) => <Checkbox {...chosen.all} accessibilityLabel={header} />,
+    renderControl: (item, order) => <Checkbox {...chosen.row(order.id)} accessibilityLabel={item} />,
+  },
+  {
+    key: 'total',
+    header: 'Total',
+    width: 120,
+    sort: sort?.column === 'total' ? sort.direction : undefined,
+    getText: (order) => order.total,
+    renderHeader: (header) => (
+      <SortButton
+        direction={sort?.column === 'total' ? sort.direction : undefined}
+        onPress={() => setSort(nextTableSort(sort, 'total'))}
+      >
+        {header}
+      </SortButton>
+    ),
+  },
+]
+```
+
+The header scrolls away with the rows. On Native a row that has keyboard focus stays mounted when it
+scrolls out of the window, until focus moves on.
 
 `Checkbox` and `Switch` are one control with two roles, and choosing between them chooses what a
 person hears: a checkbox is "checked" or "not checked" and can also be "partially checked", while

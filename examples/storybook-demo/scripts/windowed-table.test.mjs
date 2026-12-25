@@ -214,3 +214,101 @@ test('Web preserves declared geometry, all semantic rows and scrolls in both dir
     await browser.close()
   }
 })
+
+test('Web controls in a header and in cells are used by keyboard: Tab goes row by row, and sorting keeps focus', {
+  skip: !executablePath,
+}, async () => {
+  const bundle = await build({
+    stdin: {
+      contents: `import React, {useState} from 'react'; import {createRoot} from 'react-dom/client';
+        import {Checkbox} from './packages/patterns/src/toggle.tsx';
+        import {SortButton} from './packages/patterns/src/sort-button.tsx';
+        import {nextTableSort} from './packages/patterns/src/table-sort.ts';
+        import {useRowSelection} from './packages/patterns/src/row-selection.ts';
+        import {WindowedTable} from './packages/patterns/src/windowed-table.tsx';
+        const h = React.createElement;
+        const all = Array.from({length:60},(_,index)=>({id:'Order '+index,total:index*7%60}));
+        function App() {
+          const [sort,setSort] = useState(null);
+          const rows = sort ? [...all].sort((a,b)=>(a.total-b.total)*(sort.direction==='ascending'?1:-1)) : all;
+          const chosen = useRowSelection({rows:rows.map(row=>({value:row.id}))});
+          return h(WindowedTable,{data:rows,getRowKey:row=>row.id,rowHeight:40,maxHeight:200,accessibilityLabel:'Orders',columns:[
+            {key:'pick',header:'Select all',width:40,getText:row=>row.id,
+              renderHeader:label=>h(Checkbox,{...chosen.all,accessibilityLabel:label}),
+              renderControl:(text,row)=>h(Checkbox,{...chosen.row(row.id),accessibilityLabel:text})},
+            {key:'total',header:'Total',width:90,sort:sort?.direction,getText:row=>'$'+row.total,
+              renderHeader:label=>h(SortButton,{direction:sort?.direction,onPress:()=>setSort(nextTableSort(sort,'total'))},label)},
+          ]});
+        }
+        createRoot(document.querySelector('#root')).render(h(App));`,
+      resolveDir: rootPath,
+      loader: 'jsx',
+    },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    platform: 'browser',
+    jsx: 'automatic',
+    alias: {
+      react: path.dirname(require.resolve('react/package.json')),
+      'react-dom': path.dirname(require.resolve('react-dom/package.json')),
+    },
+  })
+  const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox'] })
+  try {
+    const page = await browser.newPage()
+    await page.setContent('<!doctype html><button id="before">before</button><div id="root"></div>')
+    await page.addScriptTag({ content: bundle.outputFiles[0].text })
+    await page.getByRole('table', { name: 'Orders' }).waitFor()
+    const focused = () =>
+      page.evaluate(() => {
+        const at = document.activeElement
+        return at.getAttribute('aria-label') ?? at.textContent
+      })
+    const box = (name) => page.getByRole('checkbox', { name, exact: true })
+    const total = page.getByRole('columnheader', { name: 'Total' })
+
+    await page.locator('#before').focus()
+    const order = []
+    for (let step = 0; step < 4; step++) {
+      await page.keyboard.press('Tab')
+      order.push(await focused())
+    }
+    assert.deepEqual(order, ['Select all', 'Total', 'Order 0', 'Order 1'])
+
+    await page.keyboard.press('Space')
+    assert.equal(await box('Order 1').getAttribute('aria-checked'), 'true')
+    assert.equal(await box('Select all').getAttribute('aria-checked'), 'mixed')
+
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Shift+Tab')
+    assert.equal(await total.getAttribute('aria-sort'), null)
+    await page.keyboard.press('Enter')
+    assert.equal(await total.getAttribute('aria-sort'), 'ascending')
+    await page.keyboard.press('Enter')
+    assert.equal(await total.getAttribute('aria-sort'), 'descending')
+    assert.equal(await focused(), 'Total', 'sorting moved focus')
+    // Order 17 has the largest total, 59.
+    await page.keyboard.press('Tab')
+    assert.equal(await focused(), 'Order 17')
+    assert.equal(await box('Order 1').getAttribute('aria-checked'), 'true', 'the choice was lost')
+
+    // Each row keeps its height with a control in it, and a row reached by
+    // keyboard is scrolled into view.
+    for (let step = 0; step < 20; step++) await page.keyboard.press('Tab')
+    const at = await page.evaluate(() => {
+      const table = document.querySelector('table')
+      const view = table.parentElement.getBoundingClientRect()
+      const row = document.activeElement.closest('tr')
+      const box = row.getBoundingClientRect()
+      return {
+        index: row.rowIndex,
+        inside: box.top >= view.top - 1 && box.bottom <= view.bottom + 1,
+        heights: [...new Set([...table.rows].map((one) => one.getBoundingClientRect().height))],
+      }
+    })
+    assert.deepEqual(at, { index: 21, inside: true, heights: [40] })
+  } finally {
+    await browser.close()
+  }
+})
