@@ -35,8 +35,8 @@ use values::{
 };
 
 pub(super) use effects::{
-    background_image_entry, box_shadow_entry, filter_entry, gradient_prelude, shadow_paint_parts,
-    split_shadow_layers, transform_entry, GRADIENT_EMPTY_COLOR, RING_COLOR, RING_OFFSET_COLOR,
+    background_image_entry, box_shadow_entry, filter_entry, gradient_prelude, split_shadow_layers,
+    transform_entry, GRADIENT_EMPTY_COLOR, RING_COLOR, RING_OFFSET_COLOR,
 };
 
 use hozo_ir::{

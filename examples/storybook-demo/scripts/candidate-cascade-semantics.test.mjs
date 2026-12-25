@@ -398,6 +398,18 @@ test('runtime backdrop functions agree with Tailwind through candidate and owner
   })
 })
 
+// A zero transparent placeholder is equivalent to an absent layer; don't drop
+// other geometry or normalize visible colours.
+const withoutEmptyLayers = (value) =>
+  value
+    .split(/,(?![^()]*\))/)
+    .map((layer) => layer.trim())
+    .filter(
+      (layer) =>
+        !/^(?:rgba\(0, 0, 0, 0\)|pixel\(0 0 0 0\)) 0px 0px 0px 0px(?: inset)?$/.test(layer),
+    )
+    .join(', ') || 'none'
+
 test('runtime shadow and ring layers agree with Tailwind across independent conditions', {
   skip: !executablePath,
 }, async () => {
@@ -423,15 +435,45 @@ test('runtime shadow and ring layers agree with Tailwind across independent cond
     childClass,
     input,
     property: 'box-shadow',
-    // A zero transparent placeholder is equivalent to an absent layer;
-    // don't drop other geometry or normalize visible colours.
-    normalize: (value) =>
-      value
-        .split(/,(?![^()]*\))/)
-        .map((layer) => layer.trim())
-        .filter((layer) => !/^rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(?: inset)?$/.test(layer))
-        .join(', ') || 'none',
+    normalize: withoutEmptyLayers,
   })
+})
+
+test('shadows and colours in brackets agree with Tailwind', {
+  skip: !executablePath,
+}, async () => {
+  for (const [property, active, childClass] of [
+    [
+      'box-shadow',
+      [
+        'shadow-[0_0_4px_#000]',
+        'shadow-[#f00]',
+        // No colour of its own, and a colour from a variable.
+        'hover:shadow-[0_2px_8px]',
+        '[--brand:rgb(0_128_0)]',
+        'focus:shadow-[color:var(--brand)]',
+      ],
+      'inset-shadow-[0_0_2px_blue]',
+    ],
+    [
+      'filter',
+      ['drop-shadow-[0_0_4px_#000,0_2px_0_lime]', 'hover:drop-shadow-[#f00]', 'focus:blur-[2px]'],
+      'drop-shadow-[0_0_2px_blue]',
+    ],
+    [
+      'text-shadow',
+      ['text-shadow-[0_0_4px_#000]', 'hover:text-shadow-[#f00]', 'focus:text-shadow-[0_0_8px]'],
+      'text-shadow-[0_0_2px_blue]',
+    ],
+  ])
+    await compareRuntimeEffect({
+      names: [...active, childClass],
+      active,
+      childClass,
+      property,
+      normalize: property === 'box-shadow' ? withoutEmptyLayers : undefined,
+      pixels: true,
+    })
 })
 
 // Tailwind's own theme, so that neither the sizes nor the colours are typed here.

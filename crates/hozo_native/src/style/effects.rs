@@ -464,7 +464,7 @@ pub(crate) fn filter_entry(
     let drop_shadow_color = props.iter().find_map(|p| match p {
         // It goes inside the string of the whole filter, so the quotes it
         // has as a value of its own come off.
-        StyleProperty::DropShadowColor(c) if !c.is_initial() => {
+        StyleProperty::DropShadowColor(c) if !c.is_initial() && c.is_valid_native_color() => {
             Some(resolve_theme_color(c, theme).trim_matches('\'').to_string())
         }
         _ => None,
@@ -563,12 +563,14 @@ pub(crate) fn box_shadow_entry(
     });
     // `shadow-initial` and its siblings unset the register, so the layer
     // keeps its own default -- found and then discarded rather than never
-    // parsed, since it has to beat a `shadow-red-500` written before it.
+    // parsed, since it has to beat a `shadow-red-500` written before it. A
+    // colour that React Native cannot read is reported and discarded too:
+    // with it inside, React Native would draw no shadow at all.
     let color_of = |find: fn(&StyleProperty) -> Option<&Color>| {
         props
             .iter()
             .find_map(find)
-            .filter(|c| !c.is_initial())
+            .filter(|c| !c.is_initial() && c.is_valid_native_color())
             .map(|c| resolve_color(c).trim_matches('\'').to_string())
     };
     let shadow_color = color_of(|p| match p {
@@ -629,20 +631,12 @@ pub(crate) fn box_shadow_entry(
     (!layers.is_empty()).then(|| ("boxShadow", format!("'{}'", layers.join(", "))))
 }
 
-/// Repaints a shadow's layers in `color`. The Web backend's `repaint_shadow`
-/// with the same reasoning and the same cut: the colour is the tail of each
-/// layer, and the shadow table it reads from is in this repository.
+/// Repaints a shadow's layers in `color`, where a colour utility gave one.
 fn repaint_shadow(shadow: &str, color: Option<&str>) -> String {
-    let Some(paint) = color else {
-        return shadow.to_string();
-    };
-    split_shadow_layers(shadow)
-        .map(|layer| match shadow_paint_parts(layer) {
-            Some((head, tail)) => format!("{head}{paint}{tail}"),
-            None => layer.trim().to_string(),
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
+    match color {
+        Some(paint) => hozo_ir::repaint_shadow(shadow, |_| paint.to_string()),
+        None => shadow.to_string(),
+    }
 }
 
 /// Split layers, not commas within a CSS colour or another function.
@@ -660,29 +654,4 @@ pub(crate) fn split_shadow_layers(value: &str) -> impl Iterator<Item = &str> {
         ',' => depth == 0,
         _ => false,
     })
-}
-
-/// Keep the suffix, e.g. the closing bracket of `drop-shadow(...)`.
-pub(crate) fn shadow_paint_parts(layer: &str) -> Option<(&str, &str)> {
-    let cut = layer.rfind("rgb(")?;
-    let end = close_paren(layer, cut + "rgb(".len() - 1);
-    Some((&layer[..cut], &layer[end + 1..]))
-}
-
-/// The index of the `)` closing the `(` at `open`.
-fn close_paren(value: &str, open: usize) -> usize {
-    let mut depth = 0usize;
-    for (index, ch) in value.char_indices().skip(open) {
-        match ch {
-            '(' => depth += 1,
-            ')' => {
-                depth -= 1;
-                if depth == 0 {
-                    return index;
-                }
-            }
-            _ => {}
-        }
-    }
-    value.len() - 1
 }

@@ -271,6 +271,63 @@ fn a_filter_keeps_its_argument_verbatim() {
 }
 
 #[test]
+fn a_shadow_that_is_only_a_colour_is_the_colour_of_one() {
+    let red = || Color::Css("#f00".to_string());
+    for (class, expected) in [
+        ("shadow-[#f00]", StyleProperty::ShadowColor(red())),
+        (
+            "inset-shadow-[#f00]",
+            StyleProperty::InsetShadowColor(red()),
+        ),
+        ("drop-shadow-[#f00]", StyleProperty::DropShadowColor(red())),
+        ("text-shadow-[#f00]", StyleProperty::TextShadowColor(red())),
+        (
+            "shadow-[#f00]/50",
+            StyleProperty::ShadowColor(Color::css_with_alpha("#f00".to_string(), 0.5)),
+        ),
+        // Nothing says what a variable holds, so it is a whole shadow unless
+        // the class says otherwise.
+        (
+            "shadow-[var(--x)]",
+            StyleProperty::BoxShadow("var(--x)".to_string()),
+        ),
+        (
+            "shadow-[color:var(--x)]",
+            StyleProperty::ShadowColor(Color::Css("var(--x)".to_string())),
+        ),
+        (
+            "shadow-[0_0_4px_#f00]",
+            StyleProperty::BoxShadow("0 0 4px #f00".to_string()),
+        ),
+        (
+            "text-shadow-[0_0_4px_#f00]",
+            StyleProperty::TextShadow(hozo_ir::TextShadowValue::Web("0 0 4px #f00".to_string())),
+        ),
+        (
+            "drop-shadow-[0_0_4px_#f00]",
+            StyleProperty::Filter(
+                FilterFunction::DropShadow,
+                "drop-shadow(0 0 4px #f00)".to_string(),
+            ),
+        ),
+    ] {
+        assert_eq!(properties(class), Some(vec![expected]), "{class}");
+    }
+}
+
+#[test]
+fn several_drop_shadows_are_several_functions() {
+    // `drop-shadow(a, b)` is not CSS, so the browser dropped the whole filter.
+    assert_eq!(
+        properties("drop-shadow-[0_1px_2px_rgb(0,0,0),0_2px_4px_blue]"),
+        Some(vec![StyleProperty::Filter(
+            FilterFunction::DropShadow,
+            "drop-shadow(0 1px 2px rgb(0,0,0)) drop-shadow(0 2px 4px blue)".to_string(),
+        )])
+    );
+}
+
+#[test]
 fn a_scroll_offset_types_a_length_and_carries_anything_else() {
     assert_eq!(
         properties("scroll-mt-[10px]"),

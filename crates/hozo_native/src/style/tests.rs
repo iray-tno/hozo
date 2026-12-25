@@ -261,6 +261,10 @@ fn a_drop_shadow_takes_a_colour_without_its_quotes() {
             "drop-shadow-md drop-shadow-current",
             "filter: 'drop-shadow(0 3px 3px currentcolor)'",
         ),
+        (
+            "drop-shadow-[0_1px_2px_red,0_2px_4px_blue]",
+            "filter: 'drop-shadow(0 1px 2px red) drop-shadow(0 2px 4px blue)'",
+        ),
     ] {
         let source = format!(
             "import {{ View }} from '@hozo/core'\nconst el = <View className=\"{class_name}\" />\n"
@@ -314,6 +318,72 @@ fn percentage_radius_padding_and_gap_lower_on_native() {
             !out.diagnostics.is_empty(),
             "{invalid} should be refused on Native"
         );
+    }
+}
+
+#[test]
+fn a_shadow_and_a_colour_compose_however_they_are_written() {
+    // The colour was read as a whole shadow, which React Native cannot draw,
+    // so the class was reported as Web-only.
+    for (class_name, expected) in [
+        (
+            "shadow-lg shadow-[#f00]",
+            "boxShadow: '0 10px 15px -3px #f00, 0 4px 6px -4px #f00'",
+        ),
+        (
+            "shadow-[0_0_4px_#000] shadow-[#f00]",
+            "boxShadow: '0 0 4px #f00'",
+        ),
+        (
+            "inset-shadow-sm inset-shadow-[#f00]",
+            "boxShadow: 'inset 0 2px 4px #f00'",
+        ),
+        (
+            "drop-shadow-md drop-shadow-[#f00]",
+            "filter: 'drop-shadow(0 3px 3px #f00)'",
+        ),
+    ] {
+        let source = format!(
+            "import {{ View }} from '@hozo/core'\nconst el = <View className=\"{class_name}\" />\n"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let out = crate::lower(&parsed.roots[0].node, &source, &Theme::default());
+        assert!(
+            out.styles.contains(expected),
+            "{class_name}: {}",
+            out.styles
+        );
+        assert!(
+            out.diagnostics.is_empty(),
+            "{class_name}: {:?}",
+            out.diagnostics
+        );
+    }
+}
+
+#[test]
+fn a_shadow_keeps_its_colour_when_react_native_cannot_read_another() {
+    for (class_name, expected) in [
+        (
+            "shadow-xs shadow-[color:var(--x)]",
+            "boxShadow: '0 1px 2px 0 rgb(0 0 0 / 0.05)'",
+        ),
+        (
+            "drop-shadow-md drop-shadow-[color:var(--x)]",
+            "filter: 'drop-shadow(0 3px 3px rgb(0 0 0 / 0.12))'",
+        ),
+    ] {
+        let source = format!(
+            "import {{ View }} from '@hozo/core'\nconst el = <View className=\"{class_name}\" />\n"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let out = crate::lower(&parsed.roots[0].node, &source, &Theme::default());
+        assert!(
+            out.styles.contains(expected),
+            "{class_name}: {}",
+            out.styles
+        );
+        assert_eq!(out.diagnostics.len(), 1, "{class_name}");
     }
 }
 
