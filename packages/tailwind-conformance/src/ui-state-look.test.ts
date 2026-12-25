@@ -4,7 +4,7 @@
 // so this also sees one that was only written for the Web.
 
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire, registerHooks } from 'node:module'
 import path from 'node:path'
 import { after, test } from 'node:test'
@@ -26,8 +26,9 @@ const color = (token: string) => theme.colors.find((item) => item.token === toke
 const project = mkdtempSync(path.join(ui, '../tailwind-conformance/.ui-look-'))
 const sheet = path.join(project, 'node_modules/.hozo/candidates.native.js')
 const cache = openCandidateCache()
-for (const name of ['carousel', 'file-dropzone', 'otp-input', 'toast'])
-  cache.scanFile(`${name}.tsx`, readFileSync(path.join(ui, 'src', `${name}.tsx`), 'utf8'), 1)
+for (const file of readdirSync(path.join(ui, 'src')))
+  if (/(?<!\.test)\.tsx?$/.test(file))
+    cache.scanFile(file, readFileSync(path.join(ui, 'src', file), 'utf8'), 1)
 mkdirSync(path.dirname(sheet), { recursive: true })
 writeFileSync(sheet, cache.renderNativeModule(theme))
 const hook = registerHooks({
@@ -113,4 +114,65 @@ test('a file dropzone has its resting colours, and answers the pointer', () => {
   assert.equal(look(zone).backgroundColor, color('hozo-surface'))
   hover(zone)
   assert.equal(look(zone).backgroundColor, color('hozo-surface-hover'))
+})
+
+const fixture = { accessibilityLabel: 'Fixture' }
+/** The words and the fill of the disabled item whose text is `label`. */
+function disabledLook(file: string, name: string, props: object, label = 'A') {
+  const component = require(`../../ui/src/${file}.tsx`)[name]
+  const says = (node: Tree) =>
+    node.type === 'Text' && [node.props.children].flat().join('') === label
+  const [item] = draw(h(component, { ...fixture, ...props })).findAll(
+    (node: Tree) =>
+      node.type === 'Pressable' &&
+      node.props.accessibilityState?.disabled === true &&
+      node.findAll(says).length > 0,
+  )
+  return [look(item.findAll(says)[0]).color, look(item).backgroundColor]
+}
+
+test('what is chosen and disabled is grey, and has a fill where a choice has one', () => {
+  const options = ['A', 'B'].map((label) => ({ value: label, label, disabled: label === 'A' }))
+  const nodes = options.map((option) => ({ ...option, id: option.value }))
+  const tabs = options.map((option) => ({ ...option, content: 'Panel' }))
+  const day = (day: number) => ({ year: 2026, month: 9, day })
+  const to = (last: number) => ({ defaultMonth: day(1), locale: 'en-US', max: day(last) })
+  const range = { range: true, value: { start: day(7), end: day(18) } }
+  const pale = [color('hozo-text-subtle'), color('hozo-surface-raised')]
+  const strong = [color('hozo-text-muted'), color('hozo-border')]
+  const none = [color('hozo-text-subtle'), undefined]
+  const several = { multiple: true, defaultOpen: true, options, value: ['A'] }
+  const chip = { selected: true, disabled: true, children: 'A' }
+
+  assert.deepEqual(disabledLook('listbox', 'Listbox', { options, value: 'A' }), pale)
+  assert.deepEqual(disabledLook('tree', 'Tree', { nodes, selectedId: 'A' }), pale)
+  assert.deepEqual(disabledLook('combobox', 'Combobox', several), pale)
+  assert.deepEqual(disabledLook('chip', 'Chip', chip), pale)
+  assert.deepEqual(disabledLook('calendar', 'Calendar', { ...to(8), ...range }, '9'), pale)
+  assert.deepEqual(disabledLook('calendar', 'Calendar', { ...to(17), ...range }, '18'), strong)
+  assert.deepEqual(disabledLook('calendar', 'Calendar', { ...to(8), value: day(9) }, '9'), strong)
+  assert.deepEqual(
+    disabledLook('segmented-control', 'SegmentedControl', { options, value: 'A' }),
+    strong,
+  )
+  assert.deepEqual(disabledLook('tabs', 'Tabs', { tabs, index: 0 }), none)
+  assert.deepEqual(
+    disabledLook('select', 'Select', { options, value: 'A', defaultOpen: true }),
+    none,
+  )
+})
+
+test('a command that is disabled looks it', () => {
+  const commands = ['B', 'A'].map((id) => ({ id, label: id, disabled: id === 'A', onSelect() {} }))
+  assert.deepEqual(disabledLook('command-palette', 'CommandPalette', { open: true, commands }), [
+    color('hozo-text-subtle'),
+    undefined,
+  ])
+})
+
+test('the names of the weekdays have a colour, which React Native does not hand down', () => {
+  const { Calendar } = require('../../ui/src/calendar.tsx')
+  const root = draw(h(Calendar, { ...fixture, locale: 'en-US' }))
+  const name = root.find((node: Tree) => node.type === 'Text' && node.props.children === 'Sun')
+  assert.equal(look(name).color, color('hozo-text'))
 })
