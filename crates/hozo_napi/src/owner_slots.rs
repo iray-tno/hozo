@@ -23,7 +23,7 @@ pub struct OwnerSlotInspection {
     pub diagnostics: Vec<CompileDiagnostic>,
 }
 
-#[napi]
+#[napi(catch_unwind)]
 pub fn inspect_owner_class_slots(
     source: String,
     targets: Vec<OwnerSlotBinding>,

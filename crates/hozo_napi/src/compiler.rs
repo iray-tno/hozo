@@ -70,7 +70,7 @@ pub struct Compiler {
 
 #[napi]
 impl Compiler {
-    #[napi(constructor)]
+    #[napi(constructor, catch_unwind)]
     pub fn new(theme: Option<JsTheme>, sources: Option<Vec<String>>) -> Self {
         Compiler {
             theme: Arc::new(to_theme(theme)),
@@ -85,7 +85,7 @@ impl Compiler {
 
     /// Replace once after project preparation, not once per component.
     /// Failed validation leaves the previous context intact.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn set_tailwind_order(&mut self, snapshot: Option<String>) -> napi::Result<()> {
         let prepared = snapshot
             .as_deref()
@@ -97,7 +97,7 @@ impl Compiler {
 
     /// Internal binding evidence, not a support/cascade verdict. A build
     /// must eventually bind its existing parse, not call this before compile.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn inspect_tailwind_order(
         &self,
         source: String,
@@ -111,7 +111,7 @@ impl Compiler {
     /// policy, reduced to the one thing the parse needs from it: whether
     /// React Native's compatibility components may become `@hozo/rn-compat`
     /// imports. Absent means no, which is what an unconfigured project gets.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn compile(
         &self,
         source: String,
@@ -152,7 +152,7 @@ impl Compiler {
     /// hand-written file. See `hozo_parser::unfold_jsx_calls` for why this
     /// exists, what it declines to touch, and why the caller is told which
     /// runtime to fold it back to.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn unfold_jsx_calls(&self, source: String) -> Option<UnfoldedModule> {
         hozo_parser::unfold_jsx_calls(&source, self.sources.as_deref()).map(|unfolded| {
             UnfoldedModule {
@@ -162,7 +162,7 @@ impl Compiler {
         })
     }
 
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn compile_native(
         &self,
         source: String,
@@ -192,7 +192,7 @@ impl Compiler {
     /// options.text_reference is internal RFC 006 test wiring, never a project option;
     /// its output requires private contextual hosts and is not a shipped ABI.
     /// options.text_unified selects decision 013's route, Metro's default.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn compile_native_module(
         &self,
         source: String,
@@ -232,7 +232,7 @@ impl Compiler {
     /// The class props written on an element this compiler does not lower:
     /// a component, handed the list as a prop to resolve itself. Read from
     /// the parse `compile_native` lowers, with this compiler's sources.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn component_class_lists(&self, source: String) -> Vec<ComponentClassList> {
         let bindings = external_bindings(None);
         let parsed = parse_native_module(
@@ -249,7 +249,7 @@ impl Compiler {
 
     /// Replaces the class-joining functions both backends read argument by
     /// argument, beside `clsx` and the rest (#964).
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn set_class_helpers(&mut self, helpers: Vec<ClassHelper>) {
         self.class_helpers = helpers
             .into_iter()
@@ -267,7 +267,7 @@ impl Compiler {
     }
 
     /// Replaces the text forwarding the Native backend applies (#950).
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn set_text_forwarding(&mut self, modules: Vec<TextForwardingModule>) {
         let mut table = hozo_parser::ForwardingTable::default();
         for module in modules {
@@ -304,7 +304,7 @@ impl Compiler {
 
     /// Replaces what names the control under a dependency's render prop
     /// (#2852), from its packages' manifests.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn set_control_names(&mut self, modules: Vec<ControlNamesModule>) {
         let mut table = hozo_parser::ControlNameTable::default();
         for module in modules {
@@ -320,7 +320,7 @@ impl Compiler {
         self.control_names = table;
     }
 
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn set_stylex_modules(&mut self, modules: Vec<StylexModuleSource>) {
         let modules = modules
             .into_iter()
@@ -342,7 +342,7 @@ impl Compiler {
         self.stylex.replace(&modules);
     }
 
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn compile_canvas_paints(&self, source: String, native: bool) -> Vec<CompiledCanvasPaint> {
         lower_canvas_paints(&source, &self.theme, native)
     }
@@ -350,7 +350,7 @@ impl Compiler {
     /// Compiles purely declarative Hozo components into standalone SwiftUI or
     /// Jetpack Glance widget source files using this compiler's project theme
     /// (including paired light/dark semantic tokens) and primitive sources.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn compile_widget(
         &self,
         source: String,

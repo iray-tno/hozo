@@ -32,7 +32,7 @@ pub struct ExpoUiCompileOptions {
 }
 
 /// Experimental `hozo_ir` -> `@expo/ui@58.2.0` lowering (#2529).
-#[napi]
+#[napi(catch_unwind)]
 pub fn compile_expo_ui(
     source: String,
     options: Option<ExpoUiCompileOptions>,

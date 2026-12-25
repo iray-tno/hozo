@@ -109,4 +109,7 @@ mod native_candidate_tests;
 mod control_names_tests;
 
 #[cfg(test)]
+mod panic_boundary_tests;
+
+#[cfg(test)]
 mod utf16_tests;
