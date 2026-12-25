@@ -21,6 +21,7 @@
     "@hozo/canvas": "workspace:*",
     "@hozo/charts": "workspace:*",
     "@hozo/core": "workspace:*",
+    "@hozo/example-three-chidori": "workspace:*",
     "@hozo/example-three-kanawa": "workspace:*",
     "@hozo/example-three-kumihimo": "workspace:*",
     "@hozo/example-three-kumiko": "workspace:*",

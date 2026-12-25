@@ -98,7 +98,7 @@ export function useStudy<S extends StudyScene, Choice>(
     },
     frame(delta: number) {
       if (!study) return
-      // The first frame after a pause off-screen has the whole pause in it.
+      // After a frame that took long it goes on from where it was, and does not jump.
       const seconds = Math.min(delta, 0.1)
       if (playing) study.play(seconds)
       else if (!study.advance(seconds)) setArriving(false)

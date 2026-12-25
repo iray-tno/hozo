@@ -86,6 +86,13 @@ const STUDIES = [
     /** Whether it is silk of the first pattern, indigo or gold. */
     lit: '(b > 90 && b > r * 1.3) || (r > 150 && r > b * 1.5)',
   },
+  {
+    id: 'chidori',
+    choices: ['plain', 'hozo', 'houndstooth'],
+    presses: ['Saw it open', 'Put it back together', 'Saw it open'],
+    /** Whether it is the light wood. */
+    lit: 'r > 170 && g > 120 && r > b * 1.25',
+  },
 ].filter(({ id }) => !only || id === only)
 assert.ok(STUDIES.length > 0, `there is no study called ${only}`)
 
