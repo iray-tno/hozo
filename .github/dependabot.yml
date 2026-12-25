@@ -1,0 +1,17 @@
+# The workflows name a commit for every action from outside
+# (`scripts/release-policy.test.mjs` holds that), so nothing moves one but a
+# pull request. This asks for that pull request: one a week, for all of them.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+    # `scripts/check-pr-title.mjs` reads the title.
+    commit-message:
+      prefix: chore(deps)
+    # Without this it creates labels of its own.
+    labels: [enhancement]
