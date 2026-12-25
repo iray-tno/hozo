@@ -9,30 +9,30 @@ import { StudyFrame } from './StudyFrame.tsx'
 import { useStudy } from './use-study.ts'
 
 const STEPS: Record<KanawaStep, { label: string; note: string; picture: string }> = {
-  apart: {
-    label: 'Apart',
+  cut: {
+    label: 'Cut',
     note: 'Both ends are cut to the same shape.',
-    picture: 'Two timbers with the same stepped, T-ended cut, one above the other',
+    picture: 'Two timbers with the same stepped cut, one behind the other',
   },
-  beside: {
-    label: 'Beside',
-    note: 'They close a little way apart, so that the stubs can pass each other.',
-    picture: 'One timber beside the other, with light in the gap between them',
+  lay: {
+    label: 'Lay',
+    note: 'Laid on a little way off, so that the stubs can pass.',
+    picture: 'One timber laid on the other, with light in the gap between them',
   },
-  home: {
-    label: 'Home',
-    note: 'Pushed along, each stub goes into the other timber, and a square hole is left.',
-    picture: 'The two timbers pushed together, with a key in front of the hole between them',
+  slide: {
+    label: 'Slide',
+    note: 'Slid home: the stubs go in, and a square hole is left.',
+    picture: 'The timbers slid together, and a key in front of the hole that is left',
   },
-  locked: {
-    label: 'Locked',
+  lock: {
+    label: 'Lock',
     note: 'The key fills the hole, and nothing can slide back.',
     picture: 'One beam, with a fine seam and the end of a key in its side',
   },
 }
 
 export function Kanawa() {
-  const player = useStudy(createKanawaScene, (study) => study?.step ?? 'apart')
+  const player = useStudy(createKanawaScene, (study) => study?.step ?? 'cut')
   const { study, choice: step } = player
   const [inside, setInside] = useState(false)
 

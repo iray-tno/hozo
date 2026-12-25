@@ -171,7 +171,7 @@ test('together they fill the beam, but for the hole that the key goes through', 
 })
 
 test('nothing passes through anything on the way in', () => {
-  for (let time = 0; time <= 9; time += 0.04) {
+  for (let time = 0; time <= 9.2; time += 0.04) {
     // The beam is still moving along at first, and the new timber with it.
     const [timber, wedge] = [arriving(time), key(time)]
     assert.ok(!clash(resting, timber), `the timbers are in each other at ${time.toFixed(2)}s`)
@@ -196,8 +196,8 @@ test('the key is what locks it: without it the timbers slide apart, with it noth
     swung: new Matrix4().makeRotationY(nudge),
     'swung back': new Matrix4().makeRotationY(-nudge),
   }
-  const locked = arriving(restOf('locked'))
-  const wedge = key(restOf('locked'))
+  const locked = arriving(restOf('lock'))
+  const wedge = key(restOf('lock'))
   const free = (withKey: boolean) =>
     Object.entries(moves)
       .filter(([, move]) => {

@@ -147,8 +147,9 @@ export function createKanawaScene() {
     camera.position
       .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
       .multiplyScalar(distance * (1 - 0.08 * upClose(clock)))
-    // Look up a little while there is a timber above the beam.
-    const above = Math.min(1, Math.max(0, -placeTimber(clock).z / 1.75))
+    // Look up a little while there is a timber above the beam, or behind it.
+    const { y, z } = placeTimber(clock)
+    const above = Math.min(1, Math.max(0, y, -z / 1.75))
     camera.lookAt(-0.22 * turned, -0.06 + above * 0.34, 0.1 - above * 0.34)
   }
 
@@ -199,7 +200,7 @@ export function createKanawaScene() {
       // The narrower the view, the more it looks along the beam, which would
       // otherwise be a thin line across the middle.
       turned = mix(0.62, 0.32, Math.max(0, Math.min(1, (aspect - 1) / 1.3)))
-      const visible = Math.max(2.6 + turned, (4.85 * Math.cos(turned)) / aspect)
+      const visible = Math.max(2.6 + turned, (4.25 * Math.cos(turned)) / aspect)
       distance = visible / 2 / Math.tan((camera.fov * Math.PI) / 360) + 0.5
       pose()
     },

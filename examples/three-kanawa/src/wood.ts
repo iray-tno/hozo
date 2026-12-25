@@ -6,7 +6,7 @@ import {
   RepeatWrapping,
   RGBAFormat,
 } from 'three'
-import { PITCH } from './joint.ts'
+import { LENGTH, PITCH, STUB } from './joint.ts'
 
 /** Values of a lattice of random numbers, two layers to a texel so that one lookup spans both. */
 export function createNoiseTexture() {
@@ -54,6 +54,9 @@ export function createSoftTexture() {
   return texture
 }
 
+const END = LENGTH / 2 + STUB
+const glsl = (value: number) => value.toFixed(3)
+
 export interface WoodLight {
   noise: { value: DataTexture }
   /** Where the joint is, along the beam. There is another one a timber's length away. */
@@ -74,7 +77,7 @@ export function wood(
   { rings, cut }: { rings: number; cut: boolean },
 ) {
   const material = new MeshStandardMaterial(parameters)
-  Object.assign(material, { defines: { STANDARD: '', RINGS: rings.toFixed(2), CUT: cut ? 1 : 0 } })
+  Object.assign(material, { defines: { STANDARD: '', RINGS: glsl(rings), CUT: cut ? 1 : 0 } })
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, light)
     shader.vertexShader = shader.vertexShader
@@ -139,8 +142,8 @@ vec3 grain(vec3 p, out float late) {
 diffuseColor.rgb *= grain(vTree, late);
 float seam = max(vEdge, 0.0);
 float arris = max(-vEdge, 0.0);
-float along = mod(vPlace.x - joint + ${(PITCH / 2).toFixed(1)}, ${PITCH.toFixed(1)}) - ${(PITCH / 2).toFixed(1)};
-float clear = glass * (1.0 - smoothstep(1.6, 2.3, abs(along)));
+float along = mod(vPlace.x - joint + ${glsl(PITCH / 2)}, ${glsl(PITCH)}) - ${glsl(PITCH / 2)};
+float clear = glass * (1.0 - smoothstep(${glsl(END)}, ${glsl(END + 0.7)}, abs(along)));
 #if CUT == 0
   // The seam of two timbers that fit is no more than a hairline.
   diffuseColor.rgb *= 1.0 - 0.65 * seam * seam;
@@ -152,7 +155,7 @@ float clear = glass * (1.0 - smoothstep(1.6, 2.3, abs(along)));
       .replace(
         '#include <emissivemap_fragment>',
         `// The light between the timbers is as long as the joint, not a point in it.
-vec3 toLight = vec3(clamp(vPlace.x, joint - 1.4, joint + 1.4), 0.0, 0.0) - vPlace;
+vec3 toLight = vec3(clamp(vPlace.x, joint - ${glsl(LENGTH / 2)}, joint + ${glsl(LENGTH / 2)}), 0.0, 0.0) - vPlace;
 float facing = dot(inverseTransformDirection(normal, viewMatrix), normalize(toLight));
 float reach = 1.0 / (1.0 + 7.0 * dot(toLight, toLight));
 vec3 ember = vec3(1.0, 0.39, 0.08);

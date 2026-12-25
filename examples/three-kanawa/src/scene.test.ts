@@ -96,9 +96,9 @@ test('nothing in view jumps when one round runs into the next', () => {
     keys: placed(keys).filter(({ 12: x }) => Math.abs(x) < VIEW),
   })
   for (let round = 0; round < 5; round++) {
-    while (study.step !== 'locked') study.play(FRAME)
+    while (study.step !== 'lock') study.play(FRAME)
     let before = inView()
-    while (study.step === 'locked') {
+    while (study.step === 'lock') {
       before = inView()
       study.play(FRAME)
     }
@@ -142,7 +142,7 @@ test('it stops where it is when it is not played', () => {
 
 test('looking inside turns the wood to glass and back, and says when it has', () => {
   const study = createKanawaScene()
-  study.show('locked')
+  study.show('lock')
   const glass = () => {
     const material = (study.timbers.material as Material[])[0]
     const uniforms: Record<string, { value: number }> = {}
@@ -159,10 +159,10 @@ test('looking inside turns the wood to glass and back, and says when it has', ()
   assert.equal(glass(), 1)
   assert.ok(seconds > 0.3 && seconds < 2, `it took ${seconds}s`)
   // Still there at the next step, and at once when that is only shown.
-  study.show('home')
+  study.show('slide')
   assert.equal(glass(), 1)
   study.lookInside(false)
-  study.show('home')
+  study.show('slide')
   assert.equal(glass(), 0)
 })
 
@@ -186,7 +186,7 @@ test('the whole joint is in view at every size, however the camera sways', () =>
     const corners = [-0.5, 0.5].flatMap((y) => [-0.5, 0.5].map((z) => [y, z]))
     play(study, 90, () => {
       // While the beam moves on, there is no joint in the middle.
-      if (study.step === 'apart') return
+      if (study.step === 'cut') return
       study.camera.updateMatrixWorld(true)
       for (const [y, z] of corners) {
         look(new Vector3(-end, y, z))
@@ -217,7 +217,7 @@ test('a press lands on a timber, whatever is in front of it, and nothing else', 
   const middle = new Vector3(-0.6, -0.1, 0.5)
   for (let time = 0; time < ROUND; time += 0.25) {
     study.play(0.25)
-    if (study.step === 'apart') continue
+    if (study.step === 'cut') continue
     study.camera.updateMatrixWorld(true)
     const { x, y } = middle.clone().project(study.camera)
     assert.equal(hits(x, y)[0], 'timber', `at ${time}s`)

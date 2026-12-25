@@ -1,5 +1,6 @@
 // The shape of the joint. Lengths are in widths of the timber, which is square:
-// x runs along it, y is up and z is across.
+// x runs along it, y is up and z is across. The proportions are those of a drawing
+// of a tested joint, 300 mm long in a timber 120 mm wide; the README says which.
 
 export type Point = readonly [x: number, y: number, z: number]
 
@@ -11,13 +12,13 @@ export interface Face {
 }
 
 /** Between the two places where a timber's end meets the other one's body. */
-export const LENGTH = 3
+export const LENGTH = 2.5
 /** How far the stub on each end goes into the other timber. */
 export const STUB = 0.125
-/** The stub is a T: this is the thickness of its bar, and of its stem. */
-const TEE = 0.2
+/** The stub is a T: how thick its bar is, and how wide its stem. */
+const TEE = { bar: 0.125, stem: 0.2 }
 /** The hole for the key: along the timbers and, from one to the other, up. */
-export const HOLE = 0.2
+export const HOLE = 0.25
 export const STEP = 0.25
 /** The long faces fall by this much, so that pushing the timbers together wedges them. */
 const SLOPE = 0.1
@@ -32,7 +33,7 @@ const HALF = 0.5
 const END = LENGTH / 2
 const lower = (x: number) => -STEP / 2 - SLOPE * x
 const upper = (x: number) => STEP / 2 - SLOPE * x
-const BAR = lower(-END) + TEE
+const BAR = lower(-END - STUB) + TEE.bar
 
 /** The right end of a timber seen from the side, from its underside to its top. */
 const PROFILE = [
@@ -73,7 +74,7 @@ function wall(from: number, z0: number, z1: number): Face {
 }
 
 function endFaces(): Face[] {
-  const stem = TEE / 2
+  const stem = TEE.stem / 2
   const tip = END + STUB
   const faces = [wall(3, -HALF, HALF), wall(4, -HALF, HALF), wall(5, -HALF, HALF)]
   // Beside the stem: the shoulders, and the bar's overhang.
@@ -127,7 +128,7 @@ function endFaces(): Face[] {
 
 /** A timber with the same joint at both ends. Its right one is around the origin. */
 export function timberFaces(): Face[] {
-  const stem = TEE / 2
+  const stem = TEE.stem / 2
   const start = -PITCH + END
   const underside: Face = {
     points: [

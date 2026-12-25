@@ -74,7 +74,7 @@ const STUDIES = [
   },
   {
     id: 'kanawa',
-    choices: ['apart', 'beside', 'home', 'locked'],
+    choices: ['cut', 'lay', 'slide', 'lock'],
     presses: ['Look inside the joint', 'Look at the wood again', 'Look inside the joint'],
     /** Whether it is wood under the lamp, and none of the haze behind it. */
     lit: 'r > 150 && r > b * 1.25',
@@ -193,13 +193,18 @@ async function still(browser, study, width) {
   await control(third).waitFor({ state: 'attached' })
   picture = await changesFrom(canvas, picture)
 
-  // The picker, from the keyboard. It goes round.
-  const chosen = await stage.getAttribute('data-choice')
-  const next = study.choices[(study.choices.indexOf(chosen) + 1) % study.choices.length]
+  // The picker, from the keyboard, all the way round. What it says about each
+  // choice changes, and must not move the page under a scene that plays.
+  const { height } = await section.boundingBox()
+  let chosen = await stage.getAttribute('data-choice')
   await section.getByRole('radio', { name: new RegExp(chosen, 'i') }).focus()
-  await page.keyboard.press('ArrowRight')
-  await waitFor('choice', next)
-  await changesFrom(canvas, picture)
+  for (let i = 0; i < study.choices.length; i++) {
+    chosen = study.choices[(study.choices.indexOf(chosen) + 1) % study.choices.length]
+    await page.keyboard.press('ArrowRight')
+    await waitFor('choice', chosen)
+    picture = await changesFrom(canvas, picture)
+    assert.equal((await section.boundingBox()).height, height, `${where}: ${chosen} is taller`)
+  }
   assert.equal(await stage.getAttribute('data-moving'), 'false')
   assert.deepEqual(errors, [])
   await page.close()

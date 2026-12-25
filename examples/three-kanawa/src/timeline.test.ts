@@ -66,12 +66,12 @@ test('every blow drives the key on and squeezes the joint, until both are home',
 })
 
 test('the light is out before the timbers meet and once they are locked', () => {
-  assert.equal(lightInside(restOf('apart')), 0)
-  assert.ok(lightInside(restOf('beside')) > 0.95)
-  assert.ok(lightInside(restOf('locked')) < 1e-3)
-  assert.equal(seenThrough(restOf('home')), 0)
+  assert.equal(lightInside(restOf('cut')), 0)
+  assert.ok(lightInside(restOf('lay')) > 0.95)
+  assert.ok(lightInside(restOf('lock')) < 1e-3)
+  assert.equal(seenThrough(restOf('slide')), 0)
   assert.ok(Math.max(...frames.map(seenThrough)) > 0.999, 'and then the joint can be seen into')
-  assert.equal(seenThrough(restOf('locked')), 0)
+  assert.equal(seenThrough(restOf('lock')), 0)
 })
 
 test('a round ends as the next one begins, with the finished joint in the middle', () => {
