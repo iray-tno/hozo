@@ -53,11 +53,15 @@ export interface HozoSpinnerProps {
   testID?: string
 }
 
-const track = 'h-2 w-full overflow-hidden rounded-full bg-hozo-surface-raised'
-const fill = 'h-full rounded-full bg-hozo-accent'
+// The outline and the fill's second colour are for a contrast theme, which
+// drops both boxes. See `toggle.tsx`.
+const track =
+  'h-2 w-full overflow-hidden rounded-full bg-hozo-surface-raised web:forced-colors:outline-1 web:forced-colors:-outline-offset-1'
+const fill = 'h-full rounded-full bg-hozo-accent web:forced-colors:bg-[Highlight]'
 // Not a sliding stripe: React Native has no keyframes for an arbitrary
 // translation, and a pulse reads as "working" on both platforms.
-const busy = 'h-full w-full rounded-full bg-hozo-accent opacity-60 motion-safe:animate-pulse'
+const busy =
+  'h-full w-full rounded-full bg-hozo-accent opacity-60 motion-safe:animate-pulse web:forced-colors:bg-[Highlight]'
 
 // The box is sized here and takes the caller's classes; the ring turns
 // inside it. A caller's class list is merged at run time, and on React Native

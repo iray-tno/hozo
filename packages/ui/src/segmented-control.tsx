@@ -87,9 +87,11 @@ const strip =
  *
  * `py-2 leading-6` is 40px tall, comfortably past WCAG 2.5.8's 24, and on the 4px
  * grid.
+ *
+ * The chosen one's colours in a contrast theme are `listbox.tsx`'s.
  */
 const segment =
-  'min-w-0 flex-auto cursor-pointer rounded-hozo-inset px-4 py-2 text-center text-sm leading-6 whitespace-nowrap bg-transparent text-hozo-text-body hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-checked:bg-hozo-accent aria-checked:text-hozo-on-accent aria-checked:font-semibold aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent'
+  'min-w-0 flex-auto cursor-pointer rounded-hozo-inset px-4 py-2 text-center text-sm leading-6 whitespace-nowrap bg-transparent text-hozo-text-body hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-checked:bg-hozo-accent aria-checked:text-hozo-on-accent aria-checked:font-semibold aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent web:forced-colors:aria-disabled:text-[GrayText] web:forced-colors:aria-checked:forced-color-adjust-none web:forced-colors:aria-checked:bg-[Highlight] web:forced-colors:aria-checked:text-[HighlightText] web:forced-colors:aria-checked:[&_*]:bg-transparent web:forced-colors:aria-checked:[&_*]:text-inherit web:forced-colors:aria-checked:outline-[Highlight] web:forced-colors:aria-disabled:aria-checked:bg-[GrayText] web:forced-colors:aria-disabled:aria-checked:text-[Canvas]'
 
 export function HozoSegmentedControl<T>(props: HozoSegmentedControlProps<T>) {
   return (

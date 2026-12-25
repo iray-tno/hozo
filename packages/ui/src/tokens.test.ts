@@ -101,9 +101,10 @@ test('every hoverable control carries its keyboard-owner ring', () => {
   // marker for an interactive owner. Combobox alone uses an active descendant:
   // its input keeps focus while aria-selected identifies the highlighted row.
   // Require that row's real-state ring, not a focus rule that can never match.
+  // What a contrast theme's own colours do under the pointer is no hover look.
   for (const { name, strings } of components) {
     for (const value of strings) {
-      if (!value.includes('hover:')) continue
+      if (!value.replace(/web:forced-colors:\S+/g, '').includes('hover:')) continue
       // With `multiple` aria-selected is what is chosen (its weight says so), and
       // the ring is a class the highlighted row alone is given (#3003).
       if (name === 'combobox.tsx' && value.includes('aria-selected:font-semibold')) {

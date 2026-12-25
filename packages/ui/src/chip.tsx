@@ -19,9 +19,10 @@ export type HozoChipProps = ChipProps
 
 // `flex-row` because a Native View is a column; `inline-flex` because the
 // Web element is a `<span>` or a `<button>` that should be as wide as its
-// label. The ring stands off the pill, as it does on a button.
+// label. The ring stands off the pill, as it does on a button. The colours
+// for a contrast theme, and the order of the states, are `listbox.tsx`'s.
 const chip =
-  'inline-flex flex-row items-center gap-1 rounded-full border border-hozo-border bg-hozo-surface px-3 py-1 text-sm text-hozo-text-body hover:bg-hozo-surface-hover aria-pressed:border-hozo-accent aria-pressed:bg-hozo-accent-subtle aria-pressed:text-hozo-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle'
+  'inline-flex flex-row items-center gap-1 rounded-full border border-hozo-border bg-hozo-surface px-3 py-1 text-sm text-hozo-text-body hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle aria-pressed:border-hozo-accent aria-pressed:bg-hozo-accent-subtle aria-pressed:text-hozo-accent-text web:forced-colors:aria-pressed:forced-color-adjust-none web:forced-colors:aria-pressed:bg-[Highlight] web:forced-colors:aria-pressed:text-[HighlightText] web:forced-colors:aria-pressed:[&_*]:bg-transparent web:forced-colors:aria-pressed:[&_*]:text-inherit web:forced-colors:aria-pressed:outline-[Highlight] web:forced-colors:disabled:aria-pressed:bg-[GrayText] web:forced-colors:disabled:aria-pressed:text-[Canvas] web:forced-colors:aria-pressed:border-transparent'
 
 // 24px, the smallest target the appearance check accepts (WCAG 2.5.8).
 const remove =
