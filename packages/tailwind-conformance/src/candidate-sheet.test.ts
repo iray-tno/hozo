@@ -17,6 +17,9 @@ const CANDIDATES = [
   'lg:block',
   'xl:hidden',
   '2xl:block',
+  '*:underline',
+  '**:italic',
+  'hover:**:uppercase',
 ]
 
 /** The sheet Hozo writes for these, and the one Tailwind writes. */
@@ -35,6 +38,20 @@ test('the sheet Hozo writes today parses and is in Tailwind order', async () => 
   assert.equal(report.parseError, undefined)
   assert.equal(report.inOrder, report.comparable)
   assert.ok(report.comparable >= CANDIDATES.length, 'the comparison lost candidates')
+})
+
+test('a class for what is inside an element reaches the sheet', async () => {
+  // The scanner cut a name at its `*`, so none of these had a rule: held by
+  // name here, because the comparison counts only what both sheets write.
+  const { cache } = await sheets()
+  const css = cache.renderCss()
+  for (const selector of [
+    String.raw`:is(.\*\:underline > *)`,
+    String.raw`:is(.\*\*\:italic *)`,
+    String.raw`:is(.hover\:\*\*\:uppercase:hover *)`,
+  ]) {
+    assert.ok(css.includes(selector), `no rule for ${selector}`)
+  }
 })
 
 test('the default candidate sheet also uses Tailwind order', async () => {
