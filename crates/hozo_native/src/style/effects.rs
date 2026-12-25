@@ -462,7 +462,11 @@ pub(crate) fn filter_entry(
     // the same composition the Web backend does -- React Native takes the
     // whole chain as a string, so the two sides can share the shape.
     let drop_shadow_color = props.iter().find_map(|p| match p {
-        StyleProperty::DropShadowColor(c) if !c.is_initial() => Some(resolve_theme_color(c, theme)),
+        // It goes inside the string of the whole filter, so the quotes it
+        // has as a value of its own come off.
+        StyleProperty::DropShadowColor(c) if !c.is_initial() => {
+            Some(resolve_theme_color(c, theme).trim_matches('\'').to_string())
+        }
         _ => None,
     });
     let drop_none = props.iter().any(|p| {
