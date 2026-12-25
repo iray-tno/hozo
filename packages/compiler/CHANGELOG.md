@@ -1,5 +1,13 @@
 # @hozo/compiler
 
+## 0.11.1
+
+### Patch Changes
+
+- [#3069](https://github.com/iray-tno/hozo/pull/3069) [`9a7b3c0`](https://github.com/iray-tno/hozo/commit/9a7b3c00a0cced581dfa653f873808b321c03a35) Thanks [@iray-tno](https://github.com/iray-tno)! - A crash inside the compiler is now an error with the file's name, instead of the end of the build or dev server. This does not cover the WebAssembly build that StackBlitz uses, nor code nested deep enough to fill the stack.
+
+- [#3053](https://github.com/iray-tno/hozo/pull/3053) [`1887e2d`](https://github.com/iray-tno/hozo/commit/1887e2db0921095c35b75a01e9aa95e85dd9d0a1) Thanks [@iray-tno](https://github.com/iray-tno)! - A class written with Tailwind's `*:` or `**:` now gets its CSS when it reaches an element through a class string, as `aria-selected:**:text-inherit` does in a component's class list. The scanner used to cut the name at its `*`, so the class had no rule and nothing said so. `hozo show` no longer reports such a class as one Tailwind has no rule for. On React Native, where a string resolved while the app runs cannot style what is inside an element, the class now says so.
+
 ## 0.11.0
 
 ### Minor Changes

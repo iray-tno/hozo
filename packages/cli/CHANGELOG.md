@@ -1,5 +1,15 @@
 # @hozo/cli
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [[`9a7b3c0`](https://github.com/iray-tno/hozo/commit/9a7b3c00a0cced581dfa653f873808b321c03a35), [`1887e2d`](https://github.com/iray-tno/hozo/commit/1887e2db0921095c35b75a01e9aa95e85dd9d0a1)]:
+  - @hozo/compiler@0.11.1
+  - @hozo/migration-audit@0.11.1
+  - @hozo/navigation@0.11.1
+  - @hozo/tailwind@0.11.1
+
 ## 0.11.0
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@hozo/metro",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Metro integration for the Hozo compiler (Native lowering backend).",
   "keywords": [
     "metro",

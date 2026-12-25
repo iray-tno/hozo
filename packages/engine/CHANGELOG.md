@@ -1,5 +1,11 @@
 # @hozo/engine
 
+## 0.11.1
+
+### Patch Changes
+
+- [#3054](https://github.com/iray-tno/hozo/pull/3054) [`8ed5ed9`](https://github.com/iray-tno/hozo/commit/8ed5ed994ffe8f6ebde58d7c46c3d7ba7859301f) Thanks [@iray-tno](https://github.com/iray-tno)! - A React Native development build no longer reports a `web:` or `not-native:` class as missing from the app's class map when the class arrives in a string resolved while the app runs. Such a class is for the Web alone, so it is left out of that map on purpose.
+
 ## 0.11.0
 
 ### Minor Changes

@@ -1,5 +1,19 @@
 # @hozo/ui
 
+## 0.11.1
+
+### Patch Changes
+
+- [#3065](https://github.com/iray-tno/hozo/pull/3065) [`d9f6017`](https://github.com/iray-tno/hozo/commit/d9f6017e4fd78e25d372c49a66045a4d6d0797fc) Thanks [@iray-tno](https://github.com/iray-tno)! - In a Windows contrast theme, a shape drawn with a fill alone can now be seen. An accent or danger `Button`, `Badge`, `Avatar`, `Tooltip` and `Skeleton` have a border there, `Separator`, `Splitter`, the rule in `Markdown` and the handle of `BottomSheet` are drawn in the theme's text colour, and a `Spinner` can be seen to turn. An `Avatar`'s status is a shape as well as a colour, `FileDropzone` shows that a file is over it, and `ColorPicker` keeps the colours it offers. The ordinary look and React Native do not change.
+
+- [#3055](https://github.com/iray-tno/hozo/pull/3055) [`7a8ef30`](https://github.com/iray-tno/hozo/commit/7a8ef30854660d79c81877a7183c663023802dee) Thanks [@iray-tno](https://github.com/iray-tno)! - In a Windows contrast theme, a control that said its state with a fill now shows it. The browser drops such fills there, so `Switch`, `Progress`, the rail of `Slider` and the dash of a partly checked `Checkbox` could not be seen, and nothing told the chosen `Radio`, tab, pressed `Chip` or active command from the others. In `SegmentedControl`, `Pagination`, `Listbox`, `Select`, `Combobox` with `multiple`, `Tree`, `Calendar`, the date pickers and `Stepper`, only bold text was left. They now use the theme's own colours for what is chosen and for what is disabled, and the current dot of `Carousel`'s picker is a larger one. The ordinary look and React Native do not change.
+- Updated dependencies [[`d9f6017`](https://github.com/iray-tno/hozo/commit/d9f6017e4fd78e25d372c49a66045a4d6d0797fc)]:
+  - @hozo/patterns@0.11.1
+  - @hozo/core@0.11.1
+  - @hozo/form@0.11.1
+  - @hozo/primitives@0.11.1
+  - @hozo/typography@0.11.1
+
 ## 0.11.0
 
 ### Minor Changes

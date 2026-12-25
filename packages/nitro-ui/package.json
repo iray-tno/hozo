@@ -1,6 +1,6 @@
 {
   "name": "@hozo/nitro-ui",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.7.0). Emits no accessibility props yet.",
   "keywords": [
     "nitro-ui",

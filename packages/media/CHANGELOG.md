@@ -1,5 +1,12 @@
 # @hozo/media
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [[`8ed5ed9`](https://github.com/iray-tno/hozo/commit/8ed5ed994ffe8f6ebde58d7c46c3d7ba7859301f)]:
+  - @hozo/engine@0.11.1
+
 ## 0.11.0
 
 ### Patch Changes

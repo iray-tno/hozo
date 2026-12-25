@@ -1,5 +1,16 @@
 # @hozo/a2ui
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [[`d9f6017`](https://github.com/iray-tno/hozo/commit/d9f6017e4fd78e25d372c49a66045a4d6d0797fc), [`7a8ef30`](https://github.com/iray-tno/hozo/commit/7a8ef30854660d79c81877a7183c663023802dee)]:
+  - @hozo/ui@0.11.1
+  - @hozo/charts@0.11.1
+  - @hozo/core@0.11.1
+  - @hozo/media@0.11.1
+  - @hozo/svg@0.11.1
+
 ## 0.11.0
 
 ### Minor Changes

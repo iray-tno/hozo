@@ -12,9 +12,9 @@
     "test": "jest"
   },
   "dependencies": {
-    "@hozo/core": "^0.11.0",
-    "@hozo/navigation": "^0.11.0",
-    "@hozo/ui": "^0.11.0",
+    "@hozo/core": "^0.11.1",
+    "@hozo/navigation": "^0.11.1",
+    "@hozo/ui": "^0.11.1",
     "expo": "~58.1.5",
     "expo-constants": "~58.0.16",
     "expo-linking": "~58.0.18",
@@ -29,8 +29,8 @@
     "react-native-web": "~0.21.4"
   },
   "devDependencies": {
-    "@hozo/compiler": "^0.11.0",
-    "@hozo/metro": "^0.11.0",
+    "@hozo/compiler": "^0.11.1",
+    "@hozo/metro": "^0.11.1",
     "@react-native/jest-preset": "0.88.2",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
