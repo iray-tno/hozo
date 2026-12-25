@@ -100,6 +100,7 @@ pub(super) fn render_scanned_candidates(
     let mut uses_leading = false;
     let mut uses_content = false;
     let mut register_names = std::collections::BTreeSet::new();
+    let shaded_theme = theme.dark();
     for mut utility in utilities.filter_map(|utility| utility.on(hozo_ir::CompileTarget::Web)) {
         for (_, props) in &mut utility.groups {
             *props = theme.resolve_shadow_tokens(std::mem::take(props));
@@ -109,6 +110,12 @@ pub(super) fn render_scanned_candidates(
             // a different utility. Static owners diagnose the original token.
             continue;
         }
+        // Before the registers are written, for the reason `push_rules_using` gives.
+        let shaded = shaded_theme.as_ref().map(|dark| {
+            let mut groups = utility.groups.clone();
+            css::register_candidate_slots(&mut groups, dark, &mut register_names);
+            (dark, groups)
+        });
         css::register_candidate_slots(&mut utility.groups, theme, &mut register_names);
         let selector = css::escape_class_selector(&utility.class_name);
         // The owner class adds nothing (`:where`), so this never reaches
@@ -162,7 +169,6 @@ pub(super) fn render_scanned_candidates(
             rules.push_str(keyframes);
             rules.push_str("\n\n");
         }
-        let shaded_theme = theme.dark();
         // The captured literal rule writes only the register. Use the
         // existing owner selectors, but don't manufacture line-height.
         let leading = theme
@@ -177,7 +183,7 @@ pub(super) fn render_scanned_candidates(
                 ".{owned_selector} {{ --tw-leading: {px}px; }}\n\n"
             ));
         }
-        for (condition, properties) in &utility.groups {
+        for (index, (condition, properties)) in utility.groups.iter().enumerate() {
             uses_leading |= properties
                 .iter()
                 .any(|p| matches!(p, hozo_ir::StyleProperty::LineHeight(_)));
@@ -194,9 +200,12 @@ pub(super) fn render_scanned_candidates(
             // dark mode on the elements the compiler lowered and not on the
             // ones it emitted a class for -- which is the same class name
             // behaving two ways in one page.
-            let palette = match (condition.mentions_dark(), &shaded_theme) {
-                (true, Some(shaded)) => shaded,
-                _ => theme,
+            let shaded = shaded
+                .as_ref()
+                .map(|(dark, groups)| (*dark, groups[index].1.as_slice()));
+            let (palette, own) = match shaded {
+                Some(shaded) if condition.mentions_dark() => shaded,
+                _ => (theme, properties.as_slice()),
             };
             let real_form = css::needs_form_owner(condition);
             // Portable rules must not leak into a real secondary owner's
@@ -218,21 +227,23 @@ pub(super) fn render_scanned_candidates(
                 if !enabled {
                     continue;
                 }
-                let render = |condition, palette| {
-                    if actual_owner {
-                        css::render_slot_rule(target, condition, properties, palette)
-                    } else {
-                        css::render_rule(target, condition, properties, palette)
-                    }
+                let render = if actual_owner {
+                    css::render_slot_rule
+                } else {
+                    css::render_rule
                 };
-                let light = render(condition, palette);
+                let light = render(target, condition, own, palette);
                 output.push_str(&light);
                 output.push_str("\n\n");
                 if !condition.mentions_dark() {
-                    if let Some(dark) = &shaded_theme {
-                        let shaded = render(condition, dark);
-                        if shaded != light {
-                            output.push_str(&render(&condition.and_dark(), dark));
+                    if let Some((dark, properties)) = shaded {
+                        if render(target, condition, properties, dark) != light {
+                            output.push_str(&render(
+                                target,
+                                &condition.and_dark(),
+                                properties,
+                                dark,
+                            ));
                             output.push_str("\n\n");
                         }
                     }

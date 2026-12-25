@@ -433,6 +433,77 @@ fn a_class_the_author_marked_dark_is_not_doubled() {
     );
 }
 
+/// A class that writes a part of `box-shadow` or of a gradient goes through a
+/// register, which holds the colour as text. It was the light one in the dark
+/// as well, for every such class in the candidate sheet and for a compiled
+/// list with two conditions that write different parts.
+#[test]
+fn a_colour_held_in_a_register_has_its_dark_half() {
+    let theme = paired_theme();
+    let (light, dark) = ("oklch(0.7 0.2 30)", "oklch(0.2 0.05 266)");
+    let palettes = |css: &str| {
+        let mut parts = css.split("@media (prefers-color-scheme: dark)");
+        let before = parts.next().unwrap_or_default().to_string();
+        (before, parts.collect::<String>())
+    };
+    for class_name in [
+        "ring-2 ring-brand hover:ring-red-500",
+        "ring-2 ring-offset-2 ring-offset-brand hover:ring-red-500",
+        "inset-ring-2 inset-ring-brand hover:inset-ring-red-500",
+        "shadow-lg shadow-brand md:shadow-red-500",
+        "bg-linear-to-r from-brand to-white md:from-red-500",
+    ] {
+        let source = format!(
+            "import {{ View }} from '@hozo/core'\nconst el = <View className=\"{class_name}\">x</View>"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let css = lower(&parsed.roots[0].node, &source, &theme).css;
+        assert!(css.contains("--hozo-"), "no register: {class_name}: {css}");
+        let (before, after) = palettes(&css);
+        assert!(before.contains(light), "{class_name}: {css}");
+        assert!(!before.contains(dark), "{class_name}: {css}");
+        assert!(after.contains(dark), "{class_name}: {css}");
+    }
+    for class_name in [
+        "ring-brand",
+        "ring-brand/50",
+        "hover:ring-brand",
+        "ring-offset-brand",
+        "inset-ring-brand",
+        "shadow-brand",
+        "inset-shadow-brand",
+        "from-brand",
+        "via-brand",
+        "to-brand",
+        // These never were in one. They are here so that a register added for
+        // one of them has to keep both colours.
+        "text-brand",
+        "border-brand",
+        "border-x-brand",
+        "divide-brand",
+        "outline-brand",
+        "decoration-brand",
+        "accent-brand",
+        "caret-brand",
+        "placeholder:text-brand",
+    ] {
+        let css = render_candidate_stylesheet(&[class_name.to_string()], &theme);
+        let (before, after) = palettes(&css);
+        assert!(before.contains(light), "{class_name}: {css}");
+        assert!(after.contains(dark), "{class_name}: {css}");
+    }
+    // Written for the dark alone, it has no other colour to fall back to.
+    let source = "import { View } from '@hozo/core'\nconst el = <View className=\"ring-2 ring-white dark:ring-brand\">x</View>";
+    let parsed = hozo_parser::parse_tsx(source);
+    for css in [
+        lower(&parsed.roots[0].node, source, &theme).css,
+        render_candidate_stylesheet(&["dark:ring-brand".to_string()], &theme),
+    ] {
+        assert!(css.contains(dark), "{css}");
+        assert!(!css.contains(light), "{css}");
+    }
+}
+
 /// One token with both halves, for the three tests above.
 fn paired_theme() -> Theme {
     Theme::with_dark(
