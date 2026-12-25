@@ -245,6 +245,37 @@ fn unresolvable_arbitrary_strings_are_refused_and_rem_lengths_fold_to_px() {
 }
 
 #[test]
+fn a_drop_shadow_takes_a_colour_without_its_quotes() {
+    // `'drop-shadow(0 3px 3px '#fb2c36')'` ended the string at the colour,
+    // so no bundler could read the module.
+    for (class_name, expected) in [
+        (
+            "drop-shadow-md drop-shadow-red-500",
+            "filter: 'drop-shadow(0 3px 3px #fb2c36)'",
+        ),
+        (
+            "blur-sm drop-shadow-md drop-shadow-red-500/50",
+            "filter: 'blur(8px) drop-shadow(0 3px 3px rgba(251, 44, 54, 0.5))'",
+        ),
+        (
+            "drop-shadow-md drop-shadow-current",
+            "filter: 'drop-shadow(0 3px 3px currentcolor)'",
+        ),
+    ] {
+        let source = format!(
+            "import {{ View }} from '@hozo/core'\nconst el = <View className=\"{class_name}\" />\n"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let out = crate::lower(&parsed.roots[0].node, &source, &Theme::default());
+        assert!(
+            out.styles.contains(expected),
+            "{class_name}: {}",
+            out.styles
+        );
+    }
+}
+
+#[test]
 fn percentage_radius_padding_and_gap_lower_on_native() {
     for (class_name, expected) in [
         ("rounded-[50%]", "borderRadius: '50%'"),
