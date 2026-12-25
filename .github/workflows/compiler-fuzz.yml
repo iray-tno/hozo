@@ -1,0 +1,47 @@
+# Damages this repository's own components and compiles them, to find a
+# source that crashes the compiler before somebody's half-typed file does
+# (#3040). Never on a pull request: random input would turn an unrelated
+# change red.
+#
+# A red run prints the seed and what happened. What it finds is an issue of
+# its own; `node scripts/fuzz-compiler.mjs show <seed>`, on the same commit,
+# prints the source.
+name: compiler-fuzz
+
+on:
+  schedule:
+    - cron: '0 10 * * 1'  # Every Monday 10:00 UTC
+  workflow_dispatch:
+    inputs:
+      start:
+        description: First seed. Empty means seeds that no run has had.
+        type: string
+      count:
+        description: How many seeds
+        type: string
+        default: '100000'
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 25
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
+      # The debug build, which also checks the compiler's own assertions.
+      - run: pnpm --filter @hozo/compiler build:native
+      - name: Compile damaged sources
+        env:
+          START: ${{ inputs.start }}
+          COUNT: ${{ inputs.count || '100000' }}
+        run: node scripts/fuzz-compiler.mjs --start "${START:-$((GITHUB_RUN_NUMBER * 100000))}" --count "$COUNT"
