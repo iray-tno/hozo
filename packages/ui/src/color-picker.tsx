@@ -5,6 +5,10 @@
  * saturation and lightness as sliders that say their value in words, the
  * hex as a field. This file draws round swatches with a ring on the chosen
  * one, rounded tracks the pattern paints with the colour, and a thumb.
+ *
+ * A contrast theme leaves the swatches and the tracks alone, because their
+ * colours are what is being chosen. That holds for everything drawn on them, so
+ * the edges and the rings take the theme's colours here.
  */
 
 import { ColorPicker, type ColorPickerProps, cx } from '@hozo/core'
@@ -14,13 +18,14 @@ export type HozoColorPickerProps = ColorPickerProps
 
 const root = 'flex flex-col gap-3'
 const swatch =
-  'size-8 rounded-full border border-hozo-border cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
-const selected = 'ring-2 ring-offset-2 ring-hozo-accent'
+  'size-8 rounded-full border border-hozo-border cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border-[CanvasText] web:forced-colors:focus-visible:outline-[Highlight]'
+const selected =
+  'ring-2 ring-offset-2 ring-hozo-accent web:forced-colors:[box-shadow:0_0_0_2px_Canvas,0_0_0_4px_Highlight]'
 const slider = 'relative h-3 w-full rounded-full'
 // `-ms-3` is half the `size-6` thumb, taken off its inline start so it
 // centres on `insetInlineStart` in both LTR and RTL (as `slider.tsx` does).
 const thumb =
-  'absolute top-1/2 -ms-3 size-6 -translate-y-1/2 rounded-full border-2 bg-transparent shadow-hozo-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  'absolute top-1/2 -ms-3 size-6 -translate-y-1/2 rounded-full border-2 bg-transparent shadow-hozo-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:focus-visible:outline-[Highlight]'
 
 export const colorThumbLook: ColorPickerThumbLook = ({ color }) => {
   const linear = (at: number) => {

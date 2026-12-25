@@ -4,26 +4,37 @@
 // is the state being drawn and not the text.
 
 import {
+  Avatar,
+  Badge,
+  Button,
   Calendar,
   Carousel,
   Checkbox,
   Chip,
+  ColorPicker,
   Combobox,
   CommandPalette,
   ContextMenu,
+  FileDropzone,
+  HozoSkeleton,
   Listbox,
   Menu,
   Pagination,
   Progress,
   RadioGroup,
+  ResizablePane,
   SegmentedControl,
   Select,
+  Separator,
   Slider,
+  Spinner,
   Stepper,
   Switch,
   Tabs,
+  Tooltip,
   Tree,
 } from '@hozo/ui'
+import { Markdown } from '@hozo/ui/markdown'
 import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
@@ -32,6 +43,8 @@ interface Case {
   draw: (on: boolean) => ReactNode
   /** Pressed in the field of a list that is open: where the arrows then are. */
   keys?: (on: boolean) => string[]
+  /** Done to the page once it is drawn. */
+  after?: (on: boolean) => void
   /** The element to compare, when the rest of the page differs as well. */
   only?: string
   /** The element to focus and to point at, when it is not the chosen one. */
@@ -64,6 +77,9 @@ const commands = values.map((id) => ({
   shortcut: 'S',
   onSelect: () => {},
 }))
+// For a shape: with its words out of sight, what is left is the shape.
+const unseen = <span className="invisible">{label}</span>
+const pane = { side: 'top', label, min: 20, max: 80, defaultSize: 40 } as const
 const toLast = () => ['ArrowDown', 'ArrowDown', 'ArrowDown']
 
 const CASES: Record<string, Case> = {
@@ -193,10 +209,69 @@ const CASES: Record<string, Case> = {
   'Calendar, chosen: disabled': {
     draw: (on) => <Calendar {...name} {...month} value={day(9)} max={day(on ? 8 : 9)} />,
   },
+  // Its day is underlined, and the underline has to show on the chosen day.
+  'Calendar, chosen: today': {
+    draw: (on) => {
+      const now = new Date()
+      const today = { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() }
+      return (
+        <Calendar
+          {...name}
+          locale="en-US"
+          value={today}
+          renderDay={on ? undefined : ({ date }) => date.day}
+        />
+      )
+    },
+  },
   'Stepper: current': {
     draw: (on) => (
       <Stepper steps={['One', 'Two'].map((label) => ({ label }))} activeStep={on ? 0 : -1} />
     ),
+  },
+  'Avatar: online, or offline': {
+    draw: (on) => <Avatar name={label} status={on ? 'online' : 'offline'} />,
+  },
+  'Avatar: busy, or offline': {
+    draw: (on) => <Avatar name={label} status={on ? 'busy' : 'offline'} />,
+  },
+  'Avatar: online, or busy': {
+    draw: (on) => <Avatar name={label} status={on ? 'online' : 'busy'} />,
+  },
+  'Spinner: turned': {
+    draw: (on) => (
+      <div className={on ? 'w-fit rotate-90' : 'w-fit'}>
+        <Spinner />
+      </div>
+    ),
+  },
+  'Spinner, large: turned': {
+    draw: (on) => (
+      <div className={on ? 'w-fit rotate-90' : 'w-fit'}>
+        <Spinner size="lg" />
+      </div>
+    ),
+  },
+  'FileDropzone: a file over it': {
+    draw: () => <FileDropzone {...name}>{label}</FileDropzone>,
+    after: (on) => {
+      const over = new DragEvent('dragenter', { bubbles: true, dataTransfer: new DataTransfer() })
+      if (on) flushSync(() => document.querySelector('button')?.dispatchEvent(over))
+    },
+  },
+  'ColorPicker: the colour of a swatch': {
+    draw: (on) => <ColorPicker {...name} presets={[on ? '#ff0000' : '#00ff00']} value="#0000ff" />,
+    only: '[role=radio]',
+  },
+  'ColorPicker: the chosen swatch': {
+    draw: (on) => (
+      <ColorPicker {...name} presets={['#888888', '#0000ff']} value={on ? '#888888' : '#0000ff'} />
+    ),
+    only: '[role=radio]',
+  },
+  'ColorPicker: the colours of a track': {
+    draw: (on) => <ColorPicker {...name} value={on ? '#ff0000' : '#00ff00'} />,
+    only: '[role=slider][aria-label=Saturation]',
   },
   // Between the ends, and without "2 / 4", so that only the dots differ.
   'Carousel: current': {
@@ -288,6 +363,44 @@ const CASES: Record<string, Case> = {
   },
 }
 
+// These have no state to tell apart. The question is whether they are there.
+const SHAPES: Record<string, ReactNode> = {
+  'Button, accent': <Button tone="accent">{unseen}</Button>,
+  'Button, danger': <Button tone="danger">{unseen}</Button>,
+  'Button, accent and disabled': (
+    <Button tone="accent" disabled>
+      {unseen}
+    </Button>
+  ),
+  Badge: <Badge>{unseen}</Badge>,
+  Avatar: <Avatar name={label} fallback={<span />} />,
+  Skeleton: <HozoSkeleton className="h-10 w-40" />,
+  Separator: <Separator />,
+  'Separator, vertical': (
+    <div className="flex h-10">
+      <Separator orientation="vertical" />
+    </div>
+  ),
+  'Markdown, a rule': <Markdown>---</Markdown>,
+  'ResizablePane, the line': <ResizablePane {...pane}>{unseen}</ResizablePane>,
+  'ResizablePane, collapsed, the line': (
+    <ResizablePane {...pane} collapsible collapsed>
+      {unseen}
+    </ResizablePane>
+  ),
+  Tooltip: (
+    <Tooltip open content={unseen}>
+      <span />
+    </Tooltip>
+  ),
+}
+for (const [name, shape] of Object.entries(SHAPES)) {
+  CASES[`${name}: drawn`] = {
+    draw: (on) => on && shape,
+    item: 'button, [role=separator]',
+  }
+}
+
 const root = createRoot(document.getElementById('root') as HTMLElement)
 let drawn = 0
 Object.assign(window, {
@@ -299,8 +412,9 @@ Object.assign(window, {
   })),
   /** Draws a case afresh and returns the keys to press. */
   show(which: string, on: boolean) {
-    const { draw, keys } = CASES[which] as Case
+    const { draw, keys, after } = CASES[which] as Case
     flushSync(() => root.render(<div key={drawn++}>{draw(on)}</div>))
+    after?.(on)
     return keys?.(on) ?? null
   },
 })

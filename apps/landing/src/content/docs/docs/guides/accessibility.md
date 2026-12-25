@@ -53,3 +53,27 @@ with zero violations. Real screen readers read part of it weekly: NVDA and
 VoiceOver over the Storybook patterns, and TalkBack over the Native demo app's
 controls. iOS VoiceOver is not automated. Full conformance still requires
 manual screen reader testing.
+
+## Windows contrast themes
+
+Windows has contrast themes for people who need strong contrast. In one, the
+browser drops every background fill and draws text and borders in a few colours
+the person chose. A state that is only a fill is then lost.
+
+`@hozo/ui` keeps what its components say there: what is chosen, on, disabled or
+focused, how far a bar is filled, and the edge of a button, badge or tooltip.
+
+In your own classes, `web:forced-colors:` holds a style for that mode alone. A
+fill stays when it names one of the theme's colours:
+
+```tsx
+<View className="h-2 bg-emerald-600 web:forced-colors:bg-[Highlight]" />
+```
+
+`Highlight` is the theme's colour for what is chosen, with `HighlightText` for
+the words on it; `CanvasText` is its text and `GrayText` what is disabled. A
+state that adds a border or an outline needs nothing extra, because both are
+kept. One that only changes their colour does.
+
+CI draws the components in Chrome's emulation of the mode, light and dark, and
+compares their states by their pixels. It has not been checked on Windows itself.
