@@ -10,6 +10,11 @@ updates:
     groups:
       actions:
         patterns: ['*']
+    # From 6 on, the default caching is a component under Gradle's own terms of
+    # use, no longer MIT. Moving there means accepting them: not just an update.
+    ignore:
+      - dependency-name: 'gradle/actions*'
+        update-types: ['version-update:semver-major']
     # `scripts/check-pr-title.mjs` reads the title.
     commit-message:
       prefix: chore(deps)
