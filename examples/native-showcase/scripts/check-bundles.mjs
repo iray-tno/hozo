@@ -28,6 +28,7 @@ for (const platform of ['android', 'ios']) {
         'Primitives/Shared showcase',
         'A2UI/Surface',
         'Data/Charts',
+        'Media/Canvas',
         'Media/Icons',
         'Media/WebView',
         'Maps/Map',

@@ -381,10 +381,11 @@ test('caught errors are walked under their own key, after the overlays', async (
 })
 
 test('the package scenes the walk captures are the stories each file exports', () => {
-  for (const { file, title, stories } of PACKAGE_STORIES) {
+  for (const { file, title, stories, ready } of PACKAGE_STORIES) {
     const source = readFileSync(join(root, `src/${file}.stories.tsx`), 'utf8')
     const exported = [...source.matchAll(/^export const (\w+): Story/gm)].map((m) => m[1])
     assert.deepEqual(exported, stories, file)
+    if (ready) assert.ok(source.includes(`"${ready}"`), `${file} never shows ${ready}`)
     assert.ok(source.includes(`title: '${title}'`), `the ${file} story ids assume this title`)
     assert.match(source, /decorators: \[with(Still)?Scene\]/, `${file} shows no label to wait for`)
   }

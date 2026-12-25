@@ -32,6 +32,12 @@ const singletons = new Map(
     'three',
   ].map((request) => [request, require.resolve(request, { paths: [projectRoot] })]),
 )
+// Its directory, not its entry: the entry Node finds is the Web build, whose
+// native components have lost the types React Native's codegen reads.
+singletons.set(
+  '@shopify/react-native-skia',
+  path.dirname(require.resolve('@shopify/react-native-skia/package.json')),
+)
 config.resolver.resolveRequest = (context, request, platform) =>
   context.resolveRequest(context, singletons.get(request) ?? request, platform)
 
