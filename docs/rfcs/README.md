@@ -73,6 +73,7 @@ so ("recorded after implementation"); the number does not.
 | [022](022-maps.md) | Maps: MapLibre on Web and Native, Native style gaps diagnosed from the spec's own support table | `@hozo/maps` | **Implemented** on Web and Native; run on an Android emulator, not yet on iOS ([#2637](https://github.com/iray-tno/hozo/issues/2637)) | [#2620](https://github.com/iray-tno/hozo/issues/2620) (closed) |
 | [023](023-sortable-list.md) | Sortable list: one `SortableList` on Web and Native, built on `useDrag1D`, without dnd-kit | `@hozo/behaviors`, `@hozo/patterns` | **Draft** | [#2680](https://github.com/iray-tno/hozo/issues/2680) |
 | [024](024-create-hozo.md) | `npm create hozo`: scaffold a new Hozo app from bundled templates in one command | `create-hozo` | **Draft** | [#3045](https://github.com/iray-tno/hozo/issues/3045) |
+| [025](025-app-accessibility-report.md) | App accessibility review: scope, observations and human checks | `@hozo/cli` | **Draft** | [#3051](https://github.com/iray-tno/hozo/issues/3051) |
 
 ---
 

@@ -52,3 +52,6 @@ today, use its guide or reference page instead.
   [add (012)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/012-hozo-add.md)
   and [init (013)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/013-hozo-init.md)
   cover adopting Hozo and bringing components into your app.
+- [App accessibility review (025, draft)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/025-app-accessibility-report.md)
+  proposes a handoff from static findings to human checks. The report
+  command is not available yet.
