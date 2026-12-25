@@ -120,4 +120,4 @@ On Expo prebuild apps (`@hozo/three/r3f-native` with `expo-gl`, `expo-asset`, an
 
 ## See it live
 
-- **[Three.js showcase](../../../three/):** interactive 3D Kumimono joinery scene and capability breakdown.
+- **[Three.js showcase](../../../three/):** a continuously animated Kumiko lattice, an interactive 3D Kumimono joinery scene, and the capability breakdown.

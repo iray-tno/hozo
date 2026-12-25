@@ -24,10 +24,13 @@ The static subset and MDX probe still ship **no component JavaScript**. The home
 
 Kumimono starts assembled without autoplay. Its button and labeled slider work with the keyboard, reduced motion makes transitions immediate, and animation pauses outside the viewport or in a hidden tab. Idle scenes render on demand. Page scrolling/touch gestures are not intercepted. WebGL failure leaves a readable fallback and source link. The shared geometry and DOM-free RGBA timber textures live in `examples/three-kumimono` and are also exercised by the Native GPU probe. This remains a **GPU example**, not portable renderer parity.
 
+The `/three/` page adds Kumiko, a backlit lattice panel from `examples/three-kumiko`, in an island of its own. It is the opposite kind of example: an animation that runs by itself. It has a pause button, runs its frame loop only while it is on screen, and is a still picture for a visitor who asked for less motion.
+
 - `scripts/check-build.mjs`: Asserts compiled semantic markup, exactly one visible-only Kumimono island on the homepage, and no JavaScript/islands on the static MDX probe.
 - `scripts/check-static.mjs`: Uses `@hozo/compiler` to inspect `StaticCard.tsx` and assert `needsClientBoundary: false`.
 - `scripts/check-repl.mjs`: Headless build verification ensuring WASM compilation targets and bindings assemble cleanly.
 - `scripts/check-kumimono.mjs`: Real WebGL screenshot pixels, mobile/desktop layout, keyboard controls, reversal, reduced motion, offscreen pause, and WebGL failure fallback. Runs on PR CI independently of the WASM probe.
+- `scripts/check-three.mjs`: The same evidence for Kumiko on the `/three/` page: WebGL pixels at both widths, a press on the panel and its keyboard control, the pattern picker, pause, offscreen pause, reduced motion and the fallback. Set `THREE_SCREENSHOT_DIR` to retain screenshots.
 - `scripts/showcase-release.test.ts`: Offline release-discovery cases, including prereleases, partial/draft uploads, foreign URLs, missing metadata and unavailable APIs.
 - `scripts/check-showcase-build.mjs`: An isolated Astro build using a test-only mock release catalogue, followed by the same browser checks against the actual download UI. No files are published or assumed to exist externally. Its output is separate from the ordinary app build.
 - `scripts/check-landing.mjs`: Real-browser checks at 320–1280px for the two install commands, unclipped showcase actions, fixed-header anchor offsets, skip-link focus and reduced motion. Set `LANDING_SCREENSHOT_DIR` to retain hero/showcase screenshots.
