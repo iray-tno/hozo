@@ -1,6 +1,6 @@
 {
   "name": "@hozo/three",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Projects Three.js scenes into portable Hozo Canvas scenes.",
   "keywords": [
     "react-native",

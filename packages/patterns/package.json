@@ -1,6 +1,6 @@
 {
   "name": "@hozo/patterns",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Accessible composite UI patterns for Hozo applications.",
   "keywords": [
     "react-native",

@@ -1,5 +1,40 @@
 # @hozo/patterns
 
+## 0.11.0
+
+### Minor Changes
+
+- [#3033](https://github.com/iray-tno/hozo/pull/3033) [`6df9e89`](https://github.com/iray-tno/hozo/commit/6df9e8964ef019830ae9e1a2a68f0aac0e12250f) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `WindowedTable` to `@hozo/ui`: `Table`'s look for hundreds of rows, with sorting and row selection. A column of `@hozo/patterns`' `WindowedTable` takes `headerClassName` and `cellClassName`.
+
+- [#3030](https://github.com/iray-tno/hozo/pull/3030) [`3eedcc0`](https://github.com/iray-tno/hozo/commit/3eedcc048a7cf6a554042bec356b5f03e87460b9) Thanks [@iray-tno](https://github.com/iray-tno)! - A column of `WindowedTable` can hold a control in its header (`renderHeader`) and in each cell (`renderControl`), and can say how it is sorted (`sort`). On Android, Tab goes through the table row by row.
+
+### Patch Changes
+
+- [#2934](https://github.com/iray-tno/hozo/pull/2934) [`3c449d7`](https://github.com/iray-tno/hozo/commit/3c449d71a821b1af8afdd438b405fdda24bf9b41) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `AlertDialog`, a question that needs an answer before anything else, such as confirming a delete. `title` and `description` are required and become its accessible name and description. On the Web its role is `alertdialog` and focus starts on the safe button. Escape and Android's Back decline, and a press on the scrim does nothing. When `onConfirm` returns a promise, both buttons are disabled until it settles. The safe button's default word is the `hozo.alertDialog.cancel` message.
+
+- [#3006](https://github.com/iray-tno/hozo/pull/3006) [`e34b6bf`](https://github.com/iray-tno/hozo/commit/e34b6bf0b2babf552e32d214dc9809819ae25c0c) Thanks [@iray-tno](https://github.com/iray-tno)! - `Alert` takes a `title`, an `action` and an `onDismiss`, which draws a dismiss button named after the alert. What is announced is the title and the message, not the buttons. An alert with none of the three renders as before.
+
+- [#2951](https://github.com/iray-tno/hozo/pull/2951) [`6ae026f`](https://github.com/iray-tno/hozo/commit/6ae026f746c85943de4c85f48c26981c06d004d2) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `CheckboxGroup`: several checkboxes under one question, with an optional box that chooses all of them and is mixed while some are chosen. A disabled option keeps its value and does not count towards "all". `Checkbox` takes `accessibilityHint` and `invalid`. On Android, a mixed `Checkbox` now keeps its name: TalkBack said only "mixed".
+
+- [#3007](https://github.com/iray-tno/hozo/pull/3007) [`6fff525`](https://github.com/iray-tno/hozo/commit/6fff5253b12827f2b4d71d1333b43d2e3d6f2337) Thanks [@iray-tno](https://github.com/iray-tno)! - `Combobox` takes `multiple`: the list stays open after a choice, what is chosen is listed before the field with a remove button each, and Backspace in an empty field removes the last. `value` and `onValueChange` then hold an array, as `Listbox`'s do. A `Combobox` without it renders as before.
+
+- [#2945](https://github.com/iray-tno/hozo/pull/2945) [`9cc7d7a`](https://github.com/iray-tno/hozo/commit/9cc7d7a20d6070270cb0ec94001d18138fb2e39b) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, Enter that accepts an IME conversion no longer calls `TextInput`'s `onSubmitEditing`, so a Japanese, Chinese or Korean word is not submitted half converted. `Combobox` and `CommandPalette` leave the IME its arrow keys, Enter and Escape too.
+
+- [#2962](https://github.com/iray-tno/hozo/pull/2962) [`51c0c2d`](https://github.com/iray-tno/hozo/commit/51c0c2d4ba686516caa9a1442246fef7d21c7d6b) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, `BottomSheet`, `Dialog`, `AlertDialog` and `Drawer` stay above the keyboard. A field in a sheet was behind it, and so were the lower part of a tall dialog and its buttons. A `Dialog` whose classes include `overflow-y-auto`, as the one in `@hozo/ui` does, now scrolls on React Native too.
+
+- [#2940](https://github.com/iray-tno/hozo/pull/2940) [`9c17bcd`](https://github.com/iray-tno/hozo/commit/9c17bcd984e4713581bd0104a74885569969e44d) Thanks [@iray-tno](https://github.com/iray-tno)! - Add opt-in `HozoNativeControlsProvider` and `useHozoNativeControls` seam in `@hozo/behaviors` and wire it into the React Native halves of `Switch`, `Slider`, `BottomSheet`, `Menu`, `DatePicker`, and `NativeSelect` so applications can plug in platform-native controls (such as `@expo/ui` SwiftUI / Jetpack Compose adapters) with automatic fallback to Hozo's built-in accessible controls and zero changes to Web or default Native output.
+
+- [#2952](https://github.com/iray-tno/hozo/pull/2952) [`2ebaf4c`](https://github.com/iray-tno/hozo/commit/2ebaf4cfdf3d5814cea9a6d1edc044ed69cbf8b6) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `Select`: a field that opens a list to choose one option from, with groups, descriptions and icons, styled by your theme. The list is a sheet on React Native. `name` submits the value in a Web form.
+
+- [#2844](https://github.com/iray-tno/hozo/pull/2844) [`289c00a`](https://github.com/iray-tno/hozo/commit/289c00af617a711474108c48c6f3fbb4c8e542f5) Thanks [@iray-tno](https://github.com/iray-tno)! - Add windowed vertical `SortableList` support via `rowHeight` and `overscan` props (and O(1) window geometry helpers in `@hozo/behaviors`), keeping mounted DOM and React Native views bounded while pinning the active row across auto-scroll, keyboard moves, and screen-reader actions.
+
+- [#3012](https://github.com/iray-tno/hozo/pull/3012) [`b975d9a`](https://github.com/iray-tno/hozo/commit/b975d9aa779770745d8d9bba5878b800f802170b) Thanks [@iray-tno](https://github.com/iray-tno)! - `Table` can sort and choose rows. `TableSortHead` is a header that is a button, with `aria-sort` on the Web and the direction in its name on React Native. `useRowSelection` holds which rows are chosen, for the checkboxes `TableSelectHead` and `TableSelectCell` draw. The application puts its own rows in order. A table that uses none of them renders as before.
+- Updated dependencies [[`3c449d7`](https://github.com/iray-tno/hozo/commit/3c449d71a821b1af8afdd438b405fdda24bf9b41), [`e34b6bf`](https://github.com/iray-tno/hozo/commit/e34b6bf0b2babf552e32d214dc9809819ae25c0c), [`cfb4f5d`](https://github.com/iray-tno/hozo/commit/cfb4f5d9296fef618fcd402472e5962b3ec00a11), [`a9079a2`](https://github.com/iray-tno/hozo/commit/a9079a28f3badd46b42e0b21f0561ac39c4be23a), [`6fff525`](https://github.com/iray-tno/hozo/commit/6fff5253b12827f2b4d71d1333b43d2e3d6f2337), [`9cc7d7a`](https://github.com/iray-tno/hozo/commit/9cc7d7a20d6070270cb0ec94001d18138fb2e39b), [`3121c7f`](https://github.com/iray-tno/hozo/commit/3121c7fe621afe56a517fb01cd5d2d49a9ec7f46), [`118049e`](https://github.com/iray-tno/hozo/commit/118049e37b796e55a7b1b7df57458fede5e06abd), [`9c17bcd`](https://github.com/iray-tno/hozo/commit/9c17bcd984e4713581bd0104a74885569969e44d), [`edbd3d3`](https://github.com/iray-tno/hozo/commit/edbd3d382c1a50b6dcf4cbb64ca24484b8353679), [`1f34b62`](https://github.com/iray-tno/hozo/commit/1f34b62a8ea662f4ad4fec00335ddea77eed4a26), [`8b3f483`](https://github.com/iray-tno/hozo/commit/8b3f483baed26446c01c7f0592d94fd88b4b18f4), [`bab6c3d`](https://github.com/iray-tno/hozo/commit/bab6c3d3afb5aa0ed6df3cf44a51784dcc72d76b), [`289c00a`](https://github.com/iray-tno/hozo/commit/289c00af617a711474108c48c6f3fbb4c8e542f5), [`b975d9a`](https://github.com/iray-tno/hozo/commit/b975d9aa779770745d8d9bba5878b800f802170b)]:
+  - @hozo/behaviors@0.11.0
+  - @hozo/primitives@0.11.0
+  - @hozo/engine@0.11.0
+  - @hozo/typography@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes
