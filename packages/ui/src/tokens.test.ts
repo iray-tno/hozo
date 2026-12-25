@@ -101,9 +101,10 @@ test('every hoverable control carries its keyboard-owner ring', () => {
   // marker for an interactive owner. Combobox alone uses an active descendant:
   // its input keeps focus while aria-selected identifies the highlighted row.
   // Require that row's real-state ring, not a focus rule that can never match.
+  // What a contrast theme's own colours do under the pointer is no hover look.
   for (const { name, strings } of components) {
     for (const value of strings) {
-      if (!value.includes('hover:')) continue
+      if (!value.replace(/web:forced-colors:\S+/g, '').includes('hover:')) continue
       // With `multiple` aria-selected is what is chosen (its weight says so), and
       // the ring is a class the highlighted row alone is given (#3003).
       if (name === 'combobox.tsx' && value.includes('aria-selected:font-semibold')) {
@@ -122,6 +123,28 @@ test('every hoverable control carries its keyboard-owner ring', () => {
       )
     }
   }
+})
+
+test('a fill that says something is not all a contrast theme has to show', () => {
+  // Such a theme drops every fill, so a chosen row looks like the others and a
+  // button is bare text (#3038). `forced-colors.test.mjs` in the Storybook demo
+  // reads the pictures; this is for the component nobody has drawn there yet.
+  // A border is kept, and so is a fill that names one of the theme's colours.
+  const state = /(^|\s)(aria|data)-\S*:bg-hozo-/
+  const solid = /(^|\s)bg-hozo-(accent|danger|presence)(\s|$)/
+  let fills = 0
+  for (const { name, strings } of components) {
+    for (const value of strings) {
+      const [ofState, ofItself] = [state.test(value), solid.test(value)]
+      if (!ofState && !ofItself) continue
+      fills += 1
+      assert.ok(
+        value.includes('web:forced-colors:') || (!ofState && /(^|\s)border-hozo-/.test(value)),
+        `a class list in ${name} fills something and names nothing for a contrast theme: ${value}`,
+      )
+    }
+  }
+  assert.ok(fills > 20, `only ${fills} fills, so this would pass vacuously`)
 })
 
 test('the token file defines every token the components ask for', () => {

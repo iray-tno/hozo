@@ -14,6 +14,8 @@
       "inputs": [
         "$TURBO_ROOT$/apps/landing/src/examples/ui/ResizablePaneDemo.tsx",
         "$TURBO_ROOT$/apps/landing/src/examples/ui/CodeBlockDemo.tsx",
+        "$TURBO_ROOT$/apps/landing/src/examples/guides/ThemeGalleryScreen.tsx",
+        "$TURBO_ROOT$/apps/landing/src/themes/**",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/examples/showcase/src/**",
         "$TURBO_ROOT$/examples/showcase/assets/**"
@@ -281,6 +283,8 @@
         "$TURBO_ROOT$/crates/hozo_parser/src/tailwind/*.rs",
         "$TURBO_ROOT$/apps/landing/src/examples/ui/ResizablePaneDemo.tsx",
         "$TURBO_ROOT$/apps/landing/src/examples/ui/CodeBlockDemo.tsx",
+        "$TURBO_ROOT$/apps/landing/src/examples/guides/ThemeGalleryScreen.tsx",
+        "$TURBO_ROOT$/apps/landing/src/themes/**",
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/Cargo.toml",
         "$TURBO_ROOT$/Cargo.lock",

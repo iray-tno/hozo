@@ -24,6 +24,18 @@
  * container is how it behaves rather than pushing the page. The pattern moves
  * focus with the arrows and the browser scrolls a focused element into view,
  * so keyboard and pointer agree without this file knowing anything about it.
+ *
+ * ## In a contrast theme
+ *
+ * The browser drops the chosen row's fill there (`toggle.tsx` says how), so
+ * the row takes the theme's own pair of colours for what is chosen. The pair
+ * alone would hide the text: the browser draws a box of the page's colour
+ * behind it. `forced-color-adjust-none` stops that, and with it everything the
+ * browser would have done for the row, so its ring and whatever a caller draws
+ * inside it get the theme's colours here too.
+ *
+ * A list with that class keeps the order it is written in, not Tailwind's. So
+ * `aria-disabled:` stands before `aria-selected:`, as Tailwind has them.
  */
 
 import { cx } from '@hozo/core'
@@ -44,7 +56,7 @@ const box =
   'flex flex-col gap-1 max-h-60 overflow-y-auto rounded-hozo-surface border border-hozo-border bg-hozo-surface text-hozo-text-body p-1'
 
 const option =
-  'cursor-pointer rounded-hozo-control px-3 py-2 text-sm text-hozo-text hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-selected:bg-hozo-accent-subtle aria-selected:font-semibold aria-selected:text-hozo-accent-text aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent'
+  'cursor-pointer rounded-hozo-control px-3 py-2 text-sm text-hozo-text hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-selected:bg-hozo-accent-subtle aria-selected:font-semibold aria-selected:text-hozo-accent-text aria-disabled:hover:bg-transparent web:forced-colors:aria-disabled:text-[GrayText] web:forced-colors:aria-selected:forced-color-adjust-none web:forced-colors:aria-selected:bg-[Highlight] web:forced-colors:aria-selected:text-[HighlightText] web:forced-colors:aria-selected:[&_*]:bg-transparent web:forced-colors:aria-selected:[&_*]:text-inherit web:forced-colors:aria-selected:outline-[Highlight] web:forced-colors:aria-disabled:aria-selected:bg-[GrayText] web:forced-colors:aria-disabled:aria-selected:text-[Canvas]'
 
 function StyledListbox<T>({ className, ...rest }: HozoListboxProps<T>) {
   return (

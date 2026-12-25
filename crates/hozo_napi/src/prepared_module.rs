@@ -45,7 +45,7 @@ pub struct TailwindRulePriorities {
     pub rules: Vec<TailwindRulePriorityEntry>,
 }
 
-#[napi]
+#[napi(catch_unwind)]
 pub fn prepare_tailwind_context(snapshot: String) -> napi::Result<PreparedTailwindContext> {
     Ok(PreparedTailwindContext {
         context: tailwind_order::prepare(&snapshot)?,
@@ -56,7 +56,7 @@ pub fn prepare_tailwind_context(snapshot: String) -> napi::Result<PreparedTailwi
 
 /// The finite publisher creates this only after collecting all its inputs.
 /// Ordinary per-file sessions retain their pass-through output policy.
-#[napi]
+#[napi(catch_unwind)]
 pub fn prepare_final_tailwind_context(snapshot: String) -> napi::Result<PreparedTailwindContext> {
     Ok(PreparedTailwindContext {
         context: tailwind_order::prepare(&snapshot)?,
@@ -69,7 +69,7 @@ pub fn prepare_final_tailwind_context(snapshot: String) -> napi::Result<Prepared
 /// before Tailwind's order became the default. Tests use it as a negative
 /// control -- the output a vanished final context would fall back to -- and
 /// nothing else should.
-#[napi]
+#[napi(catch_unwind)]
 pub fn prepare_authored_tailwind_context(
     snapshot: String,
 ) -> napi::Result<PreparedTailwindContext> {
@@ -85,7 +85,7 @@ pub fn prepare_authored_tailwind_context(
 /// (`hozo_ir::builtin_tailwind_snapshot`), choosing between a root's bodies
 /// by the writes Hozo parses for the class. A class it cannot describe keeps
 /// its input in authored order, as an ungenerated class does in a project.
-#[napi]
+#[napi(catch_unwind)]
 pub fn prepare_builtin_tailwind_context(
     candidates: Vec<String>,
 ) -> napi::Result<PreparedTailwindContext> {
@@ -104,7 +104,7 @@ pub fn prepare_builtin_tailwind_context(
 /// Measurement only (`scripts/tailwind-order-inventory.mjs`): it separates a
 /// barrier Native could not express anyway from one that holds back a value
 /// it can.
-#[napi]
+#[napi(catch_unwind)]
 pub fn tailwind_classes_native_refusal(candidates: Vec<String>) -> Vec<Option<String>> {
     candidates
         .iter()
@@ -126,7 +126,7 @@ pub fn tailwind_classes_native_refusal(candidates: Vec<String>) -> Vec<Option<St
 
 /// Whether every write Hozo parses for each class is in the ranked domain.
 /// Measurement only: any other write is a barrier regardless of the descriptor.
-#[napi]
+#[napi(catch_unwind)]
 pub fn tailwind_classes_rankable(candidates: Vec<String>) -> Vec<bool> {
     candidates
         .iter()
@@ -145,7 +145,7 @@ pub fn tailwind_classes_rankable(candidates: Vec<String>) -> Vec<bool> {
 
 #[napi]
 impl PreparedTailwindContext {
-    #[napi(getter)]
+    #[napi(getter, catch_unwind)]
     pub fn fingerprint(&self) -> String {
         if self.ordered {
             final_fingerprint(&self.context.snapshot().fingerprint)
@@ -156,7 +156,7 @@ impl PreparedTailwindContext {
 
     /// Build-time namespace data, not a device sort or an assessment of which
     /// rules Hozo can lower. The native index is reused; JS receives a copy.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn rule_order(&self) -> TailwindRuleOrder {
         TailwindRuleOrder {
             fingerprint: self.fingerprint(),
@@ -173,7 +173,7 @@ impl PreparedTailwindContext {
 
     /// The same assessed priorities the actual module plan consumes. Unknown
     /// shapes stay explicit; these IDs/ranks cannot cross context namespaces.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn rule_priorities(&self) -> TailwindRulePriorities {
         TailwindRulePriorities {
             fingerprint: self.fingerprint(),
@@ -206,7 +206,7 @@ impl PreparedTailwindContext {
 
     /// Completeness is checked once before any module is consumed. A
     /// not-generated entry is collected; a missing one is not rank zero.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn require_candidates(&self, candidates: Vec<String>) -> napi::Result<()> {
         for name in candidates {
             if self.context.lookup(&name).is_none() {
@@ -287,7 +287,7 @@ pub struct PreparedWebModule {
 
 #[napi]
 impl PreparedWebModule {
-    #[napi(getter)]
+    #[napi(getter, catch_unwind)]
     pub fn candidates(&self) -> napi::Result<Vec<String>> {
         candidates(&self.state)
     }
@@ -295,7 +295,7 @@ impl PreparedWebModule {
     /// Bundlers must discover imports before their graph is complete. Borrow
     /// the owned parse for the existing output; keep the final emit one-shot.
     /// No allocator/AST clone or second source parse is retained here.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn preview(&mut self) -> napi::Result<Vec<CompiledComponent>> {
         let state = self.state.as_mut().ok_or_else(consumed)?;
         Ok(emit_web(
@@ -313,7 +313,7 @@ impl PreparedWebModule {
         ))
     }
 
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn emit(
         &mut self,
         context: &PreparedTailwindContext,
@@ -339,7 +339,7 @@ impl PreparedWebModule {
         ))
     }
 
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn dispose(&mut self) {
         self.state = None;
     }
@@ -353,12 +353,12 @@ pub struct PreparedNativeModule {
 
 #[napi]
 impl PreparedNativeModule {
-    #[napi(getter)]
+    #[napi(getter, catch_unwind)]
     pub fn candidates(&self) -> napi::Result<Vec<String>> {
         candidates(&self.state)
     }
 
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn emit(
         &mut self,
         context: &PreparedTailwindContext,
@@ -387,7 +387,7 @@ impl PreparedNativeModule {
         ))
     }
 
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn dispose(&mut self) {
         self.state = None;
     }
@@ -404,7 +404,7 @@ pub struct PreparedWebOptions {
 
 #[napi]
 impl Compiler {
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn compile_native_or_prepare(
         &self,
         source: String,
@@ -419,7 +419,7 @@ impl Compiler {
         )
     }
 
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn compile_web_or_prepare(
         &self,
         source: String,
@@ -432,7 +432,7 @@ impl Compiler {
         finish_web_attempt(self.prepare_web_module(source, bindings, options), context)
     }
 
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn prepare_web_module(
         &self,
         source: String,
@@ -466,7 +466,7 @@ impl Compiler {
         }
     }
 
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn prepare_native_module(
         &self,
         source: String,

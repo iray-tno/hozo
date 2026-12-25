@@ -1,0 +1,27 @@
+image, Aki Takahashi
+heading, Release checklist, level 2
+Maintainer: Aki Takahashi
+stable
+6 checks
+1 alert
+Signed tarball required
+Release builds require provenance attestation before publishing to npm.
+Distribution channel
+radiogroup, Distribution channel, orientated horizontally
+radio, Stable, checked, position 1, set size 3
+radio, Beta, not checked, position 2, set size 3
+radio, Canary, not checked, position 3, set size 3
+end of radiogroup, Distribution channel, orientated horizontally
+Release tag
+textbox, Release tag, v0.12.0, Matches the git tag and package dist-tag.
+Matches the git tag and package dist-tag.
+Verification suite
+72%
+progressbar, Verification suite progress, max value 100, min value 0, current value 72%
+separator, orientated horizontally, max value 100, min value 0
+switch, Publish source maps, checked
+checkbox, Post summary to release channel, checked
+button, Ship release
+button, Preview notes
+button, Reset
+button, Rollback

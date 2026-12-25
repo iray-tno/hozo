@@ -23,7 +23,7 @@ const FORM: AgentToRendererMessage[] = [
           component: 'TextField',
           label: 'Name',
           value: { '@path': '/name' },
-          checks: [
+          '@checks': [
             {
               condition: { '@call': 'required', args: { value: { '@path': '/name' } } },
               message: 'Enter a name for the booking.',

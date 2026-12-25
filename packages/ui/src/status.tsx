@@ -68,6 +68,9 @@ export interface HozoAlertProps {
   className?: string
 }
 
+// For a contrast theme, which drops the fill. Apart from the tones, because
+// React Native would read a branch with a `web:` class in it at run time.
+const badgeEdge = 'web:forced-colors:border'
 const badgeNeutral =
   'inline-flex items-center rounded-full px-2 py-1 text-xs font-medium bg-hozo-surface-raised text-hozo-text-body'
 const badgeAccent =
@@ -114,6 +117,7 @@ function StyledBadge({
       // Written in place, through `cx`: the compiler reads a condition over
       // constants, and not a template or a local it has to follow (#2509).
       className={cx(
+        badgeEdge,
         tone === 'accent' ? badgeAccent : tone === 'danger' ? badgeDanger : badgeNeutral,
         className,
       )}

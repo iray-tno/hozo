@@ -37,7 +37,7 @@ const HORIZONTAL = 'flex flex-row flex-wrap gap-2'
 const VERTICAL = 'flex flex-col gap-1'
 
 const option =
-  'relative block w-full text-left text-sm leading-6 text-hozo-text cursor-pointer rounded-hozo-control ps-9 pe-3 py-2 hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent'
+  'relative block w-full text-left text-sm leading-6 text-hozo-text cursor-pointer rounded-hozo-control ps-9 pe-3 py-2 hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus aria-disabled:text-hozo-text-subtle aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent web:forced-colors:aria-disabled:text-[GrayText]'
 
 export function radioIndicator({ checked, disabled }: { checked: boolean; disabled: boolean }) {
   const className = disabled
@@ -47,8 +47,8 @@ export function radioIndicator({ checked, disabled }: { checked: boolean; disabl
       : 'absolute start-2 top-3 flex size-4 items-center justify-center rounded-full border-2 border-hozo-border-strong bg-hozo-surface'
   const markClassName = checked
     ? disabled
-      ? 'size-2 rounded-full bg-hozo-text-subtle'
-      : 'size-2 rounded-full bg-hozo-accent'
+      ? 'size-2 rounded-full bg-hozo-text-subtle web:forced-colors:bg-[GrayText]'
+      : 'size-2 rounded-full bg-hozo-accent web:forced-colors:bg-[CanvasText]'
     : undefined
   return { className, markClassName }
 }

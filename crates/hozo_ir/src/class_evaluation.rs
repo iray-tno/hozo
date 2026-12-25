@@ -200,13 +200,46 @@ impl ClassEvaluation {
         out
     }
 
-    pub fn value(&self, source: &str, reference: ExprRef) -> String {
-        let index = self
-            .references()
+    /// Every slot of a plan that evaluates whole values, one after another.
+    /// `None` for one that holds a class list's branches.
+    pub fn whole_values(&self, source: &str) -> Option<Vec<(SourceSpan, String)>> {
+        let name = self.name(source);
+        self.steps
             .iter()
-            .position(|r| *r == reference)
-            .expect("every residual belongs to the capture plan");
-        format!("{}[{index}]", self.name(source))
+            .enumerate()
+            .map(|(index, step)| match step {
+                ClassEvaluationStep::Attribute(reference)
+                | ClassEvaluationStep::Value(reference) => {
+                    Some((reference.0, format!("{name}[{index}]")))
+                }
+                ClassEvaluationStep::TemplateValue(_) | ClassEvaluationStep::Branch { .. } => None,
+            })
+            .collect()
+    }
+
+    /// What a part of the list reads: its own slot, or, where the plan holds
+    /// only conditions and values inside it, the part as written with their
+    /// slots in their places.
+    pub fn value(&self, source: &str, reference: ExprRef) -> String {
+        let name = self.name(source);
+        let SourceSpan { start, end } = reference.0;
+        let mut inside: Vec<(SourceSpan, usize)> = self
+            .references()
+            .into_iter()
+            .enumerate()
+            .filter(|(_, held)| start <= held.0.start && held.0.end <= end)
+            .map(|(index, held)| (held.0, index))
+            .collect();
+        inside.sort_by_key(|(span, _)| span.start);
+        let mut out = String::new();
+        let mut cursor = start as usize;
+        for (span, index) in inside {
+            out.push_str(&source[cursor..span.start as usize]);
+            out.push_str(&format!("{name}[{index}]"));
+            cursor = span.end as usize;
+        }
+        out.push_str(&source[cursor..end as usize]);
+        out
     }
 
     pub fn capture_condition(&self, expression: &mut ConditionExpr) {

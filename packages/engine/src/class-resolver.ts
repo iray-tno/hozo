@@ -758,7 +758,9 @@ export function createClassResolver(
       else names.add(marker)
     }
     unknownIsMissing = (name) =>
-      !names.has(name) && !prefixes.some((prefix) => name.startsWith(prefix))
+      !names.has(name) &&
+      !prefixes.some((prefix) => name.startsWith(prefix)) &&
+      !WEB_ONLY.test(name)
     // A string resolved before this call would otherwise keep its silence.
     cache.clear()
   }
@@ -771,3 +773,9 @@ export function createClassResolver(
  */
 const BUILTIN_MARKERS = ['group', 'peer']
 const BUILTIN_MARKER_PREFIXES = ['group/', 'peer/']
+
+/**
+ * A class for the Web alone. The compiler leaves it out of the map a device
+ * loads, so it is absent from there without being missing.
+ */
+const WEB_ONLY = /(?:^|:)(?:web|not-native):/

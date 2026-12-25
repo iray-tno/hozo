@@ -25,13 +25,23 @@ pub(super) fn push_rules_using(
             )
         })
         .collect();
-    let axes = css::register_split_axes(&mut groups, theme);
-    let shadows = css::register_split_shadows(&mut groups, theme);
-    let gradients = css::register_split_gradients(&mut groups, theme);
-    if (axes || shadows || gradients) && !rules.contains(css::axis_register_css()) {
+    let register = |groups: &mut Vec<_>, palette: &Theme| {
+        let axes = css::register_split_axes(groups, palette);
+        let shadows = css::register_split_shadows(groups, palette);
+        let gradients = css::register_split_gradients(groups, palette);
+        axes || shadows || gradients
+    };
+    // A register holds a colour as text, so a palette has to be chosen when it
+    // is written. The dark rules therefore start from groups of their own.
+    let shaded = theme.dark().map(|dark| {
+        let mut groups = groups.clone();
+        register(&mut groups, &dark);
+        (dark, groups)
+    });
+    if register(&mut groups, theme) && !rules.contains(css::axis_register_css()) {
         rules.push_str(css::axis_register_css());
     }
-    for (condition, props) in groups {
+    for (index, (condition, props)) in groups.into_iter().enumerate() {
         if props.is_empty() {
             continue;
         }
@@ -53,12 +63,14 @@ pub(super) fn push_rules_using(
         // a copy made below, and the two have to agree: the same class
         // meaning two colours depending on how it was produced would be worse
         // than either answer on its own.
-        let shaded_theme = theme.dark();
-        let palette = match (condition.mentions_dark(), &shaded_theme) {
-            (true, Some(shaded)) => shaded,
-            _ => theme,
+        let shaded = shaded
+            .as_ref()
+            .map(|(dark, groups)| (dark, groups[index].1.as_slice()));
+        let (palette, own) = match shaded {
+            Some(shaded) if condition.mentions_dark() => shaded,
+            _ => (theme, props.as_slice()),
         };
-        let light = render(class_name, &condition, &props, palette);
+        let light = render(class_name, &condition, own, palette);
         rules.push_str(&light);
         rules.push_str("\n\n");
 
@@ -82,10 +94,9 @@ pub(super) fn push_rules_using(
         // hover colour on every element carrying the class, in the dark,
         // always.
         if !condition.mentions_dark() {
-            if let Some(dark) = &shaded_theme {
-                let shaded = render(class_name, &condition, &props, dark);
-                if shaded != light {
-                    rules.push_str(&render(class_name, &condition.and_dark(), &props, dark));
+            if let Some((dark, props)) = shaded {
+                if render(class_name, &condition, props, dark) != light {
+                    rules.push_str(&render(class_name, &condition.and_dark(), props, dark));
                     rules.push_str("\n\n");
                 }
             }
