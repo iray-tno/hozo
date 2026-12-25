@@ -16,7 +16,7 @@ npm run dev
 ## What happens
 
 1. The agent streams a booking form as JSONL.
-2. You fill it in. Its `checks` run in the browser, so an empty name is caught without asking the agent.
+2. You fill it in. Its `@checks` run in the browser, so an empty name is caught without asking the agent.
 3. **Book** sends the agent an action with the values you entered, and the agent replaces the form with a confirmation.
 
 | File | What it does |
@@ -27,11 +27,13 @@ npm run dev
 
 ## Connect your agent
 
-The components are Hozo's own catalog, not A2UI's Basic Catalog, so the agent needs this schema in its prompt or its structured output:
+The components are Hozo's own catalog, so the agent needs this schema in its prompt or its structured output:
 
 ```sh
 npx @hozo/cli spec a2ui --format json
 ```
+
+If your agent already writes for A2UI's own Basic Catalog, install `@hozo/svg` and register that catalog too: `catalogs: [...a2uiBasicCatalogs, hozoUiCatalog]`, with `a2uiBasicCatalogs` from `@hozo/a2ui/basic`.
 
 The [A2UI guide](https://iray-tno.github.io/hozo/docs/renderers/a2ui/) covers SSE, charts, adding your own components and React Native.
 
