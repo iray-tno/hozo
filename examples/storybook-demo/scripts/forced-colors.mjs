@@ -3,6 +3,9 @@
 // Such a theme drops the page's fills and replaces its other colours, after
 // the cascade and out of sight of a class list. So the question is put to
 // painted pixels, of the page an app's own build makes.
+//
+// Without one, thin letters are painted paler than their colour and pixels
+// make them unreadable. There the style says what colour a word has.
 
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -35,6 +38,32 @@ export async function buildFixture(fixture = FIXTURE) {
   }
 }
 
+// These two run in the pages, which get them as text.
+
+/** How far apart two colours are, as WCAG counts it. */
+function contrast(one, two) {
+  const luminance = (colour) =>
+    colour
+      .map((channel) => channel / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, c, index) => sum + c * [0.2126, 0.7152, 0.0722][index], 0)
+  const [dark, light] = [luminance(one), luminance(two)].sort((a, b) => a - b)
+  return (light + 0.05) / (dark + 0.05)
+}
+
+/** The pieces of text that are drawn. Text for a screen reader alone is clipped to a pixel. */
+function drawnTexts() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  const texts = []
+  while (walker.nextNode()) {
+    const { data, parentElement } = walker.currentNode
+    if (!data.trim() || parentElement.closest('script, style')) continue
+    if (!parentElement.checkVisibility({ visibilityProperty: true })) continue
+    if (parentElement.getBoundingClientRect().width > 1) texts.push(walker.currentNode)
+  }
+  return texts
+}
+
 /** The fixture in a contrast theme. Chrome draws one palette for each scheme. */
 export async function openFixture(browser, { script, css }, colorScheme, forcedColors = 'active') {
   const context = await browser.newContext({
@@ -44,13 +73,16 @@ export async function openFixture(browser, { script, css }, colorScheme, forcedC
   })
   const page = await context.newPage()
   // The weight goes because bold text is not enough to say what is chosen,
-  // and movement goes because the picture is taken at once.
+  // and movement goes because the picture is taken at once. The page has the
+  // theme's background and no text colour, as an app may leave it: a component
+  // with a background of its own has to give its words a colour as well.
   await page.setContent(`<!doctype html><style>${css}</style><style>
     * { font-weight: 400 !important; transition: none !important; animation: none !important;
       caret-color: transparent !important }
     body { margin: 24px; font-family: system-ui }
     .no-thumb [role=slider], .no-count [aria-hidden] { visibility: hidden }
-  </style><div id="root"></div>`)
+  </style><body class="bg-hozo-surface"><div id="root"></div>`)
+  await page.addScriptTag({ content: `${contrast}\n${drawnTexts}` })
   await page.addScriptTag({ content: script })
   return page
 }
@@ -80,28 +112,59 @@ export async function drawState(page, { name, only }, on, at = { x: 0, y: 0 }) {
 export async function picture(page, only) {
   const box = only ? await page.locator(only).first().boundingBox() : null
   const clip = box && { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 }
-  const texts = await page.evaluate((clip) => {
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-    const texts = []
-    while (walker.nextNode()) {
-      const { data, parentElement } = walker.currentNode
-      if (!data.trim() || parentElement.closest('script, style')) continue
-      if (!parentElement.checkVisibility({ visibilityProperty: true })) continue
-      const range = document.createRange()
-      range.selectNodeContents(walker.currentNode)
-      const { x, y, width, height } = range.getBoundingClientRect()
-      const at = { x: x - (clip?.x ?? 0), y: y - (clip?.y ?? 0), width, height }
-      // Wide enough to be drawn: text for a screen reader alone is clipped to a pixel.
-      if (parentElement.getBoundingClientRect().width > 1) texts.push({ text: data.trim(), ...at })
-    }
-    return texts
-  }, clip)
+  const texts = await page.evaluate(
+    (clip) =>
+      drawnTexts().map((node) => {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        const { x, y, width, height } = range.getBoundingClientRect()
+        const at = { x: x - (clip?.x ?? 0), y: y - (clip?.y ?? 0), width, height }
+        return { text: node.data.trim(), ...at }
+      }),
+    clip,
+  )
   const png = await page.screenshot(clip ? { clip } : {})
   return { png: png.toString('base64'), texts }
 }
 
+/** The words of the components, with the contrast of each by the colours it is given. */
+export function readWords(page) {
+  return page.evaluate(() => {
+    const canvas = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })
+    const rgba = (colour) => {
+      canvas.clearRect(0, 0, 1, 1)
+      canvas.fillStyle = colour
+      canvas.fillRect(0, 0, 1, 1)
+      return [...canvas.getImageData(0, 0, 1, 1).data]
+    }
+    return drawnTexts()
+      .filter((text) => !text.parentElement.closest('[data-callers]'))
+      .map(({ data, parentElement }) => {
+        let on = parentElement
+        while (rgba(getComputedStyle(on).backgroundColor)[3] < 255) on = on.parentElement
+        const [words, behind] = [
+          getComputedStyle(parentElement).color,
+          getComputedStyle(on).backgroundColor,
+        ].map((colour) => rgba(colour).slice(0, 3))
+        return {
+          text: data.trim(),
+          contrast: contrast(words, behind),
+          disabled: parentElement.closest(':disabled, [aria-disabled=true]') !== null,
+        }
+      })
+  })
+}
+
 const CHOSEN =
   '[aria-selected=true], [aria-checked=true], [aria-checked=mixed], [aria-pressed=true], [aria-current]'
+
+/** What is disabled: a case's own element, the chosen item if that is, or else the first that is. */
+export async function disabledOf(page, { only }) {
+  if (only) return page.locator(only).first()
+  const disabled = page.locator('[aria-disabled=true], :disabled')
+  const chosen = disabled.and(page.locator(CHOSEN))
+  return ((await chosen.count()) ? chosen : disabled).first()
+}
 
 /** What to focus and to point at: a case's own item, or the chosen one if there is one. */
 export async function itemOf(page, { only, item: own }) {
@@ -114,10 +177,13 @@ export async function itemOf(page, { only, item: own }) {
  * A page that reads pictures. It is not in a contrast theme itself.
  *
  * It says how many pixels tell two pictures apart, and which of their texts
- * do not stand out from what is behind them.
+ * do not stand out from what is behind them. A pixel counts from `least` of 255
+ * in one channel. 48 is less than between a contrast theme's text and its text
+ * for something disabled, which is the closest pair of its colours.
  */
 export async function openReader(browser) {
   const page = await browser.newPage()
+  await page.addScriptTag({ content: `${contrast}` })
   await page.evaluate(() => {
     const read = async ({ png }) => {
       const image = new Image()
@@ -130,20 +196,9 @@ export async function openReader(browser) {
       return { colours: new Uint32Array(data.buffer), width, height }
     }
     const channels = (colour) => [colour & 255, (colour >> 8) & 255, (colour >> 16) & 255]
-    const luminance = (colour) =>
-      channels(colour)
-        .map((channel) => channel / 255)
-        .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-        .reduce((sum, c, index) => sum + c * [0.2126, 0.7152, 0.0722][index], 0)
-    const contrast = (one, two) => {
-      const [dark, light] = [luminance(one), luminance(two)].sort((a, b) => a - b)
-      return (light + 0.05) / (dark + 0.05)
-    }
-    // 48 of 255 in one channel is less than between a theme's text and its
-    // text for something disabled, which is the closest pair of its colours.
-    const differ = (one, two) => {
+    const differ = (one, two, least) => {
       const other = channels(two)
-      return channels(one).some((channel, index) => Math.abs(channel - other[index]) >= 48)
+      return channels(one).some((channel, index) => Math.abs(channel - other[index]) >= least)
     }
     // What a text is on is the colour most of its box has. Less two pixels
     // above and below: Chrome may put a box of its own behind the text, and
@@ -158,14 +213,18 @@ export async function openReader(browser) {
         }
       }
       const [[behind] = []] = [...count].sort((a, b) => b[1] - a[1])
-      return behind !== undefined && ![...count.keys()].some((c) => contrast(c, behind) >= 4.5)
+      return (
+        behind !== undefined &&
+        ![...count.keys()].some((c) => contrast(channels(c), channels(behind)) >= 4.5)
+      )
     }
 
-    window.compare = async (one, two) => {
+    window.compare = async (one, two, least) => {
       const [first, second] = await Promise.all([read(one), read(two)])
       const apart = first.colours.reduce(
         (sum, colour, at) =>
-          sum + (colour !== second.colours[at] && differ(colour, second.colours[at]) ? 1 : 0),
+          sum +
+          (colour !== second.colours[at] && differ(colour, second.colours[at], least) ? 1 : 0),
         0,
       )
       const unreadable = [
@@ -175,5 +234,5 @@ export async function openReader(browser) {
       return { apart, unreadable: [...new Set(unreadable)] }
     }
   })
-  return (one, two) => page.evaluate(([one, two]) => window.compare(one, two), [one, two])
+  return (one, two, least = 48) => page.evaluate((all) => window.compare(...all), [one, two, least])
 }

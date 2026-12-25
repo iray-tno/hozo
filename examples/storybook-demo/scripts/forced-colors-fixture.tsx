@@ -55,11 +55,12 @@ const label = 'Same'
 const name = { accessibilityLabel: 'Fixture' }
 // Content of the caller's own, with colours of its own. A chosen item is
 // painted in the theme's colours for one, and these have to be readable there.
+// Without a contrast theme they are the caller's affair, as the attribute says.
 const content = (
-  <>
+  <span data-callers>
     <span className="text-hozo-text-muted">Same</span>{' '}
     <span className="rounded bg-hozo-accent-subtle px-1 text-hozo-accent-text">Same</span>
-  </>
+  </span>
 )
 const values = ['a', 'b', 'c']
 const plain = values.map((value) => ({ value, label }))
@@ -138,6 +139,22 @@ const CASES: Record<string, Case> = {
       />
     ),
   },
+  'Tabs, chosen: disabled': {
+    draw: (on) => (
+      <Tabs
+        {...name}
+        tabs={without(on && 'a').map((tab) => ({ ...tab, content: label }))}
+        index={0}
+      />
+    ),
+  },
+  'Chip: disabled': {
+    draw: (on) => (
+      <Chip selected={false} disabled={on}>
+        {label}
+      </Chip>
+    ),
+  },
   'Chip: pressed': { draw: (on) => <Chip selected={on}>{content}</Chip> },
   'Chip, pressed: disabled': {
     draw: (on) => (
@@ -167,6 +184,9 @@ const CASES: Record<string, Case> = {
   'Tree: disabled': {
     draw: (on) => <Tree {...name} nodes={nodes(on && 'b')} selectedId="a" />,
   },
+  'Tree, chosen: disabled': {
+    draw: (on) => <Tree {...name} nodes={nodes(on && 'a')} selectedId="a" />,
+  },
   'Pagination: current': { draw: (on) => <Pagination page={on ? 2 : 3} pageCount={5} /> },
   'Calendar: chosen': {
     draw: (on) => (
@@ -174,7 +194,11 @@ const CASES: Record<string, Case> = {
         {...name}
         {...month}
         value={day(on ? 9 : 10)}
-        renderDay={({ date }) => <span className="text-hozo-text-muted">{date.day}</span>}
+        renderDay={({ date }) => (
+          <span data-callers className="text-hozo-text-muted">
+            {date.day}
+          </span>
+        )}
       />
     ),
   },
@@ -208,6 +232,30 @@ const CASES: Record<string, Case> = {
   },
   'Calendar, chosen: disabled': {
     draw: (on) => <Calendar {...name} {...month} value={day(9)} max={day(on ? 8 : 9)} />,
+  },
+  'Calendar, an end of a range: disabled': {
+    draw: (on) => (
+      <Calendar
+        {...name}
+        {...month}
+        range
+        value={{ start: day(7), end: day(18) }}
+        max={day(on ? 17 : 18)}
+      />
+    ),
+    only: '[aria-label*="September 18,"]',
+  },
+  'Calendar, between the ends of a range: disabled': {
+    draw: (on) => (
+      <Calendar
+        {...name}
+        {...month}
+        range
+        value={{ start: day(7), end: day(18) }}
+        max={day(on ? 8 : 18)}
+      />
+    ),
+    only: '[aria-label*="September 12,"]',
   },
   // Its day is underlined, and the underline has to show on the chosen day.
   'Calendar, chosen: today': {
@@ -316,6 +364,10 @@ const CASES: Record<string, Case> = {
     draw: (on) => <Select {...name} defaultOpen options={without(on && 'b')} value="a" />,
     keys: () => ['End'],
   },
+  'Select, chosen: disabled': {
+    draw: (on) => <Select {...name} defaultOpen options={without(on && 'a')} value="a" />,
+    keys: () => ['End'],
+  },
   'Select, chosen: where the arrows are': {
     draw: () => <Select {...name} defaultOpen options={plain} value="a" />,
     keys: (on) => (on ? ['Home'] : ['End']),
@@ -351,13 +403,21 @@ const CASES: Record<string, Case> = {
     keys: (on) => (on ? [] : ['ArrowDown']),
     only: '[role=option]',
   },
+  'CommandPalette: disabled': {
+    draw: (on) => (
+      <CommandPalette
+        open
+        commands={commands.map((each) => ({ ...each, disabled: on && each.id === 'b' }))}
+      />
+    ),
+  },
   'Menu: disabled': {
     draw: (on) => <Menu {...name} trigger={label} defaultOpen items={without(on && 'b')} />,
   },
   'ContextMenu: disabled': {
     draw: (on) => (
       <ContextMenu {...name} items={without(on && 'b')}>
-        <span>{label}</span>
+        <span data-callers>{label}</span>
       </ContextMenu>
     ),
   },
