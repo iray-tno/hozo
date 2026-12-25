@@ -14,7 +14,7 @@ function isDeclaredOwnerDataAttribute(diagnostic: CompileDiagnostic, shape: Owne
 }
 
 export type OwnerCallerCarrier =
-  | { target: 'web'; className: string; css: string }
+  | { target: 'web'; className: string; expression: boolean; css: string }
   | {
       target: 'native'
       styles: string
@@ -92,6 +92,7 @@ export function webOwnerCarrier(
       carrier: {
         target: 'web' as const,
         className: root!.ownerClass!.className,
+        expression: root!.ownerClass!.expression,
         css: root!.ownerClass!.css,
       },
     }),

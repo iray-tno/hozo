@@ -8,8 +8,6 @@ import {
 
 export type { ResizablePaneProps, SplitterProps } from '@hozo/patterns'
 
-type Side = NonNullable<SplitterProps['side']>
-
 // The handle is the 1px line between the pane and the surface beside it, and
 // nothing else is painted. It used to be an 8px box with the line on one
 // edge, and its focus ring, hover tint and drag tint all filled that box: they
@@ -23,36 +21,43 @@ type Side = NonNullable<SplitterProps['side']>
 const handle =
   'self-stretch shrink-0 bg-hozo-border-strong hover:bg-hozo-accent-hover focus-visible:rounded-full focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-hozo-focus data-[dragging]:bg-hozo-accent data-[collapsed]:bg-hozo-text-subtle web:forced-colors:bg-[CanvasText] web:forced-colors:hover:bg-[Highlight] web:forced-colors:data-[dragging]:bg-[Highlight] web:forced-colors:data-[collapsed]:bg-[CanvasText]'
 
-const line: Record<Side, string> = {
-  start: 'w-px cursor-col-resize',
-  end: 'w-px cursor-col-resize',
-  top: 'h-px cursor-row-resize',
-  bottom: 'h-px cursor-row-resize',
-}
+const upright = 'w-px cursor-col-resize'
+const level = 'h-px cursor-row-resize'
 
 // A pane is placed against an edge of the surface it divides, and a filled
 // pane's square corners stood out past that surface's rounded ones. The two
 // outer corners on its edge take the surface radius; the inner ones, against
 // the handle, stay square. A pane somewhere else can say otherwise through
 // `paneClassName`.
-const pane: Record<Side, string> = {
-  start: 'rounded-s-hozo-surface',
-  end: 'rounded-e-hozo-surface',
-  top: 'rounded-t-hozo-surface',
-  bottom: 'rounded-b-hozo-surface',
-}
+const atStart = 'rounded-s-hozo-surface'
+const atEnd = 'rounded-e-hozo-surface'
+const atTop = 'rounded-t-hozo-surface'
+const atBottom = 'rounded-b-hozo-surface'
 
 export function Splitter({ className, ...props }: SplitterProps) {
   const side = props.side ?? (props.orientation === 'horizontal' ? 'top' : 'start')
-  return <PatternSplitter {...props} className={cx(handle, line[side], className)} />
+  return (
+    <PatternSplitter
+      {...props}
+      className={cx(handle, side === 'top' || side === 'bottom' ? level : upright, className)}
+    />
+  )
 }
 
 export function ResizablePane({ handleClassName, paneClassName, ...props }: ResizablePaneProps) {
+  const { side } = props
   return (
     <PatternPane
       {...props}
-      paneClassName={cx(pane[props.side], paneClassName)}
-      handleClassName={cx(handle, line[props.side], handleClassName)}
+      paneClassName={cx(
+        side === 'start' ? atStart : side === 'end' ? atEnd : side === 'top' ? atTop : atBottom,
+        paneClassName,
+      )}
+      handleClassName={cx(
+        handle,
+        side === 'top' || side === 'bottom' ? level : upright,
+        handleClassName,
+      )}
     />
   )
 }

@@ -54,6 +54,17 @@ fallback rule would instead let unlayered static CSS win.
 Dynamic component class slots mark their own child target, not an entire subtree.
 Empty/absent class values remain empty/absent. Do not author the internal marker.
 
+A component of `@hozo/patterns` or `@hozo/form` ships built, so its element is
+compiled before anyone's class list is known. On the Web, a class prop of one that has
+an owner contract ([RFC 010](../../docs/rfcs/010-one-styling-fact-model.md) §4.3) is
+compiled where the list is written, with the same weights. In
+`<Alert className={cx(own, className)} />` the classes of `own` become one class at
+(0,1,0), and the value carries the marker for `className`. `own` is a string or a `const`
+of the same module. A template and `` className ? `${own} ${className}` : own `` are read
+the same way. A spread can stand before the prop, not after it. The list stays a run-time
+string, where Tailwind's order decides between the two halves, when `own` holds a class
+Hozo does not compile, and always on React Native.
+
 This costs additional CSS declarations and a small generated Web class-string
 operation; keyframes are not duplicated. It introduces no new runtime dependency
 and does not change Native class resolution or add Native dynamic-variant support.

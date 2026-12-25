@@ -136,16 +136,18 @@ export function HozoAlert({
   live = false,
   className,
 }: HozoAlertProps) {
-  // Written this way for the compiler, which reads it to hand the alert's text
-  // styles to a `Text` a caller puts inside (see `text_forwarding.rs`).
-  const own = tone === 'accent' ? alertAccent : tone === 'danger' ? alertDanger : alertNeutral
   return (
     <AlertPattern
       live={live}
       title={title}
       action={action}
       onDismiss={onDismiss}
-      className={className ? `${own} ${className}` : own}
+      // In place for the compiler, as the badge's: it also hands the text styles
+      // here to a `Text` a caller puts inside (see `text_forwarding.rs`).
+      className={cx(
+        tone === 'accent' ? alertAccent : tone === 'danger' ? alertDanger : alertNeutral,
+        className,
+      )}
       rowClassName={alertRow}
       contentClassName={alertContent}
       titleClassName={alertTitle}

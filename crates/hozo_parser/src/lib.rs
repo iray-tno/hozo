@@ -69,7 +69,7 @@ pub use class_helpers::{
 };
 pub use class_literals::{runtime_class_lists, RuntimeClassList};
 pub use config_shape::{config_shape, ConfigBinding, ConfigImport, ConfigNode, ConfigShape};
-pub use dynamic_class::ClassHelper;
+pub use dynamic_class::{ClassHelper, CLOSED_LIST_JOIN};
 pub use function_value::writes_a_function;
 pub use important::IMPORTANT_NOT_LOWERED;
 pub use jsx::is_primitive_name;

@@ -14,6 +14,8 @@ pub struct OwnerSlotSite {
     pub span_start: u32,
     pub span_end: u32,
     pub classes: Option<String>,
+    pub list: Option<String>,
+    pub after_spread: bool,
     pub reason: Option<String>,
 }
 #[napi(object)]
@@ -73,6 +75,8 @@ pub fn inspect_owner_class_slots(
                 span_start: offsets.at(site.span.start),
                 span_end: offsets.at(site.span.end),
                 classes: site.classes,
+                list: site.list,
+                after_spread: site.after_spread,
                 reason: site.reason.map(str::to_string),
             })
             .collect(),

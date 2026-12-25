@@ -63,7 +63,10 @@ pub struct LowerOutput {
 }
 
 pub struct OwnerClass {
+    /// The class attribute's value: its text, or an expression where the
+    /// program completes the list.
     pub class_name: String,
+    pub expression: bool,
     /// Class-owned rules and required CSS globals, not the synthetic host base.
     pub css: String,
 }
