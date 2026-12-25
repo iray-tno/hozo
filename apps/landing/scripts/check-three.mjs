@@ -1,8 +1,7 @@
-// The Kumiko study on the /three/ page, in a real browser: what the scene's own
-// tests cannot see. That it is drawn at all, fits a phone, answers a press and
-// the keyboard, and stops drawing when nobody is looking. How the panel moves is
-// tested in `examples/three-kumiko`; Kumimono, on the same page, has its own
-// check.
+// The studies on the /three/ page, in a real browser: what the scenes' own tests
+// cannot see. That each is drawn at all, fits a phone, answers a press and the
+// keyboard, and stops drawing when nobody is looking. How they move is tested in
+// `examples/three-*`; Kumimono, on the same page, has its own check.
 
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -58,7 +57,32 @@ const args = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swifts
 // carries at most a tenth of a second of motion.
 const SLOW = { timeout: 90_000 }
 
-async function open(browser, options) {
+// `node scripts/check-three.mjs dist kanawa` checks that one alone.
+const only = process.argv[3]
+const STUDIES = [
+  {
+    id: 'kumiko',
+    choices: ['asanoha', 'goma', 'kikko'],
+    // What a press does next, before any and after each of two.
+    presses: [
+      'Send Goma across the panel',
+      'Send Kikko across the panel',
+      'Send Asanoha across the panel',
+    ],
+    /** Whether a pixel is paper with light behind it, and none of its wood. */
+    lit: 'r > 185 && r > b * 1.4',
+  },
+  {
+    id: 'kanawa',
+    choices: ['apart', 'beside', 'home', 'locked'],
+    presses: ['Look inside the joint', 'Look at the wood again', 'Look inside the joint'],
+    /** Whether it is wood under the lamp, and none of the haze behind it. */
+    lit: 'r > 150 && r > b * 1.25',
+  },
+].filter(({ id }) => !only || id === only)
+assert.ok(STUDIES.length > 0, `there is no study called ${only}`)
+
+async function open(browser, { id }, options) {
   const page = await browser.newPage(options)
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -67,37 +91,41 @@ async function open(browser, options) {
     route.request().url().startsWith(origin) ? route.continue() : route.abort(),
   )
   await page.goto(`${origin}three/`, { waitUntil: 'domcontentloaded' })
-  const section = page.locator('#kumiko')
+  const section = page.locator(`#${id}`)
   await section.scrollIntoViewIfNeeded()
-  const stage = section.locator('.kumiko-stage')
+  const stage = section.locator('[data-moving]')
   const waitFor = (name, value, options) =>
     page.waitForFunction(
-      ([key, expected]) =>
-        document.querySelector('.kumiko-stage').getAttribute(`data-${key}`) === expected,
-      [name, value],
+      ([study, key, expected]) =>
+        document.querySelector(`#${study} [data-moving]`).getAttribute(`data-${key}`) === expected,
+      [id, name, value],
       options,
     )
   return { page, errors, section, stage, waitFor, canvas: stage.locator('canvas') }
 }
 
-/** How much of a picture is paper with light behind it, and none of its wood. */
-function litPixels(page, png) {
-  return page.evaluate(async (base64) => {
-    const image = new Image()
-    image.src = `data:image/png;base64,${base64}`
-    await image.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = image.width
-    canvas.height = image.height
-    const context = canvas.getContext('2d')
-    context.drawImage(image, 0, 0)
-    const { data } = context.getImageData(0, 0, image.width, image.height)
-    let count = 0
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i] > 185 && data[i] > data[i + 2] * 1.4) count++
-    }
-    return count
-  }, png.toString('base64'))
+/** How many pixels of a picture are what the light in the scene falls on. */
+function litPixels(page, png, lit) {
+  return page.evaluate(
+    async ([base64, test]) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${base64}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d')
+      context.drawImage(image, 0, 0)
+      const { data } = context.getImageData(0, 0, image.width, image.height)
+      const isLit = new Function('r', 'g', 'b', `return ${test}`)
+      let count = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (isLit(data[i], data[i + 1], data[i + 2])) count++
+      }
+      return count
+    },
+    [png.toString('base64'), lit],
+  )
 }
 
 async function changesFrom(canvas, before) {
@@ -109,72 +137,89 @@ async function changesFrom(canvas, before) {
 }
 
 /** Asked for less motion, so every step is one still picture. */
-async function still(browser, width) {
-  const { page, errors, section, stage, waitFor, canvas } = await open(browser, {
+async function still(browser, study, width) {
+  const { page, errors, section, stage, waitFor, canvas } = await open(browser, study, {
     viewport: { width, height: 900 },
     reducedMotion: 'reduce',
   })
+  const where = `${study.id} at ${width}px`
   await section.getByRole('button', { name: 'Play', exact: true }).click({ trial: true })
   await canvas.waitFor()
   assert.equal(await canvas.count(), 1)
+  // The page does not scroll sideways for a control that sticks out of its card.
+  const sticking = await section.evaluate((element) => {
+    const { right } = element.querySelector('[data-moving]').getBoundingClientRect()
+    return [...element.querySelectorAll('h2, p, a, button, [role=radio]')]
+      .filter((child) => child.getBoundingClientRect().right > right + 1)
+      .map((child) => child.textContent)
+  })
+  assert.deepEqual(sticking, [], `${where}: these stick out`)
   assert.equal(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     true,
     `/three/ overflows at ${width}px`,
   )
 
-  // The finished panel at once: no strips flying in, and no frame loop.
+  // The whole scene at once: nothing flying in, and no frame loop.
   await waitFor('moving', 'false')
   await page.waitForFunction(
-    () => document.querySelector('.kumiko-stage canvas').getBoundingClientRect().width > 300,
+    ([id, least]) => document.querySelector(`#${id} canvas`).getBoundingClientRect().width > least,
+    [study.id, width / 2],
   )
   let picture = await canvas.screenshot()
-  for (let i = 0; i < 40 && (await litPixels(page, picture)) < 5000; i++) {
+  for (let i = 0; i < 40 && (await litPixels(page, picture, study.lit)) < 5000; i++) {
     picture = await canvas.screenshot()
   }
-  const lit = await litPixels(page, picture)
-  assert.ok(lit >= 5000, `the panel is not lit: ${lit} pixels`)
+  const lit = await litPixels(page, picture, study.lit)
+  assert.ok(lit >= 5000, `${where} is dark: ${lit} pixels are lit`)
   if (process.env.THREE_SCREENSHOT_DIR) {
     await section.screenshot({
-      path: path.join(process.env.THREE_SCREENSHOT_DIR, `kumiko-${width}.png`),
+      path: path.join(process.env.THREE_SCREENSHOT_DIR, `${study.id}-${width}.png`),
     })
   }
 
-  // A press on the panel, the same from the keyboard, and the picker.
-  await waitFor('pattern', 'asanoha')
+  // A press on the picture, and the same from the keyboard.
+  const control = (label) => stage.getByRole('button', { name: label, exact: true })
+  const [first, second, third] = study.presses
+  await control(first).waitFor({ state: 'attached' })
   const box = await canvas.boundingBox()
-  await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } })
-  await waitFor('pattern', 'goma')
+  await canvas.click({ position: { x: box.width / 2, y: box.height * 0.6 } })
+  await control(second).waitFor({ state: 'attached' })
   picture = await changesFrom(canvas, picture)
-  const control = stage.getByRole('button', { name: 'Send Kikko across the panel', exact: true })
-  await control.focus()
-  const reached = await control.boundingBox()
+  await control(second).focus()
+  const reached = await control(second).boundingBox()
   assert.ok(reached.width > 100 && reached.height >= 44, 'the focused control cannot be seen')
   await page.keyboard.press('Enter')
-  await waitFor('pattern', 'kikko')
-  await changesFrom(canvas, picture)
-  await section.getByRole('radio', { name: 'Kikko', exact: true }).focus()
+  await control(third).waitFor({ state: 'attached' })
+  picture = await changesFrom(canvas, picture)
+
+  // The picker, from the keyboard. It goes round.
+  const chosen = await stage.getAttribute('data-choice')
+  const next = study.choices[(study.choices.indexOf(chosen) + 1) % study.choices.length]
+  await section.getByRole('radio', { name: new RegExp(chosen, 'i') }).focus()
   await page.keyboard.press('ArrowRight')
-  await waitFor('pattern', 'asanoha')
+  await waitFor('choice', next)
+  await changesFrom(canvas, picture)
   assert.equal(await stage.getAttribute('data-moving'), 'false')
   assert.deepEqual(errors, [])
   await page.close()
 }
 
-async function moving(browser) {
-  const { page, errors, section, stage, waitFor, canvas } = await open(browser, {
+async function moving(browser, study) {
+  const { page, errors, section, stage, waitFor, canvas } = await open(browser, study, {
     // The narrow stage has a third of the pixels of the wide one to draw.
     viewport: { width: 390, height: 900 },
   })
   await waitFor('moving', 'true')
   await canvas.waitFor()
 
-  // A picked pattern crosses the panel and stays, and then the loop ends.
-  await section.getByRole('radio', { name: 'Goma', exact: true }).click()
+  // What someone picks arrives and stays, and then the loop ends.
+  const picked = study.choices[1]
+  await section.getByRole('radio', { name: new RegExp(picked, 'i') }).click()
   await section.getByRole('button', { name: 'Play', exact: true }).waitFor()
   await waitFor('moving', 'true')
   await waitFor('moving', 'false', SLOW)
-  assert.equal(await stage.getAttribute('data-pattern'), 'goma')
+  assert.equal(await stage.getAttribute('data-choice'), picked)
 
   await section.getByRole('button', { name: 'Play', exact: true }).click()
   await waitFor('moving', 'true')
@@ -188,24 +233,31 @@ async function moving(browser) {
   await waitFor('moving', 'false')
   const paused = await canvas.screenshot()
   await page.waitForTimeout(250)
-  assert.ok((await canvas.screenshot()).equals(paused), 'a paused panel still moves')
+  assert.ok((await canvas.screenshot()).equals(paused), `a paused ${study.id} still moves`)
   assert.deepEqual(errors, [])
+  await page.close()
+}
+
+async function without(browser, study) {
+  const { page, section } = await open(browser, study)
+  await section.getByText('The animation needs WebGL.', { exact: false }).waitFor()
+  assert.equal(await section.getByRole('button', { name: 'Play', exact: true }).isDisabled(), true)
   await page.close()
 }
 
 let browser
 try {
   browser = await chromium.launch({ executablePath, args })
-  await still(browser, 390)
-  await still(browser, 1280)
-  await moving(browser)
+  for (const study of STUDIES) {
+    await still(browser, study, 320)
+    await still(browser, study, 1280)
+    await moving(browser, study)
+  }
   await browser.close()
   browser = await chromium.launch({ executablePath, args: [...args, '--disable-webgl'] })
-  const { section } = await open(browser)
-  await section.getByText('The animation needs WebGL.', { exact: false }).waitFor()
-  assert.equal(await section.getByRole('button', { name: 'Play', exact: true }).isDisabled(), true)
+  for (const study of STUDIES) await without(browser, study)
   console.log(
-    'Three: Kumiko drawn at 390/1280px without overflow; press, keyboard and picker; pause, offscreen pause and reduced motion; fallback without WebGL',
+    `Three: ${STUDIES.map(({ id }) => id).join(', ')} drawn at 320/1280px without overflow; press, keyboard and picker; pause, offscreen pause and reduced motion; fallback without WebGL`,
   )
 } finally {
   await browser?.close()

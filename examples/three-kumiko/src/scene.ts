@@ -371,8 +371,8 @@ export function createKumikoScene() {
     },
     /** Send a pattern over the panel, from a point in the scene or the next place in turn. */
     send,
-    /** Show a pattern at once, on a finished panel with nothing moving. */
-    show(pattern: KumikoPattern) {
+    /** Show a pattern at once, or what is on its way, on a finished panel with nothing moving. */
+    show(pattern: KumikoPattern = KUMIKO_PATTERNS[shown]) {
       shown = KUMIKO_PATTERNS.indexOf(pattern)
       made = MADE
       motion.settle(shown)

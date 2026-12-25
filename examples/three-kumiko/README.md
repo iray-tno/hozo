@@ -17,7 +17,8 @@ study.play(seconds) // once a frame: the panel sways and changes by itself
   scene. `study.advance(seconds)` carries only that, without the sway or the next
   pattern, and returns whether anything is still moving.
 - `study.show(pattern)` is the panel with that pattern in place and nothing
-  moving, for a visitor who asked for less motion.
+  moving, for a visitor who asked for less motion. Without one, it is the pattern
+  that is on its way.
 - `study.paper` is the one object a press can land on.
 - `study.dispose()` releases geometries, materials and textures.
 - `configureKumikoRenderer(renderer)` sets the colour space and tone mapping.

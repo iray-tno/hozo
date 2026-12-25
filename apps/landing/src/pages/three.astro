@@ -3,6 +3,7 @@ import { DomainNav } from '../components/DomainNav.tsx'
 import { Footer } from '../components/Footer.tsx'
 import { Navbar } from '../components/Navbar.tsx'
 import SiteHead from '../components/SiteHead.astro'
+import { Kanawa } from '../components/three/Kanawa.tsx'
 import { Kumiko } from '../components/three/Kumiko.tsx'
 import { KumimonoProof } from '../components/three/KumimonoProof.tsx'
 import {
@@ -40,6 +41,7 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
 
       <ThreeIntro />
       <Kumiko client:visible />
+      <Kanawa client:visible />
       <KumimonoProof client:visible baseUrl={baseUrl} />
       <ThreeCapabilities />
       <ThreeAuthoring snippet={codeSnippet} />
