@@ -13,6 +13,13 @@ test('the pack command selects one named public package and an exact output', ()
     '--out',
     '/tmp/hozo-core-0.1.0.tgz',
   ])
+  assert.deepEqual(packArguments('create-hozo', '/tmp/create-hozo-0.1.0.tgz'), [
+    '--filter',
+    'create-hozo',
+    'pack',
+    '--out',
+    '/tmp/create-hozo-0.1.0.tgz',
+  ])
 })
 
 test('packages are published after their workspace dependencies', () => {

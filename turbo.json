@@ -5,6 +5,14 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    "create-hozo#build": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/templates/**"],
+      "outputs": ["templates/**"]
+    },
+    "create-hozo#test": {
+      "dependsOn": ["build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/templates/**"]
+    },
     "@hozo/example-next#build": {
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**"]

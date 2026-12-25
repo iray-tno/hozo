@@ -27,6 +27,7 @@ finished than the rest.
 | `@hozo/compiler` | The Rust compiler, as the build integrations call it. | [Architecture](../../concepts/architecture/) |
 | `@hozo/engine` | The runtime the compiled output calls, for what is only known at run time. | [How the packages stack](../../concepts/packages/) |
 | `@hozo/cli` | The `hozo` command. | [Migration Audit](../../migration/migration-audit/) |
+| `create-hozo` | Scaffold a new Hozo app in one command (`npm create hozo@latest`). | [Getting started](../../getting-started/) |
 
 ## Components
 
