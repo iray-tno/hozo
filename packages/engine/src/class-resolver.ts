@@ -383,6 +383,15 @@ function orderRestingRuns(
   orderRankedRuns(entries, true, false)
 }
 
+/**
+ * @internal In a class string, what follows this name is the caller's.
+ *
+ * The compiler writes it where a component's own list meets the one it was
+ * handed, for a component that resolves both as one string (#3090). No style
+ * has this name, so a resolver that does not know it orders the string as before.
+ */
+const CALLER = /(?:^|\s)hozo-caller(?=\s|$)/
+
 interface Resolved {
   /** The unconditional styles, composed: what a string with no state classes returns. */
   base: StyleObject[]
@@ -539,6 +548,30 @@ export function createClassResolver(
     : positive
 
   function resolve(value: string): Resolved {
+    const mark = CALLER.exec(value)
+    if (!mark) return resolveList(value)
+    // The caller may be a component too, with a caller of its own.
+    const lists = [
+      resolveList(value.slice(0, mark.index)),
+      resolve(value.slice(mark.index + mark[0].length)),
+    ]
+    // Decision 009's order, which specificity gives on the Web: the two
+    // resting looks, then the states, and in both the caller's are last.
+    const raw = lists.flatMap((list) => list.raw)
+    const states = lists.flatMap(
+      (list) => list.template?.entries.filter((entry) => entry.keys.length) ?? [],
+    )
+    const edges = stringEdges(states, raw)
+    return {
+      base: projectInlineEdges(compose ? compose(raw) : raw, edges, rtl),
+      raw,
+      edges,
+      stateClasses: lists.flatMap((list) => list.stateClasses),
+      template: states.length ? { entries: states, appendToBase: true } : undefined,
+    }
+  }
+
+  function resolveList(value: string): Resolved {
     const base: StyleObject[] = []
     const resting: RankedEntry[] | undefined = ranks ? [] : undefined
     const groups: RankedEntry[] = []

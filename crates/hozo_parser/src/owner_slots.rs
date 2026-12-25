@@ -3,7 +3,7 @@
 use std::cell::OnceCell;
 use std::collections::HashMap;
 
-use crate::{dynamic_class, rest, source_type_for_file, ParseSyntaxError};
+use crate::{dynamic_class, rest, source_type_for_file, ClosedList, ParseSyntaxError};
 use hozo_ir::SourceSpan;
 use oxc_allocator::Allocator;
 use oxc_ast::{ast::*, AstKind};
@@ -24,7 +24,7 @@ pub struct OwnerSlotSite {
     pub classes: Option<String>,
     /// A `nonliteral` value the compiler reads in part, written to compile
     /// without this module (`CLOSED_LIST_JOIN`).
-    pub list: Option<String>,
+    pub list: Option<ClosedList>,
     /// A spread stands before the class prop. The prop replaces the spread's
     /// value of the same name, and no other.
     pub after_spread: bool,
@@ -342,7 +342,16 @@ mod tests {
     /// The closed list of `handleClassName={value}` in a module that has two
     /// class constants, a joiner by another name, and a function's parameters.
     fn closed(value: &str) -> Option<String> {
-        let result = inspect(&format!(
+        read(value).map(|(list, _)| list)
+    }
+
+    /// `value` with the mark for its caller's half written in it.
+    fn marked(value: &str) -> Option<String> {
+        read(value)?.1
+    }
+
+    fn read(value: &str) -> Option<(String, Option<String>)> {
+        let source = format!(
             "import {{BottomSheet}} from '@hozo/patterns';
              import {{cx as join}} from '@hozo/core';
              import clsx from 'clsx';
@@ -352,14 +361,22 @@ mod tests {
              const card = 'card p-2';
              export const F = ({{className, on, next, shadow}}) =>
                <BottomSheet {{...on}} handleClassName={{{value}}}/>;"
-        ));
+        );
+        let result = inspect(&source);
         assert!(result.diagnostics.is_empty(), "{value}");
         let [site] = result.sites.as_slice() else {
             panic!("{value}: {} sites", result.sites.len());
         };
         assert_eq!(site.reason, Some("nonliteral"), "{value}");
         assert!(site.classes.is_none());
-        site.list.clone()
+        let list = site.list.clone()?;
+        let marked = list.caller.map(|mark| {
+            let mut value = value.to_string();
+            let start = site.span.start as usize + "handleClassName={".len();
+            value.insert_str(mark.at as usize - start, &mark.text);
+            value
+        });
+        Some((list.source, marked))
     }
 
     #[test]
@@ -395,6 +412,52 @@ mod tests {
             ("join(own, ...on)", format!("__hozoCx({OWN}, ...on)")),
         ] {
             assert_eq!(closed(value).as_deref(), Some(list.as_str()), "{value}");
+        }
+    }
+
+    #[test]
+    fn a_list_tells_where_its_caller_s_half_begins() {
+        for (value, with_mark) in [
+            (
+                "join(own, className)",
+                "join(own, 'hozo-caller', className)",
+            ),
+            (
+                "join(own, on && other, className, next())",
+                "join(own, on && other, 'hozo-caller', className, next())",
+            ),
+            (
+                "join(own, on && join(className, on.name))",
+                "join(own, 'hozo-caller', on && join(className, on.name))",
+            ),
+            (
+                "join(own, join(other, className))",
+                "join(own, join(other, 'hozo-caller', className))",
+            ),
+            ("join(own, ...on)", "join(own, 'hozo-caller', ...on)"),
+            (
+                "`${own} ${className} `",
+                "`${own} hozo-caller ${className} `",
+            ),
+            (
+                "`p-4 ${on ? other : 'm-4'} ${className}`",
+                "`p-4 ${on ? other : 'm-4'} hozo-caller ${className}`",
+            ),
+            (
+                "className ? `${own} ${className}` : own",
+                "className ? `${own} hozo-caller ${className}` : own",
+            ),
+        ] {
+            assert_eq!(marked(value).as_deref(), Some(with_mark), "{value}");
+        }
+        // What follows the mark would not all be the caller's.
+        for value in [
+            "join(className, own)",
+            "join(own, className, on && other)",
+            "`${className} p-4`",
+        ] {
+            assert!(closed(value).is_some(), "{value}");
+            assert_eq!(marked(value), None, "{value}");
         }
     }
 

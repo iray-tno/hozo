@@ -1469,6 +1469,11 @@ export interface OwnerSlotSite {
    * `cx` by the name `CLOSED_LIST_JOIN`.
    */
   list?: string
+  /**
+   * What to write in `list`'s expression, and where, to tell a resolver that
+   * what follows is the caller's. Absent where some of the component's does.
+   */
+  callerMark?: { at: number; text: string }
   /** A spread stands before the class prop, and none after it. */
   afterSpread: boolean
   reason?: string
