@@ -30,14 +30,31 @@ fn is_relation_marker(class: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
+/// Says that a part of a class list is carried to the element as written.
+fn reports_a_carried_part(code: DiagnosticCode) -> bool {
+    matches!(
+        code,
+        DiagnosticCode::DynamicClassNameNotResolved
+            | DiagnosticCode::ClassNamePassedThrough
+            | DiagnosticCode::ClassNameAssembled
+    )
+}
+
 /// Internal preparation only. A caller still owns real host/fact delivery,
 /// class namespacing, authored composition and the independent owner audit.
 /// Unsupported input retains ordinary output plus an error, never a partial
 /// carrier. In particular an unknown class is not deleted from an author.
+///
+/// A list with parts only the program knows becomes an expression: the
+/// compiled classes, then those parts with the mark the candidate stylesheet
+/// looks for, as on a primitive's root. What the parts themselves come to is
+/// not reported here, because it is not where the author wrote them.
 #[doc(hidden)]
 pub fn lower_owner_class(root: &Node, source: &str, theme: &Theme, evidence: bool) -> LowerOutput {
     let mut props = root.props.clone();
     props.class_slots.clear();
+    let evaluation = root.root_class_evaluation();
+    let expression = evaluation.is_some() || !root.class_name_fallback.is_empty();
     let eligible = matches!(
         root.primitive,
         Primitive::View | Primitive::Pressable | Primitive::Text | Primitive::TextInput
@@ -48,16 +65,18 @@ pub fn lower_owner_class(root: &Node, source: &str, theme: &Theme, evidence: boo
             .class_slots
             .iter()
             .all(|slot| slot.slot == ClassSlot::ROOT)
-        && root.root_class_evaluation().is_none()
-        && root.class_name_fallback.is_empty()
+        // An expression drops a radius or an animation the theme lacks,
+        // where a string carries the class that asked for it.
+        && !(expression && mentions_unresolved_animation(root, theme))
         && root
             .carried_classes
             .iter()
             .all(|class| is_relation_marker(class))
-        && root
-            .style
-            .iter()
-            .all(|declaration| !needs_capture(&declaration.condition));
+        && (evaluation.is_some()
+            || root
+                .style
+                .iter()
+                .all(|declaration| !needs_capture(&declaration.condition)));
     let mut carrier = None;
     let mut output = lower_capturing(
         root,
@@ -73,6 +92,11 @@ pub fn lower_owner_class(root: &Node, source: &str, theme: &Theme, evidence: boo
             .diagnostics
             .retain(|d| d.code != DiagnosticCode::A11yMissingAccessibleName);
     }
+    if eligible {
+        output
+            .diagnostics
+            .retain(|d| !reports_a_carried_part(d.code));
+    }
     if !output.diagnostics.is_empty() || !output.runtime_imports.is_empty() {
         carrier = None;
     }
@@ -80,21 +104,36 @@ pub fn lower_owner_class(root: &Node, source: &str, theme: &Theme, evidence: boo
         output.diagnostics.push(Diagnostic {
             code: DiagnosticCode::NotWiredOnWeb,
             severity: Severity::Error,
-            message: "Internal ownerClass requires a leaf View/Pressable/Text/TextInput with only complete class input, no expressions, residuals, carried classes, other props or runtime effects. Ordinary output is retained; no partial class carrier is certified.".into(),
+            message: "Internal ownerClass requires a leaf View/Pressable/Text/TextInput with only class input the compiler reads, no project classes, other props or runtime effects. Ordinary output is retained; no partial class carrier is certified.".into(),
             span: root.span,
         });
     }
-    output.owner_class = carrier.map(|class_name| OwnerClass {
+    output.owner_class = carrier.map(|class_name| {
         // After the class Hozo generated, in the order the renderer puts
         // them on the element.
-        class_name: std::iter::once(class_name.as_str())
+        let classes = std::iter::once(class_name.as_str())
             .chain(root.carried_classes.iter().map(String::as_str))
             .filter(|class| !class.is_empty())
             .collect::<Vec<_>>()
-            .join(" "),
-        // Remove the renderer's own synthetic-host defaults while keeping
-        // required theme/content/leading/keyframe globals from the same emit.
-        css: output.css.replacen(VIEW_BASE_CSS, "", 1),
+            .join(" ");
+        OwnerClass {
+            class_name: if expression {
+                class_slots::runtime_list(
+                    &classes,
+                    &root.style,
+                    &root.class_name_fallback,
+                    evaluation,
+                    "hozo-candidate-owner",
+                    source,
+                )
+            } else {
+                classes
+            },
+            expression,
+            // Remove the renderer's own synthetic-host defaults while keeping
+            // required theme/content/leading/keyframe globals from the same emit.
+            css: output.css.replacen(VIEW_BASE_CSS, "", 1),
+        }
     });
     output
 }
@@ -149,11 +188,11 @@ mod tests {
     }
 
     #[test]
-    fn rejects_capture_residuals_children_host_effects_and_carried_classes_whole() {
+    fn rejects_children_host_effects_and_project_classes_whole() {
         for source in [
-            "const el=<View className={`p-2 ${value}`}/>",
-            "const el=<View className={on ? 'p-2' : 'p-4'}/>",
             "const el=<View className=\"p-2 my-class\"/>",
+            // The expression would drop the class, and the string carries it.
+            "const el=<View className={`p-2 rounded-card ${value}`}/>",
             "const el=<View className=\"p-2 group my-class\"/>",
             "const el=<View className=\"p-2 group/hozo-1\"/>",
             "const el=<View className=\"p-2 groupy\"/>",
@@ -176,6 +215,44 @@ mod tests {
                 .iter()
                 .any(|d| d.severity == Severity::Error));
         }
+    }
+
+    fn list(source: &str) -> OwnerClass {
+        let parsed = hozo_parser::parse_tsx(source);
+        let root = &parsed.roots[0].node;
+        let output = lower_owner_class(root, source, &Theme::default(), false);
+        assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+        output.owner_class.expect(source)
+    }
+
+    #[test]
+    fn a_list_the_program_completes_is_an_expression_that_marks_its_other_half() {
+        let carrier = list("const el=<View className={`p-2 hover:opacity-50 ${value}`}/>");
+        assert!(carrier.expression);
+        // The mark is what lets the caller's rule in the candidate stylesheet
+        // weigh more than `.hozo-0` and less than `.hozo-0:hover`.
+        assert_eq!(
+            carrier.class_name,
+            "[\"hozo-0\", value].filter(Boolean).join(' ').replace(/\\S/, 'hozo-candidate-owner $&')"
+        );
+        assert!(carrier.css.starts_with(".hozo-0 {"));
+        assert!(carrier.css.contains(".hozo-0:hover"));
+        assert!(!carrier.css.contains("hozo-view"));
+        assert!(!list("const el=<View className=\"p-2\"/>").expression);
+    }
+
+    #[test]
+    fn a_branch_of_a_list_keeps_its_weight_and_the_author_s_calls_run_once() {
+        let carrier = list(
+            "import {cx} from '@hozo/core'; const el=<View className={cx('p-2', next() ? 'm-2' : 'm-4', pick())}/>",
+        );
+        assert!(carrier.expression);
+        for call in ["next()", "pick()"] {
+            assert_eq!(carrier.class_name.matches(call).count(), 1, "{call}");
+        }
+        assert!(carrier.class_name.find("next()") < carrier.class_name.find("pick()"));
+        // Without weight, so that the branch is below the caller's too.
+        assert!(carrier.css.contains(".hozo-0:where(.hozo-cond-"));
     }
 }
 

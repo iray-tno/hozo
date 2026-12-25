@@ -27,6 +27,7 @@
  * Those three attributes carried no CSS at all until #679.
  */
 
+import { cx } from '@hozo/core'
 import { Calendar as CalendarPattern, type CalendarProps } from '@hozo/form'
 
 import { renderCalendarDay } from './calendar-day.tsx'
@@ -43,13 +44,19 @@ type Styled<P> = P extends unknown
 export type HozoCalendarProps = Styled<CalendarProps>
 export type { CalendarDay as HozoCalendarDay } from '@hozo/form'
 
+// `CALENDAR.group`, written here because a caller adds to it: the compiler
+// puts a component's classes below its caller's, and reads only a constant of
+// this file as the component's. `calendar.test.ts` holds the two together.
+const group =
+  'inline-flex flex-col gap-2 rounded-hozo-surface border border-hozo-border bg-hozo-surface text-hozo-text p-4'
+
 export function HozoCalendar({ className, renderDay, ...rest }: HozoCalendarProps) {
   return (
     <CalendarPattern
       // The cast is what the distributed type costs: JSX resolves a spread of a
       // union poorly, and the discriminant is intact where the caller writes it.
       {...(rest as CalendarProps)}
-      className={className ? `${CALENDAR.group} ${className}` : CALENDAR.group}
+      className={cx(group, className)}
       headerClassName={CALENDAR.header}
       monthButtonClassName={CALENDAR.monthButton}
       gridClassName={CALENDAR.grid}

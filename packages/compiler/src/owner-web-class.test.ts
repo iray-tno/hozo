@@ -30,12 +30,31 @@ test('explicit retained Web preparation exposes the real class without extractin
   }
 })
 
-test('a class carrier cannot discard residuals, unknown classes, authored props or child/host effects', () => {
+test('a list with a part only the program knows comes as an expression, and as a string again after it', () => {
+  const compiler = createCompiler()
+  for (const [props, expression] of [
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: authored TSX fixture, not interpolation here
+    ['className={`p-2 ${input.value}`}', true],
+    ['className={on ? "p-2" : "p-4"}', true],
+    ['className="p-2"', false],
+  ] as const) {
+    const retained = compiler.prepareWebModule(source('View', props), undefined, {
+      ownerClass: true,
+    })
+    try {
+      const output = retained.preview()[0]!
+      assert.deepEqual(output.diagnostics, [], props)
+      assert.equal(output.ownerClass!.expression, expression, props)
+      assert.match(output.ownerClass!.className, expression ? /^\(*.*"hozo-0"/ : /^hozo-0$/)
+    } finally {
+      retained.dispose()
+    }
+  }
+})
+
+test('a class carrier cannot discard unknown classes, authored props or child/host effects', () => {
   const compiler = createCompiler()
   for (const props of [
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: authored TSX fixture, not interpolation here
-    'className={`p-2 ${input.value}`}',
-    'className={on ? "p-2" : "p-4"}',
     'className="p-2 custom-owner"',
     'className="p-2" style={author.value}',
     'className="p-2" {...rest}',

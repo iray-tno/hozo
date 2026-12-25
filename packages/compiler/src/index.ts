@@ -98,7 +98,12 @@ export interface TailwindOrderInspection {
 
 export interface CompiledComponent {
   /** @internal Explicit existing-owner preparation; excludes the synthetic base class. */
-  ownerClass?: { className: string; css: string }
+  ownerClass?: {
+    /** The class attribute's value: its text, or source where `expression`. */
+    className: string
+    expression: boolean
+    css: string
+  }
   /** @internal Evidence from this compile's existing parse, when requested with a context. */
   tailwindPlan?: TailwindCompilePlan
   jsx: string
@@ -1450,9 +1455,26 @@ export interface OwnerSlotBinding {
 export interface OwnerSlotInspection {
   /** Insert generated module declarations after hashbang/directive prologue. */
   insertionOffset: number
-  sites: { target: number; spanStart: number; spanEnd: number; classes?: string; reason?: string }[]
+  sites: OwnerSlotSite[]
   diagnostics: CompileDiagnostic[]
 }
+export interface OwnerSlotSite {
+  target: number
+  spanStart: number
+  spanEnd: number
+  classes?: string
+  /**
+   * A `nonliteral` value the compiler reads in part, as source that compiles
+   * in another module: its class constants are written in place, and it calls
+   * `cx` by the name `CLOSED_LIST_JOIN`.
+   */
+  list?: string
+  /** A spread stands before the class prop, and none after it. */
+  afterSpread: boolean
+  reason?: string
+}
+/** @internal What the parser calls `cx` in `OwnerSlotSite.list`. */
+export const CLOSED_LIST_JOIN = '__hozoCx'
 export function inspectOwnerClassSlots(
   source: string,
   targets: OwnerSlotBinding[],

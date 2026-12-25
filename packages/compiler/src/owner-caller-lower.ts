@@ -131,9 +131,9 @@ export function prepareOwnerLowerModule(
                 css: '',
                 edits: [],
                 findings: owner.preview.findings.map((finding) =>
-                  finding.disposition === 'prepared-literal'
-                    ? { ...finding, disposition: 'retained' as const, reason }
-                    : finding,
+                  finding.disposition === 'retained'
+                    ? finding
+                    : { ...finding, disposition: 'retained' as const, reason },
                 ),
               },
             })),

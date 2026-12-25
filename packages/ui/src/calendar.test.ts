@@ -18,6 +18,7 @@ import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { CALENDAR } from './calendar-look.ts'
 import { Calendar } from './index.ts'
 
 const TODAY = { year: 2026, month: 9, day: 24 }
@@ -51,6 +52,15 @@ test('a month button clears the 24px minimum, which is the trap this closes', ()
     assert.ok(size, `no size on ${tag.slice(0, 80)}`)
     assert.ok(px(Number(size[1])) >= 24, `${px(Number(size[1]))}px is under 2.5.8's 24`)
   }
+})
+
+test('the group has the list that the date pickers give theirs', () => {
+  // `calendar.tsx` writes it out, because the compiler reads only a constant of
+  // the same file as the component's own.
+  const group = tags(render({ className: 'mt-4' }), 'div').find((tag) =>
+    tag.includes('role="group"'),
+  )
+  assert.equal(/ class="([^"]*)"/.exec(group ?? '')?.[1], `${CALENDAR.group} mt-4`)
 })
 
 test('a day cell is at least 24px wide, which one digit is not', () => {

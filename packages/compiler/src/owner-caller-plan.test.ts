@@ -143,6 +143,24 @@ test('a class needing unavailable shape state or another adapter keeps its origi
   }
 })
 
+test('a list and a class after a spread keep their carrier on React Native', () => {
+  // The plan there is a prop of its own: a constant of the module, so it has
+  // no place for a list's values, and beside it a spread's class would come
+  // through the prop the author's class replaced.
+  const toolbar = { ...options, imported: 'Toolbar', shadow: ownerFixtureShadow('Toolbar.root') }
+  for (const [props, reason] of [
+    ['className="m-2"', undefined],
+    ['className={cx("m-2", className)}', 'nonliteral'],
+    ['{...rest} className={cx("m-2", className)}', 'nonliteral'],
+    ['{...rest} className="m-2"', 'spread'],
+  ]) {
+    const source = `import {Toolbar} from '@hozo/patterns'; import {cx} from '@hozo/core'; const A=({className, ...rest})=><Toolbar ${props}/>`
+    const result = previewOwnerLiteralCallers(source, compiler, toolbar)
+    assert.equal(result.code === source, reason !== undefined, props)
+    assert.equal(result.findings[0]!.reason, reason, props)
+  }
+})
+
 test('foreign/shadowed bindings and malformed modules cannot gain a prepared prop', () => {
   for (const source of [
     `import {BottomSheet} from 'other'; const a=<BottomSheet handleClassName="p-2"/>`,

@@ -1,8 +1,9 @@
 //! Explicit RFC010 caller inspection, never an ordinary parse pass or a style
 //! resolver. Sites are tied to import symbols, not tag spelling or regexes.
+use std::cell::OnceCell;
 use std::collections::HashMap;
 
-use crate::{source_type_for_file, ParseSyntaxError};
+use crate::{dynamic_class, rest, source_type_for_file, ParseSyntaxError};
 use hozo_ir::SourceSpan;
 use oxc_allocator::Allocator;
 use oxc_ast::{ast::*, AstKind};
@@ -21,6 +22,12 @@ pub struct OwnerSlotSite {
     pub target: usize,
     pub span: SourceSpan,
     pub classes: Option<String>,
+    /// A `nonliteral` value the compiler reads in part, written to compile
+    /// without this module (`CLOSED_LIST_JOIN`).
+    pub list: Option<String>,
+    /// A spread stands before the class prop. The prop replaces the spread's
+    /// value of the same name, and no other.
+    pub after_spread: bool,
     pub reason: Option<&'static str>,
 }
 
@@ -72,6 +79,25 @@ pub fn inspect_owner_class_slots(
     if !out.diagnostics.is_empty() {
         return out;
     }
+    let bindings = OnceCell::new();
+    let units = Default::default();
+    let closed_list = |expression: &JSXExpression| {
+        let bindings = bindings.get_or_init(|| {
+            let imports = dynamic_class::helper_import_offsets(&parsed.module_record, &[]);
+            rest::analyze_with_imports(&parsed.program, &imports)
+        });
+        dynamic_class::closed_list(
+            expression,
+            source,
+            &dynamic_class::Joiners {
+                module_record: &parsed.module_record,
+                helpers: &[],
+                import_refs: &bindings.imports,
+                constants: &bindings.constants,
+                units: &units,
+            },
+        )
+    };
     let semantic = built.semantic;
     let scoping = semantic.scoping();
     let mut uses: HashMap<u32, Vec<(usize, bool)>> = HashMap::new();
@@ -164,13 +190,17 @@ pub fn inspect_owner_class_slots(
             if classes.is_empty() {
                 continue;
             }
+            let spreads = || {
+                opening.attributes.iter().filter_map(|item| match item {
+                    JSXAttributeItem::SpreadAttribute(spread) => Some(spread.span.start),
+                    _ => None,
+                })
+            };
+            let class_at = classes[0].span.start;
+            let after_spread = spreads().any(|at| at < class_at);
             let reason = if namespace {
                 Some("namespace-import")
-            } else if opening
-                .attributes
-                .iter()
-                .any(|item| matches!(item, JSXAttributeItem::SpreadAttribute(_)))
-            {
+            } else if spreads().any(|at| at > class_at) {
                 Some("spread")
             } else if classes.len() != 1 {
                 Some("duplicate-class")
@@ -196,6 +226,14 @@ pub fn inspect_owner_class_slots(
                     },
                     _ => None,
                 };
+                let list = match &attribute.value {
+                    Some(JSXAttributeValue::ExpressionContainer(container))
+                        if reason.is_none() && literal.is_none() =>
+                    {
+                        closed_list(&container.expression)
+                    }
+                    _ => None,
+                };
                 let reason = reason.or_else(|| literal.is_none().then_some("nonliteral"));
                 let span = attribute.span();
                 out.sites.push(OwnerSlotSite {
@@ -205,6 +243,8 @@ pub fn inspect_owner_class_slots(
                         end: span.end,
                     },
                     classes: reason.is_none().then_some(literal).flatten(),
+                    list,
+                    after_spread,
                     reason,
                 });
             }
@@ -249,8 +289,8 @@ mod tests {
     #[test]
     fn unsafe_attribute_shapes_and_namespace_imports_remain_explicit() {
         for (props, reason) in [
-            ("{...props} handleClassName=\"p-2\"", "spread"),
             ("handleClassName=\"p-2\" {...props}", "spread"),
+            ("{...first} handleClassName=\"p-2\" {...props}", "spread"),
             (
                 "handleClassName=\"p-2\" handleClassName=\"p-3\"",
                 "duplicate-class",
@@ -265,10 +305,9 @@ mod tests {
                 "import {{BottomSheet}} from '@hozo/patterns'; const a=<BottomSheet {props}/>"
             ));
             assert!(!result.sites.is_empty());
-            assert!(result
-                .sites
-                .iter()
-                .all(|site| site.reason == Some(reason) && site.classes.is_none()));
+            assert!(result.sites.iter().all(|site| site.reason == Some(reason)
+                && site.classes.is_none()
+                && site.list.is_none()));
         }
         let result = inspect("import * as UI from '@hozo/patterns'; const a=<UI.BottomSheet handleClassName=\"p-2\"/>");
         assert_eq!(result.sites[0].reason, Some("namespace-import"));
@@ -280,5 +319,131 @@ mod tests {
                 .diagnostics
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_spread_before_the_class_prop_is_told_and_does_not_hide_the_value() {
+        for (props, after_spread) in [
+            ("handleClassName=\"p-2\"", false),
+            ("{...props} open handleClassName=\"p-2\"", true),
+        ] {
+            let result = inspect(&format!(
+                "import {{BottomSheet}} from '@hozo/patterns'; const a=<BottomSheet {props}/>"
+            ));
+            let [site] = result.sites.as_slice() else {
+                panic!("{props}: {} sites", result.sites.len());
+            };
+            assert_eq!(site.reason, None, "{props}");
+            assert_eq!(site.classes.as_deref(), Some("p-2"));
+            assert_eq!(site.after_spread, after_spread);
+        }
+    }
+
+    /// The closed list of `handleClassName={value}` in a module that has two
+    /// class constants, a joiner by another name, and a function's parameters.
+    fn closed(value: &str) -> Option<String> {
+        let result = inspect(&format!(
+            "import {{BottomSheet}} from '@hozo/patterns';
+             import {{cx as join}} from '@hozo/core';
+             import clsx from 'clsx';
+             import {{twMerge}} from 'tailwind-merge';
+             const own = 'p-2 hover:bg-red-500';
+             const other = 'm-2';
+             const card = 'card p-2';
+             export const F = ({{className, on, next, shadow}}) =>
+               <BottomSheet {{...on}} handleClassName={{{value}}}/>;"
+        ));
+        assert!(result.diagnostics.is_empty(), "{value}");
+        let [site] = result.sites.as_slice() else {
+            panic!("{value}: {} sites", result.sites.len());
+        };
+        assert_eq!(site.reason, Some("nonliteral"), "{value}");
+        assert!(site.classes.is_none());
+        site.list.clone()
+    }
+
+    #[test]
+    fn a_list_with_a_caller_s_part_is_closed_over_its_constants_and_joiners() {
+        const OWN: &str = "\"p-2 hover:bg-red-500\"";
+        for (value, list) in [
+            (
+                "join(own, className)",
+                format!("__hozoCx({OWN}, className)"),
+            ),
+            (
+                "clsx('p-4', className)",
+                "__hozoCx('p-4', className)".into(),
+            ),
+            // A condition is asked where it stands, once, as written.
+            (
+                "join(own, next() ? other : 'm-4', className)",
+                format!("__hozoCx({OWN}, next() ? \"m-2\" : 'm-4', className)"),
+            ),
+            (
+                "join(on && other, className)",
+                "__hozoCx(on && \"m-2\", className)".into(),
+            ),
+            (
+                "`${own} ${className}`",
+                format!("`${{{OWN}}} ${{className}}`"),
+            ),
+            // What is carried keeps the author's names, a joiner's too.
+            (
+                "join(own, on && join(className, on.name))",
+                format!("__hozoCx({OWN}, on && join(className, on.name))"),
+            ),
+            ("join(own, ...on)", format!("__hozoCx({OWN}, ...on)")),
+        ] {
+            assert_eq!(closed(value).as_deref(), Some(list.as_str()), "{value}");
+        }
+    }
+
+    #[test]
+    fn the_same_list_written_as_a_condition_is_closed_once() {
+        const LIST: &str = "__hozoCx(\"p-2 hover:bg-red-500\", className)";
+        for value in [
+            "className ? `${own} ${className}` : own",
+            "className ? `p-2 hover:bg-red-500 ${className}` : own",
+            "className ? `${own}  ${className} ` : 'p-2 hover:bg-red-500'",
+        ] {
+            assert_eq!(closed(value).as_deref(), Some(LIST), "{value}");
+        }
+        // These say something else, and the branch that has the `hover:` is
+        // one the compiler carries.
+        for value in [
+            // Another list without a caller's.
+            "className ? `${own} ${className}` : other",
+            // Asked of one value, added from another.
+            "on ? `${own} ${className}` : own",
+            // No space: the two make one class.
+            "className ? `${own}${className}` : own",
+            "className ? `${own} ${className}-x` : own",
+        ] {
+            assert_eq!(closed(value), None, "{value}");
+        }
+    }
+
+    #[test]
+    fn a_list_the_compiler_cannot_split_stays_the_author_s() {
+        for value in [
+            // Nothing of the caller's, and nothing of the component's.
+            "join(own, on && other)",
+            "join(className)",
+            "className",
+            "className ? ` ${className}` : ''",
+            // A project's class is in the string, so the whole string would
+            // weigh what a caller's does.
+            "join(card, className)",
+            "`card p-2 ${className}`",
+            "className ? `${card} ${className}` : card",
+            // A merge reads both halves by name.
+            "twMerge(own, className)",
+            // A parameter is not the constant it hides.
+            "join(shadow, className)",
+        ] {
+            assert_eq!(closed(value), None, "{value}");
+        }
+        // The name the closed list uses is the author's here.
+        assert_eq!(closed("join('p-2', __hozoCx)"), None);
     }
 }

@@ -38,6 +38,7 @@ pub struct CompiledComponent {
 #[napi(object)]
 pub struct CompiledOwnerClass {
     pub class_name: String,
+    pub expression: bool,
     pub css: String,
 }
 
@@ -221,6 +222,7 @@ pub(super) fn emit_web(
             CompiledComponent {
                 owner_class: output.owner_class.map(|class| CompiledOwnerClass {
                     class_name: class.class_name,
+                    expression: class.expression,
                     css: class.css,
                 }),
                 tailwind_plan: plans
