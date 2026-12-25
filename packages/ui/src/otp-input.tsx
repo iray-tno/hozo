@@ -17,6 +17,8 @@ const row = 'flex flex-row gap-2 rounded-hozo-control'
 // nothing on its own and the character sat in the top-left corner.
 const cell =
   'flex size-11 items-center justify-center rounded-hozo-control border border-hozo-border-strong bg-hozo-surface text-lg font-medium text-hozo-text'
+// `filledCellClassName` has no list here. It comes last, so a border in it
+// takes the accent colour off the last cell once each has a character.
 const active = 'border-2 border-hozo-accent'
 const input =
   'rounded-hozo-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
@@ -27,7 +29,6 @@ function StyledOtpInput({
   className,
   cellClassName,
   activeCellClassName,
-  filledCellClassName,
   inputClassName,
   ...rest
 }: HozoOtpInputProps) {
@@ -37,7 +38,6 @@ function StyledOtpInput({
       className={cx(row, className)}
       cellClassName={cx(cell, cellClassName)}
       activeCellClassName={cx(active, activeCellClassName)}
-      filledCellClassName={filledCellClassName}
       inputClassName={cx(input, inputClassName)}
     />
   )
