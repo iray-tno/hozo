@@ -67,6 +67,30 @@ test('one panic met by several seeds is one cause', () => {
   )
 })
 
+test('a panic that arrives as an exception keeps its place', () => {
+  const stderr = [
+    'threw 1: compile: refused',
+    'thread (7) panicked at a.rs:9:1:',
+    'span 5',
+    'threw 2: compile: span 5',
+    'thread (7) panicked at a.rs:9:1:',
+    'span 5',
+    'threw 2: compileNative: span 5',
+    'thread (7) panicked at a.rs:9:1:',
+    'span 6',
+    'threw 3: compile: span 6',
+  ].join('\n')
+  const { findings } = fuzz({
+    start: 0,
+    count: 4,
+    runBatch: () => ({ status: 0, stdout: '', stderr }),
+  })
+  assert.deepEqual(byCause(findings), [
+    { message: 'compile: refused', seeds: [1] },
+    { message: 'compile: span 5\npanicked at a.rs:9:1:', seeds: [2, 3] },
+  ])
+})
+
 test('a clean run finds nothing', () => {
   assert.deepEqual(fuzz({ start: 0, count: 20, batch: 8, ...child({}) }).findings, [])
 })

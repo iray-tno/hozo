@@ -79,8 +79,16 @@ export function fuzz({ start, count, runBatch, batch = BATCH, maxFindings = MAX_
   while (seed < stop && findings.length < maxFindings) {
     const end = Math.min(seed + batch, stop)
     const { status, stdout, stderr } = runBatch(seed, end)
-    for (const [, at, message] of stderr.matchAll(/^threw (\d+): (.*)$/gm))
-      findings.push({ seed: Number(at), message })
+    // Rust prints a panic's place before the addon hands it on as an
+    // exception, so the place that goes with an exception is the last one.
+    let place
+    for (const line of stderr.split('\n')) {
+      place = line.match(/panicked at .*/)?.[0] ?? place
+      const [, at, message] = line.match(/^threw (\d+): (.*)$/) ?? []
+      if (at === undefined) continue
+      findings.push({ seed: Number(at), message: place ? `${message}\n${place}` : message })
+      place = undefined
+    }
     if (status === 0) {
       seed = end
       continue
@@ -104,10 +112,11 @@ export function byCause(findings) {
   for (const { seed, message } of findings) {
     const cause = message.match(/panicked at (.*)/)?.[1] ?? message
     const known = causes.get(cause)
-    if (known) known.seeds.push(seed)
-    else causes.set(cause, { message, seeds: [seed] })
+    // One source can throw for the Web and again for React Native.
+    if (known) known.seeds.add(seed)
+    else causes.set(cause, { message, seeds: new Set([seed]) })
   }
-  return [...causes.values()]
+  return [...causes.values()].map(({ message, seeds }) => ({ message, seeds: [...seeds] }))
 }
 
 function repositorySources() {
