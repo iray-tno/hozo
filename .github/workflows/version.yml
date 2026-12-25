@@ -12,10 +12,10 @@ name: version
 
 on:
   push:
-    branches: [main]
+    branches: [diag/version-action]
 
 concurrency:
-  group: version
+  group: version-diag
   cancel-in-progress: true
 
 permissions:
@@ -40,5 +40,6 @@ jobs:
         with:
           # Version only. `publish-script` is deliberately unset.
           version-script: pnpm run version
-          pr-title: 'chore(release): version packages'
+          pr-title: 'diag: a check of changesets/action 2, not to be merged'
+          pr-draft: create
           commit-message: 'chore(release): version packages'
