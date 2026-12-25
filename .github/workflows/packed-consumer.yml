@@ -15,6 +15,7 @@ on:
       # And the tutorial, every step of it, over the starter it begins from.
       - 'apps/landing/src/content/docs/docs/tutorial.md'
       - 'apps/landing/src/content/docs/docs/tutorial-native.md'
+      - 'packages/create-hozo/**'
       - 'templates/vite/**'
       - 'scripts/packed-expo.mjs'
       - 'templates/expo/**'
