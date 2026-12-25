@@ -40,7 +40,7 @@ fn separate_candidate_transforms_share_non_inheriting_registers() {
 }
 
 #[test]
-fn separate_candidate_filters_share_static_registers_but_not_drop_shadow() {
+fn separate_candidate_filters_share_static_registers() {
     let names = ["blur-sm", "grayscale", "hover:sepia"];
     let css = render_candidate_stylesheet(&names.map(str::to_string), &Theme::default());
     assert!(css.contains("--hozo-blur: blur(8px);"), "{css}");
@@ -49,13 +49,88 @@ fn separate_candidate_filters_share_static_registers_but_not_drop_shadow() {
     assert!(css.contains("filter: var(--hozo-blur,)"), "{css}");
     assert_eq!(css.matches("@property --hozo-blur {").count(), 1);
     assert!(css.contains("inherits: false;"), "{css}");
-    assert_eq!(css.matches("@property --hozo-").count(), 8);
+    // The eight functions, and the drop shadow that comes after them.
+    assert_eq!(css.matches("@property --hozo-").count(), 9);
     assert!(!css.contains("@property --hozo-translate"), "{css}");
     assert!(!css.contains("@property --hozo-shadow"), "{css}");
-    for name in ["filter-none", "drop-shadow-sm", "backdrop-filter-none"] {
+    for name in ["filter-none", "backdrop-filter-none"] {
         let css = render_candidate_stylesheet(&[name.into()], &Theme::default());
         assert!(!css.contains("@property"), "{name}: {css}");
     }
+}
+
+/// The body of the first rule for a class.
+fn rule<'a>(css: &'a str, class: &str) -> &'a str {
+    let start = css
+        .find(&format!(".{class} {{"))
+        .unwrap_or_else(|| panic!("no rule for {class}: {css}"));
+    &css[start..start + css[start..].find('}').expect("a closed rule")]
+}
+
+#[test]
+fn a_drop_shadow_takes_its_colour_from_another_candidate() {
+    // The colour used to write `.drop-shadow-red-500 { }`: it was dropped
+    // where nothing beside it had a shadow to paint.
+    for names in [
+        ["drop-shadow-md", "drop-shadow-none", "drop-shadow-red-500"],
+        ["drop-shadow-red-500", "drop-shadow-none", "drop-shadow-md"],
+    ] {
+        let css =
+            render_builtin_candidate_stylesheet(&names.map(str::to_string), &Theme::default());
+        let size = rule(&css, "drop-shadow-md");
+        assert!(
+            size.contains(
+                "--hozo-drop-shadow-size: drop-shadow(0 3px 3px \
+                 var(--hozo-drop-shadow-color, rgb(0 0 0 / 0.12)));"
+            ),
+            "{size}"
+        );
+        assert!(
+            size.contains("--hozo-drop-shadow: drop-shadow(0 3px 3px rgb(0 0 0 / 0.12));"),
+            "{size}"
+        );
+        assert!(
+            size.contains("var(--hozo-sepia,) var(--hozo-drop-shadow,);"),
+            "{size}"
+        );
+        let color = rule(&css, "drop-shadow-red-500");
+        assert!(
+            color.contains("--hozo-drop-shadow-color: oklch("),
+            "{color}"
+        );
+        assert!(
+            color.contains("--hozo-drop-shadow: var(--hozo-drop-shadow-size);"),
+            "{color}"
+        );
+        assert!(!color.contains(" filter:"), "{color}");
+        // Tailwind's order, whichever was found first: a colour brings back
+        // the shadow that `none` turned off.
+        let at = |class: &str| css.find(&format!(".{class} {{")).expect("a rule");
+        assert!(at("drop-shadow-md") < at("drop-shadow-none"), "{css}");
+        assert!(at("drop-shadow-none") < at("drop-shadow-red-500"), "{css}");
+    }
+}
+
+#[test]
+fn a_text_shadow_takes_its_colour_from_another_candidate() {
+    let names = ["text-shadow-2xs", "text-shadow-red-500", "text-shadow-none"];
+    let css = render_candidate_stylesheet(&names.map(str::to_string), &Theme::default());
+    assert!(
+        rule(&css, "text-shadow-2xs")
+            .contains("text-shadow: 0 1px 0 var(--hozo-text-shadow-color, rgb(0 0 0 / 0.15));"),
+        "{css}"
+    );
+    let color = rule(&css, "text-shadow-red-500");
+    assert!(
+        color.contains("--hozo-text-shadow-color: oklch("),
+        "{color}"
+    );
+    assert!(!color.contains(" text-shadow:"), "{color}");
+    assert!(
+        rule(&css, "text-shadow-none").contains("text-shadow: none;"),
+        "{css}"
+    );
+    assert_eq!(css.matches("@property --hozo-").count(), 1, "{css}");
 }
 
 #[test]

@@ -18,7 +18,8 @@ The existing full registration set is reused; a padding-only sheet emits none.
 
 Backdrop filters are not widened: Native still lacks the corresponding
 runtime domain. Raw/reset/drop-shadow entries retain their existing whole
-declarations. Mixed static/dynamic, drop-shadow and arbitrary whole-value
+declarations (drop shadows until the
+[follow-up](conditional-filter-functions.md#drop-and-text-shadow-follow-up)). Mixed static/dynamic, drop-shadow and arbitrary whole-value
 chains are not certified. This is not owner admission, default inheritance,
 audit promotion or an ordering-policy change.
 

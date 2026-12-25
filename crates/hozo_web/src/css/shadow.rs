@@ -148,7 +148,50 @@ pub fn register_split_shadows(
     groups: &mut [(Condition, Vec<StyleProperty>)],
     theme: &Theme,
 ) -> bool {
-    register_shadows(groups, theme, false)
+    let layers = register_shadows(groups, theme, false);
+    let text = register_text_shadows(groups, theme, false);
+    layers || text
+}
+
+/// A colour as a register holds it.
+pub(super) fn register_paint(color: &Color, theme: &Theme) -> String {
+    if color.is_initial() {
+        // Guaranteed-invalid, so the reader falls back to its default.
+        "initial".to_string()
+    } else {
+        resolve_theme_color(color, theme)
+    }
+}
+
+/// `text-shadow` has one register, the colour. The size reads it, so a colour
+/// under another condition or in another class still repaints the shadow.
+pub(super) fn register_text_shadows(
+    groups: &mut [(Condition, Vec<StyleProperty>)],
+    theme: &Theme,
+    candidate: bool,
+) -> bool {
+    const COLOR: &str = "--hozo-text-shadow-color";
+    let masks = groups.iter().map(|(_, props)| {
+        props.iter().fold(0, |slots, p| match p {
+            StyleProperty::TextShadow(_) => slots | 1,
+            StyleProperty::TextShadowColor(_) => slots | 1 << 1,
+            _ => slots,
+        })
+    });
+    if !split_register_writers(masks, candidate) {
+        return false;
+    }
+    for property in groups.iter_mut().flat_map(|(_, props)| props) {
+        let (name, value) = match property {
+            // Nothing in it to paint, and nothing a colour could bring back.
+            StyleProperty::TextShadow(value) if value.css() == "none" => continue,
+            StyleProperty::TextShadow(value) => ("text-shadow", shadow_through(value.css(), COLOR)),
+            StyleProperty::TextShadowColor(color) => (COLOR, register_paint(color, theme)),
+            _ => continue,
+        };
+        *property = StyleProperty::Arbitrary(name.to_string(), value);
+    }
+    true
 }
 
 pub(super) fn register_shadows(
@@ -178,14 +221,7 @@ pub(super) fn register_shadows(
     if !split_register_writers(masks, candidate) {
         return false;
     }
-    let color = |c: &Color| {
-        if c.is_initial() {
-            // Guaranteed-invalid, so the reader falls back to its default.
-            "initial".to_string()
-        } else {
-            resolve_theme_color(c, theme)
-        }
-    };
+    let color = |c: &Color| register_paint(c, theme);
     let set = |name: &str, value: String| StyleProperty::Arbitrary(format!("--hozo-{name}"), value);
     for (_, props) in groups.iter_mut() {
         if !props.iter().any(|p| slot(p) != 0) {

@@ -2,10 +2,10 @@
 
 use hozo_ir::{Condition, FilterFunction, StyleProperty, Theme};
 
-use super::filter::filter_slot;
+use super::filter::{filter_slot, is_drop_shadow};
 use super::gradient::{register_gradients, split_register_writers};
 use super::registers::{GRADIENT_REGISTERS, SHADOW_REGISTERS};
-use super::shadow::register_shadows;
+use super::shadow::{register_paint, register_shadows, register_text_shadows, shadow_through};
 use super::values::dimension_value;
 
 /// Turn transform axes into registers when an element writes them under
@@ -25,9 +25,9 @@ pub fn register_split_axes(groups: &mut [(Condition, Vec<StyleProperty>)], theme
 }
 
 /// Separate runtime classes cannot be inspected together at build time.
-/// Transforms, ordinary filter/backdrop functions and gradients use the same
-/// registers as split static nodes. Whole-value/drop-shadow boundaries stay
-/// unchanged. This adds no Native syntax admission.
+/// Transforms, filter/backdrop functions, gradients and shadows use the same
+/// registers as split static nodes. Whole-value boundaries stay unchanged.
+/// This adds no Native syntax admission.
 pub fn register_candidate_slots(
     groups: &mut [(Condition, Vec<StyleProperty>)],
     theme: &Theme,
@@ -42,7 +42,52 @@ pub fn register_candidate_slots(
     if shadows {
         required.extend(SHADOW_REGISTERS.iter().map(|(name, _)| *name));
     }
-    axes || gradients || shadows
+    let text_shadows = register_text_shadows(groups, theme, true);
+    if text_shadows {
+        required.insert("text-shadow-color");
+    }
+    axes || gradients || shadows || text_shadows
+}
+
+/// Not a slot of `filter`: one past them all, so that a condition writing only
+/// a colour counts as writing something else than a size does.
+const DROP_SHADOW_COLOR: usize = 9;
+
+/// A drop shadow is kept twice, as Tailwind keeps it: as it is drawn, and with
+/// its colour left open. A colour utility switches to the second. A size does
+/// not read the colour, so `drop-shadow-red-500 md:drop-shadow-lg` is not red
+/// at `md`. Sizes come first, then `none`, then colours, whatever the order
+/// they were written in.
+fn drop_shadow_registers(props: &[StyleProperty], theme: &Theme) -> Vec<StyleProperty> {
+    let set = |name: &str, value: String| StyleProperty::Arbitrary(format!("--hozo-{name}"), value);
+    let mut writes = Vec::new();
+    let mut none = false;
+    for property in props {
+        match property {
+            StyleProperty::Filter(FilterFunction::DropShadow, value) if value.is_empty() => {
+                none = true;
+            }
+            StyleProperty::Filter(FilterFunction::DropShadow, value) => {
+                let open = shadow_through(value, "--hozo-drop-shadow-color");
+                writes.push(set("drop-shadow-size", open));
+                writes.push(set("drop-shadow", value.clone()));
+            }
+            _ => {}
+        }
+    }
+    if none {
+        writes.push(set("drop-shadow", String::new()));
+    }
+    for property in props {
+        if let StyleProperty::DropShadowColor(color) = property {
+            writes.push(set("drop-shadow-color", register_paint(color, theme)));
+            writes.push(set(
+                "drop-shadow",
+                "var(--hozo-drop-shadow-size)".to_string(),
+            ));
+        }
+    }
+    writes
 }
 
 pub(super) fn register_axes(
@@ -160,25 +205,20 @@ pub(super) fn register_axes(
                 "--hozo-invert",
                 "--hozo-saturate",
                 "--hozo-sepia",
+                "--hozo-drop-shadow",
             ],
             axis: |p| match p {
+                StyleProperty::DropShadowColor(_) => Some(DROP_SHADOW_COLOR),
                 StyleProperty::Filter(function, _) => filter_slot(*function, false),
                 _ => None,
             },
+            // All but the drop shadow, which `drop_shadow_registers` writes.
             value: |p, _| match p {
                 StyleProperty::Filter(_, value) => value.clone(),
                 _ => unreachable!(),
             },
-            // A drop shadow repaints with its own colour register. Raw
-            // values do not participate in the ordinary register family.
-            blocks: |p| {
-                matches!(
-                    p,
-                    StyleProperty::FilterRaw(_)
-                        | StyleProperty::DropShadowColor(_)
-                        | StyleProperty::Filter(FilterFunction::DropShadow, _)
-                )
-            },
+            // Raw values do not participate in the ordinary register family.
+            blocks: |p| matches!(p, StyleProperty::FilterRaw(_)),
             three: |_| false,
             optional: true,
         },
@@ -241,6 +281,9 @@ pub(super) fn register_axes(
                 name.strip_prefix("--hozo-")
                     .expect("internal family register prefix")
             }));
+            if family.name == "filter" && groups.iter().any(|(_, p)| p.iter().any(is_drop_shadow)) {
+                required.extend(["drop-shadow-size", "drop-shadow-color"]);
+            }
         }
         let reader = if family.optional {
             family
@@ -276,7 +319,18 @@ pub(super) fn register_axes(
                         )
                 )
             });
+            // A colour on its own adds no reader, as in Tailwind. It draws
+            // nothing, and a `filter` here would replace a whole value that
+            // an earlier rule wrote (`filter-[…]`).
+            let reads = props.iter().any(|p| {
+                (family.three)(p)
+                    || (family.axis)(p).is_some_and(|index| index != DROP_SHADOW_COLOR)
+            });
             let mut rewritten = Vec::with_capacity(props.len() + 1);
+            if family.name == "filter" {
+                rewritten.extend(drop_shadow_registers(props, theme));
+                props.retain(|p| !is_drop_shadow(p));
+            }
             for property in props.drain(..) {
                 match (family.axis)(&property) {
                     Some(index) => rewritten.push(StyleProperty::Arbitrary(
@@ -287,7 +341,7 @@ pub(super) fn register_axes(
                     None => rewritten.push(property),
                 }
             }
-            if resets_filter {
+            if resets_filter || !reads {
                 *props = rewritten;
                 continue;
             }
