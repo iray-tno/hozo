@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Validate release signing configuration before compiling
         if: inputs.release-signing
         run: node scripts/showcase-release.mjs check-signing
@@ -114,18 +114,20 @@ jobs:
           SHOWCASE_ANDROID_KEYSTORE_BASE64: ${{ secrets.SHOWCASE_ANDROID_KEYSTORE_BASE64 }}
           SHOWCASE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SHOWCASE_ANDROID_KEYSTORE_PASSWORD }}
           HOZO_REUSE_BUILD_RUN: ${{ inputs.reuse-build-run }}
-      - uses: pnpm/action-setup@v5
-      - uses: actions/setup-node@v5
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 25
           cache: pnpm
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       # The text fixture's Node-only generator/proof lives in the private
       # conformance workspace and needs its own Babel dependency installed.
       # It is test tooling, not a production dependency of the Native app.
@@ -168,7 +170,7 @@ jobs:
           HOZO_RELEASE_SIGNING: ${{ inputs.release-signing && '1' || '' }}
           SHOWCASE_ANDROID_KEYSTORE_BASE64: ${{ inputs.release-signing && secrets.SHOWCASE_ANDROID_KEYSTORE_BASE64 || '' }}
           SHOWCASE_ANDROID_KEYSTORE_PASSWORD: ${{ inputs.release-signing && secrets.SHOWCASE_ANDROID_KEYSTORE_PASSWORD || '' }}
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: inputs.reuse-build-run == ''
         with:
           name: hozo-native-showcase-android-apk
@@ -177,7 +179,7 @@ jobs:
             examples/native-showcase/android/app/build/outputs/apk/release/signing.json
           if-no-files-found: error
           retention-days: 30
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         if: inputs.reuse-build-run != ''
         with:
           name: hozo-native-showcase-android-apk
@@ -202,7 +204,7 @@ jobs:
       # QEMU, which cost about one Android run in five at the docs walk
       # (#2065). ANGLE on SwiftShader draws the same gradients and survives.
       - name: Exercise selected Android showcase scenario
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 36
           arch: x86_64
@@ -224,49 +226,49 @@ jobs:
           HOZO_ANDROID_CANVAS_ROUNDS: ${{ inputs.android-canvas-rounds || '1' }}
           HOZO_ANDROID_SCENARIO: ${{ inputs.android-scenario || 'full' }}
           HOZO_CODE_BLOCK_PROFILE: ${{ inputs.code-block-profile && '1' || '' }}
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: hozo-native-showcase-android-host-attempt-${{ github.run_attempt }}
           path: artifacts/native-showcase-android-host
           if-no-files-found: ignore
           retention-days: 30
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: hozo-native-showcase-android-audio-evidence
           path: artifacts/native-showcase-audio
           if-no-files-found: ignore
           retention-days: 30
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: hozo-native-showcase-android-code-block-evidence
           path: artifacts/native-showcase-code-block
           if-no-files-found: ignore
           retention-days: 30
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: hozo-native-showcase-android-table-evidence
           path: artifacts/native-showcase-table
           if-no-files-found: ignore
           retention-days: 30
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: hozo-native-showcase-android-audio-settings-evidence
           path: artifacts/native-showcase-audio-settings
           if-no-files-found: ignore
           retention-days: 30
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: hozo-native-showcase-android-svg-evidence
           path: artifacts/native-showcase-svg
           if-no-files-found: ignore
           retention-days: 30
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: hozo-native-showcase-android-evidence
@@ -276,7 +278,7 @@ jobs:
       # The docs component previews, one image per page and a manifest of
       # what each is of (#1159). The docs deploy fetches the newest of these
       # from a successful run (#1160), so they are kept longer than the rest.
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: hozo-native-showcase-android-ui-docs
@@ -292,16 +294,18 @@ jobs:
     # whole job 28 to 61. The weekly run adds 5 for the 39 docs previews.
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 25
           cache: pnpm
       - name: Begin exact iOS Simulator boot during native build
         run: node examples/native-showcase/scripts/prepare-ios-simulator.mjs artifacts/native-showcase-ios/simulator-preparation.json
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # Match Android's test-only source tooling without adding it to the app.
       - run: pnpm install --frozen-lockfile --filter @hozo/example-native-showcase... --filter @hozo/tailwind-conformance
       - run: pnpm --filter @hozo/compiler build:native
@@ -349,7 +353,7 @@ jobs:
       - name: Fingerprint the Simulator archive and record its actual architecture
         if: inputs.reuse-build-run == ''
         run: node scripts/showcase-release.mjs ios
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: inputs.reuse-build-run == ''
         with:
           name: hozo-native-showcase-ios-simulator-app
@@ -358,7 +362,7 @@ jobs:
             examples/native-showcase/ios/build.json
           if-no-files-found: error
           retention-days: 30
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         if: inputs.reuse-build-run != ''
         with:
           name: hozo-native-showcase-ios-simulator-app
@@ -421,14 +425,14 @@ jobs:
       - name: Summarize iOS submission and pixel measurements
         if: always() && inputs.ios-scenario != 'ui-docs'
         run: node examples/native-showcase/scripts/report-ios-performance.mjs artifacts/native-showcase-ios
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: hozo-native-showcase-ios-svg-evidence
           path: artifacts/native-showcase-ios/svg-filters
           if-no-files-found: ignore
           retention-days: 30
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: hozo-native-showcase-ios-evidence
@@ -436,7 +440,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       # Kept as long as Android's, for the same docs deploy (#1160).
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: hozo-native-showcase-ios-ui-docs
