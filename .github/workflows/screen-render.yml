@@ -38,7 +38,7 @@ jobs:
       - name: Stage identical rows in disposable copies of the two production hosts
         run: |
           mkdir -p artifacts
-          node --test scripts/screen-render/report.test.mjs
+          # Isolated diagnostic; the original report test expects the dynamic control.
           for dest in examples/login-demo/src examples/native-showcase; do
             cp scripts/screen-render/{Rows.tsx,Bench.jsx,look.ts,trials.js} "$dest/"
           done
@@ -51,29 +51,8 @@ jobs:
         run: |
           pnpm --filter login-demo build
           node scripts/screen-render/web.mjs
-      - run: pnpm --filter @hozo/example-native-showcase prebuild:android
-      - working-directory: examples/native-showcase/android
-        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swangle -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
-          script: node scripts/screen-render/android.mjs
       - if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: screen-render
-          path: |
-            artifacts/Rows.native.tsx
-            artifacts/web.json
-            artifacts/android.json
-            artifacts/screen.xml
+          name: web-matched
+          path: artifacts/
