@@ -73,7 +73,7 @@ pub struct ReactNativeImports {
 }
 
 /// The same parsed declarations drive rewriting and its decision journal.
-#[napi]
+#[napi(catch_unwind)]
 pub fn react_native_imports(source: String, source_file: Option<String>) -> ReactNativeImports {
     let parsed = hozo_parser::react_native_imports(&source, source_file.as_deref());
     let offsets = Utf16Offsets::new(&source);
@@ -124,7 +124,7 @@ pub fn react_native_imports(source: String, source_file: Option<String>) -> Reac
 }
 
 /// Explicit analysis API: do not add a scope-building pass to ordinary builds.
-#[napi]
+#[napi(catch_unwind)]
 pub fn analyze_react_native_usage(source: String, source_file: Option<String>) -> ReactNativeUsage {
     let usage = hozo_parser::analyze_react_native_usage(&source, source_file.as_deref());
     let offsets = Utf16Offsets::new(&source);
