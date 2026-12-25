@@ -1,0 +1,72 @@
+/* Graphite — high-contrast monochrome zinc surfaces with ink-black controls
+ * in light mode and chalk-white controls in dark. Drop this file in as your
+ * Hozo `css` entry to re-theme `@hozo/ui` on the Web and React Native.
+ */
+@import "tailwindcss";
+@import "@hozo/ui/theme.css";
+
+@theme {
+  /* Surfaces */
+  --color-hozo-surface: var(--color-white);
+  --color-hozo-surface--dark: var(--color-zinc-950);
+  --color-hozo-surface-sunken: var(--color-zinc-50);
+  --color-hozo-surface-sunken--dark: var(--color-black);
+  --color-hozo-surface-raised: var(--color-zinc-100);
+  --color-hozo-surface-raised--dark: var(--color-zinc-900);
+  --color-hozo-surface-hover: var(--color-zinc-100);
+  --color-hozo-surface-hover--dark: var(--color-zinc-800);
+  --color-hozo-surface-inverse: var(--color-zinc-950);
+  --color-hozo-surface-inverse--dark: var(--color-white);
+
+  /* Borders */
+  --color-hozo-border-subtle: var(--color-zinc-200);
+  --color-hozo-border-subtle--dark: var(--color-zinc-800);
+  --color-hozo-border: var(--color-zinc-300);
+  --color-hozo-border--dark: var(--color-zinc-700);
+  --color-hozo-border-strong: var(--color-zinc-400);
+  --color-hozo-border-strong--dark: var(--color-zinc-600);
+
+  /* Text */
+  --color-hozo-text: var(--color-zinc-950);
+  --color-hozo-text--dark: var(--color-zinc-50);
+  --color-hozo-text-body: var(--color-zinc-800);
+  --color-hozo-text-body--dark: var(--color-zinc-200);
+  --color-hozo-text-muted: var(--color-zinc-600);
+  --color-hozo-text-muted--dark: var(--color-zinc-300);
+  --color-hozo-text-subtle: var(--color-zinc-600);
+  --color-hozo-text-subtle--dark: var(--color-zinc-400);
+  --color-hozo-text-inverse: var(--color-white);
+  --color-hozo-text-inverse--dark: var(--color-zinc-950);
+
+  /* Accent */
+  --color-hozo-accent: var(--color-zinc-900);
+  --color-hozo-accent--dark: var(--color-zinc-100);
+  --color-hozo-accent-hover: var(--color-zinc-800);
+  --color-hozo-accent-hover--dark: var(--color-white);
+  --color-hozo-accent-subtle: var(--color-zinc-100);
+  --color-hozo-accent-subtle--dark: var(--color-zinc-800);
+  --color-hozo-accent-text: var(--color-zinc-900);
+  --color-hozo-accent-text--dark: var(--color-zinc-100);
+  --color-hozo-on-accent: var(--color-white);
+  --color-hozo-on-accent--dark: var(--color-zinc-950);
+
+  /* Scrim and focus */
+  --color-hozo-scrim: var(--color-zinc-950);
+  --color-hozo-scrim--dark: var(--color-black);
+  --color-hozo-focus: var(--color-zinc-900);
+  --color-hozo-focus--dark: var(--color-zinc-100);
+
+  /* Danger */
+  --color-hozo-danger: var(--color-red-700);
+  --color-hozo-danger--dark: var(--color-red-400);
+  --color-hozo-danger-text: var(--color-red-800);
+  --color-hozo-danger-text--dark: var(--color-red-300);
+  --color-hozo-danger-subtle: var(--color-red-50);
+  --color-hozo-danger-subtle--dark: var(--color-red-950);
+  --color-hozo-on-danger: var(--color-white);
+  --color-hozo-on-danger--dark: var(--color-zinc-950);
+
+  /* Presence */
+  --color-hozo-presence: var(--color-emerald-600);
+  --color-hozo-presence--dark: var(--color-emerald-400);
+}
