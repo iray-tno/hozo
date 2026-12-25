@@ -16,11 +16,12 @@ export type HozoPaginationProps = PaginationProps
 
 const row = 'flex flex-wrap items-center gap-1 text-sm text-hozo-text-body'
 const item =
-  'inline-flex min-w-9 h-9 px-2 items-center justify-center rounded-hozo-control cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
-// In a contrast theme, the colours `listbox.tsx` gives what is chosen. There
-// `item`'s fill under the pointer would win, so that is written again.
+  'inline-flex min-w-9 h-9 px-2 items-center justify-center rounded-hozo-control cursor-pointer hover:bg-hozo-surface-hover disabled:hover:bg-transparent aria-disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+// `item`'s fill under the pointer would win over the resting one, so both are
+// written, and with a hover goes the ring, as in `carousel.tsx`. In a contrast
+// theme, the colours `listbox.tsx` gives what is chosen.
 const current =
-  'bg-hozo-accent text-hozo-on-accent font-medium web:forced-colors:forced-color-adjust-none web:forced-colors:bg-[Highlight] web:forced-colors:text-[HighlightText] web:forced-colors:hover:bg-[Highlight] web:forced-colors:focus-visible:outline-[Highlight]'
+  'bg-hozo-accent text-hozo-on-accent font-medium hover:bg-hozo-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:forced-color-adjust-none web:forced-colors:bg-[Highlight] web:forced-colors:text-[HighlightText] web:forced-colors:hover:bg-[Highlight] web:forced-colors:focus-visible:outline-[Highlight]'
 const disabled = 'text-hozo-text-subtle cursor-not-allowed'
 const ellipsis = 'px-1 text-hozo-text-subtle'
 

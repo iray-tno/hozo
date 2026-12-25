@@ -174,13 +174,7 @@ export async function createUiCompositionHarness(directory) {
     [
       'otp-input',
       'OtpInput',
-      [
-        'className',
-        'cellClassName',
-        'activeCellClassName',
-        'filledCellClassName',
-        'inputClassName',
-      ],
+      ['className', 'cellClassName', 'activeCellClassName', 'inputClassName'],
     ],
     [
       'stepper',
