@@ -38,6 +38,26 @@ appropriate [dynamic style path](../../guides/styles/). Focus, events and
 interactive widget state still belong to the runtime. A static style does
 not mean the entire component is static.
 
+### What did it cost on one screen?
+
+We mounted 300 rows, then changed every row's height and background
+colour with one state update. The table shows median time to React commit
+relative to hand-written CSS or React Native styles **in the same round**.
+Lower is faster. It does not measure when pixels appear.
+
+| Production build | Hand-written | Compiled classes | Dynamic classes |
+| --- | ---: | ---: | ---: |
+| Chrome, mount | 1× | 1.29× | 1.47× |
+| Chrome, update | 1× | 1.67× | 2.23× |
+| Android emulator, mount | 1× | 0.88× | 1.25× |
+| Android emulator, update | 1× | 1.09× | 1.50× |
+
+In Chrome the compiled update took 0.50 ms versus 0.35 ms by hand.
+On the shared Android emulator, both compiled comparisons varied enough
+to include 1× in the middle half of the results. Compare only within this
+run, not across platforms or with a phone.
+[See the spread, samples and reproduction steps](https://github.com/iray-tno/hozo/blob/main/docs/measurements/screen-render.md).
+
 [How the packages stack](../packages/) explains what runs in the build
 and what ships with your app. For the design behind ordering,
 text inheritance and runtime ownership, start with
