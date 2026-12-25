@@ -169,6 +169,8 @@ const classOnly = [
   // The box around the view only; the page draws itself (#3019).
   'packages/webview/src/webview.native.tsx',
   'packages/patterns/src/sort-button.native.tsx',
+  // The header's and the cells' boxes, by column (#3024).
+  'packages/patterns/src/windowed-table.native.tsx',
 ]
 const pending = [
   'packages/patterns/src/code-block.native.tsx',

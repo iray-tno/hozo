@@ -1,0 +1,193 @@
+table, Files
+rowgroup
+row, Select all files Name Size
+columnheader, Select all files
+checkbox, Select all files, partially checked
+end of columnheader, Select all files
+columnheader, Name
+Name
+end of columnheader, Name
+columnheader, Size, sorted in ascending order
+button, Size
+end of columnheader, Size, sorted in ascending order
+end of row, Select all files Name Size
+end of rowgroup
+rowgroup
+row, File 1 File 1 10 kB
+cell, File 1
+checkbox, File 1, checked
+end of cell, File 1
+cell, File 1
+File 1
+end of cell, File 1
+cell, 10 kB
+10 kB
+end of cell, 10 kB
+end of row, File 1 File 1 10 kB
+row, File 10 File 10 13 kB
+cell, File 10
+checkbox, File 10, not checked
+end of cell, File 10
+cell, File 10
+File 10
+end of cell, File 10
+cell, 13 kB
+13 kB
+end of cell, 13 kB
+end of row, File 10 File 10 13 kB
+row, File 2 File 2 17 kB
+cell, File 2
+checkbox, File 2, not checked
+end of cell, File 2
+cell, File 2
+File 2
+end of cell, File 2
+cell, 17 kB
+17 kB
+end of cell, 17 kB
+end of row, File 2 File 2 17 kB
+row, File 11 File 11 20 kB
+cell, File 11
+checkbox, File 11, not checked
+end of cell, File 11
+cell, File 11
+File 11
+end of cell, File 11
+cell, 20 kB
+20 kB
+end of cell, 20 kB
+end of row, File 11 File 11 20 kB
+row, File 3 File 3 24 kB
+cell, File 3
+checkbox, File 3, not checked
+end of cell, File 3
+cell, File 3
+File 3
+end of cell, File 3
+cell, 24 kB
+24 kB
+end of cell, 24 kB
+end of row, File 3 File 3 24 kB
+row, File 12 File 12 27 kB
+cell, File 12
+checkbox, File 12, not checked
+end of cell, File 12
+cell, File 12
+File 12
+end of cell, File 12
+cell, 27 kB
+27 kB
+end of cell, 27 kB
+end of row, File 12 File 12 27 kB
+row, File 4 File 4 31 kB
+cell, File 4
+checkbox, File 4, not checked
+end of cell, File 4
+cell, File 4
+File 4
+end of cell, File 4
+cell, 31 kB
+31 kB
+end of cell, 31 kB
+end of row, File 4 File 4 31 kB
+row, File 13 File 13 34 kB
+cell, File 13
+checkbox, File 13, not checked
+end of cell, File 13
+cell, File 13
+File 13
+end of cell, File 13
+cell, 34 kB
+34 kB
+end of cell, 34 kB
+end of row, File 13 File 13 34 kB
+row, File 5 File 5 38 kB
+cell, File 5
+checkbox, File 5, not checked
+end of cell, File 5
+cell, File 5
+File 5
+end of cell, File 5
+cell, 38 kB
+38 kB
+end of cell, 38 kB
+end of row, File 5 File 5 38 kB
+row, File 14 File 14 41 kB
+cell, File 14
+checkbox, File 14, not checked
+end of cell, File 14
+cell, File 14
+File 14
+end of cell, File 14
+cell, 41 kB
+41 kB
+end of cell, 41 kB
+end of row, File 14 File 14 41 kB
+row, File 6 File 6 45 kB
+cell, File 6
+checkbox, File 6, not checked
+end of cell, File 6
+cell, File 6
+File 6
+end of cell, File 6
+cell, 45 kB
+45 kB
+end of cell, 45 kB
+end of row, File 6 File 6 45 kB
+row, File 15 File 15 48 kB
+cell, File 15
+checkbox, File 15, not checked
+end of cell, File 15
+cell, File 15
+File 15
+end of cell, File 15
+cell, 48 kB
+48 kB
+end of cell, 48 kB
+end of row, File 15 File 15 48 kB
+row, File 7 File 7 52 kB
+cell, File 7
+checkbox, File 7, not checked, disabled
+end of cell, File 7
+cell, File 7
+File 7
+end of cell, File 7
+cell, 52 kB
+52 kB
+end of cell, 52 kB
+end of row, File 7 File 7 52 kB
+row, File 16 File 16 55 kB
+cell, File 16
+checkbox, File 16, not checked
+end of cell, File 16
+cell, File 16
+File 16
+end of cell, File 16
+cell, 55 kB
+55 kB
+end of cell, 55 kB
+end of row, File 16 File 16 55 kB
+row, File 8 File 8 59 kB
+cell, File 8
+checkbox, File 8, not checked
+end of cell, File 8
+cell, File 8
+File 8
+end of cell, File 8
+cell, 59 kB
+59 kB
+end of cell, 59 kB
+end of row, File 8 File 8 59 kB
+row, File 9 File 9 66 kB
+cell, File 9
+checkbox, File 9, not checked
+end of cell, File 9
+cell, File 9
+File 9
+end of cell, File 9
+cell, 66 kB
+66 kB
+end of cell, 66 kB
+end of row, File 9 File 9 66 kB
+end of rowgroup
+end of table, Files

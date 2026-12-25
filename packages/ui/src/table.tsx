@@ -8,8 +8,8 @@
  * file is a class list for each part and nothing else.
  *
  * It is for a table that fits on a screen -- an order, a comparison, a
- * settings summary. One that may be too wide takes `scrollable`. A long list of rows wants `WindowedTable`, which mounts
- * only the rows in view.
+ * settings summary. One that may be too wide takes `scrollable`. A long list of
+ * rows wants `WindowedTable`, which mounts only the rows in view.
  *
  * ## What is not here
  *
@@ -106,20 +106,20 @@ const head = 'px-3 py-2 font-semibold text-hozo-text'
 const cell = 'px-3 py-2'
 // The button fills its cell, so the padding is the button's.
 const sortHead = 'p-0 font-semibold text-hozo-text'
-const sortButton =
+export const sortButton =
   'flex w-full flex-row items-center gap-1 border-0 bg-transparent px-3 py-2 text-sm font-semibold text-hozo-text cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hozo-focus'
 // Reversed at the end of the line, so the words stay above the cells' edge and
 // the arrow is on their inner side.
-const sortEnd = 'flex-row-reverse'
-const sortCenter = 'justify-center'
+export const sortEnd = 'flex-row-reverse'
+export const sortCenter = 'justify-center'
 const selectCell = 'w-8 p-0'
 // `checkboxIndicator` puts its 16px box 8px in and 12px down, the middle of this.
-const selectBox =
+export const selectBox =
   'relative block h-10 w-8 border-0 bg-transparent p-0 rounded-hozo-control cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hozo-focus disabled:hover:bg-transparent disabled:cursor-not-allowed'
 
 // An arrow is two sides of a turned square, and all four say "either way". The
 // square is there in each state, so a column does not change width.
-function sortIndicator({ direction }: { direction?: SortDirection }) {
+export function sortIndicator({ direction }: { direction?: SortDirection }) {
   return {
     className: 'flex size-4 items-center justify-center',
     markClassName:

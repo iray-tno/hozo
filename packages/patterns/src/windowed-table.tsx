@@ -15,6 +15,10 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
     overflow: 'hidden',
     whiteSpace: 'nowrap',
   }
+  const box = (className: string | undefined) =>
+    className === undefined
+      ? { style: { padding: 4 } }
+      : { className, style: { height: rowHeight, boxSizing: 'border-box' } as const }
   // Not clipped, or a control that fills it would lose its focus ring.
   const control: CSSProperties = { height: rowHeight, boxSizing: 'border-box' }
   return (
@@ -42,7 +46,7 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
                   <div style={control}>{column.renderHeader(column.header)}</div>
                 ) : (
                   <div style={content}>
-                    <div style={{ padding: 4 }}>{column.header}</div>
+                    <div {...box(column.headerClassName)}>{column.header}</div>
                   </div>
                 )}
               </th>
@@ -69,7 +73,7 @@ export function WindowedTable<Row>(props: WindowedTableProps<Row>) {
                     style={cell}
                   >
                     <div style={content} aria-hidden={column.renderCell ? true : undefined}>
-                      <div style={{ padding: 4 }}>
+                      <div {...box(column.cellClassName)}>
                         {column.renderCell ? column.renderCell(text, row) : text}
                       </div>
                     </div>

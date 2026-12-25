@@ -1,0 +1,61 @@
+---
+title: "WindowedTable"
+description: "A table for hundreds of rows, with sorting and row selection, from @hozo/ui."
+component:
+  group: Layout and content
+  api: [WindowedTable]
+storybook:
+  - story: ui-windowed-table--default
+    label: "Sorting and choosing rows"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { WindowedTableDemo } from '../../../../examples/ui/WindowedTableDemo.tsx'
+import source from '../../../../examples/ui/WindowedTableDemo.tsx?raw'
+
+A `WindowedTable` looks like a [`Table`](/hozo/docs/components/table/) and
+scrolls inside its own height. On React Native it mounts only the rows near
+the screen. On the Web it is a full `<table>`, so the browser's search finds
+every row.
+
+<UiExample source={source} file="WindowedTableDemo.tsx">
+  <WindowedTableDemo client:visible />
+</UiExample>
+
+- **`data`** and **`getRowKey`**. A key is unique and stays with its row when
+  the order changes. Define `getRowKey` outside the component, or keep it with
+  `useCallback`.
+- **`columns`:** `{ key, header, width, getText, renderCell?, align?, sortable? }`.
+  `getText` is the cell's words, and what a reader says. `renderCell` draws the
+  cell another way, for example with a `Badge`. It is not for a button or a link.
+- **`maxHeight`** is the most height it takes, header included.
+- **`rowHeight`** is 40 when you do not give it.
+- **`accessibilityLabel`** names the table.
+
+Widths and heights are in logical pixels, and every row has the same height.
+Words longer than their column are cut. If people use a larger font, give a
+larger `rowHeight`.
+
+## Sorting
+
+Set `sortable` on a column to make its header a button. `onSortChange` is given
+the next `{ column, direction }`. You put the rows in order, and pass `sort`
+back so that the header can say it.
+
+## Choosing rows
+
+Pass `useRowSelection`'s result as `selection`, with two names:
+
+- **`label`** is what a reader calls the box in the header.
+- **`getRowLabel`** is what it calls the box in a row. Use what identifies the
+  row, such as an order number.
+
+The `value` of each row in `useRowSelection` is the row's key from `getRowKey`.
+The rest works as in [`Table`](/hozo/docs/components/table/).
+
+## Which one to use
+
+| Component | Use it when |
+| --- | --- |
+| [`Table`](/hozo/docs/components/table/) | The rows fit on a screen or two, or a cell holds a control of your own. |
+| `WindowedTable` | There are hundreds of rows, and each is one line. |
