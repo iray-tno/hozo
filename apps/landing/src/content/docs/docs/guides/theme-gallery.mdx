@@ -1,0 +1,38 @@
+---
+title: "Theme gallery"
+description: "Six ready-to-copy themes for @hozo/ui, light and dark, audited for contrast in Storybook."
+sidebar:
+  order: 2.6
+---
+
+import { ThemeGallery } from '../../../../components/docs/ThemeGallery.tsx'
+
+Each theme below is one standalone CSS file. It imports Tailwind and
+`@hozo/ui/theme.css`, overrides the semantic tokens in `@theme` for both light
+and dark schemes, and writes nothing else.
+
+Copy any file into your Hozo `css` entry (for example `src/theme.css`) to apply
+that look across every `@hozo/ui` component on both the Web and React Native.
+All six themes run through Storybook's axe-core audit in both light and dark
+colour schemes.
+
+<ThemeGallery client:load />
+
+## Use a copied theme
+
+Save the copied file as your Hozo stylesheet (or replace your existing one) and
+point your bundler plugin's `css` option at it:
+
+```ts title="vite.config.ts"
+import { hozo } from '@hozo/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [hozo({ css: 'src/theme.css' }), react()],
+})
+```
+
+To adjust individual tokens, change corner radii (`--radius-hozo-control`), or
+add a manual light/dark switch on top of any gallery theme, see
+[Theming and dark mode](../theming/).
