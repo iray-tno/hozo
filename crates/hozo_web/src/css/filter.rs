@@ -79,8 +79,7 @@ pub(super) fn filter_value(
         return None;
     }
     // Backdrop opacity precedes saturation, unlike the enum's shared order.
-    // Read the same slots used by conditional register emission; drop-shadow
-    // is outside that register form and remains the final own-filter function.
+    // Read the same slots used by conditional register emission.
     functions.sort_by_key(|(function, _)| filter_slot(*function, backdrop).unwrap_or(usize::MAX));
     let chain: Vec<&str> = functions
         .iter()
@@ -111,6 +110,15 @@ pub(super) fn is_filter(prop: &StyleProperty) -> bool {
     )
 }
 
+/// A drop shadow or its colour, which registers keep apart from the functions
+/// that are one value each.
+pub(super) fn is_drop_shadow(prop: &StyleProperty) -> bool {
+    matches!(
+        prop,
+        StyleProperty::Filter(FilterFunction::DropShadow, _) | StyleProperty::DropShadowColor(_)
+    )
+}
+
 /// A filter function's place in Tailwind's `filter`/`backdrop-filter` value.
 pub(super) fn filter_slot(function: FilterFunction, backdrop: bool) -> Option<usize> {
     use FilterFunction::*;
@@ -123,6 +131,7 @@ pub(super) fn filter_slot(function: FilterFunction, backdrop: bool) -> Option<us
         (Invert, _) => 5,
         (Saturate, false) => 6,
         (Sepia, false) => 7,
+        (DropShadow, false) => 8,
         (Opacity, true) => 6,
         (Saturate, true) => 7,
         (Sepia, true) => 8,

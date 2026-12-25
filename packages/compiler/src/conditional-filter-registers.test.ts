@@ -18,8 +18,31 @@ test('filter functions under different conditions are registers read by one filt
   assert.match(split, /@media[^{]*\{\s*\.[\w-]+ \{[^}]*--hozo-blur: blur\(8px\);/)
   assert.match(
     split,
-    /filter: var\(--hozo-blur,\) var\(--hozo-brightness,\) var\(--hozo-contrast,\) var\(--hozo-grayscale,\) var\(--hozo-hue-rotate,\) var\(--hozo-invert,\) var\(--hozo-saturate,\) var\(--hozo-sepia,\);/,
+    /filter: var\(--hozo-blur,\) var\(--hozo-brightness,\) var\(--hozo-contrast,\) var\(--hozo-grayscale,\) var\(--hozo-hue-rotate,\) var\(--hozo-invert,\) var\(--hozo-saturate,\) var\(--hozo-sepia,\) var\(--hozo-drop-shadow,\);/,
   )
+})
+
+test('a drop shadow stays when another condition writes another function', () => {
+  // The rule for the condition was `filter: blur(8px)` alone, so the shadow
+  // went away with it.
+  const split = css('drop-shadow-2xl md:blur-sm')
+  assert.match(split, /--hozo-drop-shadow: drop-shadow\(0 25px 25px rgb\(0 0 0 \/ 0\.15\)\);/)
+  assert.match(
+    split,
+    /@media[^{]*\{\s*\.[\w-]+ \{\s*--hozo-blur: blur\(8px\);\s*filter: [^;]*var\(--hozo-drop-shadow,\);/,
+  )
+})
+
+test('a colour under a condition repaints the shadow of another', () => {
+  // Both rules were empty.
+  const filter = css('drop-shadow-2xl md:drop-shadow-red-500')
+  assert.match(
+    filter,
+    /@media[^{]*\{\s*\.[\w-]+ \{\s*--hozo-drop-shadow-color: oklch\([^)]*\);\s*--hozo-drop-shadow: var\(--hozo-drop-shadow-size\);\s*\}/,
+  )
+  const text = css('text-shadow-2xs md:text-shadow-red-500')
+  assert.match(text, /text-shadow: 0 1px 0 var\(--hozo-text-shadow-color, rgb\(0 0 0 \/ 0\.15\)\);/)
+  assert.match(text, /@media[^{]*\{\s*\.[\w-]+ \{\s*--hozo-text-shadow-color: oklch\([^)]*\);\s*\}/)
 })
 
 test('backdrop filters read opacity before saturate, as Tailwind does', () => {
@@ -53,8 +76,15 @@ test('a responsive reset turns off a chain composed by earlier conditions', () =
   assert.match(output, /@media \(width >= 1024px\) \{\s*\.hozo-0 \{\s*filter: none;\s*\}/)
 })
 
-test('one condition, the same functions or a drop shadow keep literal output', () => {
-  for (const classes of ['blur-sm grayscale', 'blur-sm md:blur-lg', 'md:blur-sm drop-shadow-md']) {
-    assert.doesNotMatch(css(classes), /--hozo-(blur|grayscale|drop)/, classes)
+test('one condition or the same functions keep literal output', () => {
+  for (const classes of [
+    'blur-sm grayscale',
+    'blur-sm md:blur-lg',
+    'drop-shadow-md drop-shadow-red-500',
+    'drop-shadow-md md:drop-shadow-lg',
+    'text-shadow-md text-shadow-red-500',
+    'text-shadow-md md:text-shadow-none',
+  ]) {
+    assert.doesNotMatch(css(classes), /--hozo-(blur|grayscale|drop|text)/, classes)
   }
 })

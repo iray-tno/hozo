@@ -298,6 +298,7 @@ async function compareRuntimeEffect({
   childClass,
   property,
   normalize = (x) => x,
+  pixels = false,
   input = '@tailwind utilities;',
 }) {
   const design = await __unstable__loadDesignSystem(input)
@@ -327,11 +328,24 @@ async function compareRuntimeEffect({
       else await effect.evaluate((element) => element.blur())
       return (
         await effect.evaluate(
-          (element, prop) => [
-            getComputedStyle(element).getPropertyValue(prop),
-            getComputedStyle(element.firstElementChild).getPropertyValue(prop),
-          ],
-          property,
+          (element, [prop, pixels]) => {
+            const values = [element, element.firstElementChild].map((one) =>
+              getComputedStyle(one).getPropertyValue(prop),
+            )
+            if (!pixels) return values
+            // Tailwind mixes an alpha into a shadow's colour, which spells the
+            // same colour as `oklab()`. Compare what each spelling paints.
+            const context = new OffscreenCanvas(1, 1).getContext('2d')
+            return values.map((value) =>
+              value.replace(/\b(?:rgba?|oklab|oklch|color)\([^()]*\)/g, (color) => {
+                context.clearRect(0, 0, 1, 1)
+                context.fillStyle = color
+                context.fillRect(0, 0, 1, 1)
+                return `pixel(${context.getImageData(0, 0, 1, 1).data.join(' ')})`
+              }),
+            )
+          },
+          [property, pixels],
         )
       ).map(normalize)
     }
@@ -418,6 +432,60 @@ test('runtime shadow and ring layers agree with Tailwind across independent cond
         .filter((layer) => !/^rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(?: inset)?$/.test(layer))
         .join(', ') || 'none',
   })
+})
+
+// Tailwind's own theme, so that neither the sizes nor the colours are typed here.
+const defaultTheme = `${readFileSync(
+  createRequire(import.meta.url).resolve('tailwindcss/theme.css'),
+  'utf8',
+)} @tailwind utilities;`
+
+test('runtime drop shadows agree with Tailwind across sizes, colours and resets', {
+  skip: !executablePath,
+}, async () => {
+  const childClass = 'drop-shadow-blue-500'
+  for (const active of [
+    // A colour from another class, and a function beside the shadow.
+    ['drop-shadow-md', 'drop-shadow-red-500', 'hover:blur-sm', 'focus:drop-shadow-lime-500'],
+    // A size under a condition does not take the colour of the resting one.
+    ['drop-shadow-md', 'drop-shadow-red-500', 'hover:drop-shadow-none', 'focus:drop-shadow-2xl'],
+    // A colour brings back a shadow that `none` turned off.
+    ['drop-shadow-md', 'drop-shadow-none', 'hover:drop-shadow-red-500/50', 'focus:sepia'],
+  ])
+    await compareRuntimeEffect({
+      names: [...active, childClass],
+      active,
+      childClass,
+      input: defaultTheme,
+      property: 'filter',
+      pixels: true,
+    })
+})
+
+test('runtime text shadows agree with Tailwind across sizes, colours and resets', {
+  skip: !executablePath,
+}, async () => {
+  // The child inherits a shadow that is already painted. A colour of its own
+  // does not repaint it.
+  const childClass = 'text-shadow-blue-500'
+  for (const active of [
+    [
+      'text-shadow-2xs',
+      'hover:text-shadow-red-500',
+      'focus:text-shadow-md',
+      'hover:focus:text-shadow-lime-500/50',
+    ],
+    // A size under a condition takes the colour of the resting one.
+    ['text-shadow-md', 'text-shadow-red-500', 'hover:text-shadow-none', 'focus:text-shadow-lg'],
+  ])
+    await compareRuntimeEffect({
+      names: [...active, childClass],
+      active,
+      childClass,
+      input: defaultTheme,
+      property: 'text-shadow',
+      pixels: true,
+    })
 })
 
 test('responsive font sizes preserve explicit leading against real Tailwind at every breakpoint', {
