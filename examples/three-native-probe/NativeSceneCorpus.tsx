@@ -5,7 +5,7 @@ import {
   type SceneCorpusScene,
 } from '@hozo/three/conformance-scenes'
 import { type R3FAccessibleObjectEvent, ThreeCanvas } from '@hozo/three/r3f-native'
-import { useFrame } from '@react-three/fiber/native'
+import { type RenderCallback, useFrame } from '@react-three/fiber/native'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform, Text } from 'react-native'
 import { type Object3D, TextureLoader, type WebGLRenderer } from 'three'
@@ -179,6 +179,7 @@ function MeasuredSceneFixture({
   const initialRotation = useMemo(() => fixture.animation?.object.quaternion.clone(), [fixture])
   const settled = useRef(false)
   const [renderReady, setRenderReady] = useState(false)
+  const renderer = useRef<WebGLRenderer>(null)
   const initialTextures = useRef(0)
   const objects = useMemo(() => namedObjects(fixture.scene), [fixture.scene])
 
@@ -206,6 +207,16 @@ function MeasuredSceneFixture({
     [final, id, onRendererUnmounted],
   )
 
+  // `android-probe.sh` sends the scene no key before this line, after which
+  // there is nothing left to draw.
+  useEffect(() => {
+    if (!renderReady || !renderer.current) return
+    waitForGpu(renderer.current)
+    console.log(
+      `[hozo-three-evidence] ${JSON.stringify({ id, ready: true, animationFrames: animationFrames.current })}`,
+    )
+  }, [id, renderReady])
+
   return (
     <ThreeCanvas
       accessibilityLabel={`Native corpus ${id}`}
@@ -224,15 +235,18 @@ function MeasuredSceneFixture({
         testID: index === 0 ? `corpus-${id}` : undefined,
       }))}
       camera={fixture.camera}
-      frameloop={renderReady ? 'demand' : 'always'}
+      frameloop={renderReady ? 'never' : 'always'}
       onCreated={({ gl }) => {
-        fixture.configure?.(gl as WebGLRenderer)
-        initialTextures.current = (gl as WebGLRenderer).info.memory.textures
+        renderer.current = gl as WebGLRenderer
+        fixture.configure?.(renderer.current)
+        initialTextures.current = renderer.current.info.memory.textures
       }}
       scene={fixture.scene}
     >
       <MeasuredFixtureFrames
-        onFrame={(delta, gl) => {
+        onFrame={(state, delta) => {
+          const gl = state.gl as WebGLRenderer
+          waitForGpu(gl)
           // R3F's ordinary frame callbacks run before this frame's draw.
           // Renderer.info therefore proves the preceding frame actually drew,
           // rather than assuming a wall-clock delay was long enough.
@@ -259,8 +273,12 @@ function MeasuredSceneFixture({
               ? { frames: animationFrames.current, angle: animationAngle.current }
               : undefined,
           )
-          if (ready) setRenderReady(true)
-          else fixture.animation?.update(delta)
+          if (ready) {
+            // The prop alone would stop the loop only when React renders again,
+            // and the loop leaves React little time to.
+            state.setFrameloop('never')
+            setRenderReady(true)
+          } else fixture.animation?.update(delta)
           settle()
         }}
       />
@@ -268,13 +286,25 @@ function MeasuredSceneFixture({
   )
 }
 
-function MeasuredFixtureFrames({
-  onFrame,
-}: {
-  onFrame: (delta: number, gl: WebGLRenderer) => void
-}) {
-  useFrame(({ gl }, delta) => onFrame(delta, gl as WebGLRenderer))
+function MeasuredFixtureFrames({ onFrame }: { onFrame: RenderCallback }) {
+  useFrame(onFrame)
   return null
+}
+
+/**
+ * Returns when the GPU has drawn every frame it was asked for.
+ *
+ * Expo GL only queues a frame, and React Native calls for the next one as soon
+ * as JavaScript is free, so a scene that takes longer to draw than to describe
+ * runs ahead of the GPU without a limit. The app answers no key while that
+ * queue is drawn: for up to 41 s with Kumimono, in software on a loaded
+ * machine (#3073).
+ */
+function waitForGpu(gl: WebGLRenderer) {
+  const context = gl.getContext()
+  context.finish()
+  // `finish` is queued as well. A call with a result waits for the queue.
+  context.getError()
 }
 
 function namedObjects(scene: Object3D): Object3D[] {
