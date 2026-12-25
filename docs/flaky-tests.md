@@ -16,7 +16,6 @@ investigation moves.
 
 | Test | Where | Issue |
 | --- | --- | --- |
-| The A2UI guide, Approve release staying disabled after Simulate agent update | `apps/landing` | [#2756](https://github.com/iray-tno/hozo/issues/2756) |
 | `expo-gl-android`, the app closed for a key it left unanswered while it draws Kumimono | `examples/three-native-probe` | [#3073](https://github.com/iray-tno/hozo/issues/3073) |
 
 ## Not flaky: the Storybook audits on a lowered priority
