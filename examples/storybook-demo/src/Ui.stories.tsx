@@ -291,20 +291,21 @@ function UiGallery() {
             >
               All meals
             </Checkbox>
-            {MEALS.map((meal) => (
-              <Checkbox
-                key={meal}
-                className="pl-6"
-                checked={meals.includes(meal)}
-                onCheckedChange={(next) =>
-                  setMeals((chosen) =>
-                    next ? [...chosen, meal] : chosen.filter((one) => one !== meal),
-                  )
-                }
-              >
-                {meal}
-              </Checkbox>
-            ))}
+            <Stack gap="tight" className="ps-6">
+              {MEALS.map((meal) => (
+                <Checkbox
+                  key={meal}
+                  checked={meals.includes(meal)}
+                  onCheckedChange={(next) =>
+                    setMeals((chosen) =>
+                      next ? [...chosen, meal] : chosen.filter((one) => one !== meal),
+                    )
+                  }
+                >
+                  {meal}
+                </Checkbox>
+              ))}
+            </Stack>
             <Switch checked={emails} onCheckedChange={setEmails}>
               Email notifications
             </Switch>
