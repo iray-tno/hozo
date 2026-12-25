@@ -39,7 +39,13 @@ describe('@hozo/ui: what a state looks like', { skip: !executablePath, concurren
   let fixture
   before(async () => {
     fixture = await buildFixture()
-    browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] })
+    browser = await chromium.launch({
+      executablePath,
+      // Chrome on Linux redraws only the part of a tile that changed, and the
+      // edge of a round corner then comes out 1 of 255 off. A picture is to
+      // depend on the page and not on the pictures before it.
+      args: ['--no-sandbox', '--disable-partial-raster'],
+    })
   })
   after(() => browser?.close())
 
