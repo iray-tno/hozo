@@ -70,10 +70,12 @@ const busy =
 const boxSm = 'size-4'
 const boxMd = 'size-6'
 const boxLg = 'size-10'
+// In a contrast theme all four sides would have one colour, and nothing would
+// be seen to turn.
 const ring =
-  'size-full rounded-full border-2 border-hozo-border border-t-hozo-accent motion-safe:animate-spin'
+  'size-full rounded-full border-2 border-hozo-border border-t-hozo-accent motion-safe:animate-spin web:forced-colors:border-[Canvas] web:forced-colors:border-t-[Highlight]'
 const ringThick =
-  'size-full rounded-full border-4 border-hozo-border border-t-hozo-accent motion-safe:animate-spin'
+  'size-full rounded-full border-4 border-hozo-border border-t-hozo-accent motion-safe:animate-spin web:forced-colors:border-[Canvas] web:forced-colors:border-t-[Highlight]'
 
 function clamp(value: number, max: number): number {
   return Math.min(Math.max(value, 0), max)

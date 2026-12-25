@@ -72,7 +72,7 @@ const marker = 'text-hozo-text-muted'
 const quote = 'flex flex-col gap-3 border-s-4 border-hozo-border-strong ps-4 text-hozo-text-muted'
 const listItem = 'flex flex-row gap-2'
 const itemBody = 'flex min-w-0 flex-1 flex-col gap-2'
-const rule = 'bg-hozo-border'
+const rule = 'bg-hozo-border web:forced-colors:bg-[CanvasText]'
 /**
  * The corners reach only the Web: a `Text` nested in a line on React Native
  * takes a background and nothing that shapes its box, neither padding nor a

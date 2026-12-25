@@ -125,7 +125,7 @@ function TodayMark({
   // cannot carry an `after:` class through a condition, and on Native one it
   // cannot carry is not drawn at all.
   return filled ? (
-    <View className="relative after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0 after:border-b-2 after:border-hozo-on-accent">
+    <View className="relative after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0 after:border-b-2 after:border-hozo-on-accent web:forced-colors:after:border-[HighlightText]">
       {number}
     </View>
   ) : (

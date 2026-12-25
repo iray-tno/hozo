@@ -669,14 +669,14 @@
             "md",
             "accent"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised px-4 py-3 text-sm"
+          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-4 py-3 text-sm"
         },
         {
           "when": [
             "md",
             "danger"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised px-4 py-3 text-sm"
+          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-4 py-3 text-sm"
         },
         {
           "when": [
@@ -697,14 +697,14 @@
             "sm",
             "accent"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised px-3 py-2 text-sm"
+          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-3 py-2 text-sm"
         },
         {
           "when": [
             "sm",
             "danger"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised px-3 py-2 text-sm"
+          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-3 py-2 text-sm"
         },
         {
           "when": [
@@ -795,14 +795,14 @@
             "md",
             "accent"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised px-4 py-3 text-sm"
+          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-4 py-3 text-sm"
         },
         {
           "when": [
             "md",
             "danger"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised px-4 py-3 text-sm"
+          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-4 py-3 text-sm"
         },
         {
           "when": [
@@ -823,14 +823,14 @@
             "sm",
             "accent"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised px-3 py-2 text-sm"
+          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-3 py-2 text-sm"
         },
         {
           "when": [
             "sm",
             "danger"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised px-3 py-2 text-sm"
+          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-3 py-2 text-sm"
         },
         {
           "when": [
@@ -1737,6 +1737,7 @@
     "w-px",
     "web:forced-colors:-outline-offset-1",
     "web:forced-colors:-outline-offset-2",
+    "web:forced-colors:[box-shadow:0_0_0_2px_Canvas,0_0_0_4px_Highlight]",
     "web:forced-colors:aria-checked:[&_*]:bg-transparent",
     "web:forced-colors:aria-checked:[&_*]:text-inherit",
     "web:forced-colors:aria-checked:bg-[Highlight]",
@@ -1745,10 +1746,16 @@
     "web:forced-colors:aria-checked:text-[HighlightText]",
     "web:forced-colors:aria-disabled:aria-checked:bg-[GrayText]",
     "web:forced-colors:aria-disabled:aria-checked:text-[Canvas]",
+    "web:forced-colors:aria-disabled:aria-selected:bg-[Canvas]",
     "web:forced-colors:aria-disabled:aria-selected:bg-[GrayText]",
-    "web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:bg-[GrayText]",
-    "web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:text-[Canvas]",
+    "web:forced-colors:aria-disabled:aria-selected:inset-ring-2",
+    "web:forced-colors:aria-disabled:aria-selected:inset-ring-[GrayText]",
+    "web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:bg-[Canvas]",
+    "web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:inset-ring-2",
+    "web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:inset-ring-[GrayText]",
+    "web:forced-colors:aria-disabled:aria-selected:not-data-[hozo-in-range]:text-[GrayText]",
     "web:forced-colors:aria-disabled:aria-selected:text-[Canvas]",
+    "web:forced-colors:aria-disabled:aria-selected:text-[GrayText]",
     "web:forced-colors:aria-disabled:border-[GrayText]",
     "web:forced-colors:aria-disabled:text-[GrayText]",
     "web:forced-colors:aria-pressed:[&_*]:bg-transparent",
@@ -1777,13 +1784,22 @@
     "web:forced-colors:bg-[GrayText]",
     "web:forced-colors:bg-[HighlightText]",
     "web:forced-colors:bg-[Highlight]",
+    "web:forced-colors:border",
     "web:forced-colors:border-4",
+    "web:forced-colors:border-[CanvasText]",
     "web:forced-colors:border-[Canvas]",
     "web:forced-colors:border-[Highlight]",
     "web:forced-colors:border-current",
+    "web:forced-colors:border-solid",
+    "web:forced-colors:border-t-[Highlight]",
+    "web:forced-colors:data-[collapsed]:bg-[CanvasText]",
+    "web:forced-colors:data-[dragging]:bg-[Highlight]",
     "web:forced-colors:data-[hozo-in-range]:not-focus-visible:-outline-offset-1",
     "web:forced-colors:data-[hozo-in-range]:not-focus-visible:outline-1",
     "web:forced-colors:data-[hozo-outside]:not-aria-selected:text-[GrayText]",
+    "web:forced-colors:data-[hozo-status=busy]:bg-[CanvasText]",
+    "web:forced-colors:data-[hozo-status=busy]:rounded-none",
+    "web:forced-colors:data-[hozo-status=online]:bg-[CanvasText]",
     "web:forced-colors:disabled:aria-pressed:bg-[GrayText]",
     "web:forced-colors:disabled:aria-pressed:text-[Canvas]",
     "web:forced-colors:focus-visible:outline-[Highlight]",
