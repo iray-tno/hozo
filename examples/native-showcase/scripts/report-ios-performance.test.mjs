@@ -141,11 +141,12 @@ test('actual report CLI reads retained timeout files even when all collector exi
       parameters: { RENDERER: 'Apple Software Renderer' },
     }
     writeFileSync(join(output, 'syslog.txt'), `[Hozo Kumimono] ${JSON.stringify(identity)}`)
-    const log = execFileSync(
-      process.execPath,
-      [fileURLToPath(new URL('./report-ios-performance.mjs', import.meta.url)), output],
-      { timeout: 10_000 },
-    ).toString()
+    // No deadline: the command reads files and waits for nothing, so one would
+    // only time how long Node takes to start on a runner that boots a Simulator.
+    const log = execFileSync(process.execPath, [
+      fileURLToPath(new URL('./report-ios-performance.mjs', import.meta.url)),
+      output,
+    ]).toString()
     assert.match(log, /performance summary/)
     const report = JSON.parse(readFileSync(join(output, 'performance.json')))
     assert.equal(report.functionalPassed, true)
