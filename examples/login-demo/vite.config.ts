@@ -16,8 +16,17 @@ export default defineConfig({
       if (!match) throw new Error(code)
       const [joined, base, guard] = match
       const direct = source.replace('function Compiled', 'function Direct').replace(joined, `active ? "${base} ${guard}" : "${base}"`)
-      console.log(source, direct)
-      return code + '\n' + direct
+      const spread = '{...hozoInteractive(press)}'
+      if (!direct.includes(spread)) throw new Error(direct)
+      const explicit = 'aria-disabled={props["aria-disabled"]} data-hozo-disabled={props["data-hozo-disabled"]} data-hozo-pressable={props["data-hozo-pressable"]} tabIndex={props.tabIndex} onClick={props.onClick} onKeyDown={props.onKeyDown} onKeyUp={props.onKeyUp}'
+      const variants = [
+        direct,
+        direct.replace('function Direct','function Hoisted').replace(spread,'{...props}'),
+        direct.replace('function Direct','function Explicit').replace(spread,explicit),
+        source.replace('function Compiled','function Joined').replace(spread,explicit),
+      ]
+      console.log(source, ...variants)
+      return code + '\nconst props = hozoInteractive(press)\n' + variants.join('\n')
     },
   }, react()],
 })

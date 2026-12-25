@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Compiled, Direct } from './Rows'
+import { Compiled, Direct, Hoisted, Explicit, Joined } from './Rows'
 import { order, rounds, rows } from './trials'
 
 const labels = Array.from({ length: rows }, (_, i) => `Row ${i}`)
@@ -38,7 +38,7 @@ export default function Bench({ Hand, Host, height, finish }) {
       return Math.round(elapsed * 1000)
     }
     async function run() {
-      const components = { hand: Hand, compiled: Compiled, direct: Direct }
+      const components = { hand: Hand, compiled: Compiled, direct: Direct, hoisted: Hoisted, explicit: Explicit, joined: Joined }
       const samples = []
       for (let round = -2; round < rounds; round++) {
         for (const mode of order(round + 6)) {

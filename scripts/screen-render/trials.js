@@ -1,9 +1,8 @@
 export const rows = 300
-export const modes = ['hand', 'compiled', 'direct']
+export const modes = ['hand', 'compiled', 'direct', 'hoisted', 'explicit', 'joined']
 export const rounds = 60
 
-// Use all six permutations so position and immediate predecessor are balanced.
+// Balanced Latin square: all six positions and each ordered adjacent pair.
 export function order(round) {
-  const direction = round % 2 ? -1 : 1
-  return modes.map((_, i) => modes[(round + direction * i + modes.length) % modes.length])
+  return [0,1,5,2,4,3].map(i => modes[(round+i)%6])
 }
