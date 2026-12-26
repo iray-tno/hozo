@@ -1,5 +1,6 @@
 {
   "name": "@hozo/example-github-dashboard",
+  "description": "Review public GitHub pull requests by agent and workflow status on Web, Android and iOS.",
   "private": true,
   "version": "0.0.0",
   "main": "index.js",
