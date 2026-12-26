@@ -25,7 +25,7 @@ writeFileSync(
   trace,
   `export * from './candidates.native.js';
 import {hozoClasses as resolve} from './candidates.native.js';export const requests=[];
-export function hozoClasses(value,state){requests.push(value);return resolve(value,state)}`,
+export function hozoClasses(value,...rest){requests.push(value);return resolve(value,...rest)}`,
 )
 const hook = registerHooks({
   resolve(specifier, context, next) {

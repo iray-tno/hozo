@@ -123,4 +123,34 @@ describe('@hozo/ui: the classes for a state on the Web', { skip: !executablePath
     }
     assert.notDeepEqual(callers[0], callers[1])
   })
+
+  // `caller-states.test.ts` asks React Native the same (#3119).
+  test("give way to a caller's classes for the same state, and to no others", async () => {
+    const button = page.locator('button')
+    const background = async (classes, { disabled = false, hovered = false } = {}) => {
+      await page.mouse.move(0, 0)
+      await page.evaluate(([classes, off]) => window.button(classes, off), [classes, disabled])
+      if (hovered) await button.hover()
+      return button.evaluate((node) => {
+        for (const animation of node.getAnimations()) animation.finish()
+        return getComputedStyle(node).backgroundColor
+      })
+    }
+    const hovered = await background('', { hovered: true })
+    const disabled = await background('', { disabled: true })
+    for (const classes of await page.evaluate(() => window.buttons)) {
+      const [rest, hover, off] = classes.split(' ')
+      const colours = [
+        await background(classes),
+        await background(classes, { hovered: true }),
+        await background(classes, { disabled: true }),
+      ]
+      assert.equal(new Set([...colours, hovered, disabled]).size, 5, `${classes}: ${colours}`)
+      assert.equal(await background(rest), colours[0])
+      assert.equal(await background(rest, { hovered: true }), hovered)
+      assert.equal(await background(rest, { disabled: true }), disabled)
+      assert.equal(await background(`${rest} ${hover}`, { disabled: true }), disabled)
+      assert.equal(await background(`${rest} ${off}`, { hovered: true }), hovered)
+    }
+  })
 })

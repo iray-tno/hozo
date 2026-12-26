@@ -112,8 +112,12 @@ test('mixed shadow composition preserves owner-state tiers and unrelated dynamic
   const dynamic = 'ring-2 shadow-blue-500 hover:shadow-green-500 bg-linear-to-r from-red-500'
   const rest = Object.assign({}, ...read(resolve, dynamic))
   assert.match(rest.boxShadow, /^0 0 0 2px currentcolor, 0 1px 3px 0 #2b7fff,/)
+  // The caller's class for the state is over the element's own (#3119), and
+  // without one the element's own is over the caller's resting colour.
   const active = Object.assign({}, ...read(resolve, dynamic, true))
-  assert.match(active.boxShadow, /^0 0 0 2px currentcolor, 0 1px 3px 0 #fb2c36,/)
+  assert.match(active.boxShadow, /^0 0 0 2px currentcolor, 0 1px 3px 0 #00c950,/)
+  const own = read(resolve, dynamic.replace('hover:shadow-green-500 ', ''), true)
+  assert.match(Object.assign({}, ...own).boxShadow, /^0 0 0 2px currentcolor, 0 1px 3px 0 #fb2c36,/)
   assert.match(active.backgroundImage, /^linear-gradient\(to right, #fb2c36/)
   assert.deepEqual(Object.assign({}, ...read(resolve, dynamic)), rest)
   assert.doesNotMatch(

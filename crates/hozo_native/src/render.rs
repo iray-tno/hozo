@@ -669,14 +669,12 @@ pub(super) fn render_node(
         cx.diagnostics,
     );
 
-    let parts_before_fallback = style_array_parts.len();
-    let (runtime_states, pattern_classes) = class_fallback::class_fallback(
+    let mut state_start = state_start.min(style_array_parts.len());
+    let (runtime_states, pattern_classes, runtime_classes) = class_fallback::class_fallback(
         node,
         component,
         !style_array_parts.is_empty() || !pressed_parts.is_empty(),
         deferred_effects,
-        &mut style_array_parts,
-        state_start,
         cx,
     );
     // A caller's class on an enclosing View, after what the build copied
@@ -701,8 +699,9 @@ pub(super) fn render_node(
             .collect();
         if !entries.is_empty() {
             cx.runtime.need_component("hozoCallerText");
-            let at = state_start.min(parts_before_fallback);
-            style_array_parts.splice(at..at, entries);
+            let count = entries.len();
+            style_array_parts.splice(state_start..state_start, entries);
+            state_start += count;
         }
     }
 
@@ -852,6 +851,8 @@ pub(super) fn render_node(
             Severity::Error,
         ));
     }
+    let own_states = style_array_parts.split_off(state_start);
+    style_array_parts.extend(runtime_classes.around(own_states));
 
     let mut props_text = host_props::leading_props(
         node,

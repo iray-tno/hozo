@@ -599,9 +599,9 @@ fn mixed_secondary_slots_use_the_shared_owner_route_without_a_runtime_downgrade(
                 output.jsx
             );
             assert!(
-                output
-                    .jsx
-                    .contains("hozoClasses(__hozoClassSlot0Value0, __hozoClassSlot0State)"),
+                output.jsx.contains(
+                    "hozoClasses(__hozoClassSlot0Value0, __hozoClassSlot0State, undefined, ["
+                ),
                 "{}",
                 output.jsx
             );
@@ -736,7 +736,7 @@ fn chip_root_residuals_use_the_same_owner_route_as_secondary_classes() {
         "{}",
         mixed.jsx
     );
-    assert!(mixed.jsx.contains("hozoStyles.hozo0, __hozoBp_md && hozoStyles.hozo0_md, hozoClasses(__hozoClassSlot0Value0, __hozoClassSlot0State), hozoClasses(__hozoClassSlot0Value1, __hozoClassSlot0State), hovered &&"), "{}", mixed.jsx);
+    assert!(mixed.jsx.contains("hozoStyles.hozo0, __hozoBp_md && hozoStyles.hozo0_md, hozoClasses([__hozoClassSlot0Value0, __hozoClassSlot0Value1], __hozoClassSlot0State, undefined, [hovered &&"), "{}", mixed.jsx);
     assert!(mixed.jsx.contains("!(focused) &&"), "{}", mixed.jsx);
     assert!(
         mixed

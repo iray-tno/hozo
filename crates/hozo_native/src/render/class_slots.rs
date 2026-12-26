@@ -228,29 +228,23 @@ pub(super) fn class_slot_props<'n>(
                 });
             }
             let residuals = route.as_ref().map_or_else(
-                || {
-                    expressions
-                        .iter()
-                        .map(|expr| {
-                            crate::class_route::residual(node.primitive, slot.class_prop, expr)
-                        })
-                        .collect()
-                },
+                || crate::class_route::residuals(node.primitive, slot.class_prop, expressions),
                 |route| route.residuals(),
             );
-            parts.splice(state_start..state_start, residuals);
+            let mut own_states = parts.split_off(state_start);
             if route.is_some() || !pressed.is_empty() {
                 cx.owner_callbacks.push(crate::OwnerCallback {
                     span: written.span,
                     class_prop: slot.class_prop,
                 });
             }
+            let interactive = !pressed.is_empty();
+            own_states.extend(pressed);
+            parts.extend(residuals.around(own_states));
             if let Some(route) = route {
-                parts.extend(pressed);
                 held.emit(props_text, &route.prop(&parts));
                 parts.clear();
-            } else if !pressed.is_empty() {
-                parts.extend(pressed);
+            } else if interactive {
                 let callback_prop =
                     crate::pattern::interaction_style_prop(node.primitive, slot.class_prop)
                         .expect("a pattern interaction guard requires a consuming slot");
@@ -321,11 +315,10 @@ pub(super) fn class_slot_props<'n>(
                 });
                 held.emit(props_text, &route.prop(&[]));
             } else {
-                parts.push(crate::class_route::residual(
-                    node.primitive,
-                    slot.class_prop,
-                    &expr,
-                ));
+                parts.extend(
+                    crate::class_route::residuals(node.primitive, slot.class_prop, vec![expr])
+                        .around(Vec::new()),
+                );
             }
         }
         // A private owner callback keeps classes separate already. Only a

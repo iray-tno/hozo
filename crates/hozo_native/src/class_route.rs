@@ -9,11 +9,64 @@ use crate::pattern;
 /// them here keeps compiled opaque residuals aligned with the component's
 /// candidate path, without adding an event callback or resolving too early
 /// against the enclosing widget's props.
-pub(super) fn residual(primitive: Primitive, class_prop: &str, expression: &str) -> String {
-    pattern::constant_facts(primitive, class_prop).map_or_else(
-        || format!("hozoClasses({expression})"),
-        |facts| format!("hozoClasses({expression}, {facts})"),
-    )
+pub(super) fn residuals(
+    primitive: Primitive,
+    class_prop: &str,
+    values: Vec<String>,
+) -> RuntimeClasses {
+    RuntimeClasses {
+        values,
+        state: pattern::constant_facts(primitive, class_prop).map(Into::into),
+        deferred_effects: 0,
+    }
+}
+
+/// The class lists only the device knows, which are the caller's, waiting for
+/// the element's own state styles.
+///
+/// Decision 009 puts those between the caller's two halves: over the classes
+/// it passes, under the ones it passes for a state. Both halves are in one
+/// string, so the resolver has to place the element's own.
+pub(super) struct RuntimeClasses {
+    pub values: Vec<String>,
+    /// The state the element hands the resolver, if it tracks any.
+    pub state: Option<String>,
+    /// The effect families the element composes itself.
+    pub deferred_effects: u8,
+}
+
+impl RuntimeClasses {
+    /// The style array from here on, `own` being the element's state styles.
+    pub fn around(&self, own: Vec<String>) -> Vec<String> {
+        let effects = self.deferred_effects;
+        if let (Some(state), false, false) = (&self.state, self.values.is_empty(), own.is_empty()) {
+            let value = match self.values.as_slice() {
+                [value] => value.clone(),
+                values => format!("[{}]", values.join(", ")),
+            };
+            let effects = if effects == 0 {
+                "undefined".to_string()
+            } else {
+                effects.to_string()
+            };
+            return vec![format!(
+                "hozoClasses({value}, {state}, {effects}, [{}])",
+                own.join(", ")
+            )];
+        }
+        self.values
+            .iter()
+            .map(|value| match (&self.state, effects) {
+                (Some(state), 0) => format!("hozoClasses({value}, {state})"),
+                (None, 0) => format!("hozoClasses({value})"),
+                (state, effects) => format!(
+                    "hozoClasses({value}, {}, {effects})",
+                    state.as_deref().unwrap_or("undefined")
+                ),
+            })
+            .chain(own)
+            .collect()
+    }
 }
 
 fn parameters(primitive: Primitive, class_prop: &str) -> String {
@@ -98,21 +151,25 @@ impl PatternClasses {
         })
     }
 
-    pub fn residuals(&self) -> Vec<String> {
-        self.capture.as_ref().map_or_else(Vec::new, |name| {
+    pub fn residuals(&self) -> RuntimeClasses {
+        let values = self.capture.as_ref().map_or_else(Vec::new, |name| {
             self.expressions
                 .iter()
                 .enumerate()
                 .map(|(index, expr)| {
-                    let value = if self.evaluation.is_some() {
+                    if self.evaluation.is_some() {
                         expr.clone()
                     } else {
                         format!("{name}Value{index}")
-                    };
-                    format!("hozoClasses({value}, {name}State)")
+                    }
                 })
                 .collect()
-        })
+        });
+        RuntimeClasses {
+            values,
+            state: self.capture.as_ref().map(|name| format!("{name}State")),
+            deferred_effects: 0,
+        }
     }
 
     pub fn prop(&self, parts: &[String]) -> String {

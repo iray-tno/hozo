@@ -207,7 +207,7 @@ test('direct, caller and instance-prepared tabs match opaque resolution across s
     writeFileSync(
       trace,
       `export * from './candidates.native.js';import {hozoClasses as resolve} from './candidates.native.js';
-export const requests=[];export function hozoClasses(value,state){requests.push(value);return resolve(value,state)}`,
+export const requests=[];export function hozoClasses(value,...rest){requests.push(value);return resolve(value,...rest)}`,
     )
     hook = registerHooks({
       resolve(specifier, context, next) {
