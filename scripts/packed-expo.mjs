@@ -50,8 +50,7 @@ export function addDeviceScreen(app) {
   )
 }
 
-/** Open the Web export and add a guest, as a visitor would. */
-export async function driveExpoWeb(browser, out, screenshots) {
+async function visitExport(browser, out, screenshot, check) {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
   // A single-page export: every route is index.html.
   const server = createServer((request, response) => {
@@ -72,7 +71,53 @@ export async function driveExpoWeb(browser, out, screenshots) {
     if (['error', 'warning'].includes(message.type())) problems.push(message.text())
   })
   try {
-    await page.goto(`http://127.0.0.1:${server.address().port}/`)
+    await check(page, `http://127.0.0.1:${server.address().port}/`)
+    assert.deepEqual(problems, [], 'the page reports problems')
+  } finally {
+    await page.screenshot({ path: screenshot }).catch(() => {})
+    await page.close()
+    await new Promise((resolve) => server.close(resolve))
+  }
+}
+
+export function driveDashboard(browser, out, screenshots) {
+  return visitExport(browser, out, path.join(screenshots, 'dashboard.png'), async (page, url) => {
+    let requests = 0
+    await page.route('https://api.github.com/**', (route) => {
+      const actions = route.request().url().includes('/actions/runs')
+      if (!actions) requests++
+      return route.fulfill({
+        headers: { 'access-control-allow-origin': '*' },
+        json: actions
+          ? { workflow_runs: [{ id: 3, workflow_id: 4, head_sha: 'a', conclusion: 'failure' }] }
+          : [
+              {
+                number: 1,
+                title: 'Fix layout',
+                labels: [{ name: 'taken:codex-1' }],
+                head: { sha: 'a' },
+              },
+              { number: 2, title: 'Add tests', labels: [], head: { sha: 'b' } },
+            ],
+      })
+    })
+    await page.goto(url)
+    const other = page.getByRole('link', { name: 'Add tests' })
+    await other.waitFor()
+    await page.getByRole('button', { name: 'Failed only' }).click()
+    await other.waitFor({ state: 'hidden' })
+    await page.getByRole('link', { name: 'Fix layout' }).waitFor()
+    const before = requests
+    await page.getByRole('button', { name: 'Refresh' }).click()
+    await page.getByRole('button', { name: 'Refresh' }).waitFor()
+    assert.ok(requests > before)
+  })
+}
+
+/** Open the Web export and add a guest, as a visitor would. */
+export function driveExpoWeb(browser, out, screenshots) {
+  return visitExport(browser, out, path.join(screenshots, 'expo-web.png'), async (page, url) => {
+    await page.goto(url)
     await page.getByRole('heading', { name: 'Who is coming?' }).waitFor()
     await page.getByRole('link', { name: 'Invite a guest' }).click()
     const form = page.getByRole('form', { name: 'Contact' })
@@ -85,10 +130,5 @@ export async function driveExpoWeb(browser, out, screenshots) {
     await page.getByRole('textbox', { name: 'Email' }).fill('ada@example.com')
     await send.click()
     await page.getByText('ada@example.com', { exact: true }).waitFor()
-    assert.deepEqual(problems, [], 'the page reports problems')
-  } finally {
-    await page.screenshot({ path: path.join(screenshots, 'expo-web.png') }).catch(() => {})
-    await page.close()
-    await new Promise((resolve) => server.close(resolve))
-  }
+  })
 }

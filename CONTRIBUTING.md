@@ -83,6 +83,7 @@ examples/
   expo-router-demo/        @hozo/example-expo-router-demo        — Real Expo Router type and production-export fixture for @hozo/navigation.
   expo-ui-controls-spike/  @hozo/example-expo-ui-controls-spike  — Selective native controls adapter and verification harness pairing HozoNativeControlsProvider with @expo/ui@58.2.1 SwiftUI and Jetpack Compose controls (#2529 Track A-2).
   expo-ui-spike/           @hozo/example-expo-ui-spike           — Spike harness measuring hozo_ir compatibility against @expo/ui@58.2.0 SwiftUI and Jetpack Compose contracts (#2529).
+  github-dashboard/        @hozo/example-github-dashboard        — Review public GitHub pull requests by agent and workflow status on Web, Android and iOS.
   login-demo/              login-demo                            — Phase 0 benchmark app -- exercises @hozo/core through @hozo/vite end to end.
   maps-native-probe/       @hozo/example-maps-native-probe       — Android emulator and iOS simulator probe for @hozo/maps over @maplibre/maplibre-react-native (RFC 022).
   native-demo/             @hozo/example-native-demo             — React Native example, and the end-to-end check that a Hozo source survives a real Metro bundle.
