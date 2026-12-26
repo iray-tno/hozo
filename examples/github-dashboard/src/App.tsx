@@ -2,6 +2,7 @@ import { Heading, Link, ScrollView, Text, View } from '@hozo/core'
 import { Button, Field, Input } from '@hozo/ui'
 import { useEffect, useState } from 'react'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
+import { Checks } from './Checks'
 import { load, validRepo } from './github'
 
 function Inbox({ repo }: { repo: string }) {
@@ -111,6 +112,7 @@ function Inbox({ repo }: { repo: string }) {
               <Text className="text-sm text-slate-600">
                 {row.owners.join(', ') || 'No agent label'}
               </Text>
+              {row.runs.length && !busy ? <Checks repo={repo} runs={row.runs} /> : null}
             </View>
           ))}
         </>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { load, reviews, validRepo } from '../src/github.ts'
+import { duration, jobs, load, reviews, validRepo } from '../src/github.ts'
 
 const pull = {
   number: 1,
@@ -21,12 +21,34 @@ test('only the latest run per workflow for this head counts', () => {
   )
   assert.deepEqual(a.owners, ['codex-1'])
   assert.equal(a.status, 'Passed')
+  assert.deepEqual(
+    a.runs.map((r) => r.id),
+    [2],
+  )
+  assert.deepEqual(b.runs, [])
   assert.equal(b.status, 'Not seen')
   assert.equal(
     reviews([pull], [run, { ...run, workflow_id: 8, conclusion: null }])[0].status,
     'Failed',
   )
   assert.equal(reviews([pull], [{ ...run, conclusion: 'cancelled' }])[0].status, 'Other')
+})
+
+test('jobs read only the selected run and preserve truncation and pending times', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(
+      url,
+      'https://api.github.com/repos/a/b/actions/runs/42/jobs?filter=latest&per_page=100',
+    )
+    return { ok: true, json: async () => ({ jobs: [{ id: 5 }], total_count: 101 }) }
+  })
+  assert.deepEqual(await jobs('a/b', 42, new AbortController().signal), {
+    items: [{ id: 5 }],
+    total: 101,
+  })
+  const started_at = '2026-12-01T12:00:00Z'
+  assert.equal(duration({ started_at, completed_at: '2026-12-01T12:01:07Z' }), '1m 7s')
+  assert.equal(duration({ started_at, completed_at: null }), '')
 })
 test('Actions unavailable does not hide reviews or claim success', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url) =>

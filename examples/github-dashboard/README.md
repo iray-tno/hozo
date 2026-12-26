@@ -29,6 +29,10 @@ Other includes cancelled and skipped runs. Not seen means no matching run;
 Unavailable means Actions could not be read. External checks, push events
 and older pages are not included. PRs sharing a head SHA share its results.
 
+Expand a workflow to request up to 100 jobs for its latest attempt. Finished
+jobs show their duration; follow a job link for its logs. Refresh closes
+details so that old jobs cannot appear beside a new result.
+
 ## Three ways to test the same source
 
 - Workspace: `pnpm --filter @hozo/example-github-dashboard test` runs the

@@ -7,6 +7,7 @@ type Pull = {
 }
 type Run = {
   id: number
+  name: string
   workflow_id: number
   head_sha: string
   conclusion: string | null
@@ -44,32 +45,63 @@ export function reviews(pulls: Pull[], runs: Run[] | null) {
       title: pull.title,
       draft: pull.draft,
       status,
+      runs: [...latest.values()],
       owners: pull.labels.filter((l) => l.name.startsWith('taken:')).map((l) => l.name.slice(6)),
     }
   })
 }
 
-export async function load(repo: string, signal: AbortSignal) {
+async function read(repo: string, path: string, signal: AbortSignal) {
   if (!validRepo(repo)) throw new Error('Enter owner/repository.')
-  async function read(path: string) {
-    const response = await fetch(`https://api.github.com/repos/${repo}/${path}`, { signal })
-    if (!response.ok)
-      throw new Error(
-        response.status === 404
-          ? 'Public repository not found.'
-          : response.status === 403 || response.status === 429
-            ? 'GitHub denied access or reached its rate limit. Try later.'
-            : `GitHub request failed (${response.status}).`,
-      )
-    return response.json()
-  }
-  const pulls: Pull[] = await read('pulls?state=open&sort=updated&direction=desc&per_page=30')
+  const response = await fetch(`https://api.github.com/repos/${repo}/${path}`, { signal })
+  if (!response.ok)
+    throw new Error(
+      response.status === 404
+        ? 'Public repository not found.'
+        : response.status === 403 || response.status === 429
+          ? 'GitHub denied access or reached its rate limit. Try later.'
+          : `GitHub request failed (${response.status}).`,
+    )
+  return response.json()
+}
+
+export async function load(repo: string, signal: AbortSignal) {
+  const pulls: Pull[] = await read(
+    repo,
+    'pulls?state=open&sort=updated&direction=desc&per_page=30',
+    signal,
+  )
   if (!pulls.length) return []
   let runs: Run[] | null = null
   try {
-    runs = (await read('actions/runs?event=pull_request&per_page=100')).workflow_runs
+    runs = (await read(repo, 'actions/runs?event=pull_request&per_page=100', signal)).workflow_runs
   } catch (error) {
     if (signal.aborted) throw error
   }
   return reviews(pulls, runs)
+}
+
+type Job = {
+  id: number
+  name: string
+  status: string
+  conclusion: string | null
+  started_at: string | null
+  completed_at: string | null
+}
+
+export function duration(job: Job) {
+  if (!job.started_at || !job.completed_at) return ''
+  const seconds = Math.round((Date.parse(job.completed_at) - Date.parse(job.started_at)) / 1000)
+  if (!Number.isFinite(seconds) || seconds < 0) return ''
+  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`
+}
+
+export async function jobs(repo: string, id: number, signal: AbortSignal) {
+  const data: { jobs: Job[]; total_count: number } = await read(
+    repo,
+    `actions/runs/${id}/jobs?filter=latest&per_page=100`,
+    signal,
+  )
+  return { items: data.jobs, total: data.total_count }
 }
