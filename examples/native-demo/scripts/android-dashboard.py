@@ -71,6 +71,62 @@ def swipe(x, y, dest_x, dest_y):
     adb("shell", "input", "swipe", x, y, dest_x, dest_y, 450)
 
 
+def exercise_sign_in():
+    def password(tree):
+        return next((n for n in tree.iter("node") if n.get("package") == PACKAGE
+                     and n.get("password") == "true"), None)
+
+    def submit(tree):
+        return next((n for n in tree.iter("node") if n.get("package") == PACKAGE
+                     and n.get("clickable") == "true"
+                     and "Sign in" in (n.get("text"), n.get("content-desc"))), None)
+
+    # A launcher ANR already open at boot survives hide_error_dialogs
+    # (run 51928177869). Never dismiss an error from the app under test.
+    dismissed = False
+
+    def ready(tree):
+        nonlocal dismissed
+        title = tree.find(".//node[@package='android'][@resource-id='android:id/alertTitle']")
+        if not dismissed and title is not None and title.get("text") == "Pixel Launcher isn't responding":
+            close = tree.find(".//node[@package='android'][@resource-id='android:id/aerr_close']")
+            if close is not None:
+                dismissed = True
+                print("Closing Pixel Launcher ANR before sign-in", flush=True)
+                tap(close)
+                return False
+        return password(tree) is not None and submit(tree) is not None
+
+    adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
+    initial = snapshot("sign-in", ready)
+    tap(password(initial))
+    # The IME can be reported as shown after the tree was read but before
+    # React Native has moved the button. The old coordinates type a key.
+    previous = None
+
+    def settled(tree):
+        nonlocal previous
+        field, button = password(tree), submit(tree)
+        if (field is None or field.get("focused") != "true" or button is None
+                or b"mInputShown=true" not in adb("shell", "dumpsys", "input_method")):
+            previous = None
+            return False
+        current = bounds(button)
+        stable = current == previous and current[3] < bounds(submit(initial))[3]
+        previous = current
+        return stable
+
+    typing = snapshot("sign-in-keyboard", settled)
+    tap(submit(typing))
+    errors = snapshot(
+        "sign-in-errors",
+        lambda tree: all(find(tree, label) is not None for label in (
+            "Enter a valid email address.", "Enter your password.", "Open dashboard"
+        )),
+    )
+    tap(find(errors, "Open dashboard"))
+
+
 def main():
     OUTPUT.mkdir(exist_ok=True)
     adb("install", "-r", "examples/native-demo/android/app/build/outputs/apk/release/app-release.apk")
@@ -78,6 +134,7 @@ def main():
     # so the tree that `snapshot` reads. android-smoke.sh has the whole reason.
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     print(adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity").decode(), flush=True)
+    exercise_sign_in()
     start = snapshot(
         "figures",
         lambda tree: all(

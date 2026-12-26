@@ -18,6 +18,7 @@ import { unifiedDiff } from './text-diff.mjs'
 export const SCHEMA_VERSION = 1
 
 const help = `Usage: hozo add <component>... [options]
+       hozo add screen/sign-in [--write] [--format text|json]
        hozo add --list [options]
 
 Copies an @hozo/ui component into the project as source, with the relative
@@ -30,11 +31,15 @@ or a component's name (badge is in status, checkbox in toggle). \`theme\`
 copies @hozo/ui's theme.css, for a project that wants to own every token's
 default; redefining tokens in your own @theme needs no copy.
 
+Screens are editable app source from @hozo/cli. Add one at a time to
+src/screens (screens without src), or set "screens" beside "components".
+Screens have no origin header, updates, --imports or --force.
+
 Options:
   --write               Create the files (without it, a dry run)
   --force               Overwrite a file at the destination that add did not
                         create, or one Git has no copy of
-  --list                Every component, and the state of each copy
+  --list                Components with copy states, and available screens
   --diff                What changed upstream since each named copy was made,
                         and what the project changed in it
   --update              Replace each named copy the project has not edited
@@ -51,7 +56,7 @@ The destination is "hozo": { "components": "<dir>" } in package.json, or
 { "components": "<dir>" } in hozo.json, never both. Without either it is
 src/components/ui, or components/ui when the project has no src.
 
-Each copied file starts with one line naming its origin:
+Each component copy starts with one line naming its origin:
   // hozo add: @hozo/ui@<version> src/<file> sha256:<hash>
 Delete the line to detach the copy from @hozo/ui.`
 
@@ -95,20 +100,20 @@ function readJson(file) {
  * it, so a project that dislikes another file at its root needs none; both is
  * an error rather than a silent choice.
  */
-export function destination(project) {
+export function destination(project, key = 'components') {
   const manifest = readJson(path.join(project, 'package.json')) ?? {}
-  const inPackage = manifest.hozo?.components
-  const inHozo = readJson(path.join(project, 'hozo.json'))?.components
+  const inPackage = manifest.hozo?.[key]
+  const inHozo = readJson(path.join(project, 'hozo.json'))?.[key]
   if (inPackage !== undefined && inHozo !== undefined)
     throw new AddError(
-      'Both package.json ("hozo": { "components" }) and hozo.json ("components") set the destination; keep one',
+      `Both package.json ("hozo": { "${key}" }) and hozo.json ("${key}") set the destination; keep one`,
       'config-conflict',
     )
-  const configured = inPackage ?? inHozo
+  const configured = inPackage !== undefined ? inPackage : inHozo
   if (configured !== undefined) {
-    if (typeof configured !== 'string' || configured === '' || path.isAbsolute(configured))
+    if (typeof configured !== 'string' || !configured.trim() || path.isAbsolute(configured))
       throw new AddError(
-        `"components" must be a directory relative to the project, not ${JSON.stringify(configured)}`,
+        `"${key}" must be a directory relative to the project, not ${JSON.stringify(configured)}`,
         'invalid-config',
       )
     return {
@@ -117,7 +122,8 @@ export function destination(project) {
     }
   }
   const src = existsSync(path.join(project, 'src'))
-  return { dir: src ? 'src/components/ui' : 'components/ui', from: 'default' }
+  const dir = key === 'screens' ? 'screens' : 'components/ui'
+  return { dir: src ? `src/${dir}` : dir, from: 'default' }
 }
 
 /** The installed `@hozo/ui`: its directory and version. */
@@ -255,14 +261,14 @@ export function packageManager(project) {
   }
 }
 
-function installCommand(project, packages) {
+export function installCommand(project, packages) {
   const manager = packageManager(project)
   const verb = manager === 'npm' ? 'install' : 'add'
   return `${manager} ${verb} ${packages.join(' ')}`
 }
 
 /** Packages the copies import that the project's package.json does not declare. */
-function missingPackages(project, packages) {
+export function missingPackages(project, packages) {
   const manifest = readJson(path.join(project, 'package.json')) ?? {}
   const declared = new Set(
     ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'].flatMap(
@@ -459,7 +465,7 @@ export function copies(project, dest) {
   return found
 }
 
-function list(project, ui, dest, format, io) {
+function list(project, ui, dest, format, io, screens) {
   const found = copies(project, dest)
   const rows = [...components(ui), THEME].map((name) => {
     const copy = found.get(name === THEME ? 'src/theme.css' : `src/${name}.tsx`)
@@ -469,7 +475,7 @@ function list(project, ui, dest, format, io) {
   })
   if (format === 'json') {
     io.stdout.write(
-      `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, upstream: { package: '@hozo/ui', version: ui.version }, destination: dest, components: rows }, null, 2)}\n`,
+      `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, upstream: { package: '@hozo/ui', version: ui.version }, destination: dest, components: rows, screens }, null, 2)}\n`,
     )
     return 0
   }
@@ -479,6 +485,8 @@ function list(project, ui, dest, format, io) {
     io.stdout.write(
       `  ${row.name.padEnd(width)}  ${row.state}${row.file ? `  ${row.file} (from ${row.version})` : ''}\n`,
     )
+  io.stdout.write('\nScreens\n')
+  for (const row of screens) io.stdout.write(`  ${row.name}  ${row.file}\n`)
   return 0
 }
 
@@ -494,9 +502,15 @@ export async function runAdd(argv, io, project = process.cwd(), dependencies = {
       io.stdout.write(`${help}\n`)
       return { exit: 0 }
     }
-    const dest = destination(project)
     const ui = upstream(project)
-    if (options.list) return { exit: list(project, ui, dest.dir, options.format, io) }
+    if (options.list || options.names.some((name) => name.startsWith('screen/'))) {
+      const { addScreen, screenList } = await import('./add-screen.mjs')
+      if (!options.list) return addScreen(project, options, io)
+      return {
+        exit: list(project, ui, destination(project).dir, options.format, io, screenList(project)),
+      }
+    }
+    const dest = destination(project)
 
     const known = components(ui)
     // A component's own name finds its file too: `badge` is in `status.tsx`,

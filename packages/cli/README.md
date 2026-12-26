@@ -35,6 +35,48 @@ npx @hozo/cli mcp                                # the read-only commands as MCP
 `hozo-migration-audit`, `hozo-manifest` and `hozo-links` still work for one minor release, with the
 same stdout; each adds one deprecation line on stderr.
 
+## Copy a sign-in screen
+
+In a project configured for `@hozo/ui` and its theme, run:
+
+```sh
+hozo add --list
+hozo add screen/sign-in
+hozo add screen/sign-in --write
+```
+
+The preview reports files and any missing dependencies. The last command
+creates `src/screens/sign-in/`, or `screens/sign-in/` if there is no `src`.
+Set `"screens": "app/screens"` in `hozo.json` or `"hozo": { "screens":
+"app/screens" }` in `package.json` to choose a different parent directory.
+Use one location. The setting is independent of `components`.
+
+For example, from `src/App.tsx`, supply your own authentication and navigation:
+
+```tsx
+import { SignInScreen } from './screens/sign-in'
+
+export function App() {
+  return (
+    <SignInScreen onSignIn={async ({ email, password }) => {
+      await authenticate(email, password)
+      openHome()
+    }} />
+  )
+}
+```
+
+Reject the promise on failure. The screen shows a generic error and allows
+another attempt. On Native, pass the navigation header height as `top` if
+the page starts below a header. For a Web-only project without React Native,
+exclude `**/*.native.tsx` from the TypeScript project or remove the Native
+wrapper. The Web entry resolves `./page` without importing React Native.
+
+Add one screen at a time. The files come from the CLI and belong to the app
+after copying. A repeat write leaves identical files alone and refuses a
+partial or edited screen. Screens have no `--update`, `--diff`, `--imports`
+or `--force` mode. See [RFC 026](../../docs/rfcs/026-hozo-add-screens.md).
+
 ## Exit codes
 
 The same on every command:

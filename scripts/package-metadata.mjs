@@ -595,7 +595,8 @@ const PACKAGES = {
     exports: { '.': './src/index.mjs' },
     bin: { hozo: './src/cli.mjs' },
     excludeMjsTests: true,
-    files: ['src'],
+    // Native screen siblings are copied as data, never loaded by the CLI.
+    files: ['src', 'screens'],
     keywords: ['react-native', 'cli', 'migration', 'audit', 'compiler'],
     initial: {
       name: '@hozo/cli',

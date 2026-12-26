@@ -52,7 +52,8 @@ final class AccessibilityTreeTests: XCTestCase {
         .matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
     func keep(_ name: String) {
-      let attachment = XCTAttachment(screenshot: app.screenshot())
+      // The software keyboard lives outside the app window.
+      let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
       attachment.name = name
       attachment.lifetime = .keepAlways
       add(attachment)
@@ -64,6 +65,34 @@ final class AccessibilityTreeTests: XCTestCase {
         thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: toX, dy: toY))
       )
     }
+
+    let password = app.secureTextFields.firstMatch
+    XCTAssertTrue(password.waitForExistence(timeout: 30), app.debugDescription)
+    let keyboard = app.keyboards.firstMatch
+    let submit = app.buttons["Sign in"]
+    // iOS masks the secure keyboard in screenshots. Capture the same empty
+    // field with visibility on, then exercise submission with masking restored.
+    app.buttons["Show password"].tap()
+    let visible = app.textFields["Password"]
+    XCTAssertTrue(visible.waitForExistence(timeout: 10), app.debugDescription)
+    visible.tap()
+    XCTAssertTrue(keyboard.waitForExistence(timeout: 10), app.debugDescription)
+    XCTAssertTrue(submit.isHittable, app.debugDescription)
+    XCTAssertLessThanOrEqual(submit.frame.maxY, keyboard.frame.minY)
+    keep("sign-in-keyboard")
+    app.buttons["Hide password"].tap()
+    XCTAssertTrue(password.waitForExistence(timeout: 10), app.debugDescription)
+    password.tap()
+    XCTAssertTrue(keyboard.waitForExistence(timeout: 10), app.debugDescription)
+    XCTAssertTrue(submit.isHittable, app.debugDescription)
+    XCTAssertLessThanOrEqual(submit.frame.maxY, keyboard.frame.minY)
+    keep("sign-in-secure")
+    submit.tap()
+    XCTAssertTrue(element("Enter a valid email address.").waitForExistence(timeout: 10))
+    XCTAssertTrue(element("Enter your password.").exists, app.debugDescription)
+    XCTAssertTrue(keyboard.waitForNonExistence(timeout: 10))
+    keep("sign-in-errors")
+    app.buttons["Open dashboard"].tap()
 
     let title = element("Sales overview")
     XCTAssertTrue(title.waitForExistence(timeout: 30), app.debugDescription)

@@ -57,7 +57,7 @@ const COMMANDS = {
     run: init,
   },
   add: {
-    summary: 'Copy an @hozo/ui component into the project as source, to own and edit',
+    summary: 'Copy a component, theme or screen into the project as editable source',
     run: add,
   },
   spec: {

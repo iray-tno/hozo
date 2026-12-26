@@ -8,6 +8,8 @@ on:
       - 'apps/landing/src/content/docs/docs/tutorial*.md'
       - 'scripts/guide-snippets.mjs'
       - 'examples/native-demo/scripts/*dashboard*'
+      - 'packages/cli/screens/**'
+      - 'packages/cli/src/add-screen.mjs'
       - 'examples/native-demo/ios/HozoNativeDemoUITests/AccessibilityTreeTests.swift'
 
 concurrency:
@@ -105,6 +107,7 @@ jobs:
             if (!device) throw new Error("No iPhone 16 simulator")
             process.stdout.write(device.udid)
           ')"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
           xcrun simctl boot "$udid" || true
           xcrun simctl bootstatus "$udid" -b
           xcodebuild test \
