@@ -81,8 +81,24 @@ def exercise_sign_in():
                      and n.get("clickable") == "true"
                      and "Sign in" in (n.get("text"), n.get("content-desc"))), None)
 
+    # A launcher ANR already open at boot survives hide_error_dialogs
+    # (run 51928177869). Never dismiss an error from the app under test.
+    dismissed = False
+
+    def ready(tree):
+        nonlocal dismissed
+        title = tree.find(".//node[@package='android'][@resource-id='android:id/alertTitle']")
+        if not dismissed and title is not None and title.get("text") == "Pixel Launcher isn't responding":
+            close = tree.find(".//node[@package='android'][@resource-id='android:id/aerr_close']")
+            if close is not None:
+                dismissed = True
+                print("Closing Pixel Launcher ANR before sign-in", flush=True)
+                tap(close)
+                return False
+        return password(tree) is not None and submit(tree) is not None
+
     adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
-    initial = snapshot("sign-in", lambda tree: password(tree) is not None and submit(tree) is not None)
+    initial = snapshot("sign-in", ready)
     tap(password(initial))
     # The IME can be reported as shown after the tree was read but before
     # React Native has moved the button. The old coordinates type a key.
