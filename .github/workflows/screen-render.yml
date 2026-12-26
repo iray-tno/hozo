@@ -34,5 +34,4 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter @hozo/tailwind-conformance...
       - run: pnpm --filter @hozo/compiler build:native
       - run: pnpm --filter '@hozo/tailwind-conformance^...' --if-present build
-      - run: pnpm --filter @hozo/tailwind-conformance report
-      - run: git diff -- packages/tailwind-conformance/snapshot.json
+      - run: pnpm --filter @hozo/tailwind-conformance report --check
