@@ -1,17 +1,26 @@
 import { Heading, Link, ScrollView, Text, View } from '@hozo/core'
 import { Button, Field, Input } from '@hozo/ui'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState } from 'react'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { Checks } from './Checks'
 import { load, validRepo } from './github'
+import { defaults, type Preferences, restore } from './preferences'
 
-function Inbox({ repo }: { repo: string }) {
+const storageKey = 'hozo:review-desk:v1'
+
+function Inbox({
+  preferences,
+  change,
+}: {
+  preferences: Preferences
+  change: (next: Preferences) => void
+}) {
+  const { repo, failed, owner } = preferences
   const [rows, setRows] = useState<Awaited<ReturnType<typeof load>>>()
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
   const [busy, setBusy] = useState(true)
-  const [failed, setFailed] = useState(false)
-  const [owner, setOwner] = useState('')
   useEffect(() => {
     const request = new AbortController()
     setBusy(true)
@@ -57,7 +66,7 @@ function Inbox({ repo }: { repo: string }) {
             <Button
               size="sm"
               tone={failed ? 'accent' : 'neutral'}
-              onPress={() => setFailed(!failed)}
+              onPress={() => change({ ...preferences, failed: !failed })}
             >
               {failed ? 'Show all statuses' : 'Failed only'}
             </Button>
@@ -66,7 +75,7 @@ function Inbox({ repo }: { repo: string }) {
                 key={name}
                 size="sm"
                 tone={owner === name ? 'accent' : 'neutral'}
-                onPress={() => setOwner(owner === name ? '' : name)}
+                onPress={() => change({ ...preferences, owner: owner === name ? '' : name })}
               >
                 {owner === name ? '✓ ' : ''}
                 {name}
@@ -122,13 +131,39 @@ function Inbox({ repo }: { repo: string }) {
 }
 
 export default function App() {
-  const [repo, setRepo] = useState('iray-tno/hozo')
-  const [draft, setDraft] = useState(repo)
+  const [preferences, setPreferences] = useState<Preferences>()
+  const [draft, setDraft] = useState('')
+  const [temporary, setTemporary] = useState(false)
+  useEffect(() => {
+    let active = true
+    async function start() {
+      let initial = defaults
+      try {
+        initial = restore(await AsyncStorage.getItem(storageKey))
+      } catch {
+        if (active) setTemporary(true)
+      }
+      if (active) {
+        setDraft(initial.repo)
+        setPreferences(initial)
+      }
+    }
+    void start()
+    return () => {
+      active = false
+    }
+  }, [])
+  function change(next: Preferences) {
+    setPreferences(next)
+    if (!temporary)
+      void AsyncStorage.setItem(storageKey, JSON.stringify(next)).catch(() => setTemporary(true))
+  }
   const [invalid, setInvalid] = useState(false)
+  if (!preferences) return <Text>Loading preferences…</Text>
   function open() {
     const next = draft.trim()
     setInvalid(!validRepo(next))
-    if (validRepo(next)) setRepo(next)
+    if (validRepo(next) && next !== preferences?.repo) change({ ...defaults, repo: next })
   }
   return (
     <SafeAreaProvider>
@@ -159,7 +194,8 @@ export default function App() {
               </Field>
               <Button onPress={open}>Open repository</Button>
             </View>
-            <Inbox key={repo} repo={repo} />
+            {temporary ? <Text>Preferences are available for this session only.</Text> : null}
+            <Inbox key={preferences.repo} preferences={preferences} change={change} />
           </View>
         </ScrollView>
       </SafeAreaView>

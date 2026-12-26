@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { duration, jobs, load, reviews, validRepo } from '../src/github.ts'
+import { defaults, restore } from '../src/preferences.ts'
+
+test('preferences recover from malformed storage and never restore an unsafe repository', () => {
+  for (const raw of [null, '{', 'null', '{"repo":"a/.."}']) assert.deepEqual(restore(raw), defaults)
+  const value = { repo: 'a/b', owner: 'codex-1', failed: true }
+  assert.deepEqual(restore(JSON.stringify(value)), value)
+  assert.deepEqual(restore('{"repo":"a/b","owner":42,"failed":"false"}'), {
+    ...defaults,
+    repo: 'a/b',
+  })
+})
 
 const pull = {
   number: 1,
