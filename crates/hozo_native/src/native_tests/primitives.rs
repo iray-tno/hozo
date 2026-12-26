@@ -757,6 +757,52 @@ fn scale_overrides_reach_corners_but_not_fixed_or_arbitrary_radii() {
     }
 }
 
+/// A caller's classes may style the label, so the pressable's own and its
+/// caller's go to it in one list at run time (#3120).
+#[test]
+fn a_callers_classes_go_to_the_label_with_the_pressables_own() {
+    let native = |body: &str| {
+        let source =
+            format!("import {{ cx, Pressable, Text, View }} from '@hozo/core'\nconst el = {body}");
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default()).jsx
+    };
+    let state = "{ pressed, hovered, focused, focusVisible }";
+    let own = "cx('p-2 text-white hover:text-red-500', className)";
+    let label = format!(
+        "hozoTextStyle={{({state}) => [hozoStyles.hozo0_label, hozoCallerText(hozoClasses(className, {state}, undefined, [hovered && hozoStyles.hozo0_label_hover]), [])]}}"
+    );
+    for children in [
+        "{children}",
+        "<Text>Save</Text>",
+        "Save",
+        "<View /><Text>Save</Text>{children}",
+    ] {
+        let jsx = native(&format!(
+            "<Pressable className={{{own}}}>{children}</Pressable>"
+        ));
+        assert!(jsx.contains(&label), "{children}: {jsx}");
+        // A copy on the Text would beat the caller's.
+        assert_eq!(jsx.matches("hozoStyles.").count(), 3, "{children}: {jsx}");
+    }
+    let bare = native("<Pressable className={className}>{children}</Pressable>");
+    assert!(
+        bare.contains(&format!(
+            "hozoTextStyle={{({state}) => hozoCallerText(hozoClasses(className, {state}), [])}}"
+        )),
+        "{bare}"
+    );
+    // The label's styles stop at a direct child, so text further in keeps the
+    // copy the build makes.
+    let deep = native(&format!(
+        "<Pressable className={{{own}}}><View><Text>Save</Text></View></Pressable>"
+    ));
+    assert!(!deep.contains("hozoTextStyle"), "{deep}");
+    // Nothing of a caller's: compiled as before.
+    let closed = native("<Pressable className=\"p-2 text-white\"><Text>Save</Text></Pressable>");
+    assert!(!closed.contains("hozoTextStyle"), "{closed}");
+}
+
 /// A pressable whose label arrives as `children` hands its text styles to
 /// `HozoPressable` rather than dropping them with a warning (#876); a View
 /// has nothing to hand them to, and still says so.

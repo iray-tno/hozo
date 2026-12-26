@@ -64,8 +64,8 @@ export interface HozoPressableProps extends Omit<PressableProps, 'style'> {
   /**
    * The text styles this element's class list carries for its label, by
    * state -- what a `<button>` passes to its text on the Web (#876). The
-   * compiler writes it when the label is not in the source it can see, so
-   * it arrives as `children` and is styled here: a string is put in a
+   * compiler writes it when the label is not in the source it can see, or
+   * when the class list has a caller's in it (#3120), so it is styled here: a string is put in a
    * `Text`, and a direct `Text` child has these merged ahead of its own.
    * A `Text` deeper inside is not reached (#950).
    */
@@ -86,6 +86,8 @@ function withLabelStyle(children: ReactNode, label: StyleProp<TextStyle>): React
     if (typeof child === 'string') {
       return <Text style={label}>{child}</Text>
     }
+    // A caller's classes may turn out to say nothing of the text.
+    if (label === undefined) return child
     if (!isValidElement<{ style?: unknown }>(child) || !isLabelText(child)) return child
     const own = child.props.style
     return cloneElement(child, {

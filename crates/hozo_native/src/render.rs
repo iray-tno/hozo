@@ -469,7 +469,9 @@ pub(super) fn render_node(
         own_declarations,
         current_font_size,
         descend,
+        to_children_text,
         forwards_label,
+        label_declarations,
         unified_scope,
         runtime_scope,
     } = text_handoff::hand_down_text(node, component, &style, inherited, parent_font_size, cx);
@@ -640,7 +642,7 @@ pub(super) fn render_node(
     }
     let label_style = text_handoff::label_style(
         forwards_label,
-        &text_declarations,
+        &label_declarations,
         &base_name,
         node,
         position,
@@ -987,13 +989,12 @@ pub(super) fn render_node(
     if reports_subtree_input && rendered_component == "HozoTextInput" {
         props_text.push_str(" hozoReportSubtree");
     }
-    if let Some(parts) = label_style
+    if let Some(label) = label_style
         .as_ref()
         .filter(|_| owns_pressable_interaction || link_interaction)
     {
         props_text.push_str(&format!(
-            " hozoTextStyle={{({{ pressed, hovered, focused, focusVisible }}) => [{}]}}",
-            parts.join(", ")
+            " hozoTextStyle={{({{ pressed, hovered, focused, focusVisible }}) => {label}}}"
         ));
     }
     style_props::write_style_props(
@@ -1120,7 +1121,7 @@ pub(super) fn render_node(
         .any(|child| matches!(child, hozo_ir::Child::Text(_)));
     for declaration in child_declarations
         .iter()
-        .chain(descend.iter().filter(|_| has_raw_text))
+        .chain(to_children_text.iter().filter(|_| has_raw_text))
     {
         let report = condition_subtree_report(&declaration.condition);
         own_subtree.focus |= report.focus;
@@ -1243,7 +1244,7 @@ pub(super) fn render_node(
     };
     let for_children = AncestorContext {
         caller_text: &child_caller_text,
-        inherited: &descend,
+        inherited: &to_children_text,
         parent_font_size: current_font_size,
         parent_size_opaque: parent_size_opaque || opaque_here,
         in_dynamic_ruby: node.primitive == Primitive::Ruby && component == "HozoRuby",
@@ -1343,7 +1344,7 @@ pub(super) fn render_node(
             .children
             .iter()
             .any(|child| matches!(child, hozo_ir::Child::Text(_)))
-        && descend
+        && to_children_text
             .iter()
             .any(|declaration| interaction::uses_group_state(&declaration.condition));
     let child_decls_read_group = has_group_interaction_owner
@@ -1389,7 +1390,7 @@ pub(super) fn render_node(
         .children
         .iter()
         .any(|child| matches!(child, hozo_ir::Child::Text(_)))
-        && descend.iter().any(|declaration| {
+        && to_children_text.iter().any(|declaration| {
             condition_contains(&declaration.condition, |c| {
                 peer_interaction_state(c).is_some()
             })
