@@ -8,6 +8,8 @@ on:
     paths:
       - '.github/workflows/packed-consumer.yml'
       - 'scripts/check-packed-consumer*'
+      - 'scripts/copy-dashboard.mjs'
+      - 'examples/github-dashboard/**'
       - 'scripts/fixtures/packed-consumer/**'
       - 'scripts/guide-snippets.mjs'
       # The guides it builds, so an edit to one is built before it lands.

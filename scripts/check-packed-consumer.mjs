@@ -25,6 +25,7 @@ import {
   publishManifest,
   WASI_TARGET,
 } from '../packages/compiler/src/native-targets.ts'
+import { copyDashboard } from './copy-dashboard.mjs'
 import {
   BUILT_GUIDES,
   readGuide,
@@ -35,6 +36,7 @@ import {
 import { PACKAGE_NAMES, tarballSlugFor } from './package-metadata.mjs'
 import {
   addDeviceScreen,
+  driveDashboard,
   driveExpoWeb,
   packedManifest,
   prepareExpoTemplate,
@@ -768,6 +770,23 @@ async function main() {
       evidence.checks.push({ name: 'output-created-vite', passed: problems.length === 0, problems })
       save()
       assert.deepEqual(problems, [], "create-hozo's Vite build is wrong")
+    }
+    if (!skipped) {
+      const dashboard = path.join(work, 'github-dashboard')
+      copyDashboard(dashboard)
+      prepareScaffoldedApp(dashboard, tarballs, workspaceYaml(tarballs))
+      pnpm('install-dashboard', ['install', '--ignore-scripts'], dashboard)
+      pnpm('check-dashboard', ['run', 'check:consumer'], dashboard)
+      const browser = await launchChrome()
+      try {
+        await driveDashboard(browser, path.join(dashboard, 'dist'), output)
+        evidence.checks.push({ name: 'browser-dashboard', passed: true })
+      } catch (error) {
+        evidence.checks.push({ name: 'browser-dashboard', passed: false, error: String(error) })
+        throw error
+      } finally {
+        await browser.close()
+      }
     }
     // The Expo template: scaffolded through the packed `create-hozo` CLI in a
     // full run, or copied directly for `--only-expo` / `--expo-app`. Its own
