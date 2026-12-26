@@ -371,6 +371,23 @@ async function main() {
     tarballs[target.packageName] = `file:${slash(platformTarball)}`
     save()
 
+    function installDashboard(app) {
+      copyDashboard(app)
+      prepareScaffoldedApp(app, tarballs, workspaceYaml(tarballs))
+      pnpm('install-dashboard', ['install', '--ignore-scripts'], app)
+    }
+    const dashboardAt = process.argv.indexOf('--dashboard-app')
+    if (dashboardAt !== -1) {
+      assert.ok(!skipped, 'dashboard preparation needs the full native binding')
+      const dashboard = path.resolve(process.argv[dashboardAt + 1])
+      assert.ok(!existsSync(dashboard), 'use a fresh dashboard directory')
+      installDashboard(dashboard)
+      pnpm('typecheck-dashboard', ['exec', 'tsc', '--noEmit'], dashboard)
+      evidence.scope = 'Dashboard installed and typechecked from tarballs. APK build is separate.'
+      evidence.passed = true
+      return
+    }
+
     const react = installedVersion('packages/core', 'react')
     const common = {
       react,
@@ -775,9 +792,7 @@ async function main() {
     }
     if (!skipped) {
       const dashboard = path.join(work, 'github-dashboard')
-      copyDashboard(dashboard)
-      prepareScaffoldedApp(dashboard, tarballs, workspaceYaml(tarballs))
-      pnpm('install-dashboard', ['install', '--ignore-scripts'], dashboard)
+      installDashboard(dashboard)
       pnpm('check-dashboard', ['run', 'check:consumer'], dashboard)
       const browser = await launchChrome()
       try {
