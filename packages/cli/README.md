@@ -104,6 +104,35 @@ screen a new React `key`. Resolve the save promise to announce success or
 reject it to keep both values available for retry. While the request runs,
 the switches are disabled and repeated presses on Save have no effect.
 
+## Copy a searchable list
+
+Preview with `hozo add screen/search-list`. Add `--write` to copy
+`search-list/index.tsx` and its Web and Native page wrappers. For example,
+from `src/App.tsx`:
+
+```tsx
+import { SearchListScreen } from './screens/search-list'
+
+const places = [
+  { id: 'park', label: 'Garden' },
+  { id: 'books', label: 'Library' },
+]
+
+export function Places() {
+  return <SearchListScreen rows={places} onSelect={(id) => openPlace(id)} />
+}
+```
+
+Give each row a stable, unique string ID. The search ignores case and
+surrounding whitespace and matches anywhere in the label. The screen
+reports the match count and restores all rows when the query is cleared.
+Selection returns the original ID even when labels repeat. Include enough
+context in each label for people to distinguish similar choices.
+
+The screen filters in memory and renders every match. On Native, pass
+the navigation header height as `top` when needed. A Web-only TypeScript
+project can exclude `**/*.native.tsx` as for sign-in.
+
 ## Exit codes
 
 The same on every command:

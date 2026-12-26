@@ -287,6 +287,7 @@ test('screens are one-time copies of the same files exercised in Storybook', asy
   assert.deepEqual(list.screens, [
     { name: signIn, file: 'src/screens/sign-in/index.tsx' },
     { name: 'screen/settings', file: 'src/screens/settings/index.tsx' },
+    { name: 'screen/search-list', file: 'src/screens/search-list/index.tsx' },
   ])
   assert.match((await add(root, '--list')).output, /Screens\s+screen\/sign-in/)
   const preview = JSON.parse((await add(root, signIn, '--format', 'json')).output)
@@ -339,6 +340,38 @@ test('settings is an independent copy, even beside a customized sign-in', async 
   assert.equal((await add(root, name, '--write')).error.code, 'destination-exists')
   assert.equal(readFileSync(file, 'utf8'), 'my settings')
   assert.equal(readFileSync(path.join(root, 'screens/sign-in/index.tsx'), 'utf8'), 'edited')
+})
+
+test('search-list copies its own keyboard wrappers and refuses a partial or edited screen', async (t) => {
+  const name = 'screen/search-list'
+  const root = project(t, { 'hozo.json': '{"screens":"pages"}' })
+  const dir = path.join(root, 'pages/search-list')
+  const plan = JSON.parse((await add(root, name, '--format', 'json')).output)
+  assert.equal(plan.destination.dir, 'pages/search-list')
+  assert.deepEqual(plan.missingPackages, ['@hozo/core', 'react'])
+  assert.equal(existsSync(dir), false)
+  assert.match((await add(root, name, '--write')).output, /import { SearchListScreen }/)
+  const files = snapshot(dir)
+  assert.deepEqual(Object.keys(files).sort(), ['index.tsx', 'page.native.tsx', 'page.tsx'])
+  for (const [file, [text]] of Object.entries(files)) {
+    assert.equal(
+      text,
+      readFileSync(
+        new URL(
+          `../../../examples/storybook-demo/src/screens/search-list/${file}`,
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    )
+  }
+  assert.equal((await add(root, name, '--write')).exit, 0)
+  assert.deepEqual(snapshot(dir), files)
+  writeFileSync(path.join(dir, 'page.native.tsx'), 'edited')
+  rmSync(path.join(dir, 'page.tsx'))
+  const before = snapshot(dir)
+  assert.equal((await add(root, name, '--write')).error.code, 'destination-exists')
+  assert.deepEqual(snapshot(dir), before)
 })
 
 test('screen paths are independent of components and confined to the app', async (t) => {

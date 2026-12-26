@@ -1,0 +1,9 @@
+heading, Search, level 1
+searchbox, Search items, placeholder Search items
+status
+4 results
+end of status
+button, Garden
+button, Library
+button, Station
+button, Library

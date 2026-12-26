@@ -437,7 +437,7 @@ async function main() {
         createHash('sha256').update(readFileSync(resolved)).digest('hex'),
         evidence.binding.sha256,
       )
-      for (const slug of ['sign-in', 'settings']) {
+      for (const slug of ['sign-in', 'settings', 'search-list']) {
         const screenArgs = ['exec', 'hozo', 'add', `screen/${slug}`]
         const screen = path.join(app, kind === 'web' ? 'src' : '', 'screens', slug)
         pnpm(`preview-${slug}-${kind}`, [...screenArgs, '--format', 'json'], app)
@@ -881,6 +881,7 @@ async function browserCheck(app, output, evidence) {
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`)
     await page.getByRole('heading', { name: 'Sign in' }).waitFor()
     await page.getByRole('switch', { name: 'Weekly summary' }).waitFor()
+    await page.getByRole('searchbox', { name: 'Search items' }).waitFor()
     const button = page.getByRole('button', { name: 'Increment', exact: true })
     await button.waitFor()
     assert.equal(

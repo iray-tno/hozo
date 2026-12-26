@@ -31,8 +31,8 @@ or a component's name (badge is in status, checkbox in toggle). \`theme\`
 copies @hozo/ui's theme.css, for a project that wants to own every token's
 default; redefining tokens in your own @theme needs no copy.
 
-Screens (screen/sign-in, screen/settings) are editable app source from
-@hozo/cli. Add one at a time to src/screens (screens without src), or set
+Screens (screen/sign-in, screen/settings, screen/search-list) are editable
+app source from @hozo/cli. Add one to src/screens (screens without src), or set
 "screens" beside "components".
 Screens have no origin header, updates, --imports or --force.
 

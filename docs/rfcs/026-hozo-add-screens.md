@@ -1,6 +1,6 @@
 # RFC 026: Copy a whole screen with `hozo add`
 
-- **Status**: Partially implemented. [Sign-in](../../packages/cli/README.md#copy-a-sign-in-screen) and [settings](../../packages/cli/README.md#copy-notification-settings) are available. The searchable list remains planned.
+- **Status**: Implemented. See [sign-in](../../packages/cli/README.md#copy-a-sign-in-screen), [settings](../../packages/cli/README.md#copy-notification-settings) and [searchable list](../../packages/cli/README.md#copy-a-searchable-list).
 - **Tracking issue**: [#3049](https://github.com/iray-tno/hozo/issues/3049)
 - **Target package**: `@hozo/cli`
 - **Baseline**: `c7663741`
@@ -12,7 +12,7 @@ behind the keyboard. A search field can work and still lose focus every
 time the result count changes. Ship these interactions as editable project
 source, with the same checks on the files a developer actually copies.
 
-The proposed commands below preview a copy, write it, then leave the app
+The commands below preview a copy, write it, then leave the app
 to mount the exported component in its own route.
 
 ```sh

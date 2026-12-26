@@ -18,7 +18,7 @@ for (const { files } of readNativeTutorial()) {
 }
 // Keep the tutorial intact. Exercise the same copy as a consumer before
 // mounting the dashboard, using the existing simulator build on each OS.
-for (const name of ['screen/sign-in', 'screen/settings']) {
+for (const name of ['screen/sign-in', 'screen/settings', 'screen/search-list']) {
   const copy = await runAdd([name, '--write'], process, fileURLToPath(output))
   if (copy.exit) throw new Error(copy.error.message)
 }
@@ -28,6 +28,7 @@ writeFileSync(
 import { View } from '@hozo/core'
 import { Button } from '@hozo/ui'
 import Dashboard from './App'
+import { SearchListScreen } from './src/screens/search-list'
 import { SettingsScreen } from './src/screens/settings'
 import { SignInScreen } from './src/screens/sign-in'
 
@@ -35,6 +36,16 @@ export default function Preview() {
   const [screen, setScreen] = useState('sign-in')
   const failed = useRef(false)
   if (screen === 'dashboard') return <Dashboard />
+  if (screen === 'search') return (
+    <View className="flex-1 pt-16 bg-hozo-surface">
+      <SearchListScreen
+        rows={[{ id: 'park', label: 'Garden' }, { id: 'books', label: 'Library' }]}
+        onSelect={(id) => {
+          if (id === 'books') setScreen('dashboard')
+        }}
+      />
+    </View>
+  )
   if (screen === 'settings') return (
     <View className="flex-1 pt-16 bg-hozo-surface">
       <SettingsScreen
@@ -45,7 +56,7 @@ export default function Preview() {
             failed.current = true
             throw new Error('Simulated failure')
           }
-          setScreen('dashboard')
+          setScreen('search')
         }}
       />
     </View>
