@@ -85,6 +85,10 @@ test('one condition or the same functions keep literal output', () => {
     'text-shadow-md text-shadow-red-500',
     'text-shadow-md md:text-shadow-none',
   ]) {
-    assert.doesNotMatch(css(classes), /--hozo-(blur|grayscale|drop|text)/, classes)
+    // A child may inherit the colour. Only the writer is needed here:
+    // the parent's effect must stay literal, with no register reads.
+    const output = css(classes)
+    assert.doesNotMatch(output, /--hozo-(blur|grayscale|(?:drop|text)(?!-shadow-color:))/, classes)
+    if (classes.includes('red-500')) assert.match(output, /--hozo-(drop|text)-shadow-color:/)
   }
 })
