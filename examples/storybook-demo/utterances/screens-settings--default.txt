@@ -1,0 +1,6 @@
+Notification settings
+heading, Notifications, level 1
+switch, Email notifications, checked
+switch, Weekly summary, not checked
+button, Save changes, not busy
+end, Notification settings

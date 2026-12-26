@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
+import { checkSettings } from './check-settings.mjs'
 import { checkSignIn } from './check-sign-in.mjs'
 import {
   createReadiness,
@@ -317,6 +318,7 @@ try {
   page = await client.newPage()
   page.on('pageerror', (error) => pageErrors.push(error.message))
   await checkSignIn(page, `http://127.0.0.1:${server.address().port}`)
+  await checkSettings(page, `http://127.0.0.1:${server.address().port}`)
   await page.exposeFunction('__reportSharedProgress', (report) => {
     latest = report
   })
