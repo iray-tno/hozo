@@ -142,6 +142,16 @@ export function driveDashboard(browser, out, screenshots) {
     await page.getByRole('button', { name: 'Refresh' }).waitFor()
     assert.ok(requests > before)
     await job.waitFor({ state: 'hidden' })
+    await page.getByRole('button', { name: 'codex-1' }).click()
+    await page.reload()
+    await page.getByRole('button', { name: 'Show all statuses' }).waitFor()
+    await page.getByRole('button', { name: /✓ codex-1/ }).waitFor()
+    await page.getByRole('textbox', { name: 'Public repository' }).fill('other/project')
+    await page.getByRole('button', { name: 'Open repository' }).click()
+    await other.waitFor()
+    await page.reload()
+    await page.getByRole('heading', { name: 'other/project' }).waitFor()
+    await other.waitFor()
   })
 }
 
