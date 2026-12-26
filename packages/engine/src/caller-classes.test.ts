@@ -53,6 +53,48 @@ for (const ranked of [true, false]) {
   })
 }
 
+// An element the compiler dresses has its own styles beside the string (#3119).
+for (const ranked of [true, false])
+  test(`compiled states stand between a caller's halves, ${ranked ? 'with' : 'without'} ranks`, () => {
+    const resolve = createClassResolver(plan(ranked))
+    const background = (value: unknown, state = REST) =>
+      flatten(
+        resolve(value, state, undefined, [
+          state.hovered && { backgroundColor: 'own hover' },
+          [state.disabled && { backgroundColor: 'own disabled' }],
+        ]),
+      ).backgroundColor
+    for (const caller of COLOURS) {
+      assert.equal(background(`bg-${caller}`), caller)
+      assert.equal(background(`bg-${caller}`, HOVERED), 'own hover')
+      const both = `bg-${caller} hover:bg-${caller}`
+      assert.equal(background(both), caller)
+      assert.equal(background(both, HOVERED), `hover ${caller}`)
+      assert.equal(background(both, DISABLED), 'own disabled')
+    }
+    for (const nothing of [undefined, false, '', [], [false, '']]) {
+      assert.equal(background(nothing), undefined)
+      assert.equal(background(nothing, HOVERED), 'own hover')
+    }
+    // Of two lists the later one wins, at rest and in a state.
+    assert.equal(background(['bg-b', false, 'bg-a']), 'a')
+    assert.equal(background(['bg-a hover:bg-a', 'bg-b'], HOVERED), 'hover a')
+    assert.equal(background(['hover:bg-b', 'hover:bg-a'], HOVERED), 'hover a')
+  })
+
+test("the edges of the element's own style stay as the compiler placed them", () => {
+  const own = { paddingLeft: 3 }
+  const resolve = createClassResolver({
+    schema: 1,
+    styles: { 'px-8': { paddingStart: 32, paddingEnd: 32 } },
+    states: { 'hover:pl-1': [[['hovered'], { paddingLeft: 4 }]] },
+    ordering: { schema: 1, ranks: {} },
+  })
+  const styles = resolve('px-8 hover:pl-1', HOVERED, undefined, [own])
+  assert.ok(styles.includes(own))
+  assert.deepEqual(styles.at(-1), { paddingStart: 4 })
+})
+
 test('a caller that is a component stands between the first component and its own caller', () => {
   const resolve = createClassResolver(plan(true))
   const background = (classes: string, state = REST) =>

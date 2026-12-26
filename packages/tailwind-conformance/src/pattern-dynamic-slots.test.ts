@@ -711,7 +711,7 @@ test('mixed Chip root retains AOT negation and resting/residual/state/explicit p
     assert.equal(flat(toggle()).opacity, 0.75)
     assert.equal(flat(toggle()).borderRadius, 8, 'AOT not-focus remains outside runtime subset')
     event(toggle(), 'onHoverIn')
-    assert.equal(flat(toggle()).opacity, 0.5, 'compiled state follows both dynamic residuals')
+    assert.equal(flat(toggle()).opacity, 0.75, 'a dynamic hover: beats the compiled one')
     assert.equal(flat(toggle()).backgroundColor, '#123456')
     event(toggle(), 'onFocus')
     assert.equal(flat(toggle()).borderRadius, 0, 'negation switches off; dynamic resting remains')
@@ -724,6 +724,8 @@ test('mixed Chip root retains AOT negation and resting/residual/state/explicit p
     view.update(props)
     assert.equal(flat(toggle()).backgroundColor, undefined, 'rerender discards old captures')
     assert.equal(flat(toggle()).paddingTop, 8)
+    // Neither the compiled resting 1 nor the compiled hover 0.5.
+    assert.equal(flat(toggle()).opacity, 0.75)
   } finally {
     view.unmount()
   }
@@ -793,7 +795,7 @@ test('mixed removal slots keep AOT negation, captured residual order and explici
     assert.equal(flat(remove()).opacity, 0.75)
     assert.equal(flat(remove()).borderRadius, 8)
     event(remove(), 'onHoverIn')
-    assert.equal(flat(remove()).opacity, 0.5)
+    assert.equal(flat(remove()).opacity, 0.75)
     assert.equal(flat(remove()).backgroundColor, '#123456')
     event(remove(), 'onFocus')
     assert.equal(flat(remove()).borderRadius, 0)
@@ -806,6 +808,8 @@ test('mixed removal slots keep AOT negation, captured residual order and explici
     view.update(props)
     assert.equal(flat(remove()).backgroundColor, undefined)
     assert.equal(flat(remove()).paddingTop, 8)
+    // Neither the compiled resting 1 nor the compiled hover 0.5.
+    assert.equal(flat(remove()).opacity, 0.75)
   } finally {
     view.unmount()
   }
