@@ -15,6 +15,7 @@ export interface BreadcrumbOptions<Style> {
   current: string
   /** Overrides the localized name of the breadcrumb navigation. */
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   /** A decorative character or string, not announced. Defaults to "/". */
   separator?: string
   /** Style the visible text, keeping the same label and returning no interactive content. */

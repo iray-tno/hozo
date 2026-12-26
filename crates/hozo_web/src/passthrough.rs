@@ -353,6 +353,14 @@ pub(crate) fn emit(
         {
             continue;
         }
+        // Language describes the content, not its accessible name. Keep it
+        // in JSX order with spreads, and in RN spelling on component hosts.
+        if !is_hozo_component && prop.name.as_deref() == Some("accessibilityLanguage") {
+            if let Some(value) = attribute_value_slice(source, prop.span) {
+                source_evidence::expression(attrs, attr_copies, source, &value, " lang={", "}");
+            }
+            continue;
+        }
         // A role read at build time is a `role` already. One only known at
         // runtime may be React Native's name for it, which a spread translates.
         if !is_hozo_component && prop.name.as_deref() == Some("accessibilityRole") {

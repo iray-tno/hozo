@@ -64,11 +64,9 @@ export function StudyFrame<S extends StudyScene, Choice extends string>({
             className="text-xl sm:text-2xl font-bold text-shikkui"
           >
             Continuous Animation:{' '}
-            {/* The kanji say the word before them again, and an English voice
-                cannot read them. They stay on its line where a phone has room. */}
             <Text className="inline-block">
               {name}{' '}
-              <Text aria-hidden className="whitespace-nowrap">
+              <Text accessibilityLanguage="ja" className="whitespace-nowrap">
                 ({kanji})
               </Text>
             </Text>

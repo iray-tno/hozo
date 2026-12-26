@@ -220,11 +220,12 @@ A themed trail of parent links and the current page.
 | `current` | `string` | — | Visible name of the current page. |
 | `accessibilityLabel?` | `string` | — | Overrides the localized name of the breadcrumb navigation. |
 | `ancestors?` | `readonly BreadcrumbAncestor[]` | — | Parent pages with distinct destinations, outermost first. |
+| `accessibilityLanguage?` | `string` | — |  |
 | `separator?` | `string` | — | A decorative character or string, not announced. |
 
 Styling slots: `className`, `linkClassName`
 
-Accessibility props: `accessibilityLabel`
+Accessibility props: `accessibilityLabel`, `accessibilityLanguage`
 
 ### `Button`
 

@@ -21,6 +21,22 @@ const ROOT = ''
 const file = 'Page.tsx'
 const compiler = createCompiler()
 
+test('language follows JSX spread order on DOM hosts and stays an RN prop on Native', () => {
+  const source = `import { Text } from '@hozo/core'
+    export const Label = ({ props, locale }) =>
+      <Text {...props} accessibilityLanguage={locale}>組物</Text>`
+  const web = compiler.compile(source)[0]!.jsx
+  assert.match(web, /<span.*hozoViewDomProps.*lang=\{locale\}/)
+  const before = source.replace(
+    '{...props} accessibilityLanguage={locale}',
+    'accessibilityLanguage="en" {...props}',
+  )
+  assert.match(compiler.compile(before)[0]!.jsx, /<span.*lang=\{"en"\}.*hozoViewDomProps/)
+  const native = compiler.compileNative(source)[0]!.jsx
+  assert.match(native, /accessibilityLanguage=\{locale\}/)
+  assert.doesNotMatch(native, / lang=/)
+})
+
 test('the actual UI Combobox wrapper keeps its public alias free for generated runtime imports', () => {
   const source = readFileSync(new URL('../../ui/src/combobox.tsx', import.meta.url), 'utf8')
   const output = lowerModule(source, 'Combobox.tsx', 'Combobox.tsx', compiler, ROOT)

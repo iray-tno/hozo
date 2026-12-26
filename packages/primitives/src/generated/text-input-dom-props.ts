@@ -44,6 +44,7 @@ const CONSUMED = new Set([
   'accessibilityActions',
   'accessibilityHint',
   'accessibilityLabel',
+  'accessibilityLanguage',
   'accessibilityLabelledBy',
   'accessibilityRole',
   'accessible',
@@ -85,6 +86,7 @@ export function hozoTextInputDomProps<T>(props: T, multiline = false): T {
   }
 
   if (has('accessibilityLabel')) out['aria-label'] = source.accessibilityLabel
+  if (has('accessibilityLanguage')) out.lang = source.accessibilityLanguage
   if (has('accessibilityHint')) out['aria-description'] = source.accessibilityHint
   if (has('accessibilityLabelledBy')) out['aria-labelledby'] = source.accessibilityLabelledBy
   if (has('accessibilityRole') && source.role == null) {

@@ -517,6 +517,12 @@
           "kind": "prop"
         },
         {
+          "name": "accessibilityLanguage",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
           "name": "separator",
           "optional": true,
           "type": "string",
@@ -540,7 +546,8 @@
       ],
       "a11y": {
         "props": [
-          "accessibilityLabel"
+          "accessibilityLabel",
+          "accessibilityLanguage"
         ],
         "requiresLabel": false
       }
