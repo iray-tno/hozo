@@ -188,6 +188,11 @@ pub struct ClassSlot {
     /// What React Native is handed: `removeStyle`. `None` where only the
     /// Web draws the element, as the button that opens a browser's eyedropper.
     pub style_prop: Option<&'static str>,
+    /// A second class list the component adds to an item in a state, over
+    /// its base list (`disabledItemClassName` over `itemClassName`). Counts
+    /// in the state tier on the Web, as array order puts it there on Native
+    /// (decision 009, #3125).
+    pub state: bool,
 }
 
 impl ClassSlot {
@@ -196,6 +201,7 @@ impl ClassSlot {
     pub const ROOT: Self = Self {
         class_prop: "className",
         style_prop: Some("style"),
+        state: false,
     };
 }
 

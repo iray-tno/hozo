@@ -73,6 +73,7 @@ pub fn compile(source: String) -> Vec<CompiledComponent> {
             compat: hozo_parser::ReactNativeCompat::Lower,
             evidence: false,
             owner_class: false,
+            state_slot: false,
             tailwind: TailwindPlanOptions::default(),
             control_names: None,
         },
@@ -84,6 +85,7 @@ pub(super) struct WebModuleOptions<'a> {
     pub(crate) compat: hozo_parser::ReactNativeCompat,
     pub(crate) evidence: bool,
     pub(crate) owner_class: bool,
+    pub(crate) state_slot: bool,
     pub(crate) tailwind: TailwindPlanOptions<'a>,
     /// What names the control under a dependency's render prop (#2852).
     pub(crate) control_names: Option<&'a hozo_parser::ControlNameTable>,
@@ -197,7 +199,13 @@ pub(super) fn emit_web(
         .iter()
         .map(|root| {
             let output = if options.owner_class {
-                hozo_web::lower_owner_class(&root.node, source, theme, evidence)
+                hozo_web::lower_owner_class_with_state(
+                    &root.node,
+                    source,
+                    theme,
+                    evidence,
+                    options.state_slot,
+                )
             } else {
                 hozo_web::lower_with_evidence(&root.node, source, theme, evidence)
             };

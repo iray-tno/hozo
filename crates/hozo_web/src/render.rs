@@ -128,11 +128,17 @@ pub(super) fn render_node(node: &Node, cx: &mut WebRenderContext<'_>) -> Rendere
     // whether the string is empty.
     let rules_before = cx.rules.len();
 
+    let rule_class = if cx.state_owner_class && cx.owner_class.is_some() {
+        format!("{class_name}.{class_name}")
+    } else {
+        class_name.clone()
+    };
+
     // A root the catalog has audited lands on an element the component
     // draws and keeps its own `disabled` on, which no Hozo marker reaches --
     // so its CSS asks that element, as a secondary slot's does (#993).
     push_rules_using(
-        &class_name,
+        &rule_class,
         &node.style,
         node.span,
         theme,

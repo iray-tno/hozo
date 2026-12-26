@@ -9,6 +9,7 @@ import {
 import { type KeyboardEvent, useEffect, useId, useState } from 'react'
 import { currentCommand, nextActive, rankCommands } from './command-rules.ts'
 import { useScrollLock } from './scroll-lock.ts'
+import { joinStateClasses } from './state-classes.ts'
 
 export interface HozoCommand {
   /** Stable across renders; the option's identity. */
@@ -198,11 +199,7 @@ export function HozoCommandPalette({
                         aria-selected={isActive}
                         aria-disabled={command.disabled || undefined}
                         data-hozo-active={isActive ? '' : undefined}
-                        className={
-                          [itemClassName, isActive && activeItemClassName]
-                            .filter(Boolean)
-                            .join(' ') || undefined
-                        }
+                        className={joinStateClasses(itemClassName, isActive && activeItemClassName)}
                         // The field keeps focus; a press runs the command
                         // without taking it away first.
                         onMouseDown={(event) => event.preventDefault()}

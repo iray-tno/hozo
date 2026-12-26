@@ -1,6 +1,7 @@
 import { useHozoMessage } from '@hozo/behaviors'
 import { type ChangeEvent, type SyntheticEvent, useId, useState } from 'react'
 import { type OtpSelection, type OtpType, otpActiveIndex, otpCaret, otpValue } from './otp-rules.ts'
+import { joinStateClasses } from './state-classes.ts'
 
 export type { OtpType }
 
@@ -155,14 +156,11 @@ export function HozoOtpInput({
       </span>
       {Array.from({ length }, (_, position) => position).map((index) => {
         const character = characters[index]
-        const classes =
-          [
-            cellClassName,
-            focused && index === active && activeCellClassName,
-            character !== undefined && filledCellClassName,
-          ]
-            .filter(Boolean)
-            .join(' ') || undefined
+        const classes = joinStateClasses(
+          cellClassName,
+          focused && index === active && activeCellClassName,
+          character !== undefined && filledCellClassName,
+        )
         return (
           <span
             key={index}

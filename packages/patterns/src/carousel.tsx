@@ -1,6 +1,7 @@
 import { useHozoI18n, useHozoMessage } from '@hozo/behaviors'
 import { Children, type ReactNode, useCallback, useRef, useState } from 'react'
 import { carouselIndex } from './carousel-rules.ts'
+import { joinStateClasses } from './state-classes.ts'
 
 export interface HozoCarouselProps {
   /** One slide per child. */
@@ -198,11 +199,10 @@ export function HozoCarousel({
               type="button"
               aria-label={message('hozo.carousel.position', { index: at + 1, count })}
               aria-current={at === current ? 'true' : undefined}
-              className={
-                [pickerItemClassName, at === current && currentPickerItemClassName]
-                  .filter(Boolean)
-                  .join(' ') || undefined
-              }
+              className={joinStateClasses(
+                pickerItemClassName,
+                at === current && currentPickerItemClassName,
+              )}
               onClick={() => go(at)}
             />
           ))}

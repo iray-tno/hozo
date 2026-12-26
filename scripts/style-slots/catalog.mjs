@@ -240,8 +240,19 @@ const owned = (
     optionalOwner = null,
     gate = 'always',
     composition = 'split-box-text',
+    state = false,
   } = {},
-) => ({ owner, profile, callback, focus, pointer, optionalOwner, gate, composition })
+) => ({
+  owner,
+  profile,
+  callback,
+  focus,
+  pointer,
+  optionalOwner,
+  gate,
+  composition,
+  ...(state && { state }),
+})
 
 // Form inventory is deliberately separate from the closed Primitive mappings.
 // A named slot here is not an assessed owner or a new compiler callback ABI.
@@ -816,6 +827,7 @@ export const components = {
         selectedSwatchClassName: owned('preset-radio', 'ColorPicker', 'hozoSelectedSwatchStyle', {
           gate: 'first-valid-matching-preset',
           composition: 'classes/callback/style; preset-background-last',
+          state: true,
         }),
         eyeDropperClassName: {
           lowering: 'web-only',
@@ -1189,6 +1201,7 @@ export const components = {
         activeItemClassName: owned('option-div', 'CommandPalette', 'hozoActiveItemStyle', {
           focus: false,
           gate: 'current-filtered-enabled-command',
+          state: true,
         }),
       },
     },
@@ -1299,12 +1312,14 @@ export const components = {
           profile: 'OtpDecoration',
           gate: 'active-insertion-cell',
           composition: 'after base-cell; before filled-slot',
+          state: true,
         },
         filledCellClassName: {
           owner: 'decorative-cell',
           profile: 'OtpDecoration',
           gate: 'filled-cell',
           composition: 'after base-cell and active-slot',
+          state: true,
         },
         inputClassName: owned('real-input', 'TextInput', 'hozoInputStyle', {
           pointer: false,
@@ -1335,9 +1350,11 @@ export const components = {
         itemClassName: owned('page-button-or-link', 'Pagination', 'hozoItemStyle'),
         currentItemClassName: owned('page-button-or-link', 'Pagination', 'hozoCurrentItemStyle', {
           gate: 'current-page',
+          state: true,
         }),
         disabledItemClassName: owned('page-button-or-link', 'Pagination', 'hozoDisabledItemStyle', {
           gate: 'disabled-boundary',
+          state: true,
         }),
       },
     },
@@ -1424,6 +1441,7 @@ export const components = {
               {
                 optionalOwner: 'onStepPress',
                 gate: name === 'step' ? 'always' : name.replace('Step', ''),
+                state: name !== 'step',
               },
             ),
           ]),
@@ -1452,6 +1470,7 @@ export const components = {
                     : name.replace('Indicator', ''),
               composition:
                 'list/step text inheritance; base classes/style; status classes/style; split-box-text',
+              ...(name !== 'description' && name !== 'indicator' && { state: true }),
             },
           ]),
         ),
@@ -1789,10 +1808,11 @@ function datePickerPublications(component, { includeDone = false } = {}) {
 // An element that React Native has too, and whose component resolves the class
 // string there as it draws. It takes no prepared style, so the contract is for
 // the Web, and for telling React Native where a wrapper's caller begins (#3090).
-function resolvedWhereDrawn(owner, classProp, nativeHost, webHost) {
+function resolvedWhereDrawn(owner, classProp, nativeHost, webHost, { state = false } = {}) {
   return {
     owner,
     classProp,
+    ...(state && { state }),
     audit: 'audited',
     bindings: ['present'],
     abi: { nativePreparedProp: null, webClassProp: classProp },
@@ -2378,6 +2398,7 @@ export const ownerShadow = {
     {
       owner: 'CodeBlock.ins',
       classProp: 'insClassName',
+      state: true,
       audit: 'audited',
       bindings: ['present'],
       abi: { nativePreparedProp: 'hozoInsStyle', webClassProp: 'insClassName' },
@@ -2404,6 +2425,7 @@ export const ownerShadow = {
     {
       owner: 'CodeBlock.del',
       classProp: 'delClassName',
+      state: true,
       audit: 'audited',
       bindings: ['present'],
       abi: { nativePreparedProp: 'hozoDelStyle', webClassProp: 'delClassName' },
@@ -2430,6 +2452,7 @@ export const ownerShadow = {
     {
       owner: 'CodeBlock.mark',
       classProp: 'markClassName',
+      state: true,
       audit: 'audited',
       bindings: ['present'],
       abi: { nativePreparedProp: 'hozoMarkStyle', webClassProp: 'markClassName' },
@@ -2771,6 +2794,7 @@ export const ownerShadow = {
     {
       owner: 'FileDropzone.active',
       classProp: 'activeClassName',
+      state: true,
       audit: 'audited',
       bindings: ['present'],
       abi: { nativePreparedProp: null, webClassProp: 'activeClassName' },
@@ -3250,6 +3274,7 @@ export const ownerShadow = {
       'currentPickerItemClassName',
       'Pressable',
       'button',
+      { state: true },
     ),
     resolvedWhereDrawn('AlertDialog.panel', 'panelClassName', 'View', 'div'),
     resolvedWhereDrawn('CheckboxGroup.root', 'className', 'View', 'fieldset'),

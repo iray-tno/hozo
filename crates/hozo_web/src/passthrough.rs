@@ -342,8 +342,18 @@ pub(crate) fn emit(
                 // Mark that exact target, evaluate once and preserve absent
                 // values so component defaults and descendant raw HTML stay
                 // untouched. Native resolves this same dynamic slot last.
-                source_evidence::expression(attrs, attr_copies, source, expression,
-                        &format!(" {}={{((value) => typeof value === 'string' ? value.replace(/\\S/, 'hozo-candidate-owner hozo-candidate-slot-owner $&') : value)(", slot.class_prop), ")}");
+                let prefix = if slot.state {
+                    format!(
+                        " {}={{((value) => typeof value === 'string' ? value.replace(/\\S+/g, (t) => t.startsWith('hozo-') ? t : t + ' hozo-s:' + t).replace(/\\S/, 'hozo-candidate-owner hozo-candidate-slot-owner $&') : value)(",
+                        slot.class_prop
+                    )
+                } else {
+                    format!(
+                        " {}={{((value) => typeof value === 'string' ? value.replace(/\\S/, 'hozo-candidate-owner hozo-candidate-slot-owner $&') : value)(",
+                        slot.class_prop
+                    )
+                };
+                source_evidence::expression(attrs, attr_copies, source, expression, &prefix, ")}");
                 continue;
             }
         }

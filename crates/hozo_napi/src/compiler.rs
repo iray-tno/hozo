@@ -135,6 +135,7 @@ impl Compiler {
                 compat,
                 evidence: tag_evidence.unwrap_or(false),
                 owner_class: false,
+                state_slot: false,
                 tailwind: TailwindPlanOptions {
                     context: self.tailwind_order.as_deref(),
                     capture: tailwind_plan.unwrap_or(false),

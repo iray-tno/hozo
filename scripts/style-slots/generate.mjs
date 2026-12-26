@@ -136,6 +136,8 @@ export function validateCatalog(catalog = components, facts = profiles) {
         throw new Error(`Pending owner cannot claim state support: ${component}.${slot.classProp}`)
       if (slot.lowering === 'web-only' && !slot.reason)
         throw new Error(`Missing reason: ${component}.${slot.classProp}`)
+      if (slot.state !== undefined && typeof slot.state !== 'boolean')
+        throw new Error(`Invalid state flag: ${component}.${slot.classProp}`)
     }
   }
   for (const [name, profile] of Object.entries(facts))
@@ -175,7 +177,7 @@ export function outputs(
     const besides = slots.filter((slot) => ['secondary', 'web-only'].includes(slot.lowering))
     return besides.length
       ? [
-          `            Self::${component} => &[\n${besides.map((slot) => `                ClassSlot { class_prop: ${quoted(slot.classProp)}, style_prop: ${slot.lowering === 'web-only' ? 'None' : `Some(${quoted(slot.styleProp)})`} },`).join('\n')}\n            ],`,
+          `            Self::${component} => &[\n${besides.map((slot) => `                ClassSlot { class_prop: ${quoted(slot.classProp)}, style_prop: ${slot.lowering === 'web-only' ? 'None' : `Some(${quoted(slot.styleProp)})`}, state: ${Boolean(slot.state)} },`).join('\n')}\n            ],`,
         ]
       : []
   })

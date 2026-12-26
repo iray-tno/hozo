@@ -102,9 +102,12 @@ export function previewOwnerLiteralCallers(
   compiler: Compiler,
   options: OwnerCallerOptions,
 ): OwnerCallerPreview {
-  return collectOwnerLiteralCallers(source, options, (input, shape) => () => {
+  return collectOwnerLiteralCallers(source, options, (input, shape, stateSlot) => () => {
     if (options.target === 'web') {
-      const module = compiler.prepareWebModule(input, undefined, { ownerClass: true })
+      const module = compiler.prepareWebModule(input, undefined, {
+        ownerClass: true,
+        ...(stateSlot && { stateSlot: true }),
+      })
       try {
         return webOwnerCarrier(module.preview(), shape)
       } finally {
@@ -139,9 +142,12 @@ export function prepareOwnerLiteralCallers(
     for (const module of owned.splice(0)) module.dispose()
   }
   try {
-    plan = collectOwnerLiteralCallers(source, options, (input, shape) => {
+    plan = collectOwnerLiteralCallers(source, options, (input, shape, stateSlot) => {
       if (options.target === 'web') {
-        const module = compiler.prepareWebModule(input, undefined, { ownerClass: true })
+        const module = compiler.prepareWebModule(input, undefined, {
+          ownerClass: true,
+          ...(stateSlot && { stateSlot: true }),
+        })
         owned.push(module)
         return (context) => webOwnerCarrier(module.emit(context!), shape)
       }
@@ -186,6 +192,7 @@ function collectOwnerLiteralCallers(
   prepare: (
     input: string,
     shape: OwnerShape,
+    stateSlot: boolean,
   ) => (context?: PreparedTailwindContext) => OwnerCarrierAssessment,
 ): (context?: PreparedTailwindContext) => OwnerCallerPreview {
   if (options.target !== undefined && !['native', 'web'].includes(options.target))
@@ -264,6 +271,7 @@ function collectOwnerLiteralCallers(
 import {${syntheticPrimitiveFor(shape, web)} as Owner} from '@hozo/primitives'
 import {cx as ${CLOSED_LIST_JOIN}} from '@hozo/core'`,
           shape,
+          Boolean(contract.state),
         ),
       })),
     )

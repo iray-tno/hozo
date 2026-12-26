@@ -169,4 +169,108 @@ describe('@hozo/ui: the classes for a state on the Web', { skip: !executablePath
       assert.equal(await background(`${rest} ${off}`, { hovered: true }), hovered)
     }
   })
+
+  // `caller-states.test.ts` asks React Native the same (#3125).
+  test("a caller's item class loses to a component's state class list and wins at rest", async () => {
+    const read = async (which, base, state, selector, prop = 'color') =>
+      page.evaluate(
+        ([which, base, state, selector, prop]) => {
+          window.itemState(which, base, state)
+          const node = document.querySelector(selector)
+          return node ? getComputedStyle(node)[prop] : null
+        },
+        [which, base, state, selector, prop],
+      )
+    const [amber, zinc] = await page.evaluate(() => window.itemColours)
+    const pairs = [
+      [amber, zinc],
+      [zinc, amber],
+    ]
+    const specs = [
+      {
+        name: 'Pagination',
+        plain: 'button:not([aria-current]):not(:disabled)',
+        states: [':disabled', '[aria-current=page]'],
+      },
+      {
+        name: 'CommandPalette',
+        plain: '[role=option]:not([data-hozo-active])',
+        states: ['[data-hozo-active]'],
+      },
+      {
+        name: 'Stepper',
+        plain: '[data-hozo-state=upcoming] > :first-child',
+        states: ['[data-hozo-state=completed] > :first-child'],
+        extraStates: [
+          '[data-hozo-state=current] > :first-child',
+          '[data-hozo-state=error] > :first-child',
+        ],
+      },
+    ]
+    for (const { name, plain, states, extraStates = [] } of specs) {
+      const ownPlain = await read(name, '', undefined, plain)
+      const ownStates = await Promise.all(
+        [...states, ...extraStates].map((selector) => read(name, '', undefined, selector)),
+      )
+      for (const [base, override] of pairs) {
+        const callerBase = await read(name, base, undefined, plain)
+        assert.notEqual(callerBase, ownPlain, `${name}: ${base} must recolour a plain item`)
+        for (const [index, selector] of [...states, ...extraStates].entries()) {
+          assert.equal(
+            await read(name, base, undefined, selector),
+            ownStates[index],
+            `${name} (${selector}): ${base} on the base list must not beat the state list`,
+          )
+        }
+        const callerOverride = await read(name, override, undefined, plain)
+        assert.notEqual(callerOverride, callerBase, `${name}: ${base} and ${override} must differ`)
+        for (const selector of states) {
+          assert.equal(
+            await read(name, base, override, selector),
+            callerOverride,
+            `${name} (${selector}): ${override} on the state list must beat both ${base} and the component`,
+          )
+        }
+      }
+    }
+
+    // Owner-contract state list (`Carousel.currentPickerItemClassName`).
+    const [bgAmber, bgZinc] = await page.evaluate(() => window.carouselColours)
+    const ownCurrent = await read('Carousel', '', undefined, '[aria-current]', 'backgroundColor')
+    const ownPlainDot = await read(
+      'Carousel',
+      '',
+      undefined,
+      '[aria-current] ~ button',
+      'backgroundColor',
+    )
+    for (const [base, override] of [
+      [bgAmber, bgZinc],
+      [bgZinc, bgAmber],
+    ]) {
+      const callerDot = await read(
+        'Carousel',
+        base,
+        undefined,
+        '[aria-current] ~ button',
+        'backgroundColor',
+      )
+      assert.notEqual(callerDot, ownPlainDot)
+      assert.equal(
+        await read('Carousel', base, undefined, '[aria-current]', 'backgroundColor'),
+        ownCurrent,
+      )
+      const callerCurrent = await read(
+        'Carousel',
+        override,
+        undefined,
+        '[aria-current] ~ button',
+        'backgroundColor',
+      )
+      assert.equal(
+        await read('Carousel', base, override, '[aria-current]', 'backgroundColor'),
+        callerCurrent,
+      )
+    }
+  })
 })

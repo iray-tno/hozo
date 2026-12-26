@@ -90,6 +90,7 @@ function wordsOf(list: string) {
     })
   const known: Record<string, unknown> = {
     Boolean,
+    String,
     cx: (...parts: unknown[]) => parts.filter(Boolean).join(' '),
   }
   const names = new Proxy(known, {

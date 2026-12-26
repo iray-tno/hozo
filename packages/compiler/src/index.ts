@@ -799,6 +799,7 @@ export interface CompileOptions extends CompileEvidence {
 /** @internal A retained Web preparation request, never an ordinary compile default. */
 export interface PreparedWebOptions extends CompileOptions {
   ownerClass?: boolean
+  stateSlot?: boolean
 }
 
 declare const preparedContext: unique symbol

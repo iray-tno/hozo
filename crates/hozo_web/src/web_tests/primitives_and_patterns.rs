@@ -846,3 +846,65 @@ fn audited_container_primitive_roots_use_real_dom_predicates_and_slot_owner_mark
         );
     }
 }
+
+#[test]
+fn state_class_slots_emit_state_specificity_and_mark_caller_tokens() {
+    let source = r#"import { cx, Pagination } from '@hozo/core'
+const el = (
+  <Pagination
+    page={1}
+    pageCount={3}
+    itemClassName={cx('text-blue-500', itemClassName)}
+    currentItemClassName={cx('bg-indigo-600 text-white hover:bg-indigo-700', currentItemClassName)}
+    disabledItemClassName={cx('text-slate-400', disabledItemClassName)}
+  />
+)"#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let out = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(
+        out.diagnostics
+            .iter()
+            .all(|d| d.code == hozo_ir::DiagnosticCode::ClassNamePassedThrough),
+        "{:?}",
+        out.diagnostics
+    );
+    // Base item slot stays at (0,1,0); state slots sit at (0,2,0) (and (0,3,0) with :hover).
+    assert!(out.css.contains(".hozo-1 {"), "{}", out.css);
+    assert!(!out.css.contains(".hozo-1.hozo-1"), "{}", out.css);
+    assert!(out.css.contains(".hozo-2.hozo-2 {"), "{}", out.css);
+    assert!(out.css.contains(".hozo-2.hozo-2:hover {"), "{}", out.css);
+    assert!(out.css.contains(".hozo-3.hozo-3 {"), "{}", out.css);
+    // Caller tokens in state slots receive `hozo-s:` copies; base slot tokens do not.
+    assert!(
+        out.jsx
+            .contains(r#"itemClassName={["hozo-1", itemClassName].filter(Boolean)"#),
+        "{}",
+        out.jsx
+    );
+    assert!(
+        out.jsx
+            .contains("currentItemClassName={[\"hozo-2\", ...[currentItemClassName]"),
+        "{}",
+        out.jsx
+    );
+    assert!(
+        out.jsx
+            .contains("disabledItemClassName={[\"hozo-3\", ...[disabledItemClassName]"),
+        "{}",
+        out.jsx
+    );
+    assert!(out.jsx.contains("hozo-s:"), "{}", out.jsx);
+
+    // A purely dynamic state slot marks its caller tokens as well.
+    let dynamic_source =
+        "import { Stepper } from '@hozo/core'\nconst el = <Stepper steps={steps} activeStep={0} completedStepClassName={done} />";
+    let parsed = hozo_parser::parse_tsx(dynamic_source);
+    let out = lower(&parsed.roots[0].node, dynamic_source, &Theme::default());
+    assert!(
+        out.jsx.contains(
+            "completedStepClassName={((value) => typeof value === 'string' ? value.replace(/\\S+/g"
+        ) && out.jsx.contains("hozo-s:"),
+        "{}",
+        out.jsx
+    );
+}

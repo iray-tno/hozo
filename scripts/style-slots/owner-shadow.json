@@ -1131,6 +1131,7 @@
     {
       "owner": "CodeBlock.ins",
       "classProp": "insClassName",
+      "state": true,
       "audit": "audited",
       "bindings": [
         "present"
@@ -1172,6 +1173,7 @@
     {
       "owner": "CodeBlock.del",
       "classProp": "delClassName",
+      "state": true,
       "audit": "audited",
       "bindings": [
         "present"
@@ -1213,6 +1215,7 @@
     {
       "owner": "CodeBlock.mark",
       "classProp": "markClassName",
+      "state": true,
       "audit": "audited",
       "bindings": [
         "present"
@@ -1868,6 +1871,7 @@
     {
       "owner": "FileDropzone.active",
       "classProp": "activeClassName",
+      "state": true,
       "audit": "audited",
       "bindings": [
         "present"
@@ -3884,6 +3888,7 @@
     {
       "owner": "Carousel.currentPickerItem",
       "classProp": "currentPickerItemClassName",
+      "state": true,
       "audit": "audited",
       "bindings": [
         "present"

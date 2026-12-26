@@ -32,6 +32,17 @@ React Native the resolver takes the element's own state styles and puts them
 between the two halves of the caller's list. A pressable's label gets the same
 list again for its text, which a View does not pass on.
 
+Some pattern components add a second class list to an item in a state instead of
+relying on a CSS selector (`disabledItemClassName` and `currentItemClassName`
+over `itemClassName` in `Pagination`, `activeItemClassName` in `CommandPalette`,
+`completedIndicatorClassName` in `Stepper`, and their peers), because React
+Native has no selectors. That second list counts in the state tier, not at rest
+(#3125): the component's base list, then the caller's base list, then the
+component's state list, then the caller's state list. Recolouring every item
+through `itemClassName` therefore leaves a disabled, active, current or
+completed item with its state look unless the caller overrides that state's
+prop too.
+
 A caller can recolour a button. A disabled button still looks disabled,
 whatever colour it was given. This is also what Tailwind gives for
 `bg-red-500 disabled:bg-gray-200` on a single element, so a component split
@@ -49,10 +60,17 @@ copy, as JSX's last-wins says.
   selected through a weightless `:where(…)`. The caller's copy is
   `.cls:where(.hozo-candidate-owner):not(hozo-none)`, at (0,1,1).
   `:not(hozo-none)` names an element that does not exist, so it adds one type
-  selector's weight and matches everything. State rules sit at (0,2,0). The
-  order holds whichever stylesheet the bundler emits first.
+  selector's weight and matches everything. State rules sit at (0,2,0). A state
+  class list compiles to `.hozo-N.hozo-N` at (0,2,0) — the same weight as a
+  state variant — and marks its caller's tokens with a `hozo-s:` copy whose
+  candidate rule `.hozo-s\:cls.hozo-candidate-owner:not(hozo-none)` shares the
+  same declaration block at (0,2,1), so a caller's state list beats the
+  component's state list and the caller's base list without promoting base
+  tokens. The order holds whichever stylesheet the bundler emits first.
 - **Native: position in the style array.** The resting entries come first,
   then the caller's `hozoClasses(className, state)`, then the state entries.
+  A second class list is placed in the style array after the base list
+  (`[item, caller's item, state item, caller's state item]`).
   React Native merges a style array last-wins. Every candidate class is a
   single utility of equal weight, so array position is the whole cascade.
 

@@ -216,21 +216,21 @@ export const AUDITED_OWNER_CONTRACTS: readonly AuditedOwnerContract[] = [
     package: '@hozo/patterns',
     exports: ['CodeBlock'],
     shadow:
-      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.ins","classProp":"insClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoInsStyle","webClassProp":"insClassName"},"authoredStyles":[{"prop":"insStyle","order":0}],"shapes":[{"id":"ins","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.ins","classProp":"insClassName","state":true,"audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoInsStyle","webClassProp":"insClassName"},"authoredStyles":[{"prop":"insStyle","order":0}],"shapes":[{"id":"ins","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
   },
   {
     owner: 'CodeBlock.del',
     package: '@hozo/patterns',
     exports: ['CodeBlock'],
     shadow:
-      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.del","classProp":"delClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoDelStyle","webClassProp":"delClassName"},"authoredStyles":[{"prop":"delStyle","order":0}],"shapes":[{"id":"del","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.del","classProp":"delClassName","state":true,"audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoDelStyle","webClassProp":"delClassName"},"authoredStyles":[{"prop":"delStyle","order":0}],"shapes":[{"id":"del","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
   },
   {
     owner: 'CodeBlock.mark',
     package: '@hozo/patterns',
     exports: ['CodeBlock'],
     shadow:
-      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.mark","classProp":"markClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoMarkStyle","webClassProp":"markClassName"},"authoredStyles":[{"prop":"markStyle","order":0}],"shapes":[{"id":"mark","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.mark","classProp":"markClassName","state":true,"audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoMarkStyle","webClassProp":"markClassName"},"authoredStyles":[{"prop":"markStyle","order":0}],"shapes":[{"id":"mark","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
   },
   {
     owner: 'CodeBlock.copy',
@@ -356,7 +356,7 @@ export const AUDITED_OWNER_CONTRACTS: readonly AuditedOwnerContract[] = [
     package: '@hozo/form',
     exports: ['FileDropzone', 'HozoFileDropzone'],
     shadow:
-      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"FileDropzone.active","classProp":"activeClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"activeClassName"},"authoredStyles":[],"shapes":[{"id":"active","when":{"eq":["present",true]},"nativeHost":null,"webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"FileDropzone.active","classProp":"activeClassName","state":true,"audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"activeClassName"},"authoredStyles":[],"shapes":[{"id":"active","when":{"eq":["present",true]},"nativeHost":null,"webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
   },
   {
     owner: 'Field.root',
@@ -748,7 +748,7 @@ export const AUDITED_OWNER_CONTRACTS: readonly AuditedOwnerContract[] = [
     package: '@hozo/patterns',
     exports: ['Carousel', 'HozoCarousel'],
     shadow:
-      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.currentPickerItem","classProp":"currentPickerItemClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"currentPickerItemClassName"},"authoredStyles":[],"shapes":[{"id":"currentPickerItem","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.currentPickerItem","classProp":"currentPickerItemClassName","state":true,"audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"currentPickerItemClassName"},"authoredStyles":[],"shapes":[{"id":"currentPickerItem","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
   },
   {
     owner: 'AlertDialog.panel',
