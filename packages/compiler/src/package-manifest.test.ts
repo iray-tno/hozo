@@ -184,11 +184,11 @@ test('producer rejects incomplete declarations and source/candidate budgets rath
         sources: [
           {
             file: 'many.tsx',
-            source: `const x = '${Array.from({ length: 513 }, (_, i) => `p-${i}`).join(' ')}'`,
+            source: `const x = '${Array.from({ length: 1025 }, (_, i) => `p-${i}`).join(' ')}'`,
           },
         ],
       }),
-    /candidate budget exceeded: 513 classes, at most 512/,
+    /candidate budget exceeded: 1025 classes, at most 1024/,
   )
 })
 
@@ -242,4 +242,13 @@ test('a package may publish 256 exports, and one more is refused in words', () =
   assert.throws(() => buildPackageManifest(text, named(257)), /257 exports, at most 256/)
   const over = { ...manifest, exports: [...manifest.exports, { name: 'Extra', owners: [] }] }
   assert.throws(() => parseOwnerPackageShadow(JSON.stringify(over)), /list budget/)
+})
+
+test('a package may list 1024 classes, and they are read back', () => {
+  const source = `const x = '${Array.from({ length: 1024 }, (_, i) => `p-${i}`).join(' ')}'`
+  const manifest = buildPackageManifest(text, {
+    ...options(),
+    sources: [{ file: 'many.tsx', source }],
+  })
+  assert.equal(parseOwnerPackageShadow(serializeManifest(manifest)).candidates.length, 1024)
 })
