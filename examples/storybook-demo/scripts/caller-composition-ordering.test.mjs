@@ -182,7 +182,8 @@ for (const { file, name, slots, source, variants, classes } of uiCases) {
               ...[typeof style === 'function' ? style({}) : style].flat(Infinity).filter(Boolean),
             )
             if (name === 'ColorPicker' && slot === 'thumbClassName') {
-              assert.equal(flat.outlineWidth, undefined)
+              // The edge around its border at rest, and the ring on focus.
+              assert.equal(flat.outlineWidth, 1)
               const focused = Object.assign(
                 {},
                 ...style({ focused: true, focusVisible: true, 'aria-disabled': false })
