@@ -1,3 +1,4 @@
+import { useReducedMotion } from '@hozo/core'
 import { useEffect, useRef, useState } from 'react'
 import type { PerspectiveCamera, Scene } from 'three'
 
@@ -31,7 +32,7 @@ export function useStudy<S extends StudyScene, Choice>(
   const [study, setStudy] = useState<S>()
   const [failed, setFailed] = useState(false)
   const [inView, setInView] = useState(false)
-  const [reduced, setReduced] = useState(true)
+  const reduced = useReducedMotion()
   const [playing, setPlaying] = useState(false)
   // What someone asked for still arrives when the rest has stopped.
   const [arriving, setArriving] = useState(false)
@@ -41,11 +42,6 @@ export function useStudy<S extends StudyScene, Choice>(
   useEffect(() => {
     const made = create()
     setStudy(made)
-
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const updateReduced = () => setReduced(media.matches)
-    updateReduced()
-    media.addEventListener('change', updateReduced)
 
     let intersecting = false
     const updateInView = () => setInView(intersecting && !document.hidden)
@@ -58,7 +54,6 @@ export function useStudy<S extends StudyScene, Choice>(
 
     return () => {
       observer.disconnect()
-      media.removeEventListener('change', updateReduced)
       document.removeEventListener('visibilitychange', updateInView)
       made.dispose()
     }

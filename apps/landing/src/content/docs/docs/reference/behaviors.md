@@ -35,9 +35,10 @@ import {
 - **`TooltipGroupProvider` & `useTooltipGroup`:** warmup and cooldown state machine (`openDelay` default 700ms, instant `0ms` handoff between adjacent triggers until `skipDelayDuration` 300ms expires).
 - **`computeSafePolygon` & `isPointInPolygon`:** ray-cast geometric bridge between a trigger and its floating panel so a user moving the cursor diagonally toward an interactive popover or hover card does not accidentally close it.
 
-## Screen reader announcements and i18n
+## Screen reader announcements, reduced motion, and i18n
 
 - **`LiveRegion` & `useAnnounce`:** polite and assertive screen-reader announcements with queued vocalization on both Web (`aria-live`) and React Native (`AccessibilityInfo.announceForAccessibility`).
+- **`useReducedMotion`:** reports whether the user asked for reduced motion at the system level (`(prefers-reduced-motion: reduce)` on the Web, `AccessibilityInfo.isReduceMotionEnabled()` and `reduceMotionChanged` on React Native). Returns `true` during SSR and until the platform answers, so animations driven by JavaScript (such as `ThreeCanvas` `onFrame` loops or `Canvas` drawings) do not start and then stop. Re-exported from `@hozo/core`.
 - **`HozoI18nProvider`:** connects your application's locale, reading direction (`dir="ltr" | "rtl"`), and translation function to Hozo widgets without bundling a message catalog ([decision 008](https://github.com/iray-tno/hozo/blob/main/docs/decisions/008-i18n-is-a-connection.md)). Logical edges such as `Drawer`'s `side="start"` read `dir` from this provider first, falling back to the document direction on Web and `I18nManager.isRTL` on React Native.
 
 ### Translating Hozo's own labels

@@ -136,6 +136,7 @@ const PACKAGES = {
     keywords: ['react-native', 'canvas', 'graphics', 'skia', 'charts'],
   },
   charts: {
+    dependencyOverrides: { '@hozo/behaviors': 'workspace:^' },
     exports: { '.': './dist/index.js' },
     native: true,
     keywords: ['react-native', 'react', 'charts', 'svg', 'accessibility', 'data-visualization'],

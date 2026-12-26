@@ -1,4 +1,4 @@
-import { Button, Heading, Link, Paragraph, Section, Text, View } from '@hozo/core'
+import { Button, Heading, Link, Paragraph, Section, Text, useReducedMotion, View } from '@hozo/core'
 import { configureKumimonoRenderer, createKumimonoScene } from '@hozo/example-three-kumimono'
 import { Slider } from '@hozo/patterns'
 import { ThreeCanvas, type ThreeCanvasFrame } from '@hozo/three/webgl'
@@ -12,7 +12,7 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
   const [study, setStudy] = useState<Study>()
   const [error, setError] = useState(false)
   const [visible, setVisible] = useState(false)
-  const [reduced, setReduced] = useState(true)
+  const reduced = useReducedMotion()
   const [progress, setProgress] = useState(1)
   const [playing, setPlaying] = useState(false)
   const animation = useRef({ from: 1, to: 1, elapsed: 0 })
@@ -26,17 +26,6 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
     } catch {
       setError(true)
     }
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const motion = () => {
-      setReduced(media.matches)
-      if (media.matches) {
-        resource?.update(animation.current.to)
-        setProgress(animation.current.to)
-        setPlaying(false)
-      }
-    }
-    motion()
-    media.addEventListener('change', motion)
     let intersecting = false
     const updateVisibility = () => setVisible(intersecting && !document.hidden)
     const observer = new IntersectionObserver(([entry]) => {
@@ -47,11 +36,17 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
     document.addEventListener('visibilitychange', updateVisibility)
     return () => {
       observer.disconnect()
-      media.removeEventListener('change', motion)
       document.removeEventListener('visibilitychange', updateVisibility)
       resource?.dispose()
     }
   }, [])
+
+  useEffect(() => {
+    if (!reduced) return
+    study?.update(animation.current.to)
+    setProgress(animation.current.to)
+    setPlaying(false)
+  }, [reduced, study])
 
   function toggle() {
     const to = playing ? 1 - animation.current.to : progress > 0.5 ? 0 : 1
