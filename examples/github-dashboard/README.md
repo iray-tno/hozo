@@ -1,5 +1,9 @@
 # Review desk
 
+[Open Review desk](https://iray-tno.github.io/hozo/dashboard/) on GitHub Pages.
+The landing build publishes the workspace version at this path. Ordinary
+Expo development and the isolated consumer exports still use the site root.
+
 A read-only review queue for public GitHub repositories. Starts on
 `iray-tno/hozo`. Enter another owner/repository, filter by a `taken:` label
 or failed workflows, then open a PR on GitHub. No tokens, writes, polling

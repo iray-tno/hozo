@@ -10,6 +10,7 @@ export function copyDashboard(destination) {
     'package.json',
     'tsconfig.json',
     'app.json',
+    'app.config.js',
     'metro.config.js',
     'index.js',
     'src',

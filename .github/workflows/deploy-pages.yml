@@ -6,6 +6,7 @@ on:
     paths:
       - 'apps/landing/**'
       - 'examples/storybook-demo/**'
+      - 'examples/github-dashboard/**'
       - 'packages/**'
       - 'crates/**'
       - '.github/workflows/deploy-pages.yml'
@@ -82,6 +83,8 @@ jobs:
           HOZO_SHOWCASE_DOWNLOADS: '1'
           GITHUB_TOKEN: ${{ github.token }}
       - run: pnpm --filter @hozo/example-storybook build
+      - run: pnpm --filter @hozo/example-github-dashboard pages
+      - run: cp -r examples/github-dashboard/dist-pages apps/landing/dist/dashboard
 
       - name: Integrate Storybook into Landing Dist
         run: |
