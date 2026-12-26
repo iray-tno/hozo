@@ -83,13 +83,36 @@ async function visitExport(browser, out, screenshot, check) {
 export function driveDashboard(browser, out, screenshots) {
   return visitExport(browser, out, path.join(screenshots, 'dashboard.png'), async (page, url) => {
     let requests = 0
+    let jobRequests = 0
     await page.route('https://api.github.com/**', (route) => {
+      if (route.request().url().includes('/runs/3/jobs?')) {
+        jobRequests++
+        return route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: {
+            total_count: 1,
+            jobs: [
+              {
+                id: 7,
+                name: 'browser',
+                conclusion: 'failure',
+                started_at: '2026-01-01T00:00:00Z',
+                completed_at: '2026-01-01T00:01:07Z',
+              },
+            ],
+          },
+        })
+      }
       const actions = route.request().url().includes('/actions/runs')
       if (!actions) requests++
       return route.fulfill({
         headers: { 'access-control-allow-origin': '*' },
         json: actions
-          ? { workflow_runs: [{ id: 3, workflow_id: 4, head_sha: 'a', conclusion: 'failure' }] }
+          ? {
+              workflow_runs: [
+                { id: 3, name: 'CI', workflow_id: 4, head_sha: 'a', conclusion: 'failure' },
+              ],
+            }
           : [
               {
                 number: 1,
@@ -107,10 +130,18 @@ export function driveDashboard(browser, out, screenshots) {
     await page.getByRole('button', { name: 'Failed only' }).click()
     await other.waitFor({ state: 'hidden' })
     await page.getByRole('link', { name: 'Fix layout' }).waitFor()
+    assert.equal(jobRequests, 0)
+    await page.getByRole('button', { name: /Show jobs/ }).click()
+    const job = page.getByRole('link', { name: /browser.*failure.*1m 7s/ })
+    assert.equal(
+      await job.getAttribute('href'),
+      'https://github.com/iray-tno/hozo/actions/runs/3/job/7',
+    )
     const before = requests
     await page.getByRole('button', { name: 'Refresh' }).click()
     await page.getByRole('button', { name: 'Refresh' }).waitFor()
     assert.ok(requests > before)
+    await job.waitFor({ state: 'hidden' })
   })
 }
 
