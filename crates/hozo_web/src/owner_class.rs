@@ -57,6 +57,17 @@ const TAB_STOP: &str = "hozoScrollable";
 /// not reported here, because it is not where the author wrote them.
 #[doc(hidden)]
 pub fn lower_owner_class(root: &Node, source: &str, theme: &Theme, evidence: bool) -> LowerOutput {
+    lower_owner_class_with_state(root, source, theme, evidence, false)
+}
+
+#[doc(hidden)]
+pub fn lower_owner_class_with_state(
+    root: &Node,
+    source: &str,
+    theme: &Theme,
+    evidence: bool,
+    state: bool,
+) -> LowerOutput {
     let mut props = root.props.clone();
     props.class_slots.clear();
     let evaluation = root.root_class_evaluation();
@@ -90,6 +101,7 @@ pub fn lower_owner_class(root: &Node, source: &str, theme: &Theme, evidence: boo
         theme,
         evidence,
         eligible.then_some(&mut carrier),
+        state,
     );
     // A synthetic leaf TextInput prepares styles only; the real owner
     // component owns its accessible name.
@@ -131,6 +143,7 @@ pub fn lower_owner_class(root: &Node, source: &str, theme: &Theme, evidence: boo
                     &root.class_name_fallback,
                     evaluation,
                     "hozo-candidate-owner",
+                    state,
                     source,
                 )
             } else {
@@ -270,6 +283,33 @@ mod tests {
         assert!(carrier.class_name.find("next()") < carrier.class_name.find("pick()"));
         // Without weight, so that the branch is below the caller's too.
         assert!(carrier.css.contains(".hozo-0:where(.hozo-cond-"));
+    }
+
+    #[test]
+    fn a_state_owner_class_emits_state_specificity_and_marks_caller_tokens() {
+        let source = "const el=<View className={`bg-indigo-600 ${value}`}/>";
+        let parsed = hozo_parser::parse_tsx(source);
+        let output = lower_owner_class_with_state(
+            &parsed.roots[0].node,
+            source,
+            &Theme::default(),
+            false,
+            true,
+        );
+        assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+        let carrier = output.owner_class.expect("carrier");
+        assert!(carrier.expression);
+        assert!(carrier.css.contains(".hozo-0.hozo-0 {"), "{}", carrier.css);
+        assert!(
+            carrier.class_name.contains("hozo-s:"),
+            "{}",
+            carrier.class_name
+        );
+        assert!(
+            carrier.class_name.contains("hozo-candidate-owner"),
+            "{}",
+            carrier.class_name
+        );
     }
 }
 

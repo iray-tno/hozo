@@ -62,6 +62,8 @@ export interface OwnerShape {
 export interface ShadowOwnerContract {
   owner: string
   classProp: string
+  /** A second list added in a state over another slot (decision 009, #3125). */
+  state?: boolean
   /** A publisher's declaration, not proof or automatic routing authority. */
   audit: 'unknown' | 'audited'
   /** Symbolic booleans supplied by the owner; never JS expressions. */
@@ -141,7 +143,9 @@ export function parseOwnerContractShadow(text: string): OwnerContractShadow {
       value,
       ['owner', 'classProp', 'audit', 'bindings', 'abi', 'authoredStyles', 'shapes'],
       at,
+      ['state'],
     )
+    if (Object.hasOwn(contract, 'state') && typeof contract.state !== 'boolean') fail(`${at}.state`)
     if (
       typeof contract.owner !== 'string' ||
       !/^[A-Za-z][A-Za-z0-9]*\.[A-Za-z][A-Za-z0-9]*$/.test(contract.owner)
@@ -468,6 +472,7 @@ export function parseOwnerContractShadow(text: string): OwnerContractShadow {
     return {
       owner: contract.owner,
       classProp: contract.classProp as string,
+      ...(contract.state === true && { state: true }),
       audit: contract.audit as ShadowOwnerContract['audit'],
       bindings,
       abi: {

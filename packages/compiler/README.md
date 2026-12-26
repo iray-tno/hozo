@@ -45,8 +45,14 @@ specificity rather than by which stylesheet the bundler emits first:
 - a caller's class beats the component's resting look, its unconditional classes and
   a branch the source picked (`size === 'sm' ? 'px-3' : 'px-4'`, written through a
   weightless `:where(.hozo-cond-…)`, a class the branch toggles), all at (0,1,0);
-- the component's state rules, `:hover`, `[data-hozo-disabled]`, `[aria-…]` and the
-  rest at (0,2,0), beat the caller's class.
+- the component's state rules, `:hover`, `[data-hozo-disabled]`, `[aria-…]` and
+  state class lists (`disabledItemClassName`, `currentItemClassName`,
+  `activeItemClassName`, `completedIndicatorClassName`, … compiled as
+  `.hozo-N.hozo-N`), all at (0,2,0), beat the caller's base class;
+- a caller's state variant (`hover:…`, `disabled:…`) or class in a state class
+  list (marked with `hozo-s:` and paired at
+  `.hozo-s\:cls.hozo-candidate-owner:not(hozo-none)`), at (0,2,1), beats the
+  component's state.
 
 Native orders its style array the same way: the caller's `hozoClasses(...)` goes after
 the resting entries and before the element's state entries. Simply layering every

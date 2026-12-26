@@ -44,7 +44,7 @@ export const Deep = ({ className }) => (
 export const Around = ({ className }) => (
   <View className="text-red-500 text-center"><Pressable className={cx('p-2', className)}><Text>Save</Text></Pressable></View>
 )
-export const texts = 'text-amber-500 hover:text-amber-600 disabled:text-amber-700 text-zinc-500 hover:text-zinc-600 disabled:text-zinc-700 text-2xl font-black uppercase text-indigo-100 text-indigo-200 text-indigo-300 text-indigo-900 text-red-500'
+export const texts = 'text-amber-500 text-amber-700 hover:text-amber-600 disabled:text-amber-700 text-zinc-500 text-zinc-700 hover:text-zinc-600 disabled:text-zinc-700 text-2xl font-black uppercase text-indigo-100 text-indigo-200 text-indigo-300 text-indigo-900 text-red-500'
 export const callers = 'bg-amber-500 hover:bg-amber-600 focus:bg-amber-600 disabled:bg-amber-700 bg-zinc-500 hover:bg-zinc-600 focus:bg-zinc-600 disabled:bg-zinc-700'
 `
 const root = fileURLToPath(new URL('../../../', import.meta.url))
@@ -55,7 +55,8 @@ const sheet = path.join(project, 'node_modules/.hozo/candidates.native.js')
 const read = (name: string) => readFileSync(path.join(ui, 'src', `${name}.tsx`), 'utf8')
 const cache = openCandidateCache()
 cache.scanFile('app.tsx', app, 1)
-for (const name of ['button', 'chip', 'input']) cache.scanFile(`${name}.tsx`, read(name), 1)
+for (const name of ['button', 'chip', 'command-palette', 'input', 'pagination', 'stepper'])
+  cache.scanFile(`${name}.tsx`, read(name), 1)
 mkdirSync(path.dirname(sheet), { recursive: true })
 writeFileSync(sheet, cache.renderNativeModule(theme))
 const hook = registerHooks({
@@ -74,7 +75,10 @@ const load = (source: string) => loadNativeModule(source, undefined, { root: pro
 const { Own, Unseen, Seen, Raw, Kept, Bare, Deep, Around } = load(app)
 const { HozoButton } = load(read('button'))
 const { Chip } = load(read('chip'))
+const { CommandPalette } = load(read('command-palette'))
 const { Input } = load(read('input'))
+const { Pagination } = load(read('pagination'))
+const { Stepper } = load(read('stepper'))
 
 const drawings: { root: NonNullable<Tree>; unmount(): void }[] = []
 function draw(element: unknown): NonNullable<Tree> {
@@ -224,5 +228,99 @@ test("a caller's text classes reach the label of Button of @hozo/ui", () => {
       seen({ className: `${rest} disabled:text-${hue}-700`, disabled: true }).color,
       textColour(`disabled:text-${hue}-700`),
     )
+  }
+})
+
+// `state-classes.test.mjs` of `examples/storybook-demo` asks Chrome the same (#3125).
+test("a caller's item class loses to a component's state class list and wins at rest", () => {
+  const textOf = (root: NonNullable<Tree>, content: string) => {
+    const match = root
+      .findAllByType('Text')
+      .find((node) => node.children.map(String).join('') === content)
+    assert.ok(match, `missing Text "${content}"`)
+    return look(match).color
+  }
+  const pairs: [string, string][] = [
+    ['text-amber-700', 'text-zinc-500'],
+    ['text-zinc-500', 'text-amber-700'],
+  ]
+  const commands = [
+    { id: 'a', label: 'Alpha', onSelect() {} },
+    { id: 'b', label: 'Beta', onSelect() {} },
+  ]
+  const steps = [
+    { label: 'One' },
+    { label: 'Two' },
+    { label: 'Three', status: 'error' as const },
+    { label: 'Four' },
+  ]
+  const specs = [
+    {
+      name: 'Pagination',
+      render: (base?: string, state?: string) =>
+        h(Pagination, {
+          page: 1,
+          pageCount: 3,
+          itemClassName: base,
+          disabledItemClassName: state,
+          currentItemClassName: state,
+        }),
+      plain: '2',
+      states: ['‹', '1'],
+      extraStates: [] as string[],
+    },
+    {
+      name: 'CommandPalette',
+      render: (base?: string, state?: string) =>
+        h(CommandPalette, {
+          open: true,
+          commands,
+          itemClassName: base,
+          activeItemClassName: state,
+        }),
+      plain: 'Beta',
+      states: ['Alpha'],
+      extraStates: [] as string[],
+    },
+    {
+      name: 'Stepper',
+      render: (base?: string, state?: string) =>
+        h(Stepper, {
+          activeStep: 1,
+          steps,
+          indicatorClassName: base,
+          completedIndicatorClassName: state,
+        }),
+      plain: '4',
+      states: ['✓'],
+      extraStates: ['2', '!'],
+    },
+  ]
+
+  for (const { name, render, plain, states, extraStates } of specs) {
+    const ownRoot = draw(render())
+    const ownPlain = textOf(ownRoot, plain)
+    const ownStates = [...states, ...extraStates].map((label) => textOf(ownRoot, label))
+    for (const [base, override] of pairs) {
+      const baseRoot = draw(render(base))
+      assert.equal(textOf(baseRoot, plain), textColour(base), `${name}: ${base} at rest`)
+      assert.notEqual(textOf(baseRoot, plain), ownPlain)
+      for (const [index, label] of [...states, ...extraStates].entries()) {
+        assert.equal(
+          textOf(baseRoot, label),
+          ownStates[index],
+          `${name} ("${label}"): ${base} on the base list must not beat the state list`,
+        )
+      }
+      const bothRoot = draw(render(base, override))
+      assert.equal(textOf(bothRoot, plain), textColour(base), `${name}: plain item keeps ${base}`)
+      for (const label of states) {
+        assert.equal(
+          textOf(bothRoot, label),
+          textColour(override),
+          `${name} ("${label}"): ${override} on the state list must beat ${base} and the component`,
+        )
+      }
+    }
   }
 })

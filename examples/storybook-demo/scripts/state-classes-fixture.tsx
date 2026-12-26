@@ -248,4 +248,52 @@ Object.assign(window, {
     )
     flushSync(() => root.render(<div key={drawn++}>{button}</div>))
   },
+  // Second (state) class lists over a base item class list (#3125): amber comes
+  // before the component's tokens in Tailwind's sheet, zinc after.
+  itemColours: ['text-amber-700', 'text-zinc-500'],
+  itemState(
+    which: 'Pagination' | 'CommandPalette' | 'Stepper' | 'Carousel',
+    base: string,
+    state?: string,
+  ) {
+    const element =
+      which === 'Pagination' ? (
+        <Pagination
+          page={1}
+          pageCount={3}
+          itemClassName={base}
+          disabledItemClassName={state}
+          currentItemClassName={state}
+        />
+      ) : which === 'CommandPalette' ? (
+        <CommandPalette
+          open
+          portal={false}
+          commands={commands}
+          itemClassName={base}
+          activeItemClassName={state}
+        />
+      ) : which === 'Stepper' ? (
+        <Stepper
+          activeStep={1}
+          steps={steps.map((step, at) => (at === 2 ? { ...step, status: 'error' } : step))}
+          indicatorClassName={base}
+          completedIndicatorClassName={state}
+        />
+      ) : (
+        <Carousel
+          {...name}
+          picker
+          defaultIndex={1}
+          pickerItemClassName={base}
+          currentPickerItemClassName={state}
+        >
+          {options.map(({ value }) => (
+            <span key={value}>{value}</span>
+          ))}
+        </Carousel>
+      )
+    flushSync(() => root.render(<div key={drawn++}>{element}</div>))
+  },
+  carouselColours: ['bg-amber-700', 'bg-zinc-500'],
 })

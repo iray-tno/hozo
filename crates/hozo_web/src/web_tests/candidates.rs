@@ -310,6 +310,34 @@ fn a_candidate_whose_colour_the_theme_defines_survives() {
 }
 
 #[test]
+fn candidates_pair_state_slot_selectors_with_owned_rules() {
+    let names = vec![
+        "text-amber-700".to_string(),
+        "disabled:text-amber-700".to_string(),
+        "2xl:p-4".to_string(),
+    ];
+    let css = render_candidate_stylesheet(&names, &Theme::default());
+    assert!(
+        css.contains(
+            ".hozo-s\\:text-amber-700.hozo-candidate-owner:not(hozo-none),\n.text-amber-700:where(.hozo-candidate-owner):not(hozo-none) {"
+        ),
+        "{css}"
+    );
+    assert!(
+        css.contains(
+            ".hozo-s\\:disabled\\:text-amber-700.hozo-candidate-slot-owner:not(hozo-none):disabled,\n.disabled\\:text-amber-700:where(.hozo-candidate-slot-owner):not(hozo-none):disabled {"
+        ),
+        "{css}"
+    );
+    assert!(
+        css.contains(
+            "  .hozo-s\\:2xl\\:p-4.hozo-candidate-owner:not(hozo-none),\n  .\\32 xl\\:p-4:where(.hozo-candidate-owner):not(hozo-none) {"
+        ),
+        "{css}"
+    );
+}
+
+#[test]
 fn a_paired_token_emits_its_dark_half_without_anybody_writing_dark() {
     // The whole point of pairing. Tailwind emits `var(--color-brand)` and
     // a project redefines the variable under `prefers-color-scheme`;

@@ -283,6 +283,7 @@ pub struct PreparedWebModule {
     evidence: bool,
     capture: bool,
     owner_class: bool,
+    state_slot: bool,
 }
 
 #[napi]
@@ -306,6 +307,7 @@ impl PreparedWebModule {
                 compat: hozo_parser::ReactNativeCompat::OnlyFromOwner,
                 evidence: self.evidence,
                 owner_class: self.owner_class,
+                state_slot: self.state_slot,
                 tailwind: TailwindPlanOptions::default(),
                 // Applied when the module was parsed.
                 control_names: None,
@@ -328,6 +330,7 @@ impl PreparedWebModule {
                 compat: hozo_parser::ReactNativeCompat::OnlyFromOwner,
                 evidence: self.evidence,
                 owner_class: self.owner_class,
+                state_slot: self.state_slot,
                 tailwind: TailwindPlanOptions {
                     context: Some(&context.context),
                     capture: self.capture,
@@ -397,6 +400,7 @@ impl PreparedNativeModule {
 #[derive(Default)]
 pub struct PreparedWebOptions {
     pub owner_class: Option<bool>,
+    pub state_slot: Option<bool>,
     pub rehome_react_native: Option<bool>,
     pub tag_evidence: Option<bool>,
     pub tailwind_plan: Option<bool>,
@@ -463,6 +467,7 @@ impl Compiler {
             evidence: options.tag_evidence.unwrap_or(false),
             capture: options.tailwind_plan.unwrap_or(false),
             owner_class: options.owner_class.unwrap_or(false),
+            state_slot: options.state_slot.unwrap_or(false),
         }
     }
 

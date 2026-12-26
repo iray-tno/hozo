@@ -21,7 +21,9 @@ pub use gradient::register_split_gradients;
 pub(crate) use paint::{candidate_paints, register_paints};
 pub use registers::{axis_register_css, candidate_register_css};
 pub use render::render_rule;
-pub(crate) use render::{needs_form_owner, render_slot_rule};
+pub(crate) use render::{
+    needs_form_owner, render_rule_targets, render_slot_rule, render_slot_rule_targets,
+};
 pub use selector::{expr_ref_class, inexpressible_on_web, state_disabled_ref_class};
 pub use shadow::register_split_shadows;
 // Read from outside `css` only by `web_tests`.

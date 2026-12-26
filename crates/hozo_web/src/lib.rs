@@ -19,7 +19,7 @@ mod press;
 mod responder;
 mod scroll;
 mod theme_variables;
-pub use owner_class::lower_owner_class;
+pub use owner_class::{lower_owner_class, lower_owner_class_with_state};
 mod source_evidence;
 mod text_input;
 use source_evidence::Rendered;
@@ -124,4 +124,5 @@ pub(crate) struct WebRenderContext<'a> {
     pub uses_key_activation: &'a mut bool,
     pub tag_decisions: &'a mut Option<Vec<TagDecision>>,
     pub owner_class: Option<&'a mut Option<String>>,
+    pub state_owner_class: bool,
 }

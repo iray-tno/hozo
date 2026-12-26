@@ -1,6 +1,7 @@
 import { useHozoI18n, useHozoMessage } from '@hozo/behaviors'
 import { type ReactNode, useCallback, useState } from 'react'
 import { paginationItems } from './pagination-rules.ts'
+import { joinStateClasses } from './state-classes.ts'
 
 export interface HozoPaginationProps {
   /** The current page, counted from 1. Controlled with `onPageChange`. */
@@ -99,14 +100,11 @@ export function HozoPagination({
     content: ReactNode,
     state: 'current' | 'disabled' | 'idle',
   ) => {
-    const classes =
-      [
-        itemClassName,
-        state === 'current' && currentItemClassName,
-        state === 'disabled' && disabledItemClassName,
-      ]
-        .filter(Boolean)
-        .join(' ') || undefined
+    const classes = joinStateClasses(
+      itemClassName,
+      state === 'current' && currentItemClassName,
+      state === 'disabled' && disabledItemClassName,
+    )
     if (getPageHref) {
       return state === 'disabled' ? (
         // What `Link` does when disabled: announced as unavailable and not

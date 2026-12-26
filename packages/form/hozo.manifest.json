@@ -640,6 +640,7 @@
       {
         "owner": "FileDropzone.active",
         "classProp": "activeClassName",
+        "state": true,
         "audit": "audited",
         "bindings": [
           "present"

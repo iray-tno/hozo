@@ -18,9 +18,17 @@ pub(crate) fn class_slot_attrs(node: &Node, attrs: &mut String, cx: &mut WebRend
         .filter(|slot| slot.slot != hozo_ir::ClassSlot::ROOT)
     {
         let slot_class = cx.allocator.alloc();
+        // A state class list (e.g. `disabledItemClassName` over `itemClassName`)
+        // sits in the state tier at (0,2,0), matching a variant like `:disabled`
+        // (decision 009, #3125).
+        let rule_class = if slot.slot.state {
+            format!("{slot_class}.{slot_class}")
+        } else {
+            slot_class.clone()
+        };
         let before = cx.rules.len();
         push_rules_using(
-            &slot_class,
+            &rule_class,
             &slot.style,
             slot.span,
             theme,
@@ -53,6 +61,7 @@ pub(crate) fn class_slot_attrs(node: &Node, attrs: &mut String, cx: &mut WebRend
                 &slot.fallback,
                 slot.evaluation.as_deref(),
                 "hozo-candidate-owner hozo-candidate-slot-owner",
+                slot.slot.state,
                 source,
             );
             attrs.push_str(&format!(" {}={{{value}}}", slot.slot.class_prop));
@@ -75,6 +84,7 @@ pub(crate) fn runtime_list(
     fallback: &[hozo_ir::ExprRef],
     evaluation: Option<&hozo_ir::ClassEvaluation>,
     marks: &str,
+    state_slot: bool,
     source: &str,
 ) -> String {
     // The fallback remains an authored value, not a condition
@@ -112,15 +122,30 @@ pub(crate) fn runtime_list(
     } else {
         compiled
     };
-    let parts = std::iter::once(compiled)
-        .chain(fallback.iter().map(|expr| {
+    let fallback_exprs: Vec<String> = fallback
+        .iter()
+        .map(|expr| {
             evaluation.map_or_else(
                 || source_text(source, *expr).to_string(),
                 |evaluation| evaluation.value(source, *expr),
             )
-        }))
-        .collect::<Vec<_>>()
-        .join(", ");
+        })
+        .collect();
+    let parts = if state_slot && !fallback_exprs.is_empty() {
+        // Each caller token in a state class list also gets a `hozo-s:` copy
+        // so it sits at (0,2,1) -- above the component's state list (0,2,0)
+        // and the caller's base list (0,1,1) -- without promoting base tokens.
+        let marked = format!(
+            "...[{}].filter(Boolean).map((c) => String(c).replace(/\\S+/g, (t) => t.startsWith('hozo-') ? t : t + ' hozo-s:' + t))",
+            fallback_exprs.join(", ")
+        );
+        format!("{compiled}, {marked}")
+    } else {
+        std::iter::once(compiled)
+            .chain(fallback_exprs)
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
     let mut value = format!("[{parts}].filter(Boolean).join(' ')");
     if !fallback.is_empty() {
         value.push_str(&format!(".replace(/\\S/, '{marks} $&')"));

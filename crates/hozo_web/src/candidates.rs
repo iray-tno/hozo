@@ -123,6 +123,7 @@ pub(super) fn render_scanned_candidates(
         css::register_candidate_slots(&mut utility.groups, theme, &mut register_names);
         css::candidate_paints(&mut utility.groups, theme, &mut paint_registrations);
         let selector = css::escape_class_selector(&utility.class_name);
+        let state_selector = css::escape_class_selector(&format!("hozo-s:{}", utility.class_name));
         // The owner class adds nothing (`:where`), so this never reaches
         // ordinary HTML or a target's descendants. `:not(hozo-none)` -- an
         // element nothing is called -- adds one type's worth, (0,0,1), and
@@ -130,9 +131,15 @@ pub(super) fn render_scanned_candidates(
         // (#881): above the component's resting look at (0,1,0), whichever
         // stylesheet the bundler emits first, and below its state rules at
         // (0,2,0), as on Native, where the caller's styles go between the two.
+        //
+        // A caller class in a state class list (decision 009, #3125) also
+        // carries a `hozo-s:` copy whose selector weighs (0,2,1), above the
+        // component's state list at (0,2,0) and the caller's resting list at
+        // (0,1,1), sharing the same declaration block.
         // Append before render_rule adds conditions and pseudo-elements,
         // including group/peer and arbitrary selectors.
         let owned_selector = format!("{selector}:where(.hozo-candidate-owner):not(hozo-none)");
+        let state_owned_selector = format!("{state_selector}.hozo-candidate-owner:not(hozo-none)");
         // One rule per group: a `container` is a width plus a max-width at
         // each breakpoint, which cannot be one rule.
         let mut rules = String::new();
@@ -185,7 +192,7 @@ pub(super) fn render_scanned_candidates(
             uses_leading = true;
             rules.push_str(&format!(".{selector} {{ --tw-leading: {px}px; }}\n\n"));
             owned_rules.push_str(&format!(
-                ".{owned_selector} {{ --tw-leading: {px}px; }}\n\n"
+                ".{state_owned_selector},\n.{owned_selector} {{ --tw-leading: {px}px; }}\n\n"
             ));
         }
         for (index, (condition, properties)) in utility.groups.iter().enumerate() {
@@ -217,34 +224,38 @@ pub(super) fn render_scanned_candidates(
             // :enabled/:disabled (not even from the lower-priority layer).
             let legacy_selector = portable_candidate_selector(&selector, real_form);
             let legacy_owned = portable_candidate_selector(&owned_selector, real_form);
+            let state_legacy_owned = portable_candidate_selector(&state_owned_selector, real_form);
             let slot_selector = real_form
                 .then(|| format!("{selector}:where(.hozo-candidate-slot-owner):not(hozo-none)"));
-            for (enabled, target, output, actual_owner) in [
-                (true, legacy_selector.as_ref(), &mut rules, false),
-                (true, legacy_owned.as_ref(), &mut owned_rules, false),
-                (
-                    real_form,
-                    slot_selector.as_deref().unwrap_or(""),
-                    &mut slot_rules,
-                    true,
-                ),
+            let state_slot_selector = real_form
+                .then(|| format!("{state_selector}.hozo-candidate-slot-owner:not(hozo-none)"));
+            let legacy_targets = [legacy_selector.as_ref()];
+            let owned_targets = [state_legacy_owned.as_ref(), legacy_owned.as_ref()];
+            let slot_targets = [
+                state_slot_selector.as_deref().unwrap_or(""),
+                slot_selector.as_deref().unwrap_or(""),
+            ];
+            for (enabled, targets, output, actual_owner) in [
+                (true, legacy_targets.as_slice(), &mut rules, false),
+                (true, owned_targets.as_slice(), &mut owned_rules, false),
+                (real_form, slot_targets.as_slice(), &mut slot_rules, true),
             ] {
                 if !enabled {
                     continue;
                 }
                 let render = if actual_owner {
-                    css::render_slot_rule
+                    css::render_slot_rule_targets
                 } else {
-                    css::render_rule
+                    css::render_rule_targets
                 };
-                let light = render(target, condition, own, palette);
+                let light = render(targets, condition, own, palette);
                 output.push_str(&light);
                 output.push_str("\n\n");
                 if !condition.mentions_dark() {
                     if let Some((dark, properties)) = shaded {
-                        if render(target, condition, properties, dark) != light {
+                        if render(targets, condition, properties, dark) != light {
                             output.push_str(&render(
-                                target,
+                                targets,
                                 &condition.and_dark(),
                                 properties,
                                 dark,

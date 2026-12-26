@@ -18,14 +18,18 @@ use super::transform::{
 };
 use super::values::line_clamp_declarations;
 
-pub(super) fn render_shape(
-    class_name: &str,
+pub(super) fn render_shape_targets(
+    class_names: &[&str],
     (at_rule, selector): Shape,
     props: &[StyleProperty],
     theme: &Theme,
     needs_content: bool,
 ) -> String {
-    let target = fill_selector(&selector, class_name);
+    let targets: Vec<String> = class_names
+        .iter()
+        .map(|name| fill_selector(&selector, name))
+        .collect();
+    let has_pseudo_element = targets.iter().any(|target| target.contains("::"));
 
     // A width's implied `solid` goes in its own rule at zero specificity, so
     // any written style that applies beats it, whatever the order or
@@ -33,7 +37,7 @@ pub(super) fn render_shape(
     // pseudo-element cannot sit inside `:where()`; there it stays inline.
     let (default_styles, props): (Vec<StyleProperty>, Vec<StyleProperty>) =
         props.iter().cloned().partition(|p| {
-            !target.contains("::")
+            !has_pseudo_element
                 && matches!(
                     p,
                     StyleProperty::BorderTopStyle(BorderStyle::Default)
@@ -271,7 +275,7 @@ pub(super) fn render_shape(
         if let Some(value) = border_spacing_value(&spacing_props, theme) {
             body.push_str(&format!("  border-spacing: {value};\n"));
         }
-        rules.push(format!("{target} {{\n{body}}}"));
+        rules.push(format!("{} {{\n{body}}}", targets.join(",\n")));
     }
     if !default_styles.is_empty() {
         let mut body = String::new();
@@ -279,7 +283,7 @@ pub(super) fn render_shape(
             let (name, value) = property_and_value(prop, theme);
             body.push_str(&format!("  {name}: {value};\n"));
         }
-        rules.push(format!(":where({target}) {{\n{body}}}"));
+        rules.push(format!(":where({}) {{\n{body}}}", targets.join(", ")));
     }
     if !child_props.is_empty() {
         let mut body = String::new();
@@ -300,13 +304,18 @@ pub(super) fn render_shape(
                 body.push_str(&format!("  {name}: {value};\n"));
             }
         }
+        let child_targets = targets
+            .iter()
+            .map(|target| format!("{target} > :not(:last-child)"))
+            .collect::<Vec<_>>()
+            .join(", ");
         // `:where()` keeps the specificity at zero, matching Tailwind, so
         // a child's own utilities still win over the parent's spacing.
-        rules.push(format!(":where({target} > :not(:last-child)) {{\n{body}}}"));
+        rules.push(format!(":where({child_targets}) {{\n{body}}}"));
         let defaults = divider_default_styles(&child_props);
         if !defaults.is_empty() {
             rules.push(format!(
-                "@layer base {{\n  :where({target} > :not(:last-child)) {{\n{defaults}  }}\n}}"
+                "@layer base {{\n  :where({child_targets}) {{\n{defaults}  }}\n}}"
             ));
         }
     }
@@ -316,12 +325,18 @@ pub(super) fn render_shape(
             let (name, value) = property_and_value(prop, theme);
             body.push_str(&format!("  {name}: {value};\n"));
         }
-        rules.push(format!("{target}::placeholder {{\n{body}}}"));
+        let placeholder_targets = targets
+            .iter()
+            .map(|target| format!("{target}::placeholder"))
+            .collect::<Vec<_>>()
+            .join(",\n");
+        rules.push(format!("{placeholder_targets} {{\n{body}}}"));
     }
 
     if has_forced_outline {
         rules.push(format!(
-            "@media (forced-colors: active) {{\n  {target} {{\n    outline: 2px solid transparent;\n    outline-offset: 2px;\n  }}\n}}"
+            "@media (forced-colors: active) {{\n  {} {{\n    outline: 2px solid transparent;\n    outline-offset: 2px;\n  }}\n}}",
+            targets.join(",\n  ")
         ));
     }
 
