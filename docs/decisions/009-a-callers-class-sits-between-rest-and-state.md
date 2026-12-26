@@ -50,6 +50,14 @@ copy, as JSX's last-wins says.
   React Native merges a style array last-wins. Every candidate class is a
   single utility of equal weight, so array position is the whole cascade.
 
+A wrapper around a component of another package has no element to put the
+two halves on: it passes `cx(own, className)` as one string. The order above
+holds there too (#3090). On the Web the compiler compiles `own` for the shape
+the component's contract declares, and passes the result in its place. On
+Native the component resolves the string itself, so the compiler writes
+`hozo-caller` where the caller's half begins, and `hozoClasses` builds the
+array from the two halves.
+
 ### 3. What the build can see, it compiles; the runtime resolver is the fallback
 
 There are two resolution engines: ahead-of-time compilation and the
@@ -114,7 +122,7 @@ because a prebuilt package or a wrapper that forwards `className` never is.
   `a_callers_class_goes_after_the_resting_look_and_before_the_state`. Its
   order is base, then `md:`, then the branch, then `hozoClasses(className, …)`,
   then `disabled`.
-- `examples/storybook-demo/scripts/candidate-cascade.test.mjs:4136`, "a
+- `examples/storybook-demo/scripts/candidate-cascade-native.test.mjs`, "a
   caller's className beats the component's resting look and loses to its
   state". It runs in real Chrome, with the component's CSS both before and
   after the candidate stylesheet, enabled and disabled, against the actual

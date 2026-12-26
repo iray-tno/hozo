@@ -61,15 +61,24 @@ compiled where the list is written, with the same weights. In
 `<Alert className={cx(own, className)} />` the classes of `own` become one class at
 (0,1,0), and the value carries the marker for `className`. `own` is a string or a `const`
 of the same module. A template and `` className ? `${own} ${className}` : own `` are read
-the same way. A spread can stand before the prop, not after it. The list stays a run-time
-string, where Tailwind's order decides between the two halves, when `own` holds a class
-Hozo does not compile, and always on React Native.
+the same way. A spread can stand before the prop, not after it.
 
-This costs additional CSS declarations and a small generated Web class-string
+On React Native such a component resolves the list itself, so the list stays a string,
+and the compiler writes `hozo-caller` where the caller's half begins:
+`cx(own, 'hozo-caller', className)`. It is not a class. `hozoClasses` reads it and gives
+the two halves the order they have on the Web: the component's resting look, the caller's
+classes, the component's states, and last the caller's own `hover:` and the like. Do not
+author this marker either.
+
+Tailwind's order still decides between the two halves when `own` holds a class Hozo does
+not compile, and on React Native also when one of the component's classes is written
+after the caller's.
+
+On the Web this costs additional CSS declarations and a small generated class-string
 operation; keyframes are not duplicated. It introduces no new runtime dependency
-and does not change Native class resolution or add Native dynamic-variant support.
+and adds no Native dynamic-variant support.
 The browser regression in
-[`candidate-cascade.test.mjs`](../../examples/storybook-demo/scripts/candidate-cascade.test.mjs)
+[`candidate-cascade-native.test.mjs`](../../examples/storybook-demo/scripts/candidate-cascade-native.test.mjs)
 checks real Tailwind output, both import orders, multiple viewport widths, and
 compiled dynamic styles against the actual Native resolver's style-array result.
 
