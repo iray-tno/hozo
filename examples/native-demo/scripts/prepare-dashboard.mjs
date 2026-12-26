@@ -18,23 +18,42 @@ for (const { files } of readNativeTutorial()) {
 }
 // Keep the tutorial intact. Exercise the same copy as a consumer before
 // mounting the dashboard, using the existing simulator build on each OS.
-const copy = await runAdd(['screen/sign-in', '--write'], process, fileURLToPath(output))
-if (copy.exit) throw new Error(copy.error.message)
+for (const name of ['screen/sign-in', 'screen/settings']) {
+  const copy = await runAdd([name, '--write'], process, fileURLToPath(output))
+  if (copy.exit) throw new Error(copy.error.message)
+}
 writeFileSync(
   new URL('Preview.tsx', output),
-  `import { useState } from 'react'
+  `import { useRef, useState } from 'react'
 import { View } from '@hozo/core'
 import { Button } from '@hozo/ui'
 import Dashboard from './App'
+import { SettingsScreen } from './src/screens/settings'
 import { SignInScreen } from './src/screens/sign-in'
 
 export default function Preview() {
-  const [done, setDone] = useState(false)
-  if (done) return <Dashboard />
+  const [screen, setScreen] = useState('sign-in')
+  const failed = useRef(false)
+  if (screen === 'dashboard') return <Dashboard />
+  if (screen === 'settings') return (
+    <View className="flex-1 pt-16 bg-hozo-surface">
+      <SettingsScreen
+        initialPreferences={{ email: true, weeklySummary: false }}
+        onSave={async ({ email, weeklySummary }) => {
+          if (email || !weeklySummary) throw new Error('Expected the edited preferences')
+          if (!failed.current) {
+            failed.current = true
+            throw new Error('Simulated failure')
+          }
+          setScreen('dashboard')
+        }}
+      />
+    </View>
+  )
   return (
     <View className="flex-1 pt-16 bg-hozo-surface">
-      <Button onPress={() => setDone(true)}>Open dashboard</Button>
-      <SignInScreen onSignIn={async () => setDone(true)} />
+      <Button onPress={() => setScreen('settings')}>Open settings</Button>
+      <SignInScreen onSignIn={async () => setScreen('settings')} />
     </View>
   )
 }

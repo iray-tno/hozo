@@ -284,7 +284,10 @@ test('screens are one-time copies of the same files exercised in Storybook', asy
   const root = project(t, { 'src/app.tsx': '' })
   const dir = path.join(root, 'src/screens/sign-in')
   const list = JSON.parse((await add(root, '--list', '--format', 'json')).output)
-  assert.deepEqual(list.screens, [{ name: signIn, file: 'src/screens/sign-in/index.tsx' }])
+  assert.deepEqual(list.screens, [
+    { name: signIn, file: 'src/screens/sign-in/index.tsx' },
+    { name: 'screen/settings', file: 'src/screens/settings/index.tsx' },
+  ])
   assert.match((await add(root, '--list')).output, /Screens\s+screen\/sign-in/)
   const preview = JSON.parse((await add(root, signIn, '--format', 'json')).output)
   assert.equal(preview.upstream.package, '@hozo/cli')
@@ -313,6 +316,29 @@ test('screens are one-time copies of the same files exercised in Storybook', asy
   assert.equal(repeat.exit, 0)
   assert.match(repeat.output, /same .*index.tsx/)
   assert.deepEqual(snapshot(dir), before)
+})
+
+test('settings is an independent copy, even beside a customized sign-in', async (t) => {
+  const root = project(t, { 'screens/sign-in/index.tsx': 'edited' })
+  const name = 'screen/settings'
+  assert.equal((await add(root, signIn, name, '--write')).exit, 2)
+  const plan = JSON.parse((await add(root, name, '--format', 'json')).output)
+  assert.deepEqual(plan.missingPackages, ['@hozo/core', 'react'])
+  const file = path.join(root, 'screens/settings/index.tsx')
+  assert.equal(existsSync(file), false)
+  assert.match((await add(root, name, '--write')).output, /import { SettingsScreen }/)
+  assert.equal(
+    readFileSync(file, 'utf8'),
+    readFileSync(
+      new URL('../../../examples/storybook-demo/src/screens/settings/index.tsx', import.meta.url),
+      'utf8',
+    ),
+  )
+  assert.match((await add(root, name, '--write')).output, /same .*index.tsx/)
+  writeFileSync(file, 'my settings')
+  assert.equal((await add(root, name, '--write')).error.code, 'destination-exists')
+  assert.equal(readFileSync(file, 'utf8'), 'my settings')
+  assert.equal(readFileSync(path.join(root, 'screens/sign-in/index.tsx'), 'utf8'), 'edited')
 })
 
 test('screen paths are independent of components and confined to the app', async (t) => {

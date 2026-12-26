@@ -21,6 +21,15 @@ const screens = new Map([
       packages: ['@hozo/core', '@hozo/form', '@hozo/ui', 'react'],
     },
   ],
+  [
+    'screen/settings',
+    {
+      slug: 'settings',
+      component: 'SettingsScreen',
+      files: ['index.tsx'],
+      packages: ['@hozo/core', '@hozo/ui', 'react'],
+    },
+  ],
 ])
 
 function directory(project, screen) {

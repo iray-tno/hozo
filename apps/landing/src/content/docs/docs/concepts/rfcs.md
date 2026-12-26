@@ -49,7 +49,7 @@ today, use its guide or reference page instead.
 ## Tooling
 
 - [Screen copies (026)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/026-hozo-add-screens.md)
-  describes `hozo add screen/sign-in` and the planned settings and search screens.
+  describes `hozo add screen/sign-in`, `hozo add screen/settings` and the planned searchable list.
 - [CLI (011)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/011-hozo-cli.md),
   [add (012)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/012-hozo-add.md)
   and [init (013)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/013-hozo-init.md)

@@ -7,6 +7,7 @@ import { setAccessibilityFocusMover } from '@hozo/behaviors/native'
 import { Text, View } from '@hozo/core'
 import { moveAccessibilityFocus } from '@hozo/native'
 import { Button } from '@hozo/ui'
+import { SettingsScreen } from './screens/settings'
 import { SignInScreen } from './screens/sign-in'
 
 setAccessibilityFocusMover(moveAccessibilityFocus)
@@ -34,6 +35,10 @@ export default function App() {
     <View className="p-4">
       <Text>Packed Native consumer</Text>
       <SignInScreen onSignIn={async () => {}} />
+      <SettingsScreen
+        initialPreferences={{ email: true, weeklySummary: false }}
+        onSave={async () => {}}
+      />
       <Button tone="accent">Packed button</Button>
       <A2uiSurface store={a2uiStore} surfaceId="packed-native" />
       <A2uiSurface store={a2uiStore} surfaceId="packed-basic" />

@@ -77,6 +77,33 @@ after copying. A repeat write leaves identical files alone and refuses a
 partial or edited screen. Screens have no `--update`, `--diff`, `--imports`
 or `--force` mode. See [RFC 026](../../docs/rfcs/026-hozo-add-screens.md).
 
+## Copy notification settings
+
+Preview with `hozo add screen/settings`, then run
+`hozo add screen/settings --write` to create `settings/index.tsx` under the
+same screens directory. The copy works independently of the sign-in screen.
+
+```tsx
+import { SettingsScreen } from './screens/settings'
+
+export function Settings() {
+  return (
+    <SettingsScreen
+      initialPreferences={{ email: true, weeklySummary: false }}
+      onSave={async (preferences) => {
+        await saveNotifications(preferences)
+      }}
+    />
+  )
+}
+```
+
+Mount the screen after loading the initial values. It keeps a local draft
+so a parent render cannot discard edits. To switch accounts, give the
+screen a new React `key`. Resolve the save promise to announce success or
+reject it to keep both values available for retry. While the request runs,
+the switches are disabled and repeated presses on Save have no effect.
+
 ## Exit codes
 
 The same on every command:

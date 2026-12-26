@@ -1,6 +1,6 @@
 # RFC 026: Copy a whole screen with `hozo add`
 
-- **Status**: Partially implemented. [Sign-in and the copy command](../../packages/cli/README.md#copy-a-sign-in-screen) are available. Settings and search remain planned.
+- **Status**: Partially implemented. [Sign-in](../../packages/cli/README.md#copy-a-sign-in-screen) and [settings](../../packages/cli/README.md#copy-notification-settings) are available. The searchable list remains planned.
 - **Tracking issue**: [#3049](https://github.com/iray-tno/hozo/issues/3049)
 - **Target package**: `@hozo/cli`
 - **Baseline**: `c7663741`

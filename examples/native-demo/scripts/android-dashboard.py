@@ -121,10 +121,30 @@ def exercise_sign_in():
     errors = snapshot(
         "sign-in-errors",
         lambda tree: all(find(tree, label) is not None for label in (
-            "Enter a valid email address.", "Enter your password.", "Open dashboard"
+            "Enter a valid email address.", "Enter your password.", "Open settings"
         )),
     )
-    tap(find(errors, "Open dashboard"))
+    tap(find(errors, "Open settings"))
+
+
+def exercise_settings():
+    def preferences(tree, email, weekly):
+        return all(
+            (node := find(tree, label)) is not None and node.get("checked") == checked
+            for label, checked in (("Email notifications", email), ("Weekly summary", weekly))
+        ) and find(tree, "Save changes") is not None
+
+    start = snapshot("settings", lambda tree: preferences(tree, "true", "false"))
+    tap(find(start, "Email notifications"))
+    tap(find(start, "Weekly summary"))
+    edited = snapshot("settings-edited", lambda tree: preferences(tree, "false", "true"))
+    tap(find(edited, "Save changes"))
+    failed = snapshot(
+        "settings-failed",
+        lambda tree: preferences(tree, "false", "true")
+        and find(tree, "Could not save changes. Try again.") is not None,
+    )
+    tap(find(failed, "Save changes"))
 
 
 def main():
@@ -135,6 +155,7 @@ def main():
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     print(adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity").decode(), flush=True)
     exercise_sign_in()
+    exercise_settings()
     start = snapshot(
         "figures",
         lambda tree: all(

@@ -92,7 +92,20 @@ final class AccessibilityTreeTests: XCTestCase {
     XCTAssertTrue(element("Enter your password.").exists, app.debugDescription)
     XCTAssertTrue(keyboard.waitForNonExistence(timeout: 10))
     keep("sign-in-errors")
-    app.buttons["Open dashboard"].tap()
+    app.buttons["Open settings"].tap()
+
+    let email = element("Email notifications")
+    let weekly = element("Weekly summary")
+    XCTAssertTrue(email.waitForExistence(timeout: 10), app.debugDescription)
+    email.tap()
+    weekly.tap()
+    keep("settings-edited")
+    let save = app.buttons["Save changes"]
+    save.tap()
+    XCTAssertTrue(element("Could not save changes. Try again.").waitForExistence(timeout: 10))
+    keep("settings-failed")
+    // The fixture accepts a retry only with both edited values still present.
+    save.tap()
 
     let title = element("Sales overview")
     XCTAssertTrue(title.waitForExistence(timeout: 30), app.debugDescription)
