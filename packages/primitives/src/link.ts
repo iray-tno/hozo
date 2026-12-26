@@ -65,6 +65,7 @@ export function HozoLink({
   href,
   children,
   onPress,
+  className,
   testID,
   nativeID,
   accessibilityLabel,
@@ -91,6 +92,7 @@ export function HozoLink({
       href,
       target: destination.target,
       rel: destination.rel,
+      className,
       'data-testid': testID,
       id: nativeID,
       // Only when asked for: an `<a href>` is already a link, and saying
