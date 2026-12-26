@@ -42,10 +42,18 @@ pub(super) fn is_shadow_layer(prop: &StyleProperty) -> bool {
 /// what makes `shadow-lg shadow-blue-500` one blue shadow rather than a
 /// black one with a colour beside it. Tailwind does the same substitution
 /// through `--tw-shadow-color`.
-pub(super) fn repaint_shadow(shadow: &str, color: Option<&Color>, theme: &Theme) -> String {
+pub(super) fn repaint_shadow(
+    shadow: &str,
+    color: Option<&Color>,
+    theme: &Theme,
+    register: &str,
+) -> String {
     let Some(color) = color else {
         return shadow.to_string();
     };
+    if color.is_inherit() {
+        return shadow_through(shadow, register);
+    }
     let paint = resolve_theme_color(color, theme);
     hozo_ir::repaint_shadow(shadow, |_| paint.clone())
 }

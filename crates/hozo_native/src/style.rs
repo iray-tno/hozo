@@ -98,6 +98,9 @@ pub fn property_and_value<'a>(prop: &'a StyleProperty, theme: &Theme) -> Vec<(&'
                     && candidate.not_wired_on_native().is_none()
             })
             .map_or_else(Vec::new, |candidate| property_and_value(candidate, theme)),
+        // Refusals are reported separately, not a filter over this list.
+        // Leaving the key absent also lets nested RN Text inherit naturally.
+        _ if matches!(prop.value(), hozo_ir::PropertyValue::Color(c) if c.is_inherit()) => Vec::new(),
         StyleProperty::Arbitrary(..) if is_cursor(prop) => vec![("cursor", js_string("auto"))],
         // Refused by `unsupported_on_native`, so this is only reached if
         // something bypassed it. Emitting nothing is the safe end of

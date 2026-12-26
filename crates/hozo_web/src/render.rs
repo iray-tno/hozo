@@ -36,11 +36,13 @@ pub(super) fn push_rules_using(
     let shaded = theme.dark().map(|dark| {
         let mut groups = groups.clone();
         register(&mut groups, &dark);
+        css::register_paints(&mut groups, &dark, rules);
         (dark, groups)
     });
     if register(&mut groups, theme) && !rules.contains(css::axis_register_css()) {
         rules.push_str(css::axis_register_css());
     }
+    css::register_paints(&mut groups, theme, rules);
     for (index, (condition, props)) in groups.into_iter().enumerate() {
         if props.is_empty() {
             continue;

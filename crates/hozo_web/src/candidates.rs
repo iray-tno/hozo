@@ -114,9 +114,11 @@ pub(super) fn render_scanned_candidates(
         let shaded = shaded_theme.as_ref().map(|dark| {
             let mut groups = utility.groups.clone();
             css::register_candidate_slots(&mut groups, dark, &mut register_names);
+            css::candidate_paints(&mut groups, dark, &mut out);
             (dark, groups)
         });
         css::register_candidate_slots(&mut utility.groups, theme, &mut register_names);
+        css::candidate_paints(&mut utility.groups, theme, &mut out);
         let selector = css::escape_class_selector(&utility.class_name);
         // The owner class adds nothing (`:where`), so this never reaches
         // ordinary HTML or a target's descendants. `:not(hozo-none)` -- an

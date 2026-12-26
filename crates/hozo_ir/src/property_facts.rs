@@ -489,6 +489,11 @@ impl StyleProperty {
         // read (`var(--x)`, `calc(...)`, `nonsense`, or non-colour values that
         // fell into Tailwind's colour fallback like `border-[50%]` or `caret-[10px]`).
         if let PropertyValue::Color(color) = self.value() {
+            if color.is_inherit() {
+                return Some(
+                    "`inherit` needs the parent's CSS colour or colour register, which React Native cannot read".to_string(),
+                );
+            }
             if !color.is_valid_native_color() {
                 let value = match color {
                     Color::Css(value) | Color::CssAlpha(value, _) => value.as_str(),
