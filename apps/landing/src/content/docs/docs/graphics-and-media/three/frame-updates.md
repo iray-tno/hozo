@@ -76,3 +76,32 @@ Classic WebGL and WebGPU surfaces submit their continuous frames to the
 renderer directly. The portable path still projects the scene on the CPU,
 so start with demand mode for large scenes, and measure your workload
 before keeping it in continuous mode.
+
+### Respect reduced motion
+
+CSS classes such as `motion-safe:` cannot stop an `onFrame` callback. Read the
+system preference with `useReducedMotion()` from `@hozo/core` (or
+`@hozo/behaviors`) and drop back to demand rendering when the user prefers less
+motion:
+
+```tsx
+import { useReducedMotion } from '@hozo/core'
+import { ThreeCanvas } from '@hozo/three'
+
+export function RotatingModel({ scene, camera, onFrame }) {
+  const reduced = useReducedMotion()
+  return (
+    <ThreeCanvas
+      scene={scene}
+      camera={camera}
+      frameloop={reduced ? 'demand' : 'always'}
+      onFrame={onFrame}
+      accessibilityLabel="Rotating product model"
+    />
+  )
+}
+```
+
+`useReducedMotion()` returns `true` during SSR and on React Native until
+`AccessibilityInfo.isReduceMotionEnabled()` resolves, so the loop does not
+start and then stop.

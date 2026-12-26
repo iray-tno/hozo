@@ -3,12 +3,12 @@
 // own layout: Metro does not tree-shake, and @hozo/metro rewrites an import
 // from the entry to the module that makes the name (#2482).
 
+import { useReducedMotion } from '@hozo/behaviors/native'
 import { BrushBox } from './brush-box.native.tsx'
 import { ChartBox } from './chart-box.native.tsx'
 import { createChartKit } from './charts.tsx'
 import { useSystemScheme } from './color-scheme.native.ts'
 import { useSurroundingInk } from './ink.native.ts'
-import { useReducedMotion } from './reduced-motion.native.ts'
 
 export const kit = createChartKit(
   ChartBox,

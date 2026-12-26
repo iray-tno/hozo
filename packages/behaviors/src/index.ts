@@ -99,6 +99,7 @@ export {
   type PresenceState,
   usePresence,
 } from './presence.ts'
+export { useReducedMotion } from './reduced-motion.ts'
 export {
   nextIndex,
   type Orientation,
