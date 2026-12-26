@@ -27,6 +27,7 @@
     "@hozo/example-three-kumihimo": "workspace:*",
     "@hozo/example-three-kumiko": "workspace:*",
     "@hozo/example-three-kumimono": "workspace:*",
+    "@hozo/example-three-otemon": "workspace:*",
     "@hozo/maps": "workspace:*",
     "@hozo/media": "workspace:*",
     "@hozo/patterns": "workspace:*",

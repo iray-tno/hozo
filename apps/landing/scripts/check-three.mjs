@@ -80,6 +80,13 @@ const STUDIES = [
     lit: 'r > 150 && r > b * 1.25',
   },
   {
+    id: 'otemon',
+    choices: ['dovetail', 'peak', 'apart'],
+    presses: ['Take an X-ray', 'Look at the wood again', 'Take an X-ray'],
+    /** Whether it is wood, and none of the stone around it. */
+    lit: 'r > 110 && r > b * 1.5',
+  },
+  {
     id: 'kawai',
     choices: ['frame', 'chair', 'cube'],
     presses: ['Keep the joints open', 'Let the joints close', 'Keep the joints open'],
