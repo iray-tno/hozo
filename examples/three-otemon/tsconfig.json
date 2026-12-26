@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "src/index.ts",
+    "src/ground.ts",
+    "src/joint.ts",
+    "src/plate.ts",
+    "src/scene.ts",
+    "src/timeline.ts",
+    "src/wood.ts"
+  ]
+}

@@ -9,6 +9,7 @@ import path from 'node:path'
 import { after, afterEach, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createCompiler, openCandidateCache } from '@hozo/compiler'
+import { previewAuditedOwnerBatch } from '@hozo/compiler/lower'
 import { parseOwnerPackageShadow } from '@hozo/compiler/project'
 import { loadTheme } from '@hozo/tailwind'
 import { loadNativeModule, type Tree } from './native-render.ts'
@@ -21,24 +22,34 @@ const { StyleSheet } = require('react-native')
 
 // The elements that take no prepared style on React Native (#3090). Nothing but
 // their contract says which element gets the class.
-const drawn = parseOwnerPackageShadow(
-  readFileSync(new URL('../../patterns/hozo.manifest.json', import.meta.url), 'utf8'),
+const drawn = ['patterns', 'form'].flatMap((directory) =>
+  parseOwnerPackageShadow(
+    readFileSync(new URL(`../../${directory}/hozo.manifest.json`, import.meta.url), 'utf8'),
+  )
+    .owners!.contracts.map(({ owner, classProp, abi, shapes: [shape] }) => ({
+      directory,
+      owner,
+      component: owner.split('.')[0]!,
+      classProp,
+      prepared: abi.nativePreparedProp,
+      nativeHost: shape!.nativeHost,
+      webHost: shape!.webHost,
+    }))
+    .filter(({ prepared, nativeHost }) => prepared === null && nativeHost !== null),
 )
-  .owners!.contracts.map(({ owner, classProp, abi, shapes: [shape] }) => ({
-    owner,
-    component: owner.split('.')[0]!,
-    classProp,
-    prepared: abi.nativePreparedProp,
-    nativeHost: shape!.nativeHost,
-    webHost: shape!.webHost,
-  }))
-  .filter(({ prepared, nativeHost }) => prepared === null && nativeHost !== null)
+const from = (directory: string) => [
+  ...new Set(drawn.filter((row) => row.directory === directory).map((row) => row.component)),
+]
 
 // Tailwind writes amber before indigo and zinc after it.
 const CALLERS = ['bg-amber-500', 'bg-zinc-500']
 const source = `import { cx } from '@hozo/core'
-import { ${[...new Set(['Switch', 'Toolbar', ...drawn.map(({ component }) => component)])].join(', ')} } from '@hozo/patterns'
+import { ${['Switch', 'Toolbar', ...from('patterns')].join(', ')} } from '@hozo/patterns'
+import { ${from('form').join(', ')} } from '@hozo/form'
 const own = 'bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-700'
+const box = 'bg-indigo-500 disabled:bg-indigo-700 data-[hozo-invalid]:bg-indigo-800 data-[hozo-focused]:bg-indigo-900'
+export const Box = ({ className, ...rest }) => <InputGroup {...rest} className={cx(box, className)} />
+export const Look = (props) => <InputGroup {...props} className={(state) => cx(state.invalid ? 'bg-zinc-600' : 'bg-zinc-500')} />
 export const Flag = ({ className, ...rest }) => <Switch {...rest} className={cx(own, className)} />
 export const Tools = ({ className, ...rest }) => (
   <Toolbar {...rest} className={className ? \`\${own} \${className}\` : own} />
@@ -51,7 +62,7 @@ ${drawn
 )`,
   )
   .join('\n')}
-export const callers = '${CALLERS.join(' ')} hover:bg-amber-600 hover:bg-zinc-600'
+export const callers = '${CALLERS.join(' ')} hover:bg-amber-600 hover:bg-zinc-600 data-[hozo-invalid]:bg-amber-600 data-[hozo-invalid]:bg-zinc-600'
 `
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
@@ -73,15 +84,13 @@ after(() => {
   rmSync(project, { recursive: true, force: true })
 })
 const { hozoClasses } = await import(pathToFileURL(sheet).href)
-const compiled = loadNativeModule(source, undefined, {
-  root: project,
-  compiler: createCompiler(theme),
-})
-const { Flag, Tools } = compiled
+const compiler = createCompiler(theme)
+const compiled = loadNativeModule(source, undefined, { root: project, compiler })
+const { Box, Flag, Look, Tools } = compiled
 
 /** What a class says alone, in the state that its variant names. */
-const colour = (name: string) =>
-  StyleSheet.flatten(hozoClasses(name, { hovered: true, disabled: true })).backgroundColor
+const ALL = { hovered: true, disabled: true, 'data-hozo-invalid': true, 'data-hozo-focused': true }
+const colour = (name: string) => StyleSheet.flatten(hozoClasses(name, ALL)).backgroundColor
 const drawings: { root: NonNullable<Tree>; unmount(): void }[] = []
 function draw(element: unknown): NonNullable<Tree> {
   act(() => {
@@ -127,6 +136,65 @@ test("the component's state wins over it, and a caller's class for that state ov
   }
 })
 
+// The compiler dresses this element itself, and it sees no class in a spread.
+test('a class passed to TableBody of @hozo/ui reaches the element', () => {
+  const ui = path.join(root, 'packages/ui/src')
+  const table = readFileSync(path.join(ui, 'table.tsx'), 'utf8')
+  const { Table, TableBody, TableCell, TableRow } = loadNativeModule(table, ui, {
+    root: project,
+    compiler,
+  })
+  for (const className of CALLERS) {
+    const row = h(TableRow, null, h(TableCell, null, 'Ada'))
+    const drawing = draw(h(Table, null, h(TableBody, { className }, row)))
+    assert.deepEqual(hosts(drawing, className), ['View'])
+  }
+})
+
+const { useInputGroupField } = require('../../form/src/index.native.ts')
+function Field(props: object) {
+  const { inGroup, ...field } = useInputGroupField({ invalid: false, disabled: false, ...props })
+  return h('TextInput', field)
+}
+
+test('an input group is drawn in the state of its field, over the class it is given', () => {
+  for (const className of CALLERS) {
+    const draws = (classes: string, field: object) =>
+      draw(h(Box, { className: classes }, h(Field, field)))
+    const box = (root: NonNullable<Tree>) => background(root.findByType('Pressable'))
+    const plain = draws(className, {})
+    assert.equal(box(plain), colour(className))
+    act(() => plain.findByType('TextInput').props.onFocus({}))
+    assert.equal(box(plain), colour('data-[hozo-focused]:bg-indigo-900'))
+    assert.equal(
+      box(draws(className, { invalid: true })),
+      colour('data-[hozo-invalid]:bg-indigo-800'),
+    )
+    assert.equal(box(draws(className, { disabled: true })), colour('disabled:bg-indigo-700'))
+    const own = `data-[hozo-invalid]:${className.replace('500', '600')}`
+    assert.equal(box(draws(`${className} ${own}`, { invalid: true })), colour(own))
+  }
+})
+
+test("a function of the group's state is left as it is written, and is called", () => {
+  for (const [invalid, name] of [
+    [false, 'bg-zinc-500'],
+    [true, 'bg-zinc-600'],
+  ] as const) {
+    const box = draw(h(Look, {}, h(Field, { invalid }))).findByType('Pressable')
+    assert.equal(background(box), colour(name))
+  }
+  const web = previewAuditedOwnerBatch(source, compiler, 'web', 'Component.tsx')
+  const written = web
+    .flatMap(({ findings }) => findings)
+    .map((row) => ({ ...row, prop: source.slice(row.spanStart, row.spanEnd) }))
+    .filter(({ prop }) => prop.startsWith('className={(state)'))
+  assert.deepEqual(
+    written.map(({ disposition }) => disposition),
+    ['retained'],
+  )
+})
+
 const { HozoToastProvider, useToast } = require('../../patterns/src/toast-queue.ts')
 function Saved() {
   const { show } = useToast()
@@ -158,6 +226,7 @@ const STAGE: Record<string, { file: string; draw: (type: unknown, props: object)
     draw: (type, props) =>
       h(type, { label: 'Days', options: [{ value: 'mon', label: 'Monday' }], ...props }),
   },
+  InputGroup: { file: 'input-group', draw: (type, props) => h(type, props, h(Field)) },
   ToastViewport: {
     file: 'toast',
     draw: (type, props) => h(HozoToastProvider, null, h(Saved), h(type, props)),
@@ -176,10 +245,11 @@ const hosts = (root: NonNullable<Tree>, name: string) => [
 const SCROLLS = 'AlertDialog.panel'
 
 test('a contract without a prepared style names the element that takes the class', () => {
-  assert.ok(drawn.length >= 11, 'finding no contract must not make this check green')
-  for (const [at, { owner, component, classProp, nativeHost, webHost }] of drawn.entries()) {
+  assert.ok(drawn.length >= 12, 'finding no contract must not make this check green')
+  for (const [at, row] of drawn.entries()) {
+    const { directory, owner, component, classProp, nativeHost, webHost } = row
     const { file, draw: stage } = STAGE[component]!
-    const web = require(`../../patterns/src/${file}.tsx`)[component]
+    const web = require(`../../${directory}/src/${file}.tsx`)[component]
     const html: string = renderToStaticMarkup(stage(web, { [classProp]: 'mine' }))
     const tags = [...html.matchAll(/<([a-z0-9]+)[^>]* class="mine"/g)].map(([, tag]) => tag)
     assert.deepEqual([...new Set(tags)], [webHost], `${owner} on the Web`)

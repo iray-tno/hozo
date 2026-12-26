@@ -442,6 +442,7 @@ const reads = {
     'packages/patterns/src/windowed-table-types.ts',
     'packages/behaviors/src/text-child.native.tsx',
     'scripts/style-slots/owner-input-cases.mjs',
+    'packages/form/hozo.manifest.json',
     'packages/patterns/hozo.manifest.json',
     'packages/patterns/package.json',
     'crates/hozo_web/src/owner_class.rs',

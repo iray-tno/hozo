@@ -482,6 +482,74 @@ const defaultTheme = `${readFileSync(
   'utf8',
 )} @tailwind utilities;`
 
+test('inherit takes the parent paint, not a whole effect or a grandparent colour', {
+  skip: !executablePath,
+}, async () => {
+  const cases = [
+    ['box-shadow', 'shadow-lg shadow-inherit'],
+    ['box-shadow', 'inset-shadow-sm inset-shadow-inherit'],
+    ['box-shadow', 'ring-2 ring-inherit'],
+    ['box-shadow', 'inset-ring-2 inset-ring-inherit'],
+    ['box-shadow', 'ring-2 ring-offset-2 ring-offset-inherit'],
+    ['text-shadow', 'text-shadow-sm text-shadow-inherit'],
+    ['filter', 'drop-shadow-lg drop-shadow-inherit'],
+    ['background-image', 'bg-linear-to-r from-inherit to-blue-500'],
+    ['background-image', 'bg-linear-to-r from-black via-inherit to-white'],
+    ['background-image', 'bg-linear-to-r from-black to-inherit'],
+    ...['b', 'l', 'r', 't', 'x', 'y', 'linear', 'radial', 'conic'].flatMap((slot) =>
+      ['from', 'to'].map((stop) => ['mask-image', `mask-${slot}-${stop}-inherit`]),
+    ),
+    ['scrollbar-color', 'scrollbar-thumb-inherit scrollbar-track-blue-500'],
+    ['scrollbar-color', 'scrollbar-thumb-blue-500 scrollbar-track-inherit'],
+  ]
+  const page = await browser.newPage()
+  try {
+    for (const [property, child] of cases) {
+      const parent = child
+        .split(' ')
+        .find((name) => name.endsWith('-inherit'))
+        .replace('-inherit', '-red-500')
+      const names = [parent, ...child.split(' ')]
+      const oracle = (await compile(defaultTheme)).build(names)
+      const cache = openCandidateCache()
+      cache.scanFile('paints.ts', JSON.stringify(names.join(' ')), 1)
+      const [built] = compiler.compile(`import {View} from '@hozo/core'
+        const pair = <View className="${parent}"><View className="${child}" /></View>`)
+      async function read(sheet, outer, inner) {
+        await page.setContent(`<!doctype html><style>${sheet}</style>
+          <div class="${outer}"><div class="${inner}" id="direct"></div>
+          <div><div class="${inner}" id="gap"></div></div></div>`)
+        return page
+          .evaluate(
+            (key) =>
+              ['direct', 'gap'].map((id) => {
+                const value = getComputedStyle(document.getElementById(id)).getPropertyValue(key)
+                const ctx = new OffscreenCanvas(1, 1).getContext('2d')
+                return value.replace(/\b(?:rgba?|oklab|oklch|color)\([^()]*\)/g, (color) => {
+                  ctx.clearRect(0, 0, 1, 1)
+                  ctx.fillStyle = color
+                  ctx.fillRect(0, 0, 1, 1)
+                  return `pixel(${ctx.getImageData(0, 0, 1, 1).data.join(' ')})`
+                })
+              }),
+            property,
+          )
+          .then((values) => (property === 'box-shadow' ? values.map(withoutEmptyLayers) : values))
+      }
+      const expected = await read(oracle, parent, child)
+      assert.notEqual(expected[0], expected[1], child)
+      assert.deepEqual(await read(built.css, 'hozo-0', 'hozo-1'), expected, `compiled: ${child}`)
+      assert.deepEqual(
+        await read(cache.renderCss(), parent, child),
+        expected,
+        `candidate: ${child}`,
+      )
+    }
+  } finally {
+    await page.close()
+  }
+})
+
 test('runtime drop shadows agree with Tailwind across sizes, colours and resets', {
   skip: !executablePath,
 }, async () => {

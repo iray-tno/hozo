@@ -272,6 +272,8 @@ test('catalog publication owns the contract once and attaches only actual packag
     'HozoDateTimePicker',
     'TimePicker',
     'HozoTimePicker',
+    'InputGroup',
+    'HozoInputGroup',
   ])
   assert.deepEqual(
     formResult.owners.contracts.map((row) => [row.owner, row.audit]),
@@ -329,6 +331,7 @@ test('catalog publication owns the contract once and attaches only actual packag
         'TimePicker.value',
         'TimePicker.period',
         'TimePicker.step',
+        'InputGroup.root',
       ].map((owner) => [owner, 'audited']),
     ],
   )

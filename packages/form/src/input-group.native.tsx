@@ -20,8 +20,12 @@ import {
 export interface HozoInputGroupProps {
   /** One field, and an `InputGroupStart` or `InputGroupEnd` beside it. */
   children: ReactNode
-  /** The look for the state the field is in. */
-  className?: (state: HozoInputGroupState) => string
+  /**
+   * The box's classes. `disabled:`, `data-[hozo-invalid]:` and
+   * `data-[hozo-focused]:` apply while the field is in that state. A function
+   * gets the state and returns the classes.
+   */
+  className?: string | ((state: HozoInputGroupState) => string)
   testID?: string
 }
 
@@ -35,7 +39,14 @@ export function HozoInputGroup({ children, className, testID }: HozoInputGroupPr
         disabled={state.disabled}
         onPress={focusField}
         testID={testID}
-        style={hozoClasses(className?.(state), nonControlClassFacts)}
+        style={hozoClasses(typeof className === 'function' ? className(state) : className, {
+          ...nonControlClassFacts,
+          disabled: state.disabled,
+          enabled: !state.disabled,
+          'data-hozo-disabled': state.disabled,
+          'data-hozo-invalid': state.invalid,
+          'data-hozo-focused': state.focused,
+        })}
       >
         {children}
       </Pressable>

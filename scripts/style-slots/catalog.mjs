@@ -403,7 +403,7 @@ export const formComponents = {
       composition: 'prepared-owner-contract; web-only',
     },
   }),
-  // #2930: a function of the field's state, resolved at runtime on Native.
+  // #2930: a string, or a function of the field's state.
   InputGroup: formSlots('className', '', {
     className: { owner: 'input-group-box', gate: 'always', composition: 'classes' },
   }),
@@ -3254,6 +3254,7 @@ export const ownerShadow = {
     resolvedWhereDrawn('AlertDialog.panel', 'panelClassName', 'View', 'div'),
     resolvedWhereDrawn('CheckboxGroup.root', 'className', 'View', 'fieldset'),
     resolvedWhereDrawn('ToastViewport.root', 'className', 'View', 'ol'),
+    resolvedWhereDrawn('InputGroup.root', 'className', 'Pressable', 'div'),
   ],
 }
 
@@ -3684,6 +3685,11 @@ export const ownerPublications = [
     owner: 'ToastViewport.root',
     package: '@hozo/patterns',
     exports: ['ToastViewport', 'HozoToastViewport'],
+  },
+  {
+    owner: 'InputGroup.root',
+    package: '@hozo/form',
+    exports: ['InputGroup', 'HozoInputGroup'],
   },
 ]
 

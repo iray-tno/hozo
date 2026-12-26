@@ -736,6 +736,22 @@ const el = <ColorPicker value={color} accessibilityLabel=\"Theme\" className=\"f
 }
 
 #[test]
+fn a_color_pickers_eye_dropper_keeps_its_own_classes_below_the_callers() {
+    let source = "import { ColorPicker, cx } from '@hozo/core'
+const el = <ColorPicker accessibilityLabel=\"Theme\" eyeDropperClassName={cx('p-2 hover:p-4', className)} />
+";
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &Theme::default());
+    assert!(
+        output.jsx.contains(
+            r#" eyeDropperClassName={["hozo-1", className].filter(Boolean).join(' ').replace(/\S/, 'hozo-candidate-owner hozo-candidate-slot-owner $&')}"#
+        ),
+        "{}",
+        output.jsx
+    );
+}
+
+#[test]
 fn a_meter_is_the_meter_element_with_its_range_as_written() {
     let source = "import { Meter } from '@hozo/core'
 const el = <Meter aria-label=\"Disk usage\" value={0.6} low={0.3} high={0.8} />

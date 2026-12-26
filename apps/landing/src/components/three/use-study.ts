@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useReducedMotion } from '@hozo/core'
+import { useEffect, useState } from 'react'
 import type { PerspectiveCamera, Scene } from 'three'
 
 /** What the scene of a study has to be able to do. */
@@ -27,11 +28,9 @@ export function useStudy<S extends StudyScene, Choice>(
   create: () => S,
   read: (study?: S) => Choice,
 ) {
-  const stage = useRef<HTMLDivElement>(null)
   const [study, setStudy] = useState<S>()
   const [failed, setFailed] = useState(false)
-  const [inView, setInView] = useState(false)
-  const [reduced, setReduced] = useState(true)
+  const reduced = useReducedMotion()
   const [playing, setPlaying] = useState(false)
   // What someone asked for still arrives when the rest has stopped.
   const [arriving, setArriving] = useState(false)
@@ -41,25 +40,7 @@ export function useStudy<S extends StudyScene, Choice>(
   useEffect(() => {
     const made = create()
     setStudy(made)
-
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const updateReduced = () => setReduced(media.matches)
-    updateReduced()
-    media.addEventListener('change', updateReduced)
-
-    let intersecting = false
-    const updateInView = () => setInView(intersecting && !document.hidden)
-    const observer = new IntersectionObserver(([entry]) => {
-      intersecting = entry.isIntersecting
-      updateInView()
-    })
-    if (stage.current) observer.observe(stage.current)
-    document.addEventListener('visibilitychange', updateInView)
-
     return () => {
-      observer.disconnect()
-      media.removeEventListener('change', updateReduced)
-      document.removeEventListener('visibilitychange', updateInView)
       made.dispose()
     }
   }, [create])
@@ -72,12 +53,11 @@ export function useStudy<S extends StudyScene, Choice>(
   }, [study, reduced])
 
   return {
-    stage,
     study,
     ready,
     failed,
     playing,
-    moving: ready && inView && (playing || arriving),
+    moving: ready && (playing || arriving),
     choice,
     fail() {
       setFailed(true)

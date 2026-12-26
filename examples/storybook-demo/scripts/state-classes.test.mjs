@@ -104,4 +104,69 @@ describe('@hozo/ui: the classes for a state on the Web', { skip: !executablePath
     }
     assert.deepEqual(problems, [])
   })
+
+  // It takes a black and a white one from the colour under it (#3090).
+  test("give way to a caller's colours on the thumb of the colour picker", async () => {
+    const [own, ...callers] = await page.evaluate(() =>
+      window.thumbs.map((classes) => {
+        window.thumb(classes)
+        const { borderTopColor, outlineColor } = getComputedStyle(
+          document.querySelector('[role=slider]'),
+        )
+        return [borderTopColor, outlineColor]
+      }),
+    )
+    assert.deepEqual(own, ['rgb(0, 0, 0)', 'rgb(255, 255, 255)'])
+    for (const [border, outline] of callers) {
+      assert.equal(border, outline)
+      assert.ok(!own.includes(border), border)
+    }
+    assert.notDeepEqual(callers[0], callers[1])
+  })
+
+  // `disabled:` compiles to an attribute that a pattern has to write itself
+  // beside `disabled`. Without it the class is in the sheet and never applies.
+  test('apply to a button that cannot be pressed', async () => {
+    const problems = []
+    for (const which of await page.evaluate(() => window.stopped)) {
+      await page.evaluate((which) => window.stop(which), which)
+      if (which === 'AlertDialog') await page.getByRole('button', { name: 'Delete' }).click()
+      const cursors = await page
+        .locator('button:disabled')
+        .evaluateAll((all) => all.map((node) => getComputedStyle(node).cursor))
+      if (!cursors.length || cursors.some((cursor) => cursor !== 'not-allowed'))
+        problems.push(`${which}: ${cursors.join(', ') || 'no disabled button'}`)
+    }
+    assert.deepEqual(problems, [])
+  })
+
+  // `caller-states.test.ts` asks React Native the same (#3119).
+  test("give way to a caller's classes for the same state, and to no others", async () => {
+    const button = page.locator('button')
+    const background = async (classes, { disabled = false, hovered = false } = {}) => {
+      await page.mouse.move(0, 0)
+      await page.evaluate(([classes, off]) => window.button(classes, off), [classes, disabled])
+      if (hovered) await button.hover()
+      return button.evaluate((node) => {
+        for (const animation of node.getAnimations()) animation.finish()
+        return getComputedStyle(node).backgroundColor
+      })
+    }
+    const hovered = await background('', { hovered: true })
+    const disabled = await background('', { disabled: true })
+    for (const classes of await page.evaluate(() => window.buttons)) {
+      const [rest, hover, off] = classes.split(' ')
+      const colours = [
+        await background(classes),
+        await background(classes, { hovered: true }),
+        await background(classes, { disabled: true }),
+      ]
+      assert.equal(new Set([...colours, hovered, disabled]).size, 5, `${classes}: ${colours}`)
+      assert.equal(await background(rest), colours[0])
+      assert.equal(await background(rest, { hovered: true }), hovered)
+      assert.equal(await background(rest, { disabled: true }), disabled)
+      assert.equal(await background(`${rest} ${hover}`, { disabled: true }), disabled)
+      assert.equal(await background(`${rest} ${off}`, { hovered: true }), hovered)
+    }
+  })
 })

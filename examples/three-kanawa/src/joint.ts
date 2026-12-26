@@ -2,14 +2,7 @@
 // x runs along it, y is up and z is across. The proportions are those of a drawing
 // of a tested joint, 300 mm long in a timber 120 mm wide; the README says which.
 
-export type Point = readonly [x: number, y: number, z: number]
-
-/** One flat face of a solid, its corners anticlockwise seen from outside. */
-export interface Face {
-  points: readonly Point[]
-  /** Whether it was cut for the joint, and disappears when that closes. */
-  cut: boolean
-}
+import type { Face, Point } from '@hozo/example-three-common'
 
 /** Between the two places where a timber's end meets the other one's body. */
 export const LENGTH = 2.5

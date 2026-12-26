@@ -190,6 +190,7 @@ export interface HozoTableProps {
   /** Keep the table's width and scroll sideways when it does not fit. */
   scrollable?: boolean
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   testID?: string
   /** Read by the compiler; see `SemanticsNativeProps.className`. */
   className?: string
@@ -200,6 +201,7 @@ export function HozoTable({
   style,
   scrollable,
   accessibilityLabel,
+  accessibilityLanguage,
   testID,
 }: HozoTableProps) {
   const rows = structure(children)
@@ -291,6 +293,7 @@ export function HozoTable({
       collapsable={false}
       style={[TABLE, flat, measuring ? HIDDEN : null]}
       accessibilityLabel={described ? undefined : accessibilityLabel}
+      accessibilityLanguage={accessibilityLanguage}
       testID={testID}
     >
       <TableContext.Provider value={info}>{passOn(text, numbered(children))}</TableContext.Provider>
@@ -430,6 +433,7 @@ export interface HozoTableCellProps {
   scope?: 'col' | 'row'
   colSpan?: number
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   /**
    * Taken and not used: React Native has no such state. The button in the
    * header says the direction in its name, as `@hozo/ui`'s `TableSortHead`.
@@ -486,6 +490,7 @@ export function HozoTableCell({
   head,
   scope,
   accessibilityLabel,
+  accessibilityLanguage,
   style,
   testID,
   ref,
@@ -543,6 +548,7 @@ export function HozoTableCell({
       }
       accessible={merged ? true : undefined}
       accessibilityLabel={label}
+      accessibilityLanguage={accessibilityLanguage}
       // Not `accessibilityRole="header"`: TalkBack calls that a heading,
       // and it made row headers headings too (#804). A column header is
       // still read "Price, Heading", from `heading` in its collection item

@@ -771,4 +771,11 @@ export const AUDITED_OWNER_CONTRACTS: readonly AuditedOwnerContract[] = [
     shadow:
       '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"ToastViewport.root","classProp":"className","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"className"},"authoredStyles":[],"shapes":[{"id":"root","when":{"eq":["present",true]},"nativeHost":"View","webHost":"ol","events":[]}]}]}',
   },
+  {
+    owner: 'InputGroup.root',
+    package: '@hozo/form',
+    exports: ['InputGroup', 'HozoInputGroup'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"InputGroup.root","classProp":"className","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"className"},"authoredStyles":[],"shapes":[{"id":"root","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"div","events":[]}]}]}',
+  },
 ]

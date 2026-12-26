@@ -141,6 +141,8 @@ export function HozoAlertDialog({
             type="button"
             className={cancelClassName}
             disabled={pending}
+            // What a `disabled:` class asks for here: see `accordion.tsx`.
+            data-hozo-disabled={pending ? '' : undefined}
             onClick={cancel}
           >
             {message('hozo.alertDialog.cancel', {}, cancelLabel)}
@@ -150,6 +152,7 @@ export function HozoAlertDialog({
             type="button"
             className={confirmClassName}
             disabled={pending}
+            data-hozo-disabled={pending ? '' : undefined}
             aria-busy={pending || undefined}
             onClick={confirm}
           >

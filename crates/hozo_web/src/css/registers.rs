@@ -84,13 +84,26 @@ pub(super) fn render_register_css(required: Option<&std::collections::BTreeSet<&
         .chain(SHADOW_REGISTERS)
         .chain(GRADIENT_REGISTERS)
         .filter(|(name, _)| required.is_none_or(|required| required.contains(*name)))
-        .map(|(name, initial)| {
-            let initial = initial.map_or(String::new(), |value| {
-                format!("  initial-value: {value};\n")
-            });
-            format!(
-                "@property --hozo-{name} {{\n  syntax: \"*\";\n  inherits: false;\n{initial}}}\n\n"
-            )
-        })
+        .map(|(name, initial)| registration(name, *initial))
         .collect()
+}
+
+fn registration(name: &str, initial: Option<&str>) -> String {
+    let initial = initial.map_or(String::new(), |value| {
+        format!("  initial-value: {value};\n")
+    });
+    format!("@property --hozo-{name} {{\n  syntax: \"*\";\n  inherits: false;\n{initial}}}\n\n")
+}
+
+pub(super) fn ensure_paint(sheet: &mut String, name: &str) {
+    if sheet.contains(&format!("@property --hozo-{name} {{")) {
+        return;
+    }
+    // Same initial value even if a split or candidate sheet loads first.
+    let initial = SHADOW_REGISTERS
+        .iter()
+        .chain(GRADIENT_REGISTERS)
+        .find(|(key, _)| *key == name)
+        .and_then(|(_, value)| *value);
+    sheet.push_str(&registration(name, initial));
 }

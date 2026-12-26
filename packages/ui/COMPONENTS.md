@@ -13,7 +13,7 @@ AlertDialog: title: string; description: string; confirmLabel: string; tone?: "a
 Avatar: size?: "lg" | "md" | "sm"; src?: string; name?: string; initials?: string; fallback?: ReactNode; status?: "busy" | "offline" | "online"; accessibilityLabel?: string
 Badge: children?: ReactNode; count?: number; max?: number; accessibilityLabel?: string; tone?: "accent" | "danger" | "neutral"
 BottomSheet: accessibilityLabel?: string; open?: boolean; children?: ReactNode; onClose?: () => void; accessibilityLabelledBy?: string; detents?: readonly number[]; defaultDetent?: number; dismissBelow?: number; handleAccessibilityLabel?: string; portal?: boolean
-Breadcrumb: current: string; accessibilityLabel?: string; ancestors?: readonly BreadcrumbAncestor[]; separator?: string
+Breadcrumb: current: string; accessibilityLabel?: string; ancestors?: readonly BreadcrumbAncestor[]; accessibilityLanguage?: string; separator?: string
 Button: tone?: "accent" | "danger" | "neutral" | "quiet"; size?: "md" | "sm"; children?: ReactNode; onPress?: () => void; disabled?: boolean; href?: string
 Calendar: accessibilityLabel?: string; range?: boolean; value?: CalendarDate | CalendarRange; onChange?: (date: CalendarDate) => void | (range: CalendarRange) => void; defaultMonth?: CalendarMonth; month?: CalendarMonth; onMonthChange?: (month: CalendarMonth) => void; min?: CalendarDate; max?: CalendarDate; locale?: string; firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6; today?: CalendarDate; weeks?: number; autoFocus?: boolean; previousMonthLabel?: string; nextMonthLabel?: string; todayLabel?: string; renderDay?: (day: CalendarDay) => ReactNode; rangeStartLabel?: string; rangeEndLabel?: string
 Card: children?: ReactNode; flat?: boolean

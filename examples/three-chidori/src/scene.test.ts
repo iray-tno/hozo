@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { createNoiseTexture } from '@hozo/example-three-common'
 import {
   BackSide,
   type BufferGeometry,
@@ -31,7 +32,7 @@ import {
   uniformsOf,
 } from './test-study.ts'
 import { CHIDORI_PATTERNS, type ChidoriPattern, ROWS, WEAVES } from './weave.ts'
-import { createNoiseTexture, createSoftTexture, type WoodLight, wood, woodDepth } from './wood.ts'
+import { type WoodLight, wood, woodDepth } from './wood.ts'
 
 /** The upright bars that are in their places, the oldest first. */
 function finished(study: Study) {
@@ -387,15 +388,6 @@ test('the wood still finds its place in the shaders of Three.js', () => {
   assert.ok(depth.uniforms.cut === light.cut)
   assert.match(depth.vertexShader, /vHeight = \(instanceMatrix/)
   assert.match(depth.fragmentShader, /if \(vHeight > cut\) discard;/)
-})
-
-test('the textures are deterministic and DOM-free', () => {
-  assert.equal(typeof globalThis.document, 'undefined')
-  for (const create of [createNoiseTexture, createSoftTexture]) {
-    const [first, second] = [create(), create()]
-    assert.equal(first.image.data.length, first.image.width * first.image.height * 4)
-    assert.deepEqual(first.image.data, second.image.data)
-  }
 })
 
 test('disposing releases every geometry, material and texture, and what holds the pieces', () => {

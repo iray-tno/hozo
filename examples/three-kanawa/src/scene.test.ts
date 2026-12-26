@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { createNoiseTexture } from '@hozo/example-three-common'
 import {
   type BufferGeometry,
   DataTexture,
@@ -16,7 +17,7 @@ import {
 import { LENGTH, PITCH, STUB } from './joint.ts'
 import { createKanawaScene } from './scene.ts'
 import { KANAWA_STEPS, ROUND } from './timeline.ts'
-import { createNoiseTexture, createSoftTexture, wood } from './wood.ts'
+import { wood } from './wood.ts'
 
 type Study = ReturnType<typeof createKanawaScene>
 const FRAME = 1 / 60
@@ -56,20 +57,6 @@ function assertSame(a: number[][], b: number[][], within = 1e-4) {
     })
   })
 }
-
-test('the textures are deterministic DOM-free images', () => {
-  assert.equal(typeof globalThis.document, 'undefined')
-  for (const create of [createNoiseTexture, createSoftTexture]) {
-    const [first, second] = [create(), create()]
-    assert.ok(first instanceof DataTexture)
-    assert.equal(first.image.data.length, first.image.width * first.image.height * 4)
-    assert.deepEqual(first.image.data, second.image.data)
-  }
-  // Two layers of the lattice are in one texel, so that a lookup can go between them.
-  const { data, width } = createNoiseTexture().image
-  const at = (x: number, y: number) => (((y + width) % width) * width + ((x + width) % width)) * 4
-  for (let i = 0; i < width; i++) assert.equal(data[at(i, 5) + 1], data[at(i + 37, 5 + 17)])
-})
 
 test('it begins with a finished joint and goes on for ever, one timber at a time', () => {
   const study = createKanawaScene()

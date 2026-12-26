@@ -422,6 +422,7 @@ test('the actual Kumimono story uses the live lifecycle for both Canvas and Anim
           AppState: { currentState: active ? 'background' : 'active' },
           StyleSheet: { create: (styles) => styles },
         }
+      if (name === '@hozo/behaviors') return { useReducedMotion: () => false }
       if (name === '@hozo/core/generated/pressable') return { HozoPressable: 'Pressable' }
       if (name === '@hozo/example-three-kumimono')
         return { createKumimonoScene: () => model, configureKumimonoRenderer: () => {} }

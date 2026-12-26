@@ -1,0 +1,22 @@
+{
+  "name": "@hozo/example-three-common",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "What the Three.js studies share: closed solids, DOM-free textures and the grain of wood.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "test": "node --test src/solid.test.ts src/textures.test.ts",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "typescript": "^5.8.2"
+  }
+}

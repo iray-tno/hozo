@@ -55,6 +55,9 @@ pub(super) fn class_slot_props<'n>(
             .to_string()
     };
     for slot in node.primitive.class_slots() {
+        let Some(style_prop) = slot.style_prop else {
+            continue;
+        };
         let mut parts: Vec<String> = Vec::new();
         // Project the author while it is still separate from compiled axes.
         // Once both are in a slot array the owner cannot tell whose axis it is.
@@ -225,35 +228,29 @@ pub(super) fn class_slot_props<'n>(
                 });
             }
             let residuals = route.as_ref().map_or_else(
-                || {
-                    expressions
-                        .iter()
-                        .map(|expr| {
-                            crate::class_route::residual(node.primitive, slot.class_prop, expr)
-                        })
-                        .collect()
-                },
+                || crate::class_route::residuals(node.primitive, slot.class_prop, expressions),
                 |route| route.residuals(),
             );
-            parts.splice(state_start..state_start, residuals);
+            let mut own_states = parts.split_off(state_start);
             if route.is_some() || !pressed.is_empty() {
                 cx.owner_callbacks.push(crate::OwnerCallback {
                     span: written.span,
                     class_prop: slot.class_prop,
                 });
             }
+            let interactive = !pressed.is_empty();
+            own_states.extend(pressed);
+            parts.extend(residuals.around(own_states));
             if let Some(route) = route {
-                parts.extend(pressed);
                 held.emit(props_text, &route.prop(&parts));
                 parts.clear();
-            } else if !pressed.is_empty() {
-                parts.extend(pressed);
-                let style_prop =
+            } else if interactive {
+                let callback_prop =
                     crate::pattern::interaction_style_prop(node.primitive, slot.class_prop)
                         .expect("a pattern interaction guard requires a consuming slot");
                 let callback =
                     crate::class_route::static_callback(node.primitive, slot.class_prop, &parts);
-                held.emit(props_text, &format!(" {style_prop}={{{callback}}}"));
+                held.emit(props_text, &format!(" {callback_prop}={{{callback}}}"));
                 parts.clear();
             }
             if let Some(evaluation) = written.evaluation.as_ref().filter(|_| {
@@ -318,11 +315,10 @@ pub(super) fn class_slot_props<'n>(
                 });
                 held.emit(props_text, &route.prop(&[]));
             } else {
-                parts.push(crate::class_route::residual(
-                    node.primitive,
-                    slot.class_prop,
-                    &expr,
-                ));
+                parts.extend(
+                    crate::class_route::residuals(node.primitive, slot.class_prop, vec![expr])
+                        .around(Vec::new()),
+                );
             }
         }
         // A private owner callback keeps classes separate already. Only a
@@ -333,7 +329,7 @@ pub(super) fn class_slot_props<'n>(
             node.props
                 .passthrough
                 .iter()
-                .filter(|prop| prop.name.as_deref() == Some(slot.style_prop))
+                .filter(|prop| prop.name.as_deref() == Some(style_prop))
                 .filter_map(prop_expr)
                 .map(|expr| {
                     if project_slot_gap {
@@ -346,13 +342,10 @@ pub(super) fn class_slot_props<'n>(
         );
         match parts.len() {
             0 => {}
-            1 => held.emit(
-                props_text,
-                &format!(" {}={{{}}}", slot.style_prop, parts[0]),
-            ),
+            1 => held.emit(props_text, &format!(" {style_prop}={{{}}}", parts[0])),
             _ => held.emit(
                 props_text,
-                &format!(" {}={{[{}]}}", slot.style_prop, parts.join(", ")),
+                &format!(" {style_prop}={{[{}]}}", parts.join(", ")),
             ),
         }
     }

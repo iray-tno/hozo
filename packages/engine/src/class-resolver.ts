@@ -179,10 +179,18 @@ export type StateGroup = readonly [readonly string[], StyleObject, number?]
  */
 type Composer = (styles: StyleObject[], deferred?: number) => StyleObject[]
 
+type OwnStyle = StyleObject | false | null | undefined | readonly OwnStyle[]
+
 export type ClassResolver = ((
+  /** A class string, or several with the later ones over the earlier. */
   value: unknown,
   state?: ClassState,
   deferred?: number,
+  /**
+   * The element's own styles for its states. They go over these classes and
+   * under those of them that are for a state (decision 009).
+   */
+  own?: readonly OwnStyle[],
 ) => StyleObject[]) & {
   /** @internal Compiler-generated identities for mixed effect boundaries. */
   shadowSlots?: ReadonlyMap<StyleObject, ShadowSlots>
@@ -205,6 +213,7 @@ export type ClassResolver = ((
   warnUnknownClasses?: (markers: readonly string[]) => void
 }
 
+const NONE: StyleObject[] = []
 const ROW: StyleObject = { flexDirection: 'row' }
 
 /**
@@ -728,18 +737,26 @@ export function createClassResolver(
     ))
   }
 
-  const hozoClasses: ClassResolver = (value, state, deferred) => {
-    const styles = select(value, state, deferred)
+  const hozoClasses: ClassResolver = (value, state, deferred, own) => {
+    // As a wrapper's list and its caller's are: states over every resting one.
+    if (Array.isArray(value))
+      value = value.filter((list) => typeof list === 'string' && list).join(' hozo-caller ')
+    const states = own
+      ? ((own as readonly unknown[]).flat(Infinity).filter(Boolean) as StyleObject[])
+      : NONE
+    // Falsy is the normal case, not an error: `cond && 'p-4'` yields
+    // `false` whenever the condition is off.
+    if (typeof value !== 'string' || value === '') return states.length ? states : []
+    const styles = select(value, states, state, deferred)
     return state?.hozoFlexRow ? inBrowserRow(styles) : styles
   }
 
-  function select(value: unknown, state?: ClassState, deferred?: number): StyleObject[] {
-    // Falsy is the normal case, not an error: `cond && 'p-4'` yields
-    // `false` whenever the condition is off.
-    if (typeof value !== 'string' || value === '') {
-      return []
-    }
-
+  function select(
+    value: string,
+    own: StyleObject[],
+    state?: ClassState,
+    deferred?: number,
+  ): StyleObject[] {
     let resolved = cache.get(value)
     if (!resolved) {
       resolved = resolve(value)
@@ -747,7 +764,11 @@ export function createClassResolver(
     }
     if (deferred) deferred &= hozoClasses.effectMask ?? 0
     const template = resolved.template
-    if (!template) return deferred ? restingWithoutEffects(resolved, deferred) : resolved.base
+    const resting = () => {
+      const base = deferred ? restingWithoutEffects(resolved, deferred) : resolved.base
+      return own.length ? [...base, ...own] : base
+    }
+    if (!template) return resting()
     if (state === undefined) {
       for (const name of resolved.stateClasses) {
         warn(
@@ -757,7 +778,7 @@ export function createClassResolver(
             'className so it compiles to a real style variant.',
         )
       }
-      return deferred ? restingWithoutEffects(resolved, deferred) : resolved.base
+      return resting()
     }
     // A group can name an ambient fact beside the element's own, as
     // `rtl:hover:` does; the element supplies only its part.
@@ -766,6 +787,7 @@ export function createClassResolver(
     // template has only state entries, so delay copying its resting prefix
     // until an actual state matches. Both routes select by the same loop.
     const all: StyleObject[] = []
+    const over: StyleObject[] = own.length ? [] : all
     let active = false
     for (const entry of template.entries) {
       if (!entry.keys.length) all.push(entry.style)
@@ -773,15 +795,21 @@ export function createClassResolver(
         if (!active && template.appendToBase) {
           for (const style of resolved.raw) all.push(style)
         }
-        all.push(entry.style)
+        over.push(entry.style)
         active = true
       }
     }
-    if (!active) return deferred ? restingWithoutEffects(resolved, deferred) : resolved.base
+    if (!active) return resting()
+    if (own.length) all.push(...own, ...over)
     // A state style can carry a transform, which `compose` folds into one;
     // so it runs over the whole list, and the result is per render rather
     // than cached -- it changes with the state.
-    return project(compose ? compose(all, deferred) : all, resolved)
+    const composed = compose ? compose(all, deferred) : all
+    const projected = project(composed, resolved)
+    // The compiler has placed the edges of the element's own already.
+    return projected === composed || !own.length
+      ? projected
+      : projected.map((style, at) => (own.includes(composed[at]!) ? composed[at]! : style))
   }
   hozoClasses.warnUnknownClasses = (markers) => {
     const names = new Set<string>(BUILTIN_MARKERS)

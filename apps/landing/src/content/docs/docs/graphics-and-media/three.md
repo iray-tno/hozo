@@ -120,4 +120,4 @@ On Expo prebuild apps (`@hozo/three/r3f-native` with `expo-gl`, `expo-asset`, an
 
 ## See it live
 
-- **[Three.js showcase](../../../three/):** continuously animated Kumiko, Kanawa-tsugi, Kumihimo and Chidori-goshi scenes, an interactive 3D Kumimono joinery scene, and the capability breakdown.
+- **[Three.js showcase](../../../three/):** continuously animated Kumiko, Kanawa-tsugi, Otemon splice, Kawai-tsugite, Kumihimo and Chidori-goshi scenes, an interactive 3D Kumimono joinery scene, and the capability breakdown.

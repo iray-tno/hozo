@@ -70,6 +70,7 @@ export interface HozoPressableProps extends DivProps, ResponderProps {
   disabled?: boolean
   accessibilityRole?: string
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   accessibilityState?: {
     disabled?: boolean
@@ -116,6 +117,7 @@ export function HozoPressable({
   accessibilityActions: _accessibilityActions,
   accessibilityHint,
   accessibilityLabel,
+  accessibilityLanguage,
   accessibilityLiveRegion,
   accessibilityRole,
   accessibilityState,
@@ -272,6 +274,7 @@ export function HozoPressable({
     'data-testid': testID,
     'data-hozo-pointer-events': pointerEvents,
     'aria-label': accessibilityLabel,
+    lang: accessibilityLanguage,
     'aria-description': accessibilityHint,
     'aria-selected': accessibilityState?.selected,
     'aria-checked': accessibilityState?.checked,
@@ -335,6 +338,7 @@ export function HozoPressable({
         nativeID,
         testID,
         accessibilityLabel,
+        accessibilityLanguage,
         accessibilityHint,
         ref: setRef as Ref<HTMLAnchorElement>,
         href,

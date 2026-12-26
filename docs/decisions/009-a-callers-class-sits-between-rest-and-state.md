@@ -26,6 +26,12 @@ From weakest to strongest:
 | The caller's class | the runtime `className` handed in |
 | The element's state | `hover`, `pressed`/`active`, `focus`, `focus-visible`, `disabled`/`enabled`, `aria-*`, structural and form-state variants |
 
+A caller's class for a state is in the last tier as well, after the component's
+own for that state: `hover:bg-red-600` wins over the component's `hover:`. On
+React Native the resolver takes the element's own state styles and puts them
+between the two halves of the caller's list. A pressable's label gets the same
+list again for its text, which a View does not pass on.
+
 A caller can recolour a button. A disabled button still looks disabled,
 whatever colour it was given. This is also what Tailwind gives for
 `bg-red-500 disabled:bg-gray-200` on a single element, so a component split

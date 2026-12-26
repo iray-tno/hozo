@@ -176,13 +176,20 @@ for (const { file, name, slots, source, variants, classes } of uiCases) {
             const capital = stem ? stem[0].toUpperCase() + stem.slice(1) : ''
             const style =
               nativeProps[`hozo${capital}Style`] ?? nativeProps[stem ? `${stem}Style` : 'style']
+            // React Native has no eye dropper to give a style to.
+            if (slot === 'eyeDropperClassName') {
+              assert.equal(style, undefined)
+              assert.equal(nativeProps[slot], undefined)
+              continue
+            }
             assert.ok(style, `${name}.${slot}: compiled Native style exists`)
             const flat = Object.assign(
               {},
               ...[typeof style === 'function' ? style({}) : style].flat(Infinity).filter(Boolean),
             )
             if (name === 'ColorPicker' && slot === 'thumbClassName') {
-              assert.equal(flat.outlineWidth, undefined)
+              // The edge around its border at rest, and the ring on focus.
+              assert.equal(flat.outlineWidth, 1)
               const focused = Object.assign(
                 {},
                 ...style({ focused: true, focusVisible: true, 'aria-disabled': false })
@@ -298,11 +305,13 @@ for (const { file, name, slots, source, variants, classes } of uiCases) {
               )
             }
           }
-          // One resolver call per slot, and one more for each scope that
-          // publishes the caller's text fields to the component's children.
+          // One resolver call per slot that React Native draws, and one more for
+          // each scope that publishes the caller's text fields to the
+          // component's children.
+          const drawn = slots.filter((slot) => slot !== 'eyeDropperClassName')
           const scopes = (native.match(/<HozoInheritedScope style=\{[^}]*hozoClasses\(/g) ?? [])
             .length
-          assert.equal(calls.length, slots.length + (name === 'ColorPicker' ? 1 : 0) + scopes)
+          assert.equal(calls.length, drawn.length + (name === 'ColorPicker' ? 1 : 0) + scopes)
           assert.ok(
             calls.every((classes) => classes === extra),
             `${name}: only caller strings reach the Native resolver`,

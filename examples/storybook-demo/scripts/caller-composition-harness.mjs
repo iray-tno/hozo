@@ -142,6 +142,7 @@ export async function createUiCompositionHarness(directory) {
         'sliderClassName',
         'thumbClassName',
         'inputClassName',
+        'eyeDropperClassName',
       ],
     ],
     ['skeleton', 'Skeleton', ['className']],

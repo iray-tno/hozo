@@ -185,8 +185,9 @@ pub struct PropSet {
 pub struct ClassSlot {
     /// What the author writes: `removeClassName`.
     pub class_prop: &'static str,
-    /// What React Native is handed: `removeStyle`.
-    pub style_prop: &'static str,
+    /// What React Native is handed: `removeStyle`. `None` where only the
+    /// Web draws the element, as the button that opens a browser's eyedropper.
+    pub style_prop: Option<&'static str>,
 }
 
 impl ClassSlot {
@@ -194,7 +195,7 @@ impl ClassSlot {
     /// the backend's generated contract, not by this metadata-only entry.
     pub const ROOT: Self = Self {
         class_prop: "className",
-        style_prop: "style",
+        style_prop: Some("style"),
     };
 }
 

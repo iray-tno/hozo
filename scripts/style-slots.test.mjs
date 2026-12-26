@@ -363,6 +363,7 @@ test('the owner shadow replaces spike JSON without promoting pending catalog slo
     'AlertDialog.panel',
     'CheckboxGroup.root',
     'ToastViewport.root',
+    'InputGroup.root',
   ])
   for (const contract of ownerShadow.contracts) {
     const [component] = contract.owner.split('.')
@@ -407,10 +408,12 @@ test('the one catalog generates current IR mappings, Native callback contracts a
   )
   // The compiler's tables cover both catalogs.
   const lowered = [...Object.values(components), ...Object.values(semanticComponents)]
-  const secondary = lowered.flat().filter((slot) => slot.lowering === 'secondary')
+  const besidesRoots = lowered
+    .flat()
+    .filter((slot) => ['secondary', 'web-only'].includes(slot.lowering))
   assert.equal(
     (rendered['crates/hozo_ir/src/class_slots.rs'].match(/ClassSlot \{/g) ?? []).length,
-    secondary.length,
+    besidesRoots.length,
   )
   const callbacks = lowered.flat().filter((slot) => slot.callback)
   assert.equal(

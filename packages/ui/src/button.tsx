@@ -27,8 +27,8 @@
  * to the project-wide candidate sheet for one it cannot. A library whose own
  * classes take the fallback path would be arguing against itself.
  *
- * And on React Native the fallback cannot carry a state at all: `hover:`,
- * `active:`, `disabled:` and `focus-visible:` are refused there with a runtime
+ * And on React Native the fallback could not carry a state at all: `hover:`,
+ * `active:`, `disabled:` and `focus-visible:` were refused there with a runtime
  * warning, because a style object has no way to hold them. These were written
  * as `` `${own} ${className}` ``, which the compiler could not read then, so on device
  * this button had no pressed, hovered, focused or disabled look.

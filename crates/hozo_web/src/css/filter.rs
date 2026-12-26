@@ -68,7 +68,7 @@ pub(super) fn filter_value(
             if value.is_empty() || (drop_none && drop_shadow_color.is_none()) {
                 String::new()
             } else {
-                repaint_shadow(value, drop_shadow_color, theme)
+                repaint_shadow(value, drop_shadow_color, theme, "--hozo-drop-shadow-color")
             }
         } else {
             value.to_string()

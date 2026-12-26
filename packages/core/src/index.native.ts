@@ -17,6 +17,7 @@ export {
   toI18nextMessages,
   useCommandShortcut,
   useHozoI18n,
+  useReducedMotion,
 } from '@hozo/behaviors'
 // Joins class strings in the shape the compiler decomposes (#873). Engine
 // owns it so that packages below core can use it without a cycle.
