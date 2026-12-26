@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "DOM-free animation of timbers with a Kawai joint in Three.js, shown on the landing page through @hozo/three.",
+  "description": "DOM-free Kawai-tsugite ring of timbers in Three.js, shown on the landing page through @hozo/three.",
   "exports": "./src/index.ts",
   "scripts": {
     "test": "node --test src/joint.test.ts src/ring.test.ts src/scene.test.ts",

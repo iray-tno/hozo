@@ -101,8 +101,8 @@ examples/
   three-kumihimo/          @hozo/example-three-kumihimo          — DOM-free Kumihimo braiding animation in Three.js, shown on the landing page through @hozo/three.
   three-kumiko/            @hozo/example-three-kumiko            — DOM-free Kumiko lattice animation in Three.js, shown on the landing page through @hozo/three.
   three-kumimono/          @hozo/example-three-kumimono          — Shared DOM-free Kumimono Three.js scene for the landing page and Native GPU probe.
-  three-otemon/            @hozo/example-three-otemon            — DOM-free splice of a pillar at Osaka Castle in Three.js, shown on the landing page through @hozo/three.
   three-native-probe/      @hozo/example-three-native-probe      — Device probe for candidate Native GPU hosts used by @hozo/three.
+  three-otemon/            @hozo/example-three-otemon            — DOM-free splice of a pillar at Osaka Castle in Three.js, shown on the landing page through @hozo/three.
   widget-codegen-spike/    @hozo/example-widget-codegen-spike    — Spike harness measuring purely declarative SwiftUI (WidgetKit) and Android Jetpack Glance code generation (#2529 Track B).
 
 docs/

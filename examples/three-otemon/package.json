@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "DOM-free animation of the splice in a pillar of Osaka castle's main gate in Three.js, shown on the landing page through @hozo/three.",
+  "description": "DOM-free splice of a pillar at Osaka Castle in Three.js, shown on the landing page through @hozo/three.",
   "exports": "./src/index.ts",
   "scripts": {
     "test": "node --test src/ground.test.ts src/joint.test.ts src/scene.test.ts",

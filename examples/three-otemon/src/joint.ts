@@ -1,6 +1,6 @@
 import type { Face, Point } from '@hozo/example-three-common'
 
-// The splice in one of the pillars of Osaka castle's main gate. Lengths are in widths
+// The splice in one of the pillars at Osaka Castle's main gate. Lengths are in widths
 // of the pillar, which is square. It stands along `y`, and its front is towards `z`.
 //
 // The foot goes up into the old pillar with a tongue. From the front and from behind
