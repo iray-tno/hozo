@@ -104,6 +104,14 @@ export function driveDashboard(browser, out, screenshots) {
         })
       }
       const actions = route.request().url().includes('/actions/runs')
+      if (route.request().url().includes('/issues?'))
+        return route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: [
+            { number: 4, title: 'Layout issue', labels: [{ name: 'taken:codex-2' }] },
+            { number: 5, title: 'New issue', labels: [] },
+          ],
+        })
       if (!actions) requests++
       return route.fulfill({
         headers: { 'access-control-allow-origin': '*' },
@@ -146,6 +154,16 @@ export function driveDashboard(browser, out, screenshots) {
     await page.reload()
     await page.getByRole('button', { name: 'Show all statuses' }).waitFor()
     await page.getByRole('button', { name: /✓ codex-1/ }).waitFor()
+    await page.getByRole('button', { name: 'Issues', exact: true }).click()
+    const assigned = page.getByRole('link', { name: 'Layout issue' })
+    await assigned.waitFor()
+    await page.getByRole('button', { name: 'Unclaimed' }).click()
+    await assigned.waitFor({ state: 'hidden' })
+    await page.getByRole('link', { name: 'New issue' }).waitFor()
+    await page.getByRole('button', { name: 'codex-2' }).click()
+    assert.equal(await assigned.getAttribute('href'), 'https://github.com/iray-tno/hozo/issues/4')
+    await page.getByRole('button', { name: 'Pull requests' }).click()
+    await page.getByRole('button', { name: 'Show all statuses' }).waitFor()
     await page.getByRole('textbox', { name: 'Public repository' }).fill('other/project')
     await page.getByRole('button', { name: 'Open repository' }).click()
     await other.waitFor()

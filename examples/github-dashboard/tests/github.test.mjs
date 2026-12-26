@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { duration, jobs, load, reviews, validRepo } from '../src/github.ts'
+import { duration, jobs, load, loadIssues, reviews, validRepo } from '../src/github.ts'
 import { defaults, restore } from '../src/preferences.ts'
 
 test('preferences recover from malformed storage and never restore an unsafe repository', () => {
@@ -20,6 +20,25 @@ const pull = {
   labels: [{ name: 'bug' }, { name: 'taken:codex-1' }],
 }
 const run = { id: 1, workflow_id: 7, head_sha: 'new', conclusion: 'failure' }
+test('issues exclude pull requests and use only named agent claims', async (t) => {
+  const request = t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true,
+    json: async () => [
+      { ...pull, pull_request: {} },
+      { ...pull, number: 2, labels: [{ name: 'bug' }, { name: 'taken:' }] },
+      { ...pull, number: 3, labels: [{ name: 'taken:a' }, { name: 'taken:b' }] },
+    ],
+  }))
+  const rows = await loadIssues('a/b', new AbortController().signal)
+  assert.deepEqual(
+    rows.map((row) => [row.number, row.status, row.owners]),
+    [
+      [2, 'Unclaimed', []],
+      [3, 'Taken', ['a', 'b']],
+    ],
+  )
+  assert.equal(request.mock.callCount(), 1)
+})
 test('repository form only accepts owner/name, not arbitrary URLs or paths', () => {
   assert.ok(validRepo('iray-tno/hozo'))
   for (const repo of ['https://github.com/a/b', 'a/..', 'a/b?foo', 'a/b/c', ''])

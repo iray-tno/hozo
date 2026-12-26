@@ -41,14 +41,40 @@ export function reviews(pulls: Pull[], runs: Run[] | null) {
               ? 'Passed'
               : 'Other'
     return {
+      kind: 'pull' as const,
       number: pull.number,
       title: pull.title,
       draft: pull.draft,
       status,
       runs: [...latest.values()],
-      owners: pull.labels.filter((l) => l.name.startsWith('taken:')).map((l) => l.name.slice(6)),
+      owners: agents(pull.labels),
     }
   })
+}
+
+function agents(labels: Pull['labels']) {
+  return labels
+    .filter((l) => l.name.startsWith('taken:'))
+    .map((l) => l.name.slice(6).trim())
+    .filter(Boolean)
+}
+
+export async function loadIssues(repo: string, signal: AbortSignal) {
+  // GitHub's issues endpoint also includes pull requests.
+  const items: (Pick<Pull, 'number' | 'title' | 'labels'> & { pull_request?: unknown })[] =
+    await read(repo, 'issues?state=open&sort=updated&direction=desc&per_page=100', signal)
+  return items
+    .filter((item) => !item.pull_request)
+    .map(({ number, title, labels }) => {
+      const owners = agents(labels)
+      return {
+        kind: 'issues' as const,
+        number,
+        title,
+        owners,
+        status: owners.length ? 'Taken' : 'Unclaimed',
+      }
+    })
 }
 
 async function read(repo: string, path: string, signal: AbortSignal) {

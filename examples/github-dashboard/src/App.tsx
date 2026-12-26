@@ -4,20 +4,26 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState } from 'react'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { Checks } from './Checks'
-import { load, validRepo } from './github'
+import { load, loadIssues, validRepo } from './github'
 import { defaults, type Preferences, restore } from './preferences'
 
 const storageKey = 'hozo:review-desk:v1'
 
 function Inbox({
+  issues,
   preferences,
   change,
 }: {
+  issues: boolean
   preferences: Preferences
   change: (next: Preferences) => void
 }) {
-  const { repo, failed, owner } = preferences
-  const [rows, setRows] = useState<Awaited<ReturnType<typeof load>>>()
+  const { repo, failed } = preferences
+  const [claim, setClaim] = useState('')
+  const [agent, setAgent] = useState('')
+  const owner = issues ? agent : preferences.owner
+  const fetchRows = issues ? loadIssues : load
+  const [rows, setRows] = useState<Awaited<ReturnType<typeof fetchRows>>>()
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
   const [busy, setBusy] = useState(true)
@@ -25,21 +31,23 @@ function Inbox({
     const request = new AbortController()
     setBusy(true)
     if (refresh > 0) setError('')
-    load(repo, request.signal)
+    fetchRows(repo, request.signal)
       .then((data) => {
         if (!request.signal.aborted) setRows(data)
       })
       .catch((reason) => {
         if (!request.signal.aborted)
-          setError(reason instanceof Error ? reason.message : 'Could not load reviews.')
+          setError(reason instanceof Error ? reason.message : 'Could not load this list.')
       })
       .finally(() => {
         if (!request.signal.aborted) setBusy(false)
       })
     return () => request.abort()
-  }, [repo, refresh])
+  }, [repo, refresh, fetchRows])
   const visible = rows?.filter(
-    (row) => (!failed || row.status === 'Failed') && (!owner || row.owners.includes(owner)),
+    (row) =>
+      (issues ? !claim || row.status === claim : !failed || row.status === 'Failed') &&
+      (!owner || row.owners.includes(owner)),
   )
   const owners = [
     ...new Set([...(rows ?? []).flatMap((row) => row.owners), ...(owner ? [owner] : [])]),
@@ -63,19 +71,42 @@ function Inbox({
       {rows ? (
         <>
           <View className="flex-row flex-wrap gap-2">
-            <Button
-              size="sm"
-              tone={failed ? 'accent' : 'neutral'}
-              onPress={() => change({ ...preferences, failed: !failed })}
-            >
-              {failed ? 'Show all statuses' : 'Failed only'}
-            </Button>
+            {issues ? (
+              ['Unclaimed', 'Taken'].map((status) => (
+                <Button
+                  key={status}
+                  size="sm"
+                  tone={claim === status ? 'accent' : 'neutral'}
+                  onPress={() => {
+                    setClaim(claim === status ? '' : status)
+                    if (status === 'Unclaimed') setAgent('')
+                  }}
+                >
+                  {claim === status ? '✓ ' : ''}
+                  {status}
+                </Button>
+              ))
+            ) : (
+              <Button
+                size="sm"
+                tone={failed ? 'accent' : 'neutral'}
+                onPress={() => change({ ...preferences, failed: !failed })}
+              >
+                {failed ? 'Show all statuses' : 'Failed only'}
+              </Button>
+            )}
             {owners.map((name) => (
               <Button
                 key={name}
                 size="sm"
                 tone={owner === name ? 'accent' : 'neutral'}
-                onPress={() => change({ ...preferences, owner: owner === name ? '' : name })}
+                onPress={() => {
+                  const next = owner === name ? '' : name
+                  if (issues) {
+                    setAgent(next)
+                    if (claim === 'Unclaimed') setClaim('')
+                  } else change({ ...preferences, owner: next })
+                }}
               >
                 {owner === name ? '✓ ' : ''}
                 {name}
@@ -83,11 +114,18 @@ function Inbox({
             ))}
           </View>
           <Text className="text-sm text-slate-600">
-            {visible?.length} of {rows.length} reviews · latest 100 PR workflow runs
+            {visible?.length} of {rows.length}{' '}
+            {issues
+              ? 'issues · latest 100 updated issues and PRs'
+              : 'reviews · latest 100 PR workflow runs'}
           </Text>
           {visible?.length === 0 ? (
             <Text>
-              {rows.length ? 'No reviews match these filters.' : 'No open pull requests.'}
+              {rows.length
+                ? 'No matches for these filters.'
+                : issues
+                  ? 'No issues in this sample.'
+                  : 'No open pull requests.'}
             </Text>
           ) : null}
           {visible?.map((row) => (
@@ -98,7 +136,7 @@ function Inbox({
               <View className="flex-row justify-between">
                 <Text className="text-slate-600">
                   #{row.number}
-                  {row.draft ? ' · Draft' : ''}
+                  {row.kind === 'pull' && row.draft ? ' · Draft' : ''}
                 </Text>
                 <Text
                   className={
@@ -113,7 +151,7 @@ function Inbox({
                 </Text>
               </View>
               <Link
-                href={`https://github.com/${repo}/pull/${row.number}`}
+                href={`https://github.com/${repo}/${row.kind}/${row.number}`}
                 className="text-base font-semibold text-blue-800 underline"
               >
                 {row.title}
@@ -121,7 +159,9 @@ function Inbox({
               <Text className="text-sm text-slate-600">
                 {row.owners.join(', ') || 'No agent label'}
               </Text>
-              {row.runs.length && !busy ? <Checks repo={repo} runs={row.runs} /> : null}
+              {row.kind === 'pull' && row.runs.length && !busy ? (
+                <Checks repo={repo} runs={row.runs} />
+              ) : null}
             </View>
           ))}
         </>
@@ -131,6 +171,7 @@ function Inbox({
 }
 
 export default function App() {
+  const [issues, setIssues] = useState(false)
   const [preferences, setPreferences] = useState<Preferences>()
   const [draft, setDraft] = useState('')
   const [temporary, setTemporary] = useState(false)
@@ -195,7 +236,20 @@ export default function App() {
               <Button onPress={open}>Open repository</Button>
             </View>
             {temporary ? <Text>Preferences are available for this session only.</Text> : null}
-            <Inbox key={preferences.repo} preferences={preferences} change={change} />
+            <View className="flex-row gap-2">
+              <Button tone={issues ? 'neutral' : 'accent'} onPress={() => setIssues(false)}>
+                Pull requests
+              </Button>
+              <Button tone={issues ? 'accent' : 'neutral'} onPress={() => setIssues(true)}>
+                Issues
+              </Button>
+            </View>
+            <Inbox
+              key={`${preferences.repo}:${issues}`}
+              issues={issues}
+              preferences={preferences}
+              change={change}
+            />
           </View>
         </ScrollView>
       </SafeAreaView>
