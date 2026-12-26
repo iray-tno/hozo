@@ -396,7 +396,9 @@ pub(crate) fn background_image_entry(
 
     let color = |stop: GradientStop| {
         props.iter().find_map(|p| match p {
-            StyleProperty::GradientStopColor(s, c) if *s == stop && !c.is_initial() => {
+            StyleProperty::GradientStopColor(s, c)
+                if *s == stop && !c.is_initial() && !c.is_inherit() =>
+            {
                 Some(resolve_theme_color(c, theme))
             }
             _ => None,
@@ -551,7 +553,7 @@ pub(crate) fn box_shadow_entry(
     // Tailwind's default ring colour. Unquoted here because the whole
     // `boxShadow` value is one string.
     let paint = |c: Option<&Color>| {
-        c.filter(|c| !c.is_initial())
+        c.filter(|c| !c.is_initial() && !c.is_inherit())
             .map_or(RING_COLOR.to_string(), |c| {
                 resolve_color(c).trim_matches('\'').to_string()
             })

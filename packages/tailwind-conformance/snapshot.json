@@ -165,15 +165,15 @@
     "inOrder": 23288
   },
   "refusalAudit": {
-    "refusals": 10299,
-    "checkable": 9965,
-    "confirmed": 9965,
+    "refusals": 10326,
+    "checkable": 9983,
+    "confirmed": 9983,
     "partial": 0,
     "suspect": 0,
-    "uncheckable": 334
+    "uncheckable": 343
   },
   "nativeTypes": {
-    "entries": 21346,
+    "entries": 21312,
     "rejected": 0
   },
   "render": {

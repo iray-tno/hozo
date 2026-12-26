@@ -155,7 +155,7 @@ pub(super) fn metadata(props: &[StyleProperty], theme: &Theme) -> Option<Metadat
                 | StyleProperty::RingColor(value)
                 | StyleProperty::InsetRingColor(value)
                 | StyleProperty::RingOffsetColor(value) => {
-                    if value.is_initial() {
+                    if value.is_initial() || value.is_inherit() {
                         "null".to_string()
                     } else {
                         style::resolve_theme_color(value, theme)

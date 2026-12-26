@@ -806,6 +806,13 @@ impl Color {
         round(f64::from(scaled) / 1_000_000.0)
     }
 
+    /// A CSS-wide keyword, not a paint. Tailwind uses it to inherit the
+    /// parent's colour register, not the whole shadow or gradient (#3101).
+    pub fn is_inherit(&self) -> bool {
+        matches!(self, Color::Token(token) if token == "inherit")
+            || matches!(self, Color::Keyword("inherit"))
+    }
+
     /// Whether an arbitrary CSS colour value can be lowered to React Native
     /// without a CSS engine. Palette tokens and keywords are checked separately.
     pub fn is_valid_native_color(&self) -> bool {
@@ -814,7 +821,7 @@ impl Color {
             Color::CssAlpha(text, scaled) => {
                 apply_alpha_to_native_color(text, Self::alpha_fraction(*scaled)).is_some()
             }
-            Color::Token(_) | Color::Keyword(_) => true,
+            Color::Token(_) | Color::Keyword(_) => !self.is_inherit(),
         }
     }
     /// Whether this is `initial` -- the utility that *unsets* a colour

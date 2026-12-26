@@ -16,6 +16,25 @@ const families = [
   'bg-linear-to-r from-COLOUR via-COLOUR to-COLOUR',
 ]
 
+test('inherit is reported without invalidating the rest of a Native effect', () => {
+  for (const family of [
+    ...families,
+    'bg-COLOUR',
+    'text-shadow-sm text-shadow-COLOUR',
+    'mask-b-from-COLOUR',
+    'scrollbar-thumb-COLOUR',
+  ]) {
+    const classes = family.replaceAll('COLOUR', 'inherit')
+    const [result] = compileNative(`import { Pressable } from '@hozo/core'
+      const row = <Pressable className="${classes}" />`)
+    assert.doesNotMatch(result!.styles, /inherit/, classes)
+    assert.ok(result!.diagnostics.length, classes)
+    if (family.startsWith('bg-linear')) assert.match(result!.styles, /linear-gradient/, classes)
+    else if (family.includes('drop-shadow')) assert.match(result!.styles, /drop-shadow\(/, classes)
+    else if (families.includes(family)) assert.match(result!.styles, /boxShadow/, classes)
+  }
+})
+
 for (const family of families)
   test(`a colour is a part of the string in ${family}`, () => {
     for (const colour of ['red-500', 'red-500/50', 'black', 'current', 'transparent']) {
