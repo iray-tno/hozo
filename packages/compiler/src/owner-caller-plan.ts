@@ -240,7 +240,7 @@ function collectOwnerLiteralCallers(
     // the component beside it.
     if (!web && site.afterSpread) return { reason: site.reason ?? 'spread' }
     // A plan on React Native is a module constant, with no place for the
-    // values a list takes where it is written (#3090).
+    // values a list takes where it is written. `nativeCallerMarks` is for those.
     if (web && site.list !== undefined) return { value: site.list }
     if (site.reason || site.classes == null) return { reason: site.reason ?? 'nonliteral' }
     return { value: JSON.stringify(site.classes) }

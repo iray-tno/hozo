@@ -29,6 +29,43 @@ function evaluate(code: string) {
   })
 }
 
+test('a single class guard selects the whole string once without changing press behaviour', () => {
+  const source = `import {Pressable} from '@hozo/core'
+    export const Row = ({active, go, blocked}) =>
+      <Pressable accessibilityRole="button" onPress={go} disabled={blocked}
+        className={active() ? 'h-10 bg-white' : 'h-8 bg-black'} />`
+  const { jsx, css } = createCompiler().compile(source)[0]!
+  assert.doesNotMatch(jsx, /\.filter\(Boolean\)/)
+  const guard = css.match(/hozo-cond-\d+-\d+/)?.[0]
+  assert.ok(guard, css)
+  const row = evaluate(`((active, go, blocked) => (${jsx}))`)
+  for (const value of [false, 0, '', null, true, 'yes']) {
+    let reads = 0
+    let presses = 0
+    const active = () => {
+      reads++
+      return value
+    }
+    const go = () => presses++
+    const props = row(active, go, false)
+    assert.equal(reads, 1)
+    assert.equal(props.className, value ? `hozo-view hozo-0 ${guard}` : 'hozo-view hozo-0')
+    assert.equal(props.onClick, go)
+    const event = { currentTarget: { click: go }, preventDefault() {} }
+    props.onKeyDown({ ...event, key: 'Enter' })
+    props.onKeyDown({ ...event, key: ' ' })
+    assert.equal(presses, 1)
+    props.onKeyUp({ ...event, key: ' ' })
+    assert.equal(presses, 2)
+    const disabled = row(active, go, true)
+    assert.equal(reads, 2)
+    assert.equal(disabled.className, props.className)
+    assert.equal(disabled.onClick, undefined)
+    assert.equal(disabled.onKeyDown, undefined)
+    assert.equal(disabled.onKeyUp, undefined)
+  }
+})
+
 test('all compiled action/destination owners deliver one effective disabled fact to props, static styles and generated classes', () => {
   const compiler = createCompiler()
   let observations = 0

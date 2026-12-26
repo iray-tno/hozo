@@ -80,7 +80,11 @@ pub(crate) fn runtime_list(
     // The fallback remains an authored value, not a condition
     // emitted onto the widget root instead of the slot owner.
     let compiled = std::iter::once(format!("{classes:?}"))
-        .chain(class_guards(style, source))
+        .chain(
+            class_guards(style, source)
+                .into_iter()
+                .map(ClassGuard::list_item),
+        )
         .collect::<Vec<_>>()
         .join(", ");
     // With no unconditional text, an inactive branch is an empty

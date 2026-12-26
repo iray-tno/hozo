@@ -33,6 +33,7 @@ import {
   generatedRuntimeImports,
   isMatchingHozoRuntimeImport,
   matchingAuditedOwners,
+  nativeCallerMarks,
   prepareAuditedOwnerBatch,
   previewAuditedOwnerBatch,
   reconcileRuntimeImports,
@@ -142,7 +143,8 @@ export function transformHozoSource(
   )
   if (!provenance) return ordinary
   const previews = previewAuditedOwnerBatch(code, compiler, 'native', filename, auditedOwners)
-  return composeNativeOwnerPreviews(code, ordinary, provenance, previews, observe)
+  const marks = nativeCallerMarks(code, filename, auditedOwners)
+  return composeNativeOwnerPreviews(code, ordinary, provenance, previews, marks, observe)
 }
 
 /** @internal Stage at the real post-Canvas boundary, not an inspection parse
@@ -161,13 +163,14 @@ export function transformHozoSourceOrPrepare(
   skipAuditedOwners = false,
   auditedOwners?: Parameters<typeof matchingAuditedOwners>[1],
 ): TailwindModuleAttempt<string | null> {
-  const ownerBatch =
-    !skipAuditedOwners && semanticModuleEligible(filename, 'native')
-      ? prepareAuditedOwnerBatch(code, compiler, 'native', filename, auditedOwners)
-      : undefined
+  const eligible = !skipAuditedOwners && semanticModuleEligible(filename, 'native')
+  const ownerBatch = eligible
+    ? prepareAuditedOwnerBatch(code, compiler, 'native', filename, auditedOwners)
+    : undefined
   if (ownerBatch && ownerBatch.candidates.length === 0) ownerBatch.dispose()
   const activeOwners = ownerBatch && ownerBatch.candidates.length > 0 ? ownerBatch : undefined
-  const provenance = activeOwners ? new SourceProvenance(code) : undefined
+  const marks = eligible ? nativeCallerMarks(code, filename, auditedOwners) : []
+  const provenance = activeOwners || marks.length ? new SourceProvenance(code) : undefined
   const track: NativeRewriteObserver | undefined = provenance
     ? (input, edits) => {
         provenance.apply(input, edits)
@@ -198,64 +201,40 @@ export function transformHozoSourceOrPrepare(
   }
   const ordinary: TailwindModuleAttempt<string | null> =
     typeof raw === 'object' && raw !== null ? raw : { kind: 'complete', output: raw }
-  if (!activeOwners || !provenance) return ordinary
-  if (ordinary.kind === 'prepared') {
-    const candidates = Object.freeze(
-      [...new Set([...ordinary.module.candidates, ...activeOwners.candidates])].sort(),
-    )
-    let active = true
-    const dispose = () => {
-      if (!active) return
-      active = false
-      ordinary.module.dispose()
-      activeOwners.dispose()
-    }
-    return {
-      kind: 'prepared',
-      module: {
-        candidates,
-        emit(finalContext) {
-          if (!active) throw new Error('Native transform has already been emitted or disposed')
-          active = false
-          try {
-            const base = ordinary.module.emit(finalContext)
-            const previews = activeOwners.emit(finalContext)
-            return composeNativeOwnerPreviews(code, base, provenance, previews, observe)
-          } finally {
-            ordinary.module.dispose()
-            activeOwners.dispose()
-          }
-        },
-        dispose,
-      },
-    }
+  if (!provenance) return ordinary
+  const base = ordinary.kind === 'prepared' ? ordinary.module : undefined
+  const compose = (output: string | null, context?: PreparedTailwindContext) => {
+    const previews = (context && activeOwners?.emit(context)) ?? []
+    return composeNativeOwnerPreviews(code, output, provenance, previews, marks, observe)
   }
+  if (ordinary.kind === 'complete' && !activeOwners)
+    return { kind: 'complete', output: compose(ordinary.output) }
   let active = true
-  const dispose = () => {
-    if (!active) return
-    active = false
-    activeOwners.dispose()
+  const release = () => {
+    base?.dispose()
+    activeOwners?.dispose()
   }
   return {
     kind: 'prepared',
     module: {
-      candidates: activeOwners.candidates,
+      candidates: Object.freeze(
+        [...new Set([...(base?.candidates ?? []), ...(activeOwners?.candidates ?? [])])].sort(),
+      ),
       emit(finalContext) {
         if (!active) throw new Error('Native transform has already been emitted or disposed')
         active = false
         try {
-          return composeNativeOwnerPreviews(
-            code,
-            ordinary.output,
-            provenance,
-            activeOwners.emit(finalContext),
-            observe,
-          )
+          const output = ordinary.kind === 'prepared' ? base!.emit(finalContext) : ordinary.output
+          return compose(output, finalContext)
         } finally {
-          activeOwners.dispose()
+          release()
         }
       },
-      dispose,
+      dispose() {
+        if (!active) return
+        active = false
+        release()
+      },
     },
   }
 }

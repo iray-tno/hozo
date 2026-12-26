@@ -5,12 +5,47 @@
 //! the second (decision 009), needs an element whose shape the compiler knows,
 //! and that element is in another file. So the list is compiled on a stand-in
 //! for it, and the result put back where the list was written.
+//!
+//! On React Native the element orders the list itself, where it resolves it.
+//! It lacks only where the caller's half begins, which a `CallerMark` adds.
 
 use super::*;
 
 /// What a closed list calls the class joiner: its module imports `cx` by this
 /// name, whatever the author's called it.
 pub const CLOSED_LIST_JOIN: &str = "__hozoCx";
+
+/// The name before a caller's classes in a string `@hozo/engine` resolves
+/// (`class-resolver.ts`).
+const CALLER: &str = "hozo-caller";
+
+/// A class expression the compiler reads in part.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClosedList {
+    pub source: String,
+    /// None where some of the component's comes after some of the caller's.
+    pub caller: Option<CallerMark>,
+}
+
+/// What to write in the author's expression, and where, to tell that what
+/// follows is the caller's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CallerMark {
+    pub at: u32,
+    pub text: String,
+}
+
+impl CallerMark {
+    fn in_text(at: u32) -> Self {
+        let text = format!("{CALLER} ");
+        Self { at, text }
+    }
+
+    fn before_argument(at: u32) -> Self {
+        let text = format!("'{CALLER}', ");
+        Self { at, text }
+    }
+}
 
 /// `expression` with its module constants written in place and its joiners
 /// renamed, when the compiler reads one part of it and must carry another.
@@ -21,12 +56,15 @@ pub(crate) fn closed_list(
     expression: &JSXExpression,
     source: &str,
     joiners: &Joiners,
-) -> Option<String> {
+) -> Option<ClosedList> {
     if source.contains(CLOSED_LIST_JOIN) {
         return None;
     }
-    if let Some((own, caller)) = appended(expression, joiners) {
-        return compiles(&own).then(|| format!("{CLOSED_LIST_JOIN}({own:?}, {caller})"));
+    if let Some(Appended { own, caller, at }) = appended(expression, joiners) {
+        return compiles(&own).then(|| ClosedList {
+            source: format!("{CLOSED_LIST_JOIN}({own:?}, {caller})"),
+            caller: Some(CallerMark::in_text(at)),
+        });
     }
     let decomposed = decompose_class_pieces(expression, joiners)?;
     if decomposed.declarations.is_empty() || decomposed.fallback.is_empty() {
@@ -58,15 +96,28 @@ pub(crate) fn closed_list(
         cursor = span.end as usize;
     }
     out.push_str(&source[cursor..whole.end as usize]);
-    Some(out)
+    // Nothing inside a part is both halves': it is carried whole or not at all.
+    let first = decomposed.fallback.iter().map(|part| part.0.start).min()?;
+    let last = pieces.strings.iter().all(|span| {
+        span.start < first
+            || source[span.start as usize..span.end as usize]
+                .trim()
+                .is_empty()
+    });
+    let mark = pieces.parts.into_iter().find(|(start, _)| *start == first);
+    Some(ClosedList {
+        source: out,
+        caller: mark.filter(|_| last).map(|(_, mark)| mark),
+    })
 }
 
-/// The class strings of a list, and what is written otherwise in a closed one,
-/// in source order.
+/// The class strings of a list, what is written otherwise in a closed one, and
+/// where each part starts with how to mark it, in source order.
 #[derive(Default)]
 struct Pieces {
     strings: Vec<Span>,
     replacements: Vec<(Span, String)>,
+    parts: Vec<(u32, CallerMark)>,
 }
 
 impl Pieces {
@@ -87,7 +138,9 @@ impl Pieces {
             Target::Template(template) => {
                 self.strings
                     .extend(template.quasis.iter().map(|quasi| quasi.span));
-                for expression in &template.expressions {
+                for (text, expression) in template.quasis.iter().zip(&template.expressions) {
+                    let mark = CallerMark::in_text(text.span.end);
+                    self.parts.push((expression.span().start, mark));
                     self.read(classify_expression(expression), joiners);
                 }
             }
@@ -97,6 +150,8 @@ impl Pieces {
                 self.replacements
                     .push((call.callee.span(), CLOSED_LIST_JOIN.to_string()));
                 for argument in &call.arguments {
+                    let start = argument.span().start;
+                    self.parts.push((start, CallerMark::before_argument(start)));
                     self.read(classify_argument(argument), joiners);
                 }
             }
@@ -105,11 +160,18 @@ impl Pieces {
     }
 }
 
+struct Appended {
+    own: String,
+    caller: String,
+    /// Where the text before the caller's class ends.
+    at: u32,
+}
+
 /// The two halves of ``className ? `${own} ${className}` : own``, which is how
 /// `cx(own, className)` is written without a helper. As a condition it would
 /// hold the component's list twice, and a condition carries a list that has a
 /// `hover:` in it.
-fn appended(expression: &JSXExpression, joiners: &Joiners) -> Option<(String, String)> {
+fn appended(expression: &JSXExpression, joiners: &Joiners) -> Option<Appended> {
     let JSXExpression::ConditionalExpression(conditional) = expression else {
         return None;
     };
@@ -122,7 +184,8 @@ fn appended(expression: &JSXExpression, joiners: &Joiners) -> Option<(String, St
         return None;
     };
     let (after, before) = with.quasis.split_last()?;
-    let apart = before.last()?.value.cooked.as_ref()?;
+    let last = before.last()?;
+    let apart = last.value.cooked.as_ref()?;
     if caller.name != test.name
         || joiners.constants.contains_key(&caller.span.start)
         || !after.value.raw.trim().is_empty()
@@ -141,7 +204,11 @@ fn appended(expression: &JSXExpression, joiners: &Joiners) -> Option<(String, St
     own_with
         .split_whitespace()
         .eq(own_alone.split_whitespace())
-        .then(|| (own_alone, caller.name.to_string()))
+        .then(|| Appended {
+            own: own_alone,
+            caller: caller.name.to_string(),
+            at: last.span.end,
+        })
 }
 
 fn string_value(expression: &Expression, joiners: &Joiners) -> Option<String> {

@@ -434,7 +434,9 @@ fn dynamic_class_name_guard_is_wired_as_a_class_toggle() {
         .unwrap()
         .name(source);
     assert!(
-        output.jsx.contains(&format!("({name}[0]) && 'hozo-cond-")),
+        output
+            .jsx
+            .contains(&format!(r#"({name}[0]) ? "hozo-view hozo-0 hozo-cond-"#)),
         "{}",
         output.jsx
     );
@@ -474,13 +476,12 @@ fn a_branch_on_a_component_reaches_it_through_its_class_name() {
         "#;
     let parsed = hozo_parser::parse_tsx(source);
     let output = lower(&parsed.roots[0].node, source, &Theme::default());
-    assert!(output.jsx.contains("className={["), "{}", output.jsx);
     // A spread of a binding no longer refuses the class plan (#1879): the
     // guard is read once, from the plan, and still reaches `className`.
     assert!(
         output
             .jsx
-            .contains("(__hozoClassPlan131[0]) && 'hozo-cond-"),
+            .contains(r#"className={(__hozoClassPlan131[0]) ? "hozo-0 hozo-cond-"#),
         "{}",
         output.jsx
     );

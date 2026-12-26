@@ -74,6 +74,7 @@ so ("recorded after implementation"); the number does not.
 | [023](023-sortable-list.md) | Sortable list: one `SortableList` on Web and Native, built on `useDrag1D`, without dnd-kit | `@hozo/behaviors`, `@hozo/patterns` | **Draft** | [#2680](https://github.com/iray-tno/hozo/issues/2680) |
 | [024](024-create-hozo.md) | `npm create hozo`: scaffold a new Hozo app from bundled templates in one command | `create-hozo` | **Implemented** (first npm publish via `bootstrap-publish.yml`) | [#3045](https://github.com/iray-tno/hozo/issues/3045) |
 | [025](025-app-accessibility-report.md) | App accessibility review: scope, observations and human checks | `@hozo/cli` | **Draft** | [#3051](https://github.com/iray-tno/hozo/issues/3051) |
+| [026](026-hozo-add-screens.md) | Copy a sign-in screen, settings or a searchable list with `hozo add` | `@hozo/cli` | **Draft** | [#3049](https://github.com/iray-tno/hozo/issues/3049) |
 
 ---
 

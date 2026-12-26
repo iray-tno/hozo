@@ -1786,6 +1786,29 @@ function datePickerPublications(component, { includeDone = false } = {}) {
   }))
 }
 
+// An element that React Native has too, and whose component resolves the class
+// string there as it draws. It takes no prepared style, so the contract is for
+// the Web, and for telling React Native where a wrapper's caller begins (#3090).
+function resolvedWhereDrawn(owner, classProp, nativeHost, webHost) {
+  return {
+    owner,
+    classProp,
+    audit: 'audited',
+    bindings: ['present'],
+    abi: { nativePreparedProp: null, webClassProp: classProp },
+    authoredStyles: [],
+    shapes: [
+      {
+        id: owner.split('.')[1],
+        when: { eq: ['present', true] },
+        nativeHost,
+        webHost,
+        events: webHost === 'button' ? ['pressed', 'hovered', 'focused', 'focusVisible'] : [],
+      },
+    ],
+  }
+}
+
 // RFC010 shadow only: not a Primitive mapping or audited profile.
 // Replaces the handle spike's hand-written test JSON. A host-audit declaration
 // requires the independent CI proof; it does not authorize adapter rollout.
@@ -3215,6 +3238,22 @@ export const ownerShadow = {
         },
       ],
     },
+    resolvedWhereDrawn('Carousel.root', 'className', 'View', 'section'),
+    resolvedWhereDrawn('Carousel.controls', 'controlsClassName', 'View', 'div'),
+    resolvedWhereDrawn('Carousel.control', 'controlClassName', 'Pressable', 'button'),
+    resolvedWhereDrawn('Carousel.position', 'positionClassName', 'View', 'span'),
+    resolvedWhereDrawn('Carousel.slide', 'slideClassName', 'View', 'div'),
+    resolvedWhereDrawn('Carousel.picker', 'pickerClassName', 'View', 'div'),
+    resolvedWhereDrawn('Carousel.pickerItem', 'pickerItemClassName', 'Pressable', 'button'),
+    resolvedWhereDrawn(
+      'Carousel.currentPickerItem',
+      'currentPickerItemClassName',
+      'Pressable',
+      'button',
+    ),
+    resolvedWhereDrawn('AlertDialog.panel', 'panelClassName', 'View', 'div'),
+    resolvedWhereDrawn('CheckboxGroup.root', 'className', 'View', 'fieldset'),
+    resolvedWhereDrawn('ToastViewport.root', 'className', 'View', 'ol'),
   ],
 }
 
@@ -3590,6 +3629,61 @@ export const ownerPublications = [
     owner: 'TimePicker.step',
     package: '@hozo/form',
     exports: ['TimePicker', 'HozoTimePicker'],
+  },
+  {
+    owner: 'Carousel.root',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.controls',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.control',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.position',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.slide',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.picker',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.pickerItem',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.currentPickerItem',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'AlertDialog.panel',
+    package: '@hozo/patterns',
+    exports: ['AlertDialog', 'HozoAlertDialog'],
+  },
+  {
+    owner: 'CheckboxGroup.root',
+    package: '@hozo/patterns',
+    exports: ['CheckboxGroup', 'HozoCheckboxGroup'],
+  },
+  {
+    owner: 'ToastViewport.root',
+    package: '@hozo/patterns',
+    exports: ['ToastViewport', 'HozoToastViewport'],
   },
 ]
 

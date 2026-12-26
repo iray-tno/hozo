@@ -1499,9 +1499,9 @@ test('inventory stays separate from scoped evidence and missing global measures 
     formComponents: 12,
     formSlots: 53,
     formPendingOwners: 0,
-    shadowContributions: 98,
+    shadowContributions: 109,
     shadowAuditUnknown: 0,
-    shadowAuditDeclared: 98,
+    shadowAuditDeclared: 109,
   })
   assert.equal(report.observations[0].status, 'measured')
   assert.equal(report.observations[0].matchedPairs, 5)

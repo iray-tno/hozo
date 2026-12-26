@@ -45,6 +45,7 @@ import type { TailwindModuleAttempt } from './tailwind-session.ts'
 export {
   composeNativeOwnerPreviews,
   matchingAuditedOwners,
+  nativeCallerMarks,
   prepareAuditedOwnerBatch,
   previewAuditedOwnerBatch,
 } from './audited-owners.ts'

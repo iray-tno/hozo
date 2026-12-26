@@ -352,6 +352,17 @@ test('the owner shadow replaces spike JSON without promoting pending catalog slo
     'TimePicker.value',
     'TimePicker.period',
     'TimePicker.step',
+    'Carousel.root',
+    'Carousel.controls',
+    'Carousel.control',
+    'Carousel.position',
+    'Carousel.slide',
+    'Carousel.picker',
+    'Carousel.pickerItem',
+    'Carousel.currentPickerItem',
+    'AlertDialog.panel',
+    'CheckboxGroup.root',
+    'ToastViewport.root',
   ])
   for (const contract of ownerShadow.contracts) {
     const [component] = contract.owner.split('.')
