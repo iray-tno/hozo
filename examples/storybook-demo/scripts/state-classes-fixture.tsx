@@ -2,6 +2,7 @@
 // a class list to an item for the state it is in, as `@hozo/ui` uses it.
 
 import {
+  Button,
   Carousel,
   ColorPicker,
   Combobox,
@@ -174,5 +175,18 @@ Object.assign(window, {
   thumb(classes: string) {
     const picker = <ColorPicker {...name} value="#ff0000" thumbClassName={classes} />
     flushSync(() => root.render(<div key={drawn++}>{picker}</div>))
+  },
+  // The same two again, for a state the button has a background for itself.
+  buttons: [
+    'bg-amber-500 hover:bg-amber-600 disabled:bg-amber-700',
+    'bg-zinc-500 hover:bg-zinc-600 disabled:bg-zinc-700',
+  ],
+  button(className: string, disabled: boolean) {
+    const button = (
+      <Button tone="accent" className={className} disabled={disabled}>
+        Save
+      </Button>
+    )
+    flushSync(() => root.render(<div key={drawn++}>{button}</div>))
   },
 })

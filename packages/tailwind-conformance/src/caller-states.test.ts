@@ -1,8 +1,9 @@
 // Decision 009 on an element the compiler dresses itself, from Metro's
 // transform to the style React Native would be given: the component at rest,
 // its caller's classes, the component in a state, the caller's classes for
-// that state (#3119). The Web has the same order from specificity, asked of
-// Chrome in `examples/storybook-demo`. The hosts are stand-ins, not a device.
+// that state (#3119). The Web has the same order from specificity:
+// `state-classes.test.mjs` of `examples/storybook-demo` asks Chrome. The hosts
+// here are stand-ins, not a device.
 
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
