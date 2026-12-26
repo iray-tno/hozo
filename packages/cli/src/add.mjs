@@ -18,7 +18,7 @@ import { unifiedDiff } from './text-diff.mjs'
 export const SCHEMA_VERSION = 1
 
 const help = `Usage: hozo add <component>... [options]
-       hozo add screen/sign-in [--write] [--format text|json]
+       hozo add screen/<name> [--write] [--format text|json]
        hozo add --list [options]
 
 Copies an @hozo/ui component into the project as source, with the relative
@@ -31,8 +31,9 @@ or a component's name (badge is in status, checkbox in toggle). \`theme\`
 copies @hozo/ui's theme.css, for a project that wants to own every token's
 default; redefining tokens in your own @theme needs no copy.
 
-Screens are editable app source from @hozo/cli. Add one at a time to
-src/screens (screens without src), or set "screens" beside "components".
+Screens (screen/sign-in, screen/settings) are editable app source from
+@hozo/cli. Add one at a time to src/screens (screens without src), or set
+"screens" beside "components".
 Screens have no origin header, updates, --imports or --force.
 
 Options:
