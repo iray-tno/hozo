@@ -363,6 +363,7 @@ test('the owner shadow replaces spike JSON without promoting pending catalog slo
     'AlertDialog.panel',
     'CheckboxGroup.root',
     'ToastViewport.root',
+    'InputGroup.root',
   ])
   for (const contract of ownerShadow.contracts) {
     const [component] = contract.owner.split('.')

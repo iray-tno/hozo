@@ -25,7 +25,7 @@ const slider = 'relative h-3 w-full rounded-full'
 // `-ms-3` is half the `size-6` thumb, taken off its inline start so it
 // centres on `insetInlineStart` in both LTR and RTL (as `slider.tsx` does).
 const thumb =
-  'absolute top-1/2 -ms-3 size-6 -translate-y-1/2 rounded-full border-2 bg-transparent shadow-hozo-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:focus-visible:outline-[Highlight]'
+  'absolute top-1/2 -ms-3 size-6 -translate-y-1/2 rounded-full border-2 outline-1 bg-transparent shadow-hozo-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:focus-visible:outline-[Highlight]'
 
 export const colorThumbLook: ColorPickerThumbLook = ({ color }) => {
   const linear = (at: number) => {
@@ -36,11 +36,15 @@ export const colorThumbLook: ColorPickerThumbLook = ({ color }) => {
   // Equal black/white contrast at sqrt(1.05 * .05) - .05. The opposite
   // outline keeps the circle visible where a gradient changes under its
   // edge, or alpha reveals a surface whose color the picker cannot know.
+  //
+  // On the Web the pattern puts these beside the classes of `thumbClassName`,
+  // where the name of a colour would decide between the two. `[:where(&)]`
+  // gives them no weight, so the caller's win. React Native has them first.
   return {
     className:
       luminance > Math.sqrt(1.05 * 0.05) - 0.05
-        ? 'border-hozo-marker-on-light outline-1 outline-hozo-marker-on-dark'
-        : 'border-hozo-marker-on-dark outline-1 outline-hozo-marker-on-light',
+        ? 'native:border-hozo-marker-on-light native:outline-hozo-marker-on-dark web:[:where(&)]:border-hozo-marker-on-light web:[:where(&)]:outline-hozo-marker-on-dark'
+        : 'native:border-hozo-marker-on-dark native:outline-hozo-marker-on-light web:[:where(&)]:border-hozo-marker-on-dark web:[:where(&)]:outline-hozo-marker-on-light',
   }
 }
 const input =

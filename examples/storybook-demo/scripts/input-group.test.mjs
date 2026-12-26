@@ -29,9 +29,11 @@ before(async () => {
       contents: `import React from 'react'; import {createRoot} from 'react-dom/client';
       import {InputGroup} from './packages/form/src/input-group.tsx'; import {useInputGroupField} from './packages/form/src/input-group-context.ts';
       const h = React.createElement;
-      function Field() { const {inGroup, ...field} = useInputGroupField({invalid: false, disabled: false}); return h('input', {id: 'field', defaultValue: 'hozo', ...field}) }
-      createRoot(document.querySelector('#root')).render(h(InputGroup, {className: (state) => state.focused ? 'box ring' : 'box'},
-        h('span', {id: 'text'}, 'https://'), h(Field), h('button', {id: 'copy'}, h('span', {id: 'icon'}, 'Copy'))));`,
+      function Field({invalid = false, disabled = false, ...rest}) { const {inGroup, ...field} = useInputGroupField({invalid, disabled}); return h('input', {defaultValue: 'hozo', disabled, ...rest, ...field}) }
+      const root = createRoot(document.querySelector('#root'));
+      root.render(h(InputGroup, {className: (state) => state.focused ? 'box ring' : 'box'},
+        h('span', {id: 'text'}, 'https://'), h(Field, {id: 'field'}), h('button', {id: 'copy'}, h('span', {id: 'icon'}, 'Copy'))));
+      window.redraw = (field) => root.render(h(InputGroup, {className: 'plain'}, h(Field, {id: 'other', key: 'other', ...field})));`,
       resolveDir: root,
       loader: 'tsx',
     },
@@ -76,6 +78,32 @@ test('a press on text focuses the field and keeps it; a press on a button is its
     assert.deepEqual(await now(page), ['copy', 'box'])
     await page.keyboard.press('Shift+Tab')
     assert.deepEqual(await now(page), ['field', 'box ring'])
+  } finally {
+    await page.close()
+  }
+})
+
+test('the box says the state of its field, for a class string to select on', {
+  skip: !executablePath,
+}, async () => {
+  const page = await browser.newPage()
+  const states = (field) =>
+    page.evaluate(async (field) => {
+      window.redraw(field)
+      await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+      return document
+        .querySelector('.plain')
+        .getAttributeNames()
+        .filter((name) => name.startsWith('data-'))
+    }, field)
+  try {
+    await page.setContent('<!doctype html><div id="root"></div>')
+    await page.addScriptTag({ content: script })
+    assert.deepEqual(await states({}), [])
+    await page.click('#other')
+    assert.deepEqual(await states({}), ['data-hozo-focused'])
+    assert.deepEqual(await states({ invalid: true }), ['data-hozo-focused', 'data-hozo-invalid'])
+    assert.deepEqual(await states({ disabled: true }), ['data-hozo-disabled'])
   } finally {
     await page.close()
   }

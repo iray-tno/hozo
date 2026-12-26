@@ -104,4 +104,23 @@ describe('@hozo/ui: the classes for a state on the Web', { skip: !executablePath
     }
     assert.deepEqual(problems, [])
   })
+
+  // It takes a black and a white one from the colour under it (#3090).
+  test("give way to a caller's colours on the thumb of the colour picker", async () => {
+    const [own, ...callers] = await page.evaluate(() =>
+      window.thumbs.map((classes) => {
+        window.thumb(classes)
+        const { borderTopColor, outlineColor } = getComputedStyle(
+          document.querySelector('[role=slider]'),
+        )
+        return [borderTopColor, outlineColor]
+      }),
+    )
+    assert.deepEqual(own, ['rgb(0, 0, 0)', 'rgb(255, 255, 255)'])
+    for (const [border, outline] of callers) {
+      assert.equal(border, outline)
+      assert.ok(!own.includes(border), border)
+    }
+    assert.notDeepEqual(callers[0], callers[1])
+  })
 })

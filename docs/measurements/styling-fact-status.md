@@ -35,13 +35,13 @@ independently audited contracts.
 On `76bb7926` the inventory has 0 pending out of 100 pattern slots (46
 component-managed), 0 pending out of 52 form slots, and 98 contracts declared
 `audited` with none `unknown`. The declaration count alone is not an audit.
-#3090 added 11, all for patterns: 109 contracts.
+#3090 added 11 for patterns and one for form: 110 contracts.
 
 ### Phase B: the shipped owner shapes and their host tests
 
 The two shipped [Patterns](../../packages/patterns/hozo.manifest.json) and
-[Form](../../packages/form/hozo.manifest.json) manifests declare **109 owners,
-110 shapes and 215 applicable shape/platform pairs** (106 Web, 109 Native).
+[Form](../../packages/form/hozo.manifest.json) manifests declare **110 owners,
+111 shapes and 217 applicable shape/platform pairs** (107 Web, 110 Native).
 Count each non-null host once per shape, not once per public export alias,
 utility, or interaction state. A component named below covers its declared
 owner prefix, not every public prop.
@@ -68,8 +68,8 @@ substitute for those renders.
 | Calendar | 5 | 5 | #2045 root, header, grid, month navigation and day |
 | DatePicker, DateRangePicker, DateTimePicker | 25 | 25 | #2045 trigger and Done state; the same fixtures separately assert the root, open dialog and all forwarded Calendar hosts for each picker |
 | TimePicker | 5 | 5 | #2045 root, field, value, period and step |
-| Carousel, AlertDialog, CheckboxGroup, ToastViewport | 11 | 11 | #3090 all eight Carousel props, the AlertDialog panel and the other two roots; no prepared style on Native |
-| **Applicable declared pairs** | **106** | **109** | |
+| Carousel, AlertDialog, CheckboxGroup, ToastViewport, InputGroup | 12 | 12 | #3090 all eight Carousel props, the AlertDialog panel and the other three roots; no prepared style on Native |
+| **Applicable declared pairs** | **107** | **110** | |
 
 For a stateful owner, the third-rung claim is where a marker lands, not
 exhaustive agreement over all states. The decorative BottomSheet handle

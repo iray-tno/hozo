@@ -153,7 +153,9 @@
     },
     {
       "name": "HozoInputGroup",
-      "owners": []
+      "owners": [
+        "InputGroup.root"
+      ]
     },
     {
       "name": "HozoNativeSelect",
@@ -191,7 +193,9 @@
     },
     {
       "name": "InputGroup",
-      "owners": []
+      "owners": [
+        "InputGroup.root"
+      ]
     },
     {
       "name": "NativeSelect",
@@ -2447,6 +2451,33 @@
               ],
               "splitText": true
             }
+          }
+        ]
+      },
+      {
+        "owner": "InputGroup.root",
+        "classProp": "className",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "className"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "root",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "Pressable",
+            "webHost": "div",
+            "events": []
           }
         ]
       }
