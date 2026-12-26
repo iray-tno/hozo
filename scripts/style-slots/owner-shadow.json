@@ -3993,6 +3993,33 @@
           "events": []
         }
       ]
+    },
+    {
+      "owner": "InputGroup.root",
+      "classProp": "className",
+      "audit": "audited",
+      "bindings": [
+        "present"
+      ],
+      "abi": {
+        "nativePreparedProp": null,
+        "webClassProp": "className"
+      },
+      "authoredStyles": [],
+      "shapes": [
+        {
+          "id": "root",
+          "when": {
+            "eq": [
+              "present",
+              true
+            ]
+          },
+          "nativeHost": "Pressable",
+          "webHost": "div",
+          "events": []
+        }
+      ]
     }
   ]
 }

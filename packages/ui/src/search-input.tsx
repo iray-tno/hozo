@@ -9,12 +9,12 @@
  * also close a dialog around the field; with nothing to clear, it does.
  */
 
-import { cx, hozoMessages, useHozoI18n } from '@hozo/core'
+import { hozoMessages, useHozoI18n } from '@hozo/core'
 import { hozoFieldButtonProps, hozoFieldKey, useJoinedRef } from '@hozo/form'
 import { useRef, useState } from 'react'
 import { HozoButton as Button } from './button.tsx'
 import { type HozoInputProps, HozoInput as Input } from './input.tsx'
-import { HozoInputGroup as InputGroup, HozoInputGroupEnd as InputGroupEnd } from './input-group.tsx'
+import { InputGroupBox, HozoInputGroupEnd as InputGroupEnd } from './input-group.tsx'
 
 export interface HozoSearchInputProps
   extends Omit<
@@ -36,10 +36,6 @@ export interface HozoSearchInputProps
   /** Added to the box: its width, its margin. */
   className?: string
 }
-
-// At least as tall as the box is with its button, so the first letter typed does
-// not move what is below.
-const box = 'min-h-12'
 
 export function HozoSearchInput({
   ref,
@@ -76,7 +72,9 @@ export function HozoSearchInput({
       : named
 
   return (
-    <InputGroup className={cx(box, className)}>
+    // As tall as with its button, so the first letter typed does not move what is
+    // below.
+    <InputGroupBox tall className={className}>
       <Input
         inputMode="search"
         returnKeyType="search"
@@ -115,7 +113,7 @@ export function HozoSearchInput({
           </Button>
         </InputGroupEnd>
       )}
-    </InputGroup>
+    </InputGroupBox>
   )
 }
 

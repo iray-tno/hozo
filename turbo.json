@@ -145,6 +145,7 @@
     "@hozo/tailwind-conformance#test": {
       "dependsOn": ["^build"],
       "inputs": [
+        "$TURBO_ROOT$/packages/form/hozo.manifest.json",
         "$TURBO_ROOT$/packages/patterns/hozo.manifest.json",
         "$TURBO_ROOT$/packages/patterns/package.json",
         "$TURBO_ROOT$/scripts/style-slots/handle-publication.mjs",

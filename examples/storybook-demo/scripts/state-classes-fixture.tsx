@@ -169,4 +169,10 @@ Object.assign(window, {
     const { draw } = CASES[which] as Case
     flushSync(() => root.render(<div key={drawn++}>{draw()}</div>))
   },
+  // Tailwind writes amber before the thumb's own colours, and zinc after them.
+  thumbs: ['', 'border-amber-500 outline-amber-500', 'border-zinc-500 outline-zinc-500'],
+  thumb(classes: string) {
+    const picker = <ColorPicker {...name} value="#ff0000" thumbClassName={classes} />
+    flushSync(() => root.render(<div key={drawn++}>{picker}</div>))
+  },
 })
