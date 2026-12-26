@@ -1,5 +1,16 @@
 # @hozo/primitives
 
+## 0.12.0
+
+### Patch Changes
+
+- [#3126](https://github.com/iray-tno/hozo/pull/3126) [`ede9e72`](https://github.com/iray-tno/hozo/commit/ede9e7216870005db1d849e6fc96c350719356af) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a text class you pass to a component built on a pressable reaches its label, as it does on the Web. `<Button className="bg-amber-300 text-black">Save</Button>` draws black words now, and `text-2xl` and `font-black` work the same way. This goes for `Button`, for links, and for your own components that put a `className` on a `Pressable`.
+  
+  The label takes it where the text is a direct child of the pressable. A `Text` inside a `View` inside the pressable keeps the pressable's own text classes, without the ones you pass.
+- Updated dependencies [[`857c94a`](https://github.com/iray-tno/hozo/commit/857c94a8d849b03374b3448e1057bd7424f297a7), [`919145e`](https://github.com/iray-tno/hozo/commit/919145eb0bd26ccc65169c0ef4bd873381a910e0), [`18aac5f`](https://github.com/iray-tno/hozo/commit/18aac5fa417e94fb4602ad8fd962468bd8561eb5), [`8ed5ed9`](https://github.com/iray-tno/hozo/commit/8ed5ed994ffe8f6ebde58d7c46c3d7ba7859301f)]:
+  - @hozo/engine@0.12.0
+  - @hozo/behaviors@0.12.0
+
 ## 0.11.0
 
 ### Patch Changes

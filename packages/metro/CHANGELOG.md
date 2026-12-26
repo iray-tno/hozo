@@ -1,5 +1,22 @@
 # @hozo/metro
 
+## 0.12.0
+
+### Patch Changes
+
+- [#3105](https://github.com/iray-tno/hozo/pull/3105) [`857c94a`](https://github.com/iray-tno/hozo/commit/857c94a8d849b03374b3448e1057bd7424f297a7) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native too, a class you pass to one of those components of `@hozo/ui` beats the component's own look, whatever it is called. `<Alert className="bg-zinc-500">` changed the background and `bg-amber-500` did nothing, because the component resolves its own list and yours as one string, in Tailwind's order. The compiler now writes between the two where yours begins.
+  
+  A class that had no effect until now can start to apply. The component's `hover:`, `disabled:` and other states still win over it, and a class of yours for the same state wins over those, as on the Web.
+  
+  This also holds for a wrapper of your own around a component of `@hozo/patterns` or `@hozo/form`, when it joins the lists with `cx(own, className)`, a template or ``className ? `${own} ${className}` : own``, with your caller's list last.
+- Updated dependencies [[`e2e6f88`](https://github.com/iray-tno/hozo/commit/e2e6f885bc1b7e415315af321abacf899eb9687d), [`857c94a`](https://github.com/iray-tno/hozo/commit/857c94a8d849b03374b3448e1057bd7424f297a7), [`d791c49`](https://github.com/iray-tno/hozo/commit/d791c4934670f100d97118d7214584dd59a04b79), [`1babcdf`](https://github.com/iray-tno/hozo/commit/1babcdfb2bfc52876c8f7e729d1b71b9927d4474), [`9e2a70c`](https://github.com/iray-tno/hozo/commit/9e2a70ceead9c036599d430d2305babffdeaa3ca), [`919145e`](https://github.com/iray-tno/hozo/commit/919145eb0bd26ccc65169c0ef4bd873381a910e0), [`ede9e72`](https://github.com/iray-tno/hozo/commit/ede9e7216870005db1d849e6fc96c350719356af), [`3f451fb`](https://github.com/iray-tno/hozo/commit/3f451fb8c99a2c279ffdd75aa777343952a80cc8), [`9a7b3c0`](https://github.com/iray-tno/hozo/commit/9a7b3c00a0cced581dfa653f873808b321c03a35), [`477cbad`](https://github.com/iray-tno/hozo/commit/477cbad7bcff1da3698d3c35c7a53c4d921406fa), [`737a0ea`](https://github.com/iray-tno/hozo/commit/737a0ea9bca94b8e0f1bbebda1e399608468f8db), [`9986641`](https://github.com/iray-tno/hozo/commit/9986641e95ed9bfc4fa47ffd28443e973117c255), [`f9a63e7`](https://github.com/iray-tno/hozo/commit/f9a63e77224b0ddee9417de53d622ba0c336e28b), [`1887e2d`](https://github.com/iray-tno/hozo/commit/1887e2db0921095c35b75a01e9aa95e85dd9d0a1), [`a412020`](https://github.com/iray-tno/hozo/commit/a412020828fe5af797138d641162e012ad0870d5), [`a45ce49`](https://github.com/iray-tno/hozo/commit/a45ce493b7bf75de1663be58c85c5f6fcec016cb), [`c940163`](https://github.com/iray-tno/hozo/commit/c9401630fb05ef5e2ede1ab0692e5b25f2815fc9), [`ed0d66c`](https://github.com/iray-tno/hozo/commit/ed0d66cf13d74b914fb3d751ecf0d9ca4aaf3967), [`d69b0f8`](https://github.com/iray-tno/hozo/commit/d69b0f808b22e167c4b7bbd50e9005e602715d70), [`d9f6017`](https://github.com/iray-tno/hozo/commit/d9f6017e4fd78e25d372c49a66045a4d6d0797fc), [`8ed5ed9`](https://github.com/iray-tno/hozo/commit/8ed5ed994ffe8f6ebde58d7c46c3d7ba7859301f)]:
+  - @hozo/compiler@0.12.0
+  - @hozo/engine@0.12.0
+  - @hozo/patterns@0.12.0
+  - @hozo/primitives@0.12.0
+  - @hozo/svg@0.12.0
+  - @hozo/tailwind@0.12.0
+
 ## 0.11.0
 
 ### Patch Changes

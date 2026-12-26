@@ -1,5 +1,71 @@
 # @hozo/ui
 
+## 0.12.0
+
+### Patch Changes
+
+- [#3121](https://github.com/iray-tno/hozo/pull/3121) [`e2e6f88`](https://github.com/iray-tno/hozo/commit/e2e6f885bc1b7e415315af321abacf899eb9687d) Thanks [@iray-tno](https://github.com/iray-tno)! - `Breadcrumb` uses the `linkClassName` you pass to it. It wrote its own list over yours before. On React Native, `className` works on `Breadcrumb` and `TableBody` as it does on the Web.
+  
+  A class you pass in `eyeDropperClassName` of `ColorPicker` beats the button's own look, whatever the class is called.
+
+- [#3107](https://github.com/iray-tno/hozo/pull/3107) [`d791c49`](https://github.com/iray-tno/hozo/commit/d791c4934670f100d97118d7214584dd59a04b79) Thanks [@iray-tno](https://github.com/iray-tno)! - More `@hozo/ui` components let a class you pass beat their own look, whatever the class is called, on the Web and on React Native: every class prop of `Carousel`, and `className` of `AlertDialog`, `CheckboxGroup`, `RadioGroup`, `Slider`, `Tabs` and `Toaster`. `<Slider className="w-12">` changed nothing, because the component has `w-full` and Tailwind writes that later; `w-px` did work.
+  
+  On the Web the same now holds for your own wrapper of a built component when its classes make the element scroll (`cx('max-h-60 overflow-y-auto', className)`) or say `flex` without a direction.
+  
+  A class that had no effect until now can start to apply. The component's `hover:`, `disabled:` and other states still win over it.
+  
+  Breaking: a `@hozo/compiler` older than this release rejects the new `@hozo/patterns` manifest as invalid. Upgrade `@hozo/*` together.
+
+- [#3113](https://github.com/iray-tno/hozo/pull/3113) [`1babcdf`](https://github.com/iray-tno/hozo/commit/1babcdfb2bfc52876c8f7e729d1b71b9927d4474) Thanks [@iray-tno](https://github.com/iray-tno)! - A class you pass to `InputGroup`, `PasswordInput` or `SearchInput` beats the group's own look, whatever the class is called, on the Web and on React Native. So does a border or outline colour in `thumbClassName` of `ColorPicker` on the Web. The looks for an error, for focus and for a disabled field still win over it.
+  
+  `InputGroup` of `@hozo/form` takes a class string besides a function of its state. The states are `disabled:`, `data-[hozo-invalid]:` and `data-[hozo-focused]:` in it, on both platforms:
+  
+  ```tsx
+  <InputGroup className="border border-gray-400 data-[hozo-invalid]:border-red-600 data-[hozo-focused]:outline-2">
+  ```
+  
+  Breaking: a `@hozo/compiler` older than this release rejects the new `@hozo/form` manifest as invalid. Upgrade `@hozo/*` together.
+
+- [#3103](https://github.com/iray-tno/hozo/pull/3103) [`9e2a70c`](https://github.com/iray-tno/hozo/commit/9e2a70ceead9c036599d430d2305babffdeaa3ca) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, a class you pass to an `@hozo/ui` component beats the component's own look in more of them, as it already did in `Button` or `Card`. `<Alert className="bg-zinc-500">` changed the background and `bg-amber-500` did nothing, because the two lists met as one string and Tailwind's order chose between them, by name. This covers `Accordion`, `Alert`, `Calendar`, `Checkbox`, `CodeBlock`, `Field`, `FileDropzone`, `ResizablePane`, `Splitter`, `Switch`, `Toolbar`, `Tooltip` and `Tree`.
+  
+  A class that had no effect until now can start to apply. A state such as `hover:` or `disabled:` still wins: the text of a disabled `Switch` keeps its disabled colour whatever you pass. A look the component picks in code is not such a state: `<FileDropzone className="bg-white">` stays white while files are dragged over it, and only its border shows that.
+  
+  The same holds for a wrapper of your own around one of those components of `@hozo/patterns` or `@hozo/form`, when it joins the lists with `cx(own, className)`, a template or ``className ? `${own} ${className}` : own``, and `own` is a string or a `const` of the same file.
+
+- [#3123](https://github.com/iray-tno/hozo/pull/3123) [`919145e`](https://github.com/iray-tno/hozo/commit/919145eb0bd26ccc65169c0ef4bd873381a910e0) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a class you pass to a component for a state wins over the component's own look for that state, as it does on the Web. `<Button className="disabled:bg-emerald-200" disabled>` is that green now. This goes for `Button`, `Chip`, `Input`, `Pagination`, and for your own components that put a `className` beside their classes with `cx`.
+  
+  A class with no state in it still loses to the component's look for a state, so a disabled button keeps looking disabled.
+  
+  The output of this `@hozo/compiler` needs this version of `@hozo/core` or later.
+
+- [#3126](https://github.com/iray-tno/hozo/pull/3126) [`ede9e72`](https://github.com/iray-tno/hozo/commit/ede9e7216870005db1d849e6fc96c350719356af) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a text class you pass to a component built on a pressable reaches its label, as it does on the Web. `<Button className="bg-amber-300 text-black">Save</Button>` draws black words now, and `text-2xl` and `font-black` work the same way. This goes for `Button`, for links, and for your own components that put a `className` on a `Pressable`.
+  
+  The label takes it where the text is a direct child of the pressable. A `Text` inside a `View` inside the pressable keeps the pressable's own text classes, without the ones you pass.
+
+- [#3127](https://github.com/iray-tno/hozo/pull/3127) [`737a0ea`](https://github.com/iray-tno/hozo/commit/737a0ea9bca94b8e0f1bbebda1e399608468f8db) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, buttons that cannot be pressed look it in two more components: the previous and next buttons of `Carousel` at either end, and both buttons of `AlertDialog` while it waits for `onConfirm`. Their `disabled:` classes were in the stylesheet and never applied. A `disabled:` class that you pass to one of these, or to the handle of `SortableList`, applies now as well.
+
+- [#3089](https://github.com/iray-tno/hozo/pull/3089) [`a412020`](https://github.com/iray-tno/hozo/commit/a412020828fe5af797138d641162e012ad0870d5) Thanks [@iray-tno](https://github.com/iray-tno)! - `Combobox` and `Listbox` with `multiple` type-check under TypeScript 5 and 6 as they do under 7. `<Listbox multiple options={people} value={names} onValueChange={setNames} />` was an error there, and the type had to be named: `<Listbox<string> …>`. `@hozo/patterns` exports `ListboxSingleProps` and `ListboxMultipleProps`, as it already does for `Combobox`.
+
+- [#3085](https://github.com/iray-tno/hozo/pull/3085) [`d69b0f8`](https://github.com/iray-tno/hozo/commit/d69b0f808b22e167c4b7bbd50e9005e602715d70) Thanks [@iray-tno](https://github.com/iray-tno)! - A `Chip` with a remove button now looks chosen when it is, and disabled when it is, on the Web and React Native. Before, both looked like any other chip. On the Web, the part with the label also has a focus ring of its own, and it reaches the edge of the chip: a click beside the label used to do nothing.
+  
+  For a look of your own on such a chip, `has-aria-pressed:` and `has-disabled:` now work on React Native as they do on the Web. The element with `className` is a row round the two buttons, so `aria-pressed:` and `disabled:` do not match it.
+
+- [#3065](https://github.com/iray-tno/hozo/pull/3065) [`d9f6017`](https://github.com/iray-tno/hozo/commit/d9f6017e4fd78e25d372c49a66045a4d6d0797fc) Thanks [@iray-tno](https://github.com/iray-tno)! - In a Windows contrast theme, a shape drawn with a fill alone can now be seen. An accent or danger `Button`, `Badge`, `Avatar`, `Tooltip` and `Skeleton` have a border there, `Separator`, `Splitter`, the rule in `Markdown` and the handle of `BottomSheet` are drawn in the theme's text colour, and a `Spinner` can be seen to turn. An `Avatar`'s status is a shape as well as a colour, `FileDropzone` shows that a file is over it, and `ColorPicker` keeps the colours it offers. The ordinary look and React Native do not change.
+
+- [#3055](https://github.com/iray-tno/hozo/pull/3055) [`7a8ef30`](https://github.com/iray-tno/hozo/commit/7a8ef30854660d79c81877a7183c663023802dee) Thanks [@iray-tno](https://github.com/iray-tno)! - In a Windows contrast theme, a control that said its state with a fill now shows it. The browser drops such fills there, so `Switch`, `Progress`, the rail of `Slider` and the dash of a partly checked `Checkbox` could not be seen, and nothing told the chosen `Radio`, tab, pressed `Chip` or active command from the others. In `SegmentedControl`, `Pagination`, `Listbox`, `Select`, `Combobox` with `multiple`, `Tree`, `Calendar`, the date pickers and `Stepper`, only bold text was left. They now use the theme's own colours for what is chosen and for what is disabled, and the current dot of `Carousel`'s picker is a larger one. The ordinary look and React Native do not change.
+
+- [#3075](https://github.com/iray-tno/hozo/pull/3075) [`9631c57`](https://github.com/iray-tno/hozo/commit/9631c573c20a50ab06dac6f13804fb350ce936ca) Thanks [@iray-tno](https://github.com/iray-tno)! - A state has its own colours again. On the Web, `Carousel`'s dot for the slide that is shown was as grey as the others, a `danger` toast had the fill and the text colour of any other, and `FileDropzone` did not change with a file over it. `Pagination`'s current page turned white on pale grey under the pointer, so its number could not be read, and its previous and next answered the pointer with no page to go to. In `OtpInput` the last cell lost the accent colour once each cell had a character, on React Native too.
+
+- [#3081](https://github.com/iray-tno/hozo/pull/3081) [`1c8d820`](https://github.com/iray-tno/hozo/commit/1c8d820f35180d86ea8a379fffab74e7a6d018c6) Thanks [@iray-tno](https://github.com/iray-tno)! - An item that is chosen and disabled can be read, and looks disabled, on the Web and React Native. In `SegmentedControl` and `Calendar` its words had almost the colour of the fill behind them. In `Tabs`, `Listbox`, `Tree`, `Select`, `Chip`, a `Combobox` of several and a range in `Calendar` it looked as if it could still be changed. It is now grey, with the fill, line or weight that says it is the chosen one.
+  
+  In `Calendar`, a chosen day of another month can be read, and the names of the weekdays have a colour of their own: they were black on a dark calendar when the page set no text colour, and always were on React Native. A disabled command in `CommandPalette` is grey, and a disabled `Chip` no longer answers the pointer.
+- Updated dependencies [[`d791c49`](https://github.com/iray-tno/hozo/commit/d791c4934670f100d97118d7214584dd59a04b79), [`1babcdf`](https://github.com/iray-tno/hozo/commit/1babcdfb2bfc52876c8f7e729d1b71b9927d4474), [`919145e`](https://github.com/iray-tno/hozo/commit/919145eb0bd26ccc65169c0ef4bd873381a910e0), [`ede9e72`](https://github.com/iray-tno/hozo/commit/ede9e7216870005db1d849e6fc96c350719356af), [`737a0ea`](https://github.com/iray-tno/hozo/commit/737a0ea9bca94b8e0f1bbebda1e399608468f8db), [`18aac5f`](https://github.com/iray-tno/hozo/commit/18aac5fa417e94fb4602ad8fd962468bd8561eb5), [`a412020`](https://github.com/iray-tno/hozo/commit/a412020828fe5af797138d641162e012ad0870d5), [`ed0d66c`](https://github.com/iray-tno/hozo/commit/ed0d66cf13d74b914fb3d751ecf0d9ca4aaf3967), [`d69b0f8`](https://github.com/iray-tno/hozo/commit/d69b0f808b22e167c4b7bbd50e9005e602715d70), [`d9f6017`](https://github.com/iray-tno/hozo/commit/d9f6017e4fd78e25d372c49a66045a4d6d0797fc)]:
+  - @hozo/patterns@0.12.0
+  - @hozo/form@0.12.0
+  - @hozo/core@0.12.0
+  - @hozo/primitives@0.12.0
+  - @hozo/typography@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes

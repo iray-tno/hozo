@@ -1,5 +1,13 @@
 # @hozo/canvas
 
+## 0.12.0
+
+### Patch Changes
+
+- [#3110](https://github.com/iray-tno/hozo/pull/3110) [`1cada4d`](https://github.com/iray-tno/hozo/commit/1cada4df40bbf6a93ff43828bd2111ae1796f304) Thanks [@iray-tno](https://github.com/iray-tno)! - Pause `ThreeCanvas` `frameloop="always"` automatically on the Web while the canvas is scrolled out of the viewport or the document is hidden. Resuming delivers `delta = 0` on the first frame and excludes paused time from `elapsed`, leaving `frameloop="demand"` and `invalidate()` unchanged. Added an optional Web-only `onVisibilityChange` callback to `@hozo/canvas` so the portable `ThreeCanvas` shares the same behaviour.
+- Updated dependencies [[`857c94a`](https://github.com/iray-tno/hozo/commit/857c94a8d849b03374b3448e1057bd7424f297a7), [`919145e`](https://github.com/iray-tno/hozo/commit/919145eb0bd26ccc65169c0ef4bd873381a910e0), [`8ed5ed9`](https://github.com/iray-tno/hozo/commit/8ed5ed994ffe8f6ebde58d7c46c3d7ba7859301f)]:
+  - @hozo/engine@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes

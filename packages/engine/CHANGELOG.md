@@ -1,5 +1,23 @@
 # @hozo/engine
 
+## 0.12.0
+
+### Patch Changes
+
+- [#3105](https://github.com/iray-tno/hozo/pull/3105) [`857c94a`](https://github.com/iray-tno/hozo/commit/857c94a8d849b03374b3448e1057bd7424f297a7) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native too, a class you pass to one of those components of `@hozo/ui` beats the component's own look, whatever it is called. `<Alert className="bg-zinc-500">` changed the background and `bg-amber-500` did nothing, because the component resolves its own list and yours as one string, in Tailwind's order. The compiler now writes between the two where yours begins.
+  
+  A class that had no effect until now can start to apply. The component's `hover:`, `disabled:` and other states still win over it, and a class of yours for the same state wins over those, as on the Web.
+  
+  This also holds for a wrapper of your own around a component of `@hozo/patterns` or `@hozo/form`, when it joins the lists with `cx(own, className)`, a template or ``className ? `${own} ${className}` : own``, with your caller's list last.
+
+- [#3123](https://github.com/iray-tno/hozo/pull/3123) [`919145e`](https://github.com/iray-tno/hozo/commit/919145eb0bd26ccc65169c0ef4bd873381a910e0) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a class you pass to a component for a state wins over the component's own look for that state, as it does on the Web. `<Button className="disabled:bg-emerald-200" disabled>` is that green now. This goes for `Button`, `Chip`, `Input`, `Pagination`, and for your own components that put a `className` beside their classes with `cx`.
+  
+  A class with no state in it still loses to the component's look for a state, so a disabled button keeps looking disabled.
+  
+  The output of this `@hozo/compiler` needs this version of `@hozo/core` or later.
+
+- [#3054](https://github.com/iray-tno/hozo/pull/3054) [`8ed5ed9`](https://github.com/iray-tno/hozo/commit/8ed5ed994ffe8f6ebde58d7c46c3d7ba7859301f) Thanks [@iray-tno](https://github.com/iray-tno)! - A React Native development build no longer reports a `web:` or `not-native:` class as missing from the app's class map when the class arrives in a string resolved while the app runs. Such a class is for the Web alone, so it is left out of that map on purpose.
+
 ## 0.11.0
 
 ### Minor Changes
