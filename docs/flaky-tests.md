@@ -16,6 +16,7 @@ investigation moves.
 
 | Test | Where | Issue |
 | --- | --- | --- |
+| iOS `pod install`, CocoaPods reports `ArgumentError - pathname contains null byte` in `project.rb` during `realdirpath` | `native` and `native-dashboard` workflows | [#355](https://github.com/iray-tno/hozo/issues/355) |
 | `expo-gl-android`, the app closed for a key it left unanswered while it draws Kumimono | `examples/three-native-probe` | [#3073](https://github.com/iray-tno/hozo/issues/3073) |
 
 ## Not flaky: the Storybook audits on a lowered priority
