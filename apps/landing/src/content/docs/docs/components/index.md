@@ -76,8 +76,6 @@ React Native has limits here:
 
 - A class that you pass to a component cannot depend on dark mode or on the width
   of the screen, as `dark:` and `md:` do. Hozo names such a class in the console.
-- `Button` and some others keep the colour, size and weight of their words
-  ([#3120](https://github.com/iray-tno/hozo/issues/3120)).
 
 To change every component at once, redefine a token instead: see
 [Theming and dark mode](../guides/theming/).

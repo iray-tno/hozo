@@ -44,15 +44,7 @@ pub(super) fn class_fallback(
         crate::class_route::PatternClasses::new(
             node.primitive,
             "className",
-            node.class_name_fallback
-                .iter()
-                .map(|expr| {
-                    node.root_class_evaluation().map_or_else(
-                        || source_text(source, *expr).to_string(),
-                        |evaluation| evaluation.value(source, *expr),
-                    )
-                })
-                .collect(),
+            runtime_values(node, source),
             has_compiled_parts,
             source,
             None,
@@ -64,16 +56,7 @@ pub(super) fn class_fallback(
         route.residuals()
     } else {
         crate::class_route::RuntimeClasses {
-            values: node
-                .class_name_fallback
-                .iter()
-                .map(|expr_ref| {
-                    node.root_class_evaluation().map_or_else(
-                        || source_text(source, *expr_ref).into_owned(),
-                        |evaluation| evaluation.value(source, *expr_ref),
-                    )
-                })
-                .collect(),
+            values: runtime_values(node, source),
             state: class_state,
             deferred_effects,
         }
@@ -81,19 +64,38 @@ pub(super) fn class_fallback(
     (runtime_states, pattern_classes, runtime_classes)
 }
 
+/// The same classes again for a pressable's label, whose text styles its
+/// `style` cannot carry (#3120), with the state the pressable tracks.
+pub(super) fn runtime_label_classes(
+    node: &Node,
+    cx: &NativeRenderContext<'_>,
+) -> crate::class_route::RuntimeClasses {
+    crate::class_route::RuntimeClasses {
+        values: runtime_values(node, cx.source),
+        state: runtime_class_state(node, cx.source, true),
+        deferred_effects: 0,
+    }
+}
+
+fn runtime_values(node: &Node, source: &str) -> Vec<String> {
+    node.class_name_fallback
+        .iter()
+        .map(|expr_ref| {
+            node.root_class_evaluation().map_or_else(
+                || source_text(source, *expr_ref).into_owned(),
+                |evaluation| evaluation.value(source, *expr_ref),
+            )
+        })
+        .collect()
+}
+
 /// The classes the source could not decompose, as plain resolver calls, for
 /// `HozoInheritedScope` to publish their text fields to children the build
 /// cannot see (#2569). Without state: a View tracks none.
 pub(super) fn runtime_text_scope(node: &Node, cx: &NativeRenderContext<'_>) -> Vec<String> {
-    node.class_name_fallback
-        .iter()
-        .map(|expr_ref| {
-            let value = node.root_class_evaluation().map_or_else(
-                || source_text(cx.source, *expr_ref).into_owned(),
-                |evaluation| evaluation.value(cx.source, *expr_ref),
-            );
-            format!("hozoClasses({value})")
-        })
+    runtime_values(node, cx.source)
+        .into_iter()
+        .map(|value| format!("hozoClasses({value})"))
         .collect()
 }
 
