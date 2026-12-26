@@ -30,6 +30,15 @@ const screens = new Map([
       packages: ['@hozo/core', '@hozo/ui', 'react'],
     },
   ],
+  [
+    'screen/search-list',
+    {
+      slug: 'search-list',
+      component: 'SearchListScreen',
+      files: ['index.tsx', 'page.tsx', 'page.native.tsx'],
+      packages: ['@hozo/core', '@hozo/ui', 'react'],
+    },
+  ],
 ])
 
 function directory(project, screen) {

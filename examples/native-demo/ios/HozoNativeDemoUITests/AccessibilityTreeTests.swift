@@ -107,6 +107,26 @@ final class AccessibilityTreeTests: XCTestCase {
     // The fixture accepts a retry only with both edited values still present.
     save.tap()
 
+    let search = element("Search items")
+    XCTAssertTrue(search.waitForExistence(timeout: 10), app.debugDescription)
+    search.tap()
+    XCTAssertTrue(keyboard.waitForExistence(timeout: 10))
+    search.typeText("lib")
+    let library = app.buttons["Library"]
+    XCTAssertTrue(element("1 result").waitForExistence(timeout: 10))
+    XCTAssertTrue(library.isHittable && !app.buttons["Garden"].exists)
+    XCTAssertLessThanOrEqual(library.frame.maxY, keyboard.frame.minY)
+    keep("search-filtered")
+    search.typeText("x")
+    XCTAssertTrue(element("0 results. Try another search.").waitForExistence(timeout: 10))
+    XCTAssertFalse(library.exists)
+    keep("search-empty")
+    app.buttons["Clear Search items"].tap()
+    XCTAssertTrue(app.buttons["Garden"].waitForExistence(timeout: 10))
+    search.typeText("lib")
+    XCTAssertTrue(element("1 result").waitForExistence(timeout: 10))
+    library.tap()
+
     let title = element("Sales overview")
     XCTAssertTrue(title.waitForExistence(timeout: 30), app.debugDescription)
     for figure in ["Revenue", "Online share", "Orders this week"] {

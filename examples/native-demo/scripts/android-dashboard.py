@@ -147,6 +147,29 @@ def exercise_settings():
     tap(find(failed, "Save changes"))
 
 
+def exercise_search():
+    def filtered(tree):
+        return (find(tree, "1 result") is not None and find(tree, "Library") is not None
+                and find(tree, "Garden") is None
+                and b"mInputShown=true" in adb("shell", "dumpsys", "input_method"))
+
+    start = snapshot("search", lambda tree: find(tree, "Search items") is not None)
+    tap(find(start, "Search items"))
+    snapshot("search-focused", lambda tree: b"mInputShown=true" in adb("shell", "dumpsys", "input_method"))
+    adb("shell", "input", "text", "lib")
+    snapshot("search-filtered", filtered)
+    adb("shell", "input", "text", "x")
+    empty = snapshot(
+        "search-empty",
+        lambda tree: find(tree, "0 results. Try another search.") is not None
+        and find(tree, "Clear Search items") is not None and find(tree, "Library") is None,
+    )
+    tap(find(empty, "Clear Search items"))
+    snapshot("search-cleared", lambda tree: find(tree, "Garden") is not None and find(tree, "Library") is not None)
+    adb("shell", "input", "text", "lib")
+    tap(find(snapshot("search-restored", filtered), "Library"))
+
+
 def main():
     OUTPUT.mkdir(exist_ok=True)
     adb("install", "-r", "examples/native-demo/android/app/build/outputs/apk/release/app-release.apk")
@@ -156,6 +179,7 @@ def main():
     print(adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity").decode(), flush=True)
     exercise_sign_in()
     exercise_settings()
+    exercise_search()
     start = snapshot(
         "figures",
         lambda tree: all(

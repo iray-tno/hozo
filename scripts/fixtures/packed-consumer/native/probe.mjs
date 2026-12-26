@@ -42,6 +42,7 @@ for (const platform of ['android', 'ios']) {
   const sources = mapSources(map)
   assert.ok(sources.some((source) => source.includes('sign-in/page.native.tsx')))
   assert.ok(sources.some((source) => source.includes('screens/settings/index.tsx')))
+  assert.ok(sources.some((source) => source.includes('search-list/page.native.tsx')))
   assert.ok(sources.some((source) => source.includes('NativeHozoAccessibility')))
   assert.ok(sources.some((source) => source.includes('@hozo') && source.includes('button')))
   assert.ok(sources.some((source) => source.includes('@hozo') && source.includes('hozo-catalog')))

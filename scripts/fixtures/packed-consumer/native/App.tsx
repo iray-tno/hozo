@@ -7,6 +7,7 @@ import { setAccessibilityFocusMover } from '@hozo/behaviors/native'
 import { Text, View } from '@hozo/core'
 import { moveAccessibilityFocus } from '@hozo/native'
 import { Button } from '@hozo/ui'
+import { SearchListScreen } from './screens/search-list'
 import { SettingsScreen } from './screens/settings'
 import { SignInScreen } from './screens/sign-in'
 
@@ -35,6 +36,7 @@ export default function App() {
     <View className="p-4">
       <Text>Packed Native consumer</Text>
       <SignInScreen onSignIn={async () => {}} />
+      <SearchListScreen rows={[{ id: 'books', label: 'Library' }]} onSelect={() => {}} />
       <SettingsScreen
         initialPreferences={{ email: true, weeklySummary: false }}
         onSave={async () => {}}
