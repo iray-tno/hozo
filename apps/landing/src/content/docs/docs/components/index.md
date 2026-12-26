@@ -36,6 +36,55 @@ starter does, add this to `tsconfig.json`:
 { "compilerOptions": { "allowImportingTsExtensions": true } }
 ```
 
+## Change how one looks
+
+Pass `className` with only what should differ. A class of yours takes the place of
+the component's for the same property, and the rest of its look stays:
+
+```tsx
+<Button className="rounded-full px-8">Save</Button>
+```
+
+A component with several parts has a class prop for each of them, such as
+`labelClassName` on [Field](./form/). **All props** on a component's page lists
+them.
+
+A component also has looks for its states. They stay stronger than a plain class
+of yours, so a disabled button looks disabled whatever colour you give it. From
+weakest to strongest:
+
+1. The component at rest, in light and in dark mode.
+2. Your classes.
+3. The component in a state: under the pointer, pressed, focused, selected or
+   disabled.
+4. Your classes for that state, such as `hover:` and `disabled:`.
+
+So a new background needs a class for the pointer as well, or the component's own
+comes back there:
+
+```tsx
+<Button tone="accent" className="bg-brand hover:bg-brand-strong">
+  Save
+</Button>
+```
+
+Take colours from your theme and give them
+[a dark version](../guides/theming/#add-your-own-colours). One class is then right
+in both modes.
+
+React Native has limits here:
+
+- A class that you pass to a component cannot depend on dark mode or on the width
+  of the screen, as `dark:` and `md:` do. Hozo names such a class in the console.
+- Some components keep their own look in a state where you pass a class for it
+  too. `Button` does
+  ([#3119](https://github.com/iray-tno/hozo/issues/3119)).
+- `Button` and some others keep the colour, size and weight of their words
+  ([#3120](https://github.com/iray-tno/hozo/issues/3120)).
+
+To change every component at once, redefine a token instead: see
+[Theming and dark mode](../guides/theming/).
+
 ## Every component
 
 Each page shows the component live and explains its main props. **All props**,
