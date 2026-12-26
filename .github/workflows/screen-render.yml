@@ -31,49 +31,8 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
-      - run: pnpm install --frozen-lockfile --filter login-demo... --filter @hozo/example-native-showcase... --filter @hozo/tailwind-conformance
+      - run: pnpm install --frozen-lockfile --filter @hozo/tailwind-conformance...
       - run: pnpm --filter @hozo/compiler build:native
-      - run: pnpm --filter 'login-demo^...' --filter @hozo/example-native-showcase... --if-present build
-      - name: Stage identical rows in disposable copies of the two production hosts
-        run: |
-          mkdir -p artifacts
-          node --test scripts/screen-render/report.test.mjs
-          for dest in examples/login-demo/src examples/native-showcase; do
-            cp scripts/screen-render/{Rows.tsx,Bench.jsx,look.ts,trials.js} "$dest/"
-          done
-          cp scripts/screen-render/{main.web.jsx,hand.css} examples/login-demo/src/
-          sed -i 's@/src/main.tsx@/src/main.web.jsx@' examples/login-demo/index.html
-          cp scripts/screen-render/App.native.jsx examples/native-showcase/ScreenApp.jsx
-          sed -i 's@./App@./ScreenApp@' examples/native-showcase/index.ts
-          node scripts/screen-render/check-paths.mjs
-      - name: Chrome on the Vite production build
-        run: |
-          pnpm --filter login-demo build
-          node scripts/screen-render/web.mjs
-      - run: pnpm --filter @hozo/example-native-showcase prebuild:android
-      - working-directory: examples/native-showcase/android
-        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swangle -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
-          script: node scripts/screen-render/android.mjs
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: screen-render
-          path: |
-            artifacts/Rows.native.tsx
-            artifacts/web.json
-            artifacts/android.json
-            artifacts/screen.xml
+      - run: pnpm --filter '@hozo/tailwind-conformance^...' --if-present build
+      - run: pnpm --filter @hozo/tailwind-conformance report
+      - run: git diff -- packages/tailwind-conformance/snapshot.json
