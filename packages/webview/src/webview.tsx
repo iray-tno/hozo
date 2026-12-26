@@ -10,7 +10,14 @@ export interface HozoWebMessage {
 export interface HozoWebViewProps {
   /** The page to show. */
   src?: string
-  /** Inline HTML, instead of `src`. */
+  /**
+   * Inline HTML, instead of `src`.
+   *
+   * On the Web this renders `<iframe srcdoc>`, which inherits the host app's
+   * origin unless `sandbox` is set — allowing embedded scripts to read the
+   * host DOM and `localStorage`. Pass `sandbox=""` (or `sandbox="allow-scripts"`
+   * without `allow-same-origin`) whenever `srcDoc` is used on the Web.
+   */
   srcDoc?: string
   /**
    * The frame's name: "Payment form", "Terms of service". Required -- WCAG
@@ -23,7 +30,11 @@ export interface HozoWebViewProps {
   onMessage?: (message: HozoWebMessage) => void
   onLoad?: () => void
   onError?: () => void
-  /** The iframe `sandbox` tokens. Web only. */
+  /**
+   * The iframe `sandbox` tokens. Web only; does not sandbox `react-native-webview`.
+   * Use `""` or `"allow-scripts"` (without `"allow-same-origin"`) to keep
+   * `srcDoc` out of the host origin.
+   */
   sandbox?: string
   /** The iframe `allow` feature policy. Web only. */
   allow?: string
