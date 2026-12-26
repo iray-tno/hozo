@@ -1,0 +1,7 @@
+{
+  "expo": {
+    "name": "Review desk",
+    "slug": "hozo-github-dashboard",
+    "web": { "bundler": "metro" }
+  }
+}

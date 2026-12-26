@@ -109,6 +109,8 @@ jobs:
       # console error (#2815).
       - run: pnpm --filter @hozo/example-expo-router-demo test:web
         timeout-minutes: 10
+      - run: pnpm --filter @hozo/example-github-dashboard test
+        timeout-minutes: 10
       # Screenshot parity plus independent effect/position assertions on the
       # exact scene shared by Web and Native. This is Web evidence, not an
       # Android/iOS rendering claim; takes seconds, not an emulator build.

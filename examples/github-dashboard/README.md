@@ -1,0 +1,43 @@
+# Review desk
+
+A read-only review queue for public GitHub repositories. Starts on
+`iray-tno/hozo`. Enter another owner/repository, filter by a `taken:` label
+or failed workflows, then open a PR on GitHub. No tokens, writes, polling
+or persistent settings. Refresh manually; GitHub limits anonymous requests.
+
+From the workspace root after installing and building the Hozo packages:
+
+```sh
+pnpm --filter @hozo/example-github-dashboard web
+pnpm --filter @hozo/example-github-dashboard start
+```
+
+The second command starts Expo for Android and iOS. This is a development
+app, not an App Store release.
+
+## What the badges mean
+
+The 30 most recently updated open PRs are compared with the latest 100
+pull_request workflow runs, by head SHA. For each workflow only the newest
+run in that window counts. Failed takes priority over Running. Passed means
+all **observed** runs succeeded, not that required checks or reviews passed.
+Other includes cancelled and skipped runs. Not seen means no matching run;
+Unavailable means Actions could not be read. External checks, push events
+and older pages are not included. PRs sharing a head SHA share its results.
+
+## Three ways to test the same source
+
+- Workspace: `pnpm --filter @hozo/example-github-dashboard test` runs the
+  data tests, TypeScript and a Web export on PRs.
+- Before releasing: `pnpm test:packed-consumer` includes an isolated
+  tarball install, the same tests, all three Expo exports and a narrow-screen
+  Chrome interaction with stubbed GitHub responses. Run it on the release
+  candidate; the packed-consumer workflow also runs on dashboard edits.
+- Published: the dashboard-npm workflow copies the app outside the workspace,
+  replaces direct Hozo dependencies with npm latest and runs the tests and
+  three exports weekly, on dashboard edits and after a successful release.
+  It can also be dispatched manually. None of these exports prove how the
+  app renders on a phone.
+
+Track friction in Hozo issues with the affected screen and package version
+([#3047](https://github.com/iray-tno/hozo/issues/3047)).
