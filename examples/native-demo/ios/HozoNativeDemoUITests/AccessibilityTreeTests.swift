@@ -68,13 +68,25 @@ final class AccessibilityTreeTests: XCTestCase {
 
     let password = app.secureTextFields.firstMatch
     XCTAssertTrue(password.waitForExistence(timeout: 30), app.debugDescription)
-    password.tap()
     let keyboard = app.keyboards.firstMatch
-    XCTAssertTrue(keyboard.waitForExistence(timeout: 10), app.debugDescription)
     let submit = app.buttons["Sign in"]
+    // iOS masks the secure keyboard in screenshots. Capture the same empty
+    // field with visibility on, then exercise submission with masking restored.
+    app.buttons["Show password"].tap()
+    let visible = app.textFields["Password"]
+    XCTAssertTrue(visible.waitForExistence(timeout: 10), app.debugDescription)
+    visible.tap()
+    XCTAssertTrue(keyboard.waitForExistence(timeout: 10), app.debugDescription)
     XCTAssertTrue(submit.isHittable, app.debugDescription)
     XCTAssertLessThanOrEqual(submit.frame.maxY, keyboard.frame.minY)
     keep("sign-in-keyboard")
+    app.buttons["Hide password"].tap()
+    XCTAssertTrue(password.waitForExistence(timeout: 10), app.debugDescription)
+    password.tap()
+    XCTAssertTrue(keyboard.waitForExistence(timeout: 10), app.debugDescription)
+    XCTAssertTrue(submit.isHittable, app.debugDescription)
+    XCTAssertLessThanOrEqual(submit.frame.maxY, keyboard.frame.minY)
+    keep("sign-in-secure")
     submit.tap()
     XCTAssertTrue(element("Enter a valid email address.").waitForExistence(timeout: 10))
     XCTAssertTrue(element("Enter your password.").exists, app.debugDescription)
