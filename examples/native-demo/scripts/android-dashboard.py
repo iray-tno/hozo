@@ -82,14 +82,25 @@ def exercise_sign_in():
                      and "Sign in" in (n.get("text"), n.get("content-desc"))), None)
 
     adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
-    initial = snapshot("sign-in", lambda tree: password(tree) is not None)
+    initial = snapshot("sign-in", lambda tree: password(tree) is not None and submit(tree) is not None)
     tap(password(initial))
-    typing = snapshot(
-        "sign-in-keyboard",
-        lambda tree: submit(tree) is not None and password(tree) is not None
-        and password(tree).get("focused") == "true"
-        and b"mInputShown=true" in adb("shell", "dumpsys", "input_method"),
-    )
+    # The IME can be reported as shown after the tree was read but before
+    # React Native has moved the button. The old coordinates type a key.
+    previous = None
+
+    def settled(tree):
+        nonlocal previous
+        field, button = password(tree), submit(tree)
+        if (field is None or field.get("focused") != "true" or button is None
+                or b"mInputShown=true" not in adb("shell", "dumpsys", "input_method")):
+            previous = None
+            return False
+        current = bounds(button)
+        stable = current == previous and current[3] < bounds(submit(initial))[3]
+        previous = current
+        return stable
+
+    typing = snapshot("sign-in-keyboard", settled)
     tap(submit(typing))
     errors = snapshot(
         "sign-in-errors",

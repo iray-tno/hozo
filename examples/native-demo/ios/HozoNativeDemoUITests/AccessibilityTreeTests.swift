@@ -52,7 +52,8 @@ final class AccessibilityTreeTests: XCTestCase {
         .matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
     func keep(_ name: String) {
-      let attachment = XCTAttachment(screenshot: app.screenshot())
+      // The software keyboard lives outside the app window.
+      let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
       attachment.name = name
       attachment.lifetime = .keepAlways
       add(attachment)
