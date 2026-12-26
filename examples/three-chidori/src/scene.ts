@@ -1,8 +1,9 @@
+import { createNoiseTexture, createSoftTexture } from '@hozo/example-three-common'
 import * as THREE from 'three'
 import { createPieces, PIECES } from './bars.ts'
 import { bend, columnAt, DEPTH, nextBar, PITCH, placeOf, sideOf, WIDTH } from './loom.ts'
 import { CHIDORI_PATTERNS, type ChidoriPattern, ROWS, WEAVES } from './weave.ts'
-import { createNoiseTexture, createSoftTexture, type WoodLight, wood, woodDepth } from './wood.ts'
+import { type WoodLight, wood, woodDepth } from './wood.ts'
 
 const { smoothstep, lerp, clamp } = THREE.MathUtils
 

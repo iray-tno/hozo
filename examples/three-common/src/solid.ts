@@ -1,5 +1,13 @@
 import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2, Vector3 } from 'three'
-import type { Face } from './joint.ts'
+
+export type Point = readonly [x: number, y: number, z: number]
+
+/** One flat face of a solid, its corners anticlockwise seen from outside. */
+export interface Face {
+  points: readonly Point[]
+  /** Whether it was cut for a joint, and disappears when that closes. */
+  cut: boolean
+}
 
 const name = (a: Vector3, b: Vector3) =>
   [a, b].map((p) => p.toArray().map((v) => Math.round(v * 1e6) || 0)).join('|')

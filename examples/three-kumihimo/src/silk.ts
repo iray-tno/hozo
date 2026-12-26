@@ -3,7 +3,6 @@ import {
   BufferGeometry,
   DataTexture,
   FloatType,
-  LinearFilter,
   MeshDepthMaterial,
   MeshStandardMaterial,
   type MeshStandardMaterialParameters,
@@ -22,23 +21,6 @@ export function createLines(points: number, strands: number) {
   const texture = new DataTexture(data, points, strands * 2, RGBAFormat, FloatType)
   texture.minFilter = texture.magFilter = NearestFilter
   return { data, texture }
-}
-
-/** A soft round glow, brightest in the middle. */
-export function createSoftTexture() {
-  const size = 64
-  const pixels = new Uint8Array(size * size * 4).fill(255)
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const out = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2)
-      const at = (y * size + x) * 4
-      pixels.fill(Math.round(255 * Math.max(0, 1 - out) ** 2.2), at, at + 3)
-    }
-  }
-  const texture = new DataTexture(pixels, size, size, RGBAFormat)
-  texture.minFilter = texture.magFilter = LinearFilter
-  texture.needsUpdate = true
-  return texture
 }
 
 const AROUND = 14

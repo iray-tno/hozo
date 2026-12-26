@@ -1,60 +1,15 @@
+import { LATTICE } from '@hozo/example-three-common'
 import {
   BackSide,
-  DataTexture,
+  type DataTexture,
   DoubleSide,
-  LinearFilter,
   MeshDepthMaterial,
   MeshStandardMaterial,
   type MeshStandardMaterialParameters,
-  RepeatWrapping,
   RGBADepthPacking,
-  RGBAFormat,
   type Vector2,
 } from 'three'
 import { DEPTH, WIDTH } from './loom.ts'
-
-/** Values of a lattice of random numbers, two layers to a texel so that one lookup spans both. */
-export function createNoiseTexture() {
-  const size = 64
-  let state = 0x2f6e2b1
-  const random = () => {
-    state = (state * 1664525 + 1013904223) >>> 0
-    return state >>> 24
-  }
-  const layer = Uint8Array.from({ length: size * size }, random)
-  const pixels = new Uint8Array(size * size * 4)
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const at = (y * size + x) * 4
-      pixels[at] = layer[y * size + x]
-      // The next layer up is the same one, shifted.
-      pixels[at + 1] = layer[((y + 17) % size) * size + ((x + 37) % size)]
-      pixels[at + 3] = 255
-    }
-  }
-  const texture = new DataTexture(pixels, size, size, RGBAFormat)
-  texture.wrapS = texture.wrapT = RepeatWrapping
-  texture.minFilter = texture.magFilter = LinearFilter
-  texture.needsUpdate = true
-  return texture
-}
-
-/** A soft round glow, brightest in the middle. */
-export function createSoftTexture() {
-  const size = 64
-  const pixels = new Uint8Array(size * size * 4).fill(255)
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const out = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2)
-      const at = (y * size + x) * 4
-      pixels.fill(Math.round(255 * Math.max(0, 1 - out) ** 2.2), at, at + 3)
-    }
-  }
-  const texture = new DataTexture(pixels, size, size, RGBAFormat)
-  texture.minFilter = texture.magFilter = LinearFilter
-  texture.needsUpdate = true
-  return texture
-}
 
 export interface WoodLight {
   noise: { value: DataTexture }
@@ -108,7 +63,6 @@ vBar = vec3(bar.yz, bar.z < 0.0 ? 0.0 : instanceMatrix[0].z / instanceMatrix[0].
       .replace(
         '#include <common>',
         `#include <common>
-uniform sampler2D noise;
 uniform float cut;
 uniform float laid;
 uniform vec2 gone;
@@ -116,14 +70,7 @@ uniform float hot;
 varying vec3 vPlace;
 varying vec3 vTree;
 varying vec3 vBar;
-float lattice(vec3 p) {
-  vec3 cell = floor(p);
-  vec3 part = p - cell;
-  part = part * part * (3.0 - 2.0 * part);
-  vec2 uv = cell.xy + vec2(37.0, 17.0) * cell.z + part.xy;
-  vec2 layers = texture2D(noise, (uv + 0.5) / 64.0).rg;
-  return mix(layers.x, layers.y, part.z);
-}
+${LATTICE}
 vec3 grain(vec3 p, float seed, float pale) {
   // Where the heart of its tree was, seen from this bar.
   vec4 from = fract(floor(seed + 0.5) * vec4(0.618, 0.754, 0.569, 0.438));

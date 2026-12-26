@@ -5,9 +5,11 @@ import { Navbar } from '../components/Navbar.tsx'
 import SiteHead from '../components/SiteHead.astro'
 import { Chidori } from '../components/three/Chidori.tsx'
 import { Kanawa } from '../components/three/Kanawa.tsx'
+import { Kawai } from '../components/three/Kawai.tsx'
 import { Kumihimo } from '../components/three/Kumihimo.tsx'
 import { Kumiko } from '../components/three/Kumiko.tsx'
 import { KumimonoProof } from '../components/three/KumimonoProof.tsx'
+import { Otemon } from '../components/three/Otemon.tsx'
 import {
   ThreeAuthoring,
   ThreeCapabilities,
@@ -44,6 +46,8 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
       <ThreeIntro />
       <Kumiko client:visible />
       <Kanawa client:visible />
+      <Otemon client:visible />
+      <Kawai client:visible />
       <Kumihimo client:visible />
       <Chidori client:visible />
       <KumimonoProof client:visible baseUrl={baseUrl} />

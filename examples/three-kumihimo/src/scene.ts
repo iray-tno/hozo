@@ -1,7 +1,8 @@
+import { createSoftTexture } from '@hozo/example-three-common'
 import * as THREE from 'three'
 import { braidedTo, CYCLE, inCord, outOfCord, type Point, RISE, STRANDS } from './braid.ts'
 import { dye, KUMIHIMO_PATTERNS, type KumihimoPattern } from './dye.ts'
-import { createLines, createSoftTexture, silk, silkDepth, tubes } from './silk.ts'
+import { createLines, silk, silkDepth, tubes } from './silk.ts'
 import { BEAT, slackAt, stepsAt } from './timeline.ts'
 
 const { smoothstep, lerp, clamp } = THREE.MathUtils
