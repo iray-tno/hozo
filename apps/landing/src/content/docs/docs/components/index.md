@@ -36,7 +36,7 @@ starter does, add this to `tsconfig.json`:
 { "compilerOptions": { "allowImportingTsExtensions": true } }
 ```
 
-## Change how one looks
+## Change the look of one component
 
 Pass `className` with only what should differ. A class of yours takes the place of
 the component's for the same property, and the rest of its look stays:
@@ -76,8 +76,8 @@ React Native has limits here:
 
 - A class that you pass to a component cannot depend on dark mode or on the width
   of the screen, as `dark:` and `md:` do. Hozo names such a class in the console.
-- Some components keep their own look in a state where you pass a class for it
-  too. `Button` does
+- Some components keep their own look for a state, even where you pass a class for
+  it. `Button` does
   ([#3119](https://github.com/iray-tno/hozo/issues/3119)).
 - `Button` and some others keep the colour, size and weight of their words
   ([#3120](https://github.com/iray-tno/hozo/issues/3120)).
