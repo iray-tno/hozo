@@ -129,6 +129,8 @@ export function HozoCarousel({
           type="button"
           aria-label={message('hozo.carousel.previous')}
           disabled={current <= 0}
+          // What a `disabled:` class asks for here: see `accordion.tsx`.
+          data-hozo-disabled={current <= 0 ? '' : undefined}
           className={controlClassName}
           onClick={() => go(current - 1)}
         >
@@ -143,6 +145,7 @@ export function HozoCarousel({
           type="button"
           aria-label={message('hozo.carousel.next')}
           disabled={current >= count - 1}
+          data-hozo-disabled={current >= count - 1 ? '' : undefined}
           className={controlClassName}
           onClick={() => go(current + 1)}
         >

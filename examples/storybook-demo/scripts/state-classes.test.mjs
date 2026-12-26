@@ -124,6 +124,22 @@ describe('@hozo/ui: the classes for a state on the Web', { skip: !executablePath
     assert.notDeepEqual(callers[0], callers[1])
   })
 
+  // `disabled:` compiles to an attribute that a pattern has to write itself
+  // beside `disabled`. Without it the class is in the sheet and never applies.
+  test('apply to a button that cannot be pressed', async () => {
+    const problems = []
+    for (const which of await page.evaluate(() => window.stopped)) {
+      await page.evaluate((which) => window.stop(which), which)
+      if (which === 'AlertDialog') await page.getByRole('button', { name: 'Delete' }).click()
+      const cursors = await page
+        .locator('button:disabled')
+        .evaluateAll((all) => all.map((node) => getComputedStyle(node).cursor))
+      if (!cursors.length || cursors.some((cursor) => cursor !== 'not-allowed'))
+        problems.push(`${which}: ${cursors.join(', ') || 'no disabled button'}`)
+    }
+    assert.deepEqual(problems, [])
+  })
+
   // `caller-states.test.ts` asks React Native the same (#3119).
   test("give way to a caller's classes for the same state, and to no others", async () => {
     const button = page.locator('button')

@@ -2,16 +2,24 @@
 // a class list to an item for the state it is in, as `@hozo/ui` uses it.
 
 import {
+  Accordion,
+  AlertDialog,
   Button,
   Carousel,
+  Chip,
   ColorPicker,
   Combobox,
   CommandPalette,
+  DatePicker,
   FileDropzone,
+  NumberInput,
   OtpInput,
   Pagination,
+  PasswordInput,
+  Popover,
   Select,
   Stepper,
+  Tabs,
   Toaster,
   ToastProvider,
   useToast,
@@ -162,6 +170,51 @@ const CASES: Record<string, Case> = {
   },
 }
 
+const off = [{ id: 'a', header: 'a', label: 'a', content: 'a', disabled: true }]
+const STOPPED: Record<string, () => ReactNode> = {
+  Accordion: () => <Accordion items={off} />,
+  // Until the answer to `onConfirm` comes, which is never here.
+  AlertDialog: () => (
+    <AlertDialog
+      open
+      title="Delete?"
+      description="All of it."
+      confirmLabel="Delete"
+      cancelLabel="Keep"
+      onConfirm={() => new Promise(() => {})}
+      onCancel={() => {}}
+    />
+  ),
+  Button: () => <Button disabled>Save</Button>,
+  Carousel: () => (
+    <Carousel {...name}>
+      <p>a</p>
+      <p>b</p>
+    </Carousel>
+  ),
+  Chip: () => (
+    <Chip disabled onRemove={() => {}}>
+      a
+    </Chip>
+  ),
+  DatePicker: () => <DatePicker {...name} disabled />,
+  FileDropzone: () => (
+    <FileDropzone {...name} disabled>
+      a
+    </FileDropzone>
+  ),
+  NumberInput: () => <NumberInput {...name} disabled />,
+  Pagination: () => <Pagination page={1} pageCount={9} />,
+  PasswordInput: () => <PasswordInput {...name} disabled />,
+  Popover: () => (
+    <Popover {...name} trigger="More" disabled>
+      a
+    </Popover>
+  ),
+  Select: () => <Select {...name} options={options} disabled />,
+  Tabs: () => <Tabs {...name} tabs={off} />,
+}
+
 const root = createRoot(document.getElementById('root') as HTMLElement)
 let drawn = 0
 Object.assign(window, {
@@ -175,6 +228,12 @@ Object.assign(window, {
   thumb(classes: string) {
     const picker = <ColorPicker {...name} value="#ff0000" thumbClassName={classes} />
     flushSync(() => root.render(<div key={drawn++}>{picker}</div>))
+  },
+  /** Each draws one button or more that cannot be pressed. */
+  stopped: Object.keys(STOPPED),
+  stop(which: string) {
+    const button = (STOPPED[which] as () => ReactNode)()
+    flushSync(() => root.render(<div key={drawn++}>{button}</div>))
   },
   // The same two again, for a state the button has a background for itself.
   buttons: [
