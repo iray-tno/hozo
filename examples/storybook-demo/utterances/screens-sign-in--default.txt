@@ -1,0 +1,11 @@
+heading, Sign in, level 1
+form
+Email
+textbox, Email, required
+Password
+Password
+button, Show password
+Show
+end of button, Show password
+button, Sign in, not disabled
+end of form

@@ -134,6 +134,8 @@ const KNOWN = {
   // The same group, inside PasswordInput and SearchInput (#2931).
   'ui-passwordsearch--password/focus-visible/INPUT':
     'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
+  'screens-sign-in--default/focus-visible/INPUT':
+    'PasswordInput draws its outline on the group from React state. check-sign-in.mjs tabs through both fields and checks their computed outlines in Chrome.',
   'ui-passwordsearch--search/focus-visible/Search projects':
     'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
   'ui-passwordsearch--search/focus-visible/Search people':

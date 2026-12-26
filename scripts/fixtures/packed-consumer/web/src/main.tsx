@@ -5,6 +5,7 @@ import { Text, View } from '@hozo/core'
 import { Button } from '@hozo/ui'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { SignInScreen } from './screens/sign-in'
 import './theme.css'
 
 function App() {
@@ -47,6 +48,7 @@ function App() {
       </Button>
       <A2uiSurface store={a2uiStore} surfaceId="packed-web" />
       <Text>A2UI last action: {lastAction}</Text>
+      <SignInScreen onSignIn={async () => {}} />
     </View>
   )
 }

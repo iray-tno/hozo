@@ -425,7 +425,7 @@ async function main() {
       cpSync(path.join(fixtureRoot, kind), app, { recursive: true })
       writeFileSync(
         path.join(app, 'package.json'),
-        `${JSON.stringify({ name: `packed-hozo-${kind}`, private: true, type: 'module', dependencies: { ...peers, ...Object.fromEntries(hozo.map((name) => [`@hozo/${name}`, tarballs[`@hozo/${name}`]])) } }, null, 2)}\n`,
+        `${JSON.stringify({ name: `packed-hozo-${kind}`, private: true, type: 'module', devDependencies: { '@hozo/cli': tarballs['@hozo/cli'] }, dependencies: { ...peers, ...Object.fromEntries([...hozo, 'form'].map((name) => [`@hozo/${name}`, tarballs[`@hozo/${name}`]])) } }, null, 2)}\n`,
       )
       writeFileSync(path.join(app, 'pnpm-workspace.yaml'), workspaceYaml(tarballs))
       pnpm(`install-${kind}`, ['install', '--ignore-scripts'], app)
@@ -437,6 +437,20 @@ async function main() {
         createHash('sha256').update(readFileSync(resolved)).digest('hex'),
         evidence.binding.sha256,
       )
+      const screenArgs = ['exec', 'hozo', 'add', 'screen/sign-in']
+      const screen = path.join(app, kind === 'web' ? 'src' : '', 'screens/sign-in')
+      pnpm(`preview-sign-in-${kind}`, [...screenArgs, '--format', 'json'], app)
+      assert.ok(!existsSync(screen))
+      pnpm(`copy-sign-in-${kind}`, [...screenArgs, '--write'], app)
+      const fixture = path.join(root, 'examples/storybook-demo/src/screens/sign-in')
+      // A local Storybook build leaves generated styles next to the source.
+      const source = readdirSync(fixture).filter((file) => !file.endsWith('.hozo.css'))
+      assert.deepEqual(readdirSync(screen).sort(), source.sort())
+      for (const file of readdirSync(screen))
+        assert.deepEqual(
+          readFileSync(path.join(screen, file)),
+          readFileSync(path.join(fixture, file)),
+        )
       pnpm(`typecheck-${kind}`, ['exec', 'tsc', '--noEmit'], app)
       if (kind === 'web') {
         command('execute-compiler-ssr-three', process.execPath, ['probe.mjs'], app)
@@ -863,6 +877,7 @@ async function browserCheck(app, output, evidence) {
     page = await browser.newPage()
     page.on('pageerror', (error) => errors.push(String(error)))
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`)
+    await page.getByRole('heading', { name: 'Sign in' }).waitFor()
     const button = page.getByRole('button', { name: 'Increment', exact: true })
     await button.waitFor()
     assert.equal(

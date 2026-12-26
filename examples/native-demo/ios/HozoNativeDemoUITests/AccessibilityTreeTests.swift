@@ -65,6 +65,22 @@ final class AccessibilityTreeTests: XCTestCase {
       )
     }
 
+    let password = app.secureTextFields.firstMatch
+    XCTAssertTrue(password.waitForExistence(timeout: 30), app.debugDescription)
+    password.tap()
+    let keyboard = app.keyboards.firstMatch
+    XCTAssertTrue(keyboard.waitForExistence(timeout: 10), app.debugDescription)
+    let submit = app.buttons["Sign in"]
+    XCTAssertTrue(submit.isHittable, app.debugDescription)
+    XCTAssertLessThanOrEqual(submit.frame.maxY, keyboard.frame.minY)
+    keep("sign-in-keyboard")
+    submit.tap()
+    XCTAssertTrue(element("Enter a valid email address.").waitForExistence(timeout: 10))
+    XCTAssertTrue(element("Enter your password.").exists, app.debugDescription)
+    XCTAssertTrue(keyboard.waitForNonExistence(timeout: 10))
+    keep("sign-in-errors")
+    app.buttons["Open dashboard"].tap()
+
     let title = element("Sales overview")
     XCTAssertTrue(title.waitForExistence(timeout: 30), app.debugDescription)
     for figure in ["Revenue", "Online share", "Orders this week"] {

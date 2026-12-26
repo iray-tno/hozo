@@ -1,6 +1,6 @@
 # RFC 026: Copy a whole screen with `hozo add`
 
-- **Status**: Draft. No screen has shipped yet.
+- **Status**: Partially implemented. [Sign-in and the copy command](../../packages/cli/README.md#copy-a-sign-in-screen) are available. Settings and search remain planned.
 - **Tracking issue**: [#3049](https://github.com/iray-tno/hozo/issues/3049)
 - **Target package**: `@hozo/cli`
 - **Baseline**: `c7663741`
@@ -61,8 +61,8 @@ suffix into a filesystem path.
 
 ## 3. Ownership after copying
 
-Keep one source directory per screen under `packages/cli/src/screens/`.
-The CLI package already includes `src`. Read these files as data. Keep
+Keep one source directory per screen under `packages/cli/screens/`.
+Publish these files as data outside the CLI's runtime `src` tree. Keep
 helpers private to each screen directory so one copy can change without
 changing another. Use a per-screen file list and verify it against the
 packed package, including any `.native.tsx` siblings.

@@ -71,6 +71,35 @@ def swipe(x, y, dest_x, dest_y):
     adb("shell", "input", "swipe", x, y, dest_x, dest_y, 450)
 
 
+def exercise_sign_in():
+    def password(tree):
+        return next((n for n in tree.iter("node") if n.get("package") == PACKAGE
+                     and n.get("password") == "true"), None)
+
+    def submit(tree):
+        return next((n for n in tree.iter("node") if n.get("package") == PACKAGE
+                     and n.get("clickable") == "true"
+                     and "Sign in" in (n.get("text"), n.get("content-desc"))), None)
+
+    adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
+    initial = snapshot("sign-in", lambda tree: password(tree) is not None)
+    tap(password(initial))
+    typing = snapshot(
+        "sign-in-keyboard",
+        lambda tree: submit(tree) is not None and password(tree) is not None
+        and password(tree).get("focused") == "true"
+        and b"mInputShown=true" in adb("shell", "dumpsys", "input_method"),
+    )
+    tap(submit(typing))
+    errors = snapshot(
+        "sign-in-errors",
+        lambda tree: all(find(tree, label) is not None for label in (
+            "Enter a valid email address.", "Enter your password.", "Open dashboard"
+        )),
+    )
+    tap(find(errors, "Open dashboard"))
+
+
 def main():
     OUTPUT.mkdir(exist_ok=True)
     adb("install", "-r", "examples/native-demo/android/app/build/outputs/apk/release/app-release.apk")
@@ -78,6 +107,7 @@ def main():
     # so the tree that `snapshot` reads. android-smoke.sh has the whole reason.
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     print(adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.MainActivity").decode(), flush=True)
+    exercise_sign_in()
     start = snapshot(
         "figures",
         lambda tree: all(

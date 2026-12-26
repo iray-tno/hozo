@@ -32,6 +32,7 @@
   "files": [
     "CHANGELOG.md",
     "src",
+    "screens",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
     "!src/**/*.test.mjs",

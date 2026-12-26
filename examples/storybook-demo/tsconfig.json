@@ -11,5 +11,6 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", ".storybook", "scripts"]
+  "include": ["src", ".storybook", "scripts"],
+  "exclude": ["src/screens/**/*.native.tsx"]
 }
