@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createCompiler } from '@hozo/compiler'
-import { nativeCallerMarks, previewAuditedOwnerBatch } from '@hozo/compiler/lower'
+import { lowerModule, nativeCallerMarks } from '@hozo/compiler/lower'
 import { loadTheme } from '@hozo/tailwind'
 import { transformHozoSource } from './transform.ts'
 
@@ -50,35 +50,103 @@ test('every actual UI TSX module reached from the public root can pass Native lo
   assert.ok(marks >= 10, 'finding no list must not make this check green')
 })
 
-// A list that it cannot read, or cannot write a rule for, stays as it is
-// written, and the classes' names then decide between the component and its
-// caller (#3090).
-test("the compiler takes each list that a UI wrapper puts its caller's classes in", async () => {
-  const ui = new URL('../../ui/', import.meta.url)
-  const compiler = createCompiler(
-    await loadTheme('@import "tailwindcss"; @import "./src/theme.css";', fileURLToPath(ui)),
+const CALLERS = /\b(?:\w*C|c)lassName\b/
+
+/** Each `…ClassName={…}` in `code`, with what stands between its braces. */
+function classProps(code: string) {
+  const found: { prop: string; list: string }[] = []
+  for (const { 0: prop, index } of code.matchAll(/\b(?:\w*C|c)lassName(?==\{)/g)) {
+    const start = index + prop.length + 2
+    let end = start
+    for (let depth = 1, quote = ''; depth > 0; end++) {
+      const at = code[end]
+      assert.ok(at, `${prop} does not end`)
+      if (quote) {
+        if (at === '\\') end++
+        else if (at === quote) quote = ''
+      } else if (/['"`]/.test(at)) quote = at
+      else if (at === '{') depth++
+      else if (at === '}') depth--
+    }
+    found.push({ prop, list: code.slice(start, end - 1) })
+  }
+  return found
+}
+
+/**
+ * The words a list comes to when the program runs: `caller` for a class of the
+ * caller's, `?own.box` for whatever else only the program knows. A condition
+ * is one of those, so it holds; the second pass is for the ones under a `!`.
+ */
+function wordsOf(list: string) {
+  const unknown = (name: string): unknown =>
+    new Proxy(() => {}, {
+      apply: () => unknown(`${name}()`),
+      get: (_, key) => {
+        if (key === Symbol.toPrimitive) return () => ` ?${name} `
+        if (typeof key === 'symbol') return undefined
+        return CALLERS.test(key) ? 'caller' : unknown(`${name}.${key}`)
+      },
+    })
+  const known: Record<string, unknown> = {
+    Boolean,
+    cx: (...parts: unknown[]) => parts.filter(Boolean).join(' '),
+  }
+  const names = new Proxy(known, {
+    has: () => true,
+    get: (_, key) => {
+      if (typeof key === 'symbol') return undefined
+      return known[key] ?? (CALLERS.test(key) ? 'caller' : unknown(key))
+    },
+  })
+  const run = (value: string) =>
+    String(new Function('names', `with (names) return (${value})`)(names))
+  return [run(list), run(list.replaceAll(/!(?!=)/g, ''))].map((words) =>
+    words.split(/\s+/).filter(Boolean),
   )
-  const refused: string[] = []
-  let lists = 0
+}
+
+// A class of the component's own that is still a word when the program runs
+// weighs what its caller's does, and their names then decide between the two
+// (#3090). The compiler takes the component's from each list that it can read,
+// on an element it knows: a primitive, or one with a contract in
+// `scripts/style-slots/catalog.mjs`. So keep them in constants at the top of
+// the file, and hand the caller's on alone to a component of the file's own.
+test("nothing but the compiler's work stands beside a caller's classes in a UI wrapper", async (t) => {
+  const ui = new URL('../../ui/', import.meta.url)
+  const root = fileURLToPath(ui)
+  const compiler = createCompiler(
+    await loadTheme('@import "tailwindcss"; @import "./src/theme.css";', root),
+  )
+  t.mock.method(console, 'warn', () => {})
+  const wrong: string[] = []
+  const lists = { web: 0, native: 0 }
   for (const name of readdirSync(new URL('src/', ui)).filter((name) => name.endsWith('.tsx'))) {
-    const source = readFileSync(new URL(`src/${name}`, ui), 'utf8')
-    const marks = nativeCallerMarks(source, name)
-    const previews = previewAuditedOwnerBatch(source, compiler, 'web', name)
-    for (const { spanStart, spanEnd, disposition } of previews.flatMap((row) => row.findings)) {
-      const prop = source.slice(spanStart, spanEnd)
-      const value = prop.slice(prop.indexOf('=') + 1)
-      // `{className}` alone is the caller's from end to end.
-      if (!/[cC]lassName\b/.test(value) || /^\{\w+\}$/.test(value)) continue
-      lists++
-      if (disposition === 'retained') refused.push(`Web, ${name}: ${prop}`)
+    const file = fileURLToPath(new URL(`src/${name}`, ui))
+    const source = readFileSync(file, 'utf8')
+    const web = lowerModule(source, file, file, compiler, root)?.code ?? source
+    const native = transformHozoSource(source, file, root, compiler) ?? source
+    for (const { prop, list } of classProps(web).filter(({ list }) => CALLERS.test(list))) {
+      lists.web++
+      const own = wordsOf(list).flatMap((words) =>
+        words.filter((word) => word !== 'caller' && !word.startsWith('hozo-')),
+      )
+      if (own.length > 0) wrong.push(`Web, ${name}: ${prop} has ${[...new Set(own)].join(' ')}`)
+    }
+    // A style array is in order already. A class prop says where the caller's begin.
+    for (const { prop, list } of classProps(native).filter(({ list }) => CALLERS.test(list))) {
+      lists.native++
+      const own = wordsOf(list).flatMap((words) =>
+        words.slice(words.indexOf('hozo-caller') + 1).filter((word) => word !== 'caller'),
+      )
       // React Native has no files dragged over an element.
-      if (prop.startsWith('activeClassName=')) continue
-      if (!marks.some((mark) => spanStart < mark.spanStart && mark.spanStart < spanEnd))
-        refused.push(`React Native, ${name}: ${prop}`)
+      if (own.length > 0 && prop !== 'activeClassName')
+        wrong.push(`React Native, ${name}: ${prop} has ${[...new Set(own)].join(' ')}`)
     }
   }
-  assert.deepEqual(refused, [])
-  assert.ok(lists >= 30, 'finding no list must not make this check green')
+  assert.deepEqual(wrong, [])
+  assert.ok(lists.web >= 100, 'finding no list must not make this check green')
+  assert.ok(lists.native >= 40, 'finding no list must not make this check green')
 })
 
 test('the actual UI Combobox wrapper lowers placeholder and validation to the input owner', async () => {
