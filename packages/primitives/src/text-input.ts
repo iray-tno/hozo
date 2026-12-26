@@ -33,6 +33,7 @@ export interface HozoTextInputProps extends DomInputProps {
   value?: string
   style?: HozoDomStyle
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   accessibilityLabelledBy?: string
   testID?: string
@@ -75,6 +76,7 @@ export function HozoTextInput({
   accessibilityActions: _accessibilityActions,
   accessibilityHint,
   accessibilityLabel,
+  accessibilityLanguage,
   accessibilityLabelledBy,
   blurOnSubmit,
   cursorColor,
@@ -131,6 +133,7 @@ export function HozoTextInput({
     enterKeyHint: returnKeyType as InputHTMLAttributes<HTMLInputElement>['enterKeyHint'],
     style: resolvedStyle,
     'aria-label': accessibilityLabel,
+    lang: accessibilityLanguage,
     'aria-description': accessibilityHint,
     'aria-labelledby': accessibilityLabelledBy,
     'data-testid': testID,

@@ -54,6 +54,22 @@ VoiceOver over the Storybook patterns, and TalkBack over the Native demo app's
 controls. iOS VoiceOver is not automated. Full conformance still requires
 manual screen reader testing.
 
+## A change of language
+
+Use `accessibilityLanguage` with a language tag for the part that changes:
+
+```tsx
+<Heading level={2}>
+  Kumimono <Text accessibilityLanguage="ja">(組物)</Text>
+</Heading>
+```
+
+On the Web this writes `lang="ja"`, with or without compilation. The browser
+can choose a font for the language and a screen reader can switch voices.
+React Native receives `accessibilityLanguage` unchanged. It supports the prop
+on iOS only. A nested `Text` may be read as part of the surrounding paragraph;
+check the whole phrase with VoiceOver rather than assuming a voice switch.
+
 ## Windows contrast themes
 
 Windows has contrast themes for people who need strong contrast. In one, the

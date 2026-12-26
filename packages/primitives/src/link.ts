@@ -43,6 +43,7 @@ export interface HozoLinkProps
   testID?: string
   nativeID?: string
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   accessibilityRole?: string
   disabled?: boolean
@@ -69,6 +70,7 @@ export function HozoLink({
   testID,
   nativeID,
   accessibilityLabel,
+  accessibilityLanguage,
   accessibilityHint,
   accessibilityRole,
   disabled,
@@ -103,6 +105,7 @@ export function HozoLink({
       // destination-bearing primitives.
       role: accessibilityRole,
       'aria-label': accessibilityLabel,
+      lang: accessibilityLanguage,
       'aria-description': accessibilityHint,
       'aria-hidden': ariaHidden,
       // There is no `disabled` on an anchor. The pair below is what a

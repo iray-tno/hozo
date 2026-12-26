@@ -45,6 +45,9 @@ function common(out: Props, name: string, value: unknown): boolean {
     case 'accessibilityLabel':
       out['aria-label'] = value
       return true
+    case 'accessibilityLanguage':
+      out.lang = value
+      return true
     case 'accessibilityHint':
       out['aria-description'] = value
       return true

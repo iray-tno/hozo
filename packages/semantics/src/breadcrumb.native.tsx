@@ -58,6 +58,7 @@ export function Breadcrumb({
   ancestors = [],
   current,
   accessibilityLabel,
+  accessibilityLanguage,
   separator = '/',
   renderText = (text) => text,
   linkStyle,
@@ -78,6 +79,7 @@ export function Breadcrumb({
     <View
       role="navigation"
       accessibilityLabel={message('hozo.breadcrumb.label', {}, accessibilityLabel)}
+      accessibilityLanguage={accessibilityLanguage}
       // Do not group the trail into one focus target: the links must stay actionable.
       accessible={false}
       testID={testID}

@@ -79,6 +79,7 @@ export interface UniversalProps extends HozoDataProps {
   accessibilityValue?: { min?: number; max?: number; now?: number; text?: string }
   accessibilityLiveRegion?: 'none' | 'polite' | 'assertive'
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   onLayout?: (event: HozoLayoutEvent) => void
 }
@@ -105,6 +106,7 @@ function universalDomProps(props: UniversalProps) {
     'aria-live':
       props.accessibilityLiveRegion === 'none' ? undefined : props.accessibilityLiveRegion,
     'aria-label': props.accessibilityLabel,
+    lang: props.accessibilityLanguage,
     'aria-description': props.accessibilityHint,
     // Last, so an author's own `data-testid` is not erased by an absent `testID`.
     ...hozoDataProps(props),
@@ -427,6 +429,7 @@ export interface LinkProps {
   testID?: string
   nativeID?: string
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   'aria-hidden'?: boolean
   href: string
@@ -450,6 +453,7 @@ export interface ButtonProps extends ButtonDataProps {
   onPress?: MouseEventHandler<HTMLElement>
   disabled?: boolean
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   href?: string
   external?: boolean
@@ -504,6 +508,7 @@ export function Button({
   children,
   onPress,
   accessibilityLabel,
+  accessibilityLanguage,
   accessibilityHint,
   href,
   external,
@@ -543,6 +548,7 @@ export function Button({
         download={download}
         className={className}
         accessibilityLabel={accessibilityLabel}
+        accessibilityLanguage={accessibilityLanguage}
         accessibilityHint={accessibilityHint}
         disabled={disabled}
         testID={testID}
@@ -565,6 +571,7 @@ export function Button({
         aria-disabled={disabled}
         data-hozo-pressable={onPress && !disabled ? '' : undefined}
         aria-label={accessibilityLabel}
+        lang={accessibilityLanguage}
         aria-description={accessibilityHint}
         data-testid={testID}
         id={nativeID}

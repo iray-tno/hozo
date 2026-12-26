@@ -52,6 +52,7 @@ type Source = string | number | { uri?: string; default?: string } | readonly So
 const UNIVERSAL = new Set([
   'accessibilityHint',
   'accessibilityLabel',
+  'accessibilityLanguage',
   'accessibilityLiveRegion',
   'accessibilityRole',
   'accessibilityState',
@@ -193,6 +194,7 @@ function translate(source: Props, consumed: Set<string>, fallback?: string): Pro
   }
 
   if (has('accessibilityLabel')) out['aria-label'] = source.accessibilityLabel
+  if (has('accessibilityLanguage')) out.lang = source.accessibilityLanguage
   if (has('accessibilityRole') && source.role == null) {
     out.role = webRole(source.accessibilityRole as string | undefined)
   }
