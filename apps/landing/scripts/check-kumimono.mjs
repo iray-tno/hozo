@@ -158,13 +158,19 @@ try {
     await page.waitForFunction(
       () => Number(document.querySelector('.kumimono-stage').dataset.progress) < 95,
     )
-    await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    // Kumimono sits near the bottom of the home page, so scroll to the top to
+    // take its canvas out of the viewport.
+    await page.evaluate(() => scrollTo(0, 0))
     await page.waitForFunction(
-      () => document.querySelector('.kumimono-stage').dataset.playing === 'false',
+      () => document.querySelector('#kumimono canvas')?.dataset.hozoFrameloop === 'paused',
     )
     const paused = await section.locator('.kumimono-stage').getAttribute('data-progress')
     await page.waitForTimeout(250)
     assert.equal(await section.locator('.kumimono-stage').getAttribute('data-progress'), paused)
+    await section.scrollIntoViewIfNeeded()
+    await page.waitForFunction(
+      () => document.querySelector('#kumimono canvas')?.dataset.hozoFrameloop === 'running',
+    )
     assert.deepEqual(errors, [])
     await page.close()
   }

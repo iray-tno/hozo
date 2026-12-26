@@ -54,3 +54,4 @@ export {
 } from './native-controls.ts'
 export { Portal, PortalHost, type PortalProps, PortalProvider } from './portal.native.tsx'
 export { type PresenceBinding, type PresenceState, usePresence } from './presence.native.ts'
+export { useReducedMotion } from './reduced-motion.native.ts'

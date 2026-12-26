@@ -55,7 +55,8 @@
   "dependencies": {
     "@hozo/engine": "workspace:^",
     "@hozo/semantics": "workspace:^",
-    "@hozo/svg": "workspace:^"
+    "@hozo/svg": "workspace:^",
+    "@hozo/behaviors": "workspace:^"
   },
   "peerDependencies": {
     "react": "^19.0.0",

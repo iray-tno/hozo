@@ -139,6 +139,8 @@ export type CanvasProps = CanvasAccessibilityProps & {
   children?: ReactNode
   className?: string
   onSizeChange?: (size: CanvasSize) => void
+  /** Web-only viewport and document visibility callback. Unused on React Native. */
+  onVisibilityChange?: (visible: boolean) => void
   style?: StyleProp<ViewStyle>
   width?: number
   height?: number
