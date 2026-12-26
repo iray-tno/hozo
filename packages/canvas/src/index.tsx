@@ -164,6 +164,11 @@ export type CanvasProps = CanvasAccessibilityProps & {
   children?: ReactNode
   className?: string
   onSizeChange?: (size: CanvasSize) => void
+  /**
+   * Reports whether the Web `<canvas>` is intersecting the viewport while the
+   * document is visible. No observer is attached when omitted; unused on React Native.
+   */
+  onVisibilityChange?: (visible: boolean) => void
   style?: CSSProperties
   width?: number
   height?: number
@@ -199,6 +204,7 @@ function Root({
   accessibilityLabel,
   accessibleFallback,
   onSizeChange,
+  onVisibilityChange,
   focusRing = true,
   testID,
 }: CanvasProps) {
@@ -214,6 +220,9 @@ function Root({
   }))
   const sizeCallback = useRef(onSizeChange)
   sizeCallback.current = onSizeChange
+  const visibilityCallback = useRef(onVisibilityChange)
+  visibilityCallback.current = onVisibilityChange
+  const observeVisibility = Boolean(onVisibilityChange)
   const textureImages = useRef(new Map<string, HTMLImageElement>())
   const textureMounted = useRef(false)
   const [textureRevision, setTextureRevision] = useState(0)
@@ -307,6 +316,36 @@ function Root({
   useIsoLayoutEffect(() => {
     sizeCallback.current?.(size)
   }, [size])
+
+  useEffect(() => {
+    if (!observeVisibility) return
+    const canvas = canvasRef.current
+    if (!canvas) return
+    if (typeof IntersectionObserver !== 'function' || typeof document === 'undefined') {
+      visibilityCallback.current?.(true)
+      return
+    }
+    let intersecting = false
+    let reported: boolean | undefined
+    const update = () => {
+      const next = intersecting && !document.hidden
+      if (reported === next) return
+      reported = next
+      visibilityCallback.current?.(next)
+    }
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1)
+      if (!entry) return
+      intersecting = entry.isIntersecting
+      update()
+    })
+    observer.observe(canvas)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [observeVisibility])
 
   useIsoLayoutEffect(() => {
     const context = canvasRef.current?.getContext('2d')

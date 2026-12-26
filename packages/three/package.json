@@ -87,7 +87,8 @@
     "report": "node scripts/report.ts",
     "test:gpu": "node scripts/check-gpu.mjs",
     "typecheck": "tsc -p . --noEmit",
-    "test": "node -e \"require('node:fs').rmSync('.test-build', { recursive: true, force: true })\" && tsc -p tsconfig.test.json && node --test .test-build/*.test.js && node --test scripts/conformance.test.ts scripts/renderer-entrypoints.test.ts scripts/scene-corpus.test.ts && node scripts/report-conformance.ts --check && node scripts/report-scenes.ts --check"
+    "test": "node -e \"require('node:fs').rmSync('.test-build', { recursive: true, force: true })\" && tsc -p tsconfig.test.json && node --test .test-build/*.test.js && node --test scripts/conformance.test.ts scripts/renderer-entrypoints.test.ts scripts/scene-corpus.test.ts && node scripts/report-conformance.ts --check && node scripts/report-scenes.ts --check",
+    "test:browser": "node scripts/check-offscreen.mjs"
   },
   "dependencies": {
     "@hozo/canvas": "workspace:^",

@@ -47,7 +47,7 @@ export function StudyFrame<S extends StudyScene, Choice extends string>({
   drawn,
   source,
 }: StudyFrameProps<S, Choice>) {
-  const { stage, study, ready, failed, playing, moving, choice } = player
+  const { study, ready, failed, playing, moving, choice } = player
   const [pressable, setPressable] = useState(false)
 
   return (
@@ -87,7 +87,6 @@ export function StudyFrame<S extends StudyScene, Choice extends string>({
       </View>
       {/* `data-*` is what the browser check reads. */}
       <View
-        ref={stage}
         className="relative h-[360px] sm:h-[480px] overflow-hidden bg-[#080806] border border-[#c8a06a26] rounded-t-xl"
         data-moving={moving}
         data-choice={choice}

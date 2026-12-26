@@ -382,3 +382,119 @@ test('the continuous loop updates before projecting and stops on unmount', async
     globalThis.cancelAnimationFrame = originalCancel
   }
 })
+
+test('portable ThreeCanvas pauses frameloop="always" off screen and resumes with delta 0', async () => {
+  const { camera, scene } = triangleScene()
+  const paths: string[] = []
+  const scheduled = new Map<number, FrameRequestCallback>()
+  let nextRequest = 1
+  const originalRequest = globalThis.requestAnimationFrame
+  const originalCancel = globalThis.cancelAnimationFrame
+  const originalObserver = globalThis.IntersectionObserver
+  const originalDocumentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
+
+  globalThis.requestAnimationFrame = (callback) => {
+    const id = nextRequest++
+    scheduled.set(id, callback)
+    return id
+  }
+  globalThis.cancelAnimationFrame = (id) => {
+    if (id == null) return
+    scheduled.delete(id)
+  }
+
+  let intersectionCallback: IntersectionObserverCallback | undefined
+  class TestIntersectionObserver {
+    constructor(callback: IntersectionObserverCallback) {
+      intersectionCallback = callback
+    }
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+    takeRecords() {
+      return []
+    }
+  }
+  globalThis.IntersectionObserver =
+    TestIntersectionObserver as unknown as typeof IntersectionObserver
+
+  const fakeDocument = {
+    hidden: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: fakeDocument,
+  })
+
+  const frames: { delta: number; elapsed: number }[] = []
+  const surface = recordingSurface(paths)
+  let renderer: ReturnType<typeof testRenderer.create> | undefined
+
+  const stepFrame = async (timestamp: number) => {
+    const next = scheduled.entries().next().value as [number, FrameRequestCallback] | undefined
+    assert.ok(next, 'expected a scheduled animation frame')
+    scheduled.delete(next[0])
+    await testRenderer.act(async () => next[1](timestamp))
+  }
+
+  try {
+    await testRenderer.act(async () => {
+      renderer = testRenderer.create(
+        <ThreeCanvas
+          decorative
+          scene={scene}
+          camera={camera}
+          width={100}
+          height={100}
+          frameloop="always"
+          onFrame={({ delta, elapsed }) => frames.push({ delta, elapsed })}
+        />,
+        { createNodeMock: (element) => (element.type === 'canvas' ? surface : null) },
+      )
+    })
+
+    assert.equal(scheduled.size, 0)
+    assert.equal(frames.length, 0)
+
+    await testRenderer.act(async () => {
+      intersectionCallback?.(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      )
+    })
+    await stepFrame(1000)
+    await stepFrame(1020)
+    assert.equal(frames[0]?.delta, 0)
+    assert.ok(Math.abs((frames[1]?.elapsed ?? 0) - 0.02) < 1e-9)
+
+    await testRenderer.act(async () => {
+      intersectionCallback?.(
+        [{ isIntersecting: false } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      )
+    })
+    assert.equal(scheduled.size, 0)
+
+    await testRenderer.act(async () => {
+      intersectionCallback?.(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      )
+    })
+    await stepFrame(9020)
+    assert.equal(frames[2]?.delta, 0)
+    assert.ok(Math.abs((frames[2]?.elapsed ?? 0) - 0.02) < 1e-9)
+  } finally {
+    await testRenderer.act(async () => renderer?.unmount())
+    globalThis.requestAnimationFrame = originalRequest
+    globalThis.cancelAnimationFrame = originalCancel
+    globalThis.IntersectionObserver = originalObserver
+    if (originalDocumentDescriptor) {
+      Object.defineProperty(globalThis, 'document', originalDocumentDescriptor)
+    } else {
+      Reflect.deleteProperty(globalThis, 'document')
+    }
+  }
+})
