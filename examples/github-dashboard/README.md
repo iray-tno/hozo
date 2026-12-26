@@ -13,6 +13,11 @@ The last opened repository, agent and failed-only filter are saved on this
 device. Switching repositories resets both filters. Draft input, PRs and job
 logs are not stored. If storage is unavailable the app works in memory.
 
+Issues shows the open issues among the 100 most recently updated open
+issues and PRs. Taken means at least one non-empty `taken:` label; GitHub
+assignees do not identify agents. Issue filters reset when leaving the list
+and never change the saved review filters.
+
 From the workspace root after installing and building the Hozo packages:
 
 ```sh
