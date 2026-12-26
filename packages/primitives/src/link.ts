@@ -65,8 +65,6 @@ export function HozoLink({
   href,
   children,
   onPress,
-  className,
-  style,
   testID,
   nativeID,
   accessibilityLabel,
@@ -82,7 +80,6 @@ export function HozoLink({
   prefetch,
   target,
   rel,
-  download,
   'aria-hidden': ariaHidden,
   ...anchorProps
 }: HozoLinkProps) {
@@ -94,9 +91,6 @@ export function HozoLink({
       href,
       target: destination.target,
       rel: destination.rel,
-      download,
-      className,
-      style,
       'data-testid': testID,
       id: nativeID,
       // Only when asked for: an `<a href>` is already a link, and saying
