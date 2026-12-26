@@ -142,8 +142,8 @@ export function nativeCallerMarks(
 ): SourceEdit[] {
   const targets = new Map<string, OwnerSlotBinding>()
   for (const contract of matchingAuditedOwners(source, selected)) {
-    const { classProp, abi } = parseOwnerContractShadow(contract.shadow).contracts[0]!
-    if (abi.nativePreparedProp === null) continue
+    const { classProp, shapes } = parseOwnerContractShadow(contract.shadow).contracts[0]!
+    if (shapes.every((shape) => shape.nativeHost === null)) continue
     for (const imported of contract.exports)
       targets.set(JSON.stringify([contract.package, imported, classProp]), {
         source: contract.package,

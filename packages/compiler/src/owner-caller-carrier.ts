@@ -13,6 +13,9 @@ function isDeclaredOwnerDataAttribute(diagnostic: CompileDiagnostic, shape: Owne
   })
 }
 
+/** Is true of a box that Hozo lays out, and not of whatever element a built component has. */
+const OF_A_HOZO_BOX = 'FLEX_DIRECTION_UNSAID'
+
 export type OwnerCallerCarrier =
   | { target: 'web'; className: string; expression: boolean; css: string }
   | {
@@ -78,14 +81,10 @@ export function webOwnerCarrier(
   const root = module[0]
   const notes = module.flatMap((part) =>
     part.diagnostics
-      .filter((d) => !isDeclaredOwnerDataAttribute(d, shape))
+      .filter((d) => d.code !== OF_A_HOZO_BOX && !isDeclaredOwnerDataAttribute(d, shape))
       .map((d) => `${shape.id}: ${d.code}: ${d.message}`),
   )
-  const valid =
-    module.length === 1 &&
-    root?.ownerClass != null &&
-    root.runtimeImports.length === 0 &&
-    notes.length === 0
+  const valid = module.length === 1 && root?.ownerClass != null && notes.length === 0
   return {
     notes,
     ...(valid && {

@@ -40,6 +40,12 @@ fn reports_a_carried_part(code: DiagnosticCode) -> bool {
     )
 }
 
+/// What the renderer writes on a scroll container beside its style: a tab
+/// stop, where a keyboard has no other way in. It is the primitive's. A built
+/// component has only ever been given the class, and answers for its own
+/// element, so compiling the class takes nothing away.
+const TAB_STOP: &str = "hozoScrollable";
+
 /// Internal preparation only. A caller still owns real host/fact delivery,
 /// class namespacing, authored composition and the independent owner audit.
 /// Unsupported input retains ordinary output plus an error, never a partial
@@ -97,7 +103,8 @@ pub fn lower_owner_class(root: &Node, source: &str, theme: &Theme, evidence: boo
             .diagnostics
             .retain(|d| !reports_a_carried_part(d.code));
     }
-    if !output.diagnostics.is_empty() || !output.runtime_imports.is_empty() {
+    let has_effects = output.runtime_imports.iter().any(|name| *name != TAB_STOP);
+    if has_effects || !output.diagnostics.is_empty() {
         carrier = None;
     }
     if carrier.is_none() {
@@ -239,6 +246,16 @@ mod tests {
         assert!(carrier.css.contains(".hozo-0:hover"));
         assert!(!carrier.css.contains("hozo-view"));
         assert!(!list("const el=<View className=\"p-2\"/>").expression);
+    }
+
+    #[test]
+    fn a_list_that_scrolls_is_compiled_without_the_primitive_s_tab_stop() {
+        for class in ["overflow-y-auto", "overflow-auto", "md:overflow-x-scroll"] {
+            let source = format!("const el=<View className={{`max-h-60 {class} ${{value}}`}}/>");
+            let carrier = list(&source);
+            assert!(carrier.css.contains("overflow"), "{class}");
+            assert!(!carrier.class_name.contains("hozoScrollable"), "{class}");
+        }
     }
 
     #[test]

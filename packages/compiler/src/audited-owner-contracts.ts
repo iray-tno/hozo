@@ -694,4 +694,81 @@ export const AUDITED_OWNER_CONTRACTS: readonly AuditedOwnerContract[] = [
     shadow:
       '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"TimePicker.step","classProp":"stepClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoStepStyle","webClassProp":"stepClassName"},"authoredStyles":[{"prop":"stepStyle","order":0}],"shapes":[{"id":"step","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"button","events":["pressed","hovered","focused","focusVisible"],"inputs":{"facts":["disabled","data-hozo-step","data-hozo-step=increase","data-hozo-step=decrease","data-hozo-disabled"],"splitText":true}}]}]}',
   },
+  {
+    owner: 'Carousel.root',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.root","classProp":"className","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"className"},"authoredStyles":[],"shapes":[{"id":"root","when":{"eq":["present",true]},"nativeHost":"View","webHost":"section","events":[]}]}]}',
+  },
+  {
+    owner: 'Carousel.controls',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.controls","classProp":"controlsClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"controlsClassName"},"authoredStyles":[],"shapes":[{"id":"controls","when":{"eq":["present",true]},"nativeHost":"View","webHost":"div","events":[]}]}]}',
+  },
+  {
+    owner: 'Carousel.control',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.control","classProp":"controlClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"controlClassName"},"authoredStyles":[],"shapes":[{"id":"control","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
+  },
+  {
+    owner: 'Carousel.position',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.position","classProp":"positionClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"positionClassName"},"authoredStyles":[],"shapes":[{"id":"position","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[]}]}]}',
+  },
+  {
+    owner: 'Carousel.slide',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.slide","classProp":"slideClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"slideClassName"},"authoredStyles":[],"shapes":[{"id":"slide","when":{"eq":["present",true]},"nativeHost":"View","webHost":"div","events":[]}]}]}',
+  },
+  {
+    owner: 'Carousel.picker',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.picker","classProp":"pickerClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"pickerClassName"},"authoredStyles":[],"shapes":[{"id":"picker","when":{"eq":["present",true]},"nativeHost":"View","webHost":"div","events":[]}]}]}',
+  },
+  {
+    owner: 'Carousel.pickerItem',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.pickerItem","classProp":"pickerItemClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"pickerItemClassName"},"authoredStyles":[],"shapes":[{"id":"pickerItem","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
+  },
+  {
+    owner: 'Carousel.currentPickerItem',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.currentPickerItem","classProp":"currentPickerItemClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"currentPickerItemClassName"},"authoredStyles":[],"shapes":[{"id":"currentPickerItem","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
+  },
+  {
+    owner: 'AlertDialog.panel',
+    package: '@hozo/patterns',
+    exports: ['AlertDialog', 'HozoAlertDialog'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"AlertDialog.panel","classProp":"panelClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"panelClassName"},"authoredStyles":[],"shapes":[{"id":"panel","when":{"eq":["present",true]},"nativeHost":"View","webHost":"div","events":[]}]}]}',
+  },
+  {
+    owner: 'CheckboxGroup.root',
+    package: '@hozo/patterns',
+    exports: ['CheckboxGroup', 'HozoCheckboxGroup'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CheckboxGroup.root","classProp":"className","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"className"},"authoredStyles":[],"shapes":[{"id":"root","when":{"eq":["present",true]},"nativeHost":"View","webHost":"fieldset","events":[]}]}]}',
+  },
+  {
+    owner: 'ToastViewport.root',
+    package: '@hozo/patterns',
+    exports: ['ToastViewport', 'HozoToastViewport'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"ToastViewport.root","classProp":"className","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"className"},"authoredStyles":[],"shapes":[{"id":"root","when":{"eq":["present",true]},"nativeHost":"View","webHost":"ol","events":[]}]}]}',
+  },
 ]

@@ -20,7 +20,9 @@
     },
     {
       "name": "AlertDialog",
-      "owners": []
+      "owners": [
+        "AlertDialog.panel"
+      ]
     },
     {
       "name": "Avatar",
@@ -39,7 +41,16 @@
     },
     {
       "name": "Carousel",
-      "owners": []
+      "owners": [
+        "Carousel.control",
+        "Carousel.controls",
+        "Carousel.currentPickerItem",
+        "Carousel.picker",
+        "Carousel.pickerItem",
+        "Carousel.position",
+        "Carousel.root",
+        "Carousel.slide"
+      ]
     },
     {
       "name": "Checkbox",
@@ -49,7 +60,9 @@
     },
     {
       "name": "CheckboxGroup",
-      "owners": []
+      "owners": [
+        "CheckboxGroup.root"
+      ]
     },
     {
       "name": "Chip",
@@ -124,7 +137,9 @@
     },
     {
       "name": "HozoAlertDialog",
-      "owners": []
+      "owners": [
+        "AlertDialog.panel"
+      ]
     },
     {
       "name": "HozoAvatar",
@@ -142,7 +157,16 @@
     },
     {
       "name": "HozoCarousel",
-      "owners": []
+      "owners": [
+        "Carousel.control",
+        "Carousel.controls",
+        "Carousel.currentPickerItem",
+        "Carousel.picker",
+        "Carousel.pickerItem",
+        "Carousel.position",
+        "Carousel.root",
+        "Carousel.slide"
+      ]
     },
     {
       "name": "HozoCheckbox",
@@ -152,7 +176,9 @@
     },
     {
       "name": "HozoCheckboxGroup",
-      "owners": []
+      "owners": [
+        "CheckboxGroup.root"
+      ]
     },
     {
       "name": "HozoChip",
@@ -259,7 +285,9 @@
     },
     {
       "name": "HozoToastViewport",
-      "owners": []
+      "owners": [
+        "ToastViewport.root"
+      ]
     },
     {
       "name": "HozoToolbar",
@@ -386,7 +414,9 @@
     },
     {
       "name": "ToastViewport",
-      "owners": []
+      "owners": [
+        "ToastViewport.root"
+      ]
     },
     {
       "name": "Toolbar",
@@ -2249,6 +2279,318 @@
             },
             "nativeHost": "View",
             "webHost": "div",
+            "events": []
+          }
+        ]
+      },
+      {
+        "owner": "Carousel.root",
+        "classProp": "className",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "className"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "root",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "View",
+            "webHost": "section",
+            "events": []
+          }
+        ]
+      },
+      {
+        "owner": "Carousel.controls",
+        "classProp": "controlsClassName",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "controlsClassName"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "controls",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "View",
+            "webHost": "div",
+            "events": []
+          }
+        ]
+      },
+      {
+        "owner": "Carousel.control",
+        "classProp": "controlClassName",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "controlClassName"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "control",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "Pressable",
+            "webHost": "button",
+            "events": [
+              "pressed",
+              "hovered",
+              "focused",
+              "focusVisible"
+            ]
+          }
+        ]
+      },
+      {
+        "owner": "Carousel.position",
+        "classProp": "positionClassName",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "positionClassName"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "position",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "View",
+            "webHost": "span",
+            "events": []
+          }
+        ]
+      },
+      {
+        "owner": "Carousel.slide",
+        "classProp": "slideClassName",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "slideClassName"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "slide",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "View",
+            "webHost": "div",
+            "events": []
+          }
+        ]
+      },
+      {
+        "owner": "Carousel.picker",
+        "classProp": "pickerClassName",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "pickerClassName"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "picker",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "View",
+            "webHost": "div",
+            "events": []
+          }
+        ]
+      },
+      {
+        "owner": "Carousel.pickerItem",
+        "classProp": "pickerItemClassName",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "pickerItemClassName"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "pickerItem",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "Pressable",
+            "webHost": "button",
+            "events": [
+              "pressed",
+              "hovered",
+              "focused",
+              "focusVisible"
+            ]
+          }
+        ]
+      },
+      {
+        "owner": "Carousel.currentPickerItem",
+        "classProp": "currentPickerItemClassName",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "currentPickerItemClassName"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "currentPickerItem",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "Pressable",
+            "webHost": "button",
+            "events": [
+              "pressed",
+              "hovered",
+              "focused",
+              "focusVisible"
+            ]
+          }
+        ]
+      },
+      {
+        "owner": "AlertDialog.panel",
+        "classProp": "panelClassName",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "panelClassName"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "panel",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "View",
+            "webHost": "div",
+            "events": []
+          }
+        ]
+      },
+      {
+        "owner": "CheckboxGroup.root",
+        "classProp": "className",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "className"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "root",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "View",
+            "webHost": "fieldset",
+            "events": []
+          }
+        ]
+      },
+      {
+        "owner": "ToastViewport.root",
+        "classProp": "className",
+        "audit": "audited",
+        "bindings": [
+          "present"
+        ],
+        "abi": {
+          "nativePreparedProp": null,
+          "webClassProp": "className"
+        },
+        "authoredStyles": [],
+        "shapes": [
+          {
+            "id": "root",
+            "when": {
+              "eq": [
+                "present",
+                true
+              ]
+            },
+            "nativeHost": "View",
+            "webHost": "ol",
             "events": []
           }
         ]

@@ -71,8 +71,9 @@ classes, the component's states, and last the caller's own `hover:` and the like
 author this marker either.
 
 Tailwind's order still decides between the two halves when `own` holds a class Hozo does
-not compile, and on React Native also when one of the component's classes is written
-after the caller's.
+not compile, or a class with a variant on a condition (`on ? 'hover:p-4' : 'p-2'`). On
+React Native it also decides when one of the component's classes is written after the
+caller's.
 
 On the Web this costs additional CSS declarations and a small generated class-string
 operation; keyframes are not duplicated. It introduces no new runtime dependency

@@ -55,7 +55,8 @@ async function native(source: string, ...rest: [skip?: boolean]) {
   return direct
 }
 const module = (body: string) => `import { cx, View } from '@hozo/core'
-import { HozoAlert, HozoToolbar } from '@hozo/patterns'
+import { HozoAlert, HozoCarousel, HozoToolbar } from '@hozo/patterns'
+import { HozoFileDropzone } from '@hozo/form'
 import { Alert as Foreign } from 'other'
 const own = 'p-4 bg-red-500'
 export const Notice = ({ className, tall }) => ${body}
@@ -93,8 +94,18 @@ test('it does so beside compiled primitives, inside them, and beside a prepared 
   assert.doesNotMatch(output, /className="/)
 })
 
+test('a component that takes no prepared style is told too, where it draws the element', async () => {
+  const source = module('<HozoCarousel controlClassName={cx(own, className)} />')
+  assert.equal(
+    await native(source),
+    source.replace('own, className', "own, 'hozo-caller', className"),
+  )
+})
+
 test('nothing is written where nobody would read it, or where it would not be true', async () => {
   for (const body of [
+    // React Native has no files dragged over an element.
+    '<HozoFileDropzone activeClassName={cx(own, className)} />',
     // Another package's component, and a string nobody can split.
     '<Foreign className={cx(own, className)} />',
     '<HozoAlert className={className}>Text</HozoAlert>',
