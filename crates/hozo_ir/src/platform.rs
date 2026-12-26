@@ -96,8 +96,15 @@ pub fn retain_target_groups(
 
 impl Node {
     /// `retain_target` for every class list in this element and below it.
+    /// The list of an element that only the Web draws leaves React Native
+    /// whole: compiled there, it would ask for styles nothing wears.
     pub fn retain_target(&mut self, target: CompileTarget) {
         retain_target(&mut self.style, target);
+        if target == CompileTarget::Native {
+            self.props
+                .class_slots
+                .retain(|written| written.slot.style_prop.is_some());
+        }
         for slot in &mut self.props.class_slots {
             retain_target(&mut slot.style, target);
         }

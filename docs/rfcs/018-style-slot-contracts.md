@@ -141,8 +141,9 @@ The output comparison is exact; timings are descriptive, not a flaky CI gate.
    form `disabled`/`enabled`. Like the Web div, changing `aria-disabled`
    does not itself invent blur; actual host focus/blur owns those facts.
    Its six Native-owned slots now compile their resting classes via `cx`.
-   EyeDropper remains a Web-only passthrough; this is not a claim that its
-   own/caller boundary or every unmodelled widget has been fixed.
+   EyeDropper remained a Web-only passthrough there; #3090 has the compiler
+   read its list on the Web too, and leave it out on React Native, which has
+   no such button. Not every unmodelled widget has been fixed.
 
    Card's flat choice and Stack's direction/gap/alignment choices now live
    directly in `cx` arguments as finite conditionals. No function interpreter

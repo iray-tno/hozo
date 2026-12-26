@@ -55,6 +55,9 @@ pub(super) fn class_slot_props<'n>(
             .to_string()
     };
     for slot in node.primitive.class_slots() {
+        let Some(style_prop) = slot.style_prop else {
+            continue;
+        };
         let mut parts: Vec<String> = Vec::new();
         // Project the author while it is still separate from compiled axes.
         // Once both are in a slot array the owner cannot tell whose axis it is.
@@ -248,12 +251,12 @@ pub(super) fn class_slot_props<'n>(
                 parts.clear();
             } else if !pressed.is_empty() {
                 parts.extend(pressed);
-                let style_prop =
+                let callback_prop =
                     crate::pattern::interaction_style_prop(node.primitive, slot.class_prop)
                         .expect("a pattern interaction guard requires a consuming slot");
                 let callback =
                     crate::class_route::static_callback(node.primitive, slot.class_prop, &parts);
-                held.emit(props_text, &format!(" {style_prop}={{{callback}}}"));
+                held.emit(props_text, &format!(" {callback_prop}={{{callback}}}"));
                 parts.clear();
             }
             if let Some(evaluation) = written.evaluation.as_ref().filter(|_| {
@@ -333,7 +336,7 @@ pub(super) fn class_slot_props<'n>(
             node.props
                 .passthrough
                 .iter()
-                .filter(|prop| prop.name.as_deref() == Some(slot.style_prop))
+                .filter(|prop| prop.name.as_deref() == Some(style_prop))
                 .filter_map(prop_expr)
                 .map(|expr| {
                     if project_slot_gap {
@@ -346,13 +349,10 @@ pub(super) fn class_slot_props<'n>(
         );
         match parts.len() {
             0 => {}
-            1 => held.emit(
-                props_text,
-                &format!(" {}={{{}}}", slot.style_prop, parts[0]),
-            ),
+            1 => held.emit(props_text, &format!(" {style_prop}={{{}}}", parts[0])),
             _ => held.emit(
                 props_text,
-                &format!(" {}={{[{}]}}", slot.style_prop, parts.join(", ")),
+                &format!(" {style_prop}={{[{}]}}", parts.join(", ")),
             ),
         }
     }
