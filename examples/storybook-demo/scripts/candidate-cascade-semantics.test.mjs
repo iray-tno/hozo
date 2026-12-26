@@ -496,7 +496,9 @@ test('inherit takes the parent paint, not a whole effect or a grandparent colour
     ['background-image', 'bg-linear-to-r from-inherit to-blue-500'],
     ['background-image', 'bg-linear-to-r from-black via-inherit to-white'],
     ['background-image', 'bg-linear-to-r from-black to-inherit'],
-    ['mask-image', 'mask-b-from-inherit'],
+    ...['b', 'l', 'r', 't', 'x', 'y', 'linear', 'radial', 'conic'].flatMap((slot) =>
+      ['from', 'to'].map((stop) => ['mask-image', `mask-${slot}-${stop}-inherit`]),
+    ),
     ['scrollbar-color', 'scrollbar-thumb-inherit scrollbar-track-blue-500'],
     ['scrollbar-color', 'scrollbar-thumb-blue-500 scrollbar-track-inherit'],
   ]
