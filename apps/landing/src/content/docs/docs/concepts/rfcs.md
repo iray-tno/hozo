@@ -57,3 +57,5 @@ today, use its guide or reference page instead.
 - [App accessibility review (025, draft)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/025-app-accessibility-report.md)
   proposes a handoff from static findings to human checks. The report
   command is not available yet.
+- [Package stability (027, draft)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/027-package-stability.md)
+  proposes which packages are stable and what 1.0 requires.
