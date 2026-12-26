@@ -1,5 +1,36 @@
 # @hozo/patterns
 
+## 0.12.0
+
+### Minor Changes
+
+- [#3107](https://github.com/iray-tno/hozo/pull/3107) [`d791c49`](https://github.com/iray-tno/hozo/commit/d791c4934670f100d97118d7214584dd59a04b79) Thanks [@iray-tno](https://github.com/iray-tno)! - More `@hozo/ui` components let a class you pass beat their own look, whatever the class is called, on the Web and on React Native: every class prop of `Carousel`, and `className` of `AlertDialog`, `CheckboxGroup`, `RadioGroup`, `Slider`, `Tabs` and `Toaster`. `<Slider className="w-12">` changed nothing, because the component has `w-full` and Tailwind writes that later; `w-px` did work.
+  
+  On the Web the same now holds for your own wrapper of a built component when its classes make the element scroll (`cx('max-h-60 overflow-y-auto', className)`) or say `flex` without a direction.
+  
+  A class that had no effect until now can start to apply. The component's `hover:`, `disabled:` and other states still win over it.
+  
+  Breaking: a `@hozo/compiler` older than this release rejects the new `@hozo/patterns` manifest as invalid. Upgrade `@hozo/*` together.
+
+### Patch Changes
+
+- [#3127](https://github.com/iray-tno/hozo/pull/3127) [`737a0ea`](https://github.com/iray-tno/hozo/commit/737a0ea9bca94b8e0f1bbebda1e399608468f8db) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, buttons that cannot be pressed look it in two more components: the previous and next buttons of `Carousel` at either end, and both buttons of `AlertDialog` while it waits for `onConfirm`. Their `disabled:` classes were in the stylesheet and never applied. A `disabled:` class that you pass to one of these, or to the handle of `SortableList`, applies now as well.
+
+- [#3089](https://github.com/iray-tno/hozo/pull/3089) [`a412020`](https://github.com/iray-tno/hozo/commit/a412020828fe5af797138d641162e012ad0870d5) Thanks [@iray-tno](https://github.com/iray-tno)! - `Combobox` and `Listbox` with `multiple` type-check under TypeScript 5 and 6 as they do under 7. `<Listbox multiple options={people} value={names} onValueChange={setNames} />` was an error there, and the type had to be named: `<Listbox<string> …>`. `@hozo/patterns` exports `ListboxSingleProps` and `ListboxMultipleProps`, as it already does for `Combobox`.
+
+- [#3128](https://github.com/iray-tno/hozo/pull/3128) [`ed0d66c`](https://github.com/iray-tno/hozo/commit/ed0d66cf13d74b914fb3d751ecf0d9ca4aaf3967) Thanks [@iray-tno](https://github.com/iray-tno)! - Treat pattern state class lists (`disabledItemClassName`, `currentItemClassName`, `activeItemClassName`, `completedIndicatorClassName`, and peers) in the state tier on the Web, matching React Native and decision 009 ([#3125](https://github.com/iray-tno/hozo/issues/3125)). A caller's base item class now recolours plain items without overriding a disabled, active, current or completed item's look, while a caller's class passed to the state prop still overrides both.
+
+- [#3085](https://github.com/iray-tno/hozo/pull/3085) [`d69b0f8`](https://github.com/iray-tno/hozo/commit/d69b0f808b22e167c4b7bbd50e9005e602715d70) Thanks [@iray-tno](https://github.com/iray-tno)! - A `Chip` with a remove button now looks chosen when it is, and disabled when it is, on the Web and React Native. Before, both looked like any other chip. On the Web, the part with the label also has a focus ring of its own, and it reaches the edge of the chip: a click beside the label used to do nothing.
+  
+  For a look of your own on such a chip, `has-aria-pressed:` and `has-disabled:` now work on React Native as they do on the Web. The element with `className` is a row round the two buttons, so `aria-pressed:` and `disabled:` do not match it.
+
+- [#3065](https://github.com/iray-tno/hozo/pull/3065) [`d9f6017`](https://github.com/iray-tno/hozo/commit/d9f6017e4fd78e25d372c49a66045a4d6d0797fc) Thanks [@iray-tno](https://github.com/iray-tno)! - In a Windows contrast theme, a shape drawn with a fill alone can now be seen. An accent or danger `Button`, `Badge`, `Avatar`, `Tooltip` and `Skeleton` have a border there, `Separator`, `Splitter`, the rule in `Markdown` and the handle of `BottomSheet` are drawn in the theme's text colour, and a `Spinner` can be seen to turn. An `Avatar`'s status is a shape as well as a colour, `FileDropzone` shows that a file is over it, and `ColorPicker` keeps the colours it offers. The ordinary look and React Native do not change.
+- Updated dependencies [[`857c94a`](https://github.com/iray-tno/hozo/commit/857c94a8d849b03374b3448e1057bd7424f297a7), [`919145e`](https://github.com/iray-tno/hozo/commit/919145eb0bd26ccc65169c0ef4bd873381a910e0), [`ede9e72`](https://github.com/iray-tno/hozo/commit/ede9e7216870005db1d849e6fc96c350719356af), [`18aac5f`](https://github.com/iray-tno/hozo/commit/18aac5fa417e94fb4602ad8fd962468bd8561eb5), [`8ed5ed9`](https://github.com/iray-tno/hozo/commit/8ed5ed994ffe8f6ebde58d7c46c3d7ba7859301f)]:
+  - @hozo/engine@0.12.0
+  - @hozo/primitives@0.12.0
+  - @hozo/behaviors@0.12.0
+  - @hozo/typography@0.12.0
+
 ## 0.11.0
 
 ### Minor Changes

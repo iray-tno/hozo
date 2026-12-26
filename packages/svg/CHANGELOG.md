@@ -1,5 +1,12 @@
 # @hozo/svg
 
+## 0.12.0
+
+### Patch Changes
+
+- Updated dependencies [[`857c94a`](https://github.com/iray-tno/hozo/commit/857c94a8d849b03374b3448e1057bd7424f297a7), [`919145e`](https://github.com/iray-tno/hozo/commit/919145eb0bd26ccc65169c0ef4bd873381a910e0), [`8ed5ed9`](https://github.com/iray-tno/hozo/commit/8ed5ed994ffe8f6ebde58d7c46c3d7ba7859301f)]:
+  - @hozo/engine@0.12.0
+
 ## 0.11.0
 
 ### Patch Changes

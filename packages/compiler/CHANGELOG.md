@@ -1,5 +1,75 @@
 # @hozo/compiler
 
+## 0.12.0
+
+### Patch Changes
+
+- [#3121](https://github.com/iray-tno/hozo/pull/3121) [`e2e6f88`](https://github.com/iray-tno/hozo/commit/e2e6f885bc1b7e415315af321abacf899eb9687d) Thanks [@iray-tno](https://github.com/iray-tno)! - `Breadcrumb` uses the `linkClassName` you pass to it. It wrote its own list over yours before. On React Native, `className` works on `Breadcrumb` and `TableBody` as it does on the Web.
+  
+  A class you pass in `eyeDropperClassName` of `ColorPicker` beats the button's own look, whatever the class is called.
+
+- [#3105](https://github.com/iray-tno/hozo/pull/3105) [`857c94a`](https://github.com/iray-tno/hozo/commit/857c94a8d849b03374b3448e1057bd7424f297a7) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native too, a class you pass to one of those components of `@hozo/ui` beats the component's own look, whatever it is called. `<Alert className="bg-zinc-500">` changed the background and `bg-amber-500` did nothing, because the component resolves its own list and yours as one string, in Tailwind's order. The compiler now writes between the two where yours begins.
+  
+  A class that had no effect until now can start to apply. The component's `hover:`, `disabled:` and other states still win over it, and a class of yours for the same state wins over those, as on the Web.
+  
+  This also holds for a wrapper of your own around a component of `@hozo/patterns` or `@hozo/form`, when it joins the lists with `cx(own, className)`, a template or ``className ? `${own} ${className}` : own``, with your caller's list last.
+
+- [#3107](https://github.com/iray-tno/hozo/pull/3107) [`d791c49`](https://github.com/iray-tno/hozo/commit/d791c4934670f100d97118d7214584dd59a04b79) Thanks [@iray-tno](https://github.com/iray-tno)! - More `@hozo/ui` components let a class you pass beat their own look, whatever the class is called, on the Web and on React Native: every class prop of `Carousel`, and `className` of `AlertDialog`, `CheckboxGroup`, `RadioGroup`, `Slider`, `Tabs` and `Toaster`. `<Slider className="w-12">` changed nothing, because the component has `w-full` and Tailwind writes that later; `w-px` did work.
+  
+  On the Web the same now holds for your own wrapper of a built component when its classes make the element scroll (`cx('max-h-60 overflow-y-auto', className)`) or say `flex` without a direction.
+  
+  A class that had no effect until now can start to apply. The component's `hover:`, `disabled:` and other states still win over it.
+  
+  Breaking: a `@hozo/compiler` older than this release rejects the new `@hozo/patterns` manifest as invalid. Upgrade `@hozo/*` together.
+
+- [#3113](https://github.com/iray-tno/hozo/pull/3113) [`1babcdf`](https://github.com/iray-tno/hozo/commit/1babcdfb2bfc52876c8f7e729d1b71b9927d4474) Thanks [@iray-tno](https://github.com/iray-tno)! - A class you pass to `InputGroup`, `PasswordInput` or `SearchInput` beats the group's own look, whatever the class is called, on the Web and on React Native. So does a border or outline colour in `thumbClassName` of `ColorPicker` on the Web. The looks for an error, for focus and for a disabled field still win over it.
+  
+  `InputGroup` of `@hozo/form` takes a class string besides a function of its state. The states are `disabled:`, `data-[hozo-invalid]:` and `data-[hozo-focused]:` in it, on both platforms:
+  
+  ```tsx
+  <InputGroup className="border border-gray-400 data-[hozo-invalid]:border-red-600 data-[hozo-focused]:outline-2">
+  ```
+  
+  Breaking: a `@hozo/compiler` older than this release rejects the new `@hozo/form` manifest as invalid. Upgrade `@hozo/*` together.
+
+- [#3103](https://github.com/iray-tno/hozo/pull/3103) [`9e2a70c`](https://github.com/iray-tno/hozo/commit/9e2a70ceead9c036599d430d2305babffdeaa3ca) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, a class you pass to an `@hozo/ui` component beats the component's own look in more of them, as it already did in `Button` or `Card`. `<Alert className="bg-zinc-500">` changed the background and `bg-amber-500` did nothing, because the two lists met as one string and Tailwind's order chose between them, by name. This covers `Accordion`, `Alert`, `Calendar`, `Checkbox`, `CodeBlock`, `Field`, `FileDropzone`, `ResizablePane`, `Splitter`, `Switch`, `Toolbar`, `Tooltip` and `Tree`.
+  
+  A class that had no effect until now can start to apply. A state such as `hover:` or `disabled:` still wins: the text of a disabled `Switch` keeps its disabled colour whatever you pass. A look the component picks in code is not such a state: `<FileDropzone className="bg-white">` stays white while files are dragged over it, and only its border shows that.
+  
+  The same holds for a wrapper of your own around one of those components of `@hozo/patterns` or `@hozo/form`, when it joins the lists with `cx(own, className)`, a template or ``className ? `${own} ${className}` : own``, and `own` is a string or a `const` of the same file.
+
+- [#3123](https://github.com/iray-tno/hozo/pull/3123) [`919145e`](https://github.com/iray-tno/hozo/commit/919145eb0bd26ccc65169c0ef4bd873381a910e0) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a class you pass to a component for a state wins over the component's own look for that state, as it does on the Web. `<Button className="disabled:bg-emerald-200" disabled>` is that green now. This goes for `Button`, `Chip`, `Input`, `Pagination`, and for your own components that put a `className` beside their classes with `cx`.
+  
+  A class with no state in it still loses to the component's look for a state, so a disabled button keeps looking disabled.
+  
+  The output of this `@hozo/compiler` needs this version of `@hozo/core` or later.
+
+- [#3126](https://github.com/iray-tno/hozo/pull/3126) [`ede9e72`](https://github.com/iray-tno/hozo/commit/ede9e7216870005db1d849e6fc96c350719356af) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a text class you pass to a component built on a pressable reaches its label, as it does on the Web. `<Button className="bg-amber-300 text-black">Save</Button>` draws black words now, and `text-2xl` and `font-black` work the same way. This goes for `Button`, for links, and for your own components that put a `className` on a `Pressable`.
+  
+  The label takes it where the text is a direct child of the pressable. A `Text` inside a `View` inside the pressable keeps the pressable's own text classes, without the ones you pass.
+
+- [#3072](https://github.com/iray-tno/hozo/pull/3072) [`3f451fb`](https://github.com/iray-tno/hozo/commit/3f451fb8c99a2c279ffdd75aa777343952a80cc8) Thanks [@iray-tno](https://github.com/iray-tno)! - A condition in `className` runs once, and only when its branch is taken. ``<View className={user ? `p-2 ${user.admin ? 'p-4' : 'p-8'}` : 'p-2'} />`` threw on the Web without a `user`, because the compiler read `user.admin` for a class of its own. A function called as a condition, such as `isWide() ? 'p-4' : className`, ran again for each class and part that depends on it.
+
+- [#3069](https://github.com/iray-tno/hozo/pull/3069) [`9a7b3c0`](https://github.com/iray-tno/hozo/commit/9a7b3c00a0cced581dfa653f873808b321c03a35) Thanks [@iray-tno](https://github.com/iray-tno)! - A crash inside the compiler is now an error with the file's name, instead of the end of the build or dev server. This does not cover the WebAssembly build that StackBlitz uses, nor code nested deep enough to fill the stack.
+
+- [#3071](https://github.com/iray-tno/hozo/pull/3071) [`477cbad`](https://github.com/iray-tno/hozo/commit/477cbad7bcff1da3698d3c35c7a53c4d921406fa) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, a ring, shadow or gradient in a theme colour with a `--dark` value takes that value in the dark. `ring-brand`, `shadow-brand`, `from-brand` and their like kept the light colour when the class list was read at run time, and a compiled list did when another condition wrote the same ring, shadow or gradient, as in `ring-2 ring-brand hover:ring-red-500`.
+
+- [#3112](https://github.com/iray-tno/hozo/pull/3112) [`9986641`](https://github.com/iray-tno/hozo/commit/9986641e95ed9bfc4fa47ffd28443e973117c255) Thanks [@iray-tno](https://github.com/iray-tno)! - A package manifest may list 1024 classes, up from 512. `@hozo/ui` is about to pass 512, and a compiler from before this change rejects such a manifest, so update `@hozo/compiler` together with `@hozo/ui`.
+
+- [#3098](https://github.com/iray-tno/hozo/pull/3098) [`f9a63e7`](https://github.com/iray-tno/hozo/commit/f9a63e77224b0ddee9417de53d622ba0c336e28b) Thanks [@iray-tno](https://github.com/iray-tno)! - A drop shadow with a colour, such as `drop-shadow-md drop-shadow-red-500`, no longer breaks the build on React Native. The colour was written with its own quotes inside the string of the filter, so the compiled module did not parse.
+
+- [#3053](https://github.com/iray-tno/hozo/pull/3053) [`1887e2d`](https://github.com/iray-tno/hozo/commit/1887e2db0921095c35b75a01e9aa95e85dd9d0a1) Thanks [@iray-tno](https://github.com/iray-tno)! - A class written with Tailwind's `*:` or `**:` now gets its CSS when it reaches an element through a class string, as `aria-selected:**:text-inherit` does in a component's class list. The scanner used to cut the name at its `*`, so the class had no rule and nothing said so. `hozo show` no longer reports such a class as one Tailwind has no rule for. On React Native, where a string resolved while the app runs cannot style what is inside an element, the class now says so.
+
+- [#3098](https://github.com/iray-tno/hozo/pull/3098) [`a45ce49`](https://github.com/iray-tno/hozo/commit/a45ce493b7bf75de1663be58c85c5f6fcec016cb) Thanks [@iray-tno](https://github.com/iray-tno)! - A colour in brackets is now the colour of a shadow: `shadow-lg shadow-[#f00]`, and the same with `inset-shadow-[…]`, `drop-shadow-[…]` and `text-shadow-[…]`. It was read as a whole shadow, so on the Web the element lost the shadow it had, and React Native reported the class as Web-only. A shadow in brackets takes a colour from another class as well, however its own colour is written: `shadow-[0_0_4px_#000] shadow-red-500` stayed black. Several drop shadows in one class (`drop-shadow-[0_1px_2px_red,0_2px_4px_blue]`) are now drawn. On the Web they came out as CSS that no browser accepts, and React Native reported the class as not available.
+
+- [#3096](https://github.com/iray-tno/hozo/pull/3096) [`c940163`](https://github.com/iray-tno/hozo/commit/c9401630fb05ef5e2ede1ab0692e5b25f2815fc9) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, a drop shadow stays when another condition or another class writes a filter: `drop-shadow-lg hover:sepia` lost the shadow while hovered. A colour for a drop shadow or a text shadow now reaches the shadow from another condition or another class as well. `drop-shadow-lg hover:drop-shadow-red-500` and `text-shadow-lg hover:text-shadow-red-500` changed nothing, and neither colour did anything when the class list was read at run time.
+
+- [#3128](https://github.com/iray-tno/hozo/pull/3128) [`ed0d66c`](https://github.com/iray-tno/hozo/commit/ed0d66cf13d74b914fb3d751ecf0d9ca4aaf3967) Thanks [@iray-tno](https://github.com/iray-tno)! - Treat pattern state class lists (`disabledItemClassName`, `currentItemClassName`, `activeItemClassName`, `completedIndicatorClassName`, and peers) in the state tier on the Web, matching React Native and decision 009 ([#3125](https://github.com/iray-tno/hozo/issues/3125)). A caller's base item class now recolours plain items without overriding a disabled, active, current or completed item's look, while a caller's class passed to the state prop still overrides both.
+
+- [#3085](https://github.com/iray-tno/hozo/pull/3085) [`d69b0f8`](https://github.com/iray-tno/hozo/commit/d69b0f808b22e167c4b7bbd50e9005e602715d70) Thanks [@iray-tno](https://github.com/iray-tno)! - A `Chip` with a remove button now looks chosen when it is, and disabled when it is, on the Web and React Native. Before, both looked like any other chip. On the Web, the part with the label also has a focus ring of its own, and it reaches the edge of the chip: a click beside the label used to do nothing.
+  
+  For a look of your own on such a chip, `has-aria-pressed:` and `has-disabled:` now work on React Native as they do on the Web. The element with `className` is a row round the two buttons, so `aria-pressed:` and `disabled:` do not match it.
+
 ## 0.11.0
 
 ### Minor Changes
