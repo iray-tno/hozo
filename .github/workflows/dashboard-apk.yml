@@ -1,0 +1,80 @@
+name: dashboard-apk
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/github-dashboard/**'
+      - 'scripts/copy-dashboard.mjs'
+      - '.github/workflows/dashboard-apk.yml'
+  pull_request:
+    paths:
+      - 'examples/github-dashboard/**'
+      - 'scripts/copy-dashboard.mjs'
+      - '.github/workflows/dashboard-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 25
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter='./packages/*'
+      - run: node scripts/check-packed-consumer.mjs --dashboard-app "$RUNNER_TEMP/review-desk"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - run: node scripts/prepare-android-ndk.mjs
+      - name: Build a standalone ARM64 preview
+        env:
+          NODE_ENV: production
+        run: |
+          cd "$RUNNER_TEMP/review-desk"
+          pnpm exec expo prebuild --platform android --no-install
+          cd android
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+      - name: Sign with a disposable key and verify the artifact
+        run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          apk="$RUNNER_TEMP/review-desk/android/app/build/outputs/apk/release/app-release.apk"
+          export KEY_PASSWORD="$(openssl rand -hex 24)"
+          keytool -genkeypair -alias preview -keystore "$RUNNER_TEMP/preview.p12" \
+            -storepass:env KEY_PASSWORD -keyalg RSA -keysize 2048 -validity 90 -dname 'CN=Review desk preview'
+          mkdir preview
+          cd preview
+          "$tools" sign --ks "$RUNNER_TEMP/preview.p12" --ks-pass env:KEY_PASSWORD --out review-desk.apk "$apk"
+          "$tools" verify --verbose --print-certs review-desk.apk
+          unzip -Z1 review-desk.apk > "$RUNNER_TEMP/entries"
+          grep -Fx 'assets/index.android.bundle' "$RUNNER_TEMP/entries"
+          grep '^lib/arm64-v8a/' "$RUNNER_TEMP/entries" > /dev/null
+          sha256sum review-desk.apk | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          echo "Built from $GITHUB_SHA. ARM64 preview only. Uninstall previous previews before installing." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review-desk-arm64-${{ github.sha }}
+          path: |
+            preview/review-desk.apk
+            preview/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

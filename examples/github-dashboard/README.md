@@ -28,6 +28,21 @@ pnpm --filter @hozo/example-github-dashboard start
 The second command starts Expo for Android and iOS. This is a development
 app, not an App Store release.
 
+## Android preview
+
+Open [dashboard-apk](https://github.com/iray-tno/hozo/actions/workflows/dashboard-apk.yml?query=branch%3Amain)
+while signed in to GitHub. Choose a successful main run, download its
+`review-desk-arm64-…` artifact and extract the ZIP. Compare the SHA-256 of
+`review-desk.apk` with the run summary. Install on an ARM64 phone by opening
+the APK or running `adb install review-desk.apk`. No Metro server is needed.
+
+Each build uses a disposable key, **not** the Showcase or a store key.
+Uninstall the previous preview before installing another (this clears its
+local settings). The application ID is `io.github.iraytno.hozo.reviewdesk`.
+Artifacts expire after 14 days; run the workflow manually for a fresh build.
+PR artifacts are for review, not trusted main builds. The workflow checks
+the signature, bundled JS and ARM64 libraries, not device rendering.
+
 ## What the badges mean
 
 The 30 most recently updated open PRs are compared with the latest 100
