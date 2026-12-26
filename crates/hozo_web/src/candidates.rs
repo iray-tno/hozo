@@ -100,6 +100,9 @@ pub(super) fn render_scanned_candidates(
     let mut uses_leading = false;
     let mut uses_content = false;
     let mut register_names = std::collections::BTreeSet::new();
+    // Deduplicate paint registrations against the short prelude, not the
+    // growing sheet of candidate rules.
+    let mut paint_registrations = String::new();
     let shaded_theme = theme.dark();
     for mut utility in utilities.filter_map(|utility| utility.on(hozo_ir::CompileTarget::Web)) {
         for (_, props) in &mut utility.groups {
@@ -114,11 +117,11 @@ pub(super) fn render_scanned_candidates(
         let shaded = shaded_theme.as_ref().map(|dark| {
             let mut groups = utility.groups.clone();
             css::register_candidate_slots(&mut groups, dark, &mut register_names);
-            css::candidate_paints(&mut groups, dark, &mut out);
+            css::candidate_paints(&mut groups, dark, &mut paint_registrations);
             (dark, groups)
         });
         css::register_candidate_slots(&mut utility.groups, theme, &mut register_names);
-        css::candidate_paints(&mut utility.groups, theme, &mut out);
+        css::candidate_paints(&mut utility.groups, theme, &mut paint_registrations);
         let selector = css::escape_class_selector(&utility.class_name);
         // The owner class adds nothing (`:where`), so this never reaches
         // ordinary HTML or a target's descendants. `:not(hozo-none)` -- an
@@ -274,6 +277,9 @@ pub(super) fn render_scanned_candidates(
     // no such file, so without it the pseudo-element is never generated.
     if uses_content {
         out.insert_str(0, CONTENT_BASE_CSS);
+    }
+    if !paint_registrations.is_empty() {
+        out.insert_str(0, &paint_registrations);
     }
     if !register_names.is_empty() {
         out.insert_str(0, &css::candidate_register_css(&register_names));
