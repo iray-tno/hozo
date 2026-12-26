@@ -159,10 +159,10 @@
     "skipped": 0
   },
   "candidateSheet": {
-    "rules": 45564,
+    "rules": 46730,
     "parses": true,
-    "comparable": 22705,
-    "inOrder": 22705
+    "comparable": 23288,
+    "inOrder": 23288
   },
   "refusalAudit": {
     "refusals": 10299,
@@ -198,8 +198,8 @@
   "arbitraryNative": {
     "candidates": 2845,
     "covered": 537,
-    "refused": 2284,
-    "noOp": 24,
+    "refused": 2278,
+    "noOp": 30,
     "silent": 0
   },
   "arbitraryNativeAudit": {
@@ -211,8 +211,8 @@
     "layoutMeasurable": 0,
     "dynamicCss": 231,
     "webOnly": 1240,
-    "invalidCss": 796,
-    "noOp": 24,
+    "invalidCss": 790,
+    "noOp": 30,
     "silent": 0
   },
   "canvas": {
@@ -224,8 +224,8 @@
   },
   "canvasArbitrary": {
     "candidates": 2845,
-    "covered": 49,
-    "refused": 2796,
+    "covered": 55,
+    "refused": 2790,
     "silent": 0,
     "unresolvable": 0
   },
@@ -238,8 +238,8 @@
   },
   "canvasArbitraryNative": {
     "candidates": 2845,
-    "covered": 49,
-    "refused": 2796,
+    "covered": 55,
+    "refused": 2790,
     "silent": 0,
     "unresolvable": 0
   },
