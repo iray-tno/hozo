@@ -170,7 +170,7 @@ const CASES: Record<string, Case> = {
   },
 }
 
-const off = [{ id: 'a', title: 'a', label: 'a', content: 'a', disabled: true }]
+const off = [{ id: 'a', header: 'a', label: 'a', content: 'a', disabled: true }]
 const STOPPED: Record<string, () => ReactNode> = {
   Accordion: () => <Accordion items={off} />,
   // Until the answer to `onConfirm` comes, which is never here.
