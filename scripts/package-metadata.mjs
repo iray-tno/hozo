@@ -161,6 +161,9 @@ const PACKAGES = {
       './webgl': './dist/webgl-react-native.js',
       './webgpu': './dist/webgpu-react-native.js',
     },
+    scriptOverrides: {
+      'test:browser': 'node scripts/check-offscreen.mjs',
+    },
     keywords: ['react-native', 'three.js', '3d', 'canvas', 'graphics'],
   },
   compiler: {
@@ -848,6 +851,9 @@ export function applyMetadata(name) {
   }
   if (PACKAGES[name].dependencyOverrides) {
     merged.dependencies = { ...json.dependencies, ...PACKAGES[name].dependencyOverrides }
+  }
+  if (PACKAGES[name].scriptOverrides) {
+    merged.scripts = { ...json.scripts, ...PACKAGES[name].scriptOverrides }
   }
   for (const key of Object.keys(merged)) if (merged[key] === undefined) delete merged[key]
   // Workspace dependencies all use the caret protocol; see `shared`.

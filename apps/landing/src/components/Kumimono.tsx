@@ -8,10 +8,8 @@ type Study = ReturnType<typeof createKumimonoScene>
 
 export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
   const cleanBase = baseUrl ? baseUrl.replace(/\/$/, '') : ''
-  const root = useRef<HTMLDivElement>(null)
   const [study, setStudy] = useState<Study>()
   const [error, setError] = useState(false)
-  const [visible, setVisible] = useState(false)
   const reduced = useReducedMotion()
   const [progress, setProgress] = useState(1)
   const [playing, setPlaying] = useState(false)
@@ -26,17 +24,7 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
     } catch {
       setError(true)
     }
-    let intersecting = false
-    const updateVisibility = () => setVisible(intersecting && !document.hidden)
-    const observer = new IntersectionObserver(([entry]) => {
-      intersecting = entry.isIntersecting
-      updateVisibility()
-    })
-    if (root.current) observer.observe(root.current)
-    document.addEventListener('visibilitychange', updateVisibility)
     return () => {
-      observer.disconnect()
-      document.removeEventListener('visibilitychange', updateVisibility)
       resource?.dispose()
     }
   }, [])
@@ -114,12 +102,11 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
             </Link>
           </View>
         </View>
-        {/* The observer and the WebGL canvas need the element itself, which a
-          View hands to `ref`; `data-*` here is what the browser check reads. */}
+        {/* `data-*` here is what the browser check reads. `ThreeCanvas` pauses
+            its `always` loop on its own while scrolled out of view. */}
         <View
-          ref={root}
           className="kumimono-stage relative h-[360px] sm:h-[480px] overflow-hidden bg-[#080806] border border-[#c8a06a26] rounded-t-xl"
-          data-playing={playing && visible}
+          data-playing={playing}
           data-progress={Math.round(progress * 100)}
         >
           {study && !error ? (
@@ -129,7 +116,7 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
               decorative
               style={{ width: '100%', height: '100%', display: 'block' }}
               pixelRatio={Math.min(globalThis.devicePixelRatio || 1, 1.5)}
-              frameloop={playing && visible ? 'always' : 'demand'}
+              frameloop={playing ? 'always' : 'demand'}
               revision={progress}
               onFrame={frame}
               onCreated={configureKumimonoRenderer}

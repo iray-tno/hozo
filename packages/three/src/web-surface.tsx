@@ -22,6 +22,7 @@ import {
   useThreeSurfaceLifecycle,
   useThreeSurfaceSize,
 } from './surface.ts'
+import { useWebElementVisible } from './web-visibility.ts'
 
 export type ThreeCanvasFrameloop = ThreeSurfaceFrameloop
 export type ThreeCanvasFrame = ThreeSurfaceFrame<Camera>
@@ -180,11 +181,13 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
     )
   }, [])
   drawCallback.current = draw
+  const visible = useWebElementVisible(canvasRef, frameloop === 'always')
   const { frameRevision } = useThreeSurfaceLifecycle({
     camera,
     frameloop,
     onAnimationFrame: draw,
     onFrame,
+    paused: !visible,
     ref,
     scene,
   })
@@ -338,6 +341,7 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
       <canvas
         {...canvasProps}
         ref={canvasRef}
+        data-hozo-frameloop={frameloop !== 'always' ? 'demand' : visible ? 'running' : 'paused'}
         width={Math.max(1, Math.round(size.width * size.pixelRatio))}
         height={Math.max(1, Math.round(size.height * size.pixelRatio))}
         style={{

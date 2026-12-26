@@ -105,3 +105,11 @@ export function RotatingModel({ scene, camera, onFrame }) {
 `useReducedMotion()` returns `true` during SSR and on React Native until
 `AccessibilityInfo.isReduceMotionEnabled()` resolves, so the loop does not
 start and then stop.
+
+### Pausing off screen (Web)
+
+On the Web, `frameloop="always"` automatically pauses while the canvas is
+scrolled out of the viewport or its tab is hidden, and resumes when it comes
+back into view. The first frame after resuming receives `delta` of `0`, and
+paused time is not added to `elapsed`, so a simulation does not jump after a
+pause. `frameloop="demand"` and imperative `invalidate()` calls are unchanged.

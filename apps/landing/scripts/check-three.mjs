@@ -242,11 +242,23 @@ async function moving(browser, study) {
 
   await section.getByRole('button', { name: 'Play', exact: true }).click()
   await waitFor('moving', 'true')
+  await page.waitForFunction(
+    (id) => document.querySelector(`#${id} canvas`)?.dataset.hozoFrameloop === 'running',
+    study.id,
+  )
   await changesFrom(canvas, await canvas.screenshot())
-  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
-  await waitFor('moving', 'false')
+  await page.evaluate(() =>
+    scrollTo(0, window.scrollY > document.body.scrollHeight / 2 ? 0 : document.body.scrollHeight),
+  )
+  await page.waitForFunction(
+    (id) => document.querySelector(`#${id} canvas`)?.dataset.hozoFrameloop === 'paused',
+    study.id,
+  )
   await section.scrollIntoViewIfNeeded()
-  await waitFor('moving', 'true')
+  await page.waitForFunction(
+    (id) => document.querySelector(`#${id} canvas`)?.dataset.hozoFrameloop === 'running',
+    study.id,
+  )
 
   await section.getByRole('button', { name: 'Pause', exact: true }).click()
   await waitFor('moving', 'false')

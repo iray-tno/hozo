@@ -135,6 +135,9 @@ jobs:
       # an implementation that mounted every row would pass `pnpm
       # test:packages` unchanged.
       - run: pnpm --filter @hozo/primitives run test:browser
+      # ThreeCanvas `frameloop="always"` pauses off-screen on Web, draws zero
+      # frames while hidden, and resumes with `delta = 0` (#3083).
+      - run: pnpm --filter @hozo/three run test:browser
       # The Storybook catalogue, in a real browser: axe-core over every
       # story, and a virtual screen reader's reading order for every story
       # compared against `examples/storybook-demo/utterances/`. Per pull
