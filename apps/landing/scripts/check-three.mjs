@@ -167,11 +167,16 @@ async function still(browser, study, width) {
   await section.getByRole('button', { name: 'Play', exact: true }).click({ trial: true })
   await canvas.waitFor()
   assert.equal(await canvas.count(), 1)
-  // The page does not scroll sideways for a control that sticks out of its card.
+  // The page does not scroll sideways for a control that sticks out of its card, nor for
+  // words that stick out of their own box.
   const sticking = await section.evaluate((element) => {
     const { right } = element.querySelector('[data-moving]').getBoundingClientRect()
     return [...element.querySelectorAll('h2, p, a, button, [role=radio]')]
-      .filter((child) => child.getBoundingClientRect().right > right + 1)
+      .filter(
+        (child) =>
+          child.getBoundingClientRect().right > right + 1 ||
+          child.scrollWidth > child.clientWidth + 1,
+      )
       .map((child) => child.textContent)
   })
   assert.deepEqual(sticking, [], `${where}: these stick out`)
@@ -264,6 +269,26 @@ async function moving(browser, study) {
   await page.close()
 }
 
+/** Between a phone and a desktop, what is said about one choice may take a line more. */
+async function steady(browser, study, width) {
+  const { page, section, waitFor } = await open(browser, study, {
+    viewport: { width, height: 900 },
+    reducedMotion: 'reduce',
+  })
+  const heights = {}
+  for (const choice of study.choices) {
+    await section.getByRole('radio', { name: new RegExp(choice, 'i') }).click()
+    await waitFor('choice', choice)
+    heights[choice] = (await section.boundingBox()).height
+  }
+  assert.equal(
+    new Set(Object.values(heights)).size,
+    1,
+    `${study.id} at ${width}px changes its height: ${JSON.stringify(heights)}`,
+  )
+  await page.close()
+}
+
 async function without(browser, study) {
   const { page, section } = await open(browser, study)
   await section.getByText('The animation needs WebGL.', { exact: false }).waitFor()
@@ -277,6 +302,7 @@ try {
   for (const study of STUDIES) {
     await still(browser, study, 320)
     await still(browser, study, 1280)
+    await steady(browser, study, 700)
     await moving(browser, study)
   }
   await browser.close()

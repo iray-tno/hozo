@@ -65,9 +65,12 @@ export function StudyFrame<S extends StudyScene, Choice extends string>({
           >
             Continuous Animation:{' '}
             {/* The kanji say the word before them again, and an English voice
-                cannot read them. */}
-            <Text className="whitespace-nowrap">
-              {name} <Text aria-hidden>({kanji})</Text>
+                cannot read them. They stay on its line where a phone has room. */}
+            <Text className="inline-block">
+              {name}{' '}
+              <Text aria-hidden className="whitespace-nowrap">
+                ({kanji})
+              </Text>
             </Text>
           </Heading>
           <Paragraph className="text-xs sm:text-sm text-stone-400 mt-1 max-w-3xl leading-relaxed">
@@ -124,9 +127,9 @@ export function StudyFrame<S extends StudyScene, Choice extends string>({
       </View>
       <View className="p-4 sm:px-6 sm:py-[18px] border border-t-0 border-[#c8a06a26] rounded-b-xl bg-[#100f0b] text-xs">
         <View className="mb-3.5 flex flex-col-reverse sm:flex-row sm:justify-between gap-1.5 sm:gap-5 text-[#a39a88]">
-          {/* As tall as the longest note is on a phone, so that a scene that plays
-              does not move the page under it. */}
-          <Paragraph className="min-h-8 sm:min-h-4">{note}</Paragraph>
+          {/* As tall as the longest note is until there is room for it on one line, so
+              that a scene that plays does not move the page under it. */}
+          <Paragraph className="min-h-8 md:min-h-4">{note}</Paragraph>
           <Text className="shrink-0 font-mono text-[10px]">{drawn}</Text>
         </View>
         <View className="flex flex-row flex-wrap items-center gap-3.5 sm:gap-5">
