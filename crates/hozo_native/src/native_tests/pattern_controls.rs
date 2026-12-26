@@ -962,6 +962,37 @@ fn a_color_picker_is_hozo_color_picker_with_a_style_per_part() {
 }
 
 #[test]
+fn a_color_picker_leaves_out_the_classes_of_a_button_only_the_web_draws() {
+    let compile = |prop: &str| {
+        let source = format!("import {{ ColorPicker, cx }} from '@hozo/core'\nconst el = <ColorPicker accessibilityLabel=\"Theme\" {prop} />");
+        let mut parsed = hozo_parser::parse_tsx(&source);
+        parsed.retain_target(hozo_ir::CompileTarget::Native);
+        lower(&parsed.roots[0].node, &source, &Theme::default())
+    };
+    // `hover:` on an element React Native does not draw would be an error, and
+    // `dark:` would read the colour scheme for it.
+    for written in [
+        r#"eyeDropperClassName="p-2 hover:p-4 dark:p-6""#,
+        "eyeDropperClassName={cx('p-2 hover:p-4 dark:p-6', className)}",
+    ] {
+        let output = compile(written);
+        assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+        assert_eq!(
+            output.jsx,
+            "<HozoColorPicker accessibilityLabel={\"Theme\"}></HozoColorPicker>"
+        );
+        assert_eq!(output.styles, "{\n}");
+    }
+    // One the compiler cannot read is still handed over, and still unused.
+    let output = compile("eyeDropperClassName={choose()}");
+    assert!(
+        output.jsx.contains(" eyeDropperClassName={choose()}"),
+        "{}",
+        output.jsx
+    );
+}
+
+#[test]
 fn color_picker_compiles_only_the_slots_with_real_swatch_interaction() {
     let compile = |props: &str| {
         let source = format!("import {{ ColorPicker }} from '@hozo/core'\nconst el = <ColorPicker accessibilityLabel=\"Theme\" {props} />");

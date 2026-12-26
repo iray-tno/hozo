@@ -136,6 +136,21 @@ test("the component's state wins over it, and a caller's class for that state ov
   }
 })
 
+// The compiler dresses this element itself, and it sees no class in a spread.
+test('a class passed to TableBody of @hozo/ui reaches the element', () => {
+  const ui = path.join(root, 'packages/ui/src')
+  const table = readFileSync(path.join(ui, 'table.tsx'), 'utf8')
+  const { Table, TableBody, TableCell, TableRow } = loadNativeModule(table, ui, {
+    root: project,
+    compiler,
+  })
+  for (const className of CALLERS) {
+    const row = h(TableRow, null, h(TableCell, null, 'Ada'))
+    const drawing = draw(h(Table, null, h(TableBody, { className }, row)))
+    assert.deepEqual(hosts(drawing, className), ['View'])
+  }
+})
+
 const { useInputGroupField } = require('../../form/src/index.native.ts')
 function Field(props: object) {
   const { inGroup, ...field } = useInputGroupField({ invalid: false, disabled: false, ...props })

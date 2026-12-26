@@ -172,10 +172,10 @@ export function outputs(
   // package a component comes from.
   const catalog = { ...patternCatalog, ...semantic }
   const mappings = Object.entries(catalog).flatMap(([component, slots]) => {
-    const secondary = slots.filter((slot) => slot.lowering === 'secondary')
-    return secondary.length
+    const besides = slots.filter((slot) => ['secondary', 'web-only'].includes(slot.lowering))
+    return besides.length
       ? [
-          `            Self::${component} => &[\n${secondary.map((slot) => `                ClassSlot { class_prop: ${quoted(slot.classProp)}, style_prop: ${quoted(slot.styleProp)} },`).join('\n')}\n            ],`,
+          `            Self::${component} => &[\n${besides.map((slot) => `                ClassSlot { class_prop: ${quoted(slot.classProp)}, style_prop: ${slot.lowering === 'web-only' ? 'None' : `Some(${quoted(slot.styleProp)})`} },`).join('\n')}\n            ],`,
         ]
       : []
   })
@@ -195,7 +195,8 @@ export function outputs(
 
 impl Primitive {
     /// Class lists besides className. One catalog row names a class prop and
-    /// the Native style prop; adding a second element does not add a code path.
+    /// the Native style prop, if React Native draws the element; adding a
+    /// second element does not add a code path.
     pub fn class_slots(self) -> &'static [ClassSlot] {
         match self {
 ${mappings.join('\n')}

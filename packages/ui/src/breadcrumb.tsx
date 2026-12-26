@@ -1,5 +1,6 @@
 import {
   type BreadcrumbTextPart,
+  cx,
   Breadcrumb as SemanticBreadcrumb,
   type BreadcrumbProps as SemanticBreadcrumbProps,
   Text,
@@ -7,8 +8,11 @@ import {
 
 export type BreadcrumbProps = Omit<SemanticBreadcrumbProps, 'renderText'>
 
+const link =
+  'rounded-hozo-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+
 /** Only the ink differs; the semantic trail still owns every link and label. */
-export function Breadcrumb(props: BreadcrumbProps) {
+export function Breadcrumb({ className, linkClassName, ...rest }: BreadcrumbProps) {
   // Inside the component: it runs once per label, so on Native the hook its
   // colours need has to be declared out here.
   function renderText(text: string, part: BreadcrumbTextPart) {
@@ -23,9 +27,10 @@ export function Breadcrumb(props: BreadcrumbProps) {
   }
   return (
     <SemanticBreadcrumb
-      {...props}
+      {...rest}
       renderText={renderText}
-      linkClassName="rounded-hozo-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus"
+      className={className}
+      linkClassName={cx(link, linkClassName)}
     />
   )
 }
