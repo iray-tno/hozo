@@ -1,0 +1,488 @@
+# The public API of @hozo/core, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+@hozo/core
+  Address
+    from @hozo/semantics
+  Article
+    from @hozo/semantics
+  Aside
+    from @hozo/semantics
+  Autocomplete
+    from @hozo/patterns
+  Avatar
+    from @hozo/patterns
+  AvatarProps
+    from @hozo/patterns
+  AvatarStatus
+    from @hozo/patterns
+  BARE_TEXT_SIZE_RATIOS  (React Native only)
+    from @hozo/typography
+  Badge
+    from @hozo/semantics
+  BadgeProps
+    from @hozo/semantics
+  Breadcrumb
+    from @hozo/semantics
+  BreadcrumbAncestor
+    from @hozo/semantics
+  BreadcrumbProps
+    from @hozo/semantics
+  BreadcrumbTextPart
+    from @hozo/semantics
+  Button
+    from @hozo/primitives
+  ButtonNativeProps  (React Native only)
+    from @hozo/primitives
+  ButtonProps
+    from @hozo/primitives
+  Chip
+    from @hozo/patterns
+  ChipProps
+    from @hozo/patterns
+  Code
+    from @hozo/typography
+  CodeBlock
+    from @hozo/patterns
+  CodeBlockHandle
+    from @hozo/patterns
+  CodeBlockProps
+    from @hozo/patterns
+  CodeClipboard
+    from @hozo/patterns
+  CodeClipboardProvider
+    from @hozo/patterns
+  CodeLine
+    from @hozo/typography
+  CodeLines
+    from @hozo/typography
+  CodeLinesProps
+    from @hozo/typography
+  CodeMark
+    from @hozo/typography
+  CodeRange
+    from @hozo/typography
+  CodeToken
+    from @hozo/typography
+  ColorPicker
+    from @hozo/patterns
+  ColorPickerProps
+    from @hozo/patterns
+  Combobox
+    from @hozo/patterns
+  ComboboxOption
+    from @hozo/patterns
+  ComboboxProps
+    from @hozo/patterns
+  Command
+    from @hozo/patterns
+  CommandPalette
+    from @hozo/patterns
+  CommandPaletteProps
+    from @hozo/patterns
+  CxValue
+  Del
+    from @hozo/typography
+  Description
+    from @hozo/semantics
+  Details
+    from @hozo/semantics
+  DetailsNativeProps  (React Native only)
+    from @hozo/semantics
+  DetailsProps
+    from @hozo/semantics
+  Dialog
+    from @hozo/patterns
+  DialogProps
+    from @hozo/patterns
+  Emphasis
+    from @hozo/typography
+  ErrorBoundary
+    from @hozo/primitives
+  ErrorBoundaryLabels
+    from @hozo/primitives
+  ErrorBoundaryProps
+    from @hozo/primitives
+  FallbackProps
+    from @hozo/primitives
+  Fieldset
+    from @hozo/semantics
+  Figcaption
+    from @hozo/semantics
+  Figure
+    from @hozo/semantics
+  FlatList
+    from @hozo/primitives
+  FlatListProps
+    from @hozo/primitives
+  FlatListRenderInfo
+    from @hozo/primitives
+  Footer
+    from @hozo/semantics
+  Header
+    from @hozo/semantics
+  Heading
+    from @hozo/typography
+  HeadingProps
+    from @hozo/typography
+  HozoDataProps
+    from @hozo/primitives
+  HozoFlatListHandle
+    from @hozo/primitives
+  HozoFlatListLayout
+    from @hozo/primitives
+  HozoI18n
+    from @hozo/behaviors
+  HozoI18nProvider
+    from @hozo/behaviors
+  HozoI18nProviderProps
+    from @hozo/behaviors
+  HozoImageSource
+    from @hozo/primitives
+  HozoImageSourceObject
+    from @hozo/primitives
+  HozoLayoutEvent
+    from @hozo/primitives
+  HozoLayoutRectangle
+    from @hozo/primitives
+  HozoMessageKey
+    from @hozo/behaviors
+  HozoMessageParams
+    from @hozo/behaviors
+  HozoResponderEvent
+    nativeEvent
+    preventDefault
+    stopPropagation
+    touchHistory
+  HozoResponderTouch
+    identifier
+    locationX
+    locationY
+    pageX
+    pageY
+    target
+    timestamp
+  HozoScrollEvent
+    from @hozo/primitives
+  HozoStyle
+    from @hozo/primitives
+  HozoTableSection
+    from @hozo/semantics
+  HozoTouchHistory
+    indexOfSingleActiveTouch
+    mostRecentTimeStamp
+    numberActiveTouches
+    touchBank
+  HozoTouchTrack
+    currentPageX
+    currentPageY
+    currentTimeStamp
+    previousPageX
+    previousPageY
+    previousTimeStamp
+    touchActive
+  I18nextLike
+    from @hozo/behaviors
+  Image
+    className?  (React Native only)
+    decoding?  (React Native only)
+    fetchPriority?  (React Native only)
+    from @hozo/primitives  (Web only)
+    inert?  (React Native only)
+    loading?  (React Native only)
+    onFocusWithinChange?  (React Native only)
+  ImageProps
+    className?  (React Native only)
+    decoding?  (React Native only)
+    fetchPriority?  (React Native only)
+    from @hozo/primitives  (Web only)
+    inert?  (React Native only)
+    loading?  (React Native only)
+    onFocusWithinChange?  (React Native only)
+  Ins
+    from @hozo/typography
+  Legend
+    from @hozo/semantics
+  LineBreak
+    from @hozo/typography
+  Link
+    from @hozo/primitives
+  LinkProps
+    from @hozo/primitives
+  List
+    from @hozo/semantics
+  ListItem
+    from @hozo/semantics
+  ListItemProps
+    from @hozo/semantics
+  ListProps
+    from @hozo/semantics
+  Listbox
+    from @hozo/patterns
+  ListboxOption
+    from @hozo/patterns
+  ListboxProps
+    from @hozo/patterns
+  Main
+    from @hozo/semantics
+  Mark
+    from @hozo/typography
+  Menu
+    from @hozo/patterns
+  MenuItem
+    from @hozo/patterns
+  MenuProps
+    from @hozo/patterns
+  Meter
+    from @hozo/semantics
+  MeterProps
+    from @hozo/semantics
+  Nav
+    from @hozo/semantics
+  NoBreak
+    from @hozo/typography
+  OtpInput
+    from @hozo/patterns
+  OtpInputProps
+    from @hozo/patterns
+  OtpType
+    from @hozo/patterns
+  Pagination
+    from @hozo/patterns
+  PaginationProps
+    from @hozo/patterns
+  Paragraph
+    from @hozo/typography
+  Popover
+    from @hozo/patterns
+  PopoverProps
+    from @hozo/patterns
+  Preformatted
+    from @hozo/typography
+  Presence
+    from @hozo/primitives
+  PresenceProps
+    from @hozo/primitives
+  Pressable
+    from @hozo/primitives
+  PressableProps
+    from @hozo/primitives
+  Progress
+    from @hozo/semantics
+  ProgressProps
+    from @hozo/semantics
+  RadioGroup
+    from @hozo/patterns
+  RadioGroupProps
+    from @hozo/patterns
+  RadioOption
+    from @hozo/patterns
+  ReactIntlLike
+    from @hozo/behaviors
+  RefreshControl
+    from @hozo/primitives
+  RefreshControlProps
+    from @hozo/primitives
+  ResizablePane
+    from @hozo/patterns
+  ResizablePaneProps
+    from @hozo/patterns
+  ResponderProps
+    onMoveShouldSetResponder?
+    onMoveShouldSetResponderCapture?
+    onResponderEnd?
+    onResponderGrant?
+    onResponderMove?
+    onResponderReject?
+    onResponderRelease?
+    onResponderStart?
+    onResponderTerminate?
+    onResponderTerminationRequest?
+    onStartShouldSetResponder?
+    onStartShouldSetResponderCapture?
+  Ruby
+    from @hozo/typography
+  RubyText
+    from @hozo/typography
+  ScrollView
+    from @hozo/primitives
+  ScrollViewProps
+    from @hozo/primitives
+  Search
+    from @hozo/semantics
+  Section
+    from @hozo/semantics
+  SemanticTextProps
+    from @hozo/typography
+  SemanticsNativeProps  (React Native only)
+    from @hozo/semantics
+  SemanticsTextNativeProps  (React Native only)
+    from @hozo/semantics
+  SemanticsUniversalProps
+    from @hozo/semantics
+  Separator
+    from @hozo/semantics
+  SeparatorProps
+    from @hozo/semantics
+  Skeleton
+    from @hozo/semantics
+  SkeletonProps
+    from @hozo/semantics
+  Small
+    from @hozo/typography
+  Splitter
+    from @hozo/patterns
+  SplitterProps
+    from @hozo/patterns
+  SplitterSide
+    from @hozo/patterns
+  Step
+    from @hozo/patterns
+  StepStatus
+    from @hozo/patterns
+  Stepper
+    from @hozo/patterns
+  StepperProps
+    from @hozo/patterns
+  Strikethrough
+    from @hozo/typography
+  Strong
+    from @hozo/typography
+  Sub
+    from @hozo/typography
+  Summary
+    from @hozo/semantics
+  Sup
+    from @hozo/typography
+  TEXT_SIZE_RATIOS  (React Native only)
+    from @hozo/typography
+  Tab
+    from @hozo/patterns
+  Table
+    from @hozo/semantics
+  TableBody
+    from @hozo/semantics
+  TableCaption
+    from @hozo/semantics
+  TableCaptionProps
+    from @hozo/semantics
+  TableCell
+    from @hozo/semantics
+  TableCellProps
+    from @hozo/semantics
+  TableFooter
+    from @hozo/semantics
+  TableHead
+    from @hozo/semantics
+  TableHeader
+    from @hozo/semantics
+  TableProps
+    from @hozo/semantics
+  TableRow
+    from @hozo/semantics
+  TableRowProps
+    from @hozo/semantics
+  TableSectionProps
+    from @hozo/semantics
+  Tabs
+    from @hozo/patterns
+  TabsProps
+    from @hozo/patterns
+  Term
+    from @hozo/semantics
+  TermList
+    from @hozo/semantics
+  Text
+    from @hozo/primitives
+  TextInput
+    from @hozo/primitives
+  TextInputProps
+    from @hozo/primitives
+  TextProps
+    from @hozo/primitives
+  Time
+    from @hozo/semantics
+  TimeNativeProps  (React Native only)
+    from @hozo/semantics
+  TimeProps
+    from @hozo/semantics
+  Toolbar
+    from @hozo/patterns
+  ToolbarItem
+    from @hozo/patterns
+  ToolbarItemProps
+    from @hozo/patterns
+  ToolbarProps
+    from @hozo/patterns
+  Tree
+    from @hozo/patterns
+  TreeNode
+    from @hozo/patterns
+  TreeProps
+    from @hozo/patterns
+  TypographyNativeProps  (React Native only)
+    from @hozo/typography
+  TypographyUniversalProps
+    from @hozo/typography
+  Underline
+    from @hozo/typography
+  UniversalProps
+    from @hozo/primitives
+  View
+    className?  (React Native only)
+    from @hozo/primitives  (Web only)
+    inert?  (React Native only)
+    onFocusWithinChange?  (React Native only)
+  ViewProps
+    className?  (React Native only)
+    from @hozo/primitives  (Web only)
+    inert?  (React Native only)
+    onFocusWithinChange?  (React Native only)
+  WindowedTable
+    from @hozo/patterns
+  WindowedTableColumn
+    from @hozo/patterns
+  WindowedTableProps
+    from @hozo/patterns
+  avatarInitials
+    from @hozo/patterns
+  cx
+  defaultErrorBoundaryLabels
+    from @hozo/primitives
+  describeError
+    from @hozo/primitives
+  fromI18next
+    from @hozo/behaviors
+  fromReactIntl
+    from @hozo/behaviors
+  hozoDataProps
+    from @hozo/primitives
+  hozoFocusWithinDomProps  (Web only)
+    from @hozo/primitives
+  hozoMessages
+    from @hozo/behaviors
+  toI18nextMessages
+    from @hozo/behaviors
+  useCommandShortcut
+    from @hozo/behaviors
+  useHozoI18n
+    from @hozo/behaviors
+  useReducedMotion
+    from @hozo/behaviors
+
+@hozo/core/error-boundary
+  BareFallback
+    from @hozo/primitives
+  ErrorBoundary
+    from @hozo/primitives
+  ErrorBoundaryLabels
+    from @hozo/primitives
+  ErrorBoundaryProps
+    from @hozo/primitives
+  FallbackProps
+    from @hozo/primitives
+  defaultErrorBoundaryLabels
+    from @hozo/primitives
+  describeError
+    from @hozo/primitives

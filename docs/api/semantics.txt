@@ -1,0 +1,847 @@
+# The public API of @hozo/semantics, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+@hozo/semantics
+  Address
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Article
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Aside
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Badge
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    count?
+    inert?  (Web only)
+    max?
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  BadgeProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    count?
+    inert?  (Web only)
+    max?
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Breadcrumb
+    accessibilityLabel?
+    accessibilityLanguage?
+    ancestors?
+    className?
+    current
+    linkClassName?
+    linkStyle?
+    renderText?
+    separator?
+    style?
+    testID?
+  BreadcrumbAncestor
+    external?
+    href
+    label
+  BreadcrumbProps
+    accessibilityLabel?
+    accessibilityLanguage?
+    ancestors?
+    className?
+    current
+    linkClassName?
+    linkStyle?
+    renderText?
+    separator?
+    style?
+    testID?
+  BreadcrumbTextPart
+  Description
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Details
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    defaultOpen?  (React Native only)
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    onToggle?  (React Native only)
+    open?
+    ref?
+    role?
+    style?
+    testID?
+  DetailsNativeProps  (React Native only)
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?
+    accessible?
+    children?
+    className?
+    defaultOpen?
+    nativeID?
+    onToggle?
+    open?
+    ref?
+    role?
+    style?
+    testID?
+  DetailsProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    defaultOpen?  (React Native only)
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    onToggle?  (React Native only)
+    open?
+    ref?
+    role?
+    style?
+    testID?
+  Fieldset
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Figcaption
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Figure
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Footer
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Header
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  HozoTableSection
+    children?
+    className?
+    section?
+    style?
+    testID?
+  Legend
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  List
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ordered?
+    ref?
+    role?
+    style?
+    testID?
+  ListItem
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    onPress?
+    ref?
+    role?
+    style?
+    testID?
+  ListItemProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    onPress?
+    ref?
+    role?
+    style?
+    testID?
+  ListProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ordered?
+    ref?
+    role?
+    style?
+    testID?
+  Main
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Meter
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessibilityValue?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    high?
+    inert?  (Web only)
+    low?
+    max?
+    min?
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    optimum?
+    ref?
+    role?
+    style?
+    testID?
+    value
+  MeterProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessibilityValue?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    high?
+    inert?  (Web only)
+    low?
+    max?
+    min?
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    optimum?
+    ref?
+    role?
+    style?
+    testID?
+    value
+  Nav
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Progress
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessibilityValue?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    max?
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+    value?
+  ProgressProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessibilityValue?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    max?
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+    value?
+  Search
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Section
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  SemanticsNativeProps  (React Native only)
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?
+    accessible?
+    children?
+    className?
+    nativeID?
+    ref?
+    role?
+    style?
+    testID?
+  SemanticsTextNativeProps  (React Native only)
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?
+    accessible?
+    children?
+    className?
+    nativeID?
+    ref?
+    role?
+    style?
+    testID?
+  SemanticsUniversalProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Separator
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    decorative?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    orientation?
+    ref?
+    role?
+    style?
+    testID?
+  SeparatorProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    decorative?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    orientation?
+    ref?
+    role?
+    style?
+    testID?
+  Skeleton
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  SkeletonProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Summary
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Table
+    accessibilityLabel?
+    accessibilityLanguage?
+    children?
+    className?
+    scrollable?
+    style?
+    testID?
+  TableBody
+    children?
+    className?
+    style?
+    testID?
+  TableCaption
+    children?
+    className?
+    style?
+    testID?
+  TableCaptionProps
+    children?
+    className?
+    style?
+    testID?
+  TableCell
+    accessibilityLabel?
+    accessibilityLanguage?
+    aria-sort?
+    children?
+    className?
+    colSpan?
+    head?
+    ref?
+    scope?
+    style?
+    testID?
+  TableCellProps
+    accessibilityLabel?
+    accessibilityLanguage?
+    aria-sort?
+    children?
+    className?
+    colSpan?
+    head?
+    ref?
+    scope?
+    style?
+    testID?
+  TableFooter
+    children?
+    className?
+    style?
+    testID?
+  TableHead
+    accessibilityLabel?
+    accessibilityLanguage?
+    aria-sort?
+    children?
+    className?
+    colSpan?
+    ref?
+    scope?
+    style?
+    testID?
+  TableHeader
+    children?
+    className?
+    style?
+    testID?
+  TableProps
+    accessibilityLabel?
+    accessibilityLanguage?
+    children?
+    className?
+    scrollable?
+    style?
+    testID?
+  TableRow
+    children?
+    className?
+    onPress?
+    ref?
+    style?
+    testID?
+  TableRowProps
+    children?
+    className?
+    onPress?
+    ref?
+    style?
+    testID?
+  TableSectionProps
+    children?
+    className?
+    section?
+    style?
+    testID?
+  Term
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  TermList
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  Time
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    dateTime?
+    datetime?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?
+  TimeNativeProps  (React Native only)
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?
+    accessible?
+    children?
+    className?
+    dateTime?
+    datetime?
+    nativeID?
+    ref?
+    role?
+    style?
+    testID?
+  TimeProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    dateTime?
+    datetime?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    ref?
+    role?
+    style?
+    testID?

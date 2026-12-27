@@ -1,0 +1,966 @@
+# The public API of @hozo/primitives, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+@hozo/primitives
+  Button
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityState?
+    aria-controls?
+    aria-current?
+    aria-describedby?  (Web only)
+    aria-pressed?
+    aria-roledescription?
+    children?
+    className?
+    disabled?
+    download?
+    external?
+    href?
+    nativeID?
+    onBlur?
+    onFocus?
+    onHoverIn?  (React Native only)
+    onHoverOut?  (React Native only)
+    onKeyDown?  (Web only)
+    onLongPress?  (React Native only)
+    onPointerDown?
+    onPointerEnter?  (Web only)
+    onPointerLeave?  (Web only)
+    onPress?
+    prefetch?
+    ref?
+    rel?
+    replace?
+    style?  (React Native only)
+    tabIndex?  (Web only)
+    target?
+    testID?
+  ButtonNativeProps  (React Native only)
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityState?
+    aria-controls?
+    aria-current?
+    aria-pressed?
+    aria-roledescription?
+    children?
+    className?
+    disabled?
+    download?
+    external?
+    href?
+    nativeID?
+    onBlur?
+    onFocus?
+    onHoverIn?
+    onHoverOut?
+    onLongPress?
+    onPointerDown?
+    onPress?
+    prefetch?
+    ref?
+    rel?
+    replace?
+    style?
+    target?
+    testID?
+  ButtonProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityState?
+    aria-controls?
+    aria-current?
+    aria-describedby?  (Web only)
+    aria-pressed?
+    aria-roledescription?
+    children?
+    className?
+    disabled?
+    download?
+    external?
+    href?
+    nativeID?
+    onBlur?
+    onFocus?
+    onHoverIn?  (React Native only)
+    onHoverOut?  (React Native only)
+    onKeyDown?  (Web only)
+    onLongPress?  (React Native only)
+    onPointerDown?
+    onPointerEnter?  (Web only)
+    onPointerLeave?  (Web only)
+    onPress?
+    prefetch?
+    ref?
+    rel?
+    replace?
+    style?  (React Native only)
+    tabIndex?  (Web only)
+    target?
+    testID?
+  ErrorBoundary
+    contextType
+    getDerivedStateFromError
+    propTypes?
+  ErrorBoundaryLabels
+    details
+    message
+    reload
+    retry
+    title
+  ErrorBoundaryProps
+    children?
+    details?
+    fallback?
+    labels?
+    onError?
+    onReset?
+    resetKeys?
+  FallbackProps
+    error
+    reset
+  FlatList
+    ItemSeparatorComponent?  (Web only)
+    ListEmptyComponent?  (Web only)
+    ListFooterComponent?  (Web only)
+    ListHeaderComponent?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    alwaysBounceVertical?  (Web only)
+    automaticallyAdjustKeyboardInsets?  (Web only)
+    bounces?  (Web only)
+    className?  (React Native only)
+    contentContainerStyle?  (Web only)
+    contentInset?  (Web only)
+    contentInsetAdjustmentBehavior?  (Web only)
+    data  (Web only)
+    directionalLockEnabled?  (Web only)
+    estimatedItemSize?  (Web only)
+    extraData?  (Web only)
+    getItemLayout?  (Web only)
+    horizontal?  (Web only)
+    inert?  (React Native only)
+    initialNumToRender?  (Web only)
+    inverted?  (Web only)
+    keyExtractor?  (Web only)
+    keyboardShouldPersistTaps?  (Web only)
+    maintainVisibleContentPosition?  (Web only)
+    maxToRenderPerBatch?  (Web only)
+    nativeID?  (Web only)
+    nestedScrollEnabled?  (Web only)
+    numColumns?  (Web only)
+    onEndReached?  (Web only)
+    onEndReachedThreshold?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onLayout?  (Web only)
+    onMomentumScrollEnd?  (Web only)
+    onMoveShouldSetResponder?  (Web only)
+    onMoveShouldSetResponderCapture?  (Web only)
+    onRefresh?  (Web only)
+    onResponderEnd?  (Web only)
+    onResponderGrant?  (Web only)
+    onResponderMove?  (Web only)
+    onResponderReject?  (Web only)
+    onResponderRelease?  (Web only)
+    onResponderStart?  (Web only)
+    onResponderTerminate?  (Web only)
+    onResponderTerminationRequest?  (Web only)
+    onScroll?  (Web only)
+    onScrollBeginDrag?  (Web only)
+    onScrollEndDrag?  (Web only)
+    onStartShouldSetResponder?  (Web only)
+    onStartShouldSetResponderCapture?  (Web only)
+    overScrollMode?  (Web only)
+    pagingEnabled?  (Web only)
+    pointerEvents?  (Web only)
+    ref?
+    refreshControl?  (Web only)
+    refreshing?  (Web only)
+    removeClippedSubviews?  (Web only)
+    renderItem  (Web only)
+    scrollEventThrottle?  (Web only)
+    showsHorizontalScrollIndicator?  (Web only)
+    showsVerticalScrollIndicator?  (Web only)
+    snapToEnd?  (Web only)
+    snapToOffsets?  (Web only)
+    stickyHeaderIndices?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    windowSize?  (Web only)
+  FlatListProps
+    ItemSeparatorComponent?  (Web only)
+    ListEmptyComponent?  (Web only)
+    ListFooterComponent?  (Web only)
+    ListHeaderComponent?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    alwaysBounceVertical?  (Web only)
+    automaticallyAdjustKeyboardInsets?  (Web only)
+    bounces?  (Web only)
+    className?  (React Native only)
+    contentContainerStyle?  (Web only)
+    contentInset?  (Web only)
+    contentInsetAdjustmentBehavior?  (Web only)
+    data  (Web only)
+    directionalLockEnabled?  (Web only)
+    estimatedItemSize?  (Web only)
+    extraData?  (Web only)
+    getItemLayout?  (Web only)
+    horizontal?  (Web only)
+    inert?  (React Native only)
+    initialNumToRender?  (Web only)
+    inverted?  (Web only)
+    keyExtractor?  (Web only)
+    keyboardShouldPersistTaps?  (Web only)
+    maintainVisibleContentPosition?  (Web only)
+    maxToRenderPerBatch?  (Web only)
+    nativeID?  (Web only)
+    nestedScrollEnabled?  (Web only)
+    numColumns?  (Web only)
+    onEndReached?  (Web only)
+    onEndReachedThreshold?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onLayout?  (Web only)
+    onMomentumScrollEnd?  (Web only)
+    onMoveShouldSetResponder?  (Web only)
+    onMoveShouldSetResponderCapture?  (Web only)
+    onRefresh?  (Web only)
+    onResponderEnd?  (Web only)
+    onResponderGrant?  (Web only)
+    onResponderMove?  (Web only)
+    onResponderReject?  (Web only)
+    onResponderRelease?  (Web only)
+    onResponderStart?  (Web only)
+    onResponderTerminate?  (Web only)
+    onResponderTerminationRequest?  (Web only)
+    onScroll?  (Web only)
+    onScrollBeginDrag?  (Web only)
+    onScrollEndDrag?  (Web only)
+    onStartShouldSetResponder?  (Web only)
+    onStartShouldSetResponderCapture?  (Web only)
+    overScrollMode?  (Web only)
+    pagingEnabled?  (Web only)
+    pointerEvents?  (Web only)
+    refreshControl?  (Web only)
+    refreshing?  (Web only)
+    removeClippedSubviews?  (Web only)
+    renderItem  (Web only)
+    scrollEventThrottle?  (Web only)
+    showsHorizontalScrollIndicator?  (Web only)
+    showsVerticalScrollIndicator?  (Web only)
+    snapToEnd?  (Web only)
+    snapToOffsets?  (Web only)
+    stickyHeaderIndices?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    windowSize?  (Web only)
+  FlatListRenderInfo
+    index
+    item
+    separators
+  HozoDataProps
+  HozoFlatListHandle
+    scrollToEnd  (Web only)
+    scrollToIndex  (Web only)
+    scrollToOffset  (Web only)
+  HozoFlatListLayout
+    index
+    length
+    offset
+  HozoImageSource
+    default?
+    uri?
+  HozoImageSourceObject
+    default?
+    uri?
+  HozoLayoutEvent
+    nativeEvent
+  HozoLayoutRectangle
+    height
+    width
+    x
+    y
+  HozoResponderEvent
+    nativeEvent
+    preventDefault
+    stopPropagation
+    touchHistory
+  HozoResponderTouch
+    identifier
+    locationX
+    locationY
+    pageX
+    pageY
+    target
+    timestamp
+  HozoScrollEvent
+    nativeEvent
+  HozoStyle
+  HozoTouchHistory
+    indexOfSingleActiveTouch
+    mostRecentTimeStamp
+    numberActiveTouches
+    touchBank
+  HozoTouchTrack
+    currentPageX
+    currentPageY
+    currentTimeStamp
+    previousPageX
+    previousPageY
+    previousTimeStamp
+    touchActive
+  Image
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    alt?  (Web only)
+    className?
+    decoding?
+    defaultSource?  (Web only)
+    fetchPriority?
+    height?  (Web only)
+    inert?  (React Native only)
+    loading?
+    nativeID?  (Web only)
+    onError?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onLayout?  (Web only)
+    onLoad?  (Web only)
+    pointerEvents?  (Web only)
+    ref?  (Web only)
+    role?  (Web only)
+    src  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    width?  (Web only)
+  ImageProps
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    alt?  (Web only)
+    className?
+    decoding?
+    defaultSource?  (Web only)
+    fetchPriority?
+    height?  (Web only)
+    inert?  (React Native only)
+    loading?
+    nativeID?  (Web only)
+    onError?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onLayout?  (Web only)
+    onLoad?  (Web only)
+    pointerEvents?  (Web only)
+    ref?  (Web only)
+    role?  (Web only)
+    src  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    width?  (Web only)
+  Link
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    disabled?
+    download?
+    external?
+    href
+    nativeID?
+    onPress?
+    prefetch?
+    rel?
+    replace?
+    style?
+    target?
+    testID?
+  LinkProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    disabled?
+    download?
+    external?
+    href
+    nativeID?
+    onPress?
+    prefetch?
+    rel?
+    replace?
+    style?
+    target?
+    testID?
+  Presence
+    children?
+    show
+  PresenceProps
+    children?
+    show
+  Pressable
+    accessibilityActions?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    accessible?  (Web only)
+    android_ripple?  (Web only)
+    children?  (Web only)
+    className?  (React Native only)
+    dataSet?  (Web only)
+    disabled?  (Web only)
+    download?
+    external?
+    hitSlop?  (Web only)
+    href?
+    inert?  (React Native only)
+    nativeID?  (Web only)
+    onAccessibilityAction?  (Web only)
+    onBlur?  (Web only)
+    onClick?  (Web only)
+    onFocus?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onHoverIn?  (Web only)
+    onHoverOut?  (Web only)
+    onLayout?  (Web only)
+    onMoveShouldSetResponder?  (Web only)
+    onMoveShouldSetResponderCapture?  (Web only)
+    onPointerCancel?  (Web only)
+    onPointerDown?  (Web only)
+    onPointerEnter?  (Web only)
+    onPointerLeave?  (Web only)
+    onPointerUp?  (Web only)
+    onPress?  (Web only)
+    onPressIn?  (Web only)
+    onPressOut?  (Web only)
+    onResponderEnd?  (Web only)
+    onResponderGrant?  (Web only)
+    onResponderMove?  (Web only)
+    onResponderReject?  (Web only)
+    onResponderRelease?  (Web only)
+    onResponderStart?  (Web only)
+    onResponderTerminate?  (Web only)
+    onResponderTerminationRequest?  (Web only)
+    onStartShouldSetResponder?  (Web only)
+    onStartShouldSetResponderCapture?  (Web only)
+    pointerEvents?  (Web only)
+    prefetch?
+    ref?
+    rel?
+    replace?
+    style?  (Web only)
+    target?
+    testID?  (Web only)
+  PressableProps
+    accessibilityActions?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    accessible?  (Web only)
+    android_ripple?  (Web only)
+    children?  (Web only)
+    className?  (React Native only)
+    dataSet?  (Web only)
+    disabled?  (Web only)
+    download?
+    external?
+    hitSlop?  (Web only)
+    href?
+    inert?  (React Native only)
+    nativeID?  (Web only)
+    onAccessibilityAction?  (Web only)
+    onBlur?  (Web only)
+    onClick?  (Web only)
+    onFocus?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onHoverIn?  (Web only)
+    onHoverOut?  (Web only)
+    onLayout?  (Web only)
+    onMoveShouldSetResponder?  (Web only)
+    onMoveShouldSetResponderCapture?  (Web only)
+    onPointerCancel?  (Web only)
+    onPointerDown?  (Web only)
+    onPointerEnter?  (Web only)
+    onPointerLeave?  (Web only)
+    onPointerUp?  (Web only)
+    onPress?  (Web only)
+    onPressIn?  (Web only)
+    onPressOut?  (Web only)
+    onResponderEnd?  (Web only)
+    onResponderGrant?  (Web only)
+    onResponderMove?  (Web only)
+    onResponderReject?  (Web only)
+    onResponderRelease?  (Web only)
+    onResponderStart?  (Web only)
+    onResponderTerminate?  (Web only)
+    onResponderTerminationRequest?  (Web only)
+    onStartShouldSetResponder?  (Web only)
+    onStartShouldSetResponderCapture?  (Web only)
+    pointerEvents?  (Web only)
+    prefetch?
+    ref?
+    rel?
+    replace?
+    style?  (Web only)
+    target?
+    testID?  (Web only)
+  RefreshControl
+    onRefresh?  (Web only)
+    progressViewOffset?  (Web only)
+    refreshing  (Web only)
+    tintColor?  (Web only)
+    titleColor?  (Web only)
+  RefreshControlProps
+    className?  (React Native only)
+    inert?  (React Native only)
+    onFocusWithinChange?  (React Native only)
+    onRefresh?  (Web only)
+    progressViewOffset?  (Web only)
+    refreshing  (Web only)
+    tintColor?  (Web only)
+    titleColor?  (Web only)
+  ResponderProps
+    onMoveShouldSetResponder?
+    onMoveShouldSetResponderCapture?
+    onResponderEnd?
+    onResponderGrant?
+    onResponderMove?
+    onResponderReject?
+    onResponderRelease?
+    onResponderStart?
+    onResponderTerminate?
+    onResponderTerminationRequest?
+    onStartShouldSetResponder?
+    onStartShouldSetResponderCapture?
+  ScrollView
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    alwaysBounceVertical?  (Web only)
+    automaticallyAdjustKeyboardInsets?  (Web only)
+    bounces?  (Web only)
+    children?  (Web only)
+    className?  (React Native only)
+    contentContainerStyle?  (Web only)
+    contentInset?  (Web only)
+    contentInsetAdjustmentBehavior?  (Web only)
+    directionalLockEnabled?  (Web only)
+    horizontal?  (Web only)
+    inert?  (React Native only)
+    keyboardShouldPersistTaps?  (Web only)
+    nativeID?  (Web only)
+    nestedScrollEnabled?  (Web only)
+    onContentSizeChange?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onLayout?  (Web only)
+    onMomentumScrollEnd?  (Web only)
+    onMoveShouldSetResponder?  (Web only)
+    onMoveShouldSetResponderCapture?  (Web only)
+    onRefresh?  (Web only)
+    onResponderEnd?  (Web only)
+    onResponderGrant?  (Web only)
+    onResponderMove?  (Web only)
+    onResponderReject?  (Web only)
+    onResponderRelease?  (Web only)
+    onResponderStart?  (Web only)
+    onResponderTerminate?  (Web only)
+    onResponderTerminationRequest?  (Web only)
+    onScroll?  (Web only)
+    onScrollBeginDrag?  (Web only)
+    onScrollEndDrag?  (Web only)
+    onStartShouldSetResponder?  (Web only)
+    onStartShouldSetResponderCapture?  (Web only)
+    overScrollMode?  (Web only)
+    pagingEnabled?  (Web only)
+    pointerEvents?  (Web only)
+    ref?
+    refreshControl?  (Web only)
+    refreshing?  (Web only)
+    scrollEventThrottle?  (Web only)
+    showsHorizontalScrollIndicator?  (Web only)
+    showsVerticalScrollIndicator?  (Web only)
+    snapToEnd?  (Web only)
+    snapToOffsets?  (Web only)
+    stickyHeaderIndices?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+  ScrollViewProps
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    alwaysBounceVertical?  (Web only)
+    automaticallyAdjustKeyboardInsets?  (Web only)
+    bounces?  (Web only)
+    children?  (Web only)
+    className?  (React Native only)
+    contentContainerStyle?  (Web only)
+    contentInset?  (Web only)
+    contentInsetAdjustmentBehavior?  (Web only)
+    directionalLockEnabled?  (Web only)
+    horizontal?  (Web only)
+    inert?  (React Native only)
+    keyboardShouldPersistTaps?  (Web only)
+    nativeID?  (Web only)
+    nestedScrollEnabled?  (Web only)
+    onContentSizeChange?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onLayout?  (Web only)
+    onMomentumScrollEnd?  (Web only)
+    onMoveShouldSetResponder?  (Web only)
+    onMoveShouldSetResponderCapture?  (Web only)
+    onRefresh?  (Web only)
+    onResponderEnd?  (Web only)
+    onResponderGrant?  (Web only)
+    onResponderMove?  (Web only)
+    onResponderReject?  (Web only)
+    onResponderRelease?  (Web only)
+    onResponderStart?  (Web only)
+    onResponderTerminate?  (Web only)
+    onResponderTerminationRequest?  (Web only)
+    onScroll?  (Web only)
+    onScrollBeginDrag?  (Web only)
+    onScrollEndDrag?  (Web only)
+    onStartShouldSetResponder?  (Web only)
+    onStartShouldSetResponderCapture?  (Web only)
+    overScrollMode?  (Web only)
+    pagingEnabled?  (Web only)
+    pointerEvents?  (Web only)
+    ref?  (Web only)
+    refreshControl?  (Web only)
+    refreshing?  (Web only)
+    scrollEventThrottle?  (Web only)
+    showsHorizontalScrollIndicator?  (Web only)
+    showsVerticalScrollIndicator?  (Web only)
+    snapToEnd?  (Web only)
+    snapToOffsets?  (Web only)
+    stickyHeaderIndices?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+  Text
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    children?  (Web only)
+    className?
+    ellipsizeMode?  (Web only)
+    nativeID?  (Web only)
+    numberOfLines?  (Web only)
+    onLayout?  (Web only)
+    pointerEvents?  (Web only)
+    ref?  (Web only)
+    role?  (Web only)
+    selectable?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+  TextInput
+    accessibilityActions?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLabelledBy?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessible?  (Web only)
+    aria-invalid?  (React Native only)
+    autoCorrect?  (Web only)
+    blurOnSubmit?  (Web only)
+    children?  (Web only)
+    className?  (React Native only)
+    cursorColor?  (Web only)
+    disabled?  (React Native only)
+    editable?  (Web only)
+    hitSlop?  (Web only)
+    inert?  (React Native only)
+    inputMode?  (Web only)
+    keyboardAppearance?  (Web only)
+    keyboardType?  (Web only)
+    multiline?  (Web only)
+    nativeID?  (Web only)
+    numberOfLines?  (Web only)
+    onAccessibilityAction?  (Web only)
+    onChange?  (Web only)
+    onChangeText?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onKeyPress?  (Web only)
+    onSubmitEditing?  (Web only)
+    placeholderTextColor?  (Web only)
+    readOnly?  (Web only)
+    ref?
+    required?  (React Native only)
+    returnKeyType?  (Web only)
+    secureTextEntry?  (Web only)
+    selectionColor?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    value?  (Web only)
+  TextInputProps
+    accessibilityActions?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLabelledBy?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessible?  (Web only)
+    aria-invalid?  (React Native only)
+    autoCorrect?  (Web only)
+    blurOnSubmit?  (Web only)
+    children?  (Web only)
+    className?  (React Native only)
+    cursorColor?  (Web only)
+    disabled?  (React Native only)
+    editable?  (Web only)
+    hitSlop?  (Web only)
+    inert?  (React Native only)
+    inputMode?  (Web only)
+    keyboardAppearance?  (Web only)
+    keyboardType?  (Web only)
+    multiline?  (Web only)
+    nativeID?  (Web only)
+    numberOfLines?  (Web only)
+    onAccessibilityAction?  (Web only)
+    onChange?  (Web only)
+    onChangeText?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onKeyPress?  (Web only)
+    onSubmitEditing?  (Web only)
+    placeholderTextColor?  (Web only)
+    readOnly?  (Web only)
+    ref?
+    required?  (React Native only)
+    returnKeyType?  (Web only)
+    secureTextEntry?  (Web only)
+    selectionColor?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    value?  (Web only)
+  TextProps
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    children?  (Web only)
+    className?
+    ellipsizeMode?  (Web only)
+    nativeID?  (Web only)
+    numberOfLines?  (Web only)
+    onLayout?  (Web only)
+    pointerEvents?  (Web only)
+    ref?  (Web only)
+    role?  (Web only)
+    selectable?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+  UniversalProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?
+    accessibilityState?
+    accessibilityValue?
+    nativeID?
+    onLayout?
+    pointerEvents?
+    role?
+    style?
+    testID?
+  View
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    children?  (Web only)
+    className?
+    focusable?  (Web only)
+    inert?
+    nativeID?  (Web only)
+    onFocusWithinChange?
+    onLayout?  (Web only)
+    onMoveShouldSetResponder?  (Web only)
+    onMoveShouldSetResponderCapture?  (Web only)
+    onResponderEnd?  (Web only)
+    onResponderGrant?  (Web only)
+    onResponderMove?  (Web only)
+    onResponderReject?  (Web only)
+    onResponderRelease?  (Web only)
+    onResponderStart?  (Web only)
+    onResponderTerminate?  (Web only)
+    onResponderTerminationRequest?  (Web only)
+    onStartShouldSetResponder?  (Web only)
+    onStartShouldSetResponderCapture?  (Web only)
+    pointerEvents?  (Web only)
+    ref?  (Web only)
+    role?  (Web only)
+    style?  (Web only)
+    tabIndex?  (Web only)
+    testID?  (Web only)
+  ViewProps
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessibilityLiveRegion?  (Web only)
+    accessibilityRole?  (Web only)
+    accessibilityState?  (Web only)
+    accessibilityValue?  (Web only)
+    children?  (Web only)
+    className?
+    focusable?  (Web only)
+    inert?
+    nativeID?  (Web only)
+    onFocusWithinChange?
+    onLayout?  (Web only)
+    onMoveShouldSetResponder?  (Web only)
+    onMoveShouldSetResponderCapture?  (Web only)
+    onResponderEnd?  (Web only)
+    onResponderGrant?  (Web only)
+    onResponderMove?  (Web only)
+    onResponderReject?  (Web only)
+    onResponderRelease?  (Web only)
+    onResponderStart?  (Web only)
+    onResponderTerminate?  (Web only)
+    onResponderTerminationRequest?  (Web only)
+    onStartShouldSetResponder?  (Web only)
+    onStartShouldSetResponderCapture?  (Web only)
+    pointerEvents?  (Web only)
+    ref?  (Web only)
+    role?  (Web only)
+    style?  (Web only)
+    tabIndex?  (Web only)
+    testID?  (Web only)
+  defaultErrorBoundaryLabels
+    details
+    message
+    reload
+    retry
+    title
+  describeError
+  hozoDataProps
+  hozoFocusWithinDomProps  (Web only)
+
+@hozo/primitives/error-boundary
+  BareFallback
+    details
+    error
+    labels
+    reset
+  ErrorBoundary
+    contextType
+    getDerivedStateFromError
+    propTypes?
+  ErrorBoundaryLabels
+    details
+    message
+    reload
+    retry
+    title
+  ErrorBoundaryProps
+    children?
+    details?
+    fallback?
+    labels?
+    onError?
+    onReset?
+    resetKeys?
+  FallbackProps
+    error
+    reset
+  defaultErrorBoundaryLabels
+    details
+    message
+    reload
+    retry
+    title
+  describeError
+
+@hozo/primitives/windowing
+  Anchor
+    key
+    offset
+  FOCUS_MARGIN
+  ListMetrics
+  MaintainVisibleContentPosition
+    autoscrollToTopThreshold?
+    minIndexForVisible
+  RowMetrics
+    length
+    offset
+  WindowRange
+    first
+    last
+  WindowRangeInput
+    count
+    maxToRenderPerBatch
+    metrics
+    offset
+    previous
+    velocity?
+    visibleLength
+    windowSize
+  anchorCorrection
+    key
+    offset
+  anchorRow
+  initialRange
+  windowRange
+    count
+    maxToRenderPerBatch
+    metrics
+    offset
+    previous
+    velocity?
+    visibleLength
+    windowSize
+  withFocus
+    first
+    last

@@ -1,0 +1,20 @@
+# The public API of create-hozo, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+create-hozo
+  CreateHozoError
+  DEFAULT_DIRECTORY
+  DEFAULT_TEMPLATE
+  TEMPLATES
+  TEMPLATES_ROOT
+  TEMPLATE_NAMES
+  detectPackageManager
+  formatHelp
+  formatNextSteps
+  parseArgs
+  readPackageVersion
+  runCreate
+  sanitizePackageName
+  scaffoldProject
+  validateTargetDirectory

@@ -10,4 +10,4 @@ On the Web the same now holds for your own wrapper of a built component when its
 
 A class that had no effect until now can start to apply. The component's `hover:`, `disabled:` and other states still win over it.
 
-Breaking: a `@hozo/compiler` older than this release rejects the new `@hozo/patterns` manifest as invalid. Upgrade `@hozo/*` together.
+**Breaking:** a `@hozo/compiler` older than this release rejects the new `@hozo/patterns` manifest as invalid. Upgrade `@hozo/*` together.

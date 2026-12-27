@@ -55,6 +55,10 @@ Things that look harmless and are not (details in `CONTRIBUTING.md`):
   do not hand-edit the generated section.
 - **A conformance number that moves, in either direction, needs the snapshot
   committed and a reason in the PR.**
+- **A change to a public name or prop changes `docs/api/`.** With the packages
+  built, run `pnpm docs:api` and commit the result. A line that disappears, or
+  a member that loses its `?`, is breaking in a stable package
+  ([RFC 027](docs/rfcs/027-package-stability.md)).
 - **`<div>` and `<span>` do not exist on React Native.** In any module Native
   can load, write `View`/`Text` or another `@hozo/core` primitive; only the
   Web half of a split component (`x.tsx` beside `x.native.tsx`) writes the
@@ -84,7 +88,7 @@ otherwise. Check locally with `node scripts/check-pr-title.mjs "<title>"`.
   soon as its directory exists.
 - **summary**: what is different afterwards, not which file you touched. No
   trailing period. Whole title ≤ 100 characters. Append `!` after the scope for
-  a breaking change.
+  a breaking change; its changeset then has to contain `**Breaking:**`.
 
 | Good | Not |
 | --- | --- |

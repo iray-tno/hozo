@@ -1,0 +1,1040 @@
+# The public API of @hozo/form, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+@hozo/form
+  Calendar
+    accessibilityLabel?
+    autoFocus?
+    className?
+    dayClassName?
+    dayStyle?  (React Native only)
+    dayTextStyle?  (React Native only)
+    defaultMonth?
+    firstDayOfWeek?
+    gridClassName?
+    headerClassName?
+    headerStyle?  (React Native only)
+    locale?
+    max?
+    min?
+    month?
+    monthButtonClassName?
+    monthButtonStyle?  (React Native only)
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    previousMonthLabel?
+    range?
+    rangeEndLabel?
+    rangeStartLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    value?
+    weekStyle?  (React Native only)
+    weeks?
+  CalendarCell
+    date
+    outside
+  CalendarDate
+    day
+    month
+    year
+  CalendarDateTime
+    day
+    hour
+    minute
+    month
+    second?
+    year
+  CalendarDay
+    date
+    disabled
+    focused
+    inRange
+    outside
+    rangeEnd
+    rangeStart
+    selected
+    today
+  CalendarKey
+  CalendarMonth
+    month
+    year
+  CalendarMoveOptions
+    firstDayOfWeek?
+    max?
+    min?
+    rtl?
+  CalendarProps
+    accessibilityLabel?
+    autoFocus?
+    className?
+    dayClassName?
+    dayStyle?  (React Native only)
+    dayTextStyle?  (React Native only)
+    defaultMonth?
+    firstDayOfWeek?
+    gridClassName?
+    headerClassName?
+    headerStyle?  (React Native only)
+    locale?
+    max?
+    min?
+    month?
+    monthButtonClassName?
+    monthButtonStyle?  (React Native only)
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    previousMonthLabel?
+    range?
+    rangeEndLabel?
+    rangeStartLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    value?
+    weekStyle?  (React Native only)
+    weeks?
+  CalendarRange
+    end
+    start
+  CalendarRangeProps
+    accessibilityLabel?
+    autoFocus?
+    className?
+    dayClassName?
+    dayStyle?  (React Native only)
+    dayTextStyle?  (React Native only)
+    defaultMonth?
+    firstDayOfWeek?
+    gridClassName?
+    headerClassName?
+    headerStyle?  (React Native only)
+    locale?
+    max?
+    min?
+    month?
+    monthButtonClassName?
+    monthButtonStyle?  (React Native only)
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    previousMonthLabel?
+    range
+    rangeEndLabel?
+    rangeStartLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    value?
+    weekStyle?  (React Native only)
+    weeks?
+  CalendarSingleProps
+    accessibilityLabel?
+    autoFocus?
+    className?
+    dayClassName?
+    dayStyle?  (React Native only)
+    dayTextStyle?  (React Native only)
+    defaultMonth?
+    firstDayOfWeek?
+    gridClassName?
+    headerClassName?
+    headerStyle?  (React Native only)
+    locale?
+    max?
+    min?
+    month?
+    monthButtonClassName?
+    monthButtonStyle?  (React Native only)
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    previousMonthLabel?
+    range?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    value?
+    weekStyle?  (React Native only)
+    weeks?
+  CalendarTime
+    hour
+    minute
+    second?
+  CountAnnouncement
+    previous
+    remaining
+    threshold?
+  DatePicker
+    accessibilityLabel?
+    calendarClassName?
+    className?
+    dayClassName?
+    defaultMonth?
+    defaultOpen?
+    dialogClassName?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    firstDayOfWeek?
+    formatValue?
+    gridClassName?
+    headerClassName?
+    locale?
+    max?
+    min?
+    month?
+    monthButtonClassName?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  DatePickerProps
+    accessibilityLabel?
+    calendarClassName?
+    className?
+    dayClassName?
+    defaultMonth?
+    defaultOpen?
+    dialogClassName?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    firstDayOfWeek?
+    formatValue?
+    gridClassName?
+    headerClassName?
+    locale?
+    max?
+    min?
+    month?
+    monthButtonClassName?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  DateRangePicker
+    accessibilityLabel?
+    calendarClassName?
+    className?
+    dayClassName?
+    defaultMonth?
+    defaultOpen?
+    dialogClassName?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    firstDayOfWeek?
+    formatValue?
+    gridClassName?
+    headerClassName?
+    locale?
+    max?
+    min?
+    month?
+    monthButtonClassName?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    rangeEndLabel?
+    rangeSeparator?
+    rangeStartLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  DateRangePickerProps
+    accessibilityLabel?
+    calendarClassName?
+    className?
+    dayClassName?
+    defaultMonth?
+    defaultOpen?
+    dialogClassName?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    firstDayOfWeek?
+    formatValue?
+    gridClassName?
+    headerClassName?
+    locale?
+    max?
+    min?
+    month?
+    monthButtonClassName?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    rangeEndLabel?
+    rangeSeparator?
+    rangeStartLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  DateTimeBounds
+    max?
+    min?
+  DateTimeHalf
+    disabled?
+    hour12?
+    locale?
+    max?
+    min?
+    onChange
+    value
+  DateTimePicker
+    accessibilityLabel?
+    calendarClassName?
+    children?
+    className?
+    dayClassName?
+    defaultMonth?
+    defaultOpen?
+    dialogClassName?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    doneClassName?
+    doneLabel?
+    doneStyle?  (React Native only)
+    doneTextStyle?  (React Native only)
+    firstDayOfWeek?
+    formatValue?
+    gridClassName?
+    headerClassName?
+    hour12?
+    locale?
+    max?
+    min?
+    month?
+    monthButtonClassName?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  DateTimePickerProps
+    accessibilityLabel?
+    calendarClassName?
+    children?
+    className?
+    dayClassName?
+    defaultMonth?
+    defaultOpen?
+    dialogClassName?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    doneClassName?
+    doneLabel?
+    doneStyle?  (React Native only)
+    doneTextStyle?  (React Native only)
+    firstDayOfWeek?
+    formatValue?
+    gridClassName?
+    headerClassName?
+    hour12?
+    locale?
+    max?
+    min?
+    month?
+    monthButtonClassName?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  FALLBACK_LINE_HEIGHT
+  Field
+    accessibilityLabel?
+    children
+    className?
+    controlId?
+    description?
+    descriptionClassName?
+    error?
+    errorClassName?
+    label
+    labelClassName?
+    required?
+    requiredClassName?
+  FieldControl
+    accessibilityHint  (React Native only)
+    accessibilityLabel  (React Native only)
+    accessibilityLabelledBy  (React Native only)
+    aria-describedby  (Web only)
+    aria-invalid
+    aria-required  (Web only)
+    id  (Web only)
+    nativeID?  (React Native only)
+  FieldProps
+    accessibilityLabel?
+    children
+    className?
+    controlId?
+    description?
+    descriptionClassName?
+    error?
+    errorClassName?
+    label
+    labelClassName?
+    required?
+    requiredClassName?
+  FileDropzone
+    accept?
+    accessibilityLabel
+    activeClassName?
+    children?
+    className?
+    disabled?
+    maxFiles?
+    maxSize?
+    minSize?
+    multiple?
+    onFilesSelected?
+    onRejected?
+    pickFiles?
+    style?  (React Native only)
+    testID?
+  FileDropzoneProps
+    accept?
+    accessibilityLabel
+    activeClassName?
+    children?
+    className?
+    disabled?
+    maxFiles?
+    maxSize?
+    minSize?
+    multiple?
+    onFilesSelected?
+    onRejected?
+    pickFiles?
+    style?  (React Native only)
+    testID?
+  Form
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    focusInvalidOnSubmit?
+    onSubmit?
+    style?  (React Native only)
+    testID?
+  FormControlState
+    focusable?
+    invalid?
+  FormProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    focusInvalidOnSubmit?
+    onSubmit?
+    style?  (React Native only)
+    testID?
+  HozoFilePicker  (React Native only)
+  HozoFileRejection
+    file
+    reason
+  HozoPickedFile
+    file?
+    name
+    size
+    type
+    uri?
+  InputGroup
+    children
+    className?
+    testID?
+  InputGroupFieldOptions
+    disabled
+    invalid
+    onBlur
+    onFocus
+    ref
+  InputGroupProps
+    children
+    className?
+    testID?
+  InputGroupState
+    disabled
+    focused
+    invalid
+  MonthGridOptions
+    firstDayOfWeek?
+    month
+    weeks?
+    year
+  NativeSelect
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    cancelLabel?
+    className?
+    defaultValue?
+    disabled?
+    id?
+    indicatorClassName?
+    name?
+    onBlur?
+    onFocus?
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    placeholder?
+    scrimClassName?
+    scrimStyle?  (React Native only)
+    sheetClassName?
+    sheetStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+    textStyle?  (React Native only)
+    value?
+  NativeSelectOption
+    disabled?
+    label
+    value
+  NativeSelectPresenter
+    present
+  NativeSelectProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    cancelLabel?
+    className?
+    defaultValue?
+    disabled?
+    id?
+    indicatorClassName?
+    name?
+    onBlur?
+    onFocus?
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    placeholder?
+    scrimClassName?
+    scrimStyle?  (React Native only)
+    sheetClassName?
+    sheetStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+    textStyle?  (React Native only)
+    value?
+  NativeSelectProvider
+    children?
+    presenter
+  NativeSelectRequest
+    accessibilityLabel?
+    cancelLabel
+    onCancel
+    onSelect
+    options
+    value?
+  RangeTextOptions
+    separator?
+  SECONDS_IN_DAY
+  SubmitButton
+    accessibilityHint?
+    accessibilityLabel?
+    aria-describedby?  (Web only)
+    children?
+    className?
+    disabled?
+    nativeID?
+    onBlur?
+    onFocus?
+    onHoverIn?  (React Native only)
+    onHoverOut?  (React Native only)
+    onKeyDown?  (Web only)
+    onLongPress?  (React Native only)
+    onPointerEnter?  (Web only)
+    onPointerLeave?  (Web only)
+    ref?
+    style?  (React Native only)
+    testID?
+  SubmitButtonProps
+    accessibilityHint?
+    accessibilityLabel?
+    aria-describedby?  (Web only)
+    children?
+    className?
+    disabled?
+    nativeID?
+    onBlur?
+    onFocus?
+    onHoverIn?  (React Native only)
+    onHoverOut?  (React Native only)
+    onKeyDown?  (Web only)
+    onLongPress?  (React Native only)
+    onPointerEnter?  (Web only)
+    onPointerLeave?  (Web only)
+    ref?
+    style?  (React Native only)
+    testID?
+  TextArea
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    announceRemaining?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    autoGrow?
+    className?
+    countClassName?
+    countStyle?  (React Native only)
+    defaultValue?
+    disabled?
+    fieldClassName?
+    fieldStyle?  (React Native only)
+    formatCount?
+    id?
+    maxLength?
+    maxRows?
+    minRows?
+    name?
+    onBlur?
+    onChangeText?
+    onFocus?
+    placeholder?
+    readOnly?
+    rows?
+    style?  (React Native only)
+    testID?
+    value?
+  TextAreaBox
+    content
+    extra?
+    lineHeight
+    maxRows?
+    minRows?
+  TextAreaProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    announceRemaining?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    autoGrow?
+    className?
+    countClassName?
+    countStyle?  (React Native only)
+    defaultValue?
+    disabled?
+    fieldClassName?
+    fieldStyle?  (React Native only)
+    formatCount?
+    id?
+    maxLength?
+    maxRows?
+    minRows?
+    name?
+    onBlur?
+    onChangeText?
+    onFocus?
+    placeholder?
+    readOnly?
+    rows?
+    style?  (React Native only)
+    testID?
+    value?
+  TextAreaSize
+    height
+    scrollable
+  TimeBounds
+    max?
+    min?
+  TimeOptionsInput
+    disabled?
+    from
+    hour12?
+    locale?
+    step
+    to
+  TimePicker
+    accessibilityLabel?
+    className?
+    decreaseLabel?
+    defaultValue?
+    disabled?
+    emptyLabel?
+    fieldClassName?
+    fieldStyle?  (React Native only)
+    fieldTextStyle?  (React Native only)
+    hour12?
+    hourFieldLabel?
+    increaseLabel?
+    locale?
+    max?
+    min?
+    minuteFieldLabel?
+    onChange?
+    periodClassName?
+    periodFieldLabel?
+    periodLabels?
+    step?
+    stepClassName?
+    stepStyle?  (React Native only)
+    style?  (React Native only)
+    value?
+    valueClassName?
+  TimePickerProps
+    accessibilityLabel?
+    className?
+    decreaseLabel?
+    defaultValue?
+    disabled?
+    emptyLabel?
+    fieldClassName?
+    fieldStyle?  (React Native only)
+    fieldTextStyle?  (React Native only)
+    hour12?
+    hourFieldLabel?
+    increaseLabel?
+    locale?
+    max?
+    min?
+    minuteFieldLabel?
+    onChange?
+    periodClassName?
+    periodFieldLabel?
+    periodLabels?
+    step?
+    stepClassName?
+    stepStyle?  (React Native only)
+    style?  (React Native only)
+    value?
+    valueClassName?
+  TimeTextOptions
+    hour12?
+  Weekday
+  WeekdayLabel
+    long
+    narrow
+    short
+  addDays
+    day
+    month
+    year
+  addHours
+    hour
+    minute
+    second?
+  addMinutes
+    hour
+    minute
+    second?
+  addMonths
+    day
+    month
+    year
+  addSeconds
+    hour
+    minute
+    second?
+  addYears
+    day
+    month
+    year
+  clampDateTime
+    day
+    hour
+    minute
+    month
+    second?
+    year
+  clampedSize
+    content
+    extra?
+    lineHeight
+    maxRows?
+    minRows?
+  compareDateTimes
+    day
+    hour
+    minute
+    month
+    second?
+    year
+  compareDates
+    day
+    month
+    year
+  compareTimes
+    hour
+    minute
+    second?
+  dateBounds
+    max?
+    min?
+  dateOf
+    day
+    hour
+    minute
+    month
+    second?
+    year
+  dateTimeLabel
+    day
+    hour
+    minute
+    month
+    second?
+    year
+  dayLabel
+    day
+    month
+    year
+  dayNumber
+    day
+    month
+    year
+  daysInMonth
+  firstDayOfWeek
+  firstInvalid
+  formatFileSize
+  fromSecondsOfDay
+  heightForRows
+  hourLabel
+    hour
+    minute
+    second?
+  hozoFieldButtonProps
+    onMouseDown  (Web only)
+  hozoFieldKey
+    key?  (Web only)
+    keyCode?  (Web only)
+    nativeEvent?
+  isAccepted
+    name
+    type
+  isLeapYear
+  isOnStep
+    hour
+    minute
+    second?
+  isSameDateTime
+    day
+    hour
+    minute
+    month
+    second?
+    year
+  isSameDay
+    day
+    month
+    year
+  isSameTime
+    hour
+    minute
+    second?
+  isWithin
+    day
+    month
+    year
+  isWithinDateTime
+    day
+    hour
+    minute
+    month
+    second?
+    year
+  isWithinRange
+    day
+    month
+    year
+  isWithinTime
+    hour
+    minute
+    second?
+  mergeDateTime
+    day
+    month
+    year
+  minuteLabel
+    hour
+    minute
+    second?
+  monthGrid
+    firstDayOfWeek?
+    month
+    weeks?
+    year
+  monthLabel
+    month
+    year
+  moveFocus
+    day
+    month
+    year
+  nowLocal
+  orderRange
+    day
+    month
+    year
+  rangeLabel
+    end
+    start
+  remainingCharacters
+  secondsOfDay
+    hour
+    minute
+    second?
+  shouldAnnounceCount
+    previous
+    remaining
+    threshold?
+  shouldSubmit
+  sortFiles
+  timeBoundsOn
+    day
+    month
+    year
+  timeLabel
+    hour
+    minute
+    second?
+  timeOf
+    day
+    hour
+    minute
+    month
+    second?
+    year
+  timeOptions
+    disabled?
+    from
+    hour12?
+    locale?
+    step
+    to
+  timesBetween
+    hour
+    minute
+    second?
+  toDateTimeTimestamp
+    day
+    hour
+    minute
+    month
+    second?
+    year
+  toTimestamp
+    day
+    month
+    year
+  todayLocal
+  twelveHour
+    hour
+    minute
+    second?
+  usableLineHeight
+  useFormSubmit
+  useInputGroupField
+    disabled
+    invalid
+    onBlur
+    onFocus
+    ref
+  useJoinedRef
+  useNativeSelectPresenter
+  usePasswordReveal
+  usesTwelveHour
+  weekdayLabels
+  weekdayOf
+    day
+    month
+    year
+  withDate
+    day
+    hour
+    minute
+    month
+    second?
+    year
+  withPeriod
+    hour
+    minute
+    second?
+  withTime
+    day
+    hour
+    minute
+    month
+    second?
+    year

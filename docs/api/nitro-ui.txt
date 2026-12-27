@@ -1,0 +1,29 @@
+# The public API of @hozo/nitro-ui, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+@hozo/nitro-ui
+  HozoNitroUiPluginOptions
+    accessibility?
+    failOnError?
+    rendererModule?
+  NitroBundlerContext
+    mode
+    platform?
+    root
+    target?
+  NitroTransformResult
+    code
+    components
+    diagnostics
+  RolldownLikePlugin
+    name
+    transform
+  TransformContext
+    warn
+  default
+    mode
+    platform?
+    root
+    target?
+  transformForNitroUi
