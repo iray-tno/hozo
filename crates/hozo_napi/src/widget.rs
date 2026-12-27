@@ -120,7 +120,7 @@ pub(super) fn lower_widget_components(
 }
 
 /// Purely declarative `hozo_ir` -> SwiftUI / Jetpack Glance codegen (default Tailwind theme).
-#[napi]
+#[napi(catch_unwind)]
 pub fn compile_widget(
     source: String,
     options: Option<WidgetCompileOptions>,

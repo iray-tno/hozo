@@ -56,6 +56,7 @@ export interface SemanticsNativeProps extends HozoDataProps {
   role?: Role
   accessibilityRole?: AccessibilityRole
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   accessible?: boolean
   /** The host view, as `View` hands it over (#2500). */

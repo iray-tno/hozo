@@ -91,6 +91,9 @@ export function HozoInheritedScope({
  * (decision 009). `masked` names the fields something nearer sets itself --
  * a container closer to the Text, or the Text -- which the caller's do not
  * reach on the Web either.
+ *
+ * A pressable's label is given its caller's this way too (#3120), in one list
+ * with the pressable's own classes for a state, so that those stay over them.
  */
 export function hozoCallerText(
   style: StyleProp<TextStyle>,

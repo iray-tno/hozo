@@ -1,5 +1,9 @@
 # @hozo/compiler
 
+<!-- generated: package-stability -->
+> **Internal.** Published because Hozo's own packages need it. Nothing is promised to an app that imports it directly. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 The JS entry point to Hozo's Rust compiler. Every bundler integration goes
 through it; nothing else loads the native binding.
 
@@ -45,8 +49,14 @@ specificity rather than by which stylesheet the bundler emits first:
 - a caller's class beats the component's resting look, its unconditional classes and
   a branch the source picked (`size === 'sm' ? 'px-3' : 'px-4'`, written through a
   weightless `:where(.hozo-cond-…)`, a class the branch toggles), all at (0,1,0);
-- the component's state rules, `:hover`, `[data-hozo-disabled]`, `[aria-…]` and the
-  rest at (0,2,0), beat the caller's class.
+- the component's state rules, `:hover`, `[data-hozo-disabled]`, `[aria-…]` and
+  state class lists (`disabledItemClassName`, `currentItemClassName`,
+  `activeItemClassName`, `completedIndicatorClassName`, … compiled as
+  `.hozo-N.hozo-N`), all at (0,2,0), beat the caller's base class;
+- a caller's state variant (`hover:…`, `disabled:…`) or class in a state class
+  list (marked with `hozo-s:` and paired at
+  `.hozo-s\:cls.hozo-candidate-owner:not(hozo-none)`), at (0,2,1), beats the
+  component's state.
 
 Native orders its style array the same way: the caller's `hozoClasses(...)` goes after
 the resting entries and before the element's state entries. Simply layering every
@@ -54,11 +64,32 @@ fallback rule would instead let unlayered static CSS win.
 Dynamic component class slots mark their own child target, not an entire subtree.
 Empty/absent class values remain empty/absent. Do not author the internal marker.
 
-This costs additional CSS declarations and a small generated Web class-string
+A component of `@hozo/patterns` or `@hozo/form` ships built, so its element is
+compiled before anyone's class list is known. On the Web, a class prop of one that has
+an owner contract ([RFC 010](../../docs/rfcs/010-one-styling-fact-model.md) §4.3) is
+compiled where the list is written, with the same weights. In
+`<Alert className={cx(own, className)} />` the classes of `own` become one class at
+(0,1,0), and the value carries the marker for `className`. `own` is a string or a `const`
+of the same module. A template and `` className ? `${own} ${className}` : own `` are read
+the same way. A spread can stand before the prop, not after it.
+
+On React Native such a component resolves the list itself, so the list stays a string,
+and the compiler writes `hozo-caller` where the caller's half begins:
+`cx(own, 'hozo-caller', className)`. It is not a class. `hozoClasses` reads it and gives
+the two halves the order they have on the Web: the component's resting look, the caller's
+classes, the component's states, and last the caller's own `hover:` and the like. Do not
+author this marker either.
+
+Tailwind's order still decides between the two halves when `own` holds a class Hozo does
+not compile, or a class with a variant on a condition (`on ? 'hover:p-4' : 'p-2'`). On
+React Native it also decides when one of the component's classes is written after the
+caller's.
+
+On the Web this costs additional CSS declarations and a small generated class-string
 operation; keyframes are not duplicated. It introduces no new runtime dependency
-and does not change Native class resolution or add Native dynamic-variant support.
+and adds no Native dynamic-variant support.
 The browser regression in
-[`candidate-cascade.test.mjs`](../../examples/storybook-demo/scripts/candidate-cascade.test.mjs)
+[`candidate-cascade-native.test.mjs`](../../examples/storybook-demo/scripts/candidate-cascade-native.test.mjs)
 checks real Tailwind output, both import orders, multiple viewport widths, and
 compiled dynamic styles against the actual Native resolver's style-array result.
 

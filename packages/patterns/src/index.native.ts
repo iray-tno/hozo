@@ -118,10 +118,14 @@ export { useHozoDrawerSide } from './drawer-side-hook.native.ts'
 export {
   HozoListbox as Listbox,
   HozoListbox,
+  type HozoListboxMultipleProps as ListboxMultipleProps,
+  type HozoListboxMultipleProps,
   type HozoListboxOption as ListboxOption,
   type HozoListboxOption,
   type HozoListboxProps as ListboxProps,
   type HozoListboxProps,
+  type HozoListboxSingleProps as ListboxSingleProps,
+  type HozoListboxSingleProps,
 } from './listbox.native.tsx'
 export {
   HozoMenu as Menu,

@@ -216,21 +216,21 @@ export const AUDITED_OWNER_CONTRACTS: readonly AuditedOwnerContract[] = [
     package: '@hozo/patterns',
     exports: ['CodeBlock'],
     shadow:
-      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.ins","classProp":"insClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoInsStyle","webClassProp":"insClassName"},"authoredStyles":[{"prop":"insStyle","order":0}],"shapes":[{"id":"ins","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.ins","classProp":"insClassName","state":true,"audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoInsStyle","webClassProp":"insClassName"},"authoredStyles":[{"prop":"insStyle","order":0}],"shapes":[{"id":"ins","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
   },
   {
     owner: 'CodeBlock.del',
     package: '@hozo/patterns',
     exports: ['CodeBlock'],
     shadow:
-      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.del","classProp":"delClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoDelStyle","webClassProp":"delClassName"},"authoredStyles":[{"prop":"delStyle","order":0}],"shapes":[{"id":"del","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.del","classProp":"delClassName","state":true,"audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoDelStyle","webClassProp":"delClassName"},"authoredStyles":[{"prop":"delStyle","order":0}],"shapes":[{"id":"del","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
   },
   {
     owner: 'CodeBlock.mark',
     package: '@hozo/patterns',
     exports: ['CodeBlock'],
     shadow:
-      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.mark","classProp":"markClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoMarkStyle","webClassProp":"markClassName"},"authoredStyles":[{"prop":"markStyle","order":0}],"shapes":[{"id":"mark","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CodeBlock.mark","classProp":"markClassName","state":true,"audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoMarkStyle","webClassProp":"markClassName"},"authoredStyles":[{"prop":"markStyle","order":0}],"shapes":[{"id":"mark","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[],"inputs":{"facts":["data-code-mark","data-code-mark=ins","data-code-mark=del","data-code-mark=mark"],"splitText":true}}]}]}',
   },
   {
     owner: 'CodeBlock.copy',
@@ -356,7 +356,7 @@ export const AUDITED_OWNER_CONTRACTS: readonly AuditedOwnerContract[] = [
     package: '@hozo/form',
     exports: ['FileDropzone', 'HozoFileDropzone'],
     shadow:
-      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"FileDropzone.active","classProp":"activeClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"activeClassName"},"authoredStyles":[],"shapes":[{"id":"active","when":{"eq":["present",true]},"nativeHost":null,"webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"FileDropzone.active","classProp":"activeClassName","state":true,"audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"activeClassName"},"authoredStyles":[],"shapes":[{"id":"active","when":{"eq":["present",true]},"nativeHost":null,"webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
   },
   {
     owner: 'Field.root',
@@ -693,5 +693,89 @@ export const AUDITED_OWNER_CONTRACTS: readonly AuditedOwnerContract[] = [
     exports: ['TimePicker', 'HozoTimePicker'],
     shadow:
       '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"TimePicker.step","classProp":"stepClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":"hozoStepStyle","webClassProp":"stepClassName"},"authoredStyles":[{"prop":"stepStyle","order":0}],"shapes":[{"id":"step","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"button","events":["pressed","hovered","focused","focusVisible"],"inputs":{"facts":["disabled","data-hozo-step","data-hozo-step=increase","data-hozo-step=decrease","data-hozo-disabled"],"splitText":true}}]}]}',
+  },
+  {
+    owner: 'Carousel.root',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.root","classProp":"className","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"className"},"authoredStyles":[],"shapes":[{"id":"root","when":{"eq":["present",true]},"nativeHost":"View","webHost":"section","events":[]}]}]}',
+  },
+  {
+    owner: 'Carousel.controls',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.controls","classProp":"controlsClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"controlsClassName"},"authoredStyles":[],"shapes":[{"id":"controls","when":{"eq":["present",true]},"nativeHost":"View","webHost":"div","events":[]}]}]}',
+  },
+  {
+    owner: 'Carousel.control',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.control","classProp":"controlClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"controlClassName"},"authoredStyles":[],"shapes":[{"id":"control","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
+  },
+  {
+    owner: 'Carousel.position',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.position","classProp":"positionClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"positionClassName"},"authoredStyles":[],"shapes":[{"id":"position","when":{"eq":["present",true]},"nativeHost":"View","webHost":"span","events":[]}]}]}',
+  },
+  {
+    owner: 'Carousel.slide',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.slide","classProp":"slideClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"slideClassName"},"authoredStyles":[],"shapes":[{"id":"slide","when":{"eq":["present",true]},"nativeHost":"View","webHost":"div","events":[]}]}]}',
+  },
+  {
+    owner: 'Carousel.picker',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.picker","classProp":"pickerClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"pickerClassName"},"authoredStyles":[],"shapes":[{"id":"picker","when":{"eq":["present",true]},"nativeHost":"View","webHost":"div","events":[]}]}]}',
+  },
+  {
+    owner: 'Carousel.pickerItem',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.pickerItem","classProp":"pickerItemClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"pickerItemClassName"},"authoredStyles":[],"shapes":[{"id":"pickerItem","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
+  },
+  {
+    owner: 'Carousel.currentPickerItem',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"Carousel.currentPickerItem","classProp":"currentPickerItemClassName","state":true,"audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"currentPickerItemClassName"},"authoredStyles":[],"shapes":[{"id":"currentPickerItem","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"button","events":["pressed","hovered","focused","focusVisible"]}]}]}',
+  },
+  {
+    owner: 'AlertDialog.panel',
+    package: '@hozo/patterns',
+    exports: ['AlertDialog', 'HozoAlertDialog'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"AlertDialog.panel","classProp":"panelClassName","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"panelClassName"},"authoredStyles":[],"shapes":[{"id":"panel","when":{"eq":["present",true]},"nativeHost":"View","webHost":"div","events":[]}]}]}',
+  },
+  {
+    owner: 'CheckboxGroup.root',
+    package: '@hozo/patterns',
+    exports: ['CheckboxGroup', 'HozoCheckboxGroup'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"CheckboxGroup.root","classProp":"className","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"className"},"authoredStyles":[],"shapes":[{"id":"root","when":{"eq":["present",true]},"nativeHost":"View","webHost":"fieldset","events":[]}]}]}',
+  },
+  {
+    owner: 'ToastViewport.root',
+    package: '@hozo/patterns',
+    exports: ['ToastViewport', 'HozoToastViewport'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"ToastViewport.root","classProp":"className","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"className"},"authoredStyles":[],"shapes":[{"id":"root","when":{"eq":["present",true]},"nativeHost":"View","webHost":"ol","events":[]}]}]}',
+  },
+  {
+    owner: 'InputGroup.root',
+    package: '@hozo/form',
+    exports: ['InputGroup', 'HozoInputGroup'],
+    shadow:
+      '{"schema":"rfc010-owner-shadow-0","contracts":[{"owner":"InputGroup.root","classProp":"className","audit":"audited","bindings":["present"],"abi":{"nativePreparedProp":null,"webClassProp":"className"},"authoredStyles":[],"shapes":[{"id":"root","when":{"eq":["present",true]},"nativeHost":"Pressable","webHost":"div","events":[]}]}]}',
   },
 ]

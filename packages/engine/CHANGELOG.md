@@ -1,5 +1,19 @@
 # @hozo/engine
 
+## 0.11.0
+
+### Minor Changes
+
+- [#3026](https://github.com/iray-tno/hozo/pull/3026) [`118049e`](https://github.com/iray-tno/hozo/commit/118049e37b796e55a7b1b7df57458fede5e06abd) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, `flex` and `inline-flex` with no direction now lay out the children of a `Button` or a `Link` in a row, as a browser does for `<button>` and `<a>`. They were stacked, so an icon stood above its label, `@hozo/ui`'s `Button` included.
+  
+  To keep a column, add `flex-col`, which means the same on both platforms. `Pressable` and the other boxes are still columns.
+
+- [#2994](https://github.com/iray-tno/hozo/pull/2994) [`1f34b62`](https://github.com/iray-tno/hozo/commit/1f34b62a8ea662f4ad4fec00335ddea77eed4a26) Thanks [@iray-tno](https://github.com/iray-tno)! - Add the variants `ios:`, `android:`, `native:` and `web:`, with the names NativeWind uses: `p-4 ios:pt-6 web:max-w-xl`. They stack with other variants, `not-ios:` works, and they win over the same class without a variant whichever is written first. A class for another platform is left out of the build and causes no warning there. Before, these classes did nothing. A project with a `@custom-variant` of its own under one of these names now gets Hozo's meaning on the elements Hozo compiles.
+
+### Patch Changes
+
+- [#2896](https://github.com/iray-tno/hozo/pull/2896) [`bab6c3d`](https://github.com/iray-tno/hozo/commit/bab6c3d3afb5aa0ed6df3cf44a51784dcc72d76b) Thanks [@iray-tno](https://github.com/iray-tno)! - The Native warning for a safe-area class that reads zero says when the bundle holds two copies of `react-native-safe-area-context`, as a monorepo can resolve. It used to say the package was not installed.
+
 ## 0.10.1
 
 ## 0.10.0

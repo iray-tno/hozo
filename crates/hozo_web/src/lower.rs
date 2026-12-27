@@ -20,7 +20,7 @@ pub fn lower_with_evidence(
     theme: &Theme,
     evidence: bool,
 ) -> LowerOutput {
-    lower_capturing(root, source, theme, evidence, None)
+    lower_capturing(root, source, theme, evidence, None, false)
 }
 
 pub(super) fn lower_capturing(
@@ -29,6 +29,7 @@ pub(super) fn lower_capturing(
     theme: &Theme,
     evidence: bool,
     owner_class: Option<&mut Option<String>>,
+    state_owner_class: bool,
 ) -> LowerOutput {
     // An `animate-<name>` or `rounded-<name>` the theme does not define
     // has nothing to emit here: its class is carried, which is what lets the project's own CSS
@@ -58,6 +59,7 @@ pub(super) fn lower_capturing(
         uses_key_activation: &mut uses_key_activation,
         tag_decisions: &mut tag_decisions,
         owner_class,
+        state_owner_class,
     };
     let rendered = render_node(root, &mut cx);
     let jsx = rendered.text;

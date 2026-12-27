@@ -73,6 +73,10 @@ default (point 6). Until then the name is not worth a rename.
   the owner. That path is supported output, not a fallback to delete.
 - Explicit `style` stays outside the class plan and keeps
   `hozoAuthoredStyle` as its one normalisation point (RFC 010 §4.3.1).
+- An owner can have a host on React Native and no carrier there
+  (`nativePreparedProp: null` beside a `nativeHost`). Its component resolves
+  every list as it draws, a literal too. The contract then serves the Web, and
+  says that a wrapper's list may be told where its caller begins (#3090).
 
 `abi.nativePartial` exists for one owner whose shapes differ in whether they
 have state at all (BottomSheet's handle). It stays optional and is not a

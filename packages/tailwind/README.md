@@ -1,5 +1,9 @@
 # @hozo/tailwind
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Reads a project's design tokens out of its own Tailwind entry stylesheet and hands them to the Hozo compiler.
 
 Used by every Hozo integration; a project does not normally import it directly.

@@ -64,6 +64,18 @@ function run(jsx: string, styles: string, calls: string[], values: Record<string
     after: call('after'),
     opaque: call('opaque'),
     cond: call('cond'),
+    yes: () => {
+      calls.push('yes')
+      return true
+    },
+    no: () => {
+      calls.push('no')
+      return false
+    },
+    flag: true,
+    nobody: null,
+    user: { admin: true },
+    cx: (...parts: unknown[]) => parts.filter(Boolean).join(' '),
     spread: () => {
       calls.push('spread')
       return {}
@@ -109,6 +121,41 @@ const ORDERS: [string, string[]][] = [
     ['before', 'cond', 'opaque'],
   ],
   ["<Chip removeClassName={cond() && 'p-4'} className={opaque()} />", ['cond', 'opaque']],
+  // A list with one branch the compiler reads and one it cannot (#3039). The
+  // condition was written for the class it chose and again with the other part.
+  ["<View className={cond() ? 'p-4' : opaque()} />", ['cond']],
+  ["<View className={cond() ? opaque() : 'p-4'} />", ['cond', 'opaque']],
+  ["<View className={cond() && 'p-4 my-card'} testID={id()} />", ['cond', 'id']],
+  [
+    "<View className={cx('p-1', cond() ? opaque() : 'p-4', after())} />",
+    ['cond', 'opaque', 'after'],
+  ],
+  // The same inside a template, where even two known branches were two copies.
+  ["<View className={`p-2 ${cond() ? 'p-4' : 'p-8'}`} />", ['cond']],
+  [
+    "<View className={`p-2 ${cond() ? opaque() : 'p-8'} ${after()}`} testID={id()} />",
+    ['cond', 'opaque', 'after', 'id'],
+  ],
+  // A plain condition may be read twice, but a debug build stopped at the copy.
+  ["<View className={flag ? 'p-4' : opaque()} testID={id()} />", ['id']],
+  ["<View className={flag ? 'p-4 my-card' : 'p-2'} testID={id()} />", ['id']],
+  // A condition in another's branch ran on Web when the branch was not taken.
+  ["<View className={nobody ? `p-2 ${nobody.big ? 'p-4' : 'p-8'}` : 'p-2'} />", []],
+  ["<View className={nobody && `p-2 ${cond() && 'p-4'}`} testID={id()} />", ['id']],
+  // React Native writes the condition again where another class of the list
+  // comes between two of its own.
+  ["<View key={flag} className={cx('m-2', cond() && 'p-2 z-10', 'h-4')} />", ['cond']],
+  // The compiled classes' conditions were written first, whatever stood
+  // before them in the list.
+  ["<View key={flag} className={cx(opaque(), cond() && 'p-4')} />", ['opaque', 'cond']],
+  // A value before the list that runs no code does not stop its plan.
+  ["<View key={flag} testID={flag} className={cond() ? opaque() : 'p-4'} />", ['cond', 'opaque']],
+  ["<View accessibilityLabel={flag} testID={id()} className={cond() && 'p-4'} />", ['id', 'cond']],
+  // Nothing can wrap these, so a list that would run a condition twice is
+  // carried whole.
+  ["<View className={cond() ? opaque() : 'p-4'}>{eval('0')}</View>", ['cond', 'opaque']],
+  ["<View className={cond() && 'p-2 m-2'}>{eval('0')}</View>", ['cond']],
+  ["<View className={nobody ? nobody.big ? 'p-4' : 'p-8' : 'p-2'}>{eval('0')}</View>", []],
   // A value holding an element: the plan evaluates it lowered.
   ['<View footer={make(<Text className="p-2">x</Text>)} testID={id()} />', ['make', 'id']],
   ['<Text accessibilityLabel={label(<Text />)} style={style()}>x</Text>', ['label', 'style']],
@@ -117,7 +164,7 @@ const ORDERS: [string, string[]][] = [
 for (const [jsx, expected] of ORDERS)
   for (const [backend, compile] of Object.entries(backends))
     test(`${backend}: ${jsx} runs its values once each, as written`, () => {
-      const source = `import { View, Text, Pressable, Chip } from '@hozo/core'\nexport const A = () => ${jsx}\n`
+      const source = `import { View, Text, Pressable, Chip, cx } from '@hozo/core'\nexport const A = () => ${jsx}\n`
       const output = compile(source)[0]!
       const calls: string[] = []
       const props = run(output.jsx, backend === 'native' ? output.styles : '{}', calls)
@@ -235,4 +282,51 @@ test('a plan stays only where a backend would read the values out of order or tw
     web: false,
     native: true,
   })
+})
+
+// The lists above are the shapes somebody thought of. These are not: each is
+// also run as it was written, which says what its values should do.
+test('a random class list runs its values once each, as written', () => {
+  let state = 3039
+  const below = (limit: number) => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return Math.floor((state / 2 ** 32) * limit)
+  }
+  const pick = (from: string[]) => from[below(from.length)]!
+  const condition = () =>
+    pick(['yes()', 'no()', 'flag', 'nobody', 'nobody.big', 'user.admin', 'flag && no()'])
+  const leaf = () => pick(["'p-4'", "'m-2 z-10'", "'h-4 my-card'", 'opaque()', 'after()', 'flag'])
+  const list = (depth: number): string => {
+    const inner = () => (depth < 3 ? list(depth + 1) : leaf())
+    const joined = () =>
+      pick([`cx(${inner()}, ${inner()})`, `\`w-4 \${${inner()}} \${${inner()}}\``])
+    return [
+      leaf,
+      joined,
+      () => `${condition()} && ${joined()}`,
+      () => `${condition()} ? ${inner()} : ${inner()}`,
+    ][below(4)]!()
+  }
+  for (let count = 0; count < 300; count++) {
+    const before = pick(['', 'key={flag} ', 'accessibilityLabel={label()} '])
+    const jsx = `<View ${before}className={${list(0)}} testID={id()} />`
+    const outcome = (written: string, styles: string) => {
+      const calls: string[] = []
+      try {
+        run(written, styles, calls)
+      } catch {
+        return 'throws'
+      }
+      return calls.join()
+    }
+    const source = `import { View, cx } from '@hozo/core'\nexport const A = () => ${jsx}\n`
+    for (const [backend, compile] of Object.entries(backends)) {
+      const output = compile(source)[0]!
+      assert.equal(
+        outcome(output.jsx, backend === 'native' ? output.styles : '{}'),
+        outcome(jsx, '{}'),
+        `${backend}: ${jsx}`,
+      )
+    }
+  }
 })

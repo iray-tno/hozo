@@ -28,7 +28,9 @@ const published = readdirSync(path.join(root, 'packages'), { withFileTypes: true
   })
   .sort()
 
-const listed = [...page.matchAll(/^\| `(@hozo\/[a-z0-9-]+)` \|/gm)].map((match) => match[1]).sort()
+const listed = [...page.matchAll(/^\| `((?:@hozo\/)?[a-z0-9-]+)` \|/gm)]
+  .map((match) => match[1])
+  .sort()
 
 test('the Packages page has one row for every published package', () => {
   assert.deepEqual(listed, published)

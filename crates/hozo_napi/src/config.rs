@@ -47,7 +47,7 @@ pub struct ConfigShape {
 
 /// A bundler config's imports, export and the nodes inside it, for
 /// `hozo init`'s span edits (RFC 013 §4). Offsets are UTF-16, as JS slices.
-#[napi]
+#[napi(catch_unwind)]
 pub fn config_shape(source: String, source_file: Option<String>) -> ConfigShape {
     let shape = hozo_parser::config_shape(&source, source_file.as_deref());
     let offsets = Utf16Offsets::new(&source);

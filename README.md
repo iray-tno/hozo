@@ -79,6 +79,16 @@ every published package with its status.
 
 ## Try it
 
+Start a new project in one command (Web or Expo for iOS, Android and Web):
+
+```sh
+npm create hozo@latest my-app
+npm create hozo@latest my-mobile-app -- --template expo
+```
+
+To add Hozo to an existing project, run `npx @hozo/cli init --write` or follow
+the guide for your stack:
+
 | Stack | Install | Guide |
 | --- | --- | --- |
 | Vite 8+ | `@hozo/vite` | [Vite](https://iray-tno.github.io/hozo/docs/getting-started/vite/) |
@@ -144,6 +154,8 @@ claimed: see the [Conformance Matrix](https://iray-tno.github.io/hozo/conformanc
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the repository layout, setup, and the
 checks a pull request runs. Agents also read [AGENTS.md](AGENTS.md).
+
+Found a security problem? [SECURITY.md](SECURITY.md) says how to report it in private.
 
 ## License
 

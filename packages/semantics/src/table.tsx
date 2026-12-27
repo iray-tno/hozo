@@ -29,6 +29,7 @@ export interface HozoTableProps extends PartProps {
    */
   scrollable?: boolean
   accessibilityLabel?: string
+  accessibilityLanguage?: string
 }
 
 export function HozoTable({ scrollable, children, ...props }: HozoTableProps) {
@@ -119,6 +120,7 @@ export interface HozoTableCellProps extends PartProps, HozoDataProps {
   scope?: 'col' | 'row'
   colSpan?: number
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   /** On the header of the column the rows are sorted by, and only there. */
   'aria-sort'?: 'ascending' | 'descending' | 'none' | 'other'
 }
@@ -128,6 +130,7 @@ export function HozoTableCell({
   scope,
   colSpan,
   accessibilityLabel,
+  accessibilityLanguage,
   children,
   className,
   style,
@@ -143,6 +146,7 @@ export function HozoTableCell({
       aria-sort={sort}
       colSpan={colSpan}
       aria-label={accessibilityLabel}
+      lang={accessibilityLanguage}
       className={className}
       style={style}
       data-testid={testID}
@@ -155,6 +159,7 @@ export function HozoTableCell({
       ref={ref}
       colSpan={colSpan}
       aria-label={accessibilityLabel}
+      lang={accessibilityLanguage}
       className={className}
       style={style}
       data-testid={testID}

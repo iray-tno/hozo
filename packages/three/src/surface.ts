@@ -125,6 +125,12 @@ interface ThreeSurfaceLifecycleOptions<TCamera extends Camera> {
   /** Optional renderer-owned fast path for continuous frames. */
   onAnimationFrame?: () => void
   onFrame?: (frame: ThreeSurfaceFrame<TCamera>) => void
+  /**
+   * Temporarily suspend `frameloop="always"` (for example while the canvas is
+   * scrolled out of view or its tab is hidden). Resuming starts with `delta`
+   * equal to `0` and leaves the paused interval out of `elapsed`.
+   */
+  paused?: boolean
   ref?: Ref<ThreeSurfaceHandle>
   scene: Scene
 }
@@ -140,6 +146,7 @@ export function useThreeSurfaceLifecycle<TCamera extends Camera>({
   frameloop,
   onAnimationFrame,
   onFrame,
+  paused = false,
   ref,
   scene,
 }: ThreeSurfaceLifecycleOptions<TCamera>) {
@@ -147,32 +154,40 @@ export function useThreeSurfaceLifecycle<TCamera extends Camera>({
   const invalidate = useCallback(() => invalidateReducer(), [])
   const frameCallback = useRef(onFrame)
   const animationCallback = useRef(onAnimationFrame)
+  const elapsedRef = useRef(0)
   frameCallback.current = onFrame
   animationCallback.current = onAnimationFrame
 
   useImperativeHandle(ref, () => ({ invalidate }), [invalidate])
 
   useEffect(() => {
-    if (frameloop !== 'always') return
+    void camera
+    void frameloop
+    void scene
+    elapsedRef.current = 0
+  }, [camera, frameloop, scene])
+
+  useEffect(() => {
+    if (frameloop !== 'always' || paused) return
     let request = 0
-    let first: number | undefined
     let previous: number | undefined
     const frame = (timestamp: number) => {
-      first ??= timestamp
+      const delta = previous === undefined ? 0 : (timestamp - previous) / 1000
+      previous = timestamp
+      elapsedRef.current += delta
       frameCallback.current?.({
         camera,
-        delta: previous === undefined ? 0 : (timestamp - previous) / 1000,
-        elapsed: (timestamp - first) / 1000,
+        delta,
+        elapsed: elapsedRef.current,
         scene,
       })
-      previous = timestamp
       if (animationCallback.current) animationCallback.current()
       else invalidate()
       request = requestAnimationFrame(frame)
     }
     request = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(request)
-  }, [camera, frameloop, invalidate, scene])
+  }, [camera, frameloop, invalidate, paused, scene])
 
   return { frameRevision, invalidate } as const
 }

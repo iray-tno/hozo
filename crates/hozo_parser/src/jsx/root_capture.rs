@@ -12,7 +12,9 @@ use oxc_ast::ast::{
     YieldExpression,
 };
 
-pub(super) fn can_wrap(element: &JSXElement, class_attribute: Span) -> bool {
+/// `needed` when the class input goes wrong without a plan. Then a value
+/// before it that runs no code may stay in the arrow, to be read after it.
+pub(super) fn can_wrap(element: &JSXElement, class_attribute: Span, needed: bool) -> bool {
     let mut found = false;
     for item in &element.opening_element.attributes {
         if let JSXAttributeItem::Attribute(attribute) = item {
@@ -27,7 +29,11 @@ pub(super) fn can_wrap(element: &JSXElement, class_attribute: Span) -> bool {
         }
         // An evaluated value before the class joins the plan; one the plan
         // cannot hold keeps the legacy route.
-        if !found && !inert_item(item) && captured_value(item).is_none() {
+        if !found
+            && !inert_item(item)
+            && captured_value(item).is_none()
+            && !(needed && plain_item(item))
+        {
             return false;
         }
     }
@@ -52,6 +58,28 @@ fn inert(value: Option<&JSXAttributeValue>) -> bool {
         ),
         _ => false,
     }
+}
+
+/// A value that runs no code. An element that is itself the value counts as
+/// one: a backend writes it after the class, with a plan or without.
+fn plain_item(item: &JSXAttributeItem) -> bool {
+    let JSXAttributeItem::Attribute(attribute) = item else {
+        return false;
+    };
+    match &attribute.value {
+        Some(JSXAttributeValue::ExpressionContainer(container)) => {
+            container.expression.as_expression().is_some_and(pure)
+        }
+        value => matches!(
+            value,
+            Some(JSXAttributeValue::Element(_) | JSXAttributeValue::Fragment(_))
+        ),
+    }
+}
+
+/// Whether a value of the element runs code, so that its place matters.
+pub(super) fn evaluates_values(element: &JSXElement) -> bool {
+    !attribute_values(element).is_empty()
 }
 
 fn inert_item(item: &JSXAttributeItem) -> bool {
@@ -124,7 +152,7 @@ fn attribute_values(element: &JSXElement) -> Vec<(Span, bool)> {
 /// A value whose evaluation runs no code: reading it twice, or in another
 /// order, cannot be told apart. A getter on a member chain could, and is
 /// assumed not to, as React itself assumes of the props it reads.
-fn pure(expression: &Expression) -> bool {
+pub(crate) fn pure(expression: &Expression) -> bool {
     use oxc_syntax::operator::UnaryOperator;
     match expression.without_parentheses() {
         Expression::BooleanLiteral(_)
@@ -293,11 +321,16 @@ pub(super) fn plan_attributes(
                             .iter()
                             .cloned(),
                     ),
-                    None => steps.extend(
-                        opaque_class
-                            .iter()
-                            .map(|reference| hozo_ir::ClassEvaluationStep::Attribute(*reference)),
-                    ),
+                    // The style reads the conditions inside some leaves too.
+                    // Such a copy of part of a leaf is right, and an
+                    // `Attribute` step would refuse it.
+                    None => steps.extend(opaque_class.iter().map(|leaf| {
+                        if crate::dynamic_class::repeats_a_condition(&[*leaf], style) {
+                            hozo_ir::ClassEvaluationStep::Value(*leaf)
+                        } else {
+                            hozo_ir::ClassEvaluationStep::Attribute(*leaf)
+                        }
+                    })),
                 }
             }
             Entry::Slot(index) => {
@@ -476,28 +509,144 @@ mod tests {
         assert_eq!(&source[span.start as usize..span.end as usize], "extra()");
     }
 
+    /// The plan evaluates each condition once, and what runs code in its own
+    /// branch (#3039). The parts of the list stay as they were written, and
+    /// read the plan where those stood.
     #[test]
-    fn incomplete_or_lexically_unsafe_templates_keep_the_legacy_route() {
-        for jsx in [
-            "<View className={choose() ? `p-${extra()}` : own} />",
-            "<View className={choose() ? `${own} ${inner() ? 'p-4' : 'p-8'}` : own} />",
+    fn a_part_that_is_not_compiled_reads_the_plan_where_it_ran_code() {
+        for (class_name, plan, parts) in [
+            (
+                "guard() ? 'p-2' : opaque()",
+                "[...((guard()) ? [true, void 0] : [false, (opaque())])]",
+                &["plan[0] ? 'p-2' : plan[1]"][..],
+            ),
+            (
+                "cx('p-1', guard() && 'p-2 project-custom', last)",
+                "[...((guard()) ? [true] : [false])]",
+                &["plan[0] && 'p-2 project-custom'", "last"],
+            ),
+            (
+                "choose() ? `p-${extra()}` : own",
+                "[...((choose()) ? [true, `${(extra())}`] : [false, void 0])]",
+                &["plan[0] ? `p-${plan[1]}` : own"],
+            ),
+            (
+                "`p-1 ${choose() ? 'p-4' : 'p-8'}`",
+                "[...((choose()) ? [true] : [false])]",
+                &[],
+            ),
+            (
+                "choose() ? `p-2 ${inner() ? extra() : 'p-8'}` : custom",
+                "[...((choose()) ? [true, ...((inner()) ? [true, `${(extra())}`] : [false, void 0])] : [false, void 0, void 0])]",
+                &["plan[0] ? `p-2 ${plan[1] ? plan[2] : 'p-8'}` : custom"],
+            ),
+        ] {
+            let source = format!("import {{View,cx}} from '@hozo/core'; const own='p-2'; const custom='p-2 project-custom'; const el=<View className={{{class_name}}} />");
+            let parsed = crate::parse_tsx(&source);
+            let node = &parsed.roots[0].node;
+            let evaluation = node
+                .root_class_evaluation()
+                .unwrap_or_else(|| panic!("{class_name}"));
+            assert_eq!(evaluation.render(&source), plan, "{class_name}");
+            let read = node
+                .class_name_fallback
+                .iter()
+                .map(|part| {
+                    evaluation
+                        .value(&source, *part)
+                        .replace(&evaluation.name(&source), "plan")
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(read, parts, "{class_name}");
+        }
+    }
+
+    /// The output keeps its short form where writing a condition out for each
+    /// class makes no difference.
+    #[test]
+    fn a_plain_condition_is_written_out_where_it_is_read() {
+        for class_name in [
+            "open ? 'p-2' : className",
+            "open && 'p-2 project-custom'",
+            "`p-2 ${open ? 'p-4' : 'p-8'}`",
+            "`p-2 ${open ? 'p-4' : className}`",
+            "`p-2 ${size === 'sm' ? 'p-4' : size === 'lg' ? 'p-6' : 'p-8'}`",
+            "size === 'sm' ? 'p-2' : size === 'lg' ? 'p-4' : className",
+            "open ? !wide ? 'p-2' : className : 'p-4'",
+            "token.depth === 1 ? 'p-2' : token.depth === 2 ? 'p-4' : className",
         ] {
             let source =
-                format!("import {{View}} from '@hozo/core'; const own='p-2'; const el={jsx}");
+                format!("import {{View}} from '@hozo/core'; const el=<View className={{{class_name}}} testID={{id()}} />");
             let parsed = crate::parse_tsx(&source);
+            let node = &parsed.roots[0].node;
+            assert!(!node.style.is_empty(), "{class_name}");
+            // Beside `id()` it may be a value of the element's plan, whole.
             assert!(
-                parsed.roots[0].node.root_class_evaluation().is_none(),
-                "{jsx}"
+                node.root_class_evaluation()
+                    .is_none_or(|plan| plan.whole_values(&source).is_some()),
+                "{class_name}"
             );
         }
-        let source = "import {View} from '@hozo/core';const own='p-2 project-custom';const el=<View className={choose() ? `${own} ${extra()}` : own} />";
-        let parsed = crate::parse_tsx(source);
-        assert!(parsed.roots[0].node.root_class_evaluation().is_none());
-        let fallback = &parsed.roots[0].node.class_name_fallback;
-        assert_eq!(fallback.len(), 1);
-        assert!(
-            source[fallback[0].0.start as usize..fallback[0].0.end as usize].contains("choose()")
-        );
+    }
+
+    /// A value before the class that runs no code, such as a `key`, does not
+    /// stop a plan the list needs. One it does not need is still not made.
+    #[test]
+    fn a_plain_value_before_the_class_stays_in_the_arrow() {
+        for (attributes, planned) in [
+            ("key={id} className={guard() ? 'p-2' : 'p-4'}", true),
+            (
+                "testID={item.id} className={user ? user.admin ? 'p-2' : 'p-4' : 'p-8'}",
+                true,
+            ),
+            (
+                "testID={id} accessibilityLabel={label()} className={guard() && 'p-2'}",
+                true,
+            ),
+            (
+                "key={id} className={cx('m-2', guard() && 'p-2 z-10', 'h-4')}",
+                true,
+            ),
+            ("testID={id} className={guard() && 'p-2'}", false),
+            ("testID={id} className={guard() && 'p-2 z-10'}", false),
+            ("key={id} className={open ? 'p-2' : 'p-4'}", false),
+        ] {
+            let source =
+                format!("import {{View,cx}} from '@hozo/core'; const el=<View {attributes} />");
+            let parsed = crate::parse_tsx(&source);
+            let node = &parsed.roots[0].node;
+            assert!(!node.style.is_empty(), "{attributes}");
+            assert_eq!(
+                node.root_class_evaluation().is_some(),
+                planned,
+                "{attributes}"
+            );
+        }
+    }
+
+    /// Where no plan can stand, a list whose conditions would run twice, or
+    /// in a branch not taken, keeps its authored expression whole.
+    #[test]
+    fn a_list_no_plan_can_hold_is_carried_whole_when_copies_go_wrong() {
+        for (class_name, whole) in [
+            ("guard() ? 'p-2' : opaque()", true),
+            ("guard() ? 'p-2' : 'p-4'", false),
+            ("guard() && 'p-2 hover:p-4'", true),
+            ("user ? user.admin ? 'p-2' : 'p-4' : 'p-8'", true),
+            ("user ? 'role' in user ? 'p-2' : 'p-4' : 'p-8'", true),
+            ("user.id ? user.team.id ? 'p-2' : 'p-4' : 'p-8'", true),
+            ("user.id ? user.admin ? 'p-2' : 'p-4' : 'p-8'", false),
+            ("user ? wide ? 'p-2' : 'p-4' : 'p-8'", false),
+            ("cx(open ? 'p-2' : 'p-4', guard() && 'm-2')", false),
+            ("guard() && 'p-2 m-2'", false),
+            ("open ? 'p-2' : className", false),
+        ] {
+            let source = format!("import {{View,cx}} from '@hozo/core'; const el=<View className={{{class_name}}}>{{await load()}}</View>");
+            let parsed = crate::parse_tsx(&source);
+            let node = &parsed.roots[0].node;
+            assert!(node.root_class_evaluation().is_none(), "{class_name}");
+            assert_eq!(node.style.is_empty(), whole, "{class_name}");
+        }
     }
 
     #[test]
@@ -547,7 +696,6 @@ mod tests {
         }
         for jsx in [
             "<View className={guard() && 'p-2'}>{eval('thing')}</View>",
-            "<View className={guard() ? 'p-2' : opaque()} />",
             "<View className={guard() && 'p-2'} className='p-4' />",
         ] {
             let source = format!("import {{View}} from '@hozo/core'; const el = {jsx}");

@@ -3,6 +3,28 @@
 
 use hozo_ir::{AccessibilityRole, Child, Diagnostic, DiagnosticCode, Node, Primitive, Severity};
 
+/// Stop-only handlers on layout and dialog containers do not make them
+/// controls. An explicit widget or unknown role still needs checking.
+fn click_is_action(node: &Node) -> bool {
+    if !node.props.click_only_stops_propagation {
+        return true;
+    }
+    let container = match &node.props.accessibility_role {
+        None => true,
+        Some(AccessibilityRole::Aria(role)) => matches!(
+            role.as_str(),
+            "generic" | "none" | "presentation" | "group" | "dialog" | "alertdialog"
+        ),
+        _ => false,
+    };
+    !container
+        || node
+            .props
+            .passthrough
+            .iter()
+            .any(|p| matches!(p.name.as_deref(), Some("role" | "accessibilityRole")))
+}
+
 /// What this element is, for the purpose of "can it be pressed".
 ///
 /// `Button` and `Link` are interactive by being what they are; a
@@ -30,6 +52,7 @@ pub(super) fn interactive_role(node: &Node) -> Option<&'static str> {
         .passthrough
         .iter()
         .any(|prop| prop.name.as_deref() == Some("onClick"))
+        && click_is_action(node)
     {
         return Some("button");
     }
@@ -105,7 +128,7 @@ pub(super) fn check_press_without_keyboard(node: &Node, diagnostics: &mut Vec<Di
             .passthrough
             .iter()
             .filter_map(|prop| prop.name.as_deref())
-            .find(|name| *name == "onPress" || *name == "onClick")
+            .find(|name| *name == "onPress" || (*name == "onClick" && click_is_action(node)))
     };
     let Some(handler) = handler else { return };
 

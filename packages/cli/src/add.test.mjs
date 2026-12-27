@@ -277,3 +277,154 @@ test('hozo add routes, and its errors are reported like every command', async ()
   assert.equal(await run(['add'], missing), 2)
   assert.match(missing.stderr.output, /^hozo add: .* \[missing-argument\]\n$/)
 })
+
+const signIn = 'screen/sign-in'
+
+test('screens are one-time copies of the same files exercised in Storybook', async (t) => {
+  const root = project(t, { 'src/app.tsx': '' })
+  const dir = path.join(root, 'src/screens/sign-in')
+  const list = JSON.parse((await add(root, '--list', '--format', 'json')).output)
+  assert.deepEqual(list.screens, [
+    { name: signIn, file: 'src/screens/sign-in/index.tsx' },
+    { name: 'screen/settings', file: 'src/screens/settings/index.tsx' },
+    { name: 'screen/search-list', file: 'src/screens/search-list/index.tsx' },
+  ])
+  assert.match((await add(root, '--list')).output, /Screens\s+screen\/sign-in/)
+  const preview = JSON.parse((await add(root, signIn, '--format', 'json')).output)
+  assert.equal(preview.upstream.package, '@hozo/cli')
+  assert.equal(preview.written, false)
+  assert.deepEqual(preview.callers, [])
+  assert.deepEqual(preview.missingPackages, ['@hozo/core', '@hozo/form', 'react'])
+  assert.match(preview.install, /@hozo\/form/)
+  assert.equal(existsSync(dir), false)
+  const written = await add(root, signIn, '--format', 'json', '--write')
+  assert.deepEqual(JSON.parse(written.output), { ...preview, written: true })
+  const files = snapshot(dir)
+  assert.deepEqual(Object.keys(files).sort(), ['index.tsx', 'page.native.tsx', 'page.tsx'])
+  for (const [file, [text]] of Object.entries(files)) {
+    assert.doesNotMatch(text, /hozo add:/)
+    assert.equal(
+      text,
+      readFileSync(
+        new URL(`../../../examples/storybook-demo/src/screens/sign-in/${file}`, import.meta.url),
+        'utf8',
+      ),
+    )
+  }
+  writeFileSync(path.join(dir, 'notes.txt'), 'keep')
+  const before = snapshot(dir)
+  const repeat = await add(root, signIn, '--write')
+  assert.equal(repeat.exit, 0)
+  assert.match(repeat.output, /same .*index.tsx/)
+  assert.deepEqual(snapshot(dir), before)
+})
+
+test('settings is an independent copy, even beside a customized sign-in', async (t) => {
+  const root = project(t, { 'screens/sign-in/index.tsx': 'edited' })
+  const name = 'screen/settings'
+  assert.equal((await add(root, signIn, name, '--write')).exit, 2)
+  const plan = JSON.parse((await add(root, name, '--format', 'json')).output)
+  assert.deepEqual(plan.missingPackages, ['@hozo/core', 'react'])
+  const file = path.join(root, 'screens/settings/index.tsx')
+  assert.equal(existsSync(file), false)
+  assert.match((await add(root, name, '--write')).output, /import { SettingsScreen }/)
+  assert.equal(
+    readFileSync(file, 'utf8'),
+    readFileSync(
+      new URL('../../../examples/storybook-demo/src/screens/settings/index.tsx', import.meta.url),
+      'utf8',
+    ),
+  )
+  assert.match((await add(root, name, '--write')).output, /same .*index.tsx/)
+  writeFileSync(file, 'my settings')
+  assert.equal((await add(root, name, '--write')).error.code, 'destination-exists')
+  assert.equal(readFileSync(file, 'utf8'), 'my settings')
+  assert.equal(readFileSync(path.join(root, 'screens/sign-in/index.tsx'), 'utf8'), 'edited')
+})
+
+test('search-list copies its own keyboard wrappers and refuses a partial or edited screen', async (t) => {
+  const name = 'screen/search-list'
+  const root = project(t, { 'hozo.json': '{"screens":"pages"}' })
+  const dir = path.join(root, 'pages/search-list')
+  const plan = JSON.parse((await add(root, name, '--format', 'json')).output)
+  assert.equal(plan.destination.dir, 'pages/search-list')
+  assert.deepEqual(plan.missingPackages, ['@hozo/core', 'react'])
+  assert.equal(existsSync(dir), false)
+  assert.match((await add(root, name, '--write')).output, /import { SearchListScreen }/)
+  const files = snapshot(dir)
+  assert.deepEqual(Object.keys(files).sort(), ['index.tsx', 'page.native.tsx', 'page.tsx'])
+  for (const [file, [text]] of Object.entries(files)) {
+    assert.equal(
+      text,
+      readFileSync(
+        new URL(
+          `../../../examples/storybook-demo/src/screens/search-list/${file}`,
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    )
+  }
+  assert.equal((await add(root, name, '--write')).exit, 0)
+  assert.deepEqual(snapshot(dir), files)
+  writeFileSync(path.join(dir, 'page.native.tsx'), 'edited')
+  rmSync(path.join(dir, 'page.tsx'))
+  const before = snapshot(dir)
+  assert.equal((await add(root, name, '--write')).error.code, 'destination-exists')
+  assert.deepEqual(snapshot(dir), before)
+})
+
+test('screen paths are independent of components and confined to the app', async (t) => {
+  for (const [files, expected] of [
+    [{}, 'screens'],
+    [{ 'hozo.json': '{"screens":"pages","components":"widgets"}' }, 'pages'],
+    [{ 'package.json': '{"hozo":{"screens":"app/pages"}}' }, 'app/pages'],
+  ]) {
+    const root = project(t, files)
+    assert.equal((await add(root, signIn, '--write')).exit, 0)
+    assert.ok(existsSync(path.join(root, expected, 'sign-in/index.tsx')))
+  }
+  const root = project(t)
+  for (const screens of ['', null, '../out', 'foo/../../out', path.resolve(root)]) {
+    writeFileSync(path.join(root, 'hozo.json'), JSON.stringify({ screens }))
+    assert.equal((await add(root, signIn)).error.code, 'invalid-config')
+  }
+  writeFileSync(path.join(root, 'package.json'), '{"hozo":{"screens":"app"}}')
+  assert.equal((await add(root, signIn)).error.code, 'config-conflict')
+})
+
+test('a screen never overwrites an edit, repairs a partial copy or follows a junction', async (t) => {
+  const root = project(t)
+  const dir = path.join(root, 'screens/sign-in')
+  for (const args of [
+    [signIn, 'button'],
+    ['button', signIn],
+    [signIn, signIn],
+    ['screen/../button'],
+    ['screen/constructor'],
+    ...['--diff', '--update', '--force', '--imports'].map((flag) => [signIn, flag]),
+  ]) {
+    assert.equal((await add(root, ...args, '--write')).exit, 2)
+  }
+  assert.ok(!existsSync(dir))
+  assert.ok(!existsSync(path.join(root, 'components')))
+  mkdirSync(dir, { recursive: true })
+  assert.equal((await add(root, signIn, '--write')).exit, 0)
+  const helper = path.join(dir, 'page.native.tsx')
+  for (const change of [
+    () => writeFileSync(helper, 'edited'),
+    () => rmSync(helper),
+    () => symlinkSync(root, helper, 'junction'),
+  ]) {
+    change()
+    const before = readFileSync(path.join(dir, 'index.tsx'), 'utf8')
+    const result = await add(root, signIn, '--write')
+    assert.equal(result.error.code, 'destination-exists')
+    assert.match(result.error.message, /page\.native\.tsx/)
+    assert.equal(readFileSync(path.join(dir, 'index.tsx'), 'utf8'), before)
+  }
+  const other = project(t)
+  symlinkSync(other, path.join(other, 'screens'), 'junction')
+  assert.equal((await add(other, signIn, '--write')).error.code, 'invalid-config')
+  assert.ok(!existsSync(path.join(other, 'sign-in')))
+})

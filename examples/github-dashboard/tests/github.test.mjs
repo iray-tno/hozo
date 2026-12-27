@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { duration, jobs, load, loadIssues, reviews, validRepo } from '../src/github.ts'
+import { defaults, restore } from '../src/preferences.ts'
+
+test('preferences recover from malformed storage and never restore an unsafe repository', () => {
+  for (const raw of [null, '{', 'null', '{"repo":"a/.."}']) assert.deepEqual(restore(raw), defaults)
+  const value = { repo: 'a/b', owner: 'codex-1', failed: true }
+  assert.deepEqual(restore(JSON.stringify(value)), value)
+  assert.deepEqual(restore('{"repo":"a/b","owner":42,"failed":"false"}'), {
+    ...defaults,
+    repo: 'a/b',
+  })
+})
+
+const pull = {
+  number: 1,
+  title: 'Fix',
+  head: { sha: 'new' },
+  labels: [{ name: 'bug' }, { name: 'taken:codex-1' }],
+}
+const run = { id: 1, workflow_id: 7, head_sha: 'new', conclusion: 'failure' }
+test('issues exclude pull requests and use only named agent claims', async (t) => {
+  const request = t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true,
+    json: async () => [
+      { ...pull, pull_request: {} },
+      { ...pull, number: 2, labels: [{ name: 'bug' }, { name: 'taken:' }] },
+      { ...pull, number: 3, labels: [{ name: 'taken:a' }, { name: 'taken:b' }] },
+    ],
+  }))
+  const rows = await loadIssues('a/b', new AbortController().signal)
+  assert.deepEqual(
+    rows.map((row) => [row.number, row.status, row.owners]),
+    [
+      [2, 'Unclaimed', []],
+      [3, 'Taken', ['a', 'b']],
+    ],
+  )
+  assert.equal(request.mock.callCount(), 1)
+})
+test('repository form only accepts owner/name, not arbitrary URLs or paths', () => {
+  assert.ok(validRepo('iray-tno/hozo'))
+  for (const repo of ['https://github.com/a/b', 'a/..', 'a/b?foo', 'a/b/c', ''])
+    assert.ok(!validRepo(repo))
+})
+test('only the latest run per workflow for this head counts', () => {
+  const [a, b] = reviews(
+    [pull, { ...pull, number: 2, head: { sha: 'other' } }],
+    [{ ...run, id: 2, conclusion: 'success' }, run, { ...run, id: 3, head_sha: 'old' }],
+  )
+  assert.deepEqual(a.owners, ['codex-1'])
+  assert.equal(a.status, 'Passed')
+  assert.deepEqual(
+    a.runs.map((r) => r.id),
+    [2],
+  )
+  assert.deepEqual(b.runs, [])
+  assert.equal(b.status, 'Not seen')
+  assert.equal(
+    reviews([pull], [run, { ...run, workflow_id: 8, conclusion: null }])[0].status,
+    'Failed',
+  )
+  assert.equal(reviews([pull], [{ ...run, conclusion: 'cancelled' }])[0].status, 'Other')
+})
+
+test('jobs read only the selected run and preserve truncation and pending times', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(
+      url,
+      'https://api.github.com/repos/a/b/actions/runs/42/jobs?filter=latest&per_page=100',
+    )
+    return { ok: true, json: async () => ({ jobs: [{ id: 5 }], total_count: 101 }) }
+  })
+  assert.deepEqual(await jobs('a/b', 42, new AbortController().signal), {
+    items: [{ id: 5 }],
+    total: 101,
+  })
+  const started_at = '2026-12-01T12:00:00Z'
+  assert.equal(duration({ started_at, completed_at: '2026-12-01T12:01:07Z' }), '1m 7s')
+  assert.equal(duration({ started_at, completed_at: null }), '')
+})
+test('Actions unavailable does not hide reviews or claim success', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) =>
+    url.includes('actions/') ? { ok: false, status: 403 } : { ok: true, json: async () => [pull] },
+  )
+  assert.equal((await load('a/b', new AbortController().signal))[0].status, 'Unavailable')
+})

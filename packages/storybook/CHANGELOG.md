@@ -1,5 +1,12 @@
 # @hozo/storybook
 
+## 0.11.0
+
+### Patch Changes
+
+- Updated dependencies [[`3f7dfba`](https://github.com/iray-tno/hozo/commit/3f7dfba172929706bb5b910518de0382fc033b8c), [`cc161bd`](https://github.com/iray-tno/hozo/commit/cc161bdaf30ec746ad71c44a10c5cdbfe2de8912)]:
+  - @hozo/vite@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes

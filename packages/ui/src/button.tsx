@@ -27,8 +27,8 @@
  * to the project-wide candidate sheet for one it cannot. A library whose own
  * classes take the fallback path would be arguing against itself.
  *
- * And on React Native the fallback cannot carry a state at all: `hover:`,
- * `active:`, `disabled:` and `focus-visible:` are refused there with a runtime
+ * And on React Native the fallback could not carry a state at all: `hover:`,
+ * `active:`, `disabled:` and `focus-visible:` were refused there with a runtime
  * warning, because a style object has no way to hold them. These were written
  * as `` `${own} ${className}` ``, which the compiler could not read then, so on device
  * this button had no pressed, hovered, focused or disabled look.
@@ -62,12 +62,14 @@ export interface HozoButtonProps extends ButtonProps {
   size?: HozoButtonSize
 }
 
+// A contrast theme drops the fill (`toggle.tsx` says how), and bare text would be
+// left. So `ACCENT` and `DANGER` have a border there, as `NEUTRAL` always has.
 const ACCENT =
-  'inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised'
+  'inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border'
 const QUIET =
   'inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80'
 const DANGER =
-  'inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised'
+  'inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border'
 const NEUTRAL =
   'inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised'
 const SM = 'px-3 py-2 text-sm'

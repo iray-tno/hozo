@@ -28,7 +28,9 @@ use serde::{Deserialize, Serialize};
 /// rather than missed or confused with a normal color value.
 /// 7: `ios:`, `android:`, `native:` and `web:` are variants, so a class
 /// written with one is a candidate now and was not before.
-pub const SNAPSHOT_VERSION: u32 = 7;
+/// 8: `*:` and `**:` no longer end a name, so a class written with one is a
+/// candidate now and was not before.
+pub const SNAPSHOT_VERSION: u32 = 8;
 
 /// What one source file contributed.
 ///

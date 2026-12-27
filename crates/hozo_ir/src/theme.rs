@@ -220,6 +220,16 @@ impl Theme {
         self.web_colors.get(token).map(|(value, _)| value.as_str())
     }
 
+    pub(crate) fn web_color_entry(&self, token: &str) -> Option<(&str, Option<&str>)> {
+        self.web_colors
+            .get(token)
+            .map(|(light, dark)| (light.as_str(), dark.as_deref()))
+    }
+
+    pub(crate) fn dark_color(&self, token: &str) -> Option<ThemeColor> {
+        self.dark_colors.get(token).cloned()
+    }
+
     pub fn with_web_variables(mut self, variables: HashMap<String, String>) -> Self {
         self.web_variables = Arc::new(variables);
         self
@@ -348,14 +358,6 @@ impl Theme {
             oklch: resolved.oklch.to_string(),
             hex: resolved.hex.to_string(),
         })
-    }
-
-    pub(crate) fn color_is_paired(&self, token: &str) -> bool {
-        self.dark_colors.contains_key(token)
-            || self
-                .web_colors
-                .get(token)
-                .is_some_and(|(_, dark)| dark.is_some())
     }
 
     /// The same theme with every paired token switched to its dark value, or

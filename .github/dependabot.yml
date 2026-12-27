@@ -1,0 +1,22 @@
+# The workflows name a commit for every action from outside
+# (`scripts/release-policy.test.mjs` holds that), so nothing moves one but a
+# pull request. This asks for that pull request: one a week, for all of them.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+    # From 6 on, the default caching is a component under Gradle's own terms of
+    # use, no longer MIT. Moving there means accepting them: not just an update.
+    ignore:
+      - dependency-name: 'gradle/actions*'
+        update-types: ['version-update:semver-major']
+    # `scripts/check-pr-title.mjs` reads the title.
+    commit-message:
+      prefix: chore(deps)
+    # Without this it creates labels of its own.
+    labels: [enhancement]

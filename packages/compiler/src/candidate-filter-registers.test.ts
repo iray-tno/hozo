@@ -16,13 +16,14 @@ test('Web candidate filters share the static reader and non-inheriting registrat
   assert.match(css, /filter: var\(--hozo-blur,\) var\(--hozo-brightness,\)/)
   assert.equal([...css.matchAll(/@property --hozo-blur \{/g)].length, 1)
   assert.match(css, /@property --hozo-blur \{\s+syntax: "\*";\s+inherits: false;/)
-  assert.equal([...css.matchAll(/@property --hozo-/g)].length, 8)
+  // The eight functions, and the drop shadow that comes after them.
+  assert.equal([...css.matchAll(/@property --hozo-/g)].length, 9)
   assert.doesNotMatch(css, /@property --hozo-(?:translate|shadow|gradient|backdrop)/)
 })
 
 test('candidate reader families share one subset while static output keeps its registry', () => {
   const css = sheet(['translate-x-2', 'blur-sm', 'sepia'])
-  assert.equal([...css.matchAll(/@property --hozo-/g)].length, 11)
+  assert.equal([...css.matchAll(/@property --hozo-/g)].length, 12)
   assert.equal([...css.matchAll(/@property --hozo-blur \{/g)].length, 1)
   assert.match(css, /@property --hozo-translate-x \{[\s\S]*?initial-value: 0;/)
   assert.match(css, /filter: var\(--hozo-blur,\)/)
@@ -30,11 +31,11 @@ test('candidate reader families share one subset while static output keeps its r
     'import {View} from \'@hozo/core\';export const C=()=> <View className="blur-sm md:sepia"/>',
   )[0]!.css
   assert.match(staticCss, /@property --hozo-shadow \{/)
-  assert.equal([...staticCss.matchAll(/@property --hozo-/g)].length, 49)
+  assert.equal([...staticCss.matchAll(/@property --hozo-/g)].length, 53)
 })
 
-test('unrelated sheets and standalone reset or drop shadow forms need no registers', () => {
-  for (const name of ['p-4', 'filter-none', 'drop-shadow-sm', 'backdrop-filter-none']) {
+test('unrelated sheets and standalone resets need no registers', () => {
+  for (const name of ['p-4', 'filter-none', 'backdrop-filter-none']) {
     assert.doesNotMatch(sheet([name]), /@property/, name)
   }
 })
@@ -45,11 +46,7 @@ test('static resets retain ordinary registers only when another condition reads 
   const split = compile(source('blur-sm filter-none hover:sepia'))[0]!.css
   assert.match(split, /\.hozo-0 \{[^}]*--hozo-blur: blur\(8px\);[^}]*filter: none;/)
   assert.match(split, /:hover \{[^}]*filter: var\(--hozo-blur,\)/)
-  for (const classes of [
-    'blur-sm filter-none',
-    'blur-sm hover:blur-lg filter-none',
-    'blur-sm filter-none hover:sepia drop-shadow-sm',
-  ]) {
+  for (const classes of ['blur-sm filter-none', 'blur-sm hover:blur-lg filter-none']) {
     assert.doesNotMatch(compile(source(classes))[0]!.css, /@property --hozo-blur/, classes)
   }
 })
@@ -68,6 +65,6 @@ test('backdrop candidates compose through a separate non-inheriting family', () 
   }
   assert.equal(
     [...sheet(['blur-sm', 'backdrop-blur-sm']).matchAll(/@property --hozo-/g)].length,
-    17,
+    18,
   )
 })

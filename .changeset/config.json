@@ -6,6 +6,6 @@
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": [],
-  "fixed": [["@hozo/*"]],
+  "fixed": [["@hozo/*", "create-hozo"]],
   "privatePackages": false
 }

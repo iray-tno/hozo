@@ -9,11 +9,19 @@ pub struct OwnerSlotBinding {
     pub prepared_prop: Option<String>,
 }
 #[napi(object)]
+pub struct OwnerCallerMark {
+    pub at: u32,
+    pub text: String,
+}
+#[napi(object)]
 pub struct OwnerSlotSite {
     pub target: u32,
     pub span_start: u32,
     pub span_end: u32,
     pub classes: Option<String>,
+    pub list: Option<String>,
+    pub caller_mark: Option<OwnerCallerMark>,
+    pub after_spread: bool,
     pub reason: Option<String>,
 }
 #[napi(object)]
@@ -23,7 +31,7 @@ pub struct OwnerSlotInspection {
     pub diagnostics: Vec<CompileDiagnostic>,
 }
 
-#[napi]
+#[napi(catch_unwind)]
 pub fn inspect_owner_class_slots(
     source: String,
     targets: Vec<OwnerSlotBinding>,
@@ -73,6 +81,16 @@ pub fn inspect_owner_class_slots(
                 span_start: offsets.at(site.span.start),
                 span_end: offsets.at(site.span.end),
                 classes: site.classes,
+                caller_mark: site
+                    .list
+                    .as_ref()
+                    .and_then(|list| list.caller.as_ref())
+                    .map(|mark| OwnerCallerMark {
+                        at: offsets.at(mark.at),
+                        text: mark.text.clone(),
+                    }),
+                list: site.list.map(|list| list.source),
+                after_spread: site.after_spread,
                 reason: site.reason.map(str::to_string),
             })
             .collect(),

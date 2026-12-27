@@ -19,7 +19,7 @@ mod press;
 mod responder;
 mod scroll;
 mod theme_variables;
-pub use owner_class::lower_owner_class;
+pub use owner_class::{lower_owner_class, lower_owner_class_with_state};
 mod source_evidence;
 mod text_input;
 use source_evidence::Rendered;
@@ -63,7 +63,10 @@ pub struct LowerOutput {
 }
 
 pub struct OwnerClass {
+    /// The class attribute's value: its text, or an expression where the
+    /// program completes the list.
     pub class_name: String,
+    pub expression: bool,
     /// Class-owned rules and required CSS globals, not the synthetic host base.
     pub css: String,
 }
@@ -121,4 +124,5 @@ pub(crate) struct WebRenderContext<'a> {
     pub uses_key_activation: &'a mut bool,
     pub tag_decisions: &'a mut Option<Vec<TagDecision>>,
     pub owner_class: Option<&'a mut Option<String>>,
+    pub state_owner_class: bool,
 }

@@ -1,0 +1,2 @@
+# Bundled from the repository root `templates/` during `pnpm --filter create-hozo build`.
+/templates/

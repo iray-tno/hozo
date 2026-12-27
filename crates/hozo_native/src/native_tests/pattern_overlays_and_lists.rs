@@ -369,7 +369,7 @@ fn a_chip_is_hozo_chip_and_its_class_lists_are_style_props() {
     // The remove button now consumes a compiler callback with its own state.
     let hovered = compile(r#"<Chip onRemove={drop} removeClassName="hover:bg-red-500">x</Chip>"#);
     assert!(hovered.diagnostics.is_empty(), "{:?}", hovered.diagnostics);
-    assert!(hovered.jsx.contains("hozoRemoveStyle={({ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed }) => [hovered && hozoStyles.hozo1_hover]}"), "{}", hovered.jsx);
+    assert!(hovered.jsx.contains("hozoRemoveStyle={({ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed, 'has-disabled': __hozoSlotHasDisabled, 'has-aria-pressed': __hozoSlotHasAriaPressed }) => [hovered && hozoStyles.hozo1_hover]}"), "{}", hovered.jsx);
 }
 
 #[test]
@@ -384,10 +384,13 @@ fn dynamic_secondary_pattern_classes_reach_only_registered_owners() {
         ("OtpInput", Primitive::OtpInput),
     ] {
         for slot in primitive.class_slots() {
+            let Some(style_prop) = slot.style_prop else {
+                continue;
+            };
             let owned = crate::pattern::interaction_slot(primitive, slot.class_prop).is_some();
             let source = format!(
                 "import {{ {} }} from '@hozo/core'; const el = <{} {}={{selectClasses()}} {}={{extra}} />",
-                name, name, slot.class_prop, slot.style_prop,
+                name, name, slot.class_prop, style_prop,
             );
             let parsed = hozo_parser::parse_tsx(&source);
             let output = lower(&parsed.roots[0].node, &source, &Theme::default());
@@ -412,9 +415,7 @@ fn dynamic_secondary_pattern_classes_reach_only_registered_owners() {
                     output.jsx
                 );
                 assert!(
-                    output
-                        .jsx
-                        .contains(&format!("{}={{extra}}", slot.style_prop)),
+                    output.jsx.contains(&format!("{style_prop}={{extra}}")),
                     "{}",
                     output.jsx
                 );
@@ -464,6 +465,57 @@ fn dynamic_secondary_pattern_classes_reach_only_registered_owners() {
 }
 
 #[test]
+fn a_chip_answers_for_the_buttons_inside_it() {
+    // With a remove button the class owner is a row round two buttons. It has
+    // neither state itself, and `:has()` finds both on the Web.
+    let compile = |element: &str| {
+        let source =
+            format!("import {{ Chip, View, Pressable }} from '@hozo/core'\nconst el = {element}\n");
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default())
+    };
+    let chip = compile(
+        r#"<Chip defaultSelected onRemove={drop} className="has-aria-pressed:p-2 has-disabled:p-4 has-disabled:has-aria-pressed:p-8 not-has-disabled:m-2">x</Chip>"#,
+    );
+    assert!(chip.diagnostics.is_empty(), "{:?}", chip.diagnostics);
+    assert!(
+        chip.jsx.contains(
+            "'has-disabled': __hozoSlotHasDisabled, 'has-aria-pressed': __hozoSlotHasAriaPressed"
+        ),
+        "{}",
+        chip.jsx
+    );
+    for guard in [
+        "[__hozoSlotHasAriaPressed && ",
+        ", __hozoSlotHasDisabled && hozoStyles",
+        "__hozoSlotHasDisabled && __hozoSlotHasAriaPressed && ",
+        "!(__hozoSlotHasDisabled) && ",
+    ] {
+        assert!(
+            chip.jsx.contains(guard),
+            "{guard} missing from {}",
+            chip.jsx
+        );
+    }
+    // Any other element, and any other question to a chip, is still reported.
+    for element in [
+        r#"<View className="has-disabled:p-4"><Pressable disabled>x</Pressable></View>"#,
+        r#"<Chip onRemove={drop} className="has-aria-checked:p-4">x</Chip>"#,
+        r#"<Chip onRemove={drop} className="has-checked:p-4">x</Chip>"#,
+    ] {
+        let output = compile(element);
+        assert!(
+            output
+                .diagnostics
+                .iter()
+                .any(|d| d.code == hozo_ir::DiagnosticCode::NotWiredOnNative),
+            "{element}: {:?}",
+            output.diagnostics
+        );
+    }
+}
+
+#[test]
 fn chip_static_state_callbacks_keep_base_styles_and_explicit_overrides() {
     let source = r#"import { Chip } from '@hozo/core'
         const el = <Chip defaultSelected={false} onRemove={drop} disabled={busy}
@@ -473,7 +525,7 @@ fn chip_static_state_callbacks_keep_base_styles_and_explicit_overrides() {
     let parsed = hozo_parser::parse_tsx(source);
     let output = lower(&parsed.roots[0].node, source, &Theme::default());
     assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
-    assert!(output.jsx.contains("hozoStyle={({ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed }) => ["), "{}", output.jsx);
+    assert!(output.jsx.contains("hozoStyle={({ pressed, hovered, focused, focusVisible, disabled: __hozoSlotDisabled, enabled: __hozoSlotEnabled, 'aria-pressed': __hozoSlotAriaPressed, 'has-disabled': __hozoSlotHasDisabled, 'has-aria-pressed': __hozoSlotHasAriaPressed }) => ["), "{}", output.jsx);
     for guard in [
         "hovered &&",
         "pressed &&",
@@ -526,8 +578,9 @@ fn mixed_secondary_slots_use_the_shared_owner_route_without_a_runtime_downgrade(
             let Some(owner) = crate::pattern::interaction_slot(primitive, slot.class_prop) else {
                 continue;
             };
+            let style_prop = slot.style_prop.expect("an owner is drawn");
             let state = if owner.pointer { "hover" } else { "focus" };
-            let source = format!("import {{{name},cx}} from '@hozo/core'; const el = <{name} onStepPress={{press}} {}={{cx('p-2 {state}:opacity-50 not-{state}:rounded-lg md:mt-2', choose())}} {}={{extra}} />", slot.class_prop, slot.style_prop);
+            let source = format!("import {{{name},cx}} from '@hozo/core'; const el = <{name} onStepPress={{press}} {}={{cx('p-2 {state}:opacity-50 not-{state}:rounded-lg md:mt-2', choose())}} {style_prop}={{extra}} />", slot.class_prop);
             let parsed = hozo_parser::parse_tsx(&source);
             let output = lower(&parsed.roots[0].node, &source, &Theme::default());
             assert!(
@@ -546,16 +599,14 @@ fn mixed_secondary_slots_use_the_shared_owner_route_without_a_runtime_downgrade(
                 output.jsx
             );
             assert!(
-                output
-                    .jsx
-                    .contains("hozoClasses(__hozoClassSlot0Value0, __hozoClassSlot0State)"),
+                output.jsx.contains(
+                    "hozoClasses(__hozoClassSlot0Value0, __hozoClassSlot0State, undefined, ["
+                ),
                 "{}",
                 output.jsx
             );
             assert!(
-                output
-                    .jsx
-                    .contains(&format!("{}={{extra}}", slot.style_prop)),
+                output.jsx.contains(&format!("{style_prop}={{extra}}")),
                 "{}",
                 output.jsx
             );
@@ -589,7 +640,8 @@ fn guarded_secondary_slots_share_capture_and_owner_routes() {
             let Some(owner) = crate::pattern::interaction_slot(primitive, slot.class_prop) else {
                 continue;
             };
-            let source = format!("import {{{name},cx}} from '@hozo/core'; const el = <{name} onStepPress={{press}} {}={{cx(first(), guard() ? 'p-2' : 'p-4', last())}} {}={{extra}} />", slot.class_prop, slot.style_prop);
+            let style_prop = slot.style_prop.expect("an owner is drawn");
+            let source = format!("import {{{name},cx}} from '@hozo/core'; const el = <{name} onStepPress={{press}} {}={{cx(first(), guard() ? 'p-2' : 'p-4', last())}} {style_prop}={{extra}} />", slot.class_prop);
             let parsed = hozo_parser::parse_tsx(&source);
             let output = lower(&parsed.roots[0].node, &source, &Theme::default());
             assert!(
@@ -618,9 +670,7 @@ fn guarded_secondary_slots_share_capture_and_owner_routes() {
                 output.jsx
             );
             assert!(
-                output
-                    .jsx
-                    .contains(&format!("{}={{extra}}", slot.style_prop)),
+                output.jsx.contains(&format!("{style_prop}={{extra}}")),
                 "{}",
                 output.jsx
             );
@@ -686,7 +736,7 @@ fn chip_root_residuals_use_the_same_owner_route_as_secondary_classes() {
         "{}",
         mixed.jsx
     );
-    assert!(mixed.jsx.contains("hozoStyles.hozo0, __hozoBp_md && hozoStyles.hozo0_md, hozoClasses(__hozoClassSlot0Value0, __hozoClassSlot0State), hozoClasses(__hozoClassSlot0Value1, __hozoClassSlot0State), hovered &&"), "{}", mixed.jsx);
+    assert!(mixed.jsx.contains("hozoStyles.hozo0, __hozoBp_md && hozoStyles.hozo0_md, hozoClasses([__hozoClassSlot0Value0, __hozoClassSlot0Value1], __hozoClassSlot0State, undefined, [hovered &&"), "{}", mixed.jsx);
     assert!(mixed.jsx.contains("!(focused) &&"), "{}", mixed.jsx);
     assert!(
         mixed

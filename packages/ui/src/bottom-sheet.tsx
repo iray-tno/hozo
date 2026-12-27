@@ -63,7 +63,7 @@ const handle =
  * The bar itself, a box of its own: it was `before:` on the handle, which React
  * Native has no host for, so a Native sheet had a 24px gap and no grabber.
  */
-const handleBar = 'h-1 w-8 rounded-full bg-hozo-border-strong'
+const handleBar = 'h-1 w-8 rounded-full bg-hozo-border-strong web:forced-colors:bg-[CanvasText]'
 
 export function HozoBottomSheet(props: HozoBottomSheetProps) {
   return (

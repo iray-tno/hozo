@@ -1,0 +1,8 @@
+{
+  "expo": {
+    "name": "Review desk",
+    "slug": "hozo-github-dashboard",
+    "android": { "package": "io.github.iraytno.hozo.reviewdesk" },
+    "web": { "bundler": "metro" }
+  }
+}

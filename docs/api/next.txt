@@ -1,0 +1,43 @@
+# The public API of @hozo/next, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+@hozo/next
+  HozoLoaderOptions
+    candidateCssPath
+    classHelpers?
+    content?
+    css?
+    debug?
+    fontAvailability?
+    fontFaceCss?
+    markerClasses?
+    nativeTextInheritance?
+    orderingCandidates
+    orderingKey
+    ownerRoutes?
+    packageCandidates?
+    packageSources?
+    preflight?
+    preflightPath
+    root
+    sources?
+    unloweredReactNativeJsx?
+  HozoNextOptions
+    classHelpers?
+    content?
+    css?
+    debug?
+    fontAvailability?
+    fontFaceCss?
+    markerClasses?
+    nativeTextInheritance?
+    preflight?
+    root?
+    sources?
+    unloweredReactNativeJsx?
+  withHozo
+
+@hozo/next/loader
+  default
+  serverComponentNeedingScript

@@ -109,6 +109,7 @@ export interface SharedScrollableProps
   nativeID?: string
   pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only'
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   accessibilityRole?: string
   accessibilityState?: {
@@ -209,6 +210,7 @@ export function HozoScrollView({
   nativeID,
   pointerEvents,
   accessibilityLabel,
+  accessibilityLanguage,
   accessibilityHint,
   accessibilityRole,
   accessibilityState,
@@ -307,6 +309,7 @@ export function HozoScrollView({
       'data-hozo-hide-scrollbar': hideScrollbar ? '' : undefined,
       'data-hozo-scroll-content': contentContainerStyle ? '' : undefined,
       'aria-label': accessibilityLabel,
+      lang: accessibilityLanguage,
       'aria-description': accessibilityHint,
       'aria-disabled': accessibilityState?.disabled,
       'aria-selected': accessibilityState?.selected,

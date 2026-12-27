@@ -2,7 +2,13 @@
 // Reuses the shared caller planner and SourceProvenance rather than adding a
 // second parser or rewriting generated JSX.
 import { AUDITED_OWNER_CONTRACTS, type AuditedOwnerContract } from './audited-owner-contracts.ts'
-import type { Compiler, PreparedModule, PreparedTailwindContext } from './index.ts'
+import {
+  type Compiler,
+  inspectOwnerClassSlots,
+  type OwnerSlotBinding,
+  type PreparedModule,
+  type PreparedTailwindContext,
+} from './index.ts'
 import { type LoweredModule, runtimeImportOnlyModule } from './lower.ts'
 import {
   type OwnerCallerPreview,
@@ -121,6 +127,49 @@ export function prepareAuditedOwnerBatch(
   }
 }
 
+/** The most class props the parser looks for in one pass. */
+const MARK_TARGETS = 64
+
+/**
+ * React Native orders a class string where it resolves it, so a list that
+ * joins a component's own classes and its caller's needs no plan there. It
+ * needs to say where the caller's begin (#3090), and this finds the places.
+ */
+export function nativeCallerMarks(
+  source: string,
+  sourceFile?: string,
+  selected?: readonly AuditedOwnerContract[],
+): SourceEdit[] {
+  const targets = new Map<string, OwnerSlotBinding>()
+  for (const contract of matchingAuditedOwners(source, selected)) {
+    const { classProp, shapes } = parseOwnerContractShadow(contract.shadow).contracts[0]!
+    if (shapes.every((shape) => shape.nativeHost === null)) continue
+    for (const imported of contract.exports)
+      targets.set(JSON.stringify([contract.package, imported, classProp]), {
+        source: contract.package,
+        imported,
+        classProp,
+      })
+  }
+  const all = [...targets.values()]
+  const marks: SourceEdit[] = []
+  for (let start = 0; start < all.length; start += MARK_TARGETS) {
+    const { sites } = inspectOwnerClassSlots(
+      source,
+      all.slice(start, start + MARK_TARGETS),
+      sourceFile,
+    )
+    for (const { callerMark } of sites)
+      if (callerMark)
+        marks.push({
+          spanStart: callerMark.at,
+          spanEnd: callerMark.at,
+          replacement: callerMark.text,
+        })
+  }
+  return marks
+}
+
 export function applyWebOwnerPreviews(
   source: string,
   id: string,
@@ -161,23 +210,20 @@ export function applyWebOwnerPreviews(
   }
 }
 
-export function composeNativeOwnerPreviews(
+/** The plans' edits in the final output: all of them, or none. */
+function nativePlanEdits(
   source: string,
-  ordinary: string | null,
+  output: string,
   provenance: SourceProvenance,
   previews: readonly OwnerCallerPreview[],
-  observe?: (source: string, edits: readonly SourceEdit[]) => void,
-): string | null {
-  const active = previews.filter((preview) => preview.edits.length > 0)
-  if (!active.length) return ordinary
-  const output = ordinary ?? source
-  if (!provenance.matches(output)) return ordinary
+): SourceEdit[] {
   const preludes = new Map<number, string>()
   const edits: SourceEdit[] = []
-  for (const preview of active) {
+  for (const preview of previews) {
+    if (!preview.edits.length) continue
     const prelude = preview.modulePrelude
     if (!prelude || !preview.edits.includes(prelude) || prelude.spanStart !== prelude.spanEnd)
-      return ordinary
+      return []
     preludes.set(prelude.spanStart, (preludes.get(prelude.spanStart) ?? '') + prelude.replacement)
     for (const edit of preview.edits) {
       if (edit === prelude) continue
@@ -185,7 +231,7 @@ export function composeNativeOwnerPreviews(
         edit.spanStart === edit.spanEnd
           ? provenance.emittedInsertion(output, edit.spanStart)
           : provenance.emitted(output, edit.spanStart, edit.spanEnd)
-      if (!range) return ordinary
+      if (!range) return []
       edits.push({ ...range, replacement: edit.replacement })
     }
   }
@@ -194,9 +240,29 @@ export function composeNativeOwnerPreviews(
       offset === 0 && !source.startsWith('#!')
         ? { spanStart: 0, spanEnd: 0 }
         : provenance.emittedInsertion(output, offset)
-    if (!range) return ordinary
+    if (!range) return []
     edits.push({ ...range, replacement })
   }
+  return edits
+}
+
+export function composeNativeOwnerPreviews(
+  source: string,
+  ordinary: string | null,
+  provenance: SourceProvenance,
+  previews: readonly OwnerCallerPreview[],
+  marks: readonly SourceEdit[],
+  observe?: (source: string, edits: readonly SourceEdit[]) => void,
+): string | null {
+  const output = ordinary ?? source
+  if (!provenance.matches(output)) return ordinary
+  const edits = nativePlanEdits(source, output, provenance, previews)
+  // Each mark holds alone. A list whose place is lost is ordered as it was.
+  for (const mark of marks) {
+    const range = provenance.emittedInsertion(output, mark.spanStart)
+    if (range) edits.push({ ...range, replacement: mark.replacement })
+  }
+  if (!edits.length) return ordinary
   edits.sort((a, b) => a.spanStart - b.spanStart || a.spanEnd - b.spanEnd)
   if (
     edits.some(

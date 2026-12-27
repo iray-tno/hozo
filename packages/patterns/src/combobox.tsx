@@ -1,6 +1,7 @@
 import { FloatingPositioner, LiveRegion, useHozoMessage } from '@hozo/behaviors'
 import {
   type ChangeEvent,
+  type JSX,
   type KeyboardEvent,
   type ReactNode,
   useCallback,
@@ -72,6 +73,13 @@ export type HozoComboboxProps<T> = HozoComboboxSingleProps<T> | HozoComboboxMult
 
 const join = (...classes: (string | undefined)[]) => classes.filter(Boolean).join(' ') || undefined
 
+// A signature for each, because `value` does not say which of the two it is. From
+// their union TypeScript 5 and 6 read the list that a `multiple` one is given as
+// the value of a single option, and then none of the options fits. The union stays
+// last, for a component that passes its own props on.
+export function HozoCombobox<T>(props: HozoComboboxMultipleProps<T>): JSX.Element
+export function HozoCombobox<T>(props: HozoComboboxSingleProps<T>): JSX.Element
+export function HozoCombobox<T>(props: HozoComboboxProps<T>): JSX.Element
 export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
   const {
     options,

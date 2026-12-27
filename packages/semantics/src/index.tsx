@@ -15,6 +15,7 @@ export interface SemanticsUniversalProps extends HozoDataProps {
   nativeID?: string
   role?: string
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   'aria-hidden'?: boolean
   'aria-label'?: string
@@ -49,6 +50,7 @@ function domProps(props: Omit<SemanticsUniversalProps, 'style' | 'className' | '
     id: props.nativeID,
     role: props.role,
     'aria-label': props['aria-label'] ?? props.accessibilityLabel,
+    lang: props.accessibilityLanguage,
     'aria-description': props.accessibilityHint,
     'aria-hidden': props['aria-hidden'],
     inert: props.inert,

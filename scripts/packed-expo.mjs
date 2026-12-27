@@ -50,8 +50,7 @@ export function addDeviceScreen(app) {
   )
 }
 
-/** Open the Web export and add a guest, as a visitor would. */
-export async function driveExpoWeb(browser, out, screenshots) {
+async function visitExport(browser, out, screenshot, check) {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
   // A single-page export: every route is index.html.
   const server = createServer((request, response) => {
@@ -72,7 +71,112 @@ export async function driveExpoWeb(browser, out, screenshots) {
     if (['error', 'warning'].includes(message.type())) problems.push(message.text())
   })
   try {
-    await page.goto(`http://127.0.0.1:${server.address().port}/`)
+    await check(page, `http://127.0.0.1:${server.address().port}/`)
+    assert.deepEqual(problems, [], 'the page reports problems')
+  } finally {
+    await page.screenshot({ path: screenshot }).catch(() => {})
+    await page.close()
+    await new Promise((resolve) => server.close(resolve))
+  }
+}
+
+export function driveDashboard(browser, out, screenshots) {
+  return visitExport(browser, out, path.join(screenshots, 'dashboard.png'), async (page, url) => {
+    let requests = 0
+    let jobRequests = 0
+    await page.route('https://api.github.com/**', (route) => {
+      if (route.request().url().includes('/runs/3/jobs?')) {
+        jobRequests++
+        return route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: {
+            total_count: 1,
+            jobs: [
+              {
+                id: 7,
+                name: 'browser',
+                conclusion: 'failure',
+                started_at: '2026-01-01T00:00:00Z',
+                completed_at: '2026-01-01T00:01:07Z',
+              },
+            ],
+          },
+        })
+      }
+      const actions = route.request().url().includes('/actions/runs')
+      if (route.request().url().includes('/issues?'))
+        return route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: [
+            { number: 4, title: 'Layout issue', labels: [{ name: 'taken:codex-2' }] },
+            { number: 5, title: 'New issue', labels: [] },
+          ],
+        })
+      if (!actions) requests++
+      return route.fulfill({
+        headers: { 'access-control-allow-origin': '*' },
+        json: actions
+          ? {
+              workflow_runs: [
+                { id: 3, name: 'CI', workflow_id: 4, head_sha: 'a', conclusion: 'failure' },
+              ],
+            }
+          : [
+              {
+                number: 1,
+                title: 'Fix layout',
+                labels: [{ name: 'taken:codex-1' }],
+                head: { sha: 'a' },
+              },
+              { number: 2, title: 'Add tests', labels: [], head: { sha: 'b' } },
+            ],
+      })
+    })
+    await page.goto(url)
+    const other = page.getByRole('link', { name: 'Add tests' })
+    await other.waitFor()
+    await page.getByRole('button', { name: 'Failed only' }).click()
+    await other.waitFor({ state: 'hidden' })
+    await page.getByRole('link', { name: 'Fix layout' }).waitFor()
+    assert.equal(jobRequests, 0)
+    await page.getByRole('button', { name: /Show jobs/ }).click()
+    const job = page.getByRole('link', { name: /browser.*failure.*1m 7s/ })
+    assert.equal(
+      await job.getAttribute('href'),
+      'https://github.com/iray-tno/hozo/actions/runs/3/job/7',
+    )
+    const before = requests
+    await page.getByRole('button', { name: 'Refresh' }).click()
+    await page.getByRole('button', { name: 'Refresh' }).waitFor()
+    assert.ok(requests > before)
+    await job.waitFor({ state: 'hidden' })
+    await page.getByRole('button', { name: 'codex-1' }).click()
+    await page.reload()
+    await page.getByRole('button', { name: 'Show all statuses' }).waitFor()
+    await page.getByRole('button', { name: /✓ codex-1/ }).waitFor()
+    await page.getByRole('button', { name: 'Issues', exact: true }).click()
+    const assigned = page.getByRole('link', { name: 'Layout issue' })
+    await assigned.waitFor()
+    await page.getByRole('button', { name: 'Unclaimed' }).click()
+    await assigned.waitFor({ state: 'hidden' })
+    await page.getByRole('link', { name: 'New issue' }).waitFor()
+    await page.getByRole('button', { name: 'codex-2' }).click()
+    assert.equal(await assigned.getAttribute('href'), 'https://github.com/iray-tno/hozo/issues/4')
+    await page.getByRole('button', { name: 'Pull requests' }).click()
+    await page.getByRole('button', { name: 'Show all statuses' }).waitFor()
+    await page.getByRole('textbox', { name: 'Public repository' }).fill('other/project')
+    await page.getByRole('button', { name: 'Open repository' }).click()
+    await other.waitFor()
+    await page.reload()
+    await page.getByRole('heading', { name: 'other/project' }).waitFor()
+    await other.waitFor()
+  })
+}
+
+/** Open the Web export and add a guest, as a visitor would. */
+export function driveExpoWeb(browser, out, screenshots) {
+  return visitExport(browser, out, path.join(screenshots, 'expo-web.png'), async (page, url) => {
+    await page.goto(url)
     await page.getByRole('heading', { name: 'Who is coming?' }).waitFor()
     await page.getByRole('link', { name: 'Invite a guest' }).click()
     const form = page.getByRole('form', { name: 'Contact' })
@@ -85,10 +189,5 @@ export async function driveExpoWeb(browser, out, screenshots) {
     await page.getByRole('textbox', { name: 'Email' }).fill('ada@example.com')
     await send.click()
     await page.getByText('ada@example.com', { exact: true }).waitFor()
-    assert.deepEqual(problems, [], 'the page reports problems')
-  } finally {
-    await page.screenshot({ path: path.join(screenshots, 'expo-web.png') }).catch(() => {})
-    await page.close()
-    await new Promise((resolve) => server.close(resolve))
-  }
+  })
 }

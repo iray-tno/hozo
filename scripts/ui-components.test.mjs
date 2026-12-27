@@ -46,6 +46,12 @@ test('spec.json captures @hozo/ui, @hozo/ui/markdown, @hozo/core, slots, bounded
   assert.equal(markdown.importPath, '@hozo/ui/markdown')
   assert.ok(markdown.props.some((p) => p.name === 'children' && !p.optional))
 
+  // One with a signature for each shape is listed with all of them
+  for (const name of ['Combobox', 'Listbox']) {
+    const multiple = byName.get(name)?.props.find((p) => p.name === 'multiple')
+    assert.equal(multiple?.optional, true, `expected ${name} to do without multiple`)
+  }
+
   // Extra *ClassName slots are captured cleanly
   const commandPalette = byName.get('CommandPalette')
   assert.ok(commandPalette)
@@ -59,10 +65,31 @@ test('spec.json captures @hozo/ui, @hozo/ui/markdown, @hozo/core, slots, bounded
   assert.ok(colorPicker)
   assert.equal(colorPicker.a11y.requiresLabel, true)
 
-  // Core primitives are present
-  for (const core of ['View', 'Text', 'Pressable', 'Image', 'ScrollView']) {
+  // Core layout and semantic landmark primitives are present
+  for (const core of [
+    'View',
+    'Text',
+    'Pressable',
+    'Image',
+    'ScrollView',
+    'Main',
+    'Header',
+    'Footer',
+    'Nav',
+    'Section',
+    'Article',
+    'Aside',
+    'Heading',
+    'Link',
+    'List',
+    'ListItem',
+  ]) {
     assert.equal(byName.get(core)?.importPath, '@hozo/core')
   }
+  assert.ok(
+    byName.get('Heading')?.props.some((p) => p.name === 'level'),
+    'expected Heading to expose level prop',
+  )
 
   // Semantic tokens from @hozo/ui/theme.css carry light + dark hex/css values
   assert.ok(

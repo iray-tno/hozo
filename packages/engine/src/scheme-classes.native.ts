@@ -15,8 +15,8 @@ type SchemeClasses = ClassResolver & {
  * subscribe still renders the right colours the first time.
  */
 export function hozoSchemeClasses(light: ClassResolver, dark: ClassResolver): ClassResolver {
-  const classes: SchemeClasses = (value, state, deferred) =>
-    (colorSchemeStore.get() === 'dark' ? dark : light)(value, state, deferred)
+  const classes: SchemeClasses = (value, state, deferred, own) =>
+    (colorSchemeStore.get() === 'dark' ? dark : light)(value, state, deferred, own)
   Object.assign(classes, light)
   classes.schemes = [light, dark]
   classes.warnUnknownClasses = (markers) => {

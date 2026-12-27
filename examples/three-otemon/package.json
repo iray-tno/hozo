@@ -1,0 +1,20 @@
+{
+  "name": "@hozo/example-three-otemon",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DOM-free splice of a pillar at Osaka Castle in Three.js, shown on the landing page through @hozo/three.",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "node --test src/ground.test.ts src/joint.test.ts src/scene.test.ts",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@hozo/example-three-common": "workspace:*",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "typescript": "^5.8.2"
+  }
+}

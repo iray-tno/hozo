@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "src/index.ts",
+    "src/lattice.ts",
+    "src/motion.ts",
+    "src/scene.ts",
+    "src/textures.ts",
+    "src/timber.ts"
+  ]
+}

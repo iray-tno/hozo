@@ -98,6 +98,15 @@ pub(super) fn state_keys(condition: &Condition) -> Option<Vec<String>> {
         Condition::Disabled => vec!["disabled".to_string()],
         Condition::FormState(FormState::ReadOnly) => vec!["readOnly".to_string()],
         Condition::Aria(state) => vec![format!("aria-{state}")],
+        // A state of what is inside the element. Only an owner that draws
+        // the inside itself can supply it, as a chip does for its buttons.
+        Condition::Has(inner) => match inner.as_ref() {
+            Condition::Disabled | Condition::Aria(_) => state_keys(inner)?
+                .iter()
+                .map(|key| format!("has-{key}"))
+                .collect(),
+            _ => return None,
+        },
         Condition::Environment(query) if query.is_platform() => {
             vec![environment_name(*query).to_string()]
         }

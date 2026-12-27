@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["App.tsx"]
+  "include": ["App.tsx", "screens/**/*.tsx"]
 }

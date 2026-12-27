@@ -14,7 +14,7 @@
  */
 
 import { cx, View } from '@hozo/core'
-import { InputGroup as InputGroupForm, type InputGroupState } from '@hozo/form'
+import { InputGroup as InputGroupForm } from '@hozo/form'
 import type { ReactNode } from 'react'
 
 export interface HozoInputGroupProps {
@@ -30,30 +30,30 @@ export interface HozoInputGroupEndProps {
   className?: string
 }
 
-const box = 'flex w-full flex-row items-center rounded-hozo-control border'
-const usable = 'bg-hozo-surface'
-const unusable = 'bg-hozo-surface-raised'
-const plain = 'border-hozo-border-strong'
-const wrong = 'border-hozo-danger'
-const ring = 'outline-2 outline-offset-2 outline-hozo-focus'
+const box =
+  'flex w-full flex-row items-center rounded-hozo-control border border-hozo-border-strong bg-hozo-surface disabled:bg-hozo-surface-raised data-[hozo-invalid]:border-hozo-danger data-[hozo-focused]:outline-2 data-[hozo-focused]:outline-offset-2 data-[hozo-focused]:outline-hozo-focus'
 
-/** Not re-exported from the package; exported so the look can be tested. */
-export function inputGroupLook(state: InputGroupState, className?: string): string {
-  return cx(
-    box,
-    state.disabled ? unusable : usable,
-    state.invalid ? wrong : plain,
-    state.focused && ring,
-    className,
-  )
-}
-
-export function HozoInputGroup({ children, className, testID }: HozoInputGroupProps) {
+/**
+ * Not exported from the package. `tall` is for `SearchInput`, whose box is as
+ * high without its button as with it. As a class of its own on `InputGroup` it
+ * would arrive there as the caller's, and a height of the caller's would win or
+ * lose by its name (#3090).
+ */
+export function InputGroupBox({
+  tall,
+  children,
+  className,
+  testID,
+}: HozoInputGroupProps & { tall?: boolean }) {
   return (
-    <InputGroupForm testID={testID} className={(state) => inputGroupLook(state, className)}>
+    <InputGroupForm testID={testID} className={cx(box, tall && 'min-h-12', className)}>
       {children}
     </InputGroupForm>
   )
+}
+
+export function HozoInputGroup(props: HozoInputGroupProps) {
+  return <InputGroupBox {...props} />
 }
 
 export function HozoInputGroupStart({ children, className }: HozoInputGroupEndProps) {

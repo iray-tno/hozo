@@ -1,0 +1,20 @@
+{
+  "name": "@hozo/example-three-kawai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DOM-free Kawai-tsugite ring of timbers in Three.js, shown on the landing page through @hozo/three.",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "node --test src/joint.test.ts src/ring.test.ts src/scene.test.ts",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@hozo/example-three-common": "workspace:*",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "typescript": "^5.8.2"
+  }
+}

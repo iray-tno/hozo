@@ -10,7 +10,11 @@ pub(super) struct TextHandoff {
     pub(super) own_declarations: Vec<StyleDeclaration>,
     pub(super) current_font_size: Option<f64>,
     pub(super) descend: Vec<StyleDeclaration>,
+    /// `descend`, unless the label's text is styled at run time instead.
+    pub(super) to_children_text: Vec<StyleDeclaration>,
     pub(super) forwards_label: bool,
+    /// What the label is styled with before the caller's classes.
+    pub(super) label_declarations: Vec<StyleDeclaration>,
     pub(super) unified_scope: Vec<StyleDeclaration>,
     /// The caller's classes, resolved at run time, are published too (#2569).
     pub(super) runtime_scope: bool,
@@ -92,9 +96,34 @@ pub(super) fn hand_down_text(
     // reaches the label at runtime instead, through `hozoTextStyle` (#876).
     // A link is one too: `HozoLink` hands its props to the `HozoPressable`
     // it renders through, which is what a Button with an `href` becomes.
-    let forwards_label = !text_declarations.is_empty()
-        && matches!(component, "Pressable" | "HozoLink")
-        && (cx.text_reference || !matches!(text_reach(node), TextReach::Certain));
+    let has_label = matches!(component, "Pressable" | "HozoLink");
+    // A caller's class may style the label too, and is known only at run time
+    // (#3120). The element's own go the same way then, also to a Text in
+    // sight: a copy of them on that Text would beat the caller's.
+    let caller_label = has_label
+        && !cx.text_reference
+        && !node.class_name_fallback.is_empty()
+        && crate::pattern::interaction_slot(node.primitive, "className").is_none()
+        && inherited.iter().all(|d| d.condition == Condition::Always)
+        && label_takes_all_text(node);
+    let forwards_label = caller_label
+        || (!text_declarations.is_empty()
+            && has_label
+            && (cx.text_reference || !matches!(text_reach(node), TextReach::Certain)));
+    let label_declarations = if caller_label {
+        inherited
+            .iter()
+            .chain(&text_declarations)
+            .cloned()
+            .collect()
+    } else {
+        text_declarations.clone()
+    };
+    let to_children_text = if caller_label {
+        Vec::new()
+    } else {
+        descend.clone()
+    };
     // Decision 013: a container that hands text styles down and has a child
     // the compiler cannot see publishes them around its children instead,
     // as far as the run-time protocol can carry them. What it cannot carry
@@ -160,10 +189,33 @@ pub(super) fn hand_down_text(
         own_declarations,
         current_font_size,
         descend,
+        to_children_text,
         forwards_label,
+        label_declarations,
         unified_scope,
         runtime_scope,
     }
+}
+
+/// Whether `HozoPressable` reaches all the text there is below: it styles the
+/// strings and the `Text`s that are its direct children, and none deeper.
+/// With no children, written or in a spread, there is none.
+fn label_takes_all_text(node: &Node) -> bool {
+    let takes_children = !node.children.is_empty()
+        || node
+            .props
+            .passthrough
+            .iter()
+            .any(|prop| prop.is_spread || prop.name.as_deref() == Some("children"));
+    let bare = |node: &Node| matches!(text_reach(node), TextReach::None);
+    takes_children
+        && node.children.iter().all(|child| match child {
+            hozo_ir::Child::Text(_) => true,
+            hozo_ir::Child::Node(child) => child.primitive == Primitive::Text || bare(child),
+            hozo_ir::Child::Verbatim { nested, .. } => nested
+                .iter()
+                .all(|n| !is_text_primitive(n.node.primitive) && bare(&n.node)),
+        })
 }
 
 /// The label's text styles, by state, for `HozoPressable` to hand to a
@@ -172,7 +224,7 @@ pub(super) fn hand_down_text(
 #[allow(clippy::too_many_arguments)]
 pub(super) fn label_style(
     forwards_label: bool,
-    text_declarations: &[StyleDeclaration],
+    label_declarations: &[StyleDeclaration],
     base_name: &str,
     node: &Node,
     position: SiblingPosition,
@@ -180,7 +232,7 @@ pub(super) fn label_style(
     group_ancestor: Option<GroupAncestor<'_>>,
     peers: &[PeerSibling<'_>],
     cx: &mut NativeRenderContext<'_>,
-) -> Option<Vec<String>> {
+) -> Option<String> {
     if forwards_label {
         let mut parts = Vec::new();
         let mut pressed = Vec::new();
@@ -196,8 +248,8 @@ pub(super) fn label_style(
             pattern_slot: None,
             composition: Default::default(),
         };
-        build_style_entries(
-            text_declarations,
+        let state_start = build_style_entries(
+            label_declarations,
             &format!("{base_name}_label"),
             &target,
             &mut parts,
@@ -205,8 +257,27 @@ pub(super) fn label_style(
             None,
             cx,
         );
-        parts.extend(pressed);
-        (!parts.is_empty()).then_some(parts)
+        let mut own_states = parts.split_off(state_start.min(parts.len()));
+        own_states.extend(pressed);
+        let caller = class_fallback::runtime_label_classes(node, cx);
+        if caller.values.is_empty() {
+            parts.extend(own_states);
+        } else {
+            // The picked fields are all a label is ever handed, so the
+            // element's own states pass through whole.
+            cx.runtime.need_component("hozoCallerText");
+            let calls = caller.around(own_states);
+            let caller = match calls.as_slice() {
+                [call] => format!("hozoCallerText({call}, [])"),
+                calls => format!("hozoCallerText([{}], [])", calls.join(", ")),
+            };
+            if parts.is_empty() {
+                // Not in an array: with nothing to say, the label stays as it is.
+                return Some(caller);
+            }
+            parts.push(caller);
+        }
+        (!parts.is_empty()).then(|| format!("[{}]", parts.join(", ")))
     } else {
         None
     }

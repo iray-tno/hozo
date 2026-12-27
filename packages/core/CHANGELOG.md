@@ -1,5 +1,26 @@
 # @hozo/core
 
+## 0.11.0
+
+### Minor Changes
+
+- [#3033](https://github.com/iray-tno/hozo/pull/3033) [`6df9e89`](https://github.com/iray-tno/hozo/commit/6df9e8964ef019830ae9e1a2a68f0aac0e12250f) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `WindowedTable` to `@hozo/ui`: `Table`'s look for hundreds of rows, with sorting and row selection. A column of `@hozo/patterns`' `WindowedTable` takes `headerClassName` and `cellClassName`.
+
+- [#3030](https://github.com/iray-tno/hozo/pull/3030) [`3eedcc0`](https://github.com/iray-tno/hozo/commit/3eedcc048a7cf6a554042bec356b5f03e87460b9) Thanks [@iray-tno](https://github.com/iray-tno)! - A column of `WindowedTable` can hold a control in its header (`renderHeader`) and in each cell (`renderControl`), and can say how it is sorted (`sort`). On Android, Tab goes through the table row by row.
+
+### Patch Changes
+
+- [#2840](https://github.com/iray-tno/hozo/pull/2840) [`cfb4f5d`](https://github.com/iray-tno/hozo/commit/cfb4f5d9296fef618fcd402472e5962b3ec00a11) Thanks [@iray-tno](https://github.com/iray-tno)! - Escape ICU syntax characters (`'`, `{`, `}`, `#`) in pre-interpolated fallback strings passed to `fromReactIntl`, and export `toI18nextMessages()` so i18next projects can seed catalogues directly from `hozoMessages`.
+
+- [#2965](https://github.com/iray-tno/hozo/pull/2965) [`8b3f483`](https://github.com/iray-tno/hozo/commit/8b3f483baed26446c01c7f0592d94fd88b4b18f4) Thanks [@iray-tno](https://github.com/iray-tno)! - `RefreshControl` can be imported from `@hozo/core`, as the documentation says. Only `HozoRefreshControl` was exported. A compiled app worked, because the compiler replaces the import, but TypeScript refused the name and code Hozo does not compile got `undefined`.
+- Updated dependencies [[`3c449d7`](https://github.com/iray-tno/hozo/commit/3c449d71a821b1af8afdd438b405fdda24bf9b41), [`e34b6bf`](https://github.com/iray-tno/hozo/commit/e34b6bf0b2babf552e32d214dc9809819ae25c0c), [`cfb4f5d`](https://github.com/iray-tno/hozo/commit/cfb4f5d9296fef618fcd402472e5962b3ec00a11), [`a9079a2`](https://github.com/iray-tno/hozo/commit/a9079a28f3badd46b42e0b21f0561ac39c4be23a), [`6ae026f`](https://github.com/iray-tno/hozo/commit/6ae026f746c85943de4c85f48c26981c06d004d2), [`6fff525`](https://github.com/iray-tno/hozo/commit/6fff5253b12827f2b4d71d1333b43d2e3d6f2337), [`9cc7d7a`](https://github.com/iray-tno/hozo/commit/9cc7d7a20d6070270cb0ec94001d18138fb2e39b), [`3121c7f`](https://github.com/iray-tno/hozo/commit/3121c7fe621afe56a517fb01cd5d2d49a9ec7f46), [`e6d8ab0`](https://github.com/iray-tno/hozo/commit/e6d8ab0ac4c9b766c671909f99dfdae024fef60c), [`51c0c2d`](https://github.com/iray-tno/hozo/commit/51c0c2d4ba686516caa9a1442246fef7d21c7d6b), [`118049e`](https://github.com/iray-tno/hozo/commit/118049e37b796e55a7b1b7df57458fede5e06abd), [`9c17bcd`](https://github.com/iray-tno/hozo/commit/9c17bcd984e4713581bd0104a74885569969e44d), [`d5b7cd5`](https://github.com/iray-tno/hozo/commit/d5b7cd5b11398f414c46824522280e32e86a4bec), [`2a1b7e4`](https://github.com/iray-tno/hozo/commit/2a1b7e4a0e8159aa42fabfcbb05a06465909d102), [`fef7d63`](https://github.com/iray-tno/hozo/commit/fef7d633dd796a7ae390a567246b3a4e3cd66469), [`edbd3d3`](https://github.com/iray-tno/hozo/commit/edbd3d382c1a50b6dcf4cbb64ca24484b8353679), [`1f34b62`](https://github.com/iray-tno/hozo/commit/1f34b62a8ea662f4ad4fec00335ddea77eed4a26), [`8b3f483`](https://github.com/iray-tno/hozo/commit/8b3f483baed26446c01c7f0592d94fd88b4b18f4), [`bab6c3d`](https://github.com/iray-tno/hozo/commit/bab6c3d3afb5aa0ed6df3cf44a51784dcc72d76b), [`2ebaf4c`](https://github.com/iray-tno/hozo/commit/2ebaf4cfdf3d5814cea9a6d1edc044ed69cbf8b6), [`289c00a`](https://github.com/iray-tno/hozo/commit/289c00af617a711474108c48c6f3fbb4c8e542f5), [`b975d9a`](https://github.com/iray-tno/hozo/commit/b975d9aa779770745d8d9bba5878b800f802170b), [`6201369`](https://github.com/iray-tno/hozo/commit/6201369aac17245979651aea27881ce51a373307), [`6df9e89`](https://github.com/iray-tno/hozo/commit/6df9e8964ef019830ae9e1a2a68f0aac0e12250f), [`3eedcc0`](https://github.com/iray-tno/hozo/commit/3eedcc048a7cf6a554042bec356b5f03e87460b9)]:
+  - @hozo/behaviors@0.11.0
+  - @hozo/patterns@0.11.0
+  - @hozo/primitives@0.11.0
+  - @hozo/semantics@0.11.0
+  - @hozo/engine@0.11.0
+  - @hozo/typography@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes

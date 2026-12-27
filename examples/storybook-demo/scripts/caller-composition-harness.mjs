@@ -142,6 +142,7 @@ export async function createUiCompositionHarness(directory) {
         'sliderClassName',
         'thumbClassName',
         'inputClassName',
+        'eyeDropperClassName',
       ],
     ],
     ['skeleton', 'Skeleton', ['className']],
@@ -174,13 +175,7 @@ export async function createUiCompositionHarness(directory) {
     [
       'otp-input',
       'OtpInput',
-      [
-        'className',
-        'cellClassName',
-        'activeCellClassName',
-        'filledCellClassName',
-        'inputClassName',
-      ],
+      ['className', 'cellClassName', 'activeCellClassName', 'inputClassName'],
     ],
     [
       'stepper',

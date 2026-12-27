@@ -163,6 +163,17 @@ for fixture_id in \
   gltf-pbr \
   kumimono; do
   resource_id="corpus-$fixture_id"
+  # A scene draws until it has its evidence and says when it is done. A key
+  # sent before that competes with the drawing, and Android closes an app that
+  # leaves one unanswered for 5 s (#3073).
+  for _ in $(seq 1 60); do
+    adb logcat -d -v brief > "$artifacts/logcat.txt"
+    if grep -q "\[hozo-three-evidence\].*\"id\":\"$fixture_id\",\"ready\":true" "$artifacts/logcat.txt"; then
+      break
+    fi
+    sleep 1
+  done
+  grep -q "\[hozo-three-evidence\].*\"id\":\"$fixture_id\",\"ready\":true" "$artifacts/logcat.txt"
   # Repeated native GL teardown can delay the final async glTF fixture on a
   # loaded hosted emulator even though the application remains healthy.
   for _ in $(seq 1 60); do

@@ -17,6 +17,7 @@ pub use contrast::audit_static_text_contrast;
 mod canvas;
 mod class_helpers;
 mod class_literals;
+mod click;
 mod component_tag;
 mod control_arguments;
 mod control_names;
@@ -69,7 +70,7 @@ pub use class_helpers::{
 };
 pub use class_literals::{runtime_class_lists, RuntimeClassList};
 pub use config_shape::{config_shape, ConfigBinding, ConfigImport, ConfigNode, ConfigShape};
-pub use dynamic_class::ClassHelper;
+pub use dynamic_class::{CallerMark, ClassHelper, ClosedList, CLOSED_LIST_JOIN};
 pub use function_value::writes_a_function;
 pub use important::IMPORTANT_NOT_LOWERED;
 pub use jsx::is_primitive_name;
@@ -582,6 +583,7 @@ fn parse(
         control_arguments: &control_arguments,
         constants: &bindings_facts.constants,
         helper_import_refs: &bindings_facts.imports,
+        stop_propagation_clicks: &bindings_facts.stop_propagation_clicks,
         module_record: &ret.module_record,
         class_helpers: features.class_helpers,
         tailwind_units: Default::default(),

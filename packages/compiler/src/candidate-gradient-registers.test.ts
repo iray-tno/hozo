@@ -31,7 +31,7 @@ test('candidate gradients share the static writer and nine non-inheriting regist
 
 test('gradient and filter readers share their minimal register union exactly once', () => {
   const css = sheet(['bg-radial', 'from-red-500', 'blur-sm', 'sepia'])
-  assert.equal([...css.matchAll(/@property --hozo-/g)].length, 17)
+  assert.equal([...css.matchAll(/@property --hozo-/g)].length, 18)
   assert.equal([...css.matchAll(/@property --hozo-gradient-from \{/g)].length, 1)
   assert.match(css, /background-image: radial-gradient\(var\(--hozo-gradient-stops/)
   assert.match(css, /filter: var\(--hozo-blur,/)

@@ -1,0 +1,54 @@
+{
+  "name": "create-hozo",
+  "version": "0.11.0",
+  "description": "Scaffold a new Hozo app in one command (npm create hozo@latest).",
+  "keywords": [
+    "hozo",
+    "create-hozo",
+    "react-native",
+    "react",
+    "scaffold",
+    "cli",
+    "template"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iray-tno/hozo.git",
+    "directory": "packages/create-hozo"
+  },
+  "homepage": "https://iray-tno.github.io/hozo/",
+  "bugs": {
+    "url": "https://github.com/iray-tno/hozo/issues"
+  },
+  "type": "module",
+  "main": "./src/index.mjs",
+  "sideEffects": false,
+  "bin": {
+    "create-hozo": "./src/cli.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "src",
+    "templates",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/**/*.test.mjs",
+    "!src/**/*.bench.ts"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "node scripts/sync-templates.mjs",
+    "test": "node scripts/sync-templates.mjs && node --test --test-concurrency=1 src/*.test.mjs"
+  }
+}

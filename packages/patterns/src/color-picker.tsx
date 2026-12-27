@@ -4,6 +4,7 @@ import type { ColorPickerThumbLook, ColorPickerTrack } from './color-picker-look
 import { colorThumbs, colorTracks, type Hsla, hexToHsla, hslaToHex } from './color-rules.ts'
 import { describedColor, spokenName } from './color-words.ts'
 import { HozoSlider } from './slider.tsx'
+import { joinStateClasses } from './state-classes.ts'
 
 export interface HozoColorPickerProps {
   /** A hex colour, `#rrggbb` -- or `#rrggbbaa` with `alpha`. */
@@ -192,12 +193,10 @@ export function HozoColorPicker({
                 aria-label={describedColor(message, parsed, hslaToHex(parsed))}
                 tabIndex={index === focusable ? 0 : -1}
                 disabled={disabled}
-                className={
-                  [swatchClassName, checked && selectedSwatchClassName].filter(Boolean).join(' ') ||
-                  undefined
-                }
-                // The swatch's colour is its meaning, not its look.
-                style={{ backgroundColor: preset }}
+                className={joinStateClasses(swatchClassName, checked && selectedSwatchClassName)}
+                // The swatch's colour is its meaning, not its look, so a
+                // contrast theme must not replace it.
+                style={{ backgroundColor: preset, forcedColorAdjust: 'none' }}
                 onClick={() => chooseHex(preset)}
                 onKeyDown={(event) => onSwatchKey(event, index)}
               />
@@ -220,7 +219,7 @@ export function HozoColorPicker({
         disabled={disabled}
         className={sliderClassName}
         thumbClassName={thumbClasses('hue')}
-        style={{ background: tracks.hue }}
+        style={{ background: tracks.hue, forcedColorAdjust: 'none' }}
       />
       <HozoSlider
         accessibilityLabel={message('hozo.colorPicker.saturation')}
@@ -230,7 +229,7 @@ export function HozoColorPicker({
         disabled={disabled}
         className={sliderClassName}
         thumbClassName={thumbClasses('saturation')}
-        style={{ background: tracks.saturation }}
+        style={{ background: tracks.saturation, forcedColorAdjust: 'none' }}
       />
       <HozoSlider
         accessibilityLabel={message('hozo.colorPicker.lightness')}
@@ -240,7 +239,7 @@ export function HozoColorPicker({
         disabled={disabled}
         className={sliderClassName}
         thumbClassName={thumbClasses('lightness')}
-        style={{ background: tracks.lightness }}
+        style={{ background: tracks.lightness, forcedColorAdjust: 'none' }}
       />
       {alpha ? (
         <HozoSlider
@@ -251,7 +250,7 @@ export function HozoColorPicker({
           disabled={disabled}
           className={sliderClassName}
           thumbClassName={thumbClasses('alpha')}
-          style={{ background: tracks.alpha }}
+          style={{ background: tracks.alpha, forcedColorAdjust: 'none' }}
         />
       ) : null}
       <input

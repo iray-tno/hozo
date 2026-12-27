@@ -100,6 +100,10 @@ pub(super) fn render_scanned_candidates(
     let mut uses_leading = false;
     let mut uses_content = false;
     let mut register_names = std::collections::BTreeSet::new();
+    // Deduplicate paint registrations against the short prelude, not the
+    // growing sheet of candidate rules.
+    let mut paint_registrations = String::new();
+    let shaded_theme = theme.dark();
     for mut utility in utilities.filter_map(|utility| utility.on(hozo_ir::CompileTarget::Web)) {
         for (_, props) in &mut utility.groups {
             *props = theme.resolve_shadow_tokens(std::mem::take(props));
@@ -109,8 +113,17 @@ pub(super) fn render_scanned_candidates(
             // a different utility. Static owners diagnose the original token.
             continue;
         }
+        // Before the registers are written, for the reason `push_rules_using` gives.
+        let shaded = shaded_theme.as_ref().map(|dark| {
+            let mut groups = utility.groups.clone();
+            css::register_candidate_slots(&mut groups, dark, &mut register_names);
+            css::candidate_paints(&mut groups, dark, &mut paint_registrations);
+            (dark, groups)
+        });
         css::register_candidate_slots(&mut utility.groups, theme, &mut register_names);
+        css::candidate_paints(&mut utility.groups, theme, &mut paint_registrations);
         let selector = css::escape_class_selector(&utility.class_name);
+        let state_selector = css::escape_class_selector(&format!("hozo-s:{}", utility.class_name));
         // The owner class adds nothing (`:where`), so this never reaches
         // ordinary HTML or a target's descendants. `:not(hozo-none)` -- an
         // element nothing is called -- adds one type's worth, (0,0,1), and
@@ -118,9 +131,15 @@ pub(super) fn render_scanned_candidates(
         // (#881): above the component's resting look at (0,1,0), whichever
         // stylesheet the bundler emits first, and below its state rules at
         // (0,2,0), as on Native, where the caller's styles go between the two.
+        //
+        // A caller class in a state class list (decision 009, #3125) also
+        // carries a `hozo-s:` copy whose selector weighs (0,2,1), above the
+        // component's state list at (0,2,0) and the caller's resting list at
+        // (0,1,1), sharing the same declaration block.
         // Append before render_rule adds conditions and pseudo-elements,
         // including group/peer and arbitrary selectors.
         let owned_selector = format!("{selector}:where(.hozo-candidate-owner):not(hozo-none)");
+        let state_owned_selector = format!("{state_selector}.hozo-candidate-owner:not(hozo-none)");
         // One rule per group: a `container` is a width plus a max-width at
         // each breakpoint, which cannot be one rule.
         let mut rules = String::new();
@@ -162,7 +181,6 @@ pub(super) fn render_scanned_candidates(
             rules.push_str(keyframes);
             rules.push_str("\n\n");
         }
-        let shaded_theme = theme.dark();
         // The captured literal rule writes only the register. Use the
         // existing owner selectors, but don't manufacture line-height.
         let leading = theme
@@ -174,10 +192,10 @@ pub(super) fn render_scanned_candidates(
             uses_leading = true;
             rules.push_str(&format!(".{selector} {{ --tw-leading: {px}px; }}\n\n"));
             owned_rules.push_str(&format!(
-                ".{owned_selector} {{ --tw-leading: {px}px; }}\n\n"
+                ".{state_owned_selector},\n.{owned_selector} {{ --tw-leading: {px}px; }}\n\n"
             ));
         }
-        for (condition, properties) in &utility.groups {
+        for (index, (condition, properties)) in utility.groups.iter().enumerate() {
             uses_leading |= properties
                 .iter()
                 .any(|p| matches!(p, hozo_ir::StyleProperty::LineHeight(_)));
@@ -194,45 +212,54 @@ pub(super) fn render_scanned_candidates(
             // dark mode on the elements the compiler lowered and not on the
             // ones it emitted a class for -- which is the same class name
             // behaving two ways in one page.
-            let palette = match (condition.mentions_dark(), &shaded_theme) {
-                (true, Some(shaded)) => shaded,
-                _ => theme,
+            let shaded = shaded
+                .as_ref()
+                .map(|(dark, groups)| (*dark, groups[index].1.as_slice()));
+            let (palette, own) = match shaded {
+                Some(shaded) if condition.mentions_dark() => shaded,
+                _ => (theme, properties.as_slice()),
             };
             let real_form = css::needs_form_owner(condition);
             // Portable rules must not leak into a real secondary owner's
             // :enabled/:disabled (not even from the lower-priority layer).
             let legacy_selector = portable_candidate_selector(&selector, real_form);
             let legacy_owned = portable_candidate_selector(&owned_selector, real_form);
+            let state_legacy_owned = portable_candidate_selector(&state_owned_selector, real_form);
             let slot_selector = real_form
                 .then(|| format!("{selector}:where(.hozo-candidate-slot-owner):not(hozo-none)"));
-            for (enabled, target, output, actual_owner) in [
-                (true, legacy_selector.as_ref(), &mut rules, false),
-                (true, legacy_owned.as_ref(), &mut owned_rules, false),
-                (
-                    real_form,
-                    slot_selector.as_deref().unwrap_or(""),
-                    &mut slot_rules,
-                    true,
-                ),
+            let state_slot_selector = real_form
+                .then(|| format!("{state_selector}.hozo-candidate-slot-owner:not(hozo-none)"));
+            let legacy_targets = [legacy_selector.as_ref()];
+            let owned_targets = [state_legacy_owned.as_ref(), legacy_owned.as_ref()];
+            let slot_targets = [
+                state_slot_selector.as_deref().unwrap_or(""),
+                slot_selector.as_deref().unwrap_or(""),
+            ];
+            for (enabled, targets, output, actual_owner) in [
+                (true, legacy_targets.as_slice(), &mut rules, false),
+                (true, owned_targets.as_slice(), &mut owned_rules, false),
+                (real_form, slot_targets.as_slice(), &mut slot_rules, true),
             ] {
                 if !enabled {
                     continue;
                 }
-                let render = |condition, palette| {
-                    if actual_owner {
-                        css::render_slot_rule(target, condition, properties, palette)
-                    } else {
-                        css::render_rule(target, condition, properties, palette)
-                    }
+                let render = if actual_owner {
+                    css::render_slot_rule_targets
+                } else {
+                    css::render_rule_targets
                 };
-                let light = render(condition, palette);
+                let light = render(targets, condition, own, palette);
                 output.push_str(&light);
                 output.push_str("\n\n");
                 if !condition.mentions_dark() {
-                    if let Some(dark) = &shaded_theme {
-                        let shaded = render(condition, dark);
-                        if shaded != light {
-                            output.push_str(&render(&condition.and_dark(), dark));
+                    if let Some((dark, properties)) = shaded {
+                        if render(targets, condition, properties, dark) != light {
+                            output.push_str(&render(
+                                targets,
+                                &condition.and_dark(),
+                                properties,
+                                dark,
+                            ));
                             output.push_str("\n\n");
                         }
                     }
@@ -261,6 +288,9 @@ pub(super) fn render_scanned_candidates(
     // no such file, so without it the pseudo-element is never generated.
     if uses_content {
         out.insert_str(0, CONTENT_BASE_CSS);
+    }
+    if !paint_registrations.is_empty() {
+        out.insert_str(0, &paint_registrations);
     }
     if !register_names.is_empty() {
         out.insert_str(0, &css::candidate_register_css(&register_names));

@@ -25,7 +25,11 @@ export interface HozoToasterProps {
 const list = 'fixed bottom-4 end-4 start-4 z-50 flex flex-col gap-2 sm:start-auto sm:w-96'
 const toast =
   'flex flex-row items-center gap-3 rounded-hozo-surface border border-hozo-border bg-hozo-surface px-4 py-3 text-sm text-hozo-text-body shadow-hozo-surface'
-const danger = 'border-hozo-danger bg-hozo-danger-subtle text-hozo-danger-text'
+// A `danger` toast has both lists. On the Web the later rule in the sheet wins,
+// which is `toast`'s for the fill and the text, so those are written for the
+// tone's attribute too, which outranks a plain class.
+const danger =
+  'border-hozo-danger bg-hozo-danger-subtle text-hozo-danger-text web:data-[hozo-toast-tone=danger]:bg-hozo-danger-subtle web:data-[hozo-toast-tone=danger]:text-hozo-danger-text'
 const message = 'flex-1'
 const action =
   'inline-flex min-h-6 items-center rounded-hozo-control px-2 font-semibold text-hozo-accent-text underline hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'

@@ -49,6 +49,11 @@ function expressible(property: string, value: string): { ok: boolean; reason?: s
   // dimensions -- is a conversion question Hozo already answers elsewhere,
   // not an expressibility one.
   const text = value.trim()
+  // A ColorValue can be a string, but React Native has neither the CSS
+  // cascade nor a colour parser that takes this CSS-wide keyword (#3101).
+  if (text === 'inherit' && (property === 'color' || property.endsWith('-color'))) {
+    return { ok: false, reason: 'inherit needs the parent CSS colour' }
+  }
   const numeric = /^-?[\d.]+(px)?$/.test(text)
   const percent = /^-?[\d.]+%$/.test(text)
   // Anything the type admits: a listed keyword, a number where numbers go,

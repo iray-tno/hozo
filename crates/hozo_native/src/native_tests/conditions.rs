@@ -2416,6 +2416,7 @@ fn an_unpaired_token_costs_nothing() {
 
 /// A caller's runtime `className` wins over the component's resting look
 /// and loses to its state, the cascade the Web gets from specificity (#881).
+/// The resolver puts the caller's own classes for a state after it (#3119).
 #[test]
 fn a_callers_class_goes_after_the_resting_look_and_before_the_state() {
     let source = r#"
@@ -2431,14 +2432,16 @@ fn a_callers_class_goes_after_the_resting_look_and_before_the_state() {
             .find(needle)
             .unwrap_or_else(|| panic!("{needle} missing from {}", output.jsx))
     };
-    let caller = at("hozoClasses(className, { pressed, hovered, focused, focusVisible, disabled: Boolean(off), 'aria-disabled': Boolean(off), hozoFlexRow: true })");
+    let caller = at("hozoClasses(className, { pressed, hovered, focused, focusVisible, disabled: Boolean(off), 'aria-disabled': Boolean(off), hozoFlexRow: true }, undefined, [");
     // The resting look, a breakpoint and a className branch, comes first.
     assert!(at("hozoStyles.hozo0,") < caller, "{}", output.jsx);
     assert!(at("hozoStyles.hozo0_md") < caller, "{}", output.jsx);
     assert!(at("(big) && ") < caller, "{}", output.jsx);
-    // The element's own state comes after.
+    // The element's own state is handed to the resolver, to go between.
     assert!(
-        caller < at("(off) && hozoStyles.hozo0_disabled"),
+        output
+            .jsx
+            .contains("hozoFlexRow: true }, undefined, [(off) && hozoStyles.hozo0_disabled])]"),
         "{}",
         output.jsx
     );

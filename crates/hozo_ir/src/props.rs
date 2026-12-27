@@ -8,6 +8,9 @@ pub struct PropSet {
     pub on_press: Option<ExprRef>,
     /// The handler expression must still be emitted, even if statically nullish.
     pub on_press_nullish: bool,
+    /// A View's effective onClick only stops propagation of its own event.
+    /// The callback itself remains a passthrough prop.
+    pub click_only_stops_propagation: bool,
     /// The last effective accessible prop is the boolean false. A Native
     /// wrapper then leaves its children independently accessible.
     pub native_ungrouped: bool,
@@ -185,8 +188,14 @@ pub struct PropSet {
 pub struct ClassSlot {
     /// What the author writes: `removeClassName`.
     pub class_prop: &'static str,
-    /// What React Native is handed: `removeStyle`.
-    pub style_prop: &'static str,
+    /// What React Native is handed: `removeStyle`. `None` where only the
+    /// Web draws the element, as the button that opens a browser's eyedropper.
+    pub style_prop: Option<&'static str>,
+    /// A second class list the component adds to an item in a state, over
+    /// its base list (`disabledItemClassName` over `itemClassName`). Counts
+    /// in the state tier on the Web, as array order puts it there on Native
+    /// (decision 009, #3125).
+    pub state: bool,
 }
 
 impl ClassSlot {
@@ -194,7 +203,8 @@ impl ClassSlot {
     /// the backend's generated contract, not by this metadata-only entry.
     pub const ROOT: Self = Self {
         class_prop: "className",
-        style_prop: "style",
+        style_prop: Some("style"),
+        state: false,
     };
 }
 

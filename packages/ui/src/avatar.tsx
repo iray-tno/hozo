@@ -15,6 +15,9 @@
  *
  * Online is `hozo-presence`, a token added for it: every other token names a
  * role the interface already had (accent, danger), and "here" was not one.
+ *
+ * In a contrast theme the three colours are one, so there the status is a shape:
+ * a full dot, a full square, and a ring for offline.
  */
 
 import { Avatar, type AvatarProps, cx } from '@hozo/core'
@@ -35,10 +38,16 @@ const md =
 const lg =
   'relative flex items-center justify-center rounded-full size-14 text-lg font-medium bg-hozo-surface-raised text-hozo-text-body'
 
+// A contrast theme drops the fill. Apart from the sizes, because React Native
+// would read a branch with a `web:` class in it at run time; `dot` as well.
+const edge = 'web:forced-colors:border'
+
 // Rounded itself, because the avatar does not clip: the status dot sits on
 // its edge and would be cut by a clipping circle.
 const image = 'size-full rounded-full object-cover'
 
+const dot =
+  'web:forced-colors:data-[hozo-status=online]:bg-[CanvasText] web:forced-colors:data-[hozo-status=busy]:rounded-none web:forced-colors:data-[hozo-status=busy]:bg-[CanvasText]'
 const online =
   'absolute bottom-0 end-0 size-3 rounded-full border-2 border-hozo-surface bg-hozo-presence'
 const busy =
@@ -61,9 +70,10 @@ function StyledAvatar({
     <Avatar
       {...rest}
       status={status}
-      className={cx(size === 'sm' ? sm : size === 'lg' ? lg : md, className)}
+      className={cx(edge, size === 'sm' ? sm : size === 'lg' ? lg : md, className)}
       imageClassName={cx(image, imageClassName)}
       statusClassName={cx(
+        dot,
         status === 'online' ? online : status === 'busy' ? busy : offline,
         statusClassName,
       )}

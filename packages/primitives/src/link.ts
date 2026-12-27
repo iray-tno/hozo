@@ -43,6 +43,7 @@ export interface HozoLinkProps
   testID?: string
   nativeID?: string
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   accessibilityRole?: string
   disabled?: boolean
@@ -65,10 +66,10 @@ export function HozoLink({
   children,
   onPress,
   className,
-  style,
   testID,
   nativeID,
   accessibilityLabel,
+  accessibilityLanguage,
   accessibilityHint,
   accessibilityRole,
   disabled,
@@ -80,7 +81,6 @@ export function HozoLink({
   prefetch,
   target,
   rel,
-  download,
   'aria-hidden': ariaHidden,
   ...anchorProps
 }: HozoLinkProps) {
@@ -92,9 +92,7 @@ export function HozoLink({
       href,
       target: destination.target,
       rel: destination.rel,
-      download,
       className,
-      style,
       'data-testid': testID,
       id: nativeID,
       // Only when asked for: an `<a href>` is already a link, and saying
@@ -103,6 +101,7 @@ export function HozoLink({
       // destination-bearing primitives.
       role: accessibilityRole,
       'aria-label': accessibilityLabel,
+      lang: accessibilityLanguage,
       'aria-description': accessibilityHint,
       'aria-hidden': ariaHidden,
       // There is no `disabled` on an anchor. The pair below is what a

@@ -25,7 +25,8 @@ export interface HozoSkeletonProps {
   className?: string
 }
 
-const corners = 'relative overflow-hidden rounded-hozo-control'
+// A contrast theme drops the pulse's fill, and the border is what is left there.
+const corners = 'relative overflow-hidden rounded-hozo-control web:forced-colors:border'
 const pulse = 'absolute inset-0 bg-hozo-surface-raised motion-safe:animate-pulse'
 
 // Not named `Skeleton` here: that is the semantic component this draws.

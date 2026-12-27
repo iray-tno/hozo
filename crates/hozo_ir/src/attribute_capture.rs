@@ -204,8 +204,8 @@ pub fn value(source: &str, span: SourceSpan) -> Cow<'_, str> {
 /// it was planned, its elements lowered. `reads_in_order` is the backend's reading of its own
 /// output (`hozo_parser::plan_reads_in_order`).
 ///
-/// Only a plan of attribute values alone: a class list's plan predates
-/// #1879 and stays. A copy recorded in `copies` after a slot moves by what
+/// Only a plan of whole values: a class list's plan, which holds branches,
+/// predates #1879 and stays. A copy recorded in `copies` after a slot moves by what
 /// replacing it added; the slots themselves were never recorded as copies,
 /// so the values they hold come back without evidence, which a consumer
 /// reads as "not known to be verbatim" rather than as anything wrong.
@@ -216,16 +216,15 @@ pub fn unplan(
     copies: Option<&mut Vec<crate::SourceCopy>>,
     reads_in_order: impl FnOnce(&str, &str, usize) -> bool,
 ) -> bool {
-    let attributes = evaluation.attributes(source);
-    if attributes.is_empty() || attributes.len() != evaluation.references().len() {
+    let Some(values) = evaluation.whole_values(source) else {
         return false;
-    }
+    };
     let name = evaluation.name(source);
-    if !reads_in_order(text, &name, attributes.len()) {
+    if values.is_empty() || !reads_in_order(text, &name, values.len()) {
         return false;
     }
     let mut edits: Vec<(usize, usize, Cow<'_, str>)> = Vec::new();
-    for (span, slot) in &attributes {
+    for (span, slot) in &values {
         let Some(at) = text.find(slot.as_str()) else {
             return false;
         };
@@ -289,6 +288,27 @@ mod tests {
             );
             assert_eq!(spans_within(3, 18), vec![span(6, 9), span(14, 17)]);
         }
+        assert_eq!(text(source, 6, 9), "f()");
+    }
+
+    #[test]
+    fn a_panic_while_an_element_renders_leaves_nothing_for_the_next_compile() {
+        // The addon turns a panic into an error and goes on compiling on this
+        // thread, so a slot left behind would be written into another file.
+        let source = "<V a={f()} />";
+        let plan = ClassEvaluation {
+            span: span(0, 13),
+            steps: vec![ClassEvaluationStep::Attribute(ExprRef(span(6, 9)))],
+            scope: ClassCaptureScope::Subtree {
+                expression_container: false,
+            },
+        };
+        let crashed = std::panic::catch_unwind(|| {
+            let _scope = enter(Some(&plan), source);
+            assert_eq!(text(source, 6, 9), "__hozoClassPlan0[0]");
+            panic!("while rendering");
+        });
+        assert!(crashed.is_err());
         assert_eq!(text(source, 6, 9), "f()");
     }
 

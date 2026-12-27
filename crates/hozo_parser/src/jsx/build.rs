@@ -75,6 +75,7 @@ pub(super) fn build_node(
             JSXAttributeItem::SpreadAttribute(spread) => {
                 // A later spread can overwrite an earlier opt-out.
                 props.native_ungrouped = false;
+                props.click_only_stops_propagation = false;
                 if spread::stylex_spread(spread, scope, &mut style, &mut props, diagnostics) {
                     continue;
                 }
@@ -221,6 +222,19 @@ pub(super) fn build_node(
                     evaluation: evaluation.map(Box::new),
                     span: to_span(attr.span()),
                 });
+            }
+            "onClick" if primitive == Primitive::View => {
+                props.click_only_stops_propagation = matches!(&attr.value,
+                Some(JSXAttributeValue::ExpressionContainer(value))
+                    if value.expression.as_expression().is_some_and(|expr| {
+                        crate::click::expression_stops_propagation(
+                            expr,
+                            scope.stop_propagation_clicks,
+                        )
+                    }));
+                props
+                    .passthrough
+                    .push(passthrough_prop(attr, scope, diagnostics, consumed));
             }
             "accessible" => {
                 // Preserve the difference between {false} and the string "false".

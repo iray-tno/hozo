@@ -25,6 +25,7 @@ import {
   publishManifest,
   WASI_TARGET,
 } from '../packages/compiler/src/native-targets.ts'
+import { copyDashboard } from './copy-dashboard.mjs'
 import {
   BUILT_GUIDES,
   readGuide,
@@ -32,8 +33,14 @@ import {
   readTutorial,
   TUTORIAL_STARTER,
 } from './guide-snippets.mjs'
-import { PACKAGE_NAMES } from './package-metadata.mjs'
-import { addDeviceScreen, driveExpoWeb, prepareExpoTemplate } from './packed-expo.mjs'
+import { PACKAGE_NAMES, tarballSlugFor } from './package-metadata.mjs'
+import {
+  addDeviceScreen,
+  driveDashboard,
+  driveExpoWeb,
+  packedManifest,
+  prepareExpoTemplate,
+} from './packed-expo.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const fixtureRoot = path.join(root, 'scripts/fixtures/packed-consumer')
@@ -166,6 +173,14 @@ export function workspaceYaml(tarballs, { wasi = false } = {}) {
   ].join('\n')
 }
 
+/** Rewrite a scaffolded app's `@hozo/*` ranges to local tarballs and add workspace overrides. */
+export function prepareScaffoldedApp(app, tarballs, workspace) {
+  const file = path.join(app, 'package.json')
+  const manifest = packedManifest(JSON.parse(readFileSync(file, 'utf8')), tarballs)
+  writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
+  writeFileSync(path.join(app, 'pnpm-workspace.yaml'), workspace)
+}
+
 /** What a guide's build has to contain for the guide to be telling the truth. */
 export function guideOutputProblems(files) {
   const text = files.map(({ content }) => content).join('\n')
@@ -227,7 +242,7 @@ async function main() {
     wasi,
     scope: wasi
       ? 'Local release tarballs with the WASI compiler binding as the only one installable (pnpm supportedArchitectures cpu: wasm32); the Vite getting-started guide built as written, and the binding that compiled it identified. Not a WebContainer itself, and not the other apps or guides.'
-      : 'Local release tarballs; compiler execution, SSR, Vite browser interaction, Next.js UI and CSS on both bundlers, Android/iOS Metro, Android autolink/codegen, the Vite and Astro getting-started guides built as written, the tutorial built after each step, `hozo init --write` over the Vite starter, built, and the Expo template tested, exported for three platforms and used on the Web. Not registry authentication, Gradle compilation or device rendering.',
+      : 'Local release tarballs; compiler execution, SSR, Vite browser interaction, Next.js UI and CSS on both bundlers, Android/iOS Metro, Android autolink/codegen, the Vite and Astro getting-started guides built as written, the tutorial built after each step, `hozo init --write` over the Vite starter, `create-hozo` scaffolding Vite and Expo from its packed tarball, and the Expo app tested, exported for three platforms and used on the Web. Not registry authentication, Gradle compilation or device rendering.',
   }
   const env = { ...consumerEnvironment(process.env), EXPO_NO_TELEMETRY: '1' }
   const save = () =>
@@ -317,7 +332,7 @@ async function main() {
         'metro',
         'native',
         'behaviors',
-        ...(wasi ? [] : ['cli', 'charts', 'next', 'a2ui', 'navigation']),
+        ...(wasi ? [] : ['cli', 'create-hozo', 'charts', 'next', 'a2ui', 'navigation']),
       ],
       manifests,
     )
@@ -326,7 +341,7 @@ async function main() {
     mkdirSync(tarballDir)
     for (const name of selected) {
       const manifest = manifests.get(name)
-      const tarball = path.join(tarballDir, `hozo-${name}-${manifest.version}.tgz`)
+      const tarball = path.join(tarballDir, `${tarballSlugFor(name)}-${manifest.version}.tgz`)
       let directory = path.join(root, 'packages', name)
       if (name === 'compiler') {
         // Generate the publish manifest in a private staging copy; never
@@ -355,6 +370,23 @@ async function main() {
     pnpm('pack-platform-binding', ['pack', '--out', platformTarball], binding)
     tarballs[target.packageName] = `file:${slash(platformTarball)}`
     save()
+
+    function installDashboard(app) {
+      copyDashboard(app)
+      prepareScaffoldedApp(app, tarballs, workspaceYaml(tarballs))
+      pnpm('install-dashboard', ['install', '--ignore-scripts'], app)
+    }
+    const dashboardAt = process.argv.indexOf('--dashboard-app')
+    if (dashboardAt !== -1) {
+      assert.ok(!skipped, 'dashboard preparation needs the full native binding')
+      const dashboard = path.resolve(process.argv[dashboardAt + 1])
+      assert.ok(!existsSync(dashboard), 'use a fresh dashboard directory')
+      installDashboard(dashboard)
+      pnpm('typecheck-dashboard', ['exec', 'tsc', '--noEmit'], dashboard)
+      evidence.scope = 'Dashboard installed and typechecked from tarballs. APK build is separate.'
+      evidence.passed = true
+      return
+    }
 
     const react = installedVersion('packages/core', 'react')
     const common = {
@@ -412,7 +444,7 @@ async function main() {
       cpSync(path.join(fixtureRoot, kind), app, { recursive: true })
       writeFileSync(
         path.join(app, 'package.json'),
-        `${JSON.stringify({ name: `packed-hozo-${kind}`, private: true, type: 'module', dependencies: { ...peers, ...Object.fromEntries(hozo.map((name) => [`@hozo/${name}`, tarballs[`@hozo/${name}`]])) } }, null, 2)}\n`,
+        `${JSON.stringify({ name: `packed-hozo-${kind}`, private: true, type: 'module', devDependencies: { '@hozo/cli': tarballs['@hozo/cli'] }, dependencies: { ...peers, ...Object.fromEntries([...hozo, 'form'].map((name) => [`@hozo/${name}`, tarballs[`@hozo/${name}`]])) } }, null, 2)}\n`,
       )
       writeFileSync(path.join(app, 'pnpm-workspace.yaml'), workspaceYaml(tarballs))
       pnpm(`install-${kind}`, ['install', '--ignore-scripts'], app)
@@ -424,6 +456,22 @@ async function main() {
         createHash('sha256').update(readFileSync(resolved)).digest('hex'),
         evidence.binding.sha256,
       )
+      for (const slug of ['sign-in', 'settings', 'search-list']) {
+        const screenArgs = ['exec', 'hozo', 'add', `screen/${slug}`]
+        const screen = path.join(app, kind === 'web' ? 'src' : '', 'screens', slug)
+        pnpm(`preview-${slug}-${kind}`, [...screenArgs, '--format', 'json'], app)
+        assert.ok(!existsSync(screen))
+        pnpm(`copy-${slug}-${kind}`, [...screenArgs, '--write'], app)
+        const fixture = path.join(root, 'examples/storybook-demo/src/screens', slug)
+        // A local Storybook build leaves generated styles next to the source.
+        const source = readdirSync(fixture).filter((file) => !file.endsWith('.hozo.css'))
+        assert.deepEqual(readdirSync(screen).sort(), source.sort())
+        for (const file of readdirSync(screen))
+          assert.deepEqual(
+            readFileSync(path.join(screen, file)),
+            readFileSync(path.join(fixture, file)),
+          )
+      }
       pnpm(`typecheck-${kind}`, ['exec', 'tsc', '--noEmit'], app)
       if (kind === 'web') {
         command('execute-compiler-ssr-three', process.execPath, ['probe.mjs'], app)
@@ -695,14 +743,100 @@ async function main() {
       save()
       assert.deepEqual(problems, [], "hozo init's Vite build is wrong")
     }
-    // The Expo template: its own test, its types, and an export for each
-    // platform it promises. The Web export is opened and used.
+    // `create-hozo` from its packed tarball (RFC 024): install the CLI in an
+    // isolated runner, scaffold a Vite Web app and verify its production build,
+    // then reuse the same installed CLI to scaffold the Expo app below.
+    const createRunner = path.join(work, 'create-hozo-runner')
+    if (!skipped) {
+      mkdirSync(createRunner, { recursive: true })
+      writeFileSync(
+        path.join(createRunner, 'package.json'),
+        `${JSON.stringify({ name: 'packed-create-hozo-runner', private: true, devDependencies: { 'create-hozo': tarballs['create-hozo'] } }, null, 2)}\n`,
+      )
+      writeFileSync(path.join(createRunner, 'pnpm-workspace.yaml'), workspaceYaml(tarballs))
+      pnpm('install-create-hozo', ['install', '--ignore-scripts'], createRunner)
+      const createVersion = pnpm(
+        'version-create-hozo',
+        ['exec', 'create-hozo', '--version'],
+        createRunner,
+      ).trim()
+      assert.equal(createVersion, compilerManifest.version)
+
+      const app = path.join(work, 'created-vite')
+      const created = JSON.parse(
+        pnpm(
+          'create-hozo-vite',
+          ['exec', 'create-hozo', app, '--template', 'vite', '--no-install', '--format', 'json'],
+          createRunner,
+        ),
+      )
+      assert.equal(created.schemaVersion, 1)
+      assert.equal(created.template, 'vite')
+      assert.equal(created.packageName, 'created-vite')
+      assert.equal(created.installed, false)
+      assert.ok(existsSync(path.join(app, '.gitignore')), 'create-hozo must restore .gitignore')
+      const createdManifest = json(path.join(app, 'package.json'))
+      assert.equal(createdManifest.name, 'created-vite')
+      assert.equal(createdManifest.stackblitz, undefined)
+
+      prepareScaffoldedApp(app, tarballs, workspaceYaml(tarballs))
+      pnpm('install-created-vite', ['install', '--ignore-scripts'], app)
+      pnpm('build-created-vite', ['exec', 'vite', 'build'], app)
+      const built = filesUnder(path.join(app, 'dist'))
+        .filter((file) => /\.(?:js|css|html)$/.test(file))
+        .map((file) => ({ file, content: readFileSync(file, 'utf8') }))
+      const problems = guideOutputProblems(built)
+      evidence.checks.push({ name: 'output-created-vite', passed: problems.length === 0, problems })
+      save()
+      assert.deepEqual(problems, [], "create-hozo's Vite build is wrong")
+    }
+    if (!skipped) {
+      const dashboard = path.join(work, 'github-dashboard')
+      installDashboard(dashboard)
+      pnpm('check-dashboard', ['run', 'check:consumer'], dashboard)
+      const browser = await launchChrome()
+      try {
+        await driveDashboard(browser, path.join(dashboard, 'dist'), output)
+        evidence.checks.push({ name: 'browser-dashboard', passed: true })
+      } catch (error) {
+        evidence.checks.push({ name: 'browser-dashboard', passed: false, error: String(error) })
+        throw error
+      } finally {
+        await browser.close()
+      }
+    }
+    // The Expo template: scaffolded through the packed `create-hozo` CLI in a
+    // full run, or copied directly for `--only-expo` / `--expo-app`. Its own
+    // test, its types, and an export for each platform it promises; the Web
+    // export is opened and used.
     if (!wasi) {
       // `--expo-app <directory>` puts the installed app there and stops, for
       // a job that builds and runs it on a device.
       const appAt = process.argv.indexOf('--expo-app')
       const app = appAt === -1 ? path.join(work, 'expo') : path.resolve(process.argv[appAt + 1])
-      prepareExpoTemplate(app, tarballs, workspaceYaml(tarballs))
+      if (!skipped && appAt === -1) {
+        const created = JSON.parse(
+          pnpm(
+            'create-hozo-expo',
+            ['exec', 'create-hozo', app, '--template', 'expo', '--no-install', '--format', 'json'],
+            createRunner,
+          ),
+        )
+        assert.equal(created.schemaVersion, 1)
+        assert.equal(created.template, 'expo')
+        assert.equal(created.packageName, 'expo')
+        assert.ok(
+          existsSync(path.join(app, '.gitignore')),
+          'create-hozo expo must restore .gitignore',
+        )
+        const appJson = json(path.join(app, 'app.json'))
+        assert.equal(appJson.expo.name, 'expo')
+        assert.equal(appJson.expo.slug, 'expo')
+        assert.equal(appJson.expo.scheme, 'expo')
+        prepareScaffoldedApp(app, tarballs, workspaceYaml(tarballs))
+      } else {
+        prepareExpoTemplate(app, tarballs, workspaceYaml(tarballs))
+      }
       pnpm('install-expo', ['install', '--ignore-scripts'], app)
       if (appAt !== -1) {
         addDeviceScreen(app)
@@ -779,6 +913,9 @@ async function browserCheck(app, output, evidence) {
     page = await browser.newPage()
     page.on('pageerror', (error) => errors.push(String(error)))
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`)
+    await page.getByRole('heading', { name: 'Sign in' }).waitFor()
+    await page.getByRole('switch', { name: 'Weekly summary' }).waitFor()
+    await page.getByRole('searchbox', { name: 'Search items' }).waitFor()
     const button = page.getByRole('button', { name: 'Increment', exact: true })
     await button.waitFor()
     assert.equal(

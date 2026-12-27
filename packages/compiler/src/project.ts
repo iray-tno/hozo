@@ -840,9 +840,15 @@ export function scanProject(
     const source = readFileSync(file, 'utf8')
     sourceBytes += Buffer.byteLength(source)
     scannedFiles++
-    if (!candidateCurrent) changed = cache.scanFile(file, source, stat.mtimeMs) || changed
-    if (!stylexCurrent) changed = stylexModules.scanFile(file, source, stat.mtimeMs) || changed
-    if (!factsCurrent) facts.record(file, source, stat.mtimeMs)
+    try {
+      if (!candidateCurrent) changed = cache.scanFile(file, source, stat.mtimeMs) || changed
+      if (!stylexCurrent) changed = stylexModules.scanFile(file, source, stat.mtimeMs) || changed
+      if (!factsCurrent) facts.record(file, source, stat.mtimeMs)
+    } catch (error) {
+      // No bundler is reading this file yet, so nothing else would name it.
+      const reason = error instanceof Error ? error.message : String(error)
+      throw new Error(`[hozo] could not read ${file}: ${reason}`, { cause: error })
+    }
   }
 
   const deletedFiles = cache.retainFiles(candidateFiles)

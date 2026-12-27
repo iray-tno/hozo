@@ -128,6 +128,7 @@ export interface LinkProps {
   testID?: string
   nativeID?: string
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   accessibilityRole?: AccessibilityRole
 }
@@ -159,6 +160,7 @@ export interface ButtonProps extends ButtonDataProps {
   onPress?: RNPressableProps['onPress']
   disabled?: boolean
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   href?: string
   external?: boolean
@@ -202,6 +204,7 @@ export function Button({
   onPress,
   disabled,
   accessibilityLabel,
+  accessibilityLanguage,
   accessibilityHint,
   href,
   external,
@@ -220,6 +223,7 @@ export function Button({
     ...buttonTriggerProps(metadata, BUTTON_TRIGGER_PROPS_NATIVE),
     disabled: off,
     accessibilityLabel,
+    accessibilityLanguage,
     accessibilityHint,
     accessibilityState:
       state === undefined && off === undefined ? undefined : { ...state, disabled: off },

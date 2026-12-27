@@ -9,6 +9,10 @@ A theme is a set of tokens in the stylesheet Hozo reads: the file you named in
 the `css` option. Change a token there, and every component that uses it
 changes, on the Web and on React Native.
 
+To start from a finished palette instead of picking tokens one by one, browse
+the [theme gallery](../theme-gallery/) — six copyable themes audited for
+contrast in both light and dark schemes.
+
 ## Change the look of `@hozo/ui`
 
 Import the package's theme, then write your own values below it:

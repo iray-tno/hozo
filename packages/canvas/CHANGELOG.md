@@ -1,5 +1,22 @@
 # @hozo/canvas
 
+## 0.11.0
+
+### Minor Changes
+
+- [#3027](https://github.com/iray-tno/hozo/pull/3027) [`5e283e0`](https://github.com/iray-tno/hozo/commit/5e283e0c6dde76e425c66896ab441ac3a52290e8) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, a Canvas now draws a ring around the shape the keyboard has reached. The shape's button is visually hidden, so its own ring was never on screen and a person pressing Tab could not see where they were.
+  
+  An app that already marks the active shape from `onActiveChange` can turn the ring off with `focusRing={false}`.
+
+### Patch Changes
+
+- [#3020](https://github.com/iray-tno/hozo/pull/3020) [`2dc32c6`](https://github.com/iray-tno/hozo/commit/2dc32c6f6c18fc78ba77a9630dfe63155c5b0219) Thanks [@iray-tno](https://github.com/iray-tno)! - A Canvas shape now always calls `onActiveChange` with `undefined` when it stops being active. A handler written inline that set state was not told, because rendering again forgot which shape was active, so a tooltip or a highlight stayed on screen.
+
+- [#3035](https://github.com/iray-tno/hozo/pull/3035) [`7222517`](https://github.com/iray-tno/hozo/commit/7222517383adcce7b22d58e1dd521ba8b9b05092) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a `Canvas` no longer stays blank, or keeps showing an old
+  drawing, when its scene changes while Skia is drawing.
+- Updated dependencies [[`118049e`](https://github.com/iray-tno/hozo/commit/118049e37b796e55a7b1b7df57458fede5e06abd), [`1f34b62`](https://github.com/iray-tno/hozo/commit/1f34b62a8ea662f4ad4fec00335ddea77eed4a26), [`bab6c3d`](https://github.com/iray-tno/hozo/commit/bab6c3d3afb5aa0ed6df3cf44a51784dcc72d76b)]:
+  - @hozo/engine@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes

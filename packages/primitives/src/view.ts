@@ -31,6 +31,7 @@ export interface HozoViewProps
   nativeID?: string
   pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only'
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   accessibilityRole?: string
   accessibilityState?: {
@@ -70,6 +71,7 @@ export function HozoView({
   nativeID,
   pointerEvents,
   accessibilityLabel,
+  accessibilityLanguage,
   accessibilityHint,
   accessibilityRole,
   accessibilityState,
@@ -173,6 +175,7 @@ export function HozoView({
         'aria-valuetext': value?.text,
         'aria-live': accessibilityLiveRegion === 'none' ? undefined : accessibilityLiveRegion,
         'aria-label': accessibilityLabel,
+        lang: accessibilityLanguage,
         'aria-description': accessibilityHint,
       },
       children,

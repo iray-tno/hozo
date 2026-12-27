@@ -5,6 +5,9 @@ import { Text, View } from '@hozo/core'
 import { Button } from '@hozo/ui'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { SearchListScreen } from './screens/search-list'
+import { SettingsScreen } from './screens/settings'
+import { SignInScreen } from './screens/sign-in'
 import './theme.css'
 
 function App() {
@@ -47,6 +50,12 @@ function App() {
       </Button>
       <A2uiSurface store={a2uiStore} surfaceId="packed-web" />
       <Text>A2UI last action: {lastAction}</Text>
+      <SignInScreen onSignIn={async () => {}} />
+      <SearchListScreen rows={[{ id: 'books', label: 'Library' }]} onSelect={() => {}} />
+      <SettingsScreen
+        initialPreferences={{ email: true, weeklySummary: false }}
+        onSave={async () => {}}
+      />
     </View>
   )
 }

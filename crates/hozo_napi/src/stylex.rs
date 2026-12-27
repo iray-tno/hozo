@@ -73,7 +73,7 @@ pub(super) fn external_bindings(
 /// Analysis is separate from lowering so every bundler can build the same
 /// project graph once. The summary contains no AST-backed data and is safe
 /// to persist between processes.
-#[napi]
+#[napi(catch_unwind)]
 pub fn summarize_stylex_module(source: String, source_file: Option<String>) -> StylexModuleSummary {
     let summary = hozo_parser::summarize_stylex_module_for_file(&source, source_file.as_deref());
     StylexModuleSummary {

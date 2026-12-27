@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { PACKAGE_NAMES } from './package-metadata.mjs'
+import { PACKAGE_NAMES, packageNameFor, tarballSlugFor } from './package-metadata.mjs'
 import { tarballIdentity, unpublishedTarballs } from './skip-published.mjs'
 
 test('every public package is read back from the tarball name pack-npm gives it', () => {
   for (const name of PACKAGE_NAMES) {
-    assert.deepEqual(tarballIdentity(`artifacts/npm/hozo-${name}-0.8.0.tgz`), {
-      name: `@hozo/${name}`,
+    assert.deepEqual(tarballIdentity(`artifacts/npm/${tarballSlugFor(name)}-0.8.0.tgz`), {
+      name: packageNameFor(name),
       version: '0.8.0',
     })
   }

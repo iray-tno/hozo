@@ -18,6 +18,7 @@ export interface TypographyUniversalProps extends HozoDataProps {
   testID?: string
   nativeID?: string
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   /**
    * `alert` or `status` makes an inline message announced, as on `View`;
@@ -42,6 +43,7 @@ function domProps(props: Omit<TypographyUniversalProps, 'style' | 'className' | 
     'aria-live':
       props.accessibilityLiveRegion === 'none' ? undefined : props.accessibilityLiveRegion,
     'aria-label': props.accessibilityLabel,
+    lang: props.accessibilityLanguage,
     'aria-description': props.accessibilityHint,
     'aria-hidden': props['aria-hidden'],
     ...hozoDataProps(props),

@@ -45,10 +45,27 @@ const SLOT_PROP = /^className$|ClassName$/
 const OMITTED = /ClassName$|^className|Style$|^style$|^testID$|Look$|^indicator$|Responder/
 const A11Y_PROP = /^(?:accessibility[A-Z]|aria-|role$|alt$|live$)/
 const EVENT_PROP = /^on[A-Z]/
-const CORE = ['View', 'Text', 'Pressable', 'Image', 'ScrollView']
+const CORE = [
+  'View',
+  'Text',
+  'Pressable',
+  'Image',
+  'ScrollView',
+  'Main',
+  'Header',
+  'Footer',
+  'Nav',
+  'Section',
+  'Article',
+  'Aside',
+  'Heading',
+  'Link',
+  'List',
+  'ListItem',
+]
 /** What a screen says with those. They take React Native's other props as well. */
 const CORE_PROPS =
-  'children onPress disabled href src alt width height horizontal numberOfLines selectable role accessibilityRole accessibilityLabel accessibilityState'.split(
+  'children level ordered onPress disabled href src alt width height horizontal numberOfLines selectable role accessibilityRole accessibilityLabel accessibilityState'.split(
     ' ',
   )
 const REACT_NODE = /string \| number \| bigint \| boolean \| ReactElement<.*?AwaitedReactNode>/g
@@ -337,7 +354,10 @@ export async function buildUiSpec() {
       const symbol =
         exported.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported
       if (!(symbol.flags & SymbolFlags.Value)) continue
-      const parameter = checker.getTypeOfSymbol(symbol).getCallSignatures()[0]?.getParameters()[0]
+      // Of several signatures the last takes every shape of the props. TypeScript
+      // reads that one too, for `ComponentProps<typeof Combobox>`.
+      const signature = checker.getTypeOfSymbol(symbol).getCallSignatures().at(-1)
+      const parameter = signature?.getParameters()[0]
       const paramType = parameter && checker.getTypeOfSymbol(parameter)
       const defaults = literalDefaultsFor(symbol)
 
@@ -533,13 +553,15 @@ ${uiLines.join('\n')}
 
 ## \`@hozo/core\`
 
-The elements to lay a screen out with. They run on React Native too, so write these rather than HTML tags. They take React Native's other props too.
+The layout, landmark (\`Main\`, \`Header\`, \`Nav\`, \`Section\`, \`Article\`, \`Aside\`, \`Footer\`), and structure (\`Heading\`, \`Link\`, \`List\`, \`ListItem\`) primitives. They run on React Native too, so write these rather than HTML tags (use \`Main\` for the primary page region rather than \`View\`). They take React Native's other props too.
 
 \`\`\`ts
 ${coreLines.join('\n')}
 \`\`\`
 
 ## Semantic tokens (\`@hozo/ui/theme.css\`)
+
+Every \`hozo-*\` colour token carries a paired \`--dark\` value that switches automatically under \`prefers-color-scheme: dark\`. Use \`bg-hozo-surface\` / \`bg-hozo-surface-sunken\` for page and card backgrounds rather than hardcoded light fills (\`bg-white\`, hex literals) so \`@hozo/ui\` text keeps contrast in dark mode.
 
 - Colors (light + \`--dark\`): ${colorList}
 - Radii: ${radiusList}

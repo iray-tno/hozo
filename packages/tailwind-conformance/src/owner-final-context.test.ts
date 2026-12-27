@@ -117,7 +117,7 @@ test('collected callers, ordinary static output and actual owner fallback use on
     traced,
     `export * from './candidates.native.js';
 import {hozoClasses as resolve} from './candidates.native.js'; export const requested=[];
-export function hozoClasses(value,state){requested.push(value);return resolve(value,state)}`,
+export function hozoClasses(value,...rest){requested.push(value);return resolve(value,...rest)}`,
   )
   const hook = registerHooks({
     resolve(specifier, context, next) {

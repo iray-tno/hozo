@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { createCompiler } from '@hozo/compiler'
+import { createCompiler, openCandidateCache } from '@hozo/compiler'
 import { lowerModule } from '@hozo/compiler/lower'
 import { HozoNavigationProvider } from '@hozo/engine/navigation'
 import { loadTheme } from '@hozo/tailwind'
@@ -269,7 +270,7 @@ test('plain Link retains function children, pressed-only host styles, disabled a
   }
 })
 
-test('themed Breadcrumb compiles on both platforms and keeps the same links and current page on Native', async () => {
+test('themed Breadcrumb compiles on both platforms and keeps the same links and current page on Native', async (t) => {
   const { Trail } = loadNativeModule(`
     import { Breadcrumb, View } from '@hozo/core';
     export function Trail(props) {
@@ -292,7 +293,20 @@ test('themed Breadcrumb compiles on both platforms and keeps the same links and 
     assert.ok(web.css.includes(`color: var(--color-${token});`), token)
     assert.ok(web.css.includes(`color: var(--color-${token}--dark);`), token)
   }
-  const { Breadcrumb: Styled } = loadNativeModule(source, undefined, { root, compiler })
+  // The styled one takes its caller's classes from the app's class map.
+  const project = mkdtempSync(
+    path.join(fileURLToPath(new URL('../', import.meta.url)), '.breadcrumb-project-'),
+  )
+  t.after(() => rmSync(project, { recursive: true, force: true }))
+  const classes = { className: 'mt-4', linkClassName: 'p-2' }
+  const cache = openCandidateCache()
+  cache.scanFile('app.ts', JSON.stringify(classes), 1)
+  mkdirSync(path.join(project, 'node_modules/.hozo'), { recursive: true })
+  writeFileSync(
+    path.join(project, 'node_modules/.hozo/candidates.native.js'),
+    cache.renderNativeModule(theme),
+  )
+  const { Breadcrumb: Styled } = loadNativeModule(source, project, { root: project, compiler })
   for (const component of [Trail, Breadcrumb, Styled]) {
     const destinations: string[] = []
     const adapter = {
@@ -315,6 +329,7 @@ test('themed Breadcrumb compiles on both platforms and keeps the same links and 
                 { label: 'Docs', href: '/docs' },
                 { label: 'Components', href: '/docs/components' },
               ],
+              ...(component === Styled && classes),
             }),
           ),
         )
@@ -342,6 +357,8 @@ test('themed Breadcrumb compiles on both platforms and keeps the same links and 
       assert.equal(tree.root.findAllByProps({ 'aria-hidden': true }).length, 2)
 
       if (component === Styled) {
+        assert.equal(stub.StyleSheet.flatten(trail.style).marginTop, 16)
+        for (const link of links) assert.equal(style(link).paddingTop, 8)
         // The theme colors must be present on the actual Native Text hosts,
         // not only in the emitted styles or on an ancestor View.
         const texts = tree.root

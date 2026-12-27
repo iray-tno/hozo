@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8')
@@ -24,10 +24,28 @@ test('the fresh NDK compiler check cannot hide a failing producer behind tee', (
   assert.doesNotMatch(check + guard, /continue-on-error|\|\| true/)
 })
 
+// A tag or a branch can be moved to other code, which then runs with the job's
+// rights. Three of these workflows can publish without a stored secret.
+test('every action from outside is named by a commit, with its version beside it', () => {
+  const directory = new URL('../.github/workflows/', import.meta.url)
+  const uses = readdirSync(directory).flatMap((file) =>
+    [...readFileSync(new URL(file, directory), 'utf8').matchAll(/^\s*(?:- )?uses: *(.*?)\r?$/gm)]
+      .map(([, action]) => `${file}: ${action}`)
+      .filter((line) => !line.includes(': ./')),
+  )
+  assert.ok(uses.length > 0)
+  const commit = /^\S+: [\w.-]+(?:\/[\w.-]+)+@[0-9a-f]{40} # \S+$/
+  assert.deepEqual(
+    uses.filter((line) => !commit.test(line)),
+    [],
+    'write `uses: owner/action@<full commit> # v1.2.3`',
+  )
+})
+
 test('the normal release contains no long-lived registry secret', () => {
   assert.doesNotMatch(release, /secrets\.(?:NPM_TOKEN|CARGO_REGISTRY_TOKEN)/)
   assert.match(release, /permissions:\s+id-token: write/)
-  assert.match(release, /rust-lang\/crates-io-auth-action@v1/)
+  assert.match(release, /rust-lang\/crates-io-auth-action@/)
   assert.match(release, /npm publish "\$tarball"/)
   // A package bootstrapped for this release is on npm already.
   assert.match(release, /scripts\/skip-published\.mjs[\s\S]*npm publish "\$tarball"/)

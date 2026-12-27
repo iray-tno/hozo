@@ -43,6 +43,24 @@ export function HelpFrame() {
 }
 ```
 
+## Sandboxing inline HTML (`srcDoc`)
+
+On the Web, `srcDoc` renders `<iframe srcdoc={…}>`. When `sandbox` is omitted,
+the browser gives that frame **your application's own origin**: a script inside
+the HTML can read the host page's DOM and `localStorage`, change
+`window.parent.document`, and send authenticated requests as your app.
+
+- Pass `sandbox=""` for static inline HTML, or `sandbox="allow-scripts"` when
+  the inline document must run scripts (such as posting to `onMessage`). Both
+  isolate the frame into an opaque `"null"` origin so it cannot reach the host
+  page or its storage.
+- Do not combine `allow-scripts` with `allow-same-origin` on untrusted HTML:
+  together they restore same-origin access and let embedded scripts remove the
+  `sandbox` attribute.
+- `sandbox` is a Web iframe policy and does not sandbox `react-native-webview`
+  on React Native. Do not pass untrusted or unsanitized HTML to `srcDoc` on
+  either platform.
+
 ## Contract and guarantees
 
 - **Both:** supply a `title` that tells the reader what they are entering. It is the iframe title on Web and the accessibility label on Native.

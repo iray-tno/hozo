@@ -21,9 +21,9 @@ test('ColorPicker thumb callbacks have focus and real div facts, never borrowed 
     {
       HozoColorPicker: 'ColorPicker',
       extra: 'p-4',
-      hozoClasses: (_classes: unknown, state: unknown) => {
+      hozoClasses: (_classes: unknown, state: unknown, _effects: unknown, own: unknown[]) => {
         states.push(state)
-        return { paddingTop: 16 }
+        return [{ paddingTop: 16 }, own]
       },
     },
     native.styles,

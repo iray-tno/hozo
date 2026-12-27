@@ -1,4 +1,5 @@
 import { useHozoMessage } from '@hozo/behaviors'
+import { joinStateClasses } from './state-classes.ts'
 import {
   type HozoStep,
   type HozoStepStatus,
@@ -73,8 +74,6 @@ export function HozoStepper({
   testID,
 }: HozoStepperProps) {
   const message = useHozoMessage()
-  const join = (...names: (string | false | undefined)[]) =>
-    names.filter(Boolean).join(' ') || undefined
   const byStatus = (
     status: HozoStepStatus,
     completed?: string,
@@ -102,7 +101,7 @@ export function HozoStepper({
           <>
             <span
               aria-hidden
-              className={join(
+              className={joinStateClasses(
                 indicatorClassName,
                 byStatus(
                   status,
@@ -132,7 +131,7 @@ export function HozoStepper({
             ) : null}
           </>
         )
-        const classes = join(
+        const classes = joinStateClasses(
           stepClassName,
           byStatus(status, completedStepClassName, currentStepClassName, errorStepClassName),
         )

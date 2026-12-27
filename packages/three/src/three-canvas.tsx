@@ -1,5 +1,5 @@
 import { Canvas, type CanvasPressEvent, type CanvasProps } from '@hozo/canvas'
-import { type Ref, useCallback, useEffect, useMemo, useRef } from 'react'
+import { type Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   type Intersection,
   type Object3D,
@@ -42,7 +42,10 @@ export type ThreeCanvasHandle = ThreeSurfaceHandle
 
 type CanvasSurfaceProps = CanvasProps extends infer Variant
   ? Variant extends CanvasProps
-    ? Omit<Variant, 'children' | 'fit' | 'height' | 'onSizeChange' | 'viewBox' | 'width'>
+    ? Omit<
+        Variant,
+        'children' | 'fit' | 'height' | 'onSizeChange' | 'onVisibilityChange' | 'viewBox' | 'width'
+      >
     : never
   : never
 
@@ -88,10 +91,19 @@ export function ThreeCanvas({
   ...canvasProps
 }: ThreeCanvasProps) {
   const raycasterRef = useRef<Raycaster | null>(null)
+  const canObserveVisibility =
+    typeof IntersectionObserver === 'function' && typeof document !== 'undefined'
+  const [visible, setVisible] = useState(() => !canObserveVisibility)
+
+  useEffect(() => {
+    if (frameloop !== 'always') setVisible(!canObserveVisibility)
+  }, [canObserveVisibility, frameloop])
+
   const { frameRevision } = useThreeSurfaceLifecycle({
     camera,
     frameloop,
     onFrame,
+    paused: frameloop === 'always' && canObserveVisibility && !visible,
     ref,
     scene,
   })
@@ -139,6 +151,7 @@ export function ThreeCanvas({
       height={height}
       viewBox={[0, 0, size.width, size.height]}
       onSizeChange={measure}
+      onVisibilityChange={frameloop === 'always' ? setVisible : undefined}
     >
       {projection.scene.map((node, index) => {
         const object = projection.objects[index]

@@ -8,7 +8,7 @@ use super::theme::{to_theme, JsTheme};
 
 /// An approximate ordering seed, not a runtime CSS candidate set or a
 /// replacement for checking the actual module's parsed units.
-#[napi]
+#[napi(catch_unwind)]
 pub fn scan_tailwind_order_candidates(source: String) -> Vec<String> {
     hozo_parser::scan_tailwind_order_candidates(&source)
 }
@@ -55,7 +55,7 @@ impl CandidateCache {
     /// Opens the cache at `path` (JSON on disk today -- the format is the
     /// Rust side's business). Pass no path for a build that has nothing to
     /// resume from, e.g. a one-shot production build.
-    #[napi(constructor)]
+    #[napi(constructor, catch_unwind)]
     pub fn new(path: Option<String>, sources: Option<Vec<String>>) -> Self {
         let store: Box<dyn hozo_cache::SnapshotStore> = match path {
             Some(path) => Box::new(hozo_cache::JsonFileStore::new(path)),
@@ -68,7 +68,7 @@ impl CandidateCache {
 
     /// Whether `path` was already scanned at this exact `modifiedMs`, i.e.
     /// the caller can skip reading and scanning it entirely.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn is_current(&self, path: String, modified_ms: f64) -> bool {
         self.inner.is_current(&path, modified_ms as u64)
     }
@@ -79,7 +79,7 @@ impl CandidateCache {
     /// touching its classes returns `false`, so callers can leave the
     /// generated stylesheet alone instead of rewriting identical bytes and
     /// triggering a pointless HMR round.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn scan_file(&mut self, path: String, source: String, modified_ms: f64) -> bool {
         let class_names = hozo_parser::scan_class_candidates_with(&source, self.sources.as_deref());
         let uses_tailwind = hozo_parser::source_uses_tailwind(&source);
@@ -91,7 +91,7 @@ impl CandidateCache {
     /// transform metadata. Mtime is deliberately excluded: source revision
     /// validation belongs to the adapter, and a timestamp-only save must not
     /// turn equal worker observations into a conflict.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn export_file(&self, path: String) -> Option<String> {
         self.inner.file_entry(&path).map(|entry| {
             serde_json::json!({
@@ -110,7 +110,7 @@ impl CandidateCache {
     /// Restore only facts produced by the same scan contract. Validate all
     /// fields before changing the cache; this neither scans source nor claims
     /// the caller has validated the associated bundler/source revision.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn import_file(
         &mut self,
         path: String,
@@ -146,14 +146,14 @@ impl CandidateCache {
     }
 
     /// Drops a deleted file's contribution. Returns whether it was tracked.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn forget(&mut self, path: String) -> bool {
         self.inner.forget(&path)
     }
 
     /// Reconciles the persistent cache with one complete project walk and
     /// returns how many files disappeared since the previous walk.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn retain_files(&mut self, paths: Vec<String>) -> u32 {
         self.inner.retain_files(paths) as u32
     }
@@ -177,7 +177,7 @@ impl CandidateCache {
     /// a caller that passes a stale or partial list gets a complete
     /// stylesheet in a worse order rather than a missing rule. Without a
     /// project hint, use the compiler's built-in Tailwind descriptors.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn render_css(&self, theme: Option<JsTheme>, order: Option<Vec<String>>) -> String {
         let mut names = self.inner.union();
         let theme = to_theme(theme);
@@ -199,7 +199,7 @@ impl CandidateCache {
 
     /// Every candidate this cache holds, so a caller can ask Tailwind what
     /// order to write them in and hand it back to `render_css`.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn candidates(&self) -> Vec<String> {
         self.inner.union()
     }
@@ -210,7 +210,7 @@ impl CandidateCache {
     /// A separate call rather than a second field on one result because a
     /// project builds for one platform at a time -- generating the module
     /// a Web build will never import would be wasted work.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn render_native_module(&self, theme: Option<JsTheme>) -> napi::Result<String> {
         builtin_candidate_module(&self.inner.union(), &to_theme(theme))
     }
@@ -218,7 +218,7 @@ impl CandidateCache {
     /// One context selects static and candidate output policy together.
     /// Reporting-only contexts retain their own sidecar facts, over the same
     /// built-in output as a context-free call (as static compilation does).
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn render_native_module_plan(
         &self,
         context: &PreparedTailwindContext,
@@ -246,19 +246,19 @@ impl CandidateCache {
     /// holds only what the compiler *couldn't* read, and an ordinary
     /// project's Tailwind is all static `className` the compiler reads
     /// exactly. See `source_uses_tailwind`.
-    #[napi(getter)]
+    #[napi(getter, catch_unwind)]
     pub fn uses_tailwind(&self) -> bool {
         self.inner.uses_tailwind()
     }
 
     /// Number of files tracked.
-    #[napi(getter)]
+    #[napi(getter, catch_unwind)]
     pub fn size(&self) -> u32 {
         self.inner.len() as u32
     }
 
     /// Writes the cache back, if anything changed since it was opened.
-    #[napi]
+    #[napi(catch_unwind)]
     pub fn persist(&mut self) -> napi::Result<()> {
         self.inner
             .persist()

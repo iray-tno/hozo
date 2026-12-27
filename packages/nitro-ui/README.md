@@ -1,10 +1,13 @@
 # @hozo/nitro-ui
 
-> **Experimental.** Output is not usable by screen-reader users yet:
-> `nitro-ui-renderer@0.7.0` has no accessibility props, so this plugin emits
-> none. It warns on every element that loses some. The API proposed upstream
-> (margelo/nitro-ui#838) can be emitted with `accessibility: 'proposed'`, for
-> trying it on a build of that proposal.
+<!-- generated: package-stability -->
+> **Experimental.** Its output is not usable by screen-reader users yet, because NitroUI has no accessibility props. Anything may change in any release. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
+`nitro-ui-renderer@0.7.0` has no accessibility props, so this plugin emits
+none, and warns on every element that loses some. The API proposed upstream
+(margelo/nitro-ui#838) can be emitted with `accessibility: 'proposed'`, for
+trying it on a build of that proposal.
 
 Compiles Hozo components to [NitroUI](https://github.com/margelo/nitro-ui)
 host views at build time. Tailwind classes on `@hozo/core` primitives become

@@ -44,7 +44,7 @@ export function Screen({ extra, dynamic }: { extra: Record<string, unknown>; dyn
       <MyForm className="gap-3">
         <MySubmit className="p-4">Go</MySubmit>
         <MySubmit className={dynamic}>Dyn</MySubmit>
-        <MySubmit {...extra} className="p-6">Spread</MySubmit>
+        <MySubmit className="p-6" {...extra}>Spread</MySubmit>
       </MyForm>
     </View>
   )
@@ -56,7 +56,7 @@ export function Screen({ extra, dynamic }: { extra: Record<string, unknown>; dyn
   assert.doesNotMatch(lowered.code, /className="gap-3"/)
   assert.doesNotMatch(lowered.code, /className="p-4"/)
   assert.match(lowered.code, /className=\{dynamic\}/)
-  assert.match(lowered.code, /\{\.\.\.extra\} className="p-6"/)
+  assert.match(lowered.code, /className="p-6" \{\.\.\.extra\}/)
   assert.match(lowered.css, /gap:\s*12px/)
 })
 
@@ -311,7 +311,7 @@ export function Screen({ extra, dynamic }: { extra: Record<string, unknown>; dyn
       >
         Body
       </Drawer>
-      <Drawer open {...extra} scrimClassName="bg-[#111111]" panelClassName={dynamic} />
+      <Drawer open scrimClassName="bg-[#111111]" panelClassName={dynamic} {...extra} />
     </>
   )
 }
@@ -342,7 +342,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
       >
         Details
       </Popover>
-      <Popover {...spread} trigger="Keep" triggerClassName="bg-[#444444]" panelClassName={dynamic} />
+      <Popover trigger="Keep" triggerClassName="bg-[#444444]" panelClassName={dynamic} {...spread} />
     </>
   )
 }
@@ -370,7 +370,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
         options={options}
         optionClassName="py-2 bg-[#111111] hover:bg-[#222222] aria-checked:bg-[#333333] aria-disabled:text-[#777777]"
       />
-      <RadioGroup {...spread} options={options} optionClassName="bg-[#444444]" />
+      <RadioGroup options={options} optionClassName="bg-[#444444]" {...spread} />
       <RadioGroup options={options} optionClassName={dynamic} />
     </>
   )
@@ -397,7 +397,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
         nodes={nodes}
         rowClassName="p-2 bg-[#111111] hover:bg-[#222222] aria-selected:bg-[#333333] aria-expanded:border-[#444444] aria-disabled:text-[#777777]"
       />
-      <Tree {...spread} nodes={nodes} rowClassName="bg-[#555555]" />
+      <Tree nodes={nodes} rowClassName="bg-[#555555]" {...spread} />
       <Tree nodes={nodes} rowClassName={dynamic} />
     </>
   )
@@ -427,7 +427,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
         max={400}
         className="w-1 bg-[#111111] hover:bg-[#222222] data-[dragging]:bg-[#333333] data-[collapsed]:bg-[#444444]"
       />
-      <Splitter {...spread} label="Keep" controls="nav" min={100} max={400} className="bg-[#555555]" />
+      <Splitter label="Keep" controls="nav" min={100} max={400} className="bg-[#555555]" {...spread} />
       <Splitter label="Dyn" controls="nav" min={100} max={400} className={dynamic} />
     </>
   )
@@ -460,7 +460,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
       >
         Sidebar
       </ResizablePane>
-      <ResizablePane {...spread} side="start" label="Keep" min={100} max={400} paneClassName="bg-[#444444]">
+      <ResizablePane side="start" label="Keep" min={100} max={400} paneClassName="bg-[#444444]" {...spread}>
         Keep
       </ResizablePane>
       <ResizablePane side="start" label="Dyn" min={100} max={400} handleClassName={dynamic}>
@@ -496,7 +496,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
         fillClassName="bg-[#444444]"
         railClassName="bg-[#555555]"
       />
-      <Slider {...spread} accessibilityLabel="Keep" thumbClassName="bg-[#666666]" />
+      <Slider accessibilityLabel="Keep" thumbClassName="bg-[#666666]" {...spread} />
       <Slider accessibilityLabel="Dyn" fillClassName={dynamic} />
     </>
   )
@@ -530,7 +530,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
         panelClassName="bg-[#fafafa] data-[hozo-state=open]:border-[#444444]"
         panelContentClassName="p-4 text-[#112233]"
       />
-      <Accordion {...spread} items={items} sectionClassName="bg-[#555555]" />
+      <Accordion items={items} sectionClassName="bg-[#555555]" {...spread} />
       <Accordion items={items} triggerClassName={dynamic} />
     </>
   )
@@ -567,7 +567,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
         tabClassName="px-3 bg-[#111111] hover:bg-[#222222] aria-selected:bg-[#333333] disabled:opacity-50 text-[#eeeeee]"
         panelClassName="p-4 bg-[#fafafa] text-[#223344]"
       />
-      <Tabs {...spread} tabs={tabs} tabListClassName="bg-[#555555]" />
+      <Tabs tabs={tabs} tabListClassName="bg-[#555555]" {...spread} />
       <Tabs tabs={tabs} tabClassName={dynamic} />
     </>
   )
@@ -602,7 +602,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
       >
         Body
       </BottomSheet>
-      <BottomSheet {...spread} open scrimClassName="bg-[#555555]">
+      <BottomSheet open scrimClassName="bg-[#555555]" {...spread}>
         Spread
       </BottomSheet>
       <BottomSheet open sheetClassName={dynamic}>
@@ -647,7 +647,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
         copyClassName="px-2 bg-[#444444] hover:bg-[#555555] text-[#eeeeee]"
         captionClassName="text-[#666666]"
       />
-      <CodeBlock {...spread} lines={lines} className="bg-[#777777]" />
+      <CodeBlock lines={lines} className="bg-[#777777]" {...spread} />
       <CodeBlock lines={lines} lineClassName={dynamic} />
     </>
   )
@@ -723,7 +723,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
       >
         Notifications
       </Switch>
-      <Checkbox {...spread} className="bg-[#888888]">Spread</Checkbox>
+      <Checkbox className="bg-[#888888]" {...spread}>Spread</Checkbox>
       <Switch className={dynamic}>Dynamic</Switch>
     </>
   )
@@ -751,7 +751,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
       <Tooltip open portal={false} content="Help" className="px-2 py-1 bg-[#223344] text-[#eeeeee]">
         <span>?</span>
       </Tooltip>
-      <Alert {...spread} className="bg-[#444444]">Spread</Alert>
+      <Alert className="bg-[#444444]" {...spread}>Spread</Alert>
       <Tooltip open portal={false} content="Dyn" className={dynamic}><span>?</span></Tooltip>
     </>
   )
@@ -777,7 +777,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
   return (
     <>
       <Toolbar accessibilityLabel="Tools" items={items} className="p-2 gap-x-2 bg-[#112233]" />
-      <Toolbar {...spread} items={items} className="bg-[#444444]" />
+      <Toolbar items={items} className="bg-[#444444]" {...spread} />
       <Toolbar items={items} className={dynamic} />
     </>
   )
@@ -802,7 +802,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
       <BottomSheet open portal={false} className="pt-3 bg-[#223344]">Body</BottomSheet>
       <Drawer open portal={false} className="pt-4 bg-[#334455]">Nav</Drawer>
       <Popover trigger="Open" className="pt-1 bg-[#445566]">Panel</Popover>
-      <Accordion {...spread} items={[{ header: 'H', content: 'C' }]} className="bg-[#777777]" />
+      <Accordion items={[{ header: 'H', content: 'C' }]} className="bg-[#777777]" {...spread} />
       <Popover trigger="Dyn" className={dynamic}>Panel</Popover>
     </>
   )
@@ -831,7 +831,7 @@ export function Screen({ dynamic, spread }: { dynamic: string; spread: Record<st
       <Slider defaultValue={50} className="pt-3 bg-[#223344]" />
       <Tabs tabs={[{ label: 'One', content: 'Body' }]} className="pt-4 bg-[#334455]" />
       <Tree nodes={[{ id: '1', label: 'Root' }]} className="pt-1 bg-[#445566]" />
-      <RadioGroup {...spread} options={[{ value: 'a', label: 'A' }]} className="bg-[#777777]" />
+      <RadioGroup options={[{ value: 'a', label: 'A' }]} className="bg-[#777777]" {...spread} />
       <Tree nodes={[{ id: '1', label: 'Root' }]} className={dynamic} />
     </>
   )

@@ -108,10 +108,12 @@ export const profiles = {
       disabled: supplied('__hozoSlotDisabled'),
       enabled: supplied('__hozoSlotEnabled'),
       'aria-pressed': supplied('__hozoSlotAriaPressed'),
+      'has-disabled': supplied('__hozoSlotHasDisabled'),
+      'has-aria-pressed': supplied('__hozoSlotHasAriaPressed'),
       'aria-checked': false,
       'aria-disabled': false,
     },
-    note: 'A standalone toggle or composite span and its remove button have different facts; the actual Chip supplies them. Neither invents aria-checked/disabled.',
+    note: 'A standalone toggle or composite span and its remove button have different facts; the actual Chip supplies them. Neither invents aria-checked/disabled. The span is told about the buttons inside it, as `:has()` finds them on the Web.',
   },
   Pagination: {
     facts: {
@@ -238,8 +240,19 @@ const owned = (
     optionalOwner = null,
     gate = 'always',
     composition = 'split-box-text',
+    state = false,
   } = {},
-) => ({ owner, profile, callback, focus, pointer, optionalOwner, gate, composition })
+) => ({
+  owner,
+  profile,
+  callback,
+  focus,
+  pointer,
+  optionalOwner,
+  gate,
+  composition,
+  ...(state && { state }),
+})
 
 // Form inventory is deliberately separate from the closed Primitive mappings.
 // A named slot here is not an assessed owner or a new compiler callback ABI.
@@ -401,7 +414,7 @@ export const formComponents = {
       composition: 'prepared-owner-contract; web-only',
     },
   }),
-  // #2930: a function of the field's state, resolved at runtime on Native.
+  // #2930: a string, or a function of the field's state.
   InputGroup: formSlots('className', '', {
     className: { owner: 'input-group-box', gate: 'always', composition: 'classes' },
   }),
@@ -814,6 +827,7 @@ export const components = {
         selectedSwatchClassName: owned('preset-radio', 'ColorPicker', 'hozoSelectedSwatchStyle', {
           gate: 'first-valid-matching-preset',
           composition: 'classes/callback/style; preset-background-last',
+          state: true,
         }),
         eyeDropperClassName: {
           lowering: 'web-only',
@@ -1187,6 +1201,7 @@ export const components = {
         activeItemClassName: owned('option-div', 'CommandPalette', 'hozoActiveItemStyle', {
           focus: false,
           gate: 'current-filtered-enabled-command',
+          state: true,
         }),
       },
     },
@@ -1297,12 +1312,14 @@ export const components = {
           profile: 'OtpDecoration',
           gate: 'active-insertion-cell',
           composition: 'after base-cell; before filled-slot',
+          state: true,
         },
         filledCellClassName: {
           owner: 'decorative-cell',
           profile: 'OtpDecoration',
           gate: 'filled-cell',
           composition: 'after base-cell and active-slot',
+          state: true,
         },
         inputClassName: owned('real-input', 'TextInput', 'hozoInputStyle', {
           pointer: false,
@@ -1333,9 +1350,11 @@ export const components = {
         itemClassName: owned('page-button-or-link', 'Pagination', 'hozoItemStyle'),
         currentItemClassName: owned('page-button-or-link', 'Pagination', 'hozoCurrentItemStyle', {
           gate: 'current-page',
+          state: true,
         }),
         disabledItemClassName: owned('page-button-or-link', 'Pagination', 'hozoDisabledItemStyle', {
           gate: 'disabled-boundary',
+          state: true,
         }),
       },
     },
@@ -1422,6 +1441,7 @@ export const components = {
               {
                 optionalOwner: 'onStepPress',
                 gate: name === 'step' ? 'always' : name.replace('Step', ''),
+                state: name !== 'step',
               },
             ),
           ]),
@@ -1450,6 +1470,7 @@ export const components = {
                     : name.replace('Indicator', ''),
               composition:
                 'list/step text inheritance; base classes/style; status classes/style; split-box-text',
+              ...(name !== 'description' && name !== 'indicator' && { state: true }),
             },
           ]),
         ),
@@ -1782,6 +1803,30 @@ function datePickerPublications(component, { includeDone = false } = {}) {
     package: '@hozo/form',
     exports: [component, `Hozo${component}`],
   }))
+}
+
+// An element that React Native has too, and whose component resolves the class
+// string there as it draws. It takes no prepared style, so the contract is for
+// the Web, and for telling React Native where a wrapper's caller begins (#3090).
+function resolvedWhereDrawn(owner, classProp, nativeHost, webHost, { state = false } = {}) {
+  return {
+    owner,
+    classProp,
+    ...(state && { state }),
+    audit: 'audited',
+    bindings: ['present'],
+    abi: { nativePreparedProp: null, webClassProp: classProp },
+    authoredStyles: [],
+    shapes: [
+      {
+        id: owner.split('.')[1],
+        when: { eq: ['present', true] },
+        nativeHost,
+        webHost,
+        events: webHost === 'button' ? ['pressed', 'hovered', 'focused', 'focusVisible'] : [],
+      },
+    ],
+  }
 }
 
 // RFC010 shadow only: not a Primitive mapping or audited profile.
@@ -2353,6 +2398,7 @@ export const ownerShadow = {
     {
       owner: 'CodeBlock.ins',
       classProp: 'insClassName',
+      state: true,
       audit: 'audited',
       bindings: ['present'],
       abi: { nativePreparedProp: 'hozoInsStyle', webClassProp: 'insClassName' },
@@ -2379,6 +2425,7 @@ export const ownerShadow = {
     {
       owner: 'CodeBlock.del',
       classProp: 'delClassName',
+      state: true,
       audit: 'audited',
       bindings: ['present'],
       abi: { nativePreparedProp: 'hozoDelStyle', webClassProp: 'delClassName' },
@@ -2405,6 +2452,7 @@ export const ownerShadow = {
     {
       owner: 'CodeBlock.mark',
       classProp: 'markClassName',
+      state: true,
       audit: 'audited',
       bindings: ['present'],
       abi: { nativePreparedProp: 'hozoMarkStyle', webClassProp: 'markClassName' },
@@ -2746,6 +2794,7 @@ export const ownerShadow = {
     {
       owner: 'FileDropzone.active',
       classProp: 'activeClassName',
+      state: true,
       audit: 'audited',
       bindings: ['present'],
       abi: { nativePreparedProp: null, webClassProp: 'activeClassName' },
@@ -3213,6 +3262,24 @@ export const ownerShadow = {
         },
       ],
     },
+    resolvedWhereDrawn('Carousel.root', 'className', 'View', 'section'),
+    resolvedWhereDrawn('Carousel.controls', 'controlsClassName', 'View', 'div'),
+    resolvedWhereDrawn('Carousel.control', 'controlClassName', 'Pressable', 'button'),
+    resolvedWhereDrawn('Carousel.position', 'positionClassName', 'View', 'span'),
+    resolvedWhereDrawn('Carousel.slide', 'slideClassName', 'View', 'div'),
+    resolvedWhereDrawn('Carousel.picker', 'pickerClassName', 'View', 'div'),
+    resolvedWhereDrawn('Carousel.pickerItem', 'pickerItemClassName', 'Pressable', 'button'),
+    resolvedWhereDrawn(
+      'Carousel.currentPickerItem',
+      'currentPickerItemClassName',
+      'Pressable',
+      'button',
+      { state: true },
+    ),
+    resolvedWhereDrawn('AlertDialog.panel', 'panelClassName', 'View', 'div'),
+    resolvedWhereDrawn('CheckboxGroup.root', 'className', 'View', 'fieldset'),
+    resolvedWhereDrawn('ToastViewport.root', 'className', 'View', 'ol'),
+    resolvedWhereDrawn('InputGroup.root', 'className', 'Pressable', 'div'),
   ],
 }
 
@@ -3588,6 +3655,66 @@ export const ownerPublications = [
     owner: 'TimePicker.step',
     package: '@hozo/form',
     exports: ['TimePicker', 'HozoTimePicker'],
+  },
+  {
+    owner: 'Carousel.root',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.controls',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.control',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.position',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.slide',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.picker',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.pickerItem',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'Carousel.currentPickerItem',
+    package: '@hozo/patterns',
+    exports: ['Carousel', 'HozoCarousel'],
+  },
+  {
+    owner: 'AlertDialog.panel',
+    package: '@hozo/patterns',
+    exports: ['AlertDialog', 'HozoAlertDialog'],
+  },
+  {
+    owner: 'CheckboxGroup.root',
+    package: '@hozo/patterns',
+    exports: ['CheckboxGroup', 'HozoCheckboxGroup'],
+  },
+  {
+    owner: 'ToastViewport.root',
+    package: '@hozo/patterns',
+    exports: ['ToastViewport', 'HozoToastViewport'],
+  },
+  {
+    owner: 'InputGroup.root',
+    package: '@hozo/form',
+    exports: ['InputGroup', 'HozoInputGroup'],
   },
 ]
 

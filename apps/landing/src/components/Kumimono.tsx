@@ -1,4 +1,4 @@
-import { Button, Heading, Link, Paragraph, Section, Text, View } from '@hozo/core'
+import { Button, Heading, Link, Paragraph, Section, Text, useReducedMotion, View } from '@hozo/core'
 import { configureKumimonoRenderer, createKumimonoScene } from '@hozo/example-three-kumimono'
 import { Slider } from '@hozo/patterns'
 import { ThreeCanvas, type ThreeCanvasFrame } from '@hozo/three/webgl'
@@ -8,11 +8,9 @@ type Study = ReturnType<typeof createKumimonoScene>
 
 export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
   const cleanBase = baseUrl ? baseUrl.replace(/\/$/, '') : ''
-  const root = useRef<HTMLDivElement>(null)
   const [study, setStudy] = useState<Study>()
   const [error, setError] = useState(false)
-  const [visible, setVisible] = useState(false)
-  const [reduced, setReduced] = useState(true)
+  const reduced = useReducedMotion()
   const [progress, setProgress] = useState(1)
   const [playing, setPlaying] = useState(false)
   const animation = useRef({ from: 1, to: 1, elapsed: 0 })
@@ -26,32 +24,17 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
     } catch {
       setError(true)
     }
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const motion = () => {
-      setReduced(media.matches)
-      if (media.matches) {
-        resource?.update(animation.current.to)
-        setProgress(animation.current.to)
-        setPlaying(false)
-      }
-    }
-    motion()
-    media.addEventListener('change', motion)
-    let intersecting = false
-    const updateVisibility = () => setVisible(intersecting && !document.hidden)
-    const observer = new IntersectionObserver(([entry]) => {
-      intersecting = entry.isIntersecting
-      updateVisibility()
-    })
-    if (root.current) observer.observe(root.current)
-    document.addEventListener('visibilitychange', updateVisibility)
     return () => {
-      observer.disconnect()
-      media.removeEventListener('change', motion)
-      document.removeEventListener('visibilitychange', updateVisibility)
       resource?.dispose()
     }
   }, [])
+
+  useEffect(() => {
+    if (!reduced) return
+    study?.update(animation.current.to)
+    setProgress(animation.current.to)
+    setPlaying(false)
+  }, [reduced, study])
 
   function toggle() {
     const to = playing ? 1 - animation.current.to : progress > 0.5 ? 0 : 1
@@ -119,12 +102,11 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
             </Link>
           </View>
         </View>
-        {/* The observer and the WebGL canvas need the element itself, which a
-          View hands to `ref`; `data-*` here is what the browser check reads. */}
+        {/* `data-*` here is what the browser check reads. `ThreeCanvas` pauses
+            its `always` loop on its own while scrolled out of view. */}
         <View
-          ref={root}
           className="kumimono-stage relative h-[360px] sm:h-[480px] overflow-hidden bg-[#080806] border border-[#c8a06a26] rounded-t-xl"
-          data-playing={playing && visible}
+          data-playing={playing}
           data-progress={Math.round(progress * 100)}
         >
           {study && !error ? (
@@ -134,7 +116,7 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
               decorative
               style={{ width: '100%', height: '100%', display: 'block' }}
               pixelRatio={Math.min(globalThis.devicePixelRatio || 1, 1.5)}
-              frameloop={playing && visible ? 'always' : 'demand'}
+              frameloop={playing ? 'always' : 'demand'}
               revision={progress}
               onFrame={frame}
               onCreated={configureKumimonoRenderer}

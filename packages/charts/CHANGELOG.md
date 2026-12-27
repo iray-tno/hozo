@@ -1,5 +1,17 @@
 # @hozo/charts
 
+## 0.11.0
+
+### Patch Changes
+
+- [#3029](https://github.com/iray-tno/hozo/pull/3029) [`2b09c0c`](https://github.com/iray-tno/hozo/commit/2b09c0ca148bf88100b58305714c39c3945249aa) Thanks [@iray-tno](https://github.com/iray-tno)! - A table shown with `showTable` has room between its columns, where headers used to run together, and on the Web its headers start where their columns do.
+  
+  A time axis can count in steps of two weeks. A range of about a month on a narrow screen had one tick, for the month, and now has one every second Monday.
+- Updated dependencies [[`e6d8ab0`](https://github.com/iray-tno/hozo/commit/e6d8ab0ac4c9b766c671909f99dfdae024fef60c), [`118049e`](https://github.com/iray-tno/hozo/commit/118049e37b796e55a7b1b7df57458fede5e06abd), [`d5b7cd5`](https://github.com/iray-tno/hozo/commit/d5b7cd5b11398f414c46824522280e32e86a4bec), [`2a1b7e4`](https://github.com/iray-tno/hozo/commit/2a1b7e4a0e8159aa42fabfcbb05a06465909d102), [`fef7d63`](https://github.com/iray-tno/hozo/commit/fef7d633dd796a7ae390a567246b3a4e3cd66469), [`1f34b62`](https://github.com/iray-tno/hozo/commit/1f34b62a8ea662f4ad4fec00335ddea77eed4a26), [`bab6c3d`](https://github.com/iray-tno/hozo/commit/bab6c3d3afb5aa0ed6df3cf44a51784dcc72d76b), [`b975d9a`](https://github.com/iray-tno/hozo/commit/b975d9aa779770745d8d9bba5878b800f802170b), [`6201369`](https://github.com/iray-tno/hozo/commit/6201369aac17245979651aea27881ce51a373307)]:
+  - @hozo/semantics@0.11.0
+  - @hozo/engine@0.11.0
+  - @hozo/svg@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes

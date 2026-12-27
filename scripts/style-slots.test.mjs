@@ -352,6 +352,18 @@ test('the owner shadow replaces spike JSON without promoting pending catalog slo
     'TimePicker.value',
     'TimePicker.period',
     'TimePicker.step',
+    'Carousel.root',
+    'Carousel.controls',
+    'Carousel.control',
+    'Carousel.position',
+    'Carousel.slide',
+    'Carousel.picker',
+    'Carousel.pickerItem',
+    'Carousel.currentPickerItem',
+    'AlertDialog.panel',
+    'CheckboxGroup.root',
+    'ToastViewport.root',
+    'InputGroup.root',
   ])
   for (const contract of ownerShadow.contracts) {
     const [component] = contract.owner.split('.')
@@ -396,10 +408,12 @@ test('the one catalog generates current IR mappings, Native callback contracts a
   )
   // The compiler's tables cover both catalogs.
   const lowered = [...Object.values(components), ...Object.values(semanticComponents)]
-  const secondary = lowered.flat().filter((slot) => slot.lowering === 'secondary')
+  const besidesRoots = lowered
+    .flat()
+    .filter((slot) => ['secondary', 'web-only'].includes(slot.lowering))
   assert.equal(
     (rendered['crates/hozo_ir/src/class_slots.rs'].match(/ClassSlot \{/g) ?? []).length,
-    secondary.length,
+    besidesRoots.length,
   )
   const callbacks = lowered.flat().filter((slot) => slot.callback)
   assert.equal(
@@ -455,6 +469,9 @@ test('catalog validation refuses duplicate, unknown and ambiguous owner declarat
   const unknown = structuredClone(profiles)
   unknown.Chip.facts.checked = false
   assert.throws(() => validateCatalog(components, unknown), /Unknown fact/)
+  const inside = structuredClone(profiles)
+  inside.Chip.facts['has-checked'] = false
+  assert.throws(() => validateCatalog(components, inside), /Unknown fact: Chip.has-checked/)
   const noConsumer = structuredClone(components)
   noConsumer.Pagination.find((slot) => slot.classProp === 'ellipsisClassName').profile =
     'Pagination'

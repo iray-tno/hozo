@@ -145,8 +145,8 @@ function StyledTableHeader({ className, ...rest }: HozoTableSectionProps) {
   return <TableHeader {...rest} className={cx(header, className)} />
 }
 
-function StyledTableBody(props: HozoTableSectionProps) {
-  return <TableBody {...props} />
+function StyledTableBody({ className, ...rest }: HozoTableSectionProps) {
+  return <TableBody {...rest} className={className} />
 }
 
 function StyledTableFooter({ className, ...rest }: HozoTableSectionProps) {

@@ -11,6 +11,9 @@ dist-ssr/
 .output-check/
 dist-check/
 dist-showcase-test/
+# The dashboard's page for the site. deploy-pages builds it before it runs
+# Biome, which reads this list to know what is not source.
+dist-pages/
 storybook-static-check/
 storybook-static/
 # Screen reader runs: phrase logs and recordings are CI artifacts, never committed.

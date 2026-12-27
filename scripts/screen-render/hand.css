@@ -1,0 +1,14 @@
+.row,
+.on,
+.off {
+  display: flex;
+  flex-direction: column;
+}
+.on {
+  height: 40px;
+  background-color: white;
+}
+.off {
+  height: 32px;
+  background-color: black;
+}

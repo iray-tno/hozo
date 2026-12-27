@@ -18,6 +18,7 @@
  * pattern deliberately does not.
  */
 
+import { cx } from '@hozo/core'
 import { Toolbar as ToolbarPattern, type ToolbarProps } from '@hozo/patterns'
 
 export type HozoToolbarProps = ToolbarProps
@@ -29,12 +30,11 @@ const VERTICAL =
   'flex flex-col items-stretch gap-1 rounded-hozo-surface border border-hozo-border bg-hozo-surface text-hozo-text-body p-1'
 
 export function HozoToolbar({ className, orientation, ...rest }: HozoToolbarProps) {
-  const own = orientation === 'vertical' ? VERTICAL : HORIZONTAL
   return (
     <ToolbarPattern
       {...rest}
       orientation={orientation}
-      className={className ? `${own} ${className}` : own}
+      className={cx(orientation === 'vertical' ? VERTICAL : HORIZONTAL, className)}
     />
   )
 }

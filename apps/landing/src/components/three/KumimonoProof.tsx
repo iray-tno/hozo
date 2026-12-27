@@ -12,7 +12,7 @@ export function KumimonoProof({ baseUrl = '' }: { baseUrl?: string }) {
       <View className="mb-6 border-b border-hinoki/10 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <View className="shrink">
           <Heading level={2} className="text-xl sm:text-2xl font-bold text-shikkui">
-            Interactive Proof: Kumimono (組物)
+            Interactive Proof: Kumimono <Text accessibilityLanguage="ja">(組物)</Text>
           </Heading>
           <Paragraph className="text-xs sm:text-sm text-stone-400 mt-1">
             Live WebGL rendering of a traditional Japanese timber joinery bracket system using

@@ -493,7 +493,7 @@ pub enum StyleProperty {
     /// must combine -- `shadow-lg shadow-blue-500` is one blue shadow, not
     /// a shadow and a colour. Which means the shadow's own text has to
     /// keep its layers' default colours *replaceable*, and it does: see
-    /// `hozo_web::css::repaint_shadow`.
+    /// [`crate::repaint_shadow`].
     ShadowColor(Color),
     InsetShadowColor(Color),
     /// `text-shadow-<size>`: the shadow list, as its composed CSS text.

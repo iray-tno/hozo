@@ -48,7 +48,14 @@ today, use its guide or reference page instead.
 
 ## Tooling
 
+- [Screen copies (026)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/026-hozo-add-screens.md)
+  describes `hozo add screen/sign-in`, `hozo add screen/settings` and `hozo add screen/search-list`.
 - [CLI (011)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/011-hozo-cli.md),
   [add (012)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/012-hozo-add.md)
   and [init (013)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/013-hozo-init.md)
   cover adopting Hozo and bringing components into your app.
+- [App accessibility review (025, draft)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/025-app-accessibility-report.md)
+  proposes a handoff from static findings to human checks. The report
+  command is not available yet.
+- [Package stability (027)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/027-package-stability.md)
+  proposes which packages are stable and what 1.0 requires.

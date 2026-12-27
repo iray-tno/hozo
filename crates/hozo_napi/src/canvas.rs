@@ -28,7 +28,7 @@ pub(super) fn js_string(value: &str) -> String {
 
 /// Compiles Canvas shape paint utilities without routing Canvas through the
 /// semantic/SVG node tree. Each result is one source attribute edit.
-#[napi]
+#[napi(catch_unwind)]
 pub fn compile_canvas_paints(source: String, native: bool) -> Vec<CompiledCanvasPaint> {
     lower_canvas_paints(&source, &hozo_ir::Theme::default(), native)
 }

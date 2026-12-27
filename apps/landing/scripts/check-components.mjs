@@ -273,6 +273,14 @@ const pages = {
   async checkbox(page) {
     const all = page.getByRole('checkbox', { name: 'All meals' })
     assert.equal(await all.getAttribute('aria-checked'), 'mixed', 'checkbox: parent not mixed')
+    // The whole control, not its label: the box is drawn inside the control's
+    // own padding, so a padding on it moves the label and leaves the box (#3090).
+    const start = (checkbox) => checkbox.evaluate((node) => node.getBoundingClientRect().left)
+    assert.equal(
+      (await start(page.getByRole('checkbox', { name: 'Lunch' }))) - (await start(all)),
+      24,
+      'checkbox: a meal is not indented under its parent',
+    )
     await all.click()
     await page.getByText('Chosen: Breakfast, Lunch, Dinner').waitFor()
     await page.getByRole('checkbox', { name: 'Lunch' }).click()

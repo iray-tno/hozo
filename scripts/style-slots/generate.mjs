@@ -81,6 +81,9 @@ ${live.map((fact) => `  readonly ${key(fact)}: boolean`).join('\n')}
   )
 }
 
+// A fact about what is inside the owner, and not about the owner itself.
+const HAS = /^has-/
+
 export function validateCatalog(catalog = components, facts = profiles) {
   for (const [component, slots] of Object.entries(catalog)) {
     if (!/^[A-Z][A-Za-z]+$/.test(component)) throw new Error(`Invalid component: ${component}`)
@@ -133,11 +136,14 @@ export function validateCatalog(catalog = components, facts = profiles) {
         throw new Error(`Pending owner cannot claim state support: ${component}.${slot.classProp}`)
       if (slot.lowering === 'web-only' && !slot.reason)
         throw new Error(`Missing reason: ${component}.${slot.classProp}`)
+      if (slot.state !== undefined && typeof slot.state !== 'boolean')
+        throw new Error(`Invalid state flag: ${component}.${slot.classProp}`)
     }
   }
   for (const [name, profile] of Object.entries(facts))
     for (const [fact, binding] of Object.entries(profile.facts)) {
-      if (!['disabled', 'enabled', 'readOnly'].includes(fact) && !/^aria-[a-z]+$/.test(fact))
+      const asked = fact.replace(HAS, '')
+      if (!['disabled', 'enabled', 'readOnly'].includes(asked) && !/^aria-[a-z]+$/.test(asked))
         throw new Error(`Unknown fact: ${name}.${fact}`)
       if (typeof binding !== 'boolean' && !/^__hozoSlot[A-Za-z]+$/.test(binding?.alias))
         throw new Error(`Invalid binding: ${name}.${fact}`)
@@ -145,6 +151,8 @@ export function validateCatalog(catalog = components, facts = profiles) {
 }
 
 function condition(fact) {
+  if (HAS.test(fact))
+    return `Condition::Has(inner) if matches!(inner.as_ref(), ${condition(fact.replace(HAS, ''))})`
   if (fact.startsWith('aria-')) return `Condition::Aria(state) if state == ${quoted(fact.slice(5))}`
   return {
     disabled: 'Condition::Disabled',
@@ -166,10 +174,10 @@ export function outputs(
   // package a component comes from.
   const catalog = { ...patternCatalog, ...semantic }
   const mappings = Object.entries(catalog).flatMap(([component, slots]) => {
-    const secondary = slots.filter((slot) => slot.lowering === 'secondary')
-    return secondary.length
+    const besides = slots.filter((slot) => ['secondary', 'web-only'].includes(slot.lowering))
+    return besides.length
       ? [
-          `            Self::${component} => &[\n${secondary.map((slot) => `                ClassSlot { class_prop: ${quoted(slot.classProp)}, style_prop: ${quoted(slot.styleProp)} },`).join('\n')}\n            ],`,
+          `            Self::${component} => &[\n${besides.map((slot) => `                ClassSlot { class_prop: ${quoted(slot.classProp)}, style_prop: ${slot.lowering === 'web-only' ? 'None' : `Some(${quoted(slot.styleProp)})`}, state: ${Boolean(slot.state)} },`).join('\n')}\n            ],`,
         ]
       : []
   })
@@ -189,7 +197,8 @@ export function outputs(
 
 impl Primitive {
     /// Class lists besides className. One catalog row names a class prop and
-    /// the Native style prop; adding a second element does not add a code path.
+    /// the Native style prop, if React Native draws the element; adding a
+    /// second element does not add a code path.
     pub fn class_slots(self) -> &'static [ClassSlot] {
         match self {
 ${mappings.join('\n')}

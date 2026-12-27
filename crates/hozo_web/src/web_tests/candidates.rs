@@ -40,7 +40,7 @@ fn separate_candidate_transforms_share_non_inheriting_registers() {
 }
 
 #[test]
-fn separate_candidate_filters_share_static_registers_but_not_drop_shadow() {
+fn separate_candidate_filters_share_static_registers() {
     let names = ["blur-sm", "grayscale", "hover:sepia"];
     let css = render_candidate_stylesheet(&names.map(str::to_string), &Theme::default());
     assert!(css.contains("--hozo-blur: blur(8px);"), "{css}");
@@ -49,13 +49,88 @@ fn separate_candidate_filters_share_static_registers_but_not_drop_shadow() {
     assert!(css.contains("filter: var(--hozo-blur,)"), "{css}");
     assert_eq!(css.matches("@property --hozo-blur {").count(), 1);
     assert!(css.contains("inherits: false;"), "{css}");
-    assert_eq!(css.matches("@property --hozo-").count(), 8);
+    // The eight functions, and the drop shadow that comes after them.
+    assert_eq!(css.matches("@property --hozo-").count(), 9);
     assert!(!css.contains("@property --hozo-translate"), "{css}");
     assert!(!css.contains("@property --hozo-shadow"), "{css}");
-    for name in ["filter-none", "drop-shadow-sm", "backdrop-filter-none"] {
+    for name in ["filter-none", "backdrop-filter-none"] {
         let css = render_candidate_stylesheet(&[name.into()], &Theme::default());
         assert!(!css.contains("@property"), "{name}: {css}");
     }
+}
+
+/// The body of the first rule for a class.
+fn rule<'a>(css: &'a str, class: &str) -> &'a str {
+    let start = css
+        .find(&format!(".{class} {{"))
+        .unwrap_or_else(|| panic!("no rule for {class}: {css}"));
+    &css[start..start + css[start..].find('}').expect("a closed rule")]
+}
+
+#[test]
+fn a_drop_shadow_takes_its_colour_from_another_candidate() {
+    // The colour used to write `.drop-shadow-red-500 { }`: it was dropped
+    // where nothing beside it had a shadow to paint.
+    for names in [
+        ["drop-shadow-md", "drop-shadow-none", "drop-shadow-red-500"],
+        ["drop-shadow-red-500", "drop-shadow-none", "drop-shadow-md"],
+    ] {
+        let css =
+            render_builtin_candidate_stylesheet(&names.map(str::to_string), &Theme::default());
+        let size = rule(&css, "drop-shadow-md");
+        assert!(
+            size.contains(
+                "--hozo-drop-shadow-size: drop-shadow(0 3px 3px \
+                 var(--hozo-drop-shadow-color, rgb(0 0 0 / 0.12)));"
+            ),
+            "{size}"
+        );
+        assert!(
+            size.contains("--hozo-drop-shadow: drop-shadow(0 3px 3px rgb(0 0 0 / 0.12));"),
+            "{size}"
+        );
+        assert!(
+            size.contains("var(--hozo-sepia,) var(--hozo-drop-shadow,);"),
+            "{size}"
+        );
+        let color = rule(&css, "drop-shadow-red-500");
+        assert!(
+            color.contains("--hozo-drop-shadow-color: oklch("),
+            "{color}"
+        );
+        assert!(
+            color.contains("--hozo-drop-shadow: var(--hozo-drop-shadow-size);"),
+            "{color}"
+        );
+        assert!(!color.contains(" filter:"), "{color}");
+        // Tailwind's order, whichever was found first: a colour brings back
+        // the shadow that `none` turned off.
+        let at = |class: &str| css.find(&format!(".{class} {{")).expect("a rule");
+        assert!(at("drop-shadow-md") < at("drop-shadow-none"), "{css}");
+        assert!(at("drop-shadow-none") < at("drop-shadow-red-500"), "{css}");
+    }
+}
+
+#[test]
+fn a_text_shadow_takes_its_colour_from_another_candidate() {
+    let names = ["text-shadow-2xs", "text-shadow-red-500", "text-shadow-none"];
+    let css = render_candidate_stylesheet(&names.map(str::to_string), &Theme::default());
+    assert!(
+        rule(&css, "text-shadow-2xs")
+            .contains("text-shadow: 0 1px 0 var(--hozo-text-shadow-color, rgb(0 0 0 / 0.15));"),
+        "{css}"
+    );
+    let color = rule(&css, "text-shadow-red-500");
+    assert!(
+        color.contains("--hozo-text-shadow-color: oklch("),
+        "{color}"
+    );
+    assert!(!color.contains(" text-shadow:"), "{color}");
+    assert!(
+        rule(&css, "text-shadow-none").contains("text-shadow: none;"),
+        "{css}"
+    );
+    assert_eq!(css.matches("@property --hozo-").count(), 1, "{css}");
 }
 
 #[test]
@@ -232,6 +307,34 @@ fn a_candidate_whose_colour_the_theme_defines_survives() {
     let css = render_candidate_stylesheet(&names, &theme);
     assert!(css.contains(".bg-brand {"), "{css}");
     assert!(!css.contains("accent-height"), "{css}");
+}
+
+#[test]
+fn candidates_pair_state_slot_selectors_with_owned_rules() {
+    let names = vec![
+        "text-amber-700".to_string(),
+        "disabled:text-amber-700".to_string(),
+        "2xl:p-4".to_string(),
+    ];
+    let css = render_candidate_stylesheet(&names, &Theme::default());
+    assert!(
+        css.contains(
+            ".hozo-s\\:text-amber-700.hozo-candidate-owner:not(hozo-none),\n.text-amber-700:where(.hozo-candidate-owner):not(hozo-none) {"
+        ),
+        "{css}"
+    );
+    assert!(
+        css.contains(
+            ".hozo-s\\:disabled\\:text-amber-700.hozo-candidate-slot-owner:not(hozo-none):disabled,\n.disabled\\:text-amber-700:where(.hozo-candidate-slot-owner):not(hozo-none):disabled {"
+        ),
+        "{css}"
+    );
+    assert!(
+        css.contains(
+            "  .hozo-s\\:2xl\\:p-4.hozo-candidate-owner:not(hozo-none),\n  .\\32 xl\\:p-4:where(.hozo-candidate-owner):not(hozo-none) {"
+        ),
+        "{css}"
+    );
 }
 
 #[test]
@@ -431,6 +534,77 @@ fn a_class_the_author_marked_dark_is_not_doubled() {
         "{}",
         output.css
     );
+}
+
+/// A class that writes a part of `box-shadow` or of a gradient goes through a
+/// register, which holds the colour as text. It was the light one in the dark
+/// as well, for every such class in the candidate sheet and for a compiled
+/// list with two conditions that write different parts.
+#[test]
+fn a_colour_held_in_a_register_has_its_dark_half() {
+    let theme = paired_theme();
+    let (light, dark) = ("oklch(0.7 0.2 30)", "oklch(0.2 0.05 266)");
+    let palettes = |css: &str| {
+        let mut parts = css.split("@media (prefers-color-scheme: dark)");
+        let before = parts.next().unwrap_or_default().to_string();
+        (before, parts.collect::<String>())
+    };
+    for class_name in [
+        "ring-2 ring-brand hover:ring-red-500",
+        "ring-2 ring-offset-2 ring-offset-brand hover:ring-red-500",
+        "inset-ring-2 inset-ring-brand hover:inset-ring-red-500",
+        "shadow-lg shadow-brand md:shadow-red-500",
+        "bg-linear-to-r from-brand to-white md:from-red-500",
+    ] {
+        let source = format!(
+            "import {{ View }} from '@hozo/core'\nconst el = <View className=\"{class_name}\">x</View>"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let css = lower(&parsed.roots[0].node, &source, &theme).css;
+        assert!(css.contains("--hozo-"), "no register: {class_name}: {css}");
+        let (before, after) = palettes(&css);
+        assert!(before.contains(light), "{class_name}: {css}");
+        assert!(!before.contains(dark), "{class_name}: {css}");
+        assert!(after.contains(dark), "{class_name}: {css}");
+    }
+    for class_name in [
+        "ring-brand",
+        "ring-brand/50",
+        "hover:ring-brand",
+        "ring-offset-brand",
+        "inset-ring-brand",
+        "shadow-brand",
+        "inset-shadow-brand",
+        "from-brand",
+        "via-brand",
+        "to-brand",
+        // These never were in one. They are here so that a register added for
+        // one of them has to keep both colours.
+        "text-brand",
+        "border-brand",
+        "border-x-brand",
+        "divide-brand",
+        "outline-brand",
+        "decoration-brand",
+        "accent-brand",
+        "caret-brand",
+        "placeholder:text-brand",
+    ] {
+        let css = render_candidate_stylesheet(&[class_name.to_string()], &theme);
+        let (before, after) = palettes(&css);
+        assert!(before.contains(light), "{class_name}: {css}");
+        assert!(after.contains(dark), "{class_name}: {css}");
+    }
+    // Written for the dark alone, it has no other colour to fall back to.
+    let source = "import { View } from '@hozo/core'\nconst el = <View className=\"ring-2 ring-white dark:ring-brand\">x</View>";
+    let parsed = hozo_parser::parse_tsx(source);
+    for css in [
+        lower(&parsed.roots[0].node, source, &theme).css,
+        render_candidate_stylesheet(&["dark:ring-brand".to_string()], &theme),
+    ] {
+        assert!(css.contains(dark), "{css}");
+        assert!(!css.contains(light), "{css}");
+    }
 }
 
 /// One token with both halves, for the three tests above.

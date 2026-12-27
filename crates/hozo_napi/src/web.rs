@@ -38,6 +38,7 @@ pub struct CompiledComponent {
 #[napi(object)]
 pub struct CompiledOwnerClass {
     pub class_name: String,
+    pub expression: bool,
     pub css: String,
 }
 
@@ -59,7 +60,7 @@ pub struct CompiledSourceCopy {
 /// Parses `source` as TSX and lowers every top-level JSX element found (one
 /// per component's returned JSX, see `hozo_parser::parse_tsx`) to Web
 /// output. Returns one `CompiledComponent` per root found, in source order.
-#[napi]
+#[napi(catch_unwind)]
 pub fn compile(source: String) -> Vec<CompiledComponent> {
     // Trusts every module, and every compatibility component with it: this
     // entry point is for tests and one-off inspection, not a project build.
@@ -72,6 +73,7 @@ pub fn compile(source: String) -> Vec<CompiledComponent> {
             compat: hozo_parser::ReactNativeCompat::Lower,
             evidence: false,
             owner_class: false,
+            state_slot: false,
             tailwind: TailwindPlanOptions::default(),
             control_names: None,
         },
@@ -83,6 +85,7 @@ pub(super) struct WebModuleOptions<'a> {
     pub(crate) compat: hozo_parser::ReactNativeCompat,
     pub(crate) evidence: bool,
     pub(crate) owner_class: bool,
+    pub(crate) state_slot: bool,
     pub(crate) tailwind: TailwindPlanOptions<'a>,
     /// What names the control under a dependency's render prop (#2852).
     pub(crate) control_names: Option<&'a hozo_parser::ControlNameTable>,
@@ -196,7 +199,13 @@ pub(super) fn emit_web(
         .iter()
         .map(|root| {
             let output = if options.owner_class {
-                hozo_web::lower_owner_class(&root.node, source, theme, evidence)
+                hozo_web::lower_owner_class_with_state(
+                    &root.node,
+                    source,
+                    theme,
+                    evidence,
+                    options.state_slot,
+                )
             } else {
                 hozo_web::lower_with_evidence(&root.node, source, theme, evidence)
             };
@@ -221,6 +230,7 @@ pub(super) fn emit_web(
             CompiledComponent {
                 owner_class: output.owner_class.map(|class| CompiledOwnerClass {
                     class_name: class.class_name,
+                    expression: class.expression,
                     css: class.css,
                 }),
                 tailwind_plan: plans

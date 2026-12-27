@@ -9,6 +9,7 @@ import { hozoImageDomProps, hozoRowDomProps, hozoViewDomProps } from './generate
 // primitive's words.
 const props = {
   accessibilityLabel: 'Close',
+  accessibilityLanguage: 'en-GB',
   accessibilityHint: 'Closes the panel',
   testID: 'close',
   nativeID: 'close-box',
@@ -44,6 +45,8 @@ test('the compiled <span> matches the uncompiled Text', () => {
   const fallback = renderToStaticMarkup(createElement(Text, text as never))
   assert.deepEqual(attributes(compiled, 'span'), attributes(fallback, 'span'))
   assert.match(compiled, / data-hozo-lines="2"/)
+  assert.match(compiled, / lang="en-GB"/)
+  assert.doesNotMatch(compiled + fallback, /accessibilityLanguage/i)
   assert.match(fallback, /<style[^>]*>@layer base\{\[data-hozo-lines="2"\]\{.*line-clamp:2\}\}</)
 })
 

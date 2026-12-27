@@ -12,6 +12,7 @@ use oxc_span::{GetSpan, Span};
 use super::atoms::{control_atom, form_state_atom, open_atom};
 use super::class_expr::{
     capture_class_expression, capture_condition_in_place, class_expression, has_authored_guard,
+    Unplanned,
 };
 use super::messages::{
     loses_to, private_attribute_message, unsupported_variant_message, web_tag_hint,
@@ -327,35 +328,50 @@ pub(super) fn read_expression(
     let mut capture = None;
     let mut decomposed = class_expression(expression, scope, diagnostics, false)
         .expect("root className retains opaque fallback leaves");
-    let mut captured = false;
-    if (!decomposed.evaluation_refs.is_empty()
+    let guarded = !decomposed.evaluation_refs.is_empty()
         || decomposed
             .declarations
             .iter()
-            .any(|d| has_authored_guard(&d.condition)))
-        && root_capture::can_wrap(el, attr_span)
-    {
-        if let Some(mut evaluation) = capture_class_expression(expression, scope, &mut decomposed) {
-            captured = true;
-            for declaration in &mut decomposed.declarations {
-                capture_condition_in_place(&mut declaration.condition, &evaluation);
-            }
-            evaluation.scope = hozo_ir::ClassCaptureScope::Subtree {
-                expression_container,
-            };
-            capture = Some(hozo_ir::SlotStyle {
-                slot: hozo_ir::ClassSlot::ROOT,
-                style: Vec::new(),
-                carried: Vec::new(),
-                fallback: Vec::new(),
-                evaluation: Some(Box::new(evaluation)),
-                span: to_span(attr_span),
-            });
+            .any(|d| has_authored_guard(&d.condition));
+    let unplanned = if guarded {
+        Unplanned::read(
+            expression,
+            scope,
+            &decomposed,
+            root_capture::evaluates_values(el),
+        )
+    } else {
+        Unplanned::default()
+    };
+    let needed = unplanned.needs_plan();
+    let wrappable = guarded && root_capture::can_wrap(el, attr_span, needed);
+    let plan = wrappable
+        .then(|| capture_class_expression(expression, scope, &mut decomposed, needed))
+        .flatten();
+    if let Some(mut evaluation) = plan {
+        for declaration in &mut decomposed.declarations {
+            capture_condition_in_place(&mut declaration.condition, &evaluation);
         }
-    }
-    if !decomposed.evaluation_refs.is_empty() && !captured {
-        // Keeping the authored call is the only safe path when a
-        // capture wrapper cannot preserve its predicate evaluation.
+        evaluation.scope = hozo_ir::ClassCaptureScope::Subtree {
+            expression_container,
+        };
+        capture = Some(hozo_ir::SlotStyle {
+            slot: hozo_ir::ClassSlot::ROOT,
+            style: Vec::new(),
+            carried: Vec::new(),
+            fallback: Vec::new(),
+            evaluation: Some(Box::new(evaluation)),
+            span: to_span(attr_span),
+        });
+    } else if !decomposed.evaluation_refs.is_empty()
+        || unplanned.wrong
+        || (unplanned.wrong_on_native && wrappable)
+    {
+        // Keeping the authored expression is the only safe path when no
+        // capture wrapper can preserve its predicate evaluation. What cannot
+        // be wrapped is nearly always an element that awaits something, which
+        // no React Native component does: a list that goes wrong only there
+        // keeps its classes.
         decomposed = dynamic_class::Decomposed::default();
         decomposed.fallback.push(to_expr_ref(expression.span()));
     }
@@ -404,14 +420,15 @@ pub(super) fn read_slot_expression(
 ) -> Option<(dynamic_class::Decomposed, Option<ClassEvaluation>)> {
     let mut decomposed = class_expression(expression, scope, diagnostics, true)?;
     // Keep opaque forwarding cheap. Guarded AOT needs a capture
-    // plan, not authored code run again by an owner's callback.
+    // plan, not authored code run again by an owner's callback. Without one
+    // the list is passed on as written, so no plan is needed.
     let guarded = !decomposed.evaluation_refs.is_empty()
         || decomposed
             .declarations
             .iter()
             .any(|d| has_authored_guard(&d.condition));
     let evaluation = guarded
-        .then(|| capture_class_expression(expression, scope, &mut decomposed))
+        .then(|| capture_class_expression(expression, scope, &mut decomposed, false))
         .flatten();
     if decomposed.declarations.is_empty() || (guarded && evaluation.is_none()) {
         return None;

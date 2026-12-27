@@ -226,6 +226,42 @@ fn shadow_none_clears_the_shadow_without_taking_the_ring_with_it() {
 }
 
 #[test]
+fn a_shadow_and_a_colour_compose_however_they_are_written() {
+    // The colour was read as a whole shadow, `box-shadow: #f00`, and a shadow
+    // kept its own colour unless that was an `rgb()`.
+    for (classes, expected) in [
+        (
+            "shadow-lg shadow-[#f00]",
+            "box-shadow: 0 10px 15px -3px #f00, 0 4px 6px -4px #f00;",
+        ),
+        (
+            "shadow-[0_0_4px_#000] shadow-[red]",
+            "box-shadow: 0 0 4px red;",
+        ),
+        (
+            "shadow-[0_0_4px] shadow-[#f00]",
+            "box-shadow: 0 0 4px #f00;",
+        ),
+        (
+            "inset-shadow-[0_0_4px_black] inset-shadow-[#f00]",
+            "box-shadow: inset 0 0 4px #f00;",
+        ),
+        (
+            "drop-shadow-[0_0_4px_black] drop-shadow-[#f00]",
+            "filter: drop-shadow(0 0 4px #f00);",
+        ),
+        (
+            "text-shadow-[0_0_4px_black] text-shadow-[#f00]",
+            "text-shadow: 0 0 4px #f00;",
+        ),
+    ] {
+        let css = css_for(classes);
+        assert!(css.contains(expected), "{classes}: {css}");
+    }
+    assert!(!css_for("shadow-[#f00]").contains("box-shadow"));
+}
+
+#[test]
 fn a_ring_colour_alone_paints_nothing() {
     // Correct, not a gap: there is no width to paint. Tailwind emits
     // only a custom property here for the same reason.

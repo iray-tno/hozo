@@ -342,8 +342,18 @@ pub(crate) fn emit(
                 // Mark that exact target, evaluate once and preserve absent
                 // values so component defaults and descendant raw HTML stay
                 // untouched. Native resolves this same dynamic slot last.
-                source_evidence::expression(attrs, attr_copies, source, expression,
-                        &format!(" {}={{((value) => typeof value === 'string' ? value.replace(/\\S/, 'hozo-candidate-owner hozo-candidate-slot-owner $&') : value)(", slot.class_prop), ")}");
+                let prefix = if slot.state {
+                    format!(
+                        " {}={{((value) => typeof value === 'string' ? value.replace(/\\S+/g, (t) => t.startsWith('hozo-') ? t : t + ' hozo-s:' + t).replace(/\\S/, 'hozo-candidate-owner hozo-candidate-slot-owner $&') : value)(",
+                        slot.class_prop
+                    )
+                } else {
+                    format!(
+                        " {}={{((value) => typeof value === 'string' ? value.replace(/\\S/, 'hozo-candidate-owner hozo-candidate-slot-owner $&') : value)(",
+                        slot.class_prop
+                    )
+                };
+                source_evidence::expression(attrs, attr_copies, source, expression, &prefix, ")}");
                 continue;
             }
         }
@@ -351,6 +361,14 @@ pub(crate) fn emit(
             && !is_hozo_component
             && text_prop(prop, source, attrs, cx.diagnostics)
         {
+            continue;
+        }
+        // Language describes the content, not its accessible name. Keep it
+        // in JSX order with spreads, and in RN spelling on component hosts.
+        if !is_hozo_component && prop.name.as_deref() == Some("accessibilityLanguage") {
+            if let Some(value) = attribute_value_slice(source, prop.span) {
+                source_evidence::expression(attrs, attr_copies, source, &value, " lang={", "}");
+            }
             continue;
         }
         // A role read at build time is a `role` already. One only known at

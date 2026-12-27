@@ -1,5 +1,37 @@
 # @hozo/a2ui
 
+## 0.11.0
+
+### Minor Changes
+
+- [#2920](https://github.com/iray-tno/hozo/pull/2920) [`54ccd8d`](https://github.com/iray-tno/hozo/commit/54ccd8d8e49d8530cf9e3bbfa6fdc69fe7b88700) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `@hozo/a2ui/basic`, A2UI's own Basic Catalog drawn with `@hozo/ui` on the Web and React Native, so an agent written for it works without changes. Register `a2uiBasicCatalogs` beside `hozoUiCatalog`. It draws all 18 components and runs all 14 functions, for v1.0 and v0.9.1. Its icons are drawn with `@hozo/svg`, now an optional peer: install it, and `react-native-svg` on Native, to use this entry.
+  
+  `Video` and `AudioPlayer` are links until the app passes `media: a2uiBasicMedia`, from `@hozo/a2ui/basic/media`, to `createA2uiBasicCatalogs`. That entry plays them in place with `@hozo/media`, another optional peer, which needs `expo-video` and `expo-audio` on Native.
+  
+  For presenters of your own: `write` now returns whether the prop was bound to data, and `componentName(id)` says which component an id is.
+
+- [#2917](https://github.com/iray-tno/hozo/pull/2917) [`93892c2`](https://github.com/iray-tno/hozo/commit/93892c237a515e63079f064da7479cee3bdc39a0) Thanks [@iray-tno](https://github.com/iray-tno)! - Functions now belong to a catalog. `defineA2uiCatalog`, `extendA2uiCatalog` and the schema-only catalogs take a `functions` table, a call can name another registered catalog with `catalogId`, and an action can run a function with `functionCall`. A catalog without a table keeps Hozo's nine functions.
+  
+  `FunctionCallSchema` on its own now checks only the shape of a call. The store checks the name and arguments against the catalog when a message arrives, and reports them as `VALIDATION_FAILED` as before. `A2uiAction` is now a union of `event` and `functionCall`, and a custom function's `run` receives a second argument.
+
+- [#2915](https://github.com/iray-tno/hozo/pull/2915) [`c34b328`](https://github.com/iray-tno/hozo/commit/c34b3283e4f3aaafe9c2c2616520a8ec4dbb7bbb) Thanks [@iray-tno](https://github.com/iray-tno)! - Read A2UI messages as v1.0 and v0.9.1 write them. These were refused before, even with Hozo's own catalog: v1.0's `@checks`, checks without a `message`, `@index`, and `createSurface.metadata`; v0.9.1's `{ call, args }` functions and `createSurface.theme`. Replies and errors now carry the version of the surface they answer, where they always said `1.0`.
+  
+  `checks` is still accepted in both versions, but the exported schema now tells agents `@checks`. If you read a component's checks from Hozo's Zod schemas or the exported JSON Schema, use the new name. `CheckRule.message` is now optional, and the `version` of a reply is typed as `ProtocolVersion`.
+
+### Patch Changes
+
+- [#2837](https://github.com/iray-tno/hozo/pull/2837) [`06c421a`](https://github.com/iray-tno/hozo/commit/06c421a8532dd4b6a4a5fab6e6f8cd9155a39bf5) Thanks [@iray-tno](https://github.com/iray-tno)! - Add an optional boolean `wrap` prop to `@hozo/a2ui`'s `Stack` schema (defaulting horizontal `direction: "row"` stacks to `wrap: true` via `flex-wrap`) so agent-generated headers and button rows do not overflow narrow cards, and stack the landing A2UI playground panes vertically so the live surface fits cleanly inside the docs column.
+
+- [#2838](https://github.com/iray-tno/hozo/pull/2838) [`2266d8a`](https://github.com/iray-tno/hozo/commit/2266d8a703ff212adc101ab37c6ec7d4e2f6b652) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `Progress`, `Spinner`, `NumberInput`, and `Table` to `@hozo/a2ui` (`hozoUiSchemaCatalog` and `hozoUiCatalog`, 23 strict semantic components total), backed by `@hozo/ui` on both Web and React Native.
+
+- [#2943](https://github.com/iray-tno/hozo/pull/2943) [`cd6c333`](https://github.com/iray-tno/hozo/commit/cd6c333ff170c6438e32879186fd9290534c57dc) Thanks [@iray-tno](https://github.com/iray-tno)! - Draw a vertical `Separator` as tall as its row. It had no height on the Web under Tailwind's preflight, and one pixel on React Native. The `Separator` in Hozo's A2UI catalog had the same fault on the Web.
+- Updated dependencies [[`3c449d7`](https://github.com/iray-tno/hozo/commit/3c449d71a821b1af8afdd438b405fdda24bf9b41), [`e34b6bf`](https://github.com/iray-tno/hozo/commit/e34b6bf0b2babf552e32d214dc9809819ae25c0c), [`cfb4f5d`](https://github.com/iray-tno/hozo/commit/cfb4f5d9296fef618fcd402472e5962b3ec00a11), [`a9079a2`](https://github.com/iray-tno/hozo/commit/a9079a28f3badd46b42e0b21f0561ac39c4be23a), [`2b09c0c`](https://github.com/iray-tno/hozo/commit/2b09c0ca148bf88100b58305714c39c3945249aa), [`6ae026f`](https://github.com/iray-tno/hozo/commit/6ae026f746c85943de4c85f48c26981c06d004d2), [`6fff525`](https://github.com/iray-tno/hozo/commit/6fff5253b12827f2b4d71d1333b43d2e3d6f2337), [`0c77093`](https://github.com/iray-tno/hozo/commit/0c770934df12702a5e7d12db4682015f051256e2), [`647e543`](https://github.com/iray-tno/hozo/commit/647e543652fe5ed5179dc95b91eac48604a65bd6), [`e466599`](https://github.com/iray-tno/hozo/commit/e46659991e1c3afb4738e03af704e6824467d3be), [`3121c7f`](https://github.com/iray-tno/hozo/commit/3121c7fe621afe56a517fb01cd5d2d49a9ec7f46), [`482d6fd`](https://github.com/iray-tno/hozo/commit/482d6fd158f8e3a59a107397fdc1ad831748c623), [`e6d8ab0`](https://github.com/iray-tno/hozo/commit/e6d8ab0ac4c9b766c671909f99dfdae024fef60c), [`118049e`](https://github.com/iray-tno/hozo/commit/118049e37b796e55a7b1b7df57458fede5e06abd), [`9c17bcd`](https://github.com/iray-tno/hozo/commit/9c17bcd984e4713581bd0104a74885569969e44d), [`e09a15b`](https://github.com/iray-tno/hozo/commit/e09a15b5ca00523db0142ead234349f33c23b3d7), [`1c535ae`](https://github.com/iray-tno/hozo/commit/1c535ae412425d2fdee169d550b9b4c3dd4bb664), [`d5b7cd5`](https://github.com/iray-tno/hozo/commit/d5b7cd5b11398f414c46824522280e32e86a4bec), [`edbd3d3`](https://github.com/iray-tno/hozo/commit/edbd3d382c1a50b6dcf4cbb64ca24484b8353679), [`8b3f483`](https://github.com/iray-tno/hozo/commit/8b3f483baed26446c01c7f0592d94fd88b4b18f4), [`2ebaf4c`](https://github.com/iray-tno/hozo/commit/2ebaf4cfdf3d5814cea9a6d1edc044ed69cbf8b6), [`b975d9a`](https://github.com/iray-tno/hozo/commit/b975d9aa779770745d8d9bba5878b800f802170b), [`6201369`](https://github.com/iray-tno/hozo/commit/6201369aac17245979651aea27881ce51a373307), [`6df9e89`](https://github.com/iray-tno/hozo/commit/6df9e8964ef019830ae9e1a2a68f0aac0e12250f), [`cd6c333`](https://github.com/iray-tno/hozo/commit/cd6c333ff170c6438e32879186fd9290534c57dc), [`3eedcc0`](https://github.com/iray-tno/hozo/commit/3eedcc048a7cf6a554042bec356b5f03e87460b9)]:
+  - @hozo/ui@0.11.0
+  - @hozo/core@0.11.0
+  - @hozo/charts@0.11.0
+  - @hozo/media@0.11.0
+  - @hozo/svg@0.11.0
+
 ## 0.10.1
 
 ### Patch Changes

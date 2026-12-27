@@ -26,6 +26,8 @@
  * `max-w-xs`, because a tooltip is a phrase. One that wraps to five lines is a
  * paragraph that should have been on the page, and the width is what stops
  * that being invisible while writing it.
+ *
+ * A contrast theme drops the background, and the bubble has a border there.
  */
 
 import { Tooltip as TooltipPattern, type TooltipProps } from '@hozo/patterns'
@@ -33,7 +35,7 @@ import { Tooltip as TooltipPattern, type TooltipProps } from '@hozo/patterns'
 export type HozoTooltipProps = TooltipProps
 
 const bubble =
-  'max-w-xs rounded-hozo-control bg-hozo-surface-inverse px-2 py-1 text-xs text-hozo-text-inverse shadow-hozo-surface'
+  'max-w-xs rounded-hozo-control bg-hozo-surface-inverse px-2 py-1 text-xs text-hozo-text-inverse shadow-hozo-surface web:forced-colors:border'
 
 export function HozoTooltip({ className, ...rest }: HozoTooltipProps) {
   return <TooltipPattern {...rest} className={className ? `${bubble} ${className}` : bubble} />

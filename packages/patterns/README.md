@@ -1,5 +1,9 @@
 # @hozo/patterns
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Accessible stateful widgets for Hozo: `Dialog`, `Tabs`, `Menu`, `Listbox`, `Combobox`,
 `RadioGroup`, `Checkbox`, `Switch`, `Accordion`, `Slider`, `Toolbar`, `Tree`, `Tooltip`, `Popover`,
 `BottomSheet`, `Drawer`, `Chip`, `Avatar`, `Pagination`, `Stepper`, `OtpInput`, `CommandPalette` and `ColorPicker`. Each carries its WAI-ARIA
@@ -214,6 +218,8 @@ Native still announces that toggle as `togglebutton` with `checked`; that
 platform announcement does not create a Web `aria-checked` attribute.
 With removal, `className` belongs to the outer span/View, so it does not
 match the inner toggle's `aria-pressed:*`, `disabled:*` or `enabled:*`.
+It matches `has-aria-pressed:*` and `has-disabled:*` instead: `:has()` finds
+the buttons on the Web, and the chip answers for them on Native.
 `removeClassName` belongs to the separate button and only gets that button's
 disabled/enabled state, never selection. Neither Web owner writes
 `aria-checked` or `aria-disabled`; those attributes must not be inferred

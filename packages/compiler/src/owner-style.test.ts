@@ -31,15 +31,15 @@ test('explicit owner preparation exposes the actual style expression without cha
     `return (${ownerStyle.expression})`,
   )(
     { hozo0: { opacity: 1 }, hozo0_hover: { opacity: 0.5 } },
-    (value: unknown, state: unknown) => {
+    (value: unknown, state: unknown, _effects: unknown, own: unknown[]) => {
       requests.push([value, state])
-      return { borderRadius: 7 }
+      return [{ borderRadius: 7 }, ...own]
     },
     'rounded-[7px]',
   )
   assert.deepEqual(requests, [], 'building the state callback must not resolve classes')
   const output = callback({ pressed: false, hovered: true, focused: false, focusVisible: false })
-  assert.equal(Object.assign({}, ...output.filter(Boolean)).opacity, 0.5)
+  assert.equal(Object.assign({}, ...output.flat().filter(Boolean)).opacity, 0.5)
   assert.equal(requests.length, 1)
 })
 

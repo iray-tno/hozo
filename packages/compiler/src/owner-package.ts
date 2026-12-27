@@ -73,6 +73,13 @@ const V2_FIELDS = [
  */
 export const MAX_EXPORTS = 256
 
+/**
+ * How many different class names one package may list. `@hozo/ui` had 507 of
+ * the 512 this allowed before (#3090), up from 366 in 0.11.0. Beside the rest
+ * of its manifest, the 64 KiB have room for about 990 names like its own.
+ */
+export const MAX_CANDIDATES = 1024
+
 function fail(at: string): never {
   throw new Error(`Invalid owner package: ${at}`)
 }
@@ -265,7 +272,7 @@ export function parseOwnerPackageShadow(text: string): OwnerPackageShadow {
   const referenced = new Set(exports.flatMap((entry) => entry.owners))
   if ([...declared].some((owner) => !referenced.has(owner))) fail('unpublished owner')
   const candidates = unique(
-    list(root.candidates, 512).map((value) => {
+    list(root.candidates, MAX_CANDIDATES).map((value) => {
       const token = string(value)
       if (!token || /\s/.test(token)) fail('candidate token')
       return token

@@ -25,13 +25,25 @@ pub(super) fn push_rules_using(
             )
         })
         .collect();
-    let axes = css::register_split_axes(&mut groups, theme);
-    let shadows = css::register_split_shadows(&mut groups, theme);
-    let gradients = css::register_split_gradients(&mut groups, theme);
-    if (axes || shadows || gradients) && !rules.contains(css::axis_register_css()) {
+    let register = |groups: &mut Vec<_>, palette: &Theme| {
+        let axes = css::register_split_axes(groups, palette);
+        let shadows = css::register_split_shadows(groups, palette);
+        let gradients = css::register_split_gradients(groups, palette);
+        axes || shadows || gradients
+    };
+    // A register holds a colour as text, so a palette has to be chosen when it
+    // is written. The dark rules therefore start from groups of their own.
+    let shaded = theme.dark().map(|dark| {
+        let mut groups = groups.clone();
+        register(&mut groups, &dark);
+        css::register_paints(&mut groups, &dark, rules);
+        (dark, groups)
+    });
+    if register(&mut groups, theme) && !rules.contains(css::axis_register_css()) {
         rules.push_str(css::axis_register_css());
     }
-    for (condition, props) in groups {
+    css::register_paints(&mut groups, theme, rules);
+    for (index, (condition, props)) in groups.into_iter().enumerate() {
         if props.is_empty() {
             continue;
         }
@@ -53,12 +65,14 @@ pub(super) fn push_rules_using(
         // a copy made below, and the two have to agree: the same class
         // meaning two colours depending on how it was produced would be worse
         // than either answer on its own.
-        let shaded_theme = theme.dark();
-        let palette = match (condition.mentions_dark(), &shaded_theme) {
-            (true, Some(shaded)) => shaded,
-            _ => theme,
+        let shaded = shaded
+            .as_ref()
+            .map(|(dark, groups)| (dark, groups[index].1.as_slice()));
+        let (palette, own) = match shaded {
+            Some(shaded) if condition.mentions_dark() => shaded,
+            _ => (theme, props.as_slice()),
         };
-        let light = render(class_name, &condition, &props, palette);
+        let light = render(class_name, &condition, own, palette);
         rules.push_str(&light);
         rules.push_str("\n\n");
 
@@ -82,10 +96,9 @@ pub(super) fn push_rules_using(
         // hover colour on every element carrying the class, in the dark,
         // always.
         if !condition.mentions_dark() {
-            if let Some(dark) = &shaded_theme {
-                let shaded = render(class_name, &condition, &props, dark);
-                if shaded != light {
-                    rules.push_str(&render(class_name, &condition.and_dark(), &props, dark));
+            if let Some((dark, props)) = shaded {
+                if render(class_name, &condition, props, dark) != light {
+                    rules.push_str(&render(class_name, &condition.and_dark(), props, dark));
                     rules.push_str("\n\n");
                 }
             }
@@ -117,11 +130,17 @@ pub(super) fn render_node(node: &Node, cx: &mut WebRenderContext<'_>) -> Rendere
     // whether the string is empty.
     let rules_before = cx.rules.len();
 
+    let rule_class = if cx.state_owner_class && cx.owner_class.is_some() {
+        format!("{class_name}.{class_name}")
+    } else {
+        class_name.clone()
+    };
+
     // A root the catalog has audited lands on an element the component
     // draws and keeps its own `disabled` on, which no Hozo marker reaches --
     // so its CSS asks that element, as a secondary slot's does (#993).
     push_rules_using(
-        &class_name,
+        &rule_class,
         &node.style,
         node.span,
         theme,
@@ -510,7 +529,18 @@ pub(super) fn render_verbatim(
     out
 }
 
-pub(super) fn class_guards(style: &[hozo_ir::StyleDeclaration], source: &str) -> Vec<String> {
+pub(super) struct ClassGuard {
+    pub condition: String,
+    pub class: String,
+}
+
+impl ClassGuard {
+    pub fn list_item(self) -> String {
+        format!("({}) && '{}'", self.condition, self.class)
+    }
+}
+
+pub(super) fn class_guards(style: &[hozo_ir::StyleDeclaration], source: &str) -> Vec<ClassGuard> {
     let mut refs = Vec::new();
     for decl in style {
         collect_from_condition(&decl.condition, &mut refs);
@@ -520,12 +550,9 @@ pub(super) fn class_guards(style: &[hozo_ir::StyleDeclaration], source: &str) ->
     });
     refs.dedup_by(|(a_ref, a_kind, _), (b_ref, b_kind, _)| a_ref == b_ref && a_kind == b_kind);
     refs.into_iter()
-        .map(|(_, class_name, expression)| {
-            format!(
-                "({}) && '{}'",
-                render_condition_expr(source, expression),
-                class_name
-            )
+        .map(|(_, class, expression)| ClassGuard {
+            class,
+            condition: render_condition_expr(source, expression),
         })
         .collect()
 }

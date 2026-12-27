@@ -30,6 +30,17 @@ test('a missing name warns once, and declared or Tailwind markers never do', (t)
   assert.match(String(warn.mock.calls[0]!.arguments[0]), /markerClasses/)
 })
 
+test('a class for the Web alone is absent from the map on purpose, so it is not reported', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {})
+  const hozoClasses = map()
+  hozoClasses.warnUnknownClasses?.([])
+  hozoClasses('p-4 web:p-2 dark:web:p-2 web:forced-colors:bg-[Highlight] not-native:p-2')
+  assert.equal(warn.mock.callCount(), 0)
+  // The variant, not a name that has the word in it.
+  hozoClasses('webp:p-2 my-web')
+  assert.equal(warn.mock.callCount(), 2)
+})
+
 test('a name the compiler refused keeps its own reason, not the missing-class one', (t) => {
   const warn = t.mock.method(console, 'warn', () => {})
   const hozoClasses = createClassResolver({}, { 'md:p-4': '`md:p-4` is Web-only.' })

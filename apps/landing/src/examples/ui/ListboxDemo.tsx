@@ -13,7 +13,7 @@ export function ListboxDemo() {
   const [chosen, setChosen] = useState<readonly string[]>(['rust'])
   return (
     <View className="w-full max-w-xs gap-3">
-      <Listbox<string>
+      <Listbox
         options={LANGUAGES}
         accessibilityLabel="Languages"
         multiple

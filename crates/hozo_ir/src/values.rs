@@ -630,28 +630,21 @@ pub fn resolve_canvas_shadows_css(css: &str) -> Option<Vec<CanvasShadow>> {
     if trimmed.is_empty() || trimmed == "none" {
         return Some(Vec::new());
     }
-    let body = if let Some(rest) = trimmed.strip_prefix("drop-shadow(") {
-        let inner = rest.strip_suffix(')')?;
-        // Ensure the outer `drop-shadow(...)` is one balanced call, not two
-        // adjacent calls like `drop-shadow(...) drop-shadow(...)`.
-        let mut depth = 0usize;
-        for ch in inner.chars() {
-            match ch {
-                '(' => depth += 1,
-                ')' => depth = depth.checked_sub(1)?,
-                _ => {}
-            }
-        }
-        if depth != 0 {
-            return None;
-        }
-        inner.trim()
+    let layers = if trimmed.starts_with("drop-shadow(") {
+        // `filter` takes one function for each layer.
+        split_top_level_whitespace(trimmed)?
+            .into_iter()
+            .map(|call| {
+                let inner = call.strip_prefix("drop-shadow(")?.strip_suffix(')')?;
+                Some(inner.trim())
+            })
+            .collect::<Option<Vec<_>>>()?
     } else {
-        trimmed
+        split_top_level(trimmed, ',')?
     };
 
     let mut result = Vec::new();
-    for layer in split_top_level(body, ',')? {
+    for layer in layers {
         if layer.is_empty() {
             return None;
         }
@@ -813,6 +806,13 @@ impl Color {
         round(f64::from(scaled) / 1_000_000.0)
     }
 
+    /// A CSS-wide keyword, not a paint. Tailwind uses it to inherit the
+    /// parent's colour register, not the whole shadow or gradient (#3101).
+    pub fn is_inherit(&self) -> bool {
+        matches!(self, Color::Token(token) if token == "inherit")
+            || matches!(self, Color::Keyword("inherit"))
+    }
+
     /// Whether an arbitrary CSS colour value can be lowered to React Native
     /// without a CSS engine. Palette tokens and keywords are checked separately.
     pub fn is_valid_native_color(&self) -> bool {
@@ -821,7 +821,7 @@ impl Color {
             Color::CssAlpha(text, scaled) => {
                 apply_alpha_to_native_color(text, Self::alpha_fraction(*scaled)).is_some()
             }
-            Color::Token(_) | Color::Keyword(_) => true,
+            Color::Token(_) | Color::Keyword(_) => !self.is_inherit(),
         }
     }
     /// Whether this is `initial` -- the utility that *unsets* a colour

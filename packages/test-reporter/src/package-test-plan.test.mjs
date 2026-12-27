@@ -78,8 +78,8 @@ test('deploy-pages uploads in build, deploys in a separate job, and still gates 
   // Upload and deploy must live in separate jobs so artifact-listing lag does
   // not fail immediately after upload and rerunning deploy cannot upload a
   // duplicate `github-pages` artifact (actions/deploy-pages#451, #338).
-  assert.match(buildJob, /uses: actions\/upload-pages-artifact@v\d+/)
-  assert.doesNotMatch(buildJob, /uses: actions\/deploy-pages@v\d+/)
+  assert.match(buildJob, /uses: actions\/upload-pages-artifact@/)
+  assert.doesNotMatch(buildJob, /uses: actions\/deploy-pages@/)
   assert.match(
     buildJob,
     /continue-on-error: true\s+run: node packages\/test-reporter\/src\/assert-junit\.mjs/,
@@ -87,7 +87,7 @@ test('deploy-pages uploads in build, deploys in a separate job, and still gates 
   assert.match(buildJob, /reports_passed: \$\{\{ steps\.check-junit\.outcome == 'success' \}\}/)
 
   assert.match(deployJob, /needs: build/)
-  assert.match(deployJob, /uses: actions\/deploy-pages@v\d+/)
+  assert.match(deployJob, /uses: actions\/deploy-pages@/)
   assert.match(deployJob, /!steps\.deploy_1\.outputs\.page_url/)
   assert.match(deployJob, /!steps\.deploy_2\.outputs\.page_url/)
 

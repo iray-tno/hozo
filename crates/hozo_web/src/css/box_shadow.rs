@@ -32,7 +32,12 @@ pub(super) fn text_shadow_value(props: &[&StyleProperty], theme: &Theme) -> Opti
             _ => None,
         })
         .filter(|color| !color.is_initial());
-    Some(repaint_shadow(shadow, color, theme))
+    Some(repaint_shadow(
+        shadow,
+        color,
+        theme,
+        "--hozo-text-shadow-color",
+    ))
 }
 
 pub(super) fn box_shadow_value(props: &[&StyleProperty], theme: &Theme) -> Option<String> {
@@ -103,7 +108,12 @@ pub(super) fn box_shadow_value(props: &[&StyleProperty], theme: &Theme) -> Optio
     // Innermost first, matching the order Tailwind splices its registers:
     // inset shadow, inset ring, ring offset, ring, outer shadow.
     if let Some(shadow) = inset_shadow {
-        layers.push(repaint_shadow(&shadow, inset_shadow_color, theme));
+        layers.push(repaint_shadow(
+            &shadow,
+            inset_shadow_color,
+            theme,
+            "--hozo-inset-shadow-color",
+        ));
     }
     if let Some(width) = inset_ring {
         layers.push(format!(
@@ -160,7 +170,12 @@ pub(super) fn box_shadow_value(props: &[&StyleProperty], theme: &Theme) -> Optio
         // declaration -- `shadow-none ring-2` still draws the ring, which is
         // what Tailwind does by clearing only its `--tw-shadow` register.
         if shadow != "none" {
-            layers.push(repaint_shadow(&shadow, shadow_color, theme));
+            layers.push(repaint_shadow(
+                &shadow,
+                shadow_color,
+                theme,
+                "--hozo-shadow-color",
+            ));
         } else if layers.is_empty() {
             return Some("none".to_string());
         }

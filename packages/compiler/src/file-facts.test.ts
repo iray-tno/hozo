@@ -185,3 +185,30 @@ test('an older schema is recomputed rather than trusted', (t) => {
   assert.deepEqual(facts.get(file)?.order, scanTailwindOrderCandidates('export const a = "p-4"\n'))
   assert.equal(facts.reads, 1)
 })
+
+test('a source past the import limits has no imports, and keeps its other facts', () => {
+  const imports = Array.from({ length: 513 }, (_, i) => `import m${i} from 'm${i}'`)
+  const source = `${imports.join('\n')}\nexport const a = 'p-4'\n`
+  assert.throws(() => inspectStaticModuleImports(source, 'a.ts'), /MODULE_IMPORT_REQUEST_BUDGET/)
+  const facts = fileFacts('a.ts', source, 1)
+  assert.deepEqual(facts.imports, [])
+  assert.ok(facts.order.includes('p-4'))
+})
+
+// A crash in the compiler reaches JavaScript as an exception (#3040). During
+// the project scan no bundler is reading the file, so the error has to.
+test('an error while the project is scanned names the file', (t) => {
+  const { root } = app(t)
+  const crash = new Error('a crash')
+  t.mock.method(FileFactStore.prototype, 'record', () => {
+    throw crash
+  })
+  assert.throws(
+    () => scanProject(root),
+    (error: Error) => {
+      assert.ok(error.message.startsWith(`[hozo] could not read ${root}${path.sep}`), error.message)
+      assert.match(error.message, /\.[jt]sx?: a crash$/)
+      return error.cause === crash
+    },
+  )
+})

@@ -785,13 +785,15 @@ test('owned candidates work without Tailwind, and empty roots/slots keep absent 
 // #881. A component's own classes compile statically; its caller's
 // `className` arrives at runtime. The caller wins over the resting look --
 // unconditional classes and a branch the source picked -- and loses to the
-// element's state, on both platforms and whichever stylesheet comes first.
+// element's state, on both platforms and whichever stylesheet comes first. Its
+// own class for that state wins over the element's (#3119).
 test("a caller's className beats the component's resting look and loses to its state", {
   skip: !executablePath,
 }, async () => {
   const callerCache = openCandidateCache(path.join(directory, 'caller-candidates.json'))
-  callerCache.scanFile('app.ts', "export const caller = 'bg-red-500 px-8 opacity-100'", 1)
-  const callerCss = callerCache.renderCss(undefined, ['bg-red-500', 'px-8', 'opacity-100'])
+  const names = ['bg-red-500', 'px-8', 'opacity-100', 'disabled:opacity-25']
+  callerCache.scanFile('app.ts', `export const caller = '${names.join(' ')}'`, 1)
+  const callerCss = callerCache.renderCss(undefined, names)
   const source =
     "import clsx from 'clsx'\nimport { Button } from '@hozo/core'\n" +
     "const Example = () => <Button disabled={off} className={clsx('bg-blue-500 p-2 disabled:opacity-50', big ? 'px-6' : 'px-1', caller)}>Save</Button>"
@@ -800,8 +802,13 @@ test("a caller's className beats the component's resting look and loses to its s
   const { hozoClasses } = evaluate(callerCache.renderNativeModule().replace(/^import .*$/gm, ''), {
     createClassResolver,
   })
-  const caller = 'bg-red-500 px-8 opacity-100'
-  for (const off of [false, true]) {
+  const rest = 'bg-red-500 px-8 opacity-100'
+  for (const [off, caller, opacity] of [
+    [false, rest, 1],
+    [true, rest, 0.5],
+    [false, `${rest} disabled:opacity-25`, 1],
+    [true, `${rest} disabled:opacity-25`, 0.25],
+  ]) {
     const nativeElement = evaluate(
       `const hozoStyles = ${native.styles}\nmodule.exports = (${native.jsx})`,
       {
@@ -830,7 +837,7 @@ test("a caller's className beats the component's resting look and loses to its s
       'Native: the caller beats the resting colour',
     )
     assert.equal(nativeStyle.paddingStart, 32, 'Native: the caller beats the picked branch')
-    assert.equal(nativeStyle.opacity, off ? 0.5 : 1, 'Native: the disabled state beats the caller')
+    assert.equal(nativeStyle.opacity, opacity, `Native: disabled ${off}, ${caller}`)
     const html = renderToStaticMarkup(
       evaluate(`module.exports = (${web.jsx})`, { off, big: true, caller }),
     )
@@ -856,7 +863,7 @@ test("a caller's className beats the component's resting look and loses to its s
             padding: `${nativeStyle.paddingStart}px`,
             opacity: String(nativeStyle.opacity),
           },
-          `${order}, disabled ${off}`,
+          `${order}, disabled ${off}, ${caller}`,
         )
       } finally {
         await page.close()

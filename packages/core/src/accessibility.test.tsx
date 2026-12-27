@@ -35,6 +35,16 @@ const roleAndStyleContract: ViewProps = {
 }
 void roleAndStyleContract
 
+test('a language change belongs to the text, not the whole phrase or an ARIA label', () => {
+  const html = renderToStaticMarkup(
+    <Text>
+      Kumimono <Text accessibilityLanguage="ja">組物</Text>
+    </Text>,
+  )
+  assert.match(html, /Kumimono <span[^>]* lang="ja"[^>]*>組物<\/span>/)
+  assert.doesNotMatch(html, /accessibilityLanguage|aria-label/i)
+})
+
 // Each primitive is handed the same bag of props, which is not a shape
 // any one of their props types describes -- FlatList alone requires
 // `data` and `renderItem`. `ComponentType<never>` is what lets them sit
@@ -72,6 +82,14 @@ function render(component: Primitive, props: Record<string, unknown>) {
     }),
   )
 }
+
+test('every primitive carries the language to its DOM host', () => {
+  for (const [name, component] of PRIMITIVES) {
+    const html = render(component, { accessibilityLanguage: 'ja' })
+    assert.match(html, / lang="ja"/, name)
+    assert.doesNotMatch(html, /accessibilityLanguage/i, name)
+  }
+})
 
 test('every primitive renders the accessibilityLabel it was given', () => {
   for (const [name, component] of PRIMITIVES) {

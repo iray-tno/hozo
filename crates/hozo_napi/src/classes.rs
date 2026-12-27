@@ -52,7 +52,7 @@ pub(super) fn native_class_kind(kind: hozo_native::NativeClassKind) -> String {
 
 /// Every class in the module's `className` and `*ClassName` props, on any
 /// element, that React Native cannot draw.
-#[napi]
+#[napi(catch_unwind)]
 pub fn native_class_report(source: String) -> Vec<NativeClassFinding> {
     hozo_native::native_class_report(&source)
         .into_iter()
@@ -99,14 +99,14 @@ pub(super) fn component_class_lists(
 
 /// The classes the verdict calls missing that the static backend draws on
 /// the element they are written on, which `native_class_report` leaves out.
-#[napi]
+#[napi(catch_unwind)]
 pub fn native_classes_drawn_statically(source: String) -> Vec<String> {
     hozo_native::native_classes_drawn_statically(&source)
 }
 
 /// The same verdict for loose class names, such as a look module's
 /// constants, in order; `null` for a class React Native can draw.
-#[napi]
+#[napi(catch_unwind)]
 pub fn native_class_verdicts(class_names: Vec<String>) -> Vec<Option<NativeClassVerdict>> {
     class_names
         .iter()
@@ -119,7 +119,7 @@ pub fn native_class_verdicts(class_names: Vec<String>) -> Vec<Option<NativeClass
         .collect()
 }
 
-#[napi]
+#[napi(catch_unwind)]
 pub fn class_helper_candidates(source: String) -> Vec<ClassHelperCandidate> {
     hozo_parser::class_helper_candidates(&source)
         .into_iter()
@@ -132,13 +132,13 @@ pub fn class_helper_candidates(source: String) -> Vec<ClassHelperCandidate> {
 
 /// The names a file exports that only join their arguments as `clsx` does
 /// (#964). `default` for a default export.
-#[napi]
+#[napi(catch_unwind)]
 pub fn summarize_class_helpers(source: String) -> Vec<String> {
     hozo_parser::summarize_class_helpers(&source)
 }
 
 /// Subset of [`summarize_class_helpers`] that call `twMerge` (#1676).
-#[napi]
+#[napi(catch_unwind)]
 pub fn summarize_class_helper_merges(source: String) -> Vec<String> {
     hozo_parser::summarize_class_helper_merges(&source)
 }

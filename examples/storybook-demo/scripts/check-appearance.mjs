@@ -126,7 +126,7 @@ const KNOWN = {
   'maps-map--default/focus-visible':
     "the browser's own ring, on the white panels of maplibre-gl and of @hozo/maps, which ships no stylesheet to write a rule in",
   'media-canvas--default/focus-visible':
-    'the controls are clipped, so a ring on them could not be seen; the picture draws one from `onActiveChange`, and `canvas-focus.test.mjs` presses Tab and looks for it',
+    'the controls are clipped, so a ring on them could not be seen; `Canvas` draws one in the picture, and `canvas-focus-ring.test.mjs` presses Tab and looks for it',
   'ui-inputgroup--default/focus-visible/INPUT':
     'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
   'ui-inputgroup--right-to-left/focus-visible/INPUT':
@@ -134,10 +134,14 @@ const KNOWN = {
   // The same group, inside PasswordInput and SearchInput (#2931).
   'ui-passwordsearch--password/focus-visible/INPUT':
     'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
+  'screens-sign-in--default/focus-visible/INPUT':
+    'PasswordInput draws its outline on the group from React state. check-sign-in.mjs tabs through both fields and checks their computed outlines in Chrome.',
   'ui-passwordsearch--search/focus-visible/Search projects':
     'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
   'ui-passwordsearch--search/focus-visible/Search people':
     'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
+  'screens-search-list--default/focus-visible/Search items':
+    'SearchInput draws the outline on its group from React state. check-search-list.mjs verifies the computed outline in Chrome.',
 }
 
 const index = JSON.parse(readFileSync(path.join(STATIC, 'index.json'), 'utf8'))

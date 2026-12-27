@@ -1,18 +1,40 @@
-//! A deliberately local contrast proof, not a second cascade or colour engine.
+//! A deliberately conservative compile-time contrast proof, not a second
+//! cascade or colour engine.
 //!
-//! WCAG's minimum for even large text is 3:1. Using that floor lets this
-//! first slice avoid guessing inherited font sizes, root rems or font scaling.
+//! WCAG's minimum for even large text is 3:1. Using that floor avoids guessing
+//! inherited font sizes, root rems or font scaling while still catching
+//! unreadable text/surface collisions (such as paired dark-mode text rendered
+//! on a hardcoded light ancestor background).
 //! https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
 
 use crate::{
-    split_color_alpha, Child, Color, Condition, Diagnostic, DiagnosticCode, Length, Node,
+    split_color_alpha, Child, Color, Condition, Diagnostic, DiagnosticCode, Display, Length, Node,
     Primitive, Severity, StyleProperty, Theme,
 };
+use std::collections::HashMap;
 
 #[derive(Clone, Copy)]
 pub enum ContrastTarget {
     Web,
     Native,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Scheme {
+    Light,
+    Dark,
+}
+
+#[derive(Clone, Default, PartialEq, Eq)]
+struct SchemeColors {
+    light: Option<String>,
+    dark: Option<String>,
+}
+
+impl SchemeColors {
+    fn unknown() -> Self {
+        Self::default()
+    }
 }
 
 #[derive(Default)]
@@ -38,7 +60,14 @@ pub fn audit_static_text_contrast_with_context(
     known_ancestors: bool,
 ) -> StaticContrastAudit {
     let mut audit = StaticContrastAudit::default();
-    walk(root, theme, target, known_ancestors, &mut audit);
+    walk(
+        root,
+        theme,
+        target,
+        known_ancestors,
+        &SchemeColors::unknown(),
+        &mut audit,
+    );
     audit
 }
 
@@ -47,42 +76,132 @@ fn walk(
     theme: &Theme,
     target: ContrastTarget,
     known_ancestors: bool,
+    inherited_bg: &SchemeColors,
     audit: &mut StaticContrastAudit,
 ) {
     let known = known_ancestors && local_context(node);
+    let effective_bg = if known {
+        compose_background(inherited_bg, node, theme, target)
+    } else {
+        SchemeColors::unknown()
+    };
+
     if matches!(
         node.primitive,
         Primitive::Text | Primitive::Paragraph | Primitive::Heading
     ) && !node.children.is_empty()
     {
-        let pair = known.then(|| own_pair(node, theme, target)).flatten();
-        if let Some((foreground, background, ratio)) = pair {
-            audit.checked += 1;
-            // Leave a numerical margin, rather than rounding a near-boundary
-            // value into a failure after Oklab matrix conversion.
-            if ratio < 3.0 - 0.0001 {
-                audit.diagnostics.push(Diagnostic {
-                    code: DiagnosticCode::LowContrastTextOnSurface,
-                    severity: Severity::Warning,
-                    span: node.opening_tag_span,
-                    message: format!("The explicit text colour `{foreground}` on `{background}` has contrast {ratio:.3}:1, below the 3:1 minimum even for large text. Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."),
-                });
-            }
+        if known && has_only_literal_ascii_text(node) {
+            let fg = extract_foreground(node, theme, target);
+            assess_text_node(node, &fg, &effective_bg, audit);
         } else {
             audit.unknown += 1;
         }
     }
+
     for child in &node.children {
         match child {
-            Child::Node(child) => walk(child, theme, target, known, audit),
+            Child::Node(child) => walk(child, theme, target, known, &effective_bg, audit),
             Child::Verbatim { nested, .. } => {
                 for nested in nested {
-                    walk(&nested.node, theme, target, false, audit);
+                    walk(
+                        &nested.node,
+                        theme,
+                        target,
+                        false,
+                        &SchemeColors::unknown(),
+                        audit,
+                    );
                 }
             }
             Child::Text(_) => {}
         }
     }
+}
+
+fn assess_text_node(
+    node: &Node,
+    fg: &SchemeColors,
+    bg: &SchemeColors,
+    audit: &mut StaticContrastAudit,
+) {
+    let light_pair = match (&fg.light, &bg.light) {
+        (Some(f), Some(b)) => opaque_contrast_ratio(f, b).map(|r| (f.as_str(), b.as_str(), r)),
+        _ => None,
+    };
+    let dark_pair = match (&fg.dark, &bg.dark) {
+        (Some(f), Some(b)) => opaque_contrast_ratio(f, b).map(|r| (f.as_str(), b.as_str(), r)),
+        _ => None,
+    };
+
+    // Identical light and dark pairs represent a single scheme-invariant proof.
+    let same_pair = fg.light == fg.dark && bg.light == bg.dark;
+    if same_pair {
+        if let Some((foreground, background, ratio)) = light_pair {
+            audit.checked += 1;
+            if ratio < 3.0 - 0.0001 {
+                audit.diagnostics.push(Diagnostic {
+                    code: DiagnosticCode::LowContrastTextOnSurface,
+                    severity: Severity::Warning,
+                    span: node.opening_tag_span,
+                    message: format!(
+                        "The explicit text colour `{foreground}` on `{background}` has contrast {ratio:.3}:1, below the 3:1 minimum even for large text. Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."
+                    ),
+                });
+            }
+        } else {
+            audit.unknown += 1;
+        }
+        return;
+    }
+
+    if light_pair.is_none() && dark_pair.is_none() {
+        audit.unknown += 1;
+        return;
+    }
+
+    audit.checked += 1;
+    if let Some((foreground, background, ratio)) = light_pair {
+        if ratio < 3.0 - 0.0001 {
+            audit.diagnostics.push(Diagnostic {
+                code: DiagnosticCode::LowContrastTextOnSurface,
+                severity: Severity::Warning,
+                span: node.opening_tag_span,
+                message: format!(
+                    "In light mode, the text colour `{foreground}` on `{background}` has contrast {ratio:.3}:1, below the 3:1 minimum even for large text. Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."
+                ),
+            });
+        }
+    }
+    if let Some((foreground, background, ratio)) = dark_pair {
+        if ratio < 3.0 - 0.0001 {
+            let static_bg_hint = if bg.light == bg.dark && fg.light != fg.dark {
+                " The background does not adapt to dark mode; use a paired surface token (such as `bg-hozo-surface`) or a `dark:bg-*` override."
+            } else {
+                ""
+            };
+            audit.diagnostics.push(Diagnostic {
+                code: DiagnosticCode::LowContrastTextOnSurface,
+                severity: Severity::Warning,
+                span: node.opening_tag_span,
+                message: format!(
+                    "In dark mode, the text colour `{foreground}` on `{background}` has contrast {ratio:.3}:1, below the 3:1 minimum even for large text.{static_bg_hint} Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."
+                ),
+            });
+        }
+    }
+}
+
+fn has_only_literal_ascii_text(node: &Node) -> bool {
+    // Dynamic/nested glyph runs and color-font text are not evidence that
+    // every glyph is painted with this foreground. Keep this proof to
+    // ordinary literal ASCII text rather than guessing their ink.
+    node.children.iter().any(|child| {
+        matches!(child, Child::Text(text) if text.bytes().any(|c| c.is_ascii_alphanumeric()))
+    }) && !node
+        .children
+        .iter()
+        .any(|child| !matches!(child, Child::Text(text) if text.is_ascii()))
 }
 
 fn local_context(node: &Node) -> bool {
@@ -103,87 +222,283 @@ fn local_context(node: &Node) -> bool {
         && node.props.accessibility_state.is_none()
         && !node.props.has_handler()
         && node.style.iter().all(|declaration| {
-            declaration.condition == Condition::Always
-                && match &declaration.property {
-                    // Effects, clipping, images and unknown writes can change the
-                    // pixels or hide the text. New properties stay unknown by default.
-                    StyleProperty::TextColor(_)
-                    | StyleProperty::BackgroundColor(_)
-                    | StyleProperty::FontWeight(_)
-                    | StyleProperty::TextAlign(_)
-                    | StyleProperty::TextTransform(_)
-                    | StyleProperty::LineHeight(_)
-                    | StyleProperty::LeadingRegister(_)
-                    | StyleProperty::FlexDirection(_)
-                    | StyleProperty::AlignItems(_)
-                    | StyleProperty::AlignSelf(_)
-                    | StyleProperty::JustifyContent(_)
-                    | StyleProperty::Gap(_)
-                    | StyleProperty::RowGap(_)
-                    | StyleProperty::ColumnGap(_)
-                    | StyleProperty::PaddingTop(_)
-                    | StyleProperty::PaddingRight(_)
-                    | StyleProperty::PaddingBottom(_)
-                    | StyleProperty::PaddingLeft(_)
-                    | StyleProperty::PaddingInlineStart(_)
-                    | StyleProperty::PaddingInlineEnd(_)
-                    | StyleProperty::MarginTop(_)
-                    | StyleProperty::MarginRight(_)
-                    | StyleProperty::MarginBottom(_)
-                    | StyleProperty::MarginLeft(_)
-                    | StyleProperty::MarginInlineStart(_)
-                    | StyleProperty::MarginInlineEnd(_) => true,
-                    StyleProperty::FontSize(Length::Px(value) | Length::Unit(value, _)) => {
-                        value.is_finite() && *value > 0.0
-                    }
-                    _ => false,
+            match &declaration.property {
+                StyleProperty::TextColor(_) | StyleProperty::BackgroundColor(_) => {
+                    matches!(declaration.condition, Condition::Always | Condition::Dark)
                 }
+                StyleProperty::Display(Display::None) => false,
+                StyleProperty::Display(_) => declaration.condition == Condition::Always,
+                // Effects, clipping, images, positioning and unknown writes can
+                // change pixels or hide text. Non-colour layout and decoration
+                // properties cannot alter opaque text/surface contrast.
+                StyleProperty::FontFamily(_)
+                | StyleProperty::FontVariant(_)
+                | StyleProperty::FontWeight(_)
+                | StyleProperty::TextAlign(_)
+                | StyleProperty::TextTransform(_)
+                | StyleProperty::TextDecorationLine(_)
+                | StyleProperty::TextUnderlineOffset(_)
+                | StyleProperty::LetterSpacing(_)
+                | StyleProperty::LineHeight(_)
+                | StyleProperty::LeadingRegister(_)
+                | StyleProperty::LineClamp(_)
+                | StyleProperty::TextOverflow(_)
+                | StyleProperty::WhiteSpace(_)
+                | StyleProperty::Overflow(_)
+                | StyleProperty::OverflowX(_)
+                | StyleProperty::OverflowY(_)
+                | StyleProperty::FlexDirection(_)
+                | StyleProperty::Flex(_)
+                | StyleProperty::FlexGrow(_)
+                | StyleProperty::FlexShrink(_)
+                | StyleProperty::Order(_)
+                | StyleProperty::AlignItems(_)
+                | StyleProperty::AlignSelf(_)
+                | StyleProperty::AlignContent(_)
+                | StyleProperty::JustifyContent(_)
+                | StyleProperty::Gap(_)
+                | StyleProperty::RowGap(_)
+                | StyleProperty::ColumnGap(_)
+                | StyleProperty::GridTemplateColumns(_)
+                | StyleProperty::GridTemplateRows(_)
+                | StyleProperty::GridColumn(_)
+                | StyleProperty::GridRow(_)
+                | StyleProperty::GridColumnStart(_)
+                | StyleProperty::GridColumnEnd(_)
+                | StyleProperty::GridRowStart(_)
+                | StyleProperty::GridRowEnd(_)
+                | StyleProperty::Width(_)
+                | StyleProperty::Height(_)
+                | StyleProperty::MinWidth(_)
+                | StyleProperty::MinHeight(_)
+                | StyleProperty::MaxWidth(_)
+                | StyleProperty::MaxHeight(_)
+                | StyleProperty::AspectRatio(_)
+                | StyleProperty::PaddingTop(_)
+                | StyleProperty::PaddingRight(_)
+                | StyleProperty::PaddingBottom(_)
+                | StyleProperty::PaddingLeft(_)
+                | StyleProperty::PaddingInlineStart(_)
+                | StyleProperty::PaddingInlineEnd(_)
+                | StyleProperty::MarginTop(_)
+                | StyleProperty::MarginRight(_)
+                | StyleProperty::MarginBottom(_)
+                | StyleProperty::MarginLeft(_)
+                | StyleProperty::MarginInlineStart(_)
+                | StyleProperty::MarginInlineEnd(_)
+                | StyleProperty::BorderRadius(_)
+                | StyleProperty::BorderTopLeftRadius(_)
+                | StyleProperty::BorderTopRightRadius(_)
+                | StyleProperty::BorderBottomRightRadius(_)
+                | StyleProperty::BorderBottomLeftRadius(_)
+                | StyleProperty::BorderStartStartRadius(_)
+                | StyleProperty::BorderStartEndRadius(_)
+                | StyleProperty::BorderEndStartRadius(_)
+                | StyleProperty::BorderEndEndRadius(_)
+                | StyleProperty::BorderColor(_)
+                | StyleProperty::BorderTopColor(_)
+                | StyleProperty::BorderRightColor(_)
+                | StyleProperty::BorderBottomColor(_)
+                | StyleProperty::BorderLeftColor(_)
+                | StyleProperty::BorderInlineColor(_)
+                | StyleProperty::BorderBlockColor(_)
+                | StyleProperty::BorderInlineStartColor(_)
+                | StyleProperty::BorderInlineEndColor(_)
+                | StyleProperty::BorderBlockStartColor(_)
+                | StyleProperty::BorderBlockEndColor(_)
+                | StyleProperty::BorderTopWidth(_)
+                | StyleProperty::BorderRightWidth(_)
+                | StyleProperty::BorderBottomWidth(_)
+                | StyleProperty::BorderLeftWidth(_)
+                | StyleProperty::BorderLogicalWidth(_, _)
+                | StyleProperty::BorderTopStyle(_)
+                | StyleProperty::BorderRightStyle(_)
+                | StyleProperty::BorderBottomStyle(_)
+                | StyleProperty::BorderLeftStyle(_)
+                | StyleProperty::BorderLogicalStyle(_, _)
+                | StyleProperty::BoxShadow(_)
+                | StyleProperty::ShadowColor(_)
+                | StyleProperty::RingWidth(_)
+                | StyleProperty::RingColor(_)
+                | StyleProperty::RingOffsetWidth(_)
+                | StyleProperty::RingOffsetColor(_)
+                | StyleProperty::Cursor(_)
+                | StyleProperty::UserSelect(_) => {
+                    matches!(
+                        declaration.condition,
+                        Condition::Always | Condition::Dark | Condition::Responsive(_)
+                    )
+                }
+                StyleProperty::Keyword(prop, _)
+                    if matches!(
+                        *prop,
+                        "flex-wrap"
+                            | "font-style"
+                            | "justify-items"
+                            | "justify-self"
+                            | "place-items"
+                            | "place-content"
+                            | "place-self"
+                            | "grid-auto-flow"
+                            | "word-break"
+                            | "overflow-wrap"
+                            | "text-wrap"
+                            | "hyphens"
+                            | "list-style-type"
+                            | "list-style-position"
+                            | "box-sizing"
+                    ) =>
+                {
+                    matches!(
+                        declaration.condition,
+                        Condition::Always | Condition::Dark | Condition::Responsive(_)
+                    )
+                }
+                StyleProperty::FontSize(Length::Px(value) | Length::Unit(value, _)) => {
+                    matches!(
+                        declaration.condition,
+                        Condition::Always | Condition::Dark | Condition::Responsive(_)
+                    ) && value.is_finite()
+                        && *value > 0.0
+                }
+                _ => false,
+            }
         })
 }
 
-fn own_pair(node: &Node, theme: &Theme, target: ContrastTarget) -> Option<(String, String, f64)> {
-    // Dynamic/nested glyph runs and color-font text are not evidence that
-    // every glyph is painted with this foreground. Keep this first proof
-    // to ordinary literal ASCII text, rather than guessing their ink.
-    if !node.children.iter().any(|child| matches!(child, Child::Text(text) if text.bytes().any(|c| c.is_ascii_alphanumeric()))) {
-        return None;
-    }
-    if node
-        .children
-        .iter()
-        .any(|child| !matches!(child, Child::Text(text) if text.is_ascii()))
-    {
-        return None;
-    }
-    let mut foreground = None;
-    let mut background = None;
-    for declaration in &node.style {
-        // A duplicate requires a cascade proof this pass does not own.
-        let duplicate = match &declaration.property {
-            StyleProperty::TextColor(color) => foreground.replace(color).is_some(),
-            StyleProperty::BackgroundColor(color) => background.replace(color).is_some(),
-            _ => false,
-        };
-        if duplicate {
-            return None;
-        }
-    }
-    let foreground = resolved(foreground?, theme, target)?;
-    let background = resolved(background?, theme, target)?;
-    // `ThemeColor.hex` is public input too. Do not measure a CSS-only or
-    // malformed value that Native's actual palette renderer cannot paint.
-    if matches!(target, ContrastTarget::Native)
-        && (crate::hex_rgb_channels(&foreground).is_none()
-            || crate::hex_rgb_channels(&background).is_none())
-    {
-        return None;
-    }
-    let ratio = opaque_contrast_ratio(&foreground, &background)?;
-    Some((foreground, background, ratio))
+enum ExtractedColor<'a> {
+    None,
+    Invalid,
+    Branches {
+        always: Option<&'a Color>,
+        dark: Option<&'a Color>,
+    },
 }
 
-fn resolved(color: &Color, theme: &Theme, target: ContrastTarget) -> Option<String> {
-    match color {
+fn extract_color_branches<'a>(
+    node: &'a Node,
+    pick: fn(&StyleProperty) -> Option<&Color>,
+) -> ExtractedColor<'a> {
+    let mut always = None;
+    let mut dark = None;
+    let mut seen = false;
+    for declaration in &node.style {
+        let Some(color) = pick(&declaration.property) else {
+            continue;
+        };
+        seen = true;
+        match declaration.condition {
+            Condition::Always => {
+                // A duplicate requires a cascade proof this pass does not own.
+                if always.replace(color).is_some() {
+                    return ExtractedColor::Invalid;
+                }
+            }
+            Condition::Dark => {
+                if dark.replace(color).is_some() {
+                    return ExtractedColor::Invalid;
+                }
+            }
+            _ => return ExtractedColor::Invalid,
+        }
+    }
+    if !seen {
+        ExtractedColor::None
+    } else {
+        ExtractedColor::Branches { always, dark }
+    }
+}
+
+fn compose_background(
+    inherited: &SchemeColors,
+    node: &Node,
+    theme: &Theme,
+    target: ContrastTarget,
+) -> SchemeColors {
+    match extract_color_branches(node, |prop| match prop {
+        StyleProperty::BackgroundColor(color) => Some(color),
+        _ => None,
+    }) {
+        ExtractedColor::None => inherited.clone(),
+        ExtractedColor::Invalid => SchemeColors::unknown(),
+        ExtractedColor::Branches { always, dark } => {
+            if let Some(base) = always {
+                let light = resolve_color(base, theme, target, Scheme::Light);
+                let dark_val = match dark {
+                    Some(d) => resolve_color(d, theme, target, Scheme::Dark),
+                    None => resolve_color(base, theme, target, Scheme::Dark),
+                };
+                SchemeColors {
+                    light,
+                    dark: dark_val,
+                }
+            } else if let Some(d) = dark {
+                SchemeColors {
+                    light: inherited.light.clone(),
+                    dark: resolve_color(d, theme, target, Scheme::Dark),
+                }
+            } else {
+                inherited.clone()
+            }
+        }
+    }
+}
+
+fn extract_foreground(node: &Node, theme: &Theme, target: ContrastTarget) -> SchemeColors {
+    match extract_color_branches(node, |prop| match prop {
+        StyleProperty::TextColor(color) => Some(color),
+        _ => None,
+    }) {
+        ExtractedColor::None | ExtractedColor::Invalid => SchemeColors::unknown(),
+        ExtractedColor::Branches { always, dark } => {
+            if let Some(base) = always {
+                let light = resolve_color(base, theme, target, Scheme::Light);
+                let dark_val = match dark {
+                    Some(d) => resolve_color(d, theme, target, Scheme::Dark),
+                    None => resolve_color(base, theme, target, Scheme::Dark),
+                };
+                SchemeColors {
+                    light,
+                    dark: dark_val,
+                }
+            } else if let Some(d) = dark {
+                SchemeColors {
+                    light: None,
+                    dark: resolve_color(d, theme, target, Scheme::Dark),
+                }
+            } else {
+                SchemeColors::unknown()
+            }
+        }
+    }
+}
+
+fn dereference_web_var<'a>(value: &'a str, vars: &'a HashMap<String, String>) -> Option<&'a str> {
+    let mut current = value.trim();
+    for _ in 0..8 {
+        let Some(inner) = current
+            .strip_prefix("var(")
+            .and_then(|s| s.strip_suffix(')'))
+        else {
+            return Some(current);
+        };
+        let name = inner.trim();
+        // Do not guess fallbacks or complex CSS expressions inside var().
+        if !name.starts_with("--") || name.contains([',', '(', ')']) {
+            return None;
+        }
+        current = vars.get(name)?.trim();
+    }
+    None
+}
+
+fn resolve_color(
+    color: &Color,
+    theme: &Theme,
+    target: ContrastTarget,
+    scheme: Scheme,
+) -> Option<String> {
+    let value = match color {
         Color::Css(value) => match target {
             ContrastTarget::Web => Some(value.clone()),
             // Native does not render authored Oklch CSS literals. Its palette
@@ -192,27 +507,56 @@ fn resolved(color: &Color, theme: &Theme, target: ContrastTarget) -> Option<Stri
             ContrastTarget::Native => None,
         },
         Color::Token(token) => {
-            // Paired themes and opacity need branch/compositing evidence.
-            let (token, alpha) = split_color_alpha(token);
-            if theme.color_is_paired(token) {
-                return None;
-            }
+            let (base, alpha) = split_color_alpha(token);
             if alpha.is_some_and(|alpha| alpha != 1.0) {
                 return None;
             }
-            if matches!(target, ContrastTarget::Web) {
-                if let Some(value) = theme.web_color(token) {
-                    return Some(value.to_owned());
+            match target {
+                ContrastTarget::Web => {
+                    if let Some((light_web, dark_web)) = theme.web_color_entry(base) {
+                        match scheme {
+                            Scheme::Light => dereference_web_var(light_web, theme.web_variables())
+                                .map(str::to_owned),
+                            Scheme::Dark => {
+                                if let Some(dark_web) = dark_web {
+                                    dereference_web_var(dark_web, theme.web_variables())
+                                        .map(str::to_owned)
+                                } else if theme.dark_color(base).is_some() {
+                                    // A Web variable switched by an external dark selector has no
+                                    // separate dark web_color entry; abstain rather than reading light.
+                                    None
+                                } else {
+                                    dereference_web_var(light_web, theme.web_variables())
+                                        .map(str::to_owned)
+                                }
+                            }
+                        }
+                    } else {
+                        let resolved = match scheme {
+                            Scheme::Light => theme.color(base)?,
+                            Scheme::Dark => theme.dark_color(base).or_else(|| theme.color(base))?,
+                        };
+                        Some(resolved.oklch)
+                    }
+                }
+                ContrastTarget::Native => {
+                    let resolved = match scheme {
+                        Scheme::Light => theme.color(base)?,
+                        Scheme::Dark => theme.dark_color(base).or_else(|| theme.color(base))?,
+                    };
+                    Some(resolved.hex)
                 }
             }
-            let color = theme.color(token)?;
-            Some(match target {
-                ContrastTarget::Web => color.oklch,
-                ContrastTarget::Native => color.hex,
-            })
         }
         Color::Keyword(_) | Color::CssAlpha(_, _) => None,
+    }?;
+
+    // `ThemeColor.hex` is public input too. Do not measure a CSS-only or
+    // malformed value that Native's actual palette renderer cannot paint.
+    if matches!(target, ContrastTarget::Native) && crate::hex_rgb_channels(&value).is_none() {
+        return None;
     }
+    Some(value)
 }
 
 /// Only opaque hex and in-sRGB-gamut Oklch literals are accepted. In particular,

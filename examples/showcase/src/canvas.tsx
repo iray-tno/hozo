@@ -1,9 +1,7 @@
 // A picture drawn on one surface: Canvas 2D on the Web, Skia on React Native.
 // Every kind of shape the package has is here once. The bars and the target
-// are named and take a press, so a screen reader finds them too.
-//
-// Each is also a tab stop, whose control is out of sight: the browser's focus
-// ring cannot be seen, so the picture draws one from `onActiveChange`.
+// are named and take a press, so a screen reader finds them too. Each is also
+// a tab stop, and `Canvas` draws the ring around the one the keyboard is on.
 
 import { Canvas } from '@hozo/canvas'
 import { Text, View } from '@hozo/primitives'
@@ -23,10 +21,6 @@ const height = (km: number) => km * 3.5
 
 export function CanvasDemo() {
   const [chosen, setChosen] = useState('Press a bar, or the target line.')
-  const [active, setActive] = useState<string>()
-  const follow = (name: string) => (event: unknown) =>
-    setActive((current) => (event ? name : current === name ? undefined : current))
-  const bar = weeks.findIndex(({ name }) => name === active)
   return (
     <View className="w-full max-w-xl gap-4 rounded-2xl bg-white p-6">
       <Heading level={1} className="text-2xl font-bold text-slate-900">
@@ -81,7 +75,6 @@ export function CanvasDemo() {
                 className="fill-blue-600"
                 accessibilityLabel={`${name}, ${km} kilometres`}
                 onPress={() => setChosen(`${name}: ${km} km`)}
-                onActiveChange={follow(name)}
               />
             ))}
             {weeks.map(({ name }, i) => (
@@ -93,6 +86,8 @@ export function CanvasDemo() {
                 fontSize={12}
                 textAlign="center"
                 fill="#334155"
+                // Each bar's own name has said it.
+                decorative
               />
             ))}
           </Canvas.Group>
@@ -106,30 +101,7 @@ export function CanvasDemo() {
             lineCap="round"
             accessibilityLabel={`Target, ${TARGET} kilometres`}
             onPress={() => setChosen(`Target: ${TARGET} km`)}
-            onActiveChange={follow('target')}
           />
-          {bar >= 0 && (
-            <Canvas.RoundedRect
-              x={bar * 48 + 17}
-              y={FLOOR - height(weeks[bar]?.km ?? 0) - 3}
-              width={42}
-              height={height(weeks[bar]?.km ?? 0) + 6}
-              radius={4}
-              stroke="#0f172a"
-              strokeWidth={2}
-            />
-          )}
-          {active === 'target' && (
-            <Canvas.RoundedRect
-              x={7}
-              y={FLOOR - height(TARGET) - 5}
-              width={266}
-              height={10}
-              radius={5}
-              stroke="#0f172a"
-              strokeWidth={2}
-            />
-          )}
         </Canvas>
       </View>
       <Text accessibilityLiveRegion="polite" className="text-base text-slate-700">

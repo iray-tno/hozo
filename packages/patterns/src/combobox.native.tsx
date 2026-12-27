@@ -2,7 +2,7 @@ import { hozoTextChildren, useHozoMessage } from '@hozo/behaviors'
 import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
-import { type ReactNode, useCallback, useState } from 'react'
+import { type JSX, type ReactNode, useCallback, useState } from 'react'
 import {
   AccessibilityInfo,
   type ColorValue,
@@ -103,6 +103,10 @@ export interface HozoComboboxMultipleProps<T> extends Shared<T> {
 
 export type HozoComboboxProps<T> = HozoComboboxSingleProps<T> | HozoComboboxMultipleProps<T>
 
+// A signature for each, for the reason `combobox.tsx` gives.
+export function HozoCombobox<T>(props: HozoComboboxMultipleProps<T>): JSX.Element
+export function HozoCombobox<T>(props: HozoComboboxSingleProps<T>): JSX.Element
+export function HozoCombobox<T>(props: HozoComboboxProps<T>): JSX.Element
 export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
   const {
     className,

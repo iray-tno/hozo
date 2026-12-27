@@ -927,6 +927,8 @@ export function SortableHandle({
       aria-describedby={row.instructions}
       aria-pressed={row.lifted}
       disabled={row.disabled}
+      // What a `disabled:` class asks for here: see `accordion.tsx`.
+      data-hozo-disabled={row.disabled ? '' : undefined}
       className={className}
       data-dragging={drag.dragging ? '' : undefined}
       style={{

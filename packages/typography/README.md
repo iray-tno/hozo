@@ -1,5 +1,9 @@
 # @hozo/typography
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Universal typography, semantic text formatting, relative text scaling, and accessible CJK ruby primitives for Hozo.
 
 ```tsx

@@ -1,3 +1,4 @@
+import { useReducedMotion } from '@hozo/behaviors'
 import { configureKumimonoRenderer, createKumimonoScene } from '@hozo/example-three-kumimono'
 import { Button, Text, View } from '@hozo/primitives'
 import { ThreeCanvas } from '@hozo/three/r3f-native'
@@ -5,7 +6,7 @@ import { useFrame, useThree } from '@react-three/fiber/native'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import type { ExpoWebGLRenderingContext } from 'expo-gl'
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, AppState, ScrollView } from 'react-native'
+import { AppState, ScrollView } from 'react-native'
 import { inspectKumimonoContext } from './kumimono-context-probe.ts'
 import { observeKumimonoRender } from './kumimono-render-probe.ts'
 import { paceKumimonoRender } from './kumimono-submission-probe.ts'
@@ -83,27 +84,15 @@ function KumimonoDemo({
   }, [])
   const active = useNativeAppActive()
   const frameloop = active ? (continuousFrames ? 'always' : 'demand') : 'never'
-  const [reducedMotion, setReducedMotion] = useState(true)
+  const systemReducedMotion = useReducedMotion()
+  const reducedMotion = forceReducedMotion || systemReducedMotion
   useEffect(() => {
     console.info(
       '[Hozo Kumimono]',
       JSON.stringify({ phase: 'frame-policy', appState: AppState.currentState, active, frameloop }),
     )
   }, [active, frameloop])
-  useEffect(() => {
-    let mounted = true
-    AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      if (mounted) setReducedMotion(forceReducedMotion || value)
-    })
-    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', (value) =>
-      setReducedMotion(forceReducedMotion || value),
-    )
-    return () => {
-      mounted = false
-      motion.remove()
-      study.dispose()
-    }
-  }, [study, forceReducedMotion])
+  useEffect(() => () => study.dispose(), [study])
   return (
     <View className="flex-1 gap-4">
       <Text className="text-xl font-bold text-slate-900">組物</Text>

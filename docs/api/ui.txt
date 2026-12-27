@@ -1,0 +1,2230 @@
+# The public API of @hozo/ui, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+@hozo/ui
+  Accordion
+    accessibilityLabel?
+    className?
+    defaultExpanded?
+    expanded?
+    headingLevel?
+    indicator?
+    items
+    multiple?
+    onExpandedChange?
+    panelContentStyle?  (React Native only)
+    panelStyle?  (React Native only)
+    sectionStyle?  (React Native only)
+    style?  (React Native only)
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+  AccordionItem
+    from @hozo/patterns
+  AccordionProps
+    accessibilityLabel?
+    className?
+    defaultExpanded?
+    expanded?
+    headingLevel?
+    indicator?
+    items
+    multiple?
+    onExpandedChange?
+    panelContentStyle?  (React Native only)
+    panelStyle?  (React Native only)
+    sectionStyle?  (React Native only)
+    style?  (React Native only)
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+  Alert
+    action?
+    children?
+    className?
+    live?
+    onDismiss?
+    title?
+    tone?
+  AlertDialog
+    cancelLabel?
+    children?
+    className?
+    confirmLabel
+    description
+    onCancel?
+    onConfirm?
+    open?
+    restoreFocusTo?
+    testID?
+    title
+    tone?
+  AlertDialogProps
+    cancelLabel?
+    children?
+    className?
+    confirmLabel
+    description
+    onCancel?
+    onConfirm?
+    open?
+    restoreFocusTo?
+    testID?
+    title
+    tone?
+  AlertDialogTone
+  AlertProps
+    action?
+    children?
+    className?
+    live?
+    onDismiss?
+    title?
+    tone?
+  Avatar
+    accessibilityLabel?
+    className?
+    fallback?
+    fallbackClassName?
+    fallbackStyle?  (React Native only)
+    imageClassName?
+    imageStyle?  (React Native only)
+    initials?
+    name?
+    size?
+    src?
+    status?
+    statusClassName?
+    statusStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  AvatarProps
+    accessibilityLabel?
+    className?
+    fallback?
+    fallbackClassName?
+    fallbackStyle?  (React Native only)
+    imageClassName?
+    imageStyle?  (React Native only)
+    initials?
+    name?
+    size?
+    src?
+    status?
+    statusClassName?
+    statusStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  AvatarSize
+  Badge
+    accessibilityLabel?
+    children?
+    className?
+    count?
+    max?
+    tone?
+  BadgeProps
+    accessibilityLabel?
+    children?
+    className?
+    count?
+    max?
+    tone?
+  BottomSheet
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    defaultDetent?
+    detents?
+    dismissBelow?
+    handleAccessibilityLabel?
+    handleBarStyle?  (React Native only)
+    handleStyle?
+    onClose?
+    open?
+    portal?
+    scrimStyle?  (React Native only)
+    sheetStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  BottomSheetProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    defaultDetent?
+    detents?
+    dismissBelow?
+    handleAccessibilityLabel?
+    handleBarStyle?  (React Native only)
+    handleStyle?
+    onClose?
+    open?
+    portal?
+    scrimStyle?  (React Native only)
+    sheetStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  Breadcrumb
+    accessibilityLabel?
+    accessibilityLanguage?
+    ancestors?
+    className?
+    current
+    linkClassName?
+    linkStyle?
+    separator?
+    style?
+    testID?
+  BreadcrumbProps
+    accessibilityLabel?
+    accessibilityLanguage?
+    ancestors?
+    className?
+    current
+    linkClassName?
+    linkStyle?
+    separator?
+    style?
+    testID?
+  Button
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityState?
+    aria-controls?
+    aria-current?
+    aria-describedby?  (Web only)
+    aria-pressed?
+    aria-roledescription?
+    children?
+    className?
+    disabled?
+    download?
+    external?
+    href?
+    nativeID?
+    onBlur?
+    onFocus?
+    onHoverIn?  (React Native only)
+    onHoverOut?  (React Native only)
+    onKeyDown?  (Web only)
+    onLongPress?  (React Native only)
+    onPointerDown?
+    onPointerEnter?  (Web only)
+    onPointerLeave?  (Web only)
+    onPress?
+    prefetch?
+    ref?
+    rel?
+    replace?
+    size?
+    style?  (React Native only)
+    tabIndex?  (Web only)
+    target?
+    testID?
+    tone?
+  ButtonProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityState?
+    aria-controls?
+    aria-current?
+    aria-describedby?  (Web only)
+    aria-pressed?
+    aria-roledescription?
+    children?
+    className?
+    disabled?
+    download?
+    external?
+    href?
+    nativeID?
+    onBlur?
+    onFocus?
+    onHoverIn?  (React Native only)
+    onHoverOut?  (React Native only)
+    onKeyDown?  (Web only)
+    onLongPress?  (React Native only)
+    onPointerDown?
+    onPointerEnter?  (Web only)
+    onPointerLeave?  (Web only)
+    onPress?
+    prefetch?
+    ref?
+    rel?
+    replace?
+    size?
+    style?  (React Native only)
+    tabIndex?  (Web only)
+    target?
+    testID?
+    tone?
+  ButtonSize
+  ButtonTone
+  Calendar
+    accessibilityLabel?
+    autoFocus?
+    className?
+    dayStyle?  (React Native only)
+    dayTextStyle?  (React Native only)
+    defaultMonth?
+    firstDayOfWeek?
+    headerStyle?  (React Native only)
+    locale?
+    max?
+    min?
+    month?
+    monthButtonStyle?  (React Native only)
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    previousMonthLabel?
+    range?
+    rangeEndLabel?
+    rangeStartLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    value?
+    weekStyle?  (React Native only)
+    weeks?
+  CalendarDay
+    from @hozo/form
+  CalendarProps
+    accessibilityLabel?
+    autoFocus?
+    className?
+    dayStyle?  (React Native only)
+    dayTextStyle?  (React Native only)
+    defaultMonth?
+    firstDayOfWeek?
+    headerStyle?  (React Native only)
+    locale?
+    max?
+    min?
+    month?
+    monthButtonStyle?  (React Native only)
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    previousMonthLabel?
+    range?
+    rangeEndLabel?
+    rangeStartLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    value?
+    weekStyle?  (React Native only)
+    weeks?
+  Card
+    children?
+    className?
+    flat?
+  CardProps
+    children?
+    className?
+    flat?
+  Carousel
+    accessibilityLabel
+    children?
+    className?
+    controlClassName?
+    controlsClassName?
+    currentPickerItemClassName?
+    defaultIndex?
+    index?
+    nextIcon?
+    onIndexChange?
+    picker?
+    pickerClassName?
+    pickerItemClassName?
+    positionClassName?
+    previousIcon?
+    slideClassName?
+    style?  (React Native only)
+    testID?
+  CarouselProps
+    accessibilityLabel
+    children?
+    className?
+    controlClassName?
+    controlsClassName?
+    currentPickerItemClassName?
+    defaultIndex?
+    index?
+    nextIcon?
+    onIndexChange?
+    picker?
+    pickerClassName?
+    pickerItemClassName?
+    positionClassName?
+    previousIcon?
+    slideClassName?
+    style?  (React Native only)
+    testID?
+  Checkbox
+    accessibilityHint?
+    accessibilityLabel?
+    checked?
+    children?
+    className?
+    defaultChecked?
+    disabled?
+    invalid?
+    onCheckedChange?
+    style?  (React Native only)
+  CheckboxGroup
+    className?
+    defaultValue?
+    description?
+    error?
+    label
+    onValueChange?
+    options
+    selectAllLabel?
+    value?
+  CheckboxGroupProps
+    className?
+    defaultValue?
+    description?
+    error?
+    label
+    onValueChange?
+    options
+    selectAllLabel?
+    value?
+  CheckboxOption
+    from @hozo/patterns
+  CheckboxProps
+    accessibilityHint?
+    accessibilityLabel?
+    checked?
+    children?
+    className?
+    defaultChecked?
+    disabled?
+    invalid?
+    onCheckedChange?
+    style?  (React Native only)
+  Chip
+    accessibilityLabel?
+    children?
+    className?
+    defaultSelected?
+    disabled?
+    onRemove?
+    onSelectedChange?
+    removeClassName?
+    removeIcon?
+    removeLabel?
+    removeStyle?  (React Native only)
+    selected?
+    style?  (React Native only)
+    testID?  (React Native only)
+  ChipProps
+    accessibilityLabel?
+    children?
+    className?
+    defaultSelected?
+    disabled?
+    onRemove?
+    onSelectedChange?
+    removeClassName?
+    removeIcon?
+    removeLabel?
+    removeStyle?  (React Native only)
+    selected?
+    style?  (React Native only)
+    testID?  (React Native only)
+  CodeBlock
+    accessibilityLabel?
+    captionClassName?
+    captionStyle?
+    className?
+    copy?
+    copyClassName?
+    copyStyle?
+    delClassName?
+    delStyle?
+    gutterClassName?
+    gutterStyle?
+    insClassName?
+    insStyle?
+    language?
+    lineClassName?
+    lineNumbers?
+    lineStyle?
+    lines
+    markClassName?
+    markStyle?
+    maxHeight?
+    ref?
+    style?
+    tabSize?
+    theme?
+    title?
+    windowing?
+    wrap?
+  CodeBlockHandle
+    from @hozo/patterns
+  CodeBlockProps
+    from @hozo/patterns
+  CodeClipboard
+    from @hozo/patterns
+  CodeClipboardProvider
+    from @hozo/patterns
+  ColorPicker
+    accessibilityLabel
+    alpha?
+    className?
+    defaultValue?
+    disabled?
+    eyeDropperClassName?
+    inputClassName?
+    inputStyle?  (React Native only)
+    onChange?
+    presets?
+    selectedSwatchClassName?
+    selectedSwatchStyle?  (React Native only)
+    showEyeDropper?
+    sliderClassName?
+    sliderStyle?  (React Native only)
+    style?  (React Native only)
+    swatchClassName?
+    swatchStyle?  (React Native only)
+    testID?
+    thumbClassName?
+    thumbLook?
+    thumbStyle?  (React Native only)
+    value?
+  ColorPickerProps
+    accessibilityLabel
+    alpha?
+    className?
+    defaultValue?
+    disabled?
+    eyeDropperClassName?
+    inputClassName?
+    inputStyle?  (React Native only)
+    onChange?
+    presets?
+    selectedSwatchClassName?
+    selectedSwatchStyle?  (React Native only)
+    showEyeDropper?
+    sliderClassName?
+    sliderStyle?  (React Native only)
+    style?  (React Native only)
+    swatchClassName?
+    swatchStyle?  (React Native only)
+    testID?
+    thumbClassName?
+    thumbLook?
+    thumbStyle?  (React Native only)
+    value?
+  Combobox
+    accessibilityLabel?
+    aria-invalid?
+    autocomplete?  (Web only)
+    className?
+    defaultOpen?
+    defaultValue?
+    emptyMessage?
+    inputStyle?  (React Native only)
+    listStyle?  (React Native only)
+    match?
+    multiple
+    onValueChange?
+    optionStyle?  (React Native only)
+    options
+    placeholder?
+    style?  (React Native only)
+    value?
+  ComboboxOption
+    from @hozo/patterns
+  ComboboxProps
+    accessibilityLabel?
+    aria-invalid?
+    autocomplete?  (Web only)
+    className?
+    defaultOpen?
+    defaultValue?
+    emptyMessage?
+    inputStyle?  (React Native only)
+    listStyle?  (React Native only)
+    match?
+    multiple?
+    onValueChange?
+    optionStyle?  (React Native only)
+    options
+    placeholder?
+    style?  (React Native only)
+    value?
+  CommandPalette
+    accessibilityLabel?
+    activeItemClassName?
+    activeItemStyle?  (React Native only)
+    commands
+    detailClassName?
+    detailStyle?  (React Native only)
+    emptyClassName?
+    emptyStyle?  (React Native only)
+    groupHeadingClassName?
+    groupHeadingStyle?  (React Native only)
+    inputClassName?
+    inputStyle?  (React Native only)
+    itemClassName?
+    itemStyle?  (React Native only)
+    listClassName?
+    listStyle?  (React Native only)
+    onOpenChange?
+    open?
+    panelClassName?
+    panelStyle?  (React Native only)
+    placeholder?
+    portal?
+    scrimStyle?  (React Native only)
+    shortcutClassName?
+    shortcutStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  CommandPaletteProps
+    accessibilityLabel?
+    activeItemClassName?
+    activeItemStyle?  (React Native only)
+    commands
+    detailClassName?
+    detailStyle?  (React Native only)
+    emptyClassName?
+    emptyStyle?  (React Native only)
+    groupHeadingClassName?
+    groupHeadingStyle?  (React Native only)
+    inputClassName?
+    inputStyle?  (React Native only)
+    itemClassName?
+    itemStyle?  (React Native only)
+    listClassName?
+    listStyle?  (React Native only)
+    onOpenChange?
+    open?
+    panelClassName?
+    panelStyle?  (React Native only)
+    placeholder?
+    portal?
+    scrimStyle?  (React Native only)
+    shortcutClassName?
+    shortcutStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  ContextMenu
+    accessibilityLabel?
+    children?
+    className?
+    items
+    style?  (React Native only)
+  ContextMenuProps
+    accessibilityLabel?
+    children?
+    className?
+    items
+    style?  (React Native only)
+  DatePicker
+    accessibilityLabel?
+    className?
+    defaultMonth?
+    defaultOpen?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    firstDayOfWeek?
+    formatValue?
+    locale?
+    max?
+    min?
+    month?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  DatePickerProps
+    accessibilityLabel?
+    className?
+    defaultMonth?
+    defaultOpen?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    firstDayOfWeek?
+    formatValue?
+    locale?
+    max?
+    min?
+    month?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  DateRangePicker
+    accessibilityLabel?
+    className?
+    defaultMonth?
+    defaultOpen?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    firstDayOfWeek?
+    formatValue?
+    locale?
+    max?
+    min?
+    month?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    rangeEndLabel?
+    rangeSeparator?
+    rangeStartLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  DateRangePickerProps
+    accessibilityLabel?
+    className?
+    defaultMonth?
+    defaultOpen?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    firstDayOfWeek?
+    formatValue?
+    locale?
+    max?
+    min?
+    month?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    rangeEndLabel?
+    rangeSeparator?
+    rangeStartLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  DateTimePicker
+    accessibilityLabel?
+    children?
+    className?
+    defaultMonth?
+    defaultOpen?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    doneLabel?
+    doneStyle?  (React Native only)
+    doneTextStyle?  (React Native only)
+    firstDayOfWeek?
+    formatValue?
+    hour12?
+    locale?
+    max?
+    min?
+    month?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  DateTimePickerProps
+    accessibilityLabel?
+    children?
+    className?
+    defaultMonth?
+    defaultOpen?
+    dialogLabel?
+    dialogStyle?  (React Native only)
+    disabled?
+    doneLabel?
+    doneStyle?  (React Native only)
+    doneTextStyle?  (React Native only)
+    firstDayOfWeek?
+    formatValue?
+    hour12?
+    locale?
+    max?
+    min?
+    month?
+    nextMonthLabel?
+    onChange?
+    onMonthChange?
+    onOpenChange?
+    placeholder?
+    previousMonthLabel?
+    renderDay?
+    style?  (React Native only)
+    today?
+    todayLabel?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+    value?
+    weeks?
+  Dialog
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    closeOnBackdropPress?
+    onClose?
+    open?
+    restoreFocusTo?
+    scrimStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  DialogProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    closeOnBackdropPress?
+    onClose?
+    open?
+    restoreFocusTo?
+    scrimStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  Drawer
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    onClose?
+    open?
+    panelStyle?  (React Native only)
+    portal?
+    scrimStyle?  (React Native only)
+    side?
+    style?  (React Native only)
+    testID?
+  DrawerProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    onClose?
+    open?
+    panelStyle?  (React Native only)
+    portal?
+    scrimStyle?  (React Native only)
+    side?
+    style?  (React Native only)
+    testID?
+  ErrorBoundary
+    children?
+    details?
+    fallback?
+    labels?
+    onError?
+    onReset?
+    resetKeys?
+  ErrorBoundaryProps
+    from @hozo/primitives
+  ErrorFallback
+    actions?
+    className?
+    details?
+    error
+    message?
+    reset
+    retryLabel?
+    title?
+  ErrorFallbackProps
+    actions?
+    className?
+    details?
+    error
+    message?
+    reset
+    retryLabel?
+    title?
+  Field
+    accessibilityLabel?
+    children
+    className?
+    controlId?
+    description?
+    descriptionClassName?
+    error?
+    errorClassName?
+    label
+    labelClassName?
+    required?
+  FieldControl
+    from @hozo/form
+  FieldProps
+    accessibilityLabel?
+    children
+    className?
+    controlId?
+    description?
+    descriptionClassName?
+    error?
+    errorClassName?
+    label
+    labelClassName?
+    required?
+  FileDropzone
+    accept?
+    accessibilityLabel
+    activeClassName?
+    children?
+    className?
+    disabled?
+    maxFiles?
+    maxSize?
+    minSize?
+    multiple?
+    onFilesSelected?
+    onRejected?
+    pickFiles?
+    style?  (React Native only)
+    testID?
+  FileDropzoneProps
+    accept?
+    accessibilityLabel
+    activeClassName?
+    children?
+    className?
+    disabled?
+    maxFiles?
+    maxSize?
+    minSize?
+    multiple?
+    onFilesSelected?
+    onRejected?
+    pickFiles?
+    style?  (React Native only)
+    testID?
+  Form
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    focusInvalidOnSubmit?
+    onSubmit?
+    style?  (React Native only)
+    testID?
+  FormProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    focusInvalidOnSubmit?
+    onSubmit?
+    style?  (React Native only)
+    testID?
+  HozoTableAlign
+  HozoTableCaptionProps
+    children?
+    className?
+    style?
+    testID?
+  HozoTableCellProps
+    accessibilityLabel?
+    accessibilityLanguage?
+    align?
+    aria-sort?
+    children?
+    className?
+    colSpan?
+    ref?
+    scope?
+    style?
+    testID?
+  HozoTableProps
+    accessibilityLabel?
+    accessibilityLanguage?
+    children?
+    className?
+    scrollable?
+    style?
+    testID?
+  HozoTableRowProps
+    children?
+    className?
+    onPress?
+    ref?
+    style?
+    testID?
+  HozoTableSectionProps
+    children?
+    className?
+    style?
+    testID?
+  HozoTableSelectProps
+    accessibilityLanguage?
+    aria-sort?
+    checked
+    className?
+    disabled?
+    label
+    onCheckedChange
+    ref?
+    scope?
+    style?
+    testID?
+  HozoTableSortHeadProps
+    accessibilityLanguage?
+    align?
+    children
+    className?
+    colSpan?
+    column
+    onSortChange
+    ref?
+    scope?
+    sort
+    style?
+    testID?
+  Input
+    accessibilityActions?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLabelledBy?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessible?  (Web only)
+    aria-invalid?  (React Native only)
+    autoCorrect?  (Web only)
+    blurOnSubmit?  (Web only)
+    children?  (Web only)
+    className?  (React Native only)
+    cursorColor?  (Web only)
+    disabled?  (React Native only)
+    editable?  (Web only)
+    hitSlop?  (Web only)
+    inert?  (React Native only)
+    inputMode?  (Web only)
+    keyboardAppearance?  (Web only)
+    keyboardType?  (Web only)
+    multiline?
+    nativeID?  (Web only)
+    numberOfLines?  (Web only)
+    onAccessibilityAction?  (Web only)
+    onChange?  (Web only)
+    onChangeText?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onKeyPress?  (Web only)
+    onSubmitEditing?  (Web only)
+    placeholderTextColor?  (Web only)
+    readOnly?  (Web only)
+    ref?
+    required?  (React Native only)
+    returnKeyType?  (Web only)
+    secureTextEntry?  (Web only)
+    selectionColor?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    value?  (Web only)
+  InputGroup
+    children
+    className?
+    testID?
+  InputGroupEnd
+    children
+    className?
+  InputGroupEndProps
+    children
+    className?
+  InputGroupProps
+    children
+    className?
+    testID?
+  InputGroupStart
+    children
+    className?
+  InputProps
+    accessibilityActions?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLabelledBy?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessible?  (Web only)
+    aria-invalid?  (React Native only)
+    autoCorrect?  (Web only)
+    blurOnSubmit?  (Web only)
+    children?  (Web only)
+    className?  (React Native only)
+    cursorColor?  (Web only)
+    disabled?  (React Native only)
+    editable?  (Web only)
+    hitSlop?  (Web only)
+    inert?  (React Native only)
+    inputMode?  (Web only)
+    keyboardAppearance?  (Web only)
+    keyboardType?  (Web only)
+    multiline?
+    nativeID?  (Web only)
+    numberOfLines?  (Web only)
+    onAccessibilityAction?  (Web only)
+    onChange?  (Web only)
+    onChangeText?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onKeyPress?  (Web only)
+    onSubmitEditing?  (Web only)
+    placeholderTextColor?  (Web only)
+    readOnly?  (Web only)
+    ref?
+    required?  (React Native only)
+    returnKeyType?  (Web only)
+    secureTextEntry?  (Web only)
+    selectionColor?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    value?  (Web only)
+  Listbox
+    accessibilityLabel?
+    className?
+    defaultValue?
+    multiple
+    onValueChange?
+    optionStyle?  (React Native only)
+    options
+    orientation?  (Web only)
+    style?  (React Native only)
+    value?
+  ListboxOption
+    from @hozo/patterns
+  ListboxProps
+    accessibilityLabel?
+    className?
+    defaultValue?
+    multiple?
+    onValueChange?
+    optionStyle?  (React Native only)
+    options
+    orientation?  (Web only)
+    style?  (React Native only)
+    value?
+  Menu
+    accessibilityLabel?
+    className?
+    defaultOpen?
+    itemStyle?  (React Native only)
+    items
+    menuStyle?  (React Native only)
+    style?  (React Native only)
+    trigger
+    triggerStyle?  (React Native only)
+  MenuItem
+    from @hozo/patterns
+  MenuProps
+    accessibilityLabel?
+    className?
+    defaultOpen?
+    itemStyle?  (React Native only)
+    items
+    menuStyle?  (React Native only)
+    style?  (React Native only)
+    trigger
+    triggerStyle?  (React Native only)
+  NativeSelect
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    cancelLabel?
+    defaultValue?
+    disabled?
+    id?
+    name?
+    onBlur?
+    onFocus?
+    onValueChange?
+    optionStyle?  (React Native only)
+    options
+    placeholder?
+    scrimStyle?  (React Native only)
+    sheetStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+    textStyle?  (React Native only)
+    value?
+  NativeSelectProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    cancelLabel?
+    defaultValue?
+    disabled?
+    id?
+    name?
+    onBlur?
+    onFocus?
+    onValueChange?
+    optionStyle?  (React Native only)
+    options
+    placeholder?
+    scrimStyle?  (React Native only)
+    sheetStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+    textStyle?  (React Native only)
+    value?
+  NumberInput
+    accessibilityLabel
+    className?
+    defaultValue?
+    disabled?
+    max?
+    min?
+    onValueChange?
+    step?
+    value?
+  NumberInputProps
+    accessibilityLabel
+    className?
+    defaultValue?
+    disabled?
+    max?
+    min?
+    onValueChange?
+    step?
+    value?
+  OtpInput
+    accessibilityLabel
+    activeCellClassName?
+    activeCellStyle?  (React Native only)
+    autoFocus?
+    cellClassName?
+    cellStyle?  (React Native only)
+    className?
+    defaultValue?
+    disabled?
+    filledCellClassName?
+    filledCellStyle?  (React Native only)
+    inputClassName?
+    inputStyle?  (React Native only)
+    length?
+    mask?
+    onChange?
+    onComplete?
+    readOnly?
+    showCaret?
+    style?  (React Native only)
+    testID?
+    type?
+    value?
+  OtpInputProps
+    accessibilityLabel
+    activeCellClassName?
+    activeCellStyle?  (React Native only)
+    autoFocus?
+    cellClassName?
+    cellStyle?  (React Native only)
+    className?
+    defaultValue?
+    disabled?
+    filledCellClassName?
+    filledCellStyle?  (React Native only)
+    inputClassName?
+    inputStyle?  (React Native only)
+    length?
+    mask?
+    onChange?
+    onComplete?
+    readOnly?
+    showCaret?
+    style?  (React Native only)
+    testID?
+    type?
+    value?
+  Pagination
+    accessibilityLabel?
+    boundaryCount?
+    className?
+    currentItemClassName?
+    currentItemStyle?  (React Native only)
+    defaultPage?
+    disabledItemClassName?
+    disabledItemStyle?  (React Native only)
+    ellipsisClassName?
+    ellipsisStyle?  (React Native only)
+    getPageHref?
+    itemClassName?
+    itemStyle?  (React Native only)
+    nextIcon?
+    onPageChange?
+    page?
+    pageCount
+    previousIcon?
+    siblingCount?
+    style?  (React Native only)
+    testID?
+  PaginationProps
+    accessibilityLabel?
+    boundaryCount?
+    className?
+    currentItemClassName?
+    currentItemStyle?  (React Native only)
+    defaultPage?
+    disabledItemClassName?
+    disabledItemStyle?  (React Native only)
+    ellipsisClassName?
+    ellipsisStyle?  (React Native only)
+    getPageHref?
+    itemClassName?
+    itemStyle?  (React Native only)
+    nextIcon?
+    onPageChange?
+    page?
+    pageCount
+    previousIcon?
+    siblingCount?
+    style?  (React Native only)
+    testID?
+  PasswordInput
+    accessibilityActions?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLabelledBy?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessible?  (Web only)
+    aria-invalid?  (React Native only)
+    autoCorrect?  (Web only)
+    blurOnSubmit?  (Web only)
+    children?  (Web only)
+    className?
+    cursorColor?  (Web only)
+    disabled?  (React Native only)
+    editable?  (Web only)
+    hitSlop?  (Web only)
+    inert?  (React Native only)
+    inputMode?  (Web only)
+    keyboardAppearance?  (Web only)
+    keyboardType?  (Web only)
+    nativeID?  (Web only)
+    numberOfLines?  (Web only)
+    onAccessibilityAction?  (Web only)
+    onChange?  (Web only)
+    onChangeText?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onKeyPress?  (Web only)
+    onSubmitEditing?  (Web only)
+    placeholderTextColor?  (Web only)
+    readOnly?  (Web only)
+    ref?
+    required?  (React Native only)
+    returnKeyType?  (Web only)
+    selectionColor?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    value?  (Web only)
+  PasswordInputProps
+    accessibilityActions?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLabelledBy?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessible?  (Web only)
+    aria-invalid?  (React Native only)
+    autoCorrect?  (Web only)
+    blurOnSubmit?  (Web only)
+    children?  (Web only)
+    className?
+    cursorColor?  (Web only)
+    disabled?  (React Native only)
+    editable?  (Web only)
+    hitSlop?  (Web only)
+    inert?  (React Native only)
+    inputMode?  (Web only)
+    keyboardAppearance?  (Web only)
+    keyboardType?  (Web only)
+    nativeID?  (Web only)
+    numberOfLines?  (Web only)
+    onAccessibilityAction?  (Web only)
+    onChange?  (Web only)
+    onChangeText?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onKeyPress?  (Web only)
+    onSubmitEditing?  (Web only)
+    placeholderTextColor?  (Web only)
+    readOnly?  (Web only)
+    ref?
+    required?  (React Native only)
+    returnKeyType?  (Web only)
+    selectionColor?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    value?  (Web only)
+  Popover
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    defaultOpen?
+    disabled?
+    modal?
+    offset?
+    onOpenChange?
+    open?
+    panelStyle?  (React Native only)
+    placement?
+    style?  (React Native only)
+    trigger
+    triggerAccessibilityHint?
+    triggerAccessibilityLabel?
+    triggerStyle?  (React Native only)
+    triggerTestID?
+  PopoverProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    defaultOpen?
+    disabled?
+    modal?
+    offset?
+    onOpenChange?
+    open?
+    panelStyle?  (React Native only)
+    placement?
+    style?  (React Native only)
+    trigger
+    triggerAccessibilityHint?
+    triggerAccessibilityLabel?
+    triggerStyle?  (React Native only)
+    triggerTestID?
+  Progress
+    accessibilityLabel?
+    className?
+    max?
+    testID?
+    value?
+  ProgressProps
+    accessibilityLabel?
+    className?
+    max?
+    testID?
+    value?
+  RadioGroup
+    accessibilityLabel?
+    className?
+    defaultValue?
+    onValueChange?
+    optionStyle?  (React Native only)
+    options
+    orientation?
+    style?  (React Native only)
+    value?
+  RadioGroupProps
+    accessibilityLabel?
+    className?
+    defaultValue?
+    onValueChange?
+    optionStyle?  (React Native only)
+    options
+    orientation?
+    style?  (React Native only)
+    value?
+  RadioOption
+    from @hozo/patterns
+  ResizablePane
+    bigStep?
+    children
+    className?
+    collapsed?
+    collapsedSize?
+    collapsible?
+    defaultSize?
+    handleClassName?
+    handleStyle?
+    label
+    largeStep?
+    max
+    min
+    onCollapsedChange?
+    onSizeCancel?
+    onSizeChange?
+    onSizeCommit?
+    paneClassName?
+    paneStyle?
+    side
+    size?
+    step?
+    style?
+    valueText?
+  ResizablePaneProps
+    from @hozo/patterns
+  RowSelection
+    from @hozo/patterns
+  RowSelectionOptions
+    from @hozo/patterns
+  SearchInput
+    accessibilityActions?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLabelledBy?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessible?  (Web only)
+    aria-invalid?  (React Native only)
+    autoCorrect?  (Web only)
+    blurOnSubmit?  (Web only)
+    children?  (Web only)
+    className?
+    cursorColor?  (Web only)
+    defaultValue?
+    disabled?  (React Native only)
+    editable?  (Web only)
+    hitSlop?  (Web only)
+    inert?  (React Native only)
+    inputMode?  (Web only)
+    keyboardAppearance?  (Web only)
+    keyboardType?  (Web only)
+    nativeID?  (Web only)
+    numberOfLines?  (Web only)
+    onAccessibilityAction?  (Web only)
+    onChange?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onSearch?
+    onValueChange?
+    placeholderTextColor?  (Web only)
+    readOnly?  (Web only)
+    ref?
+    required?  (React Native only)
+    returnKeyType?  (Web only)
+    secureTextEntry?  (Web only)
+    selectionColor?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    value?
+  SearchInputProps
+    accessibilityActions?  (Web only)
+    accessibilityHint?  (Web only)
+    accessibilityLabel?  (Web only)
+    accessibilityLabelledBy?  (Web only)
+    accessibilityLanguage?  (Web only)
+    accessible?  (Web only)
+    aria-invalid?  (React Native only)
+    autoCorrect?  (Web only)
+    blurOnSubmit?  (Web only)
+    children?  (Web only)
+    className?
+    cursorColor?  (Web only)
+    defaultValue?
+    disabled?  (React Native only)
+    editable?  (Web only)
+    hitSlop?  (Web only)
+    inert?  (React Native only)
+    inputMode?  (Web only)
+    keyboardAppearance?  (Web only)
+    keyboardType?  (Web only)
+    nativeID?  (Web only)
+    numberOfLines?  (Web only)
+    onAccessibilityAction?  (Web only)
+    onChange?  (Web only)
+    onFocusWithinChange?  (React Native only)
+    onSearch?
+    onValueChange?
+    placeholderTextColor?  (Web only)
+    readOnly?  (Web only)
+    ref?
+    required?  (React Native only)
+    returnKeyType?  (Web only)
+    secureTextEntry?  (Web only)
+    selectionColor?  (Web only)
+    style?  (Web only)
+    testID?  (Web only)
+    value?
+  SegmentedControl
+    accessibilityLabel?
+    defaultValue?
+    indicator?
+    onValueChange?
+    optionStyle?  (React Native only)
+    options
+    style?  (React Native only)
+    value?
+  SegmentedControlProps
+    accessibilityLabel?
+    defaultValue?
+    indicator?
+    onValueChange?
+    optionStyle?  (React Native only)
+    options
+    style?  (React Native only)
+    value?
+  SegmentedOption
+    from @hozo/patterns
+  Select
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    defaultOpen?
+    defaultValue?
+    disabled?
+    id?
+    name?
+    nativeID?
+    onBlur?
+    onFocus?
+    onValueChange?
+    options
+    placeholder?
+    testID?
+    value?
+  SelectGroup
+    from @hozo/patterns
+  SelectOption
+    from @hozo/patterns
+  SelectProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    defaultOpen?
+    defaultValue?
+    disabled?
+    id?
+    name?
+    nativeID?
+    onBlur?
+    onFocus?
+    onValueChange?
+    options
+    placeholder?
+    testID?
+    value?
+  SelectableRow
+    from @hozo/patterns
+  Separator
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    decorative?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    orientation?
+    ref?
+    role?
+    style?
+    testID?
+  SeparatorProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    aria-label?  (Web only)
+    children?
+    className?
+    decorative?
+    inert?  (Web only)
+    nativeID?
+    onFocusWithinChange?  (Web only)
+    orientation?
+    ref?
+    role?
+    style?
+    testID?
+  Skeleton
+    className?
+  SkeletonProps
+    className?
+  Slider
+    accessibilityLabel?
+    bigStep?
+    className?
+    defaultValue?
+    disabled?
+    fillStyle?
+    max?
+    min?
+    onValueCancel?
+    onValueChange?
+    onValueCommit?
+    orientation?
+    railStyle?
+    step?
+    style?
+    thumbStyle?
+    value?
+    valueText?
+  SliderProps
+    accessibilityLabel?
+    bigStep?
+    className?
+    defaultValue?
+    disabled?
+    fillStyle?
+    max?
+    min?
+    onValueCancel?
+    onValueChange?
+    onValueCommit?
+    orientation?
+    railStyle?
+    step?
+    style?
+    thumbStyle?
+    value?
+    valueText?
+  SortDirection
+    from @hozo/patterns
+  Spinner
+    accessibilityLabel?
+    className?
+    decorative?
+    size?
+    testID?
+  SpinnerProps
+    accessibilityLabel?
+    className?
+    decorative?
+    size?
+    testID?
+  SpinnerSize
+  Splitter
+    bigStep?
+    className?
+    collapsed?
+    collapsedSize?
+    collapsible?
+    controls
+    defaultSize?
+    label
+    largeStep?
+    max
+    min
+    onCollapsedChange?
+    onSizeCancel?
+    onSizeChange?
+    onSizeCommit?
+    orientation?
+    side?
+    size?
+    step?
+    style?
+    valueText?
+  SplitterProps
+    from @hozo/patterns
+  Stack
+    align?
+    children?
+    className?
+    direction?
+    gap?
+  StackGap
+  StackProps
+    align?
+    children?
+    className?
+    direction?
+    gap?
+  StatusTone
+  Stepper
+    accessibilityLabel?
+    activeStep
+    className?
+    completedIndicatorClassName?
+    completedIndicatorStyle?  (React Native only)
+    completedStepClassName?
+    completedStepStyle?  (React Native only)
+    currentIndicatorClassName?
+    currentIndicatorStyle?  (React Native only)
+    currentStepClassName?
+    currentStepStyle?  (React Native only)
+    descriptionClassName?
+    descriptionStyle?  (React Native only)
+    errorIndicatorClassName?
+    errorIndicatorStyle?  (React Native only)
+    errorStepClassName?
+    errorStepStyle?  (React Native only)
+    indicatorClassName?
+    indicatorStyle?  (React Native only)
+    onStepPress?
+    stepClassName?
+    stepStyle?  (React Native only)
+    steps
+    style?  (React Native only)
+    testID?
+  StepperProps
+    accessibilityLabel?
+    activeStep
+    className?
+    completedIndicatorClassName?
+    completedIndicatorStyle?  (React Native only)
+    completedStepClassName?
+    completedStepStyle?  (React Native only)
+    currentIndicatorClassName?
+    currentIndicatorStyle?  (React Native only)
+    currentStepClassName?
+    currentStepStyle?  (React Native only)
+    descriptionClassName?
+    descriptionStyle?  (React Native only)
+    errorIndicatorClassName?
+    errorIndicatorStyle?  (React Native only)
+    errorStepClassName?
+    errorStepStyle?  (React Native only)
+    indicatorClassName?
+    indicatorStyle?  (React Native only)
+    onStepPress?
+    stepClassName?
+    stepStyle?  (React Native only)
+    steps
+    style?  (React Native only)
+    testID?
+  Switch
+    accessibilityLabel?
+    checked?
+    children?
+    className?
+    defaultChecked?
+    disabled?
+    onCheckedChange?
+    style?  (React Native only)
+  SwitchProps
+    accessibilityLabel?
+    checked?
+    children?
+    className?
+    defaultChecked?
+    disabled?
+    onCheckedChange?
+    style?  (React Native only)
+  Tab
+    from @hozo/patterns
+  Table
+    accessibilityLabel?
+    accessibilityLanguage?
+    children?
+    className?
+    scrollable?
+    style?
+    testID?
+  TableBody
+    children?
+    className?
+    style?
+    testID?
+  TableCaption
+    children?
+    className?
+    style?
+    testID?
+  TableCell
+    accessibilityLabel?
+    accessibilityLanguage?
+    align?
+    aria-sort?
+    children?
+    className?
+    colSpan?
+    ref?
+    scope?
+    style?
+    testID?
+  TableFooter
+    children?
+    className?
+    style?
+    testID?
+  TableHead
+    accessibilityLabel?
+    accessibilityLanguage?
+    align?
+    aria-sort?
+    children?
+    className?
+    colSpan?
+    ref?
+    scope?
+    style?
+    testID?
+  TableHeader
+    children?
+    className?
+    style?
+    testID?
+  TableRow
+    children?
+    className?
+    onPress?
+    ref?
+    style?
+    testID?
+  TableSelectCell
+    accessibilityLanguage?
+    aria-sort?
+    checked
+    className?
+    disabled?
+    label
+    onCheckedChange
+    ref?
+    scope?
+    style?
+    testID?
+  TableSelectHead
+    accessibilityLanguage?
+    aria-sort?
+    checked
+    className?
+    disabled?
+    label
+    onCheckedChange
+    ref?
+    scope?
+    style?
+    testID?
+  TableSort
+    from @hozo/patterns
+  TableSortHead
+    accessibilityLanguage?
+    align?
+    children
+    className?
+    colSpan?
+    column
+    onSortChange
+    ref?
+    scope?
+    sort
+    style?
+    testID?
+  Tabs
+    accessibilityLabel?
+    className?
+    defaultIndex?
+    index?
+    onIndexChange?
+    orientation?
+    panelStyle?  (React Native only)
+    style?  (React Native only)
+    tabListStyle?  (React Native only)
+    tabStyle?
+    tabs
+  TabsProps
+    accessibilityLabel?
+    className?
+    defaultIndex?
+    index?
+    onIndexChange?
+    orientation?
+    panelStyle?  (React Native only)
+    style?  (React Native only)
+    tabListStyle?  (React Native only)
+    tabStyle?
+    tabs
+  TextArea
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    announceRemaining?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    autoGrow?
+    countStyle?  (React Native only)
+    defaultValue?
+    disabled?
+    fieldStyle?  (React Native only)
+    formatCount?
+    id?
+    maxLength?
+    maxRows?
+    minRows?
+    name?
+    onBlur?
+    onChangeText?
+    onFocus?
+    placeholder?
+    readOnly?
+    rows?
+    style?  (React Native only)
+    testID?
+    value?
+  TextAreaProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    announceRemaining?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    autoGrow?
+    countStyle?  (React Native only)
+    defaultValue?
+    disabled?
+    fieldStyle?  (React Native only)
+    formatCount?
+    id?
+    maxLength?
+    maxRows?
+    minRows?
+    name?
+    onBlur?
+    onChangeText?
+    onFocus?
+    placeholder?
+    readOnly?
+    rows?
+    style?  (React Native only)
+    testID?
+    value?
+  TimePicker
+    accessibilityLabel?
+    className?
+    decreaseLabel?
+    defaultValue?
+    disabled?
+    emptyLabel?
+    fieldStyle?  (React Native only)
+    fieldTextStyle?  (React Native only)
+    hour12?
+    hourFieldLabel?
+    increaseLabel?
+    locale?
+    max?
+    min?
+    minuteFieldLabel?
+    onChange?
+    periodFieldLabel?
+    periodLabels?
+    step?
+    stepStyle?  (React Native only)
+    style?  (React Native only)
+    value?
+  TimePickerProps
+    accessibilityLabel?
+    className?
+    decreaseLabel?
+    defaultValue?
+    disabled?
+    emptyLabel?
+    fieldStyle?  (React Native only)
+    fieldTextStyle?  (React Native only)
+    hour12?
+    hourFieldLabel?
+    increaseLabel?
+    locale?
+    max?
+    min?
+    minuteFieldLabel?
+    onChange?
+    periodFieldLabel?
+    periodLabels?
+    step?
+    stepStyle?  (React Native only)
+    style?  (React Native only)
+    value?
+  ToastAction
+    from @hozo/patterns
+  ToastHandle
+    from @hozo/patterns
+  ToastOptions
+    from @hozo/patterns
+  ToastProvider
+    from @hozo/patterns
+  ToastProviderProps
+    from @hozo/patterns
+  ToastTone
+    from @hozo/patterns
+  Toaster
+    accessibilityLabel?
+    className?
+  ToasterProps
+    accessibilityLabel?
+    className?
+  Toolbar
+    accessibilityLabel?
+    className?
+    items
+    orientation?
+    style?  (React Native only)
+    wrap?  (Web only)
+  ToolbarItem
+    from @hozo/patterns
+  ToolbarProps
+    accessibilityLabel?
+    className?
+    items
+    orientation?
+    style?  (React Native only)
+    wrap?  (Web only)
+  Tooltip
+    arrowPadding?  (Web only)
+    children?
+    className?
+    closeDelay?
+    content
+    contentId?
+    crossAxisOffset?
+    defaultOpen?
+    disabled?
+    flip?
+    hoverableContent?
+    offset?
+    onOpenChange?
+    open?
+    openDelay?
+    openOnFocus?  (Web only)
+    openOnLongPress?  (React Native only)
+    placement?
+    portal?
+    shift?
+    style?
+  TooltipProps
+    arrowPadding?  (Web only)
+    children?
+    className?
+    closeDelay?
+    content
+    contentId?
+    crossAxisOffset?
+    defaultOpen?
+    disabled?
+    flip?
+    hoverableContent?
+    offset?
+    onOpenChange?
+    open?
+    openDelay?
+    openOnFocus?  (Web only)
+    openOnLongPress?  (React Native only)
+    placement?
+    portal?
+    shift?
+    style?
+  Tree
+    accessibilityLabel?
+    className?
+    defaultExpanded?
+    nodes
+    onSelect?
+    renderRow?
+    rowStyle?  (React Native only)
+    selectedId?
+    style?  (React Native only)
+  TreeNode
+    from @hozo/patterns
+  TreeProps
+    accessibilityLabel?
+    className?
+    defaultExpanded?
+    nodes
+    onSelect?
+    renderRow?
+    rowStyle?  (React Native only)
+    selectedId?
+    style?  (React Native only)
+  WindowedTable
+    accessibilityLabel
+    columns
+    data
+    getRowKey
+    maxHeight
+    onSortChange?
+    rowHeight?
+    selection?
+    sort?
+  WindowedTableColumn
+    align?
+    getText
+    header
+    key
+    renderCell?
+    sortable?
+    width
+  WindowedTableProps
+    accessibilityLabel
+    columns
+    data
+    getRowKey
+    maxHeight
+    onSortChange?
+    rowHeight?
+    selection?
+    sort?
+  WindowedTableSelection
+    all
+    getRowLabel
+    label
+    row
+  hozoNumberInputValue
+  hozoParseNumber
+  useFormSubmit
+    from @hozo/form
+  useRowSelection
+    from @hozo/patterns
+  useToast
+    from @hozo/patterns
+
+@hozo/ui/markdown
+  Markdown
+    children
+    className?
+    onLinkPress?
+  MarkdownProps
+    children
+    className?
+    onLinkPress?
+  decodeEntities
+  linkTarget
+  parseMarkdown

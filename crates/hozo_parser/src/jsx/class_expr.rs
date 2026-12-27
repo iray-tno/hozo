@@ -7,6 +7,16 @@ use super::messages::{loses_to, unsupported_variant_message};
 use super::scope::Scope;
 use crate::dynamic_class;
 
+fn joiners<'r, 'a>(scope: &'r Scope<'r, 'a>) -> dynamic_class::Joiners<'r, 'a> {
+    dynamic_class::Joiners {
+        module_record: scope.module_record,
+        helpers: scope.class_helpers,
+        import_refs: scope.helper_import_refs,
+        constants: scope.constants,
+        units: &scope.tailwind_units,
+    }
+}
+
 /// Both root and secondary expressions use the same classifier and reports;
 /// neither backend reparses a joiner to recover its static pieces.
 pub(super) fn class_expression(
@@ -15,13 +25,7 @@ pub(super) fn class_expression(
     diagnostics: &mut Vec<Diagnostic>,
     skip_opaque: bool,
 ) -> Option<dynamic_class::Decomposed> {
-    let joiners = dynamic_class::Joiners {
-        module_record: scope.module_record,
-        helpers: scope.class_helpers,
-        import_refs: scope.helper_import_refs,
-        constants: scope.constants,
-        units: &scope.tailwind_units,
-    };
+    let joiners = joiners(scope);
     let decomposed = if skip_opaque {
         dynamic_class::decompose_class_pieces(expression, &joiners)?
     } else {
@@ -87,25 +91,77 @@ pub(super) fn has_authored_guard(condition: &Condition) -> bool {
     }
 }
 
+/// What goes wrong when no plan evaluates a guarded list's conditions, and the
+/// backends write each one out at every class and part that reads it.
+#[derive(Default)]
+pub(super) struct Unplanned {
+    /// A condition runs twice, or runs although its branch is not taken.
+    pub wrong: bool,
+    /// One runs twice on React Native only, which writes it out more often.
+    pub wrong_on_native: bool,
+    /// A condition, or a part it chooses, runs code in another order with
+    /// other values than written.
+    pub disordered: bool,
+}
+
+impl Unplanned {
+    /// `beside_values` when the element has other values that run code.
+    pub fn read(
+        expression: &JSXExpression,
+        scope: &Scope,
+        decomposed: &dynamic_class::Decomposed,
+        beside_values: bool,
+    ) -> Self {
+        let written = dynamic_class::Conditions::read(expression, &joiners(scope));
+        let (mut twice, mut twice_on_native) = (false, false);
+        for test in &written.run_code {
+            let (web, native) =
+                dynamic_class::copies(*test, &decomposed.fallback, &decomposed.declarations);
+            twice |= web > 1;
+            twice_on_native |= native > 1;
+        }
+        // The backends write the compiled classes' conditions first, then the
+        // parts, then the element's other values.
+        let moved = !written.run_code.is_empty()
+            || (written.parts_run_code > 0
+                && dynamic_class::repeats_a_condition(
+                    &decomposed.fallback,
+                    &decomposed.declarations,
+                ));
+        let values = written.run_code.len() + written.parts_run_code;
+        Self {
+            wrong: written.nested || twice,
+            wrong_on_native: twice_on_native,
+            disordered: moved && (beside_values || values > 1),
+        }
+    }
+
+    pub fn needs_plan(&self) -> bool {
+        self.wrong || self.wrong_on_native || self.disordered
+    }
+}
+
+/// The plan that evaluates a guarded list's conditions once. `None` when it
+/// can have none, or has none now and none is `needed`.
 pub(super) fn capture_class_expression(
     expression: &JSXExpression,
     scope: &Scope,
     decomposed: &mut dynamic_class::Decomposed,
+    needed: bool,
 ) -> Option<hozo_ir::ClassEvaluation> {
     if let Some(evaluation) = dynamic_class::capture_evaluation(expression, decomposed) {
         return Some(evaluation);
     }
-    if !decomposed.guarded_template {
-        return None;
+    let joiners = joiners(scope);
+    if decomposed.guarded_template {
+        if let Some((replacement, evaluation)) =
+            dynamic_class::capture_template_parts(expression, &joiners)
+        {
+            *decomposed = replacement;
+            return Some(evaluation);
+        }
     }
-    let joiners = dynamic_class::Joiners {
-        module_record: scope.module_record,
-        helpers: scope.class_helpers,
-        import_refs: scope.helper_import_refs,
-        constants: scope.constants,
-        units: &scope.tailwind_units,
-    };
-    let (replacement, evaluation) = dynamic_class::capture_template_parts(expression, &joiners)?;
-    *decomposed = replacement;
-    Some(evaluation)
+    needed
+        .then(|| dynamic_class::outline(expression, &joiners))
+        .flatten()
 }

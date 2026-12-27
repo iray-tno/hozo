@@ -82,7 +82,7 @@ test('budgets, duplicate tokens and malformed legacy forwarding fail explicitly'
     ['p-4 p-2'],
     [''],
     ['x'.repeat(513)],
-    Array.from({ length: 513 }, (_, i) => `c${i}`),
+    Array.from({ length: 1025 }, (_, i) => `c${i}`),
   ])
     assert.throws(
       () => parseOwnerPackageShadow(JSON.stringify({ ...example(), candidates })),

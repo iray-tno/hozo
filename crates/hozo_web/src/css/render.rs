@@ -2,7 +2,7 @@
 
 use hozo_ir::{Condition, StyleProperty, Theme};
 
-use super::render_shape::render_shape;
+use super::render_shape::render_shape_targets;
 use super::shape::condition_shapes_for;
 
 pub fn render_rule(
@@ -11,7 +11,16 @@ pub fn render_rule(
     props: &[StyleProperty],
     theme: &Theme,
 ) -> String {
-    render_rule_for(class_name, condition, props, theme, true)
+    render_rule_for(&[class_name], condition, props, theme, true)
+}
+
+pub(crate) fn render_rule_targets(
+    class_names: &[&str],
+    condition: &Condition,
+    props: &[StyleProperty],
+    theme: &Theme,
+) -> String {
+    render_rule_for(class_names, condition, props, theme, true)
 }
 
 /// Only form predicates differ between portable root markers and real
@@ -40,11 +49,20 @@ pub(crate) fn render_slot_rule(
     props: &[StyleProperty],
     theme: &Theme,
 ) -> String {
-    render_rule_for(class_name, condition, props, theme, false)
+    render_rule_for(&[class_name], condition, props, theme, false)
+}
+
+pub(crate) fn render_slot_rule_targets(
+    class_names: &[&str],
+    condition: &Condition,
+    props: &[StyleProperty],
+    theme: &Theme,
+) -> String {
+    render_rule_for(class_names, condition, props, theme, false)
 }
 
 pub(super) fn render_rule_for(
-    class_name: &str,
+    class_names: &[&str],
     condition: &Condition,
     props: &[StyleProperty],
     theme: &Theme,
@@ -60,7 +78,7 @@ pub(super) fn render_rule_for(
             other => Condition::all(vec![other.clone(), rtl]),
         };
         let rule = |condition: &Condition, props: &[StyleProperty]| {
-            render_rule_for(class_name, condition, props, theme, portable_disabled)
+            render_rule_for(class_names, condition, props, theme, portable_disabled)
         };
         return format!(
             "{}\n\n{}",
@@ -104,7 +122,7 @@ pub(super) fn render_rule_for(
         .filter(|index| index + 1 < chain.len())
     {
         rules.push(render_rule_shapes(
-            class_name,
+            class_names,
             &prefix_of(chain, index),
             &[],
             theme,
@@ -116,7 +134,7 @@ pub(super) fn render_rule_for(
         .last()
         .is_some_and(|index| index + 1 == chain.len());
     rules.push(render_rule_shapes(
-        class_name,
+        class_names,
         condition,
         props,
         theme,
@@ -135,7 +153,7 @@ pub(super) fn prefix_of(chain: &[Condition], index: usize) -> Condition {
 }
 
 pub(super) fn render_rule_shapes(
-    class_name: &str,
+    class_names: &[&str],
     condition: &Condition,
     props: &[StyleProperty],
     theme: &Theme,
@@ -144,7 +162,7 @@ pub(super) fn render_rule_shapes(
 ) -> String {
     condition_shapes_for(condition, portable_disabled, theme.dark_selector())
         .into_iter()
-        .map(|shape| render_shape(class_name, shape, props, theme, needs_content))
+        .map(|shape| render_shape_targets(class_names, shape, props, theme, needs_content))
         .collect::<Vec<_>>()
         .join(
             "

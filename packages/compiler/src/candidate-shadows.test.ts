@@ -63,3 +63,13 @@ test('a project with shadow metadata bypasses it for nonparticipating style stri
   assert.equal(resolve('shadow-sm shadow-red-500'), shadow)
   assert.equal(calls, 1)
 })
+
+test('a colour in brackets repaints a shadow of any spelling', () => {
+  const names = ['shadow-md', 'shadow-[0_0_4px_#000]', 'shadow-[#f00]', 'shadow-[color:var(--x)]']
+  const resolve = execute(names)
+  const shadow = (classes: string) => Object.assign({}, ...resolve(classes)).boxShadow
+  assert.equal(shadow('shadow-md shadow-[#f00]'), '0 4px 6px -1px #f00, 0 2px 4px -2px #f00')
+  assert.equal(shadow('shadow-[0_0_4px_#000] shadow-[#f00]'), '0 0 4px #f00')
+  // React Native has no variables. The shadow keeps the colour it has.
+  assert.equal(shadow('shadow-md shadow-[color:var(--x)]'), shadow('shadow-md'))
+})

@@ -1,0 +1,1678 @@
+# The public API of @hozo/patterns, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+@hozo/patterns
+  Accordion
+    accessibilityLabel?
+    className?
+    defaultExpanded?
+    expanded?
+    headingClassName?
+    headingLevel?
+    indicator?
+    items
+    multiple?
+    onExpandedChange?
+    panelClassName?
+    panelContentClassName?
+    panelContentStyle?  (React Native only)
+    panelStyle?  (React Native only)
+    sectionClassName?
+    sectionStyle?  (React Native only)
+    style?  (React Native only)
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+  AccordionItem
+    content
+    disabled?
+    header
+    id?
+  AccordionMultipleProps
+    accessibilityLabel?
+    className?
+    defaultExpanded?
+    expanded?
+    headingClassName?
+    headingLevel?
+    indicator?
+    items
+    multiple
+    onExpandedChange?
+    panelClassName?
+    panelContentClassName?
+    panelContentStyle?  (React Native only)
+    panelStyle?  (React Native only)
+    sectionClassName?
+    sectionStyle?  (React Native only)
+    style?  (React Native only)
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+  AccordionProps
+    accessibilityLabel?
+    className?
+    defaultExpanded?
+    expanded?
+    headingClassName?
+    headingLevel?
+    indicator?
+    items
+    multiple?
+    onExpandedChange?
+    panelClassName?
+    panelContentClassName?
+    panelContentStyle?  (React Native only)
+    panelStyle?  (React Native only)
+    sectionClassName?
+    sectionStyle?  (React Native only)
+    style?  (React Native only)
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+  AccordionSingleProps
+    accessibilityLabel?
+    className?
+    defaultExpanded?
+    expanded?
+    headingClassName?
+    headingLevel?
+    indicator?
+    items
+    multiple?
+    onExpandedChange?
+    panelClassName?
+    panelContentClassName?
+    panelContentStyle?  (React Native only)
+    panelStyle?  (React Native only)
+    sectionClassName?
+    sectionStyle?  (React Native only)
+    style?  (React Native only)
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTextStyle?  (React Native only)
+  Alert
+    action?
+    actionClassName?
+    children?
+    className?
+    contentClassName?
+    dismissClassName?
+    dismissIcon?
+    live?
+    onDismiss?
+    rowClassName?
+    style?  (React Native only)
+    title?
+    titleClassName?
+  AlertAction
+    label
+    onPress
+  AlertDialog
+    actionsClassName?
+    cancelClassName?
+    cancelLabel?
+    children?
+    className?
+    confirmClassName?
+    confirmLabel
+    description
+    descriptionClassName?
+    onCancel?
+    onConfirm?
+    open?
+    panelClassName?
+    restoreFocusTo?
+    scrimClassName?
+    testID?
+    title
+    titleClassName?
+  AlertDialogProps
+    actionsClassName?
+    cancelClassName?
+    cancelLabel?
+    children?
+    className?
+    confirmClassName?
+    confirmLabel
+    description
+    descriptionClassName?
+    onCancel?
+    onConfirm?
+    open?
+    panelClassName?
+    restoreFocusTo?
+    scrimClassName?
+    testID?
+    title
+    titleClassName?
+  AlertLive
+  AlertProps
+    action?
+    actionClassName?
+    children?
+    className?
+    contentClassName?
+    dismissClassName?
+    dismissIcon?
+    live?
+    onDismiss?
+    rowClassName?
+    style?  (React Native only)
+    title?
+    titleClassName?
+  Autocomplete
+  Avatar
+    accessibilityLabel?
+    className?
+    fallback?
+    fallbackClassName?
+    fallbackStyle?  (React Native only)
+    imageClassName?
+    imageStyle?  (React Native only)
+    initials?
+    name?
+    src?
+    status?
+    statusClassName?
+    statusStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  AvatarProps
+    accessibilityLabel?
+    className?
+    fallback?
+    fallbackClassName?
+    fallbackStyle?  (React Native only)
+    imageClassName?
+    imageStyle?  (React Native only)
+    initials?
+    name?
+    src?
+    status?
+    statusClassName?
+    statusStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  AvatarStatus
+  BottomSheet
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    defaultDetent?
+    detents?
+    dismissBelow?
+    handleAccessibilityLabel?
+    handleBarClassName?
+    handleBarStyle?  (React Native only)
+    handleClassName?
+    handleStyle?
+    onClose?
+    open?
+    portal?
+    scrimClassName?
+    scrimStyle?  (React Native only)
+    sheetClassName?
+    sheetStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  BottomSheetProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    defaultDetent?
+    detents?
+    dismissBelow?
+    handleAccessibilityLabel?
+    handleBarClassName?
+    handleBarStyle?  (React Native only)
+    handleClassName?
+    handleStyle?
+    onClose?
+    open?
+    portal?
+    scrimClassName?
+    scrimStyle?  (React Native only)
+    sheetClassName?
+    sheetStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  Carousel
+    accessibilityLabel
+    children?
+    className?
+    controlClassName?
+    controlsClassName?
+    currentPickerItemClassName?
+    defaultIndex?
+    index?
+    nextIcon?
+    onIndexChange?
+    picker?
+    pickerClassName?
+    pickerItemClassName?
+    positionClassName?
+    previousIcon?
+    slideClassName?
+    style?  (React Native only)
+    testID?
+  CarouselProps
+    accessibilityLabel
+    children?
+    className?
+    controlClassName?
+    controlsClassName?
+    currentPickerItemClassName?
+    defaultIndex?
+    index?
+    nextIcon?
+    onIndexChange?
+    picker?
+    pickerClassName?
+    pickerItemClassName?
+    positionClassName?
+    previousIcon?
+    slideClassName?
+    style?  (React Native only)
+    testID?
+  Checkbox
+    accessibilityHint?
+    accessibilityLabel?
+    checked?
+    children?
+    className?
+    defaultChecked?
+    disabled?
+    indicator?
+    invalid?
+    onCheckedChange?
+    style?  (React Native only)
+  CheckboxGroup
+    className?
+    defaultValue?
+    description?
+    descriptionClassName?
+    error?
+    errorClassName?
+    indicator?
+    label
+    labelClassName?
+    listClassName?
+    onValueChange?
+    optionClassName?
+    options
+    selectAllLabel?
+    value?
+  CheckboxGroupProps
+    className?
+    defaultValue?
+    description?
+    descriptionClassName?
+    error?
+    errorClassName?
+    indicator?
+    label
+    labelClassName?
+    listClassName?
+    onValueChange?
+    optionClassName?
+    options
+    selectAllLabel?
+    value?
+  CheckboxOption
+    disabled?
+    id?
+    label
+    value
+  CheckboxProps
+    accessibilityHint?
+    accessibilityLabel?
+    checked?
+    children?
+    className?
+    defaultChecked?
+    disabled?
+    indicator?
+    invalid?
+    onCheckedChange?
+    style?  (React Native only)
+  CheckedState
+  Chip
+    accessibilityLabel?
+    children?
+    className?
+    defaultSelected?
+    disabled?
+    onRemove?
+    onSelectedChange?
+    removeClassName?
+    removeIcon?
+    removeLabel?
+    removeStyle?  (React Native only)
+    selected?
+    style?  (React Native only)
+    testID?  (React Native only)
+  ChipProps
+    accessibilityLabel?
+    children?
+    className?
+    defaultSelected?
+    disabled?
+    onRemove?
+    onSelectedChange?
+    removeClassName?
+    removeIcon?
+    removeLabel?
+    removeStyle?  (React Native only)
+    selected?
+    style?  (React Native only)
+    testID?  (React Native only)
+  CodeBlock
+    accessibilityLabel?
+    captionClassName?
+    captionStyle?
+    className?
+    copy?
+    copyClassName?
+    copyStyle?
+    delClassName?
+    delStyle?
+    gutterClassName?
+    gutterStyle?
+    insClassName?
+    insStyle?
+    language?
+    lineClassName?
+    lineNumbers?
+    lineStyle?
+    lines
+    markClassName?
+    markStyle?
+    maxHeight?
+    ref?
+    style?
+    tabSize?
+    theme?
+    title?
+    windowing?
+    wrap?
+  CodeBlockHandle
+    scrollToLine
+  CodeBlockProps
+    accessibilityLabel?
+    captionClassName?
+    captionStyle?
+    className?
+    copy?
+    copyClassName?
+    copyStyle?
+    delClassName?
+    delStyle?
+    gutterClassName?
+    gutterStyle?
+    insClassName?
+    insStyle?
+    language?
+    lineClassName?
+    lineNumbers?
+    lineStyle?
+    lines
+    markClassName?
+    markStyle?
+    maxHeight?
+    ref?
+    style?
+    tabSize?
+    theme?
+    title?
+    windowing?
+    wrap?
+  CodeClipboard
+    writeText
+  CodeClipboardProvider
+    children
+    value
+  ColorPicker
+    accessibilityLabel
+    alpha?
+    className?
+    defaultValue?
+    disabled?
+    eyeDropperClassName?
+    inputClassName?
+    inputStyle?  (React Native only)
+    onChange?
+    presets?
+    selectedSwatchClassName?
+    selectedSwatchStyle?  (React Native only)
+    showEyeDropper?
+    sliderClassName?
+    sliderStyle?  (React Native only)
+    style?  (React Native only)
+    swatchClassName?
+    swatchStyle?  (React Native only)
+    testID?
+    thumbClassName?
+    thumbLook?
+    thumbStyle?  (React Native only)
+    value?
+  ColorPickerProps
+    accessibilityLabel
+    alpha?
+    className?
+    defaultValue?
+    disabled?
+    eyeDropperClassName?
+    inputClassName?
+    inputStyle?  (React Native only)
+    onChange?
+    presets?
+    selectedSwatchClassName?
+    selectedSwatchStyle?  (React Native only)
+    showEyeDropper?
+    sliderClassName?
+    sliderStyle?  (React Native only)
+    style?  (React Native only)
+    swatchClassName?
+    swatchStyle?  (React Native only)
+    testID?
+    thumbClassName?
+    thumbLook?
+    thumbStyle?  (React Native only)
+    value?
+  ColorPickerThumb
+    color
+    track
+  ColorPickerThumbLook
+  ColorPickerTrack
+  Combobox
+    accessibilityLabel?
+    activeOptionClassName?
+    aria-invalid?
+    autocomplete?  (Web only)
+    chosenClassName?
+    chosenItemClassName?
+    className?
+    defaultOpen?
+    defaultValue?
+    emptyMessage?
+    inputClassName?
+    inputStyle?  (React Native only)
+    listClassName?
+    listStyle?  (React Native only)
+    match?
+    multiple
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    placeholder?
+    removeClassName?
+    style?  (React Native only)
+    value?
+  ComboboxMultipleProps
+    accessibilityLabel?
+    activeOptionClassName?
+    aria-invalid?
+    autocomplete?  (Web only)
+    chosenClassName?
+    chosenItemClassName?
+    className?
+    defaultOpen?
+    defaultValue?
+    emptyMessage?
+    inputClassName?
+    inputStyle?  (React Native only)
+    listClassName?
+    listStyle?  (React Native only)
+    match?
+    multiple
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    placeholder?
+    removeClassName?
+    style?  (React Native only)
+    value?
+  ComboboxOption
+    disabled?
+    label
+    render?
+    value
+  ComboboxProps
+    accessibilityLabel?
+    activeOptionClassName?
+    aria-invalid?
+    autocomplete?  (Web only)
+    chosenClassName?
+    chosenItemClassName?
+    className?
+    defaultOpen?
+    defaultValue?
+    emptyMessage?
+    inputClassName?
+    inputStyle?  (React Native only)
+    listClassName?
+    listStyle?  (React Native only)
+    match?
+    multiple?
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    placeholder?
+    removeClassName?
+    style?  (React Native only)
+    value?
+  ComboboxSingleProps
+    accessibilityLabel?
+    aria-invalid?
+    autocomplete?  (Web only)
+    className?
+    defaultOpen?
+    emptyMessage?
+    inputClassName?
+    inputStyle?  (React Native only)
+    listClassName?
+    listStyle?  (React Native only)
+    match?
+    multiple?
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    placeholder?
+    style?  (React Native only)
+    value?
+  Command
+    detail?
+    disabled?
+    group?
+    id
+    keywords?
+    label
+    onSelect
+    shortcut?
+  CommandPalette
+    accessibilityLabel?
+    activeItemClassName?
+    activeItemStyle?  (React Native only)
+    className?
+    commands
+    detailClassName?
+    detailStyle?  (React Native only)
+    emptyClassName?
+    emptyStyle?  (React Native only)
+    groupHeadingClassName?
+    groupHeadingStyle?  (React Native only)
+    inputClassName?
+    inputStyle?  (React Native only)
+    itemClassName?
+    itemStyle?  (React Native only)
+    listClassName?
+    listStyle?  (React Native only)
+    onOpenChange?
+    open?
+    panelClassName?
+    panelStyle?  (React Native only)
+    placeholder?
+    portal?
+    scrimClassName?
+    scrimStyle?  (React Native only)
+    shortcutClassName?
+    shortcutStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  CommandPaletteProps
+    accessibilityLabel?
+    activeItemClassName?
+    activeItemStyle?  (React Native only)
+    className?
+    commands
+    detailClassName?
+    detailStyle?  (React Native only)
+    emptyClassName?
+    emptyStyle?  (React Native only)
+    groupHeadingClassName?
+    groupHeadingStyle?  (React Native only)
+    inputClassName?
+    inputStyle?  (React Native only)
+    itemClassName?
+    itemStyle?  (React Native only)
+    listClassName?
+    listStyle?  (React Native only)
+    onOpenChange?
+    open?
+    panelClassName?
+    panelStyle?  (React Native only)
+    placeholder?
+    portal?
+    scrimClassName?
+    scrimStyle?  (React Native only)
+    shortcutClassName?
+    shortcutStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  ContextMenu
+    accessibilityLabel?
+    children?
+    className?
+    itemClassName?
+    items
+    menuClassName?
+    style?  (React Native only)
+  ContextMenuProps
+    accessibilityLabel?
+    children?
+    className?
+    itemClassName?
+    items
+    menuClassName?
+    style?  (React Native only)
+  ControlIndicatorClasses
+    className
+    markClassName?
+  Dialog
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    closeOnBackdropPress?
+    onClose?
+    open?
+    restoreFocusTo?
+    scrimClassName?
+    scrimStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  DialogProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    closeOnBackdropPress?
+    onClose?
+    open?
+    restoreFocusTo?
+    scrimClassName?
+    scrimStyle?  (React Native only)
+    style?  (React Native only)
+    testID?
+  Drawer
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    onClose?
+    open?
+    panelClassName?
+    panelStyle?  (React Native only)
+    portal?
+    scrimClassName?
+    scrimStyle?  (React Native only)
+    side?
+    style?  (React Native only)
+    testID?
+  DrawerProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    onClose?
+    open?
+    panelClassName?
+    panelStyle?  (React Native only)
+    portal?
+    scrimClassName?
+    scrimStyle?  (React Native only)
+    side?
+    style?  (React Native only)
+    testID?
+  DrawerSide
+  HozoToast
+    action?
+    duration
+    id
+    message
+    tone
+  HozoToastAnnouncement
+    id
+    message
+    tone
+  Hsla
+    a
+    h
+    l
+    s
+  Listbox
+    accessibilityLabel?
+    className?
+    defaultValue?
+    multiple
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    orientation?  (Web only)
+    style?  (React Native only)
+    value?
+  ListboxMultipleProps
+    accessibilityLabel?
+    className?
+    defaultValue?
+    multiple
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    orientation?  (Web only)
+    style?  (React Native only)
+    value?
+  ListboxOption
+    disabled?
+    id?
+    label
+    render?
+    value
+  ListboxProps
+    accessibilityLabel?
+    className?
+    defaultValue?
+    multiple?
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    orientation?  (Web only)
+    style?  (React Native only)
+    value?
+  ListboxSingleProps
+    accessibilityLabel?
+    className?
+    defaultValue?
+    multiple?
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    orientation?  (Web only)
+    style?  (React Native only)
+    value?
+  Menu
+    accessibilityLabel?
+    className?
+    defaultOpen?
+    itemClassName?
+    itemStyle?  (React Native only)
+    items
+    menuClassName?
+    menuStyle?  (React Native only)
+    style?  (React Native only)
+    trigger
+    triggerClassName?
+    triggerStyle?  (React Native only)
+  MenuItem
+    disabled?
+    label
+    onSelect?
+  MenuProps
+    accessibilityLabel?
+    className?
+    defaultOpen?
+    itemClassName?
+    itemStyle?  (React Native only)
+    items
+    menuClassName?
+    menuStyle?  (React Native only)
+    style?  (React Native only)
+    trigger
+    triggerClassName?
+    triggerStyle?  (React Native only)
+  OtpInput
+    accessibilityLabel
+    activeCellClassName?
+    activeCellStyle?  (React Native only)
+    autoFocus?
+    cellClassName?
+    cellStyle?  (React Native only)
+    className?
+    defaultValue?
+    disabled?
+    filledCellClassName?
+    filledCellStyle?  (React Native only)
+    inputClassName?
+    inputStyle?  (React Native only)
+    length?
+    mask?
+    onChange?
+    onComplete?
+    readOnly?
+    showCaret?
+    style?  (React Native only)
+    testID?
+    type?
+    value?
+  OtpInputProps
+    accessibilityLabel
+    activeCellClassName?
+    activeCellStyle?  (React Native only)
+    autoFocus?
+    cellClassName?
+    cellStyle?  (React Native only)
+    className?
+    defaultValue?
+    disabled?
+    filledCellClassName?
+    filledCellStyle?  (React Native only)
+    inputClassName?
+    inputStyle?  (React Native only)
+    length?
+    mask?
+    onChange?
+    onComplete?
+    readOnly?
+    showCaret?
+    style?  (React Native only)
+    testID?
+    type?
+    value?
+  OtpType
+  PROJECTION_MS
+  Pagination
+    accessibilityLabel?
+    boundaryCount?
+    className?
+    currentItemClassName?
+    currentItemStyle?  (React Native only)
+    defaultPage?
+    disabledItemClassName?
+    disabledItemStyle?  (React Native only)
+    ellipsisClassName?
+    ellipsisStyle?  (React Native only)
+    getPageHref?
+    itemClassName?
+    itemStyle?  (React Native only)
+    nextIcon?
+    onPageChange?
+    page?
+    pageCount
+    previousIcon?
+    siblingCount?
+    style?  (React Native only)
+    testID?
+  PaginationItem
+    page?
+    side?
+    type
+  PaginationProps
+    accessibilityLabel?
+    boundaryCount?
+    className?
+    currentItemClassName?
+    currentItemStyle?  (React Native only)
+    defaultPage?
+    disabledItemClassName?
+    disabledItemStyle?  (React Native only)
+    ellipsisClassName?
+    ellipsisStyle?  (React Native only)
+    getPageHref?
+    itemClassName?
+    itemStyle?  (React Native only)
+    nextIcon?
+    onPageChange?
+    page?
+    pageCount
+    previousIcon?
+    siblingCount?
+    style?  (React Native only)
+    testID?
+  Popover
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    defaultOpen?
+    disabled?
+    modal?
+    offset?
+    onOpenChange?
+    open?
+    panelClassName?
+    panelStyle?  (React Native only)
+    placement?
+    style?  (React Native only)
+    trigger
+    triggerAccessibilityHint?
+    triggerAccessibilityLabel?
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTestID?
+  PopoverProps
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    children?
+    className?
+    defaultOpen?
+    disabled?
+    modal?
+    offset?
+    onOpenChange?
+    open?
+    panelClassName?
+    panelStyle?  (React Native only)
+    placement?
+    style?  (React Native only)
+    trigger
+    triggerAccessibilityHint?
+    triggerAccessibilityLabel?
+    triggerClassName?
+    triggerStyle?  (React Native only)
+    triggerTestID?
+  RadioGroup
+    accessibilityLabel?
+    className?
+    defaultValue?
+    indicator?
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    orientation?
+    style?  (React Native only)
+    value?
+  RadioGroupProps
+    accessibilityLabel?
+    className?
+    defaultValue?
+    indicator?
+    onValueChange?
+    optionClassName?
+    optionStyle?  (React Native only)
+    options
+    orientation?
+    style?  (React Native only)
+    value?
+  RadioOption
+    disabled?
+    id?
+    label
+    value
+  ResizablePane
+    bigStep?
+    children
+    className?
+    collapsed?
+    collapsedSize?
+    collapsible?
+    defaultSize?
+    handleClassName?
+    handleStyle?
+    label
+    largeStep?
+    max
+    min
+    onCollapsedChange?
+    onSizeCancel?
+    onSizeChange?
+    onSizeCommit?
+    paneClassName?
+    paneStyle?
+    side
+    size?
+    step?
+    style?
+    valueText?
+  ResizablePaneProps
+    bigStep?
+    children
+    className?
+    collapsed?
+    collapsedSize?
+    collapsible?
+    defaultSize?
+    handleClassName?
+    handleStyle?
+    label
+    largeStep?
+    max
+    min
+    onCollapsedChange?
+    onSizeCancel?
+    onSizeChange?
+    onSizeCommit?
+    paneClassName?
+    paneStyle?
+    side
+    size?
+    step?
+    style?
+    valueText?
+  RowSelection
+    all
+    row
+    value
+  RowSelectionBox
+    checked
+    disabled
+    onCheckedChange
+  RowSelectionOptions
+    defaultValue?
+    onValueChange?
+    rows
+    value?
+  Select
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    activeOptionClassName?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    className?
+    defaultOpen?
+    defaultValue?
+    descriptionClassName?
+    disabled?
+    groupClassName?
+    groupLabelClassName?
+    id?
+    indicatorClassName?
+    listClassName?
+    name?
+    nativeID?
+    onBlur?
+    onFocus?
+    onValueChange?
+    optionClassName?
+    optionTextClassName?
+    options
+    placeholder?
+    placeholderClassName?
+    scrimClassName?
+    sheetClassName?
+    sheetRootClassName?
+    testID?
+    value?
+    valueClassName?
+  SelectGroup
+    label
+    options
+  SelectOption
+    description?
+    disabled?
+    icon?
+    label
+    value
+  SelectProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLabelledBy?
+    activeOptionClassName?
+    aria-describedby?
+    aria-invalid?
+    aria-required?
+    className?
+    defaultOpen?
+    defaultValue?
+    descriptionClassName?
+    disabled?
+    groupClassName?
+    groupLabelClassName?
+    id?
+    indicatorClassName?
+    listClassName?
+    name?
+    nativeID?
+    onBlur?
+    onFocus?
+    onValueChange?
+    optionClassName?
+    optionTextClassName?
+    options
+    placeholder?
+    placeholderClassName?
+    scrimClassName?
+    sheetClassName?
+    sheetRootClassName?
+    testID?
+    value?
+    valueClassName?
+  SelectableRow
+    disabled?
+    value
+  SheetRelease
+    detents?
+    dismissBelow?
+    extent
+    fraction
+    velocity
+  Slider
+    accessibilityLabel?
+    bigStep?
+    className?
+    defaultValue?
+    disabled?
+    fillClassName?
+    fillStyle?
+    max?
+    min?
+    onValueCancel?
+    onValueChange?
+    onValueCommit?
+    orientation?
+    railClassName?
+    railStyle?
+    step?
+    style?
+    thumbClassName?
+    thumbStyle?
+    value?
+    valueText?
+  SliderKey
+  SliderMove
+    bigStep?
+    max
+    min
+    rtl?
+    step
+    value
+    vertical?
+  SliderProps
+    accessibilityLabel?
+    bigStep?
+    className?
+    defaultValue?
+    disabled?
+    fillClassName?
+    fillStyle?
+    max?
+    min?
+    onValueCancel?
+    onValueChange?
+    onValueCommit?
+    orientation?
+    railClassName?
+    railStyle?
+    step?
+    style?
+    thumbClassName?
+    thumbStyle?
+    value?
+    valueText?
+  SliderRange
+    bigStep?
+    max
+    min
+    step
+  SortButton
+    children
+    className?
+    direction?
+    indicator?
+    onPress
+  SortButtonProps
+    children
+    className?
+    direction?
+    indicator?
+    onPress
+  SortDirection
+  SortableHandle
+    accessibilityLabel?
+    children?
+    className?
+    style?
+  SortableHandleProps
+    accessibilityLabel?
+    children?
+    className?
+    style?
+  SortableList
+    accessibilityLabel?
+    className?
+    disabled?
+    id?
+    isDisabled?
+    itemClassName?
+    itemLabel
+    itemStyle?
+    items
+    keyExtractor
+    layout?
+    onReorder
+    ordered?
+    overscan?
+    renderItem
+    renderPreview?
+    rowHeight?
+    scrollRef?
+    style?
+  SortableListProps
+    accessibilityLabel?
+    className?
+    disabled?
+    id?
+    isDisabled?
+    itemClassName?
+    itemLabel
+    itemStyle?
+    items
+    keyExtractor
+    layout?
+    onReorder
+    ordered?
+    overscan?
+    renderItem
+    renderPreview?
+    rowHeight?
+    scrollRef?
+    style?
+  SortableListRenderInfo
+    dragging
+    index
+    item
+  SortableScope
+    children?
+    onMove?
+  SortableScopeProps
+    children?
+    onMove?
+  SortableTarget
+    accessibilityLabel
+    children?
+    className?
+    disabled?
+    id
+    onDrop
+    scrollRef?
+    style?
+  SortableTargetProps
+    accessibilityLabel
+    children?
+    className?
+    disabled?
+    id
+    onDrop
+    scrollRef?
+    style?
+  Splitter
+    bigStep?
+    className?
+    collapsed?
+    collapsedSize?
+    collapsible?
+    controls
+    defaultSize?
+    label
+    largeStep?
+    max
+    min
+    onCollapsedChange?
+    onSizeCancel?
+    onSizeChange?
+    onSizeCommit?
+    orientation?
+    side?
+    size?
+    step?
+    style?
+    valueText?
+  SplitterProps
+    bigStep?
+    className?
+    collapsed?
+    collapsedSize?
+    collapsible?
+    controls
+    defaultSize?
+    label
+    largeStep?
+    max
+    min
+    onCollapsedChange?
+    onSizeCancel?
+    onSizeChange?
+    onSizeCommit?
+    orientation?
+    side?
+    size?
+    step?
+    style?
+    valueText?
+  SplitterSide
+  Step
+    description?
+    disabled?
+    label
+    status?
+  StepStatus
+  Stepper
+    accessibilityLabel?
+    activeStep
+    className?
+    completedIndicatorClassName?
+    completedIndicatorStyle?  (React Native only)
+    completedStepClassName?
+    completedStepStyle?  (React Native only)
+    currentIndicatorClassName?
+    currentIndicatorStyle?  (React Native only)
+    currentStepClassName?
+    currentStepStyle?  (React Native only)
+    descriptionClassName?
+    descriptionStyle?  (React Native only)
+    errorIndicatorClassName?
+    errorIndicatorStyle?  (React Native only)
+    errorStepClassName?
+    errorStepStyle?  (React Native only)
+    indicatorClassName?
+    indicatorStyle?  (React Native only)
+    onStepPress?
+    stepClassName?
+    stepStyle?  (React Native only)
+    steps
+    style?  (React Native only)
+    testID?
+  StepperProps
+    accessibilityLabel?
+    activeStep
+    className?
+    completedIndicatorClassName?
+    completedIndicatorStyle?  (React Native only)
+    completedStepClassName?
+    completedStepStyle?  (React Native only)
+    currentIndicatorClassName?
+    currentIndicatorStyle?  (React Native only)
+    currentStepClassName?
+    currentStepStyle?  (React Native only)
+    descriptionClassName?
+    descriptionStyle?  (React Native only)
+    errorIndicatorClassName?
+    errorIndicatorStyle?  (React Native only)
+    errorStepClassName?
+    errorStepStyle?  (React Native only)
+    indicatorClassName?
+    indicatorStyle?  (React Native only)
+    onStepPress?
+    stepClassName?
+    stepStyle?  (React Native only)
+    steps
+    style?  (React Native only)
+    testID?
+  Switch
+    accessibilityLabel?
+    checked?
+    children?
+    className?
+    defaultChecked?
+    disabled?
+    indicator?
+    onCheckedChange?
+    style?  (React Native only)
+  SwitchProps
+    accessibilityLabel?
+    checked?
+    children?
+    className?
+    defaultChecked?
+    disabled?
+    indicator?
+    onCheckedChange?
+    style?  (React Native only)
+  Tab
+    content
+    disabled?
+    label
+  TableSort
+    column
+    direction
+  Tabs
+    accessibilityLabel?
+    className?
+    defaultIndex?
+    index?
+    onIndexChange?
+    orientation?
+    panelClassName?
+    panelStyle?  (React Native only)
+    style?  (React Native only)
+    tabClassName?
+    tabListClassName?
+    tabListStyle?  (React Native only)
+    tabStyle?
+    tabs
+  TabsProps
+    accessibilityLabel?
+    className?
+    defaultIndex?
+    index?
+    onIndexChange?
+    orientation?
+    panelClassName?
+    panelStyle?  (React Native only)
+    style?  (React Native only)
+    tabClassName?
+    tabListClassName?
+    tabListStyle?  (React Native only)
+    tabStyle?
+    tabs
+  ToastAction
+    label
+    onPress
+  ToastHandle
+    dismiss
+    show
+  ToastOptions
+    action?
+    duration?
+    tone?
+  ToastProvider
+    children?
+    duration?
+    max?
+  ToastProviderProps
+    children?
+    duration?
+    max?
+  ToastTone
+  ToastViewport
+    accessibilityLabel?
+    actionClassName?
+    className?
+    dangerToastClassName?
+    dismissClassName?
+    dismissIcon?
+    messageClassName?
+    style?  (React Native only)
+    toastClassName?
+  ToastViewportProps
+    accessibilityLabel?
+    actionClassName?
+    className?
+    dangerToastClassName?
+    dismissClassName?
+    dismissIcon?
+    messageClassName?
+    style?  (React Native only)
+    toastClassName?
+  Toolbar
+    accessibilityLabel?
+    className?
+    items
+    orientation?
+    style?  (React Native only)
+    wrap?  (Web only)
+  ToolbarItem
+    disabled?
+    render
+  ToolbarItemProps
+    onFocus  (Web only)
+    onKeyDown  (Web only)
+    ref  (Web only)
+    tabIndex  (Web only)
+  ToolbarProps
+    accessibilityLabel?
+    className?
+    items
+    orientation?
+    style?  (React Native only)
+    wrap?  (Web only)
+  Tooltip
+    arrowPadding?  (Web only)
+    children?
+    className?
+    closeDelay?
+    content
+    contentId?
+    crossAxisOffset?
+    defaultOpen?
+    disabled?
+    flip?
+    hoverableContent?
+    offset?
+    onOpenChange?
+    open?
+    openDelay?
+    openOnFocus?  (Web only)
+    openOnLongPress?  (React Native only)
+    placement?
+    portal?
+    shift?
+    style?
+  TooltipProps
+    arrowPadding?  (Web only)
+    children?
+    className?
+    closeDelay?
+    content
+    contentId?
+    crossAxisOffset?
+    defaultOpen?
+    disabled?
+    flip?
+    hoverableContent?
+    offset?
+    onOpenChange?
+    open?
+    openDelay?
+    openOnFocus?  (Web only)
+    openOnLongPress?  (React Native only)
+    placement?
+    portal?
+    shift?
+    style?
+  Tree
+    accessibilityLabel?
+    className?
+    defaultExpanded?
+    nodes
+    onSelect?
+    renderRow?
+    rowClassName?
+    rowLook?
+    rowStyle?  (React Native only)
+    selectedId?
+    style?  (React Native only)
+    toggleOn?
+  TreeNode
+    children?
+    disabled?
+    id
+    label
+  TreeProps
+    accessibilityLabel?
+    className?
+    defaultExpanded?
+    nodes
+    onSelect?
+    renderRow?
+    rowClassName?
+    rowLook?
+    rowStyle?  (React Native only)
+    selectedId?
+    style?  (React Native only)
+    toggleOn?
+  TreeRowLook
+    indentClassName?
+    markerClassName?
+  WindowedTable
+    accessibilityLabel
+    columns
+    data
+    getRowKey
+    maxHeight
+    rowHeight
+  WindowedTableColumn
+    cellClassName?
+    getText
+    header
+    headerClassName?
+    key
+    renderCell?
+    renderControl?
+    renderHeader?
+    sort?
+    width
+  WindowedTableProps
+    accessibilityLabel
+    columns
+    data
+    getRowKey
+    maxHeight
+    rowHeight
+  avatarInitials
+  clampToDetents
+  colorName
+    a
+    h
+    l
+    s
+  cycleDetent
+  fractionAfter
+  fractionAt
+    x
+    y
+  fractionOf
+  hexToHsla
+  hslaToHex
+    a
+    h
+    l
+    s
+  movedBy
+  nextDetent
+  nextTableSort
+    column?
+    direction?
+  normalizeDetents
+  paginationItems
+    boundaryCount?
+    page
+    pageCount
+    siblingCount?
+  projectedFraction
+    extent
+    fraction
+    velocity
+  rankCommands
+  restingFraction
+    detents?
+    dismissBelow?
+    extent
+    fraction
+    velocity
+  snap
+  travelFor
+  useHozoDrawerSide
+  useRowSelection
+    defaultValue?
+    onValueChange?
+    rows
+    value?
+  useToast
+  valueAt

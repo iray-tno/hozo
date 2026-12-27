@@ -1,0 +1,305 @@
+# The public API of @hozo/svg, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+@hozo/svg
+  Circle
+    children?  (Web only)
+  ClipPath
+    children?  (Web only)
+  Defs
+    children?  (Web only)
+  Ellipse
+    children?  (Web only)
+  FeBlend
+    children?  (Web only)
+  FeColorMatrix
+    children?  (Web only)
+  FeComponentTransfer
+    children?
+    className?  (React Native only)
+    colorInterpolationFilters?  (React Native only)
+    height?  (React Native only)
+    in?  (React Native only)
+    result?  (React Native only)
+    width?  (React Native only)
+    x?  (React Native only)
+    y?  (React Native only)
+  FeComposite
+    children?  (Web only)
+  FeConvolveMatrix
+    bias?  (React Native only)
+    children?  (Web only)
+    className?  (React Native only)
+    colorInterpolationFilters?  (React Native only)
+    divisor?  (React Native only)
+    edgeMode?  (React Native only)
+    height?  (React Native only)
+    in?  (React Native only)
+    kernelMatrix?  (React Native only)
+    kernelUnitLength?  (React Native only)
+    order?  (React Native only)
+    preserveAlpha?  (React Native only)
+    result?  (React Native only)
+    targetX?  (React Native only)
+    targetY?  (React Native only)
+    width?  (React Native only)
+    x?  (React Native only)
+    y?  (React Native only)
+  FeDiffuseLighting
+    children?
+    className?  (React Native only)
+    colorInterpolationFilters?  (React Native only)
+    diffuseConstant?  (React Native only)
+    height?  (React Native only)
+    in?  (React Native only)
+    kernelUnitLength?  (React Native only)
+    lightingColor?  (React Native only)
+    result?  (React Native only)
+    surfaceScale?  (React Native only)
+    width?  (React Native only)
+    x?  (React Native only)
+    y?  (React Native only)
+  FeDisplacementMap
+    children?  (Web only)
+    className?  (React Native only)
+    colorInterpolationFilters?  (React Native only)
+    height?  (React Native only)
+    in2?  (React Native only)
+    in?  (React Native only)
+    result?  (React Native only)
+    scale?  (React Native only)
+    width?  (React Native only)
+    x?  (React Native only)
+    xChannelSelector?  (React Native only)
+    y?  (React Native only)
+    yChannelSelector?  (React Native only)
+  FeDistantLight
+    azimuth?  (React Native only)
+    children?  (Web only)
+    className?  (React Native only)
+    elevation?  (React Native only)
+  FeDropShadow
+    children?  (Web only)
+  FeFlood
+    children?  (Web only)
+  FeFuncA
+    amplitude?  (React Native only)
+    children?  (Web only)
+    className?  (React Native only)
+    exponent?  (React Native only)
+    intercept?  (React Native only)
+    offset?  (React Native only)
+    slope?  (React Native only)
+    tableValues?  (React Native only)
+    type  (React Native only)
+  FeFuncB
+    amplitude?  (React Native only)
+    children?  (Web only)
+    className?  (React Native only)
+    exponent?  (React Native only)
+    intercept?  (React Native only)
+    offset?  (React Native only)
+    slope?  (React Native only)
+    tableValues?  (React Native only)
+    type  (React Native only)
+  FeFuncG
+    amplitude?  (React Native only)
+    children?  (Web only)
+    className?  (React Native only)
+    exponent?  (React Native only)
+    intercept?  (React Native only)
+    offset?  (React Native only)
+    slope?  (React Native only)
+    tableValues?  (React Native only)
+    type  (React Native only)
+  FeFuncR
+    amplitude?  (React Native only)
+    children?  (Web only)
+    className?  (React Native only)
+    exponent?  (React Native only)
+    intercept?  (React Native only)
+    offset?  (React Native only)
+    slope?  (React Native only)
+    tableValues?  (React Native only)
+    type  (React Native only)
+  FeGaussianBlur
+    children?  (Web only)
+  FeImage
+    children?  (Web only)
+    className?  (React Native only)
+    colorInterpolationFilters?  (React Native only)
+    crossOrigin?  (React Native only)
+    height?  (React Native only)
+    href?  (React Native only)
+    preserveAspectRatio?  (React Native only)
+    result?  (React Native only)
+    width?  (React Native only)
+    x?  (React Native only)
+    xlinkHref?  (React Native only)
+    y?  (React Native only)
+  FeMerge
+    children?  (Web only)
+  FeMergeNode
+    children?  (Web only)
+  FeMorphology
+    children?  (Web only)
+    className?  (React Native only)
+    colorInterpolationFilters?  (React Native only)
+    height?  (React Native only)
+    in?  (React Native only)
+    operator?  (React Native only)
+    radius?  (React Native only)
+    result?  (React Native only)
+    width?  (React Native only)
+    x?  (React Native only)
+    y?  (React Native only)
+  FeOffset
+    children?  (Web only)
+  FePointLight
+    children?  (Web only)
+    className?  (React Native only)
+    x?  (React Native only)
+    y?  (React Native only)
+    z?  (React Native only)
+  FeSpecularLighting
+    children?
+    className?  (React Native only)
+    colorInterpolationFilters?  (React Native only)
+    height?  (React Native only)
+    in?  (React Native only)
+    kernelUnitLength?  (React Native only)
+    lightingColor?  (React Native only)
+    result?  (React Native only)
+    specularConstant?  (React Native only)
+    specularExponent?  (React Native only)
+    surfaceScale?  (React Native only)
+    width?  (React Native only)
+    x?  (React Native only)
+    y?  (React Native only)
+  FeSpotLight
+    children?  (Web only)
+    className?  (React Native only)
+    limitingConeAngle?  (React Native only)
+    pointsAtX?  (React Native only)
+    pointsAtY?  (React Native only)
+    pointsAtZ?  (React Native only)
+    specularExponent?  (React Native only)
+    x?  (React Native only)
+    y?  (React Native only)
+    z?  (React Native only)
+  FeTile
+    children?  (Web only)
+    className?  (React Native only)
+    colorInterpolationFilters?  (React Native only)
+    height?  (React Native only)
+    in?  (React Native only)
+    result?  (React Native only)
+    width?  (React Native only)
+    x?  (React Native only)
+    y?  (React Native only)
+  FeTurbulence
+    baseFrequency?  (React Native only)
+    children?  (Web only)
+    className?  (React Native only)
+    colorInterpolationFilters?  (React Native only)
+    height?  (React Native only)
+    numOctaves?  (React Native only)
+    result?  (React Native only)
+    seed?  (React Native only)
+    stitchTiles?  (React Native only)
+    type?  (React Native only)
+    width?  (React Native only)
+    x?  (React Native only)
+    y?  (React Native only)
+  Filter
+    children?  (Web only)
+  ForeignObject
+    children?  (Web only)
+  G
+    children?  (Web only)
+  Icon
+    accessibilityLabel?
+    className?
+    color?
+    icon
+    size?
+    strokeWidth?
+    testID?
+    viewBox?
+  IconNode
+  IconProps
+    accessibilityLabel?
+    className?
+    color?
+    icon
+    size?
+    strokeWidth?
+    testID?
+    viewBox?
+  Line
+    children?  (Web only)
+  LinearGradient
+    children?  (Web only)
+  Marker
+    children?  (Web only)
+  Mask
+    children?  (Web only)
+  Path
+    children?  (Web only)
+  Pattern
+    children?  (Web only)
+  Polygon
+    children?  (Web only)
+  Polyline
+    children?  (Web only)
+  RadialGradient
+    children?  (Web only)
+  Rect
+    children?  (Web only)
+  Stop
+    children?  (Web only)
+  Svg
+    accessibilityLabel?  (Web only)
+    children?  (Web only)
+    className?  (React Native only)
+    inert?  (React Native only)
+    onFocusWithinChange?  (React Native only)
+  SvgImage
+    children?  (Web only)
+  SvgLink
+    children?
+    className?  (React Native only)
+    external?
+    href
+    onPress?
+    prefetch?
+    rel?  (Web only)
+    replace?
+    target?  (Web only)
+  SvgLinkProps
+    children?
+    className?  (React Native only)
+    external?
+    href
+    onPress?
+    prefetch?
+    rel?  (Web only)
+    replace?
+    target?  (Web only)
+  SvgRootProps
+    accessibilityLabel?  (Web only)
+    children?  (Web only)
+    className?  (React Native only)
+    inert?  (React Native only)
+    onFocusWithinChange?  (React Native only)
+  SvgSymbol
+    children?  (Web only)
+  SvgText
+    children?  (Web only)
+  TSpan
+    children?  (Web only)
+  TextPath
+    children?  (Web only)
+  Use
+    children?  (Web only)

@@ -1,5 +1,9 @@
 # @hozo/cli
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 `hozo`, one command for Hozo's command-line tools ([RFC 011](../../docs/rfcs/011-hozo-cli.md)).
 
 ```sh
@@ -34,6 +38,104 @@ npx @hozo/cli mcp                                # the read-only commands as MCP
 
 `hozo-migration-audit`, `hozo-manifest` and `hozo-links` still work for one minor release, with the
 same stdout; each adds one deprecation line on stderr.
+
+## Copy a sign-in screen
+
+In a project configured for `@hozo/ui` and its theme, run:
+
+```sh
+hozo add --list
+hozo add screen/sign-in
+hozo add screen/sign-in --write
+```
+
+The preview reports files and any missing dependencies. The last command
+creates `src/screens/sign-in/`, or `screens/sign-in/` if there is no `src`.
+Set `"screens": "app/screens"` in `hozo.json` or `"hozo": { "screens":
+"app/screens" }` in `package.json` to choose a different parent directory.
+Use one location. The setting is independent of `components`.
+
+For example, from `src/App.tsx`, supply your own authentication and navigation:
+
+```tsx
+import { SignInScreen } from './screens/sign-in'
+
+export function App() {
+  return (
+    <SignInScreen onSignIn={async ({ email, password }) => {
+      await authenticate(email, password)
+      openHome()
+    }} />
+  )
+}
+```
+
+Reject the promise on failure. The screen shows a generic error and allows
+another attempt. On Native, pass the navigation header height as `top` if
+the page starts below a header. For a Web-only project without React Native,
+exclude `**/*.native.tsx` from the TypeScript project or remove the Native
+wrapper. The Web entry resolves `./page` without importing React Native.
+
+Add one screen at a time. The files come from the CLI and belong to the app
+after copying. A repeat write leaves identical files alone and refuses a
+partial or edited screen. Screens have no `--update`, `--diff`, `--imports`
+or `--force` mode. See [RFC 026](../../docs/rfcs/026-hozo-add-screens.md).
+
+## Copy notification settings
+
+Preview with `hozo add screen/settings`, then run
+`hozo add screen/settings --write` to create `settings/index.tsx` under the
+same screens directory. The copy works independently of the sign-in screen.
+
+```tsx
+import { SettingsScreen } from './screens/settings'
+
+export function Settings() {
+  return (
+    <SettingsScreen
+      initialPreferences={{ email: true, weeklySummary: false }}
+      onSave={async (preferences) => {
+        await saveNotifications(preferences)
+      }}
+    />
+  )
+}
+```
+
+Mount the screen after loading the initial values. It keeps a local draft
+so a parent render cannot discard edits. To switch accounts, give the
+screen a new React `key`. Resolve the save promise to announce success or
+reject it to keep both values available for retry. While the request runs,
+the switches are disabled and repeated presses on Save have no effect.
+
+## Copy a searchable list
+
+Preview with `hozo add screen/search-list`. Add `--write` to copy
+`search-list/index.tsx` and its Web and Native page wrappers. For example,
+from `src/App.tsx`:
+
+```tsx
+import { SearchListScreen } from './screens/search-list'
+
+const places = [
+  { id: 'park', label: 'Garden' },
+  { id: 'books', label: 'Library' },
+]
+
+export function Places() {
+  return <SearchListScreen rows={places} onSelect={(id) => openPlace(id)} />
+}
+```
+
+Give each row a stable, unique string ID. The search ignores case and
+surrounding whitespace and matches anywhere in the label. The screen
+reports the match count and restores all rows when the query is cleared.
+Selection returns the original ID even when labels repeat. Include enough
+context in each label for people to distinguish similar choices.
+
+The screen filters in memory and renders every match. On Native, pass
+the navigation header height as `top` when needed. A Web-only TypeScript
+project can exclude `**/*.native.tsx` as for sign-in.
 
 ## Exit codes
 

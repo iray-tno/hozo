@@ -5,15 +5,13 @@ import { openCandidateCache } from './index.ts'
 import type { HozoManifest } from './manifest.ts'
 import {
   type HozoPackageManifest,
+  MAX_CANDIDATES,
   MAX_EXPORTS,
   OWNER_PACKAGE_SCHEMA,
   type OwnerPackageShadow,
   PACKAGE_MANIFEST_VERSION,
   parseOwnerPackageShadow,
 } from './owner-package.ts'
-
-/** `parseOwnerPackageShadow`'s bound on `candidates`. */
-const MAX_CANDIDATES = 512
 
 export interface PackageManifestOptions {
   /** Resolved public VALUE exports, supplied by the package's build tool. */

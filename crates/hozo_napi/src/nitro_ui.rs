@@ -26,7 +26,7 @@ pub struct NitroUiCompileOptions {
 }
 
 /// Experimental `hozo_ir` -> `nitro-ui-renderer@0.7.0` lowering (#2532, #2611).
-#[napi]
+#[napi(catch_unwind)]
 pub fn compile_nitro_ui(
     source: String,
     options: Option<NitroUiCompileOptions>,

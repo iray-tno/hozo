@@ -74,6 +74,7 @@ test('a class string only known while the app runs is settled the same way', () 
     'native:p-2',
     'web:p-4',
     'web:cursor-pointer',
+    'not-native:p-3',
     'not-ios:m-1',
   ]
   cache.scanFile('a.tsx', `const classes = '${classes.join(' ')}'`, 1)
@@ -97,6 +98,8 @@ test('a class string only known while the app runs is settled the same way', () 
         'Platform',
         `${module.replace(/^import .*$/gm, '').replaceAll('export const ', 'const ')}\nreturn hozoClasses`,
       )(createClassResolver, { OS: os }) as ReturnType<typeof createClassResolver>
+      // As a development build does.
+      resolve.warnUnknownClasses?.([])
       for (const written of [classes, [...classes].reverse()]) {
         const style = Object.assign({}, ...resolve(written.join(' '))) as Record<string, unknown>
         for (const [key, value] of Object.entries(expected)) assert.equal(style[key], value, os)

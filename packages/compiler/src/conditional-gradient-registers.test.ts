@@ -36,7 +36,10 @@ test('one condition, same slots and arbitrary images keep literal output', () =>
     'bg-linear-to-r from-red-500 md:bg-linear-to-l md:from-blue-500',
     "md:bg-[url('/a.png')] bg-linear-to-r from-red-500",
   ]) {
-    assert.doesNotMatch(css(classes), /--hozo-gradient/, classes)
+    // Publish colours for an inheriting child, but keep the image literal.
+    const output = css(classes)
+    assert.match(output, /--hozo-gradient-from:/, classes)
+    assert.doesNotMatch(output, /--hozo-gradient(?!-(?:from|to):)/, classes)
   }
 })
 

@@ -74,8 +74,9 @@ pub(super) fn render_passthrough<'n>(
         }
         // Already lowered into a style prop just above.
         if node.primitive.class_slots().iter().any(|slot| {
-            prop.name.as_deref() == Some(slot.class_prop)
-                || prop.name.as_deref() == Some(slot.style_prop)
+            slot.style_prop.is_some()
+                && (prop.name.as_deref() == Some(slot.class_prop)
+                    || prop.name.as_deref() == slot.style_prop)
         }) {
             continue;
         }

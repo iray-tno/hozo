@@ -172,6 +172,34 @@ fn negated_aria_candidates_keep_polarity_without_inventing_owner_facts() {
     .is_none());
 }
 
+/// The owner supplies the answer under the class's own name. A state of what
+/// is inside that no owner tracks keeps its message.
+#[test]
+fn candidates_on_what_is_inside_are_kept_with_the_state_they_need() {
+    let module = render_candidate_module(
+        &[
+            "has-disabled:p-4",
+            "has-disabled:has-aria-pressed:p-8",
+            "has-disabled:hover:p-2",
+        ]
+        .map(String::from),
+        &Theme::default(),
+    );
+    assert!(module.contains(r#"[[["has-disabled"], "#), "{module}");
+    assert!(
+        module.contains(r#"[[["has-disabled", "has-aria-pressed"], "#),
+        "{module}"
+    );
+    assert!(
+        module.contains(r#"[[["has-disabled", "hovered"], "#),
+        "{module}"
+    );
+    assert!(!module.contains("is conditional"), "{module}");
+    for inner in [Condition::Hover, Condition::Focus, Condition::Dark] {
+        assert!(state_keys(&Condition::Has(Box::new(inner.clone()))).is_none());
+    }
+}
+
 #[test]
 fn complex_data_queries_relations_negation_and_unsafe_names_remain_unsupported() {
     for condition in [

@@ -25,6 +25,7 @@ export function Breadcrumb({
   ancestors = [],
   current,
   accessibilityLabel,
+  accessibilityLanguage,
   separator = '/',
   renderText = (text) => text,
   className,
@@ -40,6 +41,7 @@ export function Breadcrumb({
   return (
     <nav
       aria-label={message('hozo.breadcrumb.label', {}, accessibilityLabel)}
+      lang={accessibilityLanguage}
       className={className}
       data-testid={testID}
       style={style}

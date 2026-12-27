@@ -15,8 +15,12 @@ import {
 export interface HozoInputGroupProps {
   /** One field, and an `InputGroupStart` or `InputGroupEnd` beside it. */
   children: ReactNode
-  /** The look for the state the field is in. */
-  className?: (state: HozoInputGroupState) => string
+  /**
+   * The box's classes. `disabled:`, `data-[hozo-invalid]:` and
+   * `data-[hozo-focused]:` apply while the field is in that state. A function
+   * gets the state and returns the classes.
+   */
+  className?: string | ((state: HozoInputGroupState) => string)
   testID?: string
 }
 
@@ -37,7 +41,14 @@ export function HozoInputGroup({ children, className, testID }: HozoInputGroupPr
   return (
     <HozoInputGroupContext.Provider value={context}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer's shortcut to the field, which a keyboard and a reader reach directly */}
-      <div className={className?.(state)} data-testid={testID} onMouseDown={onMouseDown}>
+      <div
+        className={typeof className === 'function' ? className(state) : className}
+        data-hozo-focused={state.focused ? '' : undefined}
+        data-hozo-invalid={state.invalid ? '' : undefined}
+        data-hozo-disabled={state.disabled ? '' : undefined}
+        data-testid={testID}
+        onMouseDown={onMouseDown}
+      >
         {children}
       </div>
     </HozoInputGroupContext.Provider>

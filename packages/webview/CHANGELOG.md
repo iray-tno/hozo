@@ -1,5 +1,13 @@
 # @hozo/webview
 
+## 0.11.0
+
+### Patch Changes
+
+- [#3019](https://github.com/iray-tno/hozo/pull/3019) [`5fad7c2`](https://github.com/iray-tno/hozo/commit/5fad7c2db15556105cf49c92ed74735f783bbaf0) Thanks [@iray-tno](https://github.com/iray-tno)! - `WebView` now draws its `className` on React Native. It was dropped, so `className="h-96 w-full"` gave a web view with no height. A height in `style` was lost too, in a parent sized by its content. Both now size a box that the web view fills.
+- Updated dependencies [[`118049e`](https://github.com/iray-tno/hozo/commit/118049e37b796e55a7b1b7df57458fede5e06abd), [`1f34b62`](https://github.com/iray-tno/hozo/commit/1f34b62a8ea662f4ad4fec00335ddea77eed4a26), [`bab6c3d`](https://github.com/iray-tno/hozo/commit/bab6c3d3afb5aa0ed6df3cf44a51784dcc72d76b)]:
+  - @hozo/engine@0.11.0
+
 ## 0.10.1
 
 ## 0.10.0

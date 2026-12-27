@@ -60,9 +60,9 @@ const actions = 'flex flex-row flex-wrap justify-end gap-2 pt-3'
 
 const CONFIRM: Record<HozoAlertDialogTone, string> = {
   accent:
-    'inline-flex items-center justify-center font-semibold rounded-hozo-control border-0 px-4 py-3 text-sm transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised',
+    'inline-flex items-center justify-center font-semibold rounded-hozo-control border-0 px-4 py-3 text-sm transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border',
   danger:
-    'inline-flex items-center justify-center font-semibold rounded-hozo-control border-0 px-4 py-3 text-sm transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised',
+    'inline-flex items-center justify-center font-semibold rounded-hozo-control border-0 px-4 py-3 text-sm transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border',
 }
 
 const cancel =

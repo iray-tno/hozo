@@ -228,6 +228,19 @@ fn opens_variable_shorthand(bytes: &[u8], at: usize) -> bool {
             .is_some_and(|next| *next == b'-' || next.is_ascii_lowercase())
 }
 
+/// Whether the `*` at `at` is in `*:` or `**:`, the variants that style an
+/// element's children, or everything inside it, rather than the element.
+///
+/// Not a class byte, for the reason `(` is not: a `*` in a source file is
+/// mostly multiplication or a glob. It belongs to a name only where a variant
+/// can begin -- at the start of a token, or after the `:` of the variant
+/// before it -- and only with a `:` of its own behind it.
+fn in_inside_variant(bytes: &[u8], at: usize, within_token: bool) -> bool {
+    let rest = &bytes[at..];
+    (rest.starts_with(b"*:") || rest.starts_with(b"**:"))
+        && (!within_token || matches!(bytes[at - 1], b':' | b'*'))
+}
+
 fn scan_outside(source: &str, consumed: &[SourceSpan]) -> Vec<String> {
     let bytes = source.as_bytes();
     let mut found: Vec<String> = Vec::new();
@@ -280,7 +293,7 @@ fn scan_outside(source: &str, consumed: &[SourceSpan]) -> Vec<String> {
                 }
                 continue;
             }
-            if !inside && is_class_byte(b) {
+            if !inside && (is_class_byte(b) || in_inside_variant(bytes, i, start.is_some())) {
                 if b == b'[' {
                     depth += 1;
                 }
@@ -382,6 +395,29 @@ export const C = () => <View className=\"p-4\"><Skeleton className=\"h-4 w-48\" 
                 "text-(length:--s)",
                 "h-[var(--z)]",
                 "p-4",
+                "p-8"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_variant_for_what_is_inside_an_element_is_part_of_the_name() {
+        // `*` was not a class byte, so `hover:**:p-2` was cut into `hover:`
+        // and `:p-2`, and a class the parser reads had no rule anywhere.
+        let source = r#"
+            const a = '*:p-1 **:p-2 hover:**:p-3 md:*:hover:p-4 **:[&_a]:p-5'
+            const b = 2 * p-6
+            const c = x**p-8, glob = 'src/**/p-9'
+        "#;
+        assert_eq!(
+            scan_class_candidates(source),
+            vec![
+                "*:p-1",
+                "**:p-2",
+                "hover:**:p-3",
+                "md:*:hover:p-4",
+                "**:[&_a]:p-5",
+                "p-6",
                 "p-8"
             ]
         );

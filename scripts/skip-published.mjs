@@ -16,8 +16,12 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { isPublished } from '../packages/compiler/scripts/publish-platform-packages.mjs'
+import { PACKAGE_NAMES, packageNameFor, tarballSlugFor } from './package-metadata.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const SLUG_TO_PACKAGE = new Map(
+  PACKAGE_NAMES.map((dir) => [tarballSlugFor(dir), packageNameFor(dir)]),
+)
 
 /**
  * The package and version a tarball from `pack-npm.mjs` holds.
@@ -25,9 +29,15 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
  * @param {string} tarball
  */
 export function tarballIdentity(tarball) {
-  const match = /(?:^|\/)hozo-([a-z0-9-]+?)-(\d+\.\d+\.\d+(?:-[\w.]+)?)\.tgz$/.exec(tarball)
+  const match = /(?:^|\/)([a-z0-9-]+?)-(\d+\.\d+\.\d+(?:-[\w.]+)?)\.tgz$/.exec(tarball)
   if (!match) throw new Error(`${tarball} is not a tarball pack-npm.mjs names`)
-  return { name: `@hozo/${match[1]}`, version: match[2] }
+  const [, slug, version] = match
+  const known = SLUG_TO_PACKAGE.get(slug)
+  if (known) return { name: known, version }
+  if (slug.startsWith('hozo-')) {
+    return { name: `@hozo/${slug.slice('hozo-'.length)}`, version }
+  }
+  throw new Error(`${tarball} is not a tarball pack-npm.mjs names`)
 }
 
 /**

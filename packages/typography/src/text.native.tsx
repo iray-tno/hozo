@@ -41,6 +41,7 @@ export interface TypographyNativeProps extends HozoDataProps {
   testID?: string
   nativeID?: string
   accessibilityLabel?: string
+  accessibilityLanguage?: string
   accessibilityHint?: string
   accessibilityRole?: AccessibilityRole
   role?: Role

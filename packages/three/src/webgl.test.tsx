@@ -12,7 +12,7 @@ import {
   type WebGLRenderer,
 } from 'three'
 
-import { ThreeCanvas, type ThreeCanvasHandle } from './webgl-renderer.tsx'
+import { ThreeCanvas, type ThreeCanvasHandle, type ThreeCanvasProps } from './webgl-renderer.tsx'
 
 const require = createRequire(import.meta.url)
 const testRenderer = require('react-test-renderer') as {
@@ -364,6 +364,89 @@ test('classic WebGL raycasts pointer activation and exposes one semantic control
   await testRenderer.act(async () => root?.unmount())
 })
 
+test('classic WebGL raycasts a pointer that moves only for someone who hears of it', async () => {
+  const scene = new Scene()
+  const mesh = new Mesh(new BoxGeometry(2, 2, 2), new MeshBasicMaterial())
+  scene.add(mesh)
+  const camera = new PerspectiveCamera(90, 1, 1, 10)
+  camera.position.z = 5
+  scene.updateMatrixWorld(true)
+  camera.updateMatrixWorld(true)
+  let raycasts = 0
+  mesh.raycast = (...args) => {
+    raycasts += 1
+    Mesh.prototype.raycast.apply(mesh, args)
+  }
+  const renderer = {
+    dispose: () => undefined,
+    render: () => undefined,
+    setPixelRatio: () => undefined,
+    setSize: () => undefined,
+  } as unknown as WebGLRenderer
+  const surface = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+    setPointerCapture: () => undefined,
+  }
+  const moves: unknown[] = []
+  const pressed: unknown[] = []
+  const active: unknown[] = []
+  const canvasWith = async (
+    callbacks: Pick<ThreeCanvasProps, 'onObjectActiveChange' | 'onObjectPress'>,
+  ) => {
+    let root: ReturnType<typeof testRenderer.create> | undefined
+    await testRenderer.act(async () => {
+      root = testRenderer.create(
+        <ThreeCanvas
+          accessibilityLabel="Cube scene"
+          scene={scene}
+          camera={camera}
+          width={100}
+          height={100}
+          createRenderer={() => renderer}
+          onPointerMove={(event) => moves.push(event)}
+          {...callbacks}
+        />,
+        { createNodeMock: (element) => (element.type === 'canvas' ? surface : null) },
+      )
+    })
+    assert.ok(root)
+    return root
+  }
+  const pointer = {
+    clientX: 50,
+    clientY: 50,
+    currentTarget: surface,
+    button: 0,
+    isPrimary: true,
+    pointerId: 1,
+    pointerType: 'mouse',
+  }
+  type Handler = (event: typeof pointer) => void
+
+  // Every triangle of the scene is tested in a raycast, and a pointer moves in
+  // every frame. Nobody is told here what it is over.
+  for (const callbacks of [{}, { onObjectPress: (event: unknown) => pressed.push(event) }]) {
+    const root = await canvasWith(callbacks)
+    const { props } = root.root.findByType('canvas')
+    raycasts = 0
+    ;(props.onPointerMove as Handler)(pointer)
+    assert.equal(raycasts, 0)
+    ;(props.onPointerDown as Handler)(pointer)
+    ;(props.onPointerUp as Handler)(pointer)
+    await testRenderer.act(async () => root.unmount())
+  }
+  assert.equal(moves.length, 2, "the application's own handler was left out")
+  assert.equal((pressed[0] as { object: unknown }).object, mesh)
+  assert.equal(pressed.length, 1)
+
+  const root = await canvasWith({ onObjectActiveChange: (event) => active.push(event) })
+  raycasts = 0
+  ;(root.root.findByType('canvas').props.onPointerMove as Handler)(pointer)
+  assert.equal(raycasts, 1)
+  assert.equal((active[0] as { object: unknown }).object, mesh)
+  await testRenderer.act(async () => root.unmount())
+})
+
 test('classic WebGL touch indicates while held and clears on release', async () => {
   const scene = new Scene()
   const mesh = new Mesh(new BoxGeometry(2, 2, 2), new MeshBasicMaterial())
@@ -429,4 +512,192 @@ test('classic WebGL touch indicates while held and clears on release', async () 
   ;(canvas.props.onPointerUp as (event: typeof secondary) => void)(secondary)
   assert.equal(pressed.length, 1, 'secondary button activated the object')
   await testRenderer.act(async () => root?.unmount())
+})
+
+test('continuous WebGL frameloop pauses off screen and when hidden, resuming with delta 0', async () => {
+  const originalRequest = globalThis.requestAnimationFrame
+  const originalCancel = globalThis.cancelAnimationFrame
+  const originalObserver = globalThis.IntersectionObserver
+  const originalDocumentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
+
+  const scheduled = new Map<number, FrameRequestCallback>()
+  let requestId = 0
+  globalThis.requestAnimationFrame = (callback) => {
+    const id = ++requestId
+    scheduled.set(id, callback)
+    return id
+  }
+  globalThis.cancelAnimationFrame = (id) => {
+    if (id == null) return
+    scheduled.delete(id)
+  }
+
+  let intersectionCallback: IntersectionObserverCallback | undefined
+  let observedTarget: Element | undefined
+  class TestIntersectionObserver {
+    constructor(callback: IntersectionObserverCallback) {
+      intersectionCallback = callback
+    }
+    observe(target: Element) {
+      observedTarget = target
+    }
+    disconnect() {
+      observedTarget = undefined
+    }
+    unobserve() {}
+    takeRecords() {
+      return []
+    }
+  }
+  globalThis.IntersectionObserver =
+    TestIntersectionObserver as unknown as typeof IntersectionObserver
+
+  const visibilityListeners = new Set<() => void>()
+  const fakeDocument = {
+    hidden: false,
+    addEventListener(type: string, listener: () => void) {
+      if (type === 'visibilitychange') visibilityListeners.add(listener)
+    },
+    removeEventListener(type: string, listener: () => void) {
+      if (type === 'visibilitychange') visibilityListeners.delete(listener)
+    },
+  }
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: fakeDocument,
+  })
+
+  const emitIntersection = async (isIntersecting: boolean) => {
+    await testRenderer.act(async () => {
+      intersectionCallback?.(
+        [{ isIntersecting } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      )
+    })
+  }
+  const emitVisibility = async (hidden: boolean) => {
+    fakeDocument.hidden = hidden
+    await testRenderer.act(async () => {
+      for (const listener of visibilityListeners) listener()
+    })
+  }
+  const stepFrame = async (timestamp: number) => {
+    const next = scheduled.entries().next().value as [number, FrameRequestCallback] | undefined
+    assert.ok(next, 'expected a scheduled animation frame')
+    scheduled.delete(next[0])
+    await testRenderer.act(async () => next[1](timestamp))
+  }
+
+  const scene = new Scene()
+  const camera = new PerspectiveCamera()
+  const surface = { kind: 'canvas' }
+  let renders = 0
+  const frames: { delta: number; elapsed: number }[] = []
+  const renderer = {
+    dispose: () => undefined,
+    render: () => {
+      renders += 1
+    },
+    setPixelRatio: () => undefined,
+    setSize: () => undefined,
+  } as unknown as WebGLRenderer
+  const handle = createRef<ThreeCanvasHandle>()
+  let root: ReturnType<typeof testRenderer.create> | undefined
+
+  try {
+    await testRenderer.act(async () => {
+      root = testRenderer.create(
+        <ThreeCanvas
+          ref={handle}
+          decorative
+          scene={scene}
+          camera={camera}
+          width={100}
+          height={100}
+          frameloop="always"
+          createRenderer={() => renderer}
+          onFrame={({ delta, elapsed }) => frames.push({ delta, elapsed })}
+        />,
+        { createNodeMock: (element) => (element.type === 'canvas' ? surface : null) },
+      )
+    })
+
+    // Mounted off-screen: initial static paint ran once, animation loop stays paused.
+    assert.equal(observedTarget, surface)
+    assert.equal(renders, 1)
+    assert.equal(scheduled.size, 0)
+    assert.equal(frames.length, 0)
+    assert.equal(root?.root.findByType('canvas').props['data-hozo-frameloop'], 'paused')
+
+    // Enters viewport -> runs with delta 0 on first frame.
+    await emitIntersection(true)
+    assert.equal(root?.root.findByType('canvas').props['data-hozo-frameloop'], 'running')
+    assert.equal(scheduled.size, 1)
+    await stepFrame(1000)
+    await stepFrame(1016)
+    assert.equal(renders, 3)
+    assert.equal(frames.length, 2)
+    assert.equal(frames[0]?.delta, 0)
+    assert.equal(frames[0]?.elapsed, 0)
+    assert.ok(Math.abs((frames[1]?.delta ?? 0) - 0.016) < 1e-9)
+    assert.ok(Math.abs((frames[1]?.elapsed ?? 0) - 0.016) < 1e-9)
+
+    // Leaves viewport -> cancels RAF, no further draws while off-screen.
+    await emitIntersection(false)
+    assert.equal(root?.root.findByType('canvas').props['data-hozo-frameloop'], 'paused')
+    assert.equal(scheduled.size, 0)
+    assert.equal(renders, 3)
+
+    // Re-enters viewport 5 seconds later -> first delta is 0 and paused time is excluded.
+    await emitIntersection(true)
+    assert.equal(root?.root.findByType('canvas').props['data-hozo-frameloop'], 'running')
+    await stepFrame(6016)
+    await stepFrame(6032)
+    assert.equal(frames[2]?.delta, 0)
+    assert.ok(Math.abs((frames[2]?.elapsed ?? 0) - 0.016) < 1e-9)
+    assert.ok(Math.abs((frames[3]?.delta ?? 0) - 0.016) < 1e-9)
+    assert.ok(Math.abs((frames[3]?.elapsed ?? 0) - 0.032) < 1e-9)
+
+    // Document hidden while intersecting -> pauses and resumes with delta 0.
+    await emitVisibility(true)
+    assert.equal(root?.root.findByType('canvas').props['data-hozo-frameloop'], 'paused')
+    assert.equal(scheduled.size, 0)
+    await emitVisibility(false)
+    assert.equal(root?.root.findByType('canvas').props['data-hozo-frameloop'], 'running')
+    await stepFrame(12032)
+    assert.equal(frames[4]?.delta, 0)
+    assert.ok(Math.abs((frames[4]?.elapsed ?? 0) - 0.032) < 1e-9)
+
+    // Demand mode and invalidate() remain unaffected off-screen.
+    await emitIntersection(false)
+    const rendersBeforeDemand = renders
+    await testRenderer.act(async () => {
+      root?.update(
+        <ThreeCanvas
+          ref={handle}
+          decorative
+          scene={scene}
+          camera={camera}
+          width={100}
+          height={100}
+          frameloop="demand"
+          createRenderer={() => renderer}
+          onFrame={({ delta, elapsed }) => frames.push({ delta, elapsed })}
+        />,
+      )
+    })
+    assert.equal(root?.root.findByType('canvas').props['data-hozo-frameloop'], 'demand')
+    await testRenderer.act(async () => handle.current?.invalidate())
+    assert.ok(renders > rendersBeforeDemand)
+  } finally {
+    await testRenderer.act(async () => root?.unmount())
+    globalThis.requestAnimationFrame = originalRequest
+    globalThis.cancelAnimationFrame = originalCancel
+    globalThis.IntersectionObserver = originalObserver
+    if (originalDocumentDescriptor) {
+      Object.defineProperty(globalThis, 'document', originalDocumentDescriptor)
+    } else {
+      Reflect.deleteProperty(globalThis, 'document')
+    }
+  }
 })
