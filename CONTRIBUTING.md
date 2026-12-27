@@ -107,10 +107,15 @@ examples/
   widget-codegen-spike/    @hozo/example-widget-codegen-spike    — Spike harness measuring purely declarative SwiftUI (WidgetKit) and Android Jetpack Glance code generation (#2529 Track B).
 
 docs/
-  proposal.md      the full design document
-  primitives.md    every primitive and what it lowers to, generated
+  README.md        guide to repository docs, generated snapshots and technical notes
+  api/             committed public TypeScript API snapshots per package, generated
+  components.md    @hozo/ui component props, slots and theme tokens, generated
   decisions/       settled questions, with the evidence behind them
-  measurements/    what was measured, and against what
+  flaky-tests.md   known intermittent tests and their tracking issues
+  measurements/    benchmarks, real-app audits, spikes and compiler-slice evidence
+  primitives.md    every primitive and what it lowers to, generated
+  proposal.md      the full design document (Japanese)
+  releases/        release history audits
   rfcs/            technical specifications and AT verification matrices
 ```
 
