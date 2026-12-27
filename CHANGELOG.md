@@ -1,5 +1,53 @@
 # Hozo changelog
 
+## 0.12.0
+
+In Hozo 0.12.0, a class you pass to an `@hozo/ui` component wins over the component's own look, on the Web and on React Native. `npm create hozo@latest` starts a new app, and controls stay visible in a Windows contrast theme. Public npm packages and Rust library crates still release together.
+
+### Upgrading from 0.11
+
+- **Breaking: update every `@hozo/*` package together.** An older `@hozo/compiler` rejects the new `@hozo/patterns` and `@hozo/form` manifests as invalid, and the output of the new compiler needs the new `@hozo/core`.
+- **A class that did nothing can start to apply.** `<Alert className="bg-amber-500">` kept the component's own background, while `bg-zinc-500` changed it. Both work now. If something looks different after the upgrade, look for a class you pass to that component and remove it if you did not want it.
+- **On React Native, a text class you pass to a `Button`, a link or your own component around a `Pressable` reaches the label,** as on the Web. `text-black` on a `Button` was ignored there.
+- **In `Pagination`, `Stepper` and other widgets from `@hozo/patterns`, a plain item class no longer hides a state on the Web.** `itemClassName` recolours ordinary items, and a disabled or current item keeps its look. Pass `disabledItemClassName`, `currentItemClassName` and the like to change that look.
+- **The compiler warns about more text that is hard to read.** It follows a background from a parent element, checks light and dark separately, and sees into `@hozo/ui` components such as `Card` and `Dialog`. These are warnings, so a build that passed still passes.
+- **On the Web, `ThreeCanvas` with `frameloop="always"` stops drawing while it is off screen or the page is hidden.** The time away is not counted in `elapsed`.
+
+### Starting an app
+
+- `npm create hozo@latest` copies one of seven templates: Vite, Expo, Next.js, Astro, TanStack Start, a dashboard and A2UI. It asks what it needs, or takes `--template` and `--yes` in a script.
+- `hozo add screen/sign-in`, `screen/settings` and `screen/search-list` preview a whole screen for the Web and React Native, and copy it into your app with `--write`. Running it again keeps your edits.
+- Each package's README says whether the package is stable, experimental or internal. The [Packages](https://iray-tno.github.io/hozo/docs/reference/packages/) page explains what each level promises.
+
+### Classes
+
+- A class you pass for a state, such as `disabled:bg-emerald-200` on a `Button`, wins over the component's look for that state on React Native too. A class without a state still loses to it, so a disabled button keeps looking disabled.
+- The same order holds for a wrapper of your own that joins its classes and its caller's with `cx(own, className)`.
+- A colour in brackets is the colour of a shadow: `shadow-lg shadow-[#f00]`. The shadow used to disappear.
+- A drop shadow stays when another class or condition writes a filter, as in `drop-shadow-lg hover:sepia`. On React Native, a drop shadow with a colour no longer breaks the build.
+- `shadow-inherit`, and `-inherit` on a ring, gradient or mask, takes the parent's colour on the Web. It used to remove the effect.
+- A ring, shadow or gradient in a theme colour takes its dark value in the dark.
+- `*:` and `**:` work in a class string that reaches an element at run time.
+- A condition in `className` runs once, and only when its branch is taken. A nested one could throw on the Web.
+
+### Components
+
+- In a Windows contrast theme, chosen, switched-on, disabled and current states can be seen, and so can buttons, badges, separators and spinners. The ordinary look does not change.
+- An item that is both chosen and disabled can be read, and looks disabled, in `Tabs`, `Listbox`, `Select`, `Calendar` and others.
+- A `Chip` with a remove button shows when it is chosen or disabled.
+- The current dot of `Carousel`, a `danger` toast and a `FileDropzone` with a file over it have their own colours again on the Web.
+- The buttons of `Carousel` at either end, and of `AlertDialog` while it waits, look disabled on the Web.
+- `Combobox` and `Listbox` with `multiple` type-check under TypeScript 5 and 6.
+- `InputGroup` of `@hozo/form` takes a class string, with `disabled:`, `data-[hozo-invalid]:` and `data-[hozo-focused]:` for its states.
+- `accessibilityLanguage` sets `lang` on the Web.
+- `useReducedMotion()` is exported from `@hozo/core` and `@hozo/behaviors`.
+
+### Tools
+
+- A crash in the compiler is an error that names the file. It used to end the build or the dev server.
+- A `View` that only stops a click from propagating no longer gets warnings about a missing keyboard handler.
+- `ThreeCanvas` no longer searches the scene on every pointer move when nothing listens for the result.
+
 ## 0.11.0
 
 Hozo 0.11.0 adds classes for one platform (`ios:`, `android:`, `native:`, `web:`) and for the safe area (`pt-safe`), seven components to `@hozo/ui`, and A2UI's own Basic Catalog. On React Native, `Button` and `Link` lay out `flex` in a row as a browser does, which can change how an existing app looks. Public npm packages and Rust library crates still release together.
