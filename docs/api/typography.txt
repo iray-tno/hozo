@@ -1,0 +1,707 @@
+# The public API of @hozo/typography, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+@hozo/typography
+  BARE_TEXT_SIZE_RATIOS  (React Native only)
+    heading
+    rubyText
+    small
+    sub
+    sup
+  Code
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  CodeLine
+    mark?
+    tokens
+  CodeLines
+    className?
+    delClassName?
+    delStyle?
+    gutterKey?
+    insClassName?
+    insStyle?
+    lineClassName?
+    lineOffset?  (Web only)
+    lineRef?  (React Native only)
+    lineStyle?
+    lines
+    markClassName?
+    markStyle?
+    renderGutter?
+    scroller?  (Web only)
+    style?
+    tabSize?
+    theme?
+    wrap?
+  CodeLinesProps
+    className?
+    delClassName?
+    delStyle?
+    gutterKey?
+    insClassName?
+    insStyle?
+    lineClassName?
+    lineOffset?  (Web only)
+    lineRef?  (React Native only)
+    lineStyle?
+    lines
+    markClassName?
+    markStyle?
+    renderGutter?
+    scroller?  (Web only)
+    style?
+    tabSize?
+    theme?
+    wrap?
+  CodeMark
+  CodeRange
+    from
+    mark
+    to
+  CodeToken
+    bold?
+    color?
+    italic?
+    text
+    underline?
+  Del
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Emphasis
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Heading
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    level?
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  HeadingProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    level?
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Ins
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  LineBreak
+  Link
+    from @hozo/primitives
+  LinkProps
+    accessibilityHint?  (React Native only)
+    accessibilityLabel?  (React Native only)
+    accessibilityLanguage?  (React Native only)
+    accessibilityLiveRegion?  (React Native only)
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    children?  (React Native only)
+    className?  (React Native only)
+    download?  (React Native only)
+    ellipsizeMode?  (React Native only)
+    external?  (React Native only)
+    from @hozo/primitives  (Web only)
+    href  (React Native only)
+    nativeID?  (React Native only)
+    numberOfLines?  (React Native only)
+    onPress?  (React Native only)
+    prefetch?  (React Native only)
+    rel?  (React Native only)
+    replace?  (React Native only)
+    role?  (React Native only)
+    style?  (React Native only)
+    target?  (React Native only)
+    testID?  (React Native only)
+  Mark
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  NoBreak
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Paragraph
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Preformatted
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Ruby
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  RubyText
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  SemanticTextProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Small
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Strikethrough
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Strong
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Sub
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Sup
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  TEXT_SIZE_RATIOS  (React Native only)
+    heading
+    rubyText
+    small
+    sub
+    sup
+  Text
+    from @hozo/primitives
+  TextProps
+    accessibilityHint?  (React Native only)
+    accessibilityLabel?  (React Native only)
+    accessibilityLanguage?  (React Native only)
+    accessibilityLiveRegion?  (React Native only)
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    children?  (React Native only)
+    className?  (React Native only)
+    ellipsizeMode?  (React Native only)
+    from @hozo/primitives  (Web only)
+    nativeID?  (React Native only)
+    numberOfLines?  (React Native only)
+    role?  (React Native only)
+    style?  (React Native only)
+    testID?  (React Native only)
+  TypographyNativeProps  (React Native only)
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?
+    accessible?
+    children?
+    className?
+    ellipsizeMode?
+    nativeID?
+    numberOfLines?
+    role?
+    style?
+    testID?
+  TypographyUniversalProps
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+  Underline
+    accessibilityHint?
+    accessibilityLabel?
+    accessibilityLanguage?
+    accessibilityLiveRegion?
+    accessibilityRole?  (React Native only)
+    accessible?  (React Native only)
+    aria-hidden?  (Web only)
+    children?
+    className?
+    ellipsizeMode?  (React Native only)
+    nativeID?
+    numberOfLines?  (React Native only)
+    role?
+    style?
+    testID?
+
+@hozo/typography/code/lines
+  CODE_MARK_FACTS  (React Native only)
+  CodeLineRows  (React Native only)
+    lines
+    renderLine
+    style
+  CodeLines
+    className?
+    delClassName?
+    delStyle?
+    gutterKey?
+    insClassName?
+    insStyle?
+    lineClassName?
+    lineOffset?  (Web only)
+    lineRef?  (React Native only)
+    lineStyle?
+    lines
+    markClassName?
+    markStyle?
+    renderGutter?
+    scroller?  (Web only)
+    style?
+    tabSize?
+    theme?
+    wrap?
+  CodeLinesProps
+    className?
+    delClassName?
+    delStyle?
+    gutterKey?
+    insClassName?
+    insStyle?
+    lineClassName?
+    lineOffset?  (Web only)
+    lineRef?  (React Native only)
+    lineStyle?
+    lines
+    markClassName?
+    markStyle?
+    renderGutter?
+    scroller?  (Web only)
+    style?
+    tabSize?
+    theme?
+    wrap?
+  CodeMarkFacts  (React Native only)
+    data-code-mark
+    data-code-mark=del
+    data-code-mark=ins
+    data-code-mark=mark
+  NormalizedCodeLine  (React Native only)
+    mark?
+    tokens
+  codeKey  (Web only)
+  codeRowKey  (React Native only)
+  useCodeLineRows  (React Native only)
+    className?
+    delClassName?
+    delStyle?
+    gutterKey?
+    insClassName?
+    insStyle?
+    lineClassName?
+    lineRef?
+    lineStyle?
+    lines
+    markClassName?
+    markStyle?
+    renderGutter?
+    style?
+    tabSize?
+    theme?
+    wrap?
+  useNormalizedCodeLines
+
+@hozo/typography/code/lines/native
+  CODE_MARK_FACTS
+  CodeLineRows
+    lines
+    renderLine
+    style
+  CodeLines
+    className?
+    delClassName?
+    delStyle?
+    gutterKey?
+    insClassName?
+    insStyle?
+    lineClassName?
+    lineRef?
+    lineStyle?
+    lines
+    markClassName?
+    markStyle?
+    renderGutter?
+    style?
+    tabSize?
+    theme?
+    wrap?
+  CodeLinesProps
+    className?
+    delClassName?
+    delStyle?
+    gutterKey?
+    insClassName?
+    insStyle?
+    lineClassName?
+    lineRef?
+    lineStyle?
+    lines
+    markClassName?
+    markStyle?
+    renderGutter?
+    style?
+    tabSize?
+    theme?
+    wrap?
+  CodeMarkFacts
+    data-code-mark
+    data-code-mark=del
+    data-code-mark=ins
+    data-code-mark=mark
+  NormalizedCodeLine
+    mark?
+    tokens
+  codeRowKey
+  useCodeLineRows
+    className?
+    delClassName?
+    delStyle?
+    gutterKey?
+    insClassName?
+    insStyle?
+    lineClassName?
+    lineRef?
+    lineStyle?
+    lines
+    markClassName?
+    markStyle?
+    renderGutter?
+    style?
+    tabSize?
+    theme?
+    wrap?
+  useNormalizedCodeLines
+
+@hozo/typography/code/meta
+  CodeMeta
+    language
+    lineNumbers?
+    marks
+    title?
+    unknown
+    wrap?
+  parseCodeMeta
+
+@hozo/typography/code/model
+  CodeLine
+    mark?
+    tokens
+  CodeMark
+  CodeRange
+    from
+    mark
+    to
+  CodeToken
+    bold?
+    color?
+    italic?
+    text
+    underline?
+  DrawnCodeToken
+    bold?
+    color?
+    italic?
+    text
+    underline?
+  codeText
+  drawnCodeTokens
+  markCodeLines
+  normalizeCodeLines
+  normalizeCodeLinesFrom
+  widestCodeLine
+
+@hozo/typography/code/shiki
+  ShikiTokenLike
+    color?
+    content
+    fontStyle?
+    htmlStyle?
+  fromShiki
+
+@hozo/typography/fonts
+  FontAvailability
+    families
+  FontDisplay
+  FontFaceDefinition
+    display?
+    sources
+    style?
+    unicodeRange?
+    weight?
+  FontFaceSources
+    android?
+    ios?
+    web?
+  FontFamilyDefinition
+    external?
+    faces?
+    family
+    nativeFamily?
+  FontFormat
+  FontManifest
+  FontPlatform
+  FontStyle
+  FontWeight
+  WebFontSource
+    format?
+    url
+  createFontAvailability
+  createFontFaceCss
+  defineFonts
+  fontFamily
+
+@hozo/typography/fonts/expo
+  ExpoAndroidFontDefinition
+    path
+    style?
+    weight
+  ExpoAndroidFontFamily
+    fontDefinitions
+    fontFamily
+  ExpoFontPluginOptions
+    android?
+    ios?
+  createExpoFontOptions
+
+@hozo/typography/fonts/native
+  NativeFontFacePlan
+    path
+    style
+    weight
+  NativeFontFamilyPlan
+    faces
+    family
+    id
+  NativeFontPlan
+    families
+    files
+    platform
+  NativeFontPlatform
+  createNativeFontPlan

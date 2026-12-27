@@ -12,4 +12,4 @@ A class you pass to `InputGroup`, `PasswordInput` or `SearchInput` beats the gro
 <InputGroup className="border border-gray-400 data-[hozo-invalid]:border-red-600 data-[hozo-focused]:outline-2">
 ```
 
-Breaking: a `@hozo/compiler` older than this release rejects the new `@hozo/form` manifest as invalid. Upgrade `@hozo/*` together.
+**Breaking:** a `@hozo/compiler` older than this release rejects the new `@hozo/form` manifest as invalid. Upgrade `@hozo/*` together.

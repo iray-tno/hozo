@@ -1,0 +1,34 @@
+# The public API of @hozo/webview, written by `pnpm docs:api`. Do not edit.
+# Under each entry: its exported names, and the members Hozo declares on each
+# (a function's or component's are those of its first argument). `?` is optional.
+
+@hozo/webview
+  HozoWebMessage
+    data
+    origin?
+  WebView
+    allow?
+    className?
+    onError?
+    onLoad?
+    onMessage?
+    referrerPolicy?
+    sandbox?
+    src?
+    srcDoc?
+    style?
+    testID?
+    title
+  WebViewProps
+    allow?
+    className?
+    onError?
+    onLoad?
+    onMessage?
+    referrerPolicy?
+    sandbox?
+    src?
+    srcDoc?
+    style?
+    testID?
+    title

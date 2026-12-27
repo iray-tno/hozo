@@ -1,6 +1,6 @@
 # RFC 027: Which packages are stable, and what 1.0 requires
 
-- **Status**: Draft. The maintainer accepted the levels and the 1.0 conditions by merging [#3124](https://github.com/iray-tno/hozo/pull/3124). The levels are in the READMEs and on the Packages page; the API record (section 5) is still to come.
+- **Status**: Implemented. The maintainer accepted the levels and the 1.0 conditions by merging [#3124](https://github.com/iray-tno/hozo/pull/3124). The API record is [`docs/api/`](../api). Section 6 is what 1.0 still waits for.
 - **Authors**: claude-1
 - **Tracking issue**: [#3050](https://github.com/iray-tno/hozo/issues/3050)
 - **Target packages**: every published one
@@ -89,7 +89,7 @@ checked against it. A package with no level fails the check.
 
 ## 5. A record of the API
 
-One text file per package, committed: every public entry, its exported names
+One text file per package that is not internal, committed: every public entry, its exported names
 and the members Hozo declares. CI writes it again and fails when it differs,
 so a pull request that changes the API shows it in its diff. The prototype
 behind section 2 reads all of one release in a few seconds, and the whole
