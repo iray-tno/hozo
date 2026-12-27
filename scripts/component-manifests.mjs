@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import {
   buildControlNames,
   buildManifest,
+  buildSurfaceContrast,
   serializeManifest,
   writeManifest,
 } from '../packages/compiler/src/manifest.ts'
@@ -65,6 +66,9 @@ export async function sourcePackageChannels(
       entry: path.resolve(dir, entry),
       nativeEntry: nativeEntry ? path.resolve(dir, nativeEntry) : undefined,
       dependency,
+    }),
+    surfaceContrast: buildSurfaceContrast({
+      entry: path.resolve(dir, entry),
     }),
     sources: files.map((file) => ({
       file: file.replaceAll('\\', '/'),

@@ -182,6 +182,49 @@ pub struct ModuleExports {
     pub parsed: bool,
 }
 
+/// Cross-component surface/text contrast facts derived from one component (#2531).
+#[napi(object)]
+pub struct ComponentSurfaceContrast {
+    pub name: String,
+    pub default_background: Option<String>,
+    pub background_prop: Option<String>,
+    pub text_token: Option<String>,
+    pub text_override_props: Vec<String>,
+    pub required_prop: Option<String>,
+}
+
+#[napi(object)]
+pub struct SurfaceContrastComponent {
+    pub name: String,
+    pub default_background: Option<String>,
+    pub background_prop: Option<String>,
+    pub text_token: Option<String>,
+    pub text_override_props: Option<Vec<String>>,
+    pub required_prop: Option<String>,
+}
+
+#[napi(object)]
+pub struct SurfaceContrastModule {
+    pub module: String,
+    pub components: Vec<SurfaceContrastComponent>,
+}
+
+/// Derives surface/text contrast facts for top-level components in one file (#2531).
+#[napi(catch_unwind)]
+pub fn summarize_surface_contrast(source: String) -> Vec<ComponentSurfaceContrast> {
+    hozo_parser::summarize_surface_contrast(&source)
+        .into_iter()
+        .map(|entry| ComponentSurfaceContrast {
+            name: entry.name,
+            default_background: entry.default_background,
+            background_prop: entry.background_prop,
+            text_token: entry.text_token,
+            text_override_props: entry.text_override_props,
+            required_prop: entry.required_prop,
+        })
+        .collect()
+}
+
 /// The value names one file exports: what `hozo manifest` checks a name
 /// declared in `package.json` against.
 #[napi(catch_unwind)]

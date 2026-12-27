@@ -14,7 +14,7 @@ use super::native_options::NativeCompileOptions;
 use super::stylex::{external_bindings, StylexExternalBinding, StylexModuleSource};
 use super::tailwind_order;
 use super::tailwind_order::TailwindOrderInspection;
-use super::text_forwarding::{ControlNamesModule, TextForwardingModule};
+use super::text_forwarding::{ControlNamesModule, SurfaceContrastModule, TextForwardingModule};
 use super::theme::{to_theme, JsTheme};
 use super::web::{lower_web, CompiledComponent, TailwindPlanOptions, WebModuleOptions};
 use super::widget::{lower_widget_components, CompiledWidgetComponent, WidgetCompileOptions};
@@ -61,6 +61,8 @@ pub struct Compiler {
     /// Which props of a dependency's render-prop argument name the control
     /// it draws, from the packages' manifests (#2852).
     pub(crate) control_names: hozo_parser::ControlNameTable,
+    /// Cross-component surface/text contrast metadata from package manifests (#2531).
+    pub(crate) surface_contrast: hozo_parser::SurfaceContrastTable,
     /// Functions the project's callers import that join classes as `clsx`
     /// does, declared or found (#964).
     pub(crate) class_helpers: Vec<hozo_parser::ClassHelper>,
@@ -78,6 +80,7 @@ impl Compiler {
             stylex: Default::default(),
             text_forwarding: Default::default(),
             control_names: Default::default(),
+            surface_contrast: Default::default(),
             class_helpers: Vec::new(),
             tailwind_order: None,
         }
@@ -142,6 +145,7 @@ impl Compiler {
                     ..Default::default()
                 },
                 control_names: Some(&self.control_names),
+                surface_contrast: Some(&self.surface_contrast),
             },
             &self.class_helpers,
         )
@@ -178,6 +182,7 @@ impl Compiler {
             Some((&self.stylex, &bindings)),
             &self.text_forwarding,
             Some(&self.control_names),
+            Some(&self.surface_contrast),
             &self.class_helpers,
             TailwindPlanOptions {
                 context: self.tailwind_order.as_deref(),
@@ -224,6 +229,7 @@ impl Compiler {
                     ..Default::default()
                 },
                 control_names: Some(&self.control_names),
+                surface_contrast: Some(&self.surface_contrast),
             },
             &self.text_forwarding,
             &self.class_helpers,
@@ -243,6 +249,7 @@ impl Compiler {
             None,
             &self.text_forwarding,
             Some(&self.control_names),
+            None,
             &self.class_helpers,
         );
         component_class_lists(&source, &parsed)
@@ -319,6 +326,29 @@ impl Compiler {
             }
         }
         self.control_names = table;
+    }
+
+    /// Replaces the cross-component surface/text contrast table (#2531),
+    /// read from dependency manifests.
+    #[napi(catch_unwind)]
+    pub fn set_surface_contrast(&mut self, modules: Vec<SurfaceContrastModule>) {
+        let mut table = hozo_parser::SurfaceContrastTable::default();
+        for module in modules {
+            for component in module.components {
+                table.insert(
+                    &module.module,
+                    &component.name,
+                    hozo_parser::SurfaceContrastEntry {
+                        default_background: component.default_background,
+                        background_prop: component.background_prop,
+                        text_token: component.text_token,
+                        text_override_props: component.text_override_props.unwrap_or_default(),
+                        required_prop: component.required_prop,
+                    },
+                );
+            }
+        }
+        self.surface_contrast = table;
     }
 
     #[napi(catch_unwind)]

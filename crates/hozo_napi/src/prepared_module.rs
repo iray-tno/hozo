@@ -311,6 +311,7 @@ impl PreparedWebModule {
                 tailwind: TailwindPlanOptions::default(),
                 // Applied when the module was parsed.
                 control_names: None,
+                surface_contrast: None,
             },
         ))
     }
@@ -338,6 +339,7 @@ impl PreparedWebModule {
                     authored: context.authored,
                 },
                 control_names: None,
+                surface_contrast: None,
             },
         ))
     }
@@ -456,6 +458,7 @@ impl Compiler {
             Some((&self.stylex, &bindings)),
             compat,
             Some(&self.control_names),
+            Some((&self.surface_contrast, &self.theme)),
             &self.class_helpers,
         );
         PreparedWebModule {
@@ -490,6 +493,7 @@ impl Compiler {
             source_file.as_deref(),
             &self.text_forwarding,
             Some(&self.control_names),
+            Some((&self.surface_contrast, &self.theme)),
             &self.class_helpers,
         );
         Ok(PreparedNativeModule {

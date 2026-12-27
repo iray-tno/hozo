@@ -28,6 +28,20 @@ export interface TextPublication {
  * reads it to tell a control wired to the field's label from one that is not.
  */
 export type ControlNames = Record<string, { web?: string[]; native?: string[] }>
+/**
+ * Per export, conservative surface/text contrast facts derived from source
+ * (#2531): either a self-painted surface's default background token (e.g.
+ * `Dialog` -> `hozo-surface`) or a transparent-surface component's themed text
+ * token (e.g. `Switch`, `Field` -> `hozo-text`).
+ */
+export interface SurfaceContrastEntry {
+  defaultBackground?: string
+  backgroundProp?: string
+  textToken?: string
+  textOverrideProps?: string[]
+  requiredProp?: string
+}
+export type SurfaceContrast = Record<string, SurfaceContrastEntry>
 export interface OwnerPackageShadow {
   schema: typeof OWNER_PACKAGE_SCHEMA
   owners: OwnerContractShadow | null
@@ -40,6 +54,8 @@ export interface OwnerPackageShadow {
   textForwarding: HozoManifest
   /** Empty when the manifest has none. */
   controlNames: ControlNames
+  /** Empty when the manifest has none. */
+  surfaceContrast?: SurfaceContrast
 }
 /** Manifest v2: the package channels at the top level, beside the text
  * forwarding that v1 readers know, stored once.
@@ -54,6 +70,8 @@ export interface HozoPackageManifest extends HozoManifest {
   compiledByConsumer: boolean
   /** Absent when no export names its render prop's control. */
   controlNames?: ControlNames
+  /** Absent when no export carries derived surface/text contrast facts. */
+  surfaceContrast?: SurfaceContrast
 }
 const V2_FIELDS = [
   'version',
@@ -144,6 +162,33 @@ function controlNames(input: unknown, exported: Set<string>): ControlNames {
     }),
   )
 }
+function surfaceContrast(input: unknown, exported: Set<string>): SurfaceContrast {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) fail('surface contrast')
+  const entries = Object.entries(input as Record<string, unknown>)
+  if (entries.length > 256) fail('list budget')
+  return Object.fromEntries(
+    entries.map(([key, value]) => {
+      if (!isExportPath(key, exported)) fail('surface contrast export')
+      const row = object(
+        value,
+        [],
+        ['defaultBackground', 'backgroundProp', 'textToken', 'textOverrideProps', 'requiredProp'],
+      )
+      const out: SurfaceContrastEntry = {}
+      if (Object.hasOwn(row, 'defaultBackground'))
+        out.defaultBackground = string(row.defaultBackground, 80)
+      if (Object.hasOwn(row, 'backgroundProp')) out.backgroundProp = name(row.backgroundProp)
+      if (Object.hasOwn(row, 'textToken')) out.textToken = string(row.textToken, 80)
+      if (Object.hasOwn(row, 'textOverrideProps')) {
+        const props = unique(list(row.textOverrideProps, 8).map(name))
+        if (props.length > 0) out.textOverrideProps = props
+      }
+      if (Object.hasOwn(row, 'requiredProp')) out.requiredProp = name(row.requiredProp)
+      if (!out.defaultBackground && !out.textToken) fail('surface contrast entry')
+      return [key, out]
+    }),
+  )
+}
 function forwarding(input: unknown, exported: Set<string>): HozoManifest {
   const root = object(input, ['version', 'textForwarding'])
   if (root.version !== 1 && root.version !== PACKAGE_MANIFEST_VERSION) fail('legacy version')
@@ -214,7 +259,10 @@ export function parseOwnerPackageShadow(text: string): OwnerPackageShadow {
     typeof parsed === 'object' &&
     (parsed as { version?: unknown }).version === PACKAGE_MANIFEST_VERSION
   ) {
-    const { version, textForwarding, ...channels } = object(parsed, V2_FIELDS, ['controlNames'])
+    const { version, textForwarding, ...channels } = object(parsed, V2_FIELDS, [
+      'controlNames',
+      'surfaceContrast',
+    ])
     parsed = {
       schema: OWNER_PACKAGE_SCHEMA,
       ...channels,
@@ -246,7 +294,7 @@ export function parseOwnerPackageShadow(text: string): OwnerPackageShadow {
       'compiledByConsumer',
       'textForwarding',
     ],
-    ['textPublish', 'controlNames'],
+    ['textPublish', 'controlNames', 'surfaceContrast'],
   )
   if (root.schema !== OWNER_PACKAGE_SCHEMA) fail('schema')
   const owners = root.owners === null ? null : parseOwnerContractShadow(JSON.stringify(root.owners))
@@ -291,5 +339,8 @@ export function parseOwnerPackageShadow(text: string): OwnerPackageShadow {
     compiledByConsumer: root.compiledByConsumer,
     textForwarding: forwarding(root.textForwarding, exported),
     controlNames: controlNames(root.controlNames ?? {}, exported),
+    ...(Object.hasOwn(root, 'surfaceContrast')
+      ? { surfaceContrast: surfaceContrast(root.surfaceContrast, exported) }
+      : {}),
   }
 }

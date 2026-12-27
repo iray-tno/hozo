@@ -90,6 +90,7 @@ pub fn compile_native(source: String) -> Vec<CompiledNativeComponent> {
         None,
         &Default::default(),
         None,
+        None,
         &[],
         TailwindPlanOptions::default(),
     )
@@ -107,6 +108,7 @@ pub(super) fn lower_native(
     )>,
     text_forwarding: &hozo_parser::ForwardingTable,
     control_names: Option<&hozo_parser::ControlNameTable>,
+    surface_contrast: Option<&hozo_parser::SurfaceContrastTable>,
     class_helpers: &[hozo_parser::ClassHelper],
     tailwind: TailwindPlanOptions<'_>,
 ) -> Vec<CompiledNativeComponent> {
@@ -117,6 +119,7 @@ pub(super) fn lower_native(
         None,
         text_forwarding,
         control_names,
+        surface_contrast.map(|table| (table, theme)),
         class_helpers,
     );
     hozo_parser::capture_utility_leading(&mut parsed, theme);
@@ -146,6 +149,8 @@ pub(super) struct NativeModuleOptions<'a> {
     pub(crate) tailwind: TailwindPlanOptions<'a>,
     /// What names the control under a dependency's render prop (#2852).
     pub(crate) control_names: Option<&'a hozo_parser::ControlNameTable>,
+    /// Surface/text contrast metadata from dependency manifests (#2531).
+    pub(crate) surface_contrast: Option<&'a hozo_parser::SurfaceContrastTable>,
 }
 
 pub(super) fn lower_native_module(
@@ -167,11 +172,13 @@ pub(super) fn lower_native_module(
         options.source_file,
         text_forwarding,
         options.control_names,
+        options.surface_contrast.map(|table| (table, theme)),
         class_helpers,
     );
     emit_native_module(source, theme, &mut parsed, options)
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn parse_native_module(
     source: &str,
     sources: Option<&[String]>,
@@ -182,6 +189,7 @@ pub(super) fn parse_native_module(
     source_file: Option<&str>,
     text_forwarding: &hozo_parser::ForwardingTable,
     control_names: Option<&hozo_parser::ControlNameTable>,
+    surface_contrast: Option<(&hozo_parser::SurfaceContrastTable, &hozo_ir::Theme)>,
     class_helpers: &[hozo_parser::ClassHelper],
 ) -> hozo_parser::ParseOutput {
     let (registry, bindings) = match stylex {
@@ -199,6 +207,16 @@ pub(super) fn parse_native_module(
     hozo_parser::apply_text_forwarding(&mut parsed, text_forwarding);
     if let Some(table) = control_names {
         hozo_parser::apply_control_names(&mut parsed, table, hozo_parser::ControlPlatform::Native);
+    }
+    if let Some((table, theme)) = surface_contrast {
+        parsed
+            .diagnostics
+            .extend(hozo_parser::audit_manifest_surface_contrast(
+                source,
+                table,
+                theme,
+                hozo_ir::contrast::ContrastTarget::Native,
+            ));
     }
     parsed
 }

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createCompiler, prepareBuiltinTailwindContext, type Theme } from './index.ts'
+import {
+  createCompiler,
+  prepareBuiltinTailwindContext,
+  type SurfaceContrastModule,
+  type Theme,
+} from './index.ts'
 
 const code = 'LOW_CONTRAST_TEXT_ON_SURFACE'
 const moduleSource = (jsx: string) =>
@@ -178,6 +183,122 @@ for (const prepared of [false, true]) {
       const ok = outputs(jsx, prepared, theme)
       for (const components of [ok.web, ok.native]) {
         assert.ok(!components.some((c) => c.diagnostics.some((d) => d.code === code)), jsx)
+      }
+    }
+  })
+
+  test(`${route}: manifest surfaceContrast catches cross-component dark-mode collisions`, () => {
+    const theme: Theme = {
+      colors: [
+        {
+          token: 'hozo-surface',
+          oklch: '#ffffff',
+          hex: '#ffffff',
+          dark: { oklch: '#0f172a', hex: '#0f172a' },
+        },
+        {
+          token: 'hozo-text',
+          oklch: '#0f172a',
+          hex: '#0f172a',
+          dark: { oklch: '#f8fafc', hex: '#f8fafc' },
+        },
+      ],
+      webColors: [
+        {
+          token: 'hozo-surface',
+          value: 'var(--color-hozo-surface)',
+          dark: 'var(--color-hozo-surface--dark)',
+        },
+        {
+          token: 'hozo-text',
+          value: 'var(--color-hozo-text)',
+          dark: 'var(--color-hozo-text--dark)',
+        },
+      ],
+      webVariables: [
+        { name: '--color-hozo-surface', value: '#ffffff' },
+        { name: '--color-hozo-surface--dark', value: '#0f172a' },
+        { name: '--color-hozo-text', value: '#0f172a' },
+        { name: '--color-hozo-text--dark', value: '#f8fafc' },
+      ],
+    }
+
+    const manifests: SurfaceContrastModule[] = [
+      {
+        module: '@hozo/ui',
+        components: [
+          {
+            name: 'Switch',
+            backgroundProp: 'className',
+            textToken: 'hozo-text',
+            textOverrideProps: ['className'],
+          },
+          {
+            name: 'Dialog',
+            defaultBackground: 'hozo-surface',
+            backgroundProp: 'className',
+          },
+          {
+            name: 'Field',
+            backgroundProp: 'className',
+            textToken: 'hozo-text',
+            textOverrideProps: ['className', 'labelClassName'],
+            requiredProp: 'label',
+          },
+        ],
+      },
+    ]
+
+    const run = (body: string) => {
+      const source = `import { View } from '@hozo/core'\nimport { Dialog, Field, Switch } from '@hozo/ui'\nexport function C() { return ${body} }`
+      const compiler = createCompiler(theme)
+      compiler.setSurfaceContrast(manifests)
+      if (!prepared) {
+        return { web: compiler.compile(source), native: compiler.compileNative(source) }
+      }
+      const web = compiler.prepareWebModule(source)
+      const native = compiler.prepareNativeModule(source)
+      try {
+        const context = prepareBuiltinTailwindContext([
+          ...new Set([...web.candidates, ...native.candidates]),
+        ])
+        return { web: web.emit(context), native: native.emit(context).components }
+      } finally {
+        web.dispose()
+        native.dispose()
+      }
+    }
+
+    // Hardcoded light View wrapping Switch warns on both Web and Native.
+    const switchHit = run(
+      '<View className="min-h-screen bg-[#fcfbf8]"><Switch className="text-sm">In stock</Switch></View>',
+    )
+    for (const components of [switchHit.web, switchHit.native]) {
+      const diags = components.flatMap((c) => c.diagnostics).filter((d) => d.code === code)
+      assert.equal(diags.length, 1)
+      assert.match(diags[0]!.message, /In dark mode, <Switch>'s text colour/)
+    }
+
+    // Dialog overridden to bg-white wrapping Field warns on both Web and Native.
+    const fieldHit = run(
+      '<View className="min-h-screen bg-[#fafafb]"><Dialog className="rounded-2xl bg-white p-6"><Field label="Confirm">{() => null}</Field></Dialog></View>',
+    )
+    for (const components of [fieldHit.web, fieldHit.native]) {
+      const diags = components.flatMap((c) => c.diagnostics).filter((d) => d.code === code)
+      assert.equal(diags.length, 1)
+      assert.match(diags[0]!.message, /In dark mode, <Field>'s text colour/)
+    }
+
+    // Safe uses stay quiet: default paired Dialog surface, paired View surface, or explicit overrides.
+    for (const safe of [
+      '<View className="bg-white"><Dialog><Field label="Confirm">{() => null}</Field></Dialog></View>',
+      '<View className="bg-hozo-surface"><Switch>In stock</Switch></View>',
+      '<View className="bg-white"><Switch className="text-zinc-900">In stock</Switch></View>',
+      '<View className="bg-white"><Switch disabled>In stock</Switch></View>',
+    ]) {
+      const res = run(safe)
+      for (const components of [res.web, res.native]) {
+        assert.ok(!components.some((c) => c.diagnostics.some((d) => d.code === code)), safe)
       }
     }
   })
