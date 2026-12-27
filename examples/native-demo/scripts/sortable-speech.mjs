@@ -32,9 +32,7 @@ export function crossedWindow(order) {
 
 export function dragCoordinates(xml) {
   const bounds = (row) => {
-    const node = xml
-      .split('<node ')
-      .find((part) => part.includes(`content-desc="Move Row ${row}"`))
+    const node = xml.split('<node ').find((part) => part.includes(`content-desc="Move Row ${row}"`))
     const rect = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node ?? '')
     if (!rect) throw new Error(`missing handle bounds for row ${row}`)
     return rect.slice(1).map(Number)
