@@ -88,17 +88,30 @@ WindowedTable: data: readonly Row[]; getRowKey: (row: Row) => string; columns: r
 
 ## `@hozo/core`
 
-The elements to lay a screen out with. They run on React Native too, so write these rather than HTML tags. They take React Native's other props too.
+The layout, landmark (`Main`, `Header`, `Nav`, `Section`, `Article`, `Aside`, `Footer`), and structure (`Heading`, `Link`, `List`, `ListItem`) primitives. They run on React Native too, so write these rather than HTML tags (use `Main` for the primary page region rather than `View`). They take React Native's other props too.
 
 ```ts
+Article: children?: ReactNode; role?: string; accessibilityLabel?: string
+Aside: children?: ReactNode; role?: string; accessibilityLabel?: string
+Footer: children?: ReactNode; role?: string; accessibilityLabel?: string
+Header: children?: ReactNode; role?: string; accessibilityLabel?: string
+Heading: level?: 1 | 2 | 3 | 4 | 5 | 6; children?: ReactNode; accessibilityLabel?: string; role?: AriaRole
 Image: src: ImageSource; alt?: string; accessibilityLabel?: string; width?: number; height?: number; role?: AriaRole; accessibilityRole?: string; accessibilityState?: { disabled?: boolean; selected?: boolean; checked?: boolean | "mixed"; busy?: boolean; expanded?: boolean; }
+Link: href: string; children?: ReactNode; accessibilityLabel?: string; onPress?: MouseEventHandler<HTMLAnchorElement>; disabled?: boolean
+List: ordered?: boolean; children?: ReactNode; role?: string; accessibilityLabel?: string
+ListItem: onPress?: () => void; children?: ReactNode; role?: string; accessibilityLabel?: string
+Main: children?: ReactNode; role?: string; accessibilityLabel?: string
+Nav: children?: ReactNode; role?: string; accessibilityLabel?: string
 Pressable: children?: ReactNode | ((state: PressableState) => ReactNode); onPress?: () => void; disabled?: boolean; accessibilityRole?: string; accessibilityLabel?: string; accessibilityState?: { disabled?: boolean; selected?: boolean; checked?: boolean | "mixed"; busy?: boolean; expanded?: boolean; }; href?: string; role?: AriaRole
 ScrollView: children?: ReactNode; horizontal?: boolean; accessibilityLabel?: string; accessibilityRole?: string; accessibilityState?: { disabled?: boolean; selected?: boolean; checked?: boolean | "mixed"; busy?: boolean; expanded?: boolean; }; role?: AriaRole
+Section: children?: ReactNode; role?: string; accessibilityLabel?: string
 Text: children?: ReactNode; numberOfLines?: number; selectable?: boolean; role?: AriaRole; accessibilityRole?: string; accessibilityState?: { disabled?: boolean; selected?: boolean; checked?: boolean | "mixed"; busy?: boolean; expanded?: boolean; }; accessibilityLabel?: string
 View: children?: ReactNode; role?: AriaRole; accessibilityRole?: string; accessibilityState?: { disabled?: boolean; selected?: boolean; checked?: boolean | "mixed"; busy?: boolean; expanded?: boolean; }; accessibilityLabel?: string
 ```
 
 ## Semantic tokens (`@hozo/ui/theme.css`)
+
+Every `hozo-*` colour token carries a paired `--dark` value that switches automatically under `prefers-color-scheme: dark`. Use `bg-hozo-surface` / `bg-hozo-surface-sunken` for page and card backgrounds rather than hardcoded light fills (`bg-white`, hex literals) so `@hozo/ui` text keeps contrast in dark mode.
 
 - Colors (light + `--dark`): hozo-accent, hozo-accent-hover, hozo-accent-subtle, hozo-accent-text, hozo-border, hozo-border-strong, hozo-border-subtle, hozo-code-delete, hozo-code-delete-bg, hozo-code-highlight, hozo-code-highlight-bg, hozo-code-insert, hozo-code-insert-bg, hozo-danger, hozo-danger-subtle, hozo-danger-text, hozo-focus, hozo-marker-on-dark, hozo-marker-on-light, hozo-on-accent, hozo-on-danger, hozo-presence, hozo-scrim, hozo-surface, hozo-surface-hover, hozo-surface-inverse, hozo-surface-raised, hozo-surface-sunken, hozo-text, hozo-text-body, hozo-text-inverse, hozo-text-muted, hozo-text-subtle
 - Radii: hozo-control (8px), hozo-inset (4px), hozo-panel (16px), hozo-surface (12px)

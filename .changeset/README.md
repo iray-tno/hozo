@@ -24,6 +24,11 @@ Under `0.x`, a breaking change is a **minor** bump: `0.1.x` → `0.2.0`.
 `^0.1.0` does not allow `0.2.0`, so that is the signal semver gives you
 before 1.0. Reserve `major` for the deliberate move to 1.0.
 
+Start its entry with `**Breaking:**`, and say what the reader has to do. A
+pull request whose title has a `!` fails without one. What counts as breaking,
+and in which packages, is in
+[RFC 027](../docs/rfcs/027-package-stability.md).
+
 ## Releasing
 
 1. Merge the **Version Packages** pull request that the `version` workflow

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { createCompiler, openCandidateCache, type Theme } from '@hozo/compiler'
-import { dependencyControlNames } from '@hozo/compiler/manifest'
+import { dependencyControlNames, dependencySurfaceContrast } from '@hozo/compiler/manifest'
 import {
   CACHE_DIR,
   type CandidateContribution,
@@ -141,6 +141,7 @@ export class NextTailwindProject {
     this.compiler.setStylexModules(this.stylexModules.moduleSources())
     // Which props of a dependency's render prop name its control (#2852).
     this.compiler.setControlNames(dependencyControlNames(options.root).modules)
+    this.compiler.setSurfaceContrast(dependencySurfaceContrast(options.root).modules)
     this.#names = new Set([...(options.orderingCandidates ?? []), ...this.cache.candidates()])
     this.universe = new TailwindCandidateUniverse(this.#names)
     if (snapshot) {

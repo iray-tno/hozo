@@ -1,5 +1,9 @@
 # @hozo/migration-audit
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Migration analysis for real React Native applications. It runs Hozo's Web and Native lowerers over
 a checkout without installing anything into that application, respects platform file suffixes, and
 reports parse failures, diagnostics, React Native JSX left in Web output, and structural

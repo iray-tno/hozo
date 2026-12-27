@@ -8,6 +8,9 @@ pub struct PropSet {
     pub on_press: Option<ExprRef>,
     /// The handler expression must still be emitted, even if statically nullish.
     pub on_press_nullish: bool,
+    /// A View's effective onClick only stops propagation of its own event.
+    /// The callback itself remains a passthrough prop.
+    pub click_only_stops_propagation: bool,
     /// The last effective accessible prop is the boolean false. A Native
     /// wrapper then leaves its children independently accessible.
     pub native_ungrouped: bool,

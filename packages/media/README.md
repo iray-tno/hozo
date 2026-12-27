@@ -1,5 +1,9 @@
 # @hozo/media
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Video and audio playback outside the core facade: actual HTML media elements
 on Web, independent `expo-video` / `expo-audio` engines on Native.
 

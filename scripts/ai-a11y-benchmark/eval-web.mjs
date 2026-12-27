@@ -296,6 +296,12 @@ async function runKeyboardWalk(page) {
       const id = `bench-${candidates.length}`
       el.setAttribute('data-bench-id', id)
       seen.add(el)
+      const ancestorResting = []
+      let wrap = el.parentElement
+      for (let depth = 0; depth < 2 && wrap && wrap !== document.body; depth++) {
+        ancestorResting.push(styleSnapshot(wrap))
+        wrap = wrap.parentElement
+      }
       candidates.push({
         id,
         description: describe(el),
@@ -304,6 +310,7 @@ async function runKeyboardWalk(page) {
         clickableNonSemantic,
         tabIndex: el.tabIndex,
         restingStyle: styleSnapshot(el),
+        ancestorResting,
       })
     }
 
@@ -349,13 +356,9 @@ async function runKeyboardWalk(page) {
       if (!el || el === document.body || el === document.documentElement) {
         return { isBody: true }
       }
-      const s = getComputedStyle(el)
-      return {
-        isBody: false,
-        benchId: el.getAttribute('data-bench-id'),
-        tag: el.tagName.toLowerCase(),
-        inDialog: Boolean(el.closest('[role="dialog"], [role="alertdialog"], dialog[open]')),
-        focusedStyle: {
+      const snap = (node) => {
+        const s = getComputedStyle(node)
+        return {
           outlineStyle: s.outlineStyle,
           outlineWidth: s.outlineWidth,
           outlineColor: s.outlineColor,
@@ -366,7 +369,25 @@ async function runKeyboardWalk(page) {
           borderRightColor: s.borderRightColor,
           backgroundColor: s.backgroundColor,
           textDecorationLine: s.textDecorationLine,
-        },
+        }
+      }
+      const ancestorFocused = []
+      let wrap = el.parentElement
+      for (let depth = 0; depth < 2 && wrap && wrap !== document.body; depth++) {
+        ancestorFocused.push(snap(wrap))
+        wrap = wrap.parentElement
+      }
+      return {
+        isBody: false,
+        benchId: el.getAttribute('data-bench-id'),
+        tag: el.tagName.toLowerCase(),
+        inputType:
+          el.tagName.toLowerCase() === 'input'
+            ? (el.getAttribute('type') ?? 'text').toLowerCase()
+            : null,
+        inDialog: Boolean(el.closest('[role="dialog"], [role="alertdialog"], dialog[open]')),
+        focusedStyle: snap(el),
+        ancestorFocused,
       }
     })
 
@@ -378,20 +399,27 @@ async function runKeyboardWalk(page) {
       continue
     }
 
+    const isNativeCompositeInput =
+      active.tag === 'input' &&
+      ['time', 'date', 'datetime-local', 'month', 'week'].includes(active.inputType)
+    const trapLimit = isNativeCompositeInput ? 6 : 2
+
     const key = active.benchId ?? `${active.tag}#${i}`
     if (key === prevId) {
       sameCount += 1
-      if (sameCount >= 2 && !active.inDialog && inventory.candidates.length > 1) {
+      if (sameCount >= trapLimit && !active.inDialog && inventory.candidates.length > 1) {
         keyboardTraps.push({
           element: key,
           reason: 'Focus stayed on the same element across repeated Tab presses outside a dialog',
         })
         break
       }
-    } else {
-      prevId = key
-      sameCount = 0
+      // Native composite inputs (e.g. <input type="time">) have multiple internal
+      // Tab stops on the same DOM element; keep tabbing until focus leaves it.
+      continue
     }
+    prevId = key
+    sameCount = 0
 
     if (active.benchId) {
       if (reachedIds.has(active.benchId) && reachedIds.size >= 1) {
@@ -400,7 +428,10 @@ async function runKeyboardWalk(page) {
       }
       reachedIds.add(active.benchId)
       if (!focusChecks.has(active.benchId)) {
-        focusChecks.set(active.benchId, active.focusedStyle)
+        focusChecks.set(active.benchId, {
+          self: active.focusedStyle,
+          ancestors: active.ancestorFocused ?? [],
+        })
       }
     }
   }
@@ -426,36 +457,48 @@ async function runKeyboardWalk(page) {
       continue
     }
 
-    const focused = focusChecks.get(item.id)
-    if (!focused) continue
+    const focusPair = focusChecks.get(item.id)
+    if (!focusPair) continue
+    const focused = focusPair.self
     const resting = item.restingStyle
-    const hasVisibleOutline =
-      focused.outlineStyle !== 'none' &&
-      Number.parseFloat(focused.outlineWidth) > 0 &&
-      focused.outlineColor !== 'rgba(0, 0, 0, 0)' &&
-      focused.outlineColor !== 'transparent'
-    const outlineChanged =
-      hasVisibleOutline &&
-      (focused.outlineStyle !== resting.outlineStyle ||
-        focused.outlineWidth !== resting.outlineWidth ||
-        focused.outlineColor !== resting.outlineColor)
-    const shadowChanged = focused.boxShadow !== 'none' && focused.boxShadow !== resting.boxShadow
-    const borderChanged =
-      focused.borderTopColor !== resting.borderTopColor ||
-      focused.borderBottomColor !== resting.borderBottomColor ||
-      focused.borderLeftColor !== resting.borderLeftColor ||
-      focused.borderRightColor !== resting.borderRightColor
-    const bgChanged = focused.backgroundColor !== resting.backgroundColor
-    const decoChanged = focused.textDecorationLine !== resting.textDecorationLine
+    const hasVisualFocusChange = (f, r, allowStaticOutline) => {
+      const hasVisibleOutline =
+        f.outlineStyle !== 'none' &&
+        Number.parseFloat(f.outlineWidth) > 0 &&
+        f.outlineColor !== 'rgba(0, 0, 0, 0)' &&
+        f.outlineColor !== 'transparent'
+      const outlineChanged =
+        hasVisibleOutline &&
+        (f.outlineStyle !== r.outlineStyle ||
+          f.outlineWidth !== r.outlineWidth ||
+          f.outlineColor !== r.outlineColor)
+      const shadowChanged = f.boxShadow !== 'none' && f.boxShadow !== r.boxShadow
+      const borderChanged =
+        f.borderTopColor !== r.borderTopColor ||
+        f.borderBottomColor !== r.borderBottomColor ||
+        f.borderLeftColor !== r.borderLeftColor ||
+        f.borderRightColor !== r.borderRightColor
+      const bgChanged = f.backgroundColor !== r.backgroundColor
+      const decoChanged = f.textDecorationLine !== r.textDecorationLine
+      return (
+        (allowStaticOutline && hasVisibleOutline) ||
+        outlineChanged ||
+        shadowChanged ||
+        borderChanged ||
+        bgChanged ||
+        decoChanged
+      )
+    }
 
-    if (
-      !hasVisibleOutline &&
-      !outlineChanged &&
-      !shadowChanged &&
-      !borderChanged &&
-      !bgChanged &&
-      !decoChanged
-    ) {
+    const selfFocused = hasVisualFocusChange(focused, resting, true)
+    // Composite inputs (e.g. SearchInput / PasswordInput / InputGroup) often draw
+    // their focus ring on an immediate `focus-within:` wrapper around the <input>.
+    const wrapperFocused = (focusPair.ancestors ?? []).some((ancF, idx) => {
+      const ancR = item.ancestorResting?.[idx]
+      return ancR ? hasVisualFocusChange(ancF, ancR, false) : false
+    })
+
+    if (!selfFocused && !wrapperFocused) {
       missingFocusIndicators.push({
         description: item.description,
       })

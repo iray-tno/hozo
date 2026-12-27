@@ -1,5 +1,9 @@
 # @hozo/canvas
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Declarative retained-mode Canvas scenes for Hozo. The same scene is drawn with
 the browser's built-in Canvas 2D API on Web and `@shopify/react-native-skia` on
 React Native.

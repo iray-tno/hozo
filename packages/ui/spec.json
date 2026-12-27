@@ -5816,6 +5816,216 @@
       }
     },
     {
+      "name": "Article",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "role",
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Aside",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "role",
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Footer",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "role",
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Header",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "role",
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Heading",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "level",
+          "optional": true,
+          "type": "1 | 2 | 3 | 4 | 5 | 6",
+          "values": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "AriaRole",
+          "description": "`alert` or `status` makes an inline message announced, as on `View`; the element keeps its own semantics (#2499).",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel",
+          "role"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Image",
       "package": "@hozo/core",
       "importPath": "@hozo/core",
@@ -5885,6 +6095,225 @@
           "role",
           "accessibilityRole",
           "accessibilityState"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Link",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "href",
+          "optional": false,
+          "type": "string",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "onPress",
+          "optional": true,
+          "type": "MouseEventHandler<HTMLAnchorElement>",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "List",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "ordered",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "role",
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "ListItem",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "onPress",
+          "optional": true,
+          "type": "() => void",
+          "description": "A press anywhere in the row that no control inside it took: a pointer and touch convenience beside the row's own controls, which stay the keyboard and screen reader path.",
+          "kind": "event"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "role",
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Main",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "role",
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Nav",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "role",
+          "accessibilityLabel"
         ],
         "requiresLabel": false
       }
@@ -6016,6 +6445,45 @@
           "accessibilityRole",
           "accessibilityState",
           "role"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "Section",
+      "package": "@hozo/core",
+      "importPath": "@hozo/core",
+      "props": [
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "role",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "role",
+          "accessibilityLabel"
         ],
         "requiresLabel": false
       }

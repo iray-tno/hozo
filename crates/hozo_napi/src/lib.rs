@@ -79,10 +79,11 @@ pub use stylex::{
     StylexModuleSource, StylexModuleSummary,
 };
 pub use text_forwarding::{
-    summarize_control_names, summarize_module_exports, summarize_text_forwarding, ControlForward,
-    ControlNamesComponent, ControlNamesModule, ForwardingComponent, ForwardingNamespace,
-    ForwardingProp, ForwardingReexport, ForwardingVariant, ModuleExports, NamedControl,
-    TextForwardingModule, TextForwardingSummary,
+    summarize_control_names, summarize_module_exports, summarize_surface_contrast,
+    summarize_text_forwarding, ComponentSurfaceContrast, ControlForward, ControlNamesComponent,
+    ControlNamesModule, ForwardingComponent, ForwardingNamespace, ForwardingProp,
+    ForwardingReexport, ForwardingVariant, ModuleExports, NamedControl, SurfaceContrastComponent,
+    SurfaceContrastModule, TextForwardingModule, TextForwardingSummary,
 };
 pub use theme::{
     JsTheme, JsThemeAnimation, JsThemeColor, JsThemeColorValue, JsThemeFontFamily,

@@ -1,5 +1,9 @@
 # `@hozo/a2ui`
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. `@hozo/a2ui/basic` is experimental: A2UI's own Basic Catalog is new here. This includes the entries below it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 DOM-free [A2UI](https://github.com/a2ui-project/a2ui) v1.0 (+ v0.9.1) renderer, strict Zod 4 protocol schemas, and semantic `@hozo/ui` component catalog for both **Web and React Native**.
 
 ## Entry points

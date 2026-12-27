@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base commit too, to see which changesets the pull request adds.
+          fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 25
@@ -22,5 +25,9 @@ jobs:
       # The title goes through the environment, never interpolated into the
       # script, so a title cannot inject shell.
       - run: node scripts/check-pr-title.mjs "$PR_TITLE"
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+      # The checkout is the merge commit, so its first parent is the base.
+      - run: node scripts/check-breaking-changeset.mjs "$PR_TITLE" HEAD^1
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}

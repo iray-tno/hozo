@@ -1,5 +1,9 @@
 # @hozo/core
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 The zero-setup entry point to Hozo. Import components from here instead of `react-native`, and the compiler lowers them to semantic DOM and CSS on Web, or to real React Native components and a `StyleSheet` on Native.
 
 `@hozo/core` owns no implementation. It re-exports the component packages listed [below](#what-it-re-exports), and compiled output imports through its `@hozo/core/generated/*` entry points, so an application needs this one dependency for all of them.

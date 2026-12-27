@@ -16,16 +16,17 @@
 //! scope analysis answers. So a class list kept in a constant compiles as
 //! it would written in place.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use oxc_ast::ast::{
-    BindingPattern, Declaration, Expression, Program, Statement, VariableDeclaration,
+    BindingPattern, Declaration, Expression, Function, Program, Statement, VariableDeclaration,
     VariableDeclarationKind,
 };
 use oxc_ast::AstKind;
 use oxc_ast_visit::Visit;
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, Span};
+use oxc_syntax::scope::ScopeFlags;
 
 /// Identifier-reference start offset -> the keys its rest binding excludes.
 pub type RestExclusions = HashMap<u32, Vec<String>>;
@@ -37,11 +38,16 @@ pub type ConstantStrings = HashMap<u32, (String, Span)>;
 /// Reference offset -> import binding offset, for imports a reader can use.
 pub(crate) type ImportReferences = HashMap<u32, u32>;
 
+/// Identifier-reference start offsets resolved to a local immutable `const` or
+/// `function` binding whose body only calls `stopPropagation()` on its event (#2993).
+pub(crate) type StopPropagationClicks = HashSet<u32>;
+
 #[derive(Default)]
 pub struct Bindings {
     pub rest: RestExclusions,
     pub constants: ConstantStrings,
     pub(crate) imports: ImportReferences,
+    pub(crate) stop_propagation_clicks: StopPropagationClicks,
 }
 
 /// A module-level `const` declarator whose value is a string with no
@@ -94,11 +100,11 @@ pub fn analyze(program: &Program<'_>) -> Bindings {
 }
 
 pub(crate) fn analyze_with_imports(program: &Program<'_>, imports: &[u32]) -> Bindings {
-    let mut probe = Probe { found: false };
+    let mut probe = Probe::default();
     probe.visit_program(program);
     let constants = string_constants(program);
-    // Most files have neither; they pay for no binding pass.
-    if !probe.found && constants.is_empty() && imports.is_empty() {
+    // Most files have none of these; they pay for no binding pass.
+    if !probe.rest_found && !probe.stop_click_found && constants.is_empty() && imports.is_empty() {
         return Bindings::default();
     }
     let built = SemanticBuilder::new().with_build_nodes(true).build(program);
@@ -109,6 +115,55 @@ pub(crate) fn analyze_with_imports(program: &Program<'_>, imports: &[u32]) -> Bi
     let nodes = semantic.nodes();
     let scoping = semantic.scoping();
     let mut out = Bindings::default();
+
+    if probe.stop_click_found {
+        let mut record_immutable_reads = |id: &oxc_ast::ast::BindingIdentifier<'_>| {
+            let Some(symbol) = id.symbol_id.get() else {
+                return;
+            };
+            if !scoping.symbol_redeclarations(symbol).is_empty()
+                || scoping
+                    .get_resolved_references(symbol)
+                    .any(|r| r.is_write())
+            {
+                return;
+            }
+            for reference in scoping
+                .get_resolved_references(symbol)
+                .filter(|r| r.is_read())
+            {
+                out.stop_propagation_clicks
+                    .insert(nodes.get_node(reference.node_id()).span().start);
+            }
+        };
+
+        for node in nodes.iter() {
+            match node.kind() {
+                AstKind::VariableDeclaration(decl)
+                    if decl.kind == VariableDeclarationKind::Const =>
+                {
+                    for declarator in &decl.declarations {
+                        let (BindingPattern::BindingIdentifier(id), Some(init)) =
+                            (&declarator.id, &declarator.init)
+                        else {
+                            continue;
+                        };
+                        if crate::click::only_stops_propagation(init) {
+                            record_immutable_reads(id);
+                        }
+                    }
+                }
+                AstKind::Function(function) if function.is_declaration() => {
+                    if let Some(id) = &function.id {
+                        if crate::click::function_stops_propagation(function) {
+                            record_immutable_reads(id);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
 
     if !imports.is_empty() {
         for node in nodes.iter() {
@@ -157,7 +212,7 @@ pub(crate) fn analyze_with_imports(program: &Program<'_>, imports: &[u32]) -> Bi
         }
     }
 
-    if !probe.found {
+    if !probe.rest_found {
         return out;
     }
     for node in nodes.iter() {
@@ -208,15 +263,45 @@ pub(crate) fn analyze_with_imports(program: &Program<'_>, imports: &[u32]) -> Bi
     out
 }
 
+#[derive(Default)]
 struct Probe {
-    found: bool,
+    rest_found: bool,
+    stop_click_found: bool,
 }
 
 impl<'a> Visit<'a> for Probe {
     fn visit_object_pattern(&mut self, pattern: &oxc_ast::ast::ObjectPattern<'a>) {
         if pattern.rest.is_some() {
-            self.found = true;
+            self.rest_found = true;
         }
         oxc_ast_visit::walk::walk_object_pattern(self, pattern);
+    }
+
+    fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
+        if !self.stop_click_found && decl.kind == VariableDeclarationKind::Const {
+            for declarator in &decl.declarations {
+                if matches!(declarator.id, BindingPattern::BindingIdentifier(_))
+                    && declarator
+                        .init
+                        .as_ref()
+                        .is_some_and(crate::click::only_stops_propagation)
+                {
+                    self.stop_click_found = true;
+                    break;
+                }
+            }
+        }
+        oxc_ast_visit::walk::walk_variable_declaration(self, decl);
+    }
+
+    fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
+        if !self.stop_click_found
+            && function.is_declaration()
+            && function.id.is_some()
+            && crate::click::function_stops_propagation(function)
+        {
+            self.stop_click_found = true;
+        }
+        oxc_ast_visit::walk::walk_function(self, function, flags);
     }
 }

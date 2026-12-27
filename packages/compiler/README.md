@@ -1,5 +1,9 @@
 # @hozo/compiler
 
+<!-- generated: package-stability -->
+> **Internal.** Published because Hozo's own packages need it. Nothing is promised to an app that imports it directly. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 The JS entry point to Hozo's Rust compiler. Every bundler integration goes
 through it; nothing else loads the native binding.
 

@@ -17,6 +17,7 @@ pub use contrast::audit_static_text_contrast;
 mod canvas;
 mod class_helpers;
 mod class_literals;
+mod click;
 mod component_tag;
 mod control_arguments;
 mod control_names;
@@ -33,6 +34,7 @@ mod scan;
 mod slotted;
 mod static_imports;
 mod stylex;
+mod surface_contrast;
 mod tailwind;
 mod tailwind_plan;
 pub use tailwind_plan::{
@@ -106,6 +108,10 @@ pub use stylex::{
     ModuleMemberSummary as StylexModuleMemberSummary,
     ModuleReexportSummary as StylexModuleReexportSummary, ModuleRegistry as StylexModuleRegistry,
     ModuleSource as StylexModuleSource, ModuleSummary as StylexModuleSummary,
+};
+pub use surface_contrast::{
+    audit_manifest_surface_contrast, summarize_surface_contrast, ComponentSurfaceContrast,
+    SurfaceContrastEntry, SurfaceContrastTable,
 };
 pub use text_forwarding::{
     apply_text_forwarding, summarize_text_forwarding, ForwardingComponent, ForwardingNamespace,
@@ -582,6 +588,7 @@ fn parse(
         control_arguments: &control_arguments,
         constants: &bindings_facts.constants,
         helper_import_refs: &bindings_facts.imports,
+        stop_propagation_clicks: &bindings_facts.stop_propagation_clicks,
         module_record: &ret.module_record,
         class_helpers: features.class_helpers,
         tailwind_units: Default::default(),

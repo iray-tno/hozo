@@ -104,7 +104,9 @@ describe('CLI runner configuration & parsers', () => {
     assert.ok(codex.args.includes('--ephemeral'))
     assert.ok(codex.args.includes('--ignore-user-config'))
     assert.ok(codex.args.includes('--ignore-rules'))
+    assert.ok(codex.args.includes('--no-read-memories'))
     assert.ok(codex.args.includes('--skip-git-repo-check'))
+    assert.ok(codex.args.includes('--approve-for-me'))
     assert.equal(codex.args.at(-1), '-')
   })
 

@@ -75,7 +75,8 @@ test('hozo spec lists all @hozo/ui and @hozo/core components in text, json, and 
   assert.equal(parsed.schemaVersion, 1)
   assert.equal(parsed.version, uiVersion)
   assert.ok(parsed.counts.ui >= 45)
-  assert.equal(parsed.counts.core, 5)
+  assert.equal(parsed.counts.core, 16)
+  assert.ok(parsed.components.some((c) => c.name === 'Main' && c.importPath === '@hozo/core'))
   assert.ok(
     parsed.components.some((c) => c.name === 'Markdown' && c.importPath === '@hozo/ui/markdown'),
   )

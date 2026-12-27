@@ -54,6 +54,10 @@ VoiceOver over the Storybook patterns, and TalkBack over the Native demo app's
 controls. iOS VoiceOver is not automated. Full conformance still requires
 manual screen reader testing.
 
+For an independent comparison of screens written by AI coding agents with Hozo
+versus plain React and React Native, see the
+[AI-written screen accessibility benchmark](../../migration/ai-accessibility-benchmark/).
+
 ## A change of language
 
 Use `accessibilityLanguage` with a language tag for the part that changes:

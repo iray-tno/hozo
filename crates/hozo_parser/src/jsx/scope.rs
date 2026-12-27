@@ -22,6 +22,8 @@ pub(crate) struct Scope<'r, 'a> {
     /// The render-prop argument each element is drawn under (#2852).
     pub control_arguments: &'r crate::control_arguments::ControlArguments,
     pub helper_import_refs: &'r crate::rest::ImportReferences,
+    /// Identifier-reference offsets resolved to local propagation-only click handlers (#2993).
+    pub stop_propagation_clicks: &'r crate::rest::StopPropagationClicks,
     /// Functions the project declares join classes as `clsx` does (#964).
     pub class_helpers: &'r [dynamic_class::ClassHelper],
     pub tailwind_units: std::cell::RefCell<hozo_ir::TailwindUnitsBuilder>,
