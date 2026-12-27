@@ -1,5 +1,9 @@
 # @hozo/webview
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Web content inside a Hozo application (#160): an `<iframe>` on the Web, and `react-native-webview` on React Native.
 
 ```tsx

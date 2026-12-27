@@ -1,5 +1,9 @@
 # @hozo/engine
 
+<!-- generated: package-stability -->
+> **Internal.** Published because Hozo's own packages need it. Nothing is promised to an app that imports it directly. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 The small amount that genuinely has to happen at runtime.
 
 Hozo compiles away everything it can. What is left is here: styles the compiler could not resolve statically, the interaction states CSS pseudo-classes give you for free on Web and nothing gives you on Native, and the accessibility behaviour that is behaviour rather than markup.

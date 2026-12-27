@@ -1,5 +1,9 @@
 # @hozo/primitives
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Canonical universal UI components for Hozo: `View`, `Text`, `Pressable`, `Button`, `Link`, `Image`,
 `TextInput`, `ScrollView`, `FlatList` and `RefreshControl` -- the components whose meaning is the
 same on every platform.

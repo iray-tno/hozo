@@ -1,4 +1,6 @@
-// The closing section of every published package's README, generated.
+// The stability level under the title of every published package's README, and
+// its closing section, generated. The levels on the Packages page of the docs
+// are checked against the same source.
 //
 //   node scripts/package-readmes.mjs          # write
 //   node scripts/package-readmes.mjs --check  # verify, exit 1 on drift
@@ -16,11 +18,21 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { PACKAGE_NAMES, REPOSITORY, SITE } from './package-metadata.mjs'
+import {
+  PACKAGE_NAMES,
+  packageNameFor,
+  REPOSITORY,
+  SITE,
+  stabilityFor,
+} from './package-metadata.mjs'
+import { packagesPageProblems, stabilityNotice } from './package-stability.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const START = '<!-- generated: package-footer -->'
 const END = '<!-- /generated: package-footer -->'
+const STABILITY_START = '<!-- generated: package-stability -->'
+const STABILITY_END = '<!-- /generated: package-stability -->'
+const PACKAGES_PAGE = 'apps/landing/src/content/docs/docs/reference/packages.md'
 
 const footer = [
   START,
@@ -45,8 +57,24 @@ export function withFooter(text) {
   return text.slice(0, from) + footer + text.slice(to + END.length)
 }
 
+/** A README with its stability level in place: between markers, else under the title. */
+export function withStability(text, notice) {
+  const block = `${STABILITY_START}\n${notice}\n${STABILITY_END}`
+  const from = text.indexOf(STABILITY_START)
+  const to = text.indexOf(STABILITY_END)
+  if (from !== -1 && to !== -1) {
+    return text.slice(0, from) + block + text.slice(to + STABILITY_END.length)
+  }
+  const title = /^# .*\n/.exec(text)?.[0]
+  if (!title) throw new Error('a README has to start with its title')
+  return `${title}\n${block}\n${text.slice(title.length)}`
+}
+
 const check = process.argv.includes('--check')
-const problems = []
+const problems = packagesPageProblems(
+  readFileSync(path.join(root, PACKAGES_PAGE), 'utf8'),
+  PACKAGE_NAMES.map((dir) => ({ name: packageNameFor(dir), stability: stabilityFor(dir) })),
+).map((problem) => `${problem} (edit ${PACKAGES_PAGE})`)
 for (const name of PACKAGE_NAMES) {
   const file = path.join(root, 'packages', name, 'README.md')
   if (!existsSync(file)) {
@@ -54,9 +82,14 @@ for (const name of PACKAGE_NAMES) {
     continue
   }
   const current = readFileSync(file, 'utf8')
-  const expected = withFooter(current)
+  const notice = stabilityNotice(
+    stabilityFor(name),
+    packageNameFor(name),
+    `${SITE}docs/reference/packages/#stability`,
+  )
+  const expected = withFooter(withStability(current, notice))
   if (current === expected) continue
-  if (check) problems.push(`packages/${name}/README.md footer is out of date`)
+  if (check) problems.push(`packages/${name}/README.md is out of date`)
   else writeFileSync(file, expected)
 }
 
@@ -66,5 +99,5 @@ if (problems.length > 0) {
   process.exit(1)
 }
 console.log(
-  `${check ? 'package README footers are current' : 'wrote package README footers'} (${PACKAGE_NAMES.length} packages)`,
+  `${check ? 'package READMEs and stability levels are current' : 'wrote package READMEs'} (${PACKAGE_NAMES.length} packages)`,
 )

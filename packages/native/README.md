@@ -1,5 +1,9 @@
 # @hozo/native
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Hozo's optional native module. One capability: making sure a request for TalkBack's focus on Android was honoured.
 
 Nothing in Hozo imports this package. The **application hands it in**, which is what keeps every other `@hozo/*` package installable without a Gradle or CocoaPods build. Installing this one is how an application opts into the rebuild.

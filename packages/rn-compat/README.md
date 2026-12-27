@@ -1,5 +1,9 @@
 # @hozo/rn-compat
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Optional compatibility APIs for migrating existing React Native applications without retaining
 React Native Web for the supported surface.
 

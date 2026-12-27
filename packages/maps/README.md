@@ -1,5 +1,9 @@
 # @hozo/maps
 
+<!-- generated: package-stability -->
+> **Experimental.** On Android, a control inside a marker does not receive taps yet. Anything may change in any release. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 > The Native half has run on an Android emulator and an iOS simulator, not yet
 > on a phone or with a speaking screen reader
 > ([#2637](https://github.com/iray-tno/hozo/issues/2637)).

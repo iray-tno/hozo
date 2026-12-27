@@ -21,6 +21,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { facadedOwners, generatedLeaves } from './generated-abi.mjs'
+import { stabilityProblem } from './package-stability.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -56,6 +57,12 @@ export const SITE = 'https://iray-tno.github.io/hozo/'
  */
 const PACKAGES = {
   a2ui: {
+    stability: {
+      level: 'stable',
+      experimentalEntries: {
+        './basic': "A2UI's own Basic Catalog is new here. This includes the entries below it.",
+      },
+    },
     // Only the /charts, /basic and /basic/media presenters need these. Prompt
     // builders and the base UI catalog must work without installing them.
     peerOverrides: {
@@ -131,17 +138,25 @@ const PACKAGES = {
     },
   },
   canvas: {
+    stability: { level: 'stable' },
     exports: { '.': './dist/index.js' },
     native: true,
     keywords: ['react-native', 'canvas', 'graphics', 'skia', 'charts'],
   },
   charts: {
+    stability: { level: 'stable' },
     dependencyOverrides: { '@hozo/behaviors': 'workspace:^' },
     exports: { '.': './dist/index.js' },
     native: true,
     keywords: ['react-native', 'react', 'charts', 'svg', 'accessibility', 'data-visualization'],
   },
   three: {
+    stability: {
+      level: 'stable',
+      experimentalEntries: {
+        './r3f-native': 'Native GPU rendering is still being proven on devices.',
+      },
+    },
     exports: {
       '.': './dist/index.js',
       './conformance-scenes': './dist/conformance-scenes.js',
@@ -167,6 +182,7 @@ const PACKAGES = {
     keywords: ['react-native', 'three.js', '3d', 'canvas', 'graphics'],
   },
   compiler: {
+    stability: { level: 'internal' },
     dependencyOverrides: { 'jsonc-parser': '^3.3.1' },
     exports: {
       '.': './dist/index.js',
@@ -190,6 +206,7 @@ const PACKAGES = {
     keywords: ['react-native', 'compiler', 'rust', 'napi', 'tailwind'],
   },
   core: {
+    stability: { level: 'stable' },
     // `./error-boundary` is a leaf an app imports at its root, so the
     // boundary exists even when evaluating this package's index throws
     // (decision 017). One forward serves both platforms: the owner's export
@@ -210,6 +227,7 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'components', 'accessibility', 'universal'],
   },
   primitives: {
+    stability: { level: 'stable' },
     // `./windowing` is the list's window arithmetic, for a Web component
     // that is its own scroller and cannot be a `FlatList` (#1380). A subpath
     // rather than the entry, which `@hozo/core` re-exports whole.
@@ -225,6 +243,7 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'primitives', 'components', 'universal'],
   },
   patterns: {
+    stability: { level: 'stable' },
     dependencyOverrides: { '@hozo/primitives': 'workspace:^', '@hozo/typography': 'workspace:^' },
     exports: { '.': './dist/index.js', './hozo.manifest.json': './hozo.manifest.json' },
     files: ['dist', 'hozo.manifest.json'],
@@ -233,6 +252,7 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'patterns', 'accessibility', 'components'],
   },
   form: {
+    stability: { level: 'stable' },
     dependencyOverrides: { '@hozo/engine': 'workspace:^' },
     exports: { '.': './dist/index.js', './hozo.manifest.json': './hozo.manifest.json' },
     // Manifest v2 (#2044); `scripts/component-manifests.mjs` keeps it current.
@@ -242,6 +262,7 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'form', 'date-picker', 'calendar', 'accessibility'],
   },
   ui: {
+    stability: { level: 'stable' },
     // Markdown's parser. Only `./markdown` imports it: Metro does not
     // tree-shake, so an app that never renders Markdown must not reach it
     // through `.`.
@@ -265,6 +286,7 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'design-system', 'tailwind', 'accessibility'],
   },
   semantics: {
+    stability: { level: 'stable' },
     dependencyOverrides: { '@hozo/primitives': 'workspace:^' },
     exports: { '.': './dist/index.js' },
     // Absent until now, and `index.native.tsx` was unreachable because of
@@ -273,6 +295,7 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'semantics', 'landmarks', 'accessibility', 'universal'],
   },
   typography: {
+    stability: { level: 'stable' },
     dependencyOverrides: { '@hozo/behaviors': 'workspace:^' },
     initial: { devDependencies: { shiki: '4.4.3' } },
     exports: {
@@ -299,6 +322,7 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'typography', 'cjk', 'ruby', 'accessibility'],
   },
   engine: {
+    stability: { level: 'internal' },
     exports: {
       '.': './dist/index.js',
       './navigation': './dist/navigation-entry.js',
@@ -316,11 +340,13 @@ const PACKAGES = {
     keywords: ['react-native', 'runtime', 'styles', 'animation'],
   },
   'rn-compat': {
+    stability: { level: 'stable' },
     exports: { '.': './dist/index.js' },
     native: true,
     keywords: ['react-native', 'compatibility', 'migration', 'react-native-web'],
   },
   webview: {
+    stability: { level: 'stable' },
     // Native resolves `className` through the project's candidate map, as
     // `@hozo/media`'s Video does.
     dependencyOverrides: { '@hozo/engine': 'workspace:^' },
@@ -330,6 +356,7 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'webview', 'iframe', 'embed'],
   },
   media: {
+    stability: { level: 'stable' },
     // Native Video resolves its `className` through the project's candidate
     // map, `@hozo/engine/project` (#1674).
     dependencyOverrides: { '@hozo/engine': 'workspace:^' },
@@ -388,6 +415,7 @@ const PACKAGES = {
     },
   },
   svg: {
+    stability: { level: 'stable' },
     exports: { '.': './dist/index.js' },
     native: true,
     // Filter exports existed as stubs in early 15.x. FeComposite and
@@ -405,6 +433,7 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'svg', 'vector', 'graphics'],
   },
   navigation: {
+    stability: { level: 'stable' },
     exports: {
       '.': './dist/index.js',
       './typed': './dist/typed.js',
@@ -438,6 +467,7 @@ const PACKAGES = {
     keywords: ['react-native', 'react', 'navigation', 'router', 'deep-linking', 'universal'],
   },
   behaviors: {
+    stability: { level: 'stable' },
     exports: {
       '.': './dist/index.js',
       './native': './dist/native.js',
@@ -465,20 +495,27 @@ const PACKAGES = {
   // published tarball should not carry an emulator's leftovers.
   // `docs/decisions/006-shipping-native-code.md` is why it exists at all.
   native: {
+    stability: { level: 'stable' },
     exports: { '.': './dist/index.js' },
     files: ['dist', 'android', '!android/build'],
     keywords: ['react-native', 'accessibility', 'talkback', 'android', 'turbomodule'],
   },
   tailwind: {
+    stability: { level: 'stable' },
     dependencyOverrides: { postcss: '^8.5.26' },
     exports: { '.': './dist/index.js' },
     keywords: ['tailwindcss', 'theme', 'design-tokens', 'react-native'],
   },
   vite: {
+    stability: { level: 'stable' },
     exports: { '.': './dist/index.js' },
     keywords: ['vite', 'vite-plugin', 'react-native', 'react-native-web'],
   },
   maps: {
+    stability: {
+      level: 'experimental',
+      missing: 'On Android, a control inside a marker does not receive taps yet.',
+    },
     // RFC 022 (#2620). Both engines are optional peers: Web draws with
     // `maplibre-gl`, Native with `@maplibre/maplibre-react-native`, and an app
     // installs only the one its platform loads. The style spec is a real
@@ -533,6 +570,11 @@ const PACKAGES = {
     },
   },
   'nitro-ui': {
+    stability: {
+      level: 'experimental',
+      missing:
+        'Its output is not usable by screen-reader users yet, because NitroUI has no accessibility props.',
+    },
     // Experimental (#2611): the Rolldown plugin `nitro-ui-bundler` loads from
     // `app.json`. No peer on NitroUI itself: the plugin only emits imports of
     // `nitro-ui-renderer`, which the app already has.
@@ -553,6 +595,7 @@ const PACKAGES = {
     },
   },
   next: {
+    stability: { level: 'stable' },
     // `loader.js` stays plain JavaScript at the package root: a webpack or
     // Turbopack loader is resolved and executed by the bundler, which is
     // not going to compile it first. `loader.cjs` is the entry `withHozo`
@@ -564,6 +607,7 @@ const PACKAGES = {
     keywords: ['nextjs', 'next', 'webpack', 'turbopack', 'react-native-web'],
   },
   metro: {
+    stability: { level: 'stable' },
     exports: {
       '.': './dist/index.js',
       './config': './dist/config.js',
@@ -572,6 +616,7 @@ const PACKAGES = {
     keywords: ['metro', 'react-native', 'expo', 'transformer'],
   },
   'migration-audit': {
+    stability: { level: 'stable' },
     dependencyOverrides: { '@hozo/tailwind': 'workspace:^' },
     exports: { '.': './src/index.mjs' },
     excludeMjsTests: true,
@@ -579,6 +624,7 @@ const PACKAGES = {
     keywords: ['react-native', 'migration', 'audit', 'compiler', 'conformance'],
   },
   cli: {
+    stability: { level: 'stable' },
     // `hozo`, the one command (RFC 011). Plain ESM like migration-audit:
     // nothing to build, and each command is imported only when it runs.
     // `@hozo/navigation` is an optional peer: `hozo links` serves projects that
@@ -606,6 +652,10 @@ const PACKAGES = {
     },
   },
   'create-hozo': {
+    stability: {
+      level: 'experimental',
+      missing: 'It is new, and its options and templates are still being settled.',
+    },
     // Unscoped so `npm create hozo`, `pnpm create hozo`, `yarn create hozo`,
     // and `bun create hozo` all resolve it (RFC 024). Bundles `templates/`
     // during `build` with zero runtime dependencies.
@@ -627,6 +677,7 @@ const PACKAGES = {
     },
   },
   storybook: {
+    stability: { level: 'stable' },
     // Same reason as the Next loader: Storybook reads `preset.js` itself.
     exports: { '.': './preset.js', './preset': './preset.js' },
     files: ['dist', 'preset.js'],
@@ -773,6 +824,17 @@ export function metadataFor(name) {
 }
 
 export const PACKAGE_NAMES = Object.keys(PACKAGES)
+
+/**
+ * How far a package can be relied on (RFC 027). Not part of `package.json`:
+ * `package-readmes.mjs` shows it.
+ */
+export function stabilityFor(dir) {
+  const { stability, exports } = PACKAGES[dir]
+  const problem = stabilityProblem(stability, Object.keys(exports))
+  if (problem) throw new Error(`packages/${dir} ${problem}`)
+  return stability
+}
 
 /** The published npm package name for a directory under `packages/`. */
 export function packageNameFor(dir) {

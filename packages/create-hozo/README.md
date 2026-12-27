@@ -1,5 +1,9 @@
 # create-hozo
 
+<!-- generated: package-stability -->
+> **Experimental.** It is new, and its options and templates are still being settled. Anything may change in any release. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Scaffold a new [Hozo](https://iray-tno.github.io/hozo/) project in one command.
 
 ```sh
