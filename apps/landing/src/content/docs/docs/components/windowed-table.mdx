@@ -13,7 +13,7 @@ import UiExample from '../../../../components/docs/UiExample.astro'
 import { WindowedTableDemo } from '../../../../examples/ui/WindowedTableDemo.tsx'
 import source from '../../../../examples/ui/WindowedTableDemo.tsx?raw'
 
-A `WindowedTable` looks like a [`Table`](/hozo/docs/components/table/) and
+A `WindowedTable` looks like a [`Table`](../table/) and
 scrolls inside its own height. On React Native it mounts only the rows near
 the screen. On the Web it is a full `<table>`, so the browser's search finds
 every row.
@@ -51,11 +51,11 @@ Pass `useRowSelection`'s result as `selection`, with two names:
   row, such as an order number.
 
 The `value` of each row in `useRowSelection` is the row's key from `getRowKey`.
-The rest works as in [`Table`](/hozo/docs/components/table/).
+The rest works as in [`Table`](../table/).
 
 ## Which one to use
 
 | Component | Use it when |
 | --- | --- |
-| [`Table`](/hozo/docs/components/table/) | The rows fit on a screen or two, or a cell holds a control of your own. |
+| [`Table`](../table/) | The rows fit on a screen or two, or a cell holds a control of your own. |
 | `WindowedTable` | There are hundreds of rows, and each is one line. |
