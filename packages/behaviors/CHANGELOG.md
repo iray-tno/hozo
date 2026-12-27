@@ -1,5 +1,11 @@
 # @hozo/behaviors
 
+## 0.12.0
+
+### Minor Changes
+
+- [#3109](https://github.com/iray-tno/hozo/pull/3109) [`18aac5f`](https://github.com/iray-tno/hozo/commit/18aac5fa417e94fb4602ad8fd962468bd8561eb5) Thanks [@iray-tno](https://github.com/iray-tno)! - Export `useReducedMotion()` publicly from `@hozo/behaviors` (`.` and `./native`) and `@hozo/core`, returning `true` during SSR and until the platform preference resolves on Web (`matchMedia`) and React Native (`AccessibilityInfo`). Migrate `@hozo/charts`, the landing 3D studies, and the Native showcase to share this hook.
+
 ## 0.11.0
 
 ### Patch Changes
