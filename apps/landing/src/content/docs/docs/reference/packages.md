@@ -44,7 +44,7 @@ says how the levels are decided and what 1.0 requires.
 | `@hozo/tailwind` | Tailwind classes, compiled for both platforms. | Stable | [Tailwind CSS](../../guides/tailwind/) |
 | `@hozo/compiler` | The Rust compiler, as the build integrations call it. | Internal | [Architecture](../../concepts/architecture/) |
 | `@hozo/engine` | The runtime the compiled output calls, for what is only known at run time. | Internal | [How the packages stack](../../concepts/packages/) |
-| `@hozo/cli` | The `hozo` command. | Stable | [Migration Audit](../../migration/migration-audit/) |
+| `@hozo/cli` | The `hozo` command (`init`, `add`, `dry-fit`, `show`, `explain`, `spec`, `widget`, `mcp`). | Stable | [Diagnostics, CLI & MCP](../../guides/diagnostics/) |
 | `create-hozo` | Scaffold a new Hozo app in one command (`npm create hozo@latest`). | Experimental | [Getting started](../../getting-started/) |
 
 ## Components

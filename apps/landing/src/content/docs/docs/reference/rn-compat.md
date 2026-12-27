@@ -2,7 +2,7 @@
 title: "React Native Compatibility (@hozo/rn-compat)"
 description: "Compatibility components and platform APIs for migrating existing React Native applications off react-native-web."
 sidebar:
-  order: 7
+  order: 8
 ---
 
 `@hozo/rn-compat` provides compatibility components and non-JSX APIs for migrating existing React Native applications to Hozo without keeping `react-native-web` for the supported surface.

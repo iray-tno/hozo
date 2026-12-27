@@ -2,7 +2,7 @@
 title: "Native Focus (@hozo/native)"
 description: "Hozo's optional Android native module for ensuring TalkBack focus restoration on Dialog dismissal."
 sidebar:
-  order: 6
+  order: 7
 ---
 
 `@hozo/native` is the only package in Hozo that ships native platform code, and it owns a single capability: ensuring that when a `Dialog` closes on Android, TalkBack's accessibility focus actually returns to the button that opened it.

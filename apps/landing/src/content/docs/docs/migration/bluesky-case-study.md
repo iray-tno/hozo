@@ -2,7 +2,7 @@
 title: "Case study: Bluesky social-app"
 description: "What happens when Hozo audits and compiles Bluesky's 1,660-file React Native application, and what remains when react-native-web is blocked."
 sidebar:
-  order: 2
+  order: 3
 ---
 
 To test Hozo against a real production React Native codebase rather than synthetic benchmarks, the repository pins a checkout of **Bluesky's [`bluesky-social/social-app`](https://github.com/bluesky-social/social-app)** (`007c893de107c2ecbf2188d618196075f19c8f5a`) and runs two reproducible measurements against it:

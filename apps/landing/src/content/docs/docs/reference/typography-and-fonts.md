@@ -2,7 +2,7 @@
 title: "Typography & Font Assets (@hozo/typography)"
 description: "Semantic text formatting, accessible CJK ruby annotations, inherited relative scaling, and static font asset manifests."
 sidebar:
-  order: 5
+  order: 6
 ---
 
 `@hozo/typography` provides Hozo's text-level semantics, accessible CJK ruby annotations, and static font registration manifests across Web, iOS, and Android.

@@ -2,7 +2,7 @@
 title: "Migration Audit (hozo dry-fit)"
 description: "Read-only compiler analysis, baseline comparison, CI failure gates, and automated import moves for migrating React Native apps."
 sidebar:
-  order: 1
+  order: 2
 ---
 
 `hozo dry-fit`, from [`@hozo/cli`](https://www.npmjs.com/package/@hozo/cli), analyzes an existing React Native codebase by running Hozo's Web and Native compiler lowerers over the checkout without installing anything into the target project or executing its code.

@@ -2,7 +2,7 @@
 title: "AI-written screen accessibility benchmark"
 description: "Measuring whether frontier coding agents write more accessible Web and React Native screens with Hozo than with plain React + Tailwind or plain React Native."
 sidebar:
-  order: 5
+  order: 4
 ---
 
 Hozo's README says the compiler checks semantics and accessibility and tells whoever runs it — a person or an agent — what to change. To test whether that actually leads to fewer accessibility problems in practice, we ran a pre-registered benchmark ([protocol](https://github.com/iray-tno/hozo/blob/main/docs/measurements/ai-a11y-benchmark-protocol.md), [#3044](https://github.com/iray-tno/hozo/issues/3044)) across **12 locked product-owner screen tasks** (**168 total trials**) with zero accessibility terminology and zero framework names in the prompts.
