@@ -2,7 +2,7 @@
 title: "Behaviors & i18n (@hozo/behaviors)"
 description: "Headless accessibility engines, focus management, portals, floating positioning, and internationalization connections."
 sidebar:
-  order: 3
+  order: 4
 ---
 
 `@hozo/behaviors` is the bottom layer of Hozo's runtime stack. It depends on nothing and provides the headless accessibility and internationalization primitives that `@hozo/patterns`, `@hozo/form`, and custom application widgets build on.

@@ -2,7 +2,7 @@
 title: "Coming from NativeWind"
 description: "Replace NativeWind with Hozo in an Expo or React Native app: the setup, the theme, and the classes that are written differently."
 sidebar:
-  order: 0.5
+  order: 1
   label: "From NativeWind"
 ---
 
