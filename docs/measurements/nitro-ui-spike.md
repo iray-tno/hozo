@@ -30,6 +30,21 @@ The first run on a real NitroUI app, not the mock host.
 - **Shadows and dev reload.** In a Debug build, the dev reload animation draws the old screen into a software canvas. NitroUI's shadow code throws on a software canvas (`Android shadows require a hardware-accelerated Canvas`). So a reload away from any screen with `boxShadow` crashes, or leaves the old bundle on screen. A cold start draws the same shadows correctly.
 - **TextInput in dark mode.** The text stays black in dark mode. margelo/nitro-ui#1179 fixed it in `0.6.0` (merged 2026-12-10). The lowering targets `0.7.0` since #2619, but no device has run it since, so the fix has not been seen here.
 
+## Update: `0.8.0` (2026-12-27, #2619)
+
+Compared the published npm packages for 0.7.0 and 0.8.0. The entire
+`nitro-ui-bundler/src` tree is identical. The renderer adds
+[`location(inView)`](https://github.com/margelo/nitro-ui/pull/1108) on gesture recognizers
+and [`useViewSize`](https://github.com/margelo/nitro-ui/pull/1600). Neither changes
+the props Hozo emits. The tap mock now passes the recognizer and view, as both
+versions do. The sample checks that the wrapper calls `onSave()` once without
+forwarding either native object.
+
+**WAIT.** [Accessibility props](https://github.com/margelo/nitro-ui/issues/838)
+are still missing. The experimental plugin keeps `accessibility: 'off'` by default.
+This check did not run a native app, so the Android observations below remain
+specific to the 0.4.0 run.
+
 ## Update: `0.7.0` (2026-12-21, #2619)
 
 The contract and the lowering now target `nitro-ui-renderer@0.7.0` and `nitro-ui-bundler@0.7.0`. Here is what changed between `v0.4.0` and `v0.7.0` in what the lowering uses: the renderer's `src/types`, `src/components` and `src/specs`, and the bundler's `plugins.ts`.

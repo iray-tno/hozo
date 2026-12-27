@@ -1,4 +1,4 @@
-// Contract types extracted from `margelo/nitro-ui@0.7.0`
+// Contract types extracted from `margelo/nitro-ui@0.8.0`
 // (`packages/nitro-ui-renderer/src/types/LayoutStyleProps.ts`, `StylePropSetters.ts`,
 // `ViewPropSetters.ts`, `ColorValue.ts`, and `components/{View,Text,TextInput,Image,ScrollView}`),
 // paired with a deterministic mock React host runtime so compiled NitroUI TSX can be both
@@ -25,7 +25,7 @@ export type AlignItems = 'flex-start' | 'flex-end' | 'center' | 'stretch' | 'bas
 export type AlignSelf = 'auto' | AlignItems
 export type Overflow = 'visible' | 'hidden' | 'scroll'
 
-/** Exact 43-property `LayoutStyleProps` surface from `nitro-ui-renderer@0.7.0`. */
+/** Exact 43-property `LayoutStyleProps` surface from `nitro-ui-renderer@0.8.0`. */
 export interface LayoutStyleProps {
   position?: Position
   top?: LayoutLength
@@ -123,18 +123,19 @@ export interface StyleProps extends Omit<SharedStyleProps, 'background'> {
 export class TapGestureRecognizer {
   numberOfTapsRequired = 1
   numberOfTouchesRequired = 1
-  onTap?: () => void
+  // NitroUI passes the recognizer and native view. The mock keeps the view opaque.
+  onTap?: (recognizer: TapGestureRecognizer, view: object) => void
   onStateChanged?: (
     state: 'possible' | 'began' | 'changed' | 'ended' | 'cancelled' | 'failed',
   ) => void
 
-  trigger(): void {
-    this.onTap?.()
+  trigger(view: object): void {
+    this.onTap?.(this, view)
   }
 }
 
 /**
- * Not in 0.7.0: the API proposed upstream in the stack of pull requests on
+ * Not in 0.8.0: the API proposed upstream in the stack of pull requests on
  * margelo/nitro-ui#838 (#861 to #877), as of commit `1325fbf3`
  * (`packages/nitro-ui-renderer/src/types/AccessibilityProps.ts` and `specs/View.nitro.ts`).
  * Every host component takes it through `viewPropsSetters`.
