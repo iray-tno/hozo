@@ -551,7 +551,7 @@ The compiler says:
 
 An explicit opaque text/surface pair is below 3:1, even for large text.
 
-Only literal text with one unconditional foreground and background is checked. Unknown styling, alpha, effects, inheritance and state branches are not a passing result. Choose a more contrasting pair; this is not a WCAG certification and does not check the 4.5:1 normal-text threshold.
+Literal text with a statically known foreground and own or ancestor opaque background is checked across light and dark schemes (including paired `--dark` tokens and `dark:` overrides). Unknown styling, alpha, effects, interactive state branches and dynamic text are not a passing result. Choose a more contrasting pair; this is not a WCAG certification and does not check the 4.5:1 normal-text threshold.
 
 Raised by:
 

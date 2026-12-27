@@ -155,7 +155,7 @@ fn unknown_paint_contexts_are_counted_not_accepted() {
     parent.children = vec![Child::Node(text())];
     assert_eq!(audit(&parent).unknown, 1);
     let mut node = text();
-    node.style[0].condition = Condition::Dark;
+    node.style[0].condition = Condition::Hover;
     assert_eq!(audit(&node).unknown, 1);
     let mut node = text();
     node.style.push(node.style[0].clone());
@@ -166,7 +166,105 @@ fn unknown_paint_contexts_are_counted_not_accepted() {
 }
 
 #[test]
-fn each_target_uses_its_actual_theme_value_and_paired_themes_abstain() {
+fn static_ancestor_background_and_paired_dark_tokens_are_checked() {
+    let light = HashMap::from([
+        (
+            "hozo-text".into(),
+            ThemeColor {
+                oklch: "#0f172a".into(),
+                hex: "#0f172a".into(),
+            },
+        ),
+        (
+            "hozo-surface".into(),
+            ThemeColor {
+                oklch: "#ffffff".into(),
+                hex: "#ffffff".into(),
+            },
+        ),
+    ]);
+    let dark = HashMap::from([
+        (
+            "hozo-text".into(),
+            ThemeColor {
+                oklch: "#f8fafc".into(),
+                hex: "#f8fafc".into(),
+            },
+        ),
+        (
+            "hozo-surface".into(),
+            ThemeColor {
+                oklch: "#0f172a".into(),
+                hex: "#0f172a".into(),
+            },
+        ),
+    ]);
+    let theme = Theme::with_dark(light, dark, None, true);
+
+    let mut heading = text();
+    heading.primitive = Primitive::Heading;
+    heading.style = vec![declaration(StyleProperty::TextColor(Color::Token(
+        "hozo-text".into(),
+    )))];
+
+    // Hardcoded light ancestor + paired dark-aware text => white-on-white in dark mode.
+    let broken_container = Node {
+        primitive: Primitive::View,
+        style: vec![declaration(StyleProperty::BackgroundColor(Color::Css(
+            "#f6f8fc".into(),
+        )))],
+        props: PropSet::default(),
+        children: vec![Child::Node(heading.clone())],
+        class_name_fallback: vec![],
+        carried_classes: vec![],
+        span: SourceSpan { start: 0, end: 60 },
+        opening_tag_span: SourceSpan { start: 0, end: 30 },
+        closing_tag_span: None,
+    };
+    for target in [ContrastTarget::Web, ContrastTarget::Native] {
+        let res = audit_static_text_contrast(&broken_container, &theme, target);
+        assert_eq!(res.checked, 1);
+        assert_eq!(res.diagnostics.len(), 1);
+        assert!(res.diagnostics[0].message.contains("In dark mode"));
+        assert!(res.diagnostics[0].message.contains("bg-hozo-surface"));
+    }
+
+    // Paired ancestor surface + paired text => passes both light and dark with 0 diagnostics.
+    let good_container = Node {
+        style: vec![declaration(StyleProperty::BackgroundColor(Color::Token(
+            "hozo-surface".into(),
+        )))],
+        children: vec![Child::Node(heading.clone())],
+        ..broken_container.clone()
+    };
+    for target in [ContrastTarget::Web, ContrastTarget::Native] {
+        let res = audit_static_text_contrast(&good_container, &theme, target);
+        assert_eq!(res.checked, 1);
+        assert!(res.diagnostics.is_empty());
+    }
+
+    // Hardcoded light ancestor + explicit dark:bg-* override => passes both light and dark.
+    let dark_override_container = Node {
+        style: vec![
+            declaration(StyleProperty::BackgroundColor(Color::Css("#f6f8fc".into()))),
+            StyleDeclaration {
+                property: StyleProperty::BackgroundColor(Color::Css("#0f172a".into())),
+                condition: Condition::Dark,
+                source: StyleSource::default(),
+            },
+        ],
+        children: vec![Child::Node(heading)],
+        ..broken_container
+    };
+    for target in [ContrastTarget::Web, ContrastTarget::Native] {
+        let res = audit_static_text_contrast(&dark_override_container, &theme, target);
+        assert_eq!(res.checked, 1);
+        assert!(res.diagnostics.is_empty());
+    }
+}
+
+#[test]
+fn each_target_uses_its_actual_theme_value_and_web_vars_dereference_safely() {
     let mut node = text();
     node.style[0].property = StyleProperty::TextColor(Color::Token("ink".into()));
     let colors = HashMap::from([(
@@ -181,17 +279,47 @@ fn each_target_uses_its_actual_theme_value_and_paired_themes_abstain() {
     let native = audit_static_text_contrast(&node, &theme, ContrastTarget::Native);
     assert!(web.diagnostics.is_empty());
     assert_eq!(native.diagnostics.len(), 1);
-    let theme = Theme::with_dark(colors.clone(), colors, None, true);
-    assert_eq!(
-        audit_static_text_contrast(&node, &theme, ContrastTarget::Web).unknown,
-        1
-    );
+    // Undeclared CSS var on Web still abstains cleanly.
     let theme = Theme::default()
         .with_web_colors(HashMap::from([("ink".into(), ("var(--ink)".into(), None))]));
     assert_eq!(
         audit_static_text_contrast(&node, &theme, ContrastTarget::Web).unknown,
         1
     );
+    // Declared @theme web_variables dereference cleanly for both light and dark.
+    let theme = Theme::with_dark(
+        HashMap::from([(
+            "ink".into(),
+            ThemeColor {
+                oklch: "#000".into(),
+                hex: "#000".into(),
+            },
+        )]),
+        HashMap::from([(
+            "ink".into(),
+            ThemeColor {
+                oklch: "#fff".into(),
+                hex: "#fff".into(),
+            },
+        )]),
+        None,
+        true,
+    )
+    .with_web_colors(HashMap::from([(
+        "ink".into(),
+        (
+            "var(--color-ink)".into(),
+            Some("var(--color-ink--dark)".into()),
+        ),
+    )]))
+    .with_web_variables(HashMap::from([
+        ("--color-ink".into(), "#000".into()),
+        ("--color-ink--dark".into(), "#fff".into()),
+    ]));
+    let web_paired = audit_static_text_contrast(&node, &theme, ContrastTarget::Web);
+    assert_eq!(web_paired.checked, 1);
+    assert_eq!(web_paired.diagnostics.len(), 1);
+    assert!(web_paired.diagnostics[0].message.contains("In dark mode"));
 }
 
 #[test]
@@ -230,5 +358,106 @@ fn native_does_not_assume_the_public_theme_hex_field_is_renderable() {
             audit_static_text_contrast(&node, &theme, ContrastTarget::Native).unknown,
             1
         );
+    }
+}
+
+#[test]
+fn nested_landmark_ancestors_propagate_and_translucent_child_abstains() {
+    let theme = Theme::with_dark(
+        HashMap::from([(
+            "hozo-text".into(),
+            ThemeColor {
+                oklch: "#0f172a".into(),
+                hex: "#0f172a".into(),
+            },
+        )]),
+        HashMap::from([(
+            "hozo-text".into(),
+            ThemeColor {
+                oklch: "#f8fafc".into(),
+                hex: "#f8fafc".into(),
+            },
+        )]),
+        None,
+        true,
+    );
+
+    let heading = Node {
+        primitive: Primitive::Heading,
+        style: vec![declaration(StyleProperty::TextColor(Color::Token(
+            "hozo-text".into(),
+        )))],
+        props: PropSet::default(),
+        children: vec![Child::Text("Account settings".into())],
+        class_name_fallback: vec![],
+        carried_classes: vec![],
+        span: SourceSpan { start: 20, end: 50 },
+        opening_tag_span: SourceSpan { start: 20, end: 35 },
+        closing_tag_span: None,
+    };
+
+    // Main(bg-white) -> Section(flex-wrap) -> Heading(text-hozo-text):
+    // propagates opaque white through safe landmark + layout keywords.
+    let nested = Node {
+        primitive: Primitive::Main,
+        style: vec![declaration(StyleProperty::BackgroundColor(Color::Css(
+            "#ffffff".into(),
+        )))],
+        props: PropSet::default(),
+        children: vec![Child::Node(Node {
+            primitive: Primitive::Section,
+            style: vec![declaration(StyleProperty::Keyword("flex-wrap", "wrap"))],
+            props: PropSet::default(),
+            children: vec![Child::Node(heading.clone())],
+            class_name_fallback: vec![],
+            carried_classes: vec![],
+            span: SourceSpan { start: 10, end: 55 },
+            opening_tag_span: SourceSpan { start: 10, end: 20 },
+            closing_tag_span: None,
+        })],
+        class_name_fallback: vec![],
+        carried_classes: vec![],
+        span: SourceSpan { start: 0, end: 60 },
+        opening_tag_span: SourceSpan { start: 0, end: 10 },
+        closing_tag_span: None,
+    };
+    for target in [ContrastTarget::Web, ContrastTarget::Native] {
+        let res = audit_static_text_contrast(&nested, &theme, target);
+        assert_eq!(res.checked, 1);
+        assert_eq!(res.diagnostics.len(), 1);
+        assert!(res.diagnostics[0].message.contains("In dark mode"));
+    }
+
+    // Translucent child background must abstain rather than reusing the parent's bg.
+    let translucent_child = Node {
+        primitive: Primitive::Main,
+        style: vec![declaration(StyleProperty::BackgroundColor(Color::Css(
+            "#ffffff".into(),
+        )))],
+        props: PropSet::default(),
+        children: vec![Child::Node(Node {
+            primitive: Primitive::View,
+            style: vec![declaration(StyleProperty::BackgroundColor(Color::Token(
+                "black/10".into(),
+            )))],
+            props: PropSet::default(),
+            children: vec![Child::Node(heading)],
+            class_name_fallback: vec![],
+            carried_classes: vec![],
+            span: SourceSpan { start: 10, end: 55 },
+            opening_tag_span: SourceSpan { start: 10, end: 20 },
+            closing_tag_span: None,
+        })],
+        class_name_fallback: vec![],
+        carried_classes: vec![],
+        span: SourceSpan { start: 0, end: 60 },
+        opening_tag_span: SourceSpan { start: 0, end: 10 },
+        closing_tag_span: None,
+    };
+    for target in [ContrastTarget::Web, ContrastTarget::Native] {
+        let res = audit_static_text_contrast(&translucent_child, &theme, target);
+        assert_eq!(res.checked, 0);
+        assert_eq!(res.unknown, 1);
+        assert!(res.diagnostics.is_empty());
     }
 }
