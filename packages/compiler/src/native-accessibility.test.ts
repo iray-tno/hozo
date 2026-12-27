@@ -46,6 +46,32 @@ test('explicit roles still reject prohibited names on both targets', () => {
   }
 })
 
+test('Native allows accessibilityState on accessible View and header without aria-level', () => {
+  const disabledView = source(
+    '<View accessible accessibilityLabel="Countdown" accessibilityState={{ disabled: true }} />',
+  )
+  assert.ok(compile(disabledView)[0]?.diagnostics.some((d) => d.code === 'ARIA_PROP_NOT_ALLOWED'))
+  assert.ok(
+    !compileNative(disabledView)[0]?.diagnostics.some((d) => d.code === 'ARIA_PROP_NOT_ALLOWED'),
+  )
+
+  const headerView = source(
+    '<View accessible accessibilityRole="header" accessibilityLabel="Section" />',
+  )
+  assert.ok(compile(headerView)[0]?.diagnostics.some((d) => d.code === 'ARIA_INCOMPLETE_PATTERN'))
+  assert.ok(
+    !compileNative(headerView)[0]?.diagnostics.some((d) => d.code === 'ARIA_INCOMPLETE_PATTERN'),
+  )
+
+  // Explicit/semantic roles on Native still reject disallowed states.
+  const badButton = source(
+    '<Button accessibilityState={{ selected: true }} onPress={go}>Save</Button>',
+  )
+  assert.ok(
+    compileNative(badButton)[0]?.diagnostics.some((d) => d.code === 'ARIA_PROP_NOT_ALLOWED'),
+  )
+})
+
 test('nested actions warn about focus on Native and markup on Web', () => {
   for (const props of [
     '',

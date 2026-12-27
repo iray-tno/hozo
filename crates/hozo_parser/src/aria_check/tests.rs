@@ -223,3 +223,76 @@ fn the_same_state_in_both_spellings_is_named_once() {
     assert!(diagnostic.message.contains("role=\"button\""));
     assert_eq!(diagnostic.message.matches("aria-selected").count(), 1);
 }
+
+fn native_codes(element: &str) -> Vec<DiagnosticCode> {
+    let source = format!(
+        "import {{ Button, Pressable, View, Text }} from '@hozo/core'\n\
+         const el = {element}\n"
+    );
+    crate::parse_native_module_for_file(&source, None, None, &[], None, &[])
+        .diagnostics
+        .into_iter()
+        .map(|d| d.code)
+        .collect()
+}
+
+#[test]
+fn native_allows_accessibility_state_on_accessible_view_and_header_without_level() {
+    assert!(native_codes(
+        r#"<View accessible accessibilityLabel="Countdown" accessibilityState={{ disabled: true }} />"#
+    )
+    .is_empty());
+    assert!(native_codes(
+        r#"<View accessible accessibilityRole="header" accessibilityLabel="Emoji" />"#
+    )
+    .is_empty());
+    assert!(native_codes(r#"<Text accessibilityRole="header">Title</Text>"#).is_empty());
+
+    // Explicit/semantic role violations on Native remain reported.
+    assert_eq!(
+        native_codes(
+            r#"<Pressable accessibilityRole="button" accessibilityState={{ selected: true }} onPress={go}>x</Pressable>"#
+        ),
+        vec![DiagnosticCode::AriaPropNotAllowed],
+    );
+    assert_eq!(
+        native_codes(r#"<Button accessibilityState={{ selected: true }} onPress={go}>x</Button>"#),
+        vec![DiagnosticCode::AriaPropNotAllowed],
+    );
+
+    // On Web, `role="heading"` still requires `aria-level` and bare `View`
+    // still rejects `accessibilityState={{ disabled: true }}`.
+    assert_eq!(
+        codes(r#"<Text accessibilityRole="header">Title</Text>"#),
+        vec![DiagnosticCode::AriaIncompletePattern],
+    );
+    assert_eq!(
+        codes(r#"<View accessibilityState={{ disabled: true }} />"#),
+        vec![DiagnosticCode::AriaPropNotAllowed],
+    );
+}
+
+#[test]
+fn incomplete_pattern_message_formats_missing_required_props_cleanly() {
+    let single = crate::parse_tsx(
+        r#"import { Pressable } from '@hozo/core'; const el = <Pressable accessibilityRole="checkbox" onPress={go}>x</Pressable>"#,
+    );
+    assert!(single.diagnostics[0]
+        .message
+        .contains("needs `aria-checked` to mean anything, and this element does not supply it."));
+    assert!(!single.diagnostics[0].message.contains("  "));
+
+    let all_missing = crate::parse_tsx(
+        r#"import { View } from '@hozo/core'; const el = <View role="combobox" />"#,
+    );
+    assert!(all_missing.diagnostics[0].message.contains(
+        "needs `aria-controls` and `aria-expanded` to mean anything, and this element has none of them."
+    ));
+
+    let partial = crate::parse_tsx(
+        r#"import { View } from '@hozo/core'; const el = <View role="combobox" aria-expanded="false" />"#,
+    );
+    assert!(partial.diagnostics[0].message.contains(
+        "needs `aria-controls` and `aria-expanded` to mean anything, and this element has only some of them."
+    ));
+}

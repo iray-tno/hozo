@@ -63,30 +63,46 @@ pub(super) fn supplies(node: &Node, property: &str) -> Option<bool> {
     )
 }
 
-pub(super) fn check_props(node: &Node, spec: &aria::AriaRole, diagnostics: &mut Vec<Diagnostic>) {
+pub(super) fn check_props(
+    node: &Node,
+    spec: &aria::AriaRole,
+    native: bool,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
     let missing: Vec<&str> = spec
         .required_props
         .iter()
         .copied()
+        .filter(|property| {
+            // React Native's `accessibilityRole="header"` carries a boolean
+            // heading trait on iOS VoiceOver and Android TalkBack with no
+            // heading-level attribute, so do not require Web's `aria-level`
+            // on the Native target.
+            !(native && spec.name == "heading" && *property == "aria-level")
+        })
         .filter(|property| supplies(node, property) == Some(false))
         .collect();
     if missing.is_empty() {
         return;
     }
+    let missing_summary = if missing.len() == spec.required_props.len() {
+        if spec.required_props.len() == 1 {
+            "does not supply it"
+        } else {
+            "has none of them"
+        }
+    } else {
+        "has only some of them"
+    };
     diagnostics.push(Diagnostic {
         code: DiagnosticCode::AriaIncompletePattern,
         severity: Severity::Warning,
         message: format!(
-            "`role=\"{}\"` needs {} to mean anything, and this element has {} none of them. \
+            "`role=\"{}\"` needs {} to mean anything, and this element {missing_summary}. \
              The element renders correctly either way; what changes is what a screen reader \
              announces.",
             spec.name,
             list(spec.required_props),
-            if missing.len() == spec.required_props.len() {
-                ""
-            } else {
-                "only some of "
-            },
         ),
         span: node.span,
     });

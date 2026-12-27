@@ -92,7 +92,7 @@ fn walk_inner(
     let own_role = aria_role(node);
     if let Some(name) = own_role {
         if let Some(spec) = aria::role(name) {
-            check_props(node, spec, diagnostics);
+            check_props(node, spec, trees.native, diagnostics);
             if !supplied {
                 check_context(node, spec, ancestors, diagnostics);
             }
@@ -100,7 +100,8 @@ fn walk_inner(
         }
     }
     // Only Web infers naming restrictions from its HTML host. React
-    // Native can carry a label on a View or Text without any role.
+    // Native can carry a label and accessibilityState on a View or Text
+    // without any explicit ARIA role.
     if let Some(spec) = own_role
         .or_else(|| implicit_role(node))
         .and_then(aria::role)
@@ -109,7 +110,9 @@ fn walk_inner(
         // author spell it out must not decide whether an invalid state is
         // found. Required/context/owned checks above stay explicit-only:
         // native elements can supply those properties/relationships themselves.
-        check_allowed(node, spec, diagnostics);
+        if !trees.native || own_role.is_some() || spec.name != "generic" {
+            check_allowed(node, spec, diagnostics);
+        }
         if !trees.native || own_role.is_some() {
             check_name_allowed(node, spec, diagnostics);
         }
