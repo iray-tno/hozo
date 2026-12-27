@@ -583,6 +583,7 @@ fn parse(
         control_arguments: &control_arguments,
         constants: &bindings_facts.constants,
         helper_import_refs: &bindings_facts.imports,
+        stop_propagation_clicks: &bindings_facts.stop_propagation_clicks,
         module_record: &ret.module_record,
         class_helpers: features.class_helpers,
         tailwind_units: Default::default(),
