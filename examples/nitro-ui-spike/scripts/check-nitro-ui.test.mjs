@@ -112,6 +112,12 @@ export function Bad() {
   })
   assert.equal(bad.ok, false, 'negative control must fail tsc against nitro-ui-renderer@0.8.0')
   assert.match(bad.output, /borderTopWidth|backgroundColor|accessibilityLabel/)
+  const url = runTscOnSnippet({
+    'url.tsx':
+      "import { Image } from 'nitro-ui-renderer'\nexport const bad = <Image image='https://example.com/a.png' />",
+  })
+  assert.equal(url.ok, false, 'NitroUI cannot load a URL string as an image')
+  assert.match(url.output, /loadImage/)
 })
 
 test('compiled NitroUI output executes on mock host runtime with live dark mode, safe area, and tap gestures', async () => {
@@ -151,6 +157,7 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
     contract.__setMockColorScheme('light')
     contract.__setMockSafeAreaInsets({ top: 47, right: 0, bottom: 34, left: 0 })
 
+    const heroImage = { loadImage: async () => ({}) }
     let savedCount = 0
     let lastChangedText = ''
 
@@ -160,7 +167,7 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
         React.createElement(FieldNotesScreen, {
           title: 'Tokyo Field Notes',
           subtitle: 'Measured directly against nitro-ui-renderer@0.8.0',
-          heroImage: 'https://example.com/hero.jpg',
+          heroImage,
           busy: false,
           onTitleChange: (next) => {
             lastChangedText = next
@@ -204,7 +211,7 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
 
     // Image resizeMode
     const image = root.findByType('nitro-image')
-    assert.equal(image.props.image, 'https://example.com/hero.jpg')
+    assert.equal(image.props.image, heroImage)
     assert.equal(image.props.resizeMode, 'cover')
     assert.ok(Math.abs(image.props.layout.aspectRatio - 16 / 9) < 1e-3)
 
@@ -238,7 +245,7 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
         React.createElement(FieldNotesScreen, {
           title: 'Tokyo Field Notes',
           subtitle: 'Measured directly against nitro-ui-renderer@0.8.0',
-          heroImage: 'https://example.com/hero.jpg',
+          heroImage,
           busy: true,
           onTitleChange: (next) => {
             lastChangedText = next

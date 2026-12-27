@@ -45,6 +45,9 @@ export function Card() {
 - **Primitives NitroUI has no host for** — `Modal`, `Svg` and charts among
   them. Those are left as written and reported.
 - **A project theme.** Classes resolve against Tailwind's default theme.
+- **Image loading.** Hozo passes `src` through to NitroUI's `image` prop.
+  Supply a bundled asset or a native image loader. A URL string alone will
+  fail NitroUI's type check. The plugin cannot infer the type of a dynamic source.
 
 `failOnError: true` stops the build on the first error instead.
 

@@ -254,7 +254,8 @@ export type ImageResizeMode = 'cover' | 'contain' | 'center' | 'stretch'
 
 export interface ImageProps extends BaseViewProps {
   style?: SharedStyleProps
-  image?: unknown
+  // The sample supplies a bundled asset. Model only the loader surface it uses.
+  image?: { loadImage(): Promise<unknown> }
   resizeMode?: ImageResizeMode
   androidEnableHardwareBitmap?: boolean
 }

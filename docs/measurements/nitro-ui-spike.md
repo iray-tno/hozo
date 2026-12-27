@@ -40,6 +40,35 @@ the props Hozo emits. The tap mock now passes the recognizer and view, as both
 versions do. The sample checks that the wrapper calls `onSave()` once without
 forwarding either native object.
 
+The first check against the published renderer rejected the sample and all
+13 catalog rows that used `Image`. The local contract allowed `unknown`, but
+NitroUI's `image` prop does not accept a URL string. The sample now takes a
+bundled asset, and the mock checks that the loader reaches the host unchanged.
+The compiler still passes `src` through. It does not download images.
+
+The check also exposed a counting error. A bare image already has
+`overflow: 'hidden'` for clipping. Comparing against an image without that
+default credited nine utilities for the same output: `bg-none`, `block`,
+`border-solid`, `flex`, `inline-flex`, `scale-z-100`, `transform`,
+`transform-cpu` and `transform-gpu`. Comparing with a compiled bare image
+counts those as no-ops. The four `object-*` utilities still change `resizeMode`.
+
+| Tailwind catalog (23,286 entries) | Previous count | Corrected count |
+| --- | ---: | ---: |
+| Standalone covered | 4,589 | 4,580 |
+| Covered with context | 6,658 | 6,649 |
+| Standalone refusals | 18,697 | 18,697 |
+| Deliberate no-ops | 0 | 9 |
+| Silent drops | 0 | 0 |
+
+`pnpm --filter @hozo/example-nitro-ui-spike measure` checked all 6,649
+outputs against the local contract. For an independent check, I kept the
+generated `all.tsx` and the sample transformed with default options in a
+separate project with `nitro-ui-renderer@0.8.0` and `@types/react@19.2.18`.
+TypeScript 7.0.2 (`strict`, `jsx: react-jsx`, `moduleResolution: bundler`,
+`skipLibCheck`, no path aliases) accepted both. It rejected the negative
+controls for per-side borders and accessibility labels.
+
 **WAIT.** [Accessibility props](https://github.com/margelo/nitro-ui/issues/838)
 are still missing. The experimental plugin keeps `accessibility: 'off'` by default.
 This check did not run a native app, so the Android observations below remain
