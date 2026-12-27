@@ -1,10 +1,25 @@
 //! A click that only keeps the event inside a container offers no action.
 //! Keep the callback in the output. This proof is only for diagnostics.
 
+use std::collections::HashSet;
+
 use oxc_ast::ast::{
     ArrowFunctionBody, BindingPattern, Expression, FormalParameters, Function, FunctionBody,
     Statement,
 };
+
+pub(crate) fn expression_stops_propagation(
+    expr: &Expression,
+    local_stop_refs: &HashSet<u32>,
+) -> bool {
+    if only_stops_propagation(expr) {
+        return true;
+    }
+    matches!(
+        expr.get_inner_expression(),
+        Expression::Identifier(id) if local_stop_refs.contains(&id.span.start)
+    )
+}
 
 pub(crate) fn only_stops_propagation(expr: &Expression) -> bool {
     match expr.get_inner_expression() {
@@ -19,7 +34,7 @@ pub(crate) fn only_stops_propagation(expr: &Expression) -> bool {
     }
 }
 
-fn function_stops_propagation(function: &Function) -> bool {
+pub(crate) fn function_stops_propagation(function: &Function) -> bool {
     !function.generator
         && !function.r#async
         && function

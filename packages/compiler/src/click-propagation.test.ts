@@ -64,3 +64,138 @@ test('a propagation boundary cannot hide a higher interactive ancestor', () => {
     [nesting],
   )
 })
+
+function checkModule(source: string, expected: string[], emitted?: string) {
+  for (const build of [compile, compileNative]) {
+    const [result] = build(source)
+    assert.ok(result)
+    const warnings = result.diagnostics.filter((d) => d.code === keyboard || d.code === nesting)
+    assert.deepEqual(
+      warnings.map((d) => d.code),
+      expected,
+      source,
+    )
+    if (emitted) assert.ok(result.jsx.includes(emitted), result.jsx)
+  }
+}
+
+test('a local immutable propagation-only binding matches an inline handler', () => {
+  // Module-level const (Bluesky Dialog pattern).
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+const stopPropagation = (e: any) => e.stopPropagation()
+export const Demo = () => <View onClick={stopPropagation}>${action}</View>`,
+    [],
+    'onClick={stopPropagation}',
+  )
+
+  // Component-local const (Bluesky EventStopper pattern).
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+export function Demo() {
+  const stop = (e: any) => { e.stopPropagation() }
+  return <View onClick={stop}>${action}</View>
+}`,
+    [],
+    'onClick={stop}',
+  )
+
+  // Function declaration (Expensify InteractiveTooltipPortal pattern).
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+function stopEventPropagation(event: { stopPropagation: () => void }) {
+  event.stopPropagation()
+}
+export const Demo = () => <View onClick={stopEventPropagation}>${action}</View>`,
+    [],
+    'onClick={stopEventPropagation}',
+  )
+
+  // Component-local const shadowing a non-stop module binding uses binding identity.
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+const stop = (e: any) => { e.stopPropagation(); save() }
+export function Demo() {
+  const stop = (e: any) => e.stopPropagation()
+  return <View onClick={stop}>${action}</View>
+}`,
+    [],
+    'onClick={stop}',
+  )
+})
+
+test('imported, reassigned, shadowed, or multi-step local bindings still warn', () => {
+  // Imported helper: body is unknown.
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+import { stopPropagation } from './helpers'
+export const Demo = () => <View onClick={stopPropagation}>${action}</View>`,
+    [keyboard, nesting],
+  )
+
+  // Prop / parameter named stopPropagation: body is unknown.
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+export const Demo = ({ stopPropagation }: any) => <View onClick={stopPropagation}>${action}</View>`,
+    [keyboard, nesting],
+  )
+
+  // Reassigned function declaration: binding is mutable.
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+function stop(e: any) { e.stopPropagation() }
+stop = save
+export const Demo = () => <View onClick={stop}>${action}</View>`,
+    [keyboard, nesting],
+  )
+
+  // Mutable let binding.
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+let stop = (e: any) => e.stopPropagation()
+stop = save
+export const Demo = () => <View onClick={stop}>${action}</View>`,
+    [keyboard, nesting],
+  )
+
+  // Shadowed binding referencing a real action still warns.
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+const stop = (e: any) => e.stopPropagation()
+export function Demo() {
+  const stop = (e: any) => { e.stopPropagation(); save() }
+  return <View onClick={stop}>${action}</View>
+}`,
+    [keyboard, nesting],
+  )
+
+  // Local helper with extra work still warns.
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+function stopAndSave(e: any) { e.stopPropagation(); save() }
+export const Demo = () => <View onClick={stopAndSave}>${action}</View>`,
+    [keyboard, nesting],
+  )
+
+  // Higher interactive ancestor still warns on nested action.
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+const stop = (e: any) => e.stopPropagation()
+export const Demo = () => <Pressable role="link" onPress={go}><View onClick={stop}>${action}</View></Pressable>`,
+    [nesting],
+  )
+
+  // Later spread or explicit widget role still warns.
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+const stop = (e: any) => e.stopPropagation()
+export const Demo = (props: any) => <View onClick={stop} {...props}>${action}</View>`,
+    [keyboard, nesting],
+  )
+  checkModule(
+    `import { View, Pressable, Text } from 'react-native'
+const stop = (e: any) => e.stopPropagation()
+export const Demo = () => <View role="button" onClick={stop}>${action}</View>`,
+    [keyboard, nesting],
+  )
+})

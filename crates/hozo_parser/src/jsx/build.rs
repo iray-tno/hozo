@@ -225,8 +225,13 @@ pub(super) fn build_node(
             }
             "onClick" if primitive == Primitive::View => {
                 props.click_only_stops_propagation = matches!(&attr.value,
-                    Some(JSXAttributeValue::ExpressionContainer(value))
-                        if value.expression.as_expression().is_some_and(crate::click::only_stops_propagation));
+                Some(JSXAttributeValue::ExpressionContainer(value))
+                    if value.expression.as_expression().is_some_and(|expr| {
+                        crate::click::expression_stops_propagation(
+                            expr,
+                            scope.stop_propagation_clicks,
+                        )
+                    }));
                 props
                     .passthrough
                     .push(passthrough_prop(attr, scope, diagnostics, consumed));
