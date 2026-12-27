@@ -519,6 +519,7 @@ interface NativeBinding {
   summarizeStylexModule(source: string, sourceFile?: string): StylexModuleSummary
   summarizeTextForwarding(source: string): TextForwardingSummary
   summarizeControlNames(source: string): NamedControl[]
+  summarizeSurfaceContrast(source: string): ComponentSurfaceContrast[]
   summarizeModuleExports(source: string): ModuleExports
   classHelperCandidates(source: string): { specifier: string; imported: string }[]
   scanTailwindOrderCandidates(source: string): string[]
@@ -587,6 +588,11 @@ interface NativeCompiler {
   setStylexModules(modules: StylexModuleSource[]): void
   setTextForwarding(modules: TextForwardingModule[]): void
   setControlNames(modules: ControlNamesModule[]): void
+  /**
+   * Replace cross-component surface/text contrast metadata from dependency
+   * manifests (#2531).
+   */
+  setSurfaceContrast(modules: SurfaceContrastModule[]): void
   /** Replace the project's own class-joining functions (#964); see `./project.ts`. */
   setClassHelpers(helpers: ClassHelper[]): void
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
@@ -1089,6 +1095,11 @@ export interface Compiler {
    * leaves those props off it, with advice to pass the argument on.
    */
   setControlNames(modules: ControlNamesModule[]): void
+  /**
+   * Replace cross-component surface/text contrast metadata from dependency
+   * manifests (#2531).
+   */
+  setSurfaceContrast(modules: SurfaceContrastModule[]): void
   /** Replace the project's own class-joining functions (#964); see `./project.ts`. */
   setClassHelpers(helpers: ClassHelper[]): void
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
@@ -1179,6 +1190,7 @@ export function createCompiler(
     setStylexModules: (modules) => inner.setStylexModules(modules),
     setTextForwarding: (modules) => inner.setTextForwarding(modules),
     setControlNames: (modules) => inner.setControlNames(modules),
+    setSurfaceContrast: (modules) => inner.setSurfaceContrast(modules),
     setClassHelpers: (helpers) => inner.setClassHelpers(helpers),
     compileCanvasPaints: (source, native) => inner.compileCanvasPaints(source, native),
     compileWidget: (source, options) => inner.compileWidget(source, options),
@@ -1537,6 +1549,40 @@ export interface ModuleExports {
  */
 export function summarizeModuleExports(source: string): ModuleExports {
   return loadNative().summarizeModuleExports(source)
+}
+
+/** Cross-component surface/text contrast facts derived from one component (#2531). */
+export interface ComponentSurfaceContrast {
+  name: string
+  defaultBackground?: string | null
+  backgroundProp?: string | null
+  textToken?: string | null
+  textOverrideProps: string[]
+  requiredProp?: string | null
+}
+
+/** One component entry passed to `Compiler.setSurfaceContrast`. */
+export interface SurfaceContrastComponent {
+  name: string
+  defaultBackground?: string
+  backgroundProp?: string
+  textToken?: string
+  textOverrideProps?: string[]
+  requiredProp?: string
+}
+
+/** One dependency module's surface/text contrast entries, from its manifest (#2531). */
+export interface SurfaceContrastModule {
+  module: string
+  components: SurfaceContrastComponent[]
+}
+
+/**
+ * Derives conservative surface/text contrast facts for top-level components in
+ * `source` (#2531).
+ */
+export function summarizeSurfaceContrast(source: string): ComponentSurfaceContrast[] {
+  return loadNative().summarizeSurfaceContrast(source)
 }
 
 /**

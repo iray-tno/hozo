@@ -24,9 +24,16 @@ import { buildPackageManifest, type PackageManifestOptions } from './package-man
 export { buildControlNames, type ControlNames, type ControlNamesOptions } from './control-names.ts'
 export type { HozoPackageManifest } from './owner-package.ts'
 export { buildPackageManifest, type PackageManifestOptions } from './package-manifest.ts'
+export {
+  buildSurfaceContrast,
+  type SurfaceContrast,
+  type SurfaceContrastEntry,
+  type SurfaceContrastOptions,
+} from './surface-contrast.ts'
 
 import {
   type ControlNamesModule,
+  type SurfaceContrastModule,
   summarizeTextForwarding,
   type TextForwardingComponent,
   type TextForwardingModule,
@@ -461,6 +468,67 @@ export function controlNamesModule(module: string, manifest: HozoManifest): Cont
     if (!entry || typeof entry !== 'object') continue
     const { web, native } = entry as { web?: unknown; native?: unknown }
     components.push({ name, web: keys(web), native: keys(native) })
+  }
+  return { module, components }
+}
+
+/**
+ * The surface/text contrast metadata of every direct dependency that ships a
+ * manifest (#2531), keyed identically to `dependencyControlNames`.
+ */
+export function dependencySurfaceContrast(projectRoot: string): {
+  modules: SurfaceContrastModule[]
+  key: string
+} {
+  const { manifests, key } = dependencyManifests(projectRoot)
+  return {
+    modules: manifests.map(({ name, manifest }) => surfaceContrastModule(name, manifest)),
+    key,
+  }
+}
+
+/**
+ * A manifest's surface/text contrast entries in the shape
+ * `Compiler.setSurfaceContrast` takes.
+ */
+export function surfaceContrastModule(
+  module: string,
+  manifest: HozoManifest,
+): SurfaceContrastModule {
+  const entries = (manifest as { surfaceContrast?: unknown }).surfaceContrast
+  if (manifest.version !== MANIFEST_VERSION || !entries || typeof entries !== 'object')
+    return { module, components: [] }
+  const components: SurfaceContrastModule['components'] = []
+  for (const [name, raw] of Object.entries(entries)) {
+    if (!raw || typeof raw !== 'object') continue
+    const entry = raw as {
+      defaultBackground?: unknown
+      backgroundProp?: unknown
+      textToken?: unknown
+      textOverrideProps?: unknown
+      requiredProp?: unknown
+    }
+    const defaultBackground =
+      typeof entry.defaultBackground === 'string' ? entry.defaultBackground : undefined
+    const backgroundProp =
+      typeof entry.backgroundProp === 'string' ? entry.backgroundProp : undefined
+    const textToken = typeof entry.textToken === 'string' ? entry.textToken : undefined
+    const textOverrideProps =
+      Array.isArray(entry.textOverrideProps) &&
+      entry.textOverrideProps.every((p) => typeof p === 'string')
+        ? entry.textOverrideProps
+        : undefined
+    const requiredProp = typeof entry.requiredProp === 'string' ? entry.requiredProp : undefined
+    if (defaultBackground || textToken) {
+      components.push({
+        name,
+        ...(defaultBackground ? { defaultBackground } : {}),
+        ...(backgroundProp ? { backgroundProp } : {}),
+        ...(textToken ? { textToken } : {}),
+        ...(textOverrideProps ? { textOverrideProps } : {}),
+        ...(requiredProp ? { requiredProp } : {}),
+      })
+    }
   }
   return { module, components }
 }

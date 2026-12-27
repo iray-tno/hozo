@@ -23,6 +23,8 @@ export interface PackageManifestOptions {
   compiledByConsumer: boolean
   /** From `buildControlNames`; none when absent. */
   controlNames?: OwnerPackageShadow['controlNames']
+  /** From `buildSurfaceContrast`; none when absent. */
+  surfaceContrast?: OwnerPackageShadow['surfaceContrast']
   /** Exactly the package-owned source set being published, not its tests,
    * stories or dependency implementations. No filesystem walk is implied.
    */
@@ -79,6 +81,9 @@ export function buildPackageManifest(
       compiledByConsumer: options.compiledByConsumer,
       textForwarding: text,
       controlNames: options.controlNames ?? {},
+      ...(options.surfaceContrast && Object.keys(options.surfaceContrast).length > 0
+        ? { surfaceContrast: options.surfaceContrast }
+        : {}),
     }),
   )
   const manifest: HozoPackageManifest = {
@@ -94,6 +99,9 @@ export function buildPackageManifest(
     // manifest it had.
     ...(Object.keys(validated.controlNames).length > 0
       ? { controlNames: validated.controlNames }
+      : {}),
+    ...(validated.surfaceContrast && Object.keys(validated.surfaceContrast).length > 0
+      ? { surfaceContrast: validated.surfaceContrast }
       : {}),
   }
   // Pretty-printed output is bounded too, not just its compact intermediate.
