@@ -1,6 +1,6 @@
 # RFC 003: Universal Navigation, Links, Pressables & Router Adapters
 
-- **Status**: Accepted
+- **Status**: Implemented
 - **Tracking Issue**: #185
 - **Target Packages**: `@hozo/core`, `@hozo/navigation`, `@hozo/canvas`
 
