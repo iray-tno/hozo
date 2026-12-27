@@ -17,6 +17,7 @@ pub use contrast::audit_static_text_contrast;
 mod canvas;
 mod class_helpers;
 mod class_literals;
+mod click;
 mod component_tag;
 mod control_arguments;
 mod control_names;
