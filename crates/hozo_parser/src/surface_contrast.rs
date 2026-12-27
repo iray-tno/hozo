@@ -371,13 +371,9 @@ fn extract_class_branches(
 ) -> Option<(Vec<String>, Option<String>)> {
     match expr.get_inner_expression() {
         Expression::StringLiteral(s) => Some((vec![s.value.to_string()], None)),
-        Expression::Identifier(id) => {
-            if let Some(val) = consts.get(id.name.as_str()) {
-                Some((vec![val.clone()], None))
-            } else {
-                None
-            }
-        }
+        Expression::Identifier(id) => consts
+            .get(id.name.as_str())
+            .map(|val| (vec![val.clone()], None)),
         Expression::TemplateLiteral(tpl) => {
             // Pattern: `${base} ${callerProp}` (or `${base} ...`)
             let mut static_parts = Vec::new();
@@ -427,9 +423,7 @@ fn extract_class_branches(
             let mut branch_sets: Vec<Vec<String>> = vec![vec![String::new()]];
             let mut caller_prop = None;
             for arg in &call.arguments {
-                let Some(arg_expr) = arg.as_expression() else {
-                    return None;
-                };
+                let arg_expr = arg.as_expression()?;
                 if let Some((arg_branches, arg_prop)) = extract_class_branches(arg_expr, consts) {
                     if arg_prop.is_some() && caller_prop.is_none() {
                         caller_prop = arg_prop;
@@ -493,9 +487,9 @@ fn extract_tokens_from_classes(classes: &str) -> (Option<String>, bool, Option<S
                                         // Transparent root background does not paint a surface.
                                     } else {
                                         has_any_bg = true;
-                                        if alpha.is_some_and(|a| a != 1.0) {
-                                            bg_ambiguous = true;
-                                        } else if bg_token.replace(base.to_string()).is_some() {
+                                        if alpha.is_some_and(|a| a != 1.0)
+                                            || bg_token.replace(base.to_string()).is_some()
+                                        {
                                             bg_ambiguous = true;
                                         }
                                     }
@@ -516,11 +510,10 @@ fn extract_tokens_from_classes(classes: &str) -> (Option<String>, bool, Option<S
                             match color {
                                 Color::Token(tok) => {
                                     let (base, alpha) = split_color_alpha(&tok);
-                                    if matches!(base, "transparent" | "current" | "inherit") {
-                                        text_ambiguous = true;
-                                    } else if alpha.is_some_and(|a| a != 1.0) {
-                                        text_ambiguous = true;
-                                    } else if text_token.replace(base.to_string()).is_some() {
+                                    if matches!(base, "transparent" | "current" | "inherit")
+                                        || alpha.is_some_and(|a| a != 1.0)
+                                        || text_token.replace(base.to_string()).is_some()
+                                    {
                                         text_ambiguous = true;
                                     }
                                 }
