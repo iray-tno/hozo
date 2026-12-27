@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { duration, jobs, load, loadIssues, reviews, validRepo } from '../src/github.ts'
+import {
+  duration,
+  jobs,
+  load,
+  loadIssues,
+  matchesQuery,
+  reviews,
+  validRepo,
+} from '../src/github.ts'
 import { defaults, restore } from '../src/preferences.ts'
 
 test('preferences recover from malformed storage and never restore an unsafe repository', () => {
@@ -85,4 +93,16 @@ test('Actions unavailable does not hide reviews or claim success', async (t) => 
     url.includes('actions/') ? { ok: false, status: 403 } : { ok: true, json: async () => [pull] },
   )
   assert.equal((await load('a/b', new AbortController().signal))[0].status, 'Unavailable')
+})
+
+test('search query matches pull request or issue number, title, and agent owner case-insensitively', () => {
+  const row = { number: 3153, title: 'Align component counts', owners: ['agy-1'] }
+  assert.ok(matchesQuery(row, ''))
+  assert.ok(matchesQuery(row, '   '))
+  assert.ok(matchesQuery(row, '#3153'))
+  assert.ok(matchesQuery(row, '315'))
+  assert.ok(matchesQuery(row, 'COMPONENT'))
+  assert.ok(matchesQuery(row, 'AGY-1'))
+  assert.ok(!matchesQuery(row, 'codex-1'))
+  assert.ok(!matchesQuery(row, '#9999'))
 })

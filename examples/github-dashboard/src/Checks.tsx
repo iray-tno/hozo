@@ -1,5 +1,5 @@
 import { Link, Text, View } from '@hozo/core'
-import { Button } from '@hozo/ui'
+import { Alert, Button } from '@hozo/ui'
 import { useEffect, useState } from 'react'
 import { duration, jobs, type reviews } from './github'
 
@@ -20,14 +20,16 @@ function Jobs({ repo, id }: { repo: string; id: number }) {
   }, [repo, id])
   const url = `https://github.com/${repo}/actions/runs/${id}`
   return (
-    <View className="gap-2 border-l-2 border-slate-200 pl-3">
+    <View className="gap-2 border-l-2 border-hozo-border pl-3">
       {error ? (
-        <Text className="text-red-800">{error}</Text>
+        <Alert tone="danger" live="polite">
+          {error}
+        </Alert>
       ) : !result ? (
-        <Text>Loading jobs…</Text>
+        <Text className="text-hozo-text-muted">Loading jobs…</Text>
       ) : (
         <>
-          <Text className="text-sm text-slate-600">
+          <Text className="text-sm text-hozo-text-muted">
             {result.items.length} of {result.total} jobs
           </Text>
           {result.items.map((job) => (
@@ -35,7 +37,9 @@ function Jobs({ repo, id }: { repo: string; id: number }) {
               key={job.id}
               href={`${url}/job/${job.id}`}
               className={
-                job.conclusion === 'failure' ? 'text-red-800 underline' : 'text-blue-800 underline'
+                job.conclusion === 'failure'
+                  ? 'text-hozo-danger-text underline'
+                  : 'text-hozo-accent-text underline'
               }
             >
               {job.name} · {job.conclusion ?? job.status} {duration(job)}
@@ -43,7 +47,7 @@ function Jobs({ repo, id }: { repo: string; id: number }) {
           ))}
         </>
       )}
-      <Link href={url} className="text-blue-800 underline">
+      <Link href={url} className="text-hozo-accent-text underline">
         Open workflow on GitHub
       </Link>
     </View>
