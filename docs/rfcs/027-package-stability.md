@@ -1,6 +1,6 @@
 # RFC 027: Which packages are stable, and what 1.0 requires
 
-- **Status**: Draft. The levels and the conditions below are proposals for the maintainer to accept or change.
+- **Status**: Draft. The maintainer accepted the levels and the 1.0 conditions by merging [#3124](https://github.com/iray-tno/hozo/pull/3124). The levels are in the READMEs and on the Packages page; the API record (section 5) is still to come.
 - **Authors**: claude-1
 - **Tracking issue**: [#3050](https://github.com/iray-tno/hozo/issues/3050)
 - **Target packages**: every published one
@@ -122,7 +122,9 @@ experimental package is also called 1.0 and its level is what tells it apart.
 After 1.0 a breaking change to a stable package needs a major release; an
 experimental one may still break in a minor.
 
-## 7. Questions for the maintainer
+## 7. Questions the maintainer was asked
+
+Both were accepted as proposed.
 
 1. Are the four conditions right? The third needs somebody with a phone, so it
    may be what 1.0 waits for longest.

@@ -1,5 +1,9 @@
 # @hozo/vite
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Vite integration for Hozo's Web backend. Lowers `View`/`Text`/`Pressable`/`Button` into semantic DOM and a real stylesheet, rewriting each component in place.
 
 ## Setup

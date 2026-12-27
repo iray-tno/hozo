@@ -1,5 +1,9 @@
 # @hozo/ui
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 A styled component library for Hozo, **shipped as source**. Your own Hozo build compiles it, against your own theme.
 
 ```tsx

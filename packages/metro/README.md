@@ -1,5 +1,9 @@
 # @hozo/metro
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Metro integration for Hozo, for React Native and for Expo's Web output. On iOS and Android it lowers `View`/`Text`/`Pressable`/`Button` from `@hozo/core` into real React Native primitives plus a `StyleSheet.create({...})`, rewriting each component in place.
 
 The integration is exercised by development and minified production Metro bundles. Physical-device validation is still pending.

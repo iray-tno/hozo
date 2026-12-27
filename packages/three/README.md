@@ -1,5 +1,9 @@
 # @hozo/three
 
+<!-- generated: package-stability -->
+> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. `@hozo/three/r3f-native` is experimental: Native GPU rendering is still being proven on devices. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
+<!-- /generated: package-stability -->
+
 Projects a documented subset of an ordinary Three.js scene into a portable
 `@hozo/canvas` scene. It is useful for flat 3D diagrams, data visualisations,
 and a deterministic fallback where a GPU renderer is unavailable.
