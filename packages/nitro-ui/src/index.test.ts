@@ -66,3 +66,21 @@ test('stops on the first error when failOnError is set', () => {
     /WEB_ONLY_PROPERTY_ON_NATIVE/,
   )
 })
+
+test('points at the literal image source and leaves the loader call intact', () => {
+  const input = `import { Image, View } from '@hozo/core'
+export function Cover() {
+  // 写真 📷
+  return <View><Image src="https://example.com/a.jpg" /><Image src={load()} /></View>
+}`
+  const { code, diagnostics } = transformForNitroUi(input)
+  const errors = diagnostics.filter((d) => d.severity === 'error')
+  assert.equal(errors.length, 1)
+  const [error] = errors
+  assert.equal(error.code, 'WEB_ONLY_PROPERTY_ON_NATIVE')
+  assert.equal(input.slice(error.spanStart, error.spanEnd), '"https://example.com/a.jpg"')
+  assert.doesNotMatch(code, /example\.com/)
+  assert.equal(code.match(/load\(\)/g)?.length, 1)
+  assert.match(code, /image=\{load\(\)\}/)
+  assert.throws(() => transformForNitroUi(input, { failOnError: true }), /ImageLoader/)
+})

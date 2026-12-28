@@ -2,7 +2,7 @@
 //! an image's source, default source and `alt`.
 
 use hozo_ir::{Diagnostic, Primitive, PropSet, SourceSpan};
-use oxc_ast::ast::{JSXAttribute, JSXAttributeValue, JSXExpression};
+use oxc_ast::ast::{Expression, JSXAttribute, JSXAttributeValue, JSXExpression};
 use oxc_span::GetSpan;
 
 use super::props::{capture_prop_expr, passthrough_prop};
@@ -74,9 +74,22 @@ pub(super) fn capture(
         "src" => match &attr.value {
             Some(JSXAttributeValue::ExpressionContainer(container)) => {
                 props.image_src = Some(to_expr_ref(container.expression.span()));
+                props.image_src_is_scalar_literal = container
+                    .expression
+                    .as_expression()
+                    .is_some_and(|expr| match expr.get_inner_expression() {
+                        Expression::StringLiteral(_)
+                        | Expression::NumericLiteral(_)
+                        | Expression::BigIntLiteral(_)
+                        | Expression::BooleanLiteral(_)
+                        | Expression::NullLiteral(_) => true,
+                        Expression::TemplateLiteral(t) => t.expressions.is_empty(),
+                        _ => false,
+                    });
             }
             Some(JSXAttributeValue::StringLiteral(literal)) => {
                 props.image_src = Some(to_expr_ref(literal.span));
+                props.image_src_is_scalar_literal = true;
             }
             _ => props
                 .passthrough

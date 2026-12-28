@@ -438,8 +438,15 @@ fn lower_host_props(
         }
         HostKind::Image => {
             if let Some(src) = props.image_src {
-                let expr = source_text(source, src);
-                attrs.push(format!("image={{{expr}}}"));
+                if props.image_src_is_scalar_literal {
+                    state.push_unsupported(
+                        src.0,
+                        "NitroUI `<Image>` cannot use a URL string or other scalar literal as `src`. Pass a bundled asset, ImageLoader, native image or symbol instead.",
+                    );
+                } else {
+                    let expr = source_text(source, src);
+                    attrs.push(format!("image={{{expr}}}"));
+                }
             }
         }
         HostKind::ScrollView => {
@@ -2592,6 +2599,53 @@ export function Notes() {
             out.jsx
         );
         assert!(out.nitro_imports.contains(&"ScrollViewContent"));
+    }
+
+    #[test]
+    fn image_rejects_only_proven_scalar_literals() {
+        let image = |value: &str| {
+            compile(&format!(
+                "import {{ Image }} from '@hozo/core'\nexport function Cover() {{ return <Image src={value} className=\"object-cover\" /> }}"
+            ))
+        };
+        for value in [
+            r#""https://example.com/a.png""#,
+            "{'a.png'}",
+            "{`a.png`}",
+            "{('a.png' as const)}",
+            "{42}",
+            "{false}",
+            "{null}",
+            "{1n}",
+        ] {
+            let out = image(value);
+            assert!(!out.jsx.contains("image="), "{value}: {}", out.jsx);
+            assert!(out.jsx.contains("resizeMode={'cover'}"));
+            assert!(
+                out.diagnostics
+                    .iter()
+                    .any(|d| d.severity == Severity::Error && d.message.contains("ImageLoader")),
+                "{value}"
+            );
+        }
+        for expr in [
+            "asset",
+            "load()",
+            "ready ? first : second",
+            "`x${getId()}`",
+            "{ sfSymbol: 'star' }",
+        ] {
+            let out = image(&format!("{{{expr}}}"));
+            assert!(
+                out.jsx.contains(&format!("image={{{expr}}}")),
+                "{}",
+                out.jsx
+            );
+            assert!(!out
+                .diagnostics
+                .iter()
+                .any(|d| d.message.contains("ImageLoader")));
+        }
     }
 
     #[test]
