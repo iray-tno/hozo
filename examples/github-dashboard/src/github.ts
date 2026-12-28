@@ -16,6 +16,21 @@ export function validRepo(value: string) {
   return /^[\w-]+\/[\w.-]+$/.test(value) && !['.', '..'].includes(value.split('/')[1])
 }
 
+export function matchesQuery(
+  row: { number: number; title: string; owners: string[] },
+  query: string,
+) {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return true
+  const num = `#${row.number}`
+  return (
+    num.includes(needle) ||
+    String(row.number).includes(needle) ||
+    row.title.toLowerCase().includes(needle) ||
+    row.owners.some((owner) => owner.toLowerCase().includes(needle))
+  )
+}
+
 // A workflow dispatch for an earlier commit is not evidence about this PR.
 // A rerun keeps its run id; a replacement run gets a greater one.
 export function reviews(pulls: Pull[], runs: Run[] | null) {
