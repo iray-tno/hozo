@@ -337,6 +337,7 @@ pub(super) fn render_node(
     let style = fold_font_relative(
         field_style.as_deref().unwrap_or(&effective_own),
         inherited,
+        parent_font_size,
         theme,
     );
     let mut layout = crate::pattern_layout::adapt(node.primitive, "className", style);

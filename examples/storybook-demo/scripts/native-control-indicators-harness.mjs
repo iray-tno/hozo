@@ -289,9 +289,11 @@ const bundled = await build({
       name: 'native-patterns',
       setup(builder) {
         builder.onResolve(
-          { filter: /^@hozo\/(?:core|primitives)\/generated\/native-disabled$/ },
-          () => ({
-            path: filename('packages/primitives/src/generated/native-disabled.ts'),
+          {
+            filter: /^@hozo\/(?:core|primitives)\/generated\/(?:native-disabled|inherited-leaves)$/,
+          },
+          ({ path: specifier }) => ({
+            path: filename(`packages/primitives/src/generated/${specifier.split('/').at(-1)}.ts`),
           }),
         )
         builder.onResolve({ filter: /(?:^|\/)candidates\.native\.js$/ }, () => ({

@@ -1078,6 +1078,12 @@ async function patternHarness(cacheName, look) {
         PresenceContext: { Provider: 'PresenceContext.Provider' },
       },
       '@hozo/engine/generated/environment': { useHozoEnvironment: () => false },
+      // These probes write their labels as strings, which a control dresses
+      // itself: nothing is left to inherit.
+      '@hozo/primitives/generated/inherited-leaves': {
+        HozoInheritedScope: 'HozoInheritedScope',
+        hozoCallerText: (style) => flat(style),
+      },
       '@hozo/engine/generated/gap-styles': { hozoAuthoredStyle },
       // Use the real shared partition; this fixture only stands in for
       // hosts/hooks, not for the production style classification rules.
