@@ -234,12 +234,12 @@
         {
           "backend": "web",
           "severity": "warning",
-          "message": "`role=\"checkbox\"` needs `aria-checked` to mean anything, and this element has  none of them. The element renders correctly either way; what changes is what a screen reader announces."
+          "message": "`role=\"checkbox\"` needs `aria-checked` to mean anything, and this element does not supply it. The element renders correctly either way; what changes is what a screen reader announces."
         },
         {
           "backend": "native",
           "severity": "warning",
-          "message": "`role=\"checkbox\"` needs `aria-checked` to mean anything, and this element has  none of them. The element renders correctly either way; what changes is what a screen reader announces."
+          "message": "`role=\"checkbox\"` needs `aria-checked` to mean anything, and this element does not supply it. The element renders correctly either way; what changes is what a screen reader announces."
         }
       ]
     },

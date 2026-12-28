@@ -281,7 +281,7 @@ Raised by:
 
 The compiler says:
 
-> `role="checkbox"` needs `aria-checked` to mean anything, and this element has  none of them. The element renders correctly either way; what changes is what a screen reader announces.
+> `role="checkbox"` needs `aria-checked` to mean anything, and this element does not supply it. The element renders correctly either way; what changes is what a screen reader announces.
 
 ### `ARIA_INVALID_VALUE`
 
