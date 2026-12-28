@@ -3,7 +3,8 @@ import { Button, Heading, Image, ScrollView, Text, TextInput, View } from '@hozo
 export interface FieldNotesScreenProps {
   title: string
   subtitle: string
-  heroImage: string
+  // A bundled NitroUI asset can also carry a URI for Hozo's Web/Native source.
+  heroImage: NonNullable<import('nitro-ui-renderer').ImageProps['image']> & { uri?: string }
   busy: boolean
   onTitleChange: (next: string) => void
   onSave: () => void

@@ -92,7 +92,7 @@ test('compiles sample-screen.tsx across Web, React Native, and NitroUI Rolldown 
   assert.match(nitro.code, /new TapGestureRecognizer\(\)/)
 })
 
-test('transformed NitroUI TSX type-checks cleanly against nitro-ui-renderer@0.7.0 contract types', () => {
+test('transformed NitroUI TSX type-checks cleanly against nitro-ui-renderer@0.8.0 contract types', () => {
   const nitro = transformForNitroUi(sampleSource, proposed)
   const good = runTscOnSnippet({ 'screen.tsx': nitro.code })
   assert.equal(good.ok, true, `tsc rejected compiled NitroUI output:\n${good.output}`)
@@ -110,8 +110,14 @@ export function Bad() {
 }
 `,
   })
-  assert.equal(bad.ok, false, 'negative control must fail tsc against nitro-ui-renderer@0.7.0')
+  assert.equal(bad.ok, false, 'negative control must fail tsc against nitro-ui-renderer@0.8.0')
   assert.match(bad.output, /borderTopWidth|backgroundColor|accessibilityLabel/)
+  const url = runTscOnSnippet({
+    'url.tsx':
+      "import { Image } from 'nitro-ui-renderer'\nexport const bad = <Image image='https://example.com/a.png' />",
+  })
+  assert.equal(url.ok, false, 'NitroUI cannot load a URL string as an image')
+  assert.match(url.output, /loadImage/)
 })
 
 test('compiled NitroUI output executes on mock host runtime with live dark mode, safe area, and tap gestures', async () => {
@@ -151,6 +157,7 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
     contract.__setMockColorScheme('light')
     contract.__setMockSafeAreaInsets({ top: 47, right: 0, bottom: 34, left: 0 })
 
+    const heroImage = { loadImage: async () => ({}) }
     let savedCount = 0
     let lastChangedText = ''
 
@@ -159,13 +166,14 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
       renderer = TestRenderer.create(
         React.createElement(FieldNotesScreen, {
           title: 'Tokyo Field Notes',
-          subtitle: 'Measured directly against nitro-ui-renderer@0.7.0',
-          heroImage: 'https://example.com/hero.jpg',
+          subtitle: 'Measured directly against nitro-ui-renderer@0.8.0',
+          heroImage,
           busy: false,
           onTitleChange: (next) => {
             lastChangedText = next
           },
-          onSave: () => {
+          onSave: (...args) => {
+            assert.deepEqual(args, [], 'native gesture arguments must stay inside the adapter')
             savedCount += 1
           },
         }),
@@ -203,7 +211,7 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
 
     // Image resizeMode
     const image = root.findByType('nitro-image')
-    assert.equal(image.props.image, 'https://example.com/hero.jpg')
+    assert.equal(image.props.image, heroImage)
     assert.equal(image.props.resizeMode, 'cover')
     assert.ok(Math.abs(image.props.layout.aspectRatio - 16 / 9) < 1e-3)
 
@@ -227,7 +235,7 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
     assert.ok(buttonView, 'expected TapGestureRecognizer wired on Button')
     assert.equal(buttonView.props.isUserInteractionEnabled, true)
     assert.equal(buttonView.props.style.background, 0x155dfcff)
-    buttonView.props.gestureRecognizers[0].trigger()
+    buttonView.props.gestureRecognizers[0].trigger(buttonView)
     assert.equal(savedCount, 1)
 
     // Switch color scheme to dark + busy=true and verify live rerender
@@ -236,8 +244,8 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
       renderer.update(
         React.createElement(FieldNotesScreen, {
           title: 'Tokyo Field Notes',
-          subtitle: 'Measured directly against nitro-ui-renderer@0.7.0',
-          heroImage: 'https://example.com/hero.jpg',
+          subtitle: 'Measured directly against nitro-ui-renderer@0.8.0',
+          heroImage,
           busy: true,
           onTitleChange: (next) => {
             lastChangedText = next
@@ -266,7 +274,7 @@ test('compiled NitroUI output executes on mock host runtime with live dark mode,
   }
 })
 
-test('refuses unsupported nitro-ui-renderer@0.7.0 utilities and controlled TextInput explicitly', () => {
+test('refuses unsupported nitro-ui-renderer@0.8.0 utilities and controlled TextInput explicitly', () => {
   const source = `
 import { View, Text, TextInput } from '@hozo/core'
 export function Unsupported({ value }: { value: string }) {

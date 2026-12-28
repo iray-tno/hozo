@@ -1,9 +1,9 @@
-// Full Tailwind v4.3.3 catalog compatibility measurement for NitroUI v0.7.0 (#2532).
+// Full Tailwind v4.3.3 catalog compatibility measurement for NitroUI v0.8.0 (#2532).
 //
 // Uses the exact same unfiltered `tailwindcss` design system catalog (`getClassList()`)
 // as `@hozo/tailwind-conformance`, checks every entry across View / Text / Image
 // hosts, verifies `silent === 0`, and runs `tsc` across every emitted NitroUI prop
-// object against `nitro-ui-contract.ts` (`nitro-ui-renderer@0.7.0`).
+// object against `nitro-ui-contract.ts` (`nitro-ui-renderer@0.8.0`).
 
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -29,6 +29,7 @@ const DELIBERATE_NO_OPS = new Set([
   'transform',
   'transform-cpu',
   'transform-gpu',
+  'scale-z-100', // The identity scale needs no scaleZ prop.
   'bg-none',
   'whitespace-normal',
   'line-clamp-none',
@@ -60,10 +61,15 @@ function namespaceOf(candidate) {
   return candidate.replace(/^-/, '').split('-')[0]
 }
 
+// Image injects overflow: hidden even without a utility. That is not coverage.
+const [bareImage] = compileNitroUi(
+  "import { Image } from '@hozo/core'\nexport function C() { return <Image src={asset} /> }",
+)
+
 function probeHost(hostTag, candidate) {
   const body =
     hostTag === 'Image'
-      ? `<Image src="https://example.com/a.png" className="${candidate}" />`
+      ? `<Image src={asset} className="${candidate}" />`
       : `<${hostTag} className="${candidate}">x</${hostTag}>`
   const source = `import { ${hostTag} } from '@hozo/core'\nexport function C() { return ${body} }\n`
   const [component] = compileNitroUi(source)
@@ -72,10 +78,7 @@ function probeHost(hostTag, candidate) {
   }
   const errors = component.diagnostics.filter((d) => d.severity === 'error')
   const gapErrors = errors.filter((d) => NAMED_GAP_CODES.has(d.code))
-  const baseline =
-    hostTag === 'Image'
-      ? `<Image image={"https://example.com/a.png"} />`
-      : `<${hostTag}>x</${hostTag}>`
+  const baseline = hostTag === 'Image' ? bareImage.jsx : `<${hostTag}>x</${hostTag}>`
   const emitted = component.jsx !== baseline
   return {
     emitted,
@@ -159,6 +162,7 @@ function runBulkTsc(coveredEntries) {
   try {
     const lines = [
       "import { View, Text, Image } from 'nitro-ui-renderer'",
+      "declare const asset: NonNullable<import('nitro-ui-renderer').ImageProps['image']>",
       'export function AllCovered() {',
       '  return [',
     ]
