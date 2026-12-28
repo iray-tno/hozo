@@ -1,6 +1,6 @@
-// The words of a pressable from a package, however far inside it a caller
-// writes them (decision 013): the same look as bare words, at rest, with the
-// caller's classes and disabled. From Metro's transform, with the package's
+// The words of a component in another file, however far inside it a caller
+// writes them (decision 013): the same look as words it draws itself, at rest,
+// with the caller's classes and disabled. From Metro's transform, with the package's
 // real manifest, to the style React Native would be given. The hosts here are
 // stand-ins, not a device.
 
@@ -10,7 +10,7 @@ import { createRequire, registerHooks } from 'node:module'
 import path from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { createCompiler, openCandidateCache } from '@hozo/compiler'
+import { createCompiler, openCandidateCache, summarizeTextForwarding } from '@hozo/compiler'
 import { textForwardingModule } from '@hozo/compiler/manifest'
 import { loadTheme } from '@hozo/tailwind'
 import { loadNativeModule, type Tree } from './native-render.ts'
@@ -38,9 +38,23 @@ const labels = {
   tracked: '<View><Text className="tracking-wide">Save</Text></View>',
 }
 type Label = keyof typeof labels
-const hosts = ['Button', 'Checkbox', 'Switch'] as const
+const hosts = ['Button', 'Checkbox', 'Switch', 'Alert', 'Box', 'Dark'] as const
+// A project's own, which are a `View`. A View cannot hold bare words, so theirs
+// are compared with those in a component of the caller's: neither build sees
+// both, and that Text has only what is given at run time.
+const views: readonly string[] = ['Box', 'Dark']
+const own = `import { cx, View } from '@hozo/core'
+export function Box({ children, className }) {
+  return <View className={cx('p-2 text-sm text-indigo-300', className)}>{children}</View>
+}
+export function Dark({ children, className }) {
+  return <View className={cx('p-2 text-sm text-indigo-300 dark:text-indigo-100', className)}>{children}</View>
+}
+`
+const tones: Record<string, string> = { Button: 'tone="accent" ', Alert: 'tone="danger" ' }
 const app = `import { Text, View } from '@hozo/core'
-import { Button, Checkbox, Switch } from '@hozo/ui'
+import { Alert, Button, Checkbox, Switch } from '@hozo/ui'
+import { Box, Dark } from './own'
 const Label = ({ children }) => <Text>{children}</Text>
 export const callers = 'text-red-500 text-2xl'
 ${hosts
@@ -48,7 +62,7 @@ ${hosts
     Object.entries(labels).map(
       ([label, children]) =>
         `export function ${host}_${label}({ className, disabled }) { return (
-  <${host} ${host === 'Button' ? 'tone="accent" ' : ''}className={className} disabled={disabled}>${children}</${host}>
+  <${host} ${tones[host] ?? ''}className={className} disabled={disabled}>${children}</${host}>
 ) }`,
     ),
   )
@@ -61,13 +75,14 @@ const sheet = path.join(project, 'node_modules/.hozo/candidates.native.js')
 const stub = path.join(project, 'ui.cjs')
 const cache = openCandidateCache()
 cache.scanFile('app.tsx', app, 1)
-for (const name of ['button', 'toggle']) cache.scanFile(`${name}.tsx`, read(name), 1)
+cache.scanFile('own.tsx', own, 1)
+for (const name of ['button', 'status', 'toggle']) cache.scanFile(`${name}.tsx`, read(name), 1)
 mkdirSync(path.dirname(sheet), { recursive: true })
 writeFileSync(sheet, cache.renderNativeModule(theme))
 writeFileSync(stub, 'module.exports = {}')
 const hook = registerHooks({
   resolve: (specifier, context, next) => {
-    if (specifier === '@hozo/ui')
+    if (specifier === '@hozo/ui' || specifier === './own')
       return { url: pathToFileURL(stub).href, format: 'commonjs', shortCircuit: true }
     if (specifier === '@hozo/engine/project' || specifier.endsWith('candidates.native.js'))
       return { url: pathToFileURL(sheet).href, shortCircuit: true }
@@ -82,10 +97,18 @@ const compiler = createCompiler(theme)
 const load = (source: string) => loadNativeModule(source, undefined, { root: project, compiler })
 const { HozoButton } = load(read('button'))
 const { HozoCheckbox, HozoSwitch } = load(read('toggle'))
-Object.assign(require(stub), { Button: HozoButton, Checkbox: HozoCheckbox, Switch: HozoSwitch })
+const { HozoAlert } = load(read('status'))
+Object.assign(require(stub), {
+  Alert: HozoAlert,
+  Button: HozoButton,
+  Checkbox: HozoCheckbox,
+  Switch: HozoSwitch,
+  ...load(own),
+})
 // What an app's build reads from the package. Without it the compiler copies
 // nothing, and a label that ignores the caller would pass.
 compiler.setTextForwarding([
+  { module: './own', components: summarizeTextForwarding(own).components },
   textForwardingModule(
     '@hozo/ui',
     JSON.parse(readFileSync(path.join(ui, 'hozo.manifest.json'), 'utf8')),
@@ -133,11 +156,15 @@ const alike: Label[] = [
 ]
 
 for (const host of hosts) {
+  const drawnByIt: Label = views.includes(host) ? 'component' : 'words'
+  const takesDisabled = ['Button', 'Checkbox', 'Switch'].includes(host)
+  const its = Object.entries(cases).filter(([name]) => takesDisabled || name !== 'disabled')
+
   test(`${host}: words look the same however deep they are`, () => {
-    const looks = Object.values(cases).map((props) => lookOf(host, 'words', props))
-    assert.equal(new Set(looks.map((look) => look.color)).size, 3, 'three cases, three colours')
+    const looks = its.map(([, props]) => lookOf(host, drawnByIt, props))
+    assert.equal(new Set(looks.map((look) => look.color)).size, its.length, 'a colour for each')
     assert.equal(looks[1]!.fontSize, 24)
-    for (const [index, [name, props]] of Object.entries(cases).entries()) {
+    for (const [index, [name, props]] of its.entries()) {
       for (const label of alike) {
         assert.deepEqual(lookOf(host, label, props), looks[index], `${label}, ${name}`)
       }
@@ -146,8 +173,8 @@ for (const host of hosts) {
 
   test(`${host}: a Text's own classes still win, field by field`, () => {
     const { color } = lookOf(host, 'own', {})
-    for (const props of Object.values(cases)) {
-      const words = lookOf(host, 'words', props)
+    for (const [, props] of its) {
+      const words = lookOf(host, drawnByIt, props)
       assert.notEqual(words.color, color)
       assert.deepEqual(lookOf(host, 'own', props), { ...words, color })
     }

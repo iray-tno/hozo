@@ -50,6 +50,9 @@ pub struct ForwardingComponent {
     pub disabled_prop: Option<String>,
     /// Absent in a manifest written before #974 said it, which is false.
     pub host_states: Option<bool>,
+    /// `plain` or `all`; see `hozo_parser::TextPublication`. Absent for
+    /// none, and for a host that shares its state, which publishes all.
+    pub publishes_text: Option<String>,
 }
 
 #[napi(object)]
@@ -110,6 +113,13 @@ pub fn summarize_text_forwarding(source: String) -> TextForwardingSummary {
                     .collect(),
                 disabled_prop: component.disabled_prop,
                 host_states: Some(component.host_states),
+                publishes_text: match component.publishes {
+                    hozo_parser::TextPublication::Plain => Some("plain".to_string()),
+                    hozo_parser::TextPublication::All if !component.host_states => {
+                        Some("all".to_string())
+                    }
+                    _ => None,
+                },
             })
             .collect(),
         reexports: summary

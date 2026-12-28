@@ -52,12 +52,17 @@ cannot see.
 1. **Visible ancestors are compiled, as today.** The parser's forwarding keeps
    copying a container's text declarations onto the `Text` it can see. These
    copies count as the `Text`'s own values.
-   - A pressable in another file is not such an ancestor, although its
-     package's manifest says what it hands down (#950). It publishes its text
-     styles around its children with its state and its caller's classes in
+   - A component in another file is not such an ancestor where it publishes
+     its text styles itself, although the manifest says what it hands down
+     (#950). It publishes them with its state and its caller's classes in
      them, and a copy would beat both. So a `Text` that reads the context
-     gets no copy of the fields the pressable sets. One that does not read it
-     (rule 5) keeps the copy.
+     gets no copy of the fields the component publishes. One that does not
+     read it (rule 5) keeps the copy.
+   - The manifest says who publishes: a pressable (`hostStates`), and what
+     `publishesText` names. `all` is a pattern component that dresses its
+     label, `plain` a `View` around `{children}`, for the fields rule 4 can
+     carry. A `View` whose classes depend on a prop, or whose children are in
+     a spread, may publish nothing, so it is still copied from.
 2. **A `Text` nested in a `Text` stays a plain `Text`.** React Native already
    inherits there.
 3. **An outermost `Text` reads only what it does not set.**

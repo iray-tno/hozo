@@ -86,6 +86,22 @@ pub struct ForwardingComponent {
     /// pressable primitive: whenever its classes carry such a variant it is
     /// compiled to `HozoPressable`, which provides that state.
     pub host_states: bool,
+    pub publishes: TextPublication,
+}
+
+/// Which of its text styles a component also gives the Texts inside it at run
+/// time (decision 013), its caller's classes included.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TextPublication {
+    /// None that this can vouch for.
+    #[default]
+    None,
+    /// Those a `View` around `{children}` can: written without a condition,
+    /// and one value each.
+    Plain,
+    /// All, in whichever state it is: a pressable, and a pattern component
+    /// that dresses its own label.
+    All,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

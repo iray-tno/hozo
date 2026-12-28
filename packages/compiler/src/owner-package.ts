@@ -202,7 +202,11 @@ function forwarding(input: unknown, exported: Set<string>): HozoManifest {
     fail('text entries')
   const pairs = Object.entries(entries).map(([key, value]): [string, TextForwardingEntry] => {
     if (!isExportPath(key, exported)) fail('text export')
-    const entry = object(value, ['props', 'variants'], ['disabledProp', 'hostStates'])
+    const entry = object(
+      value,
+      ['props', 'variants'],
+      ['disabledProp', 'hostStates', 'publishesText'],
+    )
     const props = list(entry.props, 8).map((value) => {
       const prop = object(value, ['name', 'values'], ['default'])
       const values = unique(list(prop.values, 32).map((value) => string(value, 80)))
@@ -228,6 +232,9 @@ function forwarding(input: unknown, exported: Set<string>): HozoManifest {
     })
     unique(variants.map((variant) => JSON.stringify(variant.when)))
     if (Object.hasOwn(entry, 'hostStates') && entry.hostStates !== true) fail('host states')
+    const publishesText = entry.publishesText
+    if (publishesText !== undefined && publishesText !== 'plain' && publishesText !== 'all')
+      fail('text publication')
     return [
       key,
       {
@@ -235,6 +242,7 @@ function forwarding(input: unknown, exported: Set<string>): HozoManifest {
         variants,
         ...(Object.hasOwn(entry, 'disabledProp') ? { disabledProp: name(entry.disabledProp) } : {}),
         ...(entry.hostStates === true ? { hostStates: true as const } : {}),
+        ...(publishesText === undefined ? {} : { publishesText }),
       },
     ]
   })

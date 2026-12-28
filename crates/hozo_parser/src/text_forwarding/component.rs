@@ -14,7 +14,7 @@ use super::branches::{
 };
 use super::classes::{read_constants, Classes, Named, Scope};
 use super::params::{read_comparison, read_params, read_props, Comparison, Params};
-use super::ForwardingComponent;
+use super::{ForwardingComponent, TextPublication};
 
 pub(super) struct Branch {
     pub(super) guard: Option<Comparison>,
@@ -26,6 +26,7 @@ pub(super) struct Host {
     pub(super) classes: Classes,
     pub(super) disabled_prop: Option<String>,
     pub(super) states: bool,
+    pub(super) publishes: TextPublication,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

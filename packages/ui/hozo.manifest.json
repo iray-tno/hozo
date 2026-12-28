@@ -640,7 +640,8 @@
           ],
           "classes": "rounded-hozo-surface border px-4 py-3 text-sm border-hozo-border bg-hozo-surface-sunken text-hozo-text-body"
         }
-      ]
+      ],
+      "publishesText": "all"
     },
     "Button": {
       "props": [
@@ -766,7 +767,8 @@
           ],
           "classes": "rounded-hozo-surface border px-4 py-3 text-sm border-hozo-border bg-hozo-surface-sunken text-hozo-text-body"
         }
-      ]
+      ],
+      "publishesText": "all"
     },
     "HozoButton": {
       "props": [
@@ -868,7 +870,8 @@
           "when": [],
           "classes": "flex flex-row items-center gap-1 py-1 pe-1"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "HozoInputGroupStart": {
       "props": [],
@@ -877,7 +880,8 @@
           "when": [],
           "classes": "flex flex-row items-center gap-1 py-1 ps-3"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "HozoStack": {
       "props": [
@@ -1122,7 +1126,8 @@
           "when": [],
           "classes": "flex flex-row items-center gap-1 py-1 pe-1"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "InputGroupStart": {
       "props": [],
@@ -1131,7 +1136,8 @@
           "when": [],
           "classes": "flex flex-row items-center gap-1 py-1 ps-3"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "Stack": {
       "props": [
