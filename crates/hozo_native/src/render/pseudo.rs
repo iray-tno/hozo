@@ -152,7 +152,7 @@ fn non_content_refusal_check(
     if check.is_empty() {
         return;
     }
-    let folded = fold_font_relative(&check, inherited, cx.theme);
+    let folded = fold_font_relative(&check, inherited, None, cx.theme);
     let _ = refusals::report_refused(
         &folded,
         refusals::Lowered {
@@ -372,7 +372,7 @@ pub(super) fn render_marker(
         .chain(own_marker.iter())
         .cloned()
         .collect();
-    let combined = fold_font_relative(&combined_raw, descend, cx.theme);
+    let combined = fold_font_relative(&combined_raw, descend, None, cx.theme);
 
     let mut content_decls = Vec::new();
     let mut style_decls = Vec::new();
@@ -700,7 +700,7 @@ pub(super) fn build_first_letter(
         return None;
     }
 
-    let folded = fold_font_relative(&inline_decls, ambient_text, cx.theme);
+    let folded = fold_font_relative(&inline_decls, ambient_text, None, cx.theme);
     non_content_refusal_check(&folded, ambient_text, node, cx);
 
     let target_interaction = interaction_context;
@@ -954,7 +954,7 @@ pub(super) fn render_pseudo_box(
         }
     }
 
-    let folded_styles = fold_font_relative(&style_decls, ambient_text, cx.theme);
+    let folded_styles = fold_font_relative(&style_decls, ambient_text, None, cx.theme);
     non_content_refusal_check(&folded_styles, ambient_text, node, cx);
 
     let target_interaction =

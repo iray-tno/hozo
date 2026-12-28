@@ -110,6 +110,9 @@ pub struct Root {
     pub has_unmodelled_ancestor: bool,
     /// Text styles they hand down, once a manifest has been applied (#950).
     pub forwarded: Vec<StyleDeclaration>,
+    /// Which of them the components also publish at run time.
+    /// See `hozo_ir::PublishedField`.
+    pub published: Vec<hozo_ir::PublishedField>,
 }
 
 pub struct JsxCollector<'r, 'a> {
@@ -183,6 +186,7 @@ impl<'r, 'a> Visit<'a> for JsxCollector<'r, 'a> {
                 enclosing: self.enclosing.clone(),
                 has_unmodelled_ancestor: self.has_unmodelled_ancestor,
                 forwarded: Vec::new(),
+                published: Vec::new(),
             });
         } else {
             // But when nothing was built, nothing was visited either -- and

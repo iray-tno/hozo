@@ -94,6 +94,10 @@ pub(crate) struct NativeRenderContext<'a> {
     /// Decision 013: forwarding stays compiled; only what the build cannot
     /// see reads the inheritance protocol at run time.
     pub text_unified: bool,
+    /// The components in other files that enclose the element being rendered,
+    /// by the entry their styles came with, and those whose copies stay.
+    /// See `ForwardedCopies`.
+    pub forwarded: &'a mut ForwardedCopies,
     /// How many text hosts enclose the element being rendered. React Native
     /// inherits inside a Text, so only an element at depth 0 is outermost.
     pub text_depth: usize,
@@ -105,6 +109,28 @@ pub(crate) struct NativeRenderContext<'a> {
     pub owner_callbacks: &'a mut Vec<OwnerCallback>,
     /// See `LowerOutput::runtime_states`.
     pub runtime_states: &'a mut Vec<OwnerCallback>,
+}
+
+/// Which text styles of a component in another file are still copied onto the
+/// Text a caller nests in it (#950), on decision 013's route.
+///
+/// The component publishes them itself at run time, with its state and its
+/// caller's classes in them. A copy knows neither, and as the Text's own style
+/// it would beat both. So a Text that reads what is published gets no copy of
+/// those fields. One that does not read it, because its own classes have a
+/// condition, keeps the copy; that is known only once it has been rendered,
+/// so its entry is noted here and the root is rendered again.
+#[derive(Default)]
+pub struct ForwardedCopies {
+    pub enclosing: Vec<usize>,
+    pub kept: std::collections::HashSet<usize>,
+}
+
+impl ForwardedCopies {
+    /// A Text here takes nothing from the run-time protocol.
+    pub fn keep(&mut self) {
+        self.kept.extend(self.enclosing.iter().copied());
+    }
 }
 
 /// Nearest enclosing same-component `.group` ancestor, carried down so

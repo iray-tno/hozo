@@ -55,6 +55,9 @@ fn metric_in_px(key: &str, length: f64) -> StyleProperty {
 pub(crate) fn fold_font_relative(
     declarations: &[StyleDeclaration],
     inherited: &[StyleDeclaration],
+    // The size around it where `inherited` has none, because a component in
+    // another file supplies it at run time.
+    around: Option<f64>,
     theme: &Theme,
 ) -> Vec<StyleDeclaration> {
     let absolute_size = |length: &Length| {
@@ -79,7 +82,7 @@ pub(crate) fn fold_font_relative(
             .or_else(|| find(declarations, &Condition::Always))
             .or_else(|| find(inherited, condition))
             .or_else(|| find(inherited, &Condition::Always))
-            .flatten()
+            .unwrap_or(around)
     };
 
     let explicit_leading = |condition: &Condition| {

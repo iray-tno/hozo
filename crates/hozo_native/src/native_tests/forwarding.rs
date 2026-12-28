@@ -194,3 +194,79 @@ fn a_host_that_shares_its_state_hands_its_hover_look_down_too() {
         output.styles
     );
 }
+
+/// On decision 013's route, as Metro compiles.
+fn unified(source: &str, host_states: bool) -> LowerOutput {
+    let sources = ["@hozo/core".to_string(), "react-native".to_string()];
+    let mut parsed = hozo_parser::parse_tsx_with(source, Some(&sources));
+    hozo_parser::apply_text_forwarding(&mut parsed, &table_with(host_states));
+    let [root] = parsed.roots.as_slice() else {
+        panic!("{} roots", parsed.roots.len());
+    };
+    crate::lower_text_unified(
+        &root.node,
+        &root.forwarded,
+        &root.published,
+        source,
+        &Theme::default(),
+        false,
+    )
+}
+
+#[test]
+fn a_text_that_reads_a_pressables_styles_gets_no_copy_of_them() {
+    // A copy would beat the classes the Button's caller passes it.
+    let source = r#"
+        import { View, Text } from '@hozo/core'
+        import { Button } from '@hozo/ui'
+        const el = <Button tone="accent" className={c}><View><Text>Save</Text></View></Button>
+        "#;
+    let output = unified(source, true);
+    assert!(
+        output.jsx.contains("HozoInheritedLeafText"),
+        "{}",
+        output.jsx
+    );
+    assert!(!output.styles.contains("'#fff'"), "{}", output.styles);
+    assert!(!output.styles.contains("fontWeight"), "{}", output.styles);
+    // A host that is not a pressable may publish nothing.
+    let output = unified(source, false);
+    assert!(output.styles.contains("'#fff'"), "{}", output.styles);
+}
+
+#[test]
+fn a_text_that_cannot_read_them_keeps_the_copy() {
+    // `hover:` makes it a Text that takes nothing at run time.
+    let source = r#"
+        import { Text } from '@hozo/core'
+        import { Button } from '@hozo/ui'
+        const el = <Button tone="accent"><Text className="hover:underline">Save</Text></Button>
+        "#;
+    let output = unified(source, true);
+    assert!(output.jsx.contains("<HozoText"), "{}", output.jsx);
+    assert!(output.styles.contains("'#fff'"), "{}", output.styles);
+}
+
+#[test]
+fn a_nearer_pressable_replaces_what_a_view_outside_it_hands_down() {
+    // The View's red would otherwise be copied onto the Text and beat the
+    // white the Button publishes. What the Button does not set still is.
+    let source = r#"
+        import { View, Text } from '@hozo/core'
+        import { Button } from '@hozo/ui'
+        const el = <View className="text-red-500 text-center"><Button tone="accent"><Text>Save</Text></Button></View>
+        "#;
+    let output = unified(source, true);
+    // Once: in what the View publishes, and not on the Text.
+    assert_eq!(
+        output.styles.matches("#fb2c36").count(),
+        1,
+        "{}",
+        output.styles
+    );
+    assert!(
+        output.styles.contains("textAlign: 'center'"),
+        "{}",
+        output.styles
+    );
+}

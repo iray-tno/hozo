@@ -52,6 +52,12 @@ cannot see.
 1. **Visible ancestors are compiled, as today.** The parser's forwarding keeps
    copying a container's text declarations onto the `Text` it can see. These
    copies count as the `Text`'s own values.
+   - A pressable in another file is not such an ancestor, although its
+     package's manifest says what it hands down (#950). It publishes its text
+     styles around its children with its state and its caller's classes in
+     them, and a copy would beat both. So a `Text` that reads the context
+     gets no copy of the fields the pressable sets. One that does not read it
+     (rule 5) keeps the copy.
 2. **A `Text` nested in a `Text` stays a plain `Text`.** React Native already
    inherits there.
 3. **An outermost `Text` reads only what it does not set.**

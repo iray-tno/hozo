@@ -127,6 +127,7 @@ mod tests {
         crate::lower_text_unified(
             &parsed.roots[0].node,
             &[],
+            &[],
             &source,
             &Theme::default(),
             false,

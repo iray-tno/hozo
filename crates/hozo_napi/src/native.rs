@@ -341,6 +341,7 @@ pub(super) fn lower_native_components(
                 hozo_native::lower_text_unified(
                     &root.node,
                     &root.forwarded,
+                    &root.published,
                     source,
                     theme,
                     options.source_evidence,
