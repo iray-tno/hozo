@@ -106,12 +106,21 @@ without the version PR's checks and intended-source verification.
 
 Before the final tag, compare every generated public package name with its
 registry identity. For an unpublished name, after the version PR has merged, use
-`bootstrap-publish` with that exact target and a temporary `NPM_BOOTSTRAP_TOKEN`; configure its npm Trusted
-Publisher for `iray-tno/hozo` and `release.yml` afterwards. Never retry bootstrap
+`bootstrap-publish` with that exact target and a temporary `NPM_BOOTSTRAP_TOKEN`, and
+wait until npm shows the version. Its npm Trusted Publisher for `iray-tno/hozo` and
+`release.yml` comes with the next release: npm drops one that publishes nothing for
+two days. Never retry bootstrap
 for an existing package, put the token in a PR/log, or use it to bypass normal
 OIDC release authentication. Remove the temporary secret and revoke its token
-after the new identities are configured. See
+after the first upload. See
 [Publishing](../CONTRIBUTING.md#publishing).
+
+**Due before the first tag after 0.12.0:** `create-hozo` has no Trusted Publisher
+yet. Configure it that day, then delete this paragraph.
+
+After the release, npm can take some minutes to show every package: `metro` and
+`storybook` 0.12.0 answered 404 for about four minutes after their upload had
+succeeded. Check again before treating one as missing.
 
 ## Showcase signing and release gate
 

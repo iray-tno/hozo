@@ -87,8 +87,10 @@ jobs:
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           $TARGET@$VERSION was published for the first time.
 
-          Configure its npm Trusted Publisher for iray-tno/hozo and release.yml,
-          then delete NPM_BOOTSTRAP_TOKEN from GitHub and revoke it on npmjs.com.
+          Wait until npm shows it before pushing the tag. Delete NPM_BOOTSTRAP_TOKEN
+          from GitHub and revoke it on npmjs.com. Configure its npm Trusted Publisher
+          for iray-tno/hozo and release.yml on the day of the next release: npm drops
+          one that has not published within two days.
           EOF
 
   npm-native:
@@ -129,8 +131,10 @@ jobs:
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           $TARGET@$VERSION was published for the first time.
 
-          Configure its npm Trusted Publisher for iray-tno/hozo and release.yml,
-          then delete NPM_BOOTSTRAP_TOKEN from GitHub and revoke it on npmjs.com.
+          Wait until npm shows it before pushing the tag. Delete NPM_BOOTSTRAP_TOKEN
+          from GitHub and revoke it on npmjs.com. Configure its npm Trusted Publisher
+          for iray-tno/hozo and release.yml on the day of the next release: npm drops
+          one that has not published within two days.
           EOF
         shell: bash
 
@@ -173,8 +177,10 @@ jobs:
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           $TARGET@$VERSION was published for the first time.
 
-          Configure its npm Trusted Publisher for iray-tno/hozo and release.yml,
-          then delete NPM_BOOTSTRAP_TOKEN from GitHub and revoke it on npmjs.com.
+          Wait until npm shows it before pushing the tag. Delete NPM_BOOTSTRAP_TOKEN
+          from GitHub and revoke it on npmjs.com. Configure its npm Trusted Publisher
+          for iray-tno/hozo and release.yml on the day of the next release: npm drops
+          one that has not published within two days.
           EOF
 
   crate:
