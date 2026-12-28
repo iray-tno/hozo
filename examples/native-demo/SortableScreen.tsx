@@ -9,7 +9,7 @@
 // what TalkBack says.
 
 import { Heading, Text, View } from '@hozo/core'
-import { SortableHandle, SortableList, SortableScope } from '@hozo/patterns'
+import { Slider, SortableHandle, SortableList, SortableScope } from '@hozo/patterns'
 import { useEffect, useState } from 'react'
 import { Linking, View as NativeView, Platform } from 'react-native'
 
@@ -19,15 +19,44 @@ const START: Record<string, string[]> = {
 }
 
 export default function SortableScreen() {
-  const [windowed, setWindowed] = useState(false)
+  const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     if (Platform.OS === 'android') {
-      void Linking.getInitialURL().then((url) =>
-        setWindowed(url === 'hozonativedemo://census/window'),
-      )
+      void Linking.getInitialURL().then((initial) => setUrl(initial ?? null))
     }
   }, [])
-  return windowed ? <WindowProbe /> : <Board />
+  if (url === 'hozonativedemo://census/slider') return <SliderProbe />
+  return url === 'hozonativedemo://census/window' ? <WindowProbe /> : <Board />
+}
+
+const observeKey: NonNullable<
+  import('react').ComponentProps<typeof NativeView>['onKeyDownCapture']
+> = ({ nativeEvent }) => {
+  if (nativeEvent.key === 'ArrowDown' || nativeEvent.code === 'ArrowDown') {
+    console.info(`[hozo-key] down alt=${nativeEvent.altKey}`)
+  }
+}
+
+function SliderProbe() {
+  const [value, setValue] = useState(50)
+  useEffect(() => {
+    console.info(`[hozo-sortable] ${JSON.stringify({ value })}`)
+  }, [value])
+  return (
+    <NativeView
+      style={{ flex: 1, justifyContent: 'center', padding: 24 }}
+      onKeyDownCapture={observeKey}
+    >
+      <Text>Volume: {value}</Text>
+      <Slider
+        accessibilityLabel="Volume"
+        value={value}
+        onValueChange={setValue}
+        style={{ height: 48 }}
+        thumbStyle={{ width: 36, height: 36, backgroundColor: 'blue' }}
+      />
+    </NativeView>
+  )
 }
 
 function WindowProbe() {
@@ -45,11 +74,7 @@ function WindowProbe() {
   return (
     <NativeView
       style={{ flex: 1, justifyContent: 'center', backgroundColor: 'white' }}
-      onKeyDownCapture={({ nativeEvent }) => {
-        if (nativeEvent.key === 'ArrowDown' || nativeEvent.code === 'ArrowDown') {
-          console.info(`[hozo-key] down alt=${nativeEvent.altKey}`)
-        }
-      }}
+      onKeyDownCapture={observeKey}
     >
       <SortableList
         accessibilityLabel="Queue"

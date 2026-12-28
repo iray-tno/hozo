@@ -96,12 +96,15 @@ const built = (directory) => {
   return resolve(at, apk)
 }
 
-async function launchWindow(keys = false, route = false) {
+async function launchWindow(keys = false, route = false, target = 'window') {
   shell(`am force-stop ${app}`)
   shell(
-    `am start -W -a android.intent.action.VIEW -d hozonativedemo://census/window -n ${app}/.MainActivity --ez hozoSortableKeys ${keys} --ez hozoRouteMove ${route}`,
+    `am start -W -a android.intent.action.VIEW -d hozonativedemo://census/${target} -n ${app}/.MainActivity --ez hozoSortableKeys ${keys} --ez hozoRouteMove ${route}`,
   )
-  await until('the windowed list', () => readSteps(log()).at(-1)?.order?.count === 1000)
+  await until(target, () => {
+    const order = readSteps(log()).at(-1)?.order
+    return target === 'slider' ? order?.value === 50 : order?.count === 1000
+  })
 }
 
 function inputFocus() {
@@ -112,19 +115,38 @@ function inputFocus() {
 // JS delivery is the measurement. Native receipt on the focused handle
 // is the positive control, independent of the RN feature flag.
 const keys = []
-async function focusHandle(name, route) {
+async function focusHandle(name, route, target = 'window') {
   shell(`log -t HozoStep keys-launch-${name}`)
-  await launchWindow(true, route)
+  await launchWindow(true, route, target)
   let row = inputFocus()
   for (let i = 0; row === null && i < 4; i++) {
     shell('input keyevent KEYCODE_TAB')
     row = inputFocus()
   }
-  if (row === null) throw new Error('no sortable handle has Android input focus')
+  if (row === null) throw new Error(`no ${target} handle has Android input focus`)
   return row
 }
 
 const altDown = 'input keycombination KEYCODE_ALT_LEFT KEYCODE_DPAD_DOWN'
+async function probeSlider() {
+  for (const routed of [false, true]) {
+    const before = await focusHandle(`volume-${routed}`, routed, 'slider')
+    if (before !== 'slider') throw new Error('wrong slider focus target')
+    const marker = `volume-down-${routed}`
+    shell(`log -t HozoStep ${marker}`)
+    shell('input keyevent KEYCODE_DPAD_DOWN')
+    await settle()
+    const after = inputFocus()
+    const trace = log()
+    const delivery = keyDelivery(trace.split(marker).at(-1), false, before)
+    const value = readSteps(trace).at(-1)?.order?.value ?? null
+    keys.push({ before, after, routed, initial: 50, committed: value, ...delivery })
+    if (!delivery.android || (routed && (value !== 49 || after !== before))) {
+      throw new Error(`slider probe: ${JSON.stringify(keys.at(-1))}`)
+    }
+  }
+}
+
 async function probeKeys() {
   for (const alt of [true, false]) {
     // Alt+Down can scroll to the end of a ScrollView. Do not let it
@@ -219,6 +241,7 @@ try {
     problems.push('expected the dragged handle in view and the new first row off screen')
   }
   await probeKeys()
+  await probeSlider()
 } catch (error) {
   problems.push(error.message)
 } finally {

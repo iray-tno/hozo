@@ -3,6 +3,7 @@
 // Input focus, not the accessibility focus the speech driver reports.
 export function focusedRow(xml) {
   const node = xml.split('<node ').find((part) => part.includes('focused="true"'))
+  if (node?.includes('content-desc="Volume"')) return 'slider'
   return /content-desc="Move Row (\d+)"/.exec(node ?? '')?.[1] ?? null
 }
 

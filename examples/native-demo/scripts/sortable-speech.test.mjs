@@ -14,6 +14,7 @@ test('input focus and Android receipt are independent of JS delivery', () => {
   const xml =
     '<node content-desc="Move Row 0" focused="false"/><node focused="true" content-desc="Move Row 12"/>'
   assert.equal(focusedRow(xml), '12')
+  assert.equal(focusedRow('<node focused="true" content-desc="Volume"/>'), 'slider')
   assert.equal(focusedRow('<node focused="true" content-desc="Queue"/>'), null)
   const trace = 'I HozoKey : down alt=true row=12\nI ReactNativeJS: [hozo-key] down alt=false'
   assert.deepEqual(keyDelivery(trace, true, '12'), { android: true, js: false })

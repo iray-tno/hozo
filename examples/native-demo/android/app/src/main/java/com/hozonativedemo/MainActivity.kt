@@ -3,6 +3,7 @@ package com.hozonativedemo
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultReactActivityDelegate
@@ -23,7 +24,16 @@ class MainActivity : ReactActivity() {
     if (event.action == KeyEvent.ACTION_DOWN) {
       val handle = currentFocus ?: return super.dispatchKeyEvent(event)
       val row = Regex("Move Row ([0-9]+)").matchEntire(handle.contentDescription?.toString().orEmpty())
-      Log.i("HozoKey", "down alt=${event.isAltPressed} row=${row?.groupValues?.get(1)}")
+      val slider = handle.contentDescription?.toString() == "Volume"
+      val target = if (slider) "slider" else row?.groupValues?.get(1)
+      Log.i("HozoKey", "down alt=${event.isAltPressed} row=$target")
+      if (slider && event.hasNoModifiers() && intent?.getBooleanExtra("hozoRouteMove", false) == true) {
+        // RN forwards adjustable actions to JS but returns the superclass
+        // result. Measure the committed value, not that return value.
+        handle.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null)
+        handledDown = true
+        return true
+      }
       // Only the comparison arm intercepts Alt+Down. The fixed English
       // fixture lets us exercise the real handle without shipping a bridge
       // or depending on RN's private action IDs. Not a library lookup rule.
