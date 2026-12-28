@@ -178,6 +178,9 @@ pub struct PublishedField {
     /// Whether it has a value in every state. One that has not leaves what is
     /// handed down from further out standing.
     pub always: bool,
+    /// Whether a `View` publishes it, which it does only for a value the
+    /// run-time protocol can carry as written. The backend knows which.
+    pub plain: bool,
 }
 
 /// The React Native name of the field a property sets, if it is one of the

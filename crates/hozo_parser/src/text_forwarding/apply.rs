@@ -5,7 +5,7 @@ use hozo_ir::{
     EnclosingValue, NestedNode, Node, PublishedField, StyleDeclaration,
 };
 
-use super::{ForwardingComponent, ForwardingVariant};
+use super::{ForwardingComponent, ForwardingVariant, TextPublication};
 use crate::component_tag::imported_component;
 use crate::tailwind;
 
@@ -85,11 +85,7 @@ pub(super) fn forwarded_by(
         .collect()
 }
 
-/// What of it the components publish at run time: the hosts that share their
-/// state are the pressables, and each of those hands its text styles to
-/// everything inside it. A `View` does so only around children it is given
-/// as `{children}`, which its manifest does not say, so it counts as one that
-/// does not.
+/// What of it the components publish at run time. See `TextPublication`.
 pub(super) fn published_by(
     enclosing: &[EnclosingComponent],
     imports: &[crate::ImportBinding],
@@ -122,7 +118,12 @@ pub(super) fn published_by(
             let always = sets.iter().all(|set| set.contains(&(field, true)));
             // What is further out shows through a field with no value at
             // rest, and only a copy may hold it.
-            let known = !entry.host_states || (!always && copied.contains(&field));
+            let known = match entry.publishes {
+                TextPublication::None => true,
+                // One that moves is another component, which publishes nothing.
+                TextPublication::Plain => !always || variants.iter().any(|v| moves(&v.classes)),
+                TextPublication::All => !always && copied.contains(&field),
+            };
             if known {
                 out.retain(|p| p.field != field);
                 copied.push(field);
@@ -130,11 +131,22 @@ pub(super) fn published_by(
                 let always = always || out.iter().any(|p| p.field == field && p.always);
                 out.retain(|p| p.field != field);
                 copied.retain(|f| *f != field);
-                out.push(PublishedField { field, always });
+                out.push(PublishedField {
+                    field,
+                    always,
+                    plain: entry.publishes == TextPublication::Plain,
+                });
             }
         }
     }
     out
+}
+
+fn moves(classes: &str) -> bool {
+    classes.split_whitespace().any(|token| {
+        let utility = token.rsplit(':').next().unwrap_or(token);
+        utility.starts_with("transition") || utility.starts_with("animate-")
+    })
 }
 
 /// The protocol fields a class list sets, each once, and whether at rest.

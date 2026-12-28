@@ -67,6 +67,14 @@ export interface TextForwardingEntry {
    * reach a caller's Text too (#974). Absent means it does not.
    */
   hostStates?: true
+  /**
+   * Whether the component also gives its text styles to the Texts inside it
+   * at run time, on React Native, with its caller's classes in them (decision
+   * 013), so that a build need not copy them. `plain` is a `View` around
+   * `{children}`, which can do so for unconditional classes. Absent with
+   * `hostStates`, which means `all`, and for a component that does not.
+   */
+  publishesText?: 'plain' | 'all'
 }
 
 export interface HozoManifest {
@@ -104,6 +112,9 @@ function toEntry(component: TextForwardingComponent): TextForwardingEntry {
     })),
     ...(component.disabledProp ? { disabledProp: component.disabledProp } : {}),
     ...(component.hostStates ? { hostStates: true as const } : {}),
+    ...(component.publishesText === 'plain' || component.publishesText === 'all'
+      ? { publishesText: component.publishesText }
+      : {}),
   }
 }
 
@@ -158,6 +169,7 @@ export function textForwardingModule(module: string, manifest: HozoManifest): Te
       variants: entry.variants,
       disabledProp: entry.disabledProp,
       hostStates: entry.hostStates === true,
+      publishesText: entry.publishesText,
     })),
   }
 }

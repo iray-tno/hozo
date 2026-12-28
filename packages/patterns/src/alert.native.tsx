@@ -23,6 +23,7 @@
 import { useHozoMessage } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
+import { HozoInheritedScope, hozoCallerText } from '@hozo/primitives/generated/inherited-leaves'
 import { type ReactNode, useEffect } from 'react'
 import {
   AccessibilityInfo,
@@ -128,7 +129,14 @@ export function HozoAlert({
     role: live === 'assertive' ? 'alert' : live === 'polite' ? 'status' : undefined,
     accessibilityLiveRegion: live || undefined,
   } as const
-  const message = spoken === undefined ? children : <Text style={text}>{children}</Text>
+  // Anything but a string is given the text styles to inherit, which a caller's
+  // build relies on (decision 013).
+  const message =
+    spoken === undefined ? (
+      <HozoInheritedScope style={hozoCallerText(text, [])}>{children}</HozoInheritedScope>
+    ) : (
+      <Text style={text}>{children}</Text>
+    )
   if (title === undefined && !action && !onDismiss)
     return (
       <View {...region} style={[box, hozoAuthoredStyle(style)]}>

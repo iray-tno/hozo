@@ -116,6 +116,7 @@ pub use surface_contrast::{
 pub use text_forwarding::{
     apply_text_forwarding, summarize_text_forwarding, ForwardingComponent, ForwardingNamespace,
     ForwardingProp, ForwardingReexport, ForwardingTable, ForwardingVariant, TextForwardingSummary,
+    TextPublication,
 };
 pub use unfold::unfold_jsx_calls;
 

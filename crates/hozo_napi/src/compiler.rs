@@ -303,6 +303,15 @@ impl Compiler {
                             .collect(),
                         disabled_prop: component.disabled_prop,
                         host_states: component.host_states.unwrap_or(false),
+                        publishes: match component.publishes_text.as_deref() {
+                            Some("plain") => hozo_parser::TextPublication::Plain,
+                            Some("all") => hozo_parser::TextPublication::All,
+                            // One that shares its state is a pressable.
+                            _ if component.host_states == Some(true) => {
+                                hozo_parser::TextPublication::All
+                            }
+                            _ => hozo_parser::TextPublication::None,
+                        },
                     },
                 );
             }

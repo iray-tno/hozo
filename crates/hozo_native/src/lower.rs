@@ -60,9 +60,17 @@ pub(super) fn copied_text(
             .iter()
             .any(|d| inherited_text_field(&d.property) == Some(field))
     };
+    let carried = |field| {
+        let mut copies = forwarded
+            .iter()
+            .filter(|d| inherited_text_field(&d.property) == Some(field))
+            .peekable();
+        copies.peek().is_some() && copies.all(|d| crate::text_region::protocol_scalar(d, cx.theme))
+    };
     let dropped: Vec<&str> = published
         .iter()
         .filter(|p| reads && (p.always || !sets(p.field)))
+        .filter(|p| !p.plain || carried(p.field))
         .map(|p| p.field)
         .collect();
     inherited

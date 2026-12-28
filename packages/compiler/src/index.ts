@@ -338,6 +338,7 @@ export interface TextForwardingComponent {
   variants: { when: string[]; classes: string }[]
   disabledProp?: string | null
   hostStates?: boolean | null
+  publishesText?: string | null
 }
 
 /** AST-independent facts the project graph caches for one source module. */
