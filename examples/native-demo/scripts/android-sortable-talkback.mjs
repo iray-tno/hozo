@@ -21,6 +21,7 @@ import {
   checkSteps,
   crossedWindow,
   dragCoordinates,
+  inputFocus,
   readSteps,
   windowSteps,
 } from './sortable-speech.mjs'
@@ -94,12 +95,70 @@ const built = (directory) => {
   return resolve(at, apk)
 }
 
-async function launchWindow() {
+async function launchWindow(target = 'window') {
   shell(`am force-stop ${app}`)
   shell(
-    `am start -W -a android.intent.action.VIEW -d hozonativedemo://census/window -n ${app}/.MainActivity`,
+    `am start -W -a android.intent.action.VIEW -d hozonativedemo://census/${target} -n ${app}/.MainActivity`,
   )
-  await until('the windowed list', () => readSteps(log()).at(-1)?.order?.count === 1000)
+  if (target === 'window') {
+    await until('the windowed list', () => readSteps(log()).at(-1)?.order?.count === 1000)
+  } else {
+    await until('slider', () => tree().includes('Volume: 50'))
+  }
+}
+
+function tree() {
+  shell('uiautomator dump /sdcard/hozo-focus.xml')
+  return shell('cat /sdcard/hozo-focus.xml')
+}
+
+async function focusHandle(target, label) {
+  shell(`log -t HozoStep keys-${target}`)
+  await launchWindow(target)
+  for (let i = 0; i < 5; i++) {
+    if (inputFocus(tree()) === label) return
+    shell('input keyevent KEYCODE_TAB')
+  }
+  throw new Error(`could not focus ${label}`)
+}
+
+const keys = []
+async function probeKeys() {
+  await focusHandle('window', 'Move Row 0')
+  // Cross the mounted range without ever refocusing the handle.
+  let previous = 0
+  for (const index of [1, 2, 3, 4, 5, 6, 7, 6]) {
+    shell(`log -t HozoStep reorder-${keys.length}`)
+    shell(`input keycombination KEYCODE_ALT_LEFT KEYCODE_DPAD_${index < previous ? 'UP' : 'DOWN'}`)
+    previous = index
+    await until('keyboard reorder', () => readSteps(log()).at(-1)?.order, 8)
+    const focus = inputFocus(tree())
+    const order = readSteps(log()).at(-1)?.order
+    keys.push({ focus, order })
+    if (focus !== 'Move Row 0' || order?.zero !== index || order.count !== 1000)
+      throw new Error(`expected index ${index}: ${JSON.stringify(keys.at(-1))}`)
+  }
+  // An ordinary Down must still navigate rather than moving the row.
+  await focusHandle('window', 'Move Row 0')
+  shell('log -t HozoStep plain-down')
+  shell('input keyevent KEYCODE_DPAD_DOWN')
+  const next = inputFocus(tree())
+  if (next !== 'Move Row 1' || readSteps(log()).at(-1)?.order)
+    throw new Error(`expected navigation to row 1 without reordering, focus=${next}`)
+  keys.push({ key: 'DOWN', focus: next })
+  await focusHandle('slider', 'Volume')
+  for (const [key, value] of [
+    ['DOWN', 49],
+    ['UP', 50],
+  ]) {
+    shell(`input keyevent KEYCODE_DPAD_${key}`)
+    const xml = tree()
+    const focus = inputFocus(xml)
+    const actual = /Volume: (\d+)/.exec(xml)?.[1]
+    keys.push({ key, focus, actual })
+    if (focus !== 'Volume' || Number(actual) !== value)
+      throw new Error(`expected volume ${value}: ${JSON.stringify(keys.at(-1))}`)
+  }
 }
 
 const problems = []
@@ -162,6 +221,7 @@ try {
   if (!after.includes('content-desc="Move Row 0"') || after.includes('content-desc="Move Row 1"')) {
     problems.push('expected the dragged handle in view and the new first row off screen')
   }
+  await probeKeys()
 } catch (error) {
   problems.push(error.message)
 } finally {
@@ -170,7 +230,7 @@ try {
   const drag = steps.find(({ step }) => step === 'drag')
   if (!crossedWindow(drag?.order))
     problems.push(`drag did not cross the window: ${JSON.stringify(drag?.order)}`)
-  writeFileSync('talkback-sortable.json', `${JSON.stringify({ steps, problems }, null, 2)}\n`)
+  writeFileSync('talkback-sortable.json', `${JSON.stringify({ steps, keys, problems }, null, 2)}\n`)
   try {
     writeFileSync(
       'talkback-sortable.png',

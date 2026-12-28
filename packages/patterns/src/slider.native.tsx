@@ -22,9 +22,9 @@ import { hozoClasses } from '@hozo/engine/project'
  */
 
 import { useHozoNativeControls } from '@hozo/behaviors'
-import { useDrag1D } from '@hozo/behaviors/native'
+import { useDrag1D, useFocusedArrows } from '@hozo/behaviors/native'
 import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
-import { useRef, useState } from 'react'
+import { type ComponentRef, useRef, useState } from 'react'
 import {
   I18nManager,
   type LayoutChangeEvent,
@@ -183,6 +183,8 @@ export function HozoSlider({
     onValueCommit?.(next)
   }
 
+  const thumb = useRef<ComponentRef<typeof View>>(null)
+  useFocusedArrows(thumb, false, !!disabled || !!nativeControls?.slider, (up) => step1(up ? 1 : -1))
   if (nativeControls?.slider) {
     const nativeSlider = nativeControls.slider({
       value: current,
@@ -266,6 +268,7 @@ export function HozoSlider({
         />
       )}
       <View
+        ref={thumb}
         accessible
         focusable={!disabled}
         onFocus={handlers.focus}

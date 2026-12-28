@@ -171,6 +171,26 @@ that something was unreachable, and wrong about what. Find the missing fact firs
 here, what TalkBack does with the request — and only then decide what native code
 should supply.
 
+## Proposal: focused Android arrows (#2727)
+
+The [RN 0.89 control](https://github.com/iray-tno/hozo/actions/runs/52232683005/job/161523881232)
+received Down and Alt+Down on the Android handle, neither in JS. The stock
+`enableKeyEvents` flag is off; `onHWKeyEvent` has no Alt bit and cannot cancel
+Android focus search. Merely listening asynchronously is insufficient.
+
+In the [same-APK comparison](https://github.com/iray-tno/hozo/actions/runs/52278073056/job/161671199621),
+stock Alt+Down left no observable row focus and stock Down on a Slider committed
+no value. Routing on Android kept the same handle focused for seven moves across
+a window boundary and changed the focused Slider from 50 to 49. These were
+injected keys, not physical-device results. The experiment used fixture labels;
+the proposed provider must instead bind to the actual host, never a translated
+label. The existing Android job checks the provider separately from the spike.
+
+The application opts in before mount. Only enabled, owned hosts reserve a
+chord; without a provider Android keeps its existing behavior. The native side
+consumes the chord synchronously; only the component decides what it means.
+This is not permission to intercept keys at the activity level.
+
 ## The gate
 
 A capability may be built as native code when **all four** hold. Three of the four

@@ -2,9 +2,37 @@ import type { ComponentRef } from 'react'
 import { AccessibilityInfo, findNodeHandle, Platform, type View } from 'react-native'
 
 import NativeHozoAccessibility from './NativeHozoAccessibility.ts'
+import NativeHozoArrows from './NativeHozoArrows.ts'
 
 /** What React Native hands back for a `<View>`, which is what a ref holds. */
 export type HozoFocusTarget = ComponentRef<typeof View>
+
+const arrows = NativeHozoArrows
+let nextToken = 0
+const bindings = new Map<number, (up: boolean) => void>()
+let subscription: { remove(): void } | undefined
+
+/** For Hozo-owned focus targets only: Android has just one OnKeyListener per View. */
+export const bindFocusedArrows =
+  Platform.OS === 'android' && arrows
+    ? (view: HozoFocusTarget, alt: boolean, dispatch: (up: boolean) => void) => {
+        const tag = findNodeHandle(view)
+        if (tag == null) return
+        // Never dispatch a queued event to the next owner of a recycled tag.
+        const token = ++nextToken
+        subscription ??= arrows.onArrow((event) => bindings.get(event.token)?.(event.up))
+        bindings.set(token, dispatch)
+        arrows.bind(tag, token, alt)
+        return () => {
+          bindings.delete(token)
+          arrows.unbind(token)
+          if (!bindings.size) {
+            subscription?.remove()
+            subscription = undefined
+          }
+        }
+      }
+    : undefined
 
 /**
  * What one request came to, for diagnostics. See `restoreAccessibilityFocus` in
@@ -35,7 +63,7 @@ const WATCH_MS = 1500
 /**
  * Hozo's optional native module.
  *
- * One capability, admitted under `docs/decisions/006-shipping-native-code.md`:
+ * The focus capability, admitted under `docs/decisions/006-shipping-native-code.md`:
  * knowing whether a request for TalkBack's focus was honoured, and asking again
  * once when it was not. React Native passes JavaScript nothing about where
  * accessibility focus is, so that check cannot be written above this line.

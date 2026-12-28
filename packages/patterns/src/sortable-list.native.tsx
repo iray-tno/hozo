@@ -41,7 +41,7 @@ import {
   useAnnounce,
   useHozoMessage,
 } from '@hozo/behaviors'
-import { moveAccessibilityFocus, useDrag1D } from '@hozo/behaviors/native'
+import { moveAccessibilityFocus, useDrag1D, useFocusedArrows } from '@hozo/behaviors/native'
 import { useHozoEnvironment } from '@hozo/engine/generated/environment'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
@@ -880,6 +880,9 @@ export function SortableHandle({
   if (!row) throw new Error('SortableHandle must be rendered inside a SortableList row')
   const message = useHozoMessage()
   const host = useRef<ViewHost>(null)
+  useFocusedArrows(host, true, row.disabled || row.layout !== 'vertical', (up) =>
+    row.act(up ? 'moveUp' : 'moveDown'),
+  )
   const drag = useDrag1D({
     // One axis and what crosses it, for every layout: `axis: 'x'` would
     // count from the right in right-to-left text, and rows have rectangles.
