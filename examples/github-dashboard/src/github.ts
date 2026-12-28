@@ -146,3 +146,54 @@ export async function jobs(repo: string, id: number, signal: AbortSignal) {
   )
   return { items: data.jobs, total: data.total_count }
 }
+
+export type PullFile = {
+  filename: string
+  status: string
+  additions: number
+  deletions: number
+  changes: number
+  patch?: string
+  blob_url?: string
+}
+
+export type DiffLine = {
+  tokens: string
+  mark?: 'ins' | 'del' | 'mark'
+}
+
+export function parsePatch(patch: string): DiffLine[] {
+  if (!patch) return []
+  return patch
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => {
+      if (line.startsWith('@@')) return { tokens: line, mark: 'mark' as const }
+      if (line.startsWith('+') && !line.startsWith('+++'))
+        return { tokens: line.slice(1), mark: 'ins' as const }
+      if (line.startsWith('-') && !line.startsWith('---'))
+        return { tokens: line.slice(1), mark: 'del' as const }
+      if (line.startsWith(' ')) return { tokens: line.slice(1) }
+      return { tokens: line }
+    })
+}
+
+export function summarizeFiles(files: readonly PullFile[]) {
+  let additions = 0
+  let deletions = 0
+  for (const file of files) {
+    additions += file.additions
+    deletions += file.deletions
+  }
+  return { count: files.length, additions, deletions }
+}
+
+export function safeGithubUrl(url: string | undefined, fallback: string) {
+  if (url && /^https:\/\/github\.com\//.test(url)) return url
+  return fallback
+}
+
+export async function pullFiles(repo: string, number: number, signal: AbortSignal) {
+  const items: PullFile[] = await read(repo, `pulls/${number}/files?per_page=100`, signal)
+  return { items, truncated: items.length >= 100 }
+}

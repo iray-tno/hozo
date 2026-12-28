@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState } from 'react'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { Checks } from './Checks'
+import { Files } from './Files'
 import { load, loadIssues, matchesQuery, validRepo } from './github'
 import { defaults, type Preferences, restore } from './preferences'
 
@@ -163,6 +164,7 @@ function Inbox({
               {row.kind === 'pull' && row.runs.length && !busy ? (
                 <Checks repo={repo} runs={row.runs} />
               ) : null}
+              {row.kind === 'pull' && !busy ? <Files repo={repo} number={row.number} /> : null}
             </Card>
           ))}
         </>
