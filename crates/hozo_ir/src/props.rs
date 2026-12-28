@@ -133,6 +133,9 @@ pub struct PropSet {
     /// The universal `Image` source expression. Its spelling changes by
     /// platform, so it cannot be an opaque passthrough prop.
     pub image_src: Option<ExprRef>,
+    /// A scalar literal can be omitted by a target that only accepts image
+    /// objects. Other expressions may run code, even if they yield strings.
+    pub image_src_is_scalar_literal: bool,
     /// Optional placeholder/fallback source. Like `image_src`, each
     /// backend normalizes this to its platform's Image contract.
     pub image_default_source: Option<ExprRef>,

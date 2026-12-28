@@ -537,6 +537,7 @@ mod tests {
                 accessibility_label: None,
                 accessibility_hint: None,
                 image_src: None,
+                image_src_is_scalar_literal: false,
                 image_default_source: None,
                 scroll_horizontal: None,
                 refreshing: None,
