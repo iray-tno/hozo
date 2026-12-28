@@ -291,9 +291,10 @@ A registry cannot trust a name that does not exist yet. When the repository
 adds a new public package, platform binding, or crate, run the manual
 `bootstrap-publish` workflow for that exact name. It refuses existing, unknown,
 and private targets and publishes only the requested identity using
-`NPM_BOOTSTRAP_TOKEN` or `CARGO_BOOTSTRAP_TOKEN`. Configure `release.yml` as its
-Trusted Publisher immediately afterwards, delete the GitHub secret, and revoke
-the temporary registry token. Bootstrap is never a fallback for a broken normal
+`NPM_BOOTSTRAP_TOKEN` or `CARGO_BOOTSTRAP_TOKEN`. Afterwards delete the GitHub
+secret, revoke the temporary registry token, and configure `release.yml` as its
+Trusted Publisher: on crates.io immediately, on npm shortly before the next
+release (below). Bootstrap is never a fallback for a broken normal
 release: tokens bootstrap identities; OIDC publishes releases.
 
 Bootstrap it after the version pull request merges and before pushing the tag, so
@@ -305,6 +306,23 @@ release of the packages it depends on, which may not have what it needs:
 asks for versions npm does not have yet, so push the tag soon after. The release
 skips a version already on npm (`scripts/skip-published.mjs`, and
 `packages/compiler/scripts/publish-platform-packages.mjs` for the bindings).
+
+**Wait until npm shows the new version before pushing the tag.** For a while npm
+answers with a placeholder, `0.0.0-stage`, and 404 for the real version. It took
+about a minute for `create-hozo` 0.12.0. A tag pushed in that time makes the
+release upload the version again, and a refusal there would leave the packages
+after it unpublished.
+
+**npm drops a new Trusted Publisher that has not published within two days**
+([npm's documentation](https://docs.npmjs.com/trusted-publishers)). A bootstrapped
+package publishes next with the following release, so configure it on the day of
+that release, before the tag, and select `npm publish` among its allowed actions:
+`release.yml` runs that, and npm allows only `npm stage publish` by default.
+
+npm plans to stop direct publishing with tokens that bypass 2FA on 2027-02-28
+([announcement](https://github.blog/changelog/2026-12-14-npm-ending-bypass-2fa-direct-publishing-feb-28-2027-whats-next-ga/)).
+`bootstrap-publish` depends on it for npm, so a new package after that date needs
+`npm stage publish` and an approval on npmjs.com instead.
 
 In the pull request, say what you measured. A claim that something works is
 worth as much as the command that showed it.

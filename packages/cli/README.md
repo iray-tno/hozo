@@ -36,6 +36,10 @@ npx @hozo/cli mcp                                # the read-only commands as MCP
 | `hozo spec [Component\|tokens\|types\|a2ui]` | | Inspects `@hozo/ui` component props, defaults, styling slots, supporting types, and `@hozo/ui/theme.css` semantic tokens from the installed `@hozo/ui/spec.json`, or exports the `@hozo/a2ui` semantic catalog JSON Schema 2020-12 (`hozo spec a2ui [Component]`). Supports `--format text\|json\|md` and `--project <dir>`; offline, loads no compiler addon or React |
 | `hozo mcp` | | Serves the read-only commands as [Model Context Protocol](https://modelcontextprotocol.io) tools over stdio, for an MCP client that cannot run `hozo` from a shell: `hozo_show`, `hozo_explain`, `hozo_square` (with `--fail-on none`, so findings are a report, not a failed call), `hozo_spec`, and `hozo_widget` (with `--fail-on none` and no file writing). Each returns the command's `--format json` report unchanged, as text and as structured content; a command that exits `2` is a tool error carrying its `{"error"}`. Commands that write files are not tools. Paths are relative to the directory the client starts it in. No dependency beyond the CLI's own. A client config: `{"command": "npx", "args": ["@hozo/cli", "mcp"]}` |
 
+For a new app in an empty folder, use
+[`npm create hozo@latest`](https://www.npmjs.com/package/create-hozo) instead of `hozo init`:
+it copies a finished template. `hozo init` is for a project that already builds.
+
 `hozo-migration-audit`, `hozo-manifest` and `hozo-links` still work for one minor release, with the
 same stdout; each adds one deprecation line on stderr.
 

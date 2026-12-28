@@ -10,8 +10,9 @@ TanStack Start builds with Vite, so it takes `@hozo/vite`.
 To see the result before setting anything up,
 [open the finished project in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/tanstack-start).
 It runs in the browser using the WebAssembly build of the compiler.
-The same project is [on GitHub](https://github.com/iray-tno/hozo/tree/main/templates/tanstack-start)
-to copy with `npx degit iray-tno/hozo/templates/tanstack-start my-app`.
+To start a new app from [the same project](https://github.com/iray-tno/hozo/tree/main/templates/tanstack-start),
+run `npm create hozo@latest my-app -- --template tanstack-start`. To add Hozo to an app
+you already have:
 
 ```sh
 npm install --save-dev @hozo/vite @hozo/compiler
