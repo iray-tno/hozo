@@ -137,10 +137,17 @@ function bodies(): string[] {
   const manifest = JSON.parse(readFileSync(path.join(ui, 'hozo.manifest.json'), 'utf8'))
   const out: string[] = []
   for (const { name } of FORWARDING) {
-    const props: { name: string; values: string[] }[] = manifest.textForwarding[name].props
+    const { props, hostStates } = manifest.textForwarding[name] as {
+      props: { name: string; values: string[] }[]
+      hostStates?: true
+    }
+    const inners = ['<Text>Label</Text>', 'Label', '<View><Text>Label</Text></View>']
+    // A Text reads a pressable's styles at run time and gets no copy to
+    // compare (decision 013). A spacing relative to their size still needs
+    // them at build time.
+    if (hostStates) inners.push('<Text className="tracking-wide">Label</Text>')
     for (const prop of ['', ...props.map((p) => ` ${p.name}="${p.values[0]}"`)]) {
-      for (const inner of ['<Text>Label</Text>', 'Label', '<View><Text>Label</Text></View>'])
-        out.push(`<${name}${prop}>${inner}</${name}>`)
+      for (const inner of inners) out.push(`<${name}${prop}>${inner}</${name}>`)
     }
   }
   return out
@@ -204,7 +211,7 @@ test("a caller of a copied @hozo/ui component compiles as a caller of the packag
         outputs[shape] = output.replaceAll('UI.', '')
       }
       // The package's callers get forwarding at all, or this compares nothing.
-      assert.match(outputs.package!, /fontWeight: '600'/)
+      assert.match(outputs.package!, /letterSpacing: 0\.35/)
       for (const shape of [
         'relative',
         'alias',
@@ -220,7 +227,7 @@ test("a caller of a copied @hozo/ui component compiles as a caller of the packag
     // helpers (#964): the restart that picks the edit up also changes the key.
     const key = getCacheKey({ projectRoot: root })
     const button = path.join(copies, 'button.tsx')
-    writeFileSync(button, readFileSync(button, 'utf8').replaceAll('font-semibold', 'font-bold'))
+    writeFileSync(button, readFileSync(button, 'utf8').replaceAll('text-sm', 'text-xl'))
     await withHozo({ projectRoot: root, transformer: { babelTransformerPath: upstream } }, { root })
     assert.notEqual(getCacheKey({ projectRoot: root }), key)
     const edited = (await transform({
@@ -228,7 +235,7 @@ test("a caller of a copied @hozo/ui component compiles as a caller of the packag
       filename: path.join(root, 'src', 'relative.tsx'),
       options: { projectRoot: root, platform: 'ios' },
     })) as string
-    assert.match(edited, /fontWeight: '700'/)
+    assert.match(edited, /letterSpacing: 0\.5,/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
