@@ -21,6 +21,8 @@ import {
   checkSteps,
   crossedWindow,
   dragCoordinates,
+  focusedRow,
+  keyDelivery,
   readSteps,
   windowSteps,
 } from './sortable-speech.mjs'
@@ -40,7 +42,7 @@ const quote = (text) => `'${text.replaceAll("'", "'\\''")}'`
 const log = () =>
   adb(
     ...['logcat', '-d', '-v', 'epoch', '-s'],
-    ...['HozoStep:I', 'HozoSpeech:I', 'HozoA11yDriver:I', 'ReactNativeJS:I'],
+    ...['HozoStep:I', 'HozoSpeech:I', 'HozoA11yDriver:I', 'ReactNativeJS:I', 'HozoKey:I'],
   ).replaceAll('\r', '')
 
 /** Wait until nothing has been logged for three seconds. */
@@ -94,12 +96,48 @@ const built = (directory) => {
   return resolve(at, apk)
 }
 
-async function launchWindow() {
+async function launchWindow(keys = false) {
   shell(`am force-stop ${app}`)
   shell(
-    `am start -W -a android.intent.action.VIEW -d hozonativedemo://census/window -n ${app}/.MainActivity`,
+    `am start -W -a android.intent.action.VIEW -d hozonativedemo://census/window -n ${app}/.MainActivity --ez hozoSortableKeys ${keys}`,
   )
   await until('the windowed list', () => readSteps(log()).at(-1)?.order?.count === 1000)
+}
+
+function inputFocus() {
+  shell('uiautomator dump /sdcard/hozo-focus.xml')
+  return focusedRow(shell('cat /sdcard/hozo-focus.xml'))
+}
+
+// JS delivery is the measurement. Native receipt on the focused handle
+// is the positive control, independent of the RN feature flag.
+const keys = []
+async function probeKeys() {
+  for (const alt of [true, false]) {
+    // Alt+Down can scroll to the end of a ScrollView. Do not let it
+    // choose the subsequent plain arrow's target.
+    shell(`log -t HozoStep keys-launch-${alt}`)
+    await launchWindow(true)
+    let row = inputFocus()
+    for (let i = 0; row === null && i < 4; i++) {
+      shell('input keyevent KEYCODE_TAB')
+      row = inputFocus()
+    }
+    if (row === null) throw new Error('no sortable handle has Android input focus')
+    shell(`log -t HozoStep arrow-alt-${alt}`)
+    shell(
+      alt
+        ? 'input keycombination KEYCODE_ALT_LEFT KEYCODE_DPAD_DOWN'
+        : 'input keyevent KEYCODE_DPAD_DOWN',
+    )
+    const after = inputFocus()
+    await settle()
+    const trace = log().split(`arrow-alt-${alt}`).at(-1)
+    const delivery = keyDelivery(trace, alt, row)
+    keys.push({ alt, before: row, after, ...delivery })
+    console.log('ArrowDown', keys.at(-1))
+    if (!delivery.android) throw new Error(`no Android ArrowDown on row ${row} (alt=${alt})`)
+  }
 }
 
 const problems = []
@@ -162,6 +200,7 @@ try {
   if (!after.includes('content-desc="Move Row 0"') || after.includes('content-desc="Move Row 1"')) {
     problems.push('expected the dragged handle in view and the new first row off screen')
   }
+  await probeKeys()
 } catch (error) {
   problems.push(error.message)
 } finally {
@@ -170,7 +209,7 @@ try {
   const drag = steps.find(({ step }) => step === 'drag')
   if (!crossedWindow(drag?.order))
     problems.push(`drag did not cross the window: ${JSON.stringify(drag?.order)}`)
-  writeFileSync('talkback-sortable.json', `${JSON.stringify({ steps, problems }, null, 2)}\n`)
+  writeFileSync('talkback-sortable.json', `${JSON.stringify({ steps, keys, problems }, null, 2)}\n`)
   try {
     writeFileSync(
       'talkback-sortable.png',

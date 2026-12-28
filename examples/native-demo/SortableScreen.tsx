@@ -11,7 +11,7 @@
 import { Heading, Text, View } from '@hozo/core'
 import { SortableHandle, SortableList, SortableScope } from '@hozo/patterns'
 import { useEffect, useState } from 'react'
-import { Linking, Platform } from 'react-native'
+import { Linking, View as NativeView, Platform } from 'react-native'
 
 const START: Record<string, string[]> = {
   Tasks: ['Alpha', 'Bravo', 'Charlie', 'Pinned'],
@@ -43,7 +43,14 @@ function WindowProbe() {
     console.info(`[hozo-sortable] ${JSON.stringify(order)}`)
   }, [items])
   return (
-    <View className="flex-1 justify-center bg-white">
+    <NativeView
+      style={{ flex: 1, justifyContent: 'center', backgroundColor: 'white' }}
+      onKeyDownCapture={({ nativeEvent }) => {
+        if (nativeEvent.key === 'ArrowDown' || nativeEvent.code === 'ArrowDown') {
+          console.info(`[hozo-key] down alt=${nativeEvent.altKey}`)
+        }
+      }}
+    >
       <SortableList
         accessibilityLabel="Queue"
         style={{ height: 240, flexGrow: 0 }}
@@ -66,7 +73,7 @@ function WindowProbe() {
           </SortableHandle>
         )}
       />
-    </View>
+    </NativeView>
   )
 }
 

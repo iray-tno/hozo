@@ -1,5 +1,20 @@
 // What a run of `android-sortable-talkback.mjs` recorded, read off one logcat.
 
+// Input focus, not the accessibility focus the speech driver reports.
+export function focusedRow(xml) {
+  const node = xml.split('<node ').find((part) => part.includes('focused="true"'))
+  return /content-desc="Move Row (\d+)"/.exec(node ?? '')?.[1] ?? null
+}
+
+export function keyDelivery(logcat, alt, row) {
+  const lines = logcat.split('\n')
+  const android = lines.some(
+    (line) => line.split(/HozoKey\s*:\s*/)[1] === `down alt=${alt} row=${row}`,
+  )
+  const js = lines.some((line) => line.includes(`[hozo-key] down alt=${alt}`))
+  return { android, js }
+}
+
 export const windowSteps = [
   { step: 'window focus', focus: 'Move Row 0', actions: ['Move down', 'Move to bottom'] },
   {

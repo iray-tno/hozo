@@ -4,9 +4,22 @@ import {
   checkSteps,
   crossedWindow,
   dragCoordinates,
+  focusedRow,
+  keyDelivery,
   readSteps,
   windowSteps,
 } from './sortable-speech.mjs'
+
+test('input focus and Android receipt are independent of JS delivery', () => {
+  const xml =
+    '<node content-desc="Move Row 0" focused="false"/><node focused="true" content-desc="Move Row 12"/>'
+  assert.equal(focusedRow(xml), '12')
+  assert.equal(focusedRow('<node focused="true" content-desc="Queue"/>'), null)
+  const trace = 'I HozoKey : down alt=true row=12\nI ReactNativeJS: [hozo-key] down alt=false'
+  assert.deepEqual(keyDelivery(trace, true, '12'), { android: true, js: false })
+  assert.deepEqual(keyDelivery(trace, true, '1'), { android: false, js: false })
+  assert.deepEqual(keyDelivery(trace, false, '12'), { android: false, js: true })
+})
 
 test('only a committed move beyond visible and overscan rows counts as auto-scroll', () => {
   const node = (i, y) => `<node content-desc="Move Row ${i}" bounds="[10,${y}][310,${y + 96}]" />`
