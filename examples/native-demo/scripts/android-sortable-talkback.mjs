@@ -96,10 +96,10 @@ const built = (directory) => {
   return resolve(at, apk)
 }
 
-async function launchWindow(keys = false) {
+async function launchWindow(keys = false, route = false) {
   shell(`am force-stop ${app}`)
   shell(
-    `am start -W -a android.intent.action.VIEW -d hozonativedemo://census/window -n ${app}/.MainActivity --ez hozoSortableKeys ${keys}`,
+    `am start -W -a android.intent.action.VIEW -d hozonativedemo://census/window -n ${app}/.MainActivity --ez hozoSortableKeys ${keys} --ez hozoRouteMove ${route}`,
   )
   await until('the windowed list', () => readSteps(log()).at(-1)?.order?.count === 1000)
 }
@@ -112,24 +112,26 @@ function inputFocus() {
 // JS delivery is the measurement. Native receipt on the focused handle
 // is the positive control, independent of the RN feature flag.
 const keys = []
+async function focusHandle(name, route) {
+  shell(`log -t HozoStep keys-launch-${name}`)
+  await launchWindow(true, route)
+  let row = inputFocus()
+  for (let i = 0; row === null && i < 4; i++) {
+    shell('input keyevent KEYCODE_TAB')
+    row = inputFocus()
+  }
+  if (row === null) throw new Error('no sortable handle has Android input focus')
+  return row
+}
+
+const altDown = 'input keycombination KEYCODE_ALT_LEFT KEYCODE_DPAD_DOWN'
 async function probeKeys() {
   for (const alt of [true, false]) {
     // Alt+Down can scroll to the end of a ScrollView. Do not let it
     // choose the subsequent plain arrow's target.
-    shell(`log -t HozoStep keys-launch-${alt}`)
-    await launchWindow(true)
-    let row = inputFocus()
-    for (let i = 0; row === null && i < 4; i++) {
-      shell('input keyevent KEYCODE_TAB')
-      row = inputFocus()
-    }
-    if (row === null) throw new Error('no sortable handle has Android input focus')
+    const row = await focusHandle(alt, false)
     shell(`log -t HozoStep arrow-alt-${alt}`)
-    shell(
-      alt
-        ? 'input keycombination KEYCODE_ALT_LEFT KEYCODE_DPAD_DOWN'
-        : 'input keyevent KEYCODE_DPAD_DOWN',
-    )
+    shell(alt ? altDown : 'input keyevent KEYCODE_DPAD_DOWN')
     const after = inputFocus()
     await settle()
     const trace = log().split(`arrow-alt-${alt}`).at(-1)
@@ -137,6 +139,22 @@ async function probeKeys() {
     keys.push({ alt, before: row, after, ...delivery })
     console.log('ArrowDown', keys.at(-1))
     if (!delivery.android) throw new Error(`no Android ArrowDown on row ${row} (alt=${alt})`)
+  }
+
+  // Never refocus between steps. A lost input focus must not be mistaken
+  // for success just because the data moved or TalkBack found the item.
+  const row = await focusHandle('routed', true)
+  if (row !== '0') throw new Error(`expected first handle, got row ${row}`)
+  for (let index = 1; index <= 7; index++) {
+    shell(`log -t HozoStep routed-${index}`)
+    shell(altDown)
+    await until(`commit at index ${index}`, () => readSteps(log()).at(-1)?.order, 8)
+    const after = inputFocus()
+    const order = readSteps(log()).at(-1)?.order
+    keys.push({ routed: true, before: row, after, order })
+    if (after !== row || order?.zero !== index || order?.count !== 1000) {
+      throw new Error(`routed Alt+Down ${index}: focus=${after} order=${JSON.stringify(order)}`)
+    }
   }
 }
 

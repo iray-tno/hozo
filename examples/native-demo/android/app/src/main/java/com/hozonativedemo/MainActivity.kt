@@ -9,13 +9,33 @@ import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 class MainActivity : ReactActivity() {
 
-  // Only report the probe's down arrow and numeric row. Never consume it:
-  // Android's own focus search may run even when JS sees the same event.
+  private var handledDown = false
+
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-    if (intent?.getBooleanExtra("hozoSortableKeys", false) == true &&
-        event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-      val row = Regex("Move Row ([0-9]+)").matchEntire(currentFocus?.contentDescription?.toString().orEmpty())
+    if (event.keyCode != KeyEvent.KEYCODE_DPAD_DOWN ||
+        intent?.getBooleanExtra("hozoSortableKeys", false) != true) {
+      return super.dispatchKeyEvent(event)
+    }
+    if (event.action == KeyEvent.ACTION_UP && handledDown) {
+      handledDown = false
+      return true
+    }
+    if (event.action == KeyEvent.ACTION_DOWN) {
+      val handle = currentFocus ?: return super.dispatchKeyEvent(event)
+      val row = Regex("Move Row ([0-9]+)").matchEntire(handle.contentDescription?.toString().orEmpty())
       Log.i("HozoKey", "down alt=${event.isAltPressed} row=${row?.groupValues?.get(1)}")
+      // Only the comparison arm intercepts Alt+Down. The fixed English
+      // fixture lets us exercise the real handle without shipping a bridge
+      // or depending on RN's private action IDs. Not a library lookup rule.
+      if (row != null && event.hasModifiers(KeyEvent.META_ALT_ON) &&
+          intent?.getBooleanExtra("hozoRouteMove", false) == true) {
+        val action = handle.createAccessibilityNodeInfo().actionList
+            .firstOrNull { it.label?.toString() == "Move down" }
+        if (action != null && handle.performAccessibilityAction(action.id, null)) {
+          handledDown = true
+          return true
+        }
+      }
     }
     return super.dispatchKeyEvent(event)
   }
