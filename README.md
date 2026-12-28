@@ -61,7 +61,7 @@ you type.
 Beyond the compiler and the primitives in `@hozo/core`:
 
 - **[Components](https://iray-tno.github.io/hozo/docs/components/)**: `@hozo/ui`,
-  43 styled components shipped as source, so your build compiles them with
+  59 styled components shipped as source, so your build compiles them with
   your theme. The unstyled widgets they are built on are `@hozo/patterns`.
 - **[Graphics and embedded content](https://iray-tno.github.io/hozo/docs/graphics-and-media/)**:
   charts, SVG, 2D Canvas, Three.js, video and audio, WebView and maps, as

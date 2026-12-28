@@ -38,13 +38,17 @@ runtime is involved. On iOS and Android the same source becomes `View` and
   step, and [its second part](./tutorial-native/) runs it on iOS and Android.
 - **Adding it to a project:** [Getting started](./getting-started/) picks the
   page for your bundler or framework.
-- **Styling:** [How styles are resolved](./guides/styles/),
+- **Styling & layout:** [How styles are resolved](./guides/styles/),
   [Tailwind CSS](./guides/tailwind/),
-  [Theming and dark mode](./guides/theming/) and [StyleX](./guides/stylex/).
-- **Forms:** [Building a form](./guides/forms/), from labels to a server's
-  errors, and [keeping a field above the keyboard](./guides/keyboard/) on iOS
-  and Android.
-- **Testing:** [Vitest, a real browser and Jest](./guides/testing/).
+  [Theming and dark mode](./guides/theming/),
+  [Theme gallery](./guides/theme-gallery/), and [StyleX](./guides/stylex/).
+- **Forms & UI patterns:** [Building a form](./guides/forms/),
+  [keeping a field above the keyboard](./guides/keyboard/),
+  [reorderable lists](./guides/reorderable-lists/), and
+  [error boundaries](./guides/error-boundaries/).
+- **Accessibility, tooling & testing:** [Accessibility](./guides/accessibility/),
+  [diagnostics, CLI and MCP server](./guides/diagnostics/), and
+  [testing with Vitest, a real browser and Jest](./guides/testing/).
 - **Components & packages:** [every package](./reference/packages/) in one
   list; [`@hozo/ui` components](./components/), the
   [compiled primitives](./reference/primitives/),
@@ -55,13 +59,16 @@ runtime is involved. On iOS and Android the same source becomes `View` and
 - **Drawing, media, or embedded pages:** [Graphics & Embedded Content](./graphics-and-media/)
   brings together Charts, SVG, Canvas, Three.js, Video & Audio, WebView and
   Maps.
-- **Agent-generated UI, or another renderer:** [A2UI](./renderers/a2ui/)
-  renders an agent's messages with your components;
-  [NitroUI](./renderers/nitro-ui/) is an experimental compile target.
-- **Migrating an existing React Native app:**
-  [Migration Audit](./migration/migration-audit/),
-  [React Native compatibility (`@hozo/rn-compat`)](./reference/rn-compat/) and
-  the [Bluesky `social-app` case study](./migration/bluesky-case-study/).
+- **Agents & other renderers:** [A2UI](./renderers/a2ui/) renders an agent's
+  messages with your components, [Widgets](./renderers/widgets/) compiles to
+  SwiftUI and Jetpack Glance, and [NitroUI](./renderers/nitro-ui/) is an
+  experimental compile target.
+- **Migrating & benchmarks:** [Coming from shadcn/ui](./migration/from-shadcn/),
+  [Coming from NativeWind](./migration/from-nativewind/),
+  [Migration Audit (`hozo dry-fit`)](./migration/migration-audit/),
+  [React Native compatibility (`@hozo/rn-compat`)](./reference/rn-compat/),
+  the [Bluesky `social-app` case study](./migration/bluesky-case-study/), and
+  the [AI-written screen accessibility benchmark](./migration/ai-accessibility-benchmark/).
 - **Something went wrong:** [Troubleshooting](./troubleshooting/) collects the
   traps people hit first, and [Diagnostic codes](./reference/diagnostics/)
   explains every warning.

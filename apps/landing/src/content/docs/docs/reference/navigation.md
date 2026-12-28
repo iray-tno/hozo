@@ -2,7 +2,7 @@
 title: "Navigation & Deep Links (@hozo/navigation)"
 description: "Router-agnostic navigation, typed route wrappers, deep-link ingress, and Universal Links / App Links verification generators."
 sidebar:
-  order: 4
+  order: 5
 ---
 
 `@hozo/navigation` connects Hozo's destination-bearing primitives (`Link`, `Button href`, `Pressable href`, `Svg.Link`, and `Canvas.* href`) to your framework's router while keeping real `<a href>` elements on the Web.

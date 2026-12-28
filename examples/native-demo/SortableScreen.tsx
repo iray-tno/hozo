@@ -11,6 +11,7 @@
 import { Heading, Text, View } from '@hozo/core'
 import { SortableHandle, SortableList, SortableScope } from '@hozo/patterns'
 import { useEffect, useState } from 'react'
+import { Linking, Platform } from 'react-native'
 
 const START: Record<string, string[]> = {
   Tasks: ['Alpha', 'Bravo', 'Charlie', 'Pinned'],
@@ -18,6 +19,58 @@ const START: Record<string, string[]> = {
 }
 
 export default function SortableScreen() {
+  const [windowed, setWindowed] = useState(false)
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      void Linking.getInitialURL().then((url) =>
+        setWindowed(url === 'hozonativedemo://census/window'),
+      )
+    }
+  }, [])
+  return windowed ? <WindowProbe /> : <Board />
+}
+
+function WindowProbe() {
+  const [items, setItems] = useState(() => Array.from({ length: 1000 }, (_, i) => String(i)))
+  // Log committed positions, not the requested move. The entire list exceeds a logcat line.
+  useEffect(() => {
+    const order = {
+      count: items.length,
+      zero: items.indexOf('0'),
+      first: items[0],
+      last: items.at(-1),
+    }
+    console.info(`[hozo-sortable] ${JSON.stringify(order)}`)
+  }, [items])
+  return (
+    <View className="flex-1 justify-center bg-white">
+      <SortableList
+        accessibilityLabel="Queue"
+        style={{ height: 240, flexGrow: 0 }}
+        rowHeight={48}
+        overscan={1}
+        items={items}
+        keyExtractor={(item) => item}
+        itemLabel={(item) => `Row ${item}`}
+        onReorder={({ from, to }) => {
+          const next = [...items]
+          next.splice(from, 1)
+          next.splice(to, 0, items[from] as string)
+          setItems(next)
+        }}
+        renderItem={({ item }) => (
+          <SortableHandle accessibilityLabel={`Move Row ${item}`}>
+            <View className="h-12 justify-center">
+              <Text className="text-slate-900">Row {item}</Text>
+            </View>
+          </SortableHandle>
+        )}
+      />
+    </View>
+  )
+}
+
+function Board() {
   const [lists, setLists] = useState(START)
   useEffect(() => {
     console.info(`[hozo-sortable] ${JSON.stringify(lists)}`)

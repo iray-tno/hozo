@@ -2,7 +2,7 @@
 title: "AI-written screen accessibility benchmark"
 description: "Measuring whether frontier coding agents write more accessible Web and React Native screens with Hozo than with plain React + Tailwind or plain React Native."
 sidebar:
-  order: 5
+  order: 4
 ---
 
 Hozo's README says the compiler checks semantics and accessibility and tells whoever runs it — a person or an agent — what to change. To test whether that actually leads to fewer accessibility problems in practice, we ran a pre-registered benchmark ([protocol](https://github.com/iray-tno/hozo/blob/main/docs/measurements/ai-a11y-benchmark-protocol.md), [#3044](https://github.com/iray-tno/hozo/issues/3044)) across **12 locked product-owner screen tasks** (**168 total trials**) with zero accessibility terminology and zero framework names in the prompts.
@@ -19,7 +19,7 @@ Every screen was scored by **independent evaluators** with zero Hozo compiler di
 ## What we found (honest summary)
 
 1. **On automated accessibility counts alone, Hozo did not beat plain React or plain React Native.** Frontier coding agents (`claude 2.1.340` and `codex-cli 0.175.0`) already wrote clean semantic HTML (`<button>`, `<label>`, `<main>`, `<dialog>`) and React Native accessibility props without being prompted about accessibility.
-2. **On Codex Web, `web-hozo` had *more* `axe-core` violations than `web-plain` (`60` vs `17` WCAG `color-contrast` nodes, plus `90` vs `0` best-practice landmark findings).** Reading the generated screens exposed two concrete Hozo-side traps (both addressed after the run in [#3144](https://github.com/iray-tno/hozo/pull/3144) and [#3146](https://github.com/iray-tno/hozo/pull/3146)):
+2. **On Codex Web, `web-hozo` had *more* `axe-core` violations than `web-plain` (`60` vs `17` WCAG `color-contrast` nodes, plus `90` vs `0` best-practice landmark findings).** Reading the generated screens exposed two concrete Hozo-side traps (addressed after the run in [#3144](https://github.com/iray-tno/hozo/pull/3144), [#3146](https://github.com/iray-tno/hozo/pull/3146), and [#3151](https://github.com/iray-tno/hozo/pull/3151)):
    - Codex hardcoded light page backgrounds (`bg-[#faf9f6]`, `bg-[#f6f8fc]`, `bg-[#fcfbf8]`, `bg-white`) on every `web-hozo` screen, while `@hozo/ui` components automatically switched text to white under `prefers-color-scheme: dark` — creating white-on-white (`1.01:1`–`1.04:1`) contrast failures in dark mode.
    - At the time of the run, `@hozo/ui/COMPONENTS.md` omitted `<Main>` from its `@hozo/core` summary, so Codex wrapped `web-hozo` screens in `<View>` (`<div>`), losing the `<main>` landmark.
 3. **Where Hozo helped:**

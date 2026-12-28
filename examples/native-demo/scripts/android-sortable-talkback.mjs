@@ -17,7 +17,13 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { checkSteps, readSteps } from './sortable-speech.mjs'
+import {
+  checkSteps,
+  crossedWindow,
+  dragCoordinates,
+  readSteps,
+  windowSteps,
+} from './sortable-speech.mjs'
 import { FIRST, MOVES } from './sortable-steps.mjs'
 
 const demo = resolve(import.meta.dirname, '..')
@@ -88,7 +94,15 @@ const built = (directory) => {
   return resolve(at, apk)
 }
 
-let problems = []
+async function launchWindow() {
+  shell(`am force-stop ${app}`)
+  shell(
+    `am start -W -a android.intent.action.VIEW -d hozonativedemo://census/window -n ${app}/.MainActivity`,
+  )
+  await until('the windowed list', () => readSteps(log()).at(-1)?.order?.count === 1000)
+}
+
+const problems = []
 try {
   execFileSync(
     './gradlew',
@@ -120,11 +134,42 @@ try {
     const row = /^focus (\w+)/.exec(name)?.[1]
     await step(name, () => (row ? drive('focus', `Move ${row}`) : drive('act', name)))
   }
+
+  shell('log -t HozoStep window-launch')
+  await launchWindow()
+  await settle()
+  for (const { step: name } of windowSteps) {
+    await step(name, () =>
+      name === 'window focus'
+        ? drive('focus', 'Move Row 0')
+        : drive('act', name.slice('window '.length)),
+    )
+  }
+
+  // Touch exploration would consume this swipe. Restart at offset zero,
+  // with no previous scroll or pending action to account for the move.
+  shell('log -t HozoStep touch-launch')
+  shell('settings put secure enabled_accessibility_services none')
+  await sleep(2000)
+  await launchWindow()
+  shell('uiautomator dump /sdcard/hozo-window.xml')
+  const points = dragCoordinates(shell('cat /sdcard/hozo-window.xml'))
+  shell('log -t HozoStep drag')
+  shell(`input swipe ${points.join(' ')} 4500`)
+  await until('a committed drag', () => readSteps(log()).at(-1)?.order, 10)
+  shell('uiautomator dump /sdcard/hozo-dropped.xml')
+  const after = shell('cat /sdcard/hozo-dropped.xml')
+  if (!after.includes('content-desc="Move Row 0"') || after.includes('content-desc="Move Row 1"')) {
+    problems.push('expected the dragged handle in view and the new first row off screen')
+  }
 } catch (error) {
   problems.push(error.message)
 } finally {
   const steps = readSteps(log())
-  if (problems.length === 0) problems = checkSteps(steps, expected)
+  problems.push(...checkSteps(steps, [...expected, ...windowSteps]))
+  const drag = steps.find(({ step }) => step === 'drag')
+  if (!crossedWindow(drag?.order))
+    problems.push(`drag did not cross the window: ${JSON.stringify(drag?.order)}`)
   writeFileSync('talkback-sortable.json', `${JSON.stringify({ steps, problems }, null, 2)}\n`)
   try {
     writeFileSync(

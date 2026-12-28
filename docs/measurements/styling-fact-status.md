@@ -46,8 +46,8 @@ Count each non-null host once per shape, not once per public export alias,
 utility, or interaction state. A component named below covers its declared
 owner prefix, not every public prop.
 
-Web receipts are marker assertions on the real component's DOM in
-[`caller-composition.test.mjs`](../../examples/storybook-demo/scripts/caller-composition.test.mjs).
+Web receipts are marker assertions on the real component's DOM in the
+[`caller-composition-*.test.mjs`](../../examples/storybook-demo/scripts/) suites.
 Native receipts use real component implementations with host stand-ins in the
 [`patterns-owner-contracts`](../../packages/metro/src/patterns-owner-contracts.test.ts)
 or [`form-owner-contracts`](../../packages/metro/src/form-owner-contracts.test.ts)
