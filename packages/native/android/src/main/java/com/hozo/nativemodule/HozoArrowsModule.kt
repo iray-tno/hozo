@@ -45,6 +45,18 @@ class HozoArrowsModule(context: ReactApplicationContext) : NativeHozoArrowsSpec(
         }
     }
 
+    // Fabric may detach and reinsert the keyed row during a reorder. An
+    // accessibility event does not restore the keyboard's input target.
+    override fun restoreInputFocus(token: Double) {
+        UiThreadUtil.runOnUiThread {
+            val view = hosts[token]?.get() ?: return@runOnUiThread
+            if (owners[view] == token && view.isAttachedToWindow && view.hasWindowFocus() &&
+                view.isEnabled && view.isShown && !view.isFocused) {
+                view.requestFocus()
+            }
+        }
+    }
+
     override fun unbind(token: Double) {
         UiThreadUtil.runOnUiThread {
             val view = hosts.remove(token)?.get() ?: return@runOnUiThread

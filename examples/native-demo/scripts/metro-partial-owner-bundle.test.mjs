@@ -115,7 +115,10 @@ async function checkBundles(t, evidence, manifest) {
       exports.useHozoNativeControls = () => null;
     `,
     )
-    writeFileSync(path.join(behaviors, 'native.js'), 'exports.useDrag1D = () => ({handlers:{}});')
+    writeFileSync(
+      path.join(behaviors, 'native.js'),
+      'exports.useDrag1D = () => ({handlers:{}}); exports.useFocusedArrows = () => {};',
+    )
     const engine = install('@hozo/engine', '', {
       exports: {
         '.': './index.js',

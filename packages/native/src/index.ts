@@ -15,13 +15,20 @@ let subscription: { remove(): void } | undefined
 /** For Hozo-owned focus targets only: Android has just one OnKeyListener per View. */
 export const bindFocusedArrows =
   Platform.OS === 'android' && arrows
-    ? (view: HozoFocusTarget, alt: boolean, dispatch: (up: boolean) => void) => {
+    ? (
+        view: HozoFocusTarget,
+        alt: boolean,
+        dispatch: (up: boolean, restore: () => void) => void,
+      ) => {
         const tag = findNodeHandle(view)
         if (tag == null) return
         // Never dispatch a queued event to the next owner of a recycled tag.
         const token = ++nextToken
         subscription ??= arrows.onArrow((event) => bindings.get(event.token)?.(event.up))
-        bindings.set(token, dispatch)
+        const restore = () => {
+          if (bindings.has(token)) arrows.restoreInputFocus(token)
+        }
+        bindings.set(token, (up) => dispatch(up, restore))
         arrows.bind(tag, token, alt)
         return () => {
           bindings.delete(token)
