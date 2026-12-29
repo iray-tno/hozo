@@ -41,6 +41,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Build the Maps probe and speech log
+        env:
+          EXPO_PUBLIC_MAPS_TALKBACK: '1'
         run: |
           pnpm install --frozen-lockfile --filter @hozo/example-maps-native-probe...
           pnpm --filter @hozo/compiler build:native
@@ -64,7 +66,7 @@ jobs:
           emulator-options: -no-window -gpu swangle -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
           script: bash examples/maps-native-probe/scripts/android-talkback.sh
       - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: maps-talkback
           path: artifacts/maps-talkback/
