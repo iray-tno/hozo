@@ -636,9 +636,27 @@ importers:
       '@hozo/example-showcase':
         specifier: workspace:*
         version: link:../showcase
+      '@hozo/example-three-chidori':
+        specifier: workspace:*
+        version: link:../three-chidori
+      '@hozo/example-three-kanawa':
+        specifier: workspace:*
+        version: link:../three-kanawa
+      '@hozo/example-three-kawai':
+        specifier: workspace:*
+        version: link:../three-kawai
+      '@hozo/example-three-kumihimo':
+        specifier: workspace:*
+        version: link:../three-kumihimo
+      '@hozo/example-three-kumiko':
+        specifier: workspace:*
+        version: link:../three-kumiko
       '@hozo/example-three-kumimono':
         specifier: workspace:*
         version: link:../three-kumimono
+      '@hozo/example-three-otemon':
+        specifier: workspace:*
+        version: link:../three-otemon
       '@hozo/maps':
         specifier: workspace:^
         version: link:../../packages/maps
