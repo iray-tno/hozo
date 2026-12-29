@@ -168,6 +168,7 @@ under a page's title, opens the full list.
 - [Separator](./separator/): A one-pixel rule between groups, across or upright.
 - [Stack](./stack/): A row or a column with one of four gaps.
 - [Table](./table/): A small table with a caption, header cells and rules between rows.
+- [TraceWaterfall](./trace-waterfall/): A hierarchical span timeline viewer with collapsible groups, error filtering, and a synchronized accessible list.
 - [Tree](./tree/): A nested list that expands and collapses.
 - [WindowedTable](./windowed-table/): A table for hundreds of rows, with sorting and row selection.
 <!-- End of the generated list. -->

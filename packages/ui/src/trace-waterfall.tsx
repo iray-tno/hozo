@@ -1,0 +1,340 @@
+/**
+ * A trace / waterfall timeline viewer for Web and React Native (#3176).
+ *
+ * Displays nested execution spans (CI jobs, request traces, build phases) as
+ * proportional bars synchronized with an accessible hierarchical list,
+ * collapsible parent groups, error filtering, and a selected-span inspector.
+ */
+
+import { cx, Pressable, ScrollView, Section, Text, View } from '@hozo/core'
+import { useMemo, useState } from 'react'
+import { HozoButton } from './button.tsx'
+import { HozoBadge } from './status.tsx'
+import {
+  formatTraceDuration,
+  layoutTraceWaterfall,
+  type TraceSpan,
+  type TraceSpanStatus,
+  type TraceWaterfallRow,
+  traceScaleTicks,
+} from './trace-waterfall-model.ts'
+
+export type {
+  TraceSpan,
+  TraceSpanStatus,
+  TraceWaterfallLayout,
+  TraceWaterfallLayoutOptions,
+  TraceWaterfallRow,
+} from './trace-waterfall-model.ts'
+export {
+  formatTraceDuration,
+  layoutTraceWaterfall,
+  traceScaleTicks,
+} from './trace-waterfall-model.ts'
+
+export interface HozoTraceWaterfallProps {
+  /** Flat list of timing spans; parent-child nesting is derived from `parentId`. */
+  spans: readonly TraceSpan[]
+  /** Optional heading shown in the waterfall header. */
+  title?: string
+  /** Controlled selected span id. */
+  selectedId?: string | null
+  /** Initial selected span id when uncontrolled. */
+  defaultSelectedId?: string | null
+  /** Called when the user selects or clears a span. */
+  onSelectSpan?: (span: TraceSpan | null) => void
+  /** Accessible name for the timeline region. Defaults to `title` or `"Trace waterfall"`. */
+  accessibilityLabel?: string
+  /** Message shown when `spans` is empty or filtered down to zero rows. */
+  emptyMessage?: string
+  /** Extra classes applied to the outer frame. */
+  className?: string
+}
+
+const FRAME =
+  'flex w-full flex-col overflow-hidden rounded-hozo-surface border border-hozo-border bg-hozo-surface text-sm text-hozo-text-body shadow-hozo-surface'
+const HEADER =
+  'flex flex-row flex-wrap items-center justify-between gap-2 border-b border-hozo-border bg-hozo-surface-sunken px-3 py-2'
+const HEADER_LEFT = 'flex min-w-0 flex-row flex-wrap items-center gap-2'
+const HEADER_TITLE = 'text-sm font-semibold text-hozo-text'
+const CONTROLS = 'flex flex-row flex-wrap items-center gap-2'
+const RULER =
+  'flex flex-row items-center border-b border-hozo-border bg-hozo-surface-sunken px-3 py-2'
+const RULER_NAME = 'w-48 shrink-0 text-xs font-semibold text-hozo-text-muted'
+const RULER_TICKS = 'flex flex-1 flex-row items-center justify-between'
+const RULER_TICK = 'font-mono text-xs text-hozo-text-subtle'
+
+const LIST_WRAP = 'flex min-w-full flex-col'
+const ROW =
+  'flex min-h-10 flex-row items-center gap-2 border-b border-hozo-border-subtle bg-hozo-surface px-3 py-2'
+const ROW_SELECTED =
+  'flex min-h-10 flex-row items-center gap-2 border-b border-hozo-border-subtle bg-hozo-accent-subtle px-3 py-2'
+
+const NAME_CELL = 'flex w-48 shrink-0 flex-row items-center gap-1'
+const DEPTH_0 = 'ps-0'
+const DEPTH_1 = 'ps-4'
+const DEPTH_2 = 'ps-8'
+const DEPTH_3 = 'ps-12'
+const DEPTH_4 = 'ps-16'
+
+const TOGGLE_BTN =
+  'inline-flex size-6 shrink-0 items-center justify-center rounded-hozo-inset border border-hozo-border bg-hozo-surface text-xs font-mono text-hozo-text-muted cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+const LEAF_SPACER = 'w-6 shrink-0'
+
+const SELECT_BTN =
+  'flex min-h-8 min-w-0 flex-1 flex-row items-center gap-2 rounded-hozo-inset px-1 py-1 text-start cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+const SPAN_LABEL = 'min-w-0 flex-1 text-xs font-medium text-hozo-text'
+const SPAN_DURATION = 'shrink-0 font-mono text-xs text-hozo-text-muted'
+
+const TRACK =
+  'relative flex h-6 min-w-40 flex-1 flex-row items-center overflow-hidden rounded-hozo-inset bg-hozo-surface-raised'
+const BAR_OK = 'absolute top-1 bottom-1 rounded-hozo-inset bg-hozo-accent web:forced-colors:border'
+const BAR_WARN =
+  'absolute top-1 bottom-1 rounded-hozo-inset bg-hozo-code-highlight web:forced-colors:border'
+const BAR_ERROR =
+  'absolute top-1 bottom-1 rounded-hozo-inset bg-hozo-danger web:forced-colors:border'
+const BAR_RUNNING =
+  'absolute top-1 bottom-1 rounded-hozo-inset bg-hozo-presence web:forced-colors:border'
+
+const DETAIL_PANEL =
+  'flex flex-col gap-2 border-t border-hozo-border bg-hozo-surface-sunken px-3 py-3'
+const DETAIL_HEADER = 'flex flex-row flex-wrap items-center justify-between gap-2'
+const DETAIL_TITLE = 'text-sm font-semibold text-hozo-text'
+const DETAIL_META = 'flex flex-row flex-wrap items-center gap-3'
+const DETAIL_FACT = 'font-mono text-xs text-hozo-text-muted'
+const DETAIL_TEXT = 'text-xs text-hozo-text-body'
+const EMPTY = 'px-4 py-6 text-center text-sm text-hozo-text-muted'
+
+function statusLabel(status: TraceSpanStatus = 'ok'): string {
+  if (status === 'error') return 'error'
+  if (status === 'warn') return 'warn'
+  if (status === 'running') return 'running'
+  return 'ok'
+}
+
+function statusTone(status: TraceSpanStatus = 'ok'): 'accent' | 'danger' | 'neutral' {
+  if (status === 'error') return 'danger'
+  if (status === 'running') return 'accent'
+  return 'neutral'
+}
+
+function SpanRow({
+  row,
+  selected,
+  onToggleCollapse,
+  onSelect,
+}: {
+  row: TraceWaterfallRow
+  selected: boolean
+  onToggleCollapse: (id: string) => void
+  onSelect: (span: TraceSpan) => void
+}) {
+  const { span } = row
+  const status = span.status ?? 'ok'
+  const clampedDepth = Math.min(row.depth, 4)
+
+  return (
+    <View className={selected ? ROW_SELECTED : ROW}>
+      <View
+        className={cx(
+          NAME_CELL,
+          clampedDepth === 0
+            ? DEPTH_0
+            : clampedDepth === 1
+              ? DEPTH_1
+              : clampedDepth === 2
+                ? DEPTH_2
+                : clampedDepth === 3
+                  ? DEPTH_3
+                  : DEPTH_4,
+        )}
+      >
+        {row.hasChildren ? (
+          <Pressable
+            className={TOGGLE_BTN}
+            accessibilityRole="button"
+            accessibilityLabel={row.collapsed ? `Expand ${span.label}` : `Collapse ${span.label}`}
+            accessibilityState={{ expanded: !row.collapsed }}
+            onPress={() => onToggleCollapse(span.id)}
+          >
+            <Text>{row.collapsed ? '+' : '-'}</Text>
+          </Pressable>
+        ) : (
+          <View className={LEAF_SPACER} />
+        )}
+        <Pressable
+          className={SELECT_BTN}
+          accessibilityRole="button"
+          aria-pressed={selected}
+          accessibilityLabel={`${span.label}, ${statusLabel(status)}, ${formatTraceDuration(span.durationMs)}, offset ${formatTraceDuration(row.relativeStartMs)}`}
+          onPress={() => onSelect(span)}
+        >
+          <Text className={SPAN_LABEL} numberOfLines={1}>
+            {span.label}
+          </Text>
+          <Text className={SPAN_DURATION}>{formatTraceDuration(span.durationMs)}</Text>
+        </Pressable>
+      </View>
+
+      <View className={TRACK} aria-hidden={true}>
+        {status === 'error' ? (
+          <View
+            className={BAR_ERROR}
+            style={{ left: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
+          />
+        ) : status === 'warn' ? (
+          <View
+            className={BAR_WARN}
+            style={{ left: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
+          />
+        ) : status === 'running' ? (
+          <View
+            className={BAR_RUNNING}
+            style={{ left: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
+          />
+        ) : (
+          <View
+            className={BAR_OK}
+            style={{ left: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
+          />
+        )}
+      </View>
+    </View>
+  )
+}
+
+export function HozoTraceWaterfall({
+  spans,
+  title,
+  selectedId: controlledSelectedId,
+  defaultSelectedId = null,
+  onSelectSpan,
+  accessibilityLabel,
+  emptyMessage = 'No trace spans to display.',
+  className,
+}: HozoTraceWaterfallProps) {
+  const [collapsed, setCollapsed] = useState<string[]>([])
+  const [onlyErrors, setOnlyErrors] = useState(false)
+  const [uncontrolledSelectedId, setUncontrolledSelectedId] = useState<string | null>(
+    defaultSelectedId,
+  )
+  const activeSelectedId =
+    controlledSelectedId !== undefined ? controlledSelectedId : uncontrolledSelectedId
+
+  const layout = useMemo(
+    () => layoutTraceWaterfall(spans, { collapsedIds: collapsed, onlyErrors }),
+    [spans, collapsed, onlyErrors],
+  )
+  const ticks = useMemo(() => traceScaleTicks(layout.totalDurationMs, 4), [layout.totalDurationMs])
+
+  const selectedRow = useMemo(
+    () => layout.rows.find((row) => row.span.id === activeSelectedId) ?? null,
+    [layout.rows, activeSelectedId],
+  )
+
+  const toggleCollapse = (id: string) => {
+    setCollapsed((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
+  }
+
+  const handleSelect = (span: TraceSpan) => {
+    const nextId = activeSelectedId === span.id ? null : span.id
+    if (controlledSelectedId === undefined) setUncontrolledSelectedId(nextId)
+    onSelectSpan?.(nextId ? span : null)
+  }
+
+  const label = accessibilityLabel ?? (title ? `Trace waterfall: ${title}` : 'Trace waterfall')
+
+  return (
+    <Section accessibilityLabel={label} className={cx(FRAME, className)}>
+      <View className={HEADER}>
+        <View className={HEADER_LEFT}>
+          {title ? <Text className={HEADER_TITLE}>{title}</Text> : null}
+          <HozoBadge tone="neutral">
+            {`${layout.totalSpans} ${layout.totalSpans === 1 ? 'span' : 'spans'}`}
+          </HozoBadge>
+          <HozoBadge tone="accent">{formatTraceDuration(layout.totalDurationMs)}</HozoBadge>
+          {layout.errorCount > 0 ? (
+            <HozoBadge tone="danger">
+              {`${layout.errorCount} ${layout.errorCount === 1 ? 'error' : 'errors'}`}
+            </HozoBadge>
+          ) : null}
+        </View>
+        <View className={CONTROLS}>
+          {layout.errorCount > 0 ? (
+            <HozoButton
+              size="sm"
+              tone={onlyErrors ? 'danger' : 'neutral'}
+              aria-pressed={onlyErrors}
+              onPress={() => setOnlyErrors((value) => !value)}
+            >
+              {onlyErrors ? 'Errors only' : 'All spans'}
+            </HozoButton>
+          ) : null}
+          {collapsed.length > 0 ? (
+            <HozoButton size="sm" tone="neutral" onPress={() => setCollapsed([])}>
+              Expand all
+            </HozoButton>
+          ) : null}
+        </View>
+      </View>
+
+      {layout.rows.length === 0 ? (
+        <Text className={EMPTY}>{emptyMessage}</Text>
+      ) : (
+        <ScrollView horizontal>
+          <View className={LIST_WRAP}>
+            <View className={RULER} aria-hidden={true}>
+              <Text className={RULER_NAME}>Span</Text>
+              <View className={RULER_TICKS}>
+                {ticks.map((tick) => (
+                  <Text key={`tick-${tick.percent}`} className={RULER_TICK}>
+                    {tick.label}
+                  </Text>
+                ))}
+              </View>
+            </View>
+            {layout.rows.map((row) => (
+              <SpanRow
+                key={row.span.id}
+                row={row}
+                selected={row.span.id === activeSelectedId}
+                onToggleCollapse={toggleCollapse}
+                onSelect={handleSelect}
+              />
+            ))}
+          </View>
+        </ScrollView>
+      )}
+
+      {selectedRow ? (
+        <View className={DETAIL_PANEL} role="status" aria-live="polite">
+          <View className={DETAIL_HEADER}>
+            <Text className={DETAIL_TITLE}>{selectedRow.span.label}</Text>
+            <HozoBadge tone={statusTone(selectedRow.span.status)}>
+              {statusLabel(selectedRow.span.status)}
+            </HozoBadge>
+          </View>
+          <View className={DETAIL_META}>
+            <Text className={DETAIL_FACT}>
+              {`Start: +${formatTraceDuration(selectedRow.relativeStartMs)}`}
+            </Text>
+            <Text className={DETAIL_FACT}>
+              {`Duration: ${formatTraceDuration(selectedRow.span.durationMs)}`}
+            </Text>
+            <Text className={DETAIL_FACT}>
+              {`Self: ${formatTraceDuration(selectedRow.selfDurationMs)}`}
+            </Text>
+            {selectedRow.span.group ? (
+              <Text className={DETAIL_FACT}>{`Group: ${selectedRow.span.group}`}</Text>
+            ) : null}
+          </View>
+          {selectedRow.span.detail ? (
+            <Text className={DETAIL_TEXT}>{selectedRow.span.detail}</Text>
+          ) : null}
+        </View>
+      ) : null}
+    </Section>
+  )
+}
+
+export { HozoTraceWaterfall as TraceWaterfall, type HozoTraceWaterfallProps as TraceWaterfallProps }

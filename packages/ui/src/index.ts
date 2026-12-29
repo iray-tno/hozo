@@ -438,6 +438,20 @@ export {
   type HozoTooltipProps,
 } from './tooltip.tsx'
 export {
+  formatTraceDuration,
+  HozoTraceWaterfall,
+  type HozoTraceWaterfallProps,
+  layoutTraceWaterfall,
+  type TraceSpan,
+  type TraceSpanStatus,
+  TraceWaterfall,
+  type TraceWaterfallLayout,
+  type TraceWaterfallLayoutOptions,
+  type TraceWaterfallProps,
+  type TraceWaterfallRow,
+  traceScaleTicks,
+} from './trace-waterfall.tsx'
+export {
   HozoTree as Tree,
   HozoTree,
   type HozoTreeNode as TreeNode,

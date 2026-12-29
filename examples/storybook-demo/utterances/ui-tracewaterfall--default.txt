@@ -1,0 +1,42 @@
+region, Trace waterfall: CI workflow #3176
+CI workflow #3176
+5 spans
+4.20 s
+1 error
+button, All spans, not pressed
+button, Collapse PR checks, expanded
+-
+end of button, Collapse PR checks, expanded
+button, PR checks, ok, 4.20 s, offset 0 ms, not pressed
+PR checks
+4.20 s
+end of button, PR checks, ok, 4.20 s, offset 0 ms, not pressed
+button, lint, ok, 650 ms, offset 0 ms, not pressed
+lint
+650 ms
+end of button, lint, ok, 650 ms, offset 0 ms, not pressed
+button, build native, ok, 2.10 s, offset 400 ms, not pressed
+build native
+2.10 s
+end of button, build native, ok, 2.10 s, offset 400 ms, not pressed
+button, Collapse integration tests, expanded
+-
+end of button, Collapse integration tests, expanded
+button, integration tests, error, 1.70 s, offset 2.50 s, pressed
+integration tests
+1.70 s
+end of button, integration tests, error, 1.70 s, offset 2.50 s, pressed
+button, retry shard 2, warn, 1.00 s, offset 3.20 s, not pressed
+retry shard 2
+1.00 s
+end of button, retry shard 2, warn, 1.00 s, offset 3.20 s, not pressed
+status
+integration tests
+error
+Start: +2.50 s
+Duration: 1.70 s
+Self: 700 ms
+Group: playwright
+Assertion failed in check-components.mjs (exit code 1).
+end of status
+end of region, Trace waterfall: CI workflow #3176

@@ -2206,6 +2206,55 @@
     portal?
     shift?
     style?
+  TraceSpan
+    detail?
+    durationMs
+    group?
+    id
+    label
+    parentId?
+    startMs
+    status?
+  TraceSpanStatus
+  TraceWaterfall
+    accessibilityLabel?
+    className?
+    defaultSelectedId?
+    emptyMessage?
+    onSelectSpan?
+    selectedId?
+    spans
+    title?
+  TraceWaterfallLayout
+    endMs
+    errorCount
+    originMs
+    rows
+    totalDurationMs
+    totalSpans
+  TraceWaterfallLayoutOptions
+    collapsedIds?
+    minBarPercent?
+    onlyErrors?
+  TraceWaterfallProps
+    accessibilityLabel?
+    className?
+    defaultSelectedId?
+    emptyMessage?
+    onSelectSpan?
+    selectedId?
+    spans
+    title?
+  TraceWaterfallRow
+    childCount
+    collapsed
+    depth
+    hasChildren
+    offsetPercent
+    relativeStartMs
+    selfDurationMs
+    span
+    widthPercent
   Tree
     accessibilityLabel?
     className?
@@ -2262,8 +2311,10 @@
     label
     row
   diffTextLines
+  formatTraceDuration
   hozoNumberInputValue
   hozoParseNumber
+  layoutTraceWaterfall
   parseUnifiedDiff
   splitHunkRows
     header
@@ -2274,6 +2325,7 @@
     oldCount
     oldStart
   summarizeDiff
+  traceScaleTicks
   useFormSubmit
     from @hozo/form
   useRowSelection
