@@ -82,19 +82,19 @@ const CANVAS_WRAP =
 const CANVAS_IMG = 'h-full w-full'
 
 const PIN_ACCENT =
-  'absolute -ms-4 -mt-4 inline-flex size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-accent text-xs font-semibold text-hozo-on-accent cursor-pointer hover:bg-hozo-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
+  'absolute -ms-4 -mt-4 inline-flex flex-row size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-accent text-xs font-semibold text-hozo-on-accent cursor-pointer hover:bg-hozo-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
 const PIN_DANGER =
-  'absolute -ms-4 -mt-4 inline-flex size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-danger text-xs font-semibold text-hozo-on-danger cursor-pointer hover:bg-hozo-danger-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
+  'absolute -ms-4 -mt-4 inline-flex flex-row size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-danger text-xs font-semibold text-hozo-on-danger cursor-pointer hover:bg-hozo-danger-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
 const PIN_NEUTRAL =
-  'absolute -ms-4 -mt-4 inline-flex size-8 items-center justify-center rounded-full border-2 border-hozo-border-strong bg-hozo-surface text-xs font-semibold text-hozo-text cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  'absolute -ms-4 -mt-4 inline-flex flex-row size-8 items-center justify-center rounded-full border-2 border-hozo-border-strong bg-hozo-surface text-xs font-semibold text-hozo-text cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 const PIN_SELECTED = 'outline-2 outline-offset-2 outline-hozo-focus'
 
 const RECT_ACCENT =
-  'absolute flex min-h-8 min-w-8 items-start justify-start rounded-hozo-inset border-2 border-hozo-accent bg-hozo-accent-subtle/40 p-1 cursor-pointer hover:bg-hozo-accent-subtle/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  'absolute flex flex-row min-h-8 min-w-8 items-start justify-start rounded-hozo-inset border-2 border-hozo-accent bg-hozo-accent-subtle/40 p-1 cursor-pointer hover:bg-hozo-accent-subtle/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 const RECT_DANGER =
-  'absolute flex min-h-8 min-w-8 items-start justify-start rounded-hozo-inset border-2 border-hozo-danger bg-hozo-danger-subtle/40 p-1 cursor-pointer hover:bg-hozo-danger-subtle/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  'absolute flex flex-row min-h-8 min-w-8 items-start justify-start rounded-hozo-inset border-2 border-hozo-danger bg-hozo-danger-subtle/40 p-1 cursor-pointer hover:bg-hozo-danger-subtle/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 const RECT_NEUTRAL =
-  'absolute flex min-h-8 min-w-8 items-start justify-start rounded-hozo-inset border-2 border-hozo-border-strong bg-hozo-surface/40 p-1 cursor-pointer hover:bg-hozo-surface-hover/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  'absolute flex flex-row min-h-8 min-w-8 items-start justify-start rounded-hozo-inset border-2 border-hozo-border-strong bg-hozo-surface/40 p-1 cursor-pointer hover:bg-hozo-surface-hover/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 const RECT_TAG =
   'rounded-hozo-inset bg-hozo-surface px-2 py-1 text-xs font-semibold text-hozo-text border border-hozo-border'
 

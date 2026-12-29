@@ -78,7 +78,7 @@ const DEPTH_3 = 'ps-12'
 const DEPTH_4 = 'ps-16'
 
 const TOGGLE_BTN =
-  'inline-flex size-6 shrink-0 items-center justify-center rounded-hozo-inset border border-hozo-border bg-hozo-surface text-xs font-mono text-hozo-text-muted cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  'inline-flex flex-row size-6 shrink-0 items-center justify-center rounded-hozo-inset border border-hozo-border bg-hozo-surface text-xs font-mono text-hozo-text-muted cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 const LEAF_SPACER = 'w-6 shrink-0'
 
 const SELECT_BTN =
