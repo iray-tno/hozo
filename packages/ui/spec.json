@@ -1837,6 +1837,94 @@
       }
     },
     {
+      "name": "DataGrid",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/data-grid.tsx",
+      "summary": "An editable data grid with typed cells, validation, undo/redo history, and TSV copy/paste.",
+      "props": [
+        {
+          "name": "columns",
+          "optional": false,
+          "type": "readonly DataGridColumn<Row>[]",
+          "description": "Column schema defining types, editability, select choices, and validation.",
+          "kind": "prop"
+        },
+        {
+          "name": "rows",
+          "optional": true,
+          "type": "readonly Row[]",
+          "description": "Controlled rows array.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultRows",
+          "optional": true,
+          "type": "readonly Row[]",
+          "description": "Initial rows when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onRowsChange",
+          "optional": true,
+          "type": "(rows: Row[]) => void",
+          "description": "Called whenever any cell edit, paste, undo, or redo changes the rows.",
+          "kind": "event"
+        },
+        {
+          "name": "getRowKey",
+          "optional": true,
+          "type": "(row: Row, index: number) => string",
+          "description": "Unique stable key for each row.",
+          "kind": "prop"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "Optional heading shown in the grid toolbar.",
+          "kind": "prop"
+        },
+        {
+          "name": "readOnly",
+          "optional": true,
+          "type": "boolean",
+          "default": "false",
+          "description": "Disable all editing controls while keeping navigation and copy active.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the grid region.",
+          "kind": "a11y"
+        },
+        {
+          "name": "emptyMessage",
+          "optional": true,
+          "type": "string",
+          "default": "'No rows to display.'",
+          "description": "Message shown when `rows` is empty.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer frame."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "DatePicker",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -7284,6 +7372,64 @@
           "name": "onSelect",
           "optional": false,
           "type": "() => void"
+        }
+      ]
+    },
+    {
+      "name": "DataGridColumn",
+      "fields": [
+        {
+          "name": "key",
+          "optional": false,
+          "type": "keyof Row & string",
+          "description": "Property key in each row object."
+        },
+        {
+          "name": "header",
+          "optional": false,
+          "type": "string",
+          "description": "Header text shown for this column."
+        },
+        {
+          "name": "type",
+          "optional": true,
+          "type": "\"boolean\" | \"number\" | \"select\" | \"text\"",
+          "values": [
+            "boolean",
+            "number",
+            "select",
+            "text"
+          ],
+          "description": "Cell data type & editor kind."
+        },
+        {
+          "name": "options",
+          "optional": true,
+          "type": "readonly string[]",
+          "description": "Allowed choices when `type === 'select'`."
+        },
+        {
+          "name": "editable",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether cells in this column can be edited."
+        },
+        {
+          "name": "align",
+          "optional": true,
+          "type": "\"center\" | \"end\" | \"start\"",
+          "values": [
+            "center",
+            "end",
+            "start"
+          ],
+          "description": "Alignment for text/numbers (`'end'` recommended for numbers)."
+        },
+        {
+          "name": "validate",
+          "optional": true,
+          "type": "(value: DataGridCellValue, row: Row) => string | null",
+          "description": "Optional custom validation; return an error message string or `null` if valid."
         }
       ]
     },
