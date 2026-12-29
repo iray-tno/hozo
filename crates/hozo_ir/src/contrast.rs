@@ -80,14 +80,27 @@ pub fn audit_static_text_contrast_with_context(
     target: ContrastTarget,
     known_ancestors: bool,
 ) -> StaticContrastAudit {
+    audit_static_text_contrast_with_reasons(root, theme, target, known_ancestors, |_| {})
+}
+
+/// The corpus can count the first failed proof without allocating a report
+/// in ordinary compiler calls. Reasons are per text node, not per scheme.
+pub fn audit_static_text_contrast_with_reasons(
+    root: &Node,
+    theme: &Theme,
+    target: ContrastTarget,
+    known_ancestors: bool,
+    mut on_unknown: impl FnMut(&'static str),
+) -> StaticContrastAudit {
     let mut audit = StaticContrastAudit::default();
     walk(
         root,
         theme,
         target,
-        known_ancestors,
+        (!known_ancestors).then_some("opaque-root"),
         &SchemeColors::unknown(),
         &mut audit,
+        &mut on_unknown,
     );
     audit
 }
@@ -96,12 +109,13 @@ fn walk(
     node: &Node,
     theme: &Theme,
     target: ContrastTarget,
-    known_ancestors: bool,
+    ancestor_blocker: Option<&'static str>,
     inherited_bg: &SchemeColors,
     audit: &mut StaticContrastAudit,
+    on_unknown: &mut impl FnMut(&'static str),
 ) {
-    let known = known_ancestors && local_context(node);
-    let effective_bg = if known {
+    let blocker = ancestor_blocker.or_else(|| context_blocker(node));
+    let effective_bg = if blocker.is_none() {
         compose_background(inherited_bg, node, theme, target)
     } else {
         SchemeColors::unknown()
@@ -112,26 +126,36 @@ fn walk(
         Primitive::Text | Primitive::Paragraph | Primitive::Heading
     ) && !node.children.is_empty()
     {
-        if known && has_only_literal_ascii_text(node) {
+        if let Some(reason) = blocker.or_else(|| text_blocker(node)).or_else(|| {
             let fg = extract_foreground(node, theme, target);
-            assess_text_node(node, &fg, &effective_bg, audit);
-        } else {
+            assess_text_node(node, &fg, &effective_bg, audit)
+        }) {
             audit.unknown += 1;
+            on_unknown(reason);
         }
     }
 
     for child in &node.children {
         match child {
-            Child::Node(child) => walk(child, theme, target, known, &effective_bg, audit),
+            Child::Node(child) => walk(
+                child,
+                theme,
+                target,
+                blocker,
+                &effective_bg,
+                audit,
+                on_unknown,
+            ),
             Child::Verbatim { nested, .. } => {
                 for nested in nested {
                     walk(
                         &nested.node,
                         theme,
                         target,
-                        false,
+                        blocker.or(Some("verbatim-boundary")),
                         &SchemeColors::unknown(),
                         audit,
+                        on_unknown,
                     );
                 }
             }
@@ -225,32 +249,48 @@ fn assess_text_node(
     fg: &SchemeColors,
     bg: &SchemeColors,
     audit: &mut StaticContrastAudit,
-) {
+) -> Option<&'static str> {
     match diagnose_scheme_contrast(node.opening_tag_span, None, fg, bg) {
         Some(diags) => {
             audit.checked += 1;
             audit.diagnostics.extend(diags);
+            None
         }
-        None => {
-            audit.unknown += 1;
+        None if fg.light.is_none() && fg.dark.is_none() => {
+            if node
+                .style
+                .iter()
+                .any(|d| matches!(d.property, StyleProperty::TextColor(_)))
+            {
+                Some("unresolved-foreground")
+            } else {
+                Some("missing-foreground")
+            }
         }
+        None if bg.light.is_none() && bg.dark.is_none() => Some("unknown-background"),
+        None => Some("no-opaque-scheme-pair"),
     }
 }
 
-fn has_only_literal_ascii_text(node: &Node) -> bool {
+fn text_blocker(node: &Node) -> Option<&'static str> {
     // Dynamic/nested glyph runs and color-font text are not evidence that
     // every glyph is painted with this foreground. Keep this proof to
     // ordinary literal ASCII text rather than guessing their ink.
-    node.children.iter().any(|child| {
-        matches!(child, Child::Text(text) if text.bytes().any(|c| c.is_ascii_alphanumeric()))
-    }) && !node
-        .children
-        .iter()
-        .any(|child| !matches!(child, Child::Text(text) if text.is_ascii()))
+    let mut alphanumeric = false;
+    for child in &node.children {
+        let Child::Text(text) = child else {
+            return Some("dynamic-or-nested-text");
+        };
+        if !text.is_ascii() {
+            return Some("non-ascii-text");
+        }
+        alphanumeric |= text.bytes().any(|c| c.is_ascii_alphanumeric());
+    }
+    (!alphanumeric).then_some("no-alphanumeric-text")
 }
 
-fn local_context(node: &Node) -> bool {
-    (matches!(
+fn context_blocker(node: &Node) -> Option<&'static str> {
+    if !(matches!(
         node.primitive,
         Primitive::Text | Primitive::Paragraph | Primitive::Heading
     ) || (node.primitive.is_view_box()
@@ -258,16 +298,33 @@ fn local_context(node: &Node) -> bool {
             node.primitive,
             Primitive::AnimatedView | Primitive::Skeleton
         )))
-        && node.class_name_fallback.is_empty()
-        && node.carried_classes.is_empty()
-        && node.props.passthrough.is_empty()
-        && node.props.stylex_residuals.is_empty()
-        && node.props.class_slots.is_empty()
-        && node.props.disabled.is_none()
-        && node.props.accessibility_state.is_none()
-        && !node.props.has_handler()
-        && node.style.iter().all(|declaration| {
-            is_safe_contrast_property(&declaration.condition, &declaration.property)
+    {
+        return Some("unsupported-host");
+    }
+    if !node.class_name_fallback.is_empty() || !node.carried_classes.is_empty() {
+        return Some("unresolved-classes");
+    }
+    if !node.props.passthrough.is_empty() {
+        return Some("passthrough-props");
+    }
+    if !node.props.stylex_residuals.is_empty() || !node.props.class_slots.is_empty() {
+        return Some("residual-styles");
+    }
+    if node.props.disabled.is_some()
+        || node.props.accessibility_state.is_some()
+        || node.props.has_handler()
+    {
+        return Some("state-or-handler");
+    }
+    node.style
+        .iter()
+        .find(|d| !is_safe_contrast_property(&d.condition, &d.property))
+        .map(|d| match d.property {
+            StyleProperty::TextColor(_) | StyleProperty::BackgroundColor(_) => "conditional-color",
+            StyleProperty::SpaceX(_) | StyleProperty::SpaceY(_) => "sibling-spacing",
+            StyleProperty::Display(_) => "display",
+            StyleProperty::Position(_) => "position",
+            _ => "unsupported-style",
         })
 }
 
