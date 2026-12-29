@@ -131,7 +131,12 @@ async function probeKeys() {
     shell(`log -t HozoStep reorder-${keys.length}`)
     shell(`input keycombination KEYCODE_ALT_LEFT KEYCODE_DPAD_${index < previous ? 'UP' : 'DOWN'}`)
     previous = index
-    await until('keyboard reorder', () => readSteps(log()).at(-1)?.order, 8)
+    try {
+      await until('keyboard reorder', () => readSteps(log()).at(-1)?.order, 8)
+    } catch (error) {
+      keys.push({ expectedIndex: index, focus: inputFocus(tree()), error: String(error) })
+      throw error
+    }
     const focus = inputFocus(tree())
     const order = readSteps(log()).at(-1)?.order
     keys.push({ focus, order })
