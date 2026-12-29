@@ -141,9 +141,13 @@ export default function App() {
           }}
         >
           <Camera initialViewState={{ center: [0, 0], zoom: 2 }} />
-          <RasterSource id="tiles" tiles={[`${TILE_HOST}/raw/{z}/{x}/{y}.png`]} tileSize={256}>
-            <Layer id="tiles-layer" type="raster" paint={{ 'raster-opacity': 0.3 }} />
-          </RasterSource>
+          {/* The TalkBack release APK has no HTTP tile server. Keep the inline
+              style and both interactive entries, and still wait for map load. */}
+          {process.env.EXPO_PUBLIC_MAPS_TALKBACK !== '1' && (
+            <RasterSource id="tiles" tiles={[`${TILE_HOST}/raw/{z}/{x}/{y}.png`]} tileSize={256}>
+              <Layer id="tiles-layer" type="raster" paint={{ 'raster-opacity': 0.3 }} />
+            </RasterSource>
+          )}
           <GeoJSONSource
             id="square"
             data={square}
