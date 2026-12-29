@@ -58,9 +58,10 @@ unpublish at all, only yank.
 Normal tagged releases use OIDC and provenance, not long-lived tokens. Neither
 registry can configure a Trusted Publisher for a name that does not exist yet.
 Use the manual `bootstrap-publish` workflow for that one identity, with a
-temporary `NPM_BOOTSTRAP_TOKEN` or `CARGO_BOOTSTRAP_TOKEN`. Then configure
-`iray-tno/hozo` / `release.yml` as its Trusted Publisher, delete the GitHub
-secret and revoke the registry token.
+temporary `NPM_BOOTSTRAP_TOKEN` or `CARGO_BOOTSTRAP_TOKEN`. Then delete the
+GitHub secret, revoke the registry token, and configure `iray-tno/hozo` /
+`release.yml` as its Trusted Publisher, for npm no earlier than two days before
+the next release.
 
 Do not add bootstrap credentials to the normal release workflow or use them
 as a fallback for a failed OIDC release. See [Publishing](../CONTRIBUTING.md#publishing).

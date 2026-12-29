@@ -21,10 +21,17 @@ import com.facebook.react.module.model.ReactModuleInfoProvider
  */
 class HozoNativePackage : BaseReactPackage() {
     override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? =
-        if (name == HozoAccessibilityModule.NAME) HozoAccessibilityModule(reactContext) else null
+        when (name) {
+            HozoAccessibilityModule.NAME -> HozoAccessibilityModule(reactContext)
+            HozoArrowsModule.NAME -> HozoArrowsModule(reactContext)
+            else -> null
+        }
 
     override fun getReactModuleInfoProvider(): ReactModuleInfoProvider = ReactModuleInfoProvider {
         mapOf(
+            HozoArrowsModule.NAME to ReactModuleInfo(
+                HozoArrowsModule.NAME, HozoArrowsModule.NAME, false, false, false, true
+            ),
             HozoAccessibilityModule.NAME to
                 ReactModuleInfo(
                     HozoAccessibilityModule.NAME,

@@ -653,6 +653,8 @@ export { HozoAlert as Alert }";
     assert_eq!(classes("neutral"), Some("px-4 text-sm text-gray-700"));
     assert_eq!(alert.disabled_prop, None);
     assert!(!alert.host_states, "a View has no state to share");
+    // Its classes depend on a prop, and a View publishes only what does not.
+    assert_eq!(alert.publishes, TextPublication::None);
 
     // And the same through `@hozo/patterns`' Alert, which it wears now.
     let worn = source
@@ -665,11 +667,10 @@ export { HozoAlert as Alert }";
             "<AlertPattern live={live}",
         )
         .replace("</View>", "</AlertPattern>");
-    assert_eq!(
-        summarize_text_forwarding(&worn).components.len(),
-        2,
-        "{worn}"
-    );
+    let worn = summarize_text_forwarding(&worn).components;
+    assert_eq!(worn.len(), 2);
+    // The pattern dresses whatever it is given.
+    assert_eq!(worn[0].publishes, TextPublication::All);
 }
 
 #[test]

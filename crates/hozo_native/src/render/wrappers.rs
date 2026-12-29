@@ -167,6 +167,10 @@ pub(super) fn host_tag(
             "HozoInheritedLeafText"
         }
     } else {
+        if outermost_text && (renders_text(rendered_component) || is_text_primitive(node.primitive))
+        {
+            cx.forwarded.keep();
+        }
         rendered_component
     };
     if !self_style_parts.is_empty() {

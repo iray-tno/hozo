@@ -73,6 +73,9 @@ pub(crate) fn wrap_in_text(
         } else {
             "{ pressed, hovered, focused }"
         };
+        if cx.text_depth == 0 {
+            cx.forwarded.keep();
+        }
         return format!(
             "<HozoText style={{({state}) => [{}]}}>{content}</HozoText>",
             style_array_parts.join(", ")

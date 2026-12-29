@@ -1,0 +1,31 @@
+region, Diff for src/connect.ts
+src/connect.ts
++3
+-2
+2 hunks
+button, Prev hunk
+button, Next hunk
+button, Unified, pressed
+button, Split, not pressed
+button, @@ -12,4 +12,5 @@ export function connect(options: Options) { Collapse, expanded
+@@ -12,4 +12,5 @@ export function connect(options: Options) {
+Collapse
+end of button, @@ -12,4 +12,5 @@ export function connect(options: Options) { Collapse, expanded
+const host = options.host ?? "localhost"
+-
+const port = options.port ?? 3000
++
+const port = options.port ?? 8080
++
+const tls = options.tls ?? true
+return { host, port, tls }
+button, @@ -40,3 +41,3 @@ export function retryDelay(attempt: number) { Collapse, expanded
+@@ -40,3 +41,3 @@ export function retryDelay(attempt: number) {
+Collapse
+end of button, @@ -40,3 +41,3 @@ export function retryDelay(attempt: number) { Collapse, expanded
+-
+return attempt * 250
++
+return Math.min(attempt * 500, 5000)
+}
+end of region, Diff for src/connect.ts

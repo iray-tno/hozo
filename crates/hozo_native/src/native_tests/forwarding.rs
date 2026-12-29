@@ -10,6 +10,11 @@ fn button_table() -> hozo_parser::ForwardingTable {
 /// `host_states`: whether the Button's host shares its pressed, hovered and
 /// focused state with a Text inside it, as `@hozo/ui`'s does (#974).
 fn table_with(host_states: bool) -> hozo_parser::ForwardingTable {
+    let publishes = if host_states {
+        hozo_parser::TextPublication::All
+    } else {
+        hozo_parser::TextPublication::None
+    };
     // What `@hozo/ui`'s manifest says about `Button`, trimmed to two tones.
     let mut table = hozo_parser::ForwardingTable::default();
     table.insert(
@@ -34,6 +39,7 @@ fn table_with(host_states: bool) -> hozo_parser::ForwardingTable {
             ],
             disabled_prop: Some("disabled".to_string()),
             host_states,
+            publishes,
         },
     );
     table
@@ -193,4 +199,145 @@ fn a_host_that_shares_its_state_hands_its_hover_look_down_too() {
         "{}",
         output.styles
     );
+}
+
+/// On decision 013's route, as Metro compiles.
+fn unified(source: &str, host_states: bool) -> LowerOutput {
+    unified_with(source, &table_with(host_states))
+}
+
+fn unified_with(source: &str, table: &hozo_parser::ForwardingTable) -> LowerOutput {
+    let sources = ["@hozo/core".to_string(), "react-native".to_string()];
+    let mut parsed = hozo_parser::parse_tsx_with(source, Some(&sources));
+    hozo_parser::apply_text_forwarding(&mut parsed, table);
+    let [root] = parsed.roots.as_slice() else {
+        panic!("{} roots", parsed.roots.len());
+    };
+    crate::lower_text_unified(
+        &root.node,
+        &root.forwarded,
+        &root.published,
+        source,
+        &Theme::default(),
+        false,
+    )
+}
+
+#[test]
+fn a_text_that_reads_a_pressables_styles_gets_no_copy_of_them() {
+    // A copy would beat the classes the Button's caller passes it.
+    let source = r#"
+        import { View, Text } from '@hozo/core'
+        import { Button } from '@hozo/ui'
+        const el = <Button tone="accent" className={c}><View><Text>Save</Text></View></Button>
+        "#;
+    let output = unified(source, true);
+    assert!(
+        output.jsx.contains("HozoInheritedLeafText"),
+        "{}",
+        output.jsx
+    );
+    assert!(!output.styles.contains("'#fff'"), "{}", output.styles);
+    assert!(!output.styles.contains("fontWeight"), "{}", output.styles);
+    // A host that is not a pressable may publish nothing.
+    let output = unified(source, false);
+    assert!(output.styles.contains("'#fff'"), "{}", output.styles);
+}
+
+#[test]
+fn a_text_that_cannot_read_them_keeps_the_copy() {
+    // `hover:` makes it a Text that takes nothing at run time.
+    let source = r#"
+        import { Text } from '@hozo/core'
+        import { Button } from '@hozo/ui'
+        const el = <Button tone="accent"><Text className="hover:underline">Save</Text></Button>
+        "#;
+    let output = unified(source, true);
+    assert!(output.jsx.contains("<HozoText"), "{}", output.jsx);
+    assert!(output.styles.contains("'#fff'"), "{}", output.styles);
+}
+
+#[test]
+fn a_nearer_pressable_replaces_what_a_view_outside_it_hands_down() {
+    // The View's red would otherwise be copied onto the Text and beat the
+    // white the Button publishes. What the Button does not set still is.
+    let source = r#"
+        import { View, Text } from '@hozo/core'
+        import { Button } from '@hozo/ui'
+        const el = <View className="text-red-500 text-center"><Button tone="accent"><Text>Save</Text></Button></View>
+        "#;
+    let output = unified(source, true);
+    // Once: in what the View publishes, and not on the Text.
+    assert_eq!(
+        output.styles.matches("#fb2c36").count(),
+        1,
+        "{}",
+        output.styles
+    );
+    assert!(
+        output.styles.contains("textAlign: 'center'"),
+        "{}",
+        output.styles
+    );
+}
+
+/// A caller's Text inside a component of the project that is `body`, as the
+/// component's own summary describes it.
+fn inside(body: &str, caller: &str) -> LowerOutput {
+    let own = format!("import {{ cx, View }} from '@hozo/core'\nexport function Box({body} }}");
+    let mut table = hozo_parser::ForwardingTable::default();
+    for component in hozo_parser::summarize_text_forwarding(&own).components {
+        table.insert("./box", component);
+    }
+    let source = format!(
+        "import {{ Text }} from '@hozo/core'\nimport {{ Box }} from './box'\nconst el = <Box {caller}><Text>Save</Text></Box>"
+    );
+    unified_with(&source, &table)
+}
+
+#[test]
+fn a_view_that_publishes_its_text_styles_is_not_copied_from() {
+    let output = inside(
+        "{ children, className }) { return <View className={cx('p-2 text-sm text-red-500', className)}>{children}</View>",
+        "className={c}",
+    );
+    assert!(
+        output.jsx.contains("HozoInheritedLeafText"),
+        "{}",
+        output.jsx
+    );
+    assert!(!output.styles.contains("#fb2c36"), "{}", output.styles);
+    assert!(!output.styles.contains("fontSize"), "{}", output.styles);
+}
+
+#[test]
+fn a_view_that_may_not_publish_a_style_still_has_it_copied() {
+    for (body, caller) in [
+        // Not in sight of the View's own build.
+        (
+            "{ className, ...rest }) { return <View {...rest} className={cx('text-red-500', className)} />",
+            "",
+        ),
+        // Under a condition, which the run-time protocol does not carry.
+        (
+            "{ children, tone = 'a' }) { return <View className={tone === 'a' ? 'text-red-500' : 'text-white'}>{children}</View>",
+            "",
+        ),
+        (
+            "{ children }) { return <View className=\"text-black md:text-red-500\">{children}</View>",
+            "",
+        ),
+        // A View that moves is another component.
+        (
+            "{ children }) { return <View className=\"transition-opacity text-red-500\">{children}</View>",
+            "",
+        ),
+    ] {
+        let output = inside(body, caller);
+        assert!(
+            output.styles.contains("#fb2c36"),
+            "{body}\n{}",
+            output.styles
+        );
+    }
 }

@@ -13,6 +13,7 @@ export {
   type UseFloatingPositionOptions,
   useFloatingPosition,
 } from './floating-positioner.native.tsx'
+export { setFocusedArrowBinder, useFocusedArrows } from './focused-arrows.native.ts'
 export {
   type NativeContentProps,
   type NativeTriggerProps,

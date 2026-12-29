@@ -338,6 +338,7 @@ export interface TextForwardingComponent {
   variants: { when: string[]; classes: string }[]
   disabledProp?: string | null
   hostStates?: boolean | null
+  publishesText?: string | null
 }
 
 /** AST-independent facts the project graph caches for one source module. */
@@ -519,6 +520,7 @@ interface NativeBinding {
   summarizeStylexModule(source: string, sourceFile?: string): StylexModuleSummary
   summarizeTextForwarding(source: string): TextForwardingSummary
   summarizeControlNames(source: string): NamedControl[]
+  summarizeSurfaceContrast(source: string): ComponentSurfaceContrast[]
   summarizeModuleExports(source: string): ModuleExports
   classHelperCandidates(source: string): { specifier: string; imported: string }[]
   scanTailwindOrderCandidates(source: string): string[]
@@ -587,6 +589,11 @@ interface NativeCompiler {
   setStylexModules(modules: StylexModuleSource[]): void
   setTextForwarding(modules: TextForwardingModule[]): void
   setControlNames(modules: ControlNamesModule[]): void
+  /**
+   * Replace cross-component surface/text contrast metadata from dependency
+   * manifests (#2531).
+   */
+  setSurfaceContrast(modules: SurfaceContrastModule[]): void
   /** Replace the project's own class-joining functions (#964); see `./project.ts`. */
   setClassHelpers(helpers: ClassHelper[]): void
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
@@ -1089,6 +1096,11 @@ export interface Compiler {
    * leaves those props off it, with advice to pass the argument on.
    */
   setControlNames(modules: ControlNamesModule[]): void
+  /**
+   * Replace cross-component surface/text contrast metadata from dependency
+   * manifests (#2531).
+   */
+  setSurfaceContrast(modules: SurfaceContrastModule[]): void
   /** Replace the project's own class-joining functions (#964); see `./project.ts`. */
   setClassHelpers(helpers: ClassHelper[]): void
   compileCanvasPaints(source: string, native: boolean): CompiledCanvasPaint[]
@@ -1179,6 +1191,7 @@ export function createCompiler(
     setStylexModules: (modules) => inner.setStylexModules(modules),
     setTextForwarding: (modules) => inner.setTextForwarding(modules),
     setControlNames: (modules) => inner.setControlNames(modules),
+    setSurfaceContrast: (modules) => inner.setSurfaceContrast(modules),
     setClassHelpers: (helpers) => inner.setClassHelpers(helpers),
     compileCanvasPaints: (source, native) => inner.compileCanvasPaints(source, native),
     compileWidget: (source, options) => inner.compileWidget(source, options),
@@ -1237,7 +1250,7 @@ export function compileNative(source: string): CompiledNativeComponent[] {
   return loadNative().compileNative(source)
 }
 
-/** @internal Output of the experimental NitroUI (`nitro-ui-renderer@0.7.0`) lowering spike (#2532). */
+/** @internal Output of the experimental NitroUI (`nitro-ui-renderer@0.8.0`) lowering spike (#2532). */
 export interface CompiledNitroUiComponent {
   jsx: string
   prelude: string[]
@@ -1252,14 +1265,14 @@ export interface CompiledNitroUiComponent {
 /** @internal Options for `compileNitroUi`. */
 export interface NitroUiCompileOptions {
   /**
-   * `'off'` (default): emit no accessibility props, which `nitro-ui-renderer@0.7.0`
+   * `'off'` (default): emit no accessibility props, which `nitro-ui-renderer@0.8.0`
    * does not have, and warn on each element that loses some. `'proposed'`: emit
-   * the API proposed on margelo/nitro-ui#838, which 0.7.0 does not accept.
+   * the API proposed on margelo/nitro-ui#838, which 0.8.0 does not accept.
    */
   accessibility?: 'off' | 'proposed'
 }
 
-/** @internal Experimental `hozo_ir` -> `nitro-ui-renderer@0.7.0` lowering (#2532, #2611). */
+/** @internal Experimental `hozo_ir` -> `nitro-ui-renderer@0.8.0` lowering (#2532, #2611). */
 export function compileNitroUi(
   source: string,
   options?: NitroUiCompileOptions,
@@ -1537,6 +1550,40 @@ export interface ModuleExports {
  */
 export function summarizeModuleExports(source: string): ModuleExports {
   return loadNative().summarizeModuleExports(source)
+}
+
+/** Cross-component surface/text contrast facts derived from one component (#2531). */
+export interface ComponentSurfaceContrast {
+  name: string
+  defaultBackground?: string | null
+  backgroundProp?: string | null
+  textToken?: string | null
+  textOverrideProps: string[]
+  requiredProp?: string | null
+}
+
+/** One component entry passed to `Compiler.setSurfaceContrast`. */
+export interface SurfaceContrastComponent {
+  name: string
+  defaultBackground?: string
+  backgroundProp?: string
+  textToken?: string
+  textOverrideProps?: string[]
+  requiredProp?: string
+}
+
+/** One dependency module's surface/text contrast entries, from its manifest (#2531). */
+export interface SurfaceContrastModule {
+  module: string
+  components: SurfaceContrastComponent[]
+}
+
+/**
+ * Derives conservative surface/text contrast facts for top-level components in
+ * `source` (#2531).
+ */
+export function summarizeSurfaceContrast(source: string): ComponentSurfaceContrast[] {
+  return loadNative().summarizeSurfaceContrast(source)
 }
 
 /**

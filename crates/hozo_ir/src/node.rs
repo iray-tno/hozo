@@ -160,6 +160,42 @@ pub struct NestedNode {
     /// Text styles those components hand down, from their package's
     /// manifest (#950). Empty until something resolves `enclosing`.
     pub forwarded: Vec<StyleDeclaration>,
+    /// Which of them the components also publish at run time.
+    /// See `PublishedField`.
+    pub published: Vec<PublishedField>,
+}
+
+/// A text field that a component in another file gives the Texts inside it at
+/// run time (decision 013), with its own state and its caller's classes in
+/// the value. A build-time copy of it (#950) knows neither, and as a Text's
+/// own style it would beat both.
+///
+/// Listed only where the nearest component to set the field publishes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PublishedField {
+    /// See `inherited_text_field`.
+    pub field: &'static str,
+    /// Whether it has a value in every state. One that has not leaves what is
+    /// handed down from further out standing.
+    pub always: bool,
+    /// Whether a `View` publishes it, which it does only for a value the
+    /// run-time protocol can carry as written. The backend knows which.
+    pub plain: bool,
+}
+
+/// The React Native name of the field a property sets, if it is one of the
+/// seven of the run-time text protocol (decision 013).
+pub fn inherited_text_field(property: &StyleProperty) -> Option<&'static str> {
+    Some(match property {
+        StyleProperty::TextColor(_) => "color",
+        StyleProperty::FontSize(_) => "fontSize",
+        StyleProperty::FontWeight(_) => "fontWeight",
+        StyleProperty::LineHeight(_) | StyleProperty::LeadingRegister(_) => "lineHeight",
+        StyleProperty::LetterSpacing(_) => "letterSpacing",
+        StyleProperty::TextAlign(_) => "textAlign",
+        StyleProperty::TextTransform(_) => "textTransform",
+        _ => return None,
+    })
 }
 
 /// A component the compiler does not model, written around an element it

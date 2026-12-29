@@ -5,9 +5,11 @@ The landing build publishes the workspace version at this path. Ordinary
 Expo development and the isolated consumer exports still use the site root.
 
 A read-only review queue for public GitHub repositories. Starts on
-`iray-tno/hozo`. Enter another owner/repository, filter by a `taken:` label
-or failed workflows, then open a PR on GitHub. No tokens, GitHub writes or polling.
-Refresh manually; GitHub limits anonymous requests.
+`iray-tno/hozo`. Enter another owner/repository, filter by search text
+(title, `#number`, or agent), a `taken:` label, or failed workflows, then
+open a PR on GitHub. Uses `@hozo/ui` semantic surface and text tokens so it
+adapts to light and dark mode on Web, Android, and iOS. No tokens, GitHub
+writes or polling. Refresh manually; GitHub limits anonymous requests.
 
 The last opened repository, agent and failed-only filter are saved on this
 device. Switching repositories resets both filters. Draft input, PRs and job
@@ -54,8 +56,12 @@ Unavailable means Actions could not be read. External checks, push events
 and older pages are not included. PRs sharing a head SHA share its results.
 
 Expand a workflow to request up to 100 jobs for its latest attempt. Finished
-jobs show their duration; follow a job link for its logs. Refresh closes
-details so that old jobs cannot appear beside a new result.
+jobs show their duration; follow a job link for its logs. Expand **Show files**
+on a pull request to request up to 100 changed files on demand, and open any
+file's inline diff preview (rendered with `@hozo/ui`'s `CodeBlock`). Expand
+**Show reviews** to summarize each reviewer's latest decision and comment.
+Use **Ready only** to hide draft pull requests. Refresh closes jobs, files,
+and reviews so that old details cannot appear beside a new result.
 
 ## Three ways to test the same source
 

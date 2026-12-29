@@ -23,10 +23,12 @@ CheckboxGroup: label: string; options: readonly CheckboxOption<T>[]; description
 Chip: children?: ReactNode; accessibilityLabel?: string; selected?: boolean; defaultSelected?: boolean; onSelectedChange?: (selected: boolean) => void; onRemove?: () => void; removeLabel?: string; removeIcon?: ReactNode; disabled?: boolean
 CodeBlock: lines: string | readonly CodeLine[]; ref?: ((instance: CodeBlockHandle | null) => void | (() => VoidOrUndefinedOnly)) | RefObject<CodeBlockHandle | null>; title?: string; language?: string; accessibilityLabel?: string; lineNumbers?: boolean | { start: number; }; wrap?: boolean; tabSize?: number; theme?: string; copy?: boolean | { text: string; }; maxHeight?: number; windowing?: "auto" | "off" | "on"
 CodeClipboardProvider: value: CodeClipboard; children: ReactNode
+CodeDiff: patch?: string; oldText?: string; newText?: string; hunks?: readonly CodeDiffHunk[]; title?: string; view?: "split" | "unified"; defaultView?: "split" | "unified"; onViewChange?: (view: CodeDiffView) => void; collapsible?: boolean; showLineNumbers?: boolean; contextLines?: number; accessibilityLabel?: string; emptyMessage?: string
 ColorPicker: accessibilityLabel: string; value?: string; defaultValue?: string; onChange?: (hex: string) => void; presets?: readonly string[]; alpha?: boolean; showEyeDropper?: boolean; disabled?: boolean
 Combobox: options: readonly ComboboxOption<T>[]; multiple?: boolean; accessibilityLabel?: string; value?: T | readonly T[]; onValueChange?: (value: T) => void | (value: T[]) => void; autocomplete?: "both" | "list" | "none"; match?: "contains" | "starts"; placeholder?: string; defaultOpen?: boolean; aria-invalid?: "false" | "grammar" | "spelling" | "true" | boolean; emptyMessage?: ReactNode; defaultValue?: readonly T[]
 CommandPalette: commands: readonly Command[]; accessibilityLabel?: string; open?: boolean; portal?: boolean; placeholder?: string; onOpenChange?: (open: boolean) => void
 ContextMenu: items: readonly MenuItem[]; accessibilityLabel?: string; children?: ReactNode
+DataGrid: columns: readonly DataGridColumn<Row>[]; rows?: readonly Row[]; defaultRows?: readonly Row[]; onRowsChange?: (rows: Row[]) => void; getRowKey?: (row: Row, index: number) => string; title?: string; readOnly?: boolean; accessibilityLabel?: string; emptyMessage?: string
 DatePicker: accessibilityLabel?: string; value?: CalendarDate; onChange?: (date: CalendarDate) => void; defaultMonth?: CalendarMonth; month?: CalendarMonth; onMonthChange?: (month: CalendarMonth) => void; min?: CalendarDate; max?: CalendarDate; locale?: string; firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6; today?: CalendarDate; weeks?: number; previousMonthLabel?: string; nextMonthLabel?: string; todayLabel?: string; renderDay?: (day: CalendarDay) => ReactNode; placeholder?: string; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; disabled?: boolean; formatValue?: (date: CalendarDate, locale?: string) => string; dialogLabel?: string
 DateRangePicker: accessibilityLabel?: string; value?: CalendarRange; onChange?: (range: CalendarRange) => void; defaultMonth?: CalendarMonth; month?: CalendarMonth; onMonthChange?: (month: CalendarMonth) => void; min?: CalendarDate; max?: CalendarDate; locale?: string; firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6; today?: CalendarDate; weeks?: number; previousMonthLabel?: string; nextMonthLabel?: string; todayLabel?: string; renderDay?: (day: CalendarDay) => ReactNode; rangeStartLabel?: string; rangeEndLabel?: string; placeholder?: string; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; disabled?: boolean; formatValue?: (range: CalendarRange, locale?: string) => string; dialogLabel?: string; rangeSeparator?: string
 DateTimePicker: accessibilityLabel?: string; children?: (time: DateTimeHalf) => ReactNode; value?: CalendarDateTime; onChange?: (value: CalendarDateTime) => void; defaultMonth?: CalendarMonth; month?: CalendarMonth; onMonthChange?: (month: CalendarMonth) => void; min?: CalendarDateTime; max?: CalendarDateTime; locale?: string; firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6; today?: CalendarDate; weeks?: number; previousMonthLabel?: string; nextMonthLabel?: string; todayLabel?: string; renderDay?: (day: CalendarDay) => ReactNode; placeholder?: string; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; disabled?: boolean; formatValue?: (value: CalendarDateTime, locale?: string) => string; dialogLabel?: string; hour12?: boolean; doneLabel?: string
@@ -37,6 +39,7 @@ ErrorFallback: title?: string; message?: ReactNode; retryLabel?: string; actions
 Field: children: (control: FieldControl) => ReactNode; label: ReactNode; accessibilityLabel?: string; description?: ReactNode; error?: ReactNode; controlId?: string; required?: boolean
 FileDropzone: accessibilityLabel: string; onFilesSelected?: (files: PickedFile[]) => void; onRejected?: (rejections: FileRejection[]) => void; disabled?: boolean; children?: ReactNode; pickFiles?: {}; accept?: readonly string[]; maxSize?: number; minSize?: number; multiple?: boolean; maxFiles?: number
 Form: accessibilityLabel?: string; children?: ReactNode; accessibilityLabelledBy?: string; onSubmit?: () => void; focusInvalidOnSubmit?: boolean
+ImageAnnotator: src: string; alt: string; annotations?: readonly ImageAnnotation[]; defaultAnnotations?: readonly ImageAnnotation[]; onAnnotationsChange?: (annotations: ImageAnnotation[]) => void; selectedId?: string; defaultSelectedId?: string; onSelectAnnotation?: (annotation: ImageAnnotation | null) => void; title?: string; aspectRatio?: number; readOnly?: boolean; accessibilityLabel?: string
 Input: multiline?: boolean; children?: ReactNode; value?: string; onChangeText?: (text: string) => void; placeholder?: string; disabled?: boolean
 InputGroup: children: ReactNode
 InputGroupEnd: children: ReactNode
@@ -82,6 +85,7 @@ Toaster: accessibilityLabel?: string
 ToastProvider: children?: ReactNode; duration?: number; max?: number
 Toolbar: items: readonly ToolbarItem[]; orientation?: "both" | "horizontal" | "vertical"; wrap?: boolean; accessibilityLabel?: string
 Tooltip: content: ReactNode; children?: ReactNode | ((props: { ref: RefObject<HTMLElement | null>; triggerProps: TriggerProps; isOpen: boolean; }) => ReactNode); placement?: "bottom-end" | "bottom-start" | "bottom" | "left-end" | "left-start" | "left" | "right-end" | "right-start" | "right" | "top-end" | "top-start" | "top"; offset?: number; crossAxisOffset?: number; flip?: boolean; shift?: boolean; portal?: boolean; arrowPadding?: number; disabled?: boolean
+TraceWaterfall: spans: readonly TraceSpan[]; title?: string; selectedId?: string; defaultSelectedId?: string; onSelectSpan?: (span: TraceSpan | null) => void; accessibilityLabel?: string; emptyMessage?: string
 Tree: nodes: readonly TreeNode[]; defaultExpanded?: readonly string[]; accessibilityLabel?: string; onSelect?: (id: string) => void; selectedId?: string; renderRow?: (row: { id: string; label: string; level: number; expanded: boolean; branch: boolean; toggle: () => void; }) => ReactNode
 WindowedTable: data: readonly Row[]; getRowKey: (row: Row) => string; columns: readonly WindowedTableColumn<Row, Column>[]; maxHeight: number; accessibilityLabel: string; rowHeight?: number; sort?: TableSort<Column>; onSortChange?: (sort: TableSort<Column>) => void; selection?: WindowedTableSelection<Row>
 ```
@@ -132,13 +136,18 @@ CalendarTime: { hour: number; minute: number; second?: number }
 CheckboxOption: { id?: string; value: T; label: ReactNode; disabled?: boolean }
 CodeBlockHandle: { scrollToLine: (line: number) => void }
 CodeClipboard: { writeText: (text: string) => void | Promise<void> }
+CodeDiffHunk: { id: string; header: string; oldStart: number; oldCount: number; newStart: number; newCount: number; lines: readonly CodeDiffLine[] }
+CodeDiffLine: { kind: "add" | "context" | "del"; text: string; oldLine: number; newLine: number }
 CodeLine: { tokens: string | readonly CodeToken[]; mark?: "del" | "ins" | "mark" }
 CodeToken: { text: string; color?: string | Readonly<Record<string, string>>; italic?: boolean; bold?: boolean; underline?: boolean }
 ComboboxOption: { value: T; label: string; render?: ReactNode; disabled?: boolean }
 Command: { id: string; label: string; group?: string; keywords?: readonly string[]; detail?: string; shortcut?: string; disabled?: boolean; onSelect: () => void }
+DataGridColumn: { key: keyof Row & string; header: string; type?: "boolean" | "number" | "select" | "text"; options?: readonly string[]; editable?: boolean; align?: "center" | "end" | "start"; validate?: (value: DataGridCellValue, row: Row) => string | null }
 DateTimeHalf: { value: CalendarTime; onChange: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; hour12?: boolean; disabled?: boolean }
 FieldControl: { id: string; aria-describedby: string; aria-invalid: boolean; aria-required: boolean }
 FileRejection: { file: PickedFile; reason: "too-large" | "too-many" | "too-small" | "type" }
+ImageAnnotationPin: { kind: "pin"; x: number; y: number; id: string; label: string; note?: string; tone?: "accent" | "danger" | "neutral" }
+ImageAnnotationRect: { kind: "rect"; x: number; y: number; width: number; height: number; id: string; label: string; note?: string; tone?: "accent" | "danger" | "neutral" }
 ImageSourceObject: { uri?: string; default?: string }
 ListboxOption: { id?: string; value: T; label: string; render?: ReactNode; disabled?: boolean }
 MenuItem: { label: string; onSelect?: () => void; disabled?: boolean }
@@ -153,6 +162,7 @@ Step: { label: string; description?: string; status?: "completed" | "current" | 
 Tab: { label: ReactNode; content: ReactNode; disabled?: boolean }
 TableSort: { column: Column; direction: "ascending" | "descending" }
 ToolbarItem: { render: (props: ToolbarItemProps) => ReactNode; disabled?: boolean }
+TraceSpan: { id: string; parentId?: string; label: string; startMs: number; durationMs: number; status?: "error" | "ok" | "running" | "warn"; group?: string; detail?: string }
 TreeNode: { id: string; label: string; children?: readonly TreeNode[]; disabled?: boolean }
 WindowedTableColumn: { key: Column; header: string; width: number; getText: (row: Row) => string; renderCell?: (text: string, row: Row) => ReactNode; align?: "center" | "end" | "start"; sortable?: boolean }
 WindowedTableSelection: { label: string; getRowLabel: (row: Row) => string; row: (value: string) => RowSelectionBox; all: RowSelectionBox }

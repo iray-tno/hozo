@@ -66,6 +66,10 @@
       "owners": []
     },
     {
+      "name": "CodeDiff",
+      "owners": []
+    },
+    {
       "name": "ColorPicker",
       "owners": []
     },
@@ -79,6 +83,10 @@
     },
     {
       "name": "ContextMenu",
+      "owners": []
+    },
+    {
+      "name": "DataGrid",
       "owners": []
     },
     {
@@ -174,6 +182,10 @@
       "owners": []
     },
     {
+      "name": "HozoCodeDiff",
+      "owners": []
+    },
+    {
       "name": "HozoColorPicker",
       "owners": []
     },
@@ -187,6 +199,10 @@
     },
     {
       "name": "HozoContextMenu",
+      "owners": []
+    },
+    {
+      "name": "HozoDataGrid",
       "owners": []
     },
     {
@@ -227,6 +243,10 @@
     },
     {
       "name": "HozoForm",
+      "owners": []
+    },
+    {
+      "name": "HozoImageAnnotator",
       "owners": []
     },
     {
@@ -394,11 +414,19 @@
       "owners": []
     },
     {
+      "name": "HozoTraceWaterfall",
+      "owners": []
+    },
+    {
       "name": "HozoTree",
       "owners": []
     },
     {
       "name": "HozoWindowedTable",
+      "owners": []
+    },
+    {
+      "name": "ImageAnnotator",
       "owners": []
     },
     {
@@ -578,6 +606,10 @@
       "owners": []
     },
     {
+      "name": "TraceWaterfall",
+      "owners": []
+    },
+    {
       "name": "Tree",
       "owners": []
     },
@@ -586,11 +618,111 @@
       "owners": []
     },
     {
+      "name": "applyTsvPaste",
+      "owners": []
+    },
+    {
+      "name": "clampNormalized",
+      "owners": []
+    },
+    {
+      "name": "clampPoint",
+      "owners": []
+    },
+    {
+      "name": "clampRect",
+      "owners": []
+    },
+    {
+      "name": "createGridHistory",
+      "owners": []
+    },
+    {
+      "name": "diffTextLines",
+      "owners": []
+    },
+    {
+      "name": "formatAnnotationPosition",
+      "owners": []
+    },
+    {
+      "name": "formatGridCellValue",
+      "owners": []
+    },
+    {
+      "name": "formatTraceDuration",
+      "owners": []
+    },
+    {
       "name": "hozoNumberInputValue",
       "owners": []
     },
     {
       "name": "hozoParseNumber",
+      "owners": []
+    },
+    {
+      "name": "layoutTraceWaterfall",
+      "owners": []
+    },
+    {
+      "name": "moveGridCell",
+      "owners": []
+    },
+    {
+      "name": "normalizeGridRange",
+      "owners": []
+    },
+    {
+      "name": "nudgeAnnotation",
+      "owners": []
+    },
+    {
+      "name": "parseGridCellInput",
+      "owners": []
+    },
+    {
+      "name": "parseGridTsv",
+      "owners": []
+    },
+    {
+      "name": "parseUnifiedDiff",
+      "owners": []
+    },
+    {
+      "name": "pixelToNormalized",
+      "owners": []
+    },
+    {
+      "name": "pushGridHistory",
+      "owners": []
+    },
+    {
+      "name": "rectFromPoints",
+      "owners": []
+    },
+    {
+      "name": "redoGridHistory",
+      "owners": []
+    },
+    {
+      "name": "serializeGridTsv",
+      "owners": []
+    },
+    {
+      "name": "splitHunkRows",
+      "owners": []
+    },
+    {
+      "name": "summarizeDiff",
+      "owners": []
+    },
+    {
+      "name": "traceScaleTicks",
+      "owners": []
+    },
+    {
+      "name": "undoGridHistory",
       "owners": []
     },
     {
@@ -640,7 +772,8 @@
           ],
           "classes": "rounded-hozo-surface border px-4 py-3 text-sm border-hozo-border bg-hozo-surface-sunken text-hozo-text-body"
         }
-      ]
+      ],
+      "publishesText": "all"
     },
     "Button": {
       "props": [
@@ -766,7 +899,8 @@
           ],
           "classes": "rounded-hozo-surface border px-4 py-3 text-sm border-hozo-border bg-hozo-surface-sunken text-hozo-text-body"
         }
-      ]
+      ],
+      "publishesText": "all"
     },
     "HozoButton": {
       "props": [
@@ -868,7 +1002,8 @@
           "when": [],
           "classes": "flex flex-row items-center gap-1 py-1 pe-1"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "HozoInputGroupStart": {
       "props": [],
@@ -877,7 +1012,8 @@
           "when": [],
           "classes": "flex flex-row items-center gap-1 py-1 ps-3"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "HozoStack": {
       "props": [
@@ -1122,7 +1258,8 @@
           "when": [],
           "classes": "flex flex-row items-center gap-1 py-1 pe-1"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "InputGroupStart": {
       "props": [],
@@ -1131,7 +1268,8 @@
           "when": [],
           "classes": "flex flex-row items-center gap-1 py-1 ps-3"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "Stack": {
       "props": [
@@ -1375,6 +1513,8 @@
     "-mb-px",
     "-me-px",
     "-ms-3",
+    "-ms-4",
+    "-mt-4",
     "-outline-offset-2",
     "-rotate-135",
     "-rotate-45",
@@ -1413,14 +1553,17 @@
     "backdrop:bg-transparent",
     "bg-hozo-accent",
     "bg-hozo-accent-subtle",
+    "bg-hozo-accent-subtle/40",
     "bg-hozo-accent-text",
     "bg-hozo-border",
     "bg-hozo-border-strong",
     "bg-hozo-code-delete-bg",
+    "bg-hozo-code-highlight",
     "bg-hozo-code-highlight-bg",
     "bg-hozo-code-insert-bg",
     "bg-hozo-danger",
     "bg-hozo-danger-subtle",
+    "bg-hozo-danger-subtle/40",
     "bg-hozo-presence",
     "bg-hozo-scrim/50",
     "bg-hozo-surface",
@@ -1428,6 +1571,7 @@
     "bg-hozo-surface-inverse",
     "bg-hozo-surface-raised",
     "bg-hozo-surface-sunken",
+    "bg-hozo-surface/40",
     "bg-hozo-text-subtle",
     "bg-transparent",
     "block",
@@ -1456,12 +1600,15 @@
     "border-l-2",
     "border-r",
     "border-r-2",
+    "border-s-2",
     "border-s-4",
+    "border-s-hozo-accent",
     "border-t",
     "border-t-2",
     "border-t-hozo-accent",
     "border-transparent",
     "bottom-0",
+    "bottom-1",
     "bottom-4",
     "box-border",
     "container",
@@ -1541,6 +1688,7 @@
     "gap-2",
     "gap-3",
     "gap-4",
+    "grid",
     "h-1",
     "h-10",
     "h-2",
@@ -1564,8 +1712,12 @@
     "has-disabled:text-hozo-text-subtle",
     "hover:bg-hozo-accent",
     "hover:bg-hozo-accent-hover",
+    "hover:bg-hozo-accent-subtle",
+    "hover:bg-hozo-accent-subtle/60",
+    "hover:bg-hozo-danger-subtle/60",
     "hover:bg-hozo-danger-text",
     "hover:bg-hozo-surface-hover",
+    "hover:bg-hozo-surface-hover/60",
     "hover:border-hozo-accent-hover",
     "hover:text-hozo-text",
     "inline-flex",
@@ -1599,13 +1751,18 @@
     "max-w-none",
     "max-w-xl",
     "max-w-xs",
+    "min-h-10",
     "min-h-12",
     "min-h-6",
+    "min-h-8",
     "min-w-0",
+    "min-w-36",
     "min-w-40",
     "min-w-56",
+    "min-w-64",
     "min-w-8",
     "min-w-9",
+    "min-w-full",
     "motion-reduce:transition-colors",
     "motion-reduce:transition-none",
     "motion-safe:animate-pulse",
@@ -1635,6 +1792,7 @@
     "outline-2",
     "outline-hozo-focus",
     "outline-none",
+    "outline-offset-2",
     "overflow-hidden",
     "overflow-y-auto",
     "p-0",
@@ -1654,12 +1812,15 @@
     "ps-0",
     "ps-10",
     "ps-11",
+    "ps-12",
     "ps-15",
+    "ps-16",
     "ps-20",
     "ps-3",
     "ps-4",
     "ps-5",
     "ps-6",
+    "ps-8",
     "ps-9",
     "pt-3",
     "pt-4",
@@ -1672,6 +1833,7 @@
     "py-1",
     "py-2",
     "py-3",
+    "py-4",
     "py-6",
     "py-8",
     "relative",
@@ -1757,10 +1919,13 @@
     "transition-transform",
     "underline",
     "w-1",
+    "w-10",
     "w-12",
     "w-2",
     "w-20",
     "w-32",
+    "w-48",
+    "w-5",
     "w-6",
     "w-7",
     "w-8",
@@ -1906,6 +2071,346 @@
         "accessibilityLabel",
         "accessibilityLabelledBy"
       ]
+    }
+  },
+  "surfaceContrast": {
+    "Accordion": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "Avatar": {
+      "defaultBackground": "hozo-surface-raised",
+      "backgroundProp": "className"
+    },
+    "Calendar": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "Card": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "Carousel": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "Checkbox": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "CheckboxGroup": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ],
+      "requiredProp": "label"
+    },
+    "Chip": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "CodeBlock": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "CodeDiff": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "DataGrid": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "Dialog": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "ErrorFallback": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "Field": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className",
+        "labelClassName"
+      ],
+      "requiredProp": "label"
+    },
+    "FileDropzone": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text-body",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "HozoAccordion": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoAvatar": {
+      "defaultBackground": "hozo-surface-raised",
+      "backgroundProp": "className"
+    },
+    "HozoCalendar": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoCard": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoCarousel": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoCheckbox": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "HozoCheckboxGroup": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ],
+      "requiredProp": "label"
+    },
+    "HozoChip": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoCodeDiff": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoDataGrid": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoDialog": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoErrorFallback": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoField": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className",
+        "labelClassName"
+      ],
+      "requiredProp": "label"
+    },
+    "HozoFileDropzone": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text-body",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "HozoImageAnnotator": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoListbox": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoNativeSelect": {
+      "defaultBackground": "hozo-surface"
+    },
+    "HozoPagination": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text-body",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "HozoProgress": {
+      "defaultBackground": "hozo-surface-raised",
+      "backgroundProp": "className"
+    },
+    "HozoSegmentedControl": {
+      "defaultBackground": "hozo-surface-sunken"
+    },
+    "HozoSelect": {
+      "defaultBackground": "hozo-surface"
+    },
+    "HozoSeparator": {
+      "defaultBackground": "hozo-border",
+      "backgroundProp": "className"
+    },
+    "HozoStepper": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text-body",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "HozoSwitch": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "HozoTable": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text-body",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "HozoTableCaption": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "HozoTableHead": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "HozoTableHeader": {
+      "defaultBackground": "hozo-surface-sunken",
+      "backgroundProp": "className"
+    },
+    "HozoTableSortHead": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "HozoToolbar": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoTooltip": {
+      "defaultBackground": "hozo-surface-inverse",
+      "backgroundProp": "className"
+    },
+    "HozoTraceWaterfall": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoTree": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "ImageAnnotator": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "Listbox": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "NativeSelect": {
+      "defaultBackground": "hozo-surface"
+    },
+    "Pagination": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text-body",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "Progress": {
+      "defaultBackground": "hozo-surface-raised",
+      "backgroundProp": "className"
+    },
+    "SegmentedControl": {
+      "defaultBackground": "hozo-surface-sunken"
+    },
+    "Select": {
+      "defaultBackground": "hozo-surface"
+    },
+    "Separator": {
+      "defaultBackground": "hozo-border",
+      "backgroundProp": "className"
+    },
+    "Splitter": {
+      "defaultBackground": "hozo-border-strong",
+      "backgroundProp": "className"
+    },
+    "Stepper": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text-body",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "Switch": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "Table": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text-body",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "TableCaption": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "TableHead": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "TableHeader": {
+      "defaultBackground": "hozo-surface-sunken",
+      "backgroundProp": "className"
+    },
+    "TableSortHead": {
+      "backgroundProp": "className",
+      "textToken": "hozo-text",
+      "textOverrideProps": [
+        "className"
+      ]
+    },
+    "Toolbar": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "Tooltip": {
+      "defaultBackground": "hozo-surface-inverse",
+      "backgroundProp": "className"
+    },
+    "TraceWaterfall": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "Tree": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
     }
   }
 }

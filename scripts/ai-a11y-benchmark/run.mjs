@@ -11,13 +11,13 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { evaluateNativeWorkspace } from './eval-native.mjs'
 import { evaluateWebWorkspace } from './eval-web.mjs'
 import { generateReport } from './report.mjs'
-import { selectTasks, tasksDigest } from './tasks.mjs'
+import { selectTasks, TASKS, tasksDigest } from './tasks.mjs'
 import { buildAgentPrompt, createWorkspace, REPO_ROOT } from './workspaces.mjs'
 
 const VALID_PROVIDERS = new Set(['claude', 'codex'])
@@ -34,6 +34,7 @@ export function parseArgs(argv) {
     model: null,
     timeoutMs: 300000,
     outDir: null,
+    reevalDir: null,
     dryRun: false,
     resume: false,
     keepWorkspaces: false,
@@ -81,6 +82,7 @@ export function parseArgs(argv) {
       if (!Number.isInteger(ms) || ms < 1000) throw new Error('--timeout-ms must be >= 1000')
       opts.timeoutMs = ms
     } else if (arg === '--out') opts.outDir = path.resolve(next())
+    else if (arg === '--reeval') opts.reevalDir = path.resolve(next())
     else if (arg === '--dry-run') opts.dryRun = true
     else if (arg === '--resume') opts.resume = true
     else if (arg === '--keep-workspaces') opts.keepWorkspaces = true
@@ -138,9 +140,9 @@ export function buildProviderInvocation({
       '--ephemeral',
       '--ignore-user-config',
       '--ignore-rules',
+      '--no-read-memories',
       '--skip-git-repo-check',
-      '-s',
-      'workspace-write',
+      '--approve-for-me',
       '-C',
       workspaceDir,
     ]
@@ -180,6 +182,13 @@ export function parseClaudeOutput(stdout) {
   const usage = parsed.usage ?? {}
   return {
     ok: !parsed.is_error,
+    errorMessage: parsed.is_error
+      ? (parsed.result ?? parsed.terminal_reason ?? 'claude error')
+      : null,
+    rateLimited:
+      parsed.api_error_status === 429 ||
+      parsed.api_error_type === 'rate_limit_error' ||
+      parsed.api_error === 'usage_limit_reached',
     durationMs: parsed.duration_ms ?? null,
     numTurns: parsed.num_turns ?? null,
     costUsd: parsed.total_cost_usd ?? null,
@@ -341,16 +350,85 @@ Options:
   --model <name>                   Optional model override passed to CLI
   --timeout-ms <ms>                Per-trial timeout in ms (default: 300000)
   --out <dir>                      Output directory (default: artifacts/measurements/ai-a11y/<timestamp>)
+  --reeval <dir>                   Re-score all saved screens in <dir> with the current evaluators (no model calls)
   --resume                         Skip trials whose result JSON already exists in --out
   --keep-workspaces                Keep temporary workspaces after evaluation
   --dry-run                        Verify plan, task digest, and CLI invocations without calling models
 `)
 }
 
+const STARTER_SRC_FILES = new Set(['main.tsx', 'theme.css', 'vite-env.d.ts'])
+
+function collectExtraSrcFiles(srcDir, prefix = '') {
+  const out = []
+  if (!existsSync(srcDir)) return out
+  for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name
+    if (entry.isDirectory()) {
+      out.push(...collectExtraSrcFiles(path.join(srcDir, entry.name), rel))
+    } else if (!STARTER_SRC_FILES.has(rel)) {
+      out.push(rel)
+    }
+  }
+  return out
+}
+
+async function reevalRunDir(runDir) {
+  const trialsDir = path.join(runDir, 'trials')
+  if (!existsSync(trialsDir)) {
+    throw new Error(`[ai-a11y-benchmark] no trials directory found at ${trialsDir}`)
+  }
+  const taskById = new Map(TASKS.map((t) => [t.id, t]))
+  const files = readdirSync(trialsDir)
+    .filter((name) => name.endsWith('.json'))
+    .sort()
+  console.log(`[ai-a11y-benchmark] re-evaluating ${files.length} saved trial(s) in ${runDir} ...`)
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i]
+    const trialPath = path.join(trialsDir, file)
+    const record = JSON.parse(readFileSync(trialPath, 'utf8'))
+    const task = taskById.get(record.taskId)
+    const screenPath = path.join(runDir, record.screen.file)
+    const screenCode = readFileSync(screenPath, 'utf8')
+    const workspaceDir = createWorkspace({ platform: record.platform, arm: record.arm })
+    try {
+      writeFileSync(path.join(workspaceDir, 'src/Screen.tsx'), screenCode)
+      const extraDir = path.join(runDir, 'screens', record.trialId)
+      if (existsSync(extraDir)) {
+        for (const rel of collectExtraSrcFiles(extraDir)) {
+          const dest = path.join(workspaceDir, 'src', rel)
+          mkdirSync(path.dirname(dest), { recursive: true })
+          writeFileSync(dest, readFileSync(path.join(extraDir, rel), 'utf8'))
+        }
+      }
+      const evaluation =
+        record.platform === 'web'
+          ? await evaluateWebWorkspace(workspaceDir, task)
+          : await evaluateNativeWorkspace(workspaceDir, record.arm, task)
+      record.evaluation = evaluation
+      record.reevaluatedAt = new Date().toISOString()
+      writeFileSync(trialPath, `${JSON.stringify(record, null, 2)}\n`)
+      const primary = evaluation.summary?.totalPrimaryIssues ?? 'n/a'
+      console.log(
+        `[${i + 1}/${files.length}] ${record.trialId} -> compiled=${evaluation.compiled} rendered=${evaluation.rendered} func=${evaluation.functionalPassed}/${evaluation.functionalTotal} primaryIssues=${primary}`,
+      )
+    } finally {
+      rmSync(workspaceDir, { recursive: true, force: true })
+    }
+  }
+  const { summaryMdPath } = generateReport(runDir)
+  console.log(`[ai-a11y-benchmark] re-evaluation complete. Summary written to ${summaryMdPath}`)
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2))
   if (opts.help) {
     printHelp()
+    return
+  }
+
+  if (opts.reevalDir) {
+    await reevalRunDir(opts.reevalDir)
     return
   }
 
@@ -459,10 +537,37 @@ async function main() {
         `=== STDOUT ===\n${cliRun.stdout}\n=== STDERR ===\n${cliRun.stderr}\n`,
       )
 
+      // Abort immediately on provider auth/rate-limit/infrastructure errors so
+      // untouched starter templates are never recorded as benchmark trials.
+      const providerError = cliRun.error ?? (!parsed.ok ? parsed.errorMessage : null)
+      if (
+        !cliRun.timedOut &&
+        (parsed.rateLimited ||
+          (providerError &&
+            /authenticate|auth login|usage limit|rate limit|hit your .*limit|5-hour limit|quota|expired/i.test(
+              providerError,
+            )))
+      ) {
+        throw new Error(
+          `[ai-a11y-benchmark] ${cell.provider} failed before completing ${cell.trialId}: ${providerError}`,
+        )
+      }
+
       const screenSourcePath = path.join(workspaceDir, 'src/Screen.tsx')
       const screenCode = existsSync(screenSourcePath) ? readFileSync(screenSourcePath, 'utf8') : ''
       const screenRel = `screens/${cell.trialId}.tsx`
       writeFileSync(path.join(outDir, screenRel), screenCode)
+      const extraFiles = collectExtraSrcFiles(path.join(workspaceDir, 'src')).filter(
+        (rel) => rel !== 'Screen.tsx',
+      )
+      if (extraFiles.length > 0) {
+        const extraRoot = path.join(outDir, 'screens', cell.trialId)
+        for (const rel of extraFiles) {
+          const dest = path.join(extraRoot, rel)
+          mkdirSync(path.dirname(dest), { recursive: true })
+          writeFileSync(dest, readFileSync(path.join(workspaceDir, 'src', rel), 'utf8'))
+        }
+      }
 
       const evaluation =
         cell.platform === 'web'

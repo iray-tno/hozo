@@ -41,7 +41,7 @@ import {
   useAnnounce,
   useHozoMessage,
 } from '@hozo/behaviors'
-import { moveAccessibilityFocus, useDrag1D } from '@hozo/behaviors/native'
+import { moveAccessibilityFocus, useDrag1D, useFocusedArrows } from '@hozo/behaviors/native'
 import { useHozoEnvironment } from '@hozo/engine/generated/environment'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
@@ -173,7 +173,7 @@ interface Pending {
   /** How far from its new place each row was drawn when it was dropped, by key. */
   starts: Map<string, SortablePoint>
   /** The row to move the screen reader to. */
-  focus?: string
+  focus?: string | (() => void)
 }
 
 /** A drag whose surroundings are being, or have been, measured. */
@@ -648,7 +648,7 @@ function FullSortableList<T>({
 
   /** Tell the app; the rows settle once it renders the order it chose. */
   const commit = useCallback(
-    (current: Lift, focus = false): SortableReorder | undefined => {
+    (current: Lift, focus?: string | (() => void)): SortableReorder | undefined => {
       lift.current = undefined
       setActive(undefined)
       const reorder = sortableReorder(current)
@@ -656,13 +656,13 @@ function FullSortableList<T>({
         home()
         return undefined
       }
-      const { key, keys, rects, from, to } = current
+      const { keys, rects, from, to } = current
       const drop = expectOrder(
         moveItem(keys, from, to),
         keys,
         sortableOffsets(rects, from, to, live.current.layout),
       )
-      if (focus) drop.focus = key
+      drop.focus = focus
       live.current.onReorder(reorder)
       return reorder
     },
@@ -737,7 +737,12 @@ function FullSortableList<T>({
       targets.current.delete(key)
       boxes.current.delete(key)
     }
-    const handle = arrived && drop.focus !== undefined && handles.current.get(drop.focus)
+    if (!arrived || drop.focus === undefined) return
+    if (typeof drop.focus === 'function') {
+      requestAnimationFrame(drop.focus)
+      return
+    }
+    const handle = handles.current.get(drop.focus)
     if (handle) requestAnimationFrame(() => moveAccessibilityFocus(handle))
   })
 
@@ -807,7 +812,7 @@ function FullSortableList<T>({
             setActive(undefined)
             home()
           },
-          act: (name) => {
+          act: (name, restore) => {
             if (lift.current) return
             const target = sortableListActionTarget(name)
             if (target !== undefined) {
@@ -828,7 +833,7 @@ function FullSortableList<T>({
             current.to = to
             // Reordering can take the row's view out and put it back, and a
             // screen reader on it then goes elsewhere: Android's, on a move up.
-            commit(current, true)
+            commit(current, restore ?? key)
             say('moved', key, to)
           },
         }
@@ -880,6 +885,9 @@ export function SortableHandle({
   if (!row) throw new Error('SortableHandle must be rendered inside a SortableList row')
   const message = useHozoMessage()
   const host = useRef<ViewHost>(null)
+  useFocusedArrows(host, true, row.disabled || row.layout !== 'vertical', (up, restore) =>
+    row.act(up ? 'moveUp' : 'moveDown', restore),
+  )
   const drag = useDrag1D({
     // One axis and what crosses it, for every layout: `axis: 'x'` would
     // count from the right in right-to-left text, and rows have rectangles.

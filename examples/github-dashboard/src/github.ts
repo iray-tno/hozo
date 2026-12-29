@@ -16,6 +16,22 @@ export function validRepo(value: string) {
   return /^[\w-]+\/[\w.-]+$/.test(value) && !['.', '..'].includes(value.split('/')[1])
 }
 
+export function matchesQuery(
+  row: { number: number; title: string; owners: string[]; tags?: string[] },
+  query: string,
+) {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return true
+  const num = `#${row.number}`
+  return (
+    num.includes(needle) ||
+    String(row.number).includes(needle) ||
+    row.title.toLowerCase().includes(needle) ||
+    row.owners.some((owner) => owner.toLowerCase().includes(needle)) ||
+    (row.tags ?? []).some((tag) => tag.toLowerCase().includes(needle))
+  )
+}
+
 // A workflow dispatch for an earlier commit is not evidence about this PR.
 // A rerun keeps its run id; a replacement run gets a greater one.
 export function reviews(pulls: Pull[], runs: Run[] | null) {
@@ -48,6 +64,7 @@ export function reviews(pulls: Pull[], runs: Run[] | null) {
       status,
       runs: [...latest.values()],
       owners: agents(pull.labels),
+      tags: nonAgentLabels(pull.labels),
     }
   })
 }
@@ -56,6 +73,13 @@ function agents(labels: Pull['labels']) {
   return labels
     .filter((l) => l.name.startsWith('taken:'))
     .map((l) => l.name.slice(6).trim())
+    .filter(Boolean)
+}
+
+function nonAgentLabels(labels: Pull['labels']) {
+  return labels
+    .filter((l) => !l.name.startsWith('taken:'))
+    .map((l) => l.name.trim())
     .filter(Boolean)
 }
 
@@ -72,6 +96,7 @@ export async function loadIssues(repo: string, signal: AbortSignal) {
         number,
         title,
         owners,
+        tags: nonAgentLabels(labels),
         status: owners.length ? 'Taken' : 'Unclaimed',
       }
     })
@@ -130,4 +155,119 @@ export async function jobs(repo: string, id: number, signal: AbortSignal) {
     signal,
   )
   return { items: data.jobs, total: data.total_count }
+}
+
+export type PullFile = {
+  filename: string
+  status: string
+  additions: number
+  deletions: number
+  changes: number
+  patch?: string
+  blob_url?: string
+}
+
+export type DiffLine = {
+  tokens: string
+  mark?: 'ins' | 'del' | 'mark'
+}
+
+export function parsePatch(patch: string): DiffLine[] {
+  if (!patch) return []
+  return patch
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => {
+      if (line.startsWith('@@')) return { tokens: line, mark: 'mark' as const }
+      if (line.startsWith('+') && !line.startsWith('+++'))
+        return { tokens: line.slice(1), mark: 'ins' as const }
+      if (line.startsWith('-') && !line.startsWith('---'))
+        return { tokens: line.slice(1), mark: 'del' as const }
+      if (line.startsWith(' ')) return { tokens: line.slice(1) }
+      return { tokens: line }
+    })
+}
+
+export function summarizeFiles(files: readonly PullFile[]) {
+  let additions = 0
+  let deletions = 0
+  for (const file of files) {
+    additions += file.additions
+    deletions += file.deletions
+  }
+  return { count: files.length, additions, deletions }
+}
+
+export function safeGithubUrl(url: string | undefined, fallback: string) {
+  if (url && /^https:\/\/github\.com\//.test(url)) return url
+  return fallback
+}
+
+export async function pullFiles(repo: string, number: number, signal: AbortSignal) {
+  const items: PullFile[] = await read(repo, `pulls/${number}/files?per_page=100`, signal)
+  return { items, truncated: items.length >= 100 }
+}
+
+export type PullReview = {
+  id: number
+  user: { login: string } | null
+  state: string
+  body: string
+  submitted_at?: string | null
+  html_url?: string
+}
+
+export type ReviewerDecision = {
+  id: number
+  author: string
+  state: string
+  body: string
+  url?: string
+}
+
+export function reviewLabel(state: string) {
+  switch (state) {
+    case 'APPROVED':
+      return 'Approved'
+    case 'CHANGES_REQUESTED':
+      return 'Changes requested'
+    case 'COMMENTED':
+      return 'Commented'
+    case 'DISMISSED':
+      return 'Dismissed'
+    default:
+      return state
+  }
+}
+
+// Keep the latest substantive review per reviewer: a plain comment after an
+// approval does not erase the approval, whereas a newer decision replaces it.
+export function summarizeReviews(items: readonly PullReview[]): ReviewerDecision[] {
+  const byAuthor = new Map<string, ReviewerDecision>()
+  for (const item of items) {
+    const author = item.user?.login ?? 'unknown'
+    const body = item.body?.trim() ?? ''
+    const existing = byAuthor.get(author)
+    const isDecision =
+      item.state === 'APPROVED' || item.state === 'CHANGES_REQUESTED' || item.state === 'DISMISSED'
+    if (!existing) {
+      byAuthor.set(author, { id: item.id, author, state: item.state, body, url: item.html_url })
+    } else if (isDecision) {
+      byAuthor.set(author, {
+        id: item.id,
+        author,
+        state: item.state,
+        body: body || existing.body,
+        url: item.html_url ?? existing.url,
+      })
+    } else if (body) {
+      byAuthor.set(author, { ...existing, body, url: item.html_url ?? existing.url })
+    }
+  }
+  return [...byAuthor.values()]
+}
+
+export async function pullReviews(repo: string, number: number, signal: AbortSignal) {
+  const items: PullReview[] = await read(repo, `pulls/${number}/reviews?per_page=100`, signal)
+  return { items: summarizeReviews(items), total: items.length, truncated: items.length >= 100 }
 }

@@ -56,6 +56,7 @@ impl<'r, 'a, 'd> Visit<'a> for PrimitiveFinder<'r, 'a, 'd> {
                         node,
                         enclosing: self.enclosing.clone(),
                         forwarded: Vec::new(),
+                        published: Vec::new(),
                     }),
                     // Unreachable through this finder, which only matches
                     // identifier bindings `build_node` accepts --
@@ -99,6 +100,7 @@ impl<'r, 'a, 'd> Visit<'a> for PrimitiveFinder<'r, 'a, 'd> {
                     node,
                     enclosing: self.enclosing.clone(),
                     forwarded: Vec::new(),
+                    published: Vec::new(),
                 });
                 return;
             }

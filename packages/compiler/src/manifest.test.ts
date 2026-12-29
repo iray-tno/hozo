@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-import { buildManifest, serializeManifest, writeManifest } from './manifest.ts'
+import {
+  buildManifest,
+  serializeManifest,
+  textForwardingModule,
+  writeManifest,
+} from './manifest.ts'
 
 const button = `import { cx } from '@hozo/core'
 import { Button as Host } from '@hozo/primitives'
@@ -52,6 +57,26 @@ export { Thing } from 'another-package'
   assert.equal(entry.disabledProp, 'disabled')
   // A pressable primitive shares its state with a Text inside it (#974).
   assert.equal(entry.hostStates, true)
+  // Which also says that it gives them its text styles at run time.
+  assert.equal(entry.publishesText, undefined)
+})
+
+test('the manifest says which components give their text styles at run time', () => {
+  const manifest = buildManifest({
+    entry: '/pkg/index.ts',
+    readSource: memory({
+      '/pkg/index.ts': `export { Box, Note } from './own.tsx'`,
+      '/pkg/own.tsx': `import { View } from '@hozo/core'
+import { Alert } from '@hozo/patterns'
+export function Box({ children }) { return <View className="text-sm">{children}</View> }
+export function Note({ children }) { return <Alert className="text-sm">{children}</Alert> }`,
+    }),
+  })
+  const entries = manifest.textForwarding
+  assert.equal(entries.Box.publishesText, 'plain')
+  assert.equal(entries.Note.publishesText, 'all')
+  const [box] = textForwardingModule('pkg', manifest).components
+  assert.equal(box!.publishesText, 'plain')
 })
 
 test('a component exported but not published by the entry is left out', () => {
@@ -68,7 +93,6 @@ test('a component exported but not published by the entry is left out', () => {
 test('supported component forms preserve manifests across re-exports and Native callers', async () => {
   const { createCompiler } = await import('./index.ts')
   const { DEFAULT_PRIMITIVE_SOURCES } = await import('./sources.ts')
-  const { textForwardingModule } = await import('./manifest.ts')
   const imports = `import React, { memo as cached, forwardRef as withRef } from 'react'
 import { Checkbox as Host } from '@hozo/patterns'`
   const params = `{ tone = 'quiet', children, className, ...rest }`
@@ -159,7 +183,6 @@ export const Inner = memo(({children}) => <Host className="text-sm">{children}</
 test('a renamed disabled source drives caller styles through its public prop, not its local alias', async () => {
   const { createCompiler } = await import('./index.ts')
   const { DEFAULT_PRIMITIVE_SOURCES } = await import('./sources.ts')
-  const { textForwardingModule } = await import('./manifest.ts')
   const manifest = buildManifest({
     entry: '/pkg/index.ts',
     readSource: memory({
@@ -199,7 +222,6 @@ test('the package directory form writes the file package.json names, and --check
 test("a caller's nested Text gets what @hozo/ui's own manifest says Button hands down", async () => {
   const { createCompiler } = await import('./index.ts')
   const { DEFAULT_PRIMITIVE_SOURCES } = await import('./sources.ts')
-  const { textForwardingModule } = await import('./manifest.ts')
   const manifestFile = new URL('../../ui/hozo.manifest.json', import.meta.url)
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'))
   const compiler = createCompiler(undefined, [...DEFAULT_PRIMITIVE_SOURCES])
@@ -219,7 +241,6 @@ export const Save = () => <Button tone="accent"><View><Text>Save</Text></View></
 test('and what Alert hands down, through a View and its named class lists', async () => {
   const { createCompiler } = await import('./index.ts')
   const { DEFAULT_PRIMITIVE_SOURCES } = await import('./sources.ts')
-  const { textForwardingModule } = await import('./manifest.ts')
   const manifestFile = new URL('../../ui/hozo.manifest.json', import.meta.url)
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'))
   const compiler = createCompiler(undefined, [...DEFAULT_PRIMITIVE_SOURCES])
@@ -237,7 +258,6 @@ export const Saved = () => <Alert tone="danger"><Text>Not saved</Text></Alert>
 test('and what Checkbox hands its label, with the caller deciding `disabled:`', async () => {
   const { createCompiler } = await import('./index.ts')
   const { DEFAULT_PRIMITIVE_SOURCES } = await import('./sources.ts')
-  const { textForwardingModule } = await import('./manifest.ts')
   const manifestFile = new URL('../../ui/hozo.manifest.json', import.meta.url)
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'))
   const compiler = createCompiler(undefined, [...DEFAULT_PRIMITIVE_SOURCES])

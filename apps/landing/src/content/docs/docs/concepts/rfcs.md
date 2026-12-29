@@ -37,17 +37,20 @@ today, use its guide or reference page instead.
   and [navigation (003)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/003-universal-navigation-and-links.md)
   describe cross-platform interaction and accessibility contracts.
 - [3D renderer families (004)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/004-three-renderer-families.md),
-  [media (005)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/005-universal-media.md)
+  [media (005)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/005-universal-media.md),
   [charts (015)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/015-charts.md)
   and [maps (022)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/022-maps.md)
   describe which parts are shared and which belong to the platform.
 - [Splitter (008)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/008-window-splitter.md),
-  [Code blocks (009)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/009-code-blocks.md)
-  and [Windowed Table (014)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/014-windowed-table.md)
+  [Code blocks (009)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/009-code-blocks.md),
+  [Windowed Table (014)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/014-windowed-table.md)
+  and [SortableList (023)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/023-sortable-list.md)
   describe authoring, layout and interaction for specific components.
 
 ## Tooling
 
+- [Project scaffolding (024)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/024-create-hozo.md)
+  describes `npm create hozo` and its bundled starter templates.
 - [Screen copies (026)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/026-hozo-add-screens.md)
   describes `hozo add screen/sign-in`, `hozo add screen/settings` and `hozo add screen/search-list`.
 - [CLI (011)](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/011-hozo-cli.md),

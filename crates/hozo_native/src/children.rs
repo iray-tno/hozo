@@ -12,7 +12,7 @@ use super::context::{
     SubtreeReport,
 };
 use super::interaction;
-use super::lower::{forwarded_text, forwards_interaction};
+use super::lower::{copied_text, forwarded_size, forwards_interaction};
 use super::render::render_node;
 use super::source_evidence::Rendered;
 use super::states::{group_interaction_state, group_unwired_message, peer_interaction_state};
@@ -511,20 +511,14 @@ pub(super) fn render_nested(
 ) -> Rendered {
     // After what the elements above hand down, so a component written
     // in between, and nearer, wins.
-    let inherited: Vec<StyleDeclaration> = inherited
-        .iter()
-        .chain(forwarded_text(&entry.forwarded))
-        .cloned()
-        .collect();
+    let ambient_size = forwarded_size(&entry.forwarded).or_else(|| forwarded_size(inherited));
+    let id = std::ptr::from_ref(entry) as usize;
+    let inherited = copied_text(inherited, &entry.forwarded, &entry.published, id, cx);
     let inherited = inherited.as_slice();
-    let ambient_size = inherited.iter().rev().find_map(|d| match &d.property {
-        hozo_ir::StyleProperty::FontSize(hozo_ir::Length::Px(px))
-            if d.condition == hozo_ir::Condition::Always =>
-        {
-            Some(*px)
-        }
-        _ => None,
-    });
+    let within_component = !entry.forwarded.is_empty();
+    if within_component {
+        cx.forwarded.enclosing.push(id);
+    }
     let ancestor = AncestorContext {
         inherited,
         parent_font_size: ambient_size,
@@ -542,12 +536,16 @@ pub(super) fn render_nested(
         // is not known here.
         caller_text: &[],
     };
-    render_node(
+    let rendered = render_node(
         &entry.node,
         SiblingPosition::UNKNOWN,
         interaction_context || forwards_interaction(&entry.forwarded),
         ancestor,
         PeerContext::default(),
         cx,
-    )
+    );
+    if within_component {
+        cx.forwarded.enclosing.pop();
+    }
+    rendered
 }

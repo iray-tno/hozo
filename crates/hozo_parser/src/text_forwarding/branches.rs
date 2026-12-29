@@ -12,7 +12,7 @@ use oxc_syntax::module_record::ImportImportName;
 use super::classes::{read_class_name, Scope};
 use super::component::{Branch, Host};
 use super::params::{is_presence_test, Comparison, Params};
-use super::{ForwardingComponent, ForwardingProp, ForwardingVariant};
+use super::{ForwardingComponent, ForwardingProp, ForwardingVariant, TextPublication};
 
 // Pattern components that render their children inside a `View`, generated
 // from the style-slot catalog's `textHosts`.
@@ -161,12 +161,20 @@ pub(super) fn summarize_branches(
         // A caller cannot tell which host it is in either.
         host_states &= branch.host.states;
     }
+    // A View publishes only what it is written without a condition, so a
+    // class that depends on a prop is not certain to be.
+    let publishes = match branches.first()?.host.publishes {
+        first if branches.iter().any(|b| b.host.publishes != first) => TextPublication::None,
+        TextPublication::Plain if !props.is_empty() => TextPublication::None,
+        first => first,
+    };
     Some(ForwardingComponent {
         name: String::new(),
         props,
         variants,
         disabled_prop,
         host_states,
+        publishes,
     })
 }
 
@@ -202,6 +210,7 @@ pub(super) fn read_pair(
     let without = read_return(last, scope)?;
     let same = with.disabled_prop == without.disabled_prop
         && with.states == without.states
+        && with.publishes == without.publishes
         && with.classes.normalized() == without.classes.clone().normalized();
     same.then_some(without)
 }
@@ -246,14 +255,17 @@ pub(super) fn read_host(element: &JSXElement, scope: &Scope) -> Option<Host> {
         }
         if HOST_MODULES.contains(&from) && FORWARDING_HOSTS.contains(&name) {
             // The pressable primitives share their state; a View has none.
-            return Some(matches!(name, "Pressable" | "Button"));
+            return Some(match name {
+                "Pressable" | "Button" => (true, TextPublication::All),
+                _ => (false, TextPublication::Plain),
+            });
         }
         PATTERN_HOSTS
             .iter()
             .find(|(module, pattern, _)| *module == from && *pattern == name)
-            .map(|(_, _, states)| *states)
+            .map(|(_, _, states)| (*states, TextPublication::All))
     });
-    let states = host?;
+    let (states, mut publishes) = host?;
 
     // The caller's children have to reach the host: through the rest spread
     // when `children` was not destructured, or as `{children}` when it was.
@@ -318,6 +330,11 @@ pub(super) fn read_host(element: &JSXElement, scope: &Scope) -> Option<Host> {
     if !forwards_children {
         return None;
     }
+    // Children in a spread are not in sight of the View's own build, which
+    // then has nothing to publish around.
+    if publishes == TextPublication::Plain && children.is_empty() {
+        publishes = TextPublication::None;
+    }
     // A `disabled` left in the rest reaches the host through the spread, so
     // the caller's own `disabled` decides `disabled:` as if it were named.
     // `@hozo/ui`'s Checkbox and Switch take it this way (#974).
@@ -328,5 +345,6 @@ pub(super) fn read_host(element: &JSXElement, scope: &Scope) -> Option<Host> {
         classes: classes?,
         disabled_prop,
         states,
+        publishes,
     })
 }

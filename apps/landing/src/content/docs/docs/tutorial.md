@@ -18,9 +18,8 @@ The starter is the project from the [Vite guide](../getting-started/vite/):
 Vite, React, and Hozo's plugin, already set up.
 
 ```sh
-npx degit iray-tno/hozo/templates/vite dashboard
+npm create hozo@latest dashboard -- --template vite
 cd dashboard
-npm install
 npm run dev
 ```
 

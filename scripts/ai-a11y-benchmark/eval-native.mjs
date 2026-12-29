@@ -355,6 +355,8 @@ function createNeutralReactNativeHost(React, state) {
     },
     Keyboard: {
       dismiss() {},
+      metrics: () => undefined,
+      isVisible: () => false,
       addListener: () => ({ remove() {} }),
     },
     BackHandler: {

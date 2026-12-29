@@ -34,6 +34,7 @@ mod scan;
 mod slotted;
 mod static_imports;
 mod stylex;
+mod surface_contrast;
 mod tailwind;
 mod tailwind_plan;
 pub use tailwind_plan::{
@@ -108,9 +109,14 @@ pub use stylex::{
     ModuleReexportSummary as StylexModuleReexportSummary, ModuleRegistry as StylexModuleRegistry,
     ModuleSource as StylexModuleSource, ModuleSummary as StylexModuleSummary,
 };
+pub use surface_contrast::{
+    audit_manifest_surface_contrast, summarize_surface_contrast, ComponentSurfaceContrast,
+    SurfaceContrastEntry, SurfaceContrastTable,
+};
 pub use text_forwarding::{
     apply_text_forwarding, summarize_text_forwarding, ForwardingComponent, ForwardingNamespace,
     ForwardingProp, ForwardingReexport, ForwardingTable, ForwardingVariant, TextForwardingSummary,
+    TextPublication,
 };
 pub use unfold::unfold_jsx_calls;
 

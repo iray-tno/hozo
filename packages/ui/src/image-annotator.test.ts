@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import {
+  clampNormalized,
+  clampPoint,
+  clampRect,
+  formatAnnotationPosition,
+  type ImageAnnotation,
+  ImageAnnotator,
+  nudgeAnnotation,
+  pixelToNormalized,
+  rectFromPoints,
+} from './index.ts'
+
+const SAMPLE_ANNOTATIONS: ImageAnnotation[] = [
+  {
+    id: 'a1',
+    kind: 'pin',
+    x: 0.25,
+    y: 0.4,
+    label: 'North door clearance',
+    note: 'Verify 900mm swing clearance.',
+    tone: 'accent',
+  },
+  {
+    id: 'a2',
+    kind: 'rect',
+    x: 0.55,
+    y: 0.2,
+    width: 0.3,
+    height: 0.35,
+    label: 'Electrical panel zone',
+    note: 'Keep unobstructed.',
+    tone: 'danger',
+  },
+]
+
+test('normalized geometry helpers clamp points, rects, pixel conversions, and nudges', () => {
+  assert.equal(clampNormalized(-0.5), 0)
+  assert.equal(clampNormalized(1.8), 1)
+  assert.equal(clampNormalized(Number.NaN), 0)
+  assert.deepEqual(clampPoint(0.25, 1.4), { x: 0.25, y: 1 })
+  assert.deepEqual(clampRect({ x: 0.9, y: 0.9, width: 0.3, height: 0.2 }), {
+    x: 0.7,
+    y: 0.8,
+    width: 0.3,
+    height: 0.2,
+  })
+  assert.deepEqual(pixelToNormalized(200, 100, 400, 200), { x: 0.5, y: 0.5 })
+  assert.deepEqual(rectFromPoints({ x: 0.6, y: 0.5 }, { x: 0.2, y: 0.1 }), {
+    x: 0.2,
+    y: 0.1,
+    width: 0.4,
+    height: 0.4,
+  })
+
+  const movedPin = nudgeAnnotation(SAMPLE_ANNOTATIONS[0]!, -0.5, 0.1)
+  assert.equal(movedPin.x, 0)
+  assert.equal(movedPin.y, 0.5)
+  const movedRect = nudgeAnnotation(SAMPLE_ANNOTATIONS[1]!, 0.5, 0)
+  assert.equal(movedRect.x, 0.7)
+})
+
+test('formatAnnotationPosition produces readable percentages for pins and regions', () => {
+  assert.equal(formatAnnotationPosition(SAMPLE_ANNOTATIONS[0]!), 'Pin at 25% across, 40% down')
+  assert.equal(formatAnnotationPosition(SAMPLE_ANNOTATIONS[1]!), 'Region from 55%, 20% to 85%, 55%')
+})
+
+test('ImageAnnotator renders image, overlays, synchronized list, and selected editor', () => {
+  const html = renderToStaticMarkup(
+    createElement(ImageAnnotator, {
+      title: 'Floor plan — Level 2',
+      src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"></svg>',
+      alt: 'Level 2 floor plan',
+      defaultAnnotations: SAMPLE_ANNOTATIONS,
+      defaultSelectedId: 'a1',
+      className: 'CUSTOM_ANNOTATOR',
+    }),
+  )
+  assert.match(html, /aria-label="Image annotator: Floor plan — Level 2"/)
+  assert.match(html, /\bCUSTOM_ANNOTATOR\b/)
+  assert.match(html, /2 annotations/)
+  assert.match(html, /North door clearance/)
+  assert.match(html, /Electrical panel zone/)
+  assert.match(html, /Pin at 25% across, 40% down/)
+  assert.match(html, /Region from 55%, 20% to 85%, 55%/)
+  assert.match(html, /Editing: North door clearance/)
+  assert.match(html, /Move left/)
+})
+
+test('ImageAnnotator hides editing controls in readOnly mode', () => {
+  const html = renderToStaticMarkup(
+    createElement(ImageAnnotator, {
+      src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+      alt: 'Inspection photo',
+      defaultAnnotations: SAMPLE_ANNOTATIONS,
+      defaultSelectedId: 'a1',
+      readOnly: true,
+    }),
+  )
+  assert.doesNotMatch(html, /Add pin/)
+  assert.doesNotMatch(html, /Editing: North door clearance/)
+})

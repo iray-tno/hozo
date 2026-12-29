@@ -4,7 +4,7 @@
 > **Experimental.** Its output is not usable by screen-reader users yet, because NitroUI has no accessibility props. Anything may change in any release. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
 <!-- /generated: package-stability -->
 
-`nitro-ui-renderer@0.7.0` has no accessibility props, so this plugin emits
+`nitro-ui-renderer@0.8.0` has no accessibility props, so this plugin emits
 none, and warns on every element that loses some. The API proposed upstream
 (margelo/nitro-ui#838) can be emitted with `accessibility: 'proposed'`, for
 trying it on a build of that proposal.
@@ -45,6 +45,10 @@ export function Card() {
 - **Primitives NitroUI has no host for** — `Modal`, `Svg` and charts among
   them. Those are left as written and reported.
 - **A project theme.** Classes resolve against Tailwind's default theme.
+- **Image loading.** Supply a bundled asset or an `ImageLoader`. A literal
+  URL or other scalar literal produces a diagnostic and the image renders
+  without a source. Hozo passes dynamic expressions through to `image` and
+  cannot check whether they return a string.
 
 `failOnError: true` stops the build on the first error instead.
 

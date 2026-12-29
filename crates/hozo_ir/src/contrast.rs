@@ -9,7 +9,7 @@
 
 use crate::{
     split_color_alpha, Child, Color, Condition, Diagnostic, DiagnosticCode, Display, Length, Node,
-    Primitive, Severity, StyleProperty, Theme,
+    Primitive, Severity, SourceSpan, StyleProperty, Theme,
 };
 use std::collections::HashMap;
 
@@ -25,15 +25,36 @@ enum Scheme {
     Dark,
 }
 
-#[derive(Clone, Default, PartialEq, Eq)]
-struct SchemeColors {
-    light: Option<String>,
-    dark: Option<String>,
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SchemeColors {
+    pub light: Option<String>,
+    pub dark: Option<String>,
 }
 
 impl SchemeColors {
-    fn unknown() -> Self {
+    pub fn unknown() -> Self {
         Self::default()
+    }
+}
+
+pub fn resolve_scheme_color(
+    color: &Color,
+    theme: &Theme,
+    target: ContrastTarget,
+    dark: bool,
+) -> Option<String> {
+    resolve_color(
+        color,
+        theme,
+        target,
+        if dark { Scheme::Dark } else { Scheme::Light },
+    )
+}
+
+pub fn resolve_color_pair(color: &Color, theme: &Theme, target: ContrastTarget) -> SchemeColors {
+    SchemeColors {
+        light: resolve_color(color, theme, target, Scheme::Light),
+        dark: resolve_color(color, theme, target, Scheme::Dark),
     }
 }
 
@@ -119,12 +140,14 @@ fn walk(
     }
 }
 
-fn assess_text_node(
-    node: &Node,
+/// Evaluates a foreground/background scheme pair against the 3:1 floor.
+/// Returns `None` when neither scheme can be proven from opaque colours.
+pub fn diagnose_scheme_contrast(
+    span: SourceSpan,
+    subject: Option<&str>,
     fg: &SchemeColors,
     bg: &SchemeColors,
-    audit: &mut StaticContrastAudit,
-) {
+) -> Option<Vec<Diagnostic>> {
     let light_pair = match (&fg.light, &bg.light) {
         (Some(f), Some(b)) => opaque_contrast_ratio(f, b).map(|r| (f.as_str(), b.as_str(), r)),
         _ => None,
@@ -134,41 +157,44 @@ fn assess_text_node(
         _ => None,
     };
 
+    let mut diagnostics = Vec::new();
+    let label = |prefix: &str| match subject {
+        Some(name) => format!("{prefix}{name}'s text colour"),
+        None if prefix.is_empty() => "The explicit text colour".to_string(),
+        None => format!("{prefix}the text colour"),
+    };
+
     // Identical light and dark pairs represent a single scheme-invariant proof.
     let same_pair = fg.light == fg.dark && bg.light == bg.dark;
     if same_pair {
-        if let Some((foreground, background, ratio)) = light_pair {
-            audit.checked += 1;
-            if ratio < 3.0 - 0.0001 {
-                audit.diagnostics.push(Diagnostic {
-                    code: DiagnosticCode::LowContrastTextOnSurface,
-                    severity: Severity::Warning,
-                    span: node.opening_tag_span,
-                    message: format!(
-                        "The explicit text colour `{foreground}` on `{background}` has contrast {ratio:.3}:1, below the 3:1 minimum even for large text. Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."
-                    ),
-                });
-            }
-        } else {
-            audit.unknown += 1;
+        let (foreground, background, ratio) = light_pair?;
+        if ratio < 3.0 - 0.0001 {
+            let who = label("");
+            diagnostics.push(Diagnostic {
+                code: DiagnosticCode::LowContrastTextOnSurface,
+                severity: Severity::Warning,
+                span,
+                message: format!(
+                    "{who} `{foreground}` on `{background}` has contrast {ratio:.3}:1, below the 3:1 minimum even for large text. Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."
+                ),
+            });
         }
-        return;
+        return Some(diagnostics);
     }
 
     if light_pair.is_none() && dark_pair.is_none() {
-        audit.unknown += 1;
-        return;
+        return None;
     }
 
-    audit.checked += 1;
     if let Some((foreground, background, ratio)) = light_pair {
         if ratio < 3.0 - 0.0001 {
-            audit.diagnostics.push(Diagnostic {
+            let who = label("In light mode, ");
+            diagnostics.push(Diagnostic {
                 code: DiagnosticCode::LowContrastTextOnSurface,
                 severity: Severity::Warning,
-                span: node.opening_tag_span,
+                span,
                 message: format!(
-                    "In light mode, the text colour `{foreground}` on `{background}` has contrast {ratio:.3}:1, below the 3:1 minimum even for large text. Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."
+                    "{who} `{foreground}` on `{background}` has contrast {ratio:.3}:1, below the 3:1 minimum even for large text. Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."
                 ),
             });
         }
@@ -180,14 +206,33 @@ fn assess_text_node(
             } else {
                 ""
             };
-            audit.diagnostics.push(Diagnostic {
+            let who = label("In dark mode, ");
+            diagnostics.push(Diagnostic {
                 code: DiagnosticCode::LowContrastTextOnSurface,
                 severity: Severity::Warning,
-                span: node.opening_tag_span,
+                span,
                 message: format!(
-                    "In dark mode, the text colour `{foreground}` on `{background}` has contrast {ratio:.3}:1, below the 3:1 minimum even for large text.{static_bg_hint} Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."
+                    "{who} `{foreground}` on `{background}` has contrast {ratio:.3}:1, below the 3:1 minimum even for large text.{static_bg_hint} Choose a more contrasting pair. Inherited, dynamic and normal-text 4.5:1 requirements are not assessed."
                 ),
             });
+        }
+    }
+    Some(diagnostics)
+}
+
+fn assess_text_node(
+    node: &Node,
+    fg: &SchemeColors,
+    bg: &SchemeColors,
+    audit: &mut StaticContrastAudit,
+) {
+    match diagnose_scheme_contrast(node.opening_tag_span, None, fg, bg) {
+        Some(diags) => {
+            audit.checked += 1;
+            audit.diagnostics.extend(diags);
+        }
+        None => {
+            audit.unknown += 1;
         }
     }
 }
@@ -222,148 +267,154 @@ fn local_context(node: &Node) -> bool {
         && node.props.accessibility_state.is_none()
         && !node.props.has_handler()
         && node.style.iter().all(|declaration| {
-            match &declaration.property {
-                StyleProperty::TextColor(_) | StyleProperty::BackgroundColor(_) => {
-                    matches!(declaration.condition, Condition::Always | Condition::Dark)
-                }
-                StyleProperty::Display(Display::None) => false,
-                StyleProperty::Display(_) => declaration.condition == Condition::Always,
-                // Effects, clipping, images, positioning and unknown writes can
-                // change pixels or hide text. Non-colour layout and decoration
-                // properties cannot alter opaque text/surface contrast.
-                StyleProperty::FontFamily(_)
-                | StyleProperty::FontVariant(_)
-                | StyleProperty::FontWeight(_)
-                | StyleProperty::TextAlign(_)
-                | StyleProperty::TextTransform(_)
-                | StyleProperty::TextDecorationLine(_)
-                | StyleProperty::TextUnderlineOffset(_)
-                | StyleProperty::LetterSpacing(_)
-                | StyleProperty::LineHeight(_)
-                | StyleProperty::LeadingRegister(_)
-                | StyleProperty::LineClamp(_)
-                | StyleProperty::TextOverflow(_)
-                | StyleProperty::WhiteSpace(_)
-                | StyleProperty::Overflow(_)
-                | StyleProperty::OverflowX(_)
-                | StyleProperty::OverflowY(_)
-                | StyleProperty::FlexDirection(_)
-                | StyleProperty::Flex(_)
-                | StyleProperty::FlexGrow(_)
-                | StyleProperty::FlexShrink(_)
-                | StyleProperty::Order(_)
-                | StyleProperty::AlignItems(_)
-                | StyleProperty::AlignSelf(_)
-                | StyleProperty::AlignContent(_)
-                | StyleProperty::JustifyContent(_)
-                | StyleProperty::Gap(_)
-                | StyleProperty::RowGap(_)
-                | StyleProperty::ColumnGap(_)
-                | StyleProperty::GridTemplateColumns(_)
-                | StyleProperty::GridTemplateRows(_)
-                | StyleProperty::GridColumn(_)
-                | StyleProperty::GridRow(_)
-                | StyleProperty::GridColumnStart(_)
-                | StyleProperty::GridColumnEnd(_)
-                | StyleProperty::GridRowStart(_)
-                | StyleProperty::GridRowEnd(_)
-                | StyleProperty::Width(_)
-                | StyleProperty::Height(_)
-                | StyleProperty::MinWidth(_)
-                | StyleProperty::MinHeight(_)
-                | StyleProperty::MaxWidth(_)
-                | StyleProperty::MaxHeight(_)
-                | StyleProperty::AspectRatio(_)
-                | StyleProperty::PaddingTop(_)
-                | StyleProperty::PaddingRight(_)
-                | StyleProperty::PaddingBottom(_)
-                | StyleProperty::PaddingLeft(_)
-                | StyleProperty::PaddingInlineStart(_)
-                | StyleProperty::PaddingInlineEnd(_)
-                | StyleProperty::MarginTop(_)
-                | StyleProperty::MarginRight(_)
-                | StyleProperty::MarginBottom(_)
-                | StyleProperty::MarginLeft(_)
-                | StyleProperty::MarginInlineStart(_)
-                | StyleProperty::MarginInlineEnd(_)
-                | StyleProperty::BorderRadius(_)
-                | StyleProperty::BorderTopLeftRadius(_)
-                | StyleProperty::BorderTopRightRadius(_)
-                | StyleProperty::BorderBottomRightRadius(_)
-                | StyleProperty::BorderBottomLeftRadius(_)
-                | StyleProperty::BorderStartStartRadius(_)
-                | StyleProperty::BorderStartEndRadius(_)
-                | StyleProperty::BorderEndStartRadius(_)
-                | StyleProperty::BorderEndEndRadius(_)
-                | StyleProperty::BorderColor(_)
-                | StyleProperty::BorderTopColor(_)
-                | StyleProperty::BorderRightColor(_)
-                | StyleProperty::BorderBottomColor(_)
-                | StyleProperty::BorderLeftColor(_)
-                | StyleProperty::BorderInlineColor(_)
-                | StyleProperty::BorderBlockColor(_)
-                | StyleProperty::BorderInlineStartColor(_)
-                | StyleProperty::BorderInlineEndColor(_)
-                | StyleProperty::BorderBlockStartColor(_)
-                | StyleProperty::BorderBlockEndColor(_)
-                | StyleProperty::BorderTopWidth(_)
-                | StyleProperty::BorderRightWidth(_)
-                | StyleProperty::BorderBottomWidth(_)
-                | StyleProperty::BorderLeftWidth(_)
-                | StyleProperty::BorderLogicalWidth(_, _)
-                | StyleProperty::BorderTopStyle(_)
-                | StyleProperty::BorderRightStyle(_)
-                | StyleProperty::BorderBottomStyle(_)
-                | StyleProperty::BorderLeftStyle(_)
-                | StyleProperty::BorderLogicalStyle(_, _)
-                | StyleProperty::BoxShadow(_)
-                | StyleProperty::ShadowColor(_)
-                | StyleProperty::RingWidth(_)
-                | StyleProperty::RingColor(_)
-                | StyleProperty::RingOffsetWidth(_)
-                | StyleProperty::RingOffsetColor(_)
-                | StyleProperty::Cursor(_)
-                | StyleProperty::UserSelect(_) => {
-                    matches!(
-                        declaration.condition,
-                        Condition::Always | Condition::Dark | Condition::Responsive(_)
-                    )
-                }
-                StyleProperty::Keyword(prop, _)
-                    if matches!(
-                        *prop,
-                        "flex-wrap"
-                            | "font-style"
-                            | "justify-items"
-                            | "justify-self"
-                            | "place-items"
-                            | "place-content"
-                            | "place-self"
-                            | "grid-auto-flow"
-                            | "word-break"
-                            | "overflow-wrap"
-                            | "text-wrap"
-                            | "hyphens"
-                            | "list-style-type"
-                            | "list-style-position"
-                            | "box-sizing"
-                    ) =>
-                {
-                    matches!(
-                        declaration.condition,
-                        Condition::Always | Condition::Dark | Condition::Responsive(_)
-                    )
-                }
-                StyleProperty::FontSize(Length::Px(value) | Length::Unit(value, _)) => {
-                    matches!(
-                        declaration.condition,
-                        Condition::Always | Condition::Dark | Condition::Responsive(_)
-                    ) && value.is_finite()
-                        && *value > 0.0
-                }
-                _ => false,
-            }
+            is_safe_contrast_property(&declaration.condition, &declaration.property)
         })
+}
+
+/// Whether a single style declaration cannot hide text or alter opaque
+/// foreground/background compositing.
+pub fn is_safe_contrast_property(condition: &Condition, property: &StyleProperty) -> bool {
+    match property {
+        StyleProperty::TextColor(_) | StyleProperty::BackgroundColor(_) => {
+            matches!(condition, Condition::Always | Condition::Dark)
+        }
+        StyleProperty::Display(Display::None) => false,
+        StyleProperty::Display(_) => *condition == Condition::Always,
+        // Effects, clipping, images, positioning and unknown writes can
+        // change pixels or hide text. Non-colour layout and decoration
+        // properties cannot alter opaque text/surface contrast.
+        StyleProperty::FontFamily(_)
+        | StyleProperty::FontVariant(_)
+        | StyleProperty::FontWeight(_)
+        | StyleProperty::TextAlign(_)
+        | StyleProperty::TextTransform(_)
+        | StyleProperty::TextDecorationLine(_)
+        | StyleProperty::TextUnderlineOffset(_)
+        | StyleProperty::LetterSpacing(_)
+        | StyleProperty::LineHeight(_)
+        | StyleProperty::LeadingRegister(_)
+        | StyleProperty::LineClamp(_)
+        | StyleProperty::TextOverflow(_)
+        | StyleProperty::WhiteSpace(_)
+        | StyleProperty::Overflow(_)
+        | StyleProperty::OverflowX(_)
+        | StyleProperty::OverflowY(_)
+        | StyleProperty::FlexDirection(_)
+        | StyleProperty::Flex(_)
+        | StyleProperty::FlexGrow(_)
+        | StyleProperty::FlexShrink(_)
+        | StyleProperty::Order(_)
+        | StyleProperty::AlignItems(_)
+        | StyleProperty::AlignSelf(_)
+        | StyleProperty::AlignContent(_)
+        | StyleProperty::JustifyContent(_)
+        | StyleProperty::Gap(_)
+        | StyleProperty::RowGap(_)
+        | StyleProperty::ColumnGap(_)
+        | StyleProperty::GridTemplateColumns(_)
+        | StyleProperty::GridTemplateRows(_)
+        | StyleProperty::GridColumn(_)
+        | StyleProperty::GridRow(_)
+        | StyleProperty::GridColumnStart(_)
+        | StyleProperty::GridColumnEnd(_)
+        | StyleProperty::GridRowStart(_)
+        | StyleProperty::GridRowEnd(_)
+        | StyleProperty::Width(_)
+        | StyleProperty::Height(_)
+        | StyleProperty::MinWidth(_)
+        | StyleProperty::MinHeight(_)
+        | StyleProperty::MaxWidth(_)
+        | StyleProperty::MaxHeight(_)
+        | StyleProperty::AspectRatio(_)
+        | StyleProperty::PaddingTop(_)
+        | StyleProperty::PaddingRight(_)
+        | StyleProperty::PaddingBottom(_)
+        | StyleProperty::PaddingLeft(_)
+        | StyleProperty::PaddingInlineStart(_)
+        | StyleProperty::PaddingInlineEnd(_)
+        | StyleProperty::MarginTop(_)
+        | StyleProperty::MarginRight(_)
+        | StyleProperty::MarginBottom(_)
+        | StyleProperty::MarginLeft(_)
+        | StyleProperty::MarginInlineStart(_)
+        | StyleProperty::MarginInlineEnd(_)
+        | StyleProperty::BorderRadius(_)
+        | StyleProperty::BorderTopLeftRadius(_)
+        | StyleProperty::BorderTopRightRadius(_)
+        | StyleProperty::BorderBottomRightRadius(_)
+        | StyleProperty::BorderBottomLeftRadius(_)
+        | StyleProperty::BorderStartStartRadius(_)
+        | StyleProperty::BorderStartEndRadius(_)
+        | StyleProperty::BorderEndStartRadius(_)
+        | StyleProperty::BorderEndEndRadius(_)
+        | StyleProperty::BorderColor(_)
+        | StyleProperty::BorderTopColor(_)
+        | StyleProperty::BorderRightColor(_)
+        | StyleProperty::BorderBottomColor(_)
+        | StyleProperty::BorderLeftColor(_)
+        | StyleProperty::BorderInlineColor(_)
+        | StyleProperty::BorderBlockColor(_)
+        | StyleProperty::BorderInlineStartColor(_)
+        | StyleProperty::BorderInlineEndColor(_)
+        | StyleProperty::BorderBlockStartColor(_)
+        | StyleProperty::BorderBlockEndColor(_)
+        | StyleProperty::BorderTopWidth(_)
+        | StyleProperty::BorderRightWidth(_)
+        | StyleProperty::BorderBottomWidth(_)
+        | StyleProperty::BorderLeftWidth(_)
+        | StyleProperty::BorderLogicalWidth(_, _)
+        | StyleProperty::BorderTopStyle(_)
+        | StyleProperty::BorderRightStyle(_)
+        | StyleProperty::BorderBottomStyle(_)
+        | StyleProperty::BorderLeftStyle(_)
+        | StyleProperty::BorderLogicalStyle(_, _)
+        | StyleProperty::BoxShadow(_)
+        | StyleProperty::ShadowColor(_)
+        | StyleProperty::RingWidth(_)
+        | StyleProperty::RingColor(_)
+        | StyleProperty::RingOffsetWidth(_)
+        | StyleProperty::RingOffsetColor(_)
+        | StyleProperty::Cursor(_)
+        | StyleProperty::UserSelect(_) => {
+            matches!(
+                condition,
+                Condition::Always | Condition::Dark | Condition::Responsive(_)
+            )
+        }
+        StyleProperty::Keyword(prop, _)
+            if matches!(
+                *prop,
+                "flex-wrap"
+                    | "font-style"
+                    | "justify-items"
+                    | "justify-self"
+                    | "place-items"
+                    | "place-content"
+                    | "place-self"
+                    | "grid-auto-flow"
+                    | "word-break"
+                    | "overflow-wrap"
+                    | "text-wrap"
+                    | "hyphens"
+                    | "list-style-type"
+                    | "list-style-position"
+                    | "box-sizing"
+            ) =>
+        {
+            matches!(
+                condition,
+                Condition::Always | Condition::Dark | Condition::Responsive(_)
+            )
+        }
+        StyleProperty::FontSize(Length::Px(value) | Length::Unit(value, _)) => {
+            matches!(
+                condition,
+                Condition::Always | Condition::Dark | Condition::Responsive(_)
+            ) && value.is_finite()
+                && *value > 0.0
+        }
+        _ => false,
+    }
 }
 
 enum ExtractedColor<'a> {

@@ -476,6 +476,58 @@
     from @hozo/patterns
   CodeClipboardProvider
     from @hozo/patterns
+  CodeDiff
+    accessibilityLabel?
+    className?
+    collapsible?
+    contextLines?
+    defaultView?
+    emptyMessage?
+    hunks?
+    newText?
+    oldText?
+    onViewChange?
+    patch?
+    showLineNumbers?
+    title?
+    view?
+  CodeDiffHunk
+    header
+    id
+    lines
+    newCount
+    newStart
+    oldCount
+    oldStart
+  CodeDiffLine
+    kind
+    newLine
+    oldLine
+    text
+  CodeDiffLineKind
+  CodeDiffProps
+    accessibilityLabel?
+    className?
+    collapsible?
+    contextLines?
+    defaultView?
+    emptyMessage?
+    hunks?
+    newText?
+    oldText?
+    onViewChange?
+    patch?
+    showLineNumbers?
+    title?
+    view?
+  CodeDiffSplitRow
+    left
+    right
+  CodeDiffSummary
+    additions
+    deletions
+    hunks
+  CodeDiffView
   ColorPicker
     accessibilityLabel
     alpha?
@@ -630,6 +682,58 @@
     className?
     items
     style?  (React Native only)
+  DataGrid
+    accessibilityLabel?
+    className?
+    columns
+    defaultRows?
+    emptyMessage?
+    getRowKey?
+    onRowsChange?
+    readOnly?
+    rows?
+    title?
+  DataGridCellCoord
+    col
+    row
+  DataGridCellValue
+  DataGridColumn
+    align?
+    editable?
+    header
+    key
+    options?
+    type?
+    validate?
+  DataGridColumnType
+  DataGridHistory
+    future
+    past
+    present
+  DataGridNormalizedRange
+    maxCol
+    maxRow
+    minCol
+    minRow
+  DataGridPasteResult
+    errors
+    rows
+    updatedCells
+  DataGridProps
+    accessibilityLabel?
+    className?
+    columns
+    defaultRows?
+    emptyMessage?
+    getRowKey?
+    onRowsChange?
+    readOnly?
+    rows?
+    title?
+  DataGridRange
+    end
+    start
+  DataGridRow
   DatePicker
     accessibilityLabel?
     className?
@@ -840,6 +944,8 @@
     scrimStyle?  (React Native only)
     style?  (React Native only)
     testID?
+  DiffTextOptions
+    contextLines?
   Drawer
     accessibilityLabel?
     accessibilityLabelledBy?
@@ -1029,6 +1135,68 @@
     sort
     style?
     testID?
+  ImageAnnotation
+    height?
+    id
+    kind
+    label
+    note?
+    tone?
+    width?
+    x
+    y
+  ImageAnnotationBase
+    id
+    label
+    note?
+    tone?
+  ImageAnnotationPin
+    id
+    kind
+    label
+    note?
+    tone?
+    x
+    y
+  ImageAnnotationRect
+    height
+    id
+    kind
+    label
+    note?
+    tone?
+    width
+    x
+    y
+  ImageAnnotationTone
+  ImageAnnotator
+    accessibilityLabel?
+    alt
+    annotations?
+    aspectRatio?
+    className?
+    defaultAnnotations?
+    defaultSelectedId?
+    onAnnotationsChange?
+    onSelectAnnotation?
+    readOnly?
+    selectedId?
+    src
+    title?
+  ImageAnnotatorProps
+    accessibilityLabel?
+    alt
+    annotations?
+    aspectRatio?
+    className?
+    defaultAnnotations?
+    defaultSelectedId?
+    onAnnotationsChange?
+    onSelectAnnotation?
+    readOnly?
+    selectedId?
+    src
+    title?
   Input
     accessibilityActions?  (Web only)
     accessibilityHint?  (Web only)
@@ -1216,6 +1384,14 @@
     testID?
     textStyle?  (React Native only)
     value?
+  NormalizedPoint
+    x
+    y
+  NormalizedRect
+    height
+    width
+    x
+    y
   NumberInput
     accessibilityLabel
     className?
@@ -2152,6 +2328,55 @@
     portal?
     shift?
     style?
+  TraceSpan
+    detail?
+    durationMs
+    group?
+    id
+    label
+    parentId?
+    startMs
+    status?
+  TraceSpanStatus
+  TraceWaterfall
+    accessibilityLabel?
+    className?
+    defaultSelectedId?
+    emptyMessage?
+    onSelectSpan?
+    selectedId?
+    spans
+    title?
+  TraceWaterfallLayout
+    endMs
+    errorCount
+    originMs
+    rows
+    totalDurationMs
+    totalSpans
+  TraceWaterfallLayoutOptions
+    collapsedIds?
+    minBarPercent?
+    onlyErrors?
+  TraceWaterfallProps
+    accessibilityLabel?
+    className?
+    defaultSelectedId?
+    emptyMessage?
+    onSelectSpan?
+    selectedId?
+    spans
+    title?
+  TraceWaterfallRow
+    childCount
+    collapsed
+    depth
+    hasChildren
+    offsetPercent
+    relativeStartMs
+    selfDurationMs
+    span
+    widthPercent
   Tree
     accessibilityLabel?
     className?
@@ -2207,8 +2432,77 @@
     getRowLabel
     label
     row
+  applyTsvPaste
+  clampNormalized
+  clampPoint
+  clampRect
+    height
+    width
+    x
+    y
+  createGridHistory
+  diffTextLines
+  formatAnnotationPosition
+    height?
+    id
+    kind
+    label
+    note?
+    tone?
+    width?
+    x
+    y
+  formatGridCellValue
+  formatTraceDuration
   hozoNumberInputValue
   hozoParseNumber
+  layoutTraceWaterfall
+  moveGridCell
+    col
+    row
+  normalizeGridRange
+    end
+    start
+  nudgeAnnotation
+    height?
+    id
+    kind
+    label
+    note?
+    tone?
+    width?
+    x
+    y
+  parseGridCellInput
+  parseGridTsv
+  parseUnifiedDiff
+  pixelToNormalized
+  pushGridHistory
+    future
+    past
+    present
+  rectFromPoints
+    x
+    y
+  redoGridHistory
+    future
+    past
+    present
+  serializeGridTsv
+  splitHunkRows
+    header
+    id
+    lines
+    newCount
+    newStart
+    oldCount
+    oldStart
+  summarizeDiff
+  traceScaleTicks
+  undoGridHistory
+    future
+    past
+    present
   useFormSubmit
     from @hozo/form
   useRowSelection

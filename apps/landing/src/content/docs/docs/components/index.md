@@ -162,11 +162,15 @@ under a page's title, opens the full list.
 - [Carousel](./carousel/): Slides shown one at a time, moved by previous and next or a swipe.
 - [Chip](./chip/): A filter that is on or off, or an entry that can be removed.
 - [CodeBlock](./code-block/): Lines of code with token colours, added and removed lines, and a copy button.
+- [CodeDiff](./code-diff/): A reviewable unified and split code diff viewer with dual line numbers and collapsible hunks.
+- [DataGrid](./data-grid/): An editable data grid with typed cells, validation, undo/redo history, and TSV copy/paste.
+- [ImageAnnotator](./image-annotator/): Normalized image-coordinate pins and rectangles synchronized with an accessible annotations list.
 - [Markdown](./markdown/): Markdown that arrives at runtime, such as an agent's reply, drawn with Hozo components on the Web and React Native.
 - [ResizablePane](./resizable-pane/): A pane whose edge can be dragged, or moved with the keyboard or a screen reader.
 - [Separator](./separator/): A one-pixel rule between groups, across or upright.
 - [Stack](./stack/): A row or a column with one of four gaps.
 - [Table](./table/): A small table with a caption, header cells and rules between rows.
+- [TraceWaterfall](./trace-waterfall/): A hierarchical span timeline viewer with collapsible groups, error filtering, and a synchronized accessible list.
 - [Tree](./tree/): A nested list that expands and collapses.
 - [WindowedTable](./windowed-table/): A table for hundreds of rows, with sorting and row selection.
 <!-- End of the generated list. -->

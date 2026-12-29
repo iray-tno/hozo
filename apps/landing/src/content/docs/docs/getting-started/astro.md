@@ -17,8 +17,9 @@ exactly as written here, from packed packages.
 To see the result before setting anything up,
 [open the finished project in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/astro).
 It runs in the browser using the WebAssembly build of the compiler.
-The same project is [on GitHub](https://github.com/iray-tno/hozo/tree/main/templates/astro)
-to copy with `npx degit iray-tno/hozo/templates/astro my-app`.
+To start a new app from [the same project](https://github.com/iray-tno/hozo/tree/main/templates/astro),
+run `npm create hozo@latest my-app -- --template astro`. To add Hozo to an app
+you already have:
 
 ```sh
 npm install --save-dev @hozo/vite @hozo/compiler

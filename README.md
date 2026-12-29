@@ -61,7 +61,7 @@ you type.
 Beyond the compiler and the primitives in `@hozo/core`:
 
 - **[Components](https://iray-tno.github.io/hozo/docs/components/)**: `@hozo/ui`,
-  43 styled components shipped as source, so your build compiles them with
+  59 styled components shipped as source, so your build compiles them with
   your theme. The unstyled widgets they are built on are `@hozo/patterns`.
 - **[Graphics and embedded content](https://iray-tno.github.io/hozo/docs/graphics-and-media/)**:
   charts, SVG, 2D Canvas, Three.js, video and audio, WebView and maps, as
@@ -106,7 +106,7 @@ with charts and forms,
 [the Astro guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/astro),
 [the Next.js guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/next),
 or [the TanStack Start guide's project](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/tanstack-start).
-These projects are in [`templates/`](templates/), ready to copy with `npx degit`.
+These projects are in [`templates/`](templates/), and are what `npm create hozo` copies.
 So is [one app for iOS, Android and the Web](templates/expo/), on Expo, which
 runs on your machine rather than in StackBlitz.
 

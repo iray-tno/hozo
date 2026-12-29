@@ -1,0 +1,51 @@
+region, Data grid: Workspace plans
+Workspace plans
+3 rows
+Cell 1:1
+button, Undo, disabled
+button, Redo, disabled
+button, Copy TSV
+button, Paste TSV, not pressed
+#
+Tier
+text
+Seats
+number
+Region
+select
+Active
+boolean
+1
+button, Row 1 Tier: Starter
+Starter
+end of button, Row 1 Tier: Starter
+button, Row 1 Seats: 5
+5
+end of button, Row 1 Seats: 5
+button, Row 1 Region: us-east
+us-east
+end of button, Row 1 Region: us-east
+checkbox, Row 1 Active, checked
+2
+button, Row 2 Tier: Team
+Team
+end of button, Row 2 Tier: Team
+button, Row 2 Seats: 25
+25
+end of button, Row 2 Seats: 25
+button, Row 2 Region: ap-northeast
+ap-northeast
+end of button, Row 2 Region: ap-northeast
+checkbox, Row 2 Active, checked
+3
+button, Row 3 Tier: Legacy
+Legacy
+end of button, Row 3 Tier: Legacy
+button, Row 3 Seats: 10
+10
+end of button, Row 3 Seats: 10
+button, Row 3 Region: eu-west
+eu-west
+end of button, Row 3 Region: eu-west
+checkbox, Row 3 Active, not checked
+end of region, Data grid: Workspace plans

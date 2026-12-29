@@ -171,6 +171,7 @@ function loadNativePatternModule(
           triggerProps: { onHoverIn: () => {}, onHoverOut: () => {}, onLongPress: () => {} },
         }),
         useDrag1D: () => ({ dragging: draggingState, handlers: {} }),
+        useFocusedArrows: () => {},
       }
     }
     if (specifier === '@hozo/behaviors/pressable-interaction') {
@@ -221,6 +222,11 @@ function loadNativePatternModule(
       return loadTsFile(path.join(root, 'packages/typography/src/code/model.ts'))
     if (specifier.startsWith('.'))
       return loadTsFile(path.resolve(path.dirname(fullPath), specifier))
+    if (specifier === '@hozo/primitives/generated/inherited-leaves')
+      return {
+        HozoInheritedScope: ({ children }: { children?: React.ReactNode }) => children,
+        hozoCallerText: () => undefined,
+      }
     throw new Error(`Unexpected require in ${relativeFile}: ${specifier}`)
   }
   const mod = { exports: {} as Record<string, unknown> }

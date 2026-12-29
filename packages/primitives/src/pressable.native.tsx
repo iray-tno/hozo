@@ -33,6 +33,7 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native'
+import { HozoInheritedScope, hozoCallerText } from './inherited-leaves.native.tsx'
 import { nativeDisabledProps } from './native-disabled.ts'
 import { HozoPeerContext } from './peer-context.native.ts'
 import { useReportSubtreeInteraction } from './subtree-context.native.ts'
@@ -67,7 +68,8 @@ export interface HozoPressableProps extends Omit<PressableProps, 'style'> {
    * compiler writes it when the label is not in the source it can see, or
    * when the class list has a caller's in it (#3120), so it is styled here: a string is put in a
    * `Text`, and a direct `Text` child has these merged ahead of its own.
-   * A `Text` deeper inside is not reached (#950).
+   * Any other child is given them to inherit, as a text-styled `View` gives
+   * its own (decision 013): they reach a `Text` it renders, however deep.
    */
   hozoTextStyle?: (state: HozoPressableState) => StyleProp<TextStyle>
 }
@@ -80,15 +82,21 @@ function isLabelText(child: ReactElement): boolean {
   )
 }
 
-/** `children` with `label` handed to the text among them, one level deep. */
+/** `children` with `label` handed to the text among them and inside them. */
 function withLabelStyle(children: ReactNode, label: StyleProp<TextStyle>): ReactNode {
   return Children.map(joinTextRuns(children), (child) => {
     if (typeof child === 'string') {
       return <Text style={label}>{child}</Text>
     }
+    if (!isValidElement<{ style?: unknown }>(child)) return child
+    if (!isLabelText(child)) {
+      // Around each child and not all of them, so that one that comes or goes
+      // does not remount the others; also with nothing to say, because a
+      // caller's `hover:` may have something to say in the next state.
+      return <HozoInheritedScope style={hozoCallerText(label, [])}>{child}</HozoInheritedScope>
+    }
     // A caller's classes may turn out to say nothing of the text.
     if (label === undefined) return child
-    if (!isValidElement<{ style?: unknown }>(child) || !isLabelText(child)) return child
     const own = child.props.style
     return cloneElement(child, {
       style:

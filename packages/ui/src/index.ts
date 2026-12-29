@@ -87,6 +87,23 @@ export {
 export { Chip, type ChipProps, HozoChip, type HozoChipProps } from './chip.tsx'
 export { CodeBlock, type CodeBlockHandle, type CodeBlockProps } from './code-block.tsx'
 export {
+  CodeDiff,
+  type CodeDiffHunk,
+  type CodeDiffLine,
+  type CodeDiffLineKind,
+  type CodeDiffProps,
+  type CodeDiffSplitRow,
+  type CodeDiffSummary,
+  type CodeDiffView,
+  type DiffTextOptions,
+  diffTextLines,
+  HozoCodeDiff,
+  type HozoCodeDiffProps,
+  parseUnifiedDiff,
+  splitHunkRows,
+  summarizeDiff,
+} from './code-diff.tsx'
+export {
   ColorPicker,
   type ColorPickerProps,
   HozoColorPicker,
@@ -112,6 +129,32 @@ export {
   HozoContextMenu,
   type HozoContextMenuProps,
 } from './context-menu.tsx'
+export {
+  applyTsvPaste,
+  createGridHistory,
+  DataGrid,
+  type DataGridCellCoord,
+  type DataGridCellValue,
+  type DataGridColumn,
+  type DataGridColumnType,
+  type DataGridHistory,
+  type DataGridNormalizedRange,
+  type DataGridPasteResult,
+  type DataGridProps,
+  type DataGridRange,
+  type DataGridRow,
+  formatGridCellValue,
+  HozoDataGrid,
+  type HozoDataGridProps,
+  moveGridCell,
+  normalizeGridRange,
+  parseGridCellInput,
+  parseGridTsv,
+  pushGridHistory,
+  redoGridHistory,
+  serializeGridTsv,
+  undoGridHistory,
+} from './data-grid.tsx'
 export {
   HozoDatePicker as DatePicker,
   HozoDatePicker,
@@ -173,6 +216,26 @@ export {
   type HozoFormProps,
   useFormSubmit,
 } from './form.tsx'
+export {
+  clampNormalized,
+  clampPoint,
+  clampRect,
+  formatAnnotationPosition,
+  HozoImageAnnotator,
+  type HozoImageAnnotatorProps,
+  type ImageAnnotation,
+  type ImageAnnotationBase,
+  type ImageAnnotationPin,
+  type ImageAnnotationRect,
+  type ImageAnnotationTone,
+  ImageAnnotator,
+  type ImageAnnotatorProps,
+  type NormalizedPoint,
+  type NormalizedRect,
+  nudgeAnnotation,
+  pixelToNormalized,
+  rectFromPoints,
+} from './image-annotator.tsx'
 export {
   HozoInput as Input,
   HozoInput,
@@ -420,6 +483,20 @@ export {
   type HozoTooltipProps as TooltipProps,
   type HozoTooltipProps,
 } from './tooltip.tsx'
+export {
+  formatTraceDuration,
+  HozoTraceWaterfall,
+  type HozoTraceWaterfallProps,
+  layoutTraceWaterfall,
+  type TraceSpan,
+  type TraceSpanStatus,
+  TraceWaterfall,
+  type TraceWaterfallLayout,
+  type TraceWaterfallLayoutOptions,
+  type TraceWaterfallProps,
+  type TraceWaterfallRow,
+  traceScaleTicks,
+} from './trace-waterfall.tsx'
 export {
   HozoTree as Tree,
   HozoTree,

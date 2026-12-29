@@ -212,6 +212,14 @@ export const CodeBlock: Story = {
     />
   ),
 }
+export const CodeDiff: Story = {
+  render: () => (
+    <Preview
+      page="code-diff"
+      load={() => require('../../../apps/landing/src/examples/ui/CodeDiffDemo.tsx').CodeDiffDemo}
+    />
+  ),
+}
 export const ColorPicker: Story = {
   render: () => (
     <Preview
@@ -247,6 +255,14 @@ export const ContextMenu: Story = {
       load={() =>
         require('../../../apps/landing/src/examples/ui/ContextMenuDemo.tsx').ContextMenuDemo
       }
+    />
+  ),
+}
+export const DataGrid: Story = {
+  render: () => (
+    <Preview
+      page="data-grid"
+      load={() => require('../../../apps/landing/src/examples/ui/DataGridDemo.tsx').DataGridDemo}
     />
   ),
 }
@@ -311,6 +327,16 @@ export const Form: Story = {
     <Preview
       page="form"
       load={() => require('../../../apps/landing/src/examples/ui/FormDemo.tsx').FormDemo}
+    />
+  ),
+}
+export const ImageAnnotator: Story = {
+  render: () => (
+    <Preview
+      page="image-annotator"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/ImageAnnotatorDemo.tsx').ImageAnnotatorDemo
+      }
     />
   ),
 }
@@ -582,6 +608,16 @@ export const Tooltip: Story = {
     <Preview
       page="tooltip"
       load={() => require('../../../apps/landing/src/examples/ui/TooltipDemo.tsx').TooltipDemo}
+    />
+  ),
+}
+export const TraceWaterfall: Story = {
+  render: () => (
+    <Preview
+      page="trace-waterfall"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/TraceWaterfallDemo.tsx').TraceWaterfallDemo
+      }
     />
   ),
 }

@@ -49,7 +49,7 @@ packages/
   native/                             Hozo's optional native module: the accessibility capabilities React Native does not expose to JavaScript.
   navigation/                         Router-agnostic universal navigation for Hozo links and destination-bearing controls.
   next/                               Next.js integration for the Hozo compiler (Web lowering backend).
-  nitro-ui/                           Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.7.0). Emits no accessibility props yet.
+  nitro-ui/                           Experimental: compiles Hozo components for NitroUI (nitro-ui-renderer 0.8.0). Emits no accessibility props yet.
   patterns/                           Accessible composite UI patterns for Hozo applications.
   primitives/                         Canonical universal UI primitives for Hozo applications.
   rn-compat/                          Optional React Native compatibility APIs for incrementally migrating applications to Hozo.
@@ -89,7 +89,7 @@ examples/
   native-demo/             @hozo/example-native-demo             — React Native example, and the end-to-end check that a Hozo source survives a real Metro bundle.
   native-showcase/         @hozo/example-native-showcase         — Expo development app with on-device React Native Storybook and shared Hozo demos.
   next-demo/               @hozo/example-next                    — Next.js, on both bundlers.
-  nitro-ui-spike/          @hozo/example-nitro-ui-spike          — Spike harness measuring hozo_ir compatibility and Rolldown lowering for NitroUI v0.7.0 (#2532).
+  nitro-ui-spike/          @hozo/example-nitro-ui-spike          — Spike harness measuring hozo_ir compatibility and Rolldown lowering for NitroUI v0.8.0 (#2532).
   screen-readers/          @hozo/example-screen-readers          — Real screen readers, NVDA and VoiceOver, reading the Storybook catalogue through Guidepup.
   showcase/                @hozo/example-showcase                — Platform-neutral demo bodies shared by Web and Native Storybook hosts.
   storybook-demo/          @hozo/example-storybook               — Storybook, audited against axe-core in CI.
@@ -107,10 +107,15 @@ examples/
   widget-codegen-spike/    @hozo/example-widget-codegen-spike    — Spike harness measuring purely declarative SwiftUI (WidgetKit) and Android Jetpack Glance code generation (#2529 Track B).
 
 docs/
-  proposal.md      the full design document
-  primitives.md    every primitive and what it lowers to, generated
+  README.md        guide to repository docs, generated snapshots and technical notes
+  api/             committed public TypeScript API snapshots per package, generated
+  components.md    @hozo/ui component props, slots and theme tokens, generated
   decisions/       settled questions, with the evidence behind them
-  measurements/    what was measured, and against what
+  flaky-tests.md   known intermittent tests and their tracking issues
+  measurements/    benchmarks, real-app audits, spikes and compiler-slice evidence
+  primitives.md    every primitive and what it lowers to, generated
+  proposal.md      the full design document (Japanese)
+  releases/        release history audits
   rfcs/            technical specifications and AT verification matrices
 ```
 
@@ -286,9 +291,10 @@ A registry cannot trust a name that does not exist yet. When the repository
 adds a new public package, platform binding, or crate, run the manual
 `bootstrap-publish` workflow for that exact name. It refuses existing, unknown,
 and private targets and publishes only the requested identity using
-`NPM_BOOTSTRAP_TOKEN` or `CARGO_BOOTSTRAP_TOKEN`. Configure `release.yml` as its
-Trusted Publisher immediately afterwards, delete the GitHub secret, and revoke
-the temporary registry token. Bootstrap is never a fallback for a broken normal
+`NPM_BOOTSTRAP_TOKEN` or `CARGO_BOOTSTRAP_TOKEN`. Afterwards delete the GitHub
+secret, revoke the temporary registry token, and configure `release.yml` as its
+Trusted Publisher: on crates.io immediately, on npm shortly before the next
+release (below). Bootstrap is never a fallback for a broken normal
 release: tokens bootstrap identities; OIDC publishes releases.
 
 Bootstrap it after the version pull request merges and before pushing the tag, so
@@ -300,6 +306,23 @@ release of the packages it depends on, which may not have what it needs:
 asks for versions npm does not have yet, so push the tag soon after. The release
 skips a version already on npm (`scripts/skip-published.mjs`, and
 `packages/compiler/scripts/publish-platform-packages.mjs` for the bindings).
+
+**Wait until npm shows the new version before pushing the tag.** For a while npm
+answers with a placeholder, `0.0.0-stage`, and 404 for the real version. It took
+about a minute for `create-hozo` 0.12.0. A tag pushed in that time makes the
+release upload the version again, and a refusal there would leave the packages
+after it unpublished.
+
+**npm drops a new Trusted Publisher that has not published within two days**
+([npm's documentation](https://docs.npmjs.com/trusted-publishers)). A bootstrapped
+package publishes next with the following release, so configure it on the day of
+that release, before the tag, and select `npm publish` among its allowed actions:
+`release.yml` runs that, and npm allows only `npm stage publish` by default.
+
+npm plans to stop direct publishing with tokens that bypass 2FA on 2027-02-28
+([announcement](https://github.blog/changelog/2026-12-14-npm-ending-bypass-2fa-direct-publishing-feb-28-2027-whats-next-ga/)).
+`bootstrap-publish` depends on it for npm, so a new package after that date needs
+`npm stage publish` and an approval on npmjs.com instead.
 
 In the pull request, say what you measured. A claim that something works is
 worth as much as the command that showed it.

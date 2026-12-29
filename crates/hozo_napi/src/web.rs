@@ -76,6 +76,7 @@ pub fn compile(source: String) -> Vec<CompiledComponent> {
             state_slot: false,
             tailwind: TailwindPlanOptions::default(),
             control_names: None,
+            surface_contrast: None,
         },
         &[],
     )
@@ -89,6 +90,8 @@ pub(super) struct WebModuleOptions<'a> {
     pub(crate) tailwind: TailwindPlanOptions<'a>,
     /// What names the control under a dependency's render prop (#2852).
     pub(crate) control_names: Option<&'a hozo_parser::ControlNameTable>,
+    /// Surface/text contrast metadata from dependency manifests (#2531).
+    pub(crate) surface_contrast: Option<&'a hozo_parser::SurfaceContrastTable>,
 }
 
 #[derive(Default)]
@@ -152,6 +155,7 @@ pub(super) fn lower_web(
         stylex,
         options.compat,
         options.control_names,
+        options.surface_contrast.map(|table| (table, theme)),
         class_helpers,
     );
     emit_web(source, theme, &mut parsed, options)
@@ -166,6 +170,7 @@ pub(super) fn parse_web(
     )>,
     compat: hozo_parser::ReactNativeCompat,
     control_names: Option<&hozo_parser::ControlNameTable>,
+    surface_contrast: Option<(&hozo_parser::SurfaceContrastTable, &hozo_ir::Theme)>,
     class_helpers: &[hozo_parser::ClassHelper],
 ) -> hozo_parser::ParseOutput {
     let mut parsed = hozo_parser::parse_tsx_for_web_with_helpers(
@@ -178,6 +183,16 @@ pub(super) fn parse_web(
     );
     if let Some(table) = control_names {
         hozo_parser::apply_control_names(&mut parsed, table, hozo_parser::ControlPlatform::Web);
+    }
+    if let Some((table, theme)) = surface_contrast {
+        parsed
+            .diagnostics
+            .extend(hozo_parser::audit_manifest_surface_contrast(
+                source,
+                table,
+                theme,
+                hozo_ir::contrast::ContrastTarget::Web,
+            ));
     }
     parsed
 }

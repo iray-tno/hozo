@@ -21,6 +21,7 @@
 import { useHozoNativeControls } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
+import { HozoInheritedScope, hozoCallerText } from '@hozo/primitives/generated/inherited-leaves'
 import { type ReactNode, useCallback, useState } from 'react'
 import { type StyleProp, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { controlIndicator } from './control-indicator.native.tsx'
@@ -171,9 +172,13 @@ function lookSwitch(
   )
 }
 
-/** A string child in a `Text` with the label's styles; anything else as it is. */
+/**
+ * A string child in a `Text` with the label's styles. Anything else is given
+ * them to inherit, which a caller's build relies on (decision 013).
+ */
 function label(children: ReactNode, text: TextStyle) {
-  return typeof children === 'string' ? <Text style={text}>{children}</Text> : children
+  if (typeof children === 'string') return <Text style={text}>{children}</Text>
+  return <HozoInheritedScope style={hozoCallerText(text, [])}>{children}</HozoInheritedScope>
 }
 
 export function HozoCheckbox({

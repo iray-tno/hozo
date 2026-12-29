@@ -46,9 +46,48 @@ export default defineConfig({
           label: 'Getting started',
           items: [{ autogenerate: { directory: 'docs/getting-started' } }],
         },
-        { label: 'Tutorial: a dashboard', link: '/docs/tutorial/' },
-        { label: 'Tutorial: the dashboard on iOS and Android', link: '/docs/tutorial-native/' },
-        { label: 'Guides', items: [{ autogenerate: { directory: 'docs/guides' } }] },
+        {
+          label: 'Tutorials',
+          items: [
+            { slug: 'docs/tutorial', label: 'A sales dashboard' },
+            { slug: 'docs/tutorial-native', label: 'The dashboard on iOS and Android' },
+          ],
+        },
+        {
+          label: 'Guides',
+          items: [
+            {
+              label: 'Styling & layout',
+              items: [
+                { slug: 'docs/guides/styles' },
+                { slug: 'docs/guides/tailwind' },
+                { slug: 'docs/guides/theming' },
+                { slug: 'docs/guides/theme-gallery' },
+                { slug: 'docs/guides/stylex' },
+                { slug: 'docs/guides/layout' },
+                { slug: 'docs/guides/native-text' },
+              ],
+            },
+            {
+              label: 'Forms & UI patterns',
+              items: [
+                { slug: 'docs/guides/forms' },
+                { slug: 'docs/guides/keyboard' },
+                { slug: 'docs/guides/reorderable-lists' },
+                { slug: 'docs/guides/error-boundaries' },
+              ],
+            },
+            {
+              label: 'Accessibility, tooling & platforms',
+              items: [
+                { slug: 'docs/guides/accessibility' },
+                { slug: 'docs/guides/diagnostics' },
+                { slug: 'docs/guides/testing' },
+                { slug: 'docs/guides/platforms' },
+              ],
+            },
+          ],
+        },
         {
           label: 'Components',
           items: [
@@ -123,7 +162,7 @@ export default defineConfig({
               collapsed: true,
               items: [
                 { slug: 'docs/graphics-and-media/webview', label: 'Overview' },
-                { autogenerate: { directory: 'docs/graphics-and-media/webview', collapsed: true } },
+                { slug: 'docs/graphics-and-media/webview/messaging', label: 'Messaging' },
               ],
             },
             { slug: 'docs/graphics-and-media/maps', label: 'Maps' },

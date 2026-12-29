@@ -4,11 +4,11 @@
 > **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
 <!-- /generated: package-stability -->
 
-Hozo's optional native module. One capability: making sure a request for TalkBack's focus on Android was honoured.
+Hozo's optional Android module supports TalkBack focus restoration and focused hardware arrow keys. Each capability is registered separately.
 
 Nothing in Hozo imports this package. The **application hands it in**, which is what keeps every other `@hozo/*` package installable without a Gradle or CocoaPods build. Installing this one is how an application opts into the rebuild.
 
-Built and measured against React Native 0.87 on the New Architecture. The peer range matches every other `@hozo/*` package -- nothing here is known to need more -- but 0.87 is the only version a device has run it on.
+The focus restoration measurements used React Native 0.87. The keyboard probe uses React Native 0.89 on the New Architecture.
 
 ```sh
 pnpm add @hozo/native
@@ -28,7 +28,26 @@ No condition around the call: `moveAccessibilityFocus` is `undefined` on iOS and
 
 Handed in rather than reached for, because Metro resolves `require` at bundle time — a library that reached for an optional package itself would fail to bundle for every application that had not installed it. `docs/decisions/006-shipping-native-code.md` has that as an amendment, found while building this.
 
-## What it does, and why it cannot be JavaScript
+## Focused arrow keys
+
+To opt in, register the binder before mounting the app:
+
+```ts
+import { setFocusedArrowBinder } from '@hozo/behaviors/native'
+import { bindFocusedArrows } from '@hozo/native'
+
+setFocusedArrowBinder(bindFocusedArrows)
+```
+
+On a focused vertical SortableList handle, Alt+Up and Alt+Down move one row.
+Unmodified arrows still navigate. On the built-in Slider thumb, Up and Down
+adjust the value by one step. This does not implement Web lift/drop shortcuts.
+No activity override or global keyboard listener is needed. Only use this binder
+on Hozo-owned views: Android has a single key listener slot per view.
+On iOS or with an older binary missing this module, registration leaves the
+platform defaults in place.
+
+## TalkBack focus restoration
 
 `Dialog` returns accessibility focus to the control that opened it. On Android it sends the same request React Native offers JavaScript — `sendAccessibilityEvent(view, 'focus')`, which reaches `view.sendAccessibilityEvent(TYPE_VIEW_FOCUSED)` — and TalkBack honours that request unless it arrives while the windows are still settling after the dialog closed. Then TalkBack drops it, and a moment later restores focus from its own history, which may be somewhere else ([#484](https://github.com/iray-tno/hozo/issues/484) has TalkBack's own log of both).
 
@@ -56,7 +75,7 @@ Stated plainly, because it is the only package here with a cost of this kind:
 
 ## If this package becomes unnecessary
 
-If React Native starts telling JavaScript where accessibility focus is, this package should be **removed** rather than kept for the next thing.
+Retire each adapter when React Native provides its capability: observing accessibility focus, or consuming specific keys synchronously on a focused view. Remove the package when neither is needed.
 
 <!-- generated: package-footer -->
 

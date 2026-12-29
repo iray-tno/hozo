@@ -1,0 +1,34 @@
+---
+title: "ImageAnnotator"
+description: "Normalized image-coordinate pins and rectangles synchronized with an accessible annotations list, from @hozo/ui."
+component:
+  group: Layout and content
+  api: [ImageAnnotator]
+storybook:
+  - story: ui-imageannotator--default
+    label: "Default"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { ImageAnnotatorDemo } from '../../../../examples/ui/ImageAnnotatorDemo.tsx'
+import source from '../../../../examples/ui/ImageAnnotatorDemo.tsx?raw'
+
+`ImageAnnotator` places normalized (`0..1`) pin and rectangle markers over an
+image and synchronizes selection bidirectionally with an accessible annotations
+list on both Web and React Native. Every marker can be created, nudged, edited,
+and removed with buttons and keyboard controls without requiring pointer drag.
+
+<UiExample source={source} file="ImageAnnotatorDemo.tsx">
+  <ImageAnnotatorDemo client:visible />
+</UiExample>
+
+- `src`, `alt`, `aspectRatio`: renders the image inside a fixed aspect-ratio
+  frame so normalized coordinates stay aligned across viewport sizes.
+- `annotations` / `onAnnotationsChange` or `defaultAnnotations`: controlled or
+  uncontrolled list of `ImageAnnotationPin` and `ImageAnnotationRect` items.
+- `selectedId`, `defaultSelectedId`, `onSelectAnnotation`: keeps canvas markers
+  and the annotations list synchronized.
+- `readOnly`: renders markers and notes without creation, nudge, or delete controls.
+- Pure geometry helpers `clampNormalized`, `clampPoint`, `clampRect`,
+  `pixelToNormalized`, `rectFromPoints`, `nudgeAnnotation`, and
+  `formatAnnotationPosition` are exported from `@hozo/ui`.

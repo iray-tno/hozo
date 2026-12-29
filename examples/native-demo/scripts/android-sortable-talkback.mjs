@@ -17,7 +17,14 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { checkSteps, readSteps } from './sortable-speech.mjs'
+import {
+  checkSteps,
+  crossedWindow,
+  dragCoordinates,
+  inputFocus,
+  readSteps,
+  windowSteps,
+} from './sortable-speech.mjs'
 import { FIRST, MOVES } from './sortable-steps.mjs'
 
 const demo = resolve(import.meta.dirname, '..')
@@ -88,7 +95,78 @@ const built = (directory) => {
   return resolve(at, apk)
 }
 
-let problems = []
+async function launchWindow(target = 'window') {
+  shell(`am force-stop ${app}`)
+  shell(
+    `am start -W -a android.intent.action.VIEW -d hozonativedemo://census/${target} -n ${app}/.MainActivity`,
+  )
+  if (target === 'window') {
+    await until('the windowed list', () => readSteps(log()).at(-1)?.order?.count === 1000)
+  } else {
+    await until('slider', () => tree().includes('Volume: 50'))
+  }
+}
+
+function tree() {
+  shell('uiautomator dump /sdcard/hozo-focus.xml')
+  return shell('cat /sdcard/hozo-focus.xml')
+}
+
+async function focusHandle(target, label) {
+  shell(`log -t HozoStep keys-${target}`)
+  await launchWindow(target)
+  for (let i = 0; i < 5; i++) {
+    if (inputFocus(tree()) === label) return
+    shell('input keyevent KEYCODE_TAB')
+  }
+  throw new Error(`could not focus ${label}`)
+}
+
+const keys = []
+async function probeKeys() {
+  await focusHandle('window', 'Move Row 0')
+  // Cross the mounted range without ever refocusing the handle.
+  let previous = 0
+  for (const index of [1, 2, 3, 4, 5, 6, 7, 6]) {
+    shell(`log -t HozoStep reorder-${keys.length}`)
+    shell(`input keycombination KEYCODE_ALT_LEFT KEYCODE_DPAD_${index < previous ? 'UP' : 'DOWN'}`)
+    previous = index
+    try {
+      await until('keyboard reorder', () => readSteps(log()).at(-1)?.order, 8)
+    } catch (error) {
+      keys.push({ expectedIndex: index, focus: inputFocus(tree()), error: String(error) })
+      throw error
+    }
+    const focus = inputFocus(tree())
+    const order = readSteps(log()).at(-1)?.order
+    keys.push({ focus, order })
+    if (focus !== 'Move Row 0' || order?.zero !== index || order.count !== 1000)
+      throw new Error(`expected index ${index}: ${JSON.stringify(keys.at(-1))}`)
+  }
+  // An ordinary Down must still navigate rather than moving the row.
+  await focusHandle('window', 'Move Row 0')
+  shell('log -t HozoStep plain-down')
+  shell('input keyevent KEYCODE_DPAD_DOWN')
+  const next = inputFocus(tree())
+  if (next !== 'Move Row 1' || readSteps(log()).at(-1)?.order)
+    throw new Error(`expected navigation to row 1 without reordering, focus=${next}`)
+  keys.push({ key: 'DOWN', focus: next })
+  await focusHandle('slider', 'Volume')
+  for (const [key, value] of [
+    ['DOWN', 49],
+    ['UP', 50],
+  ]) {
+    shell(`input keyevent KEYCODE_DPAD_${key}`)
+    const xml = tree()
+    const focus = inputFocus(xml)
+    const actual = /Volume: (\d+)/.exec(xml)?.[1]
+    keys.push({ key, focus, actual })
+    if (focus !== 'Volume' || Number(actual) !== value)
+      throw new Error(`expected volume ${value}: ${JSON.stringify(keys.at(-1))}`)
+  }
+}
+
+const problems = []
 try {
   execFileSync(
     './gradlew',
@@ -120,12 +198,44 @@ try {
     const row = /^focus (\w+)/.exec(name)?.[1]
     await step(name, () => (row ? drive('focus', `Move ${row}`) : drive('act', name)))
   }
+
+  shell('log -t HozoStep window-launch')
+  await launchWindow()
+  await settle()
+  for (const { step: name } of windowSteps) {
+    await step(name, () =>
+      name === 'window focus'
+        ? drive('focus', 'Move Row 0')
+        : drive('act', name.slice('window '.length)),
+    )
+  }
+
+  // Touch exploration would consume this swipe. Restart at offset zero,
+  // with no previous scroll or pending action to account for the move.
+  shell('log -t HozoStep touch-launch')
+  shell('settings put secure enabled_accessibility_services none')
+  await sleep(2000)
+  await launchWindow()
+  shell('uiautomator dump /sdcard/hozo-window.xml')
+  const points = dragCoordinates(shell('cat /sdcard/hozo-window.xml'))
+  shell('log -t HozoStep drag')
+  shell(`input swipe ${points.join(' ')} 4500`)
+  await until('a committed drag', () => readSteps(log()).at(-1)?.order, 10)
+  shell('uiautomator dump /sdcard/hozo-dropped.xml')
+  const after = shell('cat /sdcard/hozo-dropped.xml')
+  if (!after.includes('content-desc="Move Row 0"') || after.includes('content-desc="Move Row 1"')) {
+    problems.push('expected the dragged handle in view and the new first row off screen')
+  }
+  await probeKeys()
 } catch (error) {
   problems.push(error.message)
 } finally {
   const steps = readSteps(log())
-  if (problems.length === 0) problems = checkSteps(steps, expected)
-  writeFileSync('talkback-sortable.json', `${JSON.stringify({ steps, problems }, null, 2)}\n`)
+  problems.push(...checkSteps(steps, [...expected, ...windowSteps]))
+  const drag = steps.find(({ step }) => step === 'drag')
+  if (!crossedWindow(drag?.order))
+    problems.push(`drag did not cross the window: ${JSON.stringify(drag?.order)}`)
+  writeFileSync('talkback-sortable.json', `${JSON.stringify({ steps, keys, problems }, null, 2)}\n`)
   try {
     writeFileSync(
       'talkback-sortable.png',

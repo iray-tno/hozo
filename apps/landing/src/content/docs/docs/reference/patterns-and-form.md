@@ -2,7 +2,7 @@
 title: "Headless Patterns & Form (@hozo/patterns, @hozo/form)"
 description: "Unstyled stateful WAI-ARIA widgets, civil-date calendars, and form primitives underneath @hozo/ui."
 sidebar:
-  order: 2
+  order: 3
 ---
 
 [`@hozo/ui`](../../components/) gives Hozo's widgets a theme and a look. Underneath it sit two headless runtime packages — **`@hozo/patterns`** and **`@hozo/form`** — which own the state machines, WAI-ARIA roles, keyboard contracts, and React Native accessibility semantics with zero built-in CSS.

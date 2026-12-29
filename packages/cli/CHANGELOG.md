@@ -1,5 +1,20 @@
 # @hozo/cli
 
+## 0.12.0
+
+### Patch Changes
+
+- [#3116](https://github.com/iray-tno/hozo/pull/3116) [`629fda2`](https://github.com/iray-tno/hozo/commit/629fda2e7e4b332c8768cf979013f695d38a7964) Thanks [@iray-tno](https://github.com/iray-tno)! - Preview an editable sign-in screen with `hozo add screen/sign-in`. Use `--write` to copy the Web and React Native source into your app. A repeat run preserves local edits and reports any conflicting files.
+
+- [#3132](https://github.com/iray-tno/hozo/pull/3132) [`831b288`](https://github.com/iray-tno/hozo/commit/831b2888471f515ac5314682cefa46d8b3d97dea) Thanks [@iray-tno](https://github.com/iray-tno)! - Run `hozo add screen/search-list --write` to copy a searchable list into your Web or React Native app. Supply rows with stable IDs and labels. Selecting a result returns its original ID.
+
+- [#3129](https://github.com/iray-tno/hozo/pull/3129) [`e2fee34`](https://github.com/iray-tno/hozo/commit/e2fee3417a74cb655010a44b2842b603627fa83c) Thanks [@iray-tno](https://github.com/iray-tno)! - Run `hozo add screen/settings --write` to copy a notification settings screen for Web and React Native. Supply the initial preferences and a save callback. The screen retains edits if saving fails.
+- Updated dependencies [[`1429890`](https://github.com/iray-tno/hozo/commit/14298909357268f38808700b62cee391d69a0eb5), [`e2e6f88`](https://github.com/iray-tno/hozo/commit/e2e6f885bc1b7e415315af321abacf899eb9687d), [`857c94a`](https://github.com/iray-tno/hozo/commit/857c94a8d849b03374b3448e1057bd7424f297a7), [`d791c49`](https://github.com/iray-tno/hozo/commit/d791c4934670f100d97118d7214584dd59a04b79), [`1babcdf`](https://github.com/iray-tno/hozo/commit/1babcdfb2bfc52876c8f7e729d1b71b9927d4474), [`9e2a70c`](https://github.com/iray-tno/hozo/commit/9e2a70ceead9c036599d430d2305babffdeaa3ca), [`919145e`](https://github.com/iray-tno/hozo/commit/919145eb0bd26ccc65169c0ef4bd873381a910e0), [`ede9e72`](https://github.com/iray-tno/hozo/commit/ede9e7216870005db1d849e6fc96c350719356af), [`3f451fb`](https://github.com/iray-tno/hozo/commit/3f451fb8c99a2c279ffdd75aa777343952a80cc8), [`fcb96c2`](https://github.com/iray-tno/hozo/commit/fcb96c2f29c0a86d57a3c03b9dec5f821a44c071), [`c11c8d0`](https://github.com/iray-tno/hozo/commit/c11c8d0a7047956a7738db2d64f38f4a7678d7c2), [`9a7b3c0`](https://github.com/iray-tno/hozo/commit/9a7b3c00a0cced581dfa653f873808b321c03a35), [`e9c8ef6`](https://github.com/iray-tno/hozo/commit/e9c8ef648bd5896a2293320c79b56327b675b2b6), [`477cbad`](https://github.com/iray-tno/hozo/commit/477cbad7bcff1da3698d3c35c7a53c4d921406fa), [`1429890`](https://github.com/iray-tno/hozo/commit/14298909357268f38808700b62cee391d69a0eb5), [`9986641`](https://github.com/iray-tno/hozo/commit/9986641e95ed9bfc4fa47ffd28443e973117c255), [`05b8e7a`](https://github.com/iray-tno/hozo/commit/05b8e7a77317a590daa1da658ac5793c5e3621ba), [`f9a63e7`](https://github.com/iray-tno/hozo/commit/f9a63e77224b0ddee9417de53d622ba0c336e28b), [`1887e2d`](https://github.com/iray-tno/hozo/commit/1887e2db0921095c35b75a01e9aa95e85dd9d0a1), [`a45ce49`](https://github.com/iray-tno/hozo/commit/a45ce493b7bf75de1663be58c85c5f6fcec016cb), [`c940163`](https://github.com/iray-tno/hozo/commit/c9401630fb05ef5e2ede1ab0692e5b25f2815fc9), [`ed0d66c`](https://github.com/iray-tno/hozo/commit/ed0d66cf13d74b914fb3d751ecf0d9ca4aaf3967), [`d69b0f8`](https://github.com/iray-tno/hozo/commit/d69b0f808b22e167c4b7bbd50e9005e602715d70)]:
+  - @hozo/compiler@0.12.0
+  - @hozo/navigation@0.12.0
+  - @hozo/migration-audit@0.12.0
+  - @hozo/tailwind@0.12.0
+
 ## 0.11.0
 
 ### Patch Changes

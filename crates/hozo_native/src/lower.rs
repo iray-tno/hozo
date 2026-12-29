@@ -1,13 +1,13 @@
 //! The entry points: a component lowered to React Native, with or without
 //! forwarded text styles and evidence.
 
-use hozo_ir::{Node, StyleDeclaration, Theme};
+use hozo_ir::{inherited_text_field, Node, PublishedField, StyleDeclaration, Theme};
 
 use super::candidate::style_pairs;
 use super::conditions::RuntimeHook;
 use super::context::{
-    AncestorContext, FromAncestor, NameAllocator, NativeRenderContext, PeerContext, RuntimeNeeds,
-    SubtreeReport,
+    AncestorContext, ForwardedCopies, FromAncestor, NameAllocator, NativeRenderContext,
+    PeerContext, RuntimeNeeds, SubtreeReport,
 };
 use super::owner_style::{OwnerStyle, OwnerStyleInputs};
 use super::render::render_node;
@@ -41,6 +41,57 @@ pub(super) fn forwarded_text(
     forwarded
         .iter()
         .filter(|d| text::is_text_property(&d.property))
+}
+
+/// What reaches an element inside a component of another file: what is handed
+/// down to that component in this file, then what its manifest says it hands
+/// down (#950), without the fields it publishes at run time itself. `entry`
+/// identifies it; see `ForwardedCopies`.
+pub(super) fn copied_text(
+    inherited: &[StyleDeclaration],
+    forwarded: &[StyleDeclaration],
+    published: &[PublishedField],
+    entry: usize,
+    cx: &NativeRenderContext<'_>,
+) -> Vec<StyleDeclaration> {
+    let reads = cx.text_unified && !cx.forwarded.kept.contains(&entry);
+    let sets = |field| {
+        inherited
+            .iter()
+            .any(|d| inherited_text_field(&d.property) == Some(field))
+    };
+    let carried = |field| {
+        let mut copies = forwarded
+            .iter()
+            .filter(|d| inherited_text_field(&d.property) == Some(field))
+            .peekable();
+        copies.peek().is_some() && copies.all(|d| crate::text_region::protocol_scalar(d, cx.theme))
+    };
+    let dropped: Vec<&str> = published
+        .iter()
+        .filter(|p| reads && (p.always || !sets(p.field)))
+        .filter(|p| !p.plain || carried(p.field))
+        .map(|p| p.field)
+        .collect();
+    inherited
+        .iter()
+        .chain(forwarded_text(forwarded))
+        .filter(|d| !inherited_text_field(&d.property).is_some_and(|f| dropped.contains(&f)))
+        .cloned()
+        .collect()
+}
+
+/// The size a component around the root gives its text, for a `tracking-*` or
+/// a `leading-*` below that is relative to it.
+pub(super) fn forwarded_size(forwarded: &[StyleDeclaration]) -> Option<f64> {
+    forwarded.iter().rev().find_map(|d| match &d.property {
+        hozo_ir::StyleProperty::FontSize(hozo_ir::Length::Px(px))
+            if d.condition == hozo_ir::Condition::Always =>
+        {
+            Some(*px)
+        }
+        _ => None,
+    })
 }
 
 /// Whether a component around this element shares its interaction state
@@ -106,22 +157,36 @@ pub fn lower_text_reference(
 pub fn lower_text_unified(
     root: &Node,
     forwarded: &[StyleDeclaration],
+    published: &[PublishedField],
     source: &str,
     theme: &Theme,
     source_evidence: bool,
 ) -> LowerOutput {
-    lower_forwarded_capturing(
-        root,
-        forwarded,
-        source,
-        theme,
-        RenderOptions {
-            text_unified: true,
-            source_evidence,
-            ..Default::default()
-        },
-        None,
-    )
+    let mut copies = ForwardedCopies::default();
+    let mut render = || {
+        let before = copies.kept.len();
+        let output = lower_forwarded_capturing(
+            root,
+            forwarded,
+            source,
+            theme,
+            RenderOptions {
+                text_unified: true,
+                source_evidence,
+                published,
+                copies: Some(&mut copies),
+                ..Default::default()
+            },
+            None,
+        );
+        (output, copies.kept.len() > before)
+    };
+    loop {
+        let (output, found) = render();
+        if !found {
+            return output;
+        }
+    }
 }
 
 pub(super) fn lower_forwarded_impl(
@@ -145,10 +210,12 @@ pub(super) fn lower_forwarded_impl(
 }
 
 #[derive(Default)]
-pub(super) struct RenderOptions {
+pub(super) struct RenderOptions<'a> {
     pub(super) text_reference: bool,
     pub(super) text_unified: bool,
     pub(super) source_evidence: bool,
+    pub(super) published: &'a [PublishedField],
+    pub(super) copies: Option<&'a mut ForwardedCopies>,
 }
 
 pub(super) fn lower_forwarded_capturing(
@@ -156,19 +223,27 @@ pub(super) fn lower_forwarded_capturing(
     forwarded: &[StyleDeclaration],
     source: &str,
     theme: &Theme,
-    options: RenderOptions,
+    options: RenderOptions<'_>,
     owner: Option<(&mut Option<OwnerStyle>, OwnerStyleInputs<'_>)>,
 ) -> LowerOutput {
     let RenderOptions {
         text_reference,
         text_unified,
         source_evidence,
+        published,
+        copies,
     } = options;
+    let mut no_copies = ForwardedCopies::default();
+    let copies = copies.unwrap_or(&mut no_copies);
+    // An address, so no other entry of the same root shares it.
+    let entry = std::ptr::from_ref(root) as usize;
+    if !forwarded.is_empty() {
+        copies.enclosing = vec![entry];
+    }
     let prepared = owner.is_some();
     let (owner_style, owner_inputs) = owner
         .map(|(style, inputs)| (Some(style), inputs))
         .unwrap_or((None, OwnerStyleInputs::default()));
-    let inherited: Vec<StyleDeclaration> = forwarded_text(forwarded).cloned().collect();
     let mut allocator = NameAllocator { next: 0 };
     let mut style_entries: Vec<StyleEntry> = Vec::new();
     // See `StyleEntry`: the third field says which palette the entry is
@@ -189,6 +264,7 @@ pub(super) fn lower_forwarded_capturing(
         runtime: &mut runtime,
         text_reference,
         text_unified,
+        forwarded: copies,
         text_depth: 0,
         owner_style,
         owner_inputs,
@@ -196,9 +272,10 @@ pub(super) fn lower_forwarded_capturing(
         owner_callbacks: &mut owner_callbacks,
         runtime_states: &mut runtime_states,
     };
+    let inherited = copied_text(&[], forwarded, published, entry, &cx);
     let ancestor = AncestorContext {
         inherited: &inherited,
-        parent_font_size: None,
+        parent_font_size: forwarded_size(forwarded),
         // A separately compiled root cannot prove its future caller's size.
         // Only the internal text experiments pay this open-boundary cost today.
         parent_size_opaque: text_reference,

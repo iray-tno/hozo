@@ -1,0 +1,441 @@
+/**
+ * A photo / plan annotation viewer and editor for Web and React Native (#3178).
+ *
+ * Renders normalized (0..1) pin and rectangle overlays on top of an image and
+ * synchronizes selection bidirectionally with an accessible annotations list.
+ * Supports pointer-free creation, nudging, note editing, and deletion so
+ * keyboard and screen-reader users have full parity across platforms.
+ */
+
+import { cx, Image, Pressable, Section, Text, View } from '@hozo/core'
+import { useState } from 'react'
+import { HozoButton } from './button.tsx'
+import {
+  clampPoint,
+  clampRect,
+  formatAnnotationPosition,
+  type ImageAnnotation,
+  type ImageAnnotationTone,
+  nudgeAnnotation,
+} from './image-annotator-model.ts'
+import { HozoInput } from './input.tsx'
+import { HozoBadge } from './status.tsx'
+
+export type {
+  ImageAnnotation,
+  ImageAnnotationBase,
+  ImageAnnotationPin,
+  ImageAnnotationRect,
+  ImageAnnotationTone,
+  NormalizedPoint,
+  NormalizedRect,
+} from './image-annotator-model.ts'
+export {
+  clampNormalized,
+  clampPoint,
+  clampRect,
+  formatAnnotationPosition,
+  nudgeAnnotation,
+  pixelToNormalized,
+  rectFromPoints,
+} from './image-annotator-model.ts'
+
+export interface HozoImageAnnotatorProps {
+  /** Image source URI (HTTP(S), local asset URI, or inline data URI). */
+  src: string
+  /** Alternative text describing the underlying image or plan. */
+  alt: string
+  /** Controlled annotations array. Pair with `onAnnotationsChange`. */
+  annotations?: readonly ImageAnnotation[]
+  /** Initial annotations when uncontrolled. */
+  defaultAnnotations?: readonly ImageAnnotation[]
+  /** Called whenever annotations are added, moved, edited, or removed. */
+  onAnnotationsChange?: (annotations: ImageAnnotation[]) => void
+  /** Controlled selected annotation id. */
+  selectedId?: string | null
+  /** Initial selected annotation id when uncontrolled. */
+  defaultSelectedId?: string | null
+  /** Called when selection changes from either the canvas overlay or the list. */
+  onSelectAnnotation?: (annotation: ImageAnnotation | null) => void
+  /** Optional heading shown in the annotator header. */
+  title?: string
+  /** Aspect ratio (width / height) of the image frame. Defaults to `16 / 9`. */
+  aspectRatio?: number
+  /** Disable adding, moving, editing, and deleting annotations. */
+  readOnly?: boolean
+  /** Accessible name for the annotator region. Defaults to `title` or `alt`. */
+  accessibilityLabel?: string
+  /** Extra classes applied to the outer frame. */
+  className?: string
+}
+
+const FRAME =
+  'flex w-full flex-col overflow-hidden rounded-hozo-surface border border-hozo-border bg-hozo-surface text-sm text-hozo-text-body shadow-hozo-surface'
+const HEADER =
+  'flex flex-row flex-wrap items-center justify-between gap-2 border-b border-hozo-border bg-hozo-surface-sunken px-3 py-2'
+const HEADER_LEFT = 'flex min-w-0 flex-row flex-wrap items-center gap-2'
+const HEADER_TITLE = 'text-sm font-semibold text-hozo-text'
+const CONTROLS = 'flex flex-row flex-wrap items-center gap-2'
+
+const CANVAS_WRAP =
+  'relative w-full overflow-hidden border-b border-hozo-border bg-hozo-surface-sunken'
+const CANVAS_IMG = 'h-full w-full'
+
+const PIN_ACCENT =
+  'absolute -ms-4 -mt-4 inline-flex size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-accent text-xs font-semibold text-hozo-on-accent cursor-pointer hover:bg-hozo-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
+const PIN_DANGER =
+  'absolute -ms-4 -mt-4 inline-flex size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-danger text-xs font-semibold text-hozo-on-danger cursor-pointer hover:bg-hozo-danger-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
+const PIN_NEUTRAL =
+  'absolute -ms-4 -mt-4 inline-flex size-8 items-center justify-center rounded-full border-2 border-hozo-border-strong bg-hozo-surface text-xs font-semibold text-hozo-text cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+const PIN_SELECTED = 'outline-2 outline-offset-2 outline-hozo-focus'
+
+const RECT_ACCENT =
+  'absolute flex min-h-8 min-w-8 items-start justify-start rounded-hozo-inset border-2 border-hozo-accent bg-hozo-accent-subtle/40 p-1 cursor-pointer hover:bg-hozo-accent-subtle/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+const RECT_DANGER =
+  'absolute flex min-h-8 min-w-8 items-start justify-start rounded-hozo-inset border-2 border-hozo-danger bg-hozo-danger-subtle/40 p-1 cursor-pointer hover:bg-hozo-danger-subtle/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+const RECT_NEUTRAL =
+  'absolute flex min-h-8 min-w-8 items-start justify-start rounded-hozo-inset border-2 border-hozo-border-strong bg-hozo-surface/40 p-1 cursor-pointer hover:bg-hozo-surface-hover/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+const RECT_TAG =
+  'rounded-hozo-inset bg-hozo-surface px-2 py-1 text-xs font-semibold text-hozo-text border border-hozo-border'
+
+const LIST_SECTION = 'flex flex-col gap-2 p-3'
+const LIST_HEADING = 'text-xs font-semibold text-hozo-text-muted'
+const LIST_ITEM =
+  'flex min-h-10 flex-row flex-wrap items-center justify-between gap-2 rounded-hozo-control border border-hozo-border bg-hozo-surface px-3 py-2 text-start cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+const LIST_ITEM_SELECTED =
+  'flex min-h-10 flex-row flex-wrap items-center justify-between gap-2 rounded-hozo-control border border-hozo-accent bg-hozo-accent-subtle px-3 py-2 text-start cursor-pointer hover:bg-hozo-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+const LIST_ITEM_BODY = 'flex min-w-0 flex-1 flex-col gap-1'
+const LIST_ITEM_TITLE = 'text-sm font-semibold text-hozo-text'
+const LIST_ITEM_META = 'font-mono text-xs text-hozo-text-muted'
+const LIST_ITEM_NOTE = 'text-xs text-hozo-text-body'
+
+const INSPECTOR = 'flex flex-col gap-2 border-t border-hozo-border bg-hozo-surface-sunken px-3 py-3'
+const INSPECTOR_ROW = 'flex flex-row flex-wrap items-center gap-2'
+const EMPTY = 'px-4 py-4 text-center text-sm text-hozo-text-muted'
+
+function toneToBadge(tone: ImageAnnotationTone = 'accent'): 'accent' | 'danger' | 'neutral' {
+  return tone
+}
+
+export function HozoImageAnnotator({
+  src,
+  alt,
+  annotations: controlledAnnotations,
+  defaultAnnotations = [],
+  onAnnotationsChange,
+  selectedId: controlledSelectedId,
+  defaultSelectedId = null,
+  onSelectAnnotation,
+  title,
+  aspectRatio = 16 / 9,
+  readOnly = false,
+  accessibilityLabel,
+  className,
+}: HozoImageAnnotatorProps) {
+  const [uncontrolledAnnotations, setUncontrolledAnnotations] = useState<ImageAnnotation[]>([
+    ...defaultAnnotations,
+  ])
+  const items = controlledAnnotations ?? uncontrolledAnnotations
+
+  const [uncontrolledSelectedId, setUncontrolledSelectedId] = useState<string | null>(
+    defaultSelectedId,
+  )
+  const activeSelectedId =
+    controlledSelectedId !== undefined ? controlledSelectedId : uncontrolledSelectedId
+
+  const [announcement, setAnnouncement] = useState('')
+
+  const updateItems = (next: ImageAnnotation[], message: string) => {
+    if (controlledAnnotations === undefined) setUncontrolledAnnotations(next)
+    onAnnotationsChange?.(next)
+    setAnnouncement(message)
+  }
+
+  const selectItem = (annotation: ImageAnnotation | null) => {
+    const nextId = annotation?.id ?? null
+    if (controlledSelectedId === undefined) setUncontrolledSelectedId(nextId)
+    onSelectAnnotation?.(annotation)
+    if (annotation) {
+      setAnnouncement(`Selected ${annotation.label}. ${formatAnnotationPosition(annotation)}.`)
+    }
+  }
+
+  const addPin = () => {
+    if (readOnly) return
+    const index = items.length + 1
+    const offset = ((index - 1) % 5) * 0.08
+    const point = clampPoint(0.25 + offset, 0.3 + offset)
+    const created: ImageAnnotation = {
+      id: `pin-${Date.now()}-${index}`,
+      kind: 'pin',
+      x: point.x,
+      y: point.y,
+      label: `Pin ${index}`,
+      tone: 'accent',
+    }
+    updateItems(
+      [...items, created],
+      `Added ${created.label}. ${formatAnnotationPosition(created)}.`,
+    )
+    selectItem(created)
+  }
+
+  const addRect = () => {
+    if (readOnly) return
+    const index = items.length + 1
+    const offset = ((index - 1) % 4) * 0.06
+    const rect = clampRect({ x: 0.2 + offset, y: 0.2 + offset, width: 0.24, height: 0.22 })
+    const created: ImageAnnotation = {
+      id: `rect-${Date.now()}-${index}`,
+      kind: 'rect',
+      ...rect,
+      label: `Region ${index}`,
+      tone: 'accent',
+    }
+    updateItems(
+      [...items, created],
+      `Added ${created.label}. ${formatAnnotationPosition(created)}.`,
+    )
+    selectItem(created)
+  }
+
+  const selected = items.find((item) => item.id === activeSelectedId) ?? null
+
+  const nudgeSelected = (dx: number, dy: number) => {
+    if (!selected || readOnly) return
+    const moved = nudgeAnnotation(selected, dx, dy)
+    const next = items.map((item) => (item.id === selected.id ? moved : item))
+    updateItems(next, `Moved ${moved.label}. ${formatAnnotationPosition(moved)}.`)
+  }
+
+  const updateSelectedNote = (note: string) => {
+    if (!selected || readOnly) return
+    const next = items.map((item) => (item.id === selected.id ? { ...item, note } : item))
+    updateItems(next, `Updated note for ${selected.label}.`)
+  }
+
+  const deleteSelected = () => {
+    if (!selected || readOnly) return
+    const removed = selected
+    const next = items.filter((item) => item.id !== removed.id)
+    updateItems(next, `Removed ${removed.label}.`)
+    selectItem(null)
+  }
+
+  const label = accessibilityLabel ?? (title ? `Image annotator: ${title}` : alt)
+
+  return (
+    <Section accessibilityLabel={label} className={cx(FRAME, className)}>
+      <View className={HEADER}>
+        <View className={HEADER_LEFT}>
+          {title ? <Text className={HEADER_TITLE}>{title}</Text> : null}
+          <HozoBadge tone="neutral">
+            {`${items.length} ${items.length === 1 ? 'annotation' : 'annotations'}`}
+          </HozoBadge>
+        </View>
+        {!readOnly ? (
+          <View className={CONTROLS}>
+            <HozoButton size="sm" tone="neutral" onPress={addPin}>
+              Add pin
+            </HozoButton>
+            <HozoButton size="sm" tone="neutral" onPress={addRect}>
+              Add region
+            </HozoButton>
+          </View>
+        ) : null}
+      </View>
+
+      <View className={CANVAS_WRAP} style={{ aspectRatio }}>
+        <Image src={src} alt={alt} className={CANVAS_IMG} />
+        {items.map((item, index) => {
+          const isSelected = item.id === activeSelectedId
+          const tone = item.tone ?? 'accent'
+          const markerLabel = `${item.label}. ${formatAnnotationPosition(item)}`
+
+          if (item.kind === 'pin') {
+            const point = clampPoint(item.x, item.y)
+            const posStyle = {
+              left: `${Math.round(point.x * 10000) / 100}%`,
+              top: `${Math.round(point.y * 10000) / 100}%`,
+            } as const
+            if (tone === 'danger') {
+              return (
+                <Pressable
+                  key={item.id}
+                  className={cx(PIN_DANGER, isSelected && PIN_SELECTED)}
+                  style={posStyle}
+                  accessibilityRole="button"
+                  accessibilityLabel={markerLabel}
+                  aria-pressed={isSelected}
+                  onPress={() => selectItem(isSelected ? null : item)}
+                >
+                  <Text>{String(index + 1)}</Text>
+                </Pressable>
+              )
+            }
+            if (tone === 'neutral') {
+              return (
+                <Pressable
+                  key={item.id}
+                  className={cx(PIN_NEUTRAL, isSelected && PIN_SELECTED)}
+                  style={posStyle}
+                  accessibilityRole="button"
+                  accessibilityLabel={markerLabel}
+                  aria-pressed={isSelected}
+                  onPress={() => selectItem(isSelected ? null : item)}
+                >
+                  <Text>{String(index + 1)}</Text>
+                </Pressable>
+              )
+            }
+            return (
+              <Pressable
+                key={item.id}
+                className={cx(PIN_ACCENT, isSelected && PIN_SELECTED)}
+                style={posStyle}
+                accessibilityRole="button"
+                accessibilityLabel={markerLabel}
+                aria-pressed={isSelected}
+                onPress={() => selectItem(isSelected ? null : item)}
+              >
+                <Text>{String(index + 1)}</Text>
+              </Pressable>
+            )
+          }
+
+          const rect = clampRect(item)
+          const rectStyle = {
+            left: `${Math.round(rect.x * 10000) / 100}%`,
+            top: `${Math.round(rect.y * 10000) / 100}%`,
+            width: `${Math.round(rect.width * 10000) / 100}%`,
+            height: `${Math.round(rect.height * 10000) / 100}%`,
+          } as const
+
+          if (tone === 'danger') {
+            return (
+              <Pressable
+                key={item.id}
+                className={cx(RECT_DANGER, isSelected && PIN_SELECTED)}
+                style={rectStyle}
+                accessibilityRole="button"
+                accessibilityLabel={markerLabel}
+                aria-pressed={isSelected}
+                onPress={() => selectItem(isSelected ? null : item)}
+              >
+                <Text className={RECT_TAG}>{String(index + 1)}</Text>
+              </Pressable>
+            )
+          }
+          if (tone === 'neutral') {
+            return (
+              <Pressable
+                key={item.id}
+                className={cx(RECT_NEUTRAL, isSelected && PIN_SELECTED)}
+                style={rectStyle}
+                accessibilityRole="button"
+                accessibilityLabel={markerLabel}
+                aria-pressed={isSelected}
+                onPress={() => selectItem(isSelected ? null : item)}
+              >
+                <Text className={RECT_TAG}>{String(index + 1)}</Text>
+              </Pressable>
+            )
+          }
+          return (
+            <Pressable
+              key={item.id}
+              className={cx(RECT_ACCENT, isSelected && PIN_SELECTED)}
+              style={rectStyle}
+              accessibilityRole="button"
+              accessibilityLabel={markerLabel}
+              aria-pressed={isSelected}
+              onPress={() => selectItem(isSelected ? null : item)}
+            >
+              <Text className={RECT_TAG}>{String(index + 1)}</Text>
+            </Pressable>
+          )
+        })}
+      </View>
+
+      <View className={LIST_SECTION}>
+        <Text className={LIST_HEADING}>Annotations</Text>
+        {items.length === 0 ? (
+          <Text className={EMPTY}>No annotations yet.</Text>
+        ) : (
+          items.map((item, index) => {
+            const isSelected = item.id === activeSelectedId
+            const pos = formatAnnotationPosition(item)
+            return isSelected ? (
+              <Pressable
+                key={item.id}
+                className={LIST_ITEM_SELECTED}
+                accessibilityRole="button"
+                aria-pressed={true}
+                onPress={() => selectItem(null)}
+              >
+                <View className={LIST_ITEM_BODY}>
+                  <Text className={LIST_ITEM_TITLE}>{`${index + 1}. ${item.label}`}</Text>
+                  <Text className={LIST_ITEM_META}>{pos}</Text>
+                  {item.note ? <Text className={LIST_ITEM_NOTE}>{item.note}</Text> : null}
+                </View>
+                <HozoBadge tone={toneToBadge(item.tone)}>{item.kind}</HozoBadge>
+              </Pressable>
+            ) : (
+              <Pressable
+                key={item.id}
+                className={LIST_ITEM}
+                accessibilityRole="button"
+                aria-pressed={false}
+                onPress={() => selectItem(item)}
+              >
+                <View className={LIST_ITEM_BODY}>
+                  <Text className={LIST_ITEM_TITLE}>{`${index + 1}. ${item.label}`}</Text>
+                  <Text className={LIST_ITEM_META}>{pos}</Text>
+                  {item.note ? <Text className={LIST_ITEM_NOTE}>{item.note}</Text> : null}
+                </View>
+                <HozoBadge tone={toneToBadge(item.tone)}>{item.kind}</HozoBadge>
+              </Pressable>
+            )
+          })
+        )}
+      </View>
+
+      {selected && !readOnly ? (
+        <View className={INSPECTOR}>
+          <Text className={LIST_HEADING}>{`Editing: ${selected.label}`}</Text>
+          <HozoInput
+            value={selected.note ?? ''}
+            onChangeText={updateSelectedNote}
+            accessibilityLabel={`Note for ${selected.label}`}
+            placeholder="Add a review note"
+          />
+          <View className={INSPECTOR_ROW}>
+            <HozoButton size="sm" tone="neutral" onPress={() => nudgeSelected(-0.05, 0)}>
+              Move left
+            </HozoButton>
+            <HozoButton size="sm" tone="neutral" onPress={() => nudgeSelected(0.05, 0)}>
+              Move right
+            </HozoButton>
+            <HozoButton size="sm" tone="neutral" onPress={() => nudgeSelected(0, -0.05)}>
+              Move up
+            </HozoButton>
+            <HozoButton size="sm" tone="neutral" onPress={() => nudgeSelected(0, 0.05)}>
+              Move down
+            </HozoButton>
+            <HozoButton size="sm" tone="danger" onPress={deleteSelected}>
+              Remove
+            </HozoButton>
+          </View>
+        </View>
+      ) : null}
+
+      {announcement ? (
+        <View className={INSPECTOR} role="status" aria-live="polite">
+          <Text className={LIST_ITEM_META}>{announcement}</Text>
+        </View>
+      ) : null}
+    </Section>
+  )
+}
+
+export { HozoImageAnnotator as ImageAnnotator, type HozoImageAnnotatorProps as ImageAnnotatorProps }

@@ -1340,6 +1340,133 @@
       }
     },
     {
+      "name": "CodeDiff",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/code-diff.tsx",
+      "summary": "A reviewable unified and split code diff viewer with dual line numbers and collapsible hunks.",
+      "props": [
+        {
+          "name": "patch",
+          "optional": true,
+          "type": "string",
+          "description": "Unified diff string (git/GitHub patch format).",
+          "kind": "prop"
+        },
+        {
+          "name": "oldText",
+          "optional": true,
+          "type": "string",
+          "description": "Original file content when comparing two strings directly.",
+          "kind": "prop"
+        },
+        {
+          "name": "newText",
+          "optional": true,
+          "type": "string",
+          "description": "Updated file content when comparing two strings directly.",
+          "kind": "prop"
+        },
+        {
+          "name": "hunks",
+          "optional": true,
+          "type": "readonly CodeDiffHunk[]",
+          "description": "Pre-parsed hunks.",
+          "kind": "prop"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "File path or heading shown in the diff header.",
+          "kind": "prop"
+        },
+        {
+          "name": "view",
+          "optional": true,
+          "type": "\"split\" | \"unified\"",
+          "values": [
+            "split",
+            "unified"
+          ],
+          "description": "Controlled view mode (`unified` or `split`).",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultView",
+          "optional": true,
+          "type": "\"split\" | \"unified\"",
+          "values": [
+            "split",
+            "unified"
+          ],
+          "default": "'unified'",
+          "description": "Initial view mode when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onViewChange",
+          "optional": true,
+          "type": "(view: CodeDiffView) => void",
+          "description": "Called when the user switches between `unified` and `split` views.",
+          "kind": "event"
+        },
+        {
+          "name": "collapsible",
+          "optional": true,
+          "type": "boolean",
+          "default": "true",
+          "description": "Allow collapsing individual hunks.",
+          "kind": "prop"
+        },
+        {
+          "name": "showLineNumbers",
+          "optional": true,
+          "type": "boolean",
+          "default": "true",
+          "description": "Show old and new line numbers in the gutter.",
+          "kind": "prop"
+        },
+        {
+          "name": "contextLines",
+          "optional": true,
+          "type": "number",
+          "default": "3",
+          "description": "Context lines around each change when diffing `oldText` and `newText`.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the diff region.",
+          "kind": "a11y"
+        },
+        {
+          "name": "emptyMessage",
+          "optional": true,
+          "type": "string",
+          "default": "'No differences.'",
+          "description": "Optional message shown when there are no differences.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer surface frame."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "ColorPicker",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -1700,6 +1827,94 @@
           "optional": true,
           "type": "string",
           "description": "The region's wrapper."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "DataGrid",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/data-grid.tsx",
+      "summary": "An editable data grid with typed cells, validation, undo/redo history, and TSV copy/paste.",
+      "props": [
+        {
+          "name": "columns",
+          "optional": false,
+          "type": "readonly DataGridColumn<Row>[]",
+          "description": "Column schema defining types, editability, select choices, and validation.",
+          "kind": "prop"
+        },
+        {
+          "name": "rows",
+          "optional": true,
+          "type": "readonly Row[]",
+          "description": "Controlled rows array.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultRows",
+          "optional": true,
+          "type": "readonly Row[]",
+          "description": "Initial rows when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onRowsChange",
+          "optional": true,
+          "type": "(rows: Row[]) => void",
+          "description": "Called whenever any cell edit, paste, undo, or redo changes the rows.",
+          "kind": "event"
+        },
+        {
+          "name": "getRowKey",
+          "optional": true,
+          "type": "(row: Row, index: number) => string",
+          "description": "Unique stable key for each row.",
+          "kind": "prop"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "Optional heading shown in the grid toolbar.",
+          "kind": "prop"
+        },
+        {
+          "name": "readOnly",
+          "optional": true,
+          "type": "boolean",
+          "default": "false",
+          "description": "Disable all editing controls while keeping navigation and copy active.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the grid region.",
+          "kind": "a11y"
+        },
+        {
+          "name": "emptyMessage",
+          "optional": true,
+          "type": "string",
+          "default": "'No rows to display.'",
+          "description": "Message shown when `rows` is empty.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer frame."
         }
       ],
       "a11y": {
@@ -2726,6 +2941,115 @@
         "props": [
           "accessibilityLabel",
           "accessibilityLabelledBy"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
+      "name": "ImageAnnotator",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/image-annotator.tsx",
+      "summary": "Normalized image-coordinate pins and rectangles synchronized with an accessible annotations list.",
+      "props": [
+        {
+          "name": "src",
+          "optional": false,
+          "type": "string",
+          "description": "Image source URI (HTTP(S), local asset URI, or inline data URI).",
+          "kind": "prop"
+        },
+        {
+          "name": "alt",
+          "optional": false,
+          "type": "string",
+          "description": "Alternative text describing the underlying image or plan.",
+          "kind": "a11y"
+        },
+        {
+          "name": "annotations",
+          "optional": true,
+          "type": "readonly ImageAnnotation[]",
+          "description": "Controlled annotations array.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultAnnotations",
+          "optional": true,
+          "type": "readonly ImageAnnotation[]",
+          "description": "Initial annotations when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onAnnotationsChange",
+          "optional": true,
+          "type": "(annotations: ImageAnnotation[]) => void",
+          "description": "Called whenever annotations are added, moved, edited, or removed.",
+          "kind": "event"
+        },
+        {
+          "name": "selectedId",
+          "optional": true,
+          "type": "string",
+          "description": "Controlled selected annotation id.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelectedId",
+          "optional": true,
+          "type": "string",
+          "description": "Initial selected annotation id when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSelectAnnotation",
+          "optional": true,
+          "type": "(annotation: ImageAnnotation | null) => void",
+          "description": "Called when selection changes from either the canvas overlay or the list.",
+          "kind": "event"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "Optional heading shown in the annotator header.",
+          "kind": "prop"
+        },
+        {
+          "name": "aspectRatio",
+          "optional": true,
+          "type": "number",
+          "description": "Aspect ratio (width / height) of the image frame.",
+          "kind": "prop"
+        },
+        {
+          "name": "readOnly",
+          "optional": true,
+          "type": "boolean",
+          "default": "false",
+          "description": "Disable adding, moving, editing, and deleting annotations.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the annotator region.",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer frame."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "alt",
+          "accessibilityLabel"
         ],
         "requiresLabel": false
       }
@@ -5679,6 +6003,79 @@
       }
     },
     {
+      "name": "TraceWaterfall",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/trace-waterfall.tsx",
+      "summary": "A hierarchical span timeline viewer with collapsible groups, error filtering, and a synchronized accessible list.",
+      "props": [
+        {
+          "name": "spans",
+          "optional": false,
+          "type": "readonly TraceSpan[]",
+          "description": "Flat list of timing spans; parent-child nesting is derived from `parentId`.",
+          "kind": "prop"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "Optional heading shown in the waterfall header.",
+          "kind": "prop"
+        },
+        {
+          "name": "selectedId",
+          "optional": true,
+          "type": "string",
+          "description": "Controlled selected span id.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelectedId",
+          "optional": true,
+          "type": "string",
+          "description": "Initial selected span id when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSelectSpan",
+          "optional": true,
+          "type": "(span: TraceSpan | null) => void",
+          "description": "Called when the user selects or clears a span.",
+          "kind": "event"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the timeline region.",
+          "kind": "a11y"
+        },
+        {
+          "name": "emptyMessage",
+          "optional": true,
+          "type": "string",
+          "default": "'No trace spans to display.'",
+          "description": "Message shown when `spans` is empty or filtered down to zero rows.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer frame."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Tree",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -6893,6 +7290,76 @@
       ]
     },
     {
+      "name": "CodeDiffHunk",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "header",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "oldStart",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "oldCount",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "newStart",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "newCount",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "lines",
+          "optional": false,
+          "type": "readonly CodeDiffLine[]"
+        }
+      ]
+    },
+    {
+      "name": "CodeDiffLine",
+      "fields": [
+        {
+          "name": "kind",
+          "optional": false,
+          "type": "\"add\" | \"context\" | \"del\"",
+          "values": [
+            "add",
+            "context",
+            "del"
+          ]
+        },
+        {
+          "name": "text",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "oldLine",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "newLine",
+          "optional": false,
+          "type": "number"
+        }
+      ]
+    },
+    {
       "name": "CodeLine",
       "fields": [
         {
@@ -7018,6 +7485,64 @@
       ]
     },
     {
+      "name": "DataGridColumn",
+      "fields": [
+        {
+          "name": "key",
+          "optional": false,
+          "type": "keyof Row & string",
+          "description": "Property key in each row object."
+        },
+        {
+          "name": "header",
+          "optional": false,
+          "type": "string",
+          "description": "Header text shown for this column."
+        },
+        {
+          "name": "type",
+          "optional": true,
+          "type": "\"boolean\" | \"number\" | \"select\" | \"text\"",
+          "values": [
+            "boolean",
+            "number",
+            "select",
+            "text"
+          ],
+          "description": "Cell data type & editor kind."
+        },
+        {
+          "name": "options",
+          "optional": true,
+          "type": "readonly string[]",
+          "description": "Allowed choices when `type === 'select'`."
+        },
+        {
+          "name": "editable",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether cells in this column can be edited."
+        },
+        {
+          "name": "align",
+          "optional": true,
+          "type": "\"center\" | \"end\" | \"start\"",
+          "values": [
+            "center",
+            "end",
+            "start"
+          ],
+          "description": "Alignment for text/numbers (`'end'` recommended for numbers)."
+        },
+        {
+          "name": "validate",
+          "optional": true,
+          "type": "(value: DataGridCellValue, row: Row) => string | null",
+          "description": "Optional custom validation; return an error message string or `null` if valid."
+        }
+      ]
+    },
+    {
       "name": "DateTimeHalf",
       "fields": [
         {
@@ -7105,6 +7630,118 @@
             "too-many",
             "too-small",
             "type"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ImageAnnotationPin",
+      "fields": [
+        {
+          "name": "kind",
+          "optional": false,
+          "type": "\"pin\"",
+          "values": [
+            "pin"
+          ]
+        },
+        {
+          "name": "x",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized horizontal coordinate in [0, 1]."
+        },
+        {
+          "name": "y",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized vertical coordinate in [0, 1]."
+        },
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\" | \"neutral\"",
+          "values": [
+            "accent",
+            "danger",
+            "neutral"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ImageAnnotationRect",
+      "fields": [
+        {
+          "name": "kind",
+          "optional": false,
+          "type": "\"rect\"",
+          "values": [
+            "rect"
+          ]
+        },
+        {
+          "name": "x",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized top-left horizontal coordinate in [0, 1]."
+        },
+        {
+          "name": "y",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized top-left vertical coordinate in [0, 1]."
+        },
+        {
+          "name": "width",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized width in (0, 1 - x]."
+        },
+        {
+          "name": "height",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized height in (0, 1 - y]."
+        },
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\" | \"neutral\"",
+          "values": [
+            "accent",
+            "danger",
+            "neutral"
           ]
         }
       ]
@@ -7438,6 +8075,61 @@
           "name": "disabled",
           "optional": true,
           "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "TraceSpan",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "parentId",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "startMs",
+          "optional": false,
+          "type": "number",
+          "description": "Start timestamp in milliseconds (relative or epoch)."
+        },
+        {
+          "name": "durationMs",
+          "optional": false,
+          "type": "number",
+          "description": "Span duration in milliseconds (>= 0)."
+        },
+        {
+          "name": "status",
+          "optional": true,
+          "type": "\"error\" | \"ok\" | \"running\" | \"warn\"",
+          "values": [
+            "error",
+            "ok",
+            "running",
+            "warn"
+          ]
+        },
+        {
+          "name": "group",
+          "optional": true,
+          "type": "string",
+          "description": "Optional category/service/job group name."
+        },
+        {
+          "name": "detail",
+          "optional": true,
+          "type": "string",
+          "description": "Optional free-form detail text shown when the span is selected."
         }
       ]
     },

@@ -50,6 +50,9 @@ pub struct ForwardingComponent {
     pub disabled_prop: Option<String>,
     /// Absent in a manifest written before #974 said it, which is false.
     pub host_states: Option<bool>,
+    /// `plain` or `all`; see `hozo_parser::TextPublication`. Absent for
+    /// none, and for a host that shares its state, which publishes all.
+    pub publishes_text: Option<String>,
 }
 
 #[napi(object)]
@@ -110,6 +113,13 @@ pub fn summarize_text_forwarding(source: String) -> TextForwardingSummary {
                     .collect(),
                 disabled_prop: component.disabled_prop,
                 host_states: Some(component.host_states),
+                publishes_text: match component.publishes {
+                    hozo_parser::TextPublication::Plain => Some("plain".to_string()),
+                    hozo_parser::TextPublication::All if !component.host_states => {
+                        Some("all".to_string())
+                    }
+                    _ => None,
+                },
             })
             .collect(),
         reexports: summary
@@ -180,6 +190,49 @@ pub struct ModuleExports {
     pub stars: Vec<String>,
     /// False when the file did not parse, so `names` says nothing.
     pub parsed: bool,
+}
+
+/// Cross-component surface/text contrast facts derived from one component (#2531).
+#[napi(object)]
+pub struct ComponentSurfaceContrast {
+    pub name: String,
+    pub default_background: Option<String>,
+    pub background_prop: Option<String>,
+    pub text_token: Option<String>,
+    pub text_override_props: Vec<String>,
+    pub required_prop: Option<String>,
+}
+
+#[napi(object)]
+pub struct SurfaceContrastComponent {
+    pub name: String,
+    pub default_background: Option<String>,
+    pub background_prop: Option<String>,
+    pub text_token: Option<String>,
+    pub text_override_props: Option<Vec<String>>,
+    pub required_prop: Option<String>,
+}
+
+#[napi(object)]
+pub struct SurfaceContrastModule {
+    pub module: String,
+    pub components: Vec<SurfaceContrastComponent>,
+}
+
+/// Derives surface/text contrast facts for top-level components in one file (#2531).
+#[napi(catch_unwind)]
+pub fn summarize_surface_contrast(source: String) -> Vec<ComponentSurfaceContrast> {
+    hozo_parser::summarize_surface_contrast(&source)
+        .into_iter()
+        .map(|entry| ComponentSurfaceContrast {
+            name: entry.name,
+            default_background: entry.default_background,
+            background_prop: entry.background_prop,
+            text_token: entry.text_token,
+            text_override_props: entry.text_override_props,
+            required_prop: entry.required_prop,
+        })
+        .collect()
 }
 
 /// The value names one file exports: what `hozo manifest` checks a name

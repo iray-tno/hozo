@@ -1,11 +1,11 @@
 //! Applying a project's forwarding table to parsed nodes.
 
 use hozo_ir::{
-    Child, Condition, ConditionExpr, EnclosingComponent, EnclosingValue, NestedNode, Node,
-    StyleDeclaration,
+    inherited_text_field, Child, Condition, ConditionExpr, EnclosingComponent, EnclosingProp,
+    EnclosingValue, NestedNode, Node, PublishedField, StyleDeclaration,
 };
 
-use super::ForwardingComponent;
+use super::{ForwardingComponent, ForwardingVariant, TextPublication};
 use crate::component_tag::imported_component;
 use crate::tailwind;
 
@@ -39,6 +39,7 @@ pub fn apply_text_forwarding(output: &mut crate::ParseOutput, table: &Forwarding
     let imports = &output.imports;
     for root in &mut output.roots {
         root.forwarded = forwarded_by(&root.enclosing, imports, table);
+        root.published = published_by(&root.enclosing, imports, table);
         apply_to_node(&mut root.node, imports, table);
     }
 }
@@ -50,6 +51,7 @@ pub(super) fn apply_to_nested(
 ) {
     for entry in nested {
         entry.forwarded = forwarded_by(&entry.enclosing, imports, table);
+        entry.published = published_by(&entry.enclosing, imports, table);
         apply_to_node(&mut entry.node, imports, table);
     }
 }
@@ -83,18 +85,132 @@ pub(super) fn forwarded_by(
         .collect()
 }
 
+/// What of it the components publish at run time. See `TextPublication`.
+pub(super) fn published_by(
+    enclosing: &[EnclosingComponent],
+    imports: &[crate::ImportBinding],
+    table: &ForwardingTable,
+) -> Vec<PublishedField> {
+    let mut out: Vec<PublishedField> = Vec::new();
+    // Outermost first: each component has the last word on what it sets.
+    let mut copied: Vec<&'static str> = Vec::new();
+    for component in enclosing {
+        let Some(entry) = entry_of(component, imports, table) else {
+            continue;
+        };
+        // Its props may not be readable here. What every variant sets is
+        // set in whichever it is.
+        let variants: Vec<_> = match variant_of(component, entry) {
+            Some(variant) => vec![variant],
+            None => entry.variants.iter().collect(),
+        };
+        let sets: Vec<Vec<(&'static str, bool)>> = variants
+            .iter()
+            .map(|variant| fields_set(&variant.classes))
+            .collect();
+        let Some((first, rest)) = sets.split_first() else {
+            continue;
+        };
+        for &(field, _) in first {
+            if !rest.iter().all(|set| set.iter().any(|(f, _)| *f == field)) {
+                continue;
+            }
+            let always = sets.iter().all(|set| set.contains(&(field, true)));
+            // What is further out shows through a field with no value at
+            // rest, and only a copy may hold it.
+            let known = match entry.publishes {
+                TextPublication::None => true,
+                // One that moves is another component, which publishes nothing.
+                TextPublication::Plain => !always || variants.iter().any(|v| moves(&v.classes)),
+                TextPublication::All => !always && copied.contains(&field),
+            };
+            if known {
+                out.retain(|p| p.field != field);
+                copied.push(field);
+            } else {
+                let always = always || out.iter().any(|p| p.field == field && p.always);
+                out.retain(|p| p.field != field);
+                copied.retain(|f| *f != field);
+                out.push(PublishedField {
+                    field,
+                    always,
+                    plain: entry.publishes == TextPublication::Plain,
+                });
+            }
+        }
+    }
+    out
+}
+
+fn moves(classes: &str) -> bool {
+    classes.split_whitespace().any(|token| {
+        let utility = token.rsplit(':').next().unwrap_or(token);
+        utility.starts_with("transition") || utility.starts_with("animate-")
+    })
+}
+
+/// The protocol fields a class list sets, each once, and whether at rest.
+fn fields_set(classes: &str) -> Vec<(&'static str, bool)> {
+    let mut out: Vec<(&'static str, bool)> = Vec::new();
+    for token in classes.split_whitespace() {
+        if tailwind::has_unstripped_variant(token) {
+            continue;
+        }
+        let (condition, properties) = tailwind::expand_utility(token);
+        let always = condition == Condition::Always;
+        for field in properties.iter().filter_map(inherited_text_field) {
+            match out.iter_mut().find(|(f, _)| *f == field) {
+                Some((_, at_rest)) => *at_rest |= always,
+                None => out.push((field, always)),
+            }
+        }
+    }
+    out
+}
+
+fn entry_of<'a>(
+    component: &EnclosingComponent,
+    imports: &[crate::ImportBinding],
+    table: &'a ForwardingTable,
+) -> Option<&'a ForwardingComponent> {
+    imported_component(&component.local, imports).and_then(|imported| table.entries.get(&imported))
+}
+
+/// The variant a caller's props choose. Every prop the classes depend on has
+/// to be known here: a literal, or absent with a default. Anything else is
+/// decided at runtime, where the direct-child forwarding of #876 still
+/// applies.
+fn variant_of<'a>(
+    component: &EnclosingComponent,
+    entry: &'a ForwardingComponent,
+) -> Option<&'a ForwardingVariant> {
+    // A spread may set the very prop the classes depend on.
+    if component.spread {
+        return None;
+    }
+    let mut when = Vec::new();
+    for prop in &entry.props {
+        when.push(match component.props.iter().find(|p| p.name == prop.name) {
+            Some(EnclosingProp {
+                value: EnclosingValue::Literal(value),
+                ..
+            }) => value.clone(),
+            None => prop.default.clone()?,
+            Some(_) => return None,
+        });
+    }
+    entry.variants.iter().find(|v| v.when == when)
+}
+
 pub(super) fn resolve(
     component: &EnclosingComponent,
     imports: &[crate::ImportBinding],
     table: &ForwardingTable,
 ) -> Vec<StyleDeclaration> {
-    // A spread may set the very prop the classes depend on.
-    if component.spread {
+    let Some(entry) = entry_of(component, imports, table) else {
         return Vec::new();
-    }
-    let Some(entry) = imported_component(&component.local, imports)
-        .and_then(|imported| table.entries.get(&imported))
-    else {
+    };
+    let Some(variant) = variant_of(component, entry) else {
         return Vec::new();
     };
     let value_of = |name: &str| {
@@ -103,25 +219,6 @@ pub(super) fn resolve(
             .iter()
             .find(|p| p.name == name)
             .map(|p| &p.value)
-    };
-
-    // Every prop the classes depend on has to be known here: a literal, or
-    // absent with a default. Anything else is decided at runtime, where the
-    // direct-child forwarding of #876 still applies.
-    let mut when = Vec::new();
-    for prop in &entry.props {
-        let value = match value_of(&prop.name) {
-            Some(EnclosingValue::Literal(value)) => value.clone(),
-            None => match &prop.default {
-                Some(default) => default.clone(),
-                None => return Vec::new(),
-            },
-            Some(_) => return Vec::new(),
-        };
-        when.push(value);
-    }
-    let Some(variant) = entry.variants.iter().find(|v| v.when == when) else {
-        return Vec::new();
     };
 
     // `disabled:` is driven by the prop the component hands to its host's

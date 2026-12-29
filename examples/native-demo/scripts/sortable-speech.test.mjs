@@ -1,6 +1,37 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkSteps, readSteps } from './sortable-speech.mjs'
+import {
+  checkSteps,
+  crossedWindow,
+  dragCoordinates,
+  inputFocus,
+  readSteps,
+  windowSteps,
+} from './sortable-speech.mjs'
+
+test('read the input focus, not the first focusable handle', () => {
+  const xml =
+    '<node content-desc="Move Row 0" focused="false"/><node focused="true" content-desc="Move Row 1"/>'
+  assert.equal(inputFocus(xml), 'Move Row 1')
+  assert.equal(inputFocus('<node focused="false" content-desc="Volume"/>'), null)
+})
+
+test('only a committed move beyond visible and overscan rows counts as auto-scroll', () => {
+  const node = (i, y) => `<node content-desc="Move Row ${i}" bounds="[10,${y}][310,${y + 96}]" />`
+  assert.deepEqual(dragCoordinates(node(0, 100) + node(4, 484)), [160, 148, 160, 578])
+  assert.throws(() => dragCoordinates(node(0, 100)), /row 4/)
+  assert.equal(crossedWindow(undefined), false)
+  for (const zero of [-1, 4, 5, 6, 1000]) {
+    assert.equal(crossedWindow({ count: 1000, first: '1', zero }), zero === 6)
+  }
+})
+
+test('moving to the end must keep focus on the moved handle', () => {
+  const want = windowSteps[1]
+  const got = { ...want, focus: { label: want.focus, enabled: true, actions: want.actions } }
+  assert.deepEqual(checkSteps([got], [want]), [])
+  assert.equal(checkSteps([{ ...got, focus: null }], [want]).length, 1)
+})
 
 const line = (tag, text) => `         1765700000.123  4242  4242 I ${tag}: ${text}`
 const logcat = [
