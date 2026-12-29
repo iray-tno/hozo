@@ -23,6 +23,7 @@ CheckboxGroup: label: string; options: readonly CheckboxOption<T>[]; description
 Chip: children?: ReactNode; accessibilityLabel?: string; selected?: boolean; defaultSelected?: boolean; onSelectedChange?: (selected: boolean) => void; onRemove?: () => void; removeLabel?: string; removeIcon?: ReactNode; disabled?: boolean
 CodeBlock: lines: string | readonly CodeLine[]; ref?: ((instance: CodeBlockHandle | null) => void | (() => VoidOrUndefinedOnly)) | RefObject<CodeBlockHandle | null>; title?: string; language?: string; accessibilityLabel?: string; lineNumbers?: boolean | { start: number; }; wrap?: boolean; tabSize?: number; theme?: string; copy?: boolean | { text: string; }; maxHeight?: number; windowing?: "auto" | "off" | "on"
 CodeClipboardProvider: value: CodeClipboard; children: ReactNode
+CodeDiff: patch?: string; oldText?: string; newText?: string; hunks?: readonly CodeDiffHunk[]; title?: string; view?: "split" | "unified"; defaultView?: "split" | "unified"; onViewChange?: (view: CodeDiffView) => void; collapsible?: boolean; showLineNumbers?: boolean; contextLines?: number; accessibilityLabel?: string; emptyMessage?: string
 ColorPicker: accessibilityLabel: string; value?: string; defaultValue?: string; onChange?: (hex: string) => void; presets?: readonly string[]; alpha?: boolean; showEyeDropper?: boolean; disabled?: boolean
 Combobox: options: readonly ComboboxOption<T>[]; multiple?: boolean; accessibilityLabel?: string; value?: T | readonly T[]; onValueChange?: (value: T) => void | (value: T[]) => void; autocomplete?: "both" | "list" | "none"; match?: "contains" | "starts"; placeholder?: string; defaultOpen?: boolean; aria-invalid?: "false" | "grammar" | "spelling" | "true" | boolean; emptyMessage?: ReactNode; defaultValue?: readonly T[]
 CommandPalette: commands: readonly Command[]; accessibilityLabel?: string; open?: boolean; portal?: boolean; placeholder?: string; onOpenChange?: (open: boolean) => void
@@ -132,6 +133,8 @@ CalendarTime: { hour: number; minute: number; second?: number }
 CheckboxOption: { id?: string; value: T; label: ReactNode; disabled?: boolean }
 CodeBlockHandle: { scrollToLine: (line: number) => void }
 CodeClipboard: { writeText: (text: string) => void | Promise<void> }
+CodeDiffHunk: { id: string; header: string; oldStart: number; oldCount: number; newStart: number; newCount: number; lines: readonly CodeDiffLine[] }
+CodeDiffLine: { kind: "add" | "context" | "del"; text: string; oldLine: number; newLine: number }
 CodeLine: { tokens: string | readonly CodeToken[]; mark?: "del" | "ins" | "mark" }
 CodeToken: { text: string; color?: string | Readonly<Record<string, string>>; italic?: boolean; bold?: boolean; underline?: boolean }
 ComboboxOption: { value: T; label: string; render?: ReactNode; disabled?: boolean }

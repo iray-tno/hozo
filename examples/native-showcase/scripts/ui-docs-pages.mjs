@@ -17,6 +17,7 @@ export const UI_DOC_PAGES = [
   'checkbox-group',
   'chip',
   'code-block',
+  'code-diff',
   'color-picker',
   'combobox',
   'command-palette',

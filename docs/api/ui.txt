@@ -476,6 +476,58 @@
     from @hozo/patterns
   CodeClipboardProvider
     from @hozo/patterns
+  CodeDiff
+    accessibilityLabel?
+    className?
+    collapsible?
+    contextLines?
+    defaultView?
+    emptyMessage?
+    hunks?
+    newText?
+    oldText?
+    onViewChange?
+    patch?
+    showLineNumbers?
+    title?
+    view?
+  CodeDiffHunk
+    header
+    id
+    lines
+    newCount
+    newStart
+    oldCount
+    oldStart
+  CodeDiffLine
+    kind
+    newLine
+    oldLine
+    text
+  CodeDiffLineKind
+  CodeDiffProps
+    accessibilityLabel?
+    className?
+    collapsible?
+    contextLines?
+    defaultView?
+    emptyMessage?
+    hunks?
+    newText?
+    oldText?
+    onViewChange?
+    patch?
+    showLineNumbers?
+    title?
+    view?
+  CodeDiffSplitRow
+    left
+    right
+  CodeDiffSummary
+    additions
+    deletions
+    hunks
+  CodeDiffView
   ColorPicker
     accessibilityLabel
     alpha?
@@ -840,6 +892,8 @@
     scrimStyle?  (React Native only)
     style?  (React Native only)
     testID?
+  DiffTextOptions
+    contextLines?
   Drawer
     accessibilityLabel?
     accessibilityLabelledBy?
@@ -2207,8 +2261,19 @@
     getRowLabel
     label
     row
+  diffTextLines
   hozoNumberInputValue
   hozoParseNumber
+  parseUnifiedDiff
+  splitHunkRows
+    header
+    id
+    lines
+    newCount
+    newStart
+    oldCount
+    oldStart
+  summarizeDiff
   useFormSubmit
     from @hozo/form
   useRowSelection

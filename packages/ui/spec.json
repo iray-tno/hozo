@@ -1340,6 +1340,133 @@
       }
     },
     {
+      "name": "CodeDiff",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/code-diff.tsx",
+      "summary": "A reviewable unified and split code diff viewer with dual line numbers and collapsible hunks.",
+      "props": [
+        {
+          "name": "patch",
+          "optional": true,
+          "type": "string",
+          "description": "Unified diff string (git/GitHub patch format).",
+          "kind": "prop"
+        },
+        {
+          "name": "oldText",
+          "optional": true,
+          "type": "string",
+          "description": "Original file content when comparing two strings directly.",
+          "kind": "prop"
+        },
+        {
+          "name": "newText",
+          "optional": true,
+          "type": "string",
+          "description": "Updated file content when comparing two strings directly.",
+          "kind": "prop"
+        },
+        {
+          "name": "hunks",
+          "optional": true,
+          "type": "readonly CodeDiffHunk[]",
+          "description": "Pre-parsed hunks.",
+          "kind": "prop"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "File path or heading shown in the diff header.",
+          "kind": "prop"
+        },
+        {
+          "name": "view",
+          "optional": true,
+          "type": "\"split\" | \"unified\"",
+          "values": [
+            "split",
+            "unified"
+          ],
+          "description": "Controlled view mode (`unified` or `split`).",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultView",
+          "optional": true,
+          "type": "\"split\" | \"unified\"",
+          "values": [
+            "split",
+            "unified"
+          ],
+          "default": "'unified'",
+          "description": "Initial view mode when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onViewChange",
+          "optional": true,
+          "type": "(view: CodeDiffView) => void",
+          "description": "Called when the user switches between `unified` and `split` views.",
+          "kind": "event"
+        },
+        {
+          "name": "collapsible",
+          "optional": true,
+          "type": "boolean",
+          "default": "true",
+          "description": "Allow collapsing individual hunks.",
+          "kind": "prop"
+        },
+        {
+          "name": "showLineNumbers",
+          "optional": true,
+          "type": "boolean",
+          "default": "true",
+          "description": "Show old and new line numbers in the gutter.",
+          "kind": "prop"
+        },
+        {
+          "name": "contextLines",
+          "optional": true,
+          "type": "number",
+          "default": "3",
+          "description": "Context lines around each change when diffing `oldText` and `newText`.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the diff region.",
+          "kind": "a11y"
+        },
+        {
+          "name": "emptyMessage",
+          "optional": true,
+          "type": "string",
+          "default": "'No differences.'",
+          "description": "Optional message shown when there are no differences.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer surface frame."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "ColorPicker",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -6889,6 +7016,76 @@
           "name": "writeText",
           "optional": false,
           "type": "(text: string) => void | Promise<void>"
+        }
+      ]
+    },
+    {
+      "name": "CodeDiffHunk",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "header",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "oldStart",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "oldCount",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "newStart",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "newCount",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "lines",
+          "optional": false,
+          "type": "readonly CodeDiffLine[]"
+        }
+      ]
+    },
+    {
+      "name": "CodeDiffLine",
+      "fields": [
+        {
+          "name": "kind",
+          "optional": false,
+          "type": "\"add\" | \"context\" | \"del\"",
+          "values": [
+            "add",
+            "context",
+            "del"
+          ]
+        },
+        {
+          "name": "text",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "oldLine",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "newLine",
+          "optional": false,
+          "type": "number"
         }
       ]
     },

@@ -212,6 +212,14 @@ export const CodeBlock: Story = {
     />
   ),
 }
+export const CodeDiff: Story = {
+  render: () => (
+    <Preview
+      page="code-diff"
+      load={() => require('../../../apps/landing/src/examples/ui/CodeDiffDemo.tsx').CodeDiffDemo}
+    />
+  ),
+}
 export const ColorPicker: Story = {
   render: () => (
     <Preview

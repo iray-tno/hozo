@@ -66,6 +66,10 @@
       "owners": []
     },
     {
+      "name": "CodeDiff",
+      "owners": []
+    },
+    {
       "name": "ColorPicker",
       "owners": []
     },
@@ -171,6 +175,10 @@
     },
     {
       "name": "HozoChip",
+      "owners": []
+    },
+    {
+      "name": "HozoCodeDiff",
       "owners": []
     },
     {
@@ -586,11 +594,27 @@
       "owners": []
     },
     {
+      "name": "diffTextLines",
+      "owners": []
+    },
+    {
       "name": "hozoNumberInputValue",
       "owners": []
     },
     {
       "name": "hozoParseNumber",
+      "owners": []
+    },
+    {
+      "name": "parseUnifiedDiff",
+      "owners": []
+    },
+    {
+      "name": "splitHunkRows",
+      "owners": []
+    },
+    {
+      "name": "summarizeDiff",
       "owners": []
     },
     {
@@ -1462,7 +1486,9 @@
     "border-l-2",
     "border-r",
     "border-r-2",
+    "border-s-2",
     "border-s-4",
+    "border-s-hozo-accent",
     "border-t",
     "border-t-2",
     "border-t-hozo-accent",
@@ -1607,11 +1633,14 @@
     "max-w-xs",
     "min-h-12",
     "min-h-6",
+    "min-h-8",
     "min-w-0",
     "min-w-40",
     "min-w-56",
+    "min-w-64",
     "min-w-8",
     "min-w-9",
+    "min-w-full",
     "motion-reduce:transition-colors",
     "motion-reduce:transition-none",
     "motion-safe:animate-pulse",
@@ -1763,10 +1792,12 @@
     "transition-transform",
     "underline",
     "w-1",
+    "w-10",
     "w-12",
     "w-2",
     "w-20",
     "w-32",
+    "w-5",
     "w-6",
     "w-7",
     "w-8",
@@ -1958,6 +1989,10 @@
       "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
     },
+    "CodeDiff": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
     "Dialog": {
       "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
@@ -2018,6 +2053,10 @@
       "requiredProp": "label"
     },
     "HozoChip": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoCodeDiff": {
       "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
     },
