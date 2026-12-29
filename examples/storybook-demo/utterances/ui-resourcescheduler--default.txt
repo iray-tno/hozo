@@ -1,0 +1,64 @@
+region, Equipment & rooms · Tue
+Equipment & rooms · Tue
+4 bookings
+6 free slots
+2 overlapping
+button, Conflicts only, not pressed
+Resource
+09:00
+10:00
+11:00
+12:00
+13:00
+Studio A
+4 seats · screen
+2 overlap
+button, Studio A: Design critique, 09:00–10:30, overlapping booking, not pressed
+Design critique
+09:00
+end of button, Studio A: Design critique, 09:00–10:30, overlapping booking, not pressed
+button, Studio A: Customer interview, 10:00–11:00, overlapping booking, pressed
+Customer interview
+10:00
+end of button, Studio A: Customer interview, 10:00–11:00, overlapping booking, pressed
+Free:
+button, Select free slot for Studio A, 11:00–12:00, not pressed
+11:00–12:00
+end of button, Select free slot for Studio A, 11:00–12:00, not pressed
+button, Select free slot for Studio A, 12:00–13:00, not pressed
+12:00–13:00
+end of button, Select free slot for Studio A, 12:00–13:00, not pressed
+Test Bench 2
+oscilloscope
+button, Test Bench 2: Sensor calibration, 10:00–11:30, not pressed
+Sensor calibration
+10:00
+end of button, Test Bench 2: Sensor calibration, 10:00–11:30, not pressed
+Free:
+button, Select free slot for Test Bench 2, 09:00–10:00, not pressed
+09:00–10:00
+end of button, Select free slot for Test Bench 2, 09:00–10:00, not pressed
+button, Select free slot for Test Bench 2, 12:00–13:00, not pressed
+12:00–13:00
+end of button, Select free slot for Test Bench 2, 12:00–13:00, not pressed
+Field Van
+electric
+button, Field Van: Site delivery, 11:00–13:00, not pressed
+Site delivery
+11:00
+end of button, Field Van: Site delivery, 11:00–13:00, not pressed
+Free:
+button, Select free slot for Field Van, 09:00–10:00, not pressed
+09:00–10:00
+end of button, Select free slot for Field Van, 09:00–10:00, not pressed
+button, Select free slot for Field Van, 10:00–11:00, not pressed
+10:00–11:00
+end of button, Select free slot for Field Van, 10:00–11:00, not pressed
+Customer interview
+overlap
+button, Clear
+resource: Studio A
+time: 10:00–11:00
+assignee: K. Lin
+Overlaps Design critique by 30 minutes; move to a free slot.
+end of region, Equipment & rooms · Tue

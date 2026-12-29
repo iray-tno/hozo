@@ -328,6 +328,25 @@ export {
   type HozoRadioOption,
 } from './radio.tsx'
 export {
+  bookingsOverlap,
+  computeFreeSlots,
+  type FreeTimeSlot,
+  formatScheduleRange,
+  formatScheduleTime,
+  HozoResourceScheduler,
+  type HozoResourceSchedulerProps,
+  layoutResourceSchedule,
+  type PlacedScheduleBooking,
+  type ResourceScheduleRow,
+  ResourceScheduler,
+  type ResourceSchedulerProps,
+  type ScheduleBooking,
+  type ScheduleBookingTone,
+  type ScheduleLayout,
+  type ScheduleLayoutOptions,
+  type ScheduleResource,
+} from './resource-scheduler.tsx'
+export {
   HozoSearchInput,
   HozoSearchInput as SearchInput,
   type HozoSearchInputProps,

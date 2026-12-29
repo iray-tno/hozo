@@ -4215,6 +4215,128 @@
       }
     },
     {
+      "name": "ResourceScheduler",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/resource-scheduler.tsx",
+      "summary": "A cross-platform resource availability and booking scheduler with overlap lanes, conflict filtering, and selectable free slots.",
+      "props": [
+        {
+          "name": "resources",
+          "optional": false,
+          "type": "readonly ScheduleResource[]",
+          "description": "Resources (people, rooms, or equipment) rendered as rows.",
+          "kind": "prop"
+        },
+        {
+          "name": "bookings",
+          "optional": false,
+          "type": "readonly ScheduleBooking[]",
+          "description": "Bookings placed across the resources.",
+          "kind": "prop"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "Optional heading shown in the scheduler header.",
+          "kind": "prop"
+        },
+        {
+          "name": "startMin",
+          "optional": true,
+          "type": "number",
+          "description": "Visible window start in minutes from midnight.",
+          "kind": "prop"
+        },
+        {
+          "name": "endMin",
+          "optional": true,
+          "type": "number",
+          "description": "Visible window end in minutes from midnight.",
+          "kind": "prop"
+        },
+        {
+          "name": "stepMin",
+          "optional": true,
+          "type": "number",
+          "description": "Slot and axis step in minutes.",
+          "kind": "prop"
+        },
+        {
+          "name": "selectedBookingId",
+          "optional": true,
+          "type": "string",
+          "description": "Controlled selected booking id.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelectedBookingId",
+          "optional": true,
+          "type": "string",
+          "description": "Initial selected booking id when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSelectBooking",
+          "optional": true,
+          "type": "(booking: ScheduleBooking | null) => void",
+          "description": "Called when the user selects or clears a booking.",
+          "kind": "event"
+        },
+        {
+          "name": "selectedSlot",
+          "optional": true,
+          "type": "FreeTimeSlot",
+          "description": "Controlled selected free slot.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelectedSlot",
+          "optional": true,
+          "type": "FreeTimeSlot",
+          "description": "Initial selected free slot when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSelectSlot",
+          "optional": true,
+          "type": "(slot: FreeTimeSlot | null) => void",
+          "description": "Called when the user selects or clears a free slot.",
+          "kind": "event"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the scheduler region.",
+          "kind": "a11y"
+        },
+        {
+          "name": "emptyMessage",
+          "optional": true,
+          "type": "string",
+          "default": "'No resources to display.'",
+          "description": "Message shown when `resources` is empty or filtered down to zero rows.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer frame."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "SearchInput",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -7635,6 +7757,26 @@
       ]
     },
     {
+      "name": "FreeTimeSlot",
+      "fields": [
+        {
+          "name": "resourceId",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "startMin",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "endMin",
+          "optional": false,
+          "type": "number"
+        }
+      ]
+    },
+    {
       "name": "ImageAnnotationPin",
       "fields": [
         {
@@ -7936,6 +8078,79 @@
           "name": "onCheckedChange",
           "optional": false,
           "type": "() => void"
+        }
+      ]
+    },
+    {
+      "name": "ScheduleBooking",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "resourceId",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "startMin",
+          "optional": false,
+          "type": "number",
+          "description": "Start time in minutes from midnight (0..1440)."
+        },
+        {
+          "name": "endMin",
+          "optional": false,
+          "type": "number",
+          "description": "End time in minutes from midnight (must be > `startMin`)."
+        },
+        {
+          "name": "assignee",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\" | \"neutral\" | \"warn\"",
+          "values": [
+            "accent",
+            "danger",
+            "neutral",
+            "warn"
+          ]
+        },
+        {
+          "name": "detail",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "ScheduleResource",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "subtitle",
+          "optional": true,
+          "type": "string"
         }
       ]
     },
