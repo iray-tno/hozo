@@ -1,7 +1,7 @@
 import { Link, Text, View } from '@hozo/core'
-import { Alert, Badge, Button, CodeBlock } from '@hozo/ui'
+import { Alert, Badge, Button, CodeDiff } from '@hozo/ui'
 import { useEffect, useState } from 'react'
-import { parsePatch, pullFiles, safeGithubUrl, summarizeFiles } from './github'
+import { pullFiles, safeGithubUrl, summarizeFiles } from './github'
 
 function fileStatusTone(status: string): 'accent' | 'danger' | 'neutral' {
   if (status === 'added') return 'accent'
@@ -76,12 +76,7 @@ function FileList({ repo, number }: { repo: string; number: number }) {
                   </Text>
                 ) : null}
                 {isOpen && file.patch ? (
-                  <CodeBlock
-                    title={file.filename}
-                    lines={parsePatch(file.patch)}
-                    maxHeight={320}
-                    copy={false}
-                  />
+                  <CodeDiff title={file.filename} patch={file.patch} />
                 ) : null}
               </View>
             )
