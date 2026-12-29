@@ -29,6 +29,7 @@ const controls = {
   unreadable: '<Text className="bg-[#fff] text-[#fff]">Read me</Text>',
   readable: '<Text className="bg-[#fff] text-[#000]">Read me</Text>',
   inherited: '<View className="bg-[#000]"><Text className="text-[#000]">Read me</Text></View>',
+  themed: '<Text className="bg-hozo-text-body text-hozo-text-body">Read me</Text>',
   selected: '<Text className="bg-[#fff] text-[#000] data-[selected]:bg-[#000]">Read me</Text>',
   opaque: '<Wrapper><Text className="bg-[#fff] text-[#fff]">Read me</Text></Wrapper>',
 }
@@ -71,25 +72,47 @@ const groups = {}
 for (const result of results) {
   const group = (groups[result.group] ??= {
     files: 0,
-    web: { checked: 0, unknown: 0, warnings: 0 },
-    native: { checked: 0, unknown: 0, warnings: 0 },
+    web: { checked: 0, unknown: 0, warnings: 0, unknownReasons: {} },
+    native: { checked: 0, unknown: 0, warnings: 0, unknownReasons: {} },
   })
   group.files++
   for (const target of ['web', 'native']) {
     group[target].checked += result[target].checked
     group[target].unknown += result[target].unknown
     group[target].warnings += result[target].diagnostics.length
+    const reasons = group[target].unknownReasons
+    for (const [reason, count] of Object.entries(result[target].unknownReasons)) {
+      reasons[reason] = (reasons[reason] ?? 0) + count
+    }
   }
 }
 for (const target of ['web', 'native']) {
-  const bad = results.find((r) => r.file.endsWith('unreadable.tsx'))
-  assert.equal(bad[target].diagnostics.length, 1, `${target}: a silent implementation cannot pass`)
-  for (const name of ['inherited', 'selected', 'opaque']) {
-    const unknown = results.find((r) => r.file.endsWith(`${name}.tsx`))
-    assert.equal(unknown[target].checked, 0)
-    assert.ok(unknown[target].unknown > 0)
+  for (const [name, group] of Object.entries(groups)) {
+    const { unknown, unknownReasons } = group[target]
+    assert.equal(
+      Object.values(unknownReasons).reduce((sum, n) => sum + n, 0),
+      unknown,
+      `${name} ${target}: expected one reason per unknown node`,
+    )
+  }
+  const control = (name) => results.find((r) => r.file === path.join(dir, `${name}.tsx`))[target]
+  const warnings = { unreadable: 1, readable: 0, inherited: 1, themed: 2 }
+  for (const [name, count] of Object.entries(warnings)) {
+    const result = control(name)
+    assert.equal(result.checked, 1)
+    assert.equal(result.unknown, 0)
+    assert.equal(result.diagnostics.length, count, `${target}: ${name}`)
+  }
+  for (const [name, reason] of Object.entries({
+    selected: 'conditional-color',
+    opaque: 'opaque-root',
+  })) {
+    const result = control(name)
+    assert.equal(result.checked, 0)
+    assert.deepEqual(result.unknownReasons, { [reason]: 1 })
+    assert.equal(result.diagnostics.length, 0)
   }
 }
-const report = { schemaVersion: 1, threshold: '3:1 floor only', groups, results }
+const report = { schemaVersion: 2, threshold: '3:1 floor only', groups, results }
 writeFileSync(path.join(dir, 'result.json'), `${JSON.stringify(report, null, 2)}\n`)
 console.log(JSON.stringify(groups, null, 2))

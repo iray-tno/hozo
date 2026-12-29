@@ -146,6 +146,55 @@ fn passing_pair_is_checked_but_not_a_complete_wcag_pass() {
 }
 
 #[test]
+fn reasons_count_each_unknown_once_and_keep_the_outermost_blocker() {
+    let mut parent = text();
+    parent.primitive = Primitive::View;
+    parent.style.clear();
+    let mut hover = text();
+    hover.style[0].condition = Condition::Hover;
+    let mut emoji = text();
+    emoji.children = vec![Child::Text("🎉".into())];
+    let mut missing = text();
+    missing.style.remove(0);
+    let mut nested = text();
+    nested.children = vec![Child::Node(text())];
+    parent.children = vec![hover, emoji, missing, nested]
+        .into_iter()
+        .map(Child::Node)
+        .collect();
+
+    let observe = |node: &Node| {
+        let mut reasons = Vec::new();
+        let result = audit_static_text_contrast_with_reasons(
+            node,
+            &Theme::default(),
+            ContrastTarget::Web,
+            true,
+            |r| reasons.push(r),
+        );
+        assert_eq!(result.unknown, reasons.len());
+        (result.checked, result.diagnostics.len(), reasons)
+    };
+    assert_eq!(
+        observe(&parent),
+        (
+            1,
+            1,
+            vec![
+                "conditional-color",
+                "non-ascii-text",
+                "missing-foreground",
+                "dynamic-or-nested-text"
+            ]
+        )
+    );
+    parent.style.push(declaration(StyleProperty::SpaceY(
+        crate::Dimension::Length(Length::Spacing(4.0)),
+    )));
+    assert_eq!(observe(&parent), (0, 0, vec!["sibling-spacing"; 5]));
+}
+
+#[test]
 fn unknown_paint_contexts_are_counted_not_accepted() {
     let mut node = text();
     node.style.push(declaration(StyleProperty::Opacity(0.5)));

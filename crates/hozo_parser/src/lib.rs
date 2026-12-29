@@ -13,7 +13,7 @@ pub use class_fallback::{class_fallback_code, class_fallback_note, class_fallbac
 pub mod aria_callers;
 mod aria_check;
 mod contrast;
-pub use contrast::audit_static_text_contrast;
+pub use contrast::{audit_static_text_contrast, audit_static_text_contrast_with_reasons};
 mod canvas;
 mod class_helpers;
 mod class_literals;

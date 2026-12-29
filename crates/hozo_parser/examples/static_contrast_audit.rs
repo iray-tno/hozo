@@ -45,7 +45,17 @@ fn main() {
             )
         })
         .collect();
-    let theme = Theme::with_dark(colors, dark, None, true).with_web_colors(web_colors);
+    // The compiler also receives the variable definitions behind Web tokens.
+    // Dropping them makes a passing pair indistinguishable from abstention.
+    let web_variables = config["theme"]["webVariables"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|entry| (text(entry, "name").into(), text(entry, "value").into()))
+        .collect();
+    let theme = Theme::with_dark(colors, dark, None, true)
+        .with_web_colors(web_colors)
+        .with_web_variables(web_variables);
     let sources: Vec<String> = config["sources"]
         .as_array()
         .unwrap()
@@ -79,15 +89,19 @@ fn main() {
                 ("native", ContrastTarget::Native),
             ] {
                 let (mut checked, mut unknown, mut diagnostics) = (0, 0, Vec::new());
+                let mut reasons = std::collections::BTreeMap::new();
                 for root in &parsed.roots {
-                    let result = hozo_parser::audit_static_text_contrast(root, &theme, target);
+                    let result = hozo_parser::audit_static_text_contrast_with_reasons(
+                        root, &theme, target, |reason| *reasons.entry(reason).or_insert(0usize) += 1,
+                    );
                     checked += result.checked;
                     unknown += result.unknown;
                     diagnostics.extend(result.diagnostics.into_iter().map(
                         |d| json!({"message":d.message,"start":d.span.start,"end":d.span.end}),
                     ));
                 }
-                item[name] = json!({"checked":checked,"unknown":unknown,"diagnostics":diagnostics});
+                assert_eq!(unknown, reasons.values().sum::<usize>());
+                item[name] = json!({"checked":checked,"unknown":unknown,"unknownReasons":reasons,"diagnostics":diagnostics});
             }
             item
         })
