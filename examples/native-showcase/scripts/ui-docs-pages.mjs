@@ -60,6 +60,7 @@ export const UI_DOC_PAGES = [
   'toast',
   'toolbar',
   'tooltip',
+  'trace-waterfall',
   'tree',
   'windowed-table',
 ]

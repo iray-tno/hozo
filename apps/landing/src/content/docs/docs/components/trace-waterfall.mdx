@@ -1,0 +1,31 @@
+---
+title: "TraceWaterfall"
+description: "A hierarchical span timeline viewer with collapsible groups, error filtering, and a synchronized accessible list, from @hozo/ui."
+component:
+  group: Layout and content
+  api: [TraceWaterfall]
+storybook:
+  - story: ui-tracewaterfall--default
+    label: "Default"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { TraceWaterfallDemo } from '../../../../examples/ui/TraceWaterfallDemo.tsx'
+import source from '../../../../examples/ui/TraceWaterfallDemo.tsx?raw'
+
+`TraceWaterfall` visualizes nested timing spans — CI workflow jobs, request
+traces, or build stages — as proportional timeline bars synchronized with an
+accessible hierarchical list on both Web and React Native.
+
+<UiExample source={source} file="TraceWaterfallDemo.tsx">
+  <TraceWaterfallDemo client:visible />
+</UiExample>
+
+- `spans`: flat array of `{ id, parentId?, label, startMs, durationMs, status?, group?, detail? }`.
+  Nesting, chronological ordering, self time, and bar percentages are derived automatically.
+- `selectedId`, `defaultSelectedId`, `onSelectSpan`: inspect any span's relative start time,
+  total duration, self duration, group, and detail text.
+- Parent spans include accessible expand/collapse controls; when error spans exist, an
+  `Errors only` toggle filters the waterfall while preserving ancestor context.
+- Pure model helpers `layoutTraceWaterfall`, `formatTraceDuration`, and `traceScaleTicks`
+  are exported from `@hozo/ui`.

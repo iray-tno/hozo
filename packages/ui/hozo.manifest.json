@@ -402,6 +402,10 @@
       "owners": []
     },
     {
+      "name": "HozoTraceWaterfall",
+      "owners": []
+    },
+    {
       "name": "HozoTree",
       "owners": []
     },
@@ -586,6 +590,10 @@
       "owners": []
     },
     {
+      "name": "TraceWaterfall",
+      "owners": []
+    },
+    {
       "name": "Tree",
       "owners": []
     },
@@ -598,11 +606,19 @@
       "owners": []
     },
     {
+      "name": "formatTraceDuration",
+      "owners": []
+    },
+    {
       "name": "hozoNumberInputValue",
       "owners": []
     },
     {
       "name": "hozoParseNumber",
+      "owners": []
+    },
+    {
+      "name": "layoutTraceWaterfall",
       "owners": []
     },
     {
@@ -615,6 +631,10 @@
     },
     {
       "name": "summarizeDiff",
+      "owners": []
+    },
+    {
+      "name": "traceScaleTicks",
       "owners": []
     },
     {
@@ -1447,6 +1467,7 @@
     "bg-hozo-border",
     "bg-hozo-border-strong",
     "bg-hozo-code-delete-bg",
+    "bg-hozo-code-highlight",
     "bg-hozo-code-highlight-bg",
     "bg-hozo-code-insert-bg",
     "bg-hozo-danger",
@@ -1494,6 +1515,7 @@
     "border-t-hozo-accent",
     "border-transparent",
     "bottom-0",
+    "bottom-1",
     "bottom-4",
     "box-border",
     "container",
@@ -1631,6 +1653,7 @@
     "max-w-none",
     "max-w-xl",
     "max-w-xs",
+    "min-h-10",
     "min-h-12",
     "min-h-6",
     "min-h-8",
@@ -1689,12 +1712,15 @@
     "ps-0",
     "ps-10",
     "ps-11",
+    "ps-12",
     "ps-15",
+    "ps-16",
     "ps-20",
     "ps-3",
     "ps-4",
     "ps-5",
     "ps-6",
+    "ps-8",
     "ps-9",
     "pt-3",
     "pt-4",
@@ -1797,6 +1823,7 @@
     "w-2",
     "w-20",
     "w-32",
+    "w-48",
     "w-5",
     "w-6",
     "w-7",
@@ -2166,6 +2193,10 @@
       "defaultBackground": "hozo-surface-inverse",
       "backgroundProp": "className"
     },
+    "HozoTraceWaterfall": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
     "HozoTree": {
       "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
@@ -2254,6 +2285,10 @@
     },
     "Tooltip": {
       "defaultBackground": "hozo-surface-inverse",
+      "backgroundProp": "className"
+    },
+    "TraceWaterfall": {
+      "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
     },
     "Tree": {

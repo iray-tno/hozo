@@ -5806,6 +5806,79 @@
       }
     },
     {
+      "name": "TraceWaterfall",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/trace-waterfall.tsx",
+      "summary": "A hierarchical span timeline viewer with collapsible groups, error filtering, and a synchronized accessible list.",
+      "props": [
+        {
+          "name": "spans",
+          "optional": false,
+          "type": "readonly TraceSpan[]",
+          "description": "Flat list of timing spans; parent-child nesting is derived from `parentId`.",
+          "kind": "prop"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "Optional heading shown in the waterfall header.",
+          "kind": "prop"
+        },
+        {
+          "name": "selectedId",
+          "optional": true,
+          "type": "string",
+          "description": "Controlled selected span id.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelectedId",
+          "optional": true,
+          "type": "string",
+          "description": "Initial selected span id when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSelectSpan",
+          "optional": true,
+          "type": "(span: TraceSpan | null) => void",
+          "description": "Called when the user selects or clears a span.",
+          "kind": "event"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the timeline region.",
+          "kind": "a11y"
+        },
+        {
+          "name": "emptyMessage",
+          "optional": true,
+          "type": "string",
+          "default": "'No trace spans to display.'",
+          "description": "Message shown when `spans` is empty or filtered down to zero rows.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer frame."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Tree",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -7635,6 +7708,61 @@
           "name": "disabled",
           "optional": true,
           "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "TraceSpan",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "parentId",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "startMs",
+          "optional": false,
+          "type": "number",
+          "description": "Start timestamp in milliseconds (relative or epoch)."
+        },
+        {
+          "name": "durationMs",
+          "optional": false,
+          "type": "number",
+          "description": "Span duration in milliseconds (>= 0)."
+        },
+        {
+          "name": "status",
+          "optional": true,
+          "type": "\"error\" | \"ok\" | \"running\" | \"warn\"",
+          "values": [
+            "error",
+            "ok",
+            "running",
+            "warn"
+          ]
+        },
+        {
+          "name": "group",
+          "optional": true,
+          "type": "string",
+          "description": "Optional category/service/job group name."
+        },
+        {
+          "name": "detail",
+          "optional": true,
+          "type": "string",
+          "description": "Optional free-form detail text shown when the span is selected."
         }
       ]
     },

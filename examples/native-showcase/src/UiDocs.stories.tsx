@@ -593,6 +593,16 @@ export const Tooltip: Story = {
     />
   ),
 }
+export const TraceWaterfall: Story = {
+  render: () => (
+    <Preview
+      page="trace-waterfall"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/TraceWaterfallDemo.tsx').TraceWaterfallDemo
+      }
+    />
+  ),
+}
 export const Tree: Story = {
   render: () => (
     <Preview
