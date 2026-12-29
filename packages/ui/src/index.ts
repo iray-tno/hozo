@@ -217,6 +217,26 @@ export {
   useFormSubmit,
 } from './form.tsx'
 export {
+  clampNormalized,
+  clampPoint,
+  clampRect,
+  formatAnnotationPosition,
+  HozoImageAnnotator,
+  type HozoImageAnnotatorProps,
+  type ImageAnnotation,
+  type ImageAnnotationBase,
+  type ImageAnnotationPin,
+  type ImageAnnotationRect,
+  type ImageAnnotationTone,
+  ImageAnnotator,
+  type ImageAnnotatorProps,
+  type NormalizedPoint,
+  type NormalizedRect,
+  nudgeAnnotation,
+  pixelToNormalized,
+  rectFromPoints,
+} from './image-annotator.tsx'
+export {
   HozoInput as Input,
   HozoInput,
   type HozoInputProps as InputProps,

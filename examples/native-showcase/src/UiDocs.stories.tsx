@@ -330,6 +330,16 @@ export const Form: Story = {
     />
   ),
 }
+export const ImageAnnotator: Story = {
+  render: () => (
+    <Preview
+      page="image-annotator"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/ImageAnnotatorDemo.tsx').ImageAnnotatorDemo
+      }
+    />
+  ),
+}
 export const Input: Story = {
   render: () => (
     <Preview

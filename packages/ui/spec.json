@@ -2946,6 +2946,115 @@
       }
     },
     {
+      "name": "ImageAnnotator",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/image-annotator.tsx",
+      "summary": "Normalized image-coordinate pins and rectangles synchronized with an accessible annotations list.",
+      "props": [
+        {
+          "name": "src",
+          "optional": false,
+          "type": "string",
+          "description": "Image source URI (HTTP(S), local asset URI, or inline data URI).",
+          "kind": "prop"
+        },
+        {
+          "name": "alt",
+          "optional": false,
+          "type": "string",
+          "description": "Alternative text describing the underlying image or plan.",
+          "kind": "a11y"
+        },
+        {
+          "name": "annotations",
+          "optional": true,
+          "type": "readonly ImageAnnotation[]",
+          "description": "Controlled annotations array.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultAnnotations",
+          "optional": true,
+          "type": "readonly ImageAnnotation[]",
+          "description": "Initial annotations when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onAnnotationsChange",
+          "optional": true,
+          "type": "(annotations: ImageAnnotation[]) => void",
+          "description": "Called whenever annotations are added, moved, edited, or removed.",
+          "kind": "event"
+        },
+        {
+          "name": "selectedId",
+          "optional": true,
+          "type": "string",
+          "description": "Controlled selected annotation id.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelectedId",
+          "optional": true,
+          "type": "string",
+          "description": "Initial selected annotation id when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSelectAnnotation",
+          "optional": true,
+          "type": "(annotation: ImageAnnotation | null) => void",
+          "description": "Called when selection changes from either the canvas overlay or the list.",
+          "kind": "event"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "Optional heading shown in the annotator header.",
+          "kind": "prop"
+        },
+        {
+          "name": "aspectRatio",
+          "optional": true,
+          "type": "number",
+          "description": "Aspect ratio (width / height) of the image frame.",
+          "kind": "prop"
+        },
+        {
+          "name": "readOnly",
+          "optional": true,
+          "type": "boolean",
+          "default": "false",
+          "description": "Disable adding, moving, editing, and deleting annotations.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the annotator region.",
+          "kind": "a11y"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer frame."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "alt",
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Input",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -7521,6 +7630,118 @@
             "too-many",
             "too-small",
             "type"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ImageAnnotationPin",
+      "fields": [
+        {
+          "name": "kind",
+          "optional": false,
+          "type": "\"pin\"",
+          "values": [
+            "pin"
+          ]
+        },
+        {
+          "name": "x",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized horizontal coordinate in [0, 1]."
+        },
+        {
+          "name": "y",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized vertical coordinate in [0, 1]."
+        },
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\" | \"neutral\"",
+          "values": [
+            "accent",
+            "danger",
+            "neutral"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ImageAnnotationRect",
+      "fields": [
+        {
+          "name": "kind",
+          "optional": false,
+          "type": "\"rect\"",
+          "values": [
+            "rect"
+          ]
+        },
+        {
+          "name": "x",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized top-left horizontal coordinate in [0, 1]."
+        },
+        {
+          "name": "y",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized top-left vertical coordinate in [0, 1]."
+        },
+        {
+          "name": "width",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized width in (0, 1 - x]."
+        },
+        {
+          "name": "height",
+          "optional": false,
+          "type": "number",
+          "description": "Normalized height in (0, 1 - y]."
+        },
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\" | \"neutral\"",
+          "values": [
+            "accent",
+            "danger",
+            "neutral"
           ]
         }
       ]

@@ -1,0 +1,33 @@
+region, Image annotator: Floor plan — Level 2
+Floor plan — Level 2
+2 annotations
+button, Add pin
+button, Add region
+image, Level 2 studio, utility, and storage floor plan
+button, North entry clearance. Pin at 24% across, 45% down, pressed
+1
+end of button, North entry clearance. Pin at 24% across, 45% down, pressed
+button, Electrical panel zone. Region from 56%, 22% to 84%, 46%, not pressed
+2
+end of button, Electrical panel zone. Region from 56%, 22% to 84%, 46%, not pressed
+Annotations
+button, 1. North entry clearance Pin at 24% across, 45% down Verify 900mm door swing. pin, pressed
+1. North entry clearance
+Pin at 24% across, 45% down
+Verify 900mm door swing.
+pin
+end of button, 1. North entry clearance Pin at 24% across, 45% down Verify 900mm door swing. pin, pressed
+button, 2. Electrical panel zone Region from 56%, 22% to 84%, 46% Keep 1m clearance in front of breakers. rect, not pressed
+2. Electrical panel zone
+Region from 56%, 22% to 84%, 46%
+Keep 1m clearance in front of breakers.
+rect
+end of button, 2. Electrical panel zone Region from 56%, 22% to 84%, 46% Keep 1m clearance in front of breakers. rect, not pressed
+Editing: North entry clearance
+textbox, Note for North entry clearance, Verify 900mm door swing.
+button, Move left
+button, Move right
+button, Move up
+button, Move down
+button, Remove
+end of region, Image annotator: Floor plan — Level 2

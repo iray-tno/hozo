@@ -39,6 +39,7 @@ ErrorFallback: title?: string; message?: ReactNode; retryLabel?: string; actions
 Field: children: (control: FieldControl) => ReactNode; label: ReactNode; accessibilityLabel?: string; description?: ReactNode; error?: ReactNode; controlId?: string; required?: boolean
 FileDropzone: accessibilityLabel: string; onFilesSelected?: (files: PickedFile[]) => void; onRejected?: (rejections: FileRejection[]) => void; disabled?: boolean; children?: ReactNode; pickFiles?: {}; accept?: readonly string[]; maxSize?: number; minSize?: number; multiple?: boolean; maxFiles?: number
 Form: accessibilityLabel?: string; children?: ReactNode; accessibilityLabelledBy?: string; onSubmit?: () => void; focusInvalidOnSubmit?: boolean
+ImageAnnotator: src: string; alt: string; annotations?: readonly ImageAnnotation[]; defaultAnnotations?: readonly ImageAnnotation[]; onAnnotationsChange?: (annotations: ImageAnnotation[]) => void; selectedId?: string; defaultSelectedId?: string; onSelectAnnotation?: (annotation: ImageAnnotation | null) => void; title?: string; aspectRatio?: number; readOnly?: boolean; accessibilityLabel?: string
 Input: multiline?: boolean; children?: ReactNode; value?: string; onChangeText?: (text: string) => void; placeholder?: string; disabled?: boolean
 InputGroup: children: ReactNode
 InputGroupEnd: children: ReactNode
@@ -145,6 +146,8 @@ DataGridColumn: { key: keyof Row & string; header: string; type?: "boolean" | "n
 DateTimeHalf: { value: CalendarTime; onChange: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; hour12?: boolean; disabled?: boolean }
 FieldControl: { id: string; aria-describedby: string; aria-invalid: boolean; aria-required: boolean }
 FileRejection: { file: PickedFile; reason: "too-large" | "too-many" | "too-small" | "type" }
+ImageAnnotationPin: { kind: "pin"; x: number; y: number; id: string; label: string; note?: string; tone?: "accent" | "danger" | "neutral" }
+ImageAnnotationRect: { kind: "rect"; x: number; y: number; width: number; height: number; id: string; label: string; note?: string; tone?: "accent" | "danger" | "neutral" }
 ImageSourceObject: { uri?: string; default?: string }
 ListboxOption: { id?: string; value: T; label: string; render?: ReactNode; disabled?: boolean }
 MenuItem: { label: string; onSelect?: () => void; disabled?: boolean }

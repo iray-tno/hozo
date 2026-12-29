@@ -164,6 +164,7 @@ under a page's title, opens the full list.
 - [CodeBlock](./code-block/): Lines of code with token colours, added and removed lines, and a copy button.
 - [CodeDiff](./code-diff/): A reviewable unified and split code diff viewer with dual line numbers and collapsible hunks.
 - [DataGrid](./data-grid/): An editable data grid with typed cells, validation, undo/redo history, and TSV copy/paste.
+- [ImageAnnotator](./image-annotator/): Normalized image-coordinate pins and rectangles synchronized with an accessible annotations list.
 - [Markdown](./markdown/): Markdown that arrives at runtime, such as an agent's reply, drawn with Hozo components on the Web and React Native.
 - [ResizablePane](./resizable-pane/): A pane whose edge can be dragged, or moved with the keyboard or a screen reader.
 - [Separator](./separator/): A one-pixel rule between groups, across or upright.
