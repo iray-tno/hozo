@@ -1,0 +1,136 @@
+/**
+ * Pure normalized (0..1) image annotation geometry model for `ImageAnnotator` (#3178).
+ *
+ * Storing pins and rectangles in normalized image coordinates keeps overlays
+ * aligned across aspect-ratio resizing on Web, iOS, and Android, and enables
+ * pointer-free keyboard nudging and readable screen-reader descriptions.
+ */
+
+export type ImageAnnotationTone = 'accent' | 'danger' | 'neutral'
+
+export interface ImageAnnotationBase {
+  id: string
+  label: string
+  note?: string
+  tone?: ImageAnnotationTone
+}
+
+export interface ImageAnnotationPin extends ImageAnnotationBase {
+  kind: 'pin'
+  /** Normalized horizontal coordinate in [0, 1]. */
+  x: number
+  /** Normalized vertical coordinate in [0, 1]. */
+  y: number
+}
+
+export interface ImageAnnotationRect extends ImageAnnotationBase {
+  kind: 'rect'
+  /** Normalized top-left horizontal coordinate in [0, 1]. */
+  x: number
+  /** Normalized top-left vertical coordinate in [0, 1]. */
+  y: number
+  /** Normalized width in (0, 1 - x]. */
+  width: number
+  /** Normalized height in (0, 1 - y]. */
+  height: number
+}
+
+export type ImageAnnotation = ImageAnnotationPin | ImageAnnotationRect
+
+export interface NormalizedPoint {
+  x: number
+  y: number
+}
+
+export interface NormalizedRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+function round4(value: number): number {
+  return Math.round(value * 10_000) / 10_000
+}
+
+/** Clamps a number to [0, 1], treating NaN/non-finite inputs as 0. */
+export function clampNormalized(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return round4(Math.min(Math.max(value, 0), 1))
+}
+
+/** Clamps a normalized 2D point into [0, 1] x [0, 1]. */
+export function clampPoint(x: number, y: number): NormalizedPoint {
+  return { x: clampNormalized(x), y: clampNormalized(y) }
+}
+
+/** Clamps a normalized rectangle inside [0, 1] x [0, 1] with a minimum size floor. */
+export function clampRect(rect: NormalizedRect, minSize = 0.04): NormalizedRect {
+  const floor = Math.min(Math.max(minSize, 0.01), 1)
+  const width = round4(
+    Math.min(Math.max(Number.isFinite(rect.width) ? rect.width : floor, floor), 1),
+  )
+  const height = round4(
+    Math.min(Math.max(Number.isFinite(rect.height) ? rect.height : floor, floor), 1),
+  )
+  const x = round4(Math.min(Math.max(Number.isFinite(rect.x) ? rect.x : 0, 0), 1 - width))
+  const y = round4(Math.min(Math.max(Number.isFinite(rect.y) ? rect.y : 0, 0), 1 - height))
+  return { x, y, width, height }
+}
+
+/** Converts pixel coordinates inside a rendered container into normalized [0, 1] coordinates. */
+export function pixelToNormalized(
+  px: number,
+  py: number,
+  containerWidth: number,
+  containerHeight: number,
+): NormalizedPoint {
+  if (!Number.isFinite(containerWidth) || containerWidth <= 0) return { x: 0, y: 0 }
+  if (!Number.isFinite(containerHeight) || containerHeight <= 0) return { x: 0, y: 0 }
+  return clampPoint(px / containerWidth, py / containerHeight)
+}
+
+/** Builds a normalized rectangle from any two opposite normalized corner points. */
+export function rectFromPoints(
+  start: NormalizedPoint,
+  end: NormalizedPoint,
+  minSize = 0.04,
+): NormalizedRect {
+  const s = clampPoint(start.x, start.y)
+  const e = clampPoint(end.x, end.y)
+  const x = Math.min(s.x, e.x)
+  const y = Math.min(s.y, e.y)
+  const width = Math.abs(e.x - s.x)
+  const height = Math.abs(e.y - s.y)
+  return clampRect({ x, y, width, height }, minSize)
+}
+
+/** Nudges a pin or rectangle by normalized deltas `(dx, dy)` while staying within [0, 1]. */
+export function nudgeAnnotation(
+  annotation: ImageAnnotation,
+  dx: number,
+  dy: number,
+): ImageAnnotation {
+  if (annotation.kind === 'pin') {
+    const next = clampPoint(annotation.x + dx, annotation.y + dy)
+    return { ...annotation, x: next.x, y: next.y }
+  }
+  const next = clampRect({
+    x: annotation.x + dx,
+    y: annotation.y + dy,
+    width: annotation.width,
+    height: annotation.height,
+  })
+  return { ...annotation, ...next }
+}
+
+/** Formats an annotation's normalized position as human-readable percentages for screen readers. */
+export function formatAnnotationPosition(annotation: ImageAnnotation): string {
+  const pct = (n: number) => `${Math.round(clampNormalized(n) * 100)}%`
+  if (annotation.kind === 'pin') {
+    return `Pin at ${pct(annotation.x)} across, ${pct(annotation.y)} down`
+  }
+  const endX = clampNormalized(annotation.x + annotation.width)
+  const endY = clampNormalized(annotation.y + annotation.height)
+  return `Region from ${pct(annotation.x)}, ${pct(annotation.y)} to ${pct(endX)}, ${pct(endY)}`
+}

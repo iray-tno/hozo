@@ -246,6 +246,10 @@
       "owners": []
     },
     {
+      "name": "HozoImageAnnotator",
+      "owners": []
+    },
+    {
       "name": "HozoInput",
       "owners": []
     },
@@ -419,6 +423,10 @@
     },
     {
       "name": "HozoWindowedTable",
+      "owners": []
+    },
+    {
+      "name": "ImageAnnotator",
       "owners": []
     },
     {
@@ -614,11 +622,27 @@
       "owners": []
     },
     {
+      "name": "clampNormalized",
+      "owners": []
+    },
+    {
+      "name": "clampPoint",
+      "owners": []
+    },
+    {
+      "name": "clampRect",
+      "owners": []
+    },
+    {
       "name": "createGridHistory",
       "owners": []
     },
     {
       "name": "diffTextLines",
+      "owners": []
+    },
+    {
+      "name": "formatAnnotationPosition",
       "owners": []
     },
     {
@@ -650,6 +674,10 @@
       "owners": []
     },
     {
+      "name": "nudgeAnnotation",
+      "owners": []
+    },
+    {
       "name": "parseGridCellInput",
       "owners": []
     },
@@ -662,7 +690,15 @@
       "owners": []
     },
     {
+      "name": "pixelToNormalized",
+      "owners": []
+    },
+    {
       "name": "pushGridHistory",
+      "owners": []
+    },
+    {
+      "name": "rectFromPoints",
       "owners": []
     },
     {
@@ -1477,6 +1513,8 @@
     "-mb-px",
     "-me-px",
     "-ms-3",
+    "-ms-4",
+    "-mt-4",
     "-outline-offset-2",
     "-rotate-135",
     "-rotate-45",
@@ -1515,6 +1553,7 @@
     "backdrop:bg-transparent",
     "bg-hozo-accent",
     "bg-hozo-accent-subtle",
+    "bg-hozo-accent-subtle/40",
     "bg-hozo-accent-text",
     "bg-hozo-border",
     "bg-hozo-border-strong",
@@ -1524,6 +1563,7 @@
     "bg-hozo-code-insert-bg",
     "bg-hozo-danger",
     "bg-hozo-danger-subtle",
+    "bg-hozo-danger-subtle/40",
     "bg-hozo-presence",
     "bg-hozo-scrim/50",
     "bg-hozo-surface",
@@ -1531,6 +1571,7 @@
     "bg-hozo-surface-inverse",
     "bg-hozo-surface-raised",
     "bg-hozo-surface-sunken",
+    "bg-hozo-surface/40",
     "bg-hozo-text-subtle",
     "bg-transparent",
     "block",
@@ -1671,8 +1712,12 @@
     "has-disabled:text-hozo-text-subtle",
     "hover:bg-hozo-accent",
     "hover:bg-hozo-accent-hover",
+    "hover:bg-hozo-accent-subtle",
+    "hover:bg-hozo-accent-subtle/60",
+    "hover:bg-hozo-danger-subtle/60",
     "hover:bg-hozo-danger-text",
     "hover:bg-hozo-surface-hover",
+    "hover:bg-hozo-surface-hover/60",
     "hover:border-hozo-accent-hover",
     "hover:text-hozo-text",
     "inline-flex",
@@ -1747,6 +1792,7 @@
     "outline-2",
     "outline-hozo-focus",
     "outline-none",
+    "outline-offset-2",
     "overflow-hidden",
     "overflow-y-auto",
     "p-0",
@@ -1787,6 +1833,7 @@
     "py-1",
     "py-2",
     "py-3",
+    "py-4",
     "py-6",
     "py-8",
     "relative",
@@ -2173,6 +2220,10 @@
         "className"
       ]
     },
+    "HozoImageAnnotator": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
     "HozoListbox": {
       "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
@@ -2260,6 +2311,10 @@
       "backgroundProp": "className"
     },
     "HozoTree": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "ImageAnnotator": {
       "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
     },

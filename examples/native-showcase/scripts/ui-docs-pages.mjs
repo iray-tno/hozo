@@ -30,6 +30,7 @@ export const UI_DOC_PAGES = [
   'drawer',
   'file-dropzone',
   'form',
+  'image-annotator',
   'input',
   'input-group',
   'listbox',

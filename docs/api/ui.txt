@@ -1135,6 +1135,68 @@
     sort
     style?
     testID?
+  ImageAnnotation
+    height?
+    id
+    kind
+    label
+    note?
+    tone?
+    width?
+    x
+    y
+  ImageAnnotationBase
+    id
+    label
+    note?
+    tone?
+  ImageAnnotationPin
+    id
+    kind
+    label
+    note?
+    tone?
+    x
+    y
+  ImageAnnotationRect
+    height
+    id
+    kind
+    label
+    note?
+    tone?
+    width
+    x
+    y
+  ImageAnnotationTone
+  ImageAnnotator
+    accessibilityLabel?
+    alt
+    annotations?
+    aspectRatio?
+    className?
+    defaultAnnotations?
+    defaultSelectedId?
+    onAnnotationsChange?
+    onSelectAnnotation?
+    readOnly?
+    selectedId?
+    src
+    title?
+  ImageAnnotatorProps
+    accessibilityLabel?
+    alt
+    annotations?
+    aspectRatio?
+    className?
+    defaultAnnotations?
+    defaultSelectedId?
+    onAnnotationsChange?
+    onSelectAnnotation?
+    readOnly?
+    selectedId?
+    src
+    title?
   Input
     accessibilityActions?  (Web only)
     accessibilityHint?  (Web only)
@@ -1322,6 +1384,14 @@
     testID?
     textStyle?  (React Native only)
     value?
+  NormalizedPoint
+    x
+    y
+  NormalizedRect
+    height
+    width
+    x
+    y
   NumberInput
     accessibilityLabel
     className?
@@ -2363,8 +2433,25 @@
     label
     row
   applyTsvPaste
+  clampNormalized
+  clampPoint
+  clampRect
+    height
+    width
+    x
+    y
   createGridHistory
   diffTextLines
+  formatAnnotationPosition
+    height?
+    id
+    kind
+    label
+    note?
+    tone?
+    width?
+    x
+    y
   formatGridCellValue
   formatTraceDuration
   hozoNumberInputValue
@@ -2376,13 +2463,27 @@
   normalizeGridRange
     end
     start
+  nudgeAnnotation
+    height?
+    id
+    kind
+    label
+    note?
+    tone?
+    width?
+    x
+    y
   parseGridCellInput
   parseGridTsv
   parseUnifiedDiff
+  pixelToNormalized
   pushGridHistory
     future
     past
     present
+  rectFromPoints
+    x
+    y
   redoGridHistory
     future
     past
