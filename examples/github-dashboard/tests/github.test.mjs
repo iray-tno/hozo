@@ -8,9 +8,12 @@ import {
   matchesQuery,
   parsePatch,
   pullFiles,
+  pullReviews,
+  reviewLabel,
   reviews,
   safeGithubUrl,
   summarizeFiles,
+  summarizeReviews,
   validRepo,
 } from '../src/github.ts'
 import { defaults, restore } from '../src/preferences.ts'
@@ -99,14 +102,20 @@ test('Actions unavailable does not hide reviews or claim success', async (t) => 
   assert.equal((await load('a/b', new AbortController().signal))[0].status, 'Unavailable')
 })
 
-test('search query matches pull request or issue number, title, and agent owner case-insensitively', () => {
-  const row = { number: 3153, title: 'Align component counts', owners: ['agy-1'] }
+test('search query matches pull request or issue number, title, label, and agent owner case-insensitively', () => {
+  const row = {
+    number: 3153,
+    title: 'Align component counts',
+    owners: ['agy-1'],
+    tags: ['documentation'],
+  }
   assert.ok(matchesQuery(row, ''))
   assert.ok(matchesQuery(row, '   '))
   assert.ok(matchesQuery(row, '#3153'))
   assert.ok(matchesQuery(row, '315'))
   assert.ok(matchesQuery(row, 'COMPONENT'))
   assert.ok(matchesQuery(row, 'AGY-1'))
+  assert.ok(matchesQuery(row, 'DOC'))
   assert.ok(!matchesQuery(row, 'codex-1'))
   assert.ok(!matchesQuery(row, '#9999'))
 })
@@ -162,4 +171,51 @@ test('pullFiles fetches changed files, flags truncation, summarizes totals, and 
     safeGithubUrl(result.items[1].blob_url, 'https://github.com/a/b/pull/12/files'),
     'https://github.com/a/b/pull/12/files',
   )
+})
+
+test('pullReviews summarizes latest decision per reviewer without losing earlier approvals to comments', async (t) => {
+  const sampleReviews = [
+    {
+      id: 1,
+      user: { login: 'alice' },
+      state: 'CHANGES_REQUESTED',
+      body: 'Please add tests.',
+      html_url: 'https://github.com/a/b/pull/12#pullrequestreview-1',
+    },
+    {
+      id: 2,
+      user: { login: 'alice' },
+      state: 'APPROVED',
+      body: 'Looks good now.',
+      html_url: 'https://github.com/a/b/pull/12#pullrequestreview-2',
+    },
+    {
+      id: 3,
+      user: { login: 'alice' },
+      state: 'COMMENTED',
+      body: 'One tiny nit.',
+      html_url: 'https://github.com/a/b/pull/12#pullrequestreview-3',
+    },
+    {
+      id: 4,
+      user: { login: 'bob' },
+      state: 'COMMENTED',
+      body: '',
+      html_url: 'https://github.com/a/b/pull/12#pullrequestreview-4',
+    },
+  ]
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(url, 'https://api.github.com/repos/a/b/pulls/12/reviews?per_page=100')
+    return { ok: true, json: async () => sampleReviews }
+  })
+  const result = await pullReviews('a/b', 12, new AbortController().signal)
+  assert.equal(result.truncated, false)
+  assert.deepEqual(
+    result.items.map(({ author, state, body }) => ({ author, state: reviewLabel(state), body })),
+    [
+      { author: 'alice', state: 'Approved', body: 'One tiny nit.' },
+      { author: 'bob', state: 'Commented', body: '' },
+    ],
+  )
+  assert.deepEqual(summarizeReviews([]), [])
 })

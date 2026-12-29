@@ -7,6 +7,7 @@ import { Checks } from './Checks'
 import { Files } from './Files'
 import { load, loadIssues, matchesQuery, validRepo } from './github'
 import { defaults, type Preferences, restore } from './preferences'
+import { Reviews } from './Reviews'
 
 const storageKey = 'hozo:review-desk:v1'
 
@@ -28,6 +29,7 @@ function Inbox({
   const { repo, failed } = preferences
   const [claim, setClaim] = useState('')
   const [agent, setAgent] = useState('')
+  const [readyOnly, setReadyOnly] = useState(false)
   const [query, setQuery] = useState('')
   const owner = issues ? agent : preferences.owner
   const fetchRows = issues ? loadIssues : load
@@ -55,6 +57,7 @@ function Inbox({
   const visible = rows?.filter(
     (row) =>
       (issues ? !claim || row.status === claim : !failed || row.status === 'Failed') &&
+      (!readyOnly || row.kind !== 'pull' || !row.draft) &&
       (!owner || row.owners.includes(owner)) &&
       matchesQuery(row, query),
   )
@@ -81,7 +84,7 @@ function Inbox({
         <>
           <SearchInput
             accessibilityLabel={issues ? 'Filter issues' : 'Filter pull requests'}
-            placeholder="Filter by title, #number, or agent…"
+            placeholder="Filter by title, #number, label, or agent…"
             value={query}
             onValueChange={setQuery}
           />
@@ -102,13 +105,22 @@ function Inbox({
                 </Button>
               ))
             ) : (
-              <Button
-                size="sm"
-                tone={failed ? 'accent' : 'neutral'}
-                onPress={() => change({ ...preferences, failed: !failed })}
-              >
-                {failed ? 'Show all statuses' : 'Failed only'}
-              </Button>
+              <>
+                <Button
+                  size="sm"
+                  tone={failed ? 'accent' : 'neutral'}
+                  onPress={() => change({ ...preferences, failed: !failed })}
+                >
+                  {failed ? 'Show all statuses' : 'Failed only'}
+                </Button>
+                <Button
+                  size="sm"
+                  tone={readyOnly ? 'accent' : 'neutral'}
+                  onPress={() => setReadyOnly((value) => !value)}
+                >
+                  {readyOnly ? '✓ Ready only' : 'Ready only'}
+                </Button>
+              </>
             )}
             {owners.map((name) => (
               <Button
@@ -158,13 +170,21 @@ function Inbox({
               >
                 {row.title}
               </Link>
-              <Text className="text-sm text-hozo-text-muted">
-                {row.owners.join(', ') || 'No agent label'}
-              </Text>
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Text className="text-sm text-hozo-text-muted">
+                  {row.owners.join(', ') || 'No agent label'}
+                </Text>
+                {row.tags.map((tag) => (
+                  <Badge key={tag} tone="neutral">
+                    {tag}
+                  </Badge>
+                ))}
+              </View>
               {row.kind === 'pull' && row.runs.length && !busy ? (
                 <Checks repo={repo} runs={row.runs} />
               ) : null}
               {row.kind === 'pull' && !busy ? <Files repo={repo} number={row.number} /> : null}
+              {row.kind === 'pull' && !busy ? <Reviews repo={repo} number={row.number} /> : null}
             </Card>
           ))}
         </>
