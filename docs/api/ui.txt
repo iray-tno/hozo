@@ -1072,6 +1072,10 @@
     onSubmit?
     style?  (React Native only)
     testID?
+  FreeTimeSlot
+    endMin
+    resourceId
+    startMin
   HozoTableAlign
   HozoTableCaptionProps
     children?
@@ -1578,6 +1582,14 @@
     style?  (Web only)
     testID?  (Web only)
     value?  (Web only)
+  PlacedScheduleBooking
+    booking
+    clampedEndMin
+    clampedStartMin
+    lane
+    leftPct
+    overlapping
+    widthPct
   Popover
     accessibilityLabel?
     accessibilityLabelledBy?
@@ -1677,10 +1689,75 @@
     valueText?
   ResizablePaneProps
     from @hozo/patterns
+  ResourceScheduleRow
+    bookings
+    conflictCount
+    freeSlots
+    laneCount
+    resource
+  ResourceScheduler
+    accessibilityLabel?
+    bookings
+    className?
+    defaultSelectedBookingId?
+    defaultSelectedSlot?
+    emptyMessage?
+    endMin?
+    onSelectBooking?
+    onSelectSlot?
+    resources
+    selectedBookingId?
+    selectedSlot?
+    startMin?
+    stepMin?
+    title?
+  ResourceSchedulerProps
+    accessibilityLabel?
+    bookings
+    className?
+    defaultSelectedBookingId?
+    defaultSelectedSlot?
+    emptyMessage?
+    endMin?
+    onSelectBooking?
+    onSelectSlot?
+    resources
+    selectedBookingId?
+    selectedSlot?
+    startMin?
+    stepMin?
+    title?
   RowSelection
     from @hozo/patterns
   RowSelectionOptions
     from @hozo/patterns
+  ScheduleBooking
+    assignee?
+    detail?
+    endMin
+    id
+    resourceId
+    startMin
+    title
+    tone?
+  ScheduleBookingTone
+  ScheduleLayout
+    conflictCount
+    endMin
+    freeSlotCount
+    rows
+    startMin
+    stepMin
+    ticks
+    totalBookings
+  ScheduleLayoutOptions
+    endMin?
+    startMin?
+    stepMin?
+  ScheduleResource
+    id
+    name
+    subtitle?
   SearchInput
     accessibilityActions?  (Web only)
     accessibilityHint?  (Web only)
@@ -2433,6 +2510,9 @@
     label
     row
   applyTsvPaste
+  bookingsOverlap
+    endMin
+    startMin
   clampNormalized
   clampPoint
   clampRect
@@ -2440,6 +2520,7 @@
     width
     x
     y
+  computeFreeSlots
   createGridHistory
   diffTextLines
   formatAnnotationPosition
@@ -2453,9 +2534,12 @@
     x
     y
   formatGridCellValue
+  formatScheduleRange
+  formatScheduleTime
   formatTraceDuration
   hozoNumberInputValue
   hozoParseNumber
+  layoutResourceSchedule
   layoutTraceWaterfall
   moveGridCell
     col

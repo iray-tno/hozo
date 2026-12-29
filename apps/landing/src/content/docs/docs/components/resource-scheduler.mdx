@@ -1,0 +1,31 @@
+---
+title: "ResourceScheduler"
+description: "A cross-platform resource availability and booking scheduler with overlap lanes, conflict filtering, and selectable free slots, from @hozo/ui."
+component:
+  group: Layout and content
+  api: [ResourceScheduler]
+storybook:
+  - story: ui-resourcescheduler--default
+    label: "Default"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { ResourceSchedulerDemo } from '../../../../examples/ui/ResourceSchedulerDemo.tsx'
+import source from '../../../../examples/ui/ResourceSchedulerDemo.tsx?raw'
+
+`ResourceScheduler` displays bookings across people, rooms, or equipment over a
+shared time window, stacks overlapping bookings into separate lanes, and lets
+users inspect conflicts or pick an open time slot on both Web and React Native.
+
+<UiExample source={source} file="ResourceSchedulerDemo.tsx">
+  <ResourceSchedulerDemo client:visible />
+</UiExample>
+
+- `resources`: array of `{ id, name, subtitle? }`.
+- `bookings`: array of `{ id, resourceId, title, startMin, endMin, assignee?, tone?, detail? }`.
+  Overlapping bookings on the same resource stack into separate lanes and raise an overlap indicator.
+- `startMin`, `endMin`, `stepMin`: minute-of-day window and free-slot granularity (defaults: `09:00`–`17:00`, `60` min).
+- `selectedBookingId` / `onSelectBooking` and `selectedSlot` / `onSelectSlot`: inspect a booking
+  or choose an available free slot with accessible button controls.
+- Pure model helpers `layoutResourceSchedule`, `computeFreeSlots`, `bookingsOverlap`,
+  `formatScheduleTime`, and `formatScheduleRange` are exported from `@hozo/ui`.

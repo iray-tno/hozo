@@ -306,6 +306,10 @@
       "owners": []
     },
     {
+      "name": "HozoResourceScheduler",
+      "owners": []
+    },
+    {
       "name": "HozoSearchInput",
       "owners": []
     },
@@ -490,6 +494,10 @@
       "owners": []
     },
     {
+      "name": "ResourceScheduler",
+      "owners": []
+    },
+    {
       "name": "SearchInput",
       "owners": []
     },
@@ -622,6 +630,10 @@
       "owners": []
     },
     {
+      "name": "bookingsOverlap",
+      "owners": []
+    },
+    {
       "name": "clampNormalized",
       "owners": []
     },
@@ -631,6 +643,10 @@
     },
     {
       "name": "clampRect",
+      "owners": []
+    },
+    {
+      "name": "computeFreeSlots",
       "owners": []
     },
     {
@@ -650,6 +666,14 @@
       "owners": []
     },
     {
+      "name": "formatScheduleRange",
+      "owners": []
+    },
+    {
+      "name": "formatScheduleTime",
+      "owners": []
+    },
+    {
       "name": "formatTraceDuration",
       "owners": []
     },
@@ -659,6 +683,10 @@
     },
     {
       "name": "hozoParseNumber",
+      "owners": []
+    },
+    {
+      "name": "layoutResourceSchedule",
       "owners": []
     },
     {
@@ -1761,6 +1789,7 @@
     "min-w-56",
     "min-w-64",
     "min-w-8",
+    "min-w-80",
     "min-w-9",
     "min-w-full",
     "motion-reduce:transition-colors",
@@ -1924,6 +1953,7 @@
     "w-2",
     "w-20",
     "w-32",
+    "w-40",
     "w-48",
     "w-5",
     "w-6",
@@ -2242,6 +2272,10 @@
       "defaultBackground": "hozo-surface-raised",
       "backgroundProp": "className"
     },
+    "HozoResourceScheduler": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
     "HozoSegmentedControl": {
       "defaultBackground": "hozo-surface-sunken"
     },
@@ -2334,6 +2368,10 @@
     },
     "Progress": {
       "defaultBackground": "hozo-surface-raised",
+      "backgroundProp": "className"
+    },
+    "ResourceScheduler": {
+      "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
     },
     "SegmentedControl": {

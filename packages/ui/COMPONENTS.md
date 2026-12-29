@@ -56,6 +56,7 @@ Popover: trigger: ReactNode; accessibilityLabel?: string; open?: boolean; childr
 Progress: value?: number; max?: number; accessibilityLabel?: string
 RadioGroup: options: readonly RadioOption<T>[]; accessibilityLabel?: string; value?: T; defaultValue?: T; onValueChange?: (value: T) => void; orientation?: "both" | "horizontal" | "vertical"
 ResizablePane: side: "bottom" | "end" | "start" | "top"; label: string; children: ReactNode; min: number; max: number; size?: number; defaultSize?: number; onSizeChange?: (size: number) => void; onSizeCommit?: (size: number) => void; onSizeCancel?: () => void; step?: number; bigStep?: number; largeStep?: number; collapsible?: boolean; collapsedSize?: number; collapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; valueText?: (size: number) => string
+ResourceScheduler: resources: readonly ScheduleResource[]; bookings: readonly ScheduleBooking[]; title?: string; startMin?: number; endMin?: number; stepMin?: number; selectedBookingId?: string; defaultSelectedBookingId?: string; onSelectBooking?: (booking: ScheduleBooking | null) => void; selectedSlot?: FreeTimeSlot; defaultSelectedSlot?: FreeTimeSlot; onSelectSlot?: (slot: FreeTimeSlot | null) => void; accessibilityLabel?: string; emptyMessage?: string
 SearchInput: value?: string; defaultValue?: string; onValueChange?: (value: string) => void; onSearch?: (value: string) => void; children?: ReactNode; placeholder?: string; disabled?: boolean
 SegmentedControl: options: readonly RadioOption<T>[]; accessibilityLabel?: string; value?: T; defaultValue?: T; onValueChange?: (value: T) => void
 Select: options: readonly (SelectOption | SelectGroup)[]; accessibilityLabel?: string; accessibilityLabelledBy?: string; value?: string; defaultValue?: string; onValueChange?: (value: string) => void; placeholder?: string; defaultOpen?: boolean; aria-invalid?: boolean; disabled?: boolean; accessibilityHint?: string; name?: string; id?: string; aria-describedby?: string; aria-required?: boolean; onFocus?: () => void; onBlur?: () => void; nativeID?: string
@@ -146,6 +147,7 @@ DataGridColumn: { key: keyof Row & string; header: string; type?: "boolean" | "n
 DateTimeHalf: { value: CalendarTime; onChange: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; hour12?: boolean; disabled?: boolean }
 FieldControl: { id: string; aria-describedby: string; aria-invalid: boolean; aria-required: boolean }
 FileRejection: { file: PickedFile; reason: "too-large" | "too-many" | "too-small" | "type" }
+FreeTimeSlot: { resourceId: string; startMin: number; endMin: number }
 ImageAnnotationPin: { kind: "pin"; x: number; y: number; id: string; label: string; note?: string; tone?: "accent" | "danger" | "neutral" }
 ImageAnnotationRect: { kind: "rect"; x: number; y: number; width: number; height: number; id: string; label: string; note?: string; tone?: "accent" | "danger" | "neutral" }
 ImageSourceObject: { uri?: string; default?: string }
@@ -156,6 +158,8 @@ PickedFile: { name: string; size: number; type: string; uri?: string; file?: Fil
 PressableState: { pressed: boolean; hovered: boolean; focused: boolean }
 RadioOption: { id?: string; value: T; label: ReactNode; disabled?: boolean }
 RowSelectionBox: { checked: "mixed" | boolean; disabled: boolean; onCheckedChange: () => void }
+ScheduleBooking: { id: string; resourceId: string; title: string; startMin: number; endMin: number; assignee?: string; tone?: "accent" | "danger" | "neutral" | "warn"; detail?: string }
+ScheduleResource: { id: string; name: string; subtitle?: string }
 SelectGroup: { label: string; options: readonly SelectOption[] }
 SelectOption: { value: string; label: string; description?: string; icon?: ReactNode; disabled?: boolean }
 Step: { label: string; description?: string; status?: "completed" | "current" | "error" | "upcoming"; disabled?: boolean }

@@ -45,6 +45,7 @@ export const UI_DOC_PAGES = [
   'progress',
   'radio-group',
   'resizable-pane',
+  'resource-scheduler',
   'search-input',
   'segmented-control',
   'select',

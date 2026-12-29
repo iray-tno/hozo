@@ -467,6 +467,17 @@ export const ResizablePane: Story = {
     />
   ),
 }
+export const ResourceScheduler: Story = {
+  render: () => (
+    <Preview
+      page="resource-scheduler"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/ResourceSchedulerDemo.tsx')
+          .ResourceSchedulerDemo
+      }
+    />
+  ),
+}
 
 export const SearchInput: Story = {
   render: () => (
