@@ -24,6 +24,7 @@ const CLASS_CODES = new Set([
   'DYNAMIC_CLASS_NAME_NOT_RESOLVED',
   'CLASS_NAME_ASSEMBLED',
   'CLASS_NAME_PASSED_THROUGH',
+  'FLEX_DIRECTION_UNSAID',
 ])
 
 test('@hozo/ui compiles with no class warnings', async () => {
