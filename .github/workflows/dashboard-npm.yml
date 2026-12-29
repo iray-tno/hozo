@@ -6,11 +6,14 @@ on:
   workflow_run:
     workflows: [release]
     types: [completed]
+  # Only run on PRs that touch this workflow or copy-dashboard.mjs. Dashboard
+  # PRs that adopt unreleased workspace APIs are verified out-of-workspace by
+  # the packed consumer smoke check; published npm compatibility is checked
+  # after every release and on the weekly schedule.
   pull_request:
     paths:
       - '.github/workflows/dashboard-npm.yml'
       - 'scripts/copy-dashboard.mjs'
-      - 'examples/github-dashboard/**'
 
 permissions:
   contents: read
