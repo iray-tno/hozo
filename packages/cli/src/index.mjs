@@ -32,6 +32,10 @@ const COMMANDS = {
     summary: 'After adoption: check that a project is set up as Hozo needs',
     run: square,
   },
+  'a11y-report': {
+    summary: 'Render an accessibility review report from a saved dry-fit or square JSON report',
+    run: a11yReport,
+  },
   manifest: {
     summary: "Build a component package's hozo.manifest.json, or --check it",
     run: manifest,
@@ -176,6 +180,19 @@ async function square(argv, io) {
   const { runSquare } = await import('./square.mjs')
   const { exit, error } = await runSquare(argv, io)
   return error ? fail(io, 'hozo square', new CliError(error.message, error.code), argv) : exit
+}
+
+async function a11yReport(argv, io) {
+  const { runA11yReport } = await import('./a11y-report.mjs')
+  const { exit, error, reported } = runA11yReport(argv, io)
+  if (!error) return exit
+  // A `not-assessed` input (such as `square --setup`) still renders its report
+  // on stdout; only the stderr line is left to say alongside exit 2.
+  if (reported) {
+    io.stderr.write(`hozo a11y-report: ${error.message} [${error.code}]\n`)
+    return exit
+  }
+  return fail(io, 'hozo a11y-report', new CliError(error.message, error.code), argv)
 }
 
 async function show(argv, io) {
