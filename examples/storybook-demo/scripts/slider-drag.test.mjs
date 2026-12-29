@@ -282,7 +282,13 @@ test('Native Slider maps track-local starts and final deltas in both axes and di
             resolveDir: root,
           }))
           builder.onResolve({ filter: /^@hozo\/behaviors\/native$/ }, () => ({
-            path: path.join(root, 'packages/behaviors/src/drag-1d.native.ts'),
+            path: 'slider-native',
+            namespace: 'slider-native',
+          }))
+          builder.onLoad({ filter: /.*/, namespace: 'slider-native' }, () => ({
+            contents:
+              "export * from './drag-1d.native.ts'; export * from './focused-arrows.native.ts'",
+            resolveDir: path.join(root, 'packages/behaviors/src'),
           }))
         },
       },

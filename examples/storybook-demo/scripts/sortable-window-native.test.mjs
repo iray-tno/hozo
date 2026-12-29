@@ -117,7 +117,11 @@ async function loadNativeSortable() {
   }
 
   const bundle = await build({
-    entryPoints: [path.join(rootPath, 'packages/patterns/src/sortable-list.native.tsx')],
+    stdin: {
+      resolveDir: path.join(rootPath, 'packages/patterns/src'),
+      contents: `export * from './sortable-list.native.tsx'
+        export { setFocusedArrowBinder } from '@hozo/behaviors/native'`,
+    },
     bundle: true,
     write: false,
     format: 'cjs',
@@ -142,6 +146,7 @@ async function loadNativeSortable() {
   )
 
   return {
+    setFocusedArrowBinder: mod.exports.setFocusedArrowBinder,
     SortableList: mod.exports.SortableList,
     SortableHandle: mod.exports.SortableHandle,
     scrollCalls,
@@ -156,6 +161,61 @@ async function loadNativeSortable() {
       globalThis.cancelAnimationFrame = prevCAF
     },
   }
+}
+
+for (const rowHeight of [40, undefined]) {
+  test(`Native sortable restores input only for accepted keyboard moves (rowHeight=${rowHeight})`, async () => {
+    const env = await loadNativeSortable()
+    let renderer
+    try {
+      let dispatch
+      let restored = 0
+      let accept = true
+      let order
+      env.setFocusedArrowBinder((host, alt, action) => {
+        if (alt && host.accessibilityLabel === 'R0') dispatch = action
+      })
+      function Harness() {
+        const [items, setItems] = useState(() => Array.from({ length: 10 }, (_, i) => `R${i}`))
+        order = items
+        return createElement(env.SortableList, {
+          items,
+          rowHeight,
+          keyExtractor: (item) => item,
+          itemLabel: (item) => item,
+          accessibilityLabel: 'Tasks',
+          onReorder: ({ from, to }) => {
+            if (!accept) return
+            const next = items.slice()
+            next.splice(to, 0, ...next.splice(from, 1))
+            setItems(next)
+          },
+          renderItem: ({ item }) =>
+            createElement(env.SortableHandle, { accessibilityLabel: item }, item),
+        })
+      }
+      act(() => {
+        renderer = create(createElement(Harness))
+      })
+      const move = (up) => act(() => dispatch(up, () => restored++))
+      for (const index of [1, 2, 3, 4, 5, 6, 7, 6]) {
+        const before = restored
+        move(index < order.indexOf('R0'))
+        assert.equal(order.indexOf('R0'), index)
+        assert.equal(restored, before)
+        env.flushFrames()
+        assert.equal(restored, before + 1)
+      }
+      accept = false
+      move(true)
+      env.flushFrames()
+      assert.equal(restored, 8)
+      assert.equal(env.focusCalls.length, 0)
+    } finally {
+      act(() => renderer?.unmount())
+      env.restore()
+    }
+  })
 }
 
 test('Native windowed SortableList bounds views, pins active drag row, and moves accessibility focus across 1000 rows', async () => {

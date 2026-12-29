@@ -1,8 +1,7 @@
 import { type TurboModule, TurboModuleRegistry } from 'react-native'
 
 /**
- * The codegen specification, and the only file in this package React Native's
- * build reads.
+ * The codegen specification for accessibility focus.
  *
  * `codegenConfig` in `package.json` points at this directory, and the generator
  * finds this file by its name: `Native*.ts` is the convention, not a choice. It

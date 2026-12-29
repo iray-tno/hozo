@@ -54,7 +54,13 @@ async function load(native = false, slider = false, rtl = false) {
             ),
           }))
           builder.onResolve({ filter: /^@hozo\/behaviors\/native$/ }, () => ({
-            path: fileURLToPath(new URL('../../behaviors/src/drag-1d.native.ts', import.meta.url)),
+            path: 'media-native',
+            namespace: 'media-native',
+          }))
+          builder.onLoad({ filter: /.*/, namespace: 'media-native' }, () => ({
+            contents:
+              "export * from './drag-1d.native.ts'; export * from './focused-arrows.native.ts'",
+            resolveDir: fileURLToPath(new URL('../../behaviors/src/', import.meta.url)),
           }))
           builder.onResolve({ filter: /^@hozo\/behaviors$/ }, () => ({
             path: 'media-behaviors-root',

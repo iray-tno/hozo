@@ -4,9 +4,17 @@ import {
   checkSteps,
   crossedWindow,
   dragCoordinates,
+  inputFocus,
   readSteps,
   windowSteps,
 } from './sortable-speech.mjs'
+
+test('read the input focus, not the first focusable handle', () => {
+  const xml =
+    '<node content-desc="Move Row 0" focused="false"/><node focused="true" content-desc="Move Row 1"/>'
+  assert.equal(inputFocus(xml), 'Move Row 1')
+  assert.equal(inputFocus('<node focused="false" content-desc="Volume"/>'), null)
+})
 
 test('only a committed move beyond visible and overscan rows counts as auto-scroll', () => {
   const node = (i, y) => `<node content-desc="Move Row ${i}" bounds="[10,${y}][310,${y + 96}]" />`

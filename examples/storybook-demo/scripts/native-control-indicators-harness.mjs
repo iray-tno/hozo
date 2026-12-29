@@ -348,6 +348,7 @@ const bundled = await build({
             exportsFrom('Portal', 'packages/behaviors/src/portal.native.tsx'),
             exportsFrom('usePresence', 'packages/behaviors/src/presence.native.ts'),
             exportsFrom('useDrag1D', 'packages/behaviors/src/drag-1d.native.ts'),
+            exportsFrom('useFocusedArrows', 'packages/behaviors/src/focused-arrows.native.ts'),
             exportsFrom('useHoverTrigger', 'packages/behaviors/src/hover-trigger.native.tsx'),
             exportsFrom(
               'moveAccessibilityFocus',

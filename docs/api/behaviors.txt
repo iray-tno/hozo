@@ -1050,6 +1050,7 @@
     switch?
   moveAccessibilityFocus
   setAccessibilityFocusMover
+  setFocusedArrowBinder
   toI18nextMessages
   useDrag1D
     axis
@@ -1073,6 +1074,7 @@
     placement?
     shift?
     viewportPadding?
+  useFocusedArrows
   useHoverTrigger
     closeDelay?
     contentId?

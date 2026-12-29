@@ -20,7 +20,7 @@ export interface RowContext {
   drag: (delta: SortablePoint) => void
   end: () => void
   cancel: () => void
-  act: (name: string) => void
+  act: (name: string, restore?: () => void) => void
 }
 
 export const SortableRowContext = createContext<RowContext | null>(null)

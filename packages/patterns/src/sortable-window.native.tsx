@@ -44,7 +44,7 @@ const HOME: SortablePoint = { x: 0, y: 0 }
 interface Pending {
   order: string[]
   starts: Map<string, SortablePoint>
-  focus?: string
+  focus?: string | (() => void)
 }
 
 interface Drag {
@@ -317,7 +317,7 @@ export function WindowedSortableList<T>({
   }, [slide])
 
   const commit = useCallback(
-    (current: SortableActive, focus = false): SortableReorder | undefined => {
+    (current: SortableActive, focus?: string | (() => void)): SortableReorder | undefined => {
       lift.current = undefined
       setActive(undefined)
       const reorder = sortableReorder(current)
@@ -335,7 +335,7 @@ export function WindowedSortableList<T>({
       pending.current = {
         order: moveItem(currentKeys, current.from, current.to),
         starts,
-        focus: focus ? current.key : undefined,
+        focus,
       }
       settle({})
       live.current.onReorder(reorder)
@@ -375,7 +375,12 @@ export function WindowedSortableList<T>({
       shifts.current.delete(key)
       targets.current.delete(key)
     }
-    const handle = arrived && drop.focus !== undefined ? handles.current.get(drop.focus) : undefined
+    if (!arrived || drop.focus === undefined) return
+    if (typeof drop.focus === 'function') {
+      requestAnimationFrame(drop.focus)
+      return
+    }
+    const handle = handles.current.get(drop.focus)
     if (handle) requestAnimationFrame(() => moveAccessibilityFocus(handle))
   })
 
@@ -449,7 +454,7 @@ export function WindowedSortableList<T>({
               setActive(undefined)
               home()
             },
-            act: (name) => {
+            act: (name, restore) => {
               if (lift.current) return
               const count = live.current.keys.length
               const to = sortableActionTarget(name, index, count)
@@ -468,7 +473,7 @@ export function WindowedSortableList<T>({
                 scroller.current?.scrollTo({ y: nextScroll, animated: false })
                 updateViewport(nextScroll, viewportHeightRef.current)
               }
-              commit({ key, from: index, to, via: 'keyboard' }, true)
+              commit({ key, from: index, to, via: 'keyboard' }, restore ?? key)
               say('moved', key, to)
             },
           }

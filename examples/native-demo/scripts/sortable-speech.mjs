@@ -1,5 +1,11 @@
 // What a run of `android-sortable-talkback.mjs` recorded, read off one logcat.
 
+// Keyboard focus is not the accessibility focus reported by the speech driver.
+export function inputFocus(xml) {
+  const node = xml.split('<node ').find((part) => part.includes('focused="true"'))
+  return /content-desc="([^"]+)"/.exec(node ?? '')?.[1] ?? null
+}
+
 export const windowSteps = [
   { step: 'window focus', focus: 'Move Row 0', actions: ['Move down', 'Move to bottom'] },
   {

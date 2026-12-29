@@ -171,6 +171,7 @@ function loadNativePatternModule(
           triggerProps: { onHoverIn: () => {}, onHoverOut: () => {}, onLongPress: () => {} },
         }),
         useDrag1D: () => ({ dragging: draggingState, handlers: {} }),
+        useFocusedArrows: () => {},
       }
     }
     if (specifier === '@hozo/behaviors/pressable-interaction') {
