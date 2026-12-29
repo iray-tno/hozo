@@ -1,7 +1,7 @@
 import { Link, Text, View } from '@hozo/core'
-import { Alert, Button } from '@hozo/ui'
+import { Alert, Button, TraceWaterfall } from '@hozo/ui'
 import { useEffect, useState } from 'react'
-import { duration, jobs, type reviews } from './github'
+import { duration, jobs, jobsToTraceSpans, type reviews } from './github'
 
 function Jobs({ repo, id }: { repo: string; id: number }) {
   const [result, setResult] = useState<Awaited<ReturnType<typeof jobs>>>()
@@ -32,6 +32,10 @@ function Jobs({ repo, id }: { repo: string; id: number }) {
           <Text className="text-sm text-hozo-text-muted">
             {result.items.length} of {result.total} jobs
           </Text>
+          {(() => {
+            const spans = jobsToTraceSpans(result.items)
+            return spans.length > 0 ? <TraceWaterfall title="Job timeline" spans={spans} /> : null
+          })()}
           {result.items.map((job) => (
             <Link
               key={job.id}

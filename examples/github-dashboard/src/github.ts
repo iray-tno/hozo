@@ -132,13 +132,64 @@ export async function load(repo: string, signal: AbortSignal) {
   return reviews(pulls, runs)
 }
 
-type Job = {
+export type Job = {
   id: number
   name: string
   status: string
   conclusion: string | null
   started_at: string | null
   completed_at: string | null
+}
+
+export type JobTraceSpan = {
+  id: string
+  label: string
+  startMs: number
+  durationMs: number
+  status: 'ok' | 'warn' | 'error' | 'running'
+  detail: string
+}
+
+function jobSpanStatus(job: Job): JobTraceSpan['status'] {
+  if (job.conclusion === null || job.status === 'in_progress' || job.status === 'queued') {
+    return 'running'
+  }
+  if (
+    job.conclusion === 'failure' ||
+    job.conclusion === 'timed_out' ||
+    job.conclusion === 'startup_failure' ||
+    job.conclusion === 'action_required'
+  ) {
+    return 'error'
+  }
+  if (
+    job.conclusion === 'cancelled' ||
+    job.conclusion === 'skipped' ||
+    job.conclusion === 'neutral'
+  ) {
+    return 'warn'
+  }
+  return 'ok'
+}
+
+export function jobsToTraceSpans(items: readonly Job[], nowMs = Date.now()): JobTraceSpan[] {
+  const spans: JobTraceSpan[] = []
+  for (const job of items) {
+    if (!job.started_at) continue
+    const startMs = Date.parse(job.started_at)
+    if (!Number.isFinite(startMs)) continue
+    const endMs = job.completed_at ? Date.parse(job.completed_at) : nowMs
+    const durationMs = Number.isFinite(endMs) ? Math.max(0, endMs - startMs) : 0
+    spans.push({
+      id: String(job.id),
+      label: job.name,
+      startMs,
+      durationMs,
+      status: jobSpanStatus(job),
+      detail: job.conclusion ?? job.status,
+    })
+  }
+  return spans
 }
 
 export function duration(job: Job) {
