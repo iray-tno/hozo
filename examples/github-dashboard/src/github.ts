@@ -17,7 +17,7 @@ export function validRepo(value: string) {
 }
 
 export function matchesQuery(
-  row: { number: number; title: string; owners: string[] },
+  row: { number: number; title: string; owners: string[]; tags?: string[] },
   query: string,
 ) {
   const needle = query.trim().toLowerCase()
@@ -27,7 +27,8 @@ export function matchesQuery(
     num.includes(needle) ||
     String(row.number).includes(needle) ||
     row.title.toLowerCase().includes(needle) ||
-    row.owners.some((owner) => owner.toLowerCase().includes(needle))
+    row.owners.some((owner) => owner.toLowerCase().includes(needle)) ||
+    (row.tags ?? []).some((tag) => tag.toLowerCase().includes(needle))
   )
 }
 
@@ -63,6 +64,7 @@ export function reviews(pulls: Pull[], runs: Run[] | null) {
       status,
       runs: [...latest.values()],
       owners: agents(pull.labels),
+      tags: nonAgentLabels(pull.labels),
     }
   })
 }
@@ -71,6 +73,13 @@ function agents(labels: Pull['labels']) {
   return labels
     .filter((l) => l.name.startsWith('taken:'))
     .map((l) => l.name.slice(6).trim())
+    .filter(Boolean)
+}
+
+function nonAgentLabels(labels: Pull['labels']) {
+  return labels
+    .filter((l) => !l.name.startsWith('taken:'))
+    .map((l) => l.name.trim())
     .filter(Boolean)
 }
 
@@ -87,6 +96,7 @@ export async function loadIssues(repo: string, signal: AbortSignal) {
         number,
         title,
         owners,
+        tags: nonAgentLabels(labels),
         status: owners.length ? 'Taken' : 'Unclaimed',
       }
     })
@@ -196,4 +206,68 @@ export function safeGithubUrl(url: string | undefined, fallback: string) {
 export async function pullFiles(repo: string, number: number, signal: AbortSignal) {
   const items: PullFile[] = await read(repo, `pulls/${number}/files?per_page=100`, signal)
   return { items, truncated: items.length >= 100 }
+}
+
+export type PullReview = {
+  id: number
+  user: { login: string } | null
+  state: string
+  body: string
+  submitted_at?: string | null
+  html_url?: string
+}
+
+export type ReviewerDecision = {
+  id: number
+  author: string
+  state: string
+  body: string
+  url?: string
+}
+
+export function reviewLabel(state: string) {
+  switch (state) {
+    case 'APPROVED':
+      return 'Approved'
+    case 'CHANGES_REQUESTED':
+      return 'Changes requested'
+    case 'COMMENTED':
+      return 'Commented'
+    case 'DISMISSED':
+      return 'Dismissed'
+    default:
+      return state
+  }
+}
+
+// Keep the latest substantive review per reviewer: a plain comment after an
+// approval does not erase the approval, whereas a newer decision replaces it.
+export function summarizeReviews(items: readonly PullReview[]): ReviewerDecision[] {
+  const byAuthor = new Map<string, ReviewerDecision>()
+  for (const item of items) {
+    const author = item.user?.login ?? 'unknown'
+    const body = item.body?.trim() ?? ''
+    const existing = byAuthor.get(author)
+    const isDecision =
+      item.state === 'APPROVED' || item.state === 'CHANGES_REQUESTED' || item.state === 'DISMISSED'
+    if (!existing) {
+      byAuthor.set(author, { id: item.id, author, state: item.state, body, url: item.html_url })
+    } else if (isDecision) {
+      byAuthor.set(author, {
+        id: item.id,
+        author,
+        state: item.state,
+        body: body || existing.body,
+        url: item.html_url ?? existing.url,
+      })
+    } else if (body) {
+      byAuthor.set(author, { ...existing, body, url: item.html_url ?? existing.url })
+    }
+  }
+  return [...byAuthor.values()]
+}
+
+export async function pullReviews(repo: string, number: number, signal: AbortSignal) {
+  const items: PullReview[] = await read(repo, `pulls/${number}/reviews?per_page=100`, signal)
+  return { items: summarizeReviews(items), total: items.length, truncated: items.length >= 100 }
 }

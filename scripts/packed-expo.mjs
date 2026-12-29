@@ -120,6 +120,20 @@ export function driveDashboard(browser, out, screenshots) {
           ],
         })
       }
+      if (route.request().url().includes('/pulls/1/reviews')) {
+        return route.fulfill({
+          headers: { 'access-control-allow-origin': '*' },
+          json: [
+            {
+              id: 9,
+              user: { login: 'reviewer-1' },
+              state: 'APPROVED',
+              body: 'Ship it.',
+              html_url: 'https://github.com/iray-tno/hozo/pull/1#pullrequestreview-9',
+            },
+          ],
+        })
+      }
       if (route.request().url().includes('/issues?'))
         return route.fulfill({
           headers: { 'access-control-allow-origin': '*' },
@@ -141,10 +155,11 @@ export function driveDashboard(browser, out, screenshots) {
               {
                 number: 1,
                 title: 'Fix layout',
-                labels: [{ name: 'taken:codex-1' }],
+                draft: false,
+                labels: [{ name: 'bug' }, { name: 'taken:codex-1' }],
                 head: { sha: 'a' },
               },
-              { number: 2, title: 'Add tests', labels: [], head: { sha: 'b' } },
+              { number: 2, title: 'Add tests', draft: true, labels: [], head: { sha: 'b' } },
             ],
       })
     })
@@ -156,6 +171,10 @@ export function driveDashboard(browser, out, screenshots) {
     await other.waitFor({ state: 'hidden' })
     await page.getByRole('link', { name: 'Fix layout' }).waitFor()
     await page.getByRole('button', { name: 'Clear Filter pull requests' }).click()
+    await other.waitFor()
+    await page.getByRole('button', { name: 'Ready only' }).click()
+    await other.waitFor({ state: 'hidden' })
+    await page.getByRole('button', { name: '✓ Ready only' }).click()
     await other.waitFor()
     await page.getByRole('button', { name: 'Failed only' }).click()
     await other.waitFor({ state: 'hidden' })
@@ -172,12 +191,17 @@ export function driveDashboard(browser, out, screenshots) {
     await fileLink.waitFor()
     await page.getByRole('button', { name: 'Show diff' }).click()
     await page.getByText('new layout').waitFor()
+    await page.getByRole('button', { name: 'Show reviews' }).click()
+    const reviewerLink = page.getByRole('link', { name: 'reviewer-1' })
+    await reviewerLink.waitFor()
+    await page.getByText('Ship it.').waitFor()
     const before = requests
     await page.getByRole('button', { name: 'Refresh' }).click()
     await page.getByRole('button', { name: 'Refresh' }).waitFor()
     assert.ok(requests > before)
     await job.waitFor({ state: 'hidden' })
     await fileLink.waitFor({ state: 'hidden' })
+    await reviewerLink.waitFor({ state: 'hidden' })
     await page.getByRole('button', { name: 'codex-1' }).click()
     await page.reload()
     await page.getByRole('button', { name: 'Show all statuses' }).waitFor()
