@@ -1,0 +1,32 @@
+name: Install native demo pods
+description: Install the iOS dependencies for the native demo and dashboard
+runs:
+  using: composite
+  steps:
+    # Ruby bug #22479 can corrupt a relative symlink target during GC in
+    # File.realdirpath. CocoaPods calls it for local pod sources behind pnpm
+    # links. The runner's 3.3.14 lacks the fix backported to 3.4.13 (#355).
+    - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+      with:
+        ruby-version: '3.4.13'
+        bundler: none
+    - name: Check the React Native pod path and install once
+      shell: bash
+      working-directory: examples/native-demo/ios
+      run: |
+        ruby -v
+        ruby -rpathname <<'RUBY'
+        path = Pathname.pwd.join('../node_modules/react-native/ReactCommon')
+        expected = path.realpath
+        begin
+          GC.stress = true
+          actual = path.realdirpath
+        ensure
+          GC.stress = false
+        end
+        abort "Wrong pod path: #{actual.inspect}, expected #{expected.inspect}" unless actual == expected
+        RUBY
+
+        # The preinstalled pod launcher can select its own Ruby via its shebang.
+        gem install cocoapods --version 1.17.0 --no-document --bindir "$RUNNER_TEMP/hozo-pods"
+        ruby "$RUNNER_TEMP/hozo-pods/pod" install

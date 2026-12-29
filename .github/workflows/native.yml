@@ -67,6 +67,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/native.yml'
+      - '.github/actions/install-demo-pods/**'
       - 'scripts/prepare-android-ndk*'
       - 'examples/native-demo/**'
 
@@ -438,27 +439,10 @@ jobs:
       - run: node scripts/screen-colours.test.mjs
         working-directory: examples/native-demo
 
-      # Twice, because CocoaPods fails here intermittently and the failure
-      # is inside its own Ruby:
-      #
-      #     ArgumentError - pathname contains null byte
-      #     cocoapods/project.rb:452:in `realdirpath`
-      #
-      # Two runs in five so far, and CocoaPods' own error report names it
-      # as a known one for pnpm monorepos. Nothing in this repository
-      # produces the null byte and nothing here can stop it, so the honest
-      # options were a retry or a red job every other week.
-      #
-      # A retry that hides a real failure would be worse than the flake.
-      # This one does not: a deterministic failure fails both times and is
-      # reported, and the first failure is printed rather than swallowed,
-      # so the log still says how often it happens.
+      # Both attempts hit the same null-byte path failure on #3166. Install
+      # with the Ruby fix for relative symlinks instead of retrying (#355).
       - name: Install the pods
-        working-directory: examples/native-demo/ios
-        run: |
-          pod install && exit 0
-          echo "::warning::pod install failed once; retrying -- see the note in native.yml"
-          pod install
+        uses: ./.github/actions/install-demo-pods
 
       # `-derivedDataPath` so the app lands somewhere the smoke script can
       # name, rather than under a hashed directory in ~/Library.
@@ -493,10 +477,8 @@ jobs:
       # out before any test runs.
       #
       # Retried once, and only for #530: the runner intermittently never
-      # initialises and no test runs at all. The same two-attempts-with-a-
-      # warning shape the pod install above uses, and the warning is the
-      # point -- #530 counts occurrences, and a silent retry would stop it
-      # counting while looking like the flake had been fixed.
+      # initialises and no test runs at all. Keep the warning so #530 can
+      # count each occurrence even when the retry succeeds.
       #
       # Gated on the message rather than on failure. A real test failure is
       # deterministic, so retrying it would spend seven more minutes to fail
