@@ -87,6 +87,23 @@ export {
 export { Chip, type ChipProps, HozoChip, type HozoChipProps } from './chip.tsx'
 export { CodeBlock, type CodeBlockHandle, type CodeBlockProps } from './code-block.tsx'
 export {
+  CodeDiff,
+  type CodeDiffHunk,
+  type CodeDiffLine,
+  type CodeDiffLineKind,
+  type CodeDiffProps,
+  type CodeDiffSplitRow,
+  type CodeDiffSummary,
+  type CodeDiffView,
+  type DiffTextOptions,
+  diffTextLines,
+  HozoCodeDiff,
+  type HozoCodeDiffProps,
+  parseUnifiedDiff,
+  splitHunkRows,
+  summarizeDiff,
+} from './code-diff.tsx'
+export {
   ColorPicker,
   type ColorPickerProps,
   HozoColorPicker,

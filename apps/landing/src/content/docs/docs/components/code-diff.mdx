@@ -1,0 +1,39 @@
+---
+title: "CodeDiff"
+description: "A reviewable unified and split code diff viewer with dual line numbers and collapsible hunks, from @hozo/ui."
+component:
+  group: Layout and content
+  api: [CodeDiff]
+storybook:
+  - story: ui-codediff--default
+    label: "Unified"
+  - story: ui-codediff--split
+    label: "Split"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { CodeDiffDemo } from '../../../../examples/ui/CodeDiffDemo.tsx'
+import source from '../../../../examples/ui/CodeDiffDemo.tsx?raw'
+
+`CodeDiff` renders a reviewable diff from a unified git/GitHub patch string, an
+`oldText`/`newText` pair, or pre-parsed hunks on both Web and React Native. Each
+row keeps old and new line numbers alongside non-color `+`/`-` sign markers,
+collapsible hunks, hunk-to-hunk navigation, and a Unified/Split view toggle.
+
+<UiExample source={source} file="CodeDiffDemo.tsx">
+  <CodeDiffDemo client:visible />
+</UiExample>
+
+- `patch`: a unified diff string (`@@ -oldStart,oldCount +newStart,newCount @@`).
+- `oldText` and `newText`: compare two plain strings directly when you do not
+  have a unified patch. `contextLines` controls how many unchanged lines surround
+  each hunk (default `3`).
+- `hunks`: pre-parsed `CodeDiffHunk[]` when your app already parses or filters
+  hunks.
+- `view`, `defaultView`, `onViewChange`: switch between `'unified'` (default)
+  and `'split'` side-by-side layout, controlled or uncontrolled.
+- `collapsible`: lets reviewers expand or collapse individual hunks (default `true`).
+- `showLineNumbers`: displays dual old/new line numbers in unified mode and the
+  side's line number in split mode (default `true`).
+- Pure model helpers `parseUnifiedDiff`, `diffTextLines`, `splitHunkRows`, and
+  `summarizeDiff` are exported from `@hozo/ui` for custom diff workflows.
