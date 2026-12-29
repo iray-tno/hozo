@@ -258,6 +258,14 @@ export const ContextMenu: Story = {
     />
   ),
 }
+export const DataGrid: Story = {
+  render: () => (
+    <Preview
+      page="data-grid"
+      load={() => require('../../../apps/landing/src/examples/ui/DataGridDemo.tsx').DataGridDemo}
+    />
+  ),
+}
 export const DatePicker: Story = {
   render: () => (
     <Preview

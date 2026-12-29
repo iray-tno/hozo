@@ -1,0 +1,31 @@
+---
+title: "DataGrid"
+description: "An editable data grid with typed cells, validation, undo/redo history, and TSV copy/paste, from @hozo/ui."
+component:
+  group: Layout and content
+  api: [DataGrid]
+storybook:
+  - story: ui-datagrid--default
+    label: "Default"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { DataGridDemo } from '../../../../examples/ui/DataGridDemo.tsx'
+import source from '../../../../examples/ui/DataGridDemo.tsx?raw'
+
+`DataGrid` provides structured inline editing for tabular data on both Web and
+React Native. Columns declare their data type (`text`, `number`, `select`, or
+`boolean`) and optional validator; edits push onto an undo/redo history stack,
+and rectangular TSV copy/paste works across rows and columns. By design there is
+no spreadsheet formula engine.
+
+<UiExample source={source} file="DataGridDemo.tsx">
+  <DataGridDemo client:visible />
+</UiExample>
+
+- `columns`: array of `{ key, header, type?, options?, editable?, align?, validate? }`.
+- `rows` / `onRowsChange` or `defaultRows`: controlled or uncontrolled row data.
+- `readOnly`: disables cell editing, undo/redo, and paste while keeping TSV copy active.
+- Pure model helpers `createGridHistory`, `pushGridHistory`, `undoGridHistory`,
+  `redoGridHistory`, `parseGridCellInput`, `serializeGridTsv`, `parseGridTsv`,
+  and `applyTsvPaste` are exported from `@hozo/ui`.

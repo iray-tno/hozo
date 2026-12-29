@@ -682,6 +682,58 @@
     className?
     items
     style?  (React Native only)
+  DataGrid
+    accessibilityLabel?
+    className?
+    columns
+    defaultRows?
+    emptyMessage?
+    getRowKey?
+    onRowsChange?
+    readOnly?
+    rows?
+    title?
+  DataGridCellCoord
+    col
+    row
+  DataGridCellValue
+  DataGridColumn
+    align?
+    editable?
+    header
+    key
+    options?
+    type?
+    validate?
+  DataGridColumnType
+  DataGridHistory
+    future
+    past
+    present
+  DataGridNormalizedRange
+    maxCol
+    maxRow
+    minCol
+    minRow
+  DataGridPasteResult
+    errors
+    rows
+    updatedCells
+  DataGridProps
+    accessibilityLabel?
+    className?
+    columns
+    defaultRows?
+    emptyMessage?
+    getRowKey?
+    onRowsChange?
+    readOnly?
+    rows?
+    title?
+  DataGridRange
+    end
+    start
+  DataGridRow
   DatePicker
     accessibilityLabel?
     className?
@@ -2310,12 +2362,32 @@
     getRowLabel
     label
     row
+  applyTsvPaste
+  createGridHistory
   diffTextLines
+  formatGridCellValue
   formatTraceDuration
   hozoNumberInputValue
   hozoParseNumber
   layoutTraceWaterfall
+  moveGridCell
+    col
+    row
+  normalizeGridRange
+    end
+    start
+  parseGridCellInput
+  parseGridTsv
   parseUnifiedDiff
+  pushGridHistory
+    future
+    past
+    present
+  redoGridHistory
+    future
+    past
+    present
+  serializeGridTsv
   splitHunkRows
     header
     id
@@ -2326,6 +2398,10 @@
     oldStart
   summarizeDiff
   traceScaleTicks
+  undoGridHistory
+    future
+    past
+    present
   useFormSubmit
     from @hozo/form
   useRowSelection
