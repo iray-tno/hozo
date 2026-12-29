@@ -6,7 +6,11 @@ import {
   load,
   loadIssues,
   matchesQuery,
+  parsePatch,
+  pullFiles,
   reviews,
+  safeGithubUrl,
+  summarizeFiles,
   validRepo,
 } from '../src/github.ts'
 import { defaults, restore } from '../src/preferences.ts'
@@ -105,4 +109,57 @@ test('search query matches pull request or issue number, title, and agent owner 
   assert.ok(matchesQuery(row, 'AGY-1'))
   assert.ok(!matchesQuery(row, 'codex-1'))
   assert.ok(!matchesQuery(row, '#9999'))
+})
+
+test('parsePatch classifies hunks, insertions, deletions, and context lines', () => {
+  assert.deepEqual(parsePatch(''), [])
+  assert.deepEqual(
+    parsePatch(
+      '@@ -1,3 +1,3 @@\r\n keep\r\n-old line\r\n+new line\r\n\\ No newline at end of file',
+    ),
+    [
+      { tokens: '@@ -1,3 +1,3 @@', mark: 'mark' },
+      { tokens: 'keep' },
+      { tokens: 'old line', mark: 'del' },
+      { tokens: 'new line', mark: 'ins' },
+      { tokens: '\\ No newline at end of file' },
+    ],
+  )
+})
+
+test('pullFiles fetches changed files, flags truncation, summarizes totals, and validates links', async (t) => {
+  const sampleFiles = [
+    {
+      filename: 'src/App.tsx',
+      status: 'modified',
+      additions: 12,
+      deletions: 4,
+      changes: 16,
+      patch: '@@ -1 +1 @@\n-old\n+new',
+      blob_url: 'https://github.com/a/b/blob/abc/src/App.tsx',
+    },
+    {
+      filename: 'assets/logo.png',
+      status: 'added',
+      additions: 0,
+      deletions: 0,
+      changes: 0,
+      blob_url: 'javascript:alert(1)',
+    },
+  ]
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(url, 'https://api.github.com/repos/a/b/pulls/12/files?per_page=100')
+    return { ok: true, json: async () => sampleFiles }
+  })
+  const result = await pullFiles('a/b', 12, new AbortController().signal)
+  assert.equal(result.truncated, false)
+  assert.deepEqual(summarizeFiles(result.items), { count: 2, additions: 12, deletions: 4 })
+  assert.equal(
+    safeGithubUrl(result.items[0].blob_url, 'https://github.com/a/b/pull/12/files'),
+    'https://github.com/a/b/blob/abc/src/App.tsx',
+  )
+  assert.equal(
+    safeGithubUrl(result.items[1].blob_url, 'https://github.com/a/b/pull/12/files'),
+    'https://github.com/a/b/pull/12/files',
+  )
 })

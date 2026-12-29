@@ -56,8 +56,11 @@ Unavailable means Actions could not be read. External checks, push events
 and older pages are not included. PRs sharing a head SHA share its results.
 
 Expand a workflow to request up to 100 jobs for its latest attempt. Finished
-jobs show their duration; follow a job link for its logs. Refresh closes
-details so that old jobs cannot appear beside a new result.
+jobs show their duration; follow a job link for its logs. Expand **Show files**
+on a pull request to request up to 100 changed files on demand, and open any
+file's inline diff preview (rendered with `@hozo/ui`'s `CodeBlock`). Refresh
+closes both jobs and files so that old details cannot appear beside a new
+result.
 
 ## Three ways to test the same source
 
