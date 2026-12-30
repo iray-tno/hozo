@@ -1,118 +1,65 @@
-import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+// DIAGNOSTIC for #3215, not for main.
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { setTimeout as pause } from 'node:timers/promises'
 import { PNG } from 'pngjs'
-import { findPin } from './pin.mjs'
 
 const root = 'artifacts/android-marker'
-const target = process.argv[2] ?? 'upstream'
-assert.ok(['upstream', 'hozo'].includes(target))
-const hozo = target === 'hozo'
-const project = hozo ? 'examples/maps-native-probe' : 'binding/examples/react-native-app'
-const app = hozo ? 'dev.hozo.mapsnativeprobe' : 'org.maplibre.reactnative.example'
 mkdirSync(root, { recursive: true })
-const adb = (...args) => execFileSync('adb', args, { timeout: 60000, maxBuffer: 16 * 1024 * 1024 })
+const app = 'dev.hozo.mapsnativeprobe'
+const adb = (...args) => execFileSync('adb', args, { timeout: 60000, maxBuffer: 64 * 1024 * 1024 })
 const shell = (...args) => adb('shell', ...args).toString()
-async function measure(screen, advance) {
-  const output = screen === target ? root : `${root}/${screen}`
-  mkdirSync(output, { recursive: true })
-  const save = (name, data) => writeFileSync(`${output}/${name}`, data)
-  function capture(name) {
-    const png = adb('exec-out', 'screencap', '-p')
-    save(`${name}.png`, png)
-    shell('uiautomator', 'dump', '/sdcard/tree.xml')
-    const tree = shell('cat', '/sdcard/tree.xml')
-    save(`${name}.xml`, tree)
-    return { tree, image: PNG.sync.read(png) }
-  }
-
-  let tree
-  let pin
-  let projection
-  for (let i = 0; i < 12; i++) {
-    await pause(2000)
-    const frame = capture('loaded')
-    tree = frame.tree
-    const anchor = /text="([a-z-]+) anchor:(\d+),(\d+),(\d+) events:"/.exec(tree)
-    if (anchor?.[1] !== screen) continue
-    projection = anchor.slice(2).map(Number)
-    pin = findPin(frame.image, projection[2])
-    if (pin) break
-  }
-  assert.ok(pin, `No fully drawn pin with an empty event log for ${screen}`)
-  const [x, y] = pin
-  const size = projection[2]
-  save('views.txt', shell('dumpsys', 'activity', 'top'))
-  const results = {
-    target,
-    screen,
-    anchor: pin,
-    projected: projection.slice(0, 2),
-    size,
-    named: /(?:text|content-desc)="Office pin"/.test(tree),
-    listed: /(?:text|content-desc)="Office"/.test(tree),
-    mapNamed: /(?:text|content-desc)="Office map"/.test(tree),
-    taps: [],
-  }
-  let before = []
-  for (const [name, dy] of [
-    ['center', -Math.round(size / 2)],
-    // findPin returns the first row below the square, not a guaranteed hit.
-    ['inside', -2],
-    ['anchor', 0],
-    ['clear', size * 2],
-  ]) {
-    shell('input', 'tap', String(x), String(y + dy))
-    await pause(1000)
-    const frame = capture(name)
-    assert.ok(frame.tree.includes(`text="${screen} anchor:`), 'Screen changed during measurement')
-    assert.deepEqual(findPin(frame.image, size), pin, 'Pin moved during measurement')
-    const after = /events:([a-z,]*)/.exec(frame.tree)
-    assert.ok(after, 'Lost the event log')
-    const events = after[1].split(',').filter(Boolean)
-    assert.deepEqual(events.slice(0, before.length), before)
-    results.taps.push({ name, point: [x, y + dy], events: events.slice(before.length) })
-    before = events
-    save('observations.json', JSON.stringify(results, null, 2))
-  }
-  console.log(JSON.stringify(results))
-  // A measurement, not an assertion that the binding handles marker presses.
-  assert.deepEqual(results.taps.at(-1).events, ['map'], 'Clear-map control failed')
-  if (advance) {
-    const button = tree.match(/<node [^>]*content-desc="Next probe"[^>]*>/)?.[0]
-    const bounds = button?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
-    assert.ok(bounds, 'No switch to the next probe')
-    const [, left, top, right, bottom] = bounds.map(Number)
-    shell(
-      'input',
-      'tap',
-      String(Math.round((left + right) / 2)),
-      String(Math.round((top + bottom) / 2)),
-    )
-  }
-  return results
+const colour = (name) => {
+  const png = adb('exec-out', 'screencap', '-p')
+  const { width, data } = PNG.sync.read(png)
+  const at = (1500 * width + 300) * 4
+  const rgb = data.subarray(at, at + 3).join(',')
+  if (rgb !== '0,255,0') writeFileSync(`${root}/${name}.png`, png)
+  return rgb
 }
-
+adb('install', '-r', 'examples/maps-native-probe/android/app/build/outputs/apk/release/app-release.apk')
+shell('settings', 'put', 'global', 'hide_error_dialogs', '1')
+adb('logcat', '-c')
+shell('monkey', '-p', app, '1')
+const rows = []
+const busy = []
 try {
-  adb('install', '-r', `${project}/android/app/build/outputs/apk/release/app-release.apk`)
-  // Another app's "isn't responding" dialog would be the window in front, and so
-  // the picture and the tree. examples/native-demo/scripts/android-smoke.sh has
-  // the whole reason.
-  shell('settings', 'put', 'global', 'hide_error_dialogs', '1')
-  shell('monkey', '-p', app, '1')
-  const screens = hozo
-    ? ['hozo', 'passive', 'disabled', 'transparent', 'raw', 'raw-stop', 'popup']
-    : ['upstream']
-  const results = []
-  for (const [index, screen] of screens.entries()) {
-    results.push(await measure(screen, index < screens.length - 1))
-  }
-  if (hozo) {
-    const popup = results.at(-1)
-    assert.ok(popup.named, 'The control outside Marker must expose its label')
-    assert.deepEqual(popup.taps[0].events, ['child'], 'Popup center control failed')
+  for (let i = 0; i < 120; i++) {
+    // The second half with every core of the emulator busy.
+    if (i === 60) {
+      for (let n = 0; n < 4; n++) busy.push(spawn('adb', ['shell', 'while :; do :; done'], { stdio: 'ignore' }))
+    }
+    let line
+    for (let n = 0; n < 100 && !line; n++) {
+      await pause(300)
+      line = shell('logcat', '-d', '-v', 'raw', '-s', 'ReactNativeJS:I').split('\n').find((l) => l.includes(`HOZO_COVER ${i} `))
+    }
+    const row = { i, busy: i >= 60, line: line?.trim() ?? 'never loaded', rgb: colour(`${i}`) }
+    if (row.rgb !== '0,255,0') {
+      await pause(5000)
+      row.later = colour(`${i}-later`)
+    }
+    rows.push(row)
+    console.log(JSON.stringify(row))
+    if (!line) {
+      writeFileSync(`${root}/${i}-tree.xml`, shell('uiautomator dump /sdcard/t.xml >/dev/null; cat /sdcard/t.xml'))
+      break
+    }
+    shell('input', 'tap', '1010', '225')
   }
 } finally {
-  writeFileSync(`${root}/logcat.txt`, shell('logcat', '-d', '-t', '1500'))
+  for (const child of busy) child.kill()
+  writeFileSync(`${root}/rows.json`, JSON.stringify(rows, null, 1))
+  writeFileSync(`${root}/logcat.txt`, shell('logcat', '-d', '-t', '3000'))
 }
+const table = {}
+for (const { busy, line, rgb, later } of rows) {
+  const variant = line.split(' ')[2]
+  const after = (line.split(' ')[3] ?? '').split('style').at(-1).match(/[fF]/g)?.length ?? 0
+  const t = (table[`${variant}${busy ? ' busy' : ''}`] ??= { mounts: 0, covered: 0, stillCovered: 0, frames: {} })
+  t.mounts++
+  if (rgb !== '0,255,0') t.covered++
+  if (later && later !== '0,255,0') t.stillCovered++
+  t.frames[after] = (t.frames[after] ?? 0) + 1
+}
+console.log(`SUMMARY ${JSON.stringify(table)}`)

@@ -1,97 +1,57 @@
-// The workflow supplies the component imports in each app's workspace.
+// DIAGNOSTIC for #3215, not for main: how often a still Map stays covered.
+import { Map as MapView, Marker } from '@hozo/maps'
+import { useEffect, useRef, useState } from 'react'
+import { Pressable, Text, View } from 'react-native'
 
-import { useRef, useState } from 'react'
-import { PixelRatio, Pressable, Text, View } from 'react-native'
-import { screens } from './marker-components'
-
-const style = {
+const mapStyle = {
   version: 8,
   sources: {},
-  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#eeeeee' } }],
+  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#00ff00' } }],
 }
-const office = [20, 20]
+const variants = ['still', 'marker', 'light']
 
 export function App() {
   const [index, setIndex] = useState(0)
-  return (
-    <Screen
-      key={index}
-      screen={screens[index]}
-      next={() => setIndex((index + 1) % screens.length)}
-    />
-  )
+  return <Screen key={index} index={index} next={() => setIndex(index + 1)} />
 }
 
-function Screen({ screen, next }) {
-  const { Camera, MapView, Marker, Popup, mapLabels, markerLabels } = screen
-  const map = useRef(null)
-  const box = useRef(null)
-  const [position, setPosition] = useState('loading')
-  const [events, setEvents] = useState([])
-  const log = (value) => setEvents((old) => [...old, value])
-  function locate() {
-    box.current.measureInWindow(async (left, top) => {
-      const [x, y] = await map.current.project(office)
-      const px = (dp) => Math.round(dp * PixelRatio.get())
-      setPosition(`anchor:${px(left + x)},${px(top + y)},${px(32)}`)
-    })
+function Screen({ index, next }) {
+  const variant = variants[index % variants.length]
+  const seen = useRef([])
+  const [light, setLight] = useState()
+  const timer = useRef()
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const saw = (name) => () => {
+    seen.current.push(name)
+    if (name !== 'loaded') return
+    if (variant === 'light') setLight({ intensity: 0.51 })
+    timer.current = setTimeout(
+      () => console.log(`HOZO_COVER ${index} ${variant} ${seen.current.join(',')}`),
+      2000,
+    )
   }
-  const pinStyle = { width: 32, height: 32, backgroundColor: '#dc2626' }
-  const pin = screen.passive ? (
-    <View pointerEvents={screen.pointerEvents} style={pinStyle} />
-  ) : (
-    <Pressable
-      disabled={screen.disabled}
-      accessibilityRole="button"
-      accessibilityLabel="Office pin"
-      onPress={() => log('child')}
-      style={pinStyle}
-    />
-  )
   return (
     <View style={{ flex: 1 }}>
-      <Text style={{ height: 110, paddingTop: 40, fontSize: 12 }}>
-        {`${screen.name} ${position} events:${events.join(',')}`}
-      </Text>
-      {screens.length > 1 && (
-        <Pressable
-          accessibilityLabel="Next probe"
-          onPress={next}
-          style={{ position: 'absolute', top: 76, right: 8, padding: 6 }}
-        >
-          <Text>Next</Text>
+      <View style={{ height: 110 }}>
+        <Pressable onPress={next} style={{ position: 'absolute', top: 60, right: 0, padding: 16 }}>
+          <Text>Next {index}</Text>
         </Pressable>
-      )}
-      <View ref={box} collapsable={false} style={{ flex: 1 }}>
-        <MapView
-          {...mapLabels}
-          ref={map}
-          style={{ flex: 1 }}
-          mapStyle={style}
-          onDidFinishLoadingMap={locate}
-          onPress={() => log('map')}
-        >
-          <Camera initialViewState={{ center: [0, 0], zoom: 2 }} />
-          {Popup ? (
-            <Popup lngLat={office} anchor="bottom">
-              {pin}
-            </Popup>
-          ) : (
-            <Marker
-              {...markerLabels}
-              id="office"
-              lngLat={office}
-              anchor="bottom"
-              onPress={(event) => {
-                if (screen.stop) event.stopPropagation()
-                log('marker')
-              }}
-            >
-              {pin}
-            </Marker>
-          )}
-        </MapView>
       </View>
+      <MapView
+        style={{ flex: 1 }}
+        mapStyle={mapStyle}
+        light={light}
+        onDidFinishLoadingStyle={saw('style')}
+        onDidFinishLoadingMap={saw('loaded')}
+        onDidFinishRenderingFrame={saw('f')}
+        onDidFinishRenderingFrameFully={saw('F')}
+      >
+        {variant === 'marker' && (
+          <Marker id="office" lngLat={[20, 20]}>
+            <View style={{ width: 32, height: 32, backgroundColor: '#dc2626' }} />
+          </Marker>
+        )}
+      </MapView>
     </View>
   )
 }
