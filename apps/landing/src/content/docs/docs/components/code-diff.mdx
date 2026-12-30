@@ -24,7 +24,8 @@ collapsible hunks, hunk-to-hunk navigation, and a Unified/Split view toggle.
   <CodeDiffDemo client:visible />
 </UiExample>
 
-- `patch`: a unified diff string (`@@ -oldStart,oldCount +newStart,newCount @@`).
+- `patch`: a unified diff string (`@@ -oldStart,oldCount +newStart,newCount @@`) of one
+  file. The hunks of a patch of several files are all drawn, without the files' names.
 - `oldText` and `newText`: compare two plain strings directly when you do not
   have a unified patch. `contextLines` controls how many unchanged lines surround
   each hunk (default `3`).

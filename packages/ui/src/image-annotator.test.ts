@@ -104,3 +104,22 @@ test('ImageAnnotator hides editing controls in readOnly mode', () => {
   assert.doesNotMatch(html, /Add pin/)
   assert.doesNotMatch(html, /Editing: North door clearance/)
 })
+
+test('moving a region keeps its size, also one smaller than those added here', () => {
+  const small: ImageAnnotation = {
+    id: 'r',
+    kind: 'rect',
+    label: 'r',
+    x: 0.95,
+    y: 0.5,
+    width: 0.02,
+    height: 0.02,
+  }
+  assert.deepEqual(nudgeAnnotation(small, 0.05, -0.05), { ...small, x: 0.98, y: 0.45 })
+})
+
+test('the image is stretched to its frame on every platform, so a marker stays on its part of it', () => {
+  // React Native crops when nothing is said.
+  const html = renderToStaticMarkup(createElement(ImageAnnotator, { src: 'a.png', alt: 'Plan' }))
+  assert.match(html, /<img[^>]*\bobject-fill\b/)
+})

@@ -22,8 +22,9 @@ and removed with buttons and keyboard controls without requiring pointer drag.
   <ImageAnnotatorDemo client:visible />
 </UiExample>
 
-- `src`, `alt`, `aspectRatio`: renders the image inside a fixed aspect-ratio
-  frame so normalized coordinates stay aligned across viewport sizes.
+- `src`, `alt`, `aspectRatio`: renders the image in a frame of that shape. Pass the
+  image's own width / height: an image of another shape is stretched to the frame, so
+  that a marker stays on the same part of the picture on every platform.
 - `annotations` / `onAnnotationsChange` or `defaultAnnotations`: controlled or
   uncontrolled list of `ImageAnnotationPin` and `ImageAnnotationRect` items.
 - `selectedId`, `defaultSelectedId`, `onSelectAnnotation`: keeps canvas markers

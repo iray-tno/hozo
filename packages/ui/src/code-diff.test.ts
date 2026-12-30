@@ -114,3 +114,44 @@ test('CodeDiff renders emptyMessage when inputs have no differences', () => {
   )
   assert.match(html, /Files match\./)
 })
+
+test('parseUnifiedDiff ends a hunk where its counts do, so what is between two files is not a change', () => {
+  const file = (name: string) => [
+    `diff --git a/${name} b/${name}`,
+    'index 1111111..2222222 100644',
+    `--- a/${name}`,
+    `+++ b/${name}`,
+  ]
+  const hunks = parseUnifiedDiff(
+    [
+      ...file('a.sql'),
+      '@@ -1,2 +1,2 @@',
+      '--- a comment, removed',
+      '+-- a comment, added',
+      ' select 1',
+      ...file('b.ts'),
+      '@@ -5 +5 @@',
+      '-x',
+      '+y',
+      '-- ',
+      '2.40.1',
+      '',
+    ].join('\n'),
+  )
+  assert.deepEqual(summarizeDiff(hunks), { additions: 2, deletions: 2, hunks: 2 })
+  assert.deepEqual(
+    hunks.map((hunk) => hunk.lines.map((line) => line.text)),
+    [
+      ['-- a comment, removed', '-- a comment, added', 'select 1'],
+      ['x', 'y'],
+    ],
+  )
+})
+
+test('diffTextLines names the line before an insertion that has no context, as git does', () => {
+  const header = (from: string, to: string) =>
+    diffTextLines(from, to, { contextLines: 0 })[0]?.header
+  assert.equal(header('a\nb\nc', 'a\nb\nX\nc'), '@@ -2,0 +3,1 @@')
+  assert.equal(header('a\nb\nX\nc', 'a\nb\nc'), '@@ -3,1 +2,0 @@')
+  assert.equal(header('', 'a'), '@@ -0,0 +1,1 @@')
+})

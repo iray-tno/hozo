@@ -8,7 +8,7 @@
  */
 
 import { cx, Pressable, ScrollView, Section, Text, View } from '@hozo/core'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
   type CodeDiffHunk,
@@ -106,6 +106,14 @@ const CODE_DEL = 'flex-1 px-2 py-1 font-mono text-xs text-hozo-code-delete'
 const SPLIT_ROW = 'flex min-w-full flex-row items-stretch border-b border-hozo-border-subtle'
 const SPLIT_HALF_LEFT = 'flex min-w-64 flex-1 flex-row items-stretch border-e border-hozo-border'
 const SPLIT_HALF_RIGHT = 'flex min-w-64 flex-1 flex-row items-stretch'
+
+/** What both a DOM element and a React Native one have here. */
+type Focusable = { focus?: () => void }
+
+/** A collapsed hunk of one patch is not the same hunk of the next one. */
+function hunkKey(hunk: CodeDiffHunk): string {
+  return `${hunk.id} ${hunk.header}`
+}
 
 function formatLineNumber(num: number | null): string {
   return num === null ? '' : String(num)
@@ -231,7 +239,9 @@ export function HozoCodeDiff({
   const summary = useMemo(() => summarizeDiff(hunks), [hunks])
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [activeHunk, setActiveHunk] = useState(0)
+  const headers = useRef<(Focusable | null)[]>([])
   const [announcement, setAnnouncement] = useState('')
+  const clampedActive = hunks.length > 0 ? Math.min(activeHunk, hunks.length - 1) : 0
 
   const setView = (next: CodeDiffView) => {
     if (controlledView === undefined) setUncontrolledView(next)
@@ -240,8 +250,8 @@ export function HozoCodeDiff({
   }
 
   const toggleHunk = (hunk: CodeDiffHunk, index: number) => {
-    const nextCollapsed = !collapsed[hunk.id]
-    setCollapsed((prev) => ({ ...prev, [hunk.id]: nextCollapsed }))
+    const nextCollapsed = !collapsed[hunkKey(hunk)]
+    setCollapsed((prev) => ({ ...prev, [hunkKey(hunk)]: nextCollapsed }))
     setActiveHunk(index)
     setAnnouncement(
       nextCollapsed
@@ -252,17 +262,19 @@ export function HozoCodeDiff({
 
   const stepHunk = (delta: -1 | 1) => {
     if (hunks.length === 0) return
-    const next = (activeHunk + delta + hunks.length) % hunks.length
+    const next = (clampedActive + delta + hunks.length) % hunks.length
     setActiveHunk(next)
     const target = hunks[next]
-    if (target && collapsed[target.id]) {
-      setCollapsed((prev) => ({ ...prev, [target.id]: false }))
+    if (target && collapsed[hunkKey(target)]) {
+      setCollapsed((prev) => ({ ...prev, [hunkKey(target)]: false }))
     }
     setAnnouncement(`Hunk ${next + 1} of ${hunks.length}: ${target?.header ?? ''}`.trim())
+    // On the Web, focus brings the header into view and lets a keyboard go on from
+    // there. React Native has no scroller to ask here: the app owns it.
+    headers.current[next]?.focus?.()
   }
 
   const label = accessibilityLabel ?? (title ? `Diff for ${title}` : 'Code diff')
-  const clampedActive = hunks.length > 0 ? Math.min(activeHunk, hunks.length - 1) : 0
 
   return (
     <Section accessibilityLabel={label} className={cx(FRAME, className)}>
@@ -315,7 +327,7 @@ export function HozoCodeDiff({
         <Text className={EMPTY}>{emptyMessage}</Text>
       ) : (
         hunks.map((hunk, index) => {
-          const isCollapsed = Boolean(collapsed[hunk.id])
+          const isCollapsed = Boolean(collapsed[hunkKey(hunk)])
           const isActive = hunks.length > 1 && index === clampedActive
           const splitRows = activeView === 'split' && !isCollapsed ? splitHunkRows(hunk) : null
 
@@ -323,6 +335,9 @@ export function HozoCodeDiff({
             <View key={hunk.id} className={isActive ? HUNK_CONTAINER_ACTIVE : HUNK_CONTAINER}>
               {collapsible ? (
                 <Pressable
+                  ref={(node: Focusable | null) => {
+                    headers.current[index] = node
+                  }}
                   className={HUNK_HEADER_BTN}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: !isCollapsed }}
@@ -332,7 +347,13 @@ export function HozoCodeDiff({
                   <Text className={HUNK_TOGGLE_TEXT}>{isCollapsed ? 'Expand' : 'Collapse'}</Text>
                 </Pressable>
               ) : (
-                <View className={HUNK_HEADER_STATIC}>
+                <View
+                  ref={(node: Focusable | null) => {
+                    headers.current[index] = node
+                  }}
+                  tabIndex={-1}
+                  className={HUNK_HEADER_STATIC}
+                >
                   <Text className={HUNK_HEADER_TEXT}>{hunk.header}</Text>
                 </View>
               )}

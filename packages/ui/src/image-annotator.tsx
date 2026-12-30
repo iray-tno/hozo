@@ -59,7 +59,12 @@ export interface HozoImageAnnotatorProps {
   onSelectAnnotation?: (annotation: ImageAnnotation | null) => void
   /** Optional heading shown in the annotator header. */
   title?: string
-  /** Aspect ratio (width / height) of the image frame. Defaults to `16 / 9`. */
+  /**
+   * The image's own width / height. Defaults to `16 / 9`.
+   *
+   * An image of another shape is stretched to it, so that a marker stays on the
+   * same part of the picture on every platform.
+   */
   aspectRatio?: number
   /** Disable adding, moving, editing, and deleting annotations. */
   readOnly?: boolean
@@ -79,14 +84,16 @@ const CONTROLS = 'flex flex-row flex-wrap items-center gap-2'
 
 const CANVAS_WRAP =
   'relative w-full overflow-hidden border-b border-hozo-border bg-hozo-surface-sunken'
-const CANVAS_IMG = 'h-full w-full'
+// Said, because the platforms' defaults differ: the Web stretches and React
+// Native crops, which would put a marker on another part of the picture.
+const CANVAS_IMG = 'h-full w-full object-fill'
 
 const PIN_ACCENT =
-  'absolute -ms-4 -mt-4 inline-flex flex-row size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-accent text-xs font-semibold text-hozo-on-accent cursor-pointer hover:bg-hozo-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
+  'absolute -ml-4 -mt-4 inline-flex flex-row size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-accent text-xs font-semibold text-hozo-on-accent cursor-pointer hover:bg-hozo-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
 const PIN_DANGER =
-  'absolute -ms-4 -mt-4 inline-flex flex-row size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-danger text-xs font-semibold text-hozo-on-danger cursor-pointer hover:bg-hozo-danger-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
+  'absolute -ml-4 -mt-4 inline-flex flex-row size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-danger text-xs font-semibold text-hozo-on-danger cursor-pointer hover:bg-hozo-danger-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
 const PIN_NEUTRAL =
-  'absolute -ms-4 -mt-4 inline-flex flex-row size-8 items-center justify-center rounded-full border-2 border-hozo-border-strong bg-hozo-surface text-xs font-semibold text-hozo-text cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  'absolute -ml-4 -mt-4 inline-flex flex-row size-8 items-center justify-center rounded-full border-2 border-hozo-border-strong bg-hozo-surface text-xs font-semibold text-hozo-text cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 const PIN_SELECTED = 'outline-2 outline-offset-2 outline-hozo-focus'
 
 const RECT_ACCENT =
@@ -115,6 +122,16 @@ const EMPTY = 'px-4 py-4 text-center text-sm text-hozo-text-muted'
 
 function toneToBadge(tone: ImageAnnotationTone = 'accent'): 'accent' | 'danger' | 'neutral' {
   return tone
+}
+
+/** The next number for `Pin 3` or `Region 3`, past any still there. */
+function nextNumber(items: readonly ImageAnnotation[], word: string): number {
+  let highest = items.length
+  for (const { label } of items) {
+    const match = /^(\D+) (\d+)$/.exec(label)
+    if (match?.[1] === word) highest = Math.max(highest, Number(match[2]))
+  }
+  return highest + 1
 }
 
 export function HozoImageAnnotator({
@@ -151,10 +168,13 @@ export function HozoImageAnnotator({
     setAnnouncement(message)
   }
 
-  const selectItem = (annotation: ImageAnnotation | null) => {
-    const nextId = annotation?.id ?? null
-    if (controlledSelectedId === undefined) setUncontrolledSelectedId(nextId)
+  const select = (annotation: ImageAnnotation | null) => {
+    if (controlledSelectedId === undefined) setUncontrolledSelectedId(annotation?.id ?? null)
     onSelectAnnotation?.(annotation)
+  }
+
+  const selectItem = (annotation: ImageAnnotation | null) => {
+    select(annotation)
     if (annotation) {
       setAnnouncement(`Selected ${annotation.label}. ${formatAnnotationPosition(annotation)}.`)
     }
@@ -162,7 +182,7 @@ export function HozoImageAnnotator({
 
   const addPin = () => {
     if (readOnly) return
-    const index = items.length + 1
+    const index = nextNumber(items, 'Pin')
     const offset = ((index - 1) % 5) * 0.08
     const point = clampPoint(0.25 + offset, 0.3 + offset)
     const created: ImageAnnotation = {
@@ -177,12 +197,12 @@ export function HozoImageAnnotator({
       [...items, created],
       `Added ${created.label}. ${formatAnnotationPosition(created)}.`,
     )
-    selectItem(created)
+    select(created)
   }
 
   const addRect = () => {
     if (readOnly) return
-    const index = items.length + 1
+    const index = nextNumber(items, 'Region')
     const offset = ((index - 1) % 4) * 0.06
     const rect = clampRect({ x: 0.2 + offset, y: 0.2 + offset, width: 0.24, height: 0.22 })
     const created: ImageAnnotation = {
@@ -196,7 +216,7 @@ export function HozoImageAnnotator({
       [...items, created],
       `Added ${created.label}. ${formatAnnotationPosition(created)}.`,
     )
-    selectItem(created)
+    select(created)
   }
 
   const selected = items.find((item) => item.id === activeSelectedId) ?? null
@@ -219,7 +239,7 @@ export function HozoImageAnnotator({
     const removed = selected
     const next = items.filter((item) => item.id !== removed.id)
     updateItems(next, `Removed ${removed.label}.`)
-    selectItem(null)
+    select(null)
   }
 
   const label = accessibilityLabel ?? (title ? `Image annotator: ${title}` : alt)

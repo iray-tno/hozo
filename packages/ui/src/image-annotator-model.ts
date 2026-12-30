@@ -121,6 +121,15 @@ export function nudgeAnnotation(
     width: annotation.width,
     height: annotation.height,
   })
+  // Moving keeps the size, also of a region smaller than one added here can be.
+  if (next.width !== annotation.width || next.height !== annotation.height) {
+    const { width, height } = annotation
+    return {
+      ...annotation,
+      x: round4(Math.min(clampNormalized(annotation.x + dx), Math.max(0, 1 - width))),
+      y: round4(Math.min(clampNormalized(annotation.y + dy), Math.max(0, 1 - height))),
+    }
+  }
   return { ...annotation, ...next }
 }
 

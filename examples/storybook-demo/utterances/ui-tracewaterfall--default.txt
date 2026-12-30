@@ -3,7 +3,7 @@ CI workflow #3176
 5 spans
 4.20 s
 1 error
-button, All spans, not pressed
+button, Errors only, not pressed
 button, Collapse PR checks, expanded
 -
 end of button, Collapse PR checks, expanded
