@@ -26,6 +26,8 @@ function Screen({ screen, next }) {
   const { Camera, MapView, Marker, Popup, mapLabels, markerLabels } = screen
   const map = useRef(null)
   const box = useRef(null)
+  const camera = useRef(null)
+  const loaded = useRef(false)
   const [position, setPosition] = useState('loading')
   const [events, setEvents] = useState([])
   const log = (value) => setEvents((old) => [...old, value])
@@ -35,6 +37,14 @@ function Screen({ screen, next }) {
       const px = (dp) => Math.round(dp * PixelRatio.get())
       setPosition(`anchor:${px(left + x)},${px(top + y)},${px(32)}`)
     })
+  }
+  // MapLibre's Android view covers itself, pin included, with its loading
+  // colour until it has drawn three frames after the style loaded. A still map
+  // with one layer may never draw the third (#3210), so this one moves first,
+  // and is measured where it stops.
+  function uncover() {
+    loaded.current = true
+    camera.current.easeTo({ center: [0, 0], zoom: 2, duration: 500 })
   }
   const pinStyle = { width: 32, height: 32, backgroundColor: '#dc2626' }
   const pin = screen.passive ? (
@@ -68,10 +78,11 @@ function Screen({ screen, next }) {
           ref={map}
           style={{ flex: 1 }}
           mapStyle={style}
-          onDidFinishLoadingMap={locate}
+          onDidFinishLoadingMap={uncover}
+          onRegionDidChange={() => loaded.current && locate()}
           onPress={() => log('map')}
         >
-          <Camera initialViewState={{ center: [0, 0], zoom: 2 }} />
+          <Camera ref={camera} initialViewState={{ center: [0, 0], zoom: 1.9 }} />
           {Popup ? (
             <Popup lngLat={office} anchor="bottom">
               {pin}
