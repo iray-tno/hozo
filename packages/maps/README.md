@@ -4,8 +4,8 @@
 > **Experimental.** On Android, a control inside a marker does not receive taps yet. Anything may change in any release. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
 <!-- /generated: package-stability -->
 
-> The Native half has run on an Android emulator and an iOS simulator, not yet
-> on a phone or with a speaking screen reader
+> The Native half has run on an Android emulator with TalkBack and on an
+> iOS simulator. Phone gestures and VoiceOver remain unverified
 > ([#2637](https://github.com/iray-tno/hozo/issues/2637)).
 
 Interactive MapLibre maps on Web and Native from one description. Web draws
@@ -70,7 +70,9 @@ feature's bounding box. `accessibilityListLabel` names the list.
   then shown over the map's corner.
 - **On Native**, the list sits behind the map and takes no touches.
   Its entries appear in the accessibility tree on Android and iOS.
-  Activation with TalkBack and VoiceOver still needs device testing.
+  In the [Android probe](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-android.md#talkback-speech-and-list-activation),
+  TalkBack announced both focused entries as buttons. A test driver activated
+  each one and reached its `onPress`. The driver did not test swipe discovery.
 - **On Android, put the action and label on `Marker`.** A tap reached
   `Marker.onPress`, not the map or the nested `Pressable`. The list exposed
   the marker's `accessibilityLabel` in the accessibility tree, but the pin
@@ -203,8 +205,8 @@ pressed station, and keeps it there as the map moves.
   name with the same props. Callbacks get the payload rather than the
   `NativeSyntheticEvent`, and an icon given as `{ source }` reaches the
   binding as `{ source: { uri } }`.
-- **Accessibility.** `accessibilityLabel` goes to the map view, where
-  TalkBack and VoiceOver read it.
+- **Accessibility.** `accessibilityLabel` names the map view. Use
+  `accessibilityListLabel` to name the separate list of places.
 - **Style the engine ignores.** In development, a `Layer` with a property or
   expression MapLibre Native does not draw logs one warning per finding, from
   `findNativeStyleGaps` (below). `__DEV__ === false` silences it.

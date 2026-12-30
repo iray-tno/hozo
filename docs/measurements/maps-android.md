@@ -117,11 +117,30 @@ dimensions occur in the upstream baseline where the center tap reached
 both the child and the marker. The binding's `findMarkerAtPoint` uses
 `getContentSize()`, which reads the child dimensions.
 
-Not measured here: TalkBack's own speech and its activation of an entry.
-`adb input` gestures do not reach TalkBack's gesture detector, so this needs
-a person, or a TalkBack test harness. Activation is covered by
-`tests/native-components.test.mjs`, which calls each entry's
-`onAccessibilityAction`.
+### TalkBack speech and list activation
+
+In the [Android run for #3195](https://github.com/iray-tno/hozo/actions/runs/52616338827/job/162819228735)
+(`fd367f5e4`), TalkBack 16.0.0.738667889 sent both entry names and their
+button roles to the logging speech engine. The driver confirmed each focused
+entry was enabled, then issued Android's `ACTION_CLICK` on that entry.
+Both clicks returned true **and** reached the corresponding app callback.
+
+| List entry, in test order | TalkBack utterances for the entry, in order | App log after click |
+| --- | --- | --- |
+| Marker | “Office” → “Button, In list Places on the probe map” → “Double-tap to activate” | `HOZO_MAPS marker press office` |
+| GeoJSON feature | “Square” → “Button” → “Double-tap to activate” | `HOZO_MAPS source press Square` |
+
+To repeat, run `native-maps.yml` and inspect the `maps-talkback` artifact:
+`version.txt`, `Office-focus.log`, `Office-click.log` and the corresponding
+`Square` logs. The [driver script](../../examples/maps-native-probe/scripts/android-talkback.sh)
+runs on a fresh API 36 x86_64 emulator with a release APK. This build omits
+the HTTP raster fixture; it does not test request transforms.
+
+The driver requested focus by name, so the order above is not a traversal
+result. The engine logged text rather than playing audio. This tests the list
+entry, not a tap on the pin. Whether a person can find the entries by swiping
+and activate them by double-tapping, and what VoiceOver says on an iPhone,
+remain [phone checks for #2637](https://github.com/iray-tno/hozo/issues/2637#issuecomment-7697022293).
 
 ## Request rules and user location
 
