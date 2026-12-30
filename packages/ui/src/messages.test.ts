@@ -5,6 +5,7 @@ import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import {
+  AudioWaveform,
   applyTsvPaste,
   CodeDiff,
   DataGrid,
@@ -45,6 +46,33 @@ const pin = { id: 'P', kind: 'pin', label: 'P', x: 0.5, y: 0.5 } as const
 const box = { id: 'Q', kind: 'rect', label: 'Q', x: 0, y: 0, width: 0.5, height: 0.5 } as const
 
 const SCREENS: Record<string, ReactElement> = {
+  'AudioWaveform with range and markers': createElement(AudioWaveform, {
+    title: 'T',
+    peaks: [0.2, 0.8, 0.5, 0.9],
+    durationMs: 40_000,
+    defaultCurrentTimeMs: 10_000,
+    defaultRange: { startMs: 5_000, endMs: 20_000 },
+    defaultMarkers: [
+      { id: '1', timeMs: 4_000, label: 'A', note: 'N', tone: 'accent' },
+      { id: '2', timeMs: 12_000, label: 'B', tone: 'neutral' },
+      { id: '3', timeMs: 20_000, label: 'C', tone: 'warn' },
+      { id: '4', timeMs: 28_000, label: 'D', tone: 'danger' },
+    ],
+    defaultSelectedMarkerId: '1',
+  }),
+  'AudioWaveform with one marker': createElement(AudioWaveform, {
+    peaks: [0.5],
+    durationMs: 10_000,
+    defaultMarkers: [{ id: '1', timeMs: 2_000, label: 'A' }],
+  }),
+  'AudioWaveform with no markers': createElement(AudioWaveform, {
+    peaks: [0.5],
+    durationMs: 10_000,
+  }),
+  'AudioWaveform with no peaks': createElement(AudioWaveform, {
+    peaks: [],
+    durationMs: 0,
+  }),
   'CodeDiff with two hunks': createElement(CodeDiff, {
     title: 'T',
     patch: '@@ -1 +1 @@\n-A\n+B\n@@ -9 +9 @@\n-A\n+B',

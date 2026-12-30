@@ -183,7 +183,7 @@ A cross-platform precomputed-peak audio waveform viewer with playhead seeking, r
 | `seekStepMs?` | `number` | `1000` | Fine step-seek interval in milliseconds (coarse step is `5x`). |
 | `readOnly?` | `boolean` | `false` | Hide range editing and marker add/remove controls when true. |
 | `accessibilityLabel?` | `string` | — | Accessible name for the waveform region. |
-| `emptyMessage?` | `string` | `'No waveform peaks to display.'` | Message shown when `peaks` is empty or `durationMs <= 0`. |
+| `emptyMessage?` | `string` | — | Message shown when `peaks` is empty or `durationMs <= 0`. |
 
 Styling slots: `className`
 

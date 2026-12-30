@@ -1,6 +1,6 @@
-// What `DataGrid`, `CodeDiff`, `TraceWaterfall`, `ResourceScheduler` and `ImageAnnotator` do
-// after a press or a new prop. Focus and where things are drawn are the browser's
-// to answer.
+// What `AudioWaveform`, `DataGrid`, `CodeDiff`, `TraceWaterfall`, `ResourceScheduler` and
+// `ImageAnnotator` do after a press or a new prop. Focus and where things are drawn are the
+// browser's to answer.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -20,12 +20,13 @@ before(async () => {
   const bundle = await build({
     stdin: {
       contents: `import React from 'react'; import {createRoot} from 'react-dom/client';
+      import {AudioWaveform} from './packages/ui/src/audio-waveform.tsx';
       import {CodeDiff} from './packages/ui/src/code-diff.tsx';
       import {TraceWaterfall} from './packages/ui/src/trace-waterfall.tsx';
       import {ResourceScheduler} from './packages/ui/src/resource-scheduler.tsx';
       import {ImageAnnotator} from './packages/ui/src/image-annotator.tsx';
       import {DataGrid} from './packages/ui/src/data-grid.tsx';
-      const all = {DataGrid, CodeDiff, TraceWaterfall, ResourceScheduler, ImageAnnotator};
+      const all = {AudioWaveform, DataGrid, CodeDiff, TraceWaterfall, ResourceScheduler, ImageAnnotator};
       const root = createRoot(document.querySelector('#root'));
       window.draw = (name, props) => root.render(React.createElement(all[name], props));`,
       resolveDir: root,
@@ -445,5 +446,67 @@ test('an optional DataGrid cell is emptied from its editor', { skip }, async () 
     await button(page, 'Row 1 Kind: a').click()
     await button(page, 'None').click()
     assert.equal(await focused(page), 'Row 1 Kind: empty')
+  })
+})
+
+const waveform = {
+  title: 'Take 1',
+  peaks: [0.2, 0.5, 0.8, 0.6, 0.9, 0.4, 0.3, 0.7],
+  durationMs: 40_000,
+  defaultMarkers: [{ id: 'intro', timeMs: 4_500, label: 'Intro', tone: 'accent' }],
+}
+
+test('AudioWaveform seeks by steps and segments, sets and clears a range, and announces changes', {
+  skip,
+}, async () => {
+  await open('AudioWaveform', waveform, async (page) => {
+    // The classes the seek overlay needs, since the page has no stylesheet of them.
+    await page.addStyleTag({
+      content:
+        '.relative{position:relative;width:400px}.h-24{height:96px}.absolute{position:absolute}.inset-0{inset:0}.flex{display:flex}.flex-row{flex-direction:row}.flex-1{flex:1}.h-full{height:100%}',
+    })
+    await button(page, 'Seek forward 5 seconds').click()
+    assert.equal(await page.getByRole('status').innerText(), 'Playhead at 0:05.0')
+    await page.getByText('0:05.0 / 0:40.0', { exact: true }).waitFor()
+
+    await button(page, 'Seek back 1 second').click()
+    assert.equal(await page.getByRole('status').innerText(), 'Playhead at 0:04.0')
+
+    await button(page, 'Set start').click()
+    assert.equal(await page.getByRole('status').innerText(), 'Range set to 0:04.0–0:09.0')
+    await page.getByText('range 0:04.0–0:09.0', { exact: true }).waitFor()
+
+    await button(page, 'Seek to 0:22.0 (segment 0:20.0 to 0:24.0)').click()
+    assert.equal(await page.getByRole('status').innerText(), 'Playhead at 0:22.0')
+    await button(page, 'Set end').click()
+    assert.equal(await page.getByRole('status').innerText(), 'Range set to 0:04.0–0:22.0')
+
+    await button(page, 'Clear range').click()
+    assert.equal(await page.getByRole('status').innerText(), 'Cleared time range')
+    await page.getByText('range 0:04.0–0:22.0', { exact: true }).waitFor({ state: 'detached' })
+  })
+})
+
+test('AudioWaveform adds markers without reusing numbers, selects to seek, and removes them', {
+  skip,
+}, async () => {
+  await open('AudioWaveform', waveform, async (page) => {
+    await button(page, 'Seek forward 5 seconds').click()
+    await button(page, 'Add marker').click()
+    assert.equal(await page.getByRole('status').innerText(), 'Added Marker 1 at 0:05.0')
+    await page.getByText('2 markers', { exact: true }).waitFor()
+
+    const introBtn = button(page, 'Intro at 0:04.5 (cue)')
+    await introBtn.click()
+    assert.equal(await introBtn.getAttribute('aria-pressed'), 'true')
+    assert.equal(await page.getByRole('status').innerText(), 'Selected Intro at 0:04.5')
+    await page.getByText('0:04.5 / 0:40.0', { exact: true }).waitFor()
+
+    await button(page, 'Remove Marker 1').click()
+    assert.equal(await page.getByRole('status').innerText(), 'Removed Marker 1')
+    await page.getByText('1 marker', { exact: true }).waitFor()
+
+    await button(page, 'Add marker').click()
+    assert.equal(await page.getByRole('status').innerText(), 'Added Marker 2 at 0:04.5')
   })
 })

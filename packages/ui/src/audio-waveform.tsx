@@ -7,7 +7,7 @@
  * an accessible list and live status announcements.
  */
 
-import { cx, Pressable, Section, Text, View } from '@hozo/core'
+import { cx, Pressable, Section, Text, useHozoMessage, View } from '@hozo/core'
 import { Fragment, useMemo, useRef, useState } from 'react'
 import {
   formatWaveformRange,
@@ -130,7 +130,9 @@ const RULER_TICK = 'font-mono text-xs text-hozo-text-muted'
 
 const TOOLBAR =
   'flex flex-row flex-wrap items-center justify-between gap-2 border-t border-hozo-border bg-hozo-surface-sunken px-3 py-2'
-const STATUS_LINE = 'px-3 py-2 text-xs text-hozo-text-muted'
+const STATUS_ROW =
+  'flex flex-row items-center border-t border-hozo-border bg-hozo-surface-sunken px-3 py-2'
+const STATUS_LINE = 'text-xs text-hozo-text-muted'
 
 const MARKERS_SECTION = 'flex flex-col border-t border-hozo-border'
 const MARKERS_HEADER =
@@ -155,11 +157,11 @@ function markerToneBadge(tone: WaveformMarkerTone = 'accent'): 'accent' | 'dange
   return 'neutral'
 }
 
-function markerToneLabel(tone: WaveformMarkerTone = 'accent'): string {
-  if (tone === 'danger') return 'issue'
-  if (tone === 'warn') return 'warn'
-  if (tone === 'neutral') return 'note'
-  return 'cue'
+function markerToneKey(tone: WaveformMarkerTone = 'accent') {
+  if (tone === 'danger') return 'hozo.audioWaveform.toneIssue' as const
+  if (tone === 'warn') return 'hozo.audioWaveform.toneWarn' as const
+  if (tone === 'neutral') return 'hozo.audioWaveform.toneNote' as const
+  return 'hozo.audioWaveform.toneCue' as const
 }
 
 export function HozoAudioWaveform({
@@ -182,9 +184,10 @@ export function HozoAudioWaveform({
   seekStepMs = 1000,
   readOnly = false,
   accessibilityLabel,
-  emptyMessage = 'No waveform peaks to display.',
+  emptyMessage,
   className,
 }: HozoAudioWaveformProps) {
+  const say = useHozoMessage()
   const [uncontrolledTimeMs, setUncontrolledTimeMs] = useState(defaultCurrentTimeMs)
   const [uncontrolledRange, setUncontrolledRange] = useState<WaveformTimeRange | null>(defaultRange)
   const [uncontrolledMarkers, setUncontrolledMarkers] = useState<WaveformMarker[]>([
@@ -219,12 +222,16 @@ export function HozoAudioWaveform({
 
   const stepMs = Number.isFinite(seekStepMs) && seekStepMs > 0 ? Math.round(seekStepMs) : 1000
   const coarseStepMs = stepMs * 5
+  const stepSeconds = stepMs / 1000
+  const coarseSeconds = coarseStepMs / 1000
 
   function seekTo(nextTimeMs: number, message?: string) {
     const clamped = Math.min(layout.durationMs, Math.max(0, Math.round(nextTimeMs)))
     if (currentTimeMs === undefined) setUncontrolledTimeMs(clamped)
     onSeek?.(clamped)
-    setAnnouncement(message ?? `Playhead at ${formatWaveformTime(clamped)}`)
+    setAnnouncement(
+      message ?? say('hozo.audioWaveform.playheadAt', { time: formatWaveformTime(clamped) }),
+    )
   }
 
   function updateRange(next: WaveformTimeRange | null, message: string) {
@@ -245,11 +252,11 @@ export function HozoAudioWaveform({
     if (end <= start) {
       const adjustedStart = Math.max(0, start - coarseStepMs)
       const next = { startMs: adjustedStart, endMs: start }
-      updateRange(next, `Range set to ${formatWaveformRange(next)}`)
+      updateRange(next, say('hozo.audioWaveform.rangeSet', { range: formatWaveformRange(next) }))
       return
     }
     const next = { startMs: start, endMs: end }
-    updateRange(next, `Range set to ${formatWaveformRange(next)}`)
+    updateRange(next, say('hozo.audioWaveform.rangeSet', { range: formatWaveformRange(next) }))
   }
 
   function handleSetRangeEnd() {
@@ -263,11 +270,11 @@ export function HozoAudioWaveform({
     if (end <= start) {
       const adjustedEnd = Math.min(layout.durationMs, end + coarseStepMs)
       const next = { startMs: end, endMs: adjustedEnd }
-      updateRange(next, `Range set to ${formatWaveformRange(next)}`)
+      updateRange(next, say('hozo.audioWaveform.rangeSet', { range: formatWaveformRange(next) }))
       return
     }
     const next = { startMs: start, endMs: end }
-    updateRange(next, `Range set to ${formatWaveformRange(next)}`)
+    updateRange(next, say('hozo.audioWaveform.rangeSet', { range: formatWaveformRange(next) }))
   }
 
   function handleAddMarker() {
@@ -277,7 +284,7 @@ export function HozoAudioWaveform({
     const marker: WaveformMarker = {
       id: `marker-${number}`,
       timeMs: layout.currentTimeMs,
-      label: `Marker ${number}`,
+      label: say('hozo.audioWaveform.markerName', { number }),
       tone: 'accent',
     }
     const nextList = [...activeMarkers, marker]
@@ -285,7 +292,12 @@ export function HozoAudioWaveform({
     onMarkersChange?.(nextList)
     if (selectedMarkerId === undefined) setUncontrolledSelectedMarkerId(marker.id)
     onSelectMarker?.(marker)
-    setAnnouncement(`Added ${marker.label} at ${formatWaveformTime(marker.timeMs)}`)
+    setAnnouncement(
+      say('hozo.audioWaveform.markerAdded', {
+        label: marker.label,
+        time: formatWaveformTime(marker.timeMs),
+      }),
+    )
   }
 
   function handleRemoveMarker(target: WaveformMarker) {
@@ -296,7 +308,7 @@ export function HozoAudioWaveform({
       if (selectedMarkerId === undefined) setUncontrolledSelectedMarkerId(null)
       onSelectMarker?.(null)
     }
-    setAnnouncement(`Removed ${target.label}`)
+    setAnnouncement(say('hozo.audioWaveform.markerRemoved', { label: target.label }))
   }
 
   function handleSelectMarker(target: WaveformMarker) {
@@ -306,14 +318,17 @@ export function HozoAudioWaveform({
     if (nextSelected) {
       seekTo(
         nextSelected.timeMs,
-        `Selected ${nextSelected.label} at ${formatWaveformTime(nextSelected.timeMs)}`,
+        say('hozo.audioWaveform.markerSelected', {
+          label: nextSelected.label,
+          time: formatWaveformTime(nextSelected.timeMs),
+        }),
       )
     } else {
-      setAnnouncement(`Cleared marker selection`)
+      setAnnouncement(say('hozo.audioWaveform.markerSelectionCleared'))
     }
   }
 
-  const label = accessibilityLabel ?? title ?? 'Audio waveform'
+  const label = accessibilityLabel ?? title ?? say('hozo.audioWaveform.label')
   const hasWaveform = layout.bars.length > 0 && layout.durationMs > 0
   const seekSegments = Array.from({ length: SEEK_SEGMENTS }, (_, index) => {
     const startMs = Math.round((layout.durationMs * index) / SEEK_SEGMENTS)
@@ -337,50 +352,72 @@ export function HozoAudioWaveform({
             {`${formatWaveformTime(layout.currentTimeMs)} / ${formatWaveformTime(layout.durationMs)}`}
           </HozoBadge>
           {layout.range ? (
-            <HozoBadge tone="accent">{`range ${formatWaveformRange(layout.range)}`}</HozoBadge>
+            <HozoBadge tone="accent">
+              {say('hozo.audioWaveform.range', { range: formatWaveformRange(layout.range) })}
+            </HozoBadge>
           ) : null}
-          <HozoBadge tone="neutral">{`${sortedMarkers.length} markers`}</HozoBadge>
+          <HozoBadge tone="neutral">
+            {sortedMarkers.length === 1
+              ? say('hozo.audioWaveform.oneMarker', { count: 1 })
+              : say('hozo.audioWaveform.markers', { count: sortedMarkers.length })}
+          </HozoBadge>
         </View>
         {hasWaveform ? (
           <View className={CONTROLS}>
             <HozoButton
               size="sm"
               tone="neutral"
-              accessibilityLabel={`Seek back ${coarseStepMs / 1000} seconds`}
+              accessibilityLabel={
+                coarseSeconds === 1
+                  ? say('hozo.audioWaveform.seekBackOne', { seconds: coarseSeconds })
+                  : say('hozo.audioWaveform.seekBack', { seconds: coarseSeconds })
+              }
               onPress={() => seekTo(layout.currentTimeMs - coarseStepMs)}
             >
-              {`-${coarseStepMs / 1000}s`}
+              {say('hozo.audioWaveform.seekBackShort', { seconds: coarseSeconds })}
             </HozoButton>
             <HozoButton
               size="sm"
               tone="neutral"
-              accessibilityLabel={`Seek back ${stepMs / 1000} second`}
+              accessibilityLabel={
+                stepSeconds === 1
+                  ? say('hozo.audioWaveform.seekBackOne', { seconds: stepSeconds })
+                  : say('hozo.audioWaveform.seekBack', { seconds: stepSeconds })
+              }
               onPress={() => seekTo(layout.currentTimeMs - stepMs)}
             >
-              {`-${stepMs / 1000}s`}
+              {say('hozo.audioWaveform.seekBackShort', { seconds: stepSeconds })}
             </HozoButton>
             <HozoButton
               size="sm"
               tone="neutral"
-              accessibilityLabel={`Seek forward ${stepMs / 1000} second`}
+              accessibilityLabel={
+                stepSeconds === 1
+                  ? say('hozo.audioWaveform.seekForwardOne', { seconds: stepSeconds })
+                  : say('hozo.audioWaveform.seekForward', { seconds: stepSeconds })
+              }
               onPress={() => seekTo(layout.currentTimeMs + stepMs)}
             >
-              {`+${stepMs / 1000}s`}
+              {say('hozo.audioWaveform.seekForwardShort', { seconds: stepSeconds })}
             </HozoButton>
             <HozoButton
               size="sm"
               tone="neutral"
-              accessibilityLabel={`Seek forward ${coarseStepMs / 1000} seconds`}
+              accessibilityLabel={
+                coarseSeconds === 1
+                  ? say('hozo.audioWaveform.seekForwardOne', { seconds: coarseSeconds })
+                  : say('hozo.audioWaveform.seekForward', { seconds: coarseSeconds })
+              }
               onPress={() => seekTo(layout.currentTimeMs + coarseStepMs)}
             >
-              {`+${coarseStepMs / 1000}s`}
+              {say('hozo.audioWaveform.seekForwardShort', { seconds: coarseSeconds })}
             </HozoButton>
           </View>
         ) : null}
       </View>
 
       {!hasWaveform ? (
-        <Text className={EMPTY}>{emptyMessage}</Text>
+        <Text className={EMPTY}>{emptyMessage ?? say('hozo.audioWaveform.empty')}</Text>
       ) : (
         <View className={STAGE_WRAP}>
           <View className={WAVEFORM_CANVAS}>
@@ -432,7 +469,11 @@ export function HozoAudioWaveform({
             <View className={SEEK_OVERLAY}>
               {seekSegments.map((segment) => {
                 const isActive = segment.index === activeSegmentIndex
-                const segmentLabel = `Seek to ${formatWaveformTime(segment.targetMs)} (segment ${formatWaveformTime(segment.startMs)} to ${formatWaveformTime(segment.endMs)})`
+                const segmentLabel = say('hozo.audioWaveform.seekSegment', {
+                  time: formatWaveformTime(segment.targetMs),
+                  start: formatWaveformTime(segment.startMs),
+                  end: formatWaveformTime(segment.endMs),
+                })
                 return (
                   <Pressable
                     key={segment.index}
@@ -466,47 +507,59 @@ export function HozoAudioWaveform({
         <View className={TOOLBAR}>
           <View className={CONTROLS}>
             <HozoButton size="sm" tone="neutral" onPress={handleSetRangeStart}>
-              Set start
+              {say('hozo.audioWaveform.setStart')}
             </HozoButton>
             <HozoButton size="sm" tone="neutral" onPress={handleSetRangeEnd}>
-              Set end
+              {say('hozo.audioWaveform.setEnd')}
             </HozoButton>
             {layout.range ? (
               <HozoButton
                 size="sm"
                 tone="neutral"
-                onPress={() => updateRange(null, 'Cleared time range')}
+                onPress={() => updateRange(null, say('hozo.audioWaveform.rangeCleared'))}
               >
-                Clear range
+                {say('hozo.audioWaveform.clearRange')}
               </HozoButton>
             ) : null}
           </View>
           <View className={CONTROLS}>
             <HozoButton size="sm" tone="accent" onPress={handleAddMarker}>
-              Add marker
+              {say('hozo.audioWaveform.addMarker')}
             </HozoButton>
           </View>
         </View>
       ) : null}
 
       {announcement ? (
-        <Text accessibilityLiveRegion="polite" className={STATUS_LINE}>
-          {announcement}
-        </Text>
+        <View className={STATUS_ROW} role="status" aria-live="polite">
+          <Text className={STATUS_LINE}>{announcement}</Text>
+        </View>
       ) : null}
 
       {hasWaveform ? (
         <View className={MARKERS_SECTION}>
           <View className={MARKERS_HEADER}>
-            <Text className={MARKERS_TITLE}>Markers</Text>
+            <Text className={MARKERS_TITLE}>{say('hozo.audioWaveform.markersHeading')}</Text>
           </View>
           {sortedMarkers.length === 0 ? (
-            <Text className={EMPTY}>No markers placed yet.</Text>
+            <Text className={EMPTY}>{say('hozo.audioWaveform.noMarkers')}</Text>
           ) : (
             sortedMarkers.map((marker) => {
               const isSelected = marker.id === activeSelectedMarkerId
               const timeText = formatWaveformTime(marker.timeMs)
-              const buttonLabel = `${marker.label} at ${timeText} (${markerToneLabel(marker.tone)})${marker.note ? `: ${marker.note}` : ''}`
+              const toneText = say(markerToneKey(marker.tone))
+              const buttonLabel = marker.note
+                ? say('hozo.audioWaveform.markerWithNote', {
+                    label: marker.label,
+                    time: timeText,
+                    tone: toneText,
+                    note: marker.note,
+                  })
+                : say('hozo.audioWaveform.marker', {
+                    label: marker.label,
+                    time: timeText,
+                    tone: toneText,
+                  })
               return (
                 <View key={marker.id} className={isSelected ? MARKER_ROW_SELECTED : MARKER_ROW}>
                   <Pressable
@@ -517,9 +570,7 @@ export function HozoAudioWaveform({
                     className={MARKER_SELECT_BTN}
                   >
                     <Text className={MARKER_TIME}>{timeText}</Text>
-                    <HozoBadge tone={markerToneBadge(marker.tone)}>
-                      {markerToneLabel(marker.tone)}
-                    </HozoBadge>
+                    <HozoBadge tone={markerToneBadge(marker.tone)}>{toneText}</HozoBadge>
                     <Text className={MARKER_LABEL}>{marker.label}</Text>
                     {marker.note ? <Text className={MARKER_NOTE}>{marker.note}</Text> : null}
                   </Pressable>
@@ -527,10 +578,12 @@ export function HozoAudioWaveform({
                     <HozoButton
                       size="sm"
                       tone="neutral"
-                      accessibilityLabel={`Remove ${marker.label}`}
+                      accessibilityLabel={say('hozo.audioWaveform.removeMarker', {
+                        label: marker.label,
+                      })}
                       onPress={() => handleRemoveMarker(marker)}
                     >
-                      Remove
+                      {say('hozo.audioWaveform.remove')}
                     </HozoButton>
                   ) : null}
                 </View>

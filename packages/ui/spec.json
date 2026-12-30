@@ -393,7 +393,6 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "string",
-          "default": "'No waveform peaks to display.'",
           "description": "Message shown when `peaks` is empty or `durationMs <= 0`.",
           "kind": "prop"
         }
