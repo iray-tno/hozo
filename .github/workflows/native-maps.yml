@@ -49,6 +49,7 @@ jobs:
           pnpm --filter @hozo/example-maps-native-probe... --if-present build
           pnpm --filter @hozo/example-maps-native-probe prebuild:android
           examples/native-demo/android/gradlew -p examples/native-demo/speech-log assembleDebug --no-daemon
+          node scripts/prepare-android-ndk.mjs --project examples/maps-native-probe/android
           cd examples/maps-native-probe/android
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon
       - name: Enable KVM

@@ -40,6 +40,8 @@ jobs:
       - run: pnpm --filter @hozo/example-three-native-probe test
       - run: pnpm --filter @hozo/example-three-native-probe typecheck
       - run: pnpm --filter @hozo/example-three-native-probe prebuild:android
+      - name: Prepare the NDK this app builds with
+        run: node scripts/prepare-android-ndk.mjs --project examples/three-native-probe/android
       - name: Build release APK
         working-directory: examples/three-native-probe/android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon

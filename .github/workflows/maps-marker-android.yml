@@ -54,6 +54,7 @@ jobs:
           # Only the shared examples workspace declares the MapLibre binding.
           cp ../scripts/maps-marker-android/index.jsx examples/shared/index.js
           cp ../scripts/maps-marker-android/upstream.js examples/shared/marker-components.js
+          node ../scripts/prepare-android-ndk.mjs --project examples/react-native-app/android
           cd examples/react-native-app/android
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
@@ -73,6 +74,7 @@ jobs:
           pnpm --filter @hozo/example-maps-native-probe prebuild:android
           cp scripts/maps-marker-android/index.jsx examples/maps-native-probe/App.tsx
           cp scripts/maps-marker-android/hozo.js examples/maps-native-probe/marker-components.js
+          node scripts/prepare-android-ndk.mjs --project examples/maps-native-probe/android
           cd examples/maps-native-probe/android
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon
       - name: Install the screenshot decoder outside the binding workspace
