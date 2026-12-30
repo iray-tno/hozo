@@ -98,7 +98,13 @@ async function fixture(native) {
   new Function('require', 'module', 'exports', result.outputFiles[0].text)(
     (name) => {
       if (name === 'react-native')
-        return { View: 'RNView', Image: 'RNImage', Text: 'RNText', Pressable: 'RNPressable' }
+        return {
+          Platform: { OS: 'android' },
+          View: 'RNView',
+          Image: 'RNImage',
+          Text: 'RNText',
+          Pressable: 'RNPressable',
+        }
       if (name === 'expo-video')
         return { VideoView: 'ExpoVideoView', createVideoPlayer: () => engine(null) }
       return require(name)

@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 import { NativeVideoSession } from './native-session.ts'
 import { type VideoHandle, type VideoProps, validateVideoProps, videoAspectRatio } from './types.ts'
 import { useVideoPresentation } from './use-video-presentation.ts'
@@ -41,13 +41,18 @@ function SourceVideo(props: VideoProps) {
     // Effect replay gets a fresh resource instead of reusing a released player.
     const player = createVideoPlayer(null)
     const presentation = create()
-    const controller = new NativeVideoSession(player, props.src, () => ({
-      ...latest.current,
-      onStatusChange: (observed) => {
-        presentation.observe(observed)
-        latest.current.onStatusChange?.(observed)
-      },
-    }))
+    const controller = new NativeVideoSession(
+      player,
+      props.src,
+      () => ({
+        ...latest.current,
+        onStatusChange: (observed) => {
+          presentation.observe(observed)
+          latest.current.onStatusChange?.(observed)
+        },
+      }),
+      Platform.OS === 'android',
+    )
     const resource: VideoResource = {
       player,
       controller,

@@ -101,7 +101,12 @@ test('Native host wires the real session, keeps callback updates, isolates sourc
       name === 'expo-video'
         ? expo
         : name === 'react-native'
-          ? { View: 'RNView', Text: 'RNText', Pressable: 'RNPressable' }
+          ? {
+              Platform: { OS: 'android' },
+              View: 'RNView',
+              Text: 'RNText',
+              Pressable: 'RNPressable',
+            }
           : require(name),
     module,
     module.exports,
@@ -208,6 +213,16 @@ test('Native host wires the real session, keeps callback updates, isolates sourc
   assert.deepEqual(events, ['new'], 'speed changes must not invent additional onPlay callbacks')
   ref.current.seekTo(2)
   assert.equal(a.currentTime, 2)
+  // The host tells the session that Android ignores a seek in place (#3184).
+  a.pause()
+  const seeks = []
+  let now = a.currentTime
+  Object.defineProperty(a, 'currentTime', {
+    get: () => now,
+    set: (value) => seeks.push((now = value)),
+  })
+  ref.current.seekTo(2)
+  assert.deepEqual(seeks, [1.998, 2])
   const retiredHandle = ref.current
   await act(async () => {
     renderer.update(render('b.mp4', () => events.push('b')))

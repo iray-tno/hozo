@@ -207,3 +207,37 @@ test('an initially live Video keeps playback and best-effort seeks without a fin
   assert.equal(session.getStatus().currentTime, 30, 'accepted commands are not clock evidence')
   assert.deepEqual(session.getStatus().seekability, { status: 'unknown', reason: 'not-exposed' })
 })
+
+// On Android a paused video can lose its first frame, and a seek to where the
+// player already is does nothing, so it would stay black (#3184).
+test('a paused seek in place moves away and back on Android, and nowhere else', () => {
+  const seeks = (ignoresSeekInPlace: boolean, from: number, to: number, playing = false) => {
+    const fake = fakePlayer()
+    const set: number[] = []
+    let now = from
+    Object.defineProperty(fake.player, 'currentTime', {
+      get: () => now,
+      set: (value: number) => {
+        now = value
+        set.push(value)
+      },
+    })
+    const session = new NativeVideoSession(
+      fake.player as unknown as VideoPlayer,
+      'a.mp4',
+      () => ({}),
+      ignoresSeekInPlace,
+    )
+    session.start({})
+    Object.assign(fake.player, { status: 'readyToPlay', duration: 4, playing })
+    fake.emit('statusChange', { status: 'readyToPlay' })
+    session.seekTo(to)
+    session.dispose()
+    return set
+  }
+  assert.deepEqual(seeks(true, 0, 0), [0.002, 0])
+  assert.deepEqual(seeks(true, 4, 4), [3.998, 4], 'never past the end')
+  assert.deepEqual(seeks(true, 0, 2), [2], 'a real seek draws by itself')
+  assert.deepEqual(seeks(true, 1, 1, true), [1], 'a playing video draws its next frame')
+  assert.deepEqual(seeks(false, 0, 0), [0])
+})
