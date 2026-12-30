@@ -77,6 +77,9 @@ export interface HozoDataGridProps<Row extends DataGridRow = DataGridRow> {
   className?: string
 }
 
+/** What both a DOM element and a React Native one have here. */
+type Focusable = { focus?: () => void }
+
 const FRAME =
   'flex w-full flex-col overflow-hidden rounded-hozo-surface border border-hozo-border bg-hozo-surface text-sm text-hozo-text-body shadow-hozo-surface'
 const TOOLBAR =
@@ -165,9 +168,9 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
 
   // What was pressed is gone when an editor opens, and the editor is gone when it
   // closes. Focus would go with them, and a keyboard would start from the page's top.
-  const editor = useRef<HTMLElement | null>(null)
-  const activeButton = useRef<HTMLElement | null>(null)
-  const pasteButton = useRef<HTMLElement | null>(null)
+  const editor = useRef<Focusable | null>(null)
+  const activeButton = useRef<Focusable | null>(null)
+  const pasteButton = useRef<Focusable | null>(null)
   const returnTo = useRef<'cell' | 'paste' | null>(null)
   useEffect(() => {
     if (returnTo.current === 'cell') activeButton.current?.focus?.()
