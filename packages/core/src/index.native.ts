@@ -4,6 +4,7 @@
 // The connection to a project's i18n library (decision 008). Behaviors owns
 // it because every component that shows a string already depends on it.
 export {
+  englishHozoMessage,
   fromI18next,
   fromReactIntl,
   type HozoI18n,
@@ -11,12 +12,14 @@ export {
   type HozoI18nProviderProps,
   type HozoMessageKey,
   type HozoMessageParams,
+  type HozoMessageResolver,
   hozoMessages,
   type I18nextLike,
   type ReactIntlLike,
   toI18nextMessages,
   useCommandShortcut,
   useHozoI18n,
+  useHozoMessage,
   useReducedMotion,
 } from '@hozo/behaviors'
 // Joins class strings in the shape the compiler decomposes (#873). Engine

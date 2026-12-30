@@ -7,7 +7,7 @@
  * keyboard and screen-reader users have full parity across platforms.
  */
 
-import { cx, Image, Pressable, Section, Text, View } from '@hozo/core'
+import { cx, Image, Pressable, Section, Text, useHozoMessage, View } from '@hozo/core'
 import { useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
@@ -124,14 +124,11 @@ function toneToBadge(tone: ImageAnnotationTone = 'accent'): 'accent' | 'danger' 
   return tone
 }
 
-/** The next number for `Pin 3` or `Region 3`, past any still there. */
-function nextNumber(items: readonly ImageAnnotation[], word: string): number {
-  let highest = items.length
-  for (const { label } of items) {
-    const match = /^(\D+) (\d+)$/.exec(label)
-    if (match?.[1] === word) highest = Math.max(highest, Number(match[2]))
-  }
-  return highest + 1
+/** The next name such as `Pin 3` that no annotation has. */
+function nextName(items: readonly ImageAnnotation[], name: (number: number) => string) {
+  let number = items.length + 1
+  while (items.some((item) => item.label === name(number))) number++
+  return { number, label: name(number) }
 }
 
 export function HozoImageAnnotator({
@@ -149,6 +146,7 @@ export function HozoImageAnnotator({
   accessibilityLabel,
   className,
 }: HozoImageAnnotatorProps) {
+  const say = useHozoMessage()
   const [uncontrolledAnnotations, setUncontrolledAnnotations] = useState<ImageAnnotation[]>([
     ...defaultAnnotations,
   ])
@@ -176,13 +174,20 @@ export function HozoImageAnnotator({
   const selectItem = (annotation: ImageAnnotation | null) => {
     select(annotation)
     if (annotation) {
-      setAnnouncement(`Selected ${annotation.label}. ${formatAnnotationPosition(annotation)}.`)
+      setAnnouncement(
+        say('hozo.imageAnnotator.selected', {
+          label: annotation.label,
+          position: formatAnnotationPosition(annotation, say),
+        }),
+      )
     }
   }
 
   const addPin = () => {
     if (readOnly) return
-    const index = nextNumber(items, 'Pin')
+    const { number: index, label } = nextName(items, (number) =>
+      say('hozo.imageAnnotator.pinName', { number }),
+    )
     const offset = ((index - 1) % 5) * 0.08
     const point = clampPoint(0.25 + offset, 0.3 + offset)
     const created: ImageAnnotation = {
@@ -190,31 +195,39 @@ export function HozoImageAnnotator({
       kind: 'pin',
       x: point.x,
       y: point.y,
-      label: `Pin ${index}`,
+      label,
       tone: 'accent',
     }
     updateItems(
       [...items, created],
-      `Added ${created.label}. ${formatAnnotationPosition(created)}.`,
+      say('hozo.imageAnnotator.added', {
+        label: created.label,
+        position: formatAnnotationPosition(created, say),
+      }),
     )
     select(created)
   }
 
   const addRect = () => {
     if (readOnly) return
-    const index = nextNumber(items, 'Region')
+    const { number: index, label } = nextName(items, (number) =>
+      say('hozo.imageAnnotator.regionName', { number }),
+    )
     const offset = ((index - 1) % 4) * 0.06
     const rect = clampRect({ x: 0.2 + offset, y: 0.2 + offset, width: 0.24, height: 0.22 })
     const created: ImageAnnotation = {
       id: `rect-${Date.now()}-${index}`,
       kind: 'rect',
       ...rect,
-      label: `Region ${index}`,
+      label,
       tone: 'accent',
     }
     updateItems(
       [...items, created],
-      `Added ${created.label}. ${formatAnnotationPosition(created)}.`,
+      say('hozo.imageAnnotator.added', {
+        label: created.label,
+        position: formatAnnotationPosition(created, say),
+      }),
     )
     select(created)
   }
@@ -225,24 +238,31 @@ export function HozoImageAnnotator({
     if (!selected || readOnly) return
     const moved = nudgeAnnotation(selected, dx, dy)
     const next = items.map((item) => (item.id === selected.id ? moved : item))
-    updateItems(next, `Moved ${moved.label}. ${formatAnnotationPosition(moved)}.`)
+    updateItems(
+      next,
+      say('hozo.imageAnnotator.moved', {
+        label: moved.label,
+        position: formatAnnotationPosition(moved, say),
+      }),
+    )
   }
 
   const updateSelectedNote = (note: string) => {
     if (!selected || readOnly) return
     const next = items.map((item) => (item.id === selected.id ? { ...item, note } : item))
-    updateItems(next, `Updated note for ${selected.label}.`)
+    updateItems(next, say('hozo.imageAnnotator.noteUpdated', { label: selected.label }))
   }
 
   const deleteSelected = () => {
     if (!selected || readOnly) return
     const removed = selected
     const next = items.filter((item) => item.id !== removed.id)
-    updateItems(next, `Removed ${removed.label}.`)
+    updateItems(next, say('hozo.imageAnnotator.removed', { label: removed.label }))
     select(null)
   }
 
-  const label = accessibilityLabel ?? (title ? `Image annotator: ${title}` : alt)
+  const label =
+    accessibilityLabel ?? (title ? say('hozo.imageAnnotator.labelNamed', { title }) : alt)
 
   return (
     <Section accessibilityLabel={label} className={cx(FRAME, className)}>
@@ -250,16 +270,21 @@ export function HozoImageAnnotator({
         <View className={HEADER_LEFT}>
           {title ? <Text className={HEADER_TITLE}>{title}</Text> : null}
           <HozoBadge tone="neutral">
-            {`${items.length} ${items.length === 1 ? 'annotation' : 'annotations'}`}
+            {say(
+              items.length === 1
+                ? 'hozo.imageAnnotator.oneAnnotation'
+                : 'hozo.imageAnnotator.annotations',
+              { count: items.length },
+            )}
           </HozoBadge>
         </View>
         {!readOnly ? (
           <View className={CONTROLS}>
             <HozoButton size="sm" tone="neutral" onPress={addPin}>
-              Add pin
+              {say('hozo.imageAnnotator.addPin')}
             </HozoButton>
             <HozoButton size="sm" tone="neutral" onPress={addRect}>
-              Add region
+              {say('hozo.imageAnnotator.addRegion')}
             </HozoButton>
           </View>
         ) : null}
@@ -270,7 +295,10 @@ export function HozoImageAnnotator({
         {items.map((item, index) => {
           const isSelected = item.id === activeSelectedId
           const tone = item.tone ?? 'accent'
-          const markerLabel = `${item.label}. ${formatAnnotationPosition(item)}`
+          const markerLabel = say('hozo.imageAnnotator.marker', {
+            label: item.label,
+            position: formatAnnotationPosition(item, say),
+          })
 
           if (item.kind === 'pin') {
             const point = clampPoint(item.x, item.y)
@@ -378,13 +406,18 @@ export function HozoImageAnnotator({
       </View>
 
       <View className={LIST_SECTION}>
-        <Text className={LIST_HEADING}>Annotations</Text>
+        <Text className={LIST_HEADING}>{say('hozo.imageAnnotator.listHeading')}</Text>
         {items.length === 0 ? (
-          <Text className={EMPTY}>No annotations yet.</Text>
+          <Text className={EMPTY}>{say('hozo.imageAnnotator.empty')}</Text>
         ) : (
           items.map((item, index) => {
             const isSelected = item.id === activeSelectedId
-            const pos = formatAnnotationPosition(item)
+            const pos = formatAnnotationPosition(item, say)
+            const kind = say(
+              item.kind === 'pin'
+                ? 'hozo.imageAnnotator.kindPin'
+                : 'hozo.imageAnnotator.kindRegion',
+            )
             return isSelected ? (
               <Pressable
                 key={item.id}
@@ -398,7 +431,7 @@ export function HozoImageAnnotator({
                   <Text className={LIST_ITEM_META}>{pos}</Text>
                   {item.note ? <Text className={LIST_ITEM_NOTE}>{item.note}</Text> : null}
                 </View>
-                <HozoBadge tone={toneToBadge(item.tone)}>{item.kind}</HozoBadge>
+                <HozoBadge tone={toneToBadge(item.tone)}>{kind}</HozoBadge>
               </Pressable>
             ) : (
               <Pressable
@@ -413,7 +446,7 @@ export function HozoImageAnnotator({
                   <Text className={LIST_ITEM_META}>{pos}</Text>
                   {item.note ? <Text className={LIST_ITEM_NOTE}>{item.note}</Text> : null}
                 </View>
-                <HozoBadge tone={toneToBadge(item.tone)}>{item.kind}</HozoBadge>
+                <HozoBadge tone={toneToBadge(item.tone)}>{kind}</HozoBadge>
               </Pressable>
             )
           })
@@ -422,28 +455,30 @@ export function HozoImageAnnotator({
 
       {selected && !readOnly ? (
         <View className={INSPECTOR}>
-          <Text className={LIST_HEADING}>{`Editing: ${selected.label}`}</Text>
+          <Text className={LIST_HEADING}>
+            {say('hozo.imageAnnotator.editing', { label: selected.label })}
+          </Text>
           <HozoInput
             value={selected.note ?? ''}
             onChangeText={updateSelectedNote}
-            accessibilityLabel={`Note for ${selected.label}`}
-            placeholder="Add a review note"
+            accessibilityLabel={say('hozo.imageAnnotator.note', { label: selected.label })}
+            placeholder={say('hozo.imageAnnotator.notePlaceholder')}
           />
           <View className={INSPECTOR_ROW}>
             <HozoButton size="sm" tone="neutral" onPress={() => nudgeSelected(-0.05, 0)}>
-              Move left
+              {say('hozo.imageAnnotator.moveLeft')}
             </HozoButton>
             <HozoButton size="sm" tone="neutral" onPress={() => nudgeSelected(0.05, 0)}>
-              Move right
+              {say('hozo.imageAnnotator.moveRight')}
             </HozoButton>
             <HozoButton size="sm" tone="neutral" onPress={() => nudgeSelected(0, -0.05)}>
-              Move up
+              {say('hozo.imageAnnotator.moveUp')}
             </HozoButton>
             <HozoButton size="sm" tone="neutral" onPress={() => nudgeSelected(0, 0.05)}>
-              Move down
+              {say('hozo.imageAnnotator.moveDown')}
             </HozoButton>
             <HozoButton size="sm" tone="danger" onPress={deleteSelected}>
-              Remove
+              {say('hozo.imageAnnotator.remove')}
             </HozoButton>
           </View>
         </View>

@@ -115,6 +115,7 @@
     value
   HozoMessageKey
   HozoMessageParams
+  HozoMessageResolver
   HozoNativeBottomSheetProps
     accessibilityLabel?
     children?
@@ -431,6 +432,7 @@
     width
     x
     y
+  englishHozoMessage
   fromI18next
     dir?
     language?
@@ -472,6 +474,22 @@
     hozo.code.label
     hozo.code.lines
     hozo.code.removed
+    hozo.codeDiff.atHunk
+    hozo.codeDiff.collapse
+    hozo.codeDiff.collapsed
+    hozo.codeDiff.empty
+    hozo.codeDiff.expand
+    hozo.codeDiff.expanded
+    hozo.codeDiff.hunks
+    hozo.codeDiff.label
+    hozo.codeDiff.labelNamed
+    hozo.codeDiff.nextHunk
+    hozo.codeDiff.oneHunk
+    hozo.codeDiff.previousHunk
+    hozo.codeDiff.split
+    hozo.codeDiff.switchedSplit
+    hozo.codeDiff.switchedUnified
+    hozo.codeDiff.unified
     hozo.color.black
     hozo.color.blue
     hozo.color.cyan
@@ -502,6 +520,51 @@
     hozo.commandPalette.label
     hozo.commandPalette.oneResult
     hozo.commandPalette.results
+    hozo.dataGrid.activeCell
+    hozo.dataGrid.applyPaste
+    hozo.dataGrid.cancel
+    hozo.dataGrid.cell
+    hozo.dataGrid.cellValue
+    hozo.dataGrid.copied
+    hozo.dataGrid.copy
+    hozo.dataGrid.down
+    hozo.dataGrid.editCell
+    hozo.dataGrid.empty
+    hozo.dataGrid.label
+    hozo.dataGrid.labelNamed
+    hozo.dataGrid.left
+    hozo.dataGrid.moveGroup
+    hozo.dataGrid.moved
+    hozo.dataGrid.needsNumber
+    hozo.dataGrid.notBoolean
+    hozo.dataGrid.notNumber
+    hozo.dataGrid.notOption
+    hozo.dataGrid.nothingToPaste
+    hozo.dataGrid.oneRow
+    hozo.dataGrid.paste
+    hozo.dataGrid.pasteHint
+    hozo.dataGrid.pasteLabel
+    hozo.dataGrid.pastePlaceholder
+    hozo.dataGrid.pasted
+    hozo.dataGrid.pastedOne
+    hozo.dataGrid.redo
+    hozo.dataGrid.redone
+    hozo.dataGrid.refused
+    hozo.dataGrid.refusedCell
+    hozo.dataGrid.refusedOne
+    hozo.dataGrid.right
+    hozo.dataGrid.rows
+    hozo.dataGrid.save
+    hozo.dataGrid.setFalse
+    hozo.dataGrid.setTrue
+    hozo.dataGrid.typeBoolean
+    hozo.dataGrid.typeNumber
+    hozo.dataGrid.typeSelect
+    hozo.dataGrid.typeText
+    hozo.dataGrid.undo
+    hozo.dataGrid.undone
+    hozo.dataGrid.up
+    hozo.dataGrid.updated
     hozo.datePicker.dialog
     hozo.dateRangePicker.dialog
     hozo.dateTimePicker.dialog
@@ -517,6 +580,33 @@
     hozo.fileDropzone.tooSmall
     hozo.fileDropzone.unavailable
     hozo.fileDropzone.wrongType
+    hozo.imageAnnotator.addPin
+    hozo.imageAnnotator.addRegion
+    hozo.imageAnnotator.added
+    hozo.imageAnnotator.annotations
+    hozo.imageAnnotator.editing
+    hozo.imageAnnotator.empty
+    hozo.imageAnnotator.kindPin
+    hozo.imageAnnotator.kindRegion
+    hozo.imageAnnotator.labelNamed
+    hozo.imageAnnotator.listHeading
+    hozo.imageAnnotator.marker
+    hozo.imageAnnotator.moveDown
+    hozo.imageAnnotator.moveLeft
+    hozo.imageAnnotator.moveRight
+    hozo.imageAnnotator.moveUp
+    hozo.imageAnnotator.moved
+    hozo.imageAnnotator.note
+    hozo.imageAnnotator.notePlaceholder
+    hozo.imageAnnotator.noteUpdated
+    hozo.imageAnnotator.oneAnnotation
+    hozo.imageAnnotator.pinAt
+    hozo.imageAnnotator.pinName
+    hozo.imageAnnotator.regionAt
+    hozo.imageAnnotator.regionName
+    hozo.imageAnnotator.remove
+    hozo.imageAnnotator.removed
+    hozo.imageAnnotator.selected
     hozo.nativeSelect.cancel
     hozo.numberInput.decrease
     hozo.numberInput.increase
@@ -529,6 +619,29 @@
     hozo.passwordInput.hideLabel
     hozo.passwordInput.show
     hozo.passwordInput.showLabel
+    hozo.resourceScheduler.booking
+    hozo.resourceScheduler.bookingOverlapping
+    hozo.resourceScheduler.bookings
+    hozo.resourceScheduler.clear
+    hozo.resourceScheduler.conflictsOnly
+    hozo.resourceScheduler.empty
+    hozo.resourceScheduler.factAssignee
+    hozo.resourceScheduler.factResource
+    hozo.resourceScheduler.factTime
+    hozo.resourceScheduler.free
+    hozo.resourceScheduler.freeSlots
+    hozo.resourceScheduler.label
+    hozo.resourceScheduler.noFreeSlots
+    hozo.resourceScheduler.oneBooking
+    hozo.resourceScheduler.oneFreeSlot
+    hozo.resourceScheduler.overlapCount
+    hozo.resourceScheduler.overlapping
+    hozo.resourceScheduler.resource
+    hozo.resourceScheduler.selectSlot
+    hozo.resourceScheduler.slotSelected
+    hozo.resourceScheduler.statusBooked
+    hozo.resourceScheduler.statusOpen
+    hozo.resourceScheduler.statusOverlap
     hozo.searchInput.clear
     hozo.searchInput.clearLabel
     hozo.sortButton.ascending
@@ -574,6 +687,27 @@
     hozo.timePicker.period
     hozo.toast.dismiss
     hozo.toast.region
+    hozo.traceWaterfall.collapse
+    hozo.traceWaterfall.duration
+    hozo.traceWaterfall.empty
+    hozo.traceWaterfall.errors
+    hozo.traceWaterfall.errorsOnly
+    hozo.traceWaterfall.expand
+    hozo.traceWaterfall.expandAll
+    hozo.traceWaterfall.group
+    hozo.traceWaterfall.label
+    hozo.traceWaterfall.labelNamed
+    hozo.traceWaterfall.oneError
+    hozo.traceWaterfall.oneSpan
+    hozo.traceWaterfall.self
+    hozo.traceWaterfall.span
+    hozo.traceWaterfall.spanHeading
+    hozo.traceWaterfall.spans
+    hozo.traceWaterfall.start
+    hozo.traceWaterfall.statusError
+    hozo.traceWaterfall.statusOk
+    hozo.traceWaterfall.statusRunning
+    hozo.traceWaterfall.statusWarn
   hozoTextChildren
   initialFocusIndex
   isApplePlatform
@@ -939,6 +1073,22 @@
     hozo.code.label
     hozo.code.lines
     hozo.code.removed
+    hozo.codeDiff.atHunk
+    hozo.codeDiff.collapse
+    hozo.codeDiff.collapsed
+    hozo.codeDiff.empty
+    hozo.codeDiff.expand
+    hozo.codeDiff.expanded
+    hozo.codeDiff.hunks
+    hozo.codeDiff.label
+    hozo.codeDiff.labelNamed
+    hozo.codeDiff.nextHunk
+    hozo.codeDiff.oneHunk
+    hozo.codeDiff.previousHunk
+    hozo.codeDiff.split
+    hozo.codeDiff.switchedSplit
+    hozo.codeDiff.switchedUnified
+    hozo.codeDiff.unified
     hozo.color.black
     hozo.color.blue
     hozo.color.cyan
@@ -969,6 +1119,51 @@
     hozo.commandPalette.label
     hozo.commandPalette.oneResult
     hozo.commandPalette.results
+    hozo.dataGrid.activeCell
+    hozo.dataGrid.applyPaste
+    hozo.dataGrid.cancel
+    hozo.dataGrid.cell
+    hozo.dataGrid.cellValue
+    hozo.dataGrid.copied
+    hozo.dataGrid.copy
+    hozo.dataGrid.down
+    hozo.dataGrid.editCell
+    hozo.dataGrid.empty
+    hozo.dataGrid.label
+    hozo.dataGrid.labelNamed
+    hozo.dataGrid.left
+    hozo.dataGrid.moveGroup
+    hozo.dataGrid.moved
+    hozo.dataGrid.needsNumber
+    hozo.dataGrid.notBoolean
+    hozo.dataGrid.notNumber
+    hozo.dataGrid.notOption
+    hozo.dataGrid.nothingToPaste
+    hozo.dataGrid.oneRow
+    hozo.dataGrid.paste
+    hozo.dataGrid.pasteHint
+    hozo.dataGrid.pasteLabel
+    hozo.dataGrid.pastePlaceholder
+    hozo.dataGrid.pasted
+    hozo.dataGrid.pastedOne
+    hozo.dataGrid.redo
+    hozo.dataGrid.redone
+    hozo.dataGrid.refused
+    hozo.dataGrid.refusedCell
+    hozo.dataGrid.refusedOne
+    hozo.dataGrid.right
+    hozo.dataGrid.rows
+    hozo.dataGrid.save
+    hozo.dataGrid.setFalse
+    hozo.dataGrid.setTrue
+    hozo.dataGrid.typeBoolean
+    hozo.dataGrid.typeNumber
+    hozo.dataGrid.typeSelect
+    hozo.dataGrid.typeText
+    hozo.dataGrid.undo
+    hozo.dataGrid.undone
+    hozo.dataGrid.up
+    hozo.dataGrid.updated
     hozo.datePicker.dialog
     hozo.dateRangePicker.dialog
     hozo.dateTimePicker.dialog
@@ -984,6 +1179,33 @@
     hozo.fileDropzone.tooSmall
     hozo.fileDropzone.unavailable
     hozo.fileDropzone.wrongType
+    hozo.imageAnnotator.addPin
+    hozo.imageAnnotator.addRegion
+    hozo.imageAnnotator.added
+    hozo.imageAnnotator.annotations
+    hozo.imageAnnotator.editing
+    hozo.imageAnnotator.empty
+    hozo.imageAnnotator.kindPin
+    hozo.imageAnnotator.kindRegion
+    hozo.imageAnnotator.labelNamed
+    hozo.imageAnnotator.listHeading
+    hozo.imageAnnotator.marker
+    hozo.imageAnnotator.moveDown
+    hozo.imageAnnotator.moveLeft
+    hozo.imageAnnotator.moveRight
+    hozo.imageAnnotator.moveUp
+    hozo.imageAnnotator.moved
+    hozo.imageAnnotator.note
+    hozo.imageAnnotator.notePlaceholder
+    hozo.imageAnnotator.noteUpdated
+    hozo.imageAnnotator.oneAnnotation
+    hozo.imageAnnotator.pinAt
+    hozo.imageAnnotator.pinName
+    hozo.imageAnnotator.regionAt
+    hozo.imageAnnotator.regionName
+    hozo.imageAnnotator.remove
+    hozo.imageAnnotator.removed
+    hozo.imageAnnotator.selected
     hozo.nativeSelect.cancel
     hozo.numberInput.decrease
     hozo.numberInput.increase
@@ -996,6 +1218,29 @@
     hozo.passwordInput.hideLabel
     hozo.passwordInput.show
     hozo.passwordInput.showLabel
+    hozo.resourceScheduler.booking
+    hozo.resourceScheduler.bookingOverlapping
+    hozo.resourceScheduler.bookings
+    hozo.resourceScheduler.clear
+    hozo.resourceScheduler.conflictsOnly
+    hozo.resourceScheduler.empty
+    hozo.resourceScheduler.factAssignee
+    hozo.resourceScheduler.factResource
+    hozo.resourceScheduler.factTime
+    hozo.resourceScheduler.free
+    hozo.resourceScheduler.freeSlots
+    hozo.resourceScheduler.label
+    hozo.resourceScheduler.noFreeSlots
+    hozo.resourceScheduler.oneBooking
+    hozo.resourceScheduler.oneFreeSlot
+    hozo.resourceScheduler.overlapCount
+    hozo.resourceScheduler.overlapping
+    hozo.resourceScheduler.resource
+    hozo.resourceScheduler.selectSlot
+    hozo.resourceScheduler.slotSelected
+    hozo.resourceScheduler.statusBooked
+    hozo.resourceScheduler.statusOpen
+    hozo.resourceScheduler.statusOverlap
     hozo.searchInput.clear
     hozo.searchInput.clearLabel
     hozo.sortButton.ascending
@@ -1041,6 +1286,27 @@
     hozo.timePicker.period
     hozo.toast.dismiss
     hozo.toast.region
+    hozo.traceWaterfall.collapse
+    hozo.traceWaterfall.duration
+    hozo.traceWaterfall.empty
+    hozo.traceWaterfall.errors
+    hozo.traceWaterfall.errorsOnly
+    hozo.traceWaterfall.expand
+    hozo.traceWaterfall.expandAll
+    hozo.traceWaterfall.group
+    hozo.traceWaterfall.label
+    hozo.traceWaterfall.labelNamed
+    hozo.traceWaterfall.oneError
+    hozo.traceWaterfall.oneSpan
+    hozo.traceWaterfall.self
+    hozo.traceWaterfall.span
+    hozo.traceWaterfall.spanHeading
+    hozo.traceWaterfall.spans
+    hozo.traceWaterfall.start
+    hozo.traceWaterfall.statusError
+    hozo.traceWaterfall.statusOk
+    hozo.traceWaterfall.statusRunning
+    hozo.traceWaterfall.statusWarn
   mergeHozoNativeControls
     bottomSheet?
     datePicker?

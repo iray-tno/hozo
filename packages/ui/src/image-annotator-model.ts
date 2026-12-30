@@ -6,6 +6,8 @@
  * pointer-free keyboard nudging and readable screen-reader descriptions.
  */
 
+import { englishHozoMessage, type HozoMessageResolver } from '@hozo/core'
+
 export type ImageAnnotationTone = 'accent' | 'danger' | 'neutral'
 
 export interface ImageAnnotationBase {
@@ -133,13 +135,21 @@ export function nudgeAnnotation(
   return { ...annotation, ...next }
 }
 
-/** Formats an annotation's normalized position as human-readable percentages for screen readers. */
-export function formatAnnotationPosition(annotation: ImageAnnotation): string {
-  const pct = (n: number) => `${Math.round(clampNormalized(n) * 100)}%`
+/** An annotation's position in words and percentages, for screen readers. */
+export function formatAnnotationPosition(
+  annotation: ImageAnnotation,
+  say: HozoMessageResolver = englishHozoMessage,
+): string {
+  const pct = (n: number) => Math.round(clampNormalized(n) * 100)
   if (annotation.kind === 'pin') {
-    return `Pin at ${pct(annotation.x)} across, ${pct(annotation.y)} down`
+    return say('hozo.imageAnnotator.pinAt', { x: pct(annotation.x), y: pct(annotation.y) })
   }
   const endX = clampNormalized(annotation.x + annotation.width)
   const endY = clampNormalized(annotation.y + annotation.height)
-  return `Region from ${pct(annotation.x)}, ${pct(annotation.y)} to ${pct(endX)}, ${pct(endY)}`
+  return say('hozo.imageAnnotator.regionAt', {
+    x: pct(annotation.x),
+    y: pct(annotation.y),
+    endX: pct(endX),
+    endY: pct(endY),
+  })
 }

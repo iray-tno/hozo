@@ -6,7 +6,7 @@
  * slots, and synchronizes with an accessible detail panel.
  */
 
-import { cx, Pressable, ScrollView, Section, Text, View } from '@hozo/core'
+import { cx, Pressable, ScrollView, Section, Text, useHozoMessage, View } from '@hozo/core'
 import { Fragment, useMemo, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
@@ -157,9 +157,10 @@ export function HozoResourceScheduler({
   defaultSelectedSlot = null,
   onSelectSlot,
   accessibilityLabel,
-  emptyMessage = 'No resources to display.',
+  emptyMessage,
   className,
 }: HozoResourceSchedulerProps) {
+  const say = useHozoMessage()
   const [conflictsOnly, setConflictsOnly] = useState(false)
   const [uncontrolledBookingId, setUncontrolledBookingId] = useState<string | null>(
     defaultSelectedBookingId,
@@ -213,17 +214,33 @@ export function HozoResourceScheduler({
     if (slot) onSelectBooking?.(null)
   }
 
-  const label = accessibilityLabel ?? title ?? 'Resource scheduler'
+  const label = accessibilityLabel ?? title ?? say('hozo.resourceScheduler.label')
 
   return (
     <Section accessibilityLabel={label} className={cx(FRAME, className)}>
       <View className={HEADER}>
         <View className={HEADER_LEFT}>
           {title ? <Text className={HEADER_TITLE}>{title}</Text> : null}
-          <HozoBadge tone="neutral">{`${layout.totalBookings} ${layout.totalBookings === 1 ? 'booking' : 'bookings'}`}</HozoBadge>
-          <HozoBadge tone="neutral">{`${layout.freeSlotCount} free ${layout.freeSlotCount === 1 ? 'slot' : 'slots'}`}</HozoBadge>
+          <HozoBadge tone="neutral">
+            {say(
+              layout.totalBookings === 1
+                ? 'hozo.resourceScheduler.oneBooking'
+                : 'hozo.resourceScheduler.bookings',
+              { count: layout.totalBookings },
+            )}
+          </HozoBadge>
+          <HozoBadge tone="neutral">
+            {say(
+              layout.freeSlotCount === 1
+                ? 'hozo.resourceScheduler.oneFreeSlot'
+                : 'hozo.resourceScheduler.freeSlots',
+              { count: layout.freeSlotCount },
+            )}
+          </HozoBadge>
           {layout.conflictCount > 0 ? (
-            <HozoBadge tone="danger">{`${layout.conflictCount} overlapping`}</HozoBadge>
+            <HozoBadge tone="danger">
+              {say('hozo.resourceScheduler.overlapping', { count: layout.conflictCount })}
+            </HozoBadge>
           ) : null}
         </View>
         {layout.conflictCount > 0 ? (
@@ -234,19 +251,19 @@ export function HozoResourceScheduler({
               aria-pressed={conflictsOnly}
               onPress={() => setConflictsOnly((prev) => !prev)}
             >
-              Conflicts only
+              {say('hozo.resourceScheduler.conflictsOnly')}
             </HozoButton>
           </View>
         ) : null}
       </View>
 
       {visibleRows.length === 0 ? (
-        <Text className={EMPTY}>{emptyMessage}</Text>
+        <Text className={EMPTY}>{emptyMessage ?? say('hozo.resourceScheduler.empty')}</Text>
       ) : (
         <ScrollView horizontal>
           <View className={GRID_WRAP}>
             <View className={RULER}>
-              <Text className={RULER_RESOURCE}>Resource</Text>
+              <Text className={RULER_RESOURCE}>{say('hozo.resourceScheduler.resource')}</Text>
               <View className={RULER_TICKS}>
                 {layout.ticks.map((tick, index) => (
                   <Fragment key={tick}>
@@ -272,7 +289,9 @@ export function HozoResourceScheduler({
                     ) : null}
                     {row.conflictCount > 0 ? (
                       <View className={CONTROLS}>
-                        <HozoBadge tone="danger">{`${row.conflictCount} overlap`}</HozoBadge>
+                        <HozoBadge tone="danger">
+                          {say('hozo.resourceScheduler.overlapCount', { count: row.conflictCount })}
+                        </HozoBadge>
                       </View>
                     ) : null}
                   </View>
@@ -288,7 +307,16 @@ export function HozoResourceScheduler({
                               item.booking.startMin,
                               item.booking.endMin,
                             )
-                            const itemLabel = `${row.resource.name}: ${item.booking.title}, ${rangeText}${item.overlapping ? ', overlapping booking' : ''}`
+                            const itemLabel = say(
+                              item.overlapping
+                                ? 'hozo.resourceScheduler.bookingOverlapping'
+                                : 'hozo.resourceScheduler.booking',
+                              {
+                                resource: row.resource.name,
+                                title: item.booking.title,
+                                time: rangeText,
+                              },
+                            )
                             const variant = bookingVariant(item, isSelected)
                             const positionStyle = {
                               insetInlineStart: `${item.leftPct}%`,
@@ -386,12 +414,19 @@ export function HozoResourceScheduler({
 
                     <View className={SLOTS_STRIP}>
                       <Text className={SLOTS_LABEL}>
-                        {row.freeSlots.length > 0 ? 'Free:' : 'No free slots'}
+                        {say(
+                          row.freeSlots.length > 0
+                            ? 'hozo.resourceScheduler.free'
+                            : 'hozo.resourceScheduler.noFreeSlots',
+                        )}
                       </Text>
                       {row.freeSlots.map((slot) => {
                         const isSlotSelected = slotsEqual(slot, activeSlot)
                         const rangeText = formatScheduleRange(slot.startMin, slot.endMin)
-                        const slotLabel = `Select free slot for ${row.resource.name}, ${rangeText}`
+                        const slotLabel = say('hozo.resourceScheduler.selectSlot', {
+                          resource: row.resource.name,
+                          time: rangeText,
+                        })
                         const onPress = () => chooseSlot(isSlotSelected ? null : slot)
                         if (isSlotSelected) {
                           return (
@@ -435,21 +470,36 @@ export function HozoResourceScheduler({
             <View className={HEADER_LEFT}>
               <Text className={DETAIL_TITLE}>{selectedPlacement.placed.booking.title}</Text>
               <HozoBadge tone={selectedPlacement.placed.overlapping ? 'danger' : 'accent'}>
-                {selectedPlacement.placed.overlapping ? 'overlap' : 'booked'}
+                {say(
+                  selectedPlacement.placed.overlapping
+                    ? 'hozo.resourceScheduler.statusOverlap'
+                    : 'hozo.resourceScheduler.statusBooked',
+                )}
               </HozoBadge>
             </View>
             <HozoButton size="sm" tone="neutral" onPress={() => chooseBooking(null)}>
-              Clear
+              {say('hozo.resourceScheduler.clear')}
             </HozoButton>
           </View>
           <View className={DETAIL_META}>
-            <Text className={DETAIL_FACT}>{`resource: ${selectedPlacement.resource.name}`}</Text>
             <Text className={DETAIL_FACT}>
-              {`time: ${formatScheduleRange(selectedPlacement.placed.booking.startMin, selectedPlacement.placed.booking.endMin)}`}
+              {say('hozo.resourceScheduler.factResource', {
+                resource: selectedPlacement.resource.name,
+              })}
+            </Text>
+            <Text className={DETAIL_FACT}>
+              {say('hozo.resourceScheduler.factTime', {
+                time: formatScheduleRange(
+                  selectedPlacement.placed.booking.startMin,
+                  selectedPlacement.placed.booking.endMin,
+                ),
+              })}
             </Text>
             {selectedPlacement.placed.booking.assignee ? (
               <Text className={DETAIL_FACT}>
-                {`assignee: ${selectedPlacement.placed.booking.assignee}`}
+                {say('hozo.resourceScheduler.factAssignee', {
+                  assignee: selectedPlacement.placed.booking.assignee,
+                })}
               </Text>
             ) : null}
           </View>
@@ -461,17 +511,21 @@ export function HozoResourceScheduler({
         <View className={DETAIL_PANEL}>
           <View className={DETAIL_HEADER}>
             <View className={HEADER_LEFT}>
-              <Text className={DETAIL_TITLE}>Available slot selected</Text>
-              <HozoBadge tone="accent">open</HozoBadge>
+              <Text className={DETAIL_TITLE}>{say('hozo.resourceScheduler.slotSelected')}</Text>
+              <HozoBadge tone="accent">{say('hozo.resourceScheduler.statusOpen')}</HozoBadge>
             </View>
             <HozoButton size="sm" tone="neutral" onPress={() => chooseSlot(null)}>
-              Clear
+              {say('hozo.resourceScheduler.clear')}
             </HozoButton>
           </View>
           <View className={DETAIL_META}>
-            <Text className={DETAIL_FACT}>{`resource: ${selectedSlotResource.name}`}</Text>
             <Text className={DETAIL_FACT}>
-              {`time: ${formatScheduleRange(activeSlot.startMin, activeSlot.endMin)}`}
+              {say('hozo.resourceScheduler.factResource', { resource: selectedSlotResource.name })}
+            </Text>
+            <Text className={DETAIL_FACT}>
+              {say('hozo.resourceScheduler.factTime', {
+                time: formatScheduleRange(activeSlot.startMin, activeSlot.endMin),
+              })}
             </Text>
           </View>
         </View>

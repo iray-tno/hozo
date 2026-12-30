@@ -5,6 +5,8 @@
  * range copy/paste) without a spreadsheet formula engine.
  */
 
+import { englishHozoMessage, type HozoMessageResolver } from '@hozo/core'
+
 export type DataGridCellValue = string | number | boolean
 export type DataGridRow = Record<string, DataGridCellValue>
 export type DataGridColumnType = 'text' | 'number' | 'select' | 'boolean'
@@ -88,26 +90,31 @@ export function parseGridCellInput<Row extends DataGridRow>(
   raw: string,
   column: DataGridColumn<Row>,
   row: Row,
+  say: HozoMessageResolver = englishHozoMessage,
 ): { ok: true; value: DataGridCellValue } | { ok: false; error: string } {
   const type = column.type ?? 'text'
   let value: DataGridCellValue = raw
   if (type === 'number') {
     const trimmed = raw.trim()
-    if (trimmed === '') return { ok: false, error: `${column.header} requires a number.` }
+    if (trimmed === '')
+      return { ok: false, error: say('hozo.dataGrid.needsNumber', { column: column.header }) }
     const num = Number(trimmed)
     if (!Number.isFinite(num))
-      return { ok: false, error: `${column.header} must be a finite number.` }
+      return { ok: false, error: say('hozo.dataGrid.notNumber', { column: column.header }) }
     value = num
   } else if (type === 'boolean') {
     const lower = raw.trim().toLowerCase()
     if (lower === 'true' || lower === '1' || lower === 'yes') value = true
     else if (lower === 'false' || lower === '0' || lower === 'no') value = false
-    else return { ok: false, error: `${column.header} must be true or false.` }
+    else return { ok: false, error: say('hozo.dataGrid.notBoolean', { column: column.header }) }
   } else if (type === 'select') {
     if (column.options && column.options.length > 0 && !column.options.includes(raw)) {
       return {
         ok: false,
-        error: `${column.header} must be one of: ${column.options.join(', ')}.`,
+        error: say('hozo.dataGrid.notOption', {
+          column: column.header,
+          options: column.options.join(', '),
+        }),
       }
     }
     value = raw
@@ -212,6 +219,7 @@ export function applyTsvPaste<Row extends DataGridRow>(
   columns: readonly DataGridColumn<Row>[],
   anchor: DataGridCellCoord,
   tsv: string,
+  say: HozoMessageResolver = englishHozoMessage,
 ): DataGridPasteResult<Row> {
   const matrix = parseGridTsv(tsv)
   const nextRows = rows.map((row) => ({ ...row }))
@@ -230,9 +238,15 @@ export function applyTsvPaste<Row extends DataGridRow>(
       const column = columns[c]
       if (!column || column.editable === false) continue
       const raw = matrixRow[cOffset] ?? ''
-      const parsed = parseGridCellInput(raw, column, targetRow)
+      const parsed = parseGridCellInput(raw, column, targetRow, say)
       if (!parsed.ok) {
-        errors.push(`Row ${r + 1}, ${column.header}: ${parsed.error}`)
+        errors.push(
+          say('hozo.dataGrid.refusedCell', {
+            row: r + 1,
+            column: column.header,
+            reason: parsed.error,
+          }),
+        )
         continue
       }
       ;(targetRow as DataGridRow)[column.key] = parsed.value

@@ -1446,7 +1446,6 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "string",
-          "default": "'No differences.'",
           "description": "Optional message shown when there are no differences.",
           "kind": "prop"
         }
@@ -1904,7 +1903,6 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "string",
-          "default": "'No rows to display.'",
           "description": "Message shown when `rows` is empty.",
           "kind": "prop"
         }
@@ -4316,7 +4314,6 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "string",
-          "default": "'No resources to display.'",
           "description": "Message shown when `resources` is empty.",
           "kind": "prop"
         }
@@ -6177,7 +6174,6 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "string",
-          "default": "'No trace spans to display.'",
           "description": "Message shown when `spans` is empty.",
           "kind": "prop"
         }
