@@ -9,6 +9,12 @@ import { MAX_KEY_SEGMENTS } from './package-exports.ts'
 export const OWNER_PACKAGE_SCHEMA = 'rfc010-package-shadow-0'
 /** RFC 010 §4.1's manifest version that carries the package channels. */
 export const PACKAGE_MANIFEST_VERSION = 2
+/**
+ * Maximum UTF-8 byte size for a single `hozo.manifest.json` file.
+ * Shared across disk reads, shadow parsing, and bundler input re-hashing so
+ * larger component packages (like `@hozo/ui`) cannot hit inconsistent caps.
+ */
+export const OWNER_MANIFEST_MAX_BYTES = 262_144
 export interface PackageExport {
   name: string
   owners: string[]
@@ -253,7 +259,8 @@ function forwarding(input: unknown, exported: Set<string>): HozoManifest {
  * Export ownership never authorizes rewriting a custom component as a builtin.
  */
 export function parseOwnerPackageShadow(text: string): OwnerPackageShadow {
-  if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > 65_536) fail('size')
+  if (typeof text !== 'string' || Buffer.byteLength(text, 'utf8') > OWNER_MANIFEST_MAX_BYTES)
+    fail('size')
   let parsed: unknown
   try {
     parsed = JSON.parse(text)

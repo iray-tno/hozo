@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ownerFixtureShadow } from '../../../scripts/style-slots/owner-fixture.mjs'
 import { textForwardingModule } from './manifest.ts'
-import { OWNER_PACKAGE_SCHEMA, parseOwnerPackageShadow } from './owner-package.ts'
+import {
+  OWNER_MANIFEST_MAX_BYTES,
+  OWNER_PACKAGE_SCHEMA,
+  parseOwnerPackageShadow,
+} from './owner-package.ts'
 
 const owners = JSON.parse(ownerFixtureShadow('BottomSheet.handle'))
 function example() {
@@ -119,6 +123,9 @@ test('budgets, duplicate tokens and malformed legacy forwarding fail explicitly'
     mutate(value)
     assert.throws(() => parseOwnerPackageShadow(JSON.stringify(value)), /Invalid owner package/)
   }
-  assert.throws(() => parseOwnerPackageShadow(' '.repeat(65_537)), /size/)
+  const overLegacy64k = `${JSON.stringify(example())}${' '.repeat(70_000)}`
+  assert.ok(Buffer.byteLength(overLegacy64k, 'utf8') > 65_536)
+  assert.equal(parseOwnerPackageShadow(overLegacy64k).schema, OWNER_PACKAGE_SCHEMA)
+  assert.throws(() => parseOwnerPackageShadow(' '.repeat(OWNER_MANIFEST_MAX_BYTES + 1)), /size/)
   assert.throws(() => parseOwnerPackageShadow(`\ufeff${JSON.stringify(example())}`), /JSON/)
 })

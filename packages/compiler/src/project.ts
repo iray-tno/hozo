@@ -67,6 +67,7 @@ export { OwnerManifestEpoch, type OwnerManifestLease } from './owner-manifest-ep
 export { type ResolvedOwnerInstance, readResolvedOwnerManifest } from './owner-manifest-read.ts'
 export {
   type HozoPackageManifest,
+  OWNER_MANIFEST_MAX_BYTES,
   OWNER_PACKAGE_SCHEMA,
   type OwnerPackageShadow,
   parseOwnerPackageShadow,

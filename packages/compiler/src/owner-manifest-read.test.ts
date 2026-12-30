@@ -7,6 +7,7 @@ import test from 'node:test'
 import { ownerFixtureShadow } from '../../../scripts/style-slots/owner-fixture.mjs'
 import { captureOwnerManifests } from './owner-manifest-capture.ts'
 import { readResolvedOwnerManifest } from './owner-manifest-read.ts'
+import { OWNER_MANIFEST_MAX_BYTES } from './owner-package.ts'
 
 const text = ownerFixtureShadow('BottomSheet.handle')
 const edge = { importer: 'App.tsx', specifier: 'example-kit' }
@@ -72,7 +73,16 @@ test('unsafe paths, directories, oversize, invalid UTF-8 and nonfilesystem entri
     readResolvedOwnerManifest(edge, { ...resolved, declaredManifest: 'directory.json' }).status,
     'unresolved',
   )
-  writeFileSync(path.join(resolved.packageRoot, 'owner.json'), ' '.repeat(65_537))
+  const overLegacy64k = `${text}${' '.repeat(70_000)}`
+  writeFileSync(path.join(resolved.packageRoot, 'owner.json'), overLegacy64k)
+  const largeOk = readResolvedOwnerManifest(edge, resolved)
+  assert.equal(largeOk.status, 'resolved')
+  if (largeOk.status === 'resolved' && largeOk.manifest.kind === 'present')
+    assert.equal(largeOk.manifest.text, overLegacy64k)
+  writeFileSync(
+    path.join(resolved.packageRoot, 'owner.json'),
+    ' '.repeat(OWNER_MANIFEST_MAX_BYTES + 1),
+  )
   assert.equal(readResolvedOwnerManifest(edge, resolved).status, 'unresolved')
   writeFileSync(path.join(resolved.packageRoot, 'owner.json'), Buffer.from([0xff, 0xfe]))
   assert.equal(readResolvedOwnerManifest(edge, resolved).status, 'unresolved')

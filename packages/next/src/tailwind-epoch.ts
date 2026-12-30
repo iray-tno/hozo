@@ -11,6 +11,7 @@ import {
   CACHE_DIR,
   type CandidateContribution,
   type CarrierOwnerSnapshot,
+  OWNER_MANIFEST_MAX_BYTES,
   readBoundedUtf8File,
   restoreCarrierOwnerRoutes,
   StylexModuleCache,
@@ -125,7 +126,9 @@ export class NextTailwindProject {
     for (const [file, sha256] of this.ownerRoutes?.inputs ?? []) {
       let actual: string | undefined
       try {
-        actual = createHash('sha256').update(readBoundedUtf8File(file, 65_536)).digest('hex')
+        actual = createHash('sha256')
+          .update(readBoundedUtf8File(file, OWNER_MANIFEST_MAX_BYTES))
+          .digest('hex')
       } catch {}
       if (actual !== sha256)
         throw new Error(`[hozo] Next owner manifest input changed: ${file}; restart Next.js`)
