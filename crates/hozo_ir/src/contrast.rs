@@ -8,8 +8,8 @@
 //! https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
 
 use crate::{
-    split_color_alpha, Child, Color, Condition, Diagnostic, DiagnosticCode, Display, Length, Node,
-    Primitive, Severity, SourceSpan, StyleProperty, Theme,
+    split_color_alpha, Child, Color, Condition, Diagnostic, DiagnosticCode, Dimension, Display,
+    Length, Node, Primitive, Severity, SourceSpan, StyleProperty, Theme,
 };
 use std::collections::HashMap;
 
@@ -318,7 +318,20 @@ fn context_blocker(node: &Node) -> Option<&'static str> {
     }
     node.style
         .iter()
-        .find(|d| !is_safe_contrast_property(&d.condition, &d.property))
+        .find(|d| {
+            // Both backends emit only child margins for these steps. Keep this
+            // exception local to known boxes, where we can see the children.
+            match &d.property {
+                StyleProperty::SpaceX(Dimension::Length(Length::Spacing(n)))
+                | StyleProperty::SpaceY(Dimension::Length(Length::Spacing(n))) => {
+                    !(node.primitive.is_view_box()
+                        && d.condition == Condition::Always
+                        && n.is_finite()
+                        && *n >= 0.0)
+                }
+                _ => !is_safe_contrast_property(&d.condition, &d.property),
+            }
+        })
         .map(|d| match d.property {
             StyleProperty::TextColor(_) | StyleProperty::BackgroundColor(_) => "conditional-color",
             StyleProperty::SpaceX(_) | StyleProperty::SpaceY(_) => "sibling-spacing",

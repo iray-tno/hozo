@@ -54,6 +54,24 @@ for (const prepared of [false, true]) {
     assert.match(native[0]!.styles, /#fff/)
   })
 
+  test(`${route}: sibling margins preserve the ancestor contrast warning and child paint`, () => {
+    for (const axis of ['x', 'y']) {
+      const { web, native } = outputs(
+        `<View className="bg-[#fff] space-${axis}-4"><Text className="text-[#fff]">Read me</Text><Text className="text-[#000]">OK</Text></View>`,
+        prepared,
+      )
+      for (const components of [web, native]) {
+        const warnings = components.flatMap((c) => c.diagnostics).filter((d) => d.code === code)
+        assert.equal(warnings.length, 1)
+        assert.match(warnings[0]!.message, /1\.000:1/)
+      }
+      assert.match(web[0]!.css, axis === 'x' ? /margin-inline-end: 16px/ : /margin-bottom: 16px/)
+      assert.match(native[0]!.styles, axis === 'x' ? /marginInlineEnd: 16/ : /marginBottom: 16/)
+      assert.match(web[0]!.css, /color: #000/)
+      assert.match(native[0]!.styles, /color: '#000'/)
+    }
+  })
+
   test(`${route}: readable colours and the unsupported normal-text boundary stay quiet`, () => {
     for (const classes of ['bg-white text-black', 'bg-white text-[#777777] text-[16px]']) {
       const result = outputs(`<Text className="${classes}">Read me</Text>`, prepared)
@@ -65,6 +83,9 @@ for (const prepared of [false, true]) {
 
   test(`${route}: unknown styling and conditional contexts are not contrast passes`, () => {
     const cases = [
+      '<View className="bg-white space-y-4 opacity-50"><Text className="text-white">Read me</Text></View>',
+      '<View className="bg-white space-y-4"><Text className="text-white hover:text-black">Read me</Text></View>',
+      '<View className="bg-white space-y-4"><Wrapper><Text className="text-white">Read me</Text></Wrapper></View>',
       '<Text className="bg-white text-white" style={{ color: "black" }}>Read me</Text>',
       '<Text className="bg-white text-white" {...props}>Read me</Text>',
       '<Text className={props.className}>Read me</Text>',
