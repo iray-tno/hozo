@@ -321,7 +321,6 @@ fn context_blocker(node: &Node) -> Option<&'static str> {
         .find(|d| !is_safe_contrast_property(&d.condition, &d.property))
         .map(|d| match d.property {
             StyleProperty::TextColor(_) | StyleProperty::BackgroundColor(_) => "conditional-color",
-            StyleProperty::SpaceX(_) | StyleProperty::SpaceY(_) => "sibling-spacing",
             StyleProperty::Display(_) => "display",
             StyleProperty::Position(_) => "position",
             _ => "unsupported-style",
@@ -368,6 +367,8 @@ pub fn is_safe_contrast_property(condition: &Condition, property: &StyleProperty
         | StyleProperty::Gap(_)
         | StyleProperty::RowGap(_)
         | StyleProperty::ColumnGap(_)
+        | StyleProperty::SpaceX(_)
+        | StyleProperty::SpaceY(_)
         | StyleProperty::GridTemplateColumns(_)
         | StyleProperty::GridTemplateRows(_)
         | StyleProperty::GridColumn(_)

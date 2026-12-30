@@ -175,8 +175,9 @@ fn reasons_count_each_unknown_once_and_keep_the_outermost_blocker() {
         assert_eq!(result.unknown, reasons.len());
         (result.checked, result.diagnostics.len(), reasons)
     };
+    let baseline = observe(&parent);
     assert_eq!(
-        observe(&parent),
+        baseline,
         (
             1,
             1,
@@ -188,10 +189,45 @@ fn reasons_count_each_unknown_once_and_keep_the_outermost_blocker() {
             ]
         )
     );
+    // Sibling spacing only writes child margins; it must not suppress the
+    // contrast proof on the children it separates.
     parent.style.push(declaration(StyleProperty::SpaceY(
         crate::Dimension::Length(Length::Spacing(4.0)),
     )));
-    assert_eq!(observe(&parent), (0, 0, vec!["sibling-spacing"; 5]));
+    assert_eq!(observe(&parent), baseline);
+}
+
+#[test]
+fn sibling_spacing_does_not_suppress_a_proven_low_contrast_child() {
+    let mut bad = text();
+    // Rely on the ancestor white surface rather than an opaque own background.
+    bad.style.retain(|d| matches!(d.property, StyleProperty::TextColor(_)));
+    let mut good = text();
+    good.style[0].property = StyleProperty::TextColor(Color::Css("#000".into()));
+
+    let container = Node {
+        primitive: Primitive::View,
+        style: vec![
+            declaration(StyleProperty::BackgroundColor(Color::Css("#fff".into()))),
+            declaration(StyleProperty::SpaceY(crate::Dimension::Length(Length::Spacing(4.0)))),
+        ],
+        props: PropSet::default(),
+        children: vec![bad, good]
+            .into_iter()
+            .map(Child::Node)
+            .collect(),
+        class_name_fallback: vec![],
+        carried_classes: vec![],
+        span: SourceSpan { start: 0, end: 40 },
+        opening_tag_span: SourceSpan { start: 0, end: 20 },
+        closing_tag_span: None,
+    };
+
+    for target in [ContrastTarget::Web, ContrastTarget::Native] {
+        let res = audit_static_text_contrast(&container, &Theme::default(), target);
+        assert_eq!(res.diagnostics.len(), 1, "one low-contrast child warned");
+        assert_eq!(res.diagnostics[0].code, crate::DiagnosticCode::LowContrastTextOnSurface);
+    }
 }
 
 #[test]
