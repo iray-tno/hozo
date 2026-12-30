@@ -1,0 +1,10 @@
+app/libs/
+app/src/before/
+app/src/after/
+app/src/first/
+app/src/idle/
+build/
+.gradle/
+out/
+apks/
+out-*/
