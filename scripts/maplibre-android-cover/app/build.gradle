@@ -2,13 +2,13 @@ plugins { id 'com.android.application' version '8.11.1' }
 
 // Every variant is the published 13.9.0 library with only MapView.java replaced (see prepare.sh).
 android {
-    namespace 'cover'
+    namespace 'org.example.cover'
     compileSdk 35
     defaultConfig {
-        applicationId 'cover'
-        minSdk 23
+        applicationId 'org.example.cover'
+        minSdk 24
         targetSdk 35
-        ndk { abiFilters 'x86_64' }
+        ndk { abiFilters "x86_64" }
     }
     compileOptions { sourceCompatibility 17; targetCompatibility 17 }
     flavorDimensions 'renderer', 'variant'

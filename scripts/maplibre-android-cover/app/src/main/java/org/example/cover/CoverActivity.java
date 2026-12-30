@@ -1,4 +1,4 @@
-package cover;
+package org.example.cover;
 
 import android.app.Activity;
 

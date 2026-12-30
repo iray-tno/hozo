@@ -7,10 +7,10 @@ shift 3
 mkdir -p out
 for round in 1 2; do
   for v in "$@"; do
-    adb uninstall cover >/dev/null 2>&1
+    adb uninstall org.example.cover >/dev/null 2>&1
     adb install -t "$apks/app-$renderer-$v-debug.apk" >/dev/null || exit 1
-    adb shell am instrument -w -e n "$n" -e flash "${FLASH:-0}" cover/.CoverRunner 2>&1 |
-      tee -a out/raw.txt | grep -oE 'ROW .*|.*(crash|FAILED|Error).*' | sed "s/^ROW /ROW $renderer $v $round /" | tee -a out/rows.txt
+    adb shell am instrument -w -e n "$n" -e flash "${FLASH:-0}" org.example.cover/.CoverRunner 2>&1 |
+      tee -a out/raw.txt | grep --line-buffered -oE 'ROW .*|.*(crash|FAILED|Error).*' | sed -u "s/^ROW /ROW $renderer $v $round /" | tee -a out/rows.txt
   done
 done
 python3 "$(dirname "$0")/summary.py" out/rows.txt
