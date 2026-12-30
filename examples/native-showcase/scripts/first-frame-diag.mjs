@@ -30,7 +30,7 @@ let rest = ''
 log.stdout.on('data', (d) => { rest += d; const parts = rest.split('\n'); rest = parts.pop(); lines.push(...parts) })
 const busy = []
 const rows = []
-const ROUNDS = 240
+const ROUNDS = 300
 for (let i = 0; i < ROUNDS; i++) {
   if (i === ROUNDS / 2) for (let n = 0; n < 4; n++) busy.push(spawn('adb', ['shell', 'while :; do :; done'], { stdio: 'ignore' }))
   let line
@@ -40,15 +40,16 @@ for (let i = 0; i < ROUNDS; i++) {
   const late = lines.some((l) => l.includes(`HOZO_FRAME ${i + 1} `))
   const seen = count(PNG.sync.read(png))
   const what = seen.square > 0.01 ? 'video' : seen.teal > 0.01 ? 'poster' : seen.black > 0.9 ? 'black' : 'other'
-  rows.push({ i, busy: i >= ROUNDS / 2, variant: line.trim().split(' ').at(-1), what, late, time: new Date().toISOString() })
+  rows.push({ i, busy: i >= ROUNDS / 2, mode: line.trim().split(' ')[2], delay: line.trim().split(' ')[3], variant: line.trim().split(' ').at(-1), what, late, time: new Date().toISOString() })
   if (what !== 'video' || i < 2) { writeFileSync(`${root}/frame-${i}-${what}.png`, png); console.log(JSON.stringify({ ...rows.at(-1), ...seen })) }
 }
 for (const child of busy) child.kill()
 log.kill()
 writeFileSync(`${root}/logcat.txt`, adb('logcat', '-d'))
 const table = {}
-for (const { variant, busy, what } of rows) { const t = (table[`${variant}${busy ? ' busy' : ''}`] ??= {}); t[what] = (t[what] ?? 0) + 1 }
+for (const { mode, variant, busy, what } of rows) { const t = (table[`${mode} ${variant}${busy ? ' busy' : ''}`] ??= {}); t[what] = (t[what] ?? 0) + 1 }
 const text = adb('logcat', '-d').toString()
 console.log(`LOST ${text.match(/queueBuffer failed: -32/g)?.length ?? 0}`)
+console.log(`SURFACES ${text.match(/setting surface generation/g)?.length ?? 0}`)
 console.log(`SUMMARY ${JSON.stringify(table)}`)
 process.exit(0)
