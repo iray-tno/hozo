@@ -34,7 +34,7 @@ import {
   buttonTriggerProps,
 } from './button-host-attributes.ts'
 import { type HozoDataProps, hozoDataProps } from './data-props.ts'
-import { hozoFocusWithinDomProps } from './focus-within-dom.ts'
+import { type FocusHandler, hozoFocusWithinDomProps } from './focus-within-dom.ts'
 import { HozoLink } from './link.ts'
 import { HozoPressable, type HozoPressableProps } from './pressable.ts'
 import { HozoTextInput, type HozoTextInputProps } from './text-input.ts'
@@ -181,6 +181,10 @@ export interface ViewProps extends UniversalProps, ResponderProps {
   focusable?: boolean
   /** React Native's other spelling of `focusable`, which wins when both are given. */
   tabIndex?: 0 | -1
+  /** These hear what happens inside the element as well, as on React Native. */
+  onFocus?: FocusEventHandler<HTMLElement>
+  onBlur?: FocusEventHandler<HTMLElement>
+  onKeyDown?: KeyboardEventHandler<HTMLElement>
   /**
    * Called with `true` when focus moves into this element or anything inside
    * it, and with `false` when it leaves (#2686). Moving between two fields
@@ -206,12 +210,23 @@ export function View({
   ref,
   focusable,
   tabIndex,
+  onFocus,
+  onBlur,
+  onKeyDown,
   onFocusWithinChange,
   inert,
   ...universal
 }: ViewProps) {
   const { elementRef, setRef } = useLayoutRef<HTMLDivElement>(onLayout, ref)
   const responder = useResponderDomProps(elementRef, universal)
+  const heard = {
+    ...hozoFocusWithinDomProps(
+      onFocusWithinChange,
+      onFocus as FocusHandler | undefined,
+      onBlur as FocusHandler | undefined,
+    ),
+    onKeyDown,
+  }
   return (
     <>
       {hozoViewBase()}
@@ -220,7 +235,7 @@ export function View({
         className={hozoViewClassName(className)}
         tabIndex={tabIndex ?? (focusable === undefined ? undefined : focusable ? 0 : -1)}
         inert={inert}
-        {...hozoFocusWithinDomProps(onFocusWithinChange)}
+        {...heard}
         {...universalDomProps(universal)}
         {...responder}
       >

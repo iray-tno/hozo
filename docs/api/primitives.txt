@@ -825,7 +825,10 @@
     focusable?  (Web only)
     inert?
     nativeID?  (Web only)
+    onBlur?  (Web only)
+    onFocus?  (Web only)
     onFocusWithinChange?
+    onKeyDown?  (Web only)
     onLayout?  (Web only)
     onMoveShouldSetResponder?  (Web only)
     onMoveShouldSetResponderCapture?  (Web only)
@@ -858,7 +861,10 @@
     focusable?  (Web only)
     inert?
     nativeID?  (Web only)
+    onBlur?  (Web only)
+    onFocus?  (Web only)
     onFocusWithinChange?
+    onKeyDown?  (Web only)
     onLayout?  (Web only)
     onMoveShouldSetResponder?  (Web only)
     onMoveShouldSetResponderCapture?  (Web only)

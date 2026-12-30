@@ -289,7 +289,9 @@
     indicator?
     invalid?
     onCheckedChange?
+    ref?
     style?  (React Native only)
+    tabIndex?
   CheckboxGroup
     className?
     defaultValue?
@@ -338,7 +340,9 @@
     indicator?
     invalid?
     onCheckedChange?
+    ref?
     style?  (React Native only)
+    tabIndex?
   CheckedState
   Chip
     accessibilityLabel?
