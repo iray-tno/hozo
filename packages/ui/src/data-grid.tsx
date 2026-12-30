@@ -523,7 +523,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                           </View>
                         ) : canEdit ? (
                           <Pressable
-                            ref={isActive ? activeButton : undefined}
+                            ref={(isActive ? activeButton : undefined) as never}
                             className={CELL_BTN}
                             accessibilityRole="button"
                             accessibilityLabel={`Row ${rowIndex + 1} ${col.header}: ${formatGridCellValue(value)}`}
