@@ -278,7 +278,7 @@ test('a selected annotation is dragged, and its region resized by the corner', {
     // 400 by 225 pixels: 40 across is 10%, and 45 down is 20%.
     await drag(page, page.locator('.cursor-nwse-resize'), 40, 45)
     assert.match(await marker.first().getAttribute('style'), /width: ?50%; ?height: ?60%/)
-    assert.deepEqual(await said(), [], 'nothing is said, or handed on, before it is let go')
+    assert.deepEqual(await said(), [''], 'nothing is said, or handed on, before it is let go')
     await page.mouse.up()
     assert.deepEqual(await said(), ['Resized Region. Region from 20%, 20% to 70%, 80%.'])
 
@@ -497,7 +497,7 @@ for (const [direction, sign] of [
       const arrow = 14_500 + 1000 * sign
       assert.deepEqual(await seeks(), [14_500, arrow, arrow + 5000, 40_000])
       assert.equal(await page.getByRole('slider').count(), 1)
-      assert.equal(await page.getByRole('status').count(), 0, 'the slider itself is read out')
+      assert.equal(await page.getByRole('status').innerText(), '', 'the slider itself is read out')
     })
   })
 }
@@ -586,3 +586,21 @@ test('ImageAnnotator restores focus to a neighbour or Add pin when removing an a
     },
   )
 })
+
+// A reader watches a live region for changes. One that comes onto the page with its
+// first message already in it is a new element to it, and may not be read.
+for (const [name, props, press, words] of [
+  ['CodeDiff', { patch: '@@ -1 +1 @@\n-old\n+new' }, 'Split', /^Switched to split/],
+  ['ImageAnnotator', { src: 'data:,', alt: 'Plan' }, 'Add pin', /^Added Pin 1/],
+  ['AudioWaveform', { peaks: [1], durationMs: 9000 }, 'Add marker', /^Added Marker 1/],
+]) {
+  test(`${name} says its first message in a region that was already there`, { skip }, async () => {
+    await open(name, props, async (page) => {
+      const region = await page.getByRole('status').elementHandle()
+      assert.equal(await region.innerText(), '')
+      await button(page, press).click()
+      await page.getByRole('status').getByText(words).waitFor()
+      assert.match(await region.innerText(), words)
+    })
+  })
+}

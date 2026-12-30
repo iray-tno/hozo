@@ -25,6 +25,7 @@ button, Set start
 button, Set end
 button, Clear range
 button, Add marker
+status
 Markers
 button, Intro cue at 0:04.5 (cue): Speaker begins walkthrough., not pressed
 0:04.5
