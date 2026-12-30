@@ -1266,7 +1266,8 @@
           ],
           "classes": "flex flex-row gap-2 items-stretch"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "HozoSwitch": {
       "props": [],
@@ -1522,7 +1523,8 @@
           ],
           "classes": "flex flex-row gap-2 items-stretch"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "Switch": {
       "props": [],

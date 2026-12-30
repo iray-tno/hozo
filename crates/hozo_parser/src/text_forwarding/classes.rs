@@ -73,6 +73,21 @@ impl Classes {
         }
     }
 
+    /// Whether any choice moves the element. A View that may is another
+    /// component on React Native, whichever is chosen.
+    pub(super) fn may_move(&self) -> bool {
+        match self {
+            Classes::Literal(text) => text.split_whitespace().any(|token| {
+                let utility = token.rsplit(':').next().unwrap_or(token);
+                utility.starts_with("transition") || utility.starts_with("animate-")
+            }),
+            Classes::Choice {
+                then, otherwise, ..
+            } => then.may_move() || otherwise.may_move(),
+            Classes::Join(parts) => parts.iter().any(Classes::may_move),
+        }
+    }
+
     pub(super) fn resolve(&self, holds: &dyn Fn(&Comparison) -> bool, out: &mut Vec<String>) {
         match self {
             Classes::Literal(text) => out.push(text.clone()),

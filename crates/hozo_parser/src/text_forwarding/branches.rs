@@ -161,11 +161,12 @@ pub(super) fn summarize_branches(
         // A caller cannot tell which host it is in either.
         host_states &= branch.host.states;
     }
-    // A View publishes only what it is written without a condition, so a
-    // class that depends on a prop is not certain to be.
     let publishes = match branches.first()?.host.publishes {
         first if branches.iter().any(|b| b.host.publishes != first) => TextPublication::None,
-        TextPublication::Plain if !props.is_empty() => TextPublication::None,
+        // One that moves is another component, which publishes nothing.
+        TextPublication::Plain if branches.iter().any(|b| b.host.classes.may_move()) => {
+            TextPublication::None
+        }
         first => first,
     };
     Some(ForwardingComponent {

@@ -311,6 +311,17 @@ fn a_view_that_publishes_its_text_styles_is_not_copied_from() {
 }
 
 #[test]
+fn a_view_that_chooses_its_text_styles_by_a_prop_is_not_copied_from() {
+    let body = "{ children, tone = 'a', className }) { return <View className={cx('p-2', tone === 'a' ? 'text-sm text-red-500' : 'text-white', className)}>{children}</View>";
+    // Named, left to the default, or known only at run time.
+    for caller in ["tone=\"a\"", "", "tone={t}"] {
+        let output = inside(body, caller);
+        assert!(!output.styles.contains("#fb2c36"), "{}", output.styles);
+        assert!(!output.styles.contains("fontSize"), "{}", output.styles);
+    }
+}
+
+#[test]
 fn a_view_that_may_not_publish_a_style_still_has_it_copied() {
     for (body, caller) in [
         // Not in sight of the View's own build.
@@ -318,11 +329,7 @@ fn a_view_that_may_not_publish_a_style_still_has_it_copied() {
             "{ className, ...rest }) { return <View {...rest} className={cx('text-red-500', className)} />",
             "",
         ),
-        // Under a condition, which the run-time protocol does not carry.
-        (
-            "{ children, tone = 'a' }) { return <View className={tone === 'a' ? 'text-red-500' : 'text-white'}>{children}</View>",
-            "",
-        ),
+        // Under a condition of the device, which the run-time protocol does not carry.
         (
             "{ children }) { return <View className=\"text-black md:text-red-500\">{children}</View>",
             "",
@@ -330,6 +337,16 @@ fn a_view_that_may_not_publish_a_style_still_has_it_copied() {
         // A View that moves is another component.
         (
             "{ children }) { return <View className=\"transition-opacity text-red-500\">{children}</View>",
+            "",
+        ),
+        // Also for a caller who chose the variant that does not.
+        (
+            "{ children, tone = 'a' }) { return <View className={tone === 'a' ? 'text-red-500' : 'transition-opacity text-white'}>{children}</View>",
+            "",
+        ),
+        // Only one of the two sets it, so what is further out may show.
+        (
+            "{ children, tone = 'a' }) { return <View className={tone === 'a' ? 'md:text-red-500' : 'text-white'}>{children}</View>",
             "",
         ),
     ] {
