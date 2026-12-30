@@ -238,6 +238,102 @@ test('a DataGrid whose rows are taken away has no active cell among them', { ski
   })
 })
 
+// The classes a drag needs, since the page has no stylesheet of them.
+const canvasCss = `.absolute{position:absolute}.inset-0{inset:0}.h-full{height:100%}
+  .w-full{width:100%}.relative{position:relative;width:400px}.size-8{width:32px;height:32px}
+  .right-0{right:0}.bottom-0{bottom:0}[data-hozo-pointer-events=box-none]{pointer-events:none}[data-hozo-pointer-events=box-none]>*{pointer-events:auto}.-ml-4{margin-left:-16px}.-mt-4{margin-top:-16px}
+  .web\\:touch-none{touch-action:none}`
+
+/** Drags from the middle of an element, or from a point of it. */
+async function drag(page, target, dx, dy) {
+  const box = await target.boundingBox()
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + dx / 2, y + dy / 2)
+  await page.mouse.move(x + dx, y + dy)
+}
+
+test('a selected annotation is dragged, and its region resized by the corner', {
+  skip,
+}, async () => {
+  const props = {
+    src: 'data:,',
+    alt: 'Plan',
+    defaultSelectedId: 'r',
+    defaultAnnotations: [
+      { id: 'r', kind: 'rect', label: 'Region', x: 0.2, y: 0.2, width: 0.4, height: 0.4 },
+      { id: 'p', kind: 'pin', label: 'Pin', x: 0.4, y: 0.4 },
+    ],
+  }
+  await open('ImageAnnotator', props, async (page) => {
+    await page.addStyleTag({ content: canvasCss })
+    const said = () => page.getByRole('status').allInnerTexts()
+    const grip = page.locator('.cursor-move')
+    const marker = page.getByRole('button', { name: /^Region/ })
+
+    // 400 by 225 pixels: 40 across is 10%, and 45 down is 20%.
+    await drag(page, page.locator('.cursor-nwse-resize'), 40, 45)
+    assert.match(await marker.first().getAttribute('style'), /width: ?50%; ?height: ?60%/)
+    assert.deepEqual(await said(), [], 'nothing is said, or handed on, before it is let go')
+    await page.mouse.up()
+    assert.deepEqual(await said(), ['Resized Region. Region from 20%, 20% to 70%, 80%.'])
+
+    // Past the edge it stops there, and keeps its size. The pin on it stays in reach.
+    const box = await grip.boundingBox()
+    await page.mouse.move(box.x + 10, box.y + 60)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 900, box.y + 60, { steps: 3 })
+    await page.mouse.up()
+    assert.deepEqual(await said(), ['Moved Region. Region from 50%, 20% to 100%, 80%.'])
+
+    // A press that does not move is still a press.
+    await grip.click({ position: { x: 8, y: 60 } })
+    assert.equal(await grip.count(), 0)
+    await page.getByRole('button', { name: /^Pin/ }).first().click()
+    await drag(page, grip, -40, 0)
+    await page.mouse.up()
+    assert.deepEqual(await said(), ['Moved Pin. Pin at 30% across, 40% down.'])
+  })
+})
+
+test('a finger drags the selected annotation, and scrolls the page from the image', {
+  skip,
+}, async () => {
+  const props = {
+    src: 'data:,',
+    alt: 'Plan',
+    defaultSelectedId: 'p',
+    defaultAnnotations: [{ id: 'p', kind: 'pin', label: 'Pin', x: 0.5, y: 0.5 }],
+  }
+  await open('ImageAnnotator', props, async (page) => {
+    await page.addStyleTag({ content: `${canvasCss} body{height:3000px}` })
+    const touch = await page.context().newCDPSession(page)
+    const swipe = async (x, y, by) => {
+      const send = (type, touchPoints) =>
+        touch.send('Input.dispatchTouchEvent', { type, touchPoints })
+      await send('touchStart', [{ x, y }])
+      for (let step = 1; step <= 10; step++) {
+        await send('touchMove', [{ x, y: y + (by * step) / 10 }])
+      }
+      await send('touchEnd', [])
+    }
+    const box = await page.locator('.cursor-move').boundingBox()
+    await swipe(box.x + 16, box.y + 16, -45)
+    assert.equal(await page.evaluate(() => scrollY), 0)
+    const moved = ['Moved Pin. Pin at 50% across, 30% down.']
+    assert.deepEqual(await page.getByRole('status').allInnerTexts(), moved)
+    await swipe(box.x + 100, box.y + 60, -90)
+    await page.waitForFunction(() => scrollY > 0)
+    assert.deepEqual(
+      await page.getByRole('status').allInnerTexts(),
+      moved,
+      'a scroll places nothing',
+    )
+  })
+})
+
 test('a selected ImageAnnotator annotation goes where the image is pressed, scrolled or not', {
   skip,
 }, async () => {

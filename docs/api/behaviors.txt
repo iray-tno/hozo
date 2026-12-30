@@ -606,6 +606,7 @@
     hozo.imageAnnotator.pinAt
     hozo.imageAnnotator.pinName
     hozo.imageAnnotator.placeHint
+    hozo.imageAnnotator.placeRegionHint
     hozo.imageAnnotator.regionAt
     hozo.imageAnnotator.regionName
     hozo.imageAnnotator.remove
@@ -1213,6 +1214,7 @@
     hozo.imageAnnotator.pinAt
     hozo.imageAnnotator.pinName
     hozo.imageAnnotator.placeHint
+    hozo.imageAnnotator.placeRegionHint
     hozo.imageAnnotator.regionAt
     hozo.imageAnnotator.regionName
     hozo.imageAnnotator.remove
