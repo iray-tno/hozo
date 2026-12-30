@@ -43,13 +43,13 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
-      - run: node scripts/prepare-android-ndk.mjs
       - name: Build a standalone ARM64 preview
         env:
           NODE_ENV: production
         run: |
           cd "$RUNNER_TEMP/review-desk"
           pnpm exec expo prebuild --platform android --no-install
+          node "$GITHUB_WORKSPACE/scripts/prepare-android-ndk.mjs" --project android
           cd android
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
       - name: Sign with a disposable key and verify the artifact

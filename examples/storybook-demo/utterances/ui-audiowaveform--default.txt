@@ -1,0 +1,65 @@
+region, Field interview · take 2
+Field interview · take 2
+0:14.0 / 0:40.0
+range 0:10.0–0:22.0
+3 markers
+button, Seek back 5 seconds
+-5s
+end of button, Seek back 5 seconds
+button, Seek back 1 second
+-1s
+end of button, Seek back 1 second
+button, Seek forward 1 second
++1s
+end of button, Seek forward 1 second
+button, Seek forward 5 seconds
++5s
+end of button, Seek forward 5 seconds
+button, Seek to 0:02.0 (segment 0:00.0 to 0:04.0), not pressed
+button, Seek to 0:06.0 (segment 0:04.0 to 0:08.0), not pressed
+button, Seek to 0:10.0 (segment 0:08.0 to 0:12.0), not pressed
+button, Seek to 0:14.0 (segment 0:12.0 to 0:16.0), pressed
+button, Seek to 0:18.0 (segment 0:16.0 to 0:20.0), not pressed
+button, Seek to 0:22.0 (segment 0:20.0 to 0:24.0), not pressed
+button, Seek to 0:26.0 (segment 0:24.0 to 0:28.0), not pressed
+button, Seek to 0:30.0 (segment 0:28.0 to 0:32.0), not pressed
+button, Seek to 0:34.0 (segment 0:32.0 to 0:36.0), not pressed
+button, Seek to 0:38.0 (segment 0:36.0 to 0:40.0), not pressed
+0:00.0
+0:10.0
+0:20.0
+0:30.0
+0:40.0
+button, Set start
+button, Set end
+button, Clear range
+button, Add marker
+Markers
+button, Intro cue at 0:04.5 (cue): Speaker begins walkthrough., not pressed
+0:04.5
+cue
+Intro cue
+Speaker begins walkthrough.
+end of button, Intro cue at 0:04.5 (cue): Speaker begins walkthrough., not pressed
+button, Remove Intro cue
+Remove
+end of button, Remove Intro cue
+button, Mic pop at 0:14.0 (issue): Trim or apply high-pass filter., pressed
+0:14.0
+issue
+Mic pop
+Trim or apply high-pass filter.
+end of button, Mic pop at 0:14.0 (issue): Trim or apply high-pass filter., pressed
+button, Remove Mic pop
+Remove
+end of button, Remove Mic pop
+button, Chapter break at 0:28.5 (warn): 2-second silence before Q&A., not pressed
+0:28.5
+warn
+Chapter break
+2-second silence before Q&A.
+end of button, Chapter break at 0:28.5 (warn): 2-second silence before Q&A., not pressed
+button, Remove Chapter break
+Remove
+end of button, Remove Chapter break
+end of region, Field interview · take 2

@@ -117,8 +117,10 @@ a label, but nothing exposes what is on the map.
   chart's data table.
 - On Web, `maplibre-gl`'s keyboard handlers stay on, and the list is
   reachable by keyboard.
-- The probes inspect the accessibility trees. Speech and activation with
-  TalkBack and VoiceOver still need verification (#2637).
+- The [Android probe](../measurements/maps-android.md#talkback-speech-and-list-activation)
+  recorded TalkBack utterances and verified that driver-issued clicks reached
+  both list entries' callbacks. Swipe discovery, double-tap activation and
+  VoiceOver on an iPhone still need verification (#2637).
 
 ## 6. Measured first
 

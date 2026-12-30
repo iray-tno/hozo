@@ -5,6 +5,7 @@ export const UI_DOC_PAGES = [
   'accordion',
   'alert',
   'alert-dialog',
+  'audio-waveform',
   'avatar',
   'badge',
   'bottom-sheet',

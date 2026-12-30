@@ -143,6 +143,9 @@ jobs:
           HOZO_REUSE_BUILD_RUN: ${{ inputs.reuse-build-run }}
       - if: inputs.reuse-build-run == ''
         run: pnpm --filter @hozo/example-native-showcase prebuild:android
+      - name: Prepare the NDK this app builds with
+        if: inputs.reuse-build-run == ''
+        run: node scripts/prepare-android-ndk.mjs --project examples/native-showcase/android
       - name: Build standalone showcase APK
         if: inputs.reuse-build-run == ''
         working-directory: examples/native-showcase/android
