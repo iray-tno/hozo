@@ -17,6 +17,8 @@ investigation moves.
 | Test | Where | Issue |
 | --- | --- | --- |
 | `expo-gl-android`, the app closed for a key it left unanswered while it draws Kumimono | `examples/three-native-probe` | [#3073](https://github.com/iray-tno/hozo/issues/3073) |
+| `marker (hozo)`, no fully drawn pin after moving to the next screen | `scripts/maps-marker-android` | [#3210](https://github.com/iray-tno/hozo/issues/3210) |
+| `android-talkback` in `native-maps`, Office not reported as focused after TalkBack reads it | `examples/maps-native-probe` | [#3211](https://github.com/iray-tno/hozo/issues/3211) |
 
 ## Not flaky: the Storybook audits on a lowered priority
 
