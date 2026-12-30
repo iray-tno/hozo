@@ -169,6 +169,49 @@ test('Map hands the binding its label and gives callbacks the payload, not the e
   assert.deepEqual(await ref.current.getCenter(), [1, 2])
 })
 
+// MapLibre's Android view stays under its loading colour until it has drawn
+// three frames, and a still map may stop before that (#3215).
+test('on Android a loaded map asks for frames until three are drawn, then stops', () => {
+  const renderer = render(h(maps.Map, { mapStyle: {}, accessibilityLabel: 'Offices' }))
+  const map = () => renderer.root.findByType('BindingMap')
+  const layers = () => renderer.root.findAllByType('BindingLayer').map(({ props }) => props)
+  assert.deepEqual(layers(), [], 'nothing is added before the map has loaded')
+  assert.equal(map().props.onDidFinishRenderingFrameFully, undefined)
+
+  act(() => map().props.onDidFinishLoadingMap())
+  const ids = []
+  for (const frame of [
+    'onDidFinishRenderingFrameFully',
+    'onDidFinishRenderingFrame',
+    'onDidFinishRenderingFrameFully',
+  ]) {
+    const [layer, ...rest] = layers()
+    assert.deepEqual(rest, [])
+    assert.equal(layer.type, 'background')
+    assert.deepEqual(layer.paint, { 'background-opacity': 0 })
+    ids.push(layer.id)
+    act(() => map().props[frame]())
+  }
+  assert.equal(new Set(ids).size, 3, 'each frame gets a new layer, which is what asks for the next')
+  assert.deepEqual(layers(), [])
+  assert.equal(map().props.onDidFinishRenderingFrameFully, undefined)
+
+  // Loading again, as after a new style, does not start over.
+  act(() => map().props.onDidFinishLoadingMap())
+  assert.deepEqual(layers(), [])
+})
+
+test('iOS has no such cover, so a loaded map gets no layer', () => {
+  reactNative.Platform.OS = 'ios'
+  try {
+    const renderer = render(h(maps.Map, { mapStyle: {}, accessibilityLabel: 'Offices' }))
+    act(() => renderer.root.findByType('BindingMap').props.onDidFinishLoadingMap())
+    assert.deepEqual(renderer.root.findAllByType('BindingLayer'), [])
+  } finally {
+    reactNative.Platform.OS = 'android'
+  }
+})
+
 test('a className reaches the box around the map as style, ahead of the style prop', () => {
   const renderer = render(
     h(maps.Map, { accessibilityLabel: 'Map', className: 'flex-1', style: { height: 200 } }),
