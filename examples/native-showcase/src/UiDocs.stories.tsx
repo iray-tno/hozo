@@ -111,6 +111,16 @@ export const AlertDialog: Story = {
     />
   ),
 }
+export const AudioWaveform: Story = {
+  render: () => (
+    <Preview
+      page="audio-waveform"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/AudioWaveformDemo.tsx').AudioWaveformDemo
+      }
+    />
+  ),
+}
 export const Avatar: Story = {
   render: () => (
     <Preview

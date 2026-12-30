@@ -80,6 +80,50 @@
     onDismiss?
     title?
     tone?
+  AudioWaveform
+    accessibilityLabel?
+    className?
+    currentTimeMs?
+    defaultCurrentTimeMs?
+    defaultMarkers?
+    defaultRange?
+    defaultSelectedMarkerId?
+    durationMs
+    emptyMessage?
+    markers?
+    maxBars?
+    onMarkersChange?
+    onRangeChange?
+    onSeek?
+    onSelectMarker?
+    peaks
+    range?
+    readOnly?
+    seekStepMs?
+    selectedMarkerId?
+    title?
+  AudioWaveformProps
+    accessibilityLabel?
+    className?
+    currentTimeMs?
+    defaultCurrentTimeMs?
+    defaultMarkers?
+    defaultRange?
+    defaultSelectedMarkerId?
+    durationMs
+    emptyMessage?
+    markers?
+    maxBars?
+    onMarkersChange?
+    onRangeChange?
+    onSeek?
+    onSelectMarker?
+    peaks
+    range?
+    readOnly?
+    seekStepMs?
+    selectedMarkerId?
+    title?
   Avatar
     accessibilityLabel?
     className?
@@ -2476,6 +2520,41 @@
     rowStyle?  (React Native only)
     selectedId?
     style?  (React Native only)
+  WaveformBar
+    amplitude
+    endMs
+    heightPct
+    inRange
+    index
+    midpointMs
+    played
+    startMs
+  WaveformLayout
+    bars
+    currentTimeMs
+    durationMs
+    playheadPct
+    range
+    rangeStartPct
+    rangeWidthPct
+    ticks
+  WaveformLayoutOptions
+    currentTimeMs?
+    maxBars?
+    range?
+  WaveformMarker
+    id
+    label
+    note?
+    timeMs
+    tone?
+  WaveformMarkerTone
+  WaveformTick
+    pct
+    timeMs
+  WaveformTimeRange
+    endMs
+    startMs
   WindowedTable
     accessibilityLabel
     columns
@@ -2513,6 +2592,7 @@
   bookingsOverlap
     endMin
     startMin
+  bucketWaveformPeaks
   clampNormalized
   clampPoint
   clampRect
@@ -2520,6 +2600,7 @@
     width
     x
     y
+  clampTimeMs
   computeFreeSlots
   createGridHistory
   diffTextLines
@@ -2537,16 +2618,25 @@
   formatScheduleRange
   formatScheduleTime
   formatTraceDuration
+  formatWaveformRange
+    endMs
+    startMs
+  formatWaveformTime
   hozoNumberInputValue
   hozoParseNumber
+  layoutAudioWaveform
   layoutResourceSchedule
   layoutTraceWaterfall
   moveGridCell
     col
     row
+  nextMarkerNumber
   normalizeGridRange
     end
     start
+  normalizeTimeRange
+    endMs?
+    startMs?
   nudgeAnnotation
     height?
     id
@@ -2573,6 +2663,7 @@
     past
     present
   serializeGridTsv
+  sortWaveformMarkers
   splitHunkRows
     header
     id
@@ -2582,6 +2673,7 @@
     oldCount
     oldStart
   summarizeDiff
+  timeToPercent
   traceScaleTicks
   undoGridHistory
     future
@@ -2593,6 +2685,7 @@
     from @hozo/patterns
   useToast
     from @hozo/patterns
+  waveformScaleTicks
 
 @hozo/ui/markdown
   Markdown
