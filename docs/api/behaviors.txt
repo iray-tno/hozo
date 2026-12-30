@@ -441,6 +441,13 @@
     formatMessage
     locale?
   hozoMessages
+    hozo.a2ui.close
+    hozo.a2ui.invalidChart
+    hozo.a2ui.invalidTable
+    hozo.a2ui.noData
+    hozo.a2ui.noPositive
+    hozo.a2ui.noRows
+    hozo.a2ui.waiting
     hozo.alert.dismiss
     hozo.alert.dismissNamed
     hozo.alertDialog.cancel
@@ -1086,6 +1093,13 @@
     locale?
   hasAccessibilityFocusMover
   hozoMessages
+    hozo.a2ui.close
+    hozo.a2ui.invalidChart
+    hozo.a2ui.invalidTable
+    hozo.a2ui.noData
+    hozo.a2ui.noPositive
+    hozo.a2ui.noRows
+    hozo.a2ui.waiting
     hozo.alert.dismiss
     hozo.alert.dismissNamed
     hozo.alertDialog.cancel

@@ -1,4 +1,4 @@
-import { cx, Separator, Text, View } from '@hozo/core'
+import { cx, Separator, Text, useHozoMessage, View } from '@hozo/core'
 import {
   Accordion,
   Alert,
@@ -157,12 +157,24 @@ type ModalOpenerRef =
     ? T
     : never
 
+/** Why a table is not drawn. A component, because a presenter cannot call a hook. */
+function TableNotice({
+  reason,
+  children,
+}: {
+  reason: 'hozo.a2ui.waiting' | 'hozo.a2ui.invalidTable' | 'hozo.a2ui.noRows'
+  children?: string
+}) {
+  const say = useHozoMessage()
+  return <Text className="text-sm text-hozo-text-muted">{say(reason, {}, children)}</Text>
+}
+
 function A2uiModal({
   title,
   triggerLabel,
   triggerTone,
   triggerSize,
-  closeLabel,
+  closeLabel: closeLabelProp,
   controlledOpen,
   defaultOpen,
   accessibilityLabel,
@@ -173,13 +185,14 @@ function A2uiModal({
   triggerLabel: string
   triggerTone?: 'accent' | 'neutral' | 'quiet' | 'danger'
   triggerSize?: 'sm' | 'md'
-  closeLabel: string
+  closeLabel?: string
   controlledOpen?: boolean
   defaultOpen: boolean
   accessibilityLabel?: string
   onOpenChange: (open: boolean) => void
   children: ReactNode
 }) {
+  const closeLabel = useHozoMessage()('hozo.a2ui.close', {}, closeLabelProp)
   const [localOpen, setLocalOpen] = useState(defaultOpen)
   const openerRef = useRef<ModalOpenerRef>(null)
   const isOpen = controlledOpen ?? localOpen
@@ -412,7 +425,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
             triggerLabel={textOf(props.triggerLabel) ?? title}
             triggerTone={props.triggerTone as 'accent' | 'neutral' | 'quiet' | 'danger' | undefined}
             triggerSize={props.triggerSize as 'sm' | 'md' | undefined}
-            closeLabel={textOf(props.closeLabel) ?? 'Close'}
+            closeLabel={textOf(props.closeLabel)}
             controlledOpen={typeof props.open === 'boolean' ? props.open : undefined}
             defaultOpen={props.defaultOpen === true}
             accessibilityLabel={accessibility.label}
@@ -841,7 +854,6 @@ export const hozoUiCatalog = defineA2uiCatalog({
       schema: TableSchema,
       presenter: ({ props, accessibility }) => {
         const caption = textOf(props.caption)
-        const emptyMessage = textOf(props.emptyMessage) ?? 'No rows'
         const columns = props.columns as readonly {
           key: string
           label: unknown
@@ -849,10 +861,10 @@ export const hozoUiCatalog = defineA2uiCatalog({
         }[]
         const rawRows = props.rows
         if (rawRows === undefined) {
-          return <Text className="text-sm text-hozo-text-muted">Waiting for data</Text>
+          return <TableNotice reason="hozo.a2ui.waiting" />
         }
         if (!Array.isArray(rawRows)) {
-          return <Text className="text-sm text-hozo-text-muted">Invalid table data</Text>
+          return <TableNotice reason="hozo.a2ui.invalidTable" />
         }
         const rows = rawRows
           .slice(0, 100)
@@ -861,7 +873,7 @@ export const hozoUiCatalog = defineA2uiCatalog({
               typeof item === 'object' && item !== null && !Array.isArray(item),
           )
         if (rows.length === 0) {
-          return <Text className="text-sm text-hozo-text-muted">{emptyMessage}</Text>
+          return <TableNotice reason="hozo.a2ui.noRows">{textOf(props.emptyMessage)}</TableNotice>
         }
         const cellText = (value: unknown): string => {
           if (value === null || value === undefined) return '—'

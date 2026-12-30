@@ -311,8 +311,8 @@ export async function buildNativeCatalogHarness() {
             contents: [
               `export { cx } from ${JSON.stringify(filename('packages/engine/src/cx.ts'))};`,
               `export { Badge, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from ${JSON.stringify(filename('packages/semantics/src/index.native.tsx'))};`,
-              // What NumberInput and Progress read their strings and field from.
-              `export { hozoMessages, useHozoI18n } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
+              // What NumberInput, Progress and the catalogue read their strings from.
+              `export { hozoMessages, useHozoI18n, useHozoMessage } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
               `export { Button, TextInput } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
               `export { HozoChip as Chip } from ${JSON.stringify(filename('packages/patterns/src/chip.native.tsx'))};`,
               `export { Image, ScrollView, View, Text } from 'react-native';`,

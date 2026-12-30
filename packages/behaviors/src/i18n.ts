@@ -22,6 +22,13 @@ import { createContext, createElement, type ReactNode, useCallback, useContext }
  * library this connects to interpolates by name.
  */
 export const hozoMessages = {
+  'hozo.a2ui.close': 'Close',
+  'hozo.a2ui.invalidChart': 'Invalid chart data',
+  'hozo.a2ui.invalidTable': 'Invalid table data',
+  'hozo.a2ui.noData': 'No data',
+  'hozo.a2ui.noPositive': 'No positive values',
+  'hozo.a2ui.noRows': 'No rows',
+  'hozo.a2ui.waiting': 'Waiting for data',
   'hozo.alert.dismiss': 'Dismiss',
   'hozo.alert.dismissNamed': 'Dismiss: {title}',
   'hozo.alertDialog.cancel': 'Cancel',

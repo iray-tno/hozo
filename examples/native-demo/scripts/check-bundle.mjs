@@ -258,6 +258,13 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // of them. They are here and not in `@hozo/ui` because decision 008 keeps
 // Hozo's English in one table a project seeds its catalogue from. The matched
 // production screen does not load the table and did not change. This leaves 2,976.
+//
+// Raised to 630 KB with maintainer approval, for the same table: the words of
+// AudioWaveform, the empty date pickers and two Native labels had taken it to
+// 624,920, and `@hozo/a2ui`'s seven messages to 625,858. It grows with every
+// translatable word in Hozo, drawn here or not. If that asks for another raise,
+// consider first whether an app has to load the words of components it does not
+// draw.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
@@ -271,8 +278,8 @@ const hozoBytes = (() => {
 })()
 expect(hozoBytes > 0, "Hozo's own modules were found in the bundle by name")
 expect(
-  hozoBytes < 625_000,
-  `Hozo's modules stay below 625 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
+  hozoBytes < 630_000,
+  `Hozo's modules stay below 630 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
 )
 
 // The cause behind the six raises above, watched directly rather than
