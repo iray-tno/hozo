@@ -13,6 +13,12 @@ export interface SliderRange {
   max: number
   /** The smallest change a key or a drag can make. Must be greater than zero. */
   step: number
+  /**
+   * What an arrow key moves by, where a drag has to be finer than a key: a
+   * recording is dragged to a tenth of a second and stepped through by one.
+   * Defaults to `step`.
+   */
+  keyStep?: number
   /** What PageUp and PageDown move by. Defaults to ten steps. */
   bigStep?: number
 }
@@ -110,17 +116,17 @@ export interface SliderMove extends SliderRange {
  * a key the page wanted.
  */
 export function movedBy(key: SliderKey | string, move: SliderMove): number | null {
-  const { value, min, max, step, bigStep = step * 10, rtl = false } = move
+  const { value, min, max, step, keyStep = step, bigStep = step * 10, rtl = false } = move
   if (key === 'Home') return min
   if (key === 'End') return max
-  let delta = step
+  let delta = keyStep
   if (key === 'PageUp') delta = bigStep
   else if (key === 'PageDown') delta = -bigStep
-  else if (key === 'ArrowDown') delta = -step
+  else if (key === 'ArrowDown') delta = -keyStep
   // The only two that mirror. In a right-to-left track the right-hand end is
   // the low end, so the key that points at it lowers the value.
-  else if (key === 'ArrowRight') delta = rtl ? -step : step
-  else if (key === 'ArrowLeft') delta = rtl ? step : -step
+  else if (key === 'ArrowRight') delta = rtl ? -keyStep : keyStep
+  else if (key === 'ArrowLeft') delta = rtl ? keyStep : -keyStep
   else if (key !== 'ArrowUp') return null
   return snap(value + delta, move)
 }

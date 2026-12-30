@@ -88,5 +88,7 @@ describe('audio-waveform-model', () => {
     )
     assert.equal(nextMarkerNumber(sorted, 1), 5)
     assert.equal(nextMarkerNumber(sorted, 7), 7)
+    // A translated or a changed label does not free the number in the id.
+    assert.equal(nextMarkerNumber([{ id: 'marker-3', timeMs: 0, label: 'マーカー 3' }]), 4)
   })
 })

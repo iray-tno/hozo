@@ -292,7 +292,7 @@
           "name": "onSeek",
           "optional": true,
           "type": "(timeMs: number) => void",
-          "description": "Called whenever the user seeks the playhead.",
+          "description": "Called when the user seeks the playhead: once for a drag, when it ends.",
           "kind": "event"
         },
         {
@@ -371,7 +371,7 @@
           "optional": true,
           "type": "number",
           "default": "1000",
-          "description": "Fine step-seek interval in milliseconds (coarse step is `5x`).",
+          "description": "What an arrow key and the fine buttons move by, in milliseconds (coarse step is `5x`).",
           "kind": "prop"
         },
         {
@@ -393,7 +393,6 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "string",
-          "default": "'No waveform peaks to display.'",
           "description": "Message shown when `peaks` is empty or `durationMs <= 0`.",
           "kind": "prop"
         }
@@ -4874,6 +4873,13 @@
             "horizontal",
             "vertical"
           ],
+          "kind": "prop"
+        },
+        {
+          "name": "keyStep",
+          "optional": true,
+          "type": "number",
+          "description": "What an arrow key moves by, where a drag has to be finer than a key: a recording is dragged to a tenth of a second and stepped through by one.",
           "kind": "prop"
         },
         {

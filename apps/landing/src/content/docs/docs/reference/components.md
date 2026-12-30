@@ -174,7 +174,7 @@ A cross-platform precomputed-peak audio waveform viewer with playhead seeking, r
 | `title?` | `string` | — | Optional heading shown in the header. |
 | `currentTimeMs?` | `number` | — | Controlled playhead position in milliseconds. |
 | `defaultCurrentTimeMs?` | `number` | `0` | Initial playhead position in milliseconds when uncontrolled. |
-| `onSeek?` | `(timeMs: number) => void` | — | Called whenever the user seeks the playhead. |
+| `onSeek?` | `(timeMs: number) => void` | — | Called when the user seeks the playhead: once for a drag, when it ends. |
 | `range?` | `WaveformTimeRange` | — | Controlled selected time range. |
 | `defaultRange?` | `WaveformTimeRange` | — | Initial selected time range when uncontrolled. |
 | `onRangeChange?` | `(range: WaveformTimeRange \| null) => void` | — | Called when the user sets or clears the selected time range. |
@@ -185,10 +185,10 @@ A cross-platform precomputed-peak audio waveform viewer with playhead seeking, r
 | `defaultSelectedMarkerId?` | `string` | — | Initial selected marker id when uncontrolled. |
 | `onSelectMarker?` | `(marker: WaveformMarker \| null) => void` | — | Called when a marker is selected or cleared. |
 | `maxBars?` | `number` | `40` | Maximum number of visual peak bars rendered (`1..128`). |
-| `seekStepMs?` | `number` | `1000` | Fine step-seek interval in milliseconds (coarse step is `5x`). |
+| `seekStepMs?` | `number` | `1000` | What an arrow key and the fine buttons move by, in milliseconds (coarse step is `5x`). |
 | `readOnly?` | `boolean` | `false` | Hide range editing and marker add/remove controls when true. |
 | `accessibilityLabel?` | `string` | — | Accessible name for the waveform region. |
-| `emptyMessage?` | `string` | `'No waveform peaks to display.'` | Message shown when `peaks` is empty or `durationMs <= 0`. |
+| `emptyMessage?` | `string` | — | Message shown when `peaks` is empty or `durationMs <= 0`. |
 
 Styling slots: `className`
 
@@ -1279,6 +1279,7 @@ A slider with a 24px thumb.
 | `disabled?` | `boolean` | — |  |
 | `step?` | `number` | — | The smallest change a key or a drag can make. |
 | `orientation?` | `"horizontal" \| "vertical"` | — |  |
+| `keyStep?` | `number` | — | What an arrow key moves by, where a drag has to be finer than a key: a recording is dragged to a tenth of a second and stepped through by one. |
 | `bigStep?` | `number` | — | What PageUp and PageDown move by. |
 | `onValueCommit?` | `(value: number) => void` | — | Called when a drag or a key press finishes. |
 | `onValueCancel?` | `() => void` | — | A canceled/capture-lost drag is not a committed value. |

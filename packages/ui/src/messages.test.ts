@@ -5,6 +5,7 @@ import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import {
+  AudioWaveform,
   applyTsvPaste,
   CodeDiff,
   DataGrid,
@@ -44,7 +45,23 @@ const resources = [{ id: 'R', name: 'R' }]
 const pin = { id: 'P', kind: 'pin', label: 'P', x: 0.5, y: 0.5 } as const
 const box = { id: 'Q', kind: 'rect', label: 'Q', x: 0, y: 0, width: 0.5, height: 0.5 } as const
 
+const markers = (['accent', 'neutral', 'warn', 'danger'] as const).map((tone, at) => ({
+  id: tone,
+  timeMs: at,
+  label: 'M',
+  tone,
+  note: at === 0 ? 'N' : undefined,
+}))
+
 const SCREENS: Record<string, ReactElement> = {
+  'AudioWaveform with each marker': createElement(AudioWaveform, {
+    peaks: [1],
+    durationMs: 9000,
+    defaultRange: { startMs: 0, endMs: 5000 },
+    defaultMarkers: markers,
+  }),
+  'AudioWaveform with no marker': createElement(AudioWaveform, { peaks: [1], durationMs: 9000 }),
+  'AudioWaveform with none': createElement(AudioWaveform, { peaks: [], durationMs: 0 }),
   'CodeDiff with two hunks': createElement(CodeDiff, {
     title: 'T',
     patch: '@@ -1 +1 @@\n-A\n+B\n@@ -9 +9 @@\n-A\n+B',

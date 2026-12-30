@@ -1998,6 +1998,7 @@
     defaultValue?
     disabled?
     fillStyle?
+    keyStep?
     max?
     min?
     onValueCancel?
@@ -2017,6 +2018,7 @@
     defaultValue?
     disabled?
     fillStyle?
+    keyStep?
     max?
     min?
     onValueCancel?

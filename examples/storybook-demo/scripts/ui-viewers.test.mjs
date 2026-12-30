@@ -1,4 +1,5 @@
-// What `DataGrid`, `CodeDiff`, `TraceWaterfall`, `ResourceScheduler` and `ImageAnnotator` do
+// What `DataGrid`, `CodeDiff`, `TraceWaterfall`, `ResourceScheduler`, `ImageAnnotator` and
+// `AudioWaveform` do
 // after a press or a new prop. Focus and where things are drawn are the browser's
 // to answer.
 import assert from 'node:assert/strict'
@@ -24,8 +25,9 @@ before(async () => {
       import {TraceWaterfall} from './packages/ui/src/trace-waterfall.tsx';
       import {ResourceScheduler} from './packages/ui/src/resource-scheduler.tsx';
       import {ImageAnnotator} from './packages/ui/src/image-annotator.tsx';
+      import {AudioWaveform} from './packages/ui/src/audio-waveform.tsx';
       import {DataGrid} from './packages/ui/src/data-grid.tsx';
-      const all = {DataGrid, CodeDiff, TraceWaterfall, ResourceScheduler, ImageAnnotator};
+      const all = {DataGrid, CodeDiff, TraceWaterfall, ResourceScheduler, ImageAnnotator, AudioWaveform};
       const root = createRoot(document.querySelector('#root'));
       window.draw = (name, props) => root.render(React.createElement(all[name], props));`,
       resolveDir: root,
@@ -445,5 +447,80 @@ test('an optional DataGrid cell is emptied from its editor', { skip }, async () 
     await button(page, 'Row 1 Kind: a').click()
     await button(page, 'None').click()
     assert.equal(await focused(page), 'Row 1 Kind: empty')
+  })
+})
+
+/** A waveform 400 pixels wide over 40 seconds, so that a pixel is 0.1 s. */
+const waveCss = `${canvasCss} .h-24{height:96px}.w-6{width:24px}.inset-y-0{top:0;bottom:0}
+  .-ms-3{margin-inline-start:-12px}.relative{height:96px}
+  .web\\:touch-pan-y{touch-action:pan-y}`
+async function openWave(direction, run) {
+  await open('AudioWaveform', { peaks: [1], durationMs: 40_000 }, async (page) => {
+    await page.addStyleTag({ content: waveCss })
+    await page.evaluate((dir) => {
+      document.documentElement.dir = dir
+      window.seeks = []
+      const onSeek = (at) => window.seeks.push(at)
+      window.draw('AudioWaveform', {
+        peaks: [1, 0.5],
+        durationMs: 40_000,
+        defaultCurrentTimeMs: 10_000,
+        onSeek,
+        key: dir,
+      })
+    }, direction)
+    const slider = page.getByRole('slider', { name: 'Playback position' })
+    await page.waitForFunction(() => document.querySelector('[aria-valuenow="10000"]'))
+    await run(page, slider, () => page.evaluate(() => window.seeks))
+  })
+}
+
+for (const [direction, sign] of [
+  ['ltr', 1],
+  ['rtl', -1],
+]) {
+  test(`AudioWaveform is one slider for a pointer and the keys, ${direction}`, {
+    skip,
+  }, async () => {
+    await openWave(direction, async (page, slider, seeks) => {
+      await drag(page, slider, 45 * sign, 0)
+      await page.waitForFunction(() => document.querySelector('[aria-valuenow="14500"]'))
+      assert.equal(await slider.getAttribute('aria-valuetext'), '0:14.5 of 0:40.0')
+      assert.deepEqual(await seeks(), [], 'a player is not asked to seek during the drag')
+      await page.mouse.up()
+      assert.deepEqual(await seeks(), [14_500])
+
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('PageUp')
+      await page.keyboard.press('End')
+      await page.keyboard.press('End')
+      const arrow = 14_500 + 1000 * sign
+      assert.deepEqual(await seeks(), [14_500, arrow, arrow + 5000, 40_000])
+      assert.equal(await page.getByRole('slider').count(), 1)
+      assert.equal(await page.getByRole('status').count(), 0, 'the slider itself is read out')
+    })
+  })
+}
+
+test('AudioWaveform leaves an upward swipe to the page', { skip }, async () => {
+  await openWave('ltr', async (page, slider, seeks) => {
+    await page.addStyleTag({ content: 'body{height:3000px}' })
+    const touch = await page.context().newCDPSession(page)
+    const send = (type, touchPoints) =>
+      touch.send('Input.dispatchTouchEvent', { type, touchPoints })
+    const box = await slider.boundingBox()
+    const [x, y] = [box.x + 150, box.y + 80]
+    await send('touchStart', [{ x, y }])
+    for (let step = 1; step <= 10; step++) await send('touchMove', [{ x, y: y - step * 9 }])
+    await send('touchEnd', [])
+    await page.waitForFunction(() => scrollY > 0)
+    assert.deepEqual(await seeks(), [])
+    assert.equal(await slider.getAttribute('aria-valuenow'), '10000', 'and it goes back')
+
+    const top = (await slider.boundingBox()).y + 20
+    await send('touchStart', [{ x, y: top }])
+    for (let step = 1; step <= 10; step++) await send('touchMove', [{ x: x + step * 5, y: top }])
+    await send('touchEnd', [])
+    assert.equal((await seeks()).length, 1)
   })
 })
