@@ -938,6 +938,13 @@ else
         printf '%s\t%s\t%s\n' "$1" "$new" "${actual//$'\n'/|}" >> "$pickers_file"
         echo "  $1: onChange=$actual; speech=${new:-(silent)}"
         [ "$actual" = "$2" ] || fail "$1 expected one change to $2, got ${actual:-(none)}"
+        # Only the Enter burst counts. The field reached by the next Tab
+        # already read the new time before the step buttons did (#762).
+        if [ "$1" != 'departure day' ]; then
+          local count
+          count="$(printf '%s\n' "$new" | grep -oF "${actual##* }" | wc -l || true)"
+          [ "$count" -eq 1 ] || fail "$1 expected the changed time once before Tab, got: $new"
+        fi
       }
 
       # Leave a full lap at 9:30 for the existing speech checks. On the
