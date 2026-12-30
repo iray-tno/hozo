@@ -211,8 +211,10 @@ write_speech_log() {
     const rows = (file) => {
       if (!file || !fs.existsSync(file)) return []
       return fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => {
-        const [step, said] = line.split("\t")
-        return { step, said: said ? said.split("|") : [] }
+        const [step, said, changes] = line.split("\t")
+        const row = { step, said: said ? said.split("|") : [] }
+        if (changes !== undefined) row.changes = changes ? changes.split("|") : []
+        return row
       })
     }
     const log = {
@@ -920,15 +922,48 @@ else
       adb logcat -d -v brief '*:E' 2>/dev/null |
         grep -iE 'reactnative|hermes|hozo' | tail -40 | sed 's/^/  error: /' || true
     else
-      # Sixteen, for a screen with a header, three labels, four stepper
-      # buttons, two fields, a period and two triggers. Enough to lap it
-      # twice if Android's order is kind, which is the point: a short screen
-      # read twice is better evidence than a long one read once.
-      for i in $(seq 1 16); do
+      # TalkBack may say only "Button" after Enter. Keep what it said
+      # separate from what actually reached the controlled picker (#762).
+      picker_changes() {
+        adb logcat -d -v raw -s ReactNativeJS:I | tr -d '\r' | sed -n 's/^\[hozo-picker\] //p'
+      }
+      picker_press() {
+        local before actual
+        before="$(picker_changes | wc -l)"
+        adb shell input keyevent KEYCODE_ENTER
+        sleep 2
+        settle
+        collect
+        actual="$(picker_changes | tail -n +$((before + 1)))"
+        printf '%s\t%s\t%s\n' "$1" "$new" "${actual//$'\n'/|}" >> "$pickers_file"
+        echo "  $1: onChange=$actual; speech=${new:-(silent)}"
+        [ "$actual" = "$2" ] || fail "$1 expected one change to $2, got ${actual:-(none)}"
+      }
+
+      # Leave a full lap at 9:30 for the existing speech checks. On the
+      # second visit step each field once, then read its new value by Tab.
+      hour_seen=
+      hour_changed=
+      minute_changed=
+      for i in $(seq 1 22); do
         advance || true
         printf 'step %s\t%s\n' "$i" "$new" >> "$pickers_file"
         echo "  pickers $i: ${new:-(silent)}"
+        case "${new%%|*}" in
+          'Increase Hour')
+            if [ -n "$hour_seen" ] && [ -z "$hour_changed" ]; then
+              picker_press 'step hour' 'time 10:30'
+              hour_changed=1
+            fi
+            hour_seen=1 ;;
+          'Increase Minute')
+            if [ -n "$hour_changed" ] && [ -z "$minute_changed" ]; then
+              picker_press 'step minute' 'time 10:45'
+              minute_changed=1
+            fi ;;
+        esac
       done
+      [ -n "$minute_changed" ] || echo "::warning::Tab did not reach both time steppers in sequence"
 
       pickers_said="$(cut -f2 "$pickers_file" | tr '|' '\n' | grep -v '^$' || true)"
       pickers_heard() {
@@ -945,6 +980,8 @@ else
       # `contentDescription` slot. Matched together, because "am" on its own
       # matched this line and was reported as the clock resolving.
       pickers_heard 'the period, with the whole time on it' 'am or pm, 9:30'
+      pickers_heard 'the stepped hour' 'hour, 10:30'
+      pickers_heard 'the stepped minute' 'minute, 10:45'
       pickers_heard "the DatePicker's trigger, with its date" 'departure date, thursday, september 10'
       pickers_heard "the DateTimePicker's trigger, with its value" 'departure, thursday, september 24'
       pickers_heard "the DateRangePicker's trigger, with its range" 'dates of stay, september'
@@ -1016,13 +1053,28 @@ else
         # nineteen steps on cells before the clock and the Done button below
         # them -- twenty reached "Increase Hour" and stopped one control short
         # of the thing the dialog closes with.
+        day_changed=
+        clock_changed=
         for i in $(seq 1 30); do
           advance || true
           printf 'dialog %s\t%s\n' "$i" "$new" >> "$pickers_file"
           echo "  dialog $i: ${new:-(silent)}"
+          case "${new%%|*}" in
+            'Friday, September 25, 2026')
+              if [ -z "$day_changed" ]; then
+                picker_press 'departure day' 'departure 2026-9-25 9:30'
+                day_changed=1
+              fi ;;
+            'Increase Hour')
+              if [ -n "$day_changed" ] && [ -z "$clock_changed" ]; then
+                picker_press 'departure hour' 'departure 2026-9-25 10:30'
+                clock_changed=1
+              fi ;;
+          esac
         done
+        [ -n "$clock_changed" ] || echo "::warning::Tab did not reach both halves of Departure in sequence"
 
-        nested_said="$(cut -f2 "$pickers_file" | tr '|' '\n' | grep -v '^$' || true)"
+        nested_said="$(grep '^dialog ' "$pickers_file" | cut -f2 | tr '|' '\n' | grep -v '^$' || true)"
         nested_heard() {
           if printf '%s\n' "$nested_said" | grep -qi -- "$2"; then
             echo "  heard $1"
@@ -1046,6 +1098,7 @@ else
         nested_heard 'a day in the grid' 'september'
         nested_heard 'that a day is selected, inside a nested Modal' 'selected'
         nested_heard "the dialog's clock" 'hour'
+        nested_heard 'the changed time inside Departure' 'hour, 10:30'
         nested_heard 'the Done button' 'done'
 
         # Back, which is what a phone user presses and what `onRequestClose`
@@ -1093,13 +1146,12 @@ else
           collect || true
           printf 'range open\t%s\n' "$new" >> "$pickers_file"
           echo "  DateRangePicker opened: ${new:-(silent)}"
-          range_file="$(mktemp)"
           for i in $(seq 1 30); do
             advance || true
-            printf 'range %s\t%s\n' "$i" "$new" >> "$range_file"
+            printf 'range %s\t%s\n' "$i" "$new" >> "$pickers_file"
             echo "  range $i: ${new:-(silent)}"
           done
-          range_said="$(cut -f2 "$range_file" | tr '|' '\n' | grep -v '^$' || true)"
+          range_said="$(grep '^range [0-9]' "$pickers_file" | cut -f2 | tr '|' '\n' | grep -v '^$' || true)"
           range_heard() {
             if printf '%s\n' "$range_said" | grep -qi -- "$2"; then
               echo "  heard $1"
@@ -1139,12 +1191,14 @@ else
           settle || true
           collect || true
           echo "  DatePicker opened: ${new:-(silent)}"
+          printf 'date open\t%s\n' "$new" >> "$pickers_file"
           # A day other than the 10th: its date is the first part of what is
           # said, before ", today" or any other extra.
           chosen_day=
           for i in $(seq 1 6); do
             advance || true
             echo "  DatePicker $i: ${new:-(silent)}"
+            printf 'date %s\t%s\n' "$i" "$new" >> "$pickers_file"
             day_said="$(printf '%s\n' "$new" | tr '|' '\n' | grep -oE '^[A-Z][a-z]+day, [A-Z][a-z]+ [0-9]+, [0-9]{4}' | head -1 || true)"
             if [ -n "$day_said" ] && [ "${day_said#*September 10,}" = "$day_said" ]; then
               chosen_day="$day_said"
@@ -1160,6 +1214,7 @@ else
             settle || true
             collect || true
             echo "  chose $chosen_day; then: ${new:-(silent)}"
+            printf 'chose %s\t%s\n' "$chosen_day" "$new" >> "$pickers_file"
             if [ -z "$(adb shell pidof "$package" | tr -d '\r' || true)" ]; then
               echo '--- logcat, crash buffer ---'
               adb logcat -d -b crash -v brief | tail -60 || true
