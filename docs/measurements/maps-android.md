@@ -202,3 +202,28 @@ Not measured on Android: how far the popup trails the map during a pan or a
 fling. It moves on each `onRegionIsChanging` event, a projection behind the
 map's own frame. On an iOS simulator that is
 [one frame](maps-ios.md#a-popup-while-the-map-moves).
+
+## A still map that stays covered (#3215)
+
+MapLibre's Android `MapView` lies under a flat colour, markers included, until
+the third frame it draws after its style has loaded. It draws only when
+something changes. The app below has an inline style with one background layer,
+so nothing is left to fetch. It mounts a new map each time, and a screenshot is
+read two seconds after `onDidFinishLoadingMap`. A covered map is read again more
+than five seconds later. In the "busy" rows four loops keep the emulator's
+processors occupied.
+
+| Map | Mounts | Fewest frames after the style loaded | Covered, both times |
+| --- | --- | --- | --- |
+| The binding's own `Map` | 60 | 2 | 2 |
+| The binding's own `Map`, busy | 20 | 2 | 1 |
+| `@hozo/maps`' `Map`, empty or with one marker, before the fix, half of them busy | 80 | 2 | 1 |
+| The same, with the fix | 120 | 6 | 0 |
+| The same, with the fix, busy | 40 | 6 | 0 |
+
+Every covered map had drawn exactly two frames.
+
+`Map` now replaces an invisible background layer after each frame, once it has
+loaded, until three more have been drawn, and then removes it. Runs:
+[before](https://github.com/iray-tno/hozo/actions/runs/52682443368),
+[with the fix](https://github.com/iray-tno/hozo/actions/runs/52684716414).
