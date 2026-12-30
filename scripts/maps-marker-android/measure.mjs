@@ -30,17 +30,22 @@ async function measure(screen, advance) {
   let tree
   let pin
   let projection
+  let missing
   for (let i = 0; i < 12; i++) {
     await pause(2000)
     const frame = capture('loaded')
     tree = frame.tree
     const anchor = /text="([a-z-]+) anchor:(\d+),(\d+),(\d+) events:"/.exec(tree)
+    missing = `the screen's name, its anchor and an empty event log; it says ${/text="([a-z-]+ (?:anchor:|loading)[^"]*)"/.exec(tree)?.[1] ?? 'nothing'}`
     if (anchor?.[1] !== screen) continue
     projection = anchor.slice(2).map(Number)
     pin = findPin(frame.image, projection[2])
     if (pin) break
+    const [x, y] = projection
+    const at = ((y - Math.round(projection[2] / 2)) * frame.image.width + x) * 4
+    missing = `a whole pin; above its anchor the picture is rgb(${frame.image.data.subarray(at, at + 3).join(',')})`
   }
-  assert.ok(pin, `No fully drawn pin with an empty event log for ${screen}`)
+  assert.ok(pin, `${screen} never showed ${missing}`)
   const [x, y] = pin
   const size = projection[2]
   save('views.txt', shell('dumpsys', 'activity', 'top'))

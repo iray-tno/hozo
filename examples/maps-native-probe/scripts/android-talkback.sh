@@ -24,6 +24,8 @@ expect() {
     sleep 1
   done
   echo "::error::$phase: missing $1 / $2"
+  echo "The last of $1:"
+  adb logcat -d -v raw -s "$1:I" | tr -d '\r' | tail -8
   return 1
 }
 drive() {
@@ -43,6 +45,15 @@ adb shell settings put secure enabled_accessibility_services "$tb/$tb.TalkBackSe
 adb shell settings put secure accessibility_enabled 1
 expect HozoA11yDriver '^ready$'
 expect HozoSpeech '[[:alpha:]]'
+
+# TalkBack puts its focus on the first thing in the window by itself, some time
+# after it says it is on. An entry focused before that loses it again (#3211).
+for _ in {1..40}; do
+  drive report focus
+  sleep 1
+  if adb logcat -d -v raw -s HozoA11yDriver:I | grep '^focused label="' >/dev/null; then break; fi
+done
+expect HozoA11yDriver '^focused label="'
 
 entry() {
   local label=$1 callback=$2
