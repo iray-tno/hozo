@@ -157,6 +157,7 @@ under a page's title, opens the full list.
 ### Layout and content
 
 - [Accordion](./accordion/): Sections that open and close.
+- [AudioWaveform](./audio-waveform/): A cross-platform precomputed-peak audio waveform viewer with playhead seeking, range selection, and timestamped markers.
 - [Avatar](./avatar/): A picture or initials, with a presence dot.
 - [Card](./card/): A raised or flat surface for grouping content.
 - [Carousel](./carousel/): Slides shown one at a time, moved by previous and next or a swipe.

@@ -10,6 +10,7 @@ Every component and its props, in one file for coding agents. `?` marks an optio
 Accordion: items: readonly AccordionItem[]; multiple?: boolean; defaultExpanded?: string | readonly string[]; expanded?: string | readonly string[]; onExpandedChange?: (expanded: string | null) => void | (expanded: string[]) => void; accessibilityLabel?: string; headingLevel?: 1 | 2 | 3 | 4 | 5 | 6
 Alert: children?: ReactNode; title?: string; action?: AlertAction; onDismiss?: () => void; tone?: "accent" | "danger" | "neutral"; live?: "assertive" | "polite" | false
 AlertDialog: title: string; description: string; confirmLabel: string; tone?: "accent" | "danger"; open?: boolean; cancelLabel?: string; onConfirm?: (() => void) | (() => Promise<unknown>); onCancel?: () => void; children?: ReactNode; restoreFocusTo?: RefObject<HTMLElement | null>
+AudioWaveform: peaks: readonly number[]; durationMs: number; title?: string; currentTimeMs?: number; defaultCurrentTimeMs?: number; onSeek?: (timeMs: number) => void; range?: WaveformTimeRange; defaultRange?: WaveformTimeRange; onRangeChange?: (range: WaveformTimeRange | null) => void; markers?: readonly WaveformMarker[]; defaultMarkers?: readonly WaveformMarker[]; onMarkersChange?: (markers: WaveformMarker[]) => void; selectedMarkerId?: string; defaultSelectedMarkerId?: string; onSelectMarker?: (marker: WaveformMarker | null) => void; maxBars?: number; seekStepMs?: number; readOnly?: boolean; accessibilityLabel?: string; emptyMessage?: string
 Avatar: size?: "lg" | "md" | "sm"; src?: string; name?: string; initials?: string; fallback?: ReactNode; status?: "busy" | "offline" | "online"; accessibilityLabel?: string
 Badge: children?: ReactNode; count?: number; max?: number; accessibilityLabel?: string; tone?: "accent" | "danger" | "neutral"
 BottomSheet: accessibilityLabel?: string; open?: boolean; children?: ReactNode; onClose?: () => void; accessibilityLabelledBy?: string; detents?: readonly number[]; defaultDetent?: number; dismissBelow?: number; handleAccessibilityLabel?: string; portal?: boolean
@@ -168,6 +169,8 @@ TableSort: { column: Column; direction: "ascending" | "descending" }
 ToolbarItem: { render: (props: ToolbarItemProps) => ReactNode; disabled?: boolean }
 TraceSpan: { id: string; parentId?: string; label: string; startMs: number; durationMs: number; status?: "error" | "ok" | "running" | "warn"; group?: string; detail?: string }
 TreeNode: { id: string; label: string; children?: readonly TreeNode[]; disabled?: boolean }
+WaveformMarker: { id: string; timeMs: number; label: string; note?: string; tone?: "accent" | "danger" | "neutral" | "warn" }
+WaveformTimeRange: { startMs: number; endMs: number }
 WindowedTableColumn: { key: Column; header: string; width: number; getText: (row: Row) => string; renderCell?: (text: string, row: Row) => ReactNode; align?: "center" | "end" | "start"; sortable?: boolean }
 WindowedTableSelection: { label: string; getRowLabel: (row: Row) => string; row: (value: string) => RowSelectionBox; all: RowSelectionBox }
 ```

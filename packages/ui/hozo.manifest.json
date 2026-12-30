@@ -14,6 +14,10 @@
       "owners": []
     },
     {
+      "name": "AudioWaveform",
+      "owners": []
+    },
+    {
       "name": "Avatar",
       "owners": []
     },
@@ -139,6 +143,10 @@
     },
     {
       "name": "HozoAlertDialog",
+      "owners": []
+    },
+    {
+      "name": "HozoAudioWaveform",
       "owners": []
     },
     {
@@ -634,6 +642,10 @@
       "owners": []
     },
     {
+      "name": "bucketWaveformPeaks",
+      "owners": []
+    },
+    {
       "name": "clampNormalized",
       "owners": []
     },
@@ -643,6 +655,10 @@
     },
     {
       "name": "clampRect",
+      "owners": []
+    },
+    {
+      "name": "clampTimeMs",
       "owners": []
     },
     {
@@ -678,11 +694,23 @@
       "owners": []
     },
     {
+      "name": "formatWaveformRange",
+      "owners": []
+    },
+    {
+      "name": "formatWaveformTime",
+      "owners": []
+    },
+    {
       "name": "hozoNumberInputValue",
       "owners": []
     },
     {
       "name": "hozoParseNumber",
+      "owners": []
+    },
+    {
+      "name": "layoutAudioWaveform",
       "owners": []
     },
     {
@@ -698,7 +726,15 @@
       "owners": []
     },
     {
+      "name": "nextMarkerNumber",
+      "owners": []
+    },
+    {
       "name": "normalizeGridRange",
+      "owners": []
+    },
+    {
+      "name": "normalizeTimeRange",
       "owners": []
     },
     {
@@ -738,11 +774,19 @@
       "owners": []
     },
     {
+      "name": "sortWaveformMarkers",
+      "owners": []
+    },
+    {
       "name": "splitHunkRows",
       "owners": []
     },
     {
       "name": "summarizeDiff",
+      "owners": []
+    },
+    {
+      "name": "timeToPercent",
       "owners": []
     },
     {
@@ -763,6 +807,10 @@
     },
     {
       "name": "useToast",
+      "owners": []
+    },
+    {
+      "name": "waveformScaleTicks",
       "owners": []
     }
   ],
@@ -1602,6 +1650,7 @@
     "bg-hozo-surface-raised",
     "bg-hozo-surface-sunken",
     "bg-hozo-surface/40",
+    "bg-hozo-text-muted",
     "bg-hozo-text-subtle",
     "bg-transparent",
     "block",
@@ -1638,6 +1687,7 @@
     "border-t-2",
     "border-t-hozo-accent",
     "border-transparent",
+    "border-x",
     "bottom-0",
     "bottom-1",
     "bottom-4",
@@ -1709,6 +1759,7 @@
     "focus-visible:outline-hozo-focus",
     "focus-visible:outline-offset-0",
     "focus-visible:outline-offset-2",
+    "focus-visible:outline-offset-[-2px]",
     "focus-visible:rounded-full",
     "font-bold",
     "font-medium",
@@ -1723,6 +1774,7 @@
     "h-1",
     "h-10",
     "h-2",
+    "h-24",
     "h-3",
     "h-4",
     "h-40",
@@ -1748,6 +1800,7 @@
     "hover:bg-hozo-danger-subtle/60",
     "hover:bg-hozo-danger-text",
     "hover:bg-hozo-surface-hover",
+    "hover:bg-hozo-surface-hover/30",
     "hover:bg-hozo-surface-hover/60",
     "hover:border-hozo-accent-hover",
     "hover:text-hozo-text",
@@ -1842,6 +1895,7 @@
     "pe-3",
     "pe-6",
     "placeholder:text-hozo-text-subtle",
+    "pointer-events-none",
     "ps-0",
     "ps-10",
     "ps-11",
@@ -1939,6 +1993,7 @@
     "text-sm",
     "text-start",
     "text-xs",
+    "top-0",
     "top-1",
     "top-1/2",
     "top-2",
@@ -2112,6 +2167,10 @@
       "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
     },
+    "AudioWaveform": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
     "Avatar": {
       "defaultBackground": "hozo-surface-raised",
       "backgroundProp": "className"
@@ -2184,6 +2243,10 @@
       ]
     },
     "HozoAccordion": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoAudioWaveform": {
       "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
     },
