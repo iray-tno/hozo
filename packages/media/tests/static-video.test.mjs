@@ -201,7 +201,13 @@ test('Native Video sizes its box from the intrinsic size and resolves its classe
           pause() {},
         }),
       }
-    if (name === 'react-native') return { View: 'RNView', Text: 'RNText', Pressable: 'RNPressable' }
+    if (name === 'react-native')
+      return {
+        Platform: { OS: 'android' },
+        View: 'RNView',
+        Text: 'RNText',
+        Pressable: 'RNPressable',
+      }
     if (name === '@hozo/engine/project')
       return {
         hozoClasses: (value) => {
