@@ -468,7 +468,7 @@ A reviewable unified and split code diff viewer with dual line numbers and colla
 | `showLineNumbers?` | `boolean` | `true` | Show old and new line numbers in the gutter. |
 | `contextLines?` | `number` | `3` | Context lines around each change when diffing `oldText` and `newText`. |
 | `accessibilityLabel?` | `string` | — | Accessible name for the diff region. |
-| `emptyMessage?` | `string` | `'No differences.'` | Optional message shown when there are no differences. |
+| `emptyMessage?` | `string` | — | Optional message shown when there are no differences. |
 
 Styling slots: `className`
 
@@ -571,7 +571,7 @@ An editable data grid with typed cells, validation, undo/redo history, and TSV c
 | `title?` | `string` | — | Optional heading shown in the grid toolbar. |
 | `readOnly?` | `boolean` | `false` | Turns off editing, undo, redo and paste. |
 | `accessibilityLabel?` | `string` | — | Accessible name for the grid region. |
-| `emptyMessage?` | `string` | `'No rows to display.'` | Message shown when `rows` is empty. |
+| `emptyMessage?` | `string` | — | Message shown when `rows` is empty. |
 
 Styling slots: `className`
 
@@ -1166,7 +1166,7 @@ A cross-platform resource availability and booking scheduler with overlap lanes,
 | `defaultSelectedSlot?` | `FreeTimeSlot` | — | Initial selected free slot when uncontrolled. |
 | `onSelectSlot?` | `(slot: FreeTimeSlot \| null) => void` | — | Called when the user selects or clears a free slot. |
 | `accessibilityLabel?` | `string` | — | Accessible name for the scheduler region. |
-| `emptyMessage?` | `string` | `'No resources to display.'` | Message shown when `resources` is empty. |
+| `emptyMessage?` | `string` | — | Message shown when `resources` is empty. |
 
 Styling slots: `className`
 
@@ -1683,7 +1683,7 @@ A hierarchical span timeline viewer with collapsible groups, error filtering, an
 | `defaultSelectedId?` | `string` | — | Initial selected span id when uncontrolled. |
 | `onSelectSpan?` | `(span: TraceSpan \| null) => void` | — | Called when the user selects or clears a span. |
 | `accessibilityLabel?` | `string` | — | Accessible name for the timeline region. |
-| `emptyMessage?` | `string` | `'No trace spans to display.'` | Message shown when `spans` is empty. |
+| `emptyMessage?` | `string` | — | Message shown when `spans` is empty. |
 
 Styling slots: `className`
 

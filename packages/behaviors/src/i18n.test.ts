@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import {
+  englishHozoMessage,
   fromI18next,
   fromReactIntl,
   type HozoI18n,
@@ -143,4 +144,9 @@ test('toI18nextMessages converts single-brace placeholders to i18next double-bra
   const custom = toI18nextMessages({ a: '{{count}} items', b: '{count} items' })
   assert.equal(custom.a, '{{count}} items')
   assert.equal(custom.b, '{{count}} items')
+})
+
+test('Hozo’s English can be asked for outside React, for helpers that take a resolver', () => {
+  assert.equal(englishHozoMessage('hozo.dataGrid.rows', { count: 3 }), '3 rows')
+  assert.equal(englishHozoMessage('hozo.dataGrid.undo'), 'Undo')
 })
