@@ -267,7 +267,10 @@ function MapView({
       <BindingMap
         ref={inner}
         {...props}
-        {...cover.frameProps}
+        {...(cover.frameProps && {
+          onDidFinishRenderingFrame: () => { cover.frameProps?.onDidFinishRenderingFrame(); (props as any).onDidFinishRenderingFrame?.() },
+          onDidFinishRenderingFrameFully: () => { cover.frameProps?.onDidFinishRenderingFrameFully(); (props as any).onDidFinishRenderingFrameFully?.() },
+        })}
         style={{ flex: 1 }}
         onPress={onPress && ((event: Wrapped<PressEvent>) => onPress(pressOf(event)))}
         onLongPress={onLongPress && ((event: Wrapped<PressEvent>) => onLongPress(pressOf(event)))}

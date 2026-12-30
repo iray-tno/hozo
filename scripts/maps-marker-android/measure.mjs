@@ -24,9 +24,9 @@ shell('monkey', '-p', app, '1')
 const rows = []
 const busy = []
 try {
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 240; i++) {
     // The second half with every core of the emulator busy.
-    if (i === 60) {
+    if (i === 180) {
       for (let n = 0; n < 4; n++) busy.push(spawn('adb', ['shell', 'while :; do :; done'], { stdio: 'ignore' }))
     }
     let line
@@ -34,7 +34,7 @@ try {
       await pause(300)
       line = shell('logcat', '-d', '-v', 'raw', '-s', 'ReactNativeJS:I').split('\n').find((l) => l.includes(`HOZO_COVER ${i} `))
     }
-    const row = { i, busy: i >= 60, line: line?.trim() ?? 'never loaded', rgb: colour(`${i}`) }
+    const row = { i, busy: i >= 180, line: line?.trim() ?? 'never loaded', rgb: colour(`${i}`) }
     if (row.rgb !== '0,255,0') {
       await pause(5000)
       row.later = colour(`${i}-later`)

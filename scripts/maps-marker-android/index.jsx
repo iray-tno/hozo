@@ -1,5 +1,6 @@
 // DIAGNOSTIC for #3215, not for main: how often a still Map stays covered.
-import { Map as MapView, Marker } from '@hozo/maps'
+import { Map as HozoMap, Marker } from '@hozo/maps'
+import { Map as RawMap } from '@maplibre/maplibre-react-native'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
@@ -8,7 +9,7 @@ const mapStyle = {
   sources: {},
   layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#00ff00' } }],
 }
-const variants = ['still', 'marker', 'light']
+const variants = ['still', 'marker', 'raw']
 
 export function App() {
   const [index, setIndex] = useState(0)
@@ -17,14 +18,13 @@ export function App() {
 
 function Screen({ index, next }) {
   const variant = variants[index % variants.length]
+  const MapView = variant === 'raw' ? RawMap : HozoMap
   const seen = useRef([])
-  const [light, setLight] = useState()
   const timer = useRef()
   useEffect(() => () => clearTimeout(timer.current), [])
   const saw = (name) => () => {
     seen.current.push(name)
     if (name !== 'loaded') return
-    if (variant === 'light') setLight({ intensity: 0.51 })
     timer.current = setTimeout(
       () => console.log(`HOZO_COVER ${index} ${variant} ${seen.current.join(',')}`),
       2000,
@@ -40,7 +40,6 @@ function Screen({ index, next }) {
       <MapView
         style={{ flex: 1 }}
         mapStyle={mapStyle}
-        light={light}
         onDidFinishLoadingStyle={saw('style')}
         onDidFinishLoadingMap={saw('loaded')}
         onDidFinishRenderingFrame={saw('f')}
