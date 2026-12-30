@@ -213,7 +213,7 @@ test('a DataGrid paste says what it refused, and stays open to put it right', {
   })
 })
 
-test('a DataGrid is a table whose cells have headers, and moves its cell when read-only', {
+test('a DataGrid is a grid whose cells have headers, and moves its cell when read-only', {
   skip,
 }, async () => {
   await open('DataGrid', { ...grid, readOnly: true }, async (page) => {
@@ -222,7 +222,7 @@ test('a DataGrid is a table whose cells have headers, and moves its cell when re
       (await names('columnheader')).map((name) => name.split('\n')[0]),
       ['#', 'ID', 'Count', 'Kind'],
     )
-    assert.deepEqual(await names('cell'), ['x', '1', 'a', 'y', '2', 'b'])
+    assert.deepEqual(await names('gridcell'), ['x', '1', 'a', 'y', '2', 'b'])
     await button(page, 'Down').click()
     assert.equal(await page.getByRole('status').innerText(), 'Row 2, ID.')
   })
@@ -271,5 +271,83 @@ test('a selected ImageAnnotator annotation goes where the image is pressed, scro
     // Not a stop for a keyboard or a screen reader.
     assert.equal(await layer.getAttribute('tabindex'), null)
     assert.equal(await layer.getAttribute('role'), null)
+  })
+})
+
+test('a DataGrid is one Tab stop, and arrow keys move between its cells', { skip }, async () => {
+  await open('DataGrid', grid, async (page) => {
+    const stops = page.locator(
+      '[role=grid] [tabindex="0"], [role=grid] button:not([tabindex="-1"])',
+    )
+    await page.getByRole('grid').waitFor()
+    assert.equal(await stops.count(), 1)
+    await button(page, 'Right').focus()
+    await page.keyboard.press('Tab')
+    // Nothing to press in it, so the cell takes the focus itself.
+    assert.equal(await focused(page), 'x')
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await focused(page), 'Row 1 Count: 1')
+    await page.keyboard.press('ArrowDown')
+    assert.equal(await focused(page), 'Row 2 Count: 2')
+    await page.keyboard.press('Control+End')
+    assert.equal(await focused(page), 'Row 2 Kind: b')
+    await page.keyboard.press('Home')
+    assert.equal(await focused(page), 'y')
+    assert.equal(await stops.count(), 1)
+
+    // In an editor the arrows are the text's.
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ArrowLeft')
+    assert.equal(await focused(page), 'Edit row 2 Count')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Enter')
+    assert.equal(await focused(page), 'b')
+    await page.keyboard.press('Escape')
+    assert.equal(await focused(page), 'Row 2 Kind: b')
+
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await focused(page), 'Row 2 Count: 2')
+  })
+})
+
+test('arrow keys reach a checkbox of a DataGrid, and one that is read-only', { skip }, async () => {
+  const props = {
+    columns: [
+      { key: 'id', header: 'ID' },
+      { key: 'on', header: 'On', type: 'boolean' },
+    ],
+    defaultRows: [{ id: 'x', on: false }],
+  }
+  await open('DataGrid', props, async (page, draw) => {
+    await button(page, 'Row 1 ID: x').focus()
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await focused(page), 'Row 1 On')
+    await page.keyboard.press('Space')
+    assert.equal(await page.getByRole('checkbox').isChecked(), true)
+    await draw({ ...props, readOnly: true })
+    const cell = page.locator('[role=gridcell][tabindex="0"]')
+    assert.equal(await cell.getByRole('checkbox').isDisabled(), true)
+    await cell.focus()
+    await page.keyboard.press('ArrowLeft')
+    assert.equal(await focused(page), 'x')
+  })
+})
+
+test('an optional DataGrid cell is emptied from its editor', { skip }, async () => {
+  const columns = grid.columns.map((column) => ({ ...column, optional: true }))
+  await open('DataGrid', { ...grid, columns }, async (page) => {
+    await button(page, 'Row 1 Count: 1').click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.press('Delete')
+    await page.keyboard.press('Enter')
+    assert.equal(await focused(page), 'Row 1 Count: empty')
+    await button(page, 'Row 1 Kind: a').click()
+    await button(page, 'None').click()
+    assert.equal(await focused(page), 'Row 1 Kind: empty')
   })
 })

@@ -144,6 +144,7 @@ export {
   type DataGridRange,
   type DataGridRow,
   formatGridCellValue,
+  gridCellAtKey,
   HozoDataGrid,
   type HozoDataGridProps,
   moveGridCell,

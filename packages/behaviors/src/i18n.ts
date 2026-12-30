@@ -211,6 +211,8 @@ export const hozoMessages = {
   'hozo.dataGrid.setFalse': 'Set row {row}, {column} to false.',
   'hozo.dataGrid.cell': 'Row {row} {column}',
   'hozo.dataGrid.cellValue': 'Row {row} {column}: {value}',
+  'hozo.dataGrid.emptyCell': 'Row {row} {column}: empty',
+  'hozo.dataGrid.none': 'None',
   'hozo.dataGrid.editCell': 'Edit row {row} {column}',
   'hozo.dataGrid.typeText': 'text',
   'hozo.dataGrid.typeNumber': 'number',

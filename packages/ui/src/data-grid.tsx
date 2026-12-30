@@ -18,7 +18,7 @@ import {
   View,
 } from '@hozo/core'
 import { hozoFieldKey } from '@hozo/form'
-import { useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
   applyTsvPaste,
@@ -28,6 +28,7 @@ import {
   type DataGridColumnType,
   type DataGridRow,
   formatGridCellValue,
+  gridCellAtKey,
   moveGridCell,
   parseGridCellInput,
   pushGridHistory,
@@ -54,6 +55,7 @@ export {
   applyTsvPaste,
   createGridHistory,
   formatGridCellValue,
+  gridCellAtKey,
   moveGridCell,
   normalizeGridRange,
   parseGridCellInput,
@@ -85,6 +87,11 @@ export interface HozoDataGridProps<Row extends DataGridRow = DataGridRow> {
   emptyMessage?: string
   /** Extra classes applied to the outer frame. */
   className?: string
+}
+
+/** Called on the Web alone. A React Native app's types have no DOM globals to name. */
+const web = globalThis as unknown as {
+  getComputedStyle: (element: unknown) => { direction: string }
 }
 
 /** What both a DOM element and a React Native one have here. */
@@ -120,9 +127,8 @@ const COL_HEAD_TEXT = 'text-xs font-semibold text-hozo-text'
 const COL_TYPE_TEXT = 'font-mono text-xs text-hozo-text-subtle'
 
 const CELL_WRAP =
-  'flex min-h-10 min-w-36 flex-1 flex-row items-center border-e border-hozo-border-subtle p-1'
-const CELL_WRAP_ACTIVE =
-  'flex min-h-10 min-w-36 flex-1 flex-row items-center border-e border-hozo-border-subtle bg-hozo-accent-subtle p-1'
+  'web:focus-visible:outline-2 web:focus-visible:-outline-offset-2 web:focus-visible:outline-hozo-focus flex min-h-10 min-w-36 flex-1 flex-row items-center border-e border-hozo-border-subtle p-1'
+const CELL_ACTIVE = 'bg-hozo-accent-subtle'
 
 const CELL_BTN =
   'flex min-h-8 w-full flex-row items-center rounded-hozo-inset px-2 py-1 text-start cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-hozo-focus'
@@ -189,22 +195,28 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const editor = useRef<Focusable | null>(null)
   const activeButton = useRef<Focusable | null>(null)
   const pasteButton = useRef<Focusable | null>(null)
-  const returnTo = useRef<'cell' | 'paste' | null>(null)
+  const focusNext = useRef<'cell' | 'paste' | 'editor' | null>(null)
   useEffect(() => {
-    if (returnTo.current === 'cell') activeButton.current?.focus?.()
-    else if (returnTo.current === 'paste') pasteButton.current?.focus?.()
-    else if (editing || pasteOpen) editor.current?.focus?.()
-    returnTo.current = null
-  }, [editing, pasteOpen])
+    const next = { cell: activeButton, paste: pasteButton, editor }[focusNext.current ?? 'editor']
+    if (focusNext.current) next.current?.focus?.()
+    focusNext.current = null
+  })
+
+  // On the Web the grid is one stop for Tab, and arrow keys move inside it. React
+  // Native tells a View nothing of the keys, and its own arrows need every cell to
+  // take focus. Asked after mounting, so a server's page has every cell in reach
+  // until then.
+  const [roving, setRoving] = useState(false)
+  useEffect(() => setRoving('document' in globalThis), [])
 
   const closeEditor = () => {
-    returnTo.current = 'cell'
+    focusNext.current = 'cell'
     setEditing(null)
     setError('')
   }
 
   const closePaste = () => {
-    returnTo.current = 'paste'
+    focusNext.current = 'paste'
     setPasteOpen(false)
     setError('')
   }
@@ -245,6 +257,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
     }
     setActiveCell({ row: rowIndex, col: colIndex })
     setPasteOpen(false)
+    focusNext.current = 'editor'
     setEditing({ row: rowIndex, col: colIndex })
     setDraft(formatGridCellValue(row[col.key]))
     setError('')
@@ -298,6 +311,25 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
     setStatus(
       say('hozo.dataGrid.moved', { row: next.row + 1, column: col?.header ?? next.col + 1 }),
     )
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const { key, altKey, ctrlKey, metaKey, currentTarget } = event
+    if (!roving || altKey) return
+    if (editing) {
+      // The text editor hears its own. This is for the choices of a select.
+      if (key === 'Escape') closeEditor()
+      return
+    }
+    const next = gridCellAtKey(activeCell, key, currentRows.length, columns.length, {
+      rtl: web.getComputedStyle(currentTarget).direction === 'rtl',
+      ctrl: ctrlKey || metaKey,
+    })
+    if (!next) return
+    // The page would scroll as well.
+    event.preventDefault()
+    focusNext.current = 'cell'
+    setActiveCell(next)
   }
 
   const handleCopyTsv = () => {
@@ -402,6 +434,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                 }
                 setEditing(null)
                 setError('')
+                focusNext.current = 'editor'
                 setPasteOpen(true)
               }}
             >
@@ -469,7 +502,11 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
         <Text className={EMPTY}>{emptyMessage ?? say('hozo.dataGrid.empty')}</Text>
       ) : (
         <ScrollView horizontal>
-          <View className={GRID_BODY} role="table">
+          <View
+            className={GRID_BODY}
+            role={roving ? 'grid' : 'table'}
+            onKeyDown={handleKeyDown as never}
+          >
             <View className={HEADER_ROW} role="row">
               <Text className={ROW_INDEX_HEAD} role="columnheader">
                 #
@@ -496,16 +533,28 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                     const value = row[col.key]
                     const colType = col.type ?? 'text'
                     const canEdit = !readOnly && col.editable !== false
+                    const text = formatGridCellValue(value)
+                    const tabIndex = roving ? (isActive ? 0 : -1) : undefined
+                    const place = { row: rowIndex + 1, column: col.header }
 
                     return (
                       <View
                         key={`${rowKey}-${col.key}`}
-                        className={isActive ? CELL_WRAP_ACTIVE : CELL_WRAP}
-                        role="cell"
+                        className={cx(CELL_WRAP, isActive && CELL_ACTIVE)}
+                        role={(roving ? 'gridcell' : 'cell') as 'cell'}
+                        // What is in an editable cell takes the focus. A cell with
+                        // nothing to press takes it itself, or its value is out of reach.
+                        ref={(!canEdit && isActive ? activeButton : undefined) as never}
+                        tabIndex={canEdit ? undefined : tabIndex}
+                        onFocus={() => {
+                          if (!isActive) setActiveCell({ row: rowIndex, col: colIndex })
+                        }}
                       >
                         {colType === 'boolean' ? (
                           <View className={CHECKBOX_CELL}>
                             <HozoCheckbox
+                              ref={(canEdit && isActive ? activeButton : undefined) as never}
+                              tabIndex={tabIndex}
                               className={CHECKBOX_CONTROL}
                               checked={Boolean(value)}
                               disabled={!canEdit}
@@ -523,20 +572,30 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                             {col.options.map((option, optionIndex) => (
                               <HozoButton
                                 ref={
-                                  (String(value) === option ||
-                                  (optionIndex === 0 && !col.options?.includes(String(value)))
+                                  (text === option ||
+                                  (optionIndex === 0 && !col.options?.includes(text))
                                     ? editor
                                     : undefined) as never
                                 }
-                                aria-pressed={String(value) === option}
+                                aria-pressed={text === option}
                                 key={option}
                                 size="sm"
-                                tone={String(value) === option ? 'accent' : 'neutral'}
+                                tone={text === option ? 'accent' : 'neutral'}
                                 onPress={() => commitEdit(rowIndex, colIndex, option)}
                               >
                                 {option}
                               </HozoButton>
                             ))}
+                            {col.optional ? (
+                              <HozoButton
+                                size="sm"
+                                tone={text === '' ? 'accent' : 'neutral'}
+                                aria-pressed={text === ''}
+                                onPress={() => commitEdit(rowIndex, colIndex, '')}
+                              >
+                                {say('hozo.dataGrid.none')}
+                              </HozoButton>
+                            ) : null}
                             <HozoButton size="sm" tone="quiet" onPress={closeEditor}>
                               {say('hozo.dataGrid.cancel')}
                             </HozoButton>
@@ -579,13 +638,14 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                         ) : canEdit ? (
                           <Pressable
                             ref={(isActive ? activeButton : undefined) as never}
+                            tabIndex={tabIndex}
                             className={CELL_BTN}
                             accessibilityRole="button"
-                            accessibilityLabel={say('hozo.dataGrid.cellValue', {
-                              row: rowIndex + 1,
-                              column: col.header,
-                              value: formatGridCellValue(value),
-                            })}
+                            accessibilityLabel={
+                              text === ''
+                                ? say('hozo.dataGrid.emptyCell', place)
+                                : say('hozo.dataGrid.cellValue', { ...place, value: text })
+                            }
                             onPress={() => startEdit(rowIndex, colIndex)}
                           >
                             <Text
@@ -597,7 +657,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                                     : CELL_TEXT_START
                               }
                             >
-                              {formatGridCellValue(value)}
+                              {text}
                             </Text>
                           </Pressable>
                         ) : (
@@ -611,7 +671,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                                     : CELL_TEXT_START
                               }
                             >
-                              {formatGridCellValue(value)}
+                              {text}
                             </Text>
                           </View>
                         )}

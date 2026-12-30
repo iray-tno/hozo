@@ -530,12 +530,14 @@
     hozo.dataGrid.down
     hozo.dataGrid.editCell
     hozo.dataGrid.empty
+    hozo.dataGrid.emptyCell
     hozo.dataGrid.label
     hozo.dataGrid.labelNamed
     hozo.dataGrid.left
     hozo.dataGrid.moveGroup
     hozo.dataGrid.moved
     hozo.dataGrid.needsNumber
+    hozo.dataGrid.none
     hozo.dataGrid.notBoolean
     hozo.dataGrid.notNumber
     hozo.dataGrid.notOption
@@ -1135,12 +1137,14 @@
     hozo.dataGrid.down
     hozo.dataGrid.editCell
     hozo.dataGrid.empty
+    hozo.dataGrid.emptyCell
     hozo.dataGrid.label
     hozo.dataGrid.labelNamed
     hozo.dataGrid.left
     hozo.dataGrid.moveGroup
     hozo.dataGrid.moved
     hozo.dataGrid.needsNumber
+    hozo.dataGrid.none
     hozo.dataGrid.notBoolean
     hozo.dataGrid.notNumber
     hozo.dataGrid.notOption
