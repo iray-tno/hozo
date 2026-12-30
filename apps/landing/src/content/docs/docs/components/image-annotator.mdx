@@ -29,9 +29,13 @@ and removed with buttons and keyboard controls without requiring pointer drag.
   uncontrolled list of `ImageAnnotationPin` and `ImageAnnotationRect` items.
 - `selectedId`, `defaultSelectedId`, `onSelectAnnotation`: keeps canvas markers
   and the annotations list synchronized.
+- Editing: with an annotation selected, pressing the image moves it there. The buttons under
+  the image move it by 5%, and make a region wider, narrower, taller or shorter, so a
+  keyboard and a screen reader can do the same.
 - `readOnly`: renders markers and notes without creation, nudge, or delete controls.
 - Words: English unless you [translate them](../../reference/behaviors/#translating-hozos-own-labels),
   under the keys `hozo.imageAnnotator.*`.
 - Pure geometry helpers `clampNormalized`, `clampPoint`, `clampRect`,
-  `pixelToNormalized`, `rectFromPoints`, `nudgeAnnotation`, and
+  `pixelToNormalized`, `rectFromPoints`, `nudgeAnnotation`, `placeAnnotation`,
+  `resizeAnnotation`, and
   `formatAnnotationPosition` are exported from `@hozo/ui`.

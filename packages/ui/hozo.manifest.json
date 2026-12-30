@@ -758,6 +758,10 @@
       "owners": []
     },
     {
+      "name": "placeAnnotation",
+      "owners": []
+    },
+    {
       "name": "pushGridHistory",
       "owners": []
     },
@@ -767,6 +771,10 @@
     },
     {
       "name": "redoGridHistory",
+      "owners": []
+    },
+    {
+      "name": "resizeAnnotation",
       "owners": []
     },
     {
@@ -1694,6 +1702,7 @@
     "box-border",
     "container",
     "cursor-col-resize",
+    "cursor-crosshair",
     "cursor-grab",
     "cursor-not-allowed",
     "cursor-pointer",

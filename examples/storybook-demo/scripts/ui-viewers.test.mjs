@@ -237,3 +237,39 @@ test('a DataGrid whose rows are taken away has no active cell among them', { ski
     await page.getByText('Cell 1:1', { exact: true }).waitFor()
   })
 })
+
+test('a selected ImageAnnotator annotation goes where the image is pressed, scrolled or not', {
+  skip,
+}, async () => {
+  const props = { src: 'data:,', alt: 'Plan' }
+  await open('ImageAnnotator', props, async (page) => {
+    // The classes, since this page has no stylesheet of them.
+    await page.addStyleTag({
+      content:
+        '.absolute{position:absolute}.inset-0{inset:0}.h-full{height:100%}.w-full{width:100%}.relative{position:relative;width:400px;margin-top:900px}',
+    })
+    const layer = page.locator('.cursor-crosshair')
+    assert.equal(await layer.count(), 0, 'nothing is selected')
+    await button(page, 'Add pin').click()
+    await layer.click({ position: { x: 100, y: 180 } })
+    assert.ok(await page.evaluate(() => scrollY > 0))
+    assert.equal(
+      await page.getByRole('status').innerText(),
+      'Moved Pin 1. Pin at 25% across, 80% down.',
+    )
+    await button(page, 'Add region').click()
+    await layer.click({ position: { x: 200, y: 100 } })
+    assert.match(
+      await page.getByRole('status').innerText(),
+      /^Moved Region 2\. Region from 38%, 33%/,
+    )
+    await button(page, 'Wider').click()
+    assert.equal(
+      await page.getByRole('status').innerText(),
+      'Resized Region 2. Region from 38%, 33% to 67%, 55%.',
+    )
+    // Not a stop for a keyboard or a screen reader.
+    assert.equal(await layer.getAttribute('tabindex'), null)
+    assert.equal(await layer.getAttribute('role'), null)
+  })
+})

@@ -8,7 +8,7 @@
  */
 
 import { cx, Image, Pressable, Section, Text, useHozoMessage, View } from '@hozo/core'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
   clampPoint,
@@ -17,6 +17,9 @@ import {
   type ImageAnnotation,
   type ImageAnnotationTone,
   nudgeAnnotation,
+  pixelToNormalized,
+  placeAnnotation,
+  resizeAnnotation,
 } from './image-annotator-model.ts'
 import { HozoInput } from './input.tsx'
 import { HozoBadge } from './status.tsx'
@@ -37,7 +40,9 @@ export {
   formatAnnotationPosition,
   nudgeAnnotation,
   pixelToNormalized,
+  placeAnnotation,
   rectFromPoints,
+  resizeAnnotation,
 } from './image-annotator-model.ts'
 
 export interface HozoImageAnnotatorProps {
@@ -87,6 +92,8 @@ const CANVAS_WRAP =
 // Said, because the platforms' defaults differ: the Web stretches and React
 // Native crops, which would put a marker on another part of the picture.
 const CANVAS_IMG = 'h-full w-full object-fill'
+
+const CANVAS_PRESS = 'absolute inset-0 cursor-crosshair'
 
 const PIN_ACCENT =
   'absolute -ml-4 -mt-4 inline-flex flex-row size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-accent text-xs font-semibold text-hozo-on-accent cursor-pointer hover:bg-hozo-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
@@ -159,6 +166,7 @@ export function HozoImageAnnotator({
     controlledSelectedId !== undefined ? controlledSelectedId : uncontrolledSelectedId
 
   const [announcement, setAnnouncement] = useState('')
+  const canvas = useRef({ width: 0, height: 0 })
 
   const updateItems = (next: ImageAnnotation[], message: string) => {
     if (controlledAnnotations === undefined) setUncontrolledAnnotations(next)
@@ -234,17 +242,25 @@ export function HozoImageAnnotator({
 
   const selected = items.find((item) => item.id === activeSelectedId) ?? null
 
-  const nudgeSelected = (dx: number, dy: number) => {
-    if (!selected || readOnly) return
-    const moved = nudgeAnnotation(selected, dx, dy)
-    const next = items.map((item) => (item.id === selected.id ? moved : item))
+  const replaceSelected = (
+    changed: ImageAnnotation,
+    message: 'hozo.imageAnnotator.moved' | 'hozo.imageAnnotator.resized',
+  ) => {
+    const next = items.map((item) => (item.id === changed.id ? changed : item))
     updateItems(
       next,
-      say('hozo.imageAnnotator.moved', {
-        label: moved.label,
-        position: formatAnnotationPosition(moved, say),
-      }),
+      say(message, { label: changed.label, position: formatAnnotationPosition(changed, say) }),
     )
+  }
+
+  const nudgeSelected = (dx: number, dy: number) => {
+    if (!selected || readOnly) return
+    replaceSelected(nudgeAnnotation(selected, dx, dy), 'hozo.imageAnnotator.moved')
+  }
+
+  const resizeSelected = (dWidth: number, dHeight: number) => {
+    if (selected?.kind !== 'rect' || readOnly) return
+    replaceSelected(resizeAnnotation(selected, dWidth, dHeight), 'hozo.imageAnnotator.resized')
   }
 
   const updateSelectedNote = (note: string) => {
@@ -292,6 +308,23 @@ export function HozoImageAnnotator({
 
       <View className={CANVAS_WRAP} style={{ aspectRatio }}>
         <Image src={src} alt={alt} className={CANVAS_IMG} />
+        {selected && !readOnly ? (
+          // A View that takes the touch, not a Pressable: this is for a pointer only.
+          // A keyboard and a screen reader have the buttons below, which say where
+          // the annotation goes, and have nothing to stop at here.
+          <View
+            className={CANVAS_PRESS}
+            onLayout={(event) => {
+              canvas.current = event.nativeEvent.layout
+            }}
+            onStartShouldSetResponder={() => true}
+            onResponderRelease={({ nativeEvent: { locationX, locationY } }) => {
+              const { width, height } = canvas.current
+              const point = pixelToNormalized(locationX, locationY, width, height)
+              replaceSelected(placeAnnotation(selected, point), 'hozo.imageAnnotator.moved')
+            }}
+          />
+        ) : null}
         {items.map((item, index) => {
           const isSelected = item.id === activeSelectedId
           const tone = item.tone ?? 'accent'
@@ -464,6 +497,7 @@ export function HozoImageAnnotator({
             accessibilityLabel={say('hozo.imageAnnotator.note', { label: selected.label })}
             placeholder={say('hozo.imageAnnotator.notePlaceholder')}
           />
+          <Text className={LIST_ITEM_NOTE}>{say('hozo.imageAnnotator.placeHint')}</Text>
           <View className={INSPECTOR_ROW}>
             <HozoButton size="sm" tone="neutral" onPress={() => nudgeSelected(-0.05, 0)}>
               {say('hozo.imageAnnotator.moveLeft')}
@@ -477,6 +511,22 @@ export function HozoImageAnnotator({
             <HozoButton size="sm" tone="neutral" onPress={() => nudgeSelected(0, 0.05)}>
               {say('hozo.imageAnnotator.moveDown')}
             </HozoButton>
+            {selected.kind === 'rect' ? (
+              <>
+                <HozoButton size="sm" tone="neutral" onPress={() => resizeSelected(0.05, 0)}>
+                  {say('hozo.imageAnnotator.wider')}
+                </HozoButton>
+                <HozoButton size="sm" tone="neutral" onPress={() => resizeSelected(-0.05, 0)}>
+                  {say('hozo.imageAnnotator.narrower')}
+                </HozoButton>
+                <HozoButton size="sm" tone="neutral" onPress={() => resizeSelected(0, 0.05)}>
+                  {say('hozo.imageAnnotator.taller')}
+                </HozoButton>
+                <HozoButton size="sm" tone="neutral" onPress={() => resizeSelected(0, -0.05)}>
+                  {say('hozo.imageAnnotator.shorter')}
+                </HozoButton>
+              </>
+            ) : null}
             <HozoButton size="sm" tone="danger" onPress={deleteSelected}>
               {say('hozo.imageAnnotator.remove')}
             </HozoButton>

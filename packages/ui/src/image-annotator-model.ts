@@ -135,6 +135,34 @@ export function nudgeAnnotation(
   return { ...annotation, ...next }
 }
 
+/** Moves a pin, or the middle of a region, to a point of the image, as far as it stays inside. */
+export function placeAnnotation(
+  annotation: ImageAnnotation,
+  point: NormalizedPoint,
+): ImageAnnotation {
+  const { x, y } = clampPoint(point.x, point.y)
+  const width = annotation.kind === 'rect' ? annotation.width : 0
+  const height = annotation.kind === 'rect' ? annotation.height : 0
+  return nudgeAnnotation(annotation, x - width / 2 - annotation.x, y - height / 2 - annotation.y)
+}
+
+/** Resizes a region from its top left corner, which stays where it is. */
+export function resizeAnnotation(
+  annotation: ImageAnnotationRect,
+  dWidth: number,
+  dHeight: number,
+  minSize = 0.04,
+): ImageAnnotationRect {
+  // One that is already smaller is left so, not enlarged by asking for less.
+  const size = (now: number, by: number, room: number) =>
+    round4(Math.min(Math.max(now + by, Math.min(minSize, now)), Math.max(now, room)))
+  return {
+    ...annotation,
+    width: size(annotation.width, dWidth, 1 - annotation.x),
+    height: size(annotation.height, dHeight, 1 - annotation.y),
+  }
+}
+
 /** An annotation's position in words and percentages, for screen readers. */
 export function formatAnnotationPosition(
   annotation: ImageAnnotation,
