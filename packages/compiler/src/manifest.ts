@@ -71,7 +71,7 @@ export interface TextForwardingEntry {
    * Whether the component also gives its text styles to the Texts inside it
    * at run time, on React Native, with its caller's classes in them (decision
    * 013), so that a build need not copy them. `plain` is a `View` around
-   * `{children}`, which can do so for unconditional classes. Absent with
+   * `{children}`, which can do so for classes under no variant. Absent with
    * `hostStates`, which means `all`, and for a component that does not.
    */
   publishesText?: 'plain' | 'all'
