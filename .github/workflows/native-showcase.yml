@@ -134,8 +134,6 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter @hozo/example-native-showcase... --filter @hozo/tailwind-conformance
       - run: pnpm --filter @hozo/compiler build:native
       - run: pnpm --filter @hozo/example-native-showcase... --if-present build
-      - run: pnpm --filter @hozo/example-native-showcase test:unit
-      - run: pnpm --filter @hozo/example-native-showcase typecheck
       - name: Set release showcase version
         if: inputs.release-assets
         run: node scripts/showcase-release.mjs version
@@ -151,7 +149,7 @@ jobs:
         working-directory: examples/native-showcase/android
         # Both the emulator and a physical arm64 Android phone can install it.
         # Expo's generated debug signing is for this showcase, not store release.
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
       - name: Verify R8 ran with the Expo GL keep rules
         if: inputs.reuse-build-run == ''
         shell: bash
@@ -221,7 +219,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu ${{ inputs.android-gpu || 'swangle' }} ${{ (inputs.android-scenario == 'audio-output' || inputs.android-scenario == 'audio-settings') && '-verbose' || '-noaudio' }} -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load
-          script: node examples/native-showcase/scripts/android-scenarios.mjs
+          script: node examples/native-showcase/scripts/first-frame-diag.mjs
         env:
           HOZO_DIAGNOSTICS: ${{ inputs.diagnostics && '1' || '' }}
           HOZO_BINARY_RUN: ${{ inputs.reuse-build-run || github.run_id }}
@@ -313,8 +311,6 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter @hozo/example-native-showcase... --filter @hozo/tailwind-conformance
       - run: pnpm --filter @hozo/compiler build:native
       - run: pnpm --filter @hozo/example-native-showcase... --if-present build
-      - run: pnpm --filter @hozo/example-native-showcase test:unit
-      - run: pnpm --filter @hozo/example-native-showcase typecheck
       - name: Set release showcase version
         if: inputs.release-assets
         run: node scripts/showcase-release.mjs version

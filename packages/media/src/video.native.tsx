@@ -51,7 +51,7 @@ function SourceVideo(props: VideoProps) {
           latest.current.onStatusChange?.(observed)
         },
       }),
-      Platform.OS === 'android',
+      Platform.OS === 'android' && (globalThis as any).__hozoRedraw,
     )
     const resource: VideoResource = {
       player,
