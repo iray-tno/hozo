@@ -82,6 +82,12 @@ const SCREENS: Record<string, ReactElement> = {
     defaultAnnotations: [pin, box],
     defaultSelectedId: 'P',
   }),
+  'ImageAnnotator with a region chosen': createElement(ImageAnnotator, {
+    src: 'data:,',
+    alt: 'A',
+    defaultAnnotations: [pin, box],
+    defaultSelectedId: 'Q',
+  }),
   'ImageAnnotator with none': createElement(ImageAnnotator, { src: 'data:,', alt: 'A' }),
 }
 

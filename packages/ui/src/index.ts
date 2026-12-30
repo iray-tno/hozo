@@ -234,7 +234,9 @@ export {
   type NormalizedRect,
   nudgeAnnotation,
   pixelToNormalized,
+  placeAnnotation,
   rectFromPoints,
+  resizeAnnotation,
 } from './image-annotator.tsx'
 export {
   HozoInput as Input,

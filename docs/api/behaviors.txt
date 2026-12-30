@@ -596,17 +596,23 @@
     hozo.imageAnnotator.moveRight
     hozo.imageAnnotator.moveUp
     hozo.imageAnnotator.moved
+    hozo.imageAnnotator.narrower
     hozo.imageAnnotator.note
     hozo.imageAnnotator.notePlaceholder
     hozo.imageAnnotator.noteUpdated
     hozo.imageAnnotator.oneAnnotation
     hozo.imageAnnotator.pinAt
     hozo.imageAnnotator.pinName
+    hozo.imageAnnotator.placeHint
     hozo.imageAnnotator.regionAt
     hozo.imageAnnotator.regionName
     hozo.imageAnnotator.remove
     hozo.imageAnnotator.removed
+    hozo.imageAnnotator.resized
     hozo.imageAnnotator.selected
+    hozo.imageAnnotator.shorter
+    hozo.imageAnnotator.taller
+    hozo.imageAnnotator.wider
     hozo.nativeSelect.cancel
     hozo.numberInput.decrease
     hozo.numberInput.increase
@@ -1195,17 +1201,23 @@
     hozo.imageAnnotator.moveRight
     hozo.imageAnnotator.moveUp
     hozo.imageAnnotator.moved
+    hozo.imageAnnotator.narrower
     hozo.imageAnnotator.note
     hozo.imageAnnotator.notePlaceholder
     hozo.imageAnnotator.noteUpdated
     hozo.imageAnnotator.oneAnnotation
     hozo.imageAnnotator.pinAt
     hozo.imageAnnotator.pinName
+    hozo.imageAnnotator.placeHint
     hozo.imageAnnotator.regionAt
     hozo.imageAnnotator.regionName
     hozo.imageAnnotator.remove
     hozo.imageAnnotator.removed
+    hozo.imageAnnotator.resized
     hozo.imageAnnotator.selected
+    hozo.imageAnnotator.shorter
+    hozo.imageAnnotator.taller
+    hozo.imageAnnotator.wider
     hozo.nativeSelect.cancel
     hozo.numberInput.decrease
     hozo.numberInput.increase

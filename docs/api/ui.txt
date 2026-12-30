@@ -2561,6 +2561,16 @@
   parseGridTsv
   parseUnifiedDiff
   pixelToNormalized
+  placeAnnotation
+    height?
+    id
+    kind
+    label
+    note?
+    tone?
+    width?
+    x
+    y
   pushGridHistory
     future
     past
@@ -2572,6 +2582,16 @@
     future
     past
     present
+  resizeAnnotation
+    height
+    id
+    kind
+    label
+    note?
+    tone?
+    width
+    x
+    y
   serializeGridTsv
   splitHunkRows
     header
