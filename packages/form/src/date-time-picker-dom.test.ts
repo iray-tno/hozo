@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { HozoI18nProvider } from '@hozo/behaviors'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -151,4 +152,18 @@ test('disabled reaches the trigger and the half behind it', () => {
   assert.match(html, /<button[^>]*disabled=""/)
   assert.match(html, /<button[^>]*data-hozo-disabled=""/)
   assert.match(html, /data-disabled="true"/)
+})
+
+test('what an empty picker says is translated, and a placeholder of the caller is not', () => {
+  const value = { translate: (key: string) => `[${key}]` }
+  const draw = (props: Partial<HozoDateTimePickerProps>) =>
+    renderToStaticMarkup(
+      createElement(
+        HozoI18nProvider,
+        { value },
+        createElement(HozoDateTimePicker, { ...defaults, ...props }),
+      ),
+    )
+  assert.match(draw({}), />\[hozo\.dateTimePicker\.placeholder\]</)
+  assert.match(draw({ placeholder: 'When?' }), />When\?</)
 })

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { HozoI18nProvider } from '@hozo/behaviors'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -114,4 +115,18 @@ test('the grid inside is the one that was configured', () => {
 test('the picker forwards a controlled month to the grid', () => {
   const html = render({ defaultOpen: true, month: { year: 2027, month: 2 } })
   assert.match(html, /February 2027/)
+})
+
+test('what an empty picker says is translated, and a placeholder of the caller is not', () => {
+  const value = { translate: (key: string) => `[${key}]` }
+  const draw = (props: Partial<HozoDatePickerProps>) =>
+    renderToStaticMarkup(
+      createElement(
+        HozoI18nProvider,
+        { value },
+        createElement(HozoDatePicker, { ...defaults, ...props }),
+      ),
+    )
+  assert.match(draw({}), />\[hozo\.datePicker\.placeholder\]</)
+  assert.match(draw({ placeholder: 'When?' }), />When\?</)
 })

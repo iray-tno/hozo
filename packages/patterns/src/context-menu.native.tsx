@@ -14,6 +14,7 @@
  * also does something on tap should handle that inside itself.
  */
 
+import { useHozoMessage } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
@@ -77,13 +78,21 @@ export function HozoContextMenu({
     setOpen(false)
   }
   const asked = items.length > 0
+  const message = useHozoMessage()
 
   return (
     <Pressable
       style={rootBox}
       onLongPress={asked ? () => setOpen(true) : undefined}
       accessibilityActions={
-        asked ? [{ name: 'longpress', label: accessibilityLabel ?? 'Actions' }] : undefined
+        asked
+          ? [
+              {
+                name: 'longpress',
+                label: message('hozo.contextMenu.actions', {}, accessibilityLabel),
+              },
+            ]
+          : undefined
       }
       onAccessibilityAction={(event) => {
         if (asked && event.nativeEvent.actionName === 'longpress') setOpen(true)

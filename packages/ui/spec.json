@@ -2227,7 +2227,7 @@
           "name": "placeholder",
           "optional": true,
           "type": "string",
-          "description": "The chrome's words, because Hozo does not own a message catalogue.",
+          "description": "What the button says before a value is chosen.",
           "kind": "prop"
         },
         {
@@ -2411,7 +2411,7 @@
           "name": "placeholder",
           "optional": true,
           "type": "string",
-          "description": "The chrome's words, because Hozo does not own a message catalogue.",
+          "description": "What the button says before a value is chosen.",
           "kind": "prop"
         },
         {
@@ -2597,7 +2597,7 @@
           "name": "placeholder",
           "optional": true,
           "type": "string",
-          "description": "The chrome's words, because Hozo does not own a message catalogue.",
+          "description": "What the button says before a value is chosen.",
           "kind": "prop"
         },
         {
