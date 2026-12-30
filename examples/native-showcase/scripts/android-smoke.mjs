@@ -7,6 +7,7 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { prepareAndroid } from './android-startup.mjs'
 import { waitForAndroidControl } from './android-ui-wait.mjs'
+import { exerciseAnnotatorDrag } from './annotator-drag.mjs'
 import { exerciseAudioOutput } from './audio-output.mjs'
 import { exerciseAudioSettingsOutput } from './audio-settings-output.mjs'
 import { readCanvasRounds } from './canvas-rounds.mjs'
@@ -395,6 +396,19 @@ async function fullShowcase() {
   }
   await exerciseVideo(videoDriver, evidence)
   await exerciseVideoPoster(videoDriver, evidence)
+
+  await exerciseAnnotatorDrag({
+    story,
+    waitFor,
+    isText: label,
+    swipe: async (from, to) => {
+      const points = [...from, ...to].map((value) => String(Math.round(value)))
+      adb('shell', 'input', 'swipe', ...points, '600')
+      await pause(1_000)
+    },
+    screenshot,
+    record,
+  })
 
   await story('three-kumimono--assembly', '組物: timber bracket assembly')
   const canvas = await assembly('assembled')

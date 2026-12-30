@@ -248,7 +248,9 @@ export const hozoMessages = {
   'hozo.imageAnnotator.moveRight': 'Move right',
   'hozo.imageAnnotator.moveUp': 'Move up',
   'hozo.imageAnnotator.moveDown': 'Move down',
-  'hozo.imageAnnotator.placeHint': 'Press the image to move it there.',
+  'hozo.imageAnnotator.placeHint': 'Drag it, or press the image, to move it.',
+  'hozo.imageAnnotator.placeRegionHint':
+    'Drag it, or press the image, to move it. Drag its corner to resize it.',
   'hozo.imageAnnotator.wider': 'Wider',
   'hozo.imageAnnotator.narrower': 'Narrower',
   'hozo.imageAnnotator.taller': 'Taller',

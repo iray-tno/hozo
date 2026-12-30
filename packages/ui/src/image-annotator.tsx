@@ -95,6 +95,20 @@ const CANVAS_IMG = 'h-full w-full object-fill'
 
 const CANVAS_PRESS = 'absolute inset-0 cursor-crosshair'
 
+// Over the selected marker, and the same size. `touch-none`: a finger that starts
+// here drags, and does not scroll the page. Elsewhere on the image it still scrolls.
+const GRIP = 'absolute cursor-move web:touch-none'
+const PIN_GRIP = '-ml-4 -mt-4 size-8'
+const RECT_GRIP = 'min-h-8 min-w-8'
+const RECT_CORNER = 'absolute min-h-8 min-w-8'
+const CORNER_GRIP =
+  'absolute right-0 bottom-0 flex flex-col size-8 items-end justify-end p-1 cursor-nwse-resize web:touch-none'
+const CORNER_MARK =
+  'size-3 rounded-hozo-inset border-2 border-hozo-surface bg-hozo-focus web:forced-colors:bg-[CanvasText]'
+
+/** How far a press may slip, in pixels, and still be a press. */
+const DRAG_FROM = 4
+
 const PIN_ACCENT =
   'absolute -ml-4 -mt-4 inline-flex flex-row size-8 items-center justify-center rounded-full border-2 border-hozo-surface bg-hozo-accent text-xs font-semibold text-hozo-on-accent cursor-pointer hover:bg-hozo-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
 const PIN_DANGER =
@@ -126,6 +140,17 @@ const LIST_ITEM_NOTE = 'text-xs text-hozo-text-body'
 const INSPECTOR = 'flex flex-col gap-2 border-t border-hozo-border bg-hozo-surface-sunken px-3 py-3'
 const INSPECTOR_ROW = 'flex flex-row flex-wrap items-center gap-2'
 const EMPTY = 'px-4 py-4 text-center text-sm text-hozo-text-muted'
+
+/** Where an annotation is drawn. */
+function placement(annotation: ImageAnnotation) {
+  const percent = (value: number) => `${Math.round(value * 10000) / 100}%` as const
+  if (annotation.kind === 'pin') {
+    const { x, y } = clampPoint(annotation.x, annotation.y)
+    return { left: percent(x), top: percent(y) }
+  }
+  const { x, y, width, height } = clampRect(annotation)
+  return { left: percent(x), top: percent(y), width: percent(width), height: percent(height) }
+}
 
 function toneToBadge(tone: ImageAnnotationTone = 'accent'): 'accent' | 'danger' | 'neutral' {
   return tone
@@ -167,6 +192,9 @@ export function HozoImageAnnotator({
 
   const [announcement, setAnnouncement] = useState('')
   const canvas = useRef({ width: 0, height: 0 })
+  // Where a dragged annotation is until it is let go. The caller hears once, then.
+  const [dragged, setDragged] = useState<ImageAnnotation | null>(null)
+  const grab = useRef<{ x: number; y: number; moved: boolean } | null>(null)
 
   const updateItems = (next: ImageAnnotation[], message: string) => {
     if (controlledAnnotations === undefined) setUncontrolledAnnotations(next)
@@ -263,6 +291,50 @@ export function HozoImageAnnotator({
     replaceSelected(resizeAnnotation(selected, dWidth, dHeight), 'hozo.imageAnnotator.resized')
   }
 
+  type Touch = { nativeEvent: { pageX: number; pageY: number } }
+  /** The responder props that let a pointer change `from`, by how far it went across the image. */
+  const dragProps = (
+    from: ImageAnnotation,
+    change: (dx: number, dy: number) => ImageAnnotation,
+    message: 'hozo.imageAnnotator.moved' | 'hozo.imageAnnotator.resized',
+    onPress?: () => void,
+  ) => {
+    // By the page and not the element, which moves with the pointer.
+    const changed = ({ nativeEvent: { pageX, pageY } }: Touch) => {
+      const start = grab.current
+      const { width, height } = canvas.current
+      if (!start || width <= 0 || height <= 0) return null
+      const dx = pageX - start.x
+      const dy = pageY - start.y
+      start.moved ||= Math.hypot(dx, dy) >= DRAG_FROM
+      return start.moved ? change(dx / width, dy / height) : null
+    }
+    const end = () => {
+      grab.current = null
+      setDragged(null)
+    }
+    return {
+      onStartShouldSetResponder: () => true,
+      onResponderGrant: ({ nativeEvent: { pageX, pageY } }: Touch) => {
+        grab.current = { x: pageX, y: pageY, moved: false }
+        // To React Native: a native scroll view around this one does not take it either.
+        return true
+      },
+      onResponderTerminationRequest: () => false,
+      onResponderMove: (event: Touch) => {
+        const next = changed(event)
+        if (next) setDragged(next)
+      },
+      onResponderRelease: (event: Touch) => {
+        const next = changed(event)
+        end()
+        if (!next) onPress?.()
+        else if (JSON.stringify(next) !== JSON.stringify(from)) replaceSelected(next, message)
+      },
+      onResponderTerminate: end,
+    }
+  }
+
   const updateSelectedNote = (note: string) => {
     if (!selected || readOnly) return
     const next = items.map((item) => (item.id === selected.id ? { ...item, note } : item))
@@ -325,22 +397,33 @@ export function HozoImageAnnotator({
             }}
           />
         ) : null}
-        {items.map((item, index) => {
+        {items.flatMap((item, index) => {
           const isSelected = item.id === activeSelectedId
+          const posStyle = placement(dragged?.id === item.id ? dragged : item)
           const tone = item.tone ?? 'accent'
+          // After its own marker and under the later ones, which stay in reach.
+          const grip =
+            isSelected && !readOnly ? (
+              <View
+                key={`${item.id}-grip`}
+                className={cx(GRIP, item.kind === 'pin' ? PIN_GRIP : RECT_GRIP)}
+                style={posStyle}
+                {...dragProps(
+                  item,
+                  (dx, dy) => nudgeAnnotation(item, dx, dy),
+                  'hozo.imageAnnotator.moved',
+                  () => selectItem(null),
+                )}
+              />
+            ) : null
           const markerLabel = say('hozo.imageAnnotator.marker', {
             label: item.label,
             position: formatAnnotationPosition(item, say),
           })
 
           if (item.kind === 'pin') {
-            const point = clampPoint(item.x, item.y)
-            const posStyle = {
-              left: `${Math.round(point.x * 10000) / 100}%`,
-              top: `${Math.round(point.y * 10000) / 100}%`,
-            } as const
             if (tone === 'danger') {
-              return (
+              return [
                 <Pressable
                   key={item.id}
                   className={cx(PIN_DANGER, isSelected && PIN_SELECTED)}
@@ -351,11 +434,12 @@ export function HozoImageAnnotator({
                   onPress={() => selectItem(isSelected ? null : item)}
                 >
                   <Text>{String(index + 1)}</Text>
-                </Pressable>
-              )
+                </Pressable>,
+                grip,
+              ]
             }
             if (tone === 'neutral') {
-              return (
+              return [
                 <Pressable
                   key={item.id}
                   className={cx(PIN_NEUTRAL, isSelected && PIN_SELECTED)}
@@ -366,10 +450,11 @@ export function HozoImageAnnotator({
                   onPress={() => selectItem(isSelected ? null : item)}
                 >
                   <Text>{String(index + 1)}</Text>
-                </Pressable>
-              )
+                </Pressable>,
+                grip,
+              ]
             }
-            return (
+            return [
               <Pressable
                 key={item.id}
                 className={cx(PIN_ACCENT, isSelected && PIN_SELECTED)}
@@ -380,62 +465,76 @@ export function HozoImageAnnotator({
                 onPress={() => selectItem(isSelected ? null : item)}
               >
                 <Text>{String(index + 1)}</Text>
-              </Pressable>
-            )
+              </Pressable>,
+              grip,
+            ]
           }
 
-          const rect = clampRect(item)
-          const rectStyle = {
-            left: `${Math.round(rect.x * 10000) / 100}%`,
-            top: `${Math.round(rect.y * 10000) / 100}%`,
-            width: `${Math.round(rect.width * 10000) / 100}%`,
-            height: `${Math.round(rect.height * 10000) / 100}%`,
-          } as const
-
           if (tone === 'danger') {
-            return (
+            return [
               <Pressable
                 key={item.id}
                 className={cx(RECT_DANGER, isSelected && PIN_SELECTED)}
-                style={rectStyle}
+                style={posStyle}
                 accessibilityRole="button"
                 accessibilityLabel={markerLabel}
                 aria-pressed={isSelected}
                 onPress={() => selectItem(isSelected ? null : item)}
               >
                 <Text className={RECT_TAG}>{String(index + 1)}</Text>
-              </Pressable>
-            )
+              </Pressable>,
+              grip,
+            ]
           }
           if (tone === 'neutral') {
-            return (
+            return [
               <Pressable
                 key={item.id}
                 className={cx(RECT_NEUTRAL, isSelected && PIN_SELECTED)}
-                style={rectStyle}
+                style={posStyle}
                 accessibilityRole="button"
                 accessibilityLabel={markerLabel}
                 aria-pressed={isSelected}
                 onPress={() => selectItem(isSelected ? null : item)}
               >
                 <Text className={RECT_TAG}>{String(index + 1)}</Text>
-              </Pressable>
-            )
+              </Pressable>,
+              grip,
+            ]
           }
-          return (
+          return [
             <Pressable
               key={item.id}
               className={cx(RECT_ACCENT, isSelected && PIN_SELECTED)}
-              style={rectStyle}
+              style={posStyle}
               accessibilityRole="button"
               accessibilityLabel={markerLabel}
               aria-pressed={isSelected}
               onPress={() => selectItem(isSelected ? null : item)}
             >
               <Text className={RECT_TAG}>{String(index + 1)}</Text>
-            </Pressable>
-          )
+            </Pressable>,
+            grip,
+          ]
         })}
+        {selected?.kind === 'rect' && !readOnly ? (
+          <View
+            className={RECT_CORNER}
+            style={placement(dragged ?? selected)}
+            pointerEvents="box-none"
+          >
+            <View
+              className={CORNER_GRIP}
+              {...dragProps(
+                selected,
+                (dx, dy) => resizeAnnotation(selected, dx, dy),
+                'hozo.imageAnnotator.resized',
+              )}
+            >
+              <View className={CORNER_MARK} />
+            </View>
+          </View>
+        ) : null}
       </View>
 
       <View className={LIST_SECTION}>
@@ -497,7 +596,13 @@ export function HozoImageAnnotator({
             accessibilityLabel={say('hozo.imageAnnotator.note', { label: selected.label })}
             placeholder={say('hozo.imageAnnotator.notePlaceholder')}
           />
-          <Text className={LIST_ITEM_NOTE}>{say('hozo.imageAnnotator.placeHint')}</Text>
+          <Text className={LIST_ITEM_NOTE}>
+            {say(
+              selected.kind === 'rect'
+                ? 'hozo.imageAnnotator.placeRegionHint'
+                : 'hozo.imageAnnotator.placeHint',
+            )}
+          </Text>
           <View className={INSPECTOR_ROW}>
             <HozoButton size="sm" tone="neutral" onPress={() => nudgeSelected(-0.05, 0)}>
               {say('hozo.imageAnnotator.moveLeft')}
