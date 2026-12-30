@@ -8,6 +8,7 @@ import {
   type CarrierClosure,
   type CarrierOwnerSnapshot,
   carrierOwnerRoutes,
+  OWNER_MANIFEST_MAX_BYTES,
   readBoundedUtf8File,
   restoreCarrierOwnerRoutes,
   writeFileIfChanged,
@@ -43,7 +44,7 @@ export function readMetroCarrierOwners(reference: MetroCarrierOwnerReference): R
     throw new Error('[hozo] Metro owner manifest snapshot hash mismatch; restart Metro')
   const routes = restoreCarrierOwnerRoutes(JSON.parse(content) as CarrierOwnerSnapshot)
   for (const [file, hash] of routes.inputs)
-    if (digest(readBoundedUtf8File(file, 65_536)) !== hash)
+    if (digest(readBoundedUtf8File(file, OWNER_MANIFEST_MAX_BYTES)) !== hash)
       throw new Error(`[hozo] Metro owner manifest input changed: ${file}; restart Metro`)
   snapshots.set(reference.file, routes)
   return routes

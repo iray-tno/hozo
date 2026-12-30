@@ -18,6 +18,7 @@ import {
   discoverSources,
   type HozoProjectOptions,
   locateDeclaredPackage,
+  OWNER_MANIFEST_MAX_BYTES,
   type OwnerContractRequest,
   type OwnerPackageContributions,
   readBoundedUtf8File,
@@ -385,7 +386,9 @@ export class ViteOwnerSession {
     for (const [file, hash] of this.#ownerRoutes?.inputs ?? []) {
       let actual: string | undefined
       try {
-        actual = createHash('sha256').update(readBoundedUtf8File(file, 65_536)).digest('hex')
+        actual = createHash('sha256')
+          .update(readBoundedUtf8File(file, OWNER_MANIFEST_MAX_BYTES))
+          .digest('hex')
       } catch {}
       if (actual !== hash)
         throw new Error(
