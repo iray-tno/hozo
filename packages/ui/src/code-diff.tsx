@@ -107,6 +107,9 @@ const SPLIT_ROW = 'flex min-w-full flex-row items-stretch border-b border-hozo-b
 const SPLIT_HALF_LEFT = 'flex min-w-64 flex-1 flex-row items-stretch border-e border-hozo-border'
 const SPLIT_HALF_RIGHT = 'flex min-w-64 flex-1 flex-row items-stretch'
 
+/** What both a DOM element and a React Native one have here. */
+type Focusable = { focus?: () => void }
+
 /** A collapsed hunk of one patch is not the same hunk of the next one. */
 function hunkKey(hunk: CodeDiffHunk): string {
   return `${hunk.id} ${hunk.header}`
@@ -236,7 +239,7 @@ export function HozoCodeDiff({
   const summary = useMemo(() => summarizeDiff(hunks), [hunks])
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [activeHunk, setActiveHunk] = useState(0)
-  const headers = useRef<(HTMLElement | null)[]>([])
+  const headers = useRef<(Focusable | null)[]>([])
   const [announcement, setAnnouncement] = useState('')
   const clampedActive = hunks.length > 0 ? Math.min(activeHunk, hunks.length - 1) : 0
 
@@ -332,7 +335,7 @@ export function HozoCodeDiff({
             <View key={hunk.id} className={isActive ? HUNK_CONTAINER_ACTIVE : HUNK_CONTAINER}>
               {collapsible ? (
                 <Pressable
-                  ref={(node: HTMLElement | null) => {
+                  ref={(node: Focusable | null) => {
                     headers.current[index] = node
                   }}
                   className={HUNK_HEADER_BTN}
@@ -345,7 +348,7 @@ export function HozoCodeDiff({
                 </Pressable>
               ) : (
                 <View
-                  ref={(node: HTMLElement | null) => {
+                  ref={(node: Focusable | null) => {
                     headers.current[index] = node
                   }}
                   tabIndex={-1}
