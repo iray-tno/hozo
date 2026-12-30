@@ -12,7 +12,7 @@
 
 import { cx, Pressable, Section, Text, useHozoMessage, View } from '@hozo/core'
 import { Slider } from '@hozo/patterns'
-import { Fragment, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
   clampTimeMs,
   formatWaveformRange,
@@ -163,6 +163,7 @@ const EMPTY = 'px-4 py-6 text-center text-sm text-hozo-text-muted'
 
 /** The finest a drag can set: what `formatWaveformTime` shows. */
 const DRAG_STEP_MS = 100
+type Focusable = { focus?: () => void }
 
 function markerToneBadge(tone: WaveformMarkerTone = 'accent'): 'accent' | 'danger' | 'neutral' {
   if (tone === 'danger') return 'danger'
@@ -213,6 +214,34 @@ export function HozoAudioWaveform({
   const [scrubMs, setScrubMs] = useState<number | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const nextNumberRef = useRef(1)
+  // Removing a marker or clearing a range unmounts the pressed button; move
+  // keyboard focus to the neighbour or the matching toolbar action instead.
+  const markerButtons = useRef<Map<string, Focusable>>(new Map())
+  const addMarkerButton = useRef<Focusable | null>(null)
+  const setStartButton = useRef<Focusable | null>(null)
+  const pendingFocus = useRef<
+    { kind: 'marker'; id: string } | { kind: 'add' } | { kind: 'rangeStart' } | null
+  >(null)
+
+  useEffect(() => {
+    const target = pendingFocus.current
+    if (!target) return
+    pendingFocus.current = null
+    if (target.kind === 'marker') {
+      const button = markerButtons.current.get(target.id)
+      if (button) {
+        button.focus?.()
+        return
+      }
+      addMarkerButton.current?.focus?.()
+      return
+    }
+    if (target.kind === 'rangeStart') {
+      setStartButton.current?.focus?.()
+      return
+    }
+    addMarkerButton.current?.focus?.()
+  })
 
   const activeTimeMs = currentTimeMs !== undefined ? currentTimeMs : uncontrolledTimeMs
   const activeRange = range !== undefined ? range : uncontrolledRange
@@ -321,6 +350,11 @@ export function HozoAudioWaveform({
   }
 
   function handleRemoveMarker(target: WaveformMarker) {
+    const removedIndex = sortedMarkers.findIndex((item) => item.id === target.id)
+    const remaining = sortedMarkers.filter((item) => item.id !== target.id)
+    const fallback = remaining[Math.min(Math.max(0, removedIndex), remaining.length - 1)]
+    pendingFocus.current = fallback ? { kind: 'marker', id: fallback.id } : { kind: 'add' }
+
     const nextList = activeMarkers.filter((item) => item.id !== target.id)
     if (markers === undefined) setUncontrolledMarkers(nextList)
     onMarkersChange?.(nextList)
@@ -490,20 +524,41 @@ export function HozoAudioWaveform({
       {hasWaveform && !readOnly ? (
         <View className={TOOLBAR}>
           <View className={CONTROLS}>
-            <HozoButton size="sm" tone="neutral" onPress={handleSetRangeStart}>
+            <HozoButton
+              ref={(node) => {
+                setStartButton.current = node
+              }}
+              size="sm"
+              tone="neutral"
+              onPress={handleSetRangeStart}
+            >
               {say('hozo.audioWaveform.setStart')}
             </HozoButton>
             <HozoButton size="sm" tone="neutral" onPress={handleSetRangeEnd}>
               {say('hozo.audioWaveform.setEnd')}
             </HozoButton>
             {layout.range ? (
-              <HozoButton size="sm" tone="neutral" onPress={() => updateRange(null)}>
+              <HozoButton
+                size="sm"
+                tone="neutral"
+                onPress={() => {
+                  pendingFocus.current = { kind: 'rangeStart' }
+                  updateRange(null)
+                }}
+              >
                 {say('hozo.audioWaveform.clearRange')}
               </HozoButton>
             ) : null}
           </View>
           <View className={CONTROLS}>
-            <HozoButton size="sm" tone="accent" onPress={handleAddMarker}>
+            <HozoButton
+              ref={(node) => {
+                addMarkerButton.current = node
+              }}
+              size="sm"
+              tone="accent"
+              onPress={handleAddMarker}
+            >
               {say('hozo.audioWaveform.addMarker')}
             </HozoButton>
           </View>
@@ -539,6 +594,10 @@ export function HozoAudioWaveform({
               return (
                 <View key={marker.id} className={isSelected ? MARKER_ROW_SELECTED : MARKER_ROW}>
                   <Pressable
+                    ref={(node) => {
+                      if (node) markerButtons.current.set(marker.id, node)
+                      else markerButtons.current.delete(marker.id)
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel={buttonLabel}
                     aria-pressed={isSelected}

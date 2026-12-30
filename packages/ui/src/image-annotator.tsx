@@ -8,7 +8,7 @@
  */
 
 import { cx, Image, Pressable, Section, Text, useHozoMessage, View } from '@hozo/core'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
   clampPoint,
@@ -152,6 +152,8 @@ function placement(annotation: ImageAnnotation) {
   return { left: percent(x), top: percent(y), width: percent(width), height: percent(height) }
 }
 
+type Focusable = { focus?: () => void }
+
 function toneToBadge(tone: ImageAnnotationTone = 'accent'): 'accent' | 'danger' | 'neutral' {
   return tone
 }
@@ -195,6 +197,25 @@ export function HozoImageAnnotator({
   // Where a dragged annotation is until it is let go. The caller hears once, then.
   const [dragged, setDragged] = useState<ImageAnnotation | null>(null)
   const grab = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  // Removing the selected annotation unmounts the inspector and its Remove
+  // button; return keyboard focus to a neighbour in the list, or Add pin.
+  const listButtons = useRef<Map<string, Focusable>>(new Map())
+  const addPinButton = useRef<Focusable | null>(null)
+  const pendingFocus = useRef<{ kind: 'item'; id: string } | { kind: 'add' } | null>(null)
+
+  useEffect(() => {
+    const target = pendingFocus.current
+    if (!target) return
+    pendingFocus.current = null
+    if (target.kind === 'item') {
+      const button = listButtons.current.get(target.id)
+      if (button) {
+        button.focus?.()
+        return
+      }
+    }
+    addPinButton.current?.focus?.()
+  })
 
   const updateItems = (next: ImageAnnotation[], message: string) => {
     if (controlledAnnotations === undefined) setUncontrolledAnnotations(next)
@@ -344,7 +365,10 @@ export function HozoImageAnnotator({
   const deleteSelected = () => {
     if (!selected || readOnly) return
     const removed = selected
+    const removedIndex = items.findIndex((item) => item.id === removed.id)
     const next = items.filter((item) => item.id !== removed.id)
+    const fallback = next[Math.min(Math.max(0, removedIndex), next.length - 1)]
+    pendingFocus.current = fallback ? { kind: 'item', id: fallback.id } : { kind: 'add' }
     updateItems(next, say('hozo.imageAnnotator.removed', { label: removed.label }))
     select(null)
   }
@@ -368,7 +392,14 @@ export function HozoImageAnnotator({
         </View>
         {!readOnly ? (
           <View className={CONTROLS}>
-            <HozoButton size="sm" tone="neutral" onPress={addPin}>
+            <HozoButton
+              ref={(node) => {
+                addPinButton.current = node
+              }}
+              size="sm"
+              tone="neutral"
+              onPress={addPin}
+            >
               {say('hozo.imageAnnotator.addPin')}
             </HozoButton>
             <HozoButton size="sm" tone="neutral" onPress={addRect}>
@@ -550,9 +581,14 @@ export function HozoImageAnnotator({
                 ? 'hozo.imageAnnotator.kindPin'
                 : 'hozo.imageAnnotator.kindRegion',
             )
+            const itemRef = (node: Focusable | null) => {
+              if (node) listButtons.current.set(item.id, node)
+              else listButtons.current.delete(item.id)
+            }
             return isSelected ? (
               <Pressable
                 key={item.id}
+                ref={itemRef}
                 className={LIST_ITEM_SELECTED}
                 accessibilityRole="button"
                 aria-pressed={true}
@@ -568,6 +604,7 @@ export function HozoImageAnnotator({
             ) : (
               <Pressable
                 key={item.id}
+                ref={itemRef}
                 className={LIST_ITEM}
                 accessibilityRole="button"
                 aria-pressed={false}
