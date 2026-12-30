@@ -1,5 +1,33 @@
 # Static text contrast measurements
 
+## Sibling spacing on container boxes
+
+For [#3213](https://github.com/iray-tno/hozo/issues/3213), run
+`node scripts/measure-static-contrast.mjs` after rebuilding the compiler on
+each revision. Both runs below use the same 168 real files at `7ecd2fc6f`
+(685 nodes). The earlier measurement below used a smaller corpus.
+
+| Source | Nodes | Web checked before → after | Native checked before → after |
+| --- | ---: | ---: | ---: |
+| UI | 100 | 0 → 0 | 0 → 0 |
+| Storybook | 444 | 9 → 258 | 9 → 264 |
+| Shared showcase | 141 | 25 → 34 | 25 → 34 |
+| **Total** | **685** | **34 → 292** | **34 → 298** |
+
+Adding `space-y-4` to a white container used to silence the warning for
+white text inside it. Both targets emit only child margins for these spacing
+steps. The primitive check now follows the ancestor surface through
+unconditional, finite, nonnegative spacing steps on known containers.
+Negative margins can cause overlap. Conditional spacing, arbitrary lengths,
+spacing on text hosts and the separate manifest check remain outside this change.
+
+Of 419 nodes previously blocked by sibling spacing, 258 on Web and 264 on
+Native gained a check. Six Web nodes still lacked an opaque color pair.
+One paragraph in the typography stories has spacing on the text host itself.
+Ignoring all sibling spacing in a local probe yielded no additional checks.
+Both targets still emitted zero warnings in the real files. The six controls
+retained four checks, two unknowns and four warnings per target.
+
 ## Why checks stop on Web and Native
 
 Measured on 2026-12-30 against `85d8ab0bd` for [#3194](https://github.com/iray-tno/hozo/issues/3194).

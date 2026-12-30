@@ -188,10 +188,38 @@ fn reasons_count_each_unknown_once_and_keep_the_outermost_blocker() {
             ]
         )
     );
-    parent.style.push(declaration(StyleProperty::SpaceY(
-        crate::Dimension::Length(Length::Spacing(4.0)),
-    )));
+    parent
+        .style
+        .push(declaration(StyleProperty::SpaceY(Dimension::Length(
+            Length::Spacing(-4.0),
+        ))));
     assert_eq!(observe(&parent), (0, 0, vec!["sibling-spacing"; 5]));
+}
+
+#[test]
+fn only_unconditional_nonnegative_spacing_steps_on_boxes_preserve_the_pair() {
+    let mut child = text();
+    child.style.pop();
+    let mut parent = text();
+    parent.primitive = Primitive::View;
+    parent.children = vec![Child::Node(child)];
+    for axis in [StyleProperty::SpaceX, StyleProperty::SpaceY] {
+        for (length, condition, expected) in [
+            (Length::Spacing(0.0), Condition::Always, 1),
+            (Length::Spacing(4.0), Condition::Always, 1),
+            (Length::Spacing(-1.0), Condition::Always, 0),
+            (Length::Spacing(4.0), Condition::Hover, 0),
+            (Length::Px(4.0), Condition::Always, 0),
+        ] {
+            parent.style[0] = declaration(axis(Dimension::Length(length)));
+            parent.style[0].condition = condition;
+            let result = audit(&parent);
+            assert_eq!(
+                (result.checked, result.unknown, result.diagnostics.len()),
+                (expected, 1 - expected, expected)
+            );
+        }
+    }
 }
 
 #[test]
