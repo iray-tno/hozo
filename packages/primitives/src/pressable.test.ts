@@ -112,3 +112,11 @@ test('Pressable takes a ref, which is what Dialog restoreFocusTo holds (#464)', 
   const restoreFocusTo: RefObject<HTMLElement | null> = opener
   assert.equal(restoreFocusTo.current, null)
 })
+
+test('Pressable keeps the caller’s tabIndex, which is how a group has one stop', () => {
+  const draw = (props: object) =>
+    renderToStaticMarkup(createElement(HozoPressable, { onPress() {}, ...props }))
+  assert.match(draw({}), /tabindex="0"/)
+  assert.match(draw({ tabIndex: -1 }), /tabindex="-1"/)
+  assert.match(draw({ tabIndex: 0, disabled: true }), /tabindex="-1"/)
+})

@@ -1156,6 +1156,23 @@
           "kind": "prop"
         },
         {
+          "name": "tabIndex",
+          "optional": true,
+          "type": "-1 | 0",
+          "values": [
+            -1,
+            0
+          ],
+          "description": "`-1` takes it out of the Tab order, for a group that moves focus itself.",
+          "kind": "prop"
+        },
+        {
+          "name": "ref",
+          "optional": true,
+          "type": "RefObject<HTMLElement | null> | ((instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly))",
+          "kind": "prop"
+        },
+        {
           "name": "invalid",
           "optional": true,
           "type": "boolean",
@@ -7808,6 +7825,12 @@
           "optional": true,
           "type": "boolean",
           "description": "Whether cells in this column can be edited."
+        },
+        {
+          "name": "optional",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether a `number` or `select` cell can be left empty, which is `null`."
         },
         {
           "name": "align",

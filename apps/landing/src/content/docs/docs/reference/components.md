@@ -369,6 +369,8 @@ A checkbox with a mixed state.
 | `accessibilityHint?` | `string` | — | Said after the name and the state. |
 | `checked?` | `"mixed" \| boolean` | — |  |
 | `defaultChecked?` | `"mixed" \| boolean` | — |  |
+| `tabIndex?` | `-1 \| 0` | — | `-1` takes it out of the Tab order, for a group that moves focus itself. |
+| `ref?` | `RefObject<HTMLElement \| null> \| ((instance: HTMLElement \| null) => void \| (() => VoidOrUndefinedOnly))` | — |  |
 | `invalid?` | `boolean` | — | Whether what it says is wrong. |
 | `onCheckedChange?` | `(checked: boolean) => void` | — | Called with what the control became, which is never `mixed`. |
 
@@ -1826,7 +1828,7 @@ Portable building blocks that lower to native elements on Web and React Native.
 - `CodeToken`: `{ text: string; color?: string \| Readonly<Record<string, string>>; italic?: boolean; bold?: boolean; underline?: boolean }`
 - `ComboboxOption`: `{ value: T; label: string; render?: ReactNode; disabled?: boolean }`
 - `Command`: `{ id: string; label: string; group?: string; keywords?: readonly string[]; detail?: string; shortcut?: string; disabled?: boolean; onSelect: () => void }`
-- `DataGridColumn`: `{ key: keyof Row & string; header: string; type?: "boolean" \| "number" \| "select" \| "text"; options?: readonly string[]; editable?: boolean; align?: "center" \| "end" \| "start"; validate?: (value: DataGridCellValue, row: Row) => string \| null }`
+- `DataGridColumn`: `{ key: keyof Row & string; header: string; type?: "boolean" \| "number" \| "select" \| "text"; options?: readonly string[]; editable?: boolean; optional?: boolean; align?: "center" \| "end" \| "start"; validate?: (value: DataGridCellValue, row: Row) => string \| null }`
 - `DateTimeHalf`: `{ value: CalendarTime; onChange: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; hour12?: boolean; disabled?: boolean }`
 - `FieldControl`: `{ id: string; aria-describedby: string; aria-invalid: boolean; aria-required: boolean }`
 - `FileRejection`: `{ file: PickedFile; reason: "too-large" \| "too-many" \| "too-small" \| "type" }`

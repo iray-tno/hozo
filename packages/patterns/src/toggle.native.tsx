@@ -22,8 +22,8 @@ import { useHozoNativeControls } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import { HozoInheritedScope, hozoCallerText } from '@hozo/primitives/generated/inherited-leaves'
-import { type ReactNode, useCallback, useState } from 'react'
-import { type StyleProp, Text, type TextStyle, type ViewStyle } from 'react-native'
+import { type ComponentRef, type ReactNode, type Ref, useCallback, useState } from 'react'
+import { type StyleProp, Text, type TextStyle, type View, type ViewStyle } from 'react-native'
 import { controlIndicator } from './control-indicator.native.tsx'
 import type { HozoControlIndicatorClasses } from './control-indicator-classes.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
@@ -77,6 +77,9 @@ export interface HozoSwitchStyleState {
 }
 
 export interface HozoCheckboxProps extends Shared<HozoCheckedState> {
+  ref?: Ref<ComponentRef<typeof View>>
+  /** `-1` keeps a hardware keyboard from stopping here. */
+  tabIndex?: 0 | -1
   /** Said after the name and the state. */
   accessibilityHint?: string
   /** Whether what it says is wrong. A reader says so on the Web; React Native has no such state. */
@@ -182,6 +185,8 @@ function label(children: ReactNode, text: TextStyle) {
 }
 
 export function HozoCheckbox({
+  ref,
+  tabIndex,
   checked,
   defaultChecked,
   onCheckedChange,
@@ -200,6 +205,8 @@ export function HozoCheckbox({
   const { state, press } = useToggle(checked, defaultChecked, onCheckedChange)
   return (
     <Pressable
+      ref={ref}
+      tabIndex={tabIndex}
       accessibilityRole="checkbox"
       accessibilityLabel={
         // On Android, React Native writes "mixed" into the content description,

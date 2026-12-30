@@ -13,7 +13,7 @@ button, Down
 button, Left
 button, Right
 end of group, Move the active cell
-table
+grid
 row, # Tier text Seats number Region select Active boolean
 columnheader, #
 columnheader, Tier text
@@ -35,66 +35,66 @@ end of columnheader, Active boolean
 end of row, # Tier text Seats number Region select Active boolean
 row, 1 Starter 5 us-east Row 1 Active
 rowheader, 1
-cell, Starter
+gridcell, Starter
 button, Row 1 Tier: Starter
 Starter
 end of button, Row 1 Tier: Starter
-end of cell, Starter
-cell, 5
+end of gridcell, Starter
+gridcell, 5
 button, Row 1 Seats: 5
 5
 end of button, Row 1 Seats: 5
-end of cell, 5
-cell, us-east
+end of gridcell, 5
+gridcell, us-east
 button, Row 1 Region: us-east
 us-east
 end of button, Row 1 Region: us-east
-end of cell, us-east
-cell, Row 1 Active
+end of gridcell, us-east
+gridcell, Row 1 Active
 checkbox, Row 1 Active, checked
-end of cell, Row 1 Active
+end of gridcell, Row 1 Active
 end of row, 1 Starter 5 us-east Row 1 Active
 row, 2 Team 25 ap-northeast Row 2 Active
 rowheader, 2
-cell, Team
+gridcell, Team
 button, Row 2 Tier: Team
 Team
 end of button, Row 2 Tier: Team
-end of cell, Team
-cell, 25
+end of gridcell, Team
+gridcell, 25
 button, Row 2 Seats: 25
 25
 end of button, Row 2 Seats: 25
-end of cell, 25
-cell, ap-northeast
+end of gridcell, 25
+gridcell, ap-northeast
 button, Row 2 Region: ap-northeast
 ap-northeast
 end of button, Row 2 Region: ap-northeast
-end of cell, ap-northeast
-cell, Row 2 Active
+end of gridcell, ap-northeast
+gridcell, Row 2 Active
 checkbox, Row 2 Active, checked
-end of cell, Row 2 Active
+end of gridcell, Row 2 Active
 end of row, 2 Team 25 ap-northeast Row 2 Active
 row, 3 Legacy 10 eu-west Row 3 Active
 rowheader, 3
-cell, Legacy
+gridcell, Legacy
 button, Row 3 Tier: Legacy
 Legacy
 end of button, Row 3 Tier: Legacy
-end of cell, Legacy
-cell, 10
+end of gridcell, Legacy
+gridcell, 10
 button, Row 3 Seats: 10
 10
 end of button, Row 3 Seats: 10
-end of cell, 10
-cell, eu-west
+end of gridcell, 10
+gridcell, eu-west
 button, Row 3 Region: eu-west
 eu-west
 end of button, Row 3 Region: eu-west
-end of cell, eu-west
-cell, Row 3 Active
+end of gridcell, eu-west
+gridcell, Row 3 Active
 checkbox, Row 3 Active, not checked
-end of cell, Row 3 Active
+end of gridcell, Row 3 Active
 end of row, 3 Legacy 10 eu-west Row 3 Active
-end of table
+end of grid
 end of region, Data grid: Workspace plans

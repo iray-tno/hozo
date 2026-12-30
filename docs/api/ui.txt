@@ -419,7 +419,9 @@
     disabled?
     invalid?
     onCheckedChange?
+    ref?
     style?  (React Native only)
+    tabIndex?
   CheckboxGroup
     className?
     defaultValue?
@@ -452,7 +454,9 @@
     disabled?
     invalid?
     onCheckedChange?
+    ref?
     style?  (React Native only)
+    tabIndex?
   Chip
     accessibilityLabel?
     children?
@@ -746,6 +750,7 @@
     editable?
     header
     key
+    optional?
     options?
     type?
     validate?
@@ -2622,6 +2627,9 @@
     endMs
     startMs
   formatWaveformTime
+  gridCellAtKey
+    col
+    row
   hozoNumberInputValue
   hozoParseNumber
   layoutAudioWaveform

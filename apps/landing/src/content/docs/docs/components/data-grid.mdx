@@ -23,12 +23,15 @@ no spreadsheet formula engine.
   <DataGridDemo client:visible />
 </UiExample>
 
-- `columns`: array of `{ key, header, type?, options?, editable?, align?, validate? }`.
+- `columns`: array of `{ key, header, type?, options?, editable?, optional?, align?, validate? }`.
 - `rows` / `onRowsChange` or `defaultRows`: controlled or uncontrolled row data.
 - `readOnly`: disables cell editing, undo/redo, and paste while keeping TSV copy active.
-- Keyboard: Enter on a cell opens its editor, Enter in the editor saves and Escape cancels,
-  and focus returns to the cell. Every cell is a stop for Tab; the arrow keys do not move
-  between cells.
+- Keyboard, on the Web: the grid is one stop for Tab. Arrow keys move between cells, Home and
+  End go to the ends of the row, and with Ctrl or Command to the first and last cell. Enter
+  opens an editor, Enter in it saves and Escape cancels, and focus returns to the cell. On React
+  Native the system moves between the cells.
+- `optional` on a `number` or `select` column lets a cell be left empty, which is `null` in the
+  row. Without it an empty number is refused.
 - Paste: cells that fail validation are left as they were and reported, and the paste box
   stays open with the text. The rest is pasted.
 - Words: English unless you [translate them](../../reference/behaviors/#translating-hozos-own-labels),
