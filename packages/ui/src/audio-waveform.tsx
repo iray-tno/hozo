@@ -565,11 +565,11 @@ export function HozoAudioWaveform({
         </View>
       ) : null}
 
-      {announcement ? (
-        <Text accessibilityLiveRegion="polite" className={STATUS_LINE}>
-          {announcement}
-        </Text>
-      ) : null}
+      {/* Always here: a reader watches it for changes, and one that arrives with
+          its first message in it may not be read. */}
+      <View role="status" aria-live="polite">
+        {announcement ? <Text className={STATUS_LINE}>{announcement}</Text> : null}
+      </View>
 
       {hasWaveform ? (
         <View className={MARKERS_SECTION}>
