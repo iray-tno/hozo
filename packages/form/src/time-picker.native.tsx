@@ -3,8 +3,10 @@ import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { hozoSplitTextStyle } from '@hozo/engine'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
-import { useCallback, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
+  AccessibilityInfo,
+  Platform,
   type StyleProp,
   StyleSheet,
   Text,
@@ -297,28 +299,37 @@ export function HozoTimePicker({
   const current = controlled ? value : own
   const twelve = hour12 ?? usesTwelveHour(locale)
 
-  const commit = useCallback(
-    (next: CalendarTime) => {
-      if (!isWithinTime(next, { min, max })) return
-      if (!controlled) setOwn(next)
-      onChange?.(next)
-    },
-    [controlled, max, min, onChange],
-  )
-
   const from = current ?? min ?? MIDNIGHT
-
-  const stepBy = (field: 'hour' | 'minute' | 'period', direction: 1 | -1) => {
-    if (current === null) {
-      commit(from)
-      return
-    }
-    if (field === 'hour') commit(addHours(current, direction))
-    else if (field === 'minute') commit(addMinutes(current, direction * Math.max(1, step)))
-    else commit(withPeriod(current, twelveHour(current).period === 'am' ? 'pm' : 'am'))
-  }
-
   const spoken = current === null ? emptyLabel : timeLabel(current, locale, { hour12: twelve })
+  // TalkBack stays on the step button, not the field whose value changed.
+  // Consume the request on the next commit even if a controlled parent refused
+  // it. An unrelated update later must not announce a stale request (#762).
+  const [requested, setRequested] = useState<CalendarTime | null>(null)
+  useEffect(() => {
+    if (!requested) return
+    setRequested(null)
+    if (current?.hour === requested.hour && current.minute === requested.minute) {
+      AccessibilityInfo.announceForAccessibility(spoken)
+    }
+  }, [requested, current, spoken])
+
+  const stepBy = (field: 'hour' | 'minute' | 'period', direction: 1 | -1, button = false) => {
+    let next = from
+    if (current !== null) {
+      if (field === 'hour') next = addHours(current, direction)
+      else if (field === 'minute') next = addMinutes(current, direction * Math.max(1, step))
+      else next = withPeriod(current, twelveHour(current).period === 'am' ? 'pm' : 'am')
+    }
+    if (!isWithinTime(next, { min, max })) return
+    if (
+      button &&
+      Platform.OS === 'android' &&
+      (current?.hour !== next.hour || current.minute !== next.minute)
+    )
+      setRequested(next)
+    if (!controlled) setOwn(next)
+    onChange?.(next)
+  }
 
   const textOf = (name: 'hour' | 'minute') => {
     if (current === null) return emptyLabel
@@ -386,7 +397,7 @@ export function HozoTimePicker({
       }}
       style={stepStyle}
       inheritedTextStyle={fieldLabelStyle}
-      onPress={() => stepBy(field, direction)}
+      onPress={() => stepBy(field, direction, true)}
     >
       {glyph}
     </PickerButton>
