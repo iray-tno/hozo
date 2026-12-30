@@ -8,7 +8,8 @@
  */
 
 import { cx, Pressable, ScrollView, Section, Text, View } from '@hozo/core'
-import { useState } from 'react'
+import { hozoFieldKey } from '@hozo/form'
+import { useEffect, useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
   applyTsvPaste,
@@ -66,7 +67,7 @@ export interface HozoDataGridProps<Row extends DataGridRow = DataGridRow> {
   getRowKey?: (row: Row, index: number) => string
   /** Optional heading shown in the grid toolbar. */
   title?: string
-  /** Disable all editing controls while keeping navigation and copy active. */
+  /** Turns off editing, undo, redo and paste. The active cell can still be moved, and the rows copied. */
   readOnly?: boolean
   /** Accessible name for the grid region. Defaults to `title` or `"Data grid"`. */
   accessibilityLabel?: string
@@ -75,6 +76,9 @@ export interface HozoDataGridProps<Row extends DataGridRow = DataGridRow> {
   /** Extra classes applied to the outer frame. */
   className?: string
 }
+
+/** What both a DOM element and a React Native one have here. */
+type Focusable = { focus?: () => void }
 
 const FRAME =
   'flex w-full flex-col overflow-hidden rounded-hozo-surface border border-hozo-border bg-hozo-surface text-sm text-hozo-text-body shadow-hozo-surface'
@@ -85,6 +89,7 @@ const TOOLBAR_TITLE = 'text-sm font-semibold text-hozo-text'
 const TOOLBAR_ACTIONS = 'flex flex-row flex-wrap items-center gap-2'
 const STATUS_BAR =
   'flex flex-row flex-wrap items-center justify-between gap-2 border-b border-hozo-border-subtle bg-hozo-surface px-3 py-2'
+const STATUS_LIVE = 'flex min-w-0 flex-1 flex-col gap-1'
 const STATUS_TEXT = 'text-xs text-hozo-text-muted'
 const ERROR_TEXT = 'text-xs font-medium text-hozo-danger-text'
 
@@ -148,13 +153,43 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const [history, setHistory] = useState(() => createGridHistory(controlledRows ?? defaultRows))
   const currentRows = controlledRows ?? history.present
 
-  const [activeCell, setActiveCell] = useState<DataGridCellCoord>({ row: 0, col: 0 })
+  const [chosenCell, setActiveCell] = useState<DataGridCellCoord>({ row: 0, col: 0 })
+  // Rows and columns can be taken away under it.
+  const activeCell = {
+    row: Math.max(0, Math.min(chosenCell.row, currentRows.length - 1)),
+    col: Math.max(0, Math.min(chosenCell.col, columns.length - 1)),
+  }
   const [editing, setEditing] = useState<DataGridCellCoord | null>(null)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [pasteOpen, setPasteOpen] = useState(false)
   const [pasteText, setPasteText] = useState('')
+
+  // What was pressed is gone when an editor opens, and the editor is gone when it
+  // closes. Focus would go with them, and a keyboard would start from the page's top.
+  const editor = useRef<Focusable | null>(null)
+  const activeButton = useRef<Focusable | null>(null)
+  const pasteButton = useRef<Focusable | null>(null)
+  const returnTo = useRef<'cell' | 'paste' | null>(null)
+  useEffect(() => {
+    if (returnTo.current === 'cell') activeButton.current?.focus?.()
+    else if (returnTo.current === 'paste') pasteButton.current?.focus?.()
+    else if (editing || pasteOpen) editor.current?.focus?.()
+    returnTo.current = null
+  }, [editing, pasteOpen])
+
+  const closeEditor = () => {
+    returnTo.current = 'cell'
+    setEditing(null)
+    setError('')
+  }
+
+  const closePaste = () => {
+    returnTo.current = 'paste'
+    setPasteOpen(false)
+    setError('')
+  }
 
   const commitRows = (next: Row[], message: string) => {
     setHistory((prev) => pushGridHistory({ ...prev, present: currentRows }, next))
@@ -191,6 +226,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
       return
     }
     setActiveCell({ row: rowIndex, col: colIndex })
+    setPasteOpen(false)
     setEditing({ row: rowIndex, col: colIndex })
     setDraft(formatGridCellValue(row[col.key]))
     setError('')
@@ -205,10 +241,12 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
       setError(parsed.error)
       return
     }
+    closeEditor()
+    // Nothing to undo.
+    if (parsed.value === row[col.key]) return
     const nextRows = currentRows.map((item, idx) =>
       idx === rowIndex ? ({ ...item, [col.key]: parsed.value } as Row) : { ...item },
     )
-    setEditing(null)
     commitRows(nextRows, `Updated row ${rowIndex + 1}, ${col.header}.`)
   }
 
@@ -253,18 +291,26 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
 
   const handleApplyPaste = () => {
     if (readOnly) return
-    const result = applyTsvPaste(currentRows, columns, activeCell, pasteText)
-    if (result.errors.length > 0) {
-      setError(result.errors[0] ?? 'Paste validation failed.')
-    } else {
-      setError('')
-    }
-    if (result.updatedCells > 0) {
+    const {
+      rows: next,
+      updatedCells,
+      errors,
+    } = applyTsvPaste(currentRows, columns, activeCell, pasteText)
+    if (updatedCells > 0) {
       commitRows(
-        result.rows,
-        `Pasted ${result.updatedCells} ${result.updatedCells === 1 ? 'cell' : 'cells'} starting at row ${activeCell.row + 1}, col ${activeCell.col + 1}.`,
+        next,
+        `Pasted ${updatedCells} ${updatedCells === 1 ? 'cell' : 'cells'} starting at row ${activeCell.row + 1}, col ${activeCell.col + 1}.`,
       )
-      setPasteOpen(false)
+    }
+    // Left open with what was typed when some of it was refused, to be put right.
+    if (errors.length > 0) {
+      setError(
+        `${errors.length} ${errors.length === 1 ? 'cell was' : 'cells were'} not pasted. ${errors[0]}`,
+      )
+    } else if (updatedCells > 0) {
+      closePaste()
+    } else {
+      setError('Nothing to paste here.')
     }
   }
 
@@ -306,10 +352,19 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
           </HozoButton>
           {!readOnly ? (
             <HozoButton
+              ref={pasteButton as never}
               size="sm"
               tone={pasteOpen ? 'accent' : 'neutral'}
               aria-pressed={pasteOpen}
-              onPress={() => setPasteOpen((open) => !open)}
+              onPress={() => {
+                if (pasteOpen) {
+                  closePaste()
+                  return
+                }
+                setEditing(null)
+                setError('')
+                setPasteOpen(true)
+              }}
             >
               Paste TSV
             </HozoButton>
@@ -323,6 +378,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
             {`Paste tab-separated values starting at row ${activeCell.row + 1}, column ${activeCell.col + 1}:`}
           </Text>
           <HozoInput
+            ref={editor as never}
             multiline
             value={pasteText}
             onChangeText={setPasteText}
@@ -333,48 +389,47 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
             <HozoButton size="sm" tone="accent" onPress={handleApplyPaste}>
               Apply paste
             </HozoButton>
-            <HozoButton size="sm" tone="neutral" onPress={() => setPasteOpen(false)}>
+            <HozoButton size="sm" tone="neutral" onPress={closePaste}>
               Cancel
             </HozoButton>
           </View>
         </View>
       ) : null}
 
-      {error || status ? (
-        <View className={STATUS_BAR} role="status" aria-live="polite">
-          {error ? (
-            <Text className={ERROR_TEXT}>{error}</Text>
-          ) : (
-            <Text className={STATUS_TEXT}>{status}</Text>
-          )}
-          {currentRows.length > 0 && columns.length > 0 ? (
-            <View className={TOOLBAR_ACTIONS}>
-              <HozoButton size="sm" tone="quiet" onPress={() => stepActive('up')}>
-                Up
-              </HozoButton>
-              <HozoButton size="sm" tone="quiet" onPress={() => stepActive('down')}>
-                Down
-              </HozoButton>
-              <HozoButton size="sm" tone="quiet" onPress={() => stepActive('left')}>
-                Left
-              </HozoButton>
-              <HozoButton size="sm" tone="quiet" onPress={() => stepActive('right')}>
-                Right
-              </HozoButton>
-            </View>
-          ) : null}
+      <View className={currentRows.length > 0 || error || status ? STATUS_BAR : 'hidden'}>
+        <View className={STATUS_LIVE} role="status" aria-live="polite">
+          {error ? <Text className={ERROR_TEXT}>{error}</Text> : null}
+          {status ? <Text className={STATUS_TEXT}>{status}</Text> : null}
         </View>
-      ) : null}
+        {currentRows.length > 0 && columns.length > 0 ? (
+          <View className={TOOLBAR_ACTIONS} role="group" accessibilityLabel="Move the active cell">
+            <HozoButton size="sm" tone="quiet" onPress={() => stepActive('up')}>
+              Up
+            </HozoButton>
+            <HozoButton size="sm" tone="quiet" onPress={() => stepActive('down')}>
+              Down
+            </HozoButton>
+            <HozoButton size="sm" tone="quiet" onPress={() => stepActive('left')}>
+              Left
+            </HozoButton>
+            <HozoButton size="sm" tone="quiet" onPress={() => stepActive('right')}>
+              Right
+            </HozoButton>
+          </View>
+        ) : null}
+      </View>
 
       {currentRows.length === 0 ? (
         <Text className={EMPTY}>{emptyMessage}</Text>
       ) : (
         <ScrollView horizontal>
-          <View className={GRID_BODY}>
-            <View className={HEADER_ROW}>
-              <Text className={ROW_INDEX_HEAD}>#</Text>
+          <View className={GRID_BODY} role="table">
+            <View className={HEADER_ROW} role="row">
+              <Text className={ROW_INDEX_HEAD} role="columnheader">
+                #
+              </Text>
               {columns.map((col) => (
-                <View key={col.key} className={COL_HEAD}>
+                <View key={col.key} className={COL_HEAD} role="columnheader">
                   <Text className={COL_HEAD_TEXT}>{col.header}</Text>
                   <Text className={COL_TYPE_TEXT}>{col.type ?? 'text'}</Text>
                 </View>
@@ -384,8 +439,10 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
             {currentRows.map((row, rowIndex) => {
               const rowKey = resolveRowKey(row, rowIndex, getRowKey)
               return (
-                <View key={rowKey} className={DATA_ROW}>
-                  <Text className={ROW_INDEX_CELL}>{String(rowIndex + 1)}</Text>
+                <View key={rowKey} className={DATA_ROW} role="row">
+                  <Text className={ROW_INDEX_CELL} role="rowheader">
+                    {String(rowIndex + 1)}
+                  </Text>
                   {columns.map((col, colIndex) => {
                     const isActive = activeCell.row === rowIndex && activeCell.col === colIndex
                     const isEditing =
@@ -398,6 +455,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                       <View
                         key={`${rowKey}-${col.key}`}
                         className={isActive ? CELL_WRAP_ACTIVE : CELL_WRAP}
+                        role="cell"
                       >
                         {colType === 'boolean' ? (
                           <View className={CHECKBOX_CELL}>
@@ -413,8 +471,15 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                           </View>
                         ) : isEditing && colType === 'select' && col.options ? (
                           <View className={SELECT_OPTIONS}>
-                            {col.options.map((option) => (
+                            {col.options.map((option, optionIndex) => (
                               <HozoButton
+                                ref={
+                                  (String(value) === option ||
+                                  (optionIndex === 0 && !col.options?.includes(String(value)))
+                                    ? editor
+                                    : undefined) as never
+                                }
+                                aria-pressed={String(value) === option}
                                 key={option}
                                 size="sm"
                                 tone={String(value) === option ? 'accent' : 'neutral'}
@@ -423,16 +488,28 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                                 {option}
                               </HozoButton>
                             ))}
-                            <HozoButton size="sm" tone="quiet" onPress={() => setEditing(null)}>
+                            <HozoButton size="sm" tone="quiet" onPress={closeEditor}>
                               Cancel
                             </HozoButton>
                           </View>
                         ) : isEditing ? (
                           <View className={EDITOR_ROW}>
                             <HozoInput
+                              ref={editor as never}
                               className={EDITOR_INPUT}
                               value={draft}
                               onChangeText={setDraft}
+                              // The event's text: a phone's keyboard may correct the word
+                              // as it submits, before that has been rendered.
+                              onSubmitEditing={(event) =>
+                                commitEdit(rowIndex, colIndex, event.nativeEvent.text)
+                              }
+                              onKeyPress={(event) => {
+                                if (hozoFieldKey(event) !== 'Escape') return
+                                event.preventDefault()
+                                event.stopPropagation()
+                                closeEditor()
+                              }}
                               aria-invalid={error ? true : undefined}
                               accessibilityLabel={`Edit row ${rowIndex + 1} ${col.header}`}
                             />
@@ -443,19 +520,13 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                             >
                               Save
                             </HozoButton>
-                            <HozoButton
-                              size="sm"
-                              tone="quiet"
-                              onPress={() => {
-                                setEditing(null)
-                                setError('')
-                              }}
-                            >
+                            <HozoButton size="sm" tone="quiet" onPress={closeEditor}>
                               Cancel
                             </HozoButton>
                           </View>
                         ) : canEdit ? (
                           <Pressable
+                            ref={(isActive ? activeButton : undefined) as never}
                             className={CELL_BTN}
                             accessibilityRole="button"
                             accessibilityLabel={`Row ${rowIndex + 1} ${col.header}: ${formatGridCellValue(value)}`}

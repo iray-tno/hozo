@@ -1,4 +1,4 @@
-// What `CodeDiff`, `TraceWaterfall`, `ResourceScheduler` and `ImageAnnotator` do
+// What `DataGrid`, `CodeDiff`, `TraceWaterfall`, `ResourceScheduler` and `ImageAnnotator` do
 // after a press or a new prop. Focus and where things are drawn are the browser's
 // to answer.
 import assert from 'node:assert/strict'
@@ -24,7 +24,8 @@ before(async () => {
       import {TraceWaterfall} from './packages/ui/src/trace-waterfall.tsx';
       import {ResourceScheduler} from './packages/ui/src/resource-scheduler.tsx';
       import {ImageAnnotator} from './packages/ui/src/image-annotator.tsx';
-      const all = {CodeDiff, TraceWaterfall, ResourceScheduler, ImageAnnotator};
+      import {DataGrid} from './packages/ui/src/data-grid.tsx';
+      const all = {DataGrid, CodeDiff, TraceWaterfall, ResourceScheduler, ImageAnnotator};
       const root = createRoot(document.querySelector('#root'));
       window.draw = (name, props) => root.render(React.createElement(all[name], props));`,
       resolveDir: root,
@@ -136,5 +137,103 @@ test('ImageAnnotator says what it added, and does not use a number twice', { ski
     assert.match(await page.getByRole('status').innerText(), /^Removed Door\./)
     await button(page, 'Add pin').click()
     assert.match(await page.getByRole('status').innerText(), /^Added Pin 3\./)
+  })
+})
+
+const grid = {
+  title: 'Parts',
+  columns: [
+    { key: 'id', header: 'ID', editable: false },
+    { key: 'count', header: 'Count', type: 'number' },
+    { key: 'kind', header: 'Kind', type: 'select', options: ['a', 'b'] },
+  ],
+  defaultRows: [
+    { id: 'x', count: 1, kind: 'a' },
+    { id: 'y', count: 2, kind: 'b' },
+  ],
+}
+const focused = (page) =>
+  page.evaluate(() => {
+    const at = document.activeElement
+    return at.getAttribute('aria-label') ?? at.textContent
+  })
+
+test('a DataGrid cell is edited from the keyboard, and focus comes back to it', {
+  skip,
+}, async () => {
+  await open('DataGrid', grid, async (page) => {
+    await button(page, 'Row 1 Count: 1').focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await focused(page), 'Edit row 1 Count')
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type('no')
+    await page.keyboard.press('Enter')
+    assert.match(await page.getByRole('status').innerText(), /must be a finite number/)
+    assert.equal(await focused(page), 'Edit row 1 Count')
+    await page.keyboard.press('Escape')
+    assert.equal(await focused(page), 'Row 1 Count: 1')
+    assert.equal(await page.getByRole('status').innerText(), '')
+
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    assert.equal(await focused(page), 'Row 1 Count: 1')
+    assert.equal(await button(page, 'Undo').isDisabled(), true, 'nothing changed')
+
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type('7')
+    await page.keyboard.press('Enter')
+    assert.equal(await focused(page), 'Row 1 Count: 7')
+
+    await button(page, 'Row 1 Kind: a').focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await focused(page), 'a')
+    await button(page, 'b').press('Enter')
+    assert.equal(await focused(page), 'Row 1 Kind: b')
+  })
+})
+
+test('a DataGrid paste says what it refused, and stays open to put it right', {
+  skip,
+}, async () => {
+  await open('DataGrid', grid, async (page) => {
+    await button(page, 'Right').click()
+    await button(page, 'Paste TSV').click()
+    assert.equal(await focused(page), 'TSV paste input')
+    await page.keyboard.insertText('5\nbad')
+    await button(page, 'Apply paste').click()
+    const said = await page.getByRole('status').innerText()
+    assert.match(said, /1 cell was not pasted\. Row 2, Count: Count must be a finite number\./)
+    assert.match(said, /Pasted 1 cell starting at row 1, col 2\./)
+    await page.getByLabel('TSV paste input').fill('5\n6')
+    await button(page, 'Apply paste').click()
+    await page.getByLabel('TSV paste input').waitFor({ state: 'detached' })
+    assert.equal(await focused(page), 'Paste TSV')
+    await button(page, 'Row 2 Count: 6').waitFor()
+  })
+})
+
+test('a DataGrid is a table whose cells have headers, and moves its cell when read-only', {
+  skip,
+}, async () => {
+  await open('DataGrid', { ...grid, readOnly: true }, async (page) => {
+    const names = (role) => page.getByRole(role).allInnerTexts()
+    assert.deepEqual(
+      (await names('columnheader')).map((name) => name.split('\n')[0]),
+      ['#', 'ID', 'Count', 'Kind'],
+    )
+    assert.deepEqual(await names('cell'), ['x', '1', 'a', 'y', '2', 'b'])
+    await button(page, 'Down').click()
+    assert.equal(await page.getByRole('status').innerText(), 'Row 2, ID.')
+  })
+})
+
+test('a DataGrid whose rows are taken away has no active cell among them', { skip }, async () => {
+  const { defaultRows, ...rest } = grid
+  await open('DataGrid', { ...rest, rows: defaultRows }, async (page, draw) => {
+    await button(page, 'Down').click()
+    await page.getByText('Cell 2:1', { exact: true }).waitFor()
+    await draw({ ...rest, rows: defaultRows.slice(0, 1) })
+    await page.getByText('Cell 1:1', { exact: true }).waitFor()
   })
 })
