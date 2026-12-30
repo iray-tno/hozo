@@ -146,6 +146,41 @@ function useRequestTransforms(rules: readonly RequestTransform[] | undefined) {
   }, [owner, key])
 }
 
+/**
+ * MapLibre's Android view hides itself, markers included, under a flat colour
+ * until the third frame it draws after its style has loaded. It draws only when
+ * something changes, so a map with nothing left to fetch can stop at two and
+ * stay hidden until someone moves it (#3215).
+ *
+ * So once it has loaded, an invisible layer is replaced after each frame, which
+ * asks for the next one, until three have been drawn. Then it is gone.
+ */
+const FRAMES_TO_UNCOVER = 3
+
+function useUncovered() {
+  // Frames drawn since the map loaded; none are counted before.
+  const [frames, setFrames] = useState<number>()
+  const covered = frames !== undefined && frames < FRAMES_TO_UNCOVER
+  const drawn = () => setFrames((count) => (count !== undefined ? count + 1 : count))
+  return {
+    loaded: () => {
+      if (Platform.OS === 'android') setFrames((count) => count ?? 0)
+    },
+    // Heard only while they are needed: a moving map draws one after another.
+    frameProps: covered
+      ? { onDidFinishRenderingFrame: drawn, onDidFinishRenderingFrameFully: drawn }
+      : undefined,
+    layer: covered && (
+      <BindingLayer
+        key={frames}
+        id={`hozo-uncover-${frames}`}
+        type="background"
+        paint={{ 'background-opacity': 0 }}
+      />
+    ),
+  }
+}
+
 function MapView({
   ref,
   onPress,
@@ -170,6 +205,7 @@ function MapView({
   }
   const [entries, registry] = useAccessibleEntries(project)
   const [popups] = useState(createPopupStore)
+  const cover = useUncovered()
   const [projectPopup] = useState(() => (lngLat: LngLat) => project(lngLat))
   // The camera is followed only while a popup is drawn, so that a map
   // without one leaves the binding's region events unsubscribed.
@@ -231,6 +267,7 @@ function MapView({
       <BindingMap
         ref={inner}
         {...props}
+        {...cover.frameProps}
         style={{ flex: 1 }}
         onPress={onPress && ((event: Wrapped<PressEvent>) => onPress(pressOf(event)))}
         onLongPress={onLongPress && ((event: Wrapped<PressEvent>) => onLongPress(pressOf(event)))}
@@ -241,6 +278,7 @@ function MapView({
         // know whether the map is ready to project for it.
         onDidFinishLoadingMap={() => {
           popups.loaded()
+          cover.loaded()
           onDidFinishLoadingMap?.()
         }}
         onDidFailLoadingMap={onDidFailLoadingMap && (() => onDidFailLoadingMap())}
@@ -248,6 +286,7 @@ function MapView({
         <AccessibleEntriesContext.Provider value={registry}>
           <PopupContext.Provider value={popups}>{children}</PopupContext.Provider>
         </AccessibleEntriesContext.Provider>
+        {cover.layer}
       </BindingMap>
       <PopupHost store={popups} project={projectPopup} />
       <EntryList entries={entries} label={accessibilityListLabel} />
