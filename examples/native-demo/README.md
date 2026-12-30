@@ -39,8 +39,9 @@ This compiles minified non-development bundles and records raw and gzipped sizes
 ### Android NDK preparation in CI
 
 Before Gradle builds an APK, the Linux jobs run
-`node scripts/prepare-android-ndk.mjs`. The version comes from
-`android/build.gradle`; [SDK Manager](https://developer.android.com/tools/sdkmanager)
+`node scripts/prepare-android-ndk.mjs --project <the app's android directory>`.
+The version comes from its `build.gradle` or, in an Expo app, whose
+`build.gradle` names none, from the React Native the app installed; [SDK Manager](https://developer.android.com/tools/sdkmanager)
 remains responsible for downloading and verifying the official archive.
 Preparation also verifies the installed revision, executable tools and sysroot
 rather than trusting exit zero alone.
