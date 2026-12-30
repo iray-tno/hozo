@@ -524,3 +524,65 @@ test('AudioWaveform leaves an upward swipe to the page', { skip }, async () => {
     assert.equal((await seeks()).length, 1)
   })
 })
+
+test('AudioWaveform restores focus when clearing a range or removing markers', {
+  skip,
+}, async () => {
+  await open(
+    'AudioWaveform',
+    {
+      title: 'Take 1',
+      peaks: [0.2, 0.5, 0.8, 0.6],
+      durationMs: 40_000,
+      defaultCurrentTimeMs: 5_000,
+      defaultMarkers: [
+        { id: 'intro', timeMs: 4_500, label: 'Intro', tone: 'accent' },
+        { id: 'outro', timeMs: 20_000, label: 'Outro', tone: 'neutral' },
+      ],
+    },
+    async (page) => {
+      // Setting and clearing a range moves focus back to Set start when Clear range unmounts.
+      await button(page, 'Set start').click()
+      await page.getByText('range 0:05.0–0:10.0', { exact: true }).waitFor()
+      await button(page, 'Clear range').click()
+      await page.getByText('range 0:05.0–0:10.0', { exact: true }).waitFor({ state: 'detached' })
+      assert.equal(await focused(page), 'Set start')
+
+      // Adding a marker selects it; removing the middle marker moves focus to its next neighbour.
+      await button(page, 'Add marker').click()
+      await page.getByText('3 markers', { exact: true }).waitFor()
+      await button(page, 'Remove Marker 1').click()
+      assert.equal(await focused(page), 'Outro at 0:20.0 (note)')
+
+      // Removing the last remaining marker moves focus to its previous neighbour, then Add marker.
+      await button(page, 'Remove Outro').click()
+      assert.equal(await focused(page), 'Intro at 0:04.5 (cue)')
+      await button(page, 'Remove Intro').click()
+      assert.equal(await focused(page), 'Add marker')
+    },
+  )
+})
+
+test('ImageAnnotator restores focus to a neighbour or Add pin when removing an annotation', {
+  skip,
+}, async () => {
+  await open(
+    'ImageAnnotator',
+    {
+      src: 'data:,',
+      alt: 'Plan',
+      defaultAnnotations: [
+        { id: 'a', kind: 'pin', label: 'Door', x: 0.2, y: 0.3 },
+        { id: 'b', kind: 'pin', label: 'Window', x: 0.6, y: 0.4 },
+      ],
+      defaultSelectedId: 'a',
+    },
+    async (page) => {
+      await button(page, 'Remove').click()
+      assert.match(await focused(page), /1\. Window/)
+      await page.keyboard.press('Enter')
+      await button(page, 'Remove').click()
+      assert.equal(await focused(page), 'Add pin')
+    },
+  )
+})
