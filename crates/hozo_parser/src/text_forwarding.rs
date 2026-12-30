@@ -96,8 +96,8 @@ pub enum TextPublication {
     /// None that this can vouch for.
     #[default]
     None,
-    /// Those a `View` around `{children}` can: written without a condition,
-    /// and one value each.
+    /// Those a `View` around `{children}` can: one value each, in every state
+    /// it can be in. Its props may choose which.
     Plain,
     /// All, in whichever state it is: a pressable, and a pattern component
     /// that dresses its own label.

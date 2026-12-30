@@ -3,7 +3,9 @@
 //! resolution and Native scalar conversion stay with the ordinary lowering.
 use std::collections::HashSet;
 
-use hozo_ir::{Child, Condition, Length, LetterSpacing, LineHeight, Node, StyleProperty, Theme};
+use hozo_ir::{
+    Child, Condition, ConditionExpr, Length, LetterSpacing, LineHeight, Node, StyleProperty, Theme,
+};
 
 const FIELDS: [&str; 7] = [
     "color",
@@ -16,11 +18,17 @@ const FIELDS: [&str; 7] = [
 ];
 
 /// Decision 013: a declaration the run-time protocol can carry as written.
-/// Unconditional, resolved, and only the seven fields. Anything else stays
-/// with ordinary lowering, which is what this route promises not to make
-/// worse.
+/// Resolved, only the seven fields, and either unconditional or chosen by the
+/// author's own expression (`tone === 'warn' ? … : …`), which the scope can
+/// evaluate where it stands. Anything else stays with ordinary lowering, which
+/// is what this route promises not to make worse.
 pub(super) fn protocol_scalar(declaration: &hozo_ir::StyleDeclaration, theme: &Theme) -> bool {
-    if declaration.condition != Condition::Always
+    let settled = match &declaration.condition {
+        Condition::Always => true,
+        Condition::Expr(expr) => authored(expr),
+        _ => false,
+    };
+    if !settled
         || matches!(
             declaration.property,
             StyleProperty::FontSize(Length::Unit(..))
@@ -37,6 +45,18 @@ pub(super) fn protocol_scalar(declaration: &hozo_ir::StyleDeclaration, theme: &T
         && values
             .iter()
             .all(|(name, value)| FIELDS.contains(name) && scalar(name, value))
+}
+
+/// Whether only the author's expressions decide it. A state the compiler adds
+/// is read inside the element, below where its scope is written.
+fn authored(expr: &ConditionExpr) -> bool {
+    match expr {
+        // A captured one is bound around the whole element, its scope included.
+        ConditionExpr::Static(_) | ConditionExpr::Ref(_) | ConditionExpr::Captured(_) => true,
+        ConditionExpr::Not(inner) => authored(inner),
+        ConditionExpr::And(a, b) | ConditionExpr::Or(a, b) => authored(a) && authored(b),
+        ConditionExpr::StateDisabled(_) | ConditionExpr::RawJs(_) => false,
+    }
 }
 
 /// The protocol fields these declarations set unconditionally (#2569).
@@ -167,11 +187,27 @@ mod tests {
         let out = unified("<View className=\"hover:text-red-500\"><Label/></View>");
         assert!(!out.jsx.contains("HozoInheritedScope"), "{}", out.jsx);
         assert!(!out.diagnostics.is_empty());
+        // A state of the element's own, read inside it.
+        let out = unified("<View className=\"dark:text-red-500\"><Label/></View>");
+        assert!(!out.jsx.contains("HozoInheritedScope"), "{}", out.jsx);
         // Partly carried: the scope publishes the size; the warning remains
         // for the rest.
         let out = unified("<View className=\"text-lg hover:text-red-500\"><Label/></View>");
         assert!(out.jsx.contains("HozoInheritedScope"), "{}", out.jsx);
         assert!(!out.diagnostics.is_empty());
+    }
+
+    #[test]
+    fn unified_publishes_what_the_authors_own_expression_chooses() {
+        let out =
+            unified("<View className={warn ? 'text-lg text-red-500' : 'text-sm'}><Label/></View>");
+        let scope = out.jsx.split("<HozoInheritedScope style=").nth(1);
+        let scope = scope
+            .and_then(|rest| rest.split('>').next())
+            .unwrap_or_else(|| panic!("{} {:?}", out.jsx, out.diagnostics));
+        // One style for each side of the choice.
+        assert_eq!(scope.matches("&&").count(), 2, "{scope}");
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
     }
 
     #[test]

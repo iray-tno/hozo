@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -89,6 +97,24 @@ test('the NDK version comes from the Android project rather than a workflow copy
   assert.equal(ndkVersion(f.project), version)
   writeFileSync(path.join(f.project, 'build.gradle'), 'ndkVersion = variable')
   assert.throws(() => ndkVersion(f.project), /one pinned ndkVersion/)
+})
+
+test('an Expo project takes the NDK of the React Native its own app installed', (t) => {
+  const f = fixture(t)
+  const gradle = path.join(f.project, 'build.gradle')
+  writeFileSync(gradle, 'apply plugin: "expo-root-project"\n')
+  const reactNative = path.join(f.project, '../node_modules/react-native')
+  mkdirSync(path.join(reactNative, 'gradle'), { recursive: true })
+  writeFileSync(path.join(reactNative, 'package.json'), '{"name":"react-native"}')
+  const catalog = path.join(reactNative, 'gradle/libs.versions.toml')
+  writeFileSync(catalog, '[versions]\nminSdk = "24"\nndkVersion = "28.2.13676358"\n')
+  assert.equal(ndkVersion(f.project), '28.2.13676358')
+  // A version the project does pin is the one Expo's plugin keeps.
+  writeFileSync(gradle, `ndkVersion = "${version}"\napply plugin: "expo-root-project"\n`)
+  assert.equal(ndkVersion(f.project), version)
+  writeFileSync(gradle, 'apply plugin: "expo-root-project"\n')
+  writeFileSync(catalog, '[versions]\nminSdk = "24"\n')
+  assert.throws(() => ndkVersion(f.project), /Expected one ndkVersion in/)
 })
 
 test('a valid preinstalled toolchain skips acquisition', async (t) => {
@@ -236,6 +262,32 @@ test('an installer process timeout cannot turn into an archive retry', async (t)
   })
   assert.ok(result.signal || result.error)
   assert.equal(isArchiveFailure(result), false)
+})
+
+// A workflow that prepares nothing, or another app's NDK, still passes on every
+// good download, so only this can say so.
+test('every release APK is built after preparing the NDK of the same project', () => {
+  const directory = new URL('../.github/workflows/', import.meta.url)
+  const builds = []
+  for (const name of readdirSync(directory)) {
+    const lines = readFileSync(new URL(name, directory), 'utf8').split('\n')
+    let prepared
+    for (const [index, line] of lines.entries()) {
+      if (/^ {2}[\w-]+:\s*$/.test(line)) prepared = undefined
+      const project = line.match(/prepare-android-ndk\.mjs"? --project "?([^\s"]+)/)?.[1]
+      if (project) prepared = project
+      if (!/gradlew .*assembleRelease/.test(line)) continue
+      const directoryLine = lines
+        .slice(0, index)
+        .findLast((before) => /^\s*(?:- )?working-directory: |^\s*cd \S*android$/.test(before))
+      const built = directoryLine.trim().split(' ').at(-1).split('/../').at(-1)
+      builds.push(name)
+      assert.ok(prepared, `${name}:${index + 1} prepares no NDK`)
+      // The template's app is outside the checkout, and named two ways.
+      assert.equal(built, prepared.replace('$APP', 'expo-app'), `${name}:${index + 1}`)
+    }
+  }
+  assert.ok(builds.length >= 12, `found only ${builds.length} builds`)
 })
 
 test('every native-demo Android build prepares NDK explicitly and retains its evidence', () => {

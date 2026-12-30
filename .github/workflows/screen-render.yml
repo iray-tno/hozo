@@ -52,6 +52,8 @@ jobs:
           pnpm --filter login-demo build
           node scripts/screen-render/web.mjs
       - run: pnpm --filter @hozo/example-native-showcase prebuild:android
+      - name: Prepare the NDK this app builds with
+        run: node scripts/prepare-android-ndk.mjs --project examples/native-showcase/android
       - working-directory: examples/native-showcase/android
         run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2 --no-daemon
       - name: Enable KVM
