@@ -45,7 +45,7 @@ export interface HozoTraceWaterfallProps {
   onSelectSpan?: (span: TraceSpan | null) => void
   /** Accessible name for the timeline region. Defaults to `title` or `"Trace waterfall"`. */
   accessibilityLabel?: string
-  /** Message shown when `spans` is empty or filtered down to zero rows. */
+  /** Message shown when `spans` is empty. */
   emptyMessage?: string
   /** Extra classes applied to the outer frame. */
   className?: string
@@ -59,7 +59,7 @@ const HEADER_LEFT = 'flex min-w-0 flex-row flex-wrap items-center gap-2'
 const HEADER_TITLE = 'text-sm font-semibold text-hozo-text'
 const CONTROLS = 'flex flex-row flex-wrap items-center gap-2'
 const RULER =
-  'flex flex-row items-center border-b border-hozo-border bg-hozo-surface-sunken px-3 py-2'
+  'flex flex-row items-center gap-2 border-b border-hozo-border bg-hozo-surface-sunken px-3 py-2'
 const RULER_NAME = 'w-48 shrink-0 text-xs font-semibold text-hozo-text-muted'
 const RULER_TICKS = 'flex flex-1 flex-row items-center justify-between'
 const RULER_TICK = 'font-mono text-xs text-hozo-text-subtle'
@@ -84,6 +84,7 @@ const LEAF_SPACER = 'w-6 shrink-0'
 const SELECT_BTN =
   'flex min-h-8 min-w-0 flex-1 flex-row items-center gap-2 rounded-hozo-inset px-1 py-1 text-start cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 const SPAN_LABEL = 'min-w-0 flex-1 text-xs font-medium text-hozo-text'
+const SPAN_MARK = 'shrink-0 font-mono text-xs font-semibold text-hozo-text'
 const SPAN_DURATION = 'shrink-0 font-mono text-xs text-hozo-text-muted'
 
 const TRACK =
@@ -112,6 +113,14 @@ function statusLabel(status: TraceSpanStatus = 'ok'): string {
   return 'ok'
 }
 
+/** So that a bar's status is not its colour alone. The button's name says it in words. */
+function statusMark(status: TraceSpanStatus): string | null {
+  if (status === 'error') return '×'
+  if (status === 'warn') return '!'
+  if (status === 'running') return '…'
+  return null
+}
+
 function statusTone(status: TraceSpanStatus = 'ok'): 'accent' | 'danger' | 'neutral' {
   if (status === 'error') return 'danger'
   if (status === 'running') return 'accent'
@@ -132,6 +141,7 @@ function SpanRow({
   const { span } = row
   const status = span.status ?? 'ok'
   const clampedDepth = Math.min(row.depth, 4)
+  const mark = statusMark(status)
 
   return (
     <View className={selected ? ROW_SELECTED : ROW}>
@@ -169,6 +179,11 @@ function SpanRow({
           accessibilityLabel={`${span.label}, ${statusLabel(status)}, ${formatTraceDuration(span.durationMs)}, offset ${formatTraceDuration(row.relativeStartMs)}`}
           onPress={() => onSelect(span)}
         >
+          {mark ? (
+            <Text className={SPAN_MARK} aria-hidden>
+              {mark}
+            </Text>
+          ) : null}
           <Text className={SPAN_LABEL} numberOfLines={1}>
             {span.label}
           </Text>
@@ -180,22 +195,22 @@ function SpanRow({
         {status === 'error' ? (
           <View
             className={BAR_ERROR}
-            style={{ left: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
+            style={{ insetInlineStart: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
           />
         ) : status === 'warn' ? (
           <View
             className={BAR_WARN}
-            style={{ left: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
+            style={{ insetInlineStart: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
           />
         ) : status === 'running' ? (
           <View
             className={BAR_RUNNING}
-            style={{ left: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
+            style={{ insetInlineStart: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
           />
         ) : (
           <View
             className={BAR_OK}
-            style={{ left: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
+            style={{ insetInlineStart: `${row.offsetPercent}%`, width: `${row.widthPercent}%` }}
           />
         )}
       </View>
@@ -221,9 +236,15 @@ export function HozoTraceWaterfall({
   const activeSelectedId =
     controlledSelectedId !== undefined ? controlledSelectedId : uncontrolledSelectedId
 
+  // The filter has no button once the last error is gone, so it must not go on
+  // hiding every span then. A trace that is still running gets there by itself.
+  const filtering = useMemo(
+    () => onlyErrors && spans.some((span) => span.status === 'error'),
+    [spans, onlyErrors],
+  )
   const layout = useMemo(
-    () => layoutTraceWaterfall(spans, { collapsedIds: collapsed, onlyErrors }),
-    [spans, collapsed, onlyErrors],
+    () => layoutTraceWaterfall(spans, { collapsedIds: collapsed, onlyErrors: filtering }),
+    [spans, collapsed, filtering],
   )
   const ticks = useMemo(() => traceScaleTicks(layout.totalDurationMs, 4), [layout.totalDurationMs])
 
@@ -267,7 +288,7 @@ export function HozoTraceWaterfall({
               aria-pressed={onlyErrors}
               onPress={() => setOnlyErrors((value) => !value)}
             >
-              {onlyErrors ? 'Errors only' : 'All spans'}
+              Errors only
             </HozoButton>
           ) : null}
           {collapsed.length > 0 ? (

@@ -57,7 +57,7 @@ export interface ScheduleLayoutOptions {
   startMin?: number
   /** Window end in minutes from midnight. Defaults to `1020` (17:00). */
   endMin?: number
-  /** Free-slot and tick step in minutes. Defaults to `60`. */
+  /** Length of a free slot in minutes, at least `5`. Defaults to `60`. */
   stepMin?: number
 }
 
@@ -75,6 +75,9 @@ export interface ScheduleLayout {
 const DEFAULT_START_MIN = 9 * 60
 const DEFAULT_END_MIN = 17 * 60
 const DEFAULT_STEP_MIN = 60
+const MIN_STEP_MIN = 5
+/** As many times as fit above the narrowest timeline. */
+const MAX_TICKS = 10
 const MIN_BAR_PCT = 4
 
 export function formatScheduleTime(minutes: number): string {
@@ -134,13 +137,14 @@ export function layoutResourceSchedule(
     : DEFAULT_END_MIN
   const endMin = rawEnd > startMin ? rawEnd : startMin + 60
   const stepMin =
-    Number.isFinite(options.stepMin) && (options.stepMin as number) >= 15
-      ? Math.floor(options.stepMin as number)
+    Number.isFinite(options.stepMin) && (options.stepMin as number) > 0
+      ? Math.max(MIN_STEP_MIN, Math.floor(options.stepMin as number))
       : DEFAULT_STEP_MIN
 
   const span = endMin - startMin
   const ticks: number[] = []
-  for (let t = startMin; t <= endMin; t += stepMin) {
+  const tickMin = stepMin * Math.max(1, Math.ceil(span / stepMin / (MAX_TICKS - 1)))
+  for (let t = startMin; t <= endMin; t += tickMin) {
     ticks.push(t)
   }
   if (ticks[ticks.length - 1] !== endMin) {

@@ -31,7 +31,7 @@ export interface TraceWaterfallRow {
   collapsed: boolean
   /** Start offset relative to trace origin in milliseconds. */
   relativeStartMs: number
-  /** Span duration minus direct children duration (clamped to >= 0). */
+  /** The part of the span during which no direct child ran. */
   selfDurationMs: number
   /** Horizontal bar offset percentage in [0, 100]. */
   offsetPercent: number
@@ -69,12 +69,30 @@ function clamp(value: number, min: number, max: number): number {
 export function formatTraceDuration(ms: number): string {
   const safe = Number.isFinite(ms) ? Math.max(0, ms) : 0
   if (safe === 0) return '0 ms'
-  if (safe < 1) return `${safe.toFixed(1)} ms`
-  if (safe < 1000) return `${Math.round(safe)} ms`
-  if (safe < 60_000) return `${(safe / 1000).toFixed(2)} s`
-  const minutes = Math.floor(safe / 60_000)
-  const seconds = Math.round((safe % 60_000) / 1000)
-  return `${minutes}m ${seconds}s`
+  // Each unit is chosen by the rounded number, so 999.6 ms is not "1000 ms" and
+  // 119.6 s is not "1m 60s".
+  if (safe < 0.1) return '< 0.1 ms'
+  if (Number(safe.toFixed(1)) < 1) return `${safe.toFixed(1)} ms`
+  if (Math.round(safe) < 1000) return `${Math.round(safe)} ms`
+  if (Number((safe / 1000).toFixed(2)) < 60) return `${(safe / 1000).toFixed(2)} s`
+  const seconds = Math.round(safe / 1000)
+  return `${Math.floor(seconds / 60)}m ${seconds % 60}s`
+}
+
+/** How much of `[start, end]` its children cover. Children that ran at once count once. */
+function coveredMs(children: readonly TraceSpan[], start: number, end: number): number {
+  let covered = 0
+  let reached = start
+  // Already in order of their start.
+  for (const child of children) {
+    if (!Number.isFinite(child.startMs) || !Number.isFinite(child.durationMs)) continue
+    const from = Math.max(reached, child.startMs)
+    const to = Math.min(end, child.startMs + Math.max(0, child.durationMs))
+    if (to <= from) continue
+    covered += to - from
+    reached = to
+  }
+  return covered
 }
 
 /** Computes evenly spaced ruler tick labels across `totalDurationMs`. */
@@ -167,20 +185,31 @@ export function layoutTraceWaterfall(
 
   const rows: TraceWaterfallRow[] = []
   const visited = new Set<string>()
+  // Stacks of our own rather than recursion: a trace of a recursive function is
+  // as deep as the calls were, which can be deeper than JavaScript's own stack.
   const markSubtreeVisited = (parentId: string) => {
-    const children = childrenByParent.get(parentId)
-    if (!children) return
-    for (const child of children) {
-      if (visited.has(child.id)) continue
-      visited.add(child.id)
-      markSubtreeVisited(child.id)
+    const pending = [parentId]
+    for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
+      for (const child of childrenByParent.get(id) ?? []) {
+        if (visited.has(child.id)) continue
+        visited.add(child.id)
+        pending.push(child.id)
+      }
     }
   }
 
-  const walk = (parentKey: string | null, depth: number) => {
-    const siblings = childrenByParent.get(parentKey)
-    if (!siblings) return
-    for (const span of siblings) {
+  const walk = (parentKey: string | null) => {
+    const pending: { span: TraceSpan; depth: number }[] = []
+    const open = (key: string | null, depth: number) => {
+      const siblings = childrenByParent.get(key) ?? []
+      for (let i = siblings.length - 1; i >= 0; i--) {
+        const span = siblings[i]
+        if (span) pending.push({ span, depth })
+      }
+    }
+    open(parentKey, 0)
+    for (let next = pending.pop(); next; next = pending.pop()) {
+      const { span, depth } = next
       if (visited.has(span.id)) continue
       if (includeIds && !includeIds.has(span.id)) continue
       visited.add(span.id)
@@ -194,12 +223,7 @@ export function layoutTraceWaterfall(
 
       const start = Number.isFinite(span.startMs) ? span.startMs : originMs
       const duration = Number.isFinite(span.durationMs) ? Math.max(0, span.durationMs) : 0
-      const directChildTime = rawChildren.reduce(
-        (sum, child) =>
-          sum + (Number.isFinite(child.durationMs) ? Math.max(0, child.durationMs) : 0),
-        0,
-      )
-      const selfDurationMs = Math.max(0, duration - directChildTime)
+      const selfDurationMs = Math.max(0, duration - coveredMs(rawChildren, start, start + duration))
       const relativeStartMs = Math.max(0, start - originMs)
 
       const rawOffset = totalDurationMs > 0 ? (relativeStartMs / totalDurationMs) * 100 : 0
@@ -225,18 +249,18 @@ export function layoutTraceWaterfall(
 
       if (hasChildren) {
         if (isCollapsed) markSubtreeVisited(span.id)
-        else walk(span.id, depth + 1)
+        else open(span.id, depth + 1)
       }
     }
   }
 
-  walk(null, 0)
+  walk(null)
 
   // Guard against parent cycles by surfacing any unvisited spans at root depth.
   for (const span of spans) {
     if (visited.has(span.id)) continue
     if (includeIds && !includeIds.has(span.id)) continue
-    walk(span.parentId ?? null, 0)
+    walk(span.parentId ?? null)
   }
 
   return {

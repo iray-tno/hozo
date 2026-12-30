@@ -3019,7 +3019,7 @@
           "name": "aspectRatio",
           "optional": true,
           "type": "number",
-          "description": "Aspect ratio (width / height) of the image frame.",
+          "description": "The image's own width / height.",
           "kind": "prop"
         },
         {
@@ -4260,7 +4260,7 @@
           "name": "stepMin",
           "optional": true,
           "type": "number",
-          "description": "Slot and axis step in minutes.",
+          "description": "Length of a free slot in minutes, at least `5`.",
           "kind": "prop"
         },
         {
@@ -4317,7 +4317,7 @@
           "optional": true,
           "type": "string",
           "default": "'No resources to display.'",
-          "description": "Message shown when `resources` is empty or filtered down to zero rows.",
+          "description": "Message shown when `resources` is empty.",
           "kind": "prop"
         }
       ],
@@ -6178,7 +6178,7 @@
           "optional": true,
           "type": "string",
           "default": "'No trace spans to display.'",
-          "description": "Message shown when `spans` is empty or filtered down to zero rows.",
+          "description": "Message shown when `spans` is empty.",
           "kind": "prop"
         }
       ],

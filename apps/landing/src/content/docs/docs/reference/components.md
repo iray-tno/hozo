@@ -802,7 +802,7 @@ Normalized image-coordinate pins and rectangles synchronized with an accessible 
 | `defaultSelectedId?` | `string` | — | Initial selected annotation id when uncontrolled. |
 | `onSelectAnnotation?` | `(annotation: ImageAnnotation \| null) => void` | — | Called when selection changes from either the canvas overlay or the list. |
 | `title?` | `string` | — | Optional heading shown in the annotator header. |
-| `aspectRatio?` | `number` | — | Aspect ratio (width / height) of the image frame. |
+| `aspectRatio?` | `number` | — | The image's own width / height. |
 | `readOnly?` | `boolean` | `false` | Disable adding, moving, editing, and deleting annotations. |
 | `accessibilityLabel?` | `string` | — | Accessible name for the annotator region. |
 
@@ -1129,7 +1129,7 @@ A cross-platform resource availability and booking scheduler with overlap lanes,
 | `title?` | `string` | — | Optional heading shown in the scheduler header. |
 | `startMin?` | `number` | — | Visible window start in minutes from midnight. |
 | `endMin?` | `number` | — | Visible window end in minutes from midnight. |
-| `stepMin?` | `number` | — | Slot and axis step in minutes. |
+| `stepMin?` | `number` | — | Length of a free slot in minutes, at least `5`. |
 | `selectedBookingId?` | `string` | — | Controlled selected booking id. |
 | `defaultSelectedBookingId?` | `string` | — | Initial selected booking id when uncontrolled. |
 | `onSelectBooking?` | `(booking: ScheduleBooking \| null) => void` | — | Called when the user selects or clears a booking. |
@@ -1137,7 +1137,7 @@ A cross-platform resource availability and booking scheduler with overlap lanes,
 | `defaultSelectedSlot?` | `FreeTimeSlot` | — | Initial selected free slot when uncontrolled. |
 | `onSelectSlot?` | `(slot: FreeTimeSlot \| null) => void` | — | Called when the user selects or clears a free slot. |
 | `accessibilityLabel?` | `string` | — | Accessible name for the scheduler region. |
-| `emptyMessage?` | `string` | `'No resources to display.'` | Message shown when `resources` is empty or filtered down to zero rows. |
+| `emptyMessage?` | `string` | `'No resources to display.'` | Message shown when `resources` is empty. |
 
 Styling slots: `className`
 
@@ -1654,7 +1654,7 @@ A hierarchical span timeline viewer with collapsible groups, error filtering, an
 | `defaultSelectedId?` | `string` | — | Initial selected span id when uncontrolled. |
 | `onSelectSpan?` | `(span: TraceSpan \| null) => void` | — | Called when the user selects or clears a span. |
 | `accessibilityLabel?` | `string` | — | Accessible name for the timeline region. |
-| `emptyMessage?` | `string` | `'No trace spans to display.'` | Message shown when `spans` is empty or filtered down to zero rows. |
+| `emptyMessage?` | `string` | `'No trace spans to display.'` | Message shown when `spans` is empty. |
 
 Styling slots: `className`
 

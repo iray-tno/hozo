@@ -105,4 +105,14 @@ describe('resource-scheduler-model', () => {
     assert.deepEqual(slots[0], { resourceId: 'r1', startMin: 540, endMin: 570 })
     assert.deepEqual(slots[3], { resourceId: 'r1', startMin: 630, endMin: 660 })
   })
+
+  it('keeps a step shorter than an hour, with no more times than fit above it', () => {
+    const at = (stepMin: number) =>
+      layoutResourceSchedule([{ id: 'r', name: 'R' }], [], { stepMin })
+    assert.equal(at(10).stepMin, 10)
+    assert.equal(at(10).freeSlotCount, 48)
+    assert.ok(at(10).ticks.length <= 11)
+    assert.equal(at(1).stepMin, 5)
+    assert.equal(at(0).stepMin, 60)
+  })
 })

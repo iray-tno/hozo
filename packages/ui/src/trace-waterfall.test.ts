@@ -118,3 +118,61 @@ test('TraceWaterfall renders emptyMessage when spans array is empty', () => {
   )
   assert.match(html, /No jobs recorded\./)
 })
+
+test('formatTraceDuration picks its unit by the rounded number', () => {
+  assert.deepEqual([0.04, 0.97, 999.6, 59_994, 59_999, 119_600].map(formatTraceDuration), [
+    '< 0.1 ms',
+    '1 ms',
+    '1.00 s',
+    '59.99 s',
+    '1m 0s',
+    '2m 0s',
+  ])
+})
+
+test('self time counts children that ran at the same time once', () => {
+  const child = (id: string, startMs: number, durationMs: number): TraceSpan => ({
+    id,
+    parentId: 'p',
+    label: id,
+    startMs,
+    durationMs,
+  })
+  const self = (...children: TraceSpan[]) =>
+    layoutTraceWaterfall([{ id: 'p', label: 'p', startMs: 0, durationMs: 100 }, ...children])
+      .rows[0]?.selfDurationMs
+  assert.equal(self(child('a', 0, 60), child('b', 0, 60)), 40)
+  assert.equal(self(child('a', 0, 60), child('b', 10, 20), child('c', 70, 10)), 30)
+  // One that outlives its parent covers only what the parent has.
+  assert.equal(self(child('a', 90, 50)), 90)
+})
+
+test('a trace as deep as a runaway recursion is laid out, open and collapsed', () => {
+  const deep: TraceSpan[] = Array.from({ length: 20_000 }, (_, i) => ({
+    id: `s${i}`,
+    parentId: i > 0 ? `s${i - 1}` : undefined,
+    label: 'call',
+    startMs: i,
+    durationMs: 20_000 - i,
+  }))
+  const open = layoutTraceWaterfall(deep).rows
+  assert.deepEqual([open.length, open.at(-1)?.depth], [20_000, 19_999])
+  assert.equal(layoutTraceWaterfall(deep, { collapsedIds: ['s0'] }).rows.length, 1)
+})
+
+test('spans whose parents form a circle are each drawn once', () => {
+  const span = (id: string, parentId: string): TraceSpan => ({
+    id,
+    parentId,
+    label: id,
+    startMs: 0,
+    durationMs: 1,
+  })
+  const { rows } = layoutTraceWaterfall([span('a', 'b'), span('b', 'a')])
+  assert.deepEqual(rows.map((row) => row.span.id).sort(), ['a', 'b'])
+})
+
+test('a status is written, not only coloured', () => {
+  const html = renderToStaticMarkup(createElement(TraceWaterfall, { spans: SPANS }))
+  assert.match(html, />×</)
+})

@@ -77,6 +77,11 @@ export function parseUnifiedDiff(patch: string): CodeDiffHunk[] {
   } | null = null
   let oldLine = 1
   let newLine = 1
+  // What the open hunk's header still promises. A hunk ends where its counts
+  // do and not at the next `@@`: between two files of one patch are lines
+  // such as `--- a/b.ts`, which would otherwise read as a deletion.
+  let oldLeft = 0
+  let newLeft = 0
 
   const ensureSyntheticHunk = () => {
     if (current) return current
@@ -92,6 +97,9 @@ export function parseUnifiedDiff(patch: string): CodeDiffHunk[] {
     hunks.push(current)
     oldLine = 1
     newLine = 1
+    // No header, so nothing says where it ends.
+    oldLeft = Number.POSITIVE_INFINITY
+    newLeft = Number.POSITIVE_INFINITY
     return current
   }
 
@@ -114,8 +122,12 @@ export function parseUnifiedDiff(patch: string): CodeDiffHunk[] {
       hunks.push(current)
       oldLine = oldStart
       newLine = newStart
+      oldLeft = oldCount
+      newLeft = newCount
       continue
     }
+
+    if (current && oldLeft <= 0 && newLeft <= 0) continue
 
     if (
       !current &&
@@ -147,6 +159,7 @@ export function parseUnifiedDiff(patch: string): CodeDiffHunk[] {
         newLine,
       })
       newLine++
+      newLeft--
     } else if (prefix === '-') {
       const hunk = ensureSyntheticHunk()
       hunk.lines.push({
@@ -156,6 +169,7 @@ export function parseUnifiedDiff(patch: string): CodeDiffHunk[] {
         newLine: null,
       })
       oldLine++
+      oldLeft--
     } else if (prefix === ' ' || rawLine === '') {
       if (!current && rawLine === '') continue
       const hunk = ensureSyntheticHunk()
@@ -167,6 +181,8 @@ export function parseUnifiedDiff(patch: string): CodeDiffHunk[] {
       })
       oldLine++
       newLine++
+      oldLeft--
+      newLeft--
     } else if (current) {
       current.lines.push({
         kind: 'context',
@@ -176,6 +192,8 @@ export function parseUnifiedDiff(patch: string): CodeDiffHunk[] {
       })
       oldLine++
       newLine++
+      oldLeft--
+      newLeft--
     }
   }
 
@@ -349,6 +367,11 @@ export function diffTextLines(
         if (newStart === 0) newStart = line.newLine
         newCount++
       }
+    }
+    // With no lines on a side, a unified diff names the line before the change.
+    for (let i = range.start - 1; i >= 0 && (oldStart === 0 || newStart === 0); i--) {
+      if (oldStart === 0) oldStart = edits[i]?.oldLine ?? 0
+      if (newStart === 0) newStart = edits[i]?.newLine ?? 0
     }
     const header = `@@ -${oldStart},${oldCount} +${newStart},${newCount} @@`
     return {

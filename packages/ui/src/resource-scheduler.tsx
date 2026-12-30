@@ -7,7 +7,7 @@
  */
 
 import { cx, Pressable, ScrollView, Section, Text, View } from '@hozo/core'
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
   type FreeTimeSlot,
@@ -50,7 +50,7 @@ export interface HozoResourceSchedulerProps {
   startMin?: number
   /** Visible window end in minutes from midnight. Defaults to `1020` (17:00). */
   endMin?: number
-  /** Slot and axis step in minutes. Defaults to `60`. */
+  /** Length of a free slot in minutes, at least `5`. Defaults to `60`. */
   stepMin?: number
   /** Controlled selected booking id. */
   selectedBookingId?: string | null
@@ -66,7 +66,7 @@ export interface HozoResourceSchedulerProps {
   onSelectSlot?: (slot: FreeTimeSlot | null) => void
   /** Accessible name for the scheduler region. Defaults to `title` or `"Resource scheduler"`. */
   accessibilityLabel?: string
-  /** Message shown when `resources` is empty or filtered down to zero rows. */
+  /** Message shown when `resources` is empty. */
   emptyMessage?: string
   /** Extra classes applied to the outer frame. */
   className?: string
@@ -84,7 +84,7 @@ const GRID_WRAP = 'flex min-w-full flex-col'
 const RULER =
   'flex flex-row items-center gap-3 border-b border-hozo-border bg-hozo-surface-sunken px-3 py-2'
 const RULER_RESOURCE = 'w-40 shrink-0 text-xs font-semibold text-hozo-text-muted'
-const RULER_TICKS = 'flex min-w-80 flex-1 flex-row items-center justify-between'
+const RULER_TICKS = 'flex min-w-80 flex-1 flex-row items-center'
 const RULER_TICK = 'font-mono text-xs text-hozo-text-muted'
 
 const RESOURCE_ROW =
@@ -101,6 +101,8 @@ const BOOKING_ACCENT =
   'absolute top-1 bottom-1 flex min-h-8 flex-row items-center gap-1 overflow-hidden rounded-hozo-inset border border-hozo-accent bg-hozo-accent-subtle px-2 text-start cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
 const BOOKING_DANGER =
   'absolute top-1 bottom-1 flex min-h-8 flex-row items-center gap-1 overflow-hidden rounded-hozo-inset border border-hozo-danger bg-hozo-danger-subtle px-2 text-start cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
+const BOOKING_WARN =
+  'absolute top-1 bottom-1 flex min-h-8 flex-row items-center gap-1 overflow-hidden rounded-hozo-inset border border-hozo-code-highlight bg-hozo-code-highlight-bg px-2 text-start cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus web:forced-colors:border'
 const BOOKING_NEUTRAL =
   'absolute top-1 bottom-1 flex min-h-8 flex-row items-center gap-1 overflow-hidden rounded-hozo-inset border border-hozo-border bg-hozo-surface px-2 text-start cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 const BOOKING_SELECTED =
@@ -133,9 +135,10 @@ function slotsEqual(a: FreeTimeSlot | null, b: FreeTimeSlot | null): boolean {
 function bookingVariant(
   item: PlacedScheduleBooking,
   isSelected: boolean,
-): 'selected' | 'danger' | 'neutral' | 'accent' {
+): 'selected' | 'danger' | 'warn' | 'neutral' | 'accent' {
   if (isSelected) return 'selected'
   if (item.overlapping || item.booking.tone === 'danger') return 'danger'
+  if (item.booking.tone === 'warn') return 'warn'
   if (item.booking.tone === 'neutral') return 'neutral'
   return 'accent'
 }
@@ -173,8 +176,13 @@ export function HozoResourceScheduler({
   )
 
   const visibleRows = useMemo(
-    () => (conflictsOnly ? layout.rows.filter((row) => row.conflictCount > 0) : layout.rows),
-    [layout.rows, conflictsOnly],
+    // The filter has no button once the last conflict is gone, so it must not go
+    // on hiding every resource then.
+    () =>
+      conflictsOnly && layout.conflictCount > 0
+        ? layout.rows.filter((row) => row.conflictCount > 0)
+        : layout.rows,
+    [layout.rows, layout.conflictCount, conflictsOnly],
   )
 
   const selectedPlacement = useMemo(() => {
@@ -212,8 +220,8 @@ export function HozoResourceScheduler({
       <View className={HEADER}>
         <View className={HEADER_LEFT}>
           {title ? <Text className={HEADER_TITLE}>{title}</Text> : null}
-          <HozoBadge tone="neutral">{`${layout.totalBookings} bookings`}</HozoBadge>
-          <HozoBadge tone="neutral">{`${layout.freeSlotCount} free slots`}</HozoBadge>
+          <HozoBadge tone="neutral">{`${layout.totalBookings} ${layout.totalBookings === 1 ? 'booking' : 'bookings'}`}</HozoBadge>
+          <HozoBadge tone="neutral">{`${layout.freeSlotCount} free ${layout.freeSlotCount === 1 ? 'slot' : 'slots'}`}</HozoBadge>
           {layout.conflictCount > 0 ? (
             <HozoBadge tone="danger">{`${layout.conflictCount} overlapping`}</HozoBadge>
           ) : null}
@@ -226,7 +234,7 @@ export function HozoResourceScheduler({
               aria-pressed={conflictsOnly}
               onPress={() => setConflictsOnly((prev) => !prev)}
             >
-              {conflictsOnly ? 'Show all resources' : 'Conflicts only'}
+              Conflicts only
             </HozoButton>
           </View>
         ) : null}
@@ -240,10 +248,15 @@ export function HozoResourceScheduler({
             <View className={RULER}>
               <Text className={RULER_RESOURCE}>Resource</Text>
               <View className={RULER_TICKS}>
-                {layout.ticks.map((tick) => (
-                  <Text key={tick} className={RULER_TICK}>
-                    {formatScheduleTime(tick)}
-                  </Text>
+                {layout.ticks.map((tick, index) => (
+                  <Fragment key={tick}>
+                    {index > 0 ? (
+                      // The space between two times is as long as the time between
+                      // them. The last one can be shorter than the rest.
+                      <View style={{ flexGrow: tick - (layout.ticks[index - 1] ?? tick) }} />
+                    ) : null}
+                    <Text className={RULER_TICK}>{formatScheduleTime(tick)}</Text>
+                  </Fragment>
                 ))}
               </View>
             </View>
@@ -278,7 +291,7 @@ export function HozoResourceScheduler({
                             const itemLabel = `${row.resource.name}: ${item.booking.title}, ${rangeText}${item.overlapping ? ', overlapping booking' : ''}`
                             const variant = bookingVariant(item, isSelected)
                             const positionStyle = {
-                              left: `${item.leftPct}%`,
+                              insetInlineStart: `${item.leftPct}%`,
                               width: `${item.widthPct}%`,
                             } as const
                             const onPress = () => chooseBooking(isSelected ? null : item.booking)
@@ -317,6 +330,21 @@ export function HozoResourceScheduler({
                                   aria-pressed={false}
                                   onPress={onPress}
                                   className={BOOKING_DANGER}
+                                  style={positionStyle}
+                                >
+                                  {content}
+                                </Pressable>
+                              )
+                            }
+                            if (variant === 'warn') {
+                              return (
+                                <Pressable
+                                  key={item.booking.id}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={itemLabel}
+                                  aria-pressed={false}
+                                  onPress={onPress}
+                                  className={BOOKING_WARN}
                                   style={positionStyle}
                                 >
                                   {content}
