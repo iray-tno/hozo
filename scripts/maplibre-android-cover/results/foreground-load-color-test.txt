@@ -1,0 +1,15 @@
+before 1: OK (1 test) 
+before 2: java.lang.AssertionError: The map is still covered by its foreground java.lang.A
+before 3: java.lang.AssertionError: The map is still covered by its foreground java.lang.A
+before 4: java.lang.AssertionError: The map is still covered by its foreground java.lang.A
+before 5: OK (1 test) 
+after 1: OK (1 test) 
+after 2: OK (1 test) 
+after 3: OK (1 test) 
+after 4: OK (1 test) 
+after 5: OK (1 test) 
+after testapp.maps.ImageMissingTest:       1 OK (2 tests) 
+after testapp.maps.RemoveUnusedImagesTest:       1 OK (2 tests) 
+after integration.SurfaceViewReopenTest:       2 	at android.os.Parcel.createException(Par
+after integration.TextureViewReopenTest:       2 	at android.os.Parcel.createException(Par
+after maps.NativeMapViewTest:       1 OK (33 tests) 

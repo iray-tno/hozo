@@ -24,3 +24,7 @@ FLASH=1 ./measure.sh apks opengl 8 first after idle   # what is under the cover,
 `measure.sh` ends with one `SUMMARY` line per style and variant. `covered` counts the maps whose screen still showed the loading colour about seven seconds after they loaded.
 
 In GitHub Actions: run the workflow "MapLibre Android marker diagnostic" by hand on this branch. `ci-cover.sh` and `ci-upstream.sh` do the work there.
+
+## Results
+
+`results/` holds the rows of the runs of 2026-12-30: an Android 11 x86_64 emulator without KVM, OpenGL ES. The Vulkan library crashed in that emulator with and without the fix, so Vulkan is not measured.
