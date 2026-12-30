@@ -1890,7 +1890,7 @@
           "optional": true,
           "type": "boolean",
           "default": "false",
-          "description": "Disable all editing controls while keeping navigation and copy active.",
+          "description": "Turns off editing, undo, redo and paste.",
           "kind": "prop"
         },
         {

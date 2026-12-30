@@ -535,7 +535,7 @@ An editable data grid with typed cells, validation, undo/redo history, and TSV c
 | `onRowsChange?` | `(rows: Row[]) => void` | — | Called whenever any cell edit, paste, undo, or redo changes the rows. |
 | `getRowKey?` | `(row: Row, index: number) => string` | — | Unique stable key for each row. |
 | `title?` | `string` | — | Optional heading shown in the grid toolbar. |
-| `readOnly?` | `boolean` | `false` | Disable all editing controls while keeping navigation and copy active. |
+| `readOnly?` | `boolean` | `false` | Turns off editing, undo, redo and paste. |
 | `accessibilityLabel?` | `string` | — | Accessible name for the grid region. |
 | `emptyMessage?` | `string` | `'No rows to display.'` | Message shown when `rows` is empty. |
 
