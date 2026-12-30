@@ -444,6 +444,38 @@
     hozo.alert.dismiss
     hozo.alert.dismissNamed
     hozo.alertDialog.cancel
+    hozo.audioWaveform.addMarker
+    hozo.audioWaveform.back
+    hozo.audioWaveform.clearRange
+    hozo.audioWaveform.empty
+    hozo.audioWaveform.forward
+    hozo.audioWaveform.label
+    hozo.audioWaveform.listHeading
+    hozo.audioWaveform.marker
+    hozo.audioWaveform.markerAdded
+    hozo.audioWaveform.markerName
+    hozo.audioWaveform.markerRemoved
+    hozo.audioWaveform.markerSelected
+    hozo.audioWaveform.markerWithNote
+    hozo.audioWaveform.markers
+    hozo.audioWaveform.movedTo
+    hozo.audioWaveform.noMarkers
+    hozo.audioWaveform.oneMarker
+    hozo.audioWaveform.position
+    hozo.audioWaveform.positionValue
+    hozo.audioWaveform.range
+    hozo.audioWaveform.rangeCleared
+    hozo.audioWaveform.rangeSet
+    hozo.audioWaveform.remove
+    hozo.audioWaveform.removeMarker
+    hozo.audioWaveform.seconds
+    hozo.audioWaveform.selectionCleared
+    hozo.audioWaveform.setEnd
+    hozo.audioWaveform.setStart
+    hozo.audioWaveform.toneAccent
+    hozo.audioWaveform.toneDanger
+    hozo.audioWaveform.toneNeutral
+    hozo.audioWaveform.toneWarn
     hozo.avatar.label
     hozo.avatar.statusBusy
     hozo.avatar.statusOffline
@@ -1052,6 +1084,38 @@
     hozo.alert.dismiss
     hozo.alert.dismissNamed
     hozo.alertDialog.cancel
+    hozo.audioWaveform.addMarker
+    hozo.audioWaveform.back
+    hozo.audioWaveform.clearRange
+    hozo.audioWaveform.empty
+    hozo.audioWaveform.forward
+    hozo.audioWaveform.label
+    hozo.audioWaveform.listHeading
+    hozo.audioWaveform.marker
+    hozo.audioWaveform.markerAdded
+    hozo.audioWaveform.markerName
+    hozo.audioWaveform.markerRemoved
+    hozo.audioWaveform.markerSelected
+    hozo.audioWaveform.markerWithNote
+    hozo.audioWaveform.markers
+    hozo.audioWaveform.movedTo
+    hozo.audioWaveform.noMarkers
+    hozo.audioWaveform.oneMarker
+    hozo.audioWaveform.position
+    hozo.audioWaveform.positionValue
+    hozo.audioWaveform.range
+    hozo.audioWaveform.rangeCleared
+    hozo.audioWaveform.rangeSet
+    hozo.audioWaveform.remove
+    hozo.audioWaveform.removeMarker
+    hozo.audioWaveform.seconds
+    hozo.audioWaveform.selectionCleared
+    hozo.audioWaveform.setEnd
+    hozo.audioWaveform.setStart
+    hozo.audioWaveform.toneAccent
+    hozo.audioWaveform.toneDanger
+    hozo.audioWaveform.toneNeutral
+    hozo.audioWaveform.toneWarn
     hozo.avatar.label
     hozo.avatar.statusBusy
     hozo.avatar.statusOffline

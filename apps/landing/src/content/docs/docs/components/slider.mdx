@@ -28,6 +28,8 @@ as WCAG 2.5.8 asks, and the whole row is the target.
   **`onValueCommit`** is called once, when a drag or a key press ends.
 - **`min`**, **`max`**, **`step`** and **`bigStep`:** 0 to 100 in steps of
   1 by default.
+- **`keyStep`:** what an arrow key moves by, when a drag has to be finer than
+  a key. It is `step` by default.
 - **`valueText`:** what a screen reader says for a value. Above, it says
   "40 percent" rather than "40".
 - **`accessibilityLabel`**, **`disabled`** and **`orientation`**. `className`

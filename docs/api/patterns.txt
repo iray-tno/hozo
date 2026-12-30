@@ -1164,6 +1164,7 @@
     disabled?
     fillClassName?
     fillStyle?
+    keyStep?
     max?
     min?
     onValueCancel?
@@ -1181,6 +1182,7 @@
   SliderKey
   SliderMove
     bigStep?
+    keyStep?
     max
     min
     rtl?
@@ -1195,6 +1197,7 @@
     disabled?
     fillClassName?
     fillStyle?
+    keyStep?
     max?
     min?
     onValueCancel?
@@ -1211,6 +1214,7 @@
     valueText?
   SliderRange
     bigStep?
+    keyStep?
     max
     min
     step

@@ -101,6 +101,7 @@ export function HozoSlider({
   min = 0,
   max = 100,
   step = 1,
+  keyStep,
   bigStep,
   orientation = 'horizontal',
   disabled,
@@ -114,7 +115,7 @@ export function HozoSlider({
   fillStyle,
   railStyle,
 }: HozoSliderProps) {
-  const range: SliderRange = { min, max, step, bigStep }
+  const range: SliderRange = { min, max, step, keyStep, bigStep }
   const track = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLDivElement>(null)
   const pointer = useRef({ x: 0, y: 0 })

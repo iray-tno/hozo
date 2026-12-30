@@ -214,12 +214,19 @@ export function sortWaveformMarkers(
     .sort((a, b) => a.timeMs - b.timeMs || a.id.localeCompare(b.id))
 }
 
+/**
+ * The number after every one in use. It is read from the id `AudioWaveform`
+ * gives a marker as well as from its label: the label is translated, and may
+ * have been changed since.
+ */
 export function nextMarkerNumber(markers: readonly WaveformMarker[], floor = 1): number {
   let max = Math.max(0, floor - 1)
   for (const marker of markers) {
-    const match = /^Marker (\d+)$/.exec(marker.label.trim())
-    if (match) {
-      const value = Number.parseInt(match[1] ?? '0', 10)
+    for (const match of [
+      /^marker-(\d+)$/.exec(marker.id),
+      /^Marker (\d+)$/.exec(marker.label.trim()),
+    ]) {
+      const value = Number.parseInt(match?.[1] ?? '0', 10)
       if (value > max) max = value
     }
   }

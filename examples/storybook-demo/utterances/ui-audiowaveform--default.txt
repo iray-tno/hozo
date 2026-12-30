@@ -3,28 +3,19 @@ Field interview · take 2
 0:14.0 / 0:40.0
 range 0:10.0–0:22.0
 3 markers
-button, Seek back 5 seconds
--5s
-end of button, Seek back 5 seconds
-button, Seek back 1 second
--1s
-end of button, Seek back 1 second
-button, Seek forward 1 second
-+1s
-end of button, Seek forward 1 second
-button, Seek forward 5 seconds
-+5s
-end of button, Seek forward 5 seconds
-button, Seek to 0:02.0 (segment 0:00.0 to 0:04.0), not pressed
-button, Seek to 0:06.0 (segment 0:04.0 to 0:08.0), not pressed
-button, Seek to 0:10.0 (segment 0:08.0 to 0:12.0), not pressed
-button, Seek to 0:14.0 (segment 0:12.0 to 0:16.0), pressed
-button, Seek to 0:18.0 (segment 0:16.0 to 0:20.0), not pressed
-button, Seek to 0:22.0 (segment 0:20.0 to 0:24.0), not pressed
-button, Seek to 0:26.0 (segment 0:24.0 to 0:28.0), not pressed
-button, Seek to 0:30.0 (segment 0:28.0 to 0:32.0), not pressed
-button, Seek to 0:34.0 (segment 0:32.0 to 0:36.0), not pressed
-button, Seek to 0:38.0 (segment 0:36.0 to 0:40.0), not pressed
+button, Back 5 s
+−5 s
+end of button, Back 5 s
+button, Back 1 s
+−1 s
+end of button, Back 1 s
+button, Forward 1 s
++1 s
+end of button, Forward 1 s
+button, Forward 5 s
++5 s
+end of button, Forward 5 s
+slider, Playback position, orientated horizontally, max value 40000, min value 0, current value 0:14.0 of 0:40.0
 0:00.0
 0:10.0
 0:20.0

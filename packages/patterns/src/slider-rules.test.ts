@@ -65,6 +65,15 @@ test('the arrows move by a step and the pages by ten of them', () => {
   assert.equal(movedBy('End', at(5)), 10)
 })
 
+test('an arrow can move by more than a drag is snapped to', () => {
+  const at = { min: 0, max: 40, step: 0.1, keyStep: 1, bigStep: 5, value: 14.3 }
+  assert.equal(movedBy('ArrowRight', at), 15.3)
+  assert.equal(movedBy('ArrowRight', { ...at, rtl: true }), 13.3)
+  assert.equal(movedBy('PageDown', at), 9.3)
+  assert.equal(movedBy('ArrowUp', { ...at, value: 39.5 }), 40)
+  assert.equal(valueAt(0.36, at), 14.4)
+})
+
 test('only the two horizontal arrows mirror in a right-to-left track', () => {
   const at = { ...zeroToTen, value: 5, rtl: true }
   assert.equal(movedBy('ArrowRight', at), 4, 'the right-hand end is the low end')
