@@ -1,0 +1,96 @@
+---
+title: "スタイルの解決方法"
+description: "クラス名がビルド時に確定する場合、条件分岐だけが残る場合、実行時に解決される場合の違いを説明します。"
+sidebar:
+  order: 1
+---
+
+import CompiledExample from '../../../../../components/docs/CompiledExample.astro'
+import { Filter } from '../../../../../examples/Filter.tsx'
+import filter from '../../../../../examples/Filter.tsx?raw'
+
+`className` の処理が実行時にどれだけ残るかは、ビルド時に式のどこまでを読み取れるかで決まります。
+
+| 書き方 | 処理の流れ |
+| --- | --- |
+| `className="p-4 bg-blue-500"` | ビルド時にすべて確定します。 |
+| `className={cx('p-4', active && 'bg-blue-500')}` | すべてのクラスをコンパイルし、実行時には条件に応じて選ぶだけです。 |
+| `className={classNameFromProps}` | スタイルはビルド時に生成し、実行時に名前から対応するスタイルを探します。 |
+
+どの書き方でもスタイルは適用されます。動的なクラス名を書き直す必要はありませんが、最初の 2 つは実行時の負荷が小さくなります。
+
+## クラス名を直接書く場合
+
+```tsx
+<View className="p-4 bg-blue-500" />
+```
+
+Web ではスタイルシートにスコープ付きのクラスが生成され、React Native では `StyleSheet` に項目が追加されます。
+
+## 条件で選ぶ場合
+
+```tsx
+import { cx, View } from '@hozo/core'
+
+<View className={cx('p-4', active && 'bg-blue-500', size === 'lg' && 'text-xl')} />
+```
+
+コンパイラは `active` の値がわからなくても、式の構造を保ったまま各分岐をコンパイルできます。
+
+文字列、`&&`、三項演算子、テンプレートリテラルのほか、`@hozo/core` の `cx` や `clsx`、`classnames` の呼び出しを読み取れます。呼び出し元から渡される `className` など、読み取れない部分だけを実行時に解決し、残りはコンパイルします。
+
+次はこの書き方で作ったフィルターチップを、サイトのビルド時に描画した例です。出力を開くと、各 `cx` が条件式に変換されていることがわかります。Web ではスタイルシートに定義済みのクラス名、React Native では `StyleSheet` の項目を選びます。
+
+<CompiledExample source={filter} file="Filter.tsx">
+  <div style={{ display: 'flex', gap: '8px', padding: '24px' }}>
+    <Filter label="すべて" active />
+    <Filter label="対応中" active={false} />
+    <Filter label="完了" active={false} />
+  </div>
+</CompiledExample>
+
+## 実行時まで決まらない場合
+
+```tsx
+<View className={classNameFromProps} />
+```
+
+この場合、コンパイラにはどのクラスが渡ってくるかわかりません。そこでビルド時にプロジェクトのソース全体からクラス名を集め、共通のスタイルシートにまとめます。クラス名がどこかに完全な形で書かれていれば、式がその名前を返したときにはすでに定義されています。断片をつなぎ合わせる場合は、[実行時に組み立てたクラス名にスタイルが付かない場合](../../troubleshooting/#a-class-name-built-at-runtime-has-no-style)を参照してください。
+
+## 独自の `cn` ヘルパーを使う場合
+
+多くのプロジェクトでは、`@/lib/utils` の `cn` のような独自の関数でクラス名をまとめます。Hozo はインポート先をたどってヘルパーのファイルを読むため、通常は設定不要です。
+
+| ヘルパーの処理 | Hozo の動作 |
+| --- | --- |
+| 引数を `clsx`、`classnames`、`cx` に渡す | `cx` と同様にコンパイルします。 |
+| shadcn/ui の `cn` のように `twMerge` で競合を解消する | 呼び出しに含まれる全クラスが判明していればコンパイルします。それ以外は呼び出し全体を実行時に処理します。 |
+| その他 | 実行時に処理します。 |
+
+Metro が解決できないエイリアスを使っている場合など、Hozo がヘルパーを見つけられないときはオプションで指定します。
+
+```ts
+hozo({ classHelpers: [{ module: '@/lib/utils', name: 'cn' }] })
+```
+
+`module` にはコードに書いたとおりのインポートパスを指定します。Metro の `withHozo` でも同じオプションを使えます。`recognize: false` は見つかったヘルパーの読み取りを無効にします。`merge: true` はヘルパーが競合を解消することを示し、単純な連結として扱われるのを防ぎます。
+
+Vite はヘルパーの変更を検出して読み直します。Metro は起動時に一度だけ読み込むため、編集後に再起動してください。
+
+### 競合の解消をコンパイルできる条件
+
+競合する 2 つのクラスのうち、どちらを残すかをヘルパーが決めます。`cn('px-3', active && 'px-2')` は両方のクラスがわかるのでコンパイルできます。`cn('px-3 py-1', className)` は呼び出し元の指定によってどちらのクラスも消える可能性があるため、呼び出し全体が実行時に残ります。Hozo が未対応のクラスを含む場合や、次のような場合も同様です。
+
+- **バージョンが一致しない場合**。Vite はインストール済みの `tailwind-merge` と、Hozo の競合テーブルを生成したバージョンを照合します。
+- **Metro が競合解消用のヘルパーを検出した場合**。Metro は起動時にこの照合を行いません。
+- **`extendTailwindMerge` や `createTailwindMerge` で作った場合**。独自の設定によって結果が変わります。
+- **`twJoin` を使う場合**。すべてのクラスが判明していればコンパイルできます。
+
+React Native の `Pressable` は自身の状態を使えるため、実行時に解決したクラスにも `hover:` や `active:` を適用できます。ほかのコンポーネントには、バリアントに必要な状態がないことがあります。[トラブルシューティング](../../troubleshooting/)を参照してください。
+
+## 関連ガイド
+
+- [Tailwind CSS](../tailwind/) では、`@theme` トークン、バリアント、React Native にないレイアウト機能を扱います。Hozo は Tailwind 自身のリゾルバーをスタイルシートに適用してテーマを読み取ります。
+- [StyleX](../stylex/) では、静的な StyleX のスタイルシートを同じビルドで処理する方法を説明します。
+- [テキストスタイルの継承](../native-text/)では、コンテナのテキスト用クラスが React Native の `Text` に伝わる仕組みを説明します。
+- [コンポーネントと変換結果](../../../../tailwind/)を見比べたり、[適合状況一覧](../../../../conformance/)で Tailwind の出力との一致度をクラスごとに確認したりできます。
