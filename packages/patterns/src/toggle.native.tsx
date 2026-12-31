@@ -18,7 +18,7 @@
  * the same reason `RadioGroup` here is a `Pressable` and not a picker.
  */
 
-import { useHozoNativeControls } from '@hozo/behaviors'
+import { hozoTextChildren, useHozoNativeControls } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import { HozoInheritedScope, hozoCallerText } from '@hozo/primitives/generated/inherited-leaves'
@@ -27,7 +27,7 @@ import { type StyleProp, Text, type TextStyle, type View, type ViewStyle } from 
 import { controlIndicator } from './control-indicator.native.tsx'
 import type { HozoControlIndicatorClasses } from './control-indicator-classes.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
-import { splitTextStyle } from './text-style.native.ts'
+import { splitTextStyle, wholeText } from './text-style.native.ts'
 
 /** Checked, not checked, or -- for a checkbox only -- partly. */
 export type HozoCheckedState = boolean | 'mixed'
@@ -176,12 +176,19 @@ function lookSwitch(
 }
 
 /**
- * A string child in a `Text` with the label's styles. Anything else is given
- * them to inherit, which a caller's build relies on (decision 013).
+ * A label that is all text in one `Text` with the label's styles. Anything else
+ * is given them to inherit, which a caller's build relies on (decision 013),
+ * and text beside an element gets a `Text` of its own: React Native draws none
+ * in a `Pressable`.
  */
 function label(children: ReactNode, text: TextStyle) {
-  if (typeof children === 'string') return <Text style={text}>{children}</Text>
-  return <HozoInheritedScope style={hozoCallerText(text, [])}>{children}</HozoInheritedScope>
+  const words = wholeText(children)
+  if (words !== undefined) return <Text style={text}>{words}</Text>
+  return (
+    <HozoInheritedScope style={hozoCallerText(text, [])}>
+      {hozoTextChildren(children, text)}
+    </HozoInheritedScope>
+  )
 }
 
 export function HozoCheckbox({
@@ -212,8 +219,7 @@ export function HozoCheckbox({
         // On Android, React Native writes "mixed" into the content description,
         // which replaces the label's text: TalkBack said "mixed, Check box" and
         // no name (#2932). Given the name as well, it writes both.
-        accessibilityLabel ??
-        (state === 'mixed' && typeof children === 'string' ? children : undefined)
+        accessibilityLabel ?? (state === 'mixed' ? wholeText(children) : undefined)
       }
       accessibilityHint={accessibilityHint}
       accessibilityState={{ checked: state, disabled }}
@@ -271,7 +277,7 @@ export function HozoSwitch({
       },
       disabled: Boolean(disabled),
       accessibilityLabel,
-      label: typeof children === 'string' ? children : undefined,
+      label: wholeText(children),
       children,
       className,
       style,
