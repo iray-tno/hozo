@@ -174,6 +174,78 @@ for (const task of chartTasks.filter((t) => t.arm === 'chart')) {
   }
 }
 
+test('BarChart: commit the same detail by keyboard and Native press, then receive a silent reply', async () => {
+  const { before, update } = chartTasks.find((t) => t.arm === 'chart' && t.kind === 'BarChart')
+  const selection = { '@path': '/picked' }
+  const root = {
+    id: 'root',
+    component: 'BarChart',
+    title: 'City orders',
+    rows: { '@path': '/rows' },
+    x: { key: 'name', label: 'City' },
+    series: [{ key: 'orders', label: 'Orders' }],
+    rowKey: 'name',
+    selectionLabel: 'Choose city',
+    selection,
+    action: { event: { name: 'inspect', context: { choice: selection } } },
+  }
+  const messages = [
+    ...before,
+    { version: '1.0', updateComponents: { surfaceId: SURFACE_ID, components: [root] } },
+  ]
+  const expected = [{ choice: ['Kyoto', 'orders'] }]
+  if (browser) {
+    const page = await browser.newPage()
+    try {
+      await page.goto(baseUrl)
+      await page.waitForFunction(() => Boolean(window.__a2uiSpike))
+      assert.deepEqual(await page.evaluate((msgs) => window.__a2uiSpike.load(msgs), messages), [])
+      await page.getByRole('combobox', { name: 'Choose city' }).press('End')
+      const detail = page.getByRole('table', { name: 'Choose city' })
+      await detail.getByRole('cell', { name: '30', exact: true }).waitFor()
+      assert.deepEqual(await page.evaluate((msg) => window.__a2uiSpike.send([msg]), update), [])
+      await detail.getByRole('cell', { name: '25', exact: true }).waitFor()
+      assert.deepEqual(
+        await page.evaluate(() => window.__a2uiSpike.getActions().map((m) => m.action.context)),
+        expected,
+      )
+    } finally {
+      await page.close()
+    }
+  }
+  const actions = []
+  const store = createA2uiStore({
+    catalogs: [nativeHarness.hozoChartsCatalog],
+    onAction: (m) => actions.push(m.action.context),
+  })
+  assert.deepEqual(store.processMessages(messages), [])
+  let tree
+  await act(async () => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+  })
+  try {
+    const buttons = (role) =>
+      tree.root.findAllByType('NativePressable').filter((n) => n.props.accessibilityRole === role)
+    // One in the complete accessible table, one more only in the chosen detail.
+    const occurrences = (value) =>
+      tree.root.findAllByType('NativeText').filter((n) => n.children.join('') === value).length
+    assert.equal(occurrences('30'), 1)
+    await act(() => buttons('combobox')[0].props.onPress())
+    assert.deepEqual(actions, [])
+    await act(() => buttons('menuitem').at(-1).props.onPress())
+    assert.equal(occurrences('30'), 2)
+    assert.deepEqual(actions, expected)
+    await act(async () => {
+      assert.deepEqual(store.processMessages([update]), [])
+    })
+    assert.deepEqual(actions, expected)
+    assert.equal(occurrences('25'), 2)
+    assert.equal(buttons('combobox')[0].props.accessibilityValue.text, 'Kyoto — Orders: 25')
+  } finally {
+    await act(async () => tree.unmount())
+  }
+})
+
 // An SVG's `currentColor` is black on Native whatever is around the chart, so
 // the axes take the frame's text colour, in the scheme the frame is drawn in.
 test("A Native chart's title and axes are drawn in the theme's text colours", async () => {
