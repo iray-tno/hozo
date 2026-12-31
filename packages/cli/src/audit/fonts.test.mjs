@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { createFontAvailability } from '../../typography/src/fonts.ts'
+import { createFontAvailability } from '../../../typography/src/fonts.ts'
 import {
   AuditInputError,
   compareReports,
@@ -217,16 +217,19 @@ test('explicit missing/malformed/executable/outside font data fails concisely be
     () => measureRealApp({ root, fontAvailabilityFile: 'missing.json', fontAvailability: fonts }),
     /not both/,
   )
-  const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url))
-  const executable = spawnSync(process.execPath, [cli, root, '--font-availability', 'fonts.mjs'], {
-    encoding: 'utf8',
-    cwd: root,
-  })
+  const cli = fileURLToPath(new URL('../cli.mjs', import.meta.url))
+  const executable = spawnSync(
+    process.execPath,
+    [cli, 'dry-fit', root, '--font-availability', 'fonts.mjs'],
+    {
+      encoding: 'utf8',
+      cwd: root,
+    },
+  )
   assert.equal(executable.status, 2)
-  // The first line is the deprecated binary's notice (RFC 011).
   assert.match(
-    executable.stderr.split('\n')[1],
-    /^hozo-migration-audit: Cannot assess explicit font availability:.* \[invalid-font-availability\]/,
+    executable.stderr,
+    /^hozo dry-fit: Cannot assess explicit font availability:.* \[invalid-font-availability\]/,
   )
   assert.doesNotMatch(executable.stderr, /\n\s+at /)
   assert.deepEqual(snapshot(root), before)

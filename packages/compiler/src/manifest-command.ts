@@ -1,6 +1,5 @@
 // `hozo manifest [package-dir] [--entry <file>] [--check] [--sources <glob>]...
-// [--compiled-by-consumer]` (RFC 011), and
-// the deprecated `hozo-manifest` binary, which runs the same function.
+// [--compiled-by-consumer]` (RFC 011).
 //
 // Writes the package's manifest where its package.json's `hozo.manifest`
 // says (default `hozo.manifest.json`), or with --check, exits 1 when the

@@ -108,7 +108,7 @@ const reads = {
     'packages/rn-compat/src/platform.ts',
     'packages/typography/src/fonts.ts',
   ],
-  '@hozo/migration-audit#test': ['packages/typography/src/fonts.ts'],
+  '@hozo/cli#test': ['packages/typography/src/fonts.ts'],
   '@hozo/vite#test': [
     'scripts/style-slots/owner-fixture.mjs',
     'scripts/style-slots/owner-shadow.json',

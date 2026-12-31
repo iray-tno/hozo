@@ -46,12 +46,9 @@ export function readBaseline(file) {
 export async function checkCode({ project, name, css, compiler, failOn, baseline }) {
   let audit
   try {
-    audit = await import('@hozo/migration-audit')
+    audit = await import('./audit/index.mjs')
   } catch (error) {
-    return unable(
-      `@hozo/migration-audit could not load: ${firstLine(error)}`,
-      'compiler-unavailable',
-    )
+    return unable(`The audit could not load: ${firstLine(error)}`, 'compiler-unavailable')
   }
   let validated
   if (baseline !== undefined)

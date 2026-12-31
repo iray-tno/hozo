@@ -189,7 +189,7 @@ test('every API the fix moves is React Native’s own object on Native', async (
   // here before the codemod moves it.
   const { reactNativeImportFix } = await import('@hozo/compiler/analysis')
   const entry = readFileSync(
-    new URL('../../rn-compat/src/index.native.ts', import.meta.url),
+    new URL('../../../rn-compat/src/index.native.ts', import.meta.url),
     'utf8',
   )
   const names = [...entry.matchAll(/^export const (\w+)/gm)].map((match) => match[1])

@@ -1,8 +1,4 @@
-# @hozo/migration-audit
-
-<!-- generated: package-stability -->
-> **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
-<!-- /generated: package-stability -->
+# `hozo dry-fit`
 
 Migration analysis for real React Native applications. It runs Hozo's Web and Native lowerers over
 a checkout without installing anything into that application, respects platform file suffixes, and
@@ -10,9 +6,9 @@ reports parse failures, diagnostics, React Native JSX left in Web output, and st
 wrong-output invariants. It reads the checkout and writes nothing to it unless asked; see
 [What it writes](#what-it-writes).
 
-The command is `hozo dry-fit` from [`@hozo/cli`](../cli/README.md); this package is its engine and its
-library API (`measureRealApp`, `compareReports`, `runCli`). The `hozo-migration-audit` binary it still
-ships runs the same command and is deprecated.
+The command is `hozo dry-fit` from [`@hozo/cli`](../../README.md), and this directory is its engine.
+`hozo square` runs the same engine on a project that already uses Hozo. Nothing here is a public API:
+the `@hozo/migration-audit` package that exported it ended at 0.12.0. Use the command and its JSON.
 
 ```sh
 npx @hozo/cli dry-fit .
@@ -180,7 +176,7 @@ Production builds, runtime behavior and entry-point graph reachability are not a
 `contextStatus: prepared` describes successful theme/reset/static graph preparation,
 not that all project facts or unresolved graph edges have answers. Unrecorded generated RN
 expressions and complete member compatibility remain explicit analysis limitations, not
-requirements for completing the bounded migration-audit work in
+requirements for completing the bounded audit work in
 [#790](https://github.com/iray-tno/hozo/issues/790).
 
 ### Explicit static font registration facts
@@ -197,7 +193,7 @@ import { createFontAvailability } from '@hozo/typography/fonts'
 writeFileSync('hozo-font-availability.json', JSON.stringify(createFontAvailability(fonts)))
 ```
 
-The audit itself never imports that setup or an application font loader. Library callers can
+The audit itself never imports that setup or an application font loader. Callers inside the CLI can
 instead pass `fontAvailability: createFontAvailability(fonts)` directly, or `fontAvailabilityFile`;
 the two inputs are mutually exclusive. Data is validated and snapshotted once per audit.
 Missing, malformed or executable explicitly selected files are input errors, not a silently
@@ -221,12 +217,8 @@ participate in baseline comparability; changing/removing them cannot silently re
 Older reports without this evidence need a fresh baseline against the new policy.
 
 The schema records `corpus.sourceDirectories` and omits application-specific metrics
-from `authoredSignals`. Library callers can supply `fileSignals: { metricName: (source, file) => boolean }`
-to `measureRealApp`; these counts appear separately in `corpusSignals` and the Markdown report.
-`measureRealApp` and `runCli` are now asynchronous; library callers must `await` them. Options
-include `css`, `preflight` and `primitiveSources` (an array of explicitly trusted additions).
-Library options also include `include`, `exclude` (arrays of globs), `nativePlatform`,
-`fontAvailability` and `fontAvailabilityFile`.
+from `authoredSignals`. `--file-signal` supplies patterns of your own, and `measureRealApp` takes
+`fileSignals: { metricName: (source, file) => boolean }`; these counts appear separately in `corpusSignals` and the Markdown report.
 The pinned Bluesky runner retains its historical `filesUsingAlfAtoms` lexical heuristic through
 this extension. Bluesky's checkout pin, verification command and historical reports are preserved;
 that heuristic is not presented as a generic detector of an application's design system.
@@ -327,8 +319,7 @@ Partial/failed journals do not contribute positive reviews. No app code/config i
 
 Save a JSON audit, then pass it to `--compare`. The current audit stays complete and gains a
 `comparison` field; Markdown includes the summary and up to 12 records per category, with
-`--details` expanding all finding outcomes. Display limits never cap JSON counts. Library
-callers can use `compareReports(current, baseline)` without running either application.
+`--details` expanding all finding outcomes. Display limits never cap JSON counts.
 
 Comparison is informational by default. It does not fail a command for findings or claim an
 improvement percentage. Malformed/unreadable baseline input fails with a short message.
@@ -407,14 +398,5 @@ audit could not run (invalid arguments or baseline, unreadable input), with a st
 `errorFindings` and `analysisFailures` index current `findings`; `newErrorFindings` index the
 comparison's `findings.added` or `findings.changed` array. `newErrors: null` means not assessed,
 not zero. Counts describe backend finding occurrences, not distinct source defects.
-Library callers can use `evaluateFailurePolicy(report, mode)` after `measureRealApp`/`compareReports`.
 `runCli` records the policy and returns the report without changing `process.exitCode`; only the
-executable applies the exit. This keeps embedded audit calls independent of the caller's process.
-
-<!-- generated: package-footer -->
-
----
-
-Part of [Hozo](https://iray-tno.github.io/hozo/), a universal UI framework for React Native, compiled by Rust, with native semantics on every platform, first-class accessibility, and diagnostics for humans and AI agents alike. Most applications install [`@hozo/core`](https://www.npmjs.com/package/@hozo/core) and one build integration; see [Getting started](https://iray-tno.github.io/hozo/docs/getting-started/). Source and issues: [github.com/iray-tno/hozo](https://github.com/iray-tno/hozo).
-
-<!-- /generated: package-footer -->
+executable applies the exit. This keeps `hozo square`, which embeds the audit, in charge of its own exit.

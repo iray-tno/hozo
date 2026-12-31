@@ -45,7 +45,7 @@ import {
 export const MANIFEST_VERSION = 2
 
 /** A manifest holding only `textForwarding`, as `buildManifest` and the
- * `hozo-manifest` command write it. Still read, so a package that ships one
+ * `hozo manifest` command write it. Still read, so a package that ships one
  * keeps working. */
 export const TEXT_MANIFEST_VERSION = 1
 

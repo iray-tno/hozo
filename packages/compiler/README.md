@@ -136,7 +136,7 @@ component/Canvas compiler probe. Only requested targets are assessed; imports/JS
 currently comes from the Native module parser API. Results include target modes, complete
 findings, partial failures and stage timings. No files or compiler caches are written.
 
-Consumers such as migration-audit should use this result instead of reconstructing the
+Consumers such as `hozo dry-fit` should use this result instead of reconstructing the
 pipeline with separate compile calls. The contract does not certify full Metro preparation,
 production dependency graphs, runtime behavior or every member of an import rewritten to Hozo.
 Parser-reported syntax errors survive even if no JSX root was recovered; comprehensive semantic
@@ -184,8 +184,7 @@ hozo manifest path/to/package --sources 'dist/**/*.js'   # version 2: also the c
 hozo manifest path/to/package --sources 'src/**/*.{ts,tsx}' --compiled-by-consumer   # source the app compiles
 ```
 
-`hozo` is the binary of `@hozo/cli`. The `hozo-manifest` binary this package ships runs the same
-command and is deprecated.
+`hozo` is the binary of `@hozo/cli`.
 
 The package names the file in its `package.json` as `"hozo": { "manifest": "./hozo.manifest.json" }`, and lists it in `files` and `exports`.
 
@@ -270,7 +269,7 @@ side effects, production dependencies or Native font availability.
 `parseComplete: false` preserves parser recovery without claiming an empty context
 is complete. The byte-scan fast path omits `context` entirely, and persisted export-only
 cache schemas are invalidated. Consumers must not treat missing evidence as complete.
-This metadata alone does not relax migration-audit baseline/CI completeness checks.
+This metadata alone does not relax `hozo dry-fit` baseline/CI completeness checks.
 
 Pass `prepareAnalysisStylex(...).contextFor` (or `prepareAnalysisProject(...).stylex.contextFor`)
 as `stylexContextAnalysis` to `analyzeModule` for a compiler-owned, per-target

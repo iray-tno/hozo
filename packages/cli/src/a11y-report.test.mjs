@@ -680,7 +680,7 @@ test('`a11y-report` loads no compiler, audit, or navigation packages and renders
   writeFileSync(auditFile, dryStreams.stdout.output)
 
   const hook = `data:text/javascript,${encodeURIComponent(
-    "import { registerHooks } from 'node:module'; registerHooks({ resolve(s, c, next) { if (/migration-audit|@hozo.(compiler|navigation)/.test(s)) process.stderr.write('loaded ' + s + '\\n'); return next(s, c) } })",
+    "import { registerHooks } from 'node:module'; registerHooks({ resolve(s, c, next) { if (/audit\\/index|@hozo.(compiler|navigation)/.test(s)) process.stderr.write('loaded ' + s + '\\n'); return next(s, c) } })",
   )}`
 
   const jsonRun = spawnSync(

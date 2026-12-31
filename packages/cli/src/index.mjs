@@ -1,8 +1,9 @@
 // `hozo`, the one command (RFC 011, docs/rfcs/011-hozo-cli.md).
 //
 // This module owns routing, help, aliases and exit codes, and nothing else.
-// Each command's logic stays in the package that owns it and is imported
-// only when that command runs, so `hozo --help` loads no compiler addon.
+// Each command's logic stays in its own module, or in the package whose data
+// it reads, and is imported only when that command runs, so `hozo --help`
+// loads no compiler addon.
 
 import { readFileSync } from 'node:fs'
 
@@ -127,9 +128,9 @@ function fail(io, prefix, error, argv) {
 }
 
 async function dryFit(argv, io) {
-  const { AuditInputError, runCli } = await import('@hozo/migration-audit')
+  const { AuditInputError, runCli } = await import('./audit/index.mjs')
   try {
-    const report = await runCli(argv, { stdout: io.stdout, command: 'hozo dry-fit' })
+    const report = await runCli(argv, { stdout: io.stdout })
     if (!report?.failurePolicy?.exitCode) return EXIT.passed
     io.stderr.write(`hozo dry-fit: ${report.failurePolicy.reasons.join(' ')}\n`)
     return EXIT.findings

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { runCli } from '@hozo/migration-audit'
+import { runCli } from './audit/index.mjs'
 import { run } from './index.mjs'
 
 const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url))
@@ -36,16 +36,16 @@ function fixture(t, files) {
 const withoutTimings = (json) =>
   JSON.stringify(JSON.parse(json), (key, value) => (/durationms$/i.test(key) ? 0 : value))
 
-test('`dry-fit` and its alias write what the deprecated binary writes', async (t) => {
+test('`dry-fit` and its alias write what the audit writes, and nothing else', async (t) => {
   const root = fixture(t, {
     'src/App.tsx': "import { View } from 'react-native'\nexport const App = () => <View />\n",
   })
-  const old = capture()
-  await runCli([root, '--format', 'json'], { stdout: old })
+  const direct = capture()
+  await runCli([root, '--format', 'json'], { stdout: direct })
   for (const command of ['dry-fit', 'migration-audit']) {
     const streams = io()
     assert.equal(await run([command, root, '--format', 'json'], streams), 0)
-    assert.equal(withoutTimings(streams.stdout.output), withoutTimings(old.output), command)
+    assert.equal(withoutTimings(streams.stdout.output), withoutTimings(direct.output), command)
     assert.equal(streams.stderr.output, '')
   }
   const markdown = [capture(true), io()]
@@ -85,7 +85,7 @@ test('help and version load no command, and the binary sets the exit code', () =
   // A resolve hook that reports any import of a command's package: `--help`
   // must not load the audit, the compiler and its addon, or navigation.
   const hook = `data:text/javascript,${encodeURIComponent(
-    "import { registerHooks } from 'node:module'; registerHooks({ resolve(s, c, next) { if (/migration-audit|@hozo.(compiler|navigation)/.test(s)) process.stderr.write('loaded ' + s + '\\n'); return next(s, c) } })",
+    "import { registerHooks } from 'node:module'; registerHooks({ resolve(s, c, next) { if (/audit\\/index|@hozo.(compiler|navigation)/.test(s)) process.stderr.write('loaded ' + s + '\\n'); return next(s, c) } })",
   )}`
   for (const argv of [[], ['--help'], ['--version']]) {
     const result = spawnSync(process.execPath, ['--import', hook, cli, ...argv], {
@@ -105,13 +105,7 @@ test('help and version load no command, and the binary sets the exit code', () =
   assert.equal(unknown.status, 2)
 })
 
-// The deprecated binaries' stdout, which `hozo` must reproduce (RFC 011 §4).
-const compilerDist = fileURLToPath(new URL('../../compiler/dist/manifest-cli.js', import.meta.url))
-const linksDist = fileURLToPath(
-  new URL('../../navigation/dist/verification-cli.js', import.meta.url),
-)
-
-test('`manifest` and `links` write what their deprecated binaries write', (t) => {
+test('`manifest` and `links` run the commands their packages own', (t) => {
   const root = fixture(t, {
     'pkg/src/index.tsx':
       "import { Text } from '@hozo/core'\nexport const Label = () => <Text>Hi</Text>\n",
@@ -128,44 +122,24 @@ test('`manifest` and `links` write what their deprecated binaries write', (t) =>
   })
   const hozo = (...argv) =>
     spawnSync(process.execPath, [cli, ...argv], { cwd: root, encoding: 'utf8' })
-  const old = (file, ...argv) =>
-    spawnSync(process.execPath, [file, ...argv], { cwd: root, encoding: 'utf8' })
-  const notice = (name, stderr) => {
-    const [first, ...rest] = stderr.split('\n')
-    assert.match(first, new RegExp(`^${name} is deprecated; run \`hozo `))
-    return rest.join('\n')
-  }
 
-  // Manifest: stale is 1 in both, then written, then current.
-  const staleNew = hozo('manifest', 'pkg', '--check')
-  const staleOld = old(compilerDist, 'pkg', '--check')
-  assert.equal(staleNew.status, 1)
-  assert.equal(staleOld.status, 1)
-  assert.match(staleNew.stderr, /Run: hozo manifest pkg/)
-  assert.match(notice('hozo-manifest', staleOld.stderr), /Run: hozo-manifest pkg/)
+  // Manifest: stale is 1, then written, then current.
+  const stale = hozo('manifest', 'pkg', '--check')
+  assert.equal(stale.status, 1)
+  assert.match(stale.stderr, /Run: hozo manifest pkg/)
   assert.equal(hozo('manifest', 'pkg').status, 0)
-  const current = [hozo('manifest', 'pkg', '--check'), old(compilerDist, 'pkg', '--check')]
-  assert.deepEqual(
-    current.map(({ status }) => status),
-    [0, 0],
-  )
-  assert.equal(current[0].stdout, current[1].stdout)
+  assert.equal(hozo('manifest', 'pkg', '--check').status, 0)
   assert.equal(hozo('manifest', 'pkg', '--chek').status, 2)
 
-  // Links: the same files, the same lines.
-  const written = [hozo('links', '-c', 'links.json'), old(linksDist, '-c', 'links.json')]
-  assert.deepEqual(
-    written.map(({ status }) => status),
-    [0, 0],
-  )
-  assert.match(written[0].stdout, /^wrote: /)
-  assert.equal(written[1].stdout, written[0].stdout.replaceAll('wrote:', 'unchanged:'))
-  assert.equal(notice('hozo-links', written[1].stderr), '')
-  const checked = [
-    hozo('links', '--check', '-c', 'links.json'),
-    old(linksDist, '--check', '-c', 'links.json'),
-  ]
-  assert.equal(checked[0].stdout, checked[1].stdout)
+  // Links: written, then unchanged, then current.
+  const written = hozo('links', '-c', 'links.json')
+  assert.equal(written.status, 0, written.stderr)
+  assert.match(written.stdout, /^wrote: /)
+  const again = hozo('links', '-c', 'links.json')
+  assert.equal(again.stdout, written.stdout.replaceAll('wrote:', 'unchanged:'))
+  const checked = hozo('links', '--check', '-c', 'links.json')
+  assert.equal(checked.status, 0, checked.stderr)
+  assert.match(checked.stdout, /^current: /)
   const bad = hozo('links', '-c', 'missing.json')
   assert.equal(bad.status, 2)
   assert.match(bad.stderr, /^hozo links: .* \[config-not-found\]\n$/)
@@ -180,7 +154,7 @@ test('`explain` reads the shipped catalog, without loading the compiler', () => 
   )
   // Any import of a command package other than the catalog file itself.
   const hook = `data:text/javascript,${encodeURIComponent(
-    "import { registerHooks } from 'node:module'; registerHooks({ resolve(s, c, next) { if (/migration-audit|@hozo.navigation|@hozo.compiler(?!.diagnostics.json)/.test(s)) process.stderr.write('loaded ' + s + '\\n'); return next(s, c) } })",
+    "import { registerHooks } from 'node:module'; registerHooks({ resolve(s, c, next) { if (/audit\\/index|@hozo.navigation|@hozo.compiler(?!.diagnostics.json)/.test(s)) process.stderr.write('loaded ' + s + '\\n'); return next(s, c) } })",
   )}`
   const explain = (...argv) =>
     spawnSync(process.execPath, ['--import', hook, cli, 'explain', ...argv], { encoding: 'utf8' })

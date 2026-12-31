@@ -43,10 +43,9 @@
     "provenance": true
   },
   "scripts": {
-    "test": "node --test src/*.test.mjs"
+    "test": "node --test src/*.test.mjs src/audit/*.test.mjs"
   },
   "dependencies": {
-    "@hozo/migration-audit": "workspace:^",
     "@hozo/compiler": "workspace:^",
     "@hozo/tailwind": "workspace:^"
   },

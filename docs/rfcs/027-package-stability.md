@@ -74,10 +74,14 @@ A package, or one entry of it, is experimental while any of these holds:
 
 | Level | Packages |
 | --- | --- |
-| **Stable** (23) | `core`, `primitives`, `semantics`, `typography`, `behaviors`, `patterns`, `form`, `ui`, `navigation`, `native`, `vite`, `next`, `metro`, `storybook`, `tailwind`, `cli`, `rn-compat`, `migration-audit`, `svg`, `canvas`, `charts`, `media`, `webview` |
+| **Stable** (22) | `core`, `primitives`, `semantics`, `typography`, `behaviors`, `patterns`, `form`, `ui`, `navigation`, `native`, `vite`, `next`, `metro`, `storybook`, `tailwind`, `cli`, `rn-compat`, `svg`, `canvas`, `charts`, `media`, `webview` |
 | **Stable, with experimental entries** (2) | `three`: `@hozo/three/r3f-native`, as its documentation already says. `a2ui`: `@hozo/a2ui/basic` and the entries below it, new in 0.11.0 |
 | **Experimental** (3) | `nitro-ui`: no accessibility props. `maps`: a control inside a marker gets no taps on Android (#2636). `create-hozo`: not released yet |
 | **Internal** (2) | `compiler`, `engine` |
+
+`migration-audit` was the 23rd stable package until it was merged into `cli`
+(RFC 011, §4). Its exported functions went without the minor release of
+deprecation section 3 asks for: no use of them outside `cli` is known.
 
 A name that starts with `Hozo` beside one that does not (`HozoChip` beside
 `Chip`) is internal in every package, and so is every `generated/*` entry.

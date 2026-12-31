@@ -8,12 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { AuditInputError, evaluateFailurePolicy, measureRealApp, runCli } from './index.mjs'
 import { failurePolicyMarkdown } from './policy.mjs'
 
-const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url))
-// The deprecated binary's first stderr line (RFC 011); the rest is unchanged.
-const afterNotice = (stderr) => {
-  assert.match(stderr, /^hozo-migration-audit is deprecated; run `hozo dry-fit`/)
-  return stderr.replace(/^[^\n]*\n/, '')
-}
+const cli = fileURLToPath(new URL('../cli.mjs', import.meta.url))
 const capture = () => ({
   output: '',
   write(value) {
@@ -139,9 +134,13 @@ test('CLI applies recorded exits and saves syntax-error evidence before failing'
     [['--fail-on', 'error'], 1],
   ]) {
     const destination = path.join(output, `syntax-${args.length ? args[1] : 'default'}.json`)
-    const result = spawnSync(process.execPath, [cli, root, ...args, '--output', destination], {
-      encoding: 'utf8',
-    })
+    const result = spawnSync(
+      process.execPath,
+      [cli, 'dry-fit', root, ...args, '--output', destination],
+      {
+        encoding: 'utf8',
+      },
+    )
     assert.equal(result.status, expected, result.stderr)
     assert.match(result.stdout, /Wrote /)
     const report = JSON.parse(readFileSync(destination, 'utf8'))
@@ -149,8 +148,8 @@ test('CLI applies recorded exits and saves syntax-error evidence before failing'
     assert.equal(report.failurePolicy.exitCode, expected)
     assert.equal(report.failurePolicy.newErrors, null)
     assert.deepEqual(report.failurePolicy.incompleteFiles, [])
-    if (expected) assert.match(afterNotice(result.stderr), /^hozo-migration-audit: .*current error/)
-    else assert.equal(afterNotice(result.stderr), '')
+    if (expected) assert.match(result.stderr, /^hozo dry-fit: .*current error/)
+    else assert.equal(result.stderr, '')
   }
   assert.equal(readFileSync(file, 'utf8'), 'export const value = ;')
   assert.deepEqual(readdirSync(root, { recursive: true }), snapshot)
@@ -169,11 +168,21 @@ test('CLI blocks incomplete context and different scope/schema but writes both o
     const destination = path.join(output, `${kind}.json`)
     const result = spawnSync(
       process.execPath,
-      [cli, root, '--compare', baselineFile, '--fail-on', 'new-errors', '--output', destination],
+      [
+        cli,
+        'dry-fit',
+        root,
+        '--compare',
+        baselineFile,
+        '--fail-on',
+        'new-errors',
+        '--output',
+        destination,
+      ],
       { encoding: 'utf8' },
     )
     assert.equal(result.status, 1, result.stderr)
-    assert.equal(afterNotice(result.stderr).trim().split(/\r?\n/).length, 1)
+    assert.equal(result.stderr.trim().split(/\r?\n/).length, 1)
     assert.match(result.stderr, /requires a comparable baseline/)
     const report = JSON.parse(readFileSync(destination, 'utf8'))
     assert.equal(report.failurePolicy.status, 'blocked')
@@ -204,7 +213,7 @@ test('comparable real audits catch new Native errors, tolerate continued errors 
     failed.findings.some((finding) => finding.backend === 'native' && finding.severity === 'error'),
   )
   const destination = path.join(output, 'new-errors.json')
-  const failure = spawnSync(process.execPath, [cli, ...argv, '--output', destination], {
+  const failure = spawnSync(process.execPath, [cli, 'dry-fit', ...argv, '--output', destination], {
     encoding: 'utf8',
   })
   assert.equal(failure.status, 1, failure.stderr)
@@ -214,7 +223,7 @@ test('comparable real audits catch new Native errors, tolerate continued errors 
   assert.equal(saved.findings.length, failed.findings.length)
   assert.match(failure.stdout, /Wrote /)
   writeFileSync(baselineFile, JSON.stringify(failed))
-  const passed = spawnSync(process.execPath, [cli, ...argv], { encoding: 'utf8' })
+  const passed = spawnSync(process.execPath, [cli, 'dry-fit', ...argv], { encoding: 'utf8' })
   assert.equal(passed.status, 0, passed.stderr)
   const report = JSON.parse(passed.stdout)
   assert.ok(report.failurePolicy.currentErrors > 0)
@@ -275,14 +284,18 @@ test('invalid policy and missing/malformed baseline fail briefly before any outp
     ['--fail-on', 'none', '--compare', baseline],
     ['--fail-on', 'new-errors', '--compare', path.join(output, 'missing.json')],
   ]) {
-    const result = spawnSync(process.execPath, [cli, root, ...args, '--output', destination], {
-      encoding: 'utf8',
-    })
+    const result = spawnSync(
+      process.execPath,
+      [cli, 'dry-fit', root, ...args, '--output', destination],
+      {
+        encoding: 'utf8',
+      },
+    )
     // `2`: the audit did not run, which is not a finding (RFC 011 §3).
     assert.equal(result.status, 2)
-    const error = afterNotice(result.stderr)
+    const error = result.stderr
     assert.equal(error.trim().split(/\r?\n/).length, 1)
-    assert.match(error, /^hozo-migration-audit: .* \[[a-z-]+\]/)
+    assert.match(error, /^hozo dry-fit: .* \[[a-z-]+\]/)
     assert.equal(result.stdout, '')
     assert.deepEqual(readdirSync(output), ['invalid.json'])
   }
@@ -290,7 +303,7 @@ test('invalid policy and missing/malformed baseline fail briefly before any outp
     () => runCli([path.join(root, 'missing'), '--fail-on', 'new-errors'], { stdout: capture() }),
     (error) => error instanceof AuditInputError && /requires --compare/.test(error.message),
   )
-  const help = spawnSync(process.execPath, [cli, '--help'], { encoding: 'utf8' })
+  const help = spawnSync(process.execPath, [cli, 'dry-fit', '--help'], { encoding: 'utf8' })
   assert.equal(help.status, 0)
   assert.match(help.stdout, /--fail-on none\|error\|new-errors/)
 })
