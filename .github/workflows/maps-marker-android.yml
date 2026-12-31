@@ -51,8 +51,7 @@ jobs:
         env:
           # Corepack's default, repo.yarnpkg.com, has answered 200 with an empty
           # yarn.js from one of its edges. Node runs an empty file and exits 0,
-          # so nothing was installed and nothing said so. A package from npm is
-          # checked against its signature.
+          # so nothing was installed and nothing said so.
           COREPACK_NPM_REGISTRY: https://registry.npmjs.org
         run: |
           corepack enable
