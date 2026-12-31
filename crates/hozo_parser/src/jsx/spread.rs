@@ -131,6 +131,11 @@ pub(super) fn opaque_spread(
         spread_excludes,
         caller_class,
         spread_binding: readable(&spread.argument),
+        spreads_own_props: matches!(
+            &spread.argument,
+            oxc_ast::ast::Expression::Identifier(id)
+                if scope.prop_bindings.contains(id.name.as_str())
+        ),
     }
 }
 

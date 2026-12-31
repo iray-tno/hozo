@@ -356,7 +356,7 @@ export async function buildNativeCatalogHarness() {
           builder.onResolve(
             {
               filter:
-                /^@hozo\/(?:core|primitives)\/generated\/(button-props|pressable|view|link|text|text-input|text-size|spaced|native-disabled|inherited-leaves)$/,
+                /^@hozo\/(?:core|primitives)\/generated\/(button-props|pressable|view|link|text|text-input|text-size|spaced|native-disabled|inherited-leaves|text-run)$/,
             },
             ({ path: specifier }) => {
               const leaf = specifier.split('/').at(-1)

@@ -693,7 +693,7 @@ export function Card({ children }) {
   // One scope around the container's children, because one of them is opaque.
   assert.match(
     output!,
-    /<View><HozoInheritedScope style=\{hozoStyles\.hozo_r0_0_scope\}><HozoInheritedLeafText style=\{hozoStyles\.hozo_r0_1\} hozoOpaque>\{children\}<\/HozoInheritedLeafText>\{children\}<\/HozoInheritedScope><\/View>/,
+    /<View><HozoInheritedScope style=\{hozoStyles\.hozo_r0_0_scope\}><HozoInheritedLeafText style=\{hozoStyles\.hozo_r0_1\} hozoOpaque>\{children\}<\/HozoInheritedLeafText>\{hozoLooseText\(children, \(\) => <HozoInheritedLeafText style=\{hozoStyles\.hozo_r0_0_text\}><\/HozoInheritedLeafText>\)\}<\/HozoInheritedScope><\/View>/,
   )
   // Observed and unobserved output are the same output.
   assert.equal(output, transformHozoSource(source, 'Card.tsx'))
@@ -714,7 +714,7 @@ export function Card({ className, children }) {
   )
   assert.match(
     own!,
-    /<HozoInheritedScope style=\{\[hozoStyles\.hozo_r0_0_scope, hozoClasses\(className\)\]\}>\{children\}<\/HozoInheritedScope>/,
+    /<HozoInheritedScope style=\{\[hozoStyles\.hozo_r0_0_scope, hozoClasses\(className\)\]\}>\{hozoLooseText\(children, \(\) => <HozoInheritedLeafText style=\{\[hozoStyles\.hozo_r0_0_text, hozoCallerText\(hozoClasses\(className\), \[\]\)\]\}><\/HozoInheritedLeafText>\)\}<\/HozoInheritedScope>/,
   )
   // With no text classes of its own, the caller's are all there is to publish.
   const none = transformHozoSource(
@@ -728,7 +728,7 @@ export function Card({ className, children }) {
   )
   assert.match(
     none!,
-    /<HozoInheritedScope style=\{hozoClasses\(className\)\}>\{children\}<\/HozoInheritedScope>/,
+    /<HozoInheritedScope style=\{hozoClasses\(className\)\}>\{hozoLooseText\(children, \(\) => <HozoInheritedLeafText style=\{hozoCallerText\(hozoClasses\(className\), \[\]\)\}><\/HozoInheritedLeafText>\)\}<\/HozoInheritedScope>/,
   )
   // A Text the build can see takes the container's own classes as a copy,
   // so the caller's text fields follow that copy, without what the Text

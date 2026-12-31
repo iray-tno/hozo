@@ -70,6 +70,9 @@ pub enum Child {
     Verbatim {
         source: ExprRef,
         nested: Vec<NestedNode>,
+        /// Whether it may be a string or a number itself, `{label}` and not
+        /// `{open && <Panel />}`. React Native draws neither outside a `Text`.
+        may_be_text: bool,
     },
 }
 
@@ -294,6 +297,10 @@ pub struct PassthroughProp {
     /// (`props.viewProps`). That can be read again where the spread is
     /// written; a call cannot.
     pub spread_binding: Option<String>,
+    /// Whether this spreads a component's own props, or the rest of them.
+    /// Those may hold a caller's children; what a hook returns, such as
+    /// `pan.panHandlers`, holds handlers.
+    pub spreads_own_props: bool,
     /// For a spread, the attributes written after it, by name.
     ///
     /// JSX lets a later prop override a spread: in `<View {...rest}
