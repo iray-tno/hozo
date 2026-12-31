@@ -139,8 +139,8 @@
     "falsePositives": 0
   },
   "diagnostics": {
-    "declared": 44,
-    "fires": 42,
+    "declared": 45,
+    "fires": 43,
     "silent": 0,
     "noCase": 0,
     "unreachable": 1,
@@ -159,21 +159,21 @@
     "skipped": 0
   },
   "candidateSheet": {
-    "rules": 46730,
+    "rules": 46734,
     "parses": true,
-    "comparable": 23288,
-    "inOrder": 23288
+    "comparable": 23290,
+    "inOrder": 23290
   },
   "refusalAudit": {
-    "refusals": 10326,
-    "checkable": 9983,
-    "confirmed": 9983,
+    "refusals": 10325,
+    "checkable": 9982,
+    "confirmed": 9982,
     "partial": 0,
     "suspect": 0,
     "uncheckable": 343
   },
   "nativeTypes": {
-    "entries": 21312,
+    "entries": 21314,
     "rejected": 0
   },
   "render": {

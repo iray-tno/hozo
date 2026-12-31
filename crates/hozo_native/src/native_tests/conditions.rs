@@ -3248,3 +3248,74 @@ fn focus_within_change_on_a_control_is_left_to_the_control() {
     let output = lower(&parsed.roots[0].node, source, &Theme::default());
     assert!(!output.jsx.contains("HozoFocusWithin"), "{}", output.jsx);
 }
+
+fn character_width(body: &str) -> LowerOutput {
+    let source = format!("import {{ View, Text, Heading }} from '@hozo/core'\nconst el = {body}\n");
+    let parsed = hozo_parser::parse_tsx(&source);
+    lower(&parsed.roots[0].node, &source, &Theme::default())
+}
+
+#[test]
+fn a_width_in_characters_is_half_the_font_size_each() {
+    for (body, width) in [
+        // No size anywhere: React Native draws at 14.
+        (r#"<View className="max-w-prose" />"#, "maxWidth: 455,"),
+        (r#"<View className="max-w-[60ch]" />"#, "maxWidth: 420,"),
+        (
+            r#"<Text className="max-w-[60ch] text-xl">a</Text>"#,
+            "maxWidth: 600,",
+        ),
+        // Inherited, and a heading's own size (2 x 14).
+        (
+            r#"<View className="text-xl"><Text className="basis-[10ch]">a</Text></View>"#,
+            "flexBasis: 100,",
+        ),
+        (
+            r#"<Heading level={1} className="max-w-[10ch]">a</Heading>"#,
+            "maxWidth: 140,",
+        ),
+    ] {
+        let output = character_width(body);
+        assert!(output.styles.contains(width), "{body}\n{}", output.styles);
+        let said: Vec<_> = output
+            .diagnostics
+            .iter()
+            .map(|d| (d.code, d.severity))
+            .collect();
+        assert_eq!(
+            said,
+            [(DiagnosticCode::CharacterWidthEstimated, Severity::Info)],
+            "{body}"
+        );
+    }
+}
+
+#[test]
+fn a_width_in_characters_follows_a_conditional_font_size() {
+    let output = character_width(r#"<Text className="text-base md:text-xl max-w-[10ch]">a</Text>"#);
+    assert!(output.styles.contains("maxWidth: 80,"), "{}", output.styles);
+    assert!(
+        output.styles.contains("maxWidth: 100,"),
+        "{}",
+        output.styles
+    );
+    // One written for the condition still wins over the recomputed one.
+    let output = character_width(
+        r#"<Text className="text-base md:text-xl max-w-[10ch] md:max-w-[50px]">a</Text>"#,
+    );
+    let at = |text: &str| output.styles.find(text);
+    assert!(
+        at("maxWidth: 100,") < at("maxWidth: 50,") && at("maxWidth: 50,").is_some(),
+        "{}",
+        output.styles
+    );
+}
+
+#[test]
+fn a_width_in_characters_of_an_unknown_size_is_refused() {
+    let output = character_width(r#"<Text className="text-[2vw] max-w-[10ch]">a</Text>"#);
+    assert!(output
+        .diagnostics
+        .iter()
+        .any(|d| d.message.contains("`Ch`")));
+}

@@ -77,7 +77,17 @@ pub(super) fn class_slot_props<'n>(
             let mut pressed = Vec::new();
             // `text-sm leading-tight` is an absolute line height here as it is
             // in `className`. What the slot inherits is the pattern's to know.
-            let own_style = fold_font_relative(&written.style, &[], None, cx.theme);
+            let own_style = crate::text::fold_character_widths(
+                fold_font_relative(&written.style, &[], None, cx.theme),
+                crate::text::FontSizes {
+                    inherited: &[],
+                    parent: None,
+                    defaults: &[],
+                },
+                written.span,
+                cx.theme,
+                cx.diagnostics,
+            );
             let slot_layout =
                 crate::pattern_layout::applies(node.primitive, slot.class_prop).then(|| {
                     crate::pattern_layout::adapt(node.primitive, slot.class_prop, own_style.clone())

@@ -355,6 +355,7 @@ The compiler says:
 
 | Code | What it means | |
 | --- | --- | --- |
+| [`CHARACTER_WIDTH_ESTIMATED`](#character_width_estimated) | A size counted in characters on React Native. | Hint |
 | [`CLASS_NAME_ASSEMBLED`](#class_name_assembled) | A class name assembled from pieces at run time. | Warning |
 | [`CLASS_NAME_PASSED_THROUGH`](#class_name_passed_through) | A class prop a component received and hands on unchanged. | Audit only |
 | [`CLASS_NOT_DRAWN_ON_NATIVE`](#class_not_drawn_on_native) | A class React Native cannot draw, in a class prop the Native backend does not lower. | Warning |
@@ -381,6 +382,22 @@ The compiler says:
 | [`UNSAFE_PROP_SPREAD_AFTER_STYLE`](#unsafe_prop_spread_after_style) | A prop spread appears after a statically compiled className/style and could silently override it at runtime; that node's className is not compiled and falls back instead of failing silently. | Warning |
 | [`VISITED_STYLE_IGNORED`](#visited_style_ignored) | A `visited:` utility the browser will refuse to apply. | Warning |
 | [`WEB_ONLY_PROPERTY_ON_NATIVE`](#web_only_property_on_native) | A utility with no React Native equivalent reached the Native backend. | Error |
+
+### `CHARACTER_WIDTH_ESTIMATED`
+
+**Hint** · Native
+
+A size counted in characters on React Native: `max-w-prose` or `max-w-[60ch]`. A `ch` is the width of the font's `0`, which the build cannot measure, so Hozo takes it as half the font size, as CSS does when the glyph is unavailable. The width can be some 10 to 20 percent from the Web's. Nothing is wrong; write `px` or `rem` where it has to be exact.
+
+Raised by:
+
+```tsx
+<View className="max-w-prose">x</View>
+```
+
+The compiler says:
+
+> `65ch` is 455px on React Native. A `ch` is the width of the font's `0`, which the build cannot measure, so it is taken as half the font size (14px, React Native's own: no text size is set here). Write the width in `px` or `rem` to set it exactly.
 
 ### `CLASS_NAME_ASSEMBLED`
 
