@@ -1403,8 +1403,10 @@ fn a_container_size_the_project_adds_is_compiled() {
 }
 
 #[test]
-fn a_container_size_react_native_cannot_measure_is_refused() {
-    // Not drawn at Tailwind's 448px, which the project replaced.
+fn a_container_size_in_characters_is_estimated_and_never_compared() {
+    // As a width it is 60 characters of 14px text. As a query's threshold
+    // it has no font to be measured in. Neither is Tailwind's 448px, which
+    // the project replaced.
     let source = r#"
         import { View } from '@hozo/core'
         const el = <View className="@container"><View className="max-w-md @md:p-4" /></View>
@@ -1416,10 +1418,19 @@ fn a_container_size_react_native_cannot_measure_is_refused() {
     let _widths = hozo_parser::enter_project_widths(&theme);
     let parsed = hozo_parser::parse_tsx(source);
     let output = lower(&parsed.roots[0].node, source, &theme);
-    let said: Vec<_> = output.diagnostics.iter().map(|d| &d.message).collect();
+    assert!(
+        output.styles.contains("maxWidth: 420,"),
+        "{}",
+        output.styles
+    );
+    let said = &output.diagnostics;
     assert_eq!(said.len(), 2, "{said:?}");
     assert!(
-        said[0].contains("`Ch`") && said[1].contains("`60ch`"),
+        said.iter()
+            .any(|d| d.code == DiagnosticCode::CharacterWidthEstimated)
+            && said
+                .iter()
+                .any(|d| d.message.contains("`60ch` is not a supported")),
         "{said:?}"
     );
     assert!(!output.styles.contains("448") && !output.jsx.contains("448"));
