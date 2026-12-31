@@ -7,11 +7,11 @@ import {
   Animated,
   Easing,
   type StyleProp,
-  Text,
   type TextStyle,
   View,
   type ViewStyle,
 } from 'react-native'
+import { labelText } from './label-text.native.tsx'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { splitTextStyle } from './text-style.native.ts'
 
@@ -218,13 +218,7 @@ export function HozoPopover({
         style={(interaction) => [triggerLook(interaction)[0], hozoAuthoredStyle(triggerStyle)]}
         onPress={() => change(!open)}
       >
-        {(interaction) =>
-          typeof trigger === 'string' ? (
-            <Text style={triggerLook(interaction)[1]}>{trigger}</Text>
-          ) : (
-            trigger
-          )
-        }
+        {(interaction) => labelText(trigger, triggerLook(interaction)[1])}
       </Pressable>
       {presence.mounted ? (
         <Portal>

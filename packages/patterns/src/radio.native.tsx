@@ -1,9 +1,10 @@
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useCallback, useState } from 'react'
-import { type StyleProp, Text, type TextStyle, View, type ViewStyle } from 'react-native'
+import { type StyleProp, type TextStyle, View, type ViewStyle } from 'react-native'
 import { controlIndicator } from './control-indicator.native.tsx'
 import type { HozoControlIndicatorClasses } from './control-indicator-classes.ts'
+import { labelText } from './label-text.native.tsx'
 import { optionKey } from './option-key.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { splitTextStyle } from './text-style.native.ts'
@@ -131,12 +132,7 @@ export function HozoRadioGroup<T>({
             onPress={() => select(at)}
           >
             {(interaction) => {
-              const text =
-                typeof option.label === 'string' ? (
-                  <Text style={look(interaction)[1]}>{option.label}</Text>
-                ) : (
-                  option.label
-                )
+              const text = labelText(option.label, look(interaction)[1])
               if (!indicator) return text
               return (
                 <>
