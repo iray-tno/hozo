@@ -709,6 +709,7 @@ pub(crate) static ROOTS: &[(&str, &[Form])] = &[
     ("max-w-min", &[Form { nodes: &[N::D("max-width", false)], order: &[46], count: 1 }]),
     ("max-w-none", &[Form { nodes: &[N::D("max-width", false)], order: &[46], count: 1 }]),
     ("max-w-px", &[Form { nodes: &[N::D("max-width", false)], order: &[46], count: 1 }]),
+    ("max-w-screen", &[Form { nodes: &[N::D("max-width", false)], order: &[46], count: 1 }]),
     ("max-w-svh", &[Form { nodes: &[N::D("max-width", false)], order: &[46], count: 1 }]),
     ("max-w-svw", &[Form { nodes: &[N::D("max-width", false)], order: &[46], count: 1 }]),
     ("mb", &[Form { nodes: &[N::D("margin-bottom", false)], order: &[36], count: 1 }]),

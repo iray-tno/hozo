@@ -136,11 +136,5 @@ impl RuntimeHook {
 /// uses. Distinct from `condition_suffix`, which needs an identifier-safe
 /// form (`xl2`) for the generated style key.
 pub(super) fn breakpoint_name(bp: &Breakpoint) -> &'static str {
-    match bp {
-        Breakpoint::Sm => "sm",
-        Breakpoint::Md => "md",
-        Breakpoint::Lg => "lg",
-        Breakpoint::Xl => "xl",
-        Breakpoint::Xl2 => "2xl",
-    }
+    bp.name()
 }

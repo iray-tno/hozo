@@ -6,8 +6,8 @@
 //! read as nothing, and a class that is read as nothing is dropped on React
 //! Native without a word. An app that came from version 3 is full of them.
 //!
-//! `max-w-screen-*` is hidden in the same way and is not here. Its value is
-//! the project's own breakpoint, which this crate does not see.
+//! `max-w-screen-*` is hidden in the same way and has no listed name to be
+//! read as; `utility.rs` reads it.
 
 use std::borrow::Cow;
 
@@ -101,6 +101,19 @@ mod tests {
         ] {
             assert!(expand_class(token)[0].1.is_empty(), "{token}");
         }
+    }
+
+    #[test]
+    fn a_screen_width_keeps_the_breakpoints_name() {
+        use hozo_ir::{Breakpoint, Dimension, Length, StyleProperty::MaxWidth};
+        for (token, breakpoint) in [
+            ("max-w-screen-sm", Breakpoint::Sm),
+            ("max-w-screen-2xl", Breakpoint::Xl2),
+        ] {
+            let write = MaxWidth(Dimension::Length(Length::Screen(breakpoint)));
+            assert_eq!(expand_class(token)[0].1, [write], "{token}");
+        }
+        assert!(expand_class("max-w-screen-3xl")[0].1.is_empty());
     }
 
     #[test]

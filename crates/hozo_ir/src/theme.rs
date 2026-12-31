@@ -102,6 +102,9 @@ pub struct Theme {
     /// `--radius-control`. Read for names outside Tailwind's built-in scale,
     /// which the parser resolves itself.
     radii: HashMap<String, f64>,
+    /// The project's breakpoints in pixels, by name -- `md` for
+    /// `--breakpoint-md`. Only `max-w-screen-*` reads them so far.
+    breakpoints: HashMap<String, f64>,
     /// The project's own shadow tokens by name -- `surface` for
     /// `--shadow-surface` -- each as the box-shadow value its `var()` chain
     /// reaches. Tailwind reads `shadow-<name>` as one of these before it
@@ -142,6 +145,7 @@ impl Default for Theme {
             preflight: false,
             animations: HashMap::new(),
             radii: HashMap::new(),
+            breakpoints: HashMap::new(),
             shadows: HashMap::new(),
             font_weights: HashMap::new(),
             font_families: HashMap::new(),
@@ -191,6 +195,7 @@ impl Theme {
             preflight,
             animations: HashMap::new(),
             radii: HashMap::new(),
+            breakpoints: HashMap::new(),
             shadows: HashMap::new(),
             font_weights: HashMap::new(),
             font_families: HashMap::new(),
@@ -255,6 +260,19 @@ impl Theme {
     /// `rounded-<name>` uses.
     pub fn radius(&self, name: &str) -> Option<f64> {
         self.radii.get(name).copied()
+    }
+
+    pub fn with_breakpoints(mut self, breakpoints: HashMap<String, f64>) -> Self {
+        self.breakpoints = breakpoints;
+        self
+    }
+
+    /// A breakpoint's width: the project's, or Tailwind's own.
+    pub fn breakpoint_px(&self, breakpoint: crate::Breakpoint) -> f64 {
+        self.breakpoints
+            .get(breakpoint.name())
+            .copied()
+            .unwrap_or_else(|| breakpoint.default_px())
     }
 
     pub fn with_shadows(mut self, shadows: HashMap<String, String>) -> Self {
@@ -406,6 +424,7 @@ impl Theme {
             preflight: self.preflight,
             animations: self.animations.clone(),
             radii: self.radii.clone(),
+            breakpoints: self.breakpoints.clone(),
             shadows: self.shadows.clone(),
             font_weights: self.font_weights.clone(),
             font_families: self.font_families.clone(),

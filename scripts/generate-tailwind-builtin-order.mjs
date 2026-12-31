@@ -122,6 +122,7 @@ const nonCompletionProbes = [
   'object-right-bottom',
   'flex-grow',
   'flex-shrink',
+  'max-w-screen-md',
 ]
 
 // Utility roots.

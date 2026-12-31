@@ -2,8 +2,8 @@
 
 use hozo_ir::{
     Align, AlignSelf, Animation, Axis, Color, Dimension, Display, Em, FlexDirection, FlexShorthand,
-    Justify, LetterSpacing, LineHeight, Origin, Overflow, Position, StyleProperty, TextAlign,
-    TextOverflow, TextTransform, WhiteSpace,
+    Justify, Length, LetterSpacing, LineHeight, Origin, Overflow, Position, StyleProperty,
+    TextAlign, TextOverflow, TextTransform, WhiteSpace,
 };
 
 use super::color_family::{is_non_color_suffix, register_color, ColorFamily};
@@ -264,6 +264,16 @@ pub fn parse_utility(token: &str) -> Option<StyleProperty> {
         }
     }
     if let Some(rest) = token.strip_prefix("max-w-") {
+        // Not the scale below: `max-w-md` is 28rem, `max-w-screen-md` the
+        // width `md:` starts at.
+        if let Some(name) = rest.strip_prefix("screen-") {
+            return super::responsive::BREAKPOINTS
+                .iter()
+                .find(|(known, _, _)| *known == name)
+                .map(|(_, breakpoint, _)| {
+                    StyleProperty::MaxWidth(Dimension::Length(Length::Screen(*breakpoint)))
+                });
+        }
         if let Some(d) = parse_extremum_suffix(rest) {
             return Some(StyleProperty::MaxWidth(d));
         }

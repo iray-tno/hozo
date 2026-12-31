@@ -660,6 +660,11 @@ export interface Theme {
    * such as `lg`. Missing scale values keep their theme-free defaults.
    */
   radii?: { name: string; px: number }[]
+  /**
+   * The project's breakpoints in pixels: `md` for `--breakpoint-md`, which
+   * `max-w-screen-md` reads. A name left out keeps Tailwind's width.
+   */
+  breakpoints?: { name: string; px: number }[]
   /** `--shadow-<name>` as the box-shadow value its `var()` chain reaches; `shadow-<name>` reads it before a colour. */
   shadows?: { name: string; value: string }[]
   /** Named Tailwind font weights, kept separate from authored numeric weights. */

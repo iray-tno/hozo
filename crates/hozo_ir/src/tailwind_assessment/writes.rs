@@ -89,7 +89,7 @@ pub(crate) fn border_edge_properties(write: &StyleProperty) -> Option<[&'static 
     use StyleProperty::*;
     fn absolute(length: &crate::Length) -> bool {
         match length {
-            crate::Length::Px(_) | crate::Length::Spacing(_) => true,
+            crate::Length::Px(_) | crate::Length::Spacing(_) | crate::Length::Screen(_) => true,
             crate::Length::Unit(_, unit) => unit.px().is_some(),
             crate::Length::Css(_) => false,
         }
@@ -166,7 +166,7 @@ pub(super) fn filter_register(
 pub(crate) fn scalar_css_property(write: &StyleProperty) -> Option<&'static str> {
     fn absolute(length: &crate::Length) -> bool {
         match length {
-            crate::Length::Px(_) | crate::Length::Spacing(_) => true,
+            crate::Length::Px(_) | crate::Length::Spacing(_) | crate::Length::Screen(_) => true,
             crate::Length::Unit(_, unit) => unit.px().is_some(),
             crate::Length::Css(_) => false,
         }
