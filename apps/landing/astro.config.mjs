@@ -10,6 +10,17 @@ import { docsMarkdown } from './src/lib/docs-markdown.ts'
 
 const base = process.env.BASE_PATH || '/hozo'
 
+const groupLabelsJa = {
+  'Buttons and menus': 'ボタンとメニュー',
+  'Forms and text fields': 'フォームとテキスト入力',
+  Choices: '選択',
+  'Dates and times': '日付と時刻',
+  Overlays: 'オーバーレイ',
+  Navigation: 'ナビゲーション',
+  'Status and feedback': '状態とフィードバック',
+  'Layout and content': 'レイアウトとコンテンツ',
+}
+
 // https://astro.build/config
 export default defineConfig({
   site: process.env.SITE || 'https://iray-tno.github.io',
@@ -57,8 +68,16 @@ export default defineConfig({
           label: 'Tutorials',
           translations: { ja: 'チュートリアル' },
           items: [
-            { slug: 'docs/tutorial', label: 'A sales dashboard' },
-            { slug: 'docs/tutorial-native', label: 'The dashboard on iOS and Android' },
+            {
+              slug: 'docs/tutorial',
+              label: 'A sales dashboard',
+              translations: { ja: '売上ダッシュボード' },
+            },
+            {
+              slug: 'docs/tutorial-native',
+              label: 'The dashboard on iOS and Android',
+              translations: { ja: 'iOS・Android 版のダッシュボード' },
+            },
           ],
         },
         {
@@ -104,9 +123,10 @@ export default defineConfig({
           label: 'Components',
           translations: { ja: 'コンポーネント' },
           items: [
-            { slug: 'docs/components', label: 'Overview' },
+            { slug: 'docs/components', label: 'Overview', translations: { ja: '概要' } },
             ...COMPONENT_GROUPS.map((group) => ({
               label: group,
+              translations: { ja: groupLabelsJa[group] },
               collapsed: true,
               items: pagesInGroup(group).map(({ slug }) => ({ slug: `docs/components/${slug}` })),
             })),
@@ -117,24 +137,36 @@ export default defineConfig({
           translations: { ja: 'グラフィックと埋め込み' },
           collapsed: true,
           items: [
-            { slug: 'docs/graphics-and-media', label: 'Overview' },
+            { slug: 'docs/graphics-and-media', label: 'Overview', translations: { ja: '概要' } },
             {
               label: 'Charts',
+              translations: { ja: 'グラフ' },
               collapsed: true,
               items: [
-                { slug: 'docs/graphics-and-media/charts', label: 'Overview' },
-                { slug: 'docs/graphics-and-media/charts/trends', label: 'Comparisons and trends' },
+                {
+                  slug: 'docs/graphics-and-media/charts',
+                  label: 'Overview',
+                  translations: { ja: '概要' },
+                },
+                {
+                  slug: 'docs/graphics-and-media/charts/trends',
+                  label: 'Comparisons and trends',
+                  translations: { ja: '比較と推移' },
+                },
                 {
                   slug: 'docs/graphics-and-media/charts/distributions',
                   label: 'Scatter and heatmaps',
+                  translations: { ja: '散布図とヒートマップ' },
                 },
                 {
                   slug: 'docs/graphics-and-media/charts/composition',
                   label: 'Parts, stages, and flows',
+                  translations: { ja: '構成比・段階・流れ' },
                 },
                 {
                   slug: 'docs/graphics-and-media/charts/customize',
                   label: 'Theme, sync, and range',
+                  translations: { ja: 'テーマ・同期・範囲' },
                 },
               ],
             },
@@ -142,44 +174,91 @@ export default defineConfig({
               label: 'SVG',
               collapsed: true,
               items: [
-                { slug: 'docs/graphics-and-media/svg', label: 'Overview' },
-                { slug: 'docs/graphics-and-media/svg/filters', label: 'Filters' },
+                {
+                  slug: 'docs/graphics-and-media/svg',
+                  label: 'Overview',
+                  translations: { ja: '概要' },
+                },
+                {
+                  slug: 'docs/graphics-and-media/svg/filters',
+                  label: 'Filters',
+                  translations: { ja: 'フィルター' },
+                },
               ],
             },
             {
               label: '2D Canvas',
+              translations: { ja: '2D キャンバス' },
               collapsed: true,
               items: [
-                { slug: 'docs/graphics-and-media/canvas', label: 'Overview' },
-                { slug: 'docs/graphics-and-media/canvas/paint', label: 'Paint and className' },
+                {
+                  slug: 'docs/graphics-and-media/canvas',
+                  label: 'Overview',
+                  translations: { ja: '概要' },
+                },
+                {
+                  slug: 'docs/graphics-and-media/canvas/paint',
+                  label: 'Paint and className',
+                  translations: { ja: '描画と className' },
+                },
               ],
             },
             {
               label: 'Three.js & 3D',
+              translations: { ja: 'Three.js と 3D' },
               collapsed: true,
               items: [
-                { slug: 'docs/graphics-and-media/three', label: 'Overview' },
-                { slug: 'docs/graphics-and-media/three/frame-updates', label: 'Frame updates' },
+                {
+                  slug: 'docs/graphics-and-media/three',
+                  label: 'Overview',
+                  translations: { ja: '概要' },
+                },
+                {
+                  slug: 'docs/graphics-and-media/three/frame-updates',
+                  label: 'Frame updates',
+                  translations: { ja: 'フレームの更新' },
+                },
               ],
             },
             {
               label: 'Video & Audio',
+              translations: { ja: '動画と音声' },
               collapsed: true,
               items: [
-                { slug: 'docs/graphics-and-media/media', label: 'Overview' },
-                { slug: 'docs/graphics-and-media/media/playback', label: 'Playback demo' },
-                { slug: 'docs/graphics-and-media/media/bundled-assets', label: 'Bundled assets' },
+                {
+                  slug: 'docs/graphics-and-media/media',
+                  label: 'Overview',
+                  translations: { ja: '概要' },
+                },
+                {
+                  slug: 'docs/graphics-and-media/media/playback',
+                  label: 'Playback demo',
+                  translations: { ja: '再生デモ' },
+                },
+                {
+                  slug: 'docs/graphics-and-media/media/bundled-assets',
+                  label: 'Bundled assets',
+                  translations: { ja: 'アセットの同梱' },
+                },
               ],
             },
             {
               label: 'WebView',
               collapsed: true,
               items: [
-                { slug: 'docs/graphics-and-media/webview', label: 'Overview' },
-                { slug: 'docs/graphics-and-media/webview/messaging', label: 'Messaging' },
+                {
+                  slug: 'docs/graphics-and-media/webview',
+                  label: 'Overview',
+                  translations: { ja: '概要' },
+                },
+                {
+                  slug: 'docs/graphics-and-media/webview/messaging',
+                  label: 'Messaging',
+                  translations: { ja: 'メッセージのやり取り' },
+                },
               ],
             },
-            { slug: 'docs/graphics-and-media/maps', label: 'Maps' },
+            { slug: 'docs/graphics-and-media/maps', label: 'Maps', translations: { ja: '地図' } },
           ],
         },
         {
@@ -221,12 +300,20 @@ export default defineConfig({
           items: [
             { label: 'Home', translations: { ja: 'ホーム' }, link: '/' },
             { label: 'REPL', link: '/repl/' },
-            { label: 'Conformance Matrix', link: '/conformance/' },
+            {
+              label: 'Conformance Matrix',
+              translations: { ja: '適合状況一覧' },
+              link: '/conformance/',
+            },
             { label: 'Storybook', link: '/storybook/' },
-            { label: 'Tailwind, compiled', link: '/tailwind/' },
-            { label: 'StyleX, compiled', link: '/stylex/' },
-            { label: 'Universal SVG', link: '/svg/' },
-            { label: '2D Canvas', link: '/canvas/' },
+            {
+              label: 'Tailwind, compiled',
+              translations: { ja: 'Tailwind の変換' },
+              link: '/tailwind/',
+            },
+            { label: 'StyleX, compiled', translations: { ja: 'StyleX の変換' }, link: '/stylex/' },
+            { label: 'Universal SVG', translations: { ja: '共通の SVG' }, link: '/svg/' },
+            { label: '2D Canvas', translations: { ja: '2D キャンバス' }, link: '/canvas/' },
             { label: 'Three.js', link: '/three/' },
           ],
         },

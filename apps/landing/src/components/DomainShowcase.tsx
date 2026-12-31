@@ -98,10 +98,18 @@ export function DomainShowcase({ locale = 'en', baseUrl = '' }: DomainShowcasePr
           <Domain href={`${cleanBase}/three/`} name="Three.js" pkg="@hozo/three">
             {copy.three}
           </Domain>
-          <Domain href={`${cleanBase}/canvas/`} name="2D Canvas" pkg="@hozo/canvas">
+          <Domain
+            href={`${cleanBase}/canvas/`}
+            name={locale === 'ja' ? '2D キャンバス' : '2D Canvas'}
+            pkg="@hozo/canvas"
+          >
             {copy.canvas}
           </Domain>
-          <Domain href={`${cleanBase}/svg/`} name="Universal SVG" pkg="@hozo/svg">
+          <Domain
+            href={`${cleanBase}/svg/`}
+            name={locale === 'ja' ? '共通の SVG' : 'Universal SVG'}
+            pkg="@hozo/svg"
+          >
             {copy.svg}
           </Domain>
           <Domain

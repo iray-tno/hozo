@@ -98,19 +98,19 @@ export function SiteLinks({ locale = 'en', baseUrl = '' }: SiteLinksProps) {
         href={`${cleanBase}/canvas/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>2D Canvas</Text>
+        <Text>{locale === 'ja' ? '2D キャンバス' : '2D Canvas'}</Text>
       </Link>
       <Link
         href={`${cleanBase}/svg/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>Universal SVG</Text>
+        <Text>{locale === 'ja' ? '共通の SVG' : 'Universal SVG'}</Text>
       </Link>
       <Link
         href={`${cleanBase}/tailwind/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>Tailwind AOT</Text>
+        <Text>{locale === 'ja' ? 'Tailwind の事前コンパイル' : 'Tailwind AOT'}</Text>
       </Link>
       <Link
         href={`${cleanBase}/stylex/`}

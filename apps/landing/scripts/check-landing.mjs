@@ -185,9 +185,20 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       `Japanese home overflow at ${width}px`,
     )
+    assert.match(await page.locator('#quick-install').innerText(), /Hozo のインストール/)
+    for (const [label, slug] of [
+      ['ボタン', 'button'],
+      ['入力欄', 'input'],
+      ['カード', 'card'],
+      ['ダイアログ', 'dialog'],
+    ]) {
+      const link = page.locator('#ui-components').getByRole('link', { name: label })
+      assert.equal(await link.getAttribute('href'), `/hozo/ja/docs/components/${slug}/`)
+    }
     await page.locator('#quick-install a').click()
     assert.equal(new URL(page.url()).pathname, '/hozo/ja/docs/getting-started/')
     assert.match(await page.locator('h1').innerText(), /はじめに/)
+    await page.getByRole('button', { name: 'コードをコピー', exact: true }).first().waitFor()
     await page.close()
   }
   // These examples promise build-time rendering: exercise the pages with

@@ -31,7 +31,7 @@ const messages: Record<Locale, typeof en> = {
       '日本の木造建築で屋根を支える組物を 3D で再現しました。ボタンやスライダーで 56 個の部材を分解したり、組み直したりできます。',
     docs: '3D のドキュメント →',
     source: 'ソースを見る ↗',
-    parts: '部材・形状は自動生成',
+    parts: ' 個の部材（形状は自動生成）',
     assembly: '組み立て',
     reverse: '逆再生',
     assemble: '組み立てる',
