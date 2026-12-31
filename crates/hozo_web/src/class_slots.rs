@@ -37,11 +37,19 @@ pub(crate) fn class_slot_attrs(node: &Node, attrs: &mut String, cx: &mut WebRend
             css::render_slot_rule,
         );
         let produced = (cx.rules.len() != before).then_some(slot_class);
-        let classes: Vec<&str> = produced
-            .iter()
-            .map(String::as_str)
-            .chain(slot.carried.iter().map(String::as_str))
+        let mut classes: Vec<String> = produced
+            .into_iter()
+            .chain(slot.carried.iter().cloned())
             .collect();
+        let theme_classes = &node.props.theme_classes;
+        let missing = missing_theme_classes(&slot.style, theme_classes, theme);
+        let missing = ClassGuard::for_missing(
+            missing
+                .iter()
+                .map(|(index, guard)| (theme_classes[*index].class.as_str(), guard.as_ref())),
+            &mut classes,
+            source,
+        );
         if !slot.fallback.is_empty() || slot.evaluation.is_some() {
             for expr in &slot.fallback {
                 let code = hozo_parser::class_fallback_code(
@@ -56,7 +64,10 @@ pub(crate) fn class_slot_attrs(node: &Node, attrs: &mut String, cx: &mut WebRend
                 });
             }
             let value = runtime_list(
-                &classes.join(" "),
+                KnownClasses {
+                    fixed: &classes.join(" "),
+                    missing,
+                },
                 &slot.style,
                 &slot.fallback,
                 slot.evaluation.as_deref(),
@@ -75,11 +86,21 @@ pub(crate) fn class_slot_attrs(node: &Node, attrs: &mut String, cx: &mut WebRend
     }
 }
 
+/// The class names of a list that are known here, without its style's guards.
+pub(crate) struct KnownClasses<'a> {
+    pub fixed: &'a str,
+    /// Asked of a theme that lacks them, under a guard of the author's.
+    pub missing: Vec<ClassGuard>,
+}
+
 /// The value of a class list only the program completes: the compiled classes
 /// with their branches' guards, then the parts carried as written. `marks` are
 /// what the candidate stylesheet knows the element by, for those parts.
 pub(crate) fn runtime_list(
-    classes: &str,
+    KnownClasses {
+        fixed: classes,
+        missing,
+    }: KnownClasses<'_>,
     style: &[hozo_ir::StyleDeclaration],
     fallback: &[hozo_ir::ExprRef],
     evaluation: Option<&hozo_ir::ClassEvaluation>,
@@ -122,6 +143,10 @@ pub(crate) fn runtime_list(
     } else {
         compiled
     };
+    let compiled = std::iter::once(compiled)
+        .chain(missing.into_iter().map(ClassGuard::list_item))
+        .collect::<Vec<_>>()
+        .join(", ");
     let fallback_exprs: Vec<String> = fallback
         .iter()
         .map(|expr| {

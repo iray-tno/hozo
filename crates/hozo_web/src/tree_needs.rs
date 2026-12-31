@@ -198,6 +198,47 @@ pub(super) fn unresolved_animation(property: &hozo_ir::StyleProperty, theme: &Th
             .is_some_and(|name| theme.radius(name).is_none())
 }
 
+/// The `classes` that `style` asks for and the theme does not define, by
+/// index, each with the guard it was written under.
+pub(super) fn missing_theme_classes(
+    style: &[hozo_ir::StyleDeclaration],
+    classes: &[hozo_ir::ThemeClass],
+    theme: &Theme,
+) -> Vec<(usize, Option<hozo_ir::ConditionExpr>)> {
+    let mut missing = Vec::new();
+    for declaration in style {
+        if !unresolved_animation(&declaration.property, theme) {
+            continue;
+        }
+        let utility = declaration.source.utility();
+        let Some(index) = classes
+            .iter()
+            .position(|class| Some(class.utility) == utility)
+        else {
+            continue;
+        };
+        // One class can write several properties: `rounded-t-card` is two.
+        let entry = (index, authored_guard(&declaration.condition));
+        if !missing.contains(&entry) {
+            missing.push(entry);
+        }
+    }
+    missing
+}
+
+/// The part of a condition the class text does not say. A variant is in the
+/// text (`hover:rounded-card`); the expression around it is not.
+fn authored_guard(condition: &hozo_ir::Condition) -> Option<hozo_ir::ConditionExpr> {
+    match condition {
+        hozo_ir::Condition::Expr(expression) => Some(expression.clone()),
+        hozo_ir::Condition::All(conditions) => conditions
+            .iter()
+            .filter_map(authored_guard)
+            .reduce(|left, right| hozo_ir::ConditionExpr::And(Box::new(left), Box::new(right))),
+        _ => None,
+    }
+}
+
 pub(super) fn mentions_unresolved_animation(node: &Node, theme: &Theme) -> bool {
     node.style
         .iter()
@@ -218,6 +259,9 @@ pub(super) fn without_unresolved_animations(node: &Node, theme: &Theme) -> Node 
 }
 
 pub(super) fn strip_unresolved_animations(node: &mut Node, theme: &Theme) {
+    for (class, guard) in missing_theme_classes(&node.style, &node.props.theme_classes, theme) {
+        node.props.theme_classes[class].missing_when.push(guard);
+    }
     node.style
         .retain(|declaration| !unresolved_animation(&declaration.property, theme));
     for child in &mut node.children {

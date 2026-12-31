@@ -68,6 +68,16 @@ impl TailwindUnitsBuilder {
         id
     }
 
+    /// The name behind an ID this builder gave out, before the table is frozen.
+    pub fn candidate(&self, id: TailwindUtilityId) -> Option<&str> {
+        if id.0 == 0 {
+            return self.first.as_deref();
+        }
+        let ids = self.others.as_ref()?;
+        ids.iter()
+            .find_map(|(name, known)| (*known == id).then_some(name.as_ref()))
+    }
+
     /// Class-free modules allocate no shared table. A detached/cloned parser
     /// root retains this Arc even after the rest of the parsed module is gone.
     pub fn finish(self) -> Option<Arc<TailwindUnits>> {
@@ -98,6 +108,8 @@ mod tests {
         let second = builder.intern("hover:p-2");
         assert_eq!(builder.intern("p-2"), first);
         assert_ne!(first, second);
+        assert_eq!(builder.candidate(first), Some("p-2"));
+        assert_eq!(builder.candidate(second), Some("hover:p-2"));
         let units = builder.finish().unwrap();
         assert_eq!(units.len(), 2);
         assert_eq!(units.candidate(first), Some("p-2"));

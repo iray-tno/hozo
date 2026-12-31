@@ -83,6 +83,11 @@ impl StyleProperty {
     /// compile until someone does.
     /// The theme radius this property names, if any: `control` for
     /// `rounded-control`. See `Radius::Theme`.
+    /// Whether only the project's theme can say what this is.
+    pub fn is_named_by_theme(&self) -> bool {
+        matches!(self, StyleProperty::ThemeAnimation(_)) || self.theme_radius().is_some()
+    }
+
     pub fn theme_radius(&self) -> Option<&str> {
         match self.value() {
             PropertyValue::Radius(Radius::Theme(name)) => Some(name),
