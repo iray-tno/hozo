@@ -5,11 +5,13 @@
 
 use super::*;
 
+mod character_width;
 mod field_colours;
 mod font_relative;
 mod line_breaks;
 mod wrap;
 
+pub(crate) use character_width::{fold_character_widths, FontSizes};
 pub(crate) use field_colours::{
     caret_only_reason, placeholder_only_reason, placeholder_value_for_slot, resolve_field_colours,
     FieldColours,

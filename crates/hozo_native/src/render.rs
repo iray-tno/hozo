@@ -343,6 +343,25 @@ pub(super) fn render_node(
         parent_font_size,
         theme,
     );
+    let default_sizes = semantic_defaults::semantic_defaults(
+        node,
+        theme,
+        &style,
+        inherited,
+        parent_font_size,
+        parent_size_opaque,
+    );
+    let style = crate::text::fold_character_widths(
+        style,
+        crate::text::FontSizes {
+            inherited,
+            parent: parent_font_size,
+            defaults: &default_sizes,
+        },
+        node.span,
+        theme,
+        cx.diagnostics,
+    );
     let mut layout = crate::pattern_layout::adapt(node.primitive, "className", style);
     let backdrop_blur = crate::pattern_layout::resolve_backdrop_blur(
         &mut layout,
