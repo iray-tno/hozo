@@ -64,8 +64,8 @@ pub(super) fn negated_length(length: Length) -> Option<Length> {
     Some(match length {
         Length::Px(v) => Length::Px(signed(v, true)),
         Length::Spacing(v) => Length::Spacing(signed(v, true)),
-        // Only a maximum is ever a breakpoint's width, and it has no negative.
-        Length::Screen(_) => return None,
+        // Only sizes read these two, and a size has no negative.
+        Length::Screen(_) | Length::Container(_) => return None,
         // Negated in place, keeping the unit: `-mt-[2rem]` is `-2rem`, and
         // the unit is what makes it a length at all.
         Length::Unit(v, unit) => Length::Unit(signed(v, true), unit),

@@ -37,6 +37,8 @@ pub struct JsTheme {
     pub radii: Option<Vec<JsThemeRadius>>,
     /// The project's breakpoints: `--breakpoint-<name>`, in pixels.
     pub breakpoints: Option<Vec<JsThemeBreakpoint>>,
+    /// The project's container scale: `--container-<name>`, in pixels.
+    pub containers: Option<Vec<JsThemeContainer>>,
     /// The project's own shadow tokens: `--shadow-<name>`, as the value its
     /// `var()` chain reaches.
     pub shadows: Option<Vec<JsThemeShadow>>,
@@ -89,6 +91,13 @@ pub struct JsThemeShadow {
     /// `surface`, for `--shadow-surface` and `shadow-surface`.
     pub name: String,
     pub value: String,
+}
+
+#[napi(object)]
+pub struct JsThemeContainer {
+    /// `md`, for `--container-md`, `max-w-md` and `@md:`.
+    pub name: String,
+    pub px: f64,
 }
 
 #[napi(object)]
@@ -234,6 +243,14 @@ pub(super) fn to_theme(theme: Option<JsTheme>) -> hozo_ir::Theme {
                 .unwrap_or_default()
                 .into_iter()
                 .map(|breakpoint| (breakpoint.name, breakpoint.px))
+                .collect(),
+        )
+        .with_containers(
+            theme
+                .containers
+                .unwrap_or_default()
+                .into_iter()
+                .map(|container| (container.name, container.px))
                 .collect(),
         )
         .with_shadows(

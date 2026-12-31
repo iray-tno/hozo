@@ -329,6 +329,28 @@ test('md:, max-md: and container follow the breakpoint the project declares', as
   assert.match(native.styles, /maxWidth: 640,/)
 })
 
+test('max-w-md and @md: follow the container size the project declares', async () => {
+  const names = 'max-w-md basis-lg @md:p-4'
+  const theme = await themeFrom(`@import "tailwindcss"; @theme { --container-md: 10rem; }`)
+  const cache = openCandidateCache()
+  cache.scanFile('classes.ts', `export const classes = '${names}'`, 1)
+  const source = `import { View } from '@hozo/core'; const el = <View className="@container"><View className="${names}" /></View>`
+  const compiler = createCompiler(theme)
+  for (const css of [compiler.compile(source)[0].css, cache.renderCss(theme)]) {
+    assert.match(css, /max-width: 160px/)
+    assert.match(css, /flex-basis: 512px/)
+    assert.doesNotMatch(css, /448px/)
+  }
+  // Compiled only: the project scan does not read a class that starts with `@`.
+  assert.match(compiler.compile(source)[0].css, /@container \(width >= 160px\)/)
+  const native = compiler.compileNative(source)[0]
+  assert.match(native.jsx, />= 160/)
+  for (const code of [native.styles, cache.renderNativeModule(theme)]) {
+    assert.match(code, /maxWidth: 160/)
+    assert.match(code, /flexBasis: 512/)
+  }
+})
+
 test('explicit radii ignore scale overrides, while a default theme keeps every scale value', async () => {
   const theme = await themeFrom(
     `@import "tailwindcss"; @theme { --radius-lg: 10px; --radius-sm: 0px; }`,

@@ -1,7 +1,7 @@
 //! Width, height and their min/max and logical families, and the size
 //! suffixes they share.
 
-use hozo_ir::{Dimension, Length, StyleProperty};
+use hozo_ir::{ContainerSize, Dimension, Length, StyleProperty};
 
 use super::spacing::parse_spacing_suffix;
 use super::transform::parse_axis_transform;
@@ -181,23 +181,10 @@ pub(super) fn parse_extremum_suffix(suffix: &str) -> Option<Dimension> {
 }
 
 pub(super) fn parse_inline_size_suffix(suffix: &str) -> Option<Dimension> {
-    let rem = match suffix {
-        "3xs" => 16.0,
-        "2xs" => 18.0,
-        "xs" => 20.0,
-        "sm" => 24.0,
-        "md" => 28.0,
-        "lg" => 32.0,
-        "xl" => 36.0,
-        "2xl" => 42.0,
-        "3xl" => 48.0,
-        "4xl" => 56.0,
-        "5xl" => 64.0,
-        "6xl" => 72.0,
-        "7xl" => 80.0,
-        _ => return parse_css_size_suffix(suffix).or_else(|| parse_dimension_suffix(suffix)),
-    };
-    Some(Dimension::Length(Length::Px(rem * 16.0)))
+    if let Some(size) = ContainerSize::from_name(suffix) {
+        return Some(Dimension::Length(Length::Container(size)));
+    }
+    parse_css_size_suffix(suffix).or_else(|| parse_dimension_suffix(suffix))
 }
 
 /// Width/height accept more than the spacing scale: `w-1/2` fractions and

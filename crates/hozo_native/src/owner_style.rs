@@ -97,6 +97,7 @@ fn absolute(length: &Length) -> bool {
         Length::Px(_)
             | Length::Spacing(_)
             | Length::Screen(_)
+            | Length::Container(_)
             | Length::Unit(_, hozo_ir::LengthUnit::Rem)
     )
 }

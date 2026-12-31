@@ -59,6 +59,7 @@
     animations?
     breakpoints?
     colors
+    containers?
     darkSelector?
     fontFamilies?
     fontWeights?

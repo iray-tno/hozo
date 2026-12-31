@@ -356,6 +356,29 @@ const el = <View className=\"container md:p-4 max-md:p-2 md:max-lg:m-1 not-md:m-
 }
 
 #[test]
+fn a_moved_container_size_moves_every_class_that_names_it() {
+    let source = "import { View } from '@hozo/core'
+const el = <View className=\"max-w-md basis-md columns-md max-w-lg @md:p-4 @max-md/main:p-2 @lg:m-1\" />
+";
+    let parsed = hozo_parser::parse_tsx(source);
+    let theme =
+        Theme::default().with_containers(std::collections::HashMap::from([("md".into(), 160.0)]));
+    let css = lower(&parsed.roots[0].node, source, &theme).css;
+    for written in [
+        "flex-basis: 160px;",
+        "columns: 160px;",
+        "@container (width >= 160px)",
+        "@container main (width < 160px)",
+        // Left alone by the project.
+        "max-width: 512px;",
+        "@container (width >= 512px)",
+    ] {
+        assert!(css.contains(written), "{written}\n{css}");
+    }
+    assert!(!css.contains("448px"), "{css}");
+}
+
+#[test]
 fn a_variant_can_be_more_than_one_rule() {
     // `condition_shape` returned one shape per condition until this,
     // and `marker:` is four: the element's own `::marker`, a

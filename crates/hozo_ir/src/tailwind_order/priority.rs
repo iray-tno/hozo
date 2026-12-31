@@ -746,7 +746,7 @@ mod tests {
             Condition::Container {
                 name: None,
                 at_least: true,
-                value: "24rem".into(),
+                value: crate::ContainerWidth::Written("24rem".into()),
             },
             Condition::Environment(crate::Environment::Print),
             Condition::All(vec![sm.clone(), sm.clone()]),
@@ -778,12 +778,12 @@ mod tests {
         let card = Condition::Container {
             name: Some("card".into()),
             at_least: true,
-            value: "400px".into(),
+            value: crate::ContainerWidth::Written("400px".into()),
         };
         let any = Condition::Container {
             name: None,
             at_least: false,
-            value: "28rem".into(),
+            value: crate::ContainerWidth::Written("28rem".into()),
         };
         let grid = Condition::Supports("display:grid".into());
         for (condition, name, params, expected) in [
