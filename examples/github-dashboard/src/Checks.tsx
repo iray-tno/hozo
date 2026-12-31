@@ -30,7 +30,9 @@ function Jobs({ repo, id }: { repo: string; id: number }) {
       ) : (
         <>
           <Text className="text-sm text-hozo-text-muted">
-            {result.items.length} of {result.total} jobs
+            {result.total
+              ? `${result.items.length} of ${result.total} jobs`
+              : 'No jobs have started.'}
           </Text>
           {(() => {
             const spans = jobsToTraceSpans(result.items)
@@ -60,26 +62,32 @@ function Jobs({ repo, id }: { repo: string; id: number }) {
 
 export function Checks({
   repo,
+  number,
   runs,
 }: {
   repo: string
+  number: number
   runs: ReturnType<typeof reviews>[number]['runs']
 }) {
   const [selected, setSelected] = useState<number>()
   return (
     <View className="gap-2">
-      {runs.map((run) => (
-        <View key={run.id} className="gap-2">
-          <Button
-            size="sm"
-            tone="neutral"
-            onPress={() => setSelected(selected === run.id ? undefined : run.id)}
-          >
-            {`${selected === run.id ? 'Hide' : 'Show'} jobs · ${run.name} · ${run.conclusion ?? 'running'}`}
-          </Button>
-          {selected === run.id ? <Jobs repo={repo} id={run.id} /> : null}
-        </View>
-      ))}
+      {runs.map((run) => {
+        const title = `${selected === run.id ? 'Hide' : 'Show'} jobs · ${run.name} · ${(run.conclusion ?? 'running').replaceAll('_', ' ')}`
+        return (
+          <View key={run.id} className="gap-2">
+            <Button
+              accessibilityLabel={`${title}, #${number}`}
+              size="sm"
+              tone="neutral"
+              onPress={() => setSelected(selected === run.id ? undefined : run.id)}
+            >
+              {title}
+            </Button>
+            {selected === run.id ? <Jobs repo={repo} id={run.id} /> : null}
+          </View>
+        )
+      })}
     </View>
   )
 }

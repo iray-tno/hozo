@@ -1,5 +1,5 @@
 import { Heading, Link, Main, ScrollView, Text, View } from '@hozo/core'
-import { Alert, Badge, Button, Card, Field, Input, SearchInput } from '@hozo/ui'
+import { Alert, Badge, Button, Card, Chip, Field, Input, SearchInput, Tabs } from '@hozo/ui'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState } from 'react'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
@@ -64,14 +64,28 @@ function Inbox({
   const owners = [
     ...new Set([...(rows ?? []).flatMap((row) => row.owners), ...(owner ? [owner] : [])]),
   ]
+  const summary = busy
+    ? 'Loading…'
+    : !rows
+      ? ''
+      : issues
+        ? `${visible?.length} of ${rows.length} issues · latest 100 updated issues and PRs`
+        : `${visible?.length} of ${rows.length} pull requests · latest 100 PR workflow runs`
   return (
     <View className="gap-4">
       <View className="flex-row items-center justify-between gap-2">
         <Heading level={2} className="flex-1 text-lg font-bold text-hozo-text">
           {repo}
         </Heading>
-        <Button size="sm" tone="neutral" disabled={busy} onPress={() => setRefresh((v) => v + 1)}>
-          {busy ? 'Loading…' : 'Refresh'}
+        {/* Not `disabled` while it loads: a browser takes focus off a disabled button. */}
+        <Button
+          size="sm"
+          tone="neutral"
+          onPress={() => {
+            if (!busy) setRefresh((v) => v + 1)
+          }}
+        >
+          Refresh
         </Button>
       </View>
       {error ? (
@@ -91,61 +105,54 @@ function Inbox({
           <View className="flex-row flex-wrap gap-2">
             {issues ? (
               ['Unclaimed', 'Taken'].map((status) => (
-                <Button
+                <Chip
                   key={status}
-                  size="sm"
-                  tone={claim === status ? 'accent' : 'neutral'}
-                  onPress={() => {
-                    setClaim(claim === status ? '' : status)
+                  selected={claim === status}
+                  onSelectedChange={(on) => {
+                    setClaim(on ? status : '')
                     if (status === 'Unclaimed') setAgent('')
                   }}
                 >
-                  {claim === status ? '✓ ' : ''}
                   {status}
-                </Button>
+                </Chip>
               ))
             ) : (
               <>
-                <Button
-                  size="sm"
-                  tone={failed ? 'accent' : 'neutral'}
-                  onPress={() => change({ ...preferences, failed: !failed })}
+                <Chip
+                  selected={failed}
+                  onSelectedChange={(on) => change({ ...preferences, failed: on })}
                 >
-                  {failed ? 'Show all statuses' : 'Failed only'}
-                </Button>
-                <Button
-                  size="sm"
-                  tone={readyOnly ? 'accent' : 'neutral'}
-                  onPress={() => setReadyOnly((value) => !value)}
-                >
-                  {readyOnly ? '✓ Ready only' : 'Ready only'}
-                </Button>
+                  Failed only
+                </Chip>
+                <Chip selected={readyOnly} onSelectedChange={setReadyOnly}>
+                  Ready only
+                </Chip>
               </>
             )}
             {owners.map((name) => (
-              <Button
+              <Chip
                 key={name}
-                size="sm"
-                tone={owner === name ? 'accent' : 'neutral'}
-                onPress={() => {
-                  const next = owner === name ? '' : name
+                selected={owner === name}
+                onSelectedChange={(on) => {
+                  const next = on ? name : ''
                   if (issues) {
                     setAgent(next)
                     if (claim === 'Unclaimed') setClaim('')
                   } else change({ ...preferences, owner: next })
                 }}
               >
-                {owner === name ? '✓ ' : ''}
                 {name}
-              </Button>
+              </Chip>
             ))}
           </View>
-          <Text className="text-sm text-hozo-text-muted">
-            {visible?.length} of {rows.length}{' '}
-            {issues
-              ? 'issues · latest 100 updated issues and PRs'
-              : 'reviews · latest 100 PR workflow runs'}
-          </Text>
+        </>
+      ) : null}
+      {/* Always here, so that a reader hears it change. */}
+      <View role="status" aria-live="polite">
+        <Text className="text-sm text-hozo-text-muted">{summary}</Text>
+      </View>
+      {rows ? (
+        <>
           {visible?.length === 0 ? (
             <Text className="text-hozo-text-muted">
               {rows.length
@@ -181,7 +188,7 @@ function Inbox({
                 ))}
               </View>
               {row.kind === 'pull' && row.runs.length && !busy ? (
-                <Checks repo={repo} runs={row.runs} />
+                <Checks repo={repo} number={row.number} runs={row.runs} />
               ) : null}
               {row.kind === 'pull' && !busy ? <Files repo={repo} number={row.number} /> : null}
               {row.kind === 'pull' && !busy ? <Reviews repo={repo} number={row.number} /> : null}
@@ -194,7 +201,6 @@ function Inbox({
 }
 
 export default function App() {
-  const [issues, setIssues] = useState(false)
   const [preferences, setPreferences] = useState<Preferences>()
   const [draft, setDraft] = useState('')
   const [temporary, setTemporary] = useState(false)
@@ -268,19 +274,22 @@ export default function App() {
               {temporary ? (
                 <Alert tone="neutral">Preferences are available for this session only.</Alert>
               ) : null}
-              <View className="flex-row gap-2">
-                <Button tone={issues ? 'neutral' : 'accent'} onPress={() => setIssues(false)}>
-                  Pull requests
-                </Button>
-                <Button tone={issues ? 'accent' : 'neutral'} onPress={() => setIssues(true)}>
-                  Issues
-                </Button>
-              </View>
-              <Inbox
-                key={`${preferences.repo}:${issues}`}
-                issues={issues}
-                preferences={preferences}
-                change={change}
+              <Tabs
+                accessibilityLabel="Lists"
+                tabs={[
+                  { label: 'Pull requests', issues: false },
+                  { label: 'Issues', issues: true },
+                ].map(({ label, issues }) => ({
+                  label,
+                  content: (
+                    <Inbox
+                      key={preferences.repo}
+                      issues={issues}
+                      preferences={preferences}
+                      change={change}
+                    />
+                  ),
+                }))}
               />
             </Main>
           </ScrollView>
