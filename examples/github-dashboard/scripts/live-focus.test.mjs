@@ -15,6 +15,7 @@ const distDir = fileURLToPath(new URL('../dist', import.meta.url))
 const skip = !executablePath || !existsSync(path.join(distDir, 'index.html'))
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
+const pagesBasePath = '/hozo/dashboard/'
 
 let browser
 let server
@@ -24,7 +25,10 @@ before(async () => {
   if (skip) return
   server = createServer((req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost')
-    let file = path.join(distDir, decodeURIComponent(pathname))
+    const relative = pathname.startsWith(pagesBasePath)
+      ? pathname.slice(pagesBasePath.length)
+      : pathname.replace(/^\/+/, '')
+    let file = path.join(distDir, decodeURIComponent(relative))
     if (!file.startsWith(distDir) || !existsSync(file) || statSync(file).isDirectory()) {
       file = path.join(distDir, 'index.html')
     }
