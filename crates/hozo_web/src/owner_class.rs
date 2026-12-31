@@ -70,6 +70,7 @@ pub fn lower_owner_class_with_state(
 ) -> LowerOutput {
     let mut props = root.props.clone();
     props.class_slots.clear();
+    props.theme_classes.clear();
     let evaluation = root.root_class_evaluation();
     let expression = evaluation.is_some() || !root.class_name_fallback.is_empty();
     let eligible = matches!(
@@ -82,8 +83,8 @@ pub fn lower_owner_class_with_state(
             .class_slots
             .iter()
             .all(|slot| slot.slot == ClassSlot::ROOT)
-        // An expression drops a radius or an animation the theme lacks,
-        // where a string carries the class that asked for it.
+        // A radius or an animation the theme lacks leaves the project's own
+        // class on the element, and this carries none.
         && !(expression && mentions_unresolved_animation(root, theme))
         && root
             .carried_classes
@@ -138,7 +139,10 @@ pub fn lower_owner_class_with_state(
         OwnerClass {
             class_name: if expression {
                 class_slots::runtime_list(
-                    &classes,
+                    class_slots::KnownClasses {
+                        fixed: &classes,
+                        missing: Vec::new(),
+                    },
                     &root.style,
                     &root.class_name_fallback,
                     evaluation,
@@ -211,7 +215,7 @@ mod tests {
     fn rejects_children_host_effects_and_project_classes_whole() {
         for source in [
             "const el=<View className=\"p-2 my-class\"/>",
-            // The expression would drop the class, and the string carries it.
+            // The class is the project's own when the theme lacks the name.
             "const el=<View className={`p-2 rounded-card ${value}`}/>",
             "const el=<View className=\"p-2 group my-class\"/>",
             "const el=<View className=\"p-2 group/hozo-1\"/>",

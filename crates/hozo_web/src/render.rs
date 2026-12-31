@@ -536,7 +536,29 @@ pub(super) struct ClassGuard {
 
 impl ClassGuard {
     pub fn list_item(self) -> String {
-        format!("({}) && '{}'", self.condition, self.class)
+        // A project's own class can have a quote in it (`data-[x='y']:…`).
+        let class = self.class.replace('\\', "\\\\").replace('\'', "\\'");
+        format!("({}) && '{class}'", self.condition)
+    }
+
+    /// The classes a theme was asked for and lacks. One written under no guard
+    /// goes on `classes`; the rest are returned with theirs.
+    pub fn for_missing<'a>(
+        missing: impl IntoIterator<Item = (&'a str, Option<&'a hozo_ir::ConditionExpr>)>,
+        classes: &mut Vec<String>,
+        source: &str,
+    ) -> Vec<Self> {
+        let mut guards = Vec::new();
+        for (class, guard) in missing {
+            match guard {
+                None => classes.push(class.to_string()),
+                Some(guard) => guards.push(Self {
+                    condition: render_condition_expr(source, guard),
+                    class: class.to_string(),
+                }),
+            }
+        }
+        guards
     }
 }
 

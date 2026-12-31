@@ -25,7 +25,7 @@
  */
 
 import { cx, hozoMessages, Text, TextInput, useHozoI18n, View } from '@hozo/core'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { HozoButton as Button } from './button.tsx'
 
 export interface HozoNumberInputProps {
@@ -42,6 +42,8 @@ export interface HozoNumberInputProps {
   /** Added to the group: its width, its margin. */
   className?: string
 }
+
+type Focusable = { focus?: () => void }
 
 const group = 'flex flex-row items-stretch gap-1'
 const field =
@@ -110,7 +112,21 @@ function StyledNumberInput({
   const [own, setOwn] = useState<number | null>(defaultValue)
   const current = value === undefined ? own : value
   const [draft, setDraft] = useState<string | null>(null)
+  const fieldRef = useRef<Focusable | null>(null)
+  const focusBound = useRef<'min' | 'max' | null>(null)
   const bounds = { min, max, step }
+
+  const atMin = current !== null && min !== undefined && current <= min
+  const atMax = current !== null && max !== undefined && current >= max
+
+  useEffect(() => {
+    const bound = focusBound.current
+    if (!bound) return
+    focusBound.current = null
+    if ((bound === 'min' && atMin) || (bound === 'max' && atMax)) {
+      fieldRef.current?.focus?.()
+    }
+  })
 
   const commit = (next: number | null) => {
     const settled = next === null ? null : hozoNumberInputValue(next, bounds)
@@ -118,9 +134,16 @@ function StyledNumberInput({
     if (value === undefined) setOwn(settled)
     if (settled !== current) onValueChange?.(settled)
   }
-  const stepBy = (times: number) => {
+  const stepBy = (times: number, fromButton = false) => {
     const from = draft === null ? current : (hozoParseNumber(draft) ?? current)
-    commit((from ?? (times > 0 ? (min ?? 0) - step : (max ?? 0) + step)) + times * step)
+    const rawNext = (from ?? (times > 0 ? (min ?? 0) - step : (max ?? 0) + step)) + times * step
+    const settled = hozoNumberInputValue(rawNext, bounds)
+    if (fromButton && times < 0 && min !== undefined && settled <= min) {
+      focusBound.current = 'min'
+    } else if (fromButton && times > 0 && max !== undefined && settled >= max) {
+      focusBound.current = 'max'
+    }
+    commit(settled)
   }
   const settleDraft = () => {
     if (draft === null) return
@@ -149,8 +172,6 @@ function StyledNumberInput({
     move()
   }
 
-  const atMin = current !== null && min !== undefined && current <= min
-  const atMax = current !== null && max !== undefined && current >= max
   const text = draft ?? (current === null ? '' : current.toFixed(decimals(step)))
   return (
     <View className={cx(group, className)}>
@@ -158,11 +179,14 @@ function StyledNumberInput({
         size="sm"
         accessibilityLabel={say('hozo.numberInput.decrease')}
         disabled={disabled || atMin}
-        onPress={() => stepBy(-1)}
+        onPress={() => stepBy(-1, true)}
       >
         <Text aria-hidden>−</Text>
       </Button>
       <TextInput
+        ref={(node) => {
+          fieldRef.current = node
+        }}
         role="spinbutton"
         accessibilityLabel={accessibilityLabel}
         aria-valuenow={current ?? undefined}
@@ -189,7 +213,7 @@ function StyledNumberInput({
         size="sm"
         accessibilityLabel={say('hozo.numberInput.increase')}
         disabled={disabled || atMax}
-        onPress={() => stepBy(1)}
+        onPress={() => stepBy(1, true)}
       >
         <Text aria-hidden>+</Text>
       </Button>

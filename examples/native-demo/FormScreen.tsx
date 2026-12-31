@@ -123,7 +123,10 @@ export default function FormScreen() {
       <TimePicker
         accessibilityLabel="Arrival time"
         value={time}
-        onChange={setTime}
+        onChange={(next) => {
+          console.log(`[hozo-picker] time ${next.hour}:${next.minute}`)
+          setTime(next)
+        }}
         step={15}
         locale="en-US"
         hour12
@@ -136,7 +139,11 @@ export default function FormScreen() {
       <DateTimePicker
         accessibilityLabel="Departure"
         value={departure}
-        onChange={setDeparture}
+        onChange={(next) => {
+          const { year, month, day, hour, minute } = next
+          console.log(`[hozo-picker] departure ${year}-${month}-${day} ${hour}:${minute}`)
+          setDeparture(next)
+        }}
         today={{ year: 2026, month: 9, day: 24 }}
         defaultMonth={{ year: 2026, month: 9 }}
         min={{ year: 2026, month: 9, day: 24, hour: 9, minute: 0 }}

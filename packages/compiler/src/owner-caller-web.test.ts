@@ -92,7 +92,7 @@ test('unsafe, opaque, incomplete and foreign Web callers retain the whole author
     'handleClassName="p-2" {...rest}',
     'handleClassName="p-2" hozoHandleStyle={own}',
     // A project's class would be carried with `p-2` beside it, and a radius
-    // the theme lacks would be dropped.
+    // the theme lacks is the name of one.
     // biome-ignore lint/suspicious/noTemplateCurlyInString: authored TSX fixture
     'handleClassName={`my-card p-2 ${input.value}`}',
     // biome-ignore lint/suspicious/noTemplateCurlyInString: authored TSX fixture

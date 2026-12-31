@@ -1,7 +1,7 @@
 import { Link, Text, View } from '@hozo/core'
-import { Alert, Badge, Button, CodeBlock } from '@hozo/ui'
+import { Alert, Badge, Button, CodeDiff } from '@hozo/ui'
 import { useEffect, useState } from 'react'
-import { parsePatch, pullFiles, safeGithubUrl, summarizeFiles } from './github'
+import { pullFiles, safeGithubUrl, summarizeFiles } from './github'
 
 function fileStatusTone(status: string): 'accent' | 'danger' | 'neutral' {
   if (status === 'added') return 'accent'
@@ -63,6 +63,7 @@ function FileList({ repo, number }: { repo: string; number: number }) {
                       <Button
                         size="sm"
                         tone="neutral"
+                        accessibilityLabel={`${isOpen ? 'Hide diff' : 'Show diff'}, ${file.filename}`}
                         onPress={() => setExpanded(isOpen ? undefined : file.filename)}
                       >
                         {isOpen ? 'Hide diff' : 'Show diff'}
@@ -76,12 +77,7 @@ function FileList({ repo, number }: { repo: string; number: number }) {
                   </Text>
                 ) : null}
                 {isOpen && file.patch ? (
-                  <CodeBlock
-                    title={file.filename}
-                    lines={parsePatch(file.patch)}
-                    maxHeight={320}
-                    copy={false}
-                  />
+                  <CodeDiff title={file.filename} patch={file.patch} />
                 ) : null}
               </View>
             )
@@ -97,11 +93,17 @@ function FileList({ repo, number }: { repo: string; number: number }) {
 
 export function Files({ repo, number }: { repo: string; number: number }) {
   const [open, setOpen] = useState(false)
+  const title = open ? 'Hide files' : 'Show files'
   return (
     <View className="gap-2">
       <View className="flex-row">
-        <Button size="sm" tone="neutral" onPress={() => setOpen((value) => !value)}>
-          {open ? 'Hide files' : 'Show files'}
+        <Button
+          size="sm"
+          tone="neutral"
+          accessibilityLabel={`${title}, #${number}`}
+          onPress={() => setOpen((value) => !value)}
+        >
+          {title}
         </Button>
       </View>
       {open ? <FileList repo={repo} number={number} /> : null}

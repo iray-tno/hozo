@@ -150,6 +150,8 @@
     from @hozo/behaviors
   HozoMessageParams
     from @hozo/behaviors
+  HozoMessageResolver
+    from @hozo/behaviors
   HozoResponderEvent
     nativeEvent
     preventDefault
@@ -452,6 +454,8 @@
     from @hozo/primitives
   describeError
     from @hozo/primitives
+  englishHozoMessage
+    from @hozo/behaviors
   fromI18next
     from @hozo/behaviors
   fromReactIntl
@@ -467,6 +471,8 @@
   useCommandShortcut
     from @hozo/behaviors
   useHozoI18n
+    from @hozo/behaviors
+  useHozoMessage
     from @hozo/behaviors
   useReducedMotion
     from @hozo/behaviors

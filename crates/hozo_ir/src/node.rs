@@ -285,6 +285,15 @@ pub struct PassthroughProp {
     /// out by name from the object pattern that bound it, as in
     /// `function Button({ href, ...rest })`. Empty when nothing is known.
     pub spread_excludes: Vec<String>,
+    /// The name of a component's props, or of the rest of them, when this
+    /// spreads those and a caller's `className` may be among them:
+    /// `function Box(props) { return <View {...props} /> }`. `None` when the
+    /// element has a class list of its own, which is read instead.
+    pub caller_class: Option<String>,
+    /// What this spreads, when it is a name or a member of one
+    /// (`props.viewProps`). That can be read again where the spread is
+    /// written; a call cannot.
+    pub spread_binding: Option<String>,
     /// For a spread, the attributes written after it, by name.
     ///
     /// JSX lets a later prop override a spread: in `<View {...rest}

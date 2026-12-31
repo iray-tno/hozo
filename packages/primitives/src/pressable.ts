@@ -369,6 +369,8 @@ export function HozoPressable({
       {
         ...common,
         ...interaction,
+        // A caller's own, such as -1 on all but one of a group, as in a compiled Pressable.
+        tabIndex: unavailable ? interaction.tabIndex : (props.tabIndex ?? interaction.tabIndex),
         onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
           if (event.key === 'Enter' || event.key === ' ') pressIn(event)
           interaction.onKeyDown?.(event)

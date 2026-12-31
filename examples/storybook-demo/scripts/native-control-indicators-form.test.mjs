@@ -800,6 +800,44 @@ const timeArrows = (tree) =>
     .findAllByType('NativePressable')
     .filter((node) => /^(Increase|Decrease) /.test(node.props.accessibilityLabel))
 
+test('Android time buttons announce only a committed change, once (#762)', async (t) => {
+  const before = announcements.length
+  const tree = await mount(t, HozoTimePicker, { ...timeProps, step: 5 })
+  await press(timeArrows(tree)[0])
+  assert.equal(announcements.length, before, 'no extra iOS speech')
+  nativePlatform.OS = 'android'
+  try {
+    const expected = []
+    for (const index of [0, 3]) {
+      await press(timeArrows(tree)[index])
+      expected.push(timeValues(tree)[0].props.accessibilityValue.text)
+      assert.deepEqual(announcements.slice(before), expected)
+    }
+    await act(() =>
+      timeValues(tree)[0].props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }),
+    )
+    await press(timePeriod(tree))
+    const update = (hour, max) =>
+      act(() =>
+        tree.update(
+          React.createElement(HozoTimePicker, {
+            ...timeProps,
+            value: { hour, minute: 10 },
+            max,
+          }),
+        ),
+      )
+    await update(9)
+    await press(timeArrows(tree)[0])
+    await update(10)
+    await update(10, { hour: 10, minute: 10 })
+    await press(timeArrows(tree)[0])
+    assert.deepEqual(announcements.slice(before), expected, 'no duplicate, stale or rejected edits')
+  } finally {
+    nativePlatform.OS = 'ios'
+  }
+})
+
 test('Native TimePicker steps apply direction predicates on their own buttons without moving values', async (t) => {
   const props = {
     ...timeProps,

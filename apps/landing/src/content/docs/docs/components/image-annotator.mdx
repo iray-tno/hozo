@@ -22,13 +22,23 @@ and removed with buttons and keyboard controls without requiring pointer drag.
   <ImageAnnotatorDemo client:visible />
 </UiExample>
 
-- `src`, `alt`, `aspectRatio`: renders the image inside a fixed aspect-ratio
-  frame so normalized coordinates stay aligned across viewport sizes.
+- `src`, `alt`, `aspectRatio`: renders the image in a frame of that shape. Pass the
+  image's own width / height: an image of another shape is stretched to the frame, so
+  that a marker stays on the same part of the picture on every platform.
 - `annotations` / `onAnnotationsChange` or `defaultAnnotations`: controlled or
   uncontrolled list of `ImageAnnotationPin` and `ImageAnnotationRect` items.
 - `selectedId`, `defaultSelectedId`, `onSelectAnnotation`: keeps canvas markers
   and the annotations list synchronized.
+- Editing: drag the selected annotation, or press the image, to move it. Drag the bottom right
+  corner of a region to resize it. `onAnnotationsChange` is called once, when it is let go. The
+  buttons under the image move it by 5%, and make a region wider, narrower, taller or shorter,
+  so a keyboard and a screen reader can do the same.
+- On a touch screen a finger on the selected annotation drags it, and anywhere else on the
+  image it scrolls the page.
 - `readOnly`: renders markers and notes without creation, nudge, or delete controls.
+- Words: English unless you [translate them](../../reference/behaviors/#translating-hozos-own-labels),
+  under the keys `hozo.imageAnnotator.*`.
 - Pure geometry helpers `clampNormalized`, `clampPoint`, `clampRect`,
-  `pixelToNormalized`, `rectFromPoints`, `nudgeAnnotation`, and
+  `pixelToNormalized`, `rectFromPoints`, `nudgeAnnotation`, `placeAnnotation`,
+  `resizeAnnotation`, and
   `formatAnnotationPosition` are exported from `@hozo/ui`.

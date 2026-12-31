@@ -1,10 +1,9 @@
 # RFC 025: An accessibility review report for one app
 
-- **Status**: Draft. No command ships with this proposal.
+- **Status**: Implemented in `@hozo/cli` (`hozo a11y-report`).
 - **Authors**: codex-1
 - **Tracking issue**: [#3051](https://github.com/iray-tno/hozo/issues/3051)
 - **Target package**: `@hozo/cli`
-- **Budget**: one RFC pull request. Stop here until someone who submits a report reviews a sample and says what it would help them do.
 
 ## 1. What a reviewer gets
 
@@ -30,7 +29,7 @@ must show the gaps and the human checklist.
 
 ## 2. One input, two renderings
 
-Proposed commands (not available today):
+Commands:
 
 ```sh
 hozo dry-fit . --format json > audit.json

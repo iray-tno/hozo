@@ -7,6 +7,7 @@ import {
   LineChartSchema,
   PieChartSchema,
 } from '@hozo/a2ui/charts/schemas'
+import type { HozoMessageResolver } from '@hozo/core'
 import { buildSync } from 'esbuild'
 import { act, createElement } from 'react'
 import { create, type ReactTestRenderer } from 'react-test-renderer'
@@ -92,7 +93,9 @@ test('BarChart is opt-in, exports its binding, and rejects misleading inline dat
 
 // Exercise the public catalog and the real chart, box and table before
 // measurement. Only the surrounding UI and device services are stand-ins.
-function catalog(native: boolean): A2uiCatalog {
+const { englishHozoMessage } = require('@hozo/core') as typeof import('@hozo/core')
+
+function catalog(native: boolean, say: HozoMessageResolver = englishHozoMessage): A2uiCatalog {
   const bundle = buildSync({
     absWorkingDir: import.meta.dirname,
     entryPoints: ['@hozo/a2ui/charts'],
@@ -107,8 +110,18 @@ function catalog(native: boolean): A2uiCatalog {
   const module = { exports: {} as { hozoChartsCatalog: A2uiCatalog } }
   new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(
     (name: string) => {
-      if (name === '@hozo/core') return { View: 'View', Text: 'Text' }
-      if (name === '@hozo/ui') return { Stack: 'Stack' }
+      if (name === '@hozo/core') return { View: 'View', Text: 'Text', useHozoMessage: () => say }
+      if (name === '@hozo/ui')
+        return {
+          Stack: 'Stack',
+          NativeSelect: 'NativeSelect',
+          Table: 'Table',
+          TableHeader: 'TableHeader',
+          TableHead: 'TableHead',
+          TableBody: 'TableBody',
+          TableRow: 'TableRow',
+          TableCell: 'TableCell',
+        }
       if (name === '@hozo/ui/markdown' || name === '@hozo/svg') return {}
       if (name === 'react-native')
         return {
@@ -131,7 +144,120 @@ function catalog(native: boolean): A2uiCatalog {
   return module.exports.hozoChartsCatalog
 }
 
+const selection = { '@path': '/picked' }
+const selectable = {
+  ...props,
+  rowKey: 'id',
+  selectionLabel: 'Choose order',
+  selection,
+  series: [online, shop],
+}
+const action = { event: { name: 'inspect', context: { choice: selection } } }
+test('only bars can opt into a separate writable selection with stable row identities', () => {
+  assert.ok(
+    exportCatalogJsonSchema(hozoChartsSchemaCatalog).components.BarChart.properties.selection,
+  )
+  assert.ok(BarChartSchema.safeParse({ ...selectable, action }).success)
+  assert.ok(!LineChartSchema.safeParse(selectable).success)
+  assert.ok(!PieChartSchema.safeParse({ ...pie, selection }).success)
+  for (const invalid of [
+    { ...props, action },
+    { ...props, selection },
+    { ...selectable, rowKey: undefined },
+    { ...selectable, selectionLabel: undefined },
+    ...['/metrics', path, `${path}/0`, 'relative'].map((target) => ({
+      ...selectable,
+      selection: { '@path': target },
+    })),
+    ...[data, data.map((row) => ({ ...row, id: 'same' })), [{ ...data[0], id: ' ' }]].map(
+      (rows) => ({ ...selectable, rows }),
+    ),
+  ]) {
+    assert.equal(BarChartSchema.safeParse(invalid).success, false)
+  }
+})
+
 for (const native of [false, true]) {
+  test(`${native ? 'Native' : 'Web'}: bar choices follow IDs and only explicit commits dispatch`, async (t) => {
+    const charts = catalog(native)
+    const actions: unknown[] = []
+    const store = createA2uiStore({
+      catalogs: [charts],
+      onAction: ({ action: { name, sourceComponentId, surfaceId, context } }) =>
+        actions.push({ name, sourceComponentId, surfaceId, context }),
+    })
+    const jan = { ...data[0], id: 'one', online: 0 }
+    const feb = { ...data[1], id: 'two' }
+    const surfaceId = 'sales'
+    for (const id of [surfaceId, 'other']) {
+      assert.deepEqual(
+        store.processMessage({
+          version: '1.0',
+          createSurface: {
+            surfaceId: id,
+            catalogId: charts.id,
+            components: [
+              { id: 'root', component: 'Stack', children: ['a', 'b'] },
+              { id: 'a', component: 'BarChart', ...selectable, action },
+              { id: 'b', component: 'BarChart', ...selectable, selection: { '@path': '/local' } },
+            ],
+            dataModel: { metrics: { monthly: [jan, feb] } },
+          },
+        }),
+        [],
+      )
+    }
+    let tree!: ReactTestRenderer
+    await act(() => {
+      tree = create(createElement(A2uiSurface, { store, surfaceId }))
+    })
+    t.after(() => act(() => tree.unmount()))
+    const controls = () => tree.root.findAllByType('NativeSelect').map((n) => n.props)
+    const cells = () => tree.root.findAllByType('TableCell').map((n) => n.children.join(''))
+    const update = (value: unknown, at = path) =>
+      act(async () => {
+        assert.deepEqual(
+          store.processMessage({ version: '1.0', updateDataModel: { surfaceId, path: at, value } }),
+          [],
+        )
+      })
+    const pick = (i: number, value: string) =>
+      act(async () => {
+        controls()[i].onValueChange(value)
+      })
+    const options = controls()[0].options
+    assert.equal(options.length, 3)
+    await act(() => {
+      const target = tree.root.findAllByProps(
+        native ? { accessibilityRole: 'adjustable' } : { 'aria-roledescription': 'chart' },
+      )[0].props
+      if (native) target.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } })
+      else target.onKeyDown({ key: 'ArrowRight', preventDefault() {} })
+    })
+    await pick(0, 'invalid')
+    assert.deepEqual(cells(), [])
+    await pick(1, options[0].value)
+    assert.deepEqual(cells(), ['Jan', '0'])
+    assert.deepEqual(actions, [])
+    await pick(0, options[2].value)
+    await pick(0, options[2].value)
+    assert.deepEqual(cells(), ['Feb', '-2', 'Jan', '0'])
+    assert.deepEqual(actions, [
+      { name: 'inspect', sourceComponentId: 'a', surfaceId, context: { choice: ['two', 'shop'] } },
+    ])
+    assert.deepEqual(store.getSurface('other')?.dataModel, { metrics: { monthly: [jan, feb] } })
+    await update([{ ...feb, shop: 7 }, jan])
+    assert.deepEqual(cells(), ['Feb', '7', 'Jan', '0'])
+    await update([jan])
+    assert.deepEqual(cells(), ['Jan', '0'])
+    await update(['one', 'unknown'], '/picked')
+    assert.deepEqual(cells(), ['Jan', '0'])
+    await update(['one', 'shop'], '/picked')
+    assert.deepEqual(cells(), ['Jan', '12', 'Jan', '0'])
+    await update([jan, jan])
+    assert.equal(controls().length, 0)
+    assert.equal(actions.length, 1)
+  })
   test(`${native ? 'Native' : 'Web'}: shares validate each update without losing the trend`, async (t) => {
     const charts = catalog(native)
     const store = createA2uiStore({ catalogs: [charts] })
@@ -271,3 +397,45 @@ for (const native of [false, true]) {
     assert.equal(tables()[0].at(-1), '-2')
   })
 }
+
+test('what is said in place of a chart or a table comes from the project’s translation', async (t) => {
+  const charts = catalog(false, (key, _params, explicit) => explicit ?? `[${key}]`)
+  const store = createA2uiStore({ catalogs: [charts] })
+  const surfaceId = 'words'
+  const columns = [{ key: 'month', label: 'Month' }]
+  const send = (message: object) =>
+    assert.deepEqual(store.processMessage({ version: '1.0', ...message }), [])
+  send({
+    createSurface: {
+      surfaceId,
+      catalogId: charts.id,
+      components: [
+        { id: 'root', component: 'Stack', children: ['chart', 'whole', 'table', 'own'] },
+        { id: 'chart', component: 'BarChart', ...props },
+        { id: 'whole', component: 'PieChart', ...pie },
+        { id: 'table', component: 'Table', columns, rows: { path } },
+        { id: 'own', component: 'Table', columns, rows: { path }, emptyMessage: 'Mine' },
+      ],
+    },
+  })
+  let tree!: ReactTestRenderer
+  await act(() => {
+    tree = create(createElement(A2uiSurface, { store, surfaceId }))
+  })
+  t.after(() => act(() => tree.unmount()))
+  const said = async (rows?: unknown) => {
+    if (rows !== undefined)
+      await act(async () => send({ updateDataModel: { surfaceId, path, value: rows } }))
+    const text = tree.root.findAllByType('Text').map((n) => n.children.join(''))
+    return text
+      .filter((line) => /^\[|^Mine$/.test(line))
+      .map((line) => line.replace('hozo.a2ui.', ''))
+  }
+  assert.deepEqual(await said(), ['[waiting]', '[waiting]', '[waiting]', '[waiting]'])
+  assert.deepEqual(await said([]), ['[noData]', '[noData]', '[noRows]', 'Mine'])
+  assert.deepEqual((await said('x')).slice(0, 3), [
+    '[invalidChart]',
+    '[invalidChart]',
+    '[invalidTable]',
+  ])
+})

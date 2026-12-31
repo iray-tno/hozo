@@ -5,7 +5,10 @@
  * range copy/paste) without a spreadsheet formula engine.
  */
 
-export type DataGridCellValue = string | number | boolean
+import { englishHozoMessage, type HozoMessageResolver } from '@hozo/core'
+
+/** `null` is a number or a choice left empty, in a column that is `optional`. */
+export type DataGridCellValue = string | number | boolean | null
 export type DataGridRow = Record<string, DataGridCellValue>
 export type DataGridColumnType = 'text' | 'number' | 'select' | 'boolean'
 
@@ -20,6 +23,8 @@ export interface DataGridColumn<Row extends DataGridRow = DataGridRow> {
   options?: readonly string[]
   /** Whether cells in this column can be edited. Defaults to `true`. */
   editable?: boolean
+  /** Whether a `number` or `select` cell can be left empty, which is `null`. Text always can. */
+  optional?: boolean
   /** Alignment for text/numbers (`'end'` recommended for numbers). */
   align?: 'start' | 'center' | 'end'
   /** Optional custom validation; return an error message string or `null` if valid. */
@@ -83,46 +88,73 @@ export function moveGridCell(
   return { row: r, col: Math.min(maxCol, c + 1) }
 }
 
+/** Where a key goes from a cell, or `null` when it is not one that moves. */
+export function gridCellAtKey(
+  current: DataGridCellCoord,
+  key: string,
+  rowCount: number,
+  colCount: number,
+  { rtl = false, ctrl = false }: { rtl?: boolean; ctrl?: boolean } = {},
+): DataGridCellCoord | null {
+  const step = (direction: 'up' | 'down' | 'left' | 'right') =>
+    ctrl ? null : moveGridCell(current, direction, rowCount, colCount)
+  // Columns run the other way in right-to-left text, and an arrow goes where it points.
+  if (key === 'ArrowLeft') return step(rtl ? 'right' : 'left')
+  if (key === 'ArrowRight') return step(rtl ? 'left' : 'right')
+  if (key === 'ArrowUp') return step('up')
+  if (key === 'ArrowDown') return step('down')
+  if (key === 'Home') return { row: ctrl ? 0 : current.row, col: 0 }
+  if (key === 'End') return { row: ctrl ? rowCount - 1 : current.row, col: colCount - 1 }
+  return null
+}
+
 /** Coerces a raw string input into the column's typed value, returning an error if invalid. */
 export function parseGridCellInput<Row extends DataGridRow>(
   raw: string,
   column: DataGridColumn<Row>,
   row: Row,
+  say: HozoMessageResolver = englishHozoMessage,
 ): { ok: true; value: DataGridCellValue } | { ok: false; error: string } {
   const type = column.type ?? 'text'
+  const checked = (parsed: DataGridCellValue) => {
+    const error = column.validate?.(parsed, row)
+    return error ? ({ ok: false, error } as const) : ({ ok: true, value: parsed } as const)
+  }
   let value: DataGridCellValue = raw
   if (type === 'number') {
     const trimmed = raw.trim()
-    if (trimmed === '') return { ok: false, error: `${column.header} requires a number.` }
+    if (trimmed === '' && column.optional) return checked(null)
+    if (trimmed === '')
+      return { ok: false, error: say('hozo.dataGrid.needsNumber', { column: column.header }) }
     const num = Number(trimmed)
     if (!Number.isFinite(num))
-      return { ok: false, error: `${column.header} must be a finite number.` }
+      return { ok: false, error: say('hozo.dataGrid.notNumber', { column: column.header }) }
     value = num
   } else if (type === 'boolean') {
     const lower = raw.trim().toLowerCase()
     if (lower === 'true' || lower === '1' || lower === 'yes') value = true
     else if (lower === 'false' || lower === '0' || lower === 'no') value = false
-    else return { ok: false, error: `${column.header} must be true or false.` }
+    else return { ok: false, error: say('hozo.dataGrid.notBoolean', { column: column.header }) }
   } else if (type === 'select') {
+    if (raw === '' && column.optional) return checked(null)
     if (column.options && column.options.length > 0 && !column.options.includes(raw)) {
       return {
         ok: false,
-        error: `${column.header} must be one of: ${column.options.join(', ')}.`,
+        error: say('hozo.dataGrid.notOption', {
+          column: column.header,
+          options: column.options.join(', '),
+        }),
       }
     }
     value = raw
   }
 
-  if (column.validate) {
-    const message = column.validate(value, row)
-    if (message) return { ok: false, error: message }
-  }
-  return { ok: true, value }
+  return checked(value)
 }
 
 /** Formats a cell value as display text / TSV token. */
 export function formatGridCellValue(value: DataGridCellValue | undefined): string {
-  if (value === undefined) return ''
+  if (value === undefined || value === null) return ''
   if (typeof value === 'boolean') return value ? 'true' : 'false'
   return String(value)
 }
@@ -212,6 +244,7 @@ export function applyTsvPaste<Row extends DataGridRow>(
   columns: readonly DataGridColumn<Row>[],
   anchor: DataGridCellCoord,
   tsv: string,
+  say: HozoMessageResolver = englishHozoMessage,
 ): DataGridPasteResult<Row> {
   const matrix = parseGridTsv(tsv)
   const nextRows = rows.map((row) => ({ ...row }))
@@ -230,9 +263,15 @@ export function applyTsvPaste<Row extends DataGridRow>(
       const column = columns[c]
       if (!column || column.editable === false) continue
       const raw = matrixRow[cOffset] ?? ''
-      const parsed = parseGridCellInput(raw, column, targetRow)
+      const parsed = parseGridCellInput(raw, column, targetRow, say)
       if (!parsed.ok) {
-        errors.push(`Row ${r + 1}, ${column.header}: ${parsed.error}`)
+        errors.push(
+          say('hozo.dataGrid.refusedCell', {
+            row: r + 1,
+            column: column.header,
+            reason: parsed.error,
+          }),
+        )
         continue
       }
       ;(targetRow as DataGridRow)[column.key] = parsed.value

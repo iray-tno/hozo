@@ -15,6 +15,7 @@ import { dirname, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
+import { exerciseAnnotatorDrag } from './annotator-drag.mjs'
 import { centre, changedFraction, imageRegion } from './device-evidence.mjs'
 import { observeLateImage, PresentedImageTimeout, waitForImage } from './image-ready.mjs'
 import { parseIosNodes, pixelBounds } from './ios-evidence.mjs'
@@ -576,6 +577,19 @@ try {
       await waitFor(label('Changes: saved'), 'dialog confirmation result')
       screenshot('09-confirmation-saved')
       record('shared dialog opens, cancels and confirms')
+
+      await exerciseAnnotatorDrag({
+        story,
+        waitFor,
+        isText: label,
+        swipe: async (from, to) => {
+          const points = [...from, ...to].map((value) => String(Math.round(value)))
+          idb('ui', 'swipe', ...points, '--duration', '0.6')
+          await pause(1_000)
+        },
+        screenshot,
+        record,
+      })
 
       const videoDriver = {
         story,

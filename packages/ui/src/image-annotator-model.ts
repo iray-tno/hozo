@@ -6,6 +6,8 @@
  * pointer-free keyboard nudging and readable screen-reader descriptions.
  */
 
+import { englishHozoMessage, type HozoMessageResolver } from '@hozo/core'
+
 export type ImageAnnotationTone = 'accent' | 'danger' | 'neutral'
 
 export interface ImageAnnotationBase {
@@ -121,16 +123,61 @@ export function nudgeAnnotation(
     width: annotation.width,
     height: annotation.height,
   })
+  // Moving keeps the size, also of a region smaller than one added here can be.
+  if (next.width !== annotation.width || next.height !== annotation.height) {
+    const { width, height } = annotation
+    return {
+      ...annotation,
+      x: round4(Math.min(clampNormalized(annotation.x + dx), Math.max(0, 1 - width))),
+      y: round4(Math.min(clampNormalized(annotation.y + dy), Math.max(0, 1 - height))),
+    }
+  }
   return { ...annotation, ...next }
 }
 
-/** Formats an annotation's normalized position as human-readable percentages for screen readers. */
-export function formatAnnotationPosition(annotation: ImageAnnotation): string {
-  const pct = (n: number) => `${Math.round(clampNormalized(n) * 100)}%`
+/** Moves a pin, or the middle of a region, to a point of the image, as far as it stays inside. */
+export function placeAnnotation(
+  annotation: ImageAnnotation,
+  point: NormalizedPoint,
+): ImageAnnotation {
+  const { x, y } = clampPoint(point.x, point.y)
+  const width = annotation.kind === 'rect' ? annotation.width : 0
+  const height = annotation.kind === 'rect' ? annotation.height : 0
+  return nudgeAnnotation(annotation, x - width / 2 - annotation.x, y - height / 2 - annotation.y)
+}
+
+/** Resizes a region from its top left corner, which stays where it is. */
+export function resizeAnnotation(
+  annotation: ImageAnnotationRect,
+  dWidth: number,
+  dHeight: number,
+  minSize = 0.04,
+): ImageAnnotationRect {
+  // One that is already smaller is left so, not enlarged by asking for less.
+  const size = (now: number, by: number, room: number) =>
+    round4(Math.min(Math.max(now + by, Math.min(minSize, now)), Math.max(now, room)))
+  return {
+    ...annotation,
+    width: size(annotation.width, dWidth, 1 - annotation.x),
+    height: size(annotation.height, dHeight, 1 - annotation.y),
+  }
+}
+
+/** An annotation's position in words and percentages, for screen readers. */
+export function formatAnnotationPosition(
+  annotation: ImageAnnotation,
+  say: HozoMessageResolver = englishHozoMessage,
+): string {
+  const pct = (n: number) => Math.round(clampNormalized(n) * 100)
   if (annotation.kind === 'pin') {
-    return `Pin at ${pct(annotation.x)} across, ${pct(annotation.y)} down`
+    return say('hozo.imageAnnotator.pinAt', { x: pct(annotation.x), y: pct(annotation.y) })
   }
   const endX = clampNormalized(annotation.x + annotation.width)
   const endY = clampNormalized(annotation.y + annotation.height)
-  return `Region from ${pct(annotation.x)}, ${pct(annotation.y)} to ${pct(endX)}, ${pct(endY)}`
+  return say('hozo.imageAnnotator.regionAt', {
+    x: pct(annotation.x),
+    y: pct(annotation.y),
+    endX: pct(endX),
+    endY: pct(endY),
+  })
 }

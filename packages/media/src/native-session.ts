@@ -17,6 +17,8 @@ export class NativeVideoSession implements VideoHandle {
     private player: VideoPlayer,
     private src: string,
     callbacks: () => VideoCallbacks,
+    // Android's player ignores a seek to where it already is.
+    private ignoresSeekInPlace = false,
   ) {
     this.observer = new VideoObserver(src, callbacks)
   }
@@ -157,7 +159,18 @@ export class NativeVideoSession implements VideoHandle {
   seekTo(seconds: number) {
     if (!this.active) throw new Error('Video source is no longer active')
     try {
-      this.player.currentTime = seekTime(seconds, this.getStatus())
+      const target = seekTime(seconds, this.getStatus())
+      // While a paused video loads, Android can replace the surface it draws
+      // on and lose the frame, though the player counts it as drawn. The view
+      // is then black, and a seek in place would leave it so (#3184). Going a
+      // moment away first makes the player decode and draw this frame again.
+      if (
+        this.ignoresSeekInPlace &&
+        !this.player.playing &&
+        Math.abs(this.player.currentTime - target) < 0.001
+      )
+        this.player.currentTime = target < 0.002 ? target + 0.002 : target - 0.002
+      this.player.currentTime = target
     } catch (error) {
       this.observer.fail('seek', error)
       throw error

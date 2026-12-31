@@ -94,7 +94,10 @@ pub struct OwnerStyleInputs<'a> {
 fn absolute(length: &Length) -> bool {
     matches!(
         length,
-        Length::Px(_) | Length::Spacing(_) | Length::Unit(_, hozo_ir::LengthUnit::Rem)
+        Length::Px(_)
+            | Length::Spacing(_)
+            | Length::Screen(_)
+            | Length::Unit(_, hozo_ir::LengthUnit::Rem)
     )
 }
 

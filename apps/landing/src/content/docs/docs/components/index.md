@@ -157,6 +157,7 @@ under a page's title, opens the full list.
 ### Layout and content
 
 - [Accordion](./accordion/): Sections that open and close.
+- [AudioWaveform](./audio-waveform/): A cross-platform precomputed-peak audio waveform viewer with playhead seeking, range selection, and timestamped markers.
 - [Avatar](./avatar/): A picture or initials, with a presence dot.
 - [Card](./card/): A raised or flat surface for grouping content.
 - [Carousel](./carousel/): Slides shown one at a time, moved by previous and next or a swipe.
@@ -167,6 +168,7 @@ under a page's title, opens the full list.
 - [ImageAnnotator](./image-annotator/): Normalized image-coordinate pins and rectangles synchronized with an accessible annotations list.
 - [Markdown](./markdown/): Markdown that arrives at runtime, such as an agent's reply, drawn with Hozo components on the Web and React Native.
 - [ResizablePane](./resizable-pane/): A pane whose edge can be dragged, or moved with the keyboard or a screen reader.
+- [ResourceScheduler](./resource-scheduler/): A cross-platform resource availability and booking scheduler with overlap lanes, conflict filtering, and selectable free slots.
 - [Separator](./separator/): A one-pixel rule between groups, across or upright.
 - [Stack](./stack/): A row or a column with one of four gaps.
 - [Table](./table/): A small table with a caption, header cells and rules between rows.

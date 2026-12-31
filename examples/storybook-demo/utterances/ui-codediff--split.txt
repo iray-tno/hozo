@@ -5,6 +5,7 @@ src/config.ts
 1 hunk
 button, Unified, not pressed
 button, Split, pressed
+status
 button, @@ -1,3 +1,3 @@ Collapse, expanded
 @@ -1,3 +1,3 @@
 Collapse

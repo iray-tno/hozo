@@ -8,6 +8,8 @@ import {
   createGridHistory,
   DataGrid,
   type DataGridColumn,
+  type DataGridRow,
+  gridCellAtKey,
   moveGridCell,
   parseGridCellInput,
   parseGridTsv,
@@ -133,4 +135,37 @@ test('DataGrid renders toolbar, typed columns, rows, and empty state', () => {
     }),
   )
   assert.match(emptyHtml, /No plans configured\./)
+})
+
+test('gridCellAtKey follows the APG grid keys, and points the way the text runs', () => {
+  const at = { row: 1, col: 1 }
+  const go = (key: string, options = {}) => gridCellAtKey(at, key, 3, 4, options)
+  assert.deepEqual(go('ArrowUp'), { row: 0, col: 1 })
+  assert.deepEqual(go('ArrowRight'), { row: 1, col: 2 })
+  assert.deepEqual(go('ArrowRight', { rtl: true }), { row: 1, col: 0 })
+  assert.deepEqual(go('End'), { row: 1, col: 3 })
+  assert.deepEqual(go('Home', { ctrl: true }), { row: 0, col: 0 })
+  assert.deepEqual(go('End', { ctrl: true }), { row: 2, col: 3 })
+  assert.equal(go('ArrowLeft', { ctrl: true }), null)
+  assert.equal(go('Enter'), null)
+})
+
+test('an optional number or choice can be left empty, by hand and by paste', () => {
+  const row: DataGridRow = { n: 1, s: 'a' }
+  const number: DataGridColumn = { key: 'n', header: 'N', type: 'number', optional: true }
+  const choice: DataGridColumn = {
+    key: 's',
+    header: 'S',
+    type: 'select',
+    options: ['a'],
+    optional: true,
+  }
+  assert.deepEqual(parseGridCellInput(' ', number, row), { ok: true, value: null })
+  assert.deepEqual(parseGridCellInput('', choice, row), { ok: true, value: null })
+  assert.equal(parseGridCellInput('', { ...number, optional: false }, row).ok, false)
+  const asked = { ...number, validate: (value: unknown) => (value === null ? 'Needed.' : null) }
+  assert.deepEqual(parseGridCellInput('', asked, row), { ok: false, error: 'Needed.' })
+  const pasted = applyTsvPaste([row], [number, choice], { row: 0, col: 0 }, '\t')
+  assert.deepEqual(pasted.rows, [{ n: null, s: null }])
+  assert.equal(serializeGridTsv(pasted.rows, [number, choice]), '\t')
 })

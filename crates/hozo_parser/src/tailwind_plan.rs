@@ -650,10 +650,30 @@ mod order_as_written {
     }
 
     #[test]
+    fn two_classes_under_one_unlisted_variant_are_compared_by_their_utilities() {
+        // Whatever `[&>a]:` ranks as, it ranks the same for both.
+        assert!(warnings("[&>a]:p-1 [&>a]:ps-3").is_empty());
+        assert!(warnings("web:data-[x=y]:-m-1 web:data-[x=y]:-ms-3").is_empty());
+        let found = warnings("[&>a]:ps-3 [&>a]:p-1");
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("would apply `[&>a]:ps-3`"), "{found:?}");
+        // The same where there is no variant and the write has no rank.
+        assert!(warnings("tracking-[1em] tracking-wide").is_empty());
+        let found = warnings("tracking-wide tracking-[1em]");
+        assert!(
+            found[0].contains("would apply `tracking-wide`"),
+            "{found:?}"
+        );
+        // One value each: the utility's name decides, and `p-4` is later.
+        let found = warnings("[&>a]:p-4 [&>a]:p-2");
+        assert!(found[0].contains("would apply `[&>a]:p-4`"), "{found:?}");
+    }
+
+    #[test]
     fn a_class_with_no_readable_place_in_tailwinds_order_is_reported_either_way_round() {
         for classes in [
-            "tracking-[1em] tracking-wide",
-            "tracking-wide tracking-[1em]",
+            "data-[disabled]:p-1 data-disabled:p-2",
+            "data-disabled:p-2 data-[disabled]:p-1",
         ] {
             let found = warnings(classes);
             assert_eq!(found.len(), 1, "{classes}: {found:?}");

@@ -56,7 +56,19 @@ pub(crate) fn class_attribute(
     // selected against by a descendant. Not understanding a thing is not a
     // reason to delete it; the same rule the props and children already
     // follow.
-    for carried in &node.carried_classes {
+    let mut kept = node.carried_classes.clone();
+    // An expression's, which the theme turned out not to define.
+    let missing = ClassGuard::for_missing(
+        node.props.theme_classes.iter().flat_map(|theme_class| {
+            theme_class
+                .missing_when
+                .iter()
+                .map(|guard| (theme_class.class.as_str(), guard.as_ref()))
+        }),
+        &mut kept,
+        source,
+    );
+    for carried in &kept {
         if classes.is_empty() {
             classes = carried.clone();
         } else {
@@ -75,7 +87,8 @@ pub(crate) fn class_attribute(
     // the resolution, with no runtime code involved.
     // A className branch's guard, as the class its rules select on: present
     // when the source's condition holds. See `css::expr_ref_class`.
-    let guards = class_guards(&node.style, source);
+    let mut guards = class_guards(&node.style, source);
+    guards.extend(missing);
     let fixed = node.class_name_fallback.is_empty() && node.props.stylex_residuals.is_empty();
     let mut attrs = match guards.as_slice() {
         [] if fixed => {
@@ -88,7 +101,9 @@ pub(crate) fn class_attribute(
         // One guard leaves only two possible strings. Select them directly
         // instead of allocating and filtering a list per render (#3092).
         // Don't duplicate arbitrary amounts of author-supplied class text.
-        [ClassGuard { condition, class }] if fixed && node.carried_classes.is_empty() => {
+        [ClassGuard { condition, class }]
+            if fixed && kept.is_empty() && !class.contains(['"', '\\']) =>
+        {
             let space = if classes.is_empty() { "" } else { " " };
             format!(r#" className={{({condition}) ? "{classes}{space}{class}" : "{classes}"}}"#)
         }

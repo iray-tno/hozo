@@ -161,11 +161,12 @@ pub(super) fn summarize_branches(
         // A caller cannot tell which host it is in either.
         host_states &= branch.host.states;
     }
-    // A View publishes only what it is written without a condition, so a
-    // class that depends on a prop is not certain to be.
     let publishes = match branches.first()?.host.publishes {
         first if branches.iter().any(|b| b.host.publishes != first) => TextPublication::None,
-        TextPublication::Plain if !props.is_empty() => TextPublication::None,
+        // One that moves is another component, which publishes nothing.
+        TextPublication::Plain if branches.iter().any(|b| b.host.classes.may_move()) => {
+            TextPublication::None
+        }
         first => first,
     };
     Some(ForwardingComponent {
@@ -265,7 +266,7 @@ pub(super) fn read_host(element: &JSXElement, scope: &Scope) -> Option<Host> {
             .find(|(module, pattern, _)| *module == from && *pattern == name)
             .map(|(_, _, states)| (*states, TextPublication::All))
     });
-    let (states, mut publishes) = host?;
+    let (states, publishes) = host?;
 
     // The caller's children have to reach the host: through the rest spread
     // when `children` was not destructured, or as `{children}` when it was.
@@ -329,11 +330,6 @@ pub(super) fn read_host(element: &JSXElement, scope: &Scope) -> Option<Host> {
     }
     if !forwards_children {
         return None;
-    }
-    // Children in a spread are not in sight of the View's own build, which
-    // then has nothing to publish around.
-    if publishes == TextPublication::Plain && children.is_empty() {
-        publishes = TextPublication::None;
     }
     // A `disabled` left in the rest reaches the host through the spread, so
     // the caller's own `disabled` decides `disabled:` as if it were named.

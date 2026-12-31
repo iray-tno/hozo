@@ -32,6 +32,29 @@ export {
   type HozoAlertDialogTone,
 } from './alert-dialog.tsx'
 export {
+  AudioWaveform,
+  type AudioWaveformProps,
+  bucketWaveformPeaks,
+  clampTimeMs,
+  formatWaveformRange,
+  formatWaveformTime,
+  HozoAudioWaveform,
+  type HozoAudioWaveformProps,
+  layoutAudioWaveform,
+  nextMarkerNumber,
+  normalizeTimeRange,
+  sortWaveformMarkers,
+  timeToPercent,
+  type WaveformBar,
+  type WaveformLayout,
+  type WaveformLayoutOptions,
+  type WaveformMarker,
+  type WaveformMarkerTone,
+  type WaveformTick,
+  type WaveformTimeRange,
+  waveformScaleTicks,
+} from './audio-waveform.tsx'
+export {
   Avatar,
   type AvatarProps,
   HozoAvatar,
@@ -144,6 +167,7 @@ export {
   type DataGridRange,
   type DataGridRow,
   formatGridCellValue,
+  gridCellAtKey,
   HozoDataGrid,
   type HozoDataGridProps,
   moveGridCell,
@@ -234,7 +258,9 @@ export {
   type NormalizedRect,
   nudgeAnnotation,
   pixelToNormalized,
+  placeAnnotation,
   rectFromPoints,
+  resizeAnnotation,
 } from './image-annotator.tsx'
 export {
   HozoInput as Input,
@@ -327,6 +353,25 @@ export {
   type HozoRadioOption as RadioOption,
   type HozoRadioOption,
 } from './radio.tsx'
+export {
+  bookingsOverlap,
+  computeFreeSlots,
+  type FreeTimeSlot,
+  formatScheduleRange,
+  formatScheduleTime,
+  HozoResourceScheduler,
+  type HozoResourceSchedulerProps,
+  layoutResourceSchedule,
+  type PlacedScheduleBooking,
+  type ResourceScheduleRow,
+  ResourceScheduler,
+  type ResourceSchedulerProps,
+  type ScheduleBooking,
+  type ScheduleBookingTone,
+  type ScheduleLayout,
+  type ScheduleLayoutOptions,
+  type ScheduleResource,
+} from './resource-scheduler.tsx'
 export {
   HozoSearchInput,
   HozoSearchInput as SearchInput,

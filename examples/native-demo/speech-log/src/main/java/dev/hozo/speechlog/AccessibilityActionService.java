@@ -69,6 +69,18 @@ public final class AccessibilityActionService extends AccessibilityService {
             return;
         }
         AccessibilityNodeInfo focused = findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+        // Only click the requested entry in the Maps fixture, never a new focus
+        // target (for example a system dialog that appeared between broadcasts).
+        String entry = intent.getStringExtra("mapEntry");
+        if (entry != null) {
+            boolean clicked =
+                    focused != null
+                            && "dev.hozo.mapsnativeprobe".equals(focused.getPackageName())
+                            && entry.equals(focused.getContentDescription())
+                            && focused.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            Log.i(TAG, "mapEntry " + entry + " returned " + clicked);
+            return;
+        }
         String name = intent.getStringExtra("act");
         if (name != null) {
             Integer id = null;

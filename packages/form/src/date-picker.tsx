@@ -49,12 +49,7 @@ export interface HozoDatePickerProps {
    * accessible name is this text, so whatever it returns is what is spoken.
    */
   formatValue?: (date: CalendarDate, locale?: string) => string
-  /**
-   * The chrome's words, because Hozo does not own a message catalogue.
-   *
-   * #157 leaves string extraction to `i18next` and its peers; the dates
-   * themselves come from `Intl` and need no dictionary.
-   */
+  /** What the button says before a value is chosen. By default "Select a date", or the project's translation of it. */
   placeholder?: string
   dialogLabel?: string
   previousMonthLabel?: string
@@ -104,7 +99,7 @@ export function HozoDatePicker({
   weeks,
   disabled,
   formatValue = dayLabel,
-  placeholder = 'Select a date',
+  placeholder: placeholderProp,
   dialogLabel: dialogLabelProp,
   previousMonthLabel,
   nextMonthLabel,
@@ -118,6 +113,7 @@ export function HozoDatePicker({
   const hozoI18n = useHozoI18n()
   const locale = localeProp ?? hozoI18n.locale
   const dialogLabel = message('hozo.datePicker.dialog', {}, dialogLabelProp)
+  const placeholder = message('hozo.datePicker.placeholder', {}, placeholderProp)
   const base = useId()
   const [open, setOpen] = useState(defaultOpen)
   // A stable ref object, not a fresh one per render: `useFloatingPosition`

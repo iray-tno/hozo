@@ -246,6 +246,173 @@
       }
     },
     {
+      "name": "AudioWaveform",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/audio-waveform.tsx",
+      "summary": "A cross-platform precomputed-peak audio waveform viewer with playhead seeking, range selection, and timestamped markers.",
+      "props": [
+        {
+          "name": "peaks",
+          "optional": false,
+          "type": "readonly number[]",
+          "description": "Precomputed amplitude peaks normalized to `0..1`.",
+          "kind": "prop"
+        },
+        {
+          "name": "durationMs",
+          "optional": false,
+          "type": "number",
+          "description": "Total recording duration in milliseconds.",
+          "kind": "prop"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "Optional heading shown in the header.",
+          "kind": "prop"
+        },
+        {
+          "name": "currentTimeMs",
+          "optional": true,
+          "type": "number",
+          "description": "Controlled playhead position in milliseconds.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultCurrentTimeMs",
+          "optional": true,
+          "type": "number",
+          "default": "0",
+          "description": "Initial playhead position in milliseconds when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSeek",
+          "optional": true,
+          "type": "(timeMs: number) => void",
+          "description": "Called when the user seeks the playhead: once for a drag, when it ends.",
+          "kind": "event"
+        },
+        {
+          "name": "range",
+          "optional": true,
+          "type": "WaveformTimeRange",
+          "description": "Controlled selected time range.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultRange",
+          "optional": true,
+          "type": "WaveformTimeRange",
+          "description": "Initial selected time range when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onRangeChange",
+          "optional": true,
+          "type": "(range: WaveformTimeRange | null) => void",
+          "description": "Called when the user sets or clears the selected time range.",
+          "kind": "event"
+        },
+        {
+          "name": "markers",
+          "optional": true,
+          "type": "readonly WaveformMarker[]",
+          "description": "Controlled list of timestamped markers.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultMarkers",
+          "optional": true,
+          "type": "readonly WaveformMarker[]",
+          "description": "Initial markers when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onMarkersChange",
+          "optional": true,
+          "type": "(markers: WaveformMarker[]) => void",
+          "description": "Called when a marker is added or removed.",
+          "kind": "event"
+        },
+        {
+          "name": "selectedMarkerId",
+          "optional": true,
+          "type": "string",
+          "description": "Controlled selected marker id.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelectedMarkerId",
+          "optional": true,
+          "type": "string",
+          "description": "Initial selected marker id when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSelectMarker",
+          "optional": true,
+          "type": "(marker: WaveformMarker | null) => void",
+          "description": "Called when a marker is selected or cleared.",
+          "kind": "event"
+        },
+        {
+          "name": "maxBars",
+          "optional": true,
+          "type": "number",
+          "default": "40",
+          "description": "Maximum number of visual peak bars rendered (`1..128`).",
+          "kind": "prop"
+        },
+        {
+          "name": "seekStepMs",
+          "optional": true,
+          "type": "number",
+          "default": "1000",
+          "description": "What an arrow key and the fine buttons move by, in milliseconds (coarse step is `5x`).",
+          "kind": "prop"
+        },
+        {
+          "name": "readOnly",
+          "optional": true,
+          "type": "boolean",
+          "default": "false",
+          "description": "Hide range editing and marker add/remove controls when true.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the waveform region.",
+          "kind": "a11y"
+        },
+        {
+          "name": "emptyMessage",
+          "optional": true,
+          "type": "string",
+          "description": "Message shown when `peaks` is empty or `durationMs <= 0`.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer frame."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "Avatar",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -988,6 +1155,23 @@
           "kind": "prop"
         },
         {
+          "name": "tabIndex",
+          "optional": true,
+          "type": "-1 | 0",
+          "values": [
+            -1,
+            0
+          ],
+          "description": "`-1` takes it out of the Tab order, for a group that moves focus itself.",
+          "kind": "prop"
+        },
+        {
+          "name": "ref",
+          "optional": true,
+          "type": "RefObject<HTMLElement | null> | ((instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly))",
+          "kind": "prop"
+        },
+        {
           "name": "invalid",
           "optional": true,
           "type": "boolean",
@@ -1446,7 +1630,6 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "string",
-          "default": "'No differences.'",
           "description": "Optional message shown when there are no differences.",
           "kind": "prop"
         }
@@ -1890,7 +2073,7 @@
           "optional": true,
           "type": "boolean",
           "default": "false",
-          "description": "Disable all editing controls while keeping navigation and copy active.",
+          "description": "Turns off editing, undo, redo and paste.",
           "kind": "prop"
         },
         {
@@ -1904,7 +2087,6 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "string",
-          "default": "'No rows to display.'",
           "description": "Message shown when `rows` is empty.",
           "kind": "prop"
         }
@@ -2045,7 +2227,7 @@
           "name": "placeholder",
           "optional": true,
           "type": "string",
-          "description": "The chrome's words, because Hozo does not own a message catalogue.",
+          "description": "What the button says before a value is chosen.",
           "kind": "prop"
         },
         {
@@ -2229,7 +2411,7 @@
           "name": "placeholder",
           "optional": true,
           "type": "string",
-          "description": "The chrome's words, because Hozo does not own a message catalogue.",
+          "description": "What the button says before a value is chosen.",
           "kind": "prop"
         },
         {
@@ -2415,7 +2597,7 @@
           "name": "placeholder",
           "optional": true,
           "type": "string",
-          "description": "The chrome's words, because Hozo does not own a message catalogue.",
+          "description": "What the button says before a value is chosen.",
           "kind": "prop"
         },
         {
@@ -3019,7 +3201,7 @@
           "name": "aspectRatio",
           "optional": true,
           "type": "number",
-          "description": "Aspect ratio (width / height) of the image frame.",
+          "description": "The image's own width / height.",
           "kind": "prop"
         },
         {
@@ -4215,6 +4397,127 @@
       }
     },
     {
+      "name": "ResourceScheduler",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/resource-scheduler.tsx",
+      "summary": "A cross-platform resource availability and booking scheduler with overlap lanes, conflict filtering, and selectable free slots.",
+      "props": [
+        {
+          "name": "resources",
+          "optional": false,
+          "type": "readonly ScheduleResource[]",
+          "description": "Resources (people, rooms, or equipment) rendered as rows.",
+          "kind": "prop"
+        },
+        {
+          "name": "bookings",
+          "optional": false,
+          "type": "readonly ScheduleBooking[]",
+          "description": "Bookings placed across the resources.",
+          "kind": "prop"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "Optional heading shown in the scheduler header.",
+          "kind": "prop"
+        },
+        {
+          "name": "startMin",
+          "optional": true,
+          "type": "number",
+          "description": "Visible window start in minutes from midnight.",
+          "kind": "prop"
+        },
+        {
+          "name": "endMin",
+          "optional": true,
+          "type": "number",
+          "description": "Visible window end in minutes from midnight.",
+          "kind": "prop"
+        },
+        {
+          "name": "stepMin",
+          "optional": true,
+          "type": "number",
+          "description": "Length of a free slot in minutes, at least `5`.",
+          "kind": "prop"
+        },
+        {
+          "name": "selectedBookingId",
+          "optional": true,
+          "type": "string",
+          "description": "Controlled selected booking id.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelectedBookingId",
+          "optional": true,
+          "type": "string",
+          "description": "Initial selected booking id when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSelectBooking",
+          "optional": true,
+          "type": "(booking: ScheduleBooking | null) => void",
+          "description": "Called when the user selects or clears a booking.",
+          "kind": "event"
+        },
+        {
+          "name": "selectedSlot",
+          "optional": true,
+          "type": "FreeTimeSlot",
+          "description": "Controlled selected free slot.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelectedSlot",
+          "optional": true,
+          "type": "FreeTimeSlot",
+          "description": "Initial selected free slot when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSelectSlot",
+          "optional": true,
+          "type": "(slot: FreeTimeSlot | null) => void",
+          "description": "Called when the user selects or clears a free slot.",
+          "kind": "event"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the scheduler region.",
+          "kind": "a11y"
+        },
+        {
+          "name": "emptyMessage",
+          "optional": true,
+          "type": "string",
+          "description": "Message shown when `resources` is empty.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer frame."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "SearchInput",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -4570,6 +4873,13 @@
             "horizontal",
             "vertical"
           ],
+          "kind": "prop"
+        },
+        {
+          "name": "keyStep",
+          "optional": true,
+          "type": "number",
+          "description": "What an arrow key moves by, where a drag has to be finer than a key: a recording is dragged to a tenth of a second and stepped through by one.",
           "kind": "prop"
         },
         {
@@ -6055,8 +6365,7 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "string",
-          "default": "'No trace spans to display.'",
-          "description": "Message shown when `spans` is empty or filtered down to zero rows.",
+          "description": "Message shown when `spans` is empty.",
           "kind": "prop"
         }
       ],
@@ -7524,6 +7833,12 @@
           "description": "Whether cells in this column can be edited."
         },
         {
+          "name": "optional",
+          "optional": true,
+          "type": "boolean",
+          "description": "Whether a `number` or `select` cell can be left empty, which is `null`."
+        },
+        {
           "name": "align",
           "optional": true,
           "type": "\"center\" | \"end\" | \"start\"",
@@ -7631,6 +7946,26 @@
             "too-small",
             "type"
           ]
+        }
+      ]
+    },
+    {
+      "name": "FreeTimeSlot",
+      "fields": [
+        {
+          "name": "resourceId",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "startMin",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "endMin",
+          "optional": false,
+          "type": "number"
         }
       ]
     },
@@ -7940,6 +8275,79 @@
       ]
     },
     {
+      "name": "ScheduleBooking",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "resourceId",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "startMin",
+          "optional": false,
+          "type": "number",
+          "description": "Start time in minutes from midnight (0..1440)."
+        },
+        {
+          "name": "endMin",
+          "optional": false,
+          "type": "number",
+          "description": "End time in minutes from midnight (must be > `startMin`)."
+        },
+        {
+          "name": "assignee",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\" | \"neutral\" | \"warn\"",
+          "values": [
+            "accent",
+            "danger",
+            "neutral",
+            "warn"
+          ]
+        },
+        {
+          "name": "detail",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "ScheduleResource",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "subtitle",
+          "optional": true,
+          "type": "string"
+        }
+      ]
+    },
+    {
       "name": "SelectGroup",
       "fields": [
         {
@@ -8156,6 +8564,58 @@
           "name": "disabled",
           "optional": true,
           "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "WaveformMarker",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "timeMs",
+          "optional": false,
+          "type": "number",
+          "description": "Position along the track in milliseconds (`0..durationMs`)."
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\" | \"neutral\" | \"warn\"",
+          "values": [
+            "accent",
+            "danger",
+            "neutral",
+            "warn"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WaveformTimeRange",
+      "fields": [
+        {
+          "name": "startMs",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "name": "endMs",
+          "optional": false,
+          "type": "number"
         }
       ]
     },

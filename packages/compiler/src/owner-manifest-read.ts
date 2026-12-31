@@ -4,6 +4,7 @@ import { realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { readBoundedUtf8File } from './bounded-data.ts'
 import type { OwnerImportEdge, OwnerManifestObservation } from './owner-manifest-capture.ts'
+import { OWNER_MANIFEST_MAX_BYTES } from './owner-package.ts'
 
 export interface ResolvedOwnerInstance {
   packageRoot: string
@@ -11,7 +12,7 @@ export interface ResolvedOwnerInstance {
   /** Explicit package metadata decision: null means ordinary nonparticipant. */
   declaredManifest: string | null
 }
-const limit = 65_536
+const limit = OWNER_MANIFEST_MAX_BYTES
 function inside(root: string, file: string) {
   const relative = path.relative(root, file)
   return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)

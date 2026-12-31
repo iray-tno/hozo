@@ -12,7 +12,9 @@ import {
   ImageAnnotator,
   nudgeAnnotation,
   pixelToNormalized,
+  placeAnnotation,
   rectFromPoints,
+  resizeAnnotation,
 } from './index.ts'
 
 const SAMPLE_ANNOTATIONS: ImageAnnotation[] = [
@@ -103,4 +105,47 @@ test('ImageAnnotator hides editing controls in readOnly mode', () => {
   )
   assert.doesNotMatch(html, /Add pin/)
   assert.doesNotMatch(html, /Editing: North door clearance/)
+})
+
+test('moving a region keeps its size, also one smaller than those added here', () => {
+  const small: ImageAnnotation = {
+    id: 'r',
+    kind: 'rect',
+    label: 'r',
+    x: 0.95,
+    y: 0.5,
+    width: 0.02,
+    height: 0.02,
+  }
+  assert.deepEqual(nudgeAnnotation(small, 0.05, -0.05), { ...small, x: 0.98, y: 0.45 })
+})
+
+test('the image is stretched to its frame on every platform, so a marker stays on its part of it', () => {
+  // React Native crops when nothing is said.
+  const html = renderToStaticMarkup(createElement(ImageAnnotator, { src: 'a.png', alt: 'Plan' }))
+  assert.match(html, /<img[^>]*\bobject-fill\b/)
+})
+
+test('placing puts a pin on the point and a region around it, inside the image', () => {
+  const pin: ImageAnnotation = { id: 'p', kind: 'pin', label: 'p', x: 0.1, y: 0.1 }
+  const region = { id: 'r', kind: 'rect', label: 'r', x: 0, y: 0, width: 0.2, height: 0.4 } as const
+  assert.deepEqual(placeAnnotation(pin, { x: 0.7, y: 1.3 }), { ...pin, x: 0.7, y: 1 })
+  assert.deepEqual(placeAnnotation(region, { x: 0.5, y: 0.5 }), { ...region, x: 0.4, y: 0.3 })
+  assert.deepEqual(placeAnnotation(region, { x: 1, y: 0 }), { ...region, x: 0.8, y: 0 })
+})
+
+test('resizing keeps the top left corner, stays inside, and has a smallest size', () => {
+  const region = {
+    id: 'r',
+    kind: 'rect',
+    label: 'r',
+    x: 0.7,
+    y: 0.2,
+    width: 0.2,
+    height: 0.06,
+  } as const
+  assert.deepEqual(resizeAnnotation(region, 0.05, 0), { ...region, width: 0.25 })
+  assert.deepEqual(resizeAnnotation(region, 0.5, -0.05), { ...region, width: 0.3, height: 0.04 })
+  const tiny = { ...region, width: 0.02 }
+  assert.equal(resizeAnnotation(tiny, -0.05, 0).width, 0.02)
 })

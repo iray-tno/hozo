@@ -1,0 +1,36 @@
+---
+title: "AudioWaveform"
+description: "A cross-platform precomputed-peak audio waveform viewer with playhead seeking, range selection, and timestamped markers, from @hozo/ui."
+component:
+  group: Layout and content
+  api: [AudioWaveform]
+storybook:
+  - story: ui-audiowaveform--default
+    label: "Default"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { AudioWaveformDemo } from '../../../../examples/ui/AudioWaveformDemo.tsx'
+import source from '../../../../examples/ui/AudioWaveformDemo.tsx?raw'
+
+`AudioWaveform` renders precomputed amplitude peaks as proportional bars over a
+shared time axis, lets users scrub the playhead and highlight a time range, and
+synchronizes timestamped markers with an accessible list on both Web and React Native.
+
+<UiExample source={source} file="AudioWaveformDemo.tsx">
+  <AudioWaveformDemo client:visible />
+</UiExample>
+
+- `peaks`, `durationMs`: precomputed amplitude array (`0..1`) and total duration in milliseconds.
+  Large peak arrays are downsampled iteratively using max-envelope bucketing (`maxBars`, default `40`).
+- `currentTimeMs` / `defaultCurrentTimeMs` / `onSeek`: controlled or uncontrolled playhead position,
+  moved by dragging or pressing the waveform, with the step buttons, or by selecting a marker.
+  `onSeek` is called once for a drag, when it ends.
+- `seekStepMs`: what an arrow key and the inner two buttons move by, one second by default. Page Up,
+  Page Down and the outer two move five times as far; Home and End go to the ends.
+- `range` / `defaultRange` / `onRangeChange`: set, inspect, and clear a highlighted time range.
+- `markers` / `defaultMarkers` / `onMarkersChange`: place, select, jump to, and remove timestamped
+  markers with monotonic numbering and polite live announcements.
+- Pure model helpers `layoutAudioWaveform`, `bucketWaveformPeaks`, `formatWaveformTime`,
+  `formatWaveformRange`, `normalizeTimeRange`, `sortWaveformMarkers`, `nextMarkerNumber`,
+  and `waveformScaleTicks` are exported from `@hozo/ui`.

@@ -36,7 +36,7 @@ jobs:
             exit 1
           fi
       - name: Acquire into a new SDK root
-        run: node scripts/prepare-android-ndk.mjs --sdk-root "$RUNNER_TEMP/hozo-fresh-sdk"
+        run: node scripts/prepare-android-ndk.mjs --project examples/native-demo/android --sdk-root "$RUNNER_TEMP/hozo-fresh-sdk"
       - name: Verify a fresh install and execute its compiler
         # Explicit bash includes pipefail; unspecified bash does not (#957).
         shell: bash

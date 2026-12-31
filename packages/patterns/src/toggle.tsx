@@ -35,7 +35,7 @@
  * than requiring Native to invent a CSS pseudo-element.
  */
 
-import { type ReactNode, useCallback, useState } from 'react'
+import { type ReactNode, type Ref, useCallback, useState } from 'react'
 import { controlIndicator } from './control-indicator.tsx'
 import type { HozoControlIndicatorClasses } from './control-indicator-classes.ts'
 
@@ -69,6 +69,9 @@ interface Shared<T extends HozoCheckedState> {
 }
 
 export interface HozoCheckboxProps extends Shared<HozoCheckedState> {
+  ref?: Ref<HTMLElement>
+  /** `-1` takes it out of the Tab order, for a group that moves focus itself. */
+  tabIndex?: 0 | -1
   /** Said after the name and the state. */
   accessibilityHint?: string
   /** Whether what it says is wrong. A reader says so on the Web; React Native has no such state. */
@@ -115,6 +118,8 @@ function useToggle(
 }
 
 export function HozoCheckbox({
+  ref,
+  tabIndex,
   checked,
   defaultChecked,
   onCheckedChange,
@@ -131,7 +136,9 @@ export function HozoCheckbox({
     <button
       data-hozo-pressable=""
       type="button"
+      ref={ref as Ref<HTMLButtonElement>}
       role="checkbox"
+      tabIndex={tabIndex}
       aria-checked={state === 'mixed' ? 'mixed' : state}
       aria-label={accessibilityLabel}
       aria-description={accessibilityHint}

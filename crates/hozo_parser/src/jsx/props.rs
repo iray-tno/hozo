@@ -58,6 +58,8 @@ pub(super) fn passthrough_prop(
         span: to_expr_ref(attr.span()),
         is_spread: false,
         spread_excludes: Vec::new(),
+        caller_class: None,
+        spread_binding: None,
         later_names: Vec::new(),
         class_literals: match &attr.name {
             JSXAttributeName::Identifier(name) if name.name.ends_with("ClassName") => {

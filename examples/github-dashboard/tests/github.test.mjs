@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   duration,
   jobs,
+  jobsToTraceSpans,
   load,
   loadIssues,
   matchesQuery,
@@ -218,4 +219,59 @@ test('pullReviews summarizes latest decision per reviewer without losing earlier
     ],
   )
   assert.deepEqual(summarizeReviews([]), [])
+})
+
+test('jobsToTraceSpans maps timed jobs to TraceWaterfall spans and skips untimed queued jobs', () => {
+  const nowMs = Date.parse('2026-12-01T12:02:00Z')
+  const spans = jobsToTraceSpans(
+    [
+      {
+        id: 1,
+        name: 'lint',
+        status: 'completed',
+        conclusion: 'success',
+        started_at: '2026-12-01T12:00:00Z',
+        completed_at: '2026-12-01T12:00:30Z',
+      },
+      {
+        id: 2,
+        name: 'browser',
+        status: 'completed',
+        conclusion: 'failure',
+        started_at: '2026-12-01T12:00:10Z',
+        completed_at: '2026-12-01T12:01:17Z',
+      },
+      {
+        id: 3,
+        name: 'ios',
+        status: 'in_progress',
+        conclusion: null,
+        started_at: '2026-12-01T12:01:00Z',
+        completed_at: null,
+      },
+      {
+        id: 4,
+        name: 'queued',
+        status: 'queued',
+        conclusion: null,
+        started_at: null,
+        completed_at: null,
+      },
+    ],
+    nowMs,
+  )
+  assert.deepEqual(
+    spans.map(({ id, label, durationMs, status, detail }) => ({
+      id,
+      label,
+      durationMs,
+      status,
+      detail,
+    })),
+    [
+      { id: '1', label: 'lint', durationMs: 30_000, status: 'ok', detail: 'success' },
+      { id: '2', label: 'browser', durationMs: 67_000, status: 'error', detail: 'failure' },
+      { id: '3', label: 'ios', durationMs: 60_000, status: 'running', detail: 'in_progress' },
+    ],
+  )
 })

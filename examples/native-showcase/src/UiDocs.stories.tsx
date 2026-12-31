@@ -111,6 +111,16 @@ export const AlertDialog: Story = {
     />
   ),
 }
+export const AudioWaveform: Story = {
+  render: () => (
+    <Preview
+      page="audio-waveform"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/AudioWaveformDemo.tsx').AudioWaveformDemo
+      }
+    />
+  ),
+}
 export const Avatar: Story = {
   render: () => (
     <Preview
@@ -463,6 +473,17 @@ export const ResizablePane: Story = {
       page="resizable-pane"
       load={() =>
         require('../../../apps/landing/src/examples/ui/ResizablePaneDemo.tsx').ResizablePaneDemo
+      }
+    />
+  ),
+}
+export const ResourceScheduler: Story = {
+  render: () => (
+    <Preview
+      page="resource-scheduler"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/ResourceSchedulerDemo.tsx')
+          .ResourceSchedulerDemo
       }
     />
   ),

@@ -20,6 +20,7 @@ import {
   statfsSync,
   writeFileSync,
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
@@ -27,8 +28,23 @@ import { parseArgs } from 'node:util'
 export function ndkVersion(project) {
   const source = readFileSync(path.join(project, 'build.gradle'), 'utf8')
   const versions = [...source.matchAll(/^\s*ndkVersion\s*=\s*"(\d+\.\d+\.\d+)"\s*$/gm)]
-  if (versions.length !== 1) throw new Error('Expected one pinned ndkVersion in build.gradle')
-  return versions[0][1]
+  if (versions.length === 1) return versions[0][1]
+  // An Expo project pins none: its root plugin takes the one in the version
+  // catalog of the React Native the app installed. Apps here are on different
+  // React Natives, so another app's version is an NDK this build never opens.
+  if (versions.length === 0 && /^apply plugin: "expo-root-project"\s*$/m.test(source)) {
+    const require = createRequire(path.resolve(project, '../package.json'))
+    const catalog = path.join(
+      path.dirname(require.resolve('react-native/package.json')),
+      'gradle/libs.versions.toml',
+    )
+    const version = readFileSync(catalog, 'utf8').match(
+      /^ndkVersion\s*=\s*"(\d+\.\d+\.\d+)"\s*$/m,
+    )?.[1]
+    if (!version) throw new Error(`Expected one ndkVersion in ${catalog}`)
+    return version
+  }
+  throw new Error('Expected one pinned ndkVersion in build.gradle')
 }
 
 export function validateNdk(directory, version) {
@@ -254,11 +270,13 @@ export async function prepareAndroidNdk({
 if (import.meta.filename === process.argv[1]) {
   const { values } = parseArgs({
     options: {
-      project: { type: 'string', default: 'examples/native-demo/android' },
+      project: { type: 'string' },
       'sdk-root': { type: 'string' },
       output: { type: 'string', default: 'artifacts/android-ndk' },
     },
   })
+  // No default: a workflow that forgot to name its app prepared another app's.
+  if (!values.project) throw new Error('Name the Android project to prepare for with --project')
   const env = process.env
   const toolSdkRoot = env.ANDROID_HOME ?? env.ANDROID_SDK_ROOT
   if (process.platform !== 'linux' || !toolSdkRoot) {

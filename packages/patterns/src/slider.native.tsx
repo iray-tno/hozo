@@ -88,6 +88,7 @@ export function HozoSlider({
   min = 0,
   max = 100,
   step = 1,
+  keyStep,
   bigStep,
   orientation = 'horizontal',
   disabled,
@@ -129,7 +130,7 @@ export function HozoSlider({
     focusVisible: interaction.focusVisible,
     'aria-disabled': Boolean(disabled),
   } satisfies SliderThumbState
-  const range: SliderRange = { min, max, step, bigStep }
+  const range: SliderRange = { min, max, step, keyStep, bigStep }
   const vertical = orientation === 'vertical'
   const [uncontrolled, setUncontrolled] = useState(() => snap(defaultValue ?? min, range))
   const current = snap(value ?? uncontrolled, range)
@@ -178,7 +179,7 @@ export function HozoSlider({
 
   const fraction = fractionOf(current, range)
   const step1 = (direction: 1 | -1) => {
-    const next = snap(current + direction * step, range)
+    const next = snap(current + direction * (keyStep ?? step), range)
     change(next)
     onValueCommit?.(next)
   }

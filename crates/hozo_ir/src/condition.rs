@@ -315,6 +315,30 @@ pub enum Breakpoint {
     Xl2,
 }
 
+impl Breakpoint {
+    /// The name in `md:` and `--breakpoint-md`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Breakpoint::Sm => "sm",
+            Breakpoint::Md => "md",
+            Breakpoint::Lg => "lg",
+            Breakpoint::Xl => "xl",
+            Breakpoint::Xl2 => "2xl",
+        }
+    }
+
+    /// Tailwind's own width, for a theme that does not say another.
+    pub fn default_px(self) -> f64 {
+        match self {
+            Breakpoint::Sm => 640.0,
+            Breakpoint::Md => 768.0,
+            Breakpoint::Lg => 1024.0,
+            Breakpoint::Xl => 1280.0,
+            Breakpoint::Xl2 => 1536.0,
+        }
+    }
+}
+
 /// A condition's leaves are opaque source references, not parsed
 /// identifiers/comparisons: the compiler never evaluates a condition, it
 /// only needs to know where one guard ends and the next begins so it can

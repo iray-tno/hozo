@@ -10,6 +10,7 @@ Every component and its props, in one file for coding agents. `?` marks an optio
 Accordion: items: readonly AccordionItem[]; multiple?: boolean; defaultExpanded?: string | readonly string[]; expanded?: string | readonly string[]; onExpandedChange?: (expanded: string | null) => void | (expanded: string[]) => void; accessibilityLabel?: string; headingLevel?: 1 | 2 | 3 | 4 | 5 | 6
 Alert: children?: ReactNode; title?: string; action?: AlertAction; onDismiss?: () => void; tone?: "accent" | "danger" | "neutral"; live?: "assertive" | "polite" | false
 AlertDialog: title: string; description: string; confirmLabel: string; tone?: "accent" | "danger"; open?: boolean; cancelLabel?: string; onConfirm?: (() => void) | (() => Promise<unknown>); onCancel?: () => void; children?: ReactNode; restoreFocusTo?: RefObject<HTMLElement | null>
+AudioWaveform: peaks: readonly number[]; durationMs: number; title?: string; currentTimeMs?: number; defaultCurrentTimeMs?: number; onSeek?: (timeMs: number) => void; range?: WaveformTimeRange; defaultRange?: WaveformTimeRange; onRangeChange?: (range: WaveformTimeRange | null) => void; markers?: readonly WaveformMarker[]; defaultMarkers?: readonly WaveformMarker[]; onMarkersChange?: (markers: WaveformMarker[]) => void; selectedMarkerId?: string; defaultSelectedMarkerId?: string; onSelectMarker?: (marker: WaveformMarker | null) => void; maxBars?: number; seekStepMs?: number; readOnly?: boolean; accessibilityLabel?: string; emptyMessage?: string
 Avatar: size?: "lg" | "md" | "sm"; src?: string; name?: string; initials?: string; fallback?: ReactNode; status?: "busy" | "offline" | "online"; accessibilityLabel?: string
 Badge: children?: ReactNode; count?: number; max?: number; accessibilityLabel?: string; tone?: "accent" | "danger" | "neutral"
 BottomSheet: accessibilityLabel?: string; open?: boolean; children?: ReactNode; onClose?: () => void; accessibilityLabelledBy?: string; detents?: readonly number[]; defaultDetent?: number; dismissBelow?: number; handleAccessibilityLabel?: string; portal?: boolean
@@ -18,7 +19,7 @@ Button: tone?: "accent" | "danger" | "neutral" | "quiet"; size?: "md" | "sm"; ch
 Calendar: accessibilityLabel?: string; range?: boolean; value?: CalendarDate | CalendarRange; onChange?: (date: CalendarDate) => void | (range: CalendarRange) => void; defaultMonth?: CalendarMonth; month?: CalendarMonth; onMonthChange?: (month: CalendarMonth) => void; min?: CalendarDate; max?: CalendarDate; locale?: string; firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6; today?: CalendarDate; weeks?: number; autoFocus?: boolean; previousMonthLabel?: string; nextMonthLabel?: string; todayLabel?: string; renderDay?: (day: CalendarDay) => ReactNode; rangeStartLabel?: string; rangeEndLabel?: string
 Card: children?: ReactNode; flat?: boolean
 Carousel: accessibilityLabel: string; children?: ReactNode; index?: number; defaultIndex?: number; onIndexChange?: (index: number) => void; previousIcon?: ReactNode; nextIcon?: ReactNode; picker?: boolean
-Checkbox: accessibilityLabel?: string; children?: ReactNode; disabled?: boolean; accessibilityHint?: string; checked?: "mixed" | boolean; defaultChecked?: "mixed" | boolean; invalid?: boolean; onCheckedChange?: (checked: boolean) => void
+Checkbox: accessibilityLabel?: string; children?: ReactNode; disabled?: boolean; accessibilityHint?: string; checked?: "mixed" | boolean; defaultChecked?: "mixed" | boolean; tabIndex?: -1 | 0; ref?: RefObject<HTMLElement | null> | ((instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)); invalid?: boolean; onCheckedChange?: (checked: boolean) => void
 CheckboxGroup: label: string; options: readonly CheckboxOption<T>[]; description?: string; value?: readonly T[]; defaultValue?: readonly T[]; onValueChange?: (value: T[]) => void; selectAllLabel?: string; error?: string
 Chip: children?: ReactNode; accessibilityLabel?: string; selected?: boolean; defaultSelected?: boolean; onSelectedChange?: (selected: boolean) => void; onRemove?: () => void; removeLabel?: string; removeIcon?: ReactNode; disabled?: boolean
 CodeBlock: lines: string | readonly CodeLine[]; ref?: ((instance: CodeBlockHandle | null) => void | (() => VoidOrUndefinedOnly)) | RefObject<CodeBlockHandle | null>; title?: string; language?: string; accessibilityLabel?: string; lineNumbers?: boolean | { start: number; }; wrap?: boolean; tabSize?: number; theme?: string; copy?: boolean | { text: string; }; maxHeight?: number; windowing?: "auto" | "off" | "on"
@@ -56,12 +57,13 @@ Popover: trigger: ReactNode; accessibilityLabel?: string; open?: boolean; childr
 Progress: value?: number; max?: number; accessibilityLabel?: string
 RadioGroup: options: readonly RadioOption<T>[]; accessibilityLabel?: string; value?: T; defaultValue?: T; onValueChange?: (value: T) => void; orientation?: "both" | "horizontal" | "vertical"
 ResizablePane: side: "bottom" | "end" | "start" | "top"; label: string; children: ReactNode; min: number; max: number; size?: number; defaultSize?: number; onSizeChange?: (size: number) => void; onSizeCommit?: (size: number) => void; onSizeCancel?: () => void; step?: number; bigStep?: number; largeStep?: number; collapsible?: boolean; collapsedSize?: number; collapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; valueText?: (size: number) => string
+ResourceScheduler: resources: readonly ScheduleResource[]; bookings: readonly ScheduleBooking[]; title?: string; startMin?: number; endMin?: number; stepMin?: number; selectedBookingId?: string; defaultSelectedBookingId?: string; onSelectBooking?: (booking: ScheduleBooking | null) => void; selectedSlot?: FreeTimeSlot; defaultSelectedSlot?: FreeTimeSlot; onSelectSlot?: (slot: FreeTimeSlot | null) => void; accessibilityLabel?: string; emptyMessage?: string
 SearchInput: value?: string; defaultValue?: string; onValueChange?: (value: string) => void; onSearch?: (value: string) => void; children?: ReactNode; placeholder?: string; disabled?: boolean
 SegmentedControl: options: readonly RadioOption<T>[]; accessibilityLabel?: string; value?: T; defaultValue?: T; onValueChange?: (value: T) => void
 Select: options: readonly (SelectOption | SelectGroup)[]; accessibilityLabel?: string; accessibilityLabelledBy?: string; value?: string; defaultValue?: string; onValueChange?: (value: string) => void; placeholder?: string; defaultOpen?: boolean; aria-invalid?: boolean; disabled?: boolean; accessibilityHint?: string; name?: string; id?: string; aria-describedby?: string; aria-required?: boolean; onFocus?: () => void; onBlur?: () => void; nativeID?: string
 Separator: children?: ReactNode
 Skeleton
-Slider: accessibilityLabel?: string; value?: number; min?: number; max?: number; defaultValue?: number; onValueChange?: (value: number) => void; disabled?: boolean; step?: number; orientation?: "horizontal" | "vertical"; bigStep?: number; onValueCommit?: (value: number) => void; onValueCancel?: () => void; valueText?: (value: number) => string
+Slider: accessibilityLabel?: string; value?: number; min?: number; max?: number; defaultValue?: number; onValueChange?: (value: number) => void; disabled?: boolean; step?: number; orientation?: "horizontal" | "vertical"; keyStep?: number; bigStep?: number; onValueCommit?: (value: number) => void; onValueCancel?: () => void; valueText?: (value: number) => string
 Spinner: size?: "lg" | "md" | "sm"; accessibilityLabel?: string; decorative?: boolean
 Splitter: label: string; controls: string; min: number; max: number; side?: "bottom" | "end" | "start" | "top"; orientation?: "horizontal" | "vertical"; size?: number; defaultSize?: number; onSizeChange?: (size: number) => void; onSizeCommit?: (size: number) => void; onSizeCancel?: () => void; step?: number; bigStep?: number; largeStep?: number; collapsible?: boolean; collapsedSize?: number; collapsed?: boolean; onCollapsedChange?: (collapsed: boolean) => void; valueText?: (size: number) => string
 Stack: children?: ReactNode; direction?: "column" | "row"; gap?: "loose" | "none" | "normal" | "tight"; align?: "center" | "end" | "start" | "stretch"
@@ -142,10 +144,11 @@ CodeLine: { tokens: string | readonly CodeToken[]; mark?: "del" | "ins" | "mark"
 CodeToken: { text: string; color?: string | Readonly<Record<string, string>>; italic?: boolean; bold?: boolean; underline?: boolean }
 ComboboxOption: { value: T; label: string; render?: ReactNode; disabled?: boolean }
 Command: { id: string; label: string; group?: string; keywords?: readonly string[]; detail?: string; shortcut?: string; disabled?: boolean; onSelect: () => void }
-DataGridColumn: { key: keyof Row & string; header: string; type?: "boolean" | "number" | "select" | "text"; options?: readonly string[]; editable?: boolean; align?: "center" | "end" | "start"; validate?: (value: DataGridCellValue, row: Row) => string | null }
+DataGridColumn: { key: keyof Row & string; header: string; type?: "boolean" | "number" | "select" | "text"; options?: readonly string[]; editable?: boolean; optional?: boolean; align?: "center" | "end" | "start"; validate?: (value: DataGridCellValue, row: Row) => string | null }
 DateTimeHalf: { value: CalendarTime; onChange: (time: CalendarTime) => void; min?: CalendarTime; max?: CalendarTime; locale?: string; hour12?: boolean; disabled?: boolean }
 FieldControl: { id: string; aria-describedby: string; aria-invalid: boolean; aria-required: boolean }
 FileRejection: { file: PickedFile; reason: "too-large" | "too-many" | "too-small" | "type" }
+FreeTimeSlot: { resourceId: string; startMin: number; endMin: number }
 ImageAnnotationPin: { kind: "pin"; x: number; y: number; id: string; label: string; note?: string; tone?: "accent" | "danger" | "neutral" }
 ImageAnnotationRect: { kind: "rect"; x: number; y: number; width: number; height: number; id: string; label: string; note?: string; tone?: "accent" | "danger" | "neutral" }
 ImageSourceObject: { uri?: string; default?: string }
@@ -156,6 +159,8 @@ PickedFile: { name: string; size: number; type: string; uri?: string; file?: Fil
 PressableState: { pressed: boolean; hovered: boolean; focused: boolean }
 RadioOption: { id?: string; value: T; label: ReactNode; disabled?: boolean }
 RowSelectionBox: { checked: "mixed" | boolean; disabled: boolean; onCheckedChange: () => void }
+ScheduleBooking: { id: string; resourceId: string; title: string; startMin: number; endMin: number; assignee?: string; tone?: "accent" | "danger" | "neutral" | "warn"; detail?: string }
+ScheduleResource: { id: string; name: string; subtitle?: string }
 SelectGroup: { label: string; options: readonly SelectOption[] }
 SelectOption: { value: string; label: string; description?: string; icon?: ReactNode; disabled?: boolean }
 Step: { label: string; description?: string; status?: "completed" | "current" | "error" | "upcoming"; disabled?: boolean }
@@ -164,6 +169,8 @@ TableSort: { column: Column; direction: "ascending" | "descending" }
 ToolbarItem: { render: (props: ToolbarItemProps) => ReactNode; disabled?: boolean }
 TraceSpan: { id: string; parentId?: string; label: string; startMs: number; durationMs: number; status?: "error" | "ok" | "running" | "warn"; group?: string; detail?: string }
 TreeNode: { id: string; label: string; children?: readonly TreeNode[]; disabled?: boolean }
+WaveformMarker: { id: string; timeMs: number; label: string; note?: string; tone?: "accent" | "danger" | "neutral" | "warn" }
+WaveformTimeRange: { startMs: number; endMs: number }
 WindowedTableColumn: { key: Column; header: string; width: number; getText: (row: Row) => string; renderCell?: (text: string, row: Row) => ReactNode; align?: "center" | "end" | "start"; sortable?: boolean }
 WindowedTableSelection: { label: string; getRowLabel: (row: Row) => string; row: (value: string) => RowSelectionBox; all: RowSelectionBox }
 ```

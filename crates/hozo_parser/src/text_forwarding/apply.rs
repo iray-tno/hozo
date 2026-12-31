@@ -120,8 +120,7 @@ pub(super) fn published_by(
             // rest, and only a copy may hold it.
             let known = match entry.publishes {
                 TextPublication::None => true,
-                // One that moves is another component, which publishes nothing.
-                TextPublication::Plain => !always || variants.iter().any(|v| moves(&v.classes)),
+                TextPublication::Plain => !always,
                 TextPublication::All => !always && copied.contains(&field),
             };
             if known {
@@ -140,13 +139,6 @@ pub(super) fn published_by(
         }
     }
     out
-}
-
-fn moves(classes: &str) -> bool {
-    classes.split_whitespace().any(|token| {
-        let utility = token.rsplit(':').next().unwrap_or(token);
-        utility.starts_with("transition") || utility.starts_with("animate-")
-    })
 }
 
 /// The protocol fields a class list sets, each once, and whether at rest.

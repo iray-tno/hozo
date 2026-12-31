@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import {
+  englishHozoMessage,
   fromI18next,
   fromReactIntl,
   type HozoI18n,
@@ -96,7 +97,8 @@ test('the react-intl adapter uses the key as the id and the English as defaultMe
 })
 
 test('every key is namespaced under hozo., so a project catalogue can hold them beside its own', () => {
-  for (const key of Object.keys(hozoMessages)) assert.match(key, /^hozo\.[a-zA-Z]+\.[a-zA-Z]+$/)
+  for (const key of Object.keys(hozoMessages))
+    assert.match(key, /^hozo\.[a-zA-Z][a-zA-Z0-9]*\.[a-zA-Z]+$/)
 })
 
 test('without a provider the context is empty rather than missing', () => {
@@ -143,4 +145,9 @@ test('toI18nextMessages converts single-brace placeholders to i18next double-bra
   const custom = toI18nextMessages({ a: '{{count}} items', b: '{count} items' })
   assert.equal(custom.a, '{{count}} items')
   assert.equal(custom.b, '{{count}} items')
+})
+
+test('Hozo’s English can be asked for outside React, for helpers that take a resolver', () => {
+  assert.equal(englishHozoMessage('hozo.dataGrid.rows', { count: 3 }), '3 rows')
+  assert.equal(englishHozoMessage('hozo.dataGrid.undo'), 'Undo')
 })

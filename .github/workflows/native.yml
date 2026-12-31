@@ -103,7 +103,7 @@ jobs:
       # A second entry keeps optional Skia out of the ordinary acceptance
       # bundle while producing a normal release APK that executes it.
       - name: Prepare the pinned Android NDK
-        run: node scripts/prepare-android-ndk.mjs
+        run: node scripts/prepare-android-ndk.mjs --project examples/native-demo/android
 
       - name: Keep NDK preparation evidence
         if: always()
@@ -198,7 +198,7 @@ jobs:
       # device needs them; the emulator here is x86_64 and building the other
       # three is three quarters of the time for nothing.
       - name: Prepare the pinned Android NDK
-        run: node scripts/prepare-android-ndk.mjs
+        run: node scripts/prepare-android-ndk.mjs --project examples/native-demo/android
 
       - name: Keep NDK preparation evidence
         if: always()
@@ -355,7 +355,7 @@ jobs:
       - run: pnpm turbo run build
 
       - name: Prepare the pinned Android NDK
-        run: node scripts/prepare-android-ndk.mjs
+        run: node scripts/prepare-android-ndk.mjs --project examples/native-demo/android
 
       - name: Keep NDK preparation evidence
         if: always()

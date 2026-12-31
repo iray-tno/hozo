@@ -14,6 +14,10 @@
       "owners": []
     },
     {
+      "name": "AudioWaveform",
+      "owners": []
+    },
+    {
       "name": "Avatar",
       "owners": []
     },
@@ -139,6 +143,10 @@
     },
     {
       "name": "HozoAlertDialog",
+      "owners": []
+    },
+    {
+      "name": "HozoAudioWaveform",
       "owners": []
     },
     {
@@ -303,6 +311,10 @@
     },
     {
       "name": "HozoRadioGroup",
+      "owners": []
+    },
+    {
+      "name": "HozoResourceScheduler",
       "owners": []
     },
     {
@@ -490,6 +502,10 @@
       "owners": []
     },
     {
+      "name": "ResourceScheduler",
+      "owners": []
+    },
+    {
       "name": "SearchInput",
       "owners": []
     },
@@ -622,6 +638,14 @@
       "owners": []
     },
     {
+      "name": "bookingsOverlap",
+      "owners": []
+    },
+    {
+      "name": "bucketWaveformPeaks",
+      "owners": []
+    },
+    {
       "name": "clampNormalized",
       "owners": []
     },
@@ -631,6 +655,14 @@
     },
     {
       "name": "clampRect",
+      "owners": []
+    },
+    {
+      "name": "clampTimeMs",
+      "owners": []
+    },
+    {
+      "name": "computeFreeSlots",
       "owners": []
     },
     {
@@ -650,7 +682,27 @@
       "owners": []
     },
     {
+      "name": "formatScheduleRange",
+      "owners": []
+    },
+    {
+      "name": "formatScheduleTime",
+      "owners": []
+    },
+    {
       "name": "formatTraceDuration",
+      "owners": []
+    },
+    {
+      "name": "formatWaveformRange",
+      "owners": []
+    },
+    {
+      "name": "formatWaveformTime",
+      "owners": []
+    },
+    {
+      "name": "gridCellAtKey",
       "owners": []
     },
     {
@@ -662,6 +714,14 @@
       "owners": []
     },
     {
+      "name": "layoutAudioWaveform",
+      "owners": []
+    },
+    {
+      "name": "layoutResourceSchedule",
+      "owners": []
+    },
+    {
       "name": "layoutTraceWaterfall",
       "owners": []
     },
@@ -670,7 +730,15 @@
       "owners": []
     },
     {
+      "name": "nextMarkerNumber",
+      "owners": []
+    },
+    {
       "name": "normalizeGridRange",
+      "owners": []
+    },
+    {
+      "name": "normalizeTimeRange",
       "owners": []
     },
     {
@@ -694,6 +762,10 @@
       "owners": []
     },
     {
+      "name": "placeAnnotation",
+      "owners": []
+    },
+    {
       "name": "pushGridHistory",
       "owners": []
     },
@@ -706,7 +778,15 @@
       "owners": []
     },
     {
+      "name": "resizeAnnotation",
+      "owners": []
+    },
+    {
       "name": "serializeGridTsv",
+      "owners": []
+    },
+    {
+      "name": "sortWaveformMarkers",
       "owners": []
     },
     {
@@ -715,6 +795,10 @@
     },
     {
       "name": "summarizeDiff",
+      "owners": []
+    },
+    {
+      "name": "timeToPercent",
       "owners": []
     },
     {
@@ -735,6 +819,10 @@
     },
     {
       "name": "useToast",
+      "owners": []
+    },
+    {
+      "name": "waveformScaleTicks",
       "owners": []
     }
   ],
@@ -1238,7 +1326,8 @@
           ],
           "classes": "flex flex-row gap-2 items-stretch"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "HozoSwitch": {
       "props": [],
@@ -1494,7 +1583,8 @@
           ],
           "classes": "flex flex-row gap-2 items-stretch"
         }
-      ]
+      ],
+      "publishesText": "plain"
     },
     "Switch": {
       "props": [],
@@ -1512,8 +1602,8 @@
     "-mb-3",
     "-mb-px",
     "-me-px",
+    "-ml-4",
     "-ms-3",
-    "-ms-4",
     "-mt-4",
     "-outline-offset-2",
     "-rotate-135",
@@ -1564,6 +1654,7 @@
     "bg-hozo-danger",
     "bg-hozo-danger-subtle",
     "bg-hozo-danger-subtle/40",
+    "bg-hozo-focus",
     "bg-hozo-presence",
     "bg-hozo-scrim/50",
     "bg-hozo-surface",
@@ -1572,6 +1663,8 @@
     "bg-hozo-surface-raised",
     "bg-hozo-surface-sunken",
     "bg-hozo-surface/40",
+    "bg-hozo-text",
+    "bg-hozo-text-muted",
     "bg-hozo-text-subtle",
     "bg-transparent",
     "block",
@@ -1590,6 +1683,7 @@
     "border-hozo-border",
     "border-hozo-border-strong",
     "border-hozo-border-subtle",
+    "border-hozo-code-highlight",
     "border-hozo-danger",
     "border-hozo-on-accent",
     "border-hozo-surface",
@@ -1607,14 +1701,18 @@
     "border-t-2",
     "border-t-hozo-accent",
     "border-transparent",
+    "border-x",
     "bottom-0",
     "bottom-1",
     "bottom-4",
     "box-border",
     "container",
     "cursor-col-resize",
+    "cursor-crosshair",
     "cursor-grab",
+    "cursor-move",
     "cursor-not-allowed",
+    "cursor-nwse-resize",
     "cursor-pointer",
     "cursor-row-resize",
     "cursor-text",
@@ -1692,6 +1790,7 @@
     "h-1",
     "h-10",
     "h-2",
+    "h-24",
     "h-3",
     "h-4",
     "h-40",
@@ -1761,6 +1860,7 @@
     "min-w-56",
     "min-w-64",
     "min-w-8",
+    "min-w-80",
     "min-w-9",
     "min-w-full",
     "motion-reduce:transition-colors",
@@ -1786,6 +1886,7 @@
     "native:outline-hozo-marker-on-light",
     "no-underline",
     "object-cover",
+    "object-fill",
     "opacity-60",
     "open:flex",
     "outline-1",
@@ -1809,6 +1910,7 @@
     "pe-3",
     "pe-6",
     "placeholder:text-hozo-text-subtle",
+    "pointer-events-none",
     "ps-0",
     "ps-10",
     "ps-11",
@@ -1838,6 +1940,7 @@
     "py-8",
     "relative",
     "resize-none",
+    "right-0",
     "ring",
     "ring-2",
     "ring-hozo-accent",
@@ -1906,6 +2009,7 @@
     "text-sm",
     "text-start",
     "text-xs",
+    "top-0",
     "top-1",
     "top-1/2",
     "top-2",
@@ -1924,6 +2028,7 @@
     "w-2",
     "w-20",
     "w-32",
+    "w-40",
     "w-48",
     "w-5",
     "w-6",
@@ -1954,6 +2059,9 @@
     "web:[:where(&:not([data-hozo-drag-active]))]:hover:bg-hozo-surface-hover",
     "web:data-[hozo-toast-tone=danger]:bg-hozo-danger-subtle",
     "web:data-[hozo-toast-tone=danger]:text-hozo-danger-text",
+    "web:focus-visible:-outline-offset-2",
+    "web:focus-visible:outline-2",
+    "web:focus-visible:outline-hozo-focus",
     "web:forced-colors:-outline-offset-1",
     "web:forced-colors:-outline-offset-2",
     "web:forced-colors:[box-shadow:0_0_0_2px_Canvas,0_0_0_4px_Highlight]",
@@ -2048,6 +2156,9 @@
     "web:forced-colors:text-[HighlightText]",
     "web:has-disabled:*:cursor-not-allowed",
     "web:in-aria-disabled:text-inherit",
+    "web:touch-none",
+    "web:touch-pan-y",
+    "web:wrap-anywhere",
     "whitespace-nowrap",
     "z-50"
   ],
@@ -2075,6 +2186,10 @@
   },
   "surfaceContrast": {
     "Accordion": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "AudioWaveform": {
       "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
     },
@@ -2150,6 +2265,10 @@
       ]
     },
     "HozoAccordion": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
+    "HozoAudioWaveform": {
       "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
     },
@@ -2240,6 +2359,10 @@
     },
     "HozoProgress": {
       "defaultBackground": "hozo-surface-raised",
+      "backgroundProp": "className"
+    },
+    "HozoResourceScheduler": {
+      "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
     },
     "HozoSegmentedControl": {
@@ -2334,6 +2457,10 @@
     },
     "Progress": {
       "defaultBackground": "hozo-surface-raised",
+      "backgroundProp": "className"
+    },
+    "ResourceScheduler": {
+      "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
     },
     "SegmentedControl": {

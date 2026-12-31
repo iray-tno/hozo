@@ -80,6 +80,50 @@
     onDismiss?
     title?
     tone?
+  AudioWaveform
+    accessibilityLabel?
+    className?
+    currentTimeMs?
+    defaultCurrentTimeMs?
+    defaultMarkers?
+    defaultRange?
+    defaultSelectedMarkerId?
+    durationMs
+    emptyMessage?
+    markers?
+    maxBars?
+    onMarkersChange?
+    onRangeChange?
+    onSeek?
+    onSelectMarker?
+    peaks
+    range?
+    readOnly?
+    seekStepMs?
+    selectedMarkerId?
+    title?
+  AudioWaveformProps
+    accessibilityLabel?
+    className?
+    currentTimeMs?
+    defaultCurrentTimeMs?
+    defaultMarkers?
+    defaultRange?
+    defaultSelectedMarkerId?
+    durationMs
+    emptyMessage?
+    markers?
+    maxBars?
+    onMarkersChange?
+    onRangeChange?
+    onSeek?
+    onSelectMarker?
+    peaks
+    range?
+    readOnly?
+    seekStepMs?
+    selectedMarkerId?
+    title?
   Avatar
     accessibilityLabel?
     className?
@@ -375,7 +419,9 @@
     disabled?
     invalid?
     onCheckedChange?
+    ref?
     style?  (React Native only)
+    tabIndex?
   CheckboxGroup
     className?
     defaultValue?
@@ -408,7 +454,9 @@
     disabled?
     invalid?
     onCheckedChange?
+    ref?
     style?  (React Native only)
+    tabIndex?
   Chip
     accessibilityLabel?
     children?
@@ -702,6 +750,7 @@
     editable?
     header
     key
+    optional?
     options?
     type?
     validate?
@@ -1072,6 +1121,10 @@
     onSubmit?
     style?  (React Native only)
     testID?
+  FreeTimeSlot
+    endMin
+    resourceId
+    startMin
   HozoTableAlign
   HozoTableCaptionProps
     children?
@@ -1578,6 +1631,14 @@
     style?  (Web only)
     testID?  (Web only)
     value?  (Web only)
+  PlacedScheduleBooking
+    booking
+    clampedEndMin
+    clampedStartMin
+    lane
+    leftPct
+    overlapping
+    widthPct
   Popover
     accessibilityLabel?
     accessibilityLabelledBy?
@@ -1677,10 +1738,75 @@
     valueText?
   ResizablePaneProps
     from @hozo/patterns
+  ResourceScheduleRow
+    bookings
+    conflictCount
+    freeSlots
+    laneCount
+    resource
+  ResourceScheduler
+    accessibilityLabel?
+    bookings
+    className?
+    defaultSelectedBookingId?
+    defaultSelectedSlot?
+    emptyMessage?
+    endMin?
+    onSelectBooking?
+    onSelectSlot?
+    resources
+    selectedBookingId?
+    selectedSlot?
+    startMin?
+    stepMin?
+    title?
+  ResourceSchedulerProps
+    accessibilityLabel?
+    bookings
+    className?
+    defaultSelectedBookingId?
+    defaultSelectedSlot?
+    emptyMessage?
+    endMin?
+    onSelectBooking?
+    onSelectSlot?
+    resources
+    selectedBookingId?
+    selectedSlot?
+    startMin?
+    stepMin?
+    title?
   RowSelection
     from @hozo/patterns
   RowSelectionOptions
     from @hozo/patterns
+  ScheduleBooking
+    assignee?
+    detail?
+    endMin
+    id
+    resourceId
+    startMin
+    title
+    tone?
+  ScheduleBookingTone
+  ScheduleLayout
+    conflictCount
+    endMin
+    freeSlotCount
+    rows
+    startMin
+    stepMin
+    ticks
+    totalBookings
+  ScheduleLayoutOptions
+    endMin?
+    startMin?
+    stepMin?
+  ScheduleResource
+    id
+    name
+    subtitle?
   SearchInput
     accessibilityActions?  (Web only)
     accessibilityHint?  (Web only)
@@ -1872,6 +1998,7 @@
     defaultValue?
     disabled?
     fillStyle?
+    keyStep?
     max?
     min?
     onValueCancel?
@@ -1891,6 +2018,7 @@
     defaultValue?
     disabled?
     fillStyle?
+    keyStep?
     max?
     min?
     onValueCancel?
@@ -2399,6 +2527,41 @@
     rowStyle?  (React Native only)
     selectedId?
     style?  (React Native only)
+  WaveformBar
+    amplitude
+    endMs
+    heightPct
+    inRange
+    index
+    midpointMs
+    played
+    startMs
+  WaveformLayout
+    bars
+    currentTimeMs
+    durationMs
+    playheadPct
+    range
+    rangeStartPct
+    rangeWidthPct
+    ticks
+  WaveformLayoutOptions
+    currentTimeMs?
+    maxBars?
+    range?
+  WaveformMarker
+    id
+    label
+    note?
+    timeMs
+    tone?
+  WaveformMarkerTone
+  WaveformTick
+    pct
+    timeMs
+  WaveformTimeRange
+    endMs
+    startMs
   WindowedTable
     accessibilityLabel
     columns
@@ -2433,6 +2596,10 @@
     label
     row
   applyTsvPaste
+  bookingsOverlap
+    endMin
+    startMin
+  bucketWaveformPeaks
   clampNormalized
   clampPoint
   clampRect
@@ -2440,6 +2607,8 @@
     width
     x
     y
+  clampTimeMs
+  computeFreeSlots
   createGridHistory
   diffTextLines
   formatAnnotationPosition
@@ -2453,16 +2622,31 @@
     x
     y
   formatGridCellValue
+  formatScheduleRange
+  formatScheduleTime
   formatTraceDuration
+  formatWaveformRange
+    endMs
+    startMs
+  formatWaveformTime
+  gridCellAtKey
+    col
+    row
   hozoNumberInputValue
   hozoParseNumber
+  layoutAudioWaveform
+  layoutResourceSchedule
   layoutTraceWaterfall
   moveGridCell
     col
     row
+  nextMarkerNumber
   normalizeGridRange
     end
     start
+  normalizeTimeRange
+    endMs?
+    startMs?
   nudgeAnnotation
     height?
     id
@@ -2477,6 +2661,16 @@
   parseGridTsv
   parseUnifiedDiff
   pixelToNormalized
+  placeAnnotation
+    height?
+    id
+    kind
+    label
+    note?
+    tone?
+    width?
+    x
+    y
   pushGridHistory
     future
     past
@@ -2488,7 +2682,18 @@
     future
     past
     present
+  resizeAnnotation
+    height
+    id
+    kind
+    label
+    note?
+    tone?
+    width
+    x
+    y
   serializeGridTsv
+  sortWaveformMarkers
   splitHunkRows
     header
     id
@@ -2498,6 +2703,7 @@
     oldCount
     oldStart
   summarizeDiff
+  timeToPercent
   traceScaleTicks
   undoGridHistory
     future
@@ -2509,6 +2715,7 @@
     from @hozo/patterns
   useToast
     from @hozo/patterns
+  waveformScaleTicks
 
 @hozo/ui/markdown
   Markdown

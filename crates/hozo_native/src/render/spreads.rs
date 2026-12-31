@@ -86,7 +86,7 @@ pub(super) fn append_passthrough(
             // A caller's style through a spread loses its inline edges to a
             // class's start/end exactly as a named `style` would (#2050), so
             // the same elements compose it through the edge-aware boundary.
-            let edges = !node.class_name_fallback.is_empty()
+            let edges = crate::render::class_fallback::has_runtime_classes(node)
                 || crate::edge_projection::writes_logical_inline(&node.style);
             let helper_text;
             let helper = if edges {

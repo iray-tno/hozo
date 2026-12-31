@@ -1,0 +1,57 @@
+region, Field interview · take 2
+Field interview · take 2
+0:14.0 / 0:40.0
+range 0:10.0–0:22.0
+3 markers
+button, Back 5 s
+−5 s
+end of button, Back 5 s
+button, Back 1 s
+−1 s
+end of button, Back 1 s
+button, Forward 1 s
++1 s
+end of button, Forward 1 s
+button, Forward 5 s
++5 s
+end of button, Forward 5 s
+slider, Playback position, orientated horizontally, max value 40000, min value 0, current value 0:14.0 of 0:40.0
+0:00.0
+0:10.0
+0:20.0
+0:30.0
+0:40.0
+button, Set start
+button, Set end
+button, Clear range
+button, Add marker
+status
+Markers
+button, Intro cue at 0:04.5 (cue): Speaker begins walkthrough., not pressed
+0:04.5
+cue
+Intro cue
+Speaker begins walkthrough.
+end of button, Intro cue at 0:04.5 (cue): Speaker begins walkthrough., not pressed
+button, Remove Intro cue
+Remove
+end of button, Remove Intro cue
+button, Mic pop at 0:14.0 (issue): Trim or apply high-pass filter., pressed
+0:14.0
+issue
+Mic pop
+Trim or apply high-pass filter.
+end of button, Mic pop at 0:14.0 (issue): Trim or apply high-pass filter., pressed
+button, Remove Mic pop
+Remove
+end of button, Remove Mic pop
+button, Chapter break at 0:28.5 (warn): 2-second silence before Q&A., not pressed
+0:28.5
+warn
+Chapter break
+2-second silence before Q&A.
+end of button, Chapter break at 0:28.5 (warn): 2-second silence before Q&A., not pressed
+button, Remove Chapter break
+Remove
+end of button, Remove Chapter break
+end of region, Field interview · take 2

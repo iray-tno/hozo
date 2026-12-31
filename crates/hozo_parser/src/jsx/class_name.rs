@@ -101,11 +101,7 @@ pub(super) fn read_literal(
         // the project's own CSS run it.
         // A theme radius likewise: `rounded-<name>` is a
         // radius only if the project's theme says so.
-        let theme_animation = properties.iter().any(|property| {
-            matches!(property, StyleProperty::ThemeAnimation(_))
-                || property.theme_radius().is_some()
-        });
-        if properties.is_empty() || theme_animation {
+        if properties.is_empty() || properties.iter().any(StyleProperty::is_named_by_theme) {
             carried.push(token.to_string());
         }
         report_unmatchable(
@@ -378,6 +374,32 @@ pub(super) fn read_expression(
     (decomposed, capture)
 }
 
+/// Notes the classes of an expression that only a theme can define, for a
+/// backend whose theme lacks them to put back.
+pub(super) fn note_theme_classes(
+    declarations: &[StyleDeclaration],
+    scope: &Scope,
+    noted: &mut Vec<hozo_ir::ThemeClass>,
+) {
+    for declaration in declarations {
+        let Some(utility) = declaration.source.utility() else {
+            continue;
+        };
+        if !declaration.property.is_named_by_theme()
+            || noted.iter().any(|class| class.utility == utility)
+        {
+            continue;
+        }
+        if let Some(class) = scope.tailwind_units.borrow().candidate(utility) {
+            noted.push(hozo_ir::ThemeClass {
+                utility,
+                class: class.to_string(),
+                missing_when: Vec::new(),
+            });
+        }
+    }
+}
+
 /// A class slot's string: its declarations and the classes carried as written.
 pub(super) fn read_slot_literal(
     literal: &StringLiteral,
@@ -404,7 +426,11 @@ pub(super) fn read_slot_literal(
                 source,
             }));
         }
-        if style.len() == before {
+        // A name only a theme can define is carried too, as the root's is.
+        if style[before..]
+            .iter()
+            .all(|declaration| declaration.property.is_named_by_theme())
+        {
             carried.push(token.to_string());
         }
     }

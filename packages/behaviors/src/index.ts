@@ -51,6 +51,7 @@ export {
   useTooltipGroup,
 } from './hover-trigger.tsx'
 export {
+  englishHozoMessage,
   fromI18next,
   fromReactIntl,
   type HozoI18n,
@@ -58,6 +59,7 @@ export {
   type HozoI18nProviderProps,
   type HozoMessageKey,
   type HozoMessageParams,
+  type HozoMessageResolver,
   hozoMessages,
   type I18nextLike,
   type ReactIntlLike,

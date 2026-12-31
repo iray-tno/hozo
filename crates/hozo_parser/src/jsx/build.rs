@@ -144,6 +144,11 @@ pub(super) fn build_node(
                             diagnostics,
                         );
                         props.class_slots.extend(capture);
+                        class_name::note_theme_classes(
+                            &decomposed.declarations,
+                            scope,
+                            &mut props.theme_classes,
+                        );
                         style.extend(decomposed.declarations.into_iter().map(|mut declaration| {
                             declaration.source =
                                 declaration.source.with_tailwind_input(attr.span.start);
@@ -208,6 +213,11 @@ pub(super) fn build_node(
                         .push(passthrough_prop(attr, scope, diagnostics, consumed));
                     continue;
                 };
+                class_name::note_theme_classes(
+                    &decomposed.declarations,
+                    scope,
+                    &mut props.theme_classes,
+                );
                 consumed.extend(decomposed.consumed);
                 let slot = *primitive
                     .class_slots()
@@ -343,6 +353,13 @@ pub(super) fn build_node(
 
     props.touchable_role_alias &= props.role_always_named;
     let children = build_children(el, scope, diagnostics, consumed);
+
+    // A list of the element's own is what it shows, whatever a caller passed.
+    if seen_class_name || !style.is_empty() || !props.stylex_residuals.is_empty() {
+        for prop in &mut props.passthrough {
+            prop.caller_class = None;
+        }
+    }
 
     // Each input keeps its own ordering semantics; grouping must retain
     // these boundaries rather than merge a later input back into an old rule.
