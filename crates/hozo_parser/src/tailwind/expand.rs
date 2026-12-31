@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use hozo_ir::{Condition, StyleProperty};
 
 use super::negate::expand_negatable;
+use super::renamed::listed_name;
 use super::variant::parse_variant_prefix;
 
 /// How many distinct tokens the memo below holds before starting over.
@@ -62,7 +63,7 @@ pub fn expand_utility(token: &str) -> (Condition, Vec<StyleProperty>) {
 
 pub(super) fn expand_utility_uncached(token: &str) -> (Condition, Vec<StyleProperty>) {
     let (condition, base) = parse_variant_prefix(token);
-    (condition, expand_negatable(base))
+    (condition, expand_negatable(&listed_name(base)))
 }
 
 /// Every condition/properties group one class token produces.

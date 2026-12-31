@@ -15,6 +15,26 @@ import { loadTheme, prepareTailwindOrder, tailwindPackageDir } from './theme.ts'
 
 const base = tailwindPackageDir()
 const css = `${readFileSync(path.join(base, 'theme.css'), 'utf8')}\n@tailwind utilities;`
+test('a pair under one arbitrary variant follows the project, not the order built in', async () => {
+  const reported = async (project: string, classes: string) => {
+    const { snapshot } = await prepareTailwindOrder(`${css} ${project}`, base, classes.split(' '))
+    const context = prepareFinalTailwindContext(JSON.stringify(snapshot))
+    const source = `import {View} from '@hozo/core'; const el=<View className="${classes}"/>`
+    return createCompiler()
+      .prepareWebModule(source)
+      .emit(context)
+      .flatMap(({ diagnostics }) => diagnostics)
+      .filter(({ code }) => code === 'TAILWIND_ORDER_AS_WRITTEN')
+      .map(({ message }) => message)
+  }
+  assert.deepEqual(await reported('', '[&>a]:p-1 [&>a]:ps-3'), [])
+  const [backwards] = await reported('', '[&>a]:ps-3 [&>a]:p-1')
+  assert.match(backwards!, /would apply `\[&>a\]:ps-3`/)
+  // Two rules of one name now: Tailwind's own and the project's.
+  const [redefined] = await reported('@utility p-1 { padding: 1px; }', '[&>a]:p-1 [&>a]:ps-3')
+  assert.match(redefined!, /no place in Tailwind's order/)
+})
+
 const pairs = [
   'opacity-75 opacity-50',
   'z-20 z-10',

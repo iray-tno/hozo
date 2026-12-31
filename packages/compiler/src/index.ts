@@ -13,7 +13,7 @@ import { DEFAULT_PRIMITIVE_SOURCES } from './sources.ts'
 export type { FontAvailability } from './font-diagnostics.ts'
 
 /** @internal Must match the native scalar output policy; integration tests verify it. */
-export const TAILWIND_SCALAR_ORDER_POLICY = 'scalar-order-v71' as const
+export const TAILWIND_SCALAR_ORDER_POLICY = 'scalar-order-v72' as const
 
 const require = createRequire(import.meta.url)
 
@@ -660,6 +660,11 @@ export interface Theme {
    * such as `lg`. Missing scale values keep their theme-free defaults.
    */
   radii?: { name: string; px: number }[]
+  /**
+   * The project's breakpoints in pixels: `md` for `--breakpoint-md`, which
+   * `max-w-screen-md` reads. A name left out keeps Tailwind's width.
+   */
+  breakpoints?: { name: string; px: number }[]
   /** `--shadow-<name>` as the box-shadow value its `var()` chain reaches; `shadow-<name>` reads it before a colour. */
   shadows?: { name: string; value: string }[]
   /** Named Tailwind font weights, kept separate from authored numeric weights. */

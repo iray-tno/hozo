@@ -138,7 +138,7 @@ pub(super) fn hand_down_text(
         && !forwards_label
         && !is_text_primitive(node.primitive)
         && !renders_text(component)
-        && (spread_children(node).is_some()
+        && (spread_children(node).is_some_and(|children| children.certain)
             || node
                 .children
                 .iter()

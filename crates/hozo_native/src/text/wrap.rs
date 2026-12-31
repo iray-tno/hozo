@@ -191,9 +191,10 @@ pub(crate) fn text_reach(node: &Node) -> TextReach {
 /// write inside the element replaces them, as JSX's own children replace a
 /// spread's, so it has to be written around this.
 ///
-/// `None` when the element has children of its own, and when more than one
-/// spread, or one that is not a plain name, could bring them.
-pub(crate) fn spread_children(node: &Node) -> Option<String> {
+/// Of several spreads the last that has `children` brings them, as in JSX.
+/// `None` when the element has children of its own, or no spread that can be
+/// read a second time.
+pub(crate) fn spread_children(node: &Node) -> Option<SpreadChildren> {
     if !node.children.is_empty() {
         return None;
     }
@@ -204,14 +205,29 @@ pub(crate) fn spread_children(node: &Node) -> Option<String> {
     {
         return None;
     }
-    let mut spreads = passthrough
+    let spreads: Vec<_> = passthrough
         .iter()
-        .filter(|prop| prop.is_spread && !prop.spread_excludes.iter().any(|key| key == "children"));
-    let only = spreads.next()?.spread_binding.as_deref()?;
-    spreads
-        .next()
-        .is_none()
-        .then(|| format!("{only}?.children"))
+        .filter(|prop| prop.is_spread && !prop.spread_excludes.iter().any(|key| key == "children"))
+        .map(|prop| prop.spread_binding.as_deref())
+        .collect();
+    let named: Vec<&str> = spreads.iter().copied().flatten().collect();
+    let expression = match named.as_slice() {
+        [] => return None,
+        [only] => format!("{only}?.children"),
+        several => format!("({{ ...{} }}).children", several.join(", ...")),
+    };
+    Some(SpreadChildren {
+        expression,
+        certain: named.len() == spreads.len(),
+    })
+}
+
+pub(crate) struct SpreadChildren {
+    pub expression: String,
+    /// Whether no other spread, one that cannot be read again, may bring them
+    /// instead. What must be written inside replaces those either way; what
+    /// is only better written inside is left out.
+    pub certain: bool,
 }
 
 pub(crate) fn is_text_property(property: &StyleProperty) -> bool {

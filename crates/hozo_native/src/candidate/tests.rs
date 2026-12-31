@@ -512,3 +512,35 @@ fn unrecognized_candidates_are_skipped_entirely() {
     let module = render_candidate_module(&["useState".to_string()], &Theme::default());
     assert!(!module.contains("useState"), "{module}");
 }
+
+/// `<Card className="space-y-4">` gave the Card a margin of its own.
+#[test]
+fn what_the_build_must_write_is_refused_and_not_put_on_the_element() {
+    let names = [
+        "space-y-4",
+        "space-x-2",
+        "divide-y",
+        "divide-red-500",
+        "space-y-reverse",
+        "hover:space-y-2",
+        "animate-spin",
+    ];
+    let module = render_candidate_module(
+        &names
+            .iter()
+            .chain(&["gap-4"])
+            .map(|n| n.to_string())
+            .collect::<Vec<_>>(),
+        &Theme::default(),
+    );
+    let refused = unsupported_of(&module);
+    for name in names {
+        assert!(
+            refused.contains(&format!("\"{name}\":")),
+            "{name}: {module}"
+        );
+    }
+    assert!(!module.contains("marginTop"), "{module}");
+    assert!(!module.contains("borderColor"), "{module}");
+    assert!(!refused.contains("gap-4\":"), "{module}");
+}

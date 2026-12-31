@@ -159,6 +159,40 @@ both, but inspecting a value does not write to the model. If an update loses a
 column, only charts reading that column show “Invalid chart data”. Missing
 paths wait for data and empty arrays show “No data”.
 
+### Choose a bar to see its detail
+
+Add `rowKey`, `selectionLabel` and `selection` together to a `BarChart`. The
+picker sits below the chart and its full data table. Choosing an option
+immediately shows a one-row detail table, without waiting for an agent.
+
+```json
+{
+  "id": "sales",
+  "component": "BarChart",
+  "title": "Monthly orders",
+  "rows": { "@path": "/months" },
+  "x": { "key": "month", "label": "Month" },
+  "series": [{ "key": "online", "label": "Online" }],
+  "rowKey": "id",
+  "selectionLabel": "Choose a month and channel",
+  "selection": { "@path": "/salesChoice" },
+  "action": { "event": { "name": "inspect", "context": { "choice": { "@path": "/salesChoice" } } } }
+}
+```
+
+For a row like `{"id":"2026-01","month":"Jan","online":12}`, choosing
+“Jan — Online: 12” writes `["2026-01","online"]` (row ID, series key)
+before sending one `inspect` event. Omit `action` for local selection only.
+Inspecting the plot by pointer, arrow keys or a screen reader never commits
+a choice. An agent can update the rows or selection without sending an event back.
+
+Use unique, nonblank string IDs and separate absolute paths for bound rows
+and selection. Two charts sharing rows need different selection paths for
+independent details. Reordering rows preserves the choice. A missing ID,
+unknown series or null value hides the detail without rewriting the model;
+zero is selectable. Duplicate IDs invalidate the selectable chart.
+Line, Pie and Donut remain read-only.
+
 ## React Native note
 
 `@hozo/a2ui` routes its internal `zod@4` dependency to CommonJS under the `react-native` condition so both Expo and bare React Native projects bundle out of the box with no extra Babel configuration. If your own application code imports `zod@4` directly with ESM `import` under `@react-native/babel-preset` (for example, to define custom schemas with `extendA2uiCatalog`), enable `@babel/plugin-transform-export-namespace-from` in `babel.config.js`.

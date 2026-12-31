@@ -285,6 +285,31 @@ test('overriding the built-in radius scale reaches both compiled and candidate p
   assert.ok(cache.renderNativeModule(theme).includes('borderStartStartRadius: 10'))
 })
 
+test('a screen width is the breakpoint the project declares, compiled and from candidates', async () => {
+  const theme = await themeFrom(`@import "tailwindcss";
+    @theme { --breakpoint-md: 40rem; --breakpoint-lg: var(--breakpoint-md); }`)
+  const cache = openCandidateCache()
+  cache.scanFile(
+    'classes.ts',
+    "export const classes = 'max-w-screen-md max-w-screen-lg max-w-screen-xl'",
+    1,
+  )
+  const [css, native] = [cache.renderCss(theme), cache.renderNativeModule(theme)]
+  for (const [name, px] of [
+    ['md', 640],
+    ['lg', 640],
+    // Left alone by the project.
+    ['xl', 1280],
+  ]) {
+    const source = `import { View } from '@hozo/core'; const el = <View className="max-w-screen-${name}" />`
+    const compiler = createCompiler(theme)
+    assert.ok(compiler.compile(source)[0].css.includes(`max-width: ${px}px`), `${name}`)
+    assert.ok(compiler.compileNative(source)[0].styles.includes(`maxWidth: ${px},`), `${name}`)
+    assert.ok(css.includes(`max-width: ${px}px`), `${name}`)
+    assert.ok(native.includes(`maxWidth: ${px}`), `${name}`)
+  }
+})
+
 test('explicit radii ignore scale overrides, while a default theme keeps every scale value', async () => {
   const theme = await themeFrom(
     `@import "tailwindcss"; @theme { --radius-lg: 10px; --radius-sm: 0px; }`,

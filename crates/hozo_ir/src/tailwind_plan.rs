@@ -12,7 +12,7 @@ use order::*;
 
 /// Output-cache identity changes when the eligible projection domain changes,
 /// even if the underlying CSS descriptors and comparator are unchanged.
-pub const TAILWIND_SCALAR_ORDER_POLICY: &str = "scalar-order-v71";
+pub const TAILWIND_SCALAR_ORDER_POLICY: &str = "scalar-order-v72";
 
 /// Shared platform-projection boundary, not a utility order table. Single-key
 /// projections share their ownership definition; padding, margin, gap and
@@ -218,7 +218,22 @@ impl<'a> TailwindWritePlan<'a> {
                         // Written order is Tailwind's order: nothing decided.
                         (Some(a), Some(b)) if a.0 <= b.0 => continue,
                         (Some(_), Some(_)) => Some(first),
-                        _ => None,
+                        _ => {
+                            let writes = |of: &StyleDeclaration| {
+                                region
+                                    .iter()
+                                    .filter(|write| write.source.utility() == of.source.utility())
+                                    .map(|write| write.property.clone())
+                                    .collect()
+                            };
+                            match self.last_under_shared_variants(
+                                (first, writes(earlier)),
+                                (second, writes(later)),
+                            ) {
+                                Some(last) if last == second => continue,
+                                last => last,
+                            }
+                        }
                     };
                     // A shorthand expands to several writes; one report.
                     if !found
@@ -235,6 +250,43 @@ impl<'a> TailwindWritePlan<'a> {
             }
         }
         found
+    }
+
+    /// Which of two classes Tailwind applies last, where a write has no rank
+    /// because its variant's selector could not be weighed. Under the same
+    /// variants the weight is the same, so the order of the rules decides.
+    fn last_under_shared_variants<'n>(
+        &self,
+        a: (&'n str, Vec<StyleProperty>),
+        b: (&'n str, Vec<StyleProperty>),
+    ) -> Option<&'n str> {
+        use crate::tailwind_builtin::{is_builtin, last_of_builtin, same_variants};
+        if !same_variants(a.0, b.0) {
+            return None;
+        }
+        let context = self.bindings.context();
+        // A class of more than one rule is one the project wrote over
+        // Tailwind's own, and its writes may come from either.
+        let described = |name| {
+            context
+                .lookup(name)
+                .is_some_and(|candidate| candidate.rules.len() == 1)
+        };
+        if described(a.0) && described(b.0) {
+            return context
+                .rules_in_emission_order()
+                .filter_map(|(candidate, _)| {
+                    [a.0, b.0]
+                        .into_iter()
+                        .find(|name| *name == candidate.candidate)
+                })
+                .last();
+        }
+        if is_builtin(context.snapshot()) {
+            last_of_builtin(a, b)
+        } else {
+            None
+        }
     }
 
     /// Adjacent writes only. A repeated input/utility/guard after another

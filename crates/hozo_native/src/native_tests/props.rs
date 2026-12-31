@@ -735,6 +735,18 @@ fn children_in_a_spread_stay_inside_what_is_written_around_them() {
         let out = jsx(&format!("<View {{...props}} className=\"{class}\" />"));
         assert!(out.contains(wrapped), "{class}: {out}");
     }
+    for (spreads, children) in [
+        ("{...a} {...props}", "{({ ...a, ...props }).children}"),
+        ("{...props.view}", "{props.view?.children}"),
+        // What a call returns cannot be read twice; the props still can.
+        ("{...make()} {...props}", "{props?.children}"),
+    ] {
+        let out = jsx(&format!("<View {spreads} className=\"space-y-2\" />"));
+        assert!(
+            out.contains(&format!(">{children}</HozoSpaced>")),
+            "{spreads}: {out}"
+        );
+    }
     // Nothing goes around them, so the spread still brings them itself.
     let plain = jsx("<View {...props} className=\"p-2\" />");
     assert!(plain.ends_with("></View>"), "{plain}");

@@ -44,6 +44,10 @@ pub enum Length {
     /// The same reasoning `Color` already followed: keep what was written,
     /// resolve where the theme is.
     Spacing(f64),
+    /// The width of a breakpoint, as `max-w-screen-md` asks for it. The name
+    /// is kept for the reason `Spacing` keeps its count: `--breakpoint-md` is
+    /// the project's.
+    Screen(Breakpoint),
     /// A length written with an explicit unit in an arbitrary value:
     /// `w-[2rem]`, `p-[3ch]`, `mt-[1.5em]`.
     ///
@@ -263,6 +267,7 @@ impl Length {
             // stylesheet. Six decimals is far past any real length and
             // short of where the noise starts.
             Length::Spacing(steps) => round(steps * theme.spacing_px()),
+            Length::Screen(breakpoint) => theme.breakpoint_px(*breakpoint),
             Length::Unit(value, unit) => round(value * unit.px().unwrap_or(0.0)),
             // The same contract an unconvertible `Unit` has, and reached
             // the same way: never, if the caller asked first. `Css` is
@@ -274,14 +279,14 @@ impl Length {
 
     /// The unit standing between this length and a pixel value, if one is.
     ///
-    /// `Px` and `Spacing` always resolve. A `Unit` resolves when the unit
+    /// `Px`, `Spacing` and `Screen` always resolve. A `Unit` resolves when the unit
     /// has a fixed ratio to the pixel; otherwise this names it, and the
     /// caller decides whether it can supply what's missing (an `em` against
     /// a known font size, a `vh` against the viewport hook) or has to
     /// refuse.
     pub fn unresolved_unit(&self) -> Option<LengthUnit> {
         match self {
-            Length::Px(_) | Length::Spacing(_) => None,
+            Length::Px(_) | Length::Spacing(_) | Length::Screen(_) => None,
             Length::Unit(_, unit) => unit.px().map(|_| ()).map_or(Some(*unit), |()| None),
             // Not a unit problem. `calc(100% - 2rem)` has no single unit to
             // name, and naming one would send the caller looking for a

@@ -25,6 +25,7 @@ const CLASS_CODES = new Set([
   'CLASS_NAME_ASSEMBLED',
   'CLASS_NAME_PASSED_THROUGH',
   'FLEX_DIRECTION_UNSAID',
+  'TAILWIND_ORDER_AS_WRITTEN',
 ])
 
 test('@hozo/ui compiles with no class warnings', async () => {

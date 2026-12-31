@@ -51,6 +51,7 @@ export const Stack = ({ className, ...rest }) => (
 )
 export const Label = (props) => <Text {...props} />
 export const texts = 'text-amber-500 text-amber-700 hover:text-amber-600 disabled:text-amber-700 text-zinc-500 text-zinc-700 hover:text-zinc-600 disabled:text-zinc-700 text-2xl font-black uppercase text-indigo-100 text-indigo-200 text-indigo-300 text-indigo-900 text-red-500'
+export const inside = 'space-y-4 divide-y divide-red-500 animate-spin gap-4'
 export const callers = 'bg-amber-500 hover:bg-amber-600 focus:bg-amber-600 disabled:bg-amber-700 bg-zinc-500 hover:bg-zinc-600 focus:bg-zinc-600 disabled:bg-zinc-700'
 `
 const root = fileURLToPath(new URL('../../../', import.meta.url))
@@ -368,4 +369,26 @@ export const Outside = () => <Text>Save</Text>`,
   )
   const two = draw(h(Stack, {}, h(Outside, { key: 1 }), h(Outside, { key: 2 })))
   assert.equal(two.findAllByType('Text').length, 2)
+})
+
+// They are for the children, or need a host the build picks. The element's own
+// margin and border is not what they ask for.
+test("a caller's class for the children is not put on the component, and says so", () => {
+  const said: string[] = []
+  const { warn } = console
+  console.warn = (...args: unknown[]) => said.push(args.map(String).join(' '))
+  try {
+    const box = (className: string) => look(draw(h(Box, { className })).findByType('View'))
+    assert.deepEqual(box('space-y-4 divide-y divide-red-500 animate-spin'), {})
+    for (const name of ['space-y-4', 'divide-y', 'divide-red-500', 'animate-spin'])
+      assert.ok(
+        said.some((line) => line.includes(`\`${name}\` `)),
+        name,
+      )
+    const before = said.length
+    assert.equal(box('gap-4').rowGap, 16)
+    assert.equal(said.length, before)
+  } finally {
+    console.warn = warn
+  }
 })

@@ -266,14 +266,13 @@ pub(super) fn read_host(element: &JSXElement, scope: &Scope) -> Option<Host> {
             .find(|(module, pattern, _)| *module == from && *pattern == name)
             .map(|(_, _, states)| (*states, TextPublication::All))
     });
-    let (states, mut publishes) = host?;
+    let (states, publishes) = host?;
 
     // The caller's children have to reach the host: through the rest spread
     // when `children` was not destructured, or as `{children}` when it was.
     let children_destructured = params.props.contains_key("children");
     let mut forwards_children = false;
     let mut spreads_rest = false;
-    let mut spreads = 0;
     let mut classes = None;
     let mut disabled_prop = None;
     for attribute in &element.opening_element.attributes {
@@ -287,7 +286,6 @@ pub(super) fn read_host(element: &JSXElement, scope: &Scope) -> Option<Host> {
                 }
                 forwards_children |= !children_destructured;
                 spreads_rest = true;
-                spreads += 1;
             }
             JSXAttributeItem::Attribute(attribute) => {
                 let JSXAttributeName::Identifier(name) = &attribute.name else {
@@ -332,11 +330,6 @@ pub(super) fn read_host(element: &JSXElement, scope: &Scope) -> Option<Host> {
     }
     if !forwards_children {
         return None;
-    }
-    // The View's own build publishes around children in a spread too, when it
-    // can tell which one brings them.
-    if publishes == TextPublication::Plain && children.is_empty() && spreads != 1 {
-        publishes = TextPublication::None;
     }
     // A `disabled` left in the rest reaches the host through the spread, so
     // the caller's own `disabled` decides `disabled:` as if it were named.

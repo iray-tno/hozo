@@ -102,6 +102,8 @@ export interface Theme {
    * keep their defaults.
    */
   radii?: ThemeRadius[]
+  /** `--breakpoint-<name>` in pixels, which `max-w-screen-<name>` reads. */
+  breakpoints?: { name: string; px: number }[]
   /** `--shadow-<name>` as the box-shadow value its `var()` chain reaches. */
   shadows?: { name: string; value: string }[]
   /** Values remain visible even when a Native font cannot represent them. */
@@ -383,6 +385,7 @@ function themeFromDesign(design: DesignSystem): Theme {
     spacingPx: readSpacing(design),
     animations: readAnimations(design, declared),
     radii: readRadii(light),
+    breakpoints: readBreakpoints(light),
     shadows: readShadows(light),
     fontWeights: [...declared]
       .filter(([name]) => name.startsWith('--font-weight-'))
@@ -674,6 +677,14 @@ function readShadows(declared: ReadonlyMap<string, string>): { name: string; val
       shadows.push({ name: name.slice('--shadow-'.length), value })
   }
   return shadows
+}
+
+function readBreakpoints(declared: ReadonlyMap<string, string>): NonNullable<Theme['breakpoints']> {
+  return [...declared].flatMap(([name, declaration]) => {
+    if (!name.startsWith('--breakpoint-')) return []
+    const px = lengthPx(dereference(declaration, declared))
+    return px === undefined ? [] : [{ name: name.slice('--breakpoint-'.length), px }]
+  })
 }
 
 function readRadii(declared: ReadonlyMap<string, string>): ThemeRadius[] {
