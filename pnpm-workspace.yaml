@@ -14,10 +14,10 @@ overrides:
   # `@hozo/test-reporter` > allure, which pins no newer one yet; remove this
   # once allure's own range moves past 4.7.9.
   handlebars: '>=4.7.10'
-  # GHSA-2883-xcg3-v3hh (high), patched in 4.3.2. Pinned at 4.3.1 by part of
+  # GHSA-2xrw-5p2q-h55j (high), patched in 4.3.3. Pinned at 4.3.1 by part of
   # the landing site's Astro tree; a patch release, so the same API. Remove
-  # once nothing in the tree pins below 4.3.2.
-  js-yaml@4: '>=4.3.2 <5'
+  # once nothing in the tree pins below 4.3.3.
+  js-yaml@4: '>=4.3.3 <5'
   # GHSA-vc2v-76pw-4v95 (high), patched in 1.8.2. Pinned at 1.8.1 through the
   # Expo demo's dev server. Remove once Expo's range moves past it.
   compression@1: '>=1.8.2 <2'
@@ -71,12 +71,14 @@ overrides:
   # no longer installs a Zod 3 and needs no scoped override.
   zod@4: '4.6.6'
   # GHSA-37g9-w4hg-h9qr (high): memory exhaustion DoS via unbounded automatic
-  # pong responses in ws, patched in 6.2.7, 7.5.14, and 8.23.0. Reaches the
+  # pong responses in ws, and four more denial-of-service advisories after it
+  # (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w and
+  # GHSA-25qv-j4h4-x525), all patched in 6.2.9, 7.5.16 and 8.23.4. Reaches the
   # tree through Expo/Metro and the React Native community CLI dev servers.
   # Remove once those ranges move past the patched minors.
-  ws@6: '>=6.2.7 <7'
-  ws@7: '>=7.5.14 <8'
-  ws@8: '>=8.23.0 <9'
+  ws@6: '>=6.2.9 <7'
+  ws@7: '>=7.5.16 <8'
+  ws@8: '>=8.23.4 <9'
   # GHSA-rwwr-mcmf-whxp (high): uncontrolled recursion in plist's binary
   # property-list parser, first patched in 5.0.1 (with follow-up resource-
   # consumption fixes in 5.1.2). Reaches the tree as 3.1.1 through Expo's
