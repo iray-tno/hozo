@@ -298,7 +298,8 @@ pub(super) fn resolve(
         // Unlike viewport width, this binding belongs to the query render
         // prop. The renderer discovers it through supported negations too.
         Condition::Container { name, at_least, value } => {
-            let px = width_threshold_px(value).ok_or_else(|| format!(
+            let value = value.css(target.theme);
+            let px = width_threshold_px(&value).ok_or_else(|| format!(
                 "`{value}` is not a supported React Native container threshold. Use a non-negative width in `px` or `rem`, or one of Tailwind's container sizes."
             ))?;
             let read = format!("__hozoCq[{:?}]", name.as_deref().unwrap_or(""));

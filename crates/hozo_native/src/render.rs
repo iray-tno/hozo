@@ -224,7 +224,7 @@ pub(super) fn render_node(
     let mut pressed_parts: Vec<String> = Vec::new();
 
     class_fallback::warn_unresolved(node, source, cx.diagnostics);
-    refusals::report_added_breakpoints(node, theme, cx.diagnostics);
+    refusals::report_added_names(node, theme, cx.diagnostics);
 
     // Merge ancestor `*:` / `**:` declarations before this element's own
     // declarations so field-colour, truncation, line-breaking, backdrop,

@@ -53,6 +53,7 @@ pub use tailwind_builtin::{
 // public names are the ones it had when this was one file.
 mod calc;
 mod condition;
+mod container_size;
 mod diagnostics;
 mod grouping;
 mod length;
@@ -70,6 +71,7 @@ mod values;
 mod variants;
 pub use calc::*;
 pub use condition::*;
+pub use container_size::{ContainerSize, ContainerWidth};
 pub use diagnostics::*;
 pub use grouping::*;
 pub use length::*;
