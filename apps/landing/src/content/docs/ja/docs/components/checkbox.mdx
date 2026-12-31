@@ -1,0 +1,27 @@
+---
+title: "Checkbox"
+description: "一部だけ選択された状態も表せるチェックボックスです。"
+component:
+  group: Choices
+  api: [Checkbox]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-shared-state-checks--checkbox
+    label: "状態の共有を確認"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { CheckboxDemo } from '../../../../../examples/ui/CheckboxDemo.tsx'
+import source from '../../../../../examples/ui/CheckboxDemo.tsx?raw'
+
+`Checkbox` は `@hozo/patterns` のチェックボックスにスタイルを付けたものです。Web では `role="checkbox"` を持つ `<button>` なので、フォーカスを移してスペースキーで切り替えられます。React Native では同じロールの `Pressable` になります。枠とチェックマークはパターンが返す選択状態から描画するため、表示とスクリーンリーダーの読み上げが一致します。
+
+<UiExample source={source} file="CheckboxDemo.tsx">
+  <CheckboxDemo client:visible />
+</UiExample>
+
+- **`checked`** は `true`、`false`、`'mixed'` のいずれかです。`'mixed'` は HTML の入力属性だけでは表せない部分選択の状態です。上の例で食事を一部だけ選ぶと親がこの状態になります。
+- **`onCheckedChange`** には次の値が `true` か `false` で渡ります。部分選択のボックスを押すと選択済みになります。
+- **`defaultChecked`** はコンポーネント側で状態を管理する場合の初期値です。
+- **`disabled`** で無効化し、**`accessibilityLabel`** で名前を、**`className`** でスタイルを指定します。子要素はラベルになり、押すとチェックが切り替わります。

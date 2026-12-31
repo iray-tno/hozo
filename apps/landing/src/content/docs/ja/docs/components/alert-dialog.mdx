@@ -1,0 +1,61 @@
+---
+title: "AlertDialog"
+description: "削除や変更の破棄など、取り消せない操作を実行する前に確認を求めるダイアログです。"
+component:
+  group: Overlays
+  api: [AlertDialog]
+storybook:
+  - story: ui-alertdialog--open
+    label: "開いた状態"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { AlertDialogDemo } from '../../../../../examples/ui/AlertDialogDemo.tsx'
+import source from '../../../../../examples/ui/AlertDialogDemo.tsx?raw'
+
+`AlertDialog` は削除、変更の破棄、全端末からのログアウトなど、元に戻せない操作の前に確認を求めます。フォームや詳細表示など、それ以外のモーダルには [Dialog](../dialog/) を使います。
+
+<UiExample source={source} file="AlertDialogDemo.tsx">
+  <AlertDialogDemo client:visible />
+</UiExample>
+
+- **`title` と `description`** は必須です。ダイアログの名前と説明になり、開くとスクリーンリーダーが読み上げます。タイトルには質問を、説明には実行すると何が起きるかを書きます。
+- **`confirmLabel`** には「削除する」のように動作を表す言葉を使います。「OK」や「はい」だけでは、ボタン名だけを聞いたときに意味が伝わりません。**`cancelLabel`** の既定値は「Cancel」です。
+- **`tone="danger"`** を指定すると、取り消せない操作の確定ボタンに警告色が付きます。
+
+## 確認とキャンセル
+
+- **Web ではキャンセルボタンに最初のフォーカスが当たります。** 習慣で Enter キーを押しても操作を実行せずに済みます。
+- **Escape キー**や Android の戻る操作は、キャンセルボタンと同じく `onCancel` を呼び出します。
+- **背景を押しても何も起きません。** 誤って押しやすい場所なので、回答として扱いません。
+- `onConfirm` も `onCancel` も自動ではダイアログを閉じません。各処理で `open` を `false` にしてください。閉じるとフォーカスはダイアログを開いた要素に戻ります。
+
+## 確定した操作の完了を待つ
+
+例のように `onConfirm` から Promise を返すと、処理が完了するまで両方のボタンが無効になります。二重に確定できず、処理中は Escape キーでも閉じません。
+
+Promise が拒否されると、ダイアログは開いたままボタンが再び使えるようになります。説明とボタンの間に表示される `children` で失敗の理由を伝えましょう。`Alert` に `live="assertive"` を指定すると、表示時に読み上げられます。
+
+```tsx
+<AlertDialog
+  open={open}
+  title="Delete this project?"
+  description="This cannot be undone."
+  confirmLabel="Delete"
+  onConfirm={async () => {
+    try {
+      await deleteProject()
+      setOpen(false)
+    } catch {
+      setError('The project could not be deleted. Try again.')
+    }
+  }}
+  onCancel={() => setOpen(false)}
+>
+  {error ? <Alert tone="danger" live="assertive">{error}</Alert> : null}
+</AlertDialog>
+```
+
+## React Native での動作
+
+`Dialog` と同じく `Modal` を使います。スクリーンリーダーはタイトルから読み始め、説明をヒントとして伝え、確定ボタンより先にキャンセルボタンに移動します。質問を飛ばしてしまわないよう、最初からボタンにフォーカスは移しません。React Native には Android に伝わる警告ダイアログのロールがないため、TalkBack はその種類を読み上げません。閉じたときにフォーカスが戻るよう、開いた要素の ref を `restoreFocusTo` に渡してください。

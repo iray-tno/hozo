@@ -1,0 +1,42 @@
+---
+title: "Select"
+description: "テーマに合わせた一覧を開き、説明やアイコンが付いた候補から 1 つ選べます。"
+component:
+  group: Choices
+  api: [Select]
+storybook:
+  - story: ui-select--default
+    label: "選択済み、エラー、無効の各状態"
+  - story: ui-select--open
+    label: "グループと説明を含む一覧を開いた状態"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { SelectDemo } from '../../../../../examples/ui/SelectDemo.tsx'
+import source from '../../../../../examples/ui/SelectDemo.tsx?raw'
+
+`Select` は一覧を開いて 1 項目を選ぶ入力欄です。一覧にはアプリのテーマが反映され、各項目に説明やアイコンを付けられます。
+
+<UiExample source={source} file="SelectDemo.tsx">
+  <SelectDemo client:visible />
+</UiExample>
+
+- **`options`** には `{ value, label, description?, icon?, disabled? }` 形式の項目か、それらを `{ label, options }` にまとめたグループを渡します。値には重複しない文字列を使います。
+- **`value` と `onValueChange`** の組み合わせか、**`defaultValue`** を使います。空文字列は未選択を表し、`placeholder` が表示されます。
+- **`name`** を指定すると Web のフォームで値を送信できます。
+- **[`Field`](../form/) 内では** `control` を展開して名前、説明、エラー、必須かどうかを渡します。
+
+React Native では画面の下からシートが開きます。
+
+## キー操作
+
+矢印キー、Enter、スペースのいずれかで一覧を開きます。矢印キー、Home、End、Page Up、Page Down で移動し、文字を入力すると対応するラベルにジャンプします。Enter またはスペースで選択します。Tab は選択して次に進み、Escape は選択せずに閉じます。
+
+## コンポーネントの選び方
+
+| コンポーネント | 適した用途 |
+| --- | --- |
+| [`NativeSelect`](../native-select/) | 項目がテキストだけの場合。標準の一覧を使うのでスマートフォンや長い一覧に向いています。 |
+| `Select` | 説明やアイコンを付けたい場合や、テーマを適用したい場合。 |
+| [`Listbox`](../listbox/) | すべての項目を常に表示できる場合や、複数選択が必要な場合。 |
+| [`Combobox`](../combobox/) | 項目が多く、利用者が検索する文字を知っている場合。 |
