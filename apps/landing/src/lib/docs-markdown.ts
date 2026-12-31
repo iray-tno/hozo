@@ -17,7 +17,7 @@ export function docsMarkdown(base = '/hozo') {
       )
       const slug = file.replace(/(?:\/index)?\.mdx?$/, '')
       const root = '../'.repeat(slug.split('/').length)
-      if (node.url.startsWith(root) && !node.url.startsWith(root + '../')) {
+      if (node.url.startsWith(root) && !node.url.startsWith(`${root}../`)) {
         context.setProperty(
           node,
           'url',

@@ -33,7 +33,10 @@ const types = {
 }
 const server = createServer((req, res) => {
   const relative = new URL(req.url, 'http://localhost').pathname.replace(/^\/hozo\/?/, '')
-  const file = path.resolve(dist, relative || 'index.html')
+  const file = path.resolve(
+    dist,
+    !relative || relative.endsWith('/') ? `${relative}index.html` : relative,
+  )
   if (!file.startsWith(`${dist}${path.sep}`) || !existsSync(file)) {
     res.writeHead(404).end()
     return
@@ -171,6 +174,20 @@ try {
         path: path.join(process.env.LANDING_SCREENSHOT_DIR, `hero-${width}.png`),
       })
     }
+    await page.getByRole('link', { name: '日本語', exact: true }).click()
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ja')
+    assert.match(await page.locator('h1').innerText(), /React Native で書く/)
+    assert.equal(
+      await page.getByRole('link', { name: 'English', exact: true }).getAttribute('href'),
+      '/hozo/',
+    )
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      `Japanese home overflow at ${width}px`,
+    )
+    await page.locator('#quick-install a').click()
+    assert.equal(new URL(page.url()).pathname, '/hozo/ja/docs/getting-started/')
+    assert.match(await page.locator('h1').innerText(), /はじめに/)
     await page.close()
   }
   // These examples promise build-time rendering: exercise the pages with

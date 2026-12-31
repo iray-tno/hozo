@@ -245,6 +245,13 @@ const sitePages = [
     (page) => page !== 'mdx-example/' && (!page.startsWith('ja/docs/') || translations.has(page)),
   ),
 ]
+const { languages } = JSON.parse(
+  readFileSync(path.join(dist, 'pagefind/pagefind-entry.json'), 'utf8'),
+)
+checks.push([
+  languages.ja?.page_count === translations.size,
+  `Pagefind indexed ${languages.ja?.page_count} Japanese pages for ${translations.size} translations`,
+])
 const japanese = readFileSync(path.join(dist, 'ja/index.html'), 'utf8')
 checks.push(
   [html.includes('href="/hozo/ja/"'), 'English home has no Japanese switch'],
