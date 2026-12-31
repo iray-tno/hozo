@@ -18,6 +18,12 @@ export function copyDashboard(destination) {
   ]) {
     cpSync(path.join(root, entry), path.join(destination, entry), { recursive: true })
   }
+  // The Native smoke runs in the workspace only, and its tests are not copied.
+  const file = path.join(destination, 'package.json')
+  const manifest = JSON.parse(readFileSync(file, 'utf8'))
+  delete manifest.scripts['test:native-smoke']
+  for (const name of ['petasos', 'e2e', '@e2e-dev/core']) delete manifest.devDependencies[name]
+  writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

@@ -16,6 +16,9 @@ dist-showcase-test/
 dist-pages/
 storybook-static-check/
 storybook-static/
+# The Native smoke (petasos and e2e): the bundle, and traces and screenshots.
+examples/*/petasos/build/
+.e2e/
 # Screen reader runs: phrase logs and recordings are CI artifacts, never committed.
 examples/screen-readers/test-results/
 artifacts/
