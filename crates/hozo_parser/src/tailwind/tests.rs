@@ -260,9 +260,9 @@ fn parses_the_remaining_tier_one_utilities() {
         expand_utility("max-w-md"),
         (
             Condition::Always,
-            vec![StyleProperty::MaxWidth(Dimension::Length(Length::Px(
-                448.0
-            )))]
+            vec![StyleProperty::MaxWidth(Dimension::Length(
+                Length::Container(hozo_ir::ContainerSize::Md)
+            ))]
         )
     );
     assert_eq!(
@@ -811,7 +811,7 @@ fn the_container_scale_is_inline_axis_only() {
     // Hozo accepted them until 2026-08-16, which the conformance report
     // structurally could not catch: a candidate Tailwind emits no rule
     // for isn't in the catalogue to compare against.
-    let scale = Dimension::Length(Length::Px(448.0)); // --container-md
+    let scale = Dimension::Length(Length::Container(hozo_ir::ContainerSize::Md)); // --container-md
     for token in [
         "w-md",
         "min-w-md",
@@ -889,7 +889,7 @@ fn order_cursor_and_columns_are_plain_tables() {
         (
             Condition::Always,
             vec![StyleProperty::Columns(ColumnCount::Width(
-                Dimension::Length(Length::Px(448.0))
+                Dimension::Length(Length::Container(hozo_ir::ContainerSize::Md))
             ))]
         )
     );
@@ -1031,9 +1031,8 @@ fn container_is_six_utilities_wearing_one_name() {
     assert_eq!(groups[1].0, Condition::Responsive(Breakpoint::Sm));
     assert_eq!(
         groups[1].1,
-        vec![StyleProperty::MaxWidth(Dimension::Length(Length::Unit(
-            40.0,
-            hozo_ir::LengthUnit::Rem
+        vec![StyleProperty::MaxWidth(Dimension::Length(Length::Screen(
+            Breakpoint::Sm
         )))]
     );
     // The variant rides onto every piece, so the two width queries

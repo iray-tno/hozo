@@ -295,18 +295,58 @@ test('a screen width is the breakpoint the project declares, compiled and from c
     1,
   )
   const [css, native] = [cache.renderCss(theme), cache.renderNativeModule(theme)]
-  for (const [name, px] of [
+  for (const [name, px, web = `${px}px`] of [
     ['md', 640],
     ['lg', 640],
-    // Left alone by the project.
-    ['xl', 1280],
+    // Left alone by the project, so in the unit Tailwind writes.
+    ['xl', 1280, '80rem'],
   ]) {
     const source = `import { View } from '@hozo/core'; const el = <View className="max-w-screen-${name}" />`
     const compiler = createCompiler(theme)
-    assert.ok(compiler.compile(source)[0].css.includes(`max-width: ${px}px`), `${name}`)
+    assert.ok(compiler.compile(source)[0].css.includes(`max-width: ${web}`), `${name}`)
     assert.ok(compiler.compileNative(source)[0].styles.includes(`maxWidth: ${px},`), `${name}`)
-    assert.ok(css.includes(`max-width: ${px}px`), `${name}`)
+    assert.ok(css.includes(`max-width: ${web}`), `${name}`)
     assert.ok(native.includes(`maxWidth: ${px}`), `${name}`)
+  }
+})
+
+test('md:, max-md: and container follow the breakpoint the project declares', async () => {
+  const names = 'container md:p-4 max-md:p-2'
+  const theme = await themeFrom(`@import "tailwindcss"; @theme { --breakpoint-md: 40rem; }`)
+  const cache = openCandidateCache()
+  cache.scanFile('classes.ts', `export const classes = '${names}'`, 1)
+  const source = `import { View } from '@hozo/core'; const el = <View className="${names}" />`
+  const compiler = createCompiler(theme)
+  for (const css of [compiler.compile(source)[0].css, cache.renderCss(theme)]) {
+    assert.match(css, /@media \(width >= 640px\)/)
+    assert.match(css, /@media \(width < 640px\)/)
+    assert.match(css, /max-width: 640px/)
+    assert.doesNotMatch(css, /768px|48rem/)
+  }
+  const native = compiler.compileNative(source)[0]
+  assert.ok(native.prelude.includes('const __hozoWidth_640 = useHozoWidthAtLeast(640)'))
+  assert.ok(!native.prelude.some((line) => line.includes("useHozoBreakpoint('md')")))
+  assert.match(native.styles, /maxWidth: 640,/)
+})
+
+test('max-w-md and @md: follow the container size the project declares', async () => {
+  const names = 'max-w-md basis-lg @md:p-4'
+  const theme = await themeFrom(`@import "tailwindcss"; @theme { --container-md: 10rem; }`)
+  const cache = openCandidateCache()
+  cache.scanFile('classes.ts', `export const classes = '${names}'`, 1)
+  const source = `import { View } from '@hozo/core'; const el = <View className="@container"><View className="${names}" /></View>`
+  const compiler = createCompiler(theme)
+  for (const css of [compiler.compile(source)[0].css, cache.renderCss(theme)]) {
+    assert.match(css, /max-width: 160px/)
+    assert.match(css, /flex-basis: 512px/)
+    assert.match(css, /@container \(width >= 160px\)/)
+    assert.doesNotMatch(css, /448px/)
+  }
+  const native = compiler.compileNative(source)[0]
+  assert.match(native.jsx, />= 160/)
+  for (const code of [native.styles, cache.renderNativeModule(theme)]) {
+    assert.match(code, /maxWidth: 160/)
+    assert.match(code, /flexBasis: 512/)
   }
 })
 

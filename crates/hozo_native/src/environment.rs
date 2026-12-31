@@ -103,6 +103,11 @@ pub(super) fn uses_container_width(condition: &Condition) -> bool {
 pub(crate) struct WidthThreshold(u64);
 
 impl WidthThreshold {
+    /// `+ 0.0` so that `-0` and `0` are one threshold.
+    pub(crate) fn from_px(px: f64) -> Self {
+        Self((px + 0.0).to_bits())
+    }
+
     pub(crate) fn binding_suffix(self) -> String {
         let px = f64::from_bits(self.0);
         if px.fract() == 0.0 {
@@ -137,7 +142,7 @@ pub(super) fn width_threshold_px(value: &str) -> Option<WidthThreshold> {
     let px = number.parse::<f64>().ok()? * scale;
     (0.0..=f64::from(u32::MAX))
         .contains(&px)
-        .then(|| WidthThreshold((px + 0.0).to_bits()))
+        .then(|| WidthThreshold::from_px(px))
 }
 
 #[cfg(test)]

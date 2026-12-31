@@ -33,7 +33,10 @@ const types = {
 }
 const server = createServer((req, res) => {
   const relative = new URL(req.url, 'http://localhost').pathname.replace(/^\/hozo\/?/, '')
-  const file = path.resolve(dist, relative || 'index.html')
+  const file = path.resolve(
+    dist,
+    !relative || relative.endsWith('/') ? `${relative}index.html` : relative,
+  )
   if (!file.startsWith(`${dist}${path.sep}`) || !existsSync(file)) {
     res.writeHead(404).end()
     return
@@ -171,8 +174,56 @@ try {
         path: path.join(process.env.LANDING_SCREENSHOT_DIR, `hero-${width}.png`),
       })
     }
+    const english = page.getByRole('combobox', { name: 'Language', exact: true })
+    assert.equal(await english.inputValue(), '/hozo/')
+    const hash = new URL(page.url()).hash
+    await Promise.all([
+      page.waitForURL(`${origin}/hozo/ja/${hash}`),
+      english.selectOption({ label: '日本語' }),
+    ])
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ja')
+    assert.match(await page.locator('h1').innerText(), /React Native で書く/)
+    const japanese = page.getByRole('combobox', { name: '言語', exact: true })
+    assert.equal(await japanese.inputValue(), '/hozo/ja/')
+    if (width === 320) {
+      await Promise.all([
+        page.waitForURL(`${origin}/hozo/${hash}`),
+        japanese.selectOption({ label: 'English' }),
+      ])
+      assert.equal(await english.inputValue(), '/hozo/')
+      await page.goBack()
+      assert.equal(await japanese.inputValue(), '/hozo/ja/')
+    }
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      `Japanese home overflow at ${width}px`,
+    )
+    assert.match(await page.locator('#quick-install').innerText(), /Hozo のインストール/)
+    for (const [label, slug] of [
+      ['ボタン', 'button'],
+      ['入力欄', 'input'],
+      ['カード', 'card'],
+      ['ダイアログ', 'dialog'],
+    ]) {
+      const link = page.locator('#ui-components').getByRole('link', { name: label })
+      assert.equal(await link.getAttribute('href'), `/hozo/ja/docs/components/${slug}/`)
+    }
+    await page.locator('#quick-install a').click()
+    assert.equal(new URL(page.url()).pathname, '/hozo/ja/docs/getting-started/')
+    assert.match(await page.locator('h1').innerText(), /はじめに/)
+    await page.getByRole('button', { name: 'コードをコピー', exact: true }).first().waitFor()
     await page.close()
   }
+  const fallback = await browser.newPage({ javaScriptEnabled: false })
+  await fallback.route('**/*', (route) =>
+    route.request().url().startsWith(origin) ? route.continue() : route.abort(),
+  )
+  await fallback.goto(`${origin}/hozo/`)
+  await fallback.getByRole('link', { name: '日本語', exact: true }).click()
+  assert.equal(new URL(fallback.url()).pathname, '/hozo/ja/')
+  await fallback.getByRole('link', { name: 'English', exact: true }).click()
+  assert.equal(new URL(fallback.url()).pathname, '/hozo/')
+  await fallback.close()
   // These examples promise build-time rendering: exercise the pages with
   // scripting disabled, so a successful hydration cannot hide missing text.
   for (const [name, snippet] of Object.entries(CODE_SNIPPETS)) {

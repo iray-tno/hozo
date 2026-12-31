@@ -1,0 +1,39 @@
+---
+title: "Hozo ドキュメント"
+description: "React Native で書いたコンポーネントを、Web 向けの HTML と CSS、iOS と Android 向けの React Native に変換する方法を紹介します。"
+---
+
+import CompiledExample from '../../../../components/docs/CompiledExample.astro'
+import { Welcome } from '../../../../examples/Welcome.tsx'
+import welcome from '../../../../examples/Welcome.tsx?raw'
+
+Hozo は UI のコンパイラです。`View`、`Text`、`Pressable` といった React Native でおなじみの要素や、`Heading`、`Nav` のように役割を表す要素を使ってコンポーネントを書き、Tailwind のクラスでスタイルを指定します。
+
+ビルドすると、Web 向けには要素の役割に合った HTML、CSS、ARIA が、iOS と Android 向けには React Native のコンポーネントと `StyleSheet` の値が生成されます。ビルド時に判断できない部分だけを小さなランタイムが処理します。
+
+Hozo は開発初期のプロジェクトです（`0.x`）。公開済みのパッケージはテストしていますが、マイナーバージョンの更新で API が変わることがあります。[現時点での制約](./status/)もご確認ください。
+
+## 同じコンポーネントを Web とネイティブで使う
+
+README の例を、このサイトのビルドで実際に描画しています。ソースコードの下で、各環境向けの出力を比較できます。
+
+<CompiledExample source={welcome} file="Welcome.tsx">
+  <Welcome />
+</CompiledExample>
+
+Web では名前の付いた `<section>` がリージョンランドマークになり、見出しは `<h2>` になります。スタイルは CSS で表現されるので、この例では React Native for Web もスタイル用のランタイムも不要です。iOS と Android では、同じソースが `StyleSheet` の値を使う `View` と `Text` に変わります。
+
+## 目的別ガイド
+
+- **まず試す**　[導入手順](./getting-started/)から使っているフレームワークを選べます。[Vite で始める](./getting-started/vite/)では最初のコンポーネントを作ります。
+- **アプリを作る**　[チュートリアル](./tutorial/)で小さなダッシュボードを作り、[後編](./tutorial-native/)で iOS と Android でも動かします。
+- **スタイルとレイアウト**　[スタイルの決まり方](./guides/styles/)、[Tailwind CSS](./guides/tailwind/)、[テーマとダークモード](./guides/theming/)、[テーマ一覧](./guides/theme-gallery/)、[StyleX](./guides/stylex/)
+- **フォームと UI**　[フォームの作成](./guides/forms/)、[キーボードで入力欄が隠れないようにする](./guides/keyboard/)、[並べ替え可能なリスト](./guides/reorderable-lists/)、[エラー境界](./guides/error-boundaries/)
+- **品質を確かめる**　[アクセシビリティ](./guides/accessibility/)、[診断・CLI・MCP サーバー](./guides/diagnostics/)、[Vitest、実ブラウザ、Jest でのテスト](./guides/testing/)
+- **コンポーネントとパッケージ**　[パッケージ一覧](./reference/packages/)、[`@hozo/ui`](./components/)、[基本要素](./reference/primitives/)、[ヘッドレス UI とフォーム](./reference/patterns-and-form/)、[振る舞いと国際化](./reference/behaviors/)、[ナビゲーションとディープリンク](./reference/navigation/)、[書体とフォント](./reference/typography-and-fonts/)
+- **描画と埋め込み**　[グラフィックと埋め込み](./graphics-and-media/)でグラフ、SVG、Canvas、Three.js、動画、音声、WebView、地図を扱います。
+- **エージェントとレンダラー**　[A2UI](./renderers/a2ui/) はエージェントのメッセージを自分のコンポーネントで表示します。[ウィジェット](./renderers/widgets/)は SwiftUI と Jetpack Glance に変換できます。[NitroUI](./renderers/nitro-ui/) への変換は実験段階です。
+- **移行とベンチマーク**　[shadcn/ui からの移行](./migration/from-shadcn/)、[NativeWind からの移行](./migration/from-nativewind/)、[移行前の調査](./migration/migration-audit/)、[React Native との互換性](./reference/rn-compat/)、[Bluesky の事例](./migration/bluesky-case-study/)、[AI が書いた画面のアクセシビリティ評価](./migration/ai-accessibility-benchmark/)
+- **問題を解決する**　[トラブルシューティング](./troubleshooting/)と[診断コード一覧](./reference/diagnostics/)
+- **仕組みを知る**　[パッケージ構成](./concepts/packages/)、[アーキテクチャ](./concepts/architecture/)、[RFC](./concepts/rfcs/)、[設計上の判断](./concepts/decisions/)
+- **インストールせずに試す**　[REPL](../../repl/) でブラウザ上のコンパイルを試し、[Storybook](../../storybook/) で各コンポーネントを確認できます。

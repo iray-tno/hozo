@@ -1,14 +1,49 @@
 import { Heading, Link, Paragraph, Section, Text, View } from '@hozo/core'
 import { CodeBlock } from '@hozo/patterns'
 import type { CodeSnippet } from '../lib/code-snippets.ts'
+import { type Locale, localBase } from '../lib/locale'
 import { HeroJoint } from './HeroJoint.tsx'
 
+const en = {
+  tagline: 'Universal UI Framework, Rust-Compiled',
+  headline: 'Write React Native.',
+  outcome: 'Ship Semantic Web & Native UI.',
+  summary:
+    "React Native and Hozo's own components compile to semantic HTML and CSS on the Web, and to native primitives on iOS and Android.",
+  accessibility:
+    'Native semantics on every platform. First-class accessibility. Diagnostics and guardrails for humans and AI alike.',
+  read: 'Read the docs',
+  guides: 'Guides',
+  showcase: 'Try the showcase',
+  repl: 'Try the REPL',
+  setup: 'Set it up for Vite, Next.js, Astro, Metro & more →',
+}
+const messages: Record<Locale, typeof en> = {
+  en,
+  ja: {
+    tagline: 'Rust でコンパイルするユニバーサル UI フレームワーク',
+    headline: 'React Native で書く。',
+    outcome: 'Web、iOS、Android へ。',
+    summary:
+      'React Native と Hozo のコンポーネントを、Web では要素の役割に合った HTML と CSS に、iOS と Android ではネイティブの UI 要素に変換します。',
+    accessibility:
+      '各環境に合った要素を選び、アクセシビリティをビルド時にチェック。開発者にも AI にも、問題の箇所と直し方を伝えます。',
+    read: 'ドキュメントを読む',
+    guides: 'ガイド',
+    showcase: 'デモを試す',
+    repl: 'REPL で試す',
+    setup: 'Vite、Next.js、Astro、Metro などの設定方法 →',
+  },
+}
+
 export interface HeroProps {
+  locale?: Locale
   baseUrl?: string
   install: CodeSnippet
 }
 
-export function Hero({ baseUrl = '', install }: HeroProps) {
+export function Hero({ locale = 'en', baseUrl = '', install }: HeroProps) {
+  const copy = messages[locale]
   const cleanBase = baseUrl.replace(/\/$/, '')
 
   return (
@@ -25,7 +60,7 @@ export function Hero({ baseUrl = '', install }: HeroProps) {
           <View className="inline-flex flex-row items-center gap-2 mb-8">
             <View className="h-2 w-2 rounded-full bg-tatami-light animate-pulse" />
             <Text className="text-xs sm:text-sm font-bold uppercase tracking-widest text-hinoki">
-              Universal UI Framework, Rust-Compiled
+              {copy.tagline}
             </Text>
           </View>
 
@@ -38,19 +73,17 @@ export function Hero({ baseUrl = '', install }: HeroProps) {
                 and screen readers, without changing the headline anyone sees:
                 the visible line already has "Hozo" in the navbar above it. */}
             <Text className="sr-only">Hozo — </Text>
-            <Text className="block">Write React Native.</Text>
-            <Text className="block gradient-text">Ship Semantic Web & Native UI.</Text>
+            <Text className="block">{copy.headline}</Text>
+            <Text className="block gradient-text">{copy.outcome}</Text>
           </Heading>
 
           {/* Subtitle */}
           <View className="max-w-3xl mx-auto mb-6 sm:mb-10 text-center flex flex-col gap-3">
             <Paragraph className="text-base sm:text-xl text-shikkui-muted leading-relaxed">
-              React Native and Hozo's own components compile to semantic HTML and CSS on the Web,
-              and to native primitives on iOS and Android.
+              {copy.summary}
             </Paragraph>
             <Paragraph className="text-base sm:text-lg text-hinoki font-medium leading-relaxed">
-              Native semantics on every platform. First-class accessibility. Diagnostics and
-              guardrails for humans and AI alike.
+              {copy.accessibility}
             </Paragraph>
           </View>
 
@@ -58,25 +91,25 @@ export function Hero({ baseUrl = '', install }: HeroProps) {
               without setup, and the REPL asks for more before it pays off. */}
           <View className="flex flex-row flex-wrap items-center justify-center gap-4 mb-12">
             <Link
-              href={`${cleanBase}/docs/`}
+              href={`${localBase(cleanBase, locale)}/docs/`}
               className="px-6 py-3.5 rounded-xl font-semibold text-sm text-shikkui bg-bengara hover:bg-bengara-hover shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] inline-flex flex-row items-center gap-2"
             >
-              <Text>Read the docs</Text>
+              <Text>{copy.read}</Text>
               <Text className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-yakisugi-950 text-hinoki-light border border-hinoki/18">
-                Guides
+                {copy.guides}
               </Text>
             </Link>
             <Link
               href="#try-hozo"
               className="px-6 py-3.5 rounded-xl font-semibold text-sm text-shikkui bg-yakisugi-800 hover:bg-yakisugi-700 border border-hinoki/18 hover:border-hinoki/35 shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] inline-flex flex-row items-center gap-2"
             >
-              <Text>Try the showcase</Text>
+              <Text>{copy.showcase}</Text>
             </Link>
             <Link
               href={`${cleanBase}/repl/`}
               className="px-6 py-3.5 rounded-xl font-semibold text-sm text-shikkui-muted hover:text-shikkui bg-yakisugi-800 hover:bg-yakisugi-700 border border-hinoki/18 hover:border-hinoki/35 shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] inline-flex flex-row items-center gap-2"
             >
-              <Text>Try the REPL</Text>
+              <Text>{copy.repl}</Text>
             </Link>
           </View>
 
@@ -94,10 +127,10 @@ export function Hero({ baseUrl = '', install }: HeroProps) {
               lineStyle={{ fontFamily: '"JetBrains Mono", ui-monospace, monospace' }}
             />
             <Link
-              href={`${cleanBase}/docs/getting-started/`}
+              href={`${localBase(cleanBase, locale)}/docs/getting-started/`}
               className="inline-flex mt-3 text-hinoki-light underline hover:text-shikkui"
             >
-              Set it up for Vite, Next.js, Astro, Metro &amp; more &rarr;
+              {copy.setup}
             </Link>
           </View>
         </View>

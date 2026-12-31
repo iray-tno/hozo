@@ -56,10 +56,9 @@ test('`hozo manifest` exits 0 written or current, 1 stale, 2 could not run', (t)
     assert.match(failed.out.error[0]!, new RegExp(`^hozo manifest: .* \\[${code}\\]$`))
   }
 
-  // The deprecated binary passes its own name, so its messages stay its own.
-  const old = capture()
-  assert.equal(runManifestCli(['--help'], dir, old.io, 'hozo-manifest'), 0)
-  assert.match(old.out.log[0]!, /^Usage: hozo-manifest /)
+  const help = capture()
+  assert.equal(runManifestCli(['--help'], dir, help.io), 0)
+  assert.match(help.out.log[0]!, /^Usage: hozo manifest /)
 })
 
 // #2112: the public command could write only version 1, which gives an app

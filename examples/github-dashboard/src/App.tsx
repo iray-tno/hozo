@@ -1,7 +1,7 @@
 import { Heading, Link, Main, ScrollView, Text, View } from '@hozo/core'
 import { Alert, Badge, Button, Card, Chip, Field, Input, SearchInput, Tabs } from '@hozo/ui'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { Checks } from './Checks'
 import { Files } from './Files'
@@ -10,6 +10,16 @@ import { defaults, type Preferences, restore } from './preferences'
 import { Reviews } from './Reviews'
 
 const storageKey = 'hozo:review-desk:v1'
+
+type Focusable = { focus?: () => void }
+type DomContainer = Focusable & {
+  contains?: (other: unknown) => boolean
+  querySelector?: (selector: string) => Focusable | null
+}
+const web = globalThis as unknown as {
+  document?: { activeElement?: unknown; body?: unknown; documentElement?: unknown }
+}
+const useFocusEffect = 'document' in globalThis ? useLayoutEffect : useEffect
 
 function statusTone(status: string): 'danger' | 'accent' | 'neutral' {
   if (status === 'Failed') return 'danger'
@@ -37,6 +47,13 @@ function Inbox({
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
   const [busy, setBusy] = useState(true)
+  // Keep focus predictable across async refreshes and filter updates: track the
+  // focused card by stable issue/PR number and restore deterministically only
+  // when browser focus actually dropped to <body> (never steal focus elsewhere).
+  const refreshButton = useRef<Focusable | null>(null)
+  const listContainer = useRef<DomContainer | null>(null)
+  const cardContainers = useRef<Map<number, DomContainer>>(new Map())
+  const focusedCard = useRef<{ number: number; index: number } | null>(null)
   useEffect(() => {
     const request = new AbortController()
     setBusy(true)
@@ -71,6 +88,38 @@ function Inbox({
       : issues
         ? `${visible?.length} of ${rows.length} issues · latest 100 updated issues and PRs`
         : `${visible?.length} of ${rows.length} pull requests · latest 100 PR workflow runs`
+  useFocusEffect(() => {
+    const tracked = focusedCard.current
+    if (!tracked || !visible || !('document' in globalThis)) return
+    const doc = web.document
+    const active = doc?.activeElement
+    if (active && listContainer.current?.contains?.(active)) {
+      const nextIndex = visible.findIndex((row) => row.number === tracked.number)
+      if (nextIndex !== -1) focusedCard.current = { number: tracked.number, index: nextIndex }
+      return
+    }
+    if (active && active !== doc?.body && active !== doc?.documentElement) {
+      focusedCard.current = null
+      return
+    }
+    const sameIndex = visible.findIndex((row) => row.number === tracked.number)
+    if (sameIndex !== -1) {
+      focusedCard.current = { number: tracked.number, index: sameIndex }
+      cardContainers.current.get(tracked.number)?.querySelector?.('a, button')?.focus?.()
+      return
+    }
+    if (visible.length > 0) {
+      const fallbackIndex = Math.min(tracked.index, visible.length - 1)
+      const fallback = visible[fallbackIndex]
+      if (fallback) {
+        focusedCard.current = { number: fallback.number, index: fallbackIndex }
+        cardContainers.current.get(fallback.number)?.querySelector?.('a, button')?.focus?.()
+        return
+      }
+    }
+    focusedCard.current = null
+    refreshButton.current?.focus?.()
+  })
   return (
     <View className="gap-4">
       <View className="flex-row items-center justify-between gap-2">
@@ -79,6 +128,9 @@ function Inbox({
         </Heading>
         {/* Not `disabled` while it loads: a browser takes focus off a disabled button. */}
         <Button
+          ref={(node) => {
+            refreshButton.current = node
+          }}
           size="sm"
           tone="neutral"
           onPress={() => {
@@ -162,38 +214,64 @@ function Inbox({
                   : 'No open pull requests.'}
             </Text>
           ) : null}
-          {visible?.map((row) => (
-            <Card key={row.number} className="p-4 gap-2">
-              <View className="flex-row items-center justify-between gap-2">
-                <Text className="text-sm text-hozo-text-muted">
-                  #{row.number}
-                  {row.kind === 'pull' && row.draft ? ' · Draft' : ''}
-                </Text>
-                <Badge tone={statusTone(row.status)}>{row.status}</Badge>
-              </View>
-              <Link
-                href={`https://github.com/${repo}/${row.kind}/${row.number}`}
-                className="text-base font-semibold text-hozo-accent-text underline"
+          <View
+            ref={(node) => {
+              listContainer.current = node as DomContainer | null
+            }}
+            onBlur={(event) => {
+              const related = (event as { relatedTarget?: unknown }).relatedTarget
+              if (related && !listContainer.current?.contains?.(related)) {
+                focusedCard.current = null
+              }
+            }}
+            className="gap-4"
+          >
+            {visible?.map((row, index) => (
+              <View
+                key={row.number}
+                ref={(node) => {
+                  if (node) cardContainers.current.set(row.number, node as DomContainer)
+                  else cardContainers.current.delete(row.number)
+                }}
+                onFocus={() => {
+                  focusedCard.current = { number: row.number, index }
+                }}
               >
-                {row.title}
-              </Link>
-              <View className="flex-row flex-wrap items-center gap-2">
-                <Text className="text-sm text-hozo-text-muted">
-                  {row.owners.join(', ') || 'No agent label'}
-                </Text>
-                {row.tags.map((tag) => (
-                  <Badge key={tag} tone="neutral">
-                    {tag}
-                  </Badge>
-                ))}
+                <Card className="p-4 gap-2">
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Text className="text-sm text-hozo-text-muted">
+                      #{row.number}
+                      {row.kind === 'pull' && row.draft ? ' · Draft' : ''}
+                    </Text>
+                    <Badge tone={statusTone(row.status)}>{row.status}</Badge>
+                  </View>
+                  <Link
+                    href={`https://github.com/${repo}/${row.kind}/${row.number}`}
+                    className="text-base font-semibold text-hozo-accent-text underline"
+                  >
+                    {row.title}
+                  </Link>
+                  <View className="flex-row flex-wrap items-center gap-2">
+                    <Text className="text-sm text-hozo-text-muted">
+                      {row.owners.join(', ') || 'No agent label'}
+                    </Text>
+                    {row.tags.map((tag) => (
+                      <Badge key={tag} tone="neutral">
+                        {tag}
+                      </Badge>
+                    ))}
+                  </View>
+                  {row.kind === 'pull' && row.runs.length && !busy ? (
+                    <Checks repo={repo} number={row.number} runs={row.runs} />
+                  ) : null}
+                  {row.kind === 'pull' && !busy ? <Files repo={repo} number={row.number} /> : null}
+                  {row.kind === 'pull' && !busy ? (
+                    <Reviews repo={repo} number={row.number} />
+                  ) : null}
+                </Card>
               </View>
-              {row.kind === 'pull' && row.runs.length && !busy ? (
-                <Checks repo={repo} number={row.number} runs={row.runs} />
-              ) : null}
-              {row.kind === 'pull' && !busy ? <Files repo={repo} number={row.number} /> : null}
-              {row.kind === 'pull' && !busy ? <Reviews repo={repo} number={row.number} /> : null}
-            </Card>
-          ))}
+            ))}
+          </View>
         </>
       ) : null}
     </View>

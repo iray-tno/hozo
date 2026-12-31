@@ -31,7 +31,7 @@ pub(crate) enum RuntimeHook {
     /// `motion-safe` from `motion-reduce` and `landscape` from
     /// `portrait`, so the pairs cost nothing extra.
     Environment(Environment),
-    /// A width threshold that is not one of the five named breakpoints.
+    /// A width threshold that is not one of the five default breakpoints.
     ///
     /// Its own hook rather than a number handed to the bucketed one,
     /// because the buckets are the five and this is not one of them. Just
@@ -61,6 +61,19 @@ pub(crate) enum RuntimeHook {
 }
 
 impl RuntimeHook {
+    /// The hook that answers `md:`.
+    ///
+    /// The runtime's buckets are Tailwind's default widths, so a project
+    /// that moved this breakpoint asks for its width by number instead.
+    pub(crate) fn at_breakpoint(bp: Breakpoint, theme: &Theme) -> Self {
+        let px = theme.breakpoint_px(bp);
+        if px == bp.default_px() {
+            RuntimeHook::Breakpoint(bp)
+        } else {
+            RuntimeHook::WidthAtLeast(WidthThreshold::from_px(px))
+        }
+    }
+
     /// The local binding the rendered JSX guards on.
     pub(crate) fn binding(&self) -> String {
         match self {

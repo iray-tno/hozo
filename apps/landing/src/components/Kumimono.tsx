@@ -3,10 +3,52 @@ import { configureKumimonoRenderer, createKumimonoScene } from '@hozo/example-th
 import { Slider } from '@hozo/patterns'
 import { ThreeCanvas, type ThreeCanvasFrame } from '@hozo/three/webgl'
 import { useEffect, useRef, useState } from 'react'
+import type { Locale } from '../lib/locale'
 
 type Study = ReturnType<typeof createKumimonoScene>
 
-export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
+const en = {
+  title: 'Interactive 3D, from the same React',
+  study: 'Kumimono — a Japanese roof-bracket set, 56 parts',
+  description:
+    'A 3D study of Japanese timber roof brackets. Use the button or assembly slider to separate and rejoin its 56 parts.',
+  docs: '3D Documentation →',
+  source: 'View source ↗',
+  parts: ' parts · procedural geometry',
+  assembly: 'Assembly',
+  reverse: 'Reverse',
+  assemble: 'Assemble',
+  disassemble: 'Disassemble',
+  error: 'The 3D study needs WebGL. You can still explore the source.',
+  loading: 'Kumimono · 3D assembly study',
+}
+const messages: Record<Locale, typeof en> = {
+  en,
+  ja: {
+    title: '同じ React で動かす 3D',
+    study: '組物 ― 屋根を支える 56 個の部材',
+    description:
+      '日本の木造建築で屋根を支える組物を 3D で再現しました。ボタンやスライダーで 56 個の部材を分解したり、組み直したりできます。',
+    docs: '3D のドキュメント →',
+    source: 'ソースを見る ↗',
+    parts: ' 個の部材（形状は自動生成）',
+    assembly: '組み立て',
+    reverse: '逆再生',
+    assemble: '組み立てる',
+    disassemble: '分解する',
+    error: '3D 表示には WebGL が必要です。ソースコードは閲覧できます。',
+    loading: '組物の 3D モデル',
+  },
+}
+
+export function Kumimono({
+  locale = 'en',
+  baseUrl = '',
+}: {
+  locale?: Locale
+  baseUrl?: string
+} = {}) {
+  const copy = messages[locale]
   const cleanBase = baseUrl ? baseUrl.replace(/\/$/, '') : ''
   const [study, setStudy] = useState<Study>()
   const [error, setError] = useState(false)
@@ -78,27 +120,24 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
             nativeID="kumimono-heading"
             className="text-3xl sm:text-5xl font-extrabold text-shikkui tracking-tight mb-4"
           >
-            Interactive 3D, from the same React
+            {copy.title}
           </Heading>
           <Paragraph className="text-shikkui-muted text-base sm:text-lg leading-relaxed">
-            Kumimono — a Japanese roof-bracket set, 56 parts
+            {copy.study}
           </Paragraph>
-          <Paragraph className="sr-only">
-            A 3D study of Japanese timber roof brackets. Use the button or assembly slider to
-            separate and rejoin its 56 parts.
-          </Paragraph>
+          <Paragraph className="sr-only">{copy.description}</Paragraph>
           <View className="flex flex-row flex-wrap justify-center items-center gap-4 mt-4">
             <Link
               href={`${cleanBase}/three/`}
               className="text-xs text-[#c8a06a] whitespace-nowrap hover:underline focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-[#e0c195]"
             >
-              3D Documentation &rarr;
+              {copy.docs}
             </Link>
             <Link
               href="https://github.com/iray-tno/hozo/tree/main/apps/landing/src/components/Kumimono.tsx"
               className="text-xs text-[#c8a06a] whitespace-nowrap hover:underline focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-[#e0c195]"
             >
-              View source ↗
+              {copy.source}
             </Link>
           </View>
         </View>
@@ -131,16 +170,15 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
             />
           ) : (
             <Paragraph className="absolute inset-0 grid place-items-center p-6 text-center text-[#a39a88]">
-              {error
-                ? 'The 3D study needs WebGL. You can still explore the source.'
-                : 'Kumimono · 3D assembly study'}
+              {error ? copy.error : copy.loading}
             </Paragraph>
           )}
           <Text
             aria-hidden
             className="absolute bottom-5 left-6 font-mono text-[10px] text-[#a39a88] pointer-events-none"
           >
-            {study?.pieceCount ?? 0} parts · procedural geometry
+            {study?.pieceCount ?? 0}
+            {copy.parts}
           </Text>
         </View>
         <View className="flex flex-row flex-wrap sm:flex-nowrap items-center gap-3.5 sm:gap-5 p-4 sm:px-6 sm:py-[18px] border border-t-0 border-[#c8a06a26] rounded-b-xl bg-[#100f0b] text-xs">
@@ -149,11 +187,11 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
             onPress={toggle}
             className="min-h-11 min-w-28 px-3.5 py-[9px] border border-[#c8a06a66] rounded text-[#e0c195] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-[#e0c195]"
           >
-            {playing ? 'Reverse' : progress > 0.5 ? 'Disassemble' : 'Assemble'}
+            {playing ? copy.reverse : progress > 0.5 ? copy.disassemble : copy.assemble}
           </Button>
           {/* Seen, not read: the slider carries the same word as its name. */}
           <Text aria-hidden className="flex-1 sm:flex-none text-[#a39a88]">
-            Assembly
+            {copy.assembly}
           </Text>
           <Slider
             min={0}
@@ -162,8 +200,12 @@ export function Kumimono({ baseUrl = '' }: { baseUrl?: string } = {}) {
             bigStep={100}
             value={Math.round(progress * 1000)}
             disabled={!study || error}
-            accessibilityLabel="Assembly"
-            valueText={(value) => `${Math.round(value / 10)}% assembled`}
+            accessibilityLabel={copy.assembly}
+            valueText={(value) =>
+              locale === 'ja'
+                ? `組み立て ${Math.round(value / 10)}%`
+                : `${Math.round(value / 10)}% assembled`
+            }
             onValueChange={(value) => {
               setPlaying(false)
               const fraction = value / 1000

@@ -46,7 +46,8 @@ export interface DocsSection {
 
 export async function docsSections(site: URL | undefined): Promise<DocsSection[]> {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-  const entries = await getCollection('docs')
+  // Keep the English corpus free of translations.
+  const entries = await getCollection('docs', ({ id }) => id === 'docs' || id.startsWith('docs/'))
   const placed = new Set<string>()
   const sections = SECTIONS.map(([title, dirs]) => {
     const pages = entries

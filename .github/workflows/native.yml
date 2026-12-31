@@ -299,6 +299,7 @@ jobs:
             pickers.png
             picker_dialog_dump.xml
             picker_dialog.png
+            android-live-focus-input.json
             examples/native-demo/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: ignore
           retention-days: 14
@@ -404,6 +405,7 @@ jobs:
             talkback-speech.json
             talkback-internal.log
             talkback-census.json
+            talkback-live-focus.json
             talkback-sortable.json
             talkback-*.png
           if-no-files-found: ignore

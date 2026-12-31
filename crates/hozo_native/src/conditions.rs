@@ -32,6 +32,8 @@ pub(super) fn unwired_variant(node: &Node, message: &str, severity: Severity) ->
 }
 
 pub(crate) struct StyleTarget<'a> {
+    /// A breakpoint's width is the project's.
+    pub theme: &'a Theme,
     pub owner_facts: &'a [OwnerFact],
     pub owner_events: &'a [OwnerEvent],
     pub node: &'a Node,
@@ -352,6 +354,7 @@ pub(super) fn build_style_entries_with_measured(
             | Condition::Focus
             | Condition::FocusVisible
             | Condition::Responsive(_)
+            | Condition::BelowBreakpoint(_)
             | Condition::Width { .. }
             | Condition::Dark
             | Condition::Container { .. }

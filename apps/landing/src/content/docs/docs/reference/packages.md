@@ -85,7 +85,6 @@ says how the levels are decided and what 1.0 requires.
 | Package | What it is for | Stability | Docs |
 | --- | --- | --- | --- |
 | `@hozo/rn-compat` | React Native APIs, for migrating step by step. | Stable | [React Native Compatibility](../rn-compat/) |
-| `@hozo/migration-audit` | Measures how much of an app Hozo can lower (`hozo dry-fit`). | Stable | [Migration Audit](../../migration/migration-audit/) |
 
 Each package's README, on npm and in
 [`packages/`](https://github.com/iray-tno/hozo/tree/main/packages), lists

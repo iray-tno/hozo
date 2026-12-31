@@ -789,3 +789,110 @@ test('NumberInput moves focus to the spinbutton when a step button disables at i
     },
   )
 })
+
+test('DataGrid keeps focus predictable across live row inserts, reorders, removals, empty state, and external focus', {
+  skip,
+}, async () => {
+  const { defaultRows: _unused, ...rest } = grid
+  const rA = { id: 'a', count: 1, kind: 'a' }
+  const rB = { id: 'b', count: 2, kind: 'b' }
+  const rC = { id: 'c', count: 3, kind: 'a' }
+  const rZ = { id: 'z', count: 0, kind: 'a' }
+  const tabStop = (page) =>
+    page.evaluate(() => {
+      const el = document.querySelector('[role="grid"] [tabindex="0"]')
+      return el ? (el.getAttribute('aria-label') ?? el.textContent?.trim()) : null
+    })
+  const watchStatus = (page) =>
+    page.evaluate(() => {
+      window.__statusUpdates = []
+      const seen = new Map()
+      const scan = () => {
+        for (const el of document.querySelectorAll(
+          '[role="status"], [role="alert"], [aria-live]',
+        )) {
+          const text = (el.textContent ?? '').trim()
+          if (seen.get(el) !== text) {
+            seen.set(el, text)
+            if (text) window.__statusUpdates.push(text)
+          }
+        }
+      }
+      scan()
+      new MutationObserver(scan).observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      })
+    })
+
+  // Insert before focus, reorder (both sibling move and focused move), and editing across insert.
+  await open('DataGrid', { ...rest, rows: [rA, rB] }, async (page, draw) => {
+    await watchStatus(page)
+    await button(page, 'Row 2 Count: 2').focus()
+    await draw({ ...rest, rows: [rZ, rA, rB] })
+    await button(page, 'Row 3 Count: 2').waitFor()
+    assert.equal(await focused(page), 'Row 3 Count: 2')
+    assert.equal(await tabStop(page), 'Row 3 Count: 2')
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await focused(page), 'Row 3 Kind: b')
+
+    await button(page, 'Row 3 Count: 2').focus()
+    await draw({ ...rest, rows: [rC, rA, rB] })
+    await button(page, 'Row 1 Count: 3').waitFor()
+    assert.equal(await focused(page), 'Row 3 Count: 2')
+    assert.equal(await tabStop(page), 'Row 3 Count: 2')
+
+    await draw({ ...rest, rows: [rB, rC, rA] })
+    await button(page, 'Row 1 Count: 2').waitFor()
+    assert.equal(await focused(page), 'Row 1 Count: 2')
+    assert.equal(await tabStop(page), 'Row 1 Count: 2')
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await focused(page), 'Row 1 Kind: b')
+
+    // Editing a row follows its stable key when another row inserts above it.
+    await button(page, 'Row 1 Count: 2').click()
+    assert.equal(await focused(page), 'Edit row 1 Count')
+    await draw({ ...rest, rows: [rZ, rB, rC, rA] })
+    await page.getByLabel('Edit row 2 Count').waitFor()
+    assert.equal(await focused(page), 'Edit row 2 Count')
+    await page.keyboard.press('Escape')
+    assert.equal(await focused(page), 'Row 2 Count: 2')
+    assert.deepEqual(await page.evaluate(() => window.__statusUpdates), [])
+  })
+
+  // Remove focused middle row -> next row; remove focused last row -> previous row; empty -> Copy TSV.
+  await open('DataGrid', { ...rest, rows: [rA, rB, rC] }, async (page, draw) => {
+    await watchStatus(page)
+    await button(page, 'Row 2 Count: 2').focus()
+    await draw({ ...rest, rows: [rA, rC] })
+    await button(page, 'Row 2 Count: 3').waitFor()
+    assert.equal(await focused(page), 'Row 2 Count: 3')
+    assert.equal(await tabStop(page), 'Row 2 Count: 3')
+
+    // Removing the last row moves focus to the previous remaining row.
+    await draw({ ...rest, rows: [rA] })
+    await button(page, 'Row 2 Count: 3').waitFor({ state: 'detached' })
+    assert.equal(await focused(page), 'Row 1 Count: 1')
+    assert.equal(await tabStop(page), 'Row 1 Count: 1')
+
+    // Emptying the grid moves focus to the Copy TSV toolbar control.
+    await draw({ ...rest, rows: [] })
+    await page.getByText('No rows to display.', { exact: true }).waitFor()
+    assert.equal(await focused(page), 'Copy TSV')
+    assert.equal(await tabStop(page), null)
+    assert.deepEqual(await page.evaluate(() => window.__statusUpdates), [])
+  })
+
+  // Replacement after the user moved focus outside the grid must never steal focus.
+  await open('DataGrid', { ...rest, rows: [rA, rB] }, async (page, draw) => {
+    await button(page, 'Row 2 Count: 2').focus()
+    await button(page, 'Copy TSV').focus()
+    await draw({ ...rest, rows: [rC] })
+    await button(page, 'Row 1 Count: 3').waitFor()
+    assert.equal(await focused(page), 'Copy TSV')
+    await draw({ ...rest, rows: [] })
+    await page.getByText('No rows to display.', { exact: true }).waitFor()
+    assert.equal(await focused(page), 'Copy TSV')
+  })
+})

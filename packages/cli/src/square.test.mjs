@@ -248,7 +248,7 @@ test('the setup half loads no compiler, so a broken install still gets its setup
   // Any compiler module that loads is reported; the audit's own entry fails,
   // as it does when the native addon is missing.
   const hook = `data:text/javascript,${encodeURIComponent(
-    "import { registerHooks } from 'node:module'; registerHooks({ resolve(s, c, next) { if (/^@hozo.migration-audit$/.test(s)) throw new Error('addon missing'); if (/@hozo.(compiler|navigation)/.test(s)) process.stderr.write('loaded ' + s + '\\n'); return next(s, c) } })",
+    "import { registerHooks } from 'node:module'; registerHooks({ resolve(s, c, next) { if (/audit\\/index\\.mjs$/.test(s)) throw new Error('addon missing'); if (/@hozo.(compiler|navigation)/.test(s)) process.stderr.write('loaded ' + s + '\\n'); return next(s, c) } })",
   )}`
   const square = (...argv) =>
     spawnSync(process.execPath, ['--import', hook, cli, 'square', root, ...argv], {
@@ -267,7 +267,7 @@ test('the setup half loads no compiler, so a broken install still gets its setup
   assert.equal(both.status, 2)
   assert.match(
     both.stdout,
-    /\[not-installed\][\s\S]*\nCode\n {2}skip {2}@hozo\/migration-audit could not load: addon missing\n/,
+    /\[not-installed\][\s\S]*\nCode\n {2}skip {2}The audit could not load: addon missing\n/,
   )
   assert.equal(
     both.stderr,

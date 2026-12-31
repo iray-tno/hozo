@@ -1,0 +1,57 @@
+---
+import { languages, localBase, type Locale } from '../lib/locale'
+
+interface Props {
+  locale: Locale
+  baseUrl: string
+}
+
+const { locale, baseUrl } = Astro.props
+const options = languages.map(language => ({
+  ...language,
+  href: `${localBase(baseUrl, language.lang)}/`,
+}))
+const current = options.find(option => option.lang === locale)!
+---
+
+<div class="text-sm text-hinoki-light" data-language-picker>
+  <div data-language-links class="flex gap-3">
+    {options.filter(({ lang }) => lang !== locale).map(({ lang, label, href }) => (
+      <a class="underline underline-offset-4 hover:text-shikkui" href={href} lang={lang} hreflang={lang}>{label}</a>
+    ))}
+  </div>
+  <div hidden class="relative">
+    <svg aria-hidden="true" class="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+      width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+      <circle cx="12" cy="12" r="10" />
+      <ellipse cx="12" cy="12" rx="4" ry="10" />
+      <path d="M2 12h20" />
+    </svg>
+    <select
+      aria-label={current.selectorLabel}
+      autocomplete="off"
+      class="block h-9 max-w-48 pl-9 pr-2 cursor-pointer rounded-lg border border-hinoki/40 bg-yakisugi-950 hover:border-hinoki-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hinoki-light"
+    >
+      {options.map(({ lang, label, href }) => (
+        <option value={href} lang={lang} selected={lang === locale}>{label}</option>
+      ))}
+    </select>
+  </div>
+</div>
+
+<script>
+  const picker = document.querySelector('[data-language-picker]')!
+  const select = picker.querySelector('select')!
+  const original = select.querySelector<HTMLOptionElement>('option[selected]')!.value
+  select.addEventListener('change', () => {
+    const url = new URL(select.value, location.origin)
+    url.hash = location.hash
+    location.assign(url)
+  })
+  // Back/Forward can restore the selection made before navigating away.
+  window.addEventListener('pageshow', () => {
+    select.value = original
+  })
+  picker.querySelector('[data-language-links]')!.remove()
+  picker.querySelector('[hidden]')!.removeAttribute('hidden')
+</script>

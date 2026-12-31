@@ -103,8 +103,12 @@ pub struct Theme {
     /// which the parser resolves itself.
     radii: HashMap<String, f64>,
     /// The project's breakpoints in pixels, by name -- `md` for
-    /// `--breakpoint-md`. Only `max-w-screen-*` reads them so far.
+    /// `--breakpoint-md`. `md:`, `max-md:`, `max-w-screen-md` and
+    /// `container` read them.
     breakpoints: HashMap<String, f64>,
+    /// The container scale in pixels, by name -- `md` for `--container-md`,
+    /// which `max-w-md` and `@md:` read.
+    containers: HashMap<String, f64>,
     /// The project's own shadow tokens by name -- `surface` for
     /// `--shadow-surface` -- each as the box-shadow value its `var()` chain
     /// reaches. Tailwind reads `shadow-<name>` as one of these before it
@@ -146,6 +150,7 @@ impl Default for Theme {
             animations: HashMap::new(),
             radii: HashMap::new(),
             breakpoints: HashMap::new(),
+            containers: HashMap::new(),
             shadows: HashMap::new(),
             font_weights: HashMap::new(),
             font_families: HashMap::new(),
@@ -196,6 +201,7 @@ impl Theme {
             animations: HashMap::new(),
             radii: HashMap::new(),
             breakpoints: HashMap::new(),
+            containers: HashMap::new(),
             shadows: HashMap::new(),
             font_weights: HashMap::new(),
             font_families: HashMap::new(),
@@ -273,6 +279,37 @@ impl Theme {
             .get(breakpoint.name())
             .copied()
             .unwrap_or_else(|| breakpoint.default_px())
+    }
+
+    /// The width of a breakpoint the project adds to Tailwind's five, such
+    /// as `3xl`.
+    pub fn added_breakpoint_px(&self, name: &str) -> Option<f64> {
+        if matches!(name, "sm" | "md" | "lg" | "xl" | "2xl") {
+            return None;
+        }
+        self.breakpoints.get(name).copied()
+    }
+
+    pub fn with_containers(mut self, containers: HashMap<String, f64>) -> Self {
+        self.containers = containers;
+        self
+    }
+
+    /// A container size's width: the project's, or Tailwind's own.
+    pub fn container_px(&self, size: crate::ContainerSize) -> f64 {
+        self.containers
+            .get(size.name())
+            .copied()
+            .unwrap_or_else(|| size.default_px())
+    }
+
+    /// The width of a name the project adds to the container scale, such as
+    /// `page`.
+    pub fn added_container_px(&self, name: &str) -> Option<f64> {
+        if crate::ContainerSize::from_name(name).is_some() {
+            return None;
+        }
+        self.containers.get(name).copied()
     }
 
     pub fn with_shadows(mut self, shadows: HashMap<String, String>) -> Self {
@@ -425,6 +462,7 @@ impl Theme {
             animations: self.animations.clone(),
             radii: self.radii.clone(),
             breakpoints: self.breakpoints.clone(),
+            containers: self.containers.clone(),
             shadows: self.shadows.clone(),
             font_weights: self.font_weights.clone(),
             font_families: self.font_families.clone(),

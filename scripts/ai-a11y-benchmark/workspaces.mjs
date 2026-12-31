@@ -135,7 +135,6 @@ const HOZO_PACKAGES = [
   '@hozo/typography',
   '@hozo/semantics',
   '@hozo/cli',
-  '@hozo/migration-audit',
   '@hozo/svg',
   '@hozo/rn-compat',
 ]

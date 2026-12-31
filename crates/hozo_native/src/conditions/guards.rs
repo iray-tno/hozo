@@ -3,6 +3,7 @@
 //! negating an error must never make an unsupported style unconditional.
 
 use super::*;
+use crate::environment::WidthThreshold;
 
 pub(super) enum Guard {
     Known(bool),
@@ -272,7 +273,15 @@ pub(super) fn resolve(
         // Positive, stacked and negated ambient predicates all observe the
         // same hook. Its declaration belongs in the component prelude, not
         // inside a potentially conditional JSX expression.
-        Condition::Responsive(bp) => Ok(ambient(RuntimeHook::Breakpoint(*bp), runtime)),
+        Condition::Responsive(bp) => Ok(ambient(RuntimeHook::at_breakpoint(*bp, target.theme), runtime)),
+        // By number even at a default width, so that it and `max-[768px]:`
+        // stay one subscription.
+        Condition::BelowBreakpoint(bp) => {
+            let hook = RuntimeHook::WidthAtLeast(WidthThreshold::from_px(target.theme.breakpoint_px(*bp)));
+            let guard = format!("!{}", hook.binding());
+            runtime.hooks.push(hook);
+            Ok(Guard::Dynamic(guard))
+        }
         Condition::Dark => Ok(ambient(RuntimeHook::Dark, runtime)),
         Condition::Supports(query) => super::supports::evaluate(query).map(Guard::Known),
         Condition::Width { at_least, value } => {
@@ -289,7 +298,8 @@ pub(super) fn resolve(
         // Unlike viewport width, this binding belongs to the query render
         // prop. The renderer discovers it through supported negations too.
         Condition::Container { name, at_least, value } => {
-            let px = width_threshold_px(value).ok_or_else(|| format!(
+            let value = value.css(target.theme);
+            let px = width_threshold_px(&value).ok_or_else(|| format!(
                 "`{value}` is not a supported React Native container threshold. Use a non-negative width in `px` or `rem`, or one of Tailwind's container sizes."
             ))?;
             let read = format!("__hozoCq[{:?}]", name.as_deref().unwrap_or(""));

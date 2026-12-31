@@ -1,0 +1,26 @@
+---
+title: "OtpInput"
+description: "ワンタイムコードや暗証番号を桁ごとに区切って表示する入力欄です。"
+component:
+  group: Forms and text fields
+  api: [OtpInput]
+storybook:
+  - story: patterns-otpinput--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { OtpInputDemo } from '../../../../../examples/ui/OtpInputDemo.tsx'
+import source from '../../../../../examples/ui/OtpInputDemo.tsx?raw'
+
+`OtpInput` はワンタイムコードや暗証番号を受け取ります。6 桁の数字を入力するか貼り付けてみましょう。
+
+<UiExample source={source} file="OtpInputDemo.tsx">
+  <OtpInputDemo client:visible />
+</UiExample>
+
+- **入力欄は 1 つです。** その上に桁ごとの枠を描きます。スクリーンリーダーには「Verification code, 6 characters」のように 1 つの欄として伝わり、SMS で届いたコードを OS が自動入力できます。コード全体を一度に貼り付けることもできます。
+- **`value` と `onChange`** でコードを文字列として扱います。全桁が埋まると **`onComplete`** が呼ばれます。
+- **`length`** の既定値は 6 です。**`type`** は数字キーボードを開く `number` か、`text` を指定します。
+- **`mask`** は暗証番号などの文字を隠します。
+- **`accessibilityLabel`** で入力欄に名前を付けます。

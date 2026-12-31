@@ -1,0 +1,29 @@
+---
+title: "SearchInput"
+description: "検索の実行と入力内容の消去に対応した検索欄です。"
+component:
+  group: Forms and text fields
+  api: [SearchInput]
+storybook:
+  - story: ui-passwordsearch--search
+    label: "空欄と入力済みの状態"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { SearchInputDemo } from '../../../../../examples/ui/SearchInputDemo.tsx'
+import source from '../../../../../examples/ui/SearchInputDemo.tsx?raw'
+
+`SearchInput` は検索用のテキスト欄です。文字を入力して Enter キーを押してみましょう。
+
+<UiExample source={source} file="SearchInputDemo.tsx">
+  <SearchInputDemo client:visible />
+</UiExample>
+
+- **`onValueChange`** は入力内容が変わるたびに呼ばれるため、入力に合わせて結果を更新できます。**`onSearch`** は Enter キーかスマートフォンの検索キーで呼ばれます。日本語、中国語、韓国語の変換を確定する Enter キーでは検索しません。
+- **文字を入力すると「Clear」が表示されます。** 押すと入力内容が消え、フォーカスは欄に残ります。
+- **Escape キーでも消去できます。** ダイアログ内では 1 回目で検索欄が空になり、2 回目でダイアログが閉じます。
+- **名前を付けましょう。** `accessibilityLabel` で入力欄に名前を付けると、消去ボタンにも「Clear Search projects」のように名前が付きます。プレースホルダーは名前の代わりにはなりません。
+
+検索結果の表示機能はありません。候補一覧から選ぶ場合は [`Combobox`](../combobox/) を使います。
+
+既定の文言は英語です。翻訳する場合は `hozoMessages` の `hozo.searchInput.clear` と `clearLabel` を参照してください。

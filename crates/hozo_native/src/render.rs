@@ -24,6 +24,7 @@ mod progress;
 mod pseudo;
 mod refusals;
 mod semantic_defaults;
+mod sibling_gap;
 mod spreads;
 mod style_attribute;
 mod style_props;
@@ -224,6 +225,7 @@ pub(super) fn render_node(
     let mut pressed_parts: Vec<String> = Vec::new();
 
     class_fallback::warn_unresolved(node, source, cx.diagnostics);
+    refusals::report_added_names(node, theme, cx.diagnostics);
 
     // Merge ancestor `*:` / `**:` declarations before this element's own
     // declarations so field-colour, truncation, line-breaking, backdrop,
@@ -285,6 +287,7 @@ pub(super) fn render_node(
                 .chain(from_ancestor.all.iter())
                 .any(|d| interaction::uses_group_state(&d.condition)));
     let field_target = crate::conditions::StyleTarget {
+        theme: cx.theme,
         owner_facts: cx.owner_inputs.facts,
         owner_events: cx.owner_inputs.events,
         node,
@@ -477,6 +480,10 @@ pub(super) fn render_node(
         runtime_scope,
     } = text_handoff::hand_down_text(node, component, &style, inherited, parent_font_size, cx);
 
+    let mut own_declarations = own_declarations;
+    if grid.is_none() {
+        sibling_gap::space_as_gap(&mut own_declarations, node, component, cx.source);
+    }
     let (child_declarations, mut own_declarations, mixing) = effects::own_declarations(
         own_declarations,
         node,
@@ -576,6 +583,7 @@ pub(super) fn render_node(
                     .any(|declaration| interaction::uses_group_state(&declaration.condition))))
         && pattern_style_prop.is_none();
     let target = crate::conditions::StyleTarget {
+        theme: cx.theme,
         owner_facts: cx.owner_inputs.facts,
         owner_events: cx.owner_inputs.events,
         node,

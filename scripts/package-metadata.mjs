@@ -201,8 +201,6 @@ const PACKAGES = {
       './diagnostics.json': './diagnostics.json',
     },
     files: ['dist', 'diagnostics.json'],
-    // Builds the manifest a component package ships (#950).
-    bin: { 'hozo-manifest': './dist/manifest-cli.js' },
     keywords: ['react-native', 'compiler', 'rust', 'napi', 'tailwind'],
   },
   core: {
@@ -615,23 +613,14 @@ const PACKAGES = {
     },
     keywords: ['metro', 'react-native', 'expo', 'transformer'],
   },
-  'migration-audit': {
-    stability: { level: 'stable' },
-    dependencyOverrides: { '@hozo/tailwind': 'workspace:^' },
-    exports: { '.': './src/index.mjs' },
-    excludeMjsTests: true,
-    files: ['src'],
-    keywords: ['react-native', 'migration', 'audit', 'compiler', 'conformance'],
-  },
   cli: {
     stability: { level: 'stable' },
-    // `hozo`, the one command (RFC 011). Plain ESM like migration-audit:
-    // nothing to build, and each command is imported only when it runs.
+    // `hozo`, the one command (RFC 011). Plain ESM: nothing
+    // to build, and each command is imported only when it runs.
     // `@hozo/navigation` is an optional peer: `hozo links` serves projects that
     // already use it, and a required one would pull React into a CLI.
     dependencyOverrides: {
       '@hozo/compiler': 'workspace:^',
-      '@hozo/migration-audit': 'workspace:^',
       // `hozo show` reads the project's theme the way the audit does.
       '@hozo/tailwind': 'workspace:^',
     },
@@ -640,6 +629,7 @@ const PACKAGES = {
     description: "The `hozo` command: one entry point for Hozo's command-line tools.",
     exports: { '.': './src/index.mjs' },
     bin: { hozo: './src/cli.mjs' },
+    scriptOverrides: { test: 'node --test src/*.test.mjs src/audit/*.test.mjs' },
     excludeMjsTests: true,
     // Native screen siblings are copied as data, never loaded by the CLI.
     files: ['src', 'screens'],
@@ -647,7 +637,6 @@ const PACKAGES = {
     initial: {
       name: '@hozo/cli',
       type: 'module',
-      scripts: { test: 'node --test src/*.test.mjs' },
       devDependencies: { '@hozo/navigation': 'workspace:^' },
     },
   },

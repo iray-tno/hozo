@@ -705,4 +705,38 @@ else
     echo "::warning::could not find the pickers opener in the tree, so nothing was read"
   fi
 fi
+
+# #3246: Android TextInput focus across live list updates (insert before focus,
+# reorder, remove focused item before/after fallback, empty results, and
+# replacement while focus is on an external control). Reported into
+# `android-live-focus-input.json`, never blocking existing smoke gates until read.
+echo "live input focus probe (#3246):"
+live_focus_since="$(adb shell date +%s | tr -d '\r')"
+adb shell am start -a android.intent.action.VIEW -d "hozonativedemo://live-focus-input" "$package" || true
+live_focus_done=
+for _ in $(seq 1 30); do
+  if adb logcat -d -v raw -s ReactNativeJS:I | tr -d '\r' | grep -q '\[hozo-live-focus-input\] done'; then
+    live_focus_done=1
+    break
+  fi
+  sleep 2
+done
+[ -n "$live_focus_done" ] || echo "::warning::live input focus probe did not finish within 60 s"
+adb logcat -d -v epoch -s ReactNativeJS:I | tr -d '\r' | node --eval '
+  const fs = require("node:fs")
+  const since = Number(process.argv[1])
+  const results = []
+  for (const line of fs.readFileSync(0, "utf8").split("\n")) {
+    const match = /^\s*(\d+\.\d+)\s+\d+\s+\d+\s+[A-Z]\s+ReactNativeJS\s*:\s?(.*)$/.exec(line)
+    if (!match || Number(match[1]) < since) continue
+    const payload = /\[hozo-live-focus-input\] (\{.*\})/.exec(match[2])
+    if (payload) results.push(JSON.parse(payload[1]))
+  }
+  fs.writeFileSync("android-live-focus-input.json", JSON.stringify(results, null, 2) + "\n")
+  for (const row of results) {
+    console.log(`  ${row.step}: before=${row.before} after=${row.after}`)
+  }
+  if (results.length === 0) console.log("::warning::live input focus probe logged no steps")
+' "$live_focus_since" || echo "::warning::could not read live input focus probe"
+
 echo "ok: $package is up, its tree contains $expect_id, the dialog opens and closes, and the gallery renders $found primitives"

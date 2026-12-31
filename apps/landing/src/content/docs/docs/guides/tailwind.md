@@ -181,7 +181,7 @@ const theme = await loadProjectTheme(projectRoot, {
   warn: (message) => console.warn(message),
 })
 
-// Read-only structural analysis with content hashes (used by @hozo/migration-audit)
+// Read-only structural analysis with content hashes (used by `hozo dry-fit`)
 const staticTheme = await loadStaticProjectTheme(projectRoot, 'src/theme.css')
 ```
 

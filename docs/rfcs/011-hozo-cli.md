@@ -1,6 +1,6 @@
 # RFC 011: One `hozo` command
 
-- **Status**: Implemented (steps 1–4); step 5 waits on a release (§6)
+- **Status**: Implemented
 - **Authors**: iray-tno
 - **Tracking issue**: Not assigned
 - **Target packages**: new `@hozo/cli`; `@hozo/migration-audit`, `@hozo/compiler`, `@hozo/navigation`
@@ -74,18 +74,20 @@ the assembled piece has not gone out of true. The other names stay plain.
   `--help`, aliases, exit codes and the write contract helper. Each command
   is imported lazily from the package that owns its logic, so `hozo explain`
   does not load the compiler addon.
-- Command logic stays where it is. `@hozo/migration-audit` keeps exporting
-  `runCli`; `dry-fit` and the code half of `square` call it in two modes.
+- Command logic stays where it is. The audit's `runCli` lives in
+  `packages/cli/src/audit/`; `dry-fit` and the code half of `square` call it in two modes.
 - `@hozo/cli` joins the lockstep release group automatically (`fixed: [["@hozo/*"]]`).
 - **Old binaries** keep working for one minor release and print one
   deprecation line to stderr naming the new command. Their stdout and JSON
   stay byte-identical.
-- The `@hozo/migration-audit` *package* keeps its name. The command name is
-  what users type, and the package stays as the engine `dry-fit` and
-  `square` run. Its `hozo-migration-audit` binary is deprecated and removed
-  like `hozo-manifest` and `hozo-links`: all three old binaries are treated
-  alike. The package itself is not deprecated on npm, because `@hozo/cli`
-  depends on it and every install of `@hozo/cli` would print the warning.
+- The `@hozo/migration-audit` *package* was kept at first, as the engine
+  `dry-fit` and `square` run, and is now part of `@hozo/cli`. Only the CLI
+  used it, both depended on the same compiler and theme loader, and the lazy
+  import that keeps `hozo --help` light works on a file as well as on a
+  package. Its library API is not carried over: the command and its JSON
+  are the interface. The npm name is deprecated once a release of
+  `@hozo/cli` no longer depends on it; before that, every install of the
+  CLI would print the warning.
 
 ## 5. Command notes
 
@@ -187,8 +189,9 @@ needs its own RFC.
   implemented in #1930. A second schema for the same findings would have to
   be kept in step with the first. `--compare` reads either a `square` report
   or a `dry-fit` report as its baseline.
-- **`@hozo/migration-audit` is not renamed** (§4). A rename would cost a
-  release of re-exports for a name users do not type.
+- **`@hozo/migration-audit` is merged into `@hozo/cli`** (§4). It was first
+  kept under its name, because a rename would have cost a release of
+  re-exports for a name users do not type.
 
 ## History
 
@@ -201,3 +204,6 @@ needs its own RFC.
   questions resolved in §8; the three old binaries deprecated alike, the
   `@hozo/migration-audit` package kept under its name. `add` specified in
   RFC 012.
+- Implemented, step 5 (2026-12-31): the three old binaries removed; 0.12.0 is
+  the last release that ships them. In the same change
+  `@hozo/migration-audit` was merged into `@hozo/cli`.

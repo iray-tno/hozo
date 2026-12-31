@@ -1,7 +1,7 @@
 //! A condition spelled as the variant prefix an author wrote, for messages
 //! and keys.
 
-use hozo_ir::{Breakpoint, Condition};
+use hozo_ir::{Breakpoint, Condition, ContainerWidth};
 
 use super::environment::environment_name;
 use super::expr::expr_key;
@@ -108,11 +108,15 @@ pub(super) fn condition_suffix(condition: &Condition) -> Option<String> {
             "cq{}{}{}",
             name.as_deref().unwrap_or(""),
             if *at_least { "min" } else { "max" },
-            value
-                .chars()
-                .filter(|c| c.is_ascii_alphanumeric())
-                .collect::<String>(),
+            match value {
+                ContainerWidth::Named(size) => size.name(),
+                ContainerWidth::Written(value) => value,
+            }
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric())
+            .collect::<String>(),
         )),
+        Condition::BelowBreakpoint(bp) => Some(format!("max{}", bp.name())),
         Condition::Width { at_least, value } => Some(format!(
             "{}{}",
             if *at_least { "min" } else { "max" },
@@ -160,10 +164,7 @@ pub(super) fn condition_suffix(condition: &Condition) -> Option<String> {
 /// `group-ariachecked:`, `hashover:`, `focusvisible:`, and every `data-*`
 /// came out as `data:` -- a refusal naming a variant nobody wrote.
 ///
-/// Widths and container sizes are resolved to pixels when parsed, so they
-/// come back in the bracket form (`min-[768px]`, `@min-[384px]`) rather
-/// than the name; that is still a class Tailwind accepts. `None` for what
-/// is not a variant at all: a guard from an expression.
+/// `None` for what is not a variant at all: a guard from an expression.
 pub(super) fn variant_spelling(condition: &Condition) -> Option<String> {
     let inner = |inner: &Condition| variant_spelling(inner).unwrap_or_else(|| "…".to_string());
     Some(match condition {
@@ -187,12 +188,17 @@ pub(super) fn variant_spelling(condition: &Condition) -> Option<String> {
             at_least,
             value,
         } => format!(
-            "@{}-[{value}]{}",
+            "@{}-{}{}",
             if *at_least { "min" } else { "max" },
+            match value {
+                ContainerWidth::Named(size) => size.name().to_string(),
+                ContainerWidth::Written(value) => format!("[{value}]"),
+            },
             name.as_deref()
                 .map(|name| format!("/{name}"))
                 .unwrap_or_default()
         ),
+        Condition::BelowBreakpoint(bp) => format!("max-{}", bp.name()),
         Condition::Width { at_least, value } => {
             format!("{}-[{value}]", if *at_least { "min" } else { "max" })
         }

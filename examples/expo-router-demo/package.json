@@ -11,7 +11,8 @@
     "build:android": "expo export --platform android --output-dir dist/android",
     "test": "tsc -p . --noEmit && node scripts/check-config.mjs",
     "typecheck": "tsc -p . --noEmit",
-    "test:web": "node scripts/check-web.mjs"
+    "test:web": "node scripts/check-web.mjs",
+    "test:native-smoke": "E2E_TELEMETRY_DISABLED=1 e2e run --target petasos"
   },
   "dependencies": {
     "@expo-google-fonts/material-symbols": "^0.4.45",
@@ -34,8 +35,11 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
+    "@e2e-dev/core": "0.26.1",
     "@hozo/metro": "workspace:*",
     "@types/react": "^19.2.18",
+    "e2e": "0.26.1",
+    "petasos": "0.0.9",
     "playwright-core": "^1.63.0",
     "typescript": "~6.0.3"
   }

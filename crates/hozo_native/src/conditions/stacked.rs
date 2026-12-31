@@ -49,6 +49,7 @@ pub(super) fn stacked_guard(
                 | Condition::Has(_)
                 | Condition::HasSelector(_)
                 | Condition::Responsive(_)
+                | Condition::BelowBreakpoint(_)
                 | Condition::Width { .. }
                 | Condition::Container { .. }
                 | Condition::Supports(_)
@@ -121,6 +122,7 @@ pub(super) fn stacked_guard(
             | Condition::Has(_)
             | Condition::HasSelector(_)
             | Condition::Responsive(_)
+            | Condition::BelowBreakpoint(_)
             | Condition::Width { .. }
             | Condition::Dark
             | Condition::Container { .. }

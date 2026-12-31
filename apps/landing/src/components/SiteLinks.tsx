@@ -1,6 +1,34 @@
 import { Link, Nav, Text } from '@hozo/core'
+import { type Locale, localBase } from '../lib/locale'
+
+const en = {
+  docs: 'Documentation',
+  start: 'Getting started',
+  tryHozo: 'Try Hozo',
+  repl: 'Interactive REPL',
+  reports: 'Test Reports (Allure)',
+  conformance: 'Conformance Matrix',
+  repo: 'GitHub Repository',
+  proposal: 'Proposal (JP)',
+  license: 'MIT License',
+}
+const messages: Record<Locale, typeof en> = {
+  en,
+  ja: {
+    docs: 'ドキュメント',
+    start: 'はじめに',
+    tryHozo: 'Hozo を試す',
+    repl: 'REPL で試す',
+    reports: 'テストレポート（Allure）',
+    conformance: '適合状況一覧',
+    repo: 'GitHub リポジトリ',
+    proposal: '提案書（日本語）',
+    license: 'MIT ライセンス',
+  },
+}
 
 export interface SiteLinksProps {
+  locale?: Locale
   baseUrl?: string
 }
 
@@ -9,37 +37,38 @@ export interface SiteLinksProps {
 // places. Its colours are the landing's tokens, which /docs rebinds to
 // Starlight's (src/styles/docs.css), so the row follows Starlight's light
 // and dark themes there without a second copy of it.
-export function SiteLinks({ baseUrl = '' }: SiteLinksProps) {
+export function SiteLinks({ locale = 'en', baseUrl = '' }: SiteLinksProps) {
+  const copy = messages[locale]
   const cleanBase = baseUrl ? baseUrl.replace(/\/$/, '') : ''
 
   return (
     <Nav
-      accessibilityLabel="Site"
+      accessibilityLabel={locale === 'ja' ? 'サイト内リンク' : 'Site'}
       className="flex flex-row flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-3 pt-6 border-t border-hinoki/18 text-xs font-medium"
     >
       <Link
-        href={`${cleanBase}/docs/`}
+        href={`${localBase(cleanBase, locale)}/docs/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>Documentation</Text>
+        <Text>{copy.docs}</Text>
       </Link>
       <Link
-        href={`${cleanBase}/docs/getting-started/`}
+        href={`${localBase(cleanBase, locale)}/docs/getting-started/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>Getting started</Text>
+        <Text>{copy.start}</Text>
       </Link>
       <Link
-        href={`${cleanBase}/#try-hozo`}
+        href={`${localBase(cleanBase, locale)}/#try-hozo`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>Try Hozo</Text>
+        <Text>{copy.tryHozo}</Text>
       </Link>
       <Link
         href={`${cleanBase}/repl/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>Interactive REPL</Text>
+        <Text>{copy.repl}</Text>
       </Link>
       <Link
         href={`${cleanBase}/storybook/`}
@@ -51,13 +80,13 @@ export function SiteLinks({ baseUrl = '' }: SiteLinksProps) {
         href={`${cleanBase}/reports/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>Test Reports (Allure)</Text>
+        <Text>{copy.reports}</Text>
       </Link>
       <Link
         href={`${cleanBase}/conformance/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>Conformance Matrix</Text>
+        <Text>{copy.conformance}</Text>
       </Link>
       <Link
         href={`${cleanBase}/three/`}
@@ -69,19 +98,19 @@ export function SiteLinks({ baseUrl = '' }: SiteLinksProps) {
         href={`${cleanBase}/canvas/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>2D Canvas</Text>
+        <Text>{locale === 'ja' ? '2D キャンバス' : '2D Canvas'}</Text>
       </Link>
       <Link
         href={`${cleanBase}/svg/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>Universal SVG</Text>
+        <Text>{locale === 'ja' ? '共通の SVG' : 'Universal SVG'}</Text>
       </Link>
       <Link
         href={`${cleanBase}/tailwind/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>Tailwind AOT</Text>
+        <Text>{locale === 'ja' ? 'Tailwind の事前コンパイル' : 'Tailwind AOT'}</Text>
       </Link>
       <Link
         href={`${cleanBase}/stylex/`}
@@ -100,19 +129,19 @@ export function SiteLinks({ baseUrl = '' }: SiteLinksProps) {
         href="https://github.com/iray-tno/hozo"
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>GitHub Repository</Text>
+        <Text>{copy.repo}</Text>
       </Link>
       <Link
         href="https://github.com/iray-tno/hozo/blob/main/docs/proposal.md"
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>Proposal (JP)</Text>
+        <Text>{copy.proposal}</Text>
       </Link>
       <Link
         href="https://github.com/iray-tno/hozo/blob/main/LICENSE"
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>MIT License</Text>
+        <Text>{copy.license}</Text>
       </Link>
     </Nav>
   )

@@ -30,7 +30,9 @@ use serde::{Deserialize, Serialize};
 /// written with one is a candidate now and was not before.
 /// 8: `*:` and `**:` no longer end a name, so a class written with one is a
 /// candidate now and was not before.
-pub const SNAPSHOT_VERSION: u32 = 8;
+/// 9: `@` starts a name, so `@md:p-4` is a candidate and the `md:p-4` it was
+/// read as is not.
+pub const SNAPSHOT_VERSION: u32 = 9;
 
 /// What one source file contributed.
 ///

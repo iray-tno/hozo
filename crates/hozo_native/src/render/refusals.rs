@@ -52,6 +52,76 @@ pub(super) fn report_slot_dropped(
     }
 }
 
+/// `3xl:p-4`, `max-w-page` or `@page:p-4`, where the name is a breakpoint or
+/// a container size the project added.
+///
+/// The parser has no theme, so to it these are names it does not know, and
+/// it carries the class for the project's own stylesheet. There is none on
+/// React Native, so the style is lost, and only here is that known.
+pub(super) fn report_added_names(node: &Node, theme: &Theme, diagnostics: &mut Vec<Diagnostic>) {
+    for class in &node.carried_classes {
+        let Some((what, instead)) = added_name(class, theme) else {
+            continue;
+        };
+        diagnostics.push(Diagnostic {
+            code: DiagnosticCode::TailwindVariantNotSupported,
+            severity: Severity::Warning,
+            message: format!(
+                "{what} this project adds, and Hozo compiles only Tailwind's own names, so `{class}` produces no style on React Native. An arbitrary width (`{instead}`) is compiled."
+            ),
+            span: node.span,
+        });
+    }
+}
+
+/// What the added name in `class` is, and the same width written out.
+fn added_name(class: &str, theme: &Theme) -> Option<(String, String)> {
+    let mut parts = class.rsplit(':');
+    let utility = parts.next()?.trim_matches('!');
+    for variant in parts {
+        if let Some(px) = theme.added_breakpoint_px(variant) {
+            return Some((
+                format!("`{variant}:` is a breakpoint"),
+                format!("min-[{px}px]:"),
+            ));
+        }
+        if let Some(query) = variant.strip_prefix('@') {
+            let (side, name) = match query.strip_prefix("max-") {
+                Some(name) => ("max", name),
+                None => ("min", query.strip_prefix("min-").unwrap_or(query)),
+            };
+            let (name, label) = name.split_at(name.find('/').unwrap_or(name.len()));
+            if let Some(px) = theme.added_container_px(name) {
+                return Some((
+                    format!("`{variant}:` names a container size"),
+                    format!("@{side}-[{px}px]{label}:"),
+                ));
+            }
+        }
+    }
+    // The families that read the container scale, as `parse_inline_size_suffix`
+    // is asked for them.
+    [
+        "w-",
+        "min-w-",
+        "max-w-",
+        "basis-",
+        "inline-",
+        "min-inline-",
+        "max-inline-",
+        "columns-",
+    ]
+    .into_iter()
+    .find_map(|family| {
+        let name = utility.strip_prefix(family)?;
+        let px = theme.added_container_px(name)?;
+        Some((
+            format!("`{name}` is a container size"),
+            format!("{family}[{px}px]"),
+        ))
+    })
+}
+
 /// What earlier steps of `render_node` already lowered into props or
 /// another channel, so their declarations are neither styles nor refusals.
 #[derive(Clone, Copy, Default)]

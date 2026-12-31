@@ -478,6 +478,7 @@ fn runtime_variable(condition: &Condition) -> bool {
         return match inner.as_ref() {
             Condition::Dark
             | Condition::Responsive(_)
+            | Condition::BelowBreakpoint(_)
             | Condition::Width { .. }
             | Condition::Container { .. } => true,
             Condition::Environment(query) => super::native_environment(*query).is_some(),
@@ -489,6 +490,7 @@ fn runtime_variable(condition: &Condition) -> bool {
         condition,
         Condition::Dark
             | Condition::Responsive(_)
+            | Condition::BelowBreakpoint(_)
             | Condition::Width { .. }
             | Condition::Container { .. }
             | Condition::Environment(_)

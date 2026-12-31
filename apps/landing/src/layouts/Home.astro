@@ -1,0 +1,132 @@
+---
+import { CodeShowcase } from '../components/CodeShowcase.tsx'
+import { DomainShowcase } from '../components/DomainShowcase.tsx'
+import { Footer } from '../components/Footer.tsx'
+import { Hero } from '../components/Hero.tsx'
+import { Integrations } from '../components/Integrations.tsx'
+import { Kumimono } from '../components/Kumimono.tsx'
+import { Navbar } from '../components/Navbar.tsx'
+import { Philosophy } from '../components/Philosophy.tsx'
+import SiteHead from '../components/SiteHead.astro'
+import { TryShowcase } from '../components/TryShowcase.tsx'
+import { UiShowcase } from '../components/UiShowcase.tsx'
+import { loadShowcaseRelease } from '../lib/showcase-release'
+import { buildCodeSnippet } from '../lib/code-snippets'
+import { buildCodeShowcase } from '../lib/code-showcase'
+import codeThemeSource from '../styles/global.css?raw'
+import '../styles/global.css'
+
+import LanguagePicker from '../components/LanguagePicker.astro'
+import { languages, localBase, type Locale } from '../lib/locale'
+
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const ja = locale === 'ja'
+const description = 'React Native のコードを Web、iOS、Android 向けにコンパイル。Hozo は Rust 製のコンパイラで、各環境に合った UI を生成し、アクセシビリティを検証します。'
+const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
+// The home page's URL as the canonical tag and the sitemap spell it, with
+// the trailing slash. `new URL(BASE_URL, site)` gave `/hozo`, so the
+// structured data named a different URL from the page it described.
+const homeUrl = new URL(`${localBase(baseUrl, locale)}/`, Astro.site).href
+const showcaseRelease = await loadShowcaseRelease()
+const philosophySnippet = await buildCodeSnippet('philosophy', codeThemeSource)
+const installSnippet = await buildCodeSnippet('install', codeThemeSource)
+if (ja) {
+  installSnippet.title = 'Hozo のインストール'
+  philosophySnippet.title = 'React Native のインポート'
+}
+const codeSamples = await buildCodeShowcase(codeThemeSource)
+---
+
+<!doctype html>
+<html lang={locale} class="scroll-smooth">
+  <head>
+    {languages.map(({ lang }) => (
+      <link rel="alternate" hreflang={lang} href={new URL(`${localBase(baseUrl, lang)}/`, Astro.site)} />
+    ))}
+    <SiteHead
+      title={ja ? 'Hozo — React Native のためのユニバーサル UI フレームワーク' : 'Hozo — Universal UI Framework for React Native'}
+      description={ja ? description : 'Write React Native. Ship semantic Web and native UI. A Rust-compiled universal UI framework with components, native semantics on every platform, first-class accessibility, and diagnostics and guardrails for humans and AI alike.'}
+      jsonLd={[
+        {
+          '@context': 'https://schema.org',
+          '@type': 'SoftwareSourceCode',
+          name: 'Hozo',
+          description: ja ? description :
+            'A universal UI framework for React Native, compiled by Rust: native semantics on every platform, first-class accessibility, and diagnostics and guardrails for humans and AI agents alike.',
+          url: homeUrl,
+          codeRepository: 'https://github.com/iray-tno/hozo',
+          programmingLanguage: ['Rust', 'TypeScript'],
+          runtimePlatform: ['React Native', 'Web'],
+          license: 'https://opensource.org/licenses/MIT',
+        },
+        // The footer's breadcrumb, as structured data (#704).
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'iray-tno',
+              item: 'https://iray-tno.github.io/',
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: 'Hozo',
+              item: homeUrl,
+            },
+          ],
+        },
+      ]}
+    />
+    {/* Dark is `data-theme` on this site (`@custom-variant dark`, #1654), which
+        Starlight sets in /docs from its theme selector. This page has no
+        selector, so its UI showcase keeps following the OS: the attribute
+        mirrors `prefers-color-scheme`, set before first paint and kept in
+        step. Here and not in SiteHead, because the other pages show no
+        component and some are checked to ship no script at all. */}
+    <script is:inline>
+      {
+        const scheme = matchMedia('(prefers-color-scheme: dark)')
+        const apply = () => {
+          document.documentElement.dataset.theme = scheme.matches ? 'dark' : 'light'
+        }
+        apply()
+        scheme.addEventListener('change', apply)
+      }
+    </script>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-yakisugi-950 text-shikkui antialiased min-h-screen relative grid-background">
+    <a href="#main-content" class="skip-link">{ja ? '本文へ移動' : 'Skip to content'}</a>
+    <Navbar locale={locale} baseUrl={baseUrl} />
+    <main id="main-content" tabindex="-1">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative">
+        <div class="absolute right-4 sm:right-6 lg:right-8 top-14 sm:top-16 md:top-20 z-10">
+          <LanguagePicker locale={locale} baseUrl={baseUrl} />
+        </div>
+      </div>
+      <Hero locale={locale} baseUrl={baseUrl} install={installSnippet} />
+      <!-- What it is, what it does, why it is better, how to start, then the
+           rest: one question per section, in the order a visitor asks them.
+           Each section links to the /docs page that goes deeper, rather than
+           carrying that depth here. -->
+      <CodeShowcase locale={locale} samples={codeSamples} />
+      <Philosophy locale={locale} baseUrl={baseUrl} snippet={philosophySnippet} />
+      <Integrations locale={locale} baseUrl={baseUrl} />
+      <UiShowcase locale={locale} baseUrl={baseUrl} />
+      <TryShowcase locale={locale} baseUrl={baseUrl} release={showcaseRelease} />
+      <DomainShowcase locale={locale} baseUrl={baseUrl} />
+      <Kumimono client:visible locale={locale} baseUrl={baseUrl} />
+    </main>
+    <Footer locale={locale} baseUrl={baseUrl} />
+  </body>
+</html>

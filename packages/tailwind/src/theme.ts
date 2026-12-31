@@ -102,8 +102,10 @@ export interface Theme {
    * keep their defaults.
    */
   radii?: ThemeRadius[]
-  /** `--breakpoint-<name>` in pixels, which `max-w-screen-<name>` reads. */
+  /** `--breakpoint-<name>` in pixels, which `<name>:` and `max-w-screen-<name>` read. */
   breakpoints?: { name: string; px: number }[]
+  /** `--container-<name>` in pixels, which `max-w-<name>` and `@<name>:` read. */
+  containers?: { name: string; px: number }[]
   /** `--shadow-<name>` as the box-shadow value its `var()` chain reaches. */
   shadows?: { name: string; value: string }[]
   /** Values remain visible even when a Native font cannot represent them. */
@@ -385,7 +387,8 @@ function themeFromDesign(design: DesignSystem): Theme {
     spacingPx: readSpacing(design),
     animations: readAnimations(design, declared),
     radii: readRadii(light),
-    breakpoints: readBreakpoints(light),
+    breakpoints: readWidths('--breakpoint-', light),
+    containers: readWidths('--container-', light),
     shadows: readShadows(light),
     fontWeights: [...declared]
       .filter(([name]) => name.startsWith('--font-weight-'))
@@ -679,11 +682,14 @@ function readShadows(declared: ReadonlyMap<string, string>): { name: string; val
   return shadows
 }
 
-function readBreakpoints(declared: ReadonlyMap<string, string>): NonNullable<Theme['breakpoints']> {
+function readWidths(
+  prefix: string,
+  declared: ReadonlyMap<string, string>,
+): { name: string; px: number }[] {
   return [...declared].flatMap(([name, declaration]) => {
-    if (!name.startsWith('--breakpoint-')) return []
+    if (!name.startsWith(prefix)) return []
     const px = lengthPx(dereference(declaration, declared))
-    return px === undefined ? [] : [{ name: name.slice('--breakpoint-'.length), px }]
+    return px === undefined ? [] : [{ name: name.slice(prefix.length), px }]
   })
 }
 

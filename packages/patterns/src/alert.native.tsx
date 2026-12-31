@@ -6,8 +6,8 @@
  *   words directly.
  * - **iOS** has no live region. The message is handed to
  *   `announceForAccessibility` when it appears and whenever it changes --
- *   only a string or a number, since nothing else can be spoken. A title is
- *   said first.
+ *   only when every child is a string or a number, since nothing else can be
+ *   spoken. A title is said first.
  *
  * The role is passed as well: React Native maps `role="alert"` for a reader
  * that asks what the view is, though on neither platform does the role alone
@@ -16,11 +16,11 @@
  * The buttons are beside the live region, not in it, as on the Web.
  *
  * `className` is resolved here at runtime, and its text styles are moved onto
- * a string child's `Text`: a `View` draws no text, and React Native does not
+ * a text child's `Text`: a `View` draws no text, and React Native does not
  * inherit a View's colour.
  */
 
-import { useHozoMessage } from '@hozo/behaviors'
+import { hozoTextChildren, useHozoMessage } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import { HozoInheritedScope, hozoCallerText } from '@hozo/primitives/generated/inherited-leaves'
@@ -36,7 +36,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { sentences } from './sentences.ts'
-import { splitTextStyle } from './text-style.native.ts'
+import { splitTextStyle, wholeText } from './text-style.native.ts'
 
 export type HozoAlertLive = 'polite' | 'assertive' | false
 
@@ -117,8 +117,7 @@ export function HozoAlert({
       ? hozoClasses(className)
       : undefined
   const [box, text] = resolved ? splitTextStyle(resolved) : [{}, {}]
-  const spoken =
-    typeof children === 'string' || typeof children === 'number' ? String(children) : undefined
+  const spoken = wholeText(children)
   const news = sentences([title, spoken])
 
   useEffect(() => {
@@ -129,13 +128,16 @@ export function HozoAlert({
     role: live === 'assertive' ? 'alert' : live === 'polite' ? 'status' : undefined,
     accessibilityLiveRegion: live || undefined,
   } as const
-  // Anything but a string is given the text styles to inherit, which a caller's
-  // build relies on (decision 013).
+  // Anything but text is given the text styles to inherit, which a caller's
+  // build relies on (decision 013). Text beside an element still needs a `Text`
+  // of its own: React Native draws none in a View.
   const message =
     spoken === undefined ? (
-      <HozoInheritedScope style={hozoCallerText(text, [])}>{children}</HozoInheritedScope>
+      <HozoInheritedScope style={hozoCallerText(text, [])}>
+        {hozoTextChildren(children, text)}
+      </HozoInheritedScope>
     ) : (
-      <Text style={text}>{children}</Text>
+      <Text style={text}>{spoken}</Text>
     )
   if (title === undefined && !action && !onDismiss)
     return (

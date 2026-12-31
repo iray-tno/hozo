@@ -160,7 +160,7 @@ pub(super) fn render_rule_shapes(
     needs_content: bool,
     portable_disabled: bool,
 ) -> String {
-    condition_shapes_for(condition, portable_disabled, theme.dark_selector())
+    condition_shapes_for(condition, portable_disabled, theme)
         .into_iter()
         .map(|shape| render_shape_targets(class_names, shape, props, theme, needs_content))
         .collect::<Vec<_>>()

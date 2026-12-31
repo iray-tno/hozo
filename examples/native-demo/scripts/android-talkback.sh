@@ -1380,4 +1380,43 @@ adb logcat -d -v epoch -s ReactNativeJS:I HozoSpeech:I | tr -d '\r' | node --eva
   if (Object.keys(heard).length === 0) console.log("::warning::the census walk logged no steps")
 ' "$census_since" || echo "::warning::could not read the census walk"
 
+# #3246: TalkBack accessibility focus across live list updates, paired with
+# `android-smoke.sh`'s input-focus probe. Each step logs `[hozo-live-focus-tb]`
+# and utterances are bucketed by logcat timestamp into `talkback-live-focus.json`.
+echo "live TalkBack focus probe (#3246):"
+live_tb_since="$(adb shell date +%s | tr -d '\r')"
+adb shell am start -a android.intent.action.VIEW -d "hozonativedemo://live-focus-talkback" "$package" || true
+live_tb_done=
+for _ in $(seq 1 35); do
+  if adb logcat -d -v raw -s ReactNativeJS:I | tr -d '\r' | grep -q '\[hozo-live-focus-tb\] done'; then
+    live_tb_done=1
+    break
+  fi
+  sleep 2
+done
+[ -n "$live_tb_done" ] || echo "::warning::live TalkBack focus probe did not finish within 70 s"
+adb logcat -d -v epoch -s ReactNativeJS:I HozoSpeech:I | tr -d '\r' | node --eval '
+  const fs = require("node:fs")
+  const since = Number(process.argv[1])
+  const heard = {}
+  let current = null
+  for (const line of fs.readFileSync(0, "utf8").split("\n")) {
+    const match = /^\s*(\d+\.\d+)\s+\d+\s+\d+\s+[A-Z]\s+(\S+?)\s*:\s?(.*)$/.exec(line)
+    if (!match || Number(match[1]) < since) continue
+    const [, , tag, text] = match
+    const marker = /\[hozo-live-focus-tb\] (\S+)/.exec(text)
+    if (tag === "ReactNativeJS" && marker) {
+      current = marker[1] === "done" ? null : marker[1]
+      if (current) heard[current] = heard[current] ?? []
+    } else if (tag === "HozoSpeech" && current) {
+      heard[current].push(text.trim())
+    }
+  }
+  fs.writeFileSync("talkback-live-focus.json", JSON.stringify(heard, null, 2) + "\n")
+  for (const [name, said] of Object.entries(heard)) {
+    console.log(`  ${name}: ${said.length ? said.join(" | ") : "(nothing)"}`)
+  }
+  if (Object.keys(heard).length === 0) console.log("::warning::live TalkBack focus probe logged no steps")
+' "$live_tb_since" || echo "::warning::could not read live TalkBack focus probe"
+
 echo "ok"

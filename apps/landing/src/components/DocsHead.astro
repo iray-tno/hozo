@@ -11,7 +11,7 @@ const image = new URL(`${base}/og-image.png`, Astro.site).href
 ---
 
 <Default />
-<meta name="robots" content={ROBOTS_INDEX} />
+<meta name="robots" content={Astro.locals.starlightRoute.isFallback ? 'noindex' : ROBOTS_INDEX} />
 <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
 <meta property="og:image" content={image} />
 <meta name="twitter:image" content={image} />

@@ -9,6 +9,7 @@ interface Props {
 }
 const { code, lang = '', title } = Astro.props
 const data = await docsCodeData(code, lang, `title=${JSON.stringify(title)}`)
+if (Astro.locals.starlightRoute?.locale === 'ja') data.locale = 'ja'
 const prefix = docsExamplePrefix(Astro.locals)
 ---
 

@@ -3,9 +3,27 @@ import { Link, Nav, Text, View } from '@hozo/core'
 // written here. The badge said "v0.0.0 prototype" through the first release,
 // because it was a string nobody had a reason to revisit.
 import { version } from '../../../../packages/core/package.json'
+import { type Locale, localBase } from '../lib/locale'
 import { BrandMark } from './BrandMark.tsx'
 
+const en = {
+  docs: 'Docs',
+  conformance: 'Conformance',
+  reports: 'Reports',
+  search: 'Search',
+}
+const messages: Record<Locale, typeof en> = {
+  en,
+  ja: {
+    docs: 'ガイド',
+    conformance: '適合状況',
+    reports: 'レポート',
+    search: '検索',
+  },
+}
+
 export interface NavbarProps {
+  locale?: Locale
   baseUrl?: string
 }
 
@@ -20,9 +38,10 @@ export interface NavbarProps {
 // Five links written out rather than mapped from a table: a class name
 // assembled in a template literal cannot be read at build time, and the
 // header would lose its compiled styles to the runtime candidate sheet.
-export function Navbar({ baseUrl = '' }: NavbarProps) {
+export function Navbar({ locale = 'en', baseUrl = '' }: NavbarProps) {
+  const copy = messages[locale]
   const cleanBase = baseUrl ? baseUrl.replace(/\/$/, '') : ''
-  const homeUrl = cleanBase ? `${cleanBase}/` : '/'
+  const homeUrl = `${localBase(cleanBase, locale)}/`
 
   return (
     <View
@@ -41,18 +60,18 @@ export function Navbar({ baseUrl = '' }: NavbarProps) {
 
         <Nav className="hidden md:flex md:flex-row items-center gap-5 lg:gap-7 min-w-0 text-sm font-semibold whitespace-nowrap">
           <Link
-            href={`${cleanBase}/docs/`}
+            href={`${localBase(cleanBase, locale)}/docs/`}
             className="text-shikkui hover:text-hinoki-light flex flex-row items-center gap-1.5 transition-colors shrink-0"
           >
             <View className="w-2 h-2 rounded-full bg-shikkui" />
-            <Text>Docs</Text>
+            <Text>{copy.docs}</Text>
           </Link>
           <Link
             href={`${cleanBase}/conformance/`}
             className="text-hinoki hover:text-hinoki-light flex flex-row items-center gap-1.5 transition-colors shrink-0"
           >
             <View className="w-2 h-2 rounded-full bg-hinoki" />
-            <Text>Conformance</Text>
+            <Text>{copy.conformance}</Text>
           </Link>
           <Link
             href={`${cleanBase}/repl/`}
@@ -73,16 +92,16 @@ export function Navbar({ baseUrl = '' }: NavbarProps) {
             className="text-hinoki-light hover:text-shikkui flex flex-row items-center gap-1.5 transition-colors shrink-0"
           >
             <View className="w-2 h-2 rounded-full bg-hinoki-light" />
-            <Text>Reports</Text>
+            <Text>{copy.reports}</Text>
           </Link>
         </Nav>
 
         <View className="flex flex-row items-center gap-2 sm:gap-3 shrink-0">
           <Link
-            href={`${cleanBase}/docs/`}
+            href={`${localBase(cleanBase, locale)}/docs/`}
             className="inline-flex flex-row items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-bengara hover:bg-bengara-hover text-shikkui shadow-sm transition-all md:hidden"
           >
-            <Text>Docs</Text>
+            <Text>{copy.docs}</Text>
           </Link>
           <Link
             href={`${cleanBase}/repl/`}
@@ -92,8 +111,8 @@ export function Navbar({ baseUrl = '' }: NavbarProps) {
           </Link>
           {/* A link, not a dialog: these pages ship no script (search.astro). */}
           <Link
-            href={`${cleanBase}/search/`}
-            aria-label="Search the docs"
+            href={`${localBase(cleanBase, locale)}/search/`}
+            aria-label={locale === 'ja' ? 'ドキュメントを検索' : 'Search the docs'}
             className="inline-flex flex-row items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-yakisugi-800 hover:bg-yakisugi-700 text-shikkui border border-hinoki/18 hover:border-hinoki/35 transition-all"
           >
             <svg
@@ -108,11 +127,11 @@ export function Navbar({ baseUrl = '' }: NavbarProps) {
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-4-4" />
             </svg>
-            <Text className="hidden lg:inline">Search</Text>
+            <Text className="hidden lg:inline">{copy.search}</Text>
           </Link>
           <Link
             href="https://github.com/iray-tno/hozo"
-            aria-label="Hozo on GitHub"
+            aria-label={locale === 'ja' ? 'GitHub で Hozo を見る' : 'Hozo on GitHub'}
             className="inline-flex flex-row items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-yakisugi-800 hover:bg-yakisugi-700 text-shikkui border border-hinoki/18 hover:border-hinoki/35 transition-all"
           >
             <svg

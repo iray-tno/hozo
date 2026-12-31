@@ -524,6 +524,8 @@ fn what_the_build_must_write_is_refused_and_not_put_on_the_element() {
         "space-y-reverse",
         "hover:space-y-2",
         "animate-spin",
+        "@container",
+        "@container/main",
     ];
     let module = render_candidate_module(
         &names
