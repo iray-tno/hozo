@@ -86,3 +86,37 @@ test('the title is said before the message, and the buttons are outside the live
   renderer.act(() => dismiss.props.onPress())
   assert.deepEqual(pressed, ['action', 'dismiss'])
 })
+
+test('a message written as several children is drawn, and spoken, as one text', () => {
+  const { Alert } = require('../../patterns/src/alert.native.tsx') as { Alert: unknown }
+  const render = (...children: unknown[]) => {
+    let root: ReturnType<typeof renderer.create> | undefined
+    renderer.act(() => {
+      root = renderer.create(react.createElement(Alert, { live: 'polite' }, ...children))
+    })
+    return root?.toJSON()
+  }
+  // React Native draws nothing for a string directly in a View.
+  const bare = (node: Tree, inText = false): string[] =>
+    typeof node === 'string'
+      ? inText
+        ? []
+        : [node]
+      : (node.children ?? []).flatMap((child: Tree) => bare(child, inText || node.type === 'Text'))
+
+  const text = render('Not found.', ' Showing previous results.')
+  assert.deepEqual(bare(text), [])
+  assert.equal(text.children.length, 1)
+  assert.deepEqual(text.children[0].children, ['Not found. Showing previous results.'])
+
+  const mixed = render('Not found. ', react.createElement(stub.Text, { key: 'link' }, 'Retry'))
+  assert.deepEqual(bare(mixed), [])
+  assert.deepEqual(
+    mixed.children.map((child: Tree) => child.children),
+    [['Not found. '], ['Retry']],
+  )
+
+  // `alert` then updates to one string, so only the first announcement matters.
+  const { announced } = alert({ live: 'polite', children: ['Not found.', ' Old rows.'] }, 'ios')
+  assert.equal(announced[0], 'Not found. Old rows.')
+})
