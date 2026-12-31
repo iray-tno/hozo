@@ -1,10 +1,22 @@
 # Native pickers with TalkBack (#762)
 
-In the [baseline run of #3223](https://github.com/iray-tno/hozo/actions/runs/52816363209/job/163490674228)
-(`d66b56760`, API 36 Pixel 6 emulator, TalkBack 16.0.0.738667889), the app
-accepted all three time steps. **None of the three produced speech until
-the next Tab.** A passing job at that revision checked the changes, not
-immediate speech.
+**TalkBack announced the new time once before the next Tab on 3 of 3 button
+presses, up from 0 of 3.** The [baseline run of #3223](https://github.com/iray-tno/hozo/actions/runs/52816363209/job/163490674228)
+(`d66b56760`) and the [run after #3225's fix](https://github.com/iray-tno/hozo/actions/runs/52844070069/job/163584773492)
+(`a51765575`) used a Pixel 6 emulator on API 36 with TalkBack 16.0.0.738667889.
+Each press produced the same single app callback in both runs.
+
+| Button press | Before: speech after Enter | After: speech after Enter |
+| --- | --- | --- |
+| TimePicker: increase hour | None | “10:30 AM” |
+| TimePicker: increase minute by 15 | None | “10:45 AM” |
+| DateTimePicker: increase hour after selecting September 25 | None | “10:30 AM” |
+
+These are three different actions in one run per revision, not repeated
+trials. The date selection, dismissal and range announcements below were
+unchanged in the second run.
+
+## Baseline walk before the fix
 
 | Control | Action and result | What reached the speech engine |
 | --- | --- | --- |
