@@ -78,3 +78,65 @@ fn and_so_does_it_for_tailwinds_own() {
             .contains("@keyframes")
     );
 }
+
+/// A name the theme lacks is the project's own class, and an expression keeps
+/// it as a string does: under the guard it was written under.
+#[test]
+fn an_expression_keeps_a_name_the_theme_lacks() {
+    let lowered = |class: &str| {
+        let source = format!(
+            "import {{ cx, View }} from '@hozo/core'\nconst A = ({{ on, off }}) => <View className={{{class}}} />;"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &theme())
+    };
+    let always = lowered("cx('p-4', 'rounded-card hover:animate-unknown')");
+    assert!(
+        always
+            .jsx
+            .contains(r#"className="hozo-view hozo-0 rounded-card hover:animate-unknown""#),
+        "{}",
+        always.jsx
+    );
+    let guarded = lowered("cx('p-4', on && 'rounded-card')");
+    assert!(
+        guarded
+            .jsx
+            .contains(r#"[0]) ? "hozo-view hozo-0 rounded-card" : "hozo-view hozo-0""#),
+        "{}",
+        guarded.jsx
+    );
+    assert!(!guarded.css.contains("border-radius"), "{}", guarded.css);
+    // Both corners of `rounded-t-card`, and each branch, once.
+    let branches = lowered("on ? 'rounded-t-card' : off ? 'animate-unknown' : 'p-2'");
+    assert_eq!(
+        branches.jsx.matches("rounded-t-card").count(),
+        1,
+        "{}",
+        branches.jsx
+    );
+    assert!(branches.jsx.contains("animate-unknown"), "{}", branches.jsx);
+    // One the theme has is its style, with no class beside it.
+    let known = lowered("cx('p-4', on && 'animate-wiggle')");
+    assert!(!known.jsx.contains("animate-wiggle"), "{}", known.jsx);
+    assert!(known.css.contains("animation: wiggle"), "{}", known.css);
+}
+
+#[test]
+fn a_second_class_list_keeps_a_name_the_theme_lacks() {
+    for (value, expected) in [
+        (
+            r#""p-2 rounded-card""#,
+            r#"removeClassName="hozo-1 rounded-card""#,
+        ),
+        ("{cx('p-2', 'rounded-card')}", "rounded-card"),
+        ("{cx('p-2', on && 'rounded-card')}", "&& 'rounded-card'"),
+    ] {
+        let source = format!(
+            "import {{ Chip, cx }} from '@hozo/core'\nconst A = ({{ on }}) => <Chip removeClassName={value}>x</Chip>;"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        let out = lower(&parsed.roots[0].node, &source, &theme());
+        assert!(out.jsx.contains(expected), "{value}: {}", out.jsx);
+    }
+}

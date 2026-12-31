@@ -144,6 +144,11 @@ pub(super) fn build_node(
                             diagnostics,
                         );
                         props.class_slots.extend(capture);
+                        class_name::note_theme_classes(
+                            &decomposed.declarations,
+                            scope,
+                            &mut props.theme_classes,
+                        );
                         style.extend(decomposed.declarations.into_iter().map(|mut declaration| {
                             declaration.source =
                                 declaration.source.with_tailwind_input(attr.span.start);
@@ -208,6 +213,11 @@ pub(super) fn build_node(
                         .push(passthrough_prop(attr, scope, diagnostics, consumed));
                     continue;
                 };
+                class_name::note_theme_classes(
+                    &decomposed.declarations,
+                    scope,
+                    &mut props.theme_classes,
+                );
                 consumed.extend(decomposed.consumed);
                 let slot = *primitive
                     .class_slots()

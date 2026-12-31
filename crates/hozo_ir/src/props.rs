@@ -176,6 +176,24 @@ pub struct PropSet {
     /// like it. Only the props `Primitive::class_slots` names. Expressions
     /// can retain AOT declarations alongside opaque residual spans.
     pub class_slots: Vec<SlotStyle>,
+    /// The classes in this element's class expressions that only a theme can
+    /// define. A string's are in `Node::carried_classes` instead.
+    pub theme_classes: Vec<ThemeClass>,
+}
+
+/// `rounded-<name>` or `animate-<name>` as written in an expression.
+///
+/// The parser has no theme, so it cannot say whether the class is a style or
+/// a name of the project's own CSS. A backend whose theme lacks the name
+/// writes no style for it, and needs the name to leave it on the element.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThemeClass {
+    /// What the declarations it expanded to have as their source.
+    pub utility: crate::TailwindUtilityId,
+    pub class: String,
+    /// The guards it was written under, filled in by a backend that took its
+    /// declarations out of `Node::style`. `None` is no guard.
+    pub missing_when: Vec<Option<ConditionExpr>>,
 }
 
 /// A second class list on a runtime component, and the style prop that
