@@ -150,7 +150,7 @@ if (accessibility) {
   const report = measure(key, checkouts.get(key))
   const artifact = path.join(directory, `${key}.md`)
   // The Markdown is rendered from that JSON, so both artifacts describe one run.
-  const { renderRealAppMarkdown } = await import('../packages/migration-audit/src/index.mjs')
+  const { renderRealAppMarkdown } = await import('../packages/cli/src/audit/index.mjs')
   writeFileSync(artifact, renderRealAppMarkdown(report))
   console.log(`Wrote ${artifact}`)
 

@@ -1,10 +1,7 @@
-#!/usr/bin/env node
-// `hozo links` (RFC 011), and the deprecated `hozo-links` binary, which runs
-// the same function.
+// `hozo links` (RFC 011), run by `@hozo/cli`.
 
-import { readFileSync, realpathSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
   type AndroidAppLinkAssociation,
   type AppleUniversalLinkAssociation,
@@ -150,15 +147,4 @@ export function runVerificationCli(
     io.error(`${command}: ${error.message} [${error.code}]`)
     return 2
   }
-}
-
-// Run as the deprecated binary. `realpathSync`, since npm links a package's
-// bin into `node_modules/.bin` as a symlink, and `argv[1]` is the link's
-// path while `import.meta.url` is the file's.
-if (
-  process.argv[1] &&
-  fileURLToPath(import.meta.url) === realpathSync(path.resolve(process.argv[1]))
-) {
-  console.error('hozo-links is deprecated; run `hozo links` from @hozo/cli instead.')
-  process.exitCode = runVerificationCli(process.argv.slice(2), process.cwd(), console, 'hozo-links')
 }

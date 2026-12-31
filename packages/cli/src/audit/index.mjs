@@ -34,11 +34,9 @@ export class AuditInputError extends Error {
   }
 }
 
-// `command` is the name the caller was invoked as: `hozo dry-fit` through
-// `@hozo/cli`, `hozo-migration-audit` through the deprecated binary.
-const help = (command) => `Usage:
-  ${command} <checkout> [options]
-  ${command} --root <checkout> [options]
+const help = `Usage:
+  hozo dry-fit <checkout> [options]
+  hozo dry-fit --root <checkout> [options]
 
 Options:
   --source <directory>       Source directory; repeat to scan several (default: src/app, then root)
@@ -104,7 +102,7 @@ function parseArgs(argv) {
       options[key.slice(2)] = true
       continue
     }
-    // `npx @hozo/migration-audit .` is the first thing anyone types, and it
+    // `npx @hozo/cli dry-fit .` is the first thing anyone types, and it
     // failed with `Missing value for .` -- the `.` was read as a flag waiting
     // for its value (#457). A bare token is the checkout.
     if (!key?.startsWith('--')) {
@@ -915,13 +913,10 @@ ${
 `
 }
 
-export async function runCli(
-  argv = process.argv.slice(2),
-  { stdout = process.stdout, command = 'hozo-migration-audit' } = {},
-) {
+export async function runCli(argv, { stdout = process.stdout } = {}) {
   const options = parseArgs(argv)
   if (options.help) {
-    stdout.write(`${help(command)}\n`)
+    stdout.write(`${help}\n`)
     return
   }
   if (options.fix) {

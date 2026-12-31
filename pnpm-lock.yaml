@@ -1487,9 +1487,6 @@ importers:
       '@hozo/compiler':
         specifier: workspace:^
         version: link:../compiler
-      '@hozo/migration-audit':
-        specifier: workspace:^
-        version: link:../migration-audit
       '@hozo/tailwind':
         specifier: workspace:^
         version: link:../tailwind
@@ -1743,15 +1740,6 @@ importers:
       '@types/node':
         specifier: 26.2.0
         version: 26.2.0
-
-  packages/migration-audit:
-    dependencies:
-      '@hozo/compiler':
-        specifier: workspace:^
-        version: link:../compiler
-      '@hozo/tailwind':
-        specifier: workspace:^
-        version: link:../tailwind
 
   packages/native:
     dependencies:

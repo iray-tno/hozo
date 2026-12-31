@@ -23,9 +23,6 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "sideEffects": false,
-  "bin": {
-    "hozo-manifest": "./dist/manifest-cli.js"
-  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

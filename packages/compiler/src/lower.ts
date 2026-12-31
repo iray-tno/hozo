@@ -470,7 +470,7 @@ export function rehomeReactNativeRuntimeImports(code: string, file?: string): st
 }
 
 /**
- * The runtime-API move as source edits, for `migration-audit --fix` (#1053).
+ * The runtime-API move as source edits, for `hozo dry-fit --fix` (#1053).
  *
  * The same pass the Web build runs, observed rather than repeated, so the
  * codemod cannot drift from what the build does. Only the runtime half:

@@ -15,7 +15,7 @@ export function toolchainEvidence() {
   const themeRequire = createRequire(require.resolve('@hozo/tailwind/package.json'))
   const compilerRequire = createRequire(require.resolve('@hozo/compiler/package.json'))
   return {
-    auditVersion: JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version,
+    auditVersion: JSON.parse(readFileSync(new URL('../../package.json', import.meta.url))).version,
     compilerVersion: require('@hozo/compiler/package.json').version,
     themeLoaderVersion: themeRequire('@hozo/tailwind/package.json').version,
     tailwindVersion: themeRequire('tailwindcss/package.json').version,

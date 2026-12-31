@@ -293,7 +293,7 @@ test('hozo spec and hozo spec a2ui run offline without loading @hozo/compiler, @
   const uiRoot = projectWithUi(t)
   const a2uiRoot = projectWithA2ui(t)
   const hook = `data:text/javascript,${encodeURIComponent(
-    "import { registerHooks } from 'node:module'; registerHooks({ resolve(s, c, next) { if (/migration-audit|@hozo.(compiler|navigation)|^react$/.test(s)) process.stderr.write('loaded ' + s + '\\n'); return next(s, c) } })",
+    "import { registerHooks } from 'node:module'; registerHooks({ resolve(s, c, next) { if (/audit\\/index|@hozo.(compiler|navigation)|^react$/.test(s)) process.stderr.write('loaded ' + s + '\\n'); return next(s, c) } })",
   )}`
   const uiResult = spawnSync(
     process.execPath,

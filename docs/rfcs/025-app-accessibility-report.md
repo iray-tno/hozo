@@ -44,7 +44,7 @@ configuration, fetch files or run another compiler. Output goes to stdout,
 messages to stderr. Default to Markdown. JSON is the canonical projection;
 Markdown is a rendering of those same facts.
 
-- Accept [audit schema 3](../../packages/migration-audit/src/comparison.mjs)
+- Accept [audit schema 3](../../packages/cli/src/audit/comparison.mjs)
   or [square schema 1](../../packages/cli/src/square.mjs) with that audit
   at `code.report`. Validate the envelope and nested records. Read the
   **current** audit's `findings`, not a comparison delta or the setup and

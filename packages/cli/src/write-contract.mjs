@@ -1,7 +1,7 @@
 // The write contract every `hozo` command that edits files follows (RFC 011
 // §3.4): a dry run unless `--write`, and `--write` refuses to overwrite a
 // file Git has no copy of, or to write outside Git, unless `--force`. The
-// rule `hozo dry-fit --fix` has (`@hozo/migration-audit`'s `fix.mjs`).
+// rule `hozo dry-fit --fix` has (`audit/fix.mjs`).
 
 import { execFileSync } from 'node:child_process'
 

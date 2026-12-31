@@ -214,12 +214,9 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/fixtures/starters/**",
         "$TURBO_ROOT$/packages/ui/spec.json",
-        "$TURBO_ROOT$/packages/a2ui/src/**"
+        "$TURBO_ROOT$/packages/a2ui/src/**",
+        "$TURBO_ROOT$/packages/typography/src/**"
       ]
-    },
-    "@hozo/migration-audit#test": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/typography/src/**"]
     },
     "@hozo/metro#test": {
       "dependsOn": ["^build"],

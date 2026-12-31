@@ -25,7 +25,7 @@ npx @hozo/cli mcp                                # the read-only commands as MCP
 
 | Command | Alias | Does |
 | --- | --- | --- |
-| `hozo dry-fit` | `migration-audit` | Before adoption: lowers a checkout without installing anything and reports what Hozo would do. Options and report as [`@hozo/migration-audit`](../migration-audit/README.md) |
+| `hozo dry-fit` | `migration-audit` | Before adoption: lowers a checkout without installing anything and reports what Hozo would do. Options and report as [the audit's own README](./src/audit/README.md) |
 | `hozo square [project]` | `doctor` | After adoption: checks that every `@hozo/*` package is at one version, nested copies included, and that what each one needs beside it (`react-native`, `react`, Expo's modules) is installed within the range it declares; that each bundler config (Vite, Astro, Next.js, Metro, Storybook) uses its Hozo adapter, with `hozo()` before React's plugin; that the stylesheet Hozo reads imports Tailwind, and `@hozo/ui`'s theme when it is installed; that Metro's saved state is newer than its config and than each project component whose text classes it read; that every file importing `@hozo/*` was in the last candidate scan; and that every theme token an `@hozo/ui` component names, copied by `hozo add` or installed and imported, is defined by the theme the stylesheet resolves (an undefined one is an error: its classes compile to nothing), with each copy `@hozo/ui` has moved on from reported as `info`, which never fails. These setup checks read files and load nothing, so they print even when the install is what is broken. Then the code: the `dry-fit` audit on the project, against the stylesheet the setup found, its report embedded in the JSON as `code.report`. A fatal setup finding (no adapter) skips the code and says so. The code compiles with the compiler the CLI brings; when the project builds with another version, a warning names both and the `npx @hozo/cli@<version>` that matches. `--setup` (setup only), `--compare <report>` (a `square` or `dry-fit` JSON report), `--fail-on none|warning|error|new-errors` (default `error`), `--format json` |
 | `hozo a11y-report <report>` | | Renders a static accessibility review report (scope and gaps, observations mapped to WCAG 2.2 / WCAG2ICT review questions, and a human screen-reader/keyboard checklist) from one saved `hozo dry-fit --format json` (audit schema 3) or `hozo square --format json` (square schema 1) report ([RFC 025](../../docs/rfcs/025-app-accessibility-report.md)). Offline, loads no compiler addon, never asserts conformance, and treats the input as untrusted (omitting snippets, interpolated messages, absolute paths, repository URLs and command lines). `--format markdown\|json` (default `markdown`); exits `0` for complete or partial assessments and `2` for invalid input or `not-assessed` reports |
 | `hozo manifest` | | Builds a component package's `hozo.manifest.json`, or `--check`s it. See [`@hozo/compiler`](../compiler/README.md#a-component-packages-manifest) |
@@ -41,9 +41,6 @@ npx @hozo/cli mcp                                # the read-only commands as MCP
 For a new app in an empty folder, use
 [`npm create hozo@latest`](https://www.npmjs.com/package/create-hozo) instead of `hozo init`:
 it copies a finished template. `hozo init` is for a project that already builds.
-
-`hozo-migration-audit`, `hozo-manifest` and `hozo-links` still work for one minor release, with the
-same stdout; each adds one deprecation line on stderr.
 
 ## Copy a sign-in screen
 

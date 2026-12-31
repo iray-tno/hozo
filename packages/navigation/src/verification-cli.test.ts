@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
 
 import { runVerificationCli, type VerificationCliIO } from './verification-cli.ts'
 
@@ -76,36 +74,9 @@ test('reports configuration and argument errors without throwing', () => {
     }
     const logs: string[] = []
     const io: VerificationCliIO = { log: (message) => logs.push(message), error() {} }
-    assert.equal(runVerificationCli(['--help'], directory, io, 'hozo-links'), 0)
-    assert.match(logs[0]!, /^Usage: hozo-links /)
+    assert.equal(runVerificationCli(['--help'], directory, io), 0)
+    assert.match(logs[0]!, /^Usage: hozo links /)
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
-})
-
-// npm links a bin into `node_modules/.bin` as a symlink. The entry check
-// compared `argv[1]` (the link) with `import.meta.url` (the file), so the
-// linked binary ran nothing and exited 0.
-test('the binary runs when invoked through a symlink', (t) => {
-  const directory = mkdtempSync(path.join(tmpdir(), 'hozo-links-bin-'))
-  t.after(() => rmSync(directory, { recursive: true, force: true }))
-  // The package's tests run from `.test-build`, compiled to `.js`; a direct
-  // `node --test src/…` runs the `.ts`. Link whichever this file is.
-  const extension = path.extname(fileURLToPath(import.meta.url))
-  const link = path.join(directory, `hozo-links${extension}`)
-  try {
-    symlinkSync(
-      fileURLToPath(new URL(`./verification-cli${extension}`, import.meta.url)),
-      link,
-      'file',
-    )
-  } catch (error) {
-    // Windows without developer mode refuses symlinks; CI runs on Linux.
-    if ((error as NodeJS.ErrnoException).code === 'EPERM') return t.skip('symlinks unavailable')
-    throw error
-  }
-  const result = spawnSync(process.execPath, [link, '--help'], { encoding: 'utf8' })
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /^Usage: hozo-links /)
-  assert.match(result.stderr, /^hozo-links is deprecated/)
 })

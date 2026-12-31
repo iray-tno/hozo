@@ -31,7 +31,7 @@ const validEdge = (edge) =>
 
 export function validateBaseline(report) {
   if (!object(report) || !Number.isInteger(report.schemaVersion) || report.schemaVersion < 1)
-    throw new Error('expected a migration-audit JSON report with schemaVersion')
+    throw new Error('expected a hozo dry-fit JSON report with schemaVersion')
   // A valid different version is non-comparable, not permission to invent fields.
   if (report.schemaVersion !== 3) return report
   if (
