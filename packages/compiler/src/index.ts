@@ -665,6 +665,11 @@ export interface Theme {
    * `md:` and `max-w-screen-md` read. A name left out keeps Tailwind's width.
    */
   breakpoints?: { name: string; px: number }[]
+  /**
+   * The project's container scale in pixels: `md` for `--container-md`, which
+   * `max-w-md` and `@md:` read. A name left out keeps Tailwind's width.
+   */
+  containers?: { name: string; px: number }[]
   /** `--shadow-<name>` as the box-shadow value its `var()` chain reaches; `shadow-<name>` reads it before a colour. */
   shadows?: { name: string; value: string }[]
   /** Named Tailwind font weights, kept separate from authored numeric weights. */

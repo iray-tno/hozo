@@ -1356,6 +1356,50 @@ fn a_breakpoint_the_project_adds_is_reported() {
 }
 
 #[test]
+fn a_moved_container_size_is_compared_by_its_width() {
+    let source = r#"
+        import { View } from '@hozo/core'
+        const el = <View className="@container"><View className="max-w-md @md:p-4 @max-md:p-2" /></View>
+        "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let theme =
+        Theme::default().with_containers(std::collections::HashMap::from([("md".into(), 160.0)]));
+    let output = lower(&parsed.roots[0].node, source, &theme);
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(
+        output.styles.contains("maxWidth: 160,"),
+        "{}",
+        output.styles
+    );
+    assert!(output.jsx.contains(">= 160"), "{}", output.jsx);
+    assert!(output.jsx.contains("< 160"), "{}", output.jsx);
+}
+
+#[test]
+fn a_container_size_the_project_adds_is_reported() {
+    let source = r#"
+        import { View } from '@hozo/core'
+        const el = <View className="max-w-page @max-page/main:p-4 hover:basis-page my-page" />
+        "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let theme =
+        Theme::default().with_containers(std::collections::HashMap::from([("page".into(), 720.0)]));
+    let messages: Vec<_> = lower(&parsed.roots[0].node, source, &theme)
+        .diagnostics
+        .into_iter()
+        .map(|diagnostic| diagnostic.message)
+        .collect();
+    assert_eq!(messages.len(), 3, "{messages:?}");
+    for (message, instead) in
+        messages
+            .iter()
+            .zip(["max-w-[720px]", "@max-[720px]/main:", "basis-[720px]"])
+    {
+        assert!(message.contains(&format!("`{instead}`")), "{message}");
+    }
+}
+
+#[test]
 fn a_grid_picks_its_columns_by_the_projects_widths() {
     // `md` above `lg`: the wider one has to be asked first whatever the
     // names suggest.

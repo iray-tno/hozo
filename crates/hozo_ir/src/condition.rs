@@ -43,14 +43,11 @@ pub enum Condition {
     /// window has one width the runtime already knows, and a container
     /// has a width only the element itself can report.
     ///
-    /// The breakpoint names are Tailwind's container scale, which is not
-    /// the viewport scale -- `@sm` is 24rem where `sm` is 40rem. Two
-    /// scales sharing five names is a trap worth stating rather than
-    /// discovering.
+    /// The names are the container scale's; see `ContainerSize`.
     Container {
         name: Option<String>,
         at_least: bool,
-        value: String,
+        value: crate::ContainerWidth,
     },
     /// `max-md:` -- narrower than a named breakpoint.
     ///

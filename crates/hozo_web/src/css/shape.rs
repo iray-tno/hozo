@@ -271,9 +271,10 @@ pub(super) fn condition_shapes_for(
             value,
         } => one(
             vec![format!(
-                "@container {}(width {} {value})",
+                "@container {}(width {} {})",
                 name.as_ref().map(|n| format!("{n} ")).unwrap_or_default(),
                 if *at_least { ">=" } else { "<" },
+                value.css(theme),
             )],
             "&",
         ),
