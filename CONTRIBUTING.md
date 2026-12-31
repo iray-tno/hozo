@@ -203,6 +203,26 @@ captured attribute fails loudly only in the debug build. And release does
 not check integer overflow, which is theory here rather than practice: the
 numeric work is `f64`, and an `as` cast truncates silently in both.
 
+### The Native smoke
+
+`test:native-smoke` opens two Expo apps' Android half on Linux with
+[petasos](https://github.com/kazutoyo/petasos), which runs their JavaScript on
+React Native's own engine, renderer and layout without an emulator. After a
+change to a Native component, once the packages are built:
+
+```sh
+pnpm --filter @hozo/example-expo-router-demo test:native-smoke
+pnpm --filter @hozo/example-github-dashboard test:native-smoke
+```
+
+It needs Apple silicon macOS or Linux with glibc 2.39, and downloads about
+60 MB the first time. The tests are `e2e/*.e2e.ts` in each app. Keep them to
+what a user would notice at once: a screen opens, a control works, an overlay
+closes. A failure leaves a trace and a screenshot in `.e2e/results/`.
+
+It is not a device. It has no screen reader, no Kotlin or Swift and no GPU, so
+it replaces none of the emulator and simulator workflows.
+
 ## Six things that will bite you
 
 **`pnpm turbo run test` is not `pnpm test`.** The root script is
