@@ -128,41 +128,33 @@ impl TailwindOrderContext {
             queries.push(Query::Selector(Cow::Borrowed("&::placeholder")));
         }
         // `container`: an unconditional write is owned by the rule's own
-        // declarations, a `sm:`…`2xl:` one by the branch at that width.
+        // declarations, a `sm:`…`2xl:` one by a branch. Which branch is not
+        // asked: the widths are the project's, and this context has no
+        // theme. Every branch has to own the write once, so the answer is
+        // the same whichever it is.
         if let crate::OrderRuleShape::Rule { nodes, .. } = &rule.shape {
             if let Some(branches) = crate::tailwind_assessment::breakpoint_branches(nodes) {
                 if priority.owner != [0; OWNER_PREDICATE_COUNT] {
                     return None;
                 }
-                let body: Vec<&crate::OrderRuleShape> = match condition {
-                    Condition::Always => nodes
+                let owns_once = |nodes: &[crate::OrderRuleShape]| {
+                    nodes
                         .iter()
-                        .filter(|node| matches!(node, crate::OrderRuleShape::Declaration { .. }))
-                        .collect(),
-                    Condition::Responsive(breakpoint) => {
-                        let width = match breakpoint {
-                            crate::Breakpoint::Sm => 640.0,
-                            crate::Breakpoint::Md => 768.0,
-                            crate::Breakpoint::Lg => 1024.0,
-                            crate::Breakpoint::Xl => 1280.0,
-                            crate::Breakpoint::Xl2 => 1536.0,
-                        };
-                        let (_, body) =
-                            branches.iter().find(|(at, _)| (*at - width).abs() < 0.5)?;
-                        body.iter().collect()
-                    }
+                        .filter(|node| match node {
+                            crate::OrderRuleShape::Declaration {
+                                property: declared, ..
+                            } => crate::tailwind_assessment::covers(declared, property),
+                            _ => false,
+                        })
+                        .count()
+                        == 1
+                };
+                let owned = match condition {
+                    Condition::Always => owns_once(nodes),
+                    Condition::Responsive(_) => branches.iter().all(|(_, body)| owns_once(body)),
                     _ => return None,
                 };
-                let owners = body
-                    .iter()
-                    .filter(|node| match node {
-                        crate::OrderRuleShape::Declaration {
-                            property: declared, ..
-                        } => crate::tailwind_assessment::covers(declared, property),
-                        _ => false,
-                    })
-                    .count();
-                return (owners == 1).then_some(priority);
+                return owned.then_some(priority);
             }
         }
         collect(condition, &mut actual, &mut queries)?;
@@ -299,6 +291,11 @@ impl<'c> Query<'c> {
                 container: false,
                 name: None,
                 at_least: true,
+            },
+            Condition::BelowBreakpoint(_) => Self::Width {
+                container: false,
+                name: None,
+                at_least: false,
             },
             Condition::Width { at_least, .. } => Self::Width {
                 container: false,

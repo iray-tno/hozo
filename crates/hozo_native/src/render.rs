@@ -224,6 +224,7 @@ pub(super) fn render_node(
     let mut pressed_parts: Vec<String> = Vec::new();
 
     class_fallback::warn_unresolved(node, source, cx.diagnostics);
+    refusals::report_added_breakpoints(node, theme, cx.diagnostics);
 
     // Merge ancestor `*:` / `**:` declarations before this element's own
     // declarations so field-colour, truncation, line-breaking, backdrop,
@@ -285,6 +286,7 @@ pub(super) fn render_node(
                 .chain(from_ancestor.all.iter())
                 .any(|d| interaction::uses_group_state(&d.condition)));
     let field_target = crate::conditions::StyleTarget {
+        theme: cx.theme,
         owner_facts: cx.owner_inputs.facts,
         owner_events: cx.owner_inputs.events,
         node,
@@ -576,6 +578,7 @@ pub(super) fn render_node(
                     .any(|declaration| interaction::uses_group_state(&declaration.condition))))
         && pattern_style_prop.is_none();
     let target = crate::conditions::StyleTarget {
+        theme: cx.theme,
         owner_facts: cx.owner_inputs.facts,
         owner_events: cx.owner_inputs.events,
         node,

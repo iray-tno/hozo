@@ -145,6 +145,7 @@ pub(super) fn unwired_diagnostic(condition: &Condition, node: &Node) -> Diagnost
         | Condition::Has(_)
         | Condition::HasSelector(_)
         | Condition::Responsive(_)
+        | Condition::BelowBreakpoint(_)
         | Condition::Width { .. }
         | Condition::Dark
         | Condition::Container { .. }

@@ -3,6 +3,7 @@
 //! negating an error must never make an unsupported style unconditional.
 
 use super::*;
+use crate::environment::WidthThreshold;
 
 pub(super) enum Guard {
     Known(bool),
@@ -272,7 +273,15 @@ pub(super) fn resolve(
         // Positive, stacked and negated ambient predicates all observe the
         // same hook. Its declaration belongs in the component prelude, not
         // inside a potentially conditional JSX expression.
-        Condition::Responsive(bp) => Ok(ambient(RuntimeHook::Breakpoint(*bp), runtime)),
+        Condition::Responsive(bp) => Ok(ambient(RuntimeHook::at_breakpoint(*bp, target.theme), runtime)),
+        // By number even at a default width, so that it and `max-[768px]:`
+        // stay one subscription.
+        Condition::BelowBreakpoint(bp) => {
+            let hook = RuntimeHook::WidthAtLeast(WidthThreshold::from_px(target.theme.breakpoint_px(*bp)));
+            let guard = format!("!{}", hook.binding());
+            runtime.hooks.push(hook);
+            Ok(Guard::Dynamic(guard))
+        }
         Condition::Dark => Ok(ambient(RuntimeHook::Dark, runtime)),
         Condition::Supports(query) => super::supports::evaluate(query).map(Guard::Known),
         Condition::Width { at_least, value } => {

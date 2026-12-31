@@ -129,6 +129,7 @@ fn is_list_ambient_condition(condition: &Condition) -> bool {
         Condition::Always
         | Condition::Dark
         | Condition::Responsive(_)
+        | Condition::BelowBreakpoint(_)
         | Condition::Width { .. }
         | Condition::Container { .. }
         | Condition::Environment(_)
@@ -385,6 +386,7 @@ pub(super) fn render_marker(
     }
 
     let marker_target = crate::conditions::StyleTarget {
+        theme: cx.theme,
         owner_facts: &[],
         owner_events: &[],
         node,
@@ -705,6 +707,7 @@ pub(super) fn build_first_letter(
 
     let target_interaction = interaction_context;
     let target = crate::conditions::StyleTarget {
+        theme: cx.theme,
         owner_facts: &[],
         owner_events: &[],
         node,
@@ -962,6 +965,7 @@ pub(super) fn render_pseudo_box(
     let target_group_query = has_group_interaction_owner
         && !(host_is_text && interaction_context && !interaction::owns_events(node));
     let pseudo_target = crate::conditions::StyleTarget {
+        theme: cx.theme,
         owner_facts: &[],
         owner_events: &[],
         node,

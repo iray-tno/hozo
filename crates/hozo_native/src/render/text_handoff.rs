@@ -238,6 +238,7 @@ pub(super) fn label_style(
         let mut parts = Vec::new();
         let mut pressed = Vec::new();
         let target = crate::conditions::StyleTarget {
+            theme: cx.theme,
             owner_facts: &[],
             owner_events: &[],
             node,

@@ -102,7 +102,7 @@ export interface Theme {
    * keep their defaults.
    */
   radii?: ThemeRadius[]
-  /** `--breakpoint-<name>` in pixels, which `max-w-screen-<name>` reads. */
+  /** `--breakpoint-<name>` in pixels, which `<name>:` and `max-w-screen-<name>` read. */
   breakpoints?: { name: string; px: number }[]
   /** `--shadow-<name>` as the box-shadow value its `var()` chain reaches. */
   shadows?: { name: string; value: string }[]

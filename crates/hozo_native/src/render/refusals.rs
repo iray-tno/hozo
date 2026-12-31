@@ -52,6 +52,36 @@ pub(super) fn report_slot_dropped(
     }
 }
 
+/// `3xl:p-4`, where `3xl` is a breakpoint the project added.
+///
+/// The parser has no theme, so to it `3xl:` is a name it does not know, and
+/// it carries the class for the project's own stylesheet. There is none on
+/// React Native, so the style is lost, and only here is that known.
+pub(super) fn report_added_breakpoints(
+    node: &Node,
+    theme: &Theme,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    for class in &node.carried_classes {
+        let added = class
+            .split(':')
+            .rev()
+            .skip(1)
+            .find_map(|name| Some((name, theme.added_breakpoint_px(name)?)));
+        let Some((name, px)) = added else {
+            continue;
+        };
+        diagnostics.push(Diagnostic {
+            code: DiagnosticCode::TailwindVariantNotSupported,
+            severity: Severity::Warning,
+            message: format!(
+                "`{name}:` is a breakpoint this project adds, and Hozo compiles only `sm:` to `2xl:`, so `{class}` produces no style on React Native. An arbitrary width (`min-[{px}px]:`) is compiled."
+            ),
+            span: node.span,
+        });
+    }
+}
+
 /// What earlier steps of `render_node` already lowered into props or
 /// another channel, so their declarations are neither styles nor refusals.
 #[derive(Clone, Copy, Default)]

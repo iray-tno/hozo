@@ -23,6 +23,16 @@ pub(super) fn length_px(length: &Length, theme: &Theme) -> String {
         // there is nothing here to convert. Tailwind splices the expression
         // into its own output untouched, and so does this.
         Length::Css(css) => hozo_ir::resolve_spacing_steps(css, theme).into_owned(),
+        // Tailwind writes its own breakpoints in `rem`. The theme carries a
+        // project's in pixels, so only an unchanged one can keep the unit.
+        Length::Screen(breakpoint)
+            if theme.breakpoint_px(*breakpoint) == breakpoint.default_px() =>
+        {
+            format!(
+                "{}rem",
+                breakpoint.default_px() / hozo_ir::ROOT_FONT_SIZE_PX
+            )
+        }
         _ => format!("{}px", length.px(theme)),
     }
 }

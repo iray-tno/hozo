@@ -94,19 +94,18 @@ pub fn expand_class(token: &str) -> Vec<(Condition, Vec<StyleProperty>)> {
 /// The tokens a shorthand utility stands for, with its own variant prefix
 /// carried onto each.
 ///
-/// The max-widths are literal `rem` values rather than the `max-w-*` scale,
-/// which is a different set of numbers: `max-w-sm` is 24rem and the `sm`
-/// container is 40rem. They track the *breakpoints*, and Hozo's
-/// breakpoints are still fixed -- when they become theme values these
-/// should follow them there.
+/// The max-widths are the breakpoints' (`max-w-screen-sm`) and not the
+/// `max-w-*` scale, which is a different set of numbers: `max-w-sm` is
+/// 24rem and the `sm` container is 40rem. By name, so that both halves of
+/// each follow the project's `--breakpoint-*`.
 pub(super) fn expand_shorthand(token: &str) -> Option<Vec<String>> {
     const CONTAINER: &[&str] = &[
         "w-full",
-        "sm:max-w-[40rem]",
-        "md:max-w-[48rem]",
-        "lg:max-w-[64rem]",
-        "xl:max-w-[80rem]",
-        "2xl:max-w-[96rem]",
+        "sm:max-w-screen-sm",
+        "md:max-w-screen-md",
+        "lg:max-w-screen-lg",
+        "xl:max-w-screen-xl",
+        "2xl:max-w-screen-2xl",
     ];
     // Cheap rejection first. `parse_variant_prefix` walks the whole variant
     // table and every token that is not `container` was paying for it just

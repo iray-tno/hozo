@@ -1,10 +1,8 @@
 //! A condition as the at-rules and selector template its rule is written in.
 
-use hozo_ir::{Condition, Environment};
+use hozo_ir::{Condition, Environment, Theme};
 
-use super::selector::{
-    breakpoint_min_width_px, condition_expr_selector, has_argument, negate_at_rule,
-};
+use super::selector::{condition_expr_selector, has_argument, negate_at_rule};
 
 /// One rule's worth of shape: the at-rules around it, and the selector
 /// suffix with `&` standing for the element.
@@ -41,13 +39,13 @@ pub fn condition_shape(condition: &Condition) -> Shape {
 }
 
 pub fn condition_shapes(condition: &Condition) -> Vec<Shape> {
-    condition_shapes_for(condition, true, None)
+    condition_shapes_for(condition, true, &Theme::default())
 }
 
 pub(super) fn condition_shapes_for(
     condition: &Condition,
     portable_disabled: bool,
-    dark: Option<&str>,
+    theme: &Theme,
 ) -> Vec<Shape> {
     match condition {
         // Stacked variants. The at-rules nest in written order, outermost
@@ -67,7 +65,7 @@ pub(super) fn condition_shapes_for(
                 let mut next = Vec::new();
                 for (preludes, selector) in &shapes {
                     for (inner, template) in
-                        condition_shapes_for(condition, portable_disabled, dark)
+                        condition_shapes_for(condition, portable_disabled, theme)
                     {
                         let mut preludes = preludes.clone();
                         preludes.extend(inner);
@@ -181,7 +179,7 @@ pub(super) fn condition_shapes_for(
         Condition::HasSelector(selector) => {
             one(Vec::new(), format!("&:has({})", has_argument(selector)))
         }
-        Condition::Has(inner) => condition_shapes_for(inner, portable_disabled, dark)
+        Condition::Has(inner) => condition_shapes_for(inner, portable_disabled, theme)
             .into_iter()
             .filter_map(|(at_rules, suffix)| {
                 // Not wrapped: a variant's suffix is one compound already,
@@ -195,7 +193,7 @@ pub(super) fn condition_shapes_for(
         // selector negated -- with the capability query *dropped*, since
         // an element on a hover-less device is never hovered and the
         // negation holds there too -- plus a rule for that device.
-        Condition::Not(inner) => condition_shapes_for(inner, portable_disabled, dark)
+        Condition::Not(inner) => condition_shapes_for(inner, portable_disabled, theme)
             .into_iter()
             .flat_map(|(at_rules, suffix)| {
                 let mut shapes = Vec::new();
@@ -225,7 +223,7 @@ pub(super) fn condition_shapes_for(
             // The at-rules are the inner variant's and survive the
             // relation -- `group-hover:` is inside `@media (hover: hover)`
             // exactly as `hover:` is. Only the selector moves.
-            condition_shapes_for(inner, portable_disabled, dark)
+            condition_shapes_for(inner, portable_disabled, theme)
                 .into_iter()
                 .filter_map(|(at_rules, suffix)| {
                     // Refused at parse time, so the `None` is unreachable
@@ -251,10 +249,11 @@ pub(super) fn condition_shapes_for(
         // pixel unstyled. Within Tailwind v4's own browser baseline, which
         // is the baseline Hozo is compatible with.
         Condition::Responsive(bp) => one(
-            vec![format!(
-                "@media (width >= {}px)",
-                breakpoint_min_width_px(*bp)
-            )],
+            vec![format!("@media (width >= {}px)", theme.breakpoint_px(*bp))],
+            "&",
+        ),
+        Condition::BelowBreakpoint(bp) => one(
+            vec![format!("@media (width < {}px)", theme.breakpoint_px(*bp))],
             "&",
         ),
         Condition::Width { at_least, value } => one(
@@ -285,7 +284,7 @@ pub(super) fn condition_shapes_for(
         // it compiles, or one `dark:` follows two rules on one page (#1654).
         // A selector there has `&` for the element; one starting `@` is an
         // at-rule around it, which is the other form Tailwind accepts.
-        Condition::Dark => match dark {
+        Condition::Dark => match theme.dark_selector() {
             Some(rule) if rule.starts_with('@') => one(vec![rule.to_string()], "&"),
             Some(selector) => one(Vec::new(), selector.to_string()),
             None => one(vec!["@media (prefers-color-scheme: dark)".to_string()], "&"),
@@ -319,7 +318,7 @@ pub(super) fn condition_shapes_for(
         // the same weight -- `:is()` takes its argument's, which `:where()`
         // makes nothing -- spelled from `&` so `has-` and `not-` can wrap
         // it the way they wrap `group-`.
-        Condition::In(inner) => condition_shapes_for(inner, portable_disabled, dark)
+        Condition::In(inner) => condition_shapes_for(inner, portable_disabled, theme)
             .into_iter()
             .filter_map(|(at_rules, suffix)| {
                 let rest = suffix.strip_prefix('&').filter(|rest| !rest.is_empty())?;

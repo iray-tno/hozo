@@ -36,6 +36,7 @@ pub(crate) fn wrap_in_text(
     // `pressed:` lands here only after that.
     let mut pressed_parts = Vec::new();
     let target = crate::conditions::StyleTarget {
+        theme: cx.theme,
         owner_facts: &[],
         owner_events: &[],
         node,

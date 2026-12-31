@@ -132,6 +132,7 @@ pub(super) fn subtree_for_children(
     let parent_group_interaction_query = parent_interaction_context
         && group_ancestor.is_some_and(|group| interaction::owns_events(group.node));
     let parent_target = conditions::StyleTarget {
+        theme: cx.theme,
         owner_facts: cx.owner_inputs.facts,
         owner_events: cx.owner_inputs.events,
         node,
@@ -354,6 +355,7 @@ pub(super) fn spaced_children(
     // children rather than for the element that would track the press.
     let mut pressed_parts: Vec<String> = Vec::new();
     let target = conditions::StyleTarget {
+        theme: cx.theme,
         owner_facts: &[],
         owner_events: &[],
         node,

@@ -52,9 +52,13 @@ pub enum Condition {
         at_least: bool,
         value: String,
     },
-    /// `min-[500px]:`, `max-md:`, `max-[40rem]:` -- a width threshold that
-    /// isn't one of the five named breakpoints, or is one read from the
-    /// other side.
+    /// `max-md:` -- narrower than a named breakpoint.
+    ///
+    /// The name and not a width, for the reason `Responsive` keeps it:
+    /// `--breakpoint-md` is the project's, and the parser has no theme.
+    BelowBreakpoint(Breakpoint),
+    /// `min-[500px]:`, `max-[40rem]:` -- a width threshold that isn't one
+    /// of the five named breakpoints.
     ///
     /// `min-<bp>:` is not here: Tailwind emits exactly what the bare
     /// breakpoint emits, so it parses to `Responsive` and the two are the
@@ -407,6 +411,7 @@ impl Condition {
         match self {
             Condition::Dark
             | Condition::Responsive(_)
+            | Condition::BelowBreakpoint(_)
             | Condition::Width { .. }
             | Condition::Container { .. }
             | Condition::ArbitraryAtRule(_) => true,
@@ -612,6 +617,7 @@ impl Condition {
             | Condition::StartingStyle
             | Condition::Dark
             | Condition::Responsive(_)
+            | Condition::BelowBreakpoint(_)
             | Condition::Width { .. }
             | Condition::Container { .. }
             | Condition::ArbitraryAtRule(_) => false,

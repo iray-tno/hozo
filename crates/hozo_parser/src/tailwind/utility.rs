@@ -269,8 +269,8 @@ pub fn parse_utility(token: &str) -> Option<StyleProperty> {
         if let Some(name) = rest.strip_prefix("screen-") {
             return super::responsive::BREAKPOINTS
                 .iter()
-                .find(|(known, _, _)| *known == name)
-                .map(|(_, breakpoint, _)| {
+                .find(|(known, _)| *known == name)
+                .map(|(_, breakpoint)| {
                     StyleProperty::MaxWidth(Dimension::Length(Length::Screen(*breakpoint)))
                 });
         }
