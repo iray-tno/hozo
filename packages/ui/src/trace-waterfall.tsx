@@ -16,7 +16,7 @@ import {
   useHozoMessage,
   View,
 } from '@hozo/core'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import { HozoBadge } from './status.tsx'
 import {
@@ -115,6 +115,8 @@ const DETAIL_FACT = 'font-mono text-xs text-hozo-text-muted'
 const DETAIL_TEXT = 'text-xs text-hozo-text-body'
 const EMPTY = 'px-4 py-6 text-center text-sm text-hozo-text-muted'
 
+type Focusable = { focus?: () => void }
+
 function statusKey(status: TraceSpanStatus = 'ok'): HozoMessageKey {
   if (status === 'error') return 'hozo.traceWaterfall.statusError'
   if (status === 'warn') return 'hozo.traceWaterfall.statusWarn'
@@ -141,11 +143,13 @@ function SpanRow({
   selected,
   onToggleCollapse,
   onSelect,
+  toggleRef,
 }: {
   row: TraceWaterfallRow
   selected: boolean
   onToggleCollapse: (id: string) => void
   onSelect: (span: TraceSpan) => void
+  toggleRef?: (node: Focusable | null) => void
 }) {
   const say = useHozoMessage()
   const { span } = row
@@ -171,6 +175,7 @@ function SpanRow({
       >
         {row.hasChildren ? (
           <Pressable
+            ref={toggleRef}
             className={TOGGLE_BTN}
             accessibilityRole="button"
             accessibilityLabel={say(
@@ -252,6 +257,18 @@ export function HozoTraceWaterfall({
   const [uncontrolledSelectedId, setUncontrolledSelectedId] = useState<string | null>(
     defaultSelectedId,
   )
+  // Pressing Expand all unmounts itself; return keyboard focus to the first
+  // newly-expanded parent toggle so focus does not fall back to the document.
+  const toggleButtons = useRef<Map<string, Focusable>>(new Map())
+  const pendingFocusId = useRef<string | null>(null)
+
+  useEffect(() => {
+    const id = pendingFocusId.current
+    if (!id) return
+    pendingFocusId.current = null
+    toggleButtons.current.get(id)?.focus?.()
+  })
+
   const activeSelectedId =
     controlledSelectedId !== undefined ? controlledSelectedId : uncontrolledSelectedId
 
@@ -270,6 +287,12 @@ export function HozoTraceWaterfall({
   const selectedRow = useMemo(
     () => layout.rows.find((row) => row.span.id === activeSelectedId) ?? null,
     [layout.rows, activeSelectedId],
+  )
+  // Only offer Expand all when at least one visible row is collapsed: a stale
+  // id from a previous trace must not leave an inert button in the header.
+  const firstCollapsedId = useMemo(
+    () => layout.rows.find((row) => row.collapsed)?.span.id ?? null,
+    [layout.rows],
   )
 
   const toggleCollapse = (id: string) => {
@@ -320,8 +343,15 @@ export function HozoTraceWaterfall({
               {say('hozo.traceWaterfall.errorsOnly')}
             </HozoButton>
           ) : null}
-          {collapsed.length > 0 ? (
-            <HozoButton size="sm" tone="neutral" onPress={() => setCollapsed([])}>
+          {firstCollapsedId ? (
+            <HozoButton
+              size="sm"
+              tone="neutral"
+              onPress={() => {
+                pendingFocusId.current = firstCollapsedId
+                setCollapsed([])
+              }}
+            >
               {say('hozo.traceWaterfall.expandAll')}
             </HozoButton>
           ) : null}
@@ -350,6 +380,10 @@ export function HozoTraceWaterfall({
                 selected={row.span.id === activeSelectedId}
                 onToggleCollapse={toggleCollapse}
                 onSelect={handleSelect}
+                toggleRef={(node) => {
+                  if (node) toggleButtons.current.set(row.span.id, node)
+                  else toggleButtons.current.delete(row.span.id)
+                }}
               />
             ))}
           </View>

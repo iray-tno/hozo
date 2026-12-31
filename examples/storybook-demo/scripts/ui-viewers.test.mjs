@@ -27,7 +27,8 @@ before(async () => {
       import {ImageAnnotator} from './packages/ui/src/image-annotator.tsx';
       import {AudioWaveform} from './packages/ui/src/audio-waveform.tsx';
       import {DataGrid} from './packages/ui/src/data-grid.tsx';
-      const all = {DataGrid, CodeDiff, TraceWaterfall, ResourceScheduler, ImageAnnotator, AudioWaveform};
+      import {NumberInput} from './packages/ui/src/number-input.tsx';
+      const all = {DataGrid, CodeDiff, TraceWaterfall, ResourceScheduler, ImageAnnotator, AudioWaveform, NumberInput};
       const root = createRoot(document.querySelector('#root'));
       window.draw = (name, props) => root.render(React.createElement(all[name], props));`,
       resolveDir: root,
@@ -541,11 +542,14 @@ test('AudioWaveform restores focus when clearing a range or removing markers', {
       ],
     },
     async (page) => {
-      // Setting and clearing a range moves focus back to Set start when Clear range unmounts.
+      // Setting and clearing a range moves focus back to Set start when Clear range unmounts,
+      // and exposes the announcement via a status live region.
       await button(page, 'Set start').click()
       await page.getByText('range 0:05.0–0:10.0', { exact: true }).waitFor()
+      assert.equal(await page.getByRole('status').innerText(), 'Range set to 0:05.0–0:10.0')
       await button(page, 'Clear range').click()
       await page.getByText('range 0:05.0–0:10.0', { exact: true }).waitFor({ state: 'detached' })
+      assert.equal(await page.getByRole('status').innerText(), 'Range cleared')
       assert.equal(await focused(page), 'Set start')
 
       // Adding a marker selects it; removing the middle marker moves focus to its next neighbour.
@@ -583,6 +587,118 @@ test('ImageAnnotator restores focus to a neighbour or Add pin when removing an a
       await page.keyboard.press('Enter')
       await button(page, 'Remove').click()
       assert.equal(await focused(page), 'Add pin')
+    },
+  )
+})
+
+test('ResourceScheduler restores focus when clearing a booking or free slot', {
+  skip,
+}, async () => {
+  const props = {
+    resources: [
+      { id: 'a', name: 'Room A' },
+      { id: 'b', name: 'Room B' },
+    ],
+    bookings: [
+      { id: 'b1', resourceId: 'a', title: 'Standup', startMin: 540, endMin: 600 },
+      { id: 'b2', resourceId: 'b', title: 'Overlap 1', startMin: 540, endMin: 660 },
+      { id: 'b3', resourceId: 'b', title: 'Overlap 2', startMin: 600, endMin: 720 },
+    ],
+    startMin: 540,
+    endMin: 720,
+    stepMin: 60,
+  }
+  await open('ResourceScheduler', props, async (page) => {
+    await page.getByRole('button', { name: /^Room A: Standup/ }).click()
+    await button(page, 'Clear').click()
+    assert.match(await focused(page), /^Room A: Standup/)
+
+    await page
+      .getByRole('button', { name: /^Select free slot for Room A,/ })
+      .first()
+      .click()
+    await button(page, 'Clear').click()
+    assert.match(await focused(page), /^Select free slot for Room A,/)
+
+    // When a selected non-conflicting booking is hidden by Conflicts only, Clear falls back to the filter toggle.
+    await page.getByRole('button', { name: /^Room A: Standup/ }).click()
+    await button(page, 'Conflicts only').click()
+    await button(page, 'Clear').click()
+    assert.equal(await focused(page), 'Conflicts only')
+  })
+})
+
+test('TraceWaterfall restores focus on Expand all and hides it for a new trace', {
+  skip,
+}, async () => {
+  await open('TraceWaterfall', spans('ok'), async (page, draw) => {
+    await button(page, 'Collapse Parent').click()
+    await button(page, 'Expand all').click()
+    assert.equal(await focused(page), 'Collapse Parent')
+    assert.equal(await button(page, 'Expand all').count(), 0)
+
+    await button(page, 'Collapse Parent').click()
+    await button(page, 'Expand all').waitFor()
+    await draw({
+      spans: [{ id: 'other', label: 'Other', startMs: 0, durationMs: 40 }],
+    })
+    await button(page, 'Expand all').waitFor({ state: 'detached' })
+  })
+})
+
+test('DataGrid keeps focus across Undo/Redo, closes Paste on Escape, and unlocks arrows if an edited row disappears', {
+  skip,
+}, async () => {
+  const { defaultRows, ...rest } = grid
+  await open('DataGrid', { ...rest, rows: defaultRows }, async (page, draw) => {
+    // Closing Paste TSV with Escape restores focus to the Paste TSV button.
+    await button(page, 'Paste TSV').click()
+    assert.equal(await focused(page), 'TSV paste input')
+    await page.keyboard.press('Escape')
+    await page.getByLabel('TSV paste input').waitFor({ state: 'detached' })
+    assert.equal(await focused(page), 'Paste TSV')
+
+    // Removing the row being edited must not leave arrow-key navigation stuck.
+    await button(page, 'Row 2 Count: 2').click()
+    assert.equal(await focused(page), 'Edit row 2 Count')
+    await draw({ ...rest, rows: defaultRows.slice(0, 1) })
+    await button(page, 'Row 1 Count: 1').focus()
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await focused(page), 'Row 1 Kind: a')
+  })
+
+  await open('DataGrid', grid, async (page) => {
+    await button(page, 'Row 1 Count: 1').focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type('9')
+    await page.keyboard.press('Enter')
+
+    // Undoing the final step disables Undo and moves focus to Redo, and vice versa.
+    await button(page, 'Undo').click()
+    assert.equal(await button(page, 'Undo').isDisabled(), true)
+    assert.equal(await focused(page), 'Redo')
+    await page.keyboard.press('Enter')
+    assert.equal(await button(page, 'Redo').isDisabled(), true)
+    assert.equal(await focused(page), 'Undo')
+  })
+})
+
+test('NumberInput moves focus to the spinbutton when a step button disables at its bound', {
+  skip,
+}, async () => {
+  await open(
+    'NumberInput',
+    { accessibilityLabel: 'Quantity', defaultValue: 2, min: 1, max: 3 },
+    async (page) => {
+      await button(page, 'Decrease Quantity').click()
+      assert.equal(await button(page, 'Decrease Quantity').isDisabled(), true)
+      assert.equal(await focused(page), 'Quantity')
+
+      await button(page, 'Increase Quantity').click()
+      await button(page, 'Increase Quantity').click()
+      assert.equal(await button(page, 'Increase Quantity').isDisabled(), true)
+      assert.equal(await focused(page), 'Quantity')
     },
   )
 })

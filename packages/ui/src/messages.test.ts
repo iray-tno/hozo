@@ -9,9 +9,13 @@ import {
   applyTsvPaste,
   CodeDiff,
   DataGrid,
+  ErrorFallback,
   formatAnnotationPosition,
   ImageAnnotator,
+  NumberInput,
+  PasswordInput,
   ResourceScheduler,
+  SearchInput,
   TraceWaterfall,
 } from './index.ts'
 
@@ -106,6 +110,21 @@ const SCREENS: Record<string, ReactElement> = {
     defaultSelectedId: 'Q',
   }),
   'ImageAnnotator with none': createElement(ImageAnnotator, { src: 'data:,', alt: 'A' }),
+  'NumberInput with bounds': createElement(NumberInput, {
+    accessibilityLabel: 'Q',
+    defaultValue: 2,
+    min: 1,
+    max: 5,
+  }),
+  PasswordInput: createElement(PasswordInput, { accessibilityLabel: 'P', defaultValue: 'S' }),
+  'SearchInput with text': createElement(SearchInput, {
+    accessibilityLabel: 'S',
+    defaultValue: 'Q',
+  }),
+  ErrorFallback: createElement(ErrorFallback, {
+    error: new Error('E'),
+    reset: () => {},
+  }),
 }
 
 /** What is read on the page: its text, and the attributes that are words. */

@@ -566,9 +566,9 @@ export function HozoAudioWaveform({
       ) : null}
 
       {announcement ? (
-        <Text accessibilityLiveRegion="polite" className={STATUS_LINE}>
-          {announcement}
-        </Text>
+        <View className={STATUS_LINE} role="status" aria-live="polite">
+          <Text className={MARKER_NOTE}>{announcement}</Text>
+        </View>
       ) : null}
 
       {hasWaveform ? (
