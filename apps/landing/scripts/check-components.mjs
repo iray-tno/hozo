@@ -319,7 +319,7 @@ const pages = {
     await page.getByText('Shipping: standard').waitFor()
   },
   async select(page) {
-    const field = page.getByRole('combobox', { name: 'Language' })
+    const field = page.getByRole('combobox', { name: 'Language', exact: true })
     await field.click()
     await page.getByRole('option', { name: 'Korean' }).click()
     assert.equal(await field.textContent(), '한국어', 'select: the choice is not shown')
