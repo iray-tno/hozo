@@ -1312,6 +1312,66 @@ fn an_arbitrary_width_gets_its_own_hook_and_max_reuses_it() {
 }
 
 #[test]
+fn a_moved_breakpoint_is_asked_for_by_its_width() {
+    // The runtime's buckets hold the default widths, so `md:` cannot use
+    // its bucket here -- and `max-md:` is the same threshold negated.
+    let source = r#"
+        import { View } from '@hozo/core'
+        const el = <View className="md:p-4 max-md:m-2 lg:p-8" />
+        "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let theme =
+        Theme::default().with_breakpoints(std::collections::HashMap::from([("md".into(), 600.0)]));
+    let output = lower(&parsed.roots[0].node, source, &theme);
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert_eq!(
+        output.prelude,
+        [
+            "const __hozoWidth_600 = useHozoWidthAtLeast(600)",
+            "const __hozoBp_lg = useHozoBreakpoint('lg')",
+        ]
+    );
+    assert!(output.jsx.contains("[__hozoWidth_600 &&"), "{}", output.jsx);
+    assert!(output.jsx.contains("!__hozoWidth_600 &&"), "{}", output.jsx);
+}
+
+#[test]
+fn a_breakpoint_the_project_adds_is_reported() {
+    // The parser carries it as it would a class of the project's own, and
+    // here there is no stylesheet to carry it to.
+    let source = r#"
+        import { View } from '@hozo/core'
+        const el = <View className="hover:3xl:p-4 tablet:p-4 md:my-card" />
+        "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let theme = Theme::default().with_breakpoints(std::collections::HashMap::from([
+        ("md".into(), 600.0),
+        ("3xl".into(), 1920.0),
+    ]));
+    let diagnostics = lower(&parsed.roots[0].node, source, &theme).diagnostics;
+    // `tablet:` is not in this theme, so nothing says it is a variant.
+    assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
+    assert!(diagnostics[0].message.contains("`hover:3xl:p-4`"));
+    assert!(diagnostics[0].message.contains("`min-[1920px]:`"));
+}
+
+#[test]
+fn a_grid_picks_its_columns_by_the_projects_widths() {
+    // `md` above `lg`: the wider one has to be asked first whatever the
+    // names suggest.
+    let source = r#"
+        import { View } from '@hozo/core'
+        const el = <View className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3" />
+        "#;
+    let parsed = hozo_parser::parse_tsx(source);
+    let theme =
+        Theme::default().with_breakpoints(std::collections::HashMap::from([("md".into(), 1200.0)]));
+    let jsx = lower(&parsed.roots[0].node, source, &theme).jsx;
+    let (md, lg) = (jsx.find("__hozoWidth_1200 ?"), jsx.find("__hozoBp_lg ?"));
+    assert!(md.is_some() && lg.is_some() && md < lg, "{jsx}");
+}
+
+#[test]
 fn equivalent_rem_and_px_widths_reuse_the_same_hook() {
     let source = r#"
         import { View } from '@hozo/core'

@@ -144,6 +144,7 @@ pub(super) fn native_grid(
         },
         Some(vec![NativeTrack::Fr(1.0)]),
         "__hozoGridW",
+        theme,
         runtime,
     )?;
     let has_rows = declarations
@@ -161,6 +162,7 @@ pub(super) fn native_grid(
             },
             Some(Vec::new()),
             "__hozoGridH",
+            theme,
             runtime,
         )?;
         (Some(value), count, has_calc)
@@ -237,21 +239,12 @@ fn tracks_js(tracks: &NativeTracks, param_name: &str) -> String {
     )
 }
 
-fn breakpoint_rank(bp: &Breakpoint) -> u8 {
-    match bp {
-        Breakpoint::Sm => 0,
-        Breakpoint::Md => 1,
-        Breakpoint::Lg => 2,
-        Breakpoint::Xl => 3,
-        Breakpoint::Xl2 => 4,
-    }
-}
-
 fn responsive_grid_value<F>(
     declarations: &[StyleDeclaration],
     pick: F,
     default: Option<NativeTracks>,
     param_name: &str,
+    theme: &Theme,
     runtime: &mut RuntimeNeeds,
 ) -> Option<(String, Option<usize>, bool)>
 where
@@ -285,10 +278,12 @@ where
     // Hooks are min-width predicates and therefore overlap. Wrap from the
     // smallest to the largest so the largest active breakpoint is outermost
     // and wins, matching Tailwind's media-query ordering.
-    responsive.sort_by_key(|(bp, _)| breakpoint_rank(bp));
+    responsive
+        .sort_by(|(a, _), (b, _)| theme.breakpoint_px(*a).total_cmp(&theme.breakpoint_px(*b)));
     let mut value = tracks_js(&base, param_name);
     for (bp, tracks) in &responsive {
-        runtime.hooks.push(RuntimeHook::Breakpoint(*bp));
+        let hook = RuntimeHook::at_breakpoint(*bp, theme);
+        runtime.hooks.push(hook);
         counts.push(tracks.len());
         has_calc |= tracks.iter().any(|t| matches!(t, NativeTrack::Calc(_)));
         uses_viewport |= tracks
@@ -296,7 +291,7 @@ where
             .any(|t| matches!(t, NativeTrack::ViewportPoints(_)));
         value = format!(
             "{} ? {} : ({value})",
-            RuntimeHook::Breakpoint(*bp).binding(),
+            hook.binding(),
             tracks_js(tracks, param_name)
         );
     }
@@ -354,18 +349,17 @@ fn responsive_gap(
             None
         }
     };
-    responsive.sort_by_key(|(bp, _)| breakpoint_rank(bp));
+    responsive
+        .sort_by(|(a, _), (b, _)| theme.breakpoint_px(*a).total_cmp(&theme.breakpoint_px(*b)));
     let mut value = match base {
         Some(base) => resolve(base, runtime)?,
         None => "0".to_string(),
     };
     for (bp, gap) in responsive {
         let gap = resolve(gap, runtime)?;
-        runtime.hooks.push(RuntimeHook::Breakpoint(bp));
-        value = format!(
-            "{} ? {gap} : ({value})",
-            RuntimeHook::Breakpoint(bp).binding()
-        );
+        let hook = RuntimeHook::at_breakpoint(bp, theme);
+        runtime.hooks.push(hook);
+        value = format!("{} ? {gap} : ({value})", hook.binding());
     }
     Some(value)
 }

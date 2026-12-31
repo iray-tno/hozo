@@ -27,21 +27,15 @@ fn min_at_a_named_breakpoint_is_the_breakpoint() {
 }
 
 #[test]
-fn max_at_a_named_breakpoint_is_that_width_from_the_other_side() {
+fn max_at_a_named_breakpoint_keeps_the_name_for_the_theme() {
     assert_eq!(
         conditions("max-md:flex"),
-        vec![Condition::Width {
-            at_least: false,
-            value: "768px".to_string()
-        }],
+        vec![Condition::BelowBreakpoint(Breakpoint::Md)],
     );
     // `2xl` before `xl`, or the longer name would never be reached.
     assert_eq!(
         conditions("max-2xl:flex"),
-        vec![Condition::Width {
-            at_least: false,
-            value: "1536px".to_string()
-        }],
+        vec![Condition::BelowBreakpoint(Breakpoint::Xl2)],
     );
 }
 

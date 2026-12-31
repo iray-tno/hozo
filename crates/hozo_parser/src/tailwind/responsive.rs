@@ -2,13 +2,13 @@
 
 use hozo_ir::{Breakpoint, Condition};
 
-/// The named breakpoints, and the widths they stand for.
-pub(super) const BREAKPOINTS: &[(&str, Breakpoint, u32)] = &[
-    ("sm", Breakpoint::Sm, 640),
-    ("md", Breakpoint::Md, 768),
-    ("lg", Breakpoint::Lg, 1024),
-    ("xl", Breakpoint::Xl, 1280),
-    ("2xl", Breakpoint::Xl2, 1536),
+/// The named breakpoints. Their widths are the theme's, so not here.
+pub(super) const BREAKPOINTS: &[(&str, Breakpoint)] = &[
+    ("sm", Breakpoint::Sm),
+    ("md", Breakpoint::Md),
+    ("lg", Breakpoint::Lg),
+    ("xl", Breakpoint::Xl),
+    ("2xl", Breakpoint::Xl2),
 ];
 
 /// `min-…:` and `max-…:`, either named or an arbitrary length.
@@ -31,20 +31,14 @@ pub(super) fn width_variant(token: &str) -> Option<(Condition, &str)> {
         if let Some((value, rest)) = crate::arbitrary::split_variant(after) {
             return Some((Condition::Width { at_least, value }, rest));
         }
-        for (name, breakpoint, px) in BREAKPOINTS {
+        for (name, breakpoint) in BREAKPOINTS {
             let Some(rest) = after.strip_prefix(name).and_then(|r| r.strip_prefix(':')) else {
                 continue;
             };
             return Some(if at_least {
                 (Condition::Responsive(*breakpoint), rest)
             } else {
-                (
-                    Condition::Width {
-                        at_least,
-                        value: format!("{px}px"),
-                    },
-                    rest,
-                )
+                (Condition::BelowBreakpoint(*breakpoint), rest)
             });
         }
     }
@@ -57,7 +51,7 @@ pub(super) fn width_variant(token: &str) -> Option<(Condition, &str)> {
 /// Two scales sharing five names is a trap worth stating rather than
 /// leaving to be discovered.
 ///
-/// In px, as the viewport breakpoints are: these are Tailwind's own
+/// In px: these are Tailwind's own
 /// numbers rather than a length the author wrote, so resolving the name
 /// is Hozo's job and not the browser's. It is also what lets React Native
 /// answer them without needing a root font size. An authored

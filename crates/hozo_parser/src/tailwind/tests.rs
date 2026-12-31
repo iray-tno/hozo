@@ -1031,9 +1031,8 @@ fn container_is_six_utilities_wearing_one_name() {
     assert_eq!(groups[1].0, Condition::Responsive(Breakpoint::Sm));
     assert_eq!(
         groups[1].1,
-        vec![StyleProperty::MaxWidth(Dimension::Length(Length::Unit(
-            40.0,
-            hozo_ir::LengthUnit::Rem
+        vec![StyleProperty::MaxWidth(Dimension::Length(Length::Screen(
+            Breakpoint::Sm
         )))]
     );
     // The variant rides onto every piece, so the two width queries

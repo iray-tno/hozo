@@ -91,6 +91,7 @@ pub(super) fn inherited_scope(
         // Outside any grid or spacing wrapper, which must keep the authored
         // children as their direct children. The scope renders no host.
         let target = crate::conditions::StyleTarget {
+            theme: cx.theme,
             owner_facts: &[],
             owner_events: &[],
             node,

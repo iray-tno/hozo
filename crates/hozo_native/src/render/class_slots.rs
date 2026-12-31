@@ -99,6 +99,7 @@ pub(super) fn class_slot_props<'n>(
                 crate::pattern::placeholder_color_prop(node.primitive, slot.class_prop)
             {
                 let slot_target = crate::conditions::StyleTarget {
+                    theme: cx.theme,
                     owner_facts: cx.owner_inputs.facts,
                     owner_events: cx.owner_inputs.events,
                     node,
@@ -179,6 +180,7 @@ pub(super) fn class_slot_props<'n>(
                 props_text.push_str(&format!(" {prop}={{{value}}}"));
             }
             let target = crate::conditions::StyleTarget {
+                theme: cx.theme,
                 owner_facts: &[],
                 owner_events: &[],
                 node,

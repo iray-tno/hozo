@@ -1,11 +1,7 @@
 //! Class names for expression references, and the selectors and at-rules
 //! conditions turn into.
 
-use hozo_ir::{Breakpoint, Condition, ConditionExpr, Environment};
-
-pub(super) fn breakpoint_min_width_px(bp: Breakpoint) -> f64 {
-    bp.default_px()
-}
+use hozo_ir::{Condition, ConditionExpr, Environment};
 
 /// A guard's class, keyed by the source span of the opaque expression it
 /// wraps -- two `ConditionExpr::Ref`s pointing at the same span refer to the

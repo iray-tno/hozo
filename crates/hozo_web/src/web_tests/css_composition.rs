@@ -338,6 +338,24 @@ fn the_breakpoints_are_written_as_ranges() {
 }
 
 #[test]
+fn a_moved_breakpoint_moves_every_class_that_names_it() {
+    let source = "import { View } from '@hozo/core'
+const el = <View className=\"container md:p-4 max-md:p-2 md:max-lg:m-1 not-md:m-2\" />
+";
+    let parsed = hozo_parser::parse_tsx(source);
+    let theme =
+        Theme::default().with_breakpoints(std::collections::HashMap::from([("md".into(), 600.0)]));
+    let css = lower(&parsed.roots[0].node, source, &theme).css;
+    assert!(css.contains("@media (width >= 600px)"), "{css}");
+    assert!(css.contains("@media (width < 600px)"), "{css}");
+    assert!(css.contains("max-width: 600px;"), "{css}");
+    assert!(!css.contains("768px") && !css.contains("48rem"), "{css}");
+    // The ones the project left alone, `container`'s in Tailwind's unit.
+    assert!(css.contains("@media (width < 1024px)"), "{css}");
+    assert!(css.contains("max-width: 64rem;"), "{css}");
+}
+
+#[test]
 fn a_variant_can_be_more_than_one_rule() {
     // `condition_shape` returned one shape per condition until this,
     // and `marker:` is four: the element's own `::marker`, a

@@ -103,7 +103,8 @@ pub struct Theme {
     /// which the parser resolves itself.
     radii: HashMap<String, f64>,
     /// The project's breakpoints in pixels, by name -- `md` for
-    /// `--breakpoint-md`. Only `max-w-screen-*` reads them so far.
+    /// `--breakpoint-md`. `md:`, `max-md:`, `max-w-screen-md` and
+    /// `container` read them.
     breakpoints: HashMap<String, f64>,
     /// The project's own shadow tokens by name -- `surface` for
     /// `--shadow-surface` -- each as the box-shadow value its `var()` chain
@@ -273,6 +274,15 @@ impl Theme {
             .get(breakpoint.name())
             .copied()
             .unwrap_or_else(|| breakpoint.default_px())
+    }
+
+    /// The width of a breakpoint the project adds to Tailwind's five, such
+    /// as `3xl`.
+    pub fn added_breakpoint_px(&self, name: &str) -> Option<f64> {
+        if matches!(name, "sm" | "md" | "lg" | "xl" | "2xl") {
+            return None;
+        }
+        self.breakpoints.get(name).copied()
     }
 
     pub fn with_shadows(mut self, shadows: HashMap<String, String>) -> Self {

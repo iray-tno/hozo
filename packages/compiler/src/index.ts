@@ -662,7 +662,7 @@ export interface Theme {
   radii?: { name: string; px: number }[]
   /**
    * The project's breakpoints in pixels: `md` for `--breakpoint-md`, which
-   * `max-w-screen-md` reads. A name left out keeps Tailwind's width.
+   * `md:` and `max-w-screen-md` read. A name left out keeps Tailwind's width.
    */
   breakpoints?: { name: string; px: number }[]
   /** `--shadow-<name>` as the box-shadow value its `var()` chain reaches; `shadow-<name>` reads it before a colour. */
