@@ -1,5 +1,5 @@
 import { z } from '#zod'
-import { DataBindingSchema } from './protocol.ts'
+import { ActionSchema, bindingPath, DataBindingSchema, parseJsonPointer } from './protocol.ts'
 
 // Bound the drawing and the accessible table together, including after
 // updateDataModel, which does not pass through the component schema.
@@ -40,7 +40,7 @@ export function matchesChartRows(
   )
 }
 
-export const BarChartSchema = z
+export const LineChartSchema = z
   .object({
     title: name,
     rows: z.union([DataBindingSchema, z.array(row).max(MAX_ROWS)]),
@@ -57,15 +57,51 @@ export const BarChartSchema = z
     message: 'Each row needs a nonblank category and a number or null for every series.',
   })
 
+export function uniqueRowKeys(rows: Record<string, unknown>[], key: string) {
+  const seen = new Set<string>()
+  for (const item of rows) {
+    const id = item[key]
+    if (!Object.hasOwn(item, key) || typeof id !== 'string' || !id.trim() || seen.has(id))
+      return false
+    seen.add(id)
+  }
+  return true
+}
+
+export const BarChartSchema = LineChartSchema.safeExtend({
+  selection: DataBindingSchema.optional(),
+  rowKey: name.optional(),
+  selectionLabel: name.optional(),
+  action: ActionSchema.optional(),
+}).refine(
+  ({ selection, rowKey, selectionLabel, action, rows }) => {
+    if (!selection) return !rowKey && !selectionLabel && !action
+    if (!rowKey || !selectionLabel) return false
+    // Absolute paths make overlap decidable even inside a repeated child.
+    const target = bindingPath(selection)
+    if (!target.startsWith('/') || target === '/') return false
+    if (Array.isArray(rows)) return uniqueRowKeys(rows, rowKey)
+    const source = bindingPath(rows)
+    if (!source.startsWith('/')) return false
+    const a = parseJsonPointer(source)
+    const b = parseJsonPointer(target)
+    return a.slice(0, Math.min(a.length, b.length)).some((segment, i) => segment !== b[i])
+  },
+  {
+    path: ['selection'],
+    message:
+      'Supply selection, selectionLabel and unique string rowKey together. Use separate absolute paths for rows and selection. Only selectable charts accept action.',
+  },
+)
+
 export const barChartEntry = {
   name: 'BarChart',
   description:
-    'Compare categories. Use distinct keys: x names a text field and each series a numeric field (null for a gap). Bind rows to an array or supply it inline.',
+    'Compare categories. Use distinct keys: x names a text field and each series a numeric field (null for a gap). Bind rows to an array or supply it inline. For a detail picker provide rowKey (unique string column), selectionLabel and selection (separate absolute path for [row ID, series key]). Optional action runs on user choice only.',
   schema: BarChartSchema,
 }
 
 // Lines follow the supplied categories in order, not a continuous time axis.
-export const LineChartSchema = BarChartSchema
 export const lineChartEntry = {
   name: 'LineChart',
   description:
