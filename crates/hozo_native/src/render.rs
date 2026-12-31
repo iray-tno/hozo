@@ -24,6 +24,7 @@ mod progress;
 mod pseudo;
 mod refusals;
 mod semantic_defaults;
+mod sibling_gap;
 mod spreads;
 mod style_attribute;
 mod style_props;
@@ -479,6 +480,10 @@ pub(super) fn render_node(
         runtime_scope,
     } = text_handoff::hand_down_text(node, component, &style, inherited, parent_font_size, cx);
 
+    let mut own_declarations = own_declarations;
+    if grid.is_none() {
+        sibling_gap::space_as_gap(&mut own_declarations, node, component, cx.source);
+    }
     let (child_declarations, mut own_declarations, mixing) = effects::own_declarations(
         own_declarations,
         node,

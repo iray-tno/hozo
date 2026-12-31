@@ -150,7 +150,9 @@ for (const host of HOSTS)
       const module = load(moduleOf(host, c))
       const want = draw(module.Reference)
       for (const name of ['a', 'b', 'c']) assert.match(want, new RegExp(`Text ${name} `), c)
-      if (c.startsWith('space-')) assert.match(want, /"margin\w+":8/)
+      // Along the column the parent has the spacing, across it the children do.
+      if (c.startsWith('space-'))
+        assert.match(want, c === 'space-y-2' ? /"rowGap":8/ : /"marginInlineEnd":8/)
       names.forEach((name, index) => {
         const caller = name in callers
         // Known only at run time, where nothing can be written around them.
@@ -162,3 +164,12 @@ for (const host of HOSTS)
       })
     }
   })
+
+test('a component that ignores `style` is still spaced from its siblings', () => {
+  const { Column, Row } = load(`import { Text, View } from '@hozo/core'
+const Item = ({ name }) => <Text testID={name}>{name}</Text>
+export const Column = () => <View className="space-y-2"><Item name="a" /><Item name="b" /></View>
+export const Row = () => <View className="flex-row space-x-2"><Item name="a" /><Item name="b" /></View>`)
+  assert.match(draw(Column), /^View {2}.*"rowGap":8/)
+  assert.match(draw(Row), /^View {2}.*"columnGap":8/)
+})

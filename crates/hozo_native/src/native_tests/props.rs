@@ -728,7 +728,7 @@ fn children_in_a_spread_stay_inside_what_is_written_around_them() {
         lower(&parsed.roots[0].node, &source, &Theme::default()).jsx
     };
     for (class, wrapped) in [
-        ("space-y-2", ">{props?.children}</HozoSpaced>"),
+        ("divide-y", ">{props?.children}</HozoSpaced>"),
         ("grid grid-cols-2", ">{props?.children}</HozoGrid>"),
         ("before:content-['x']", "</Text>{props?.children}</View>"),
     ] {
@@ -741,7 +741,7 @@ fn children_in_a_spread_stay_inside_what_is_written_around_them() {
         // What a call returns cannot be read twice; the props still can.
         ("{...make()} {...props}", "{props?.children}"),
     ] {
-        let out = jsx(&format!("<View {spreads} className=\"space-y-2\" />"));
+        let out = jsx(&format!("<View {spreads} className=\"divide-y\" />"));
         assert!(
             out.contains(&format!(">{children}</HozoSpaced>")),
             "{spreads}: {out}"
@@ -751,9 +751,9 @@ fn children_in_a_spread_stay_inside_what_is_written_around_them() {
     let plain = jsx("<View {...props} className=\"p-2\" />");
     assert!(plain.ends_with("></View>"), "{plain}");
     for own in [
-        "<View {...props} className=\"space-y-2\">{own}</View>",
-        "<View {...props} children={own} className=\"space-y-2\" />",
-        "<View {...make()} className=\"space-y-2\" />",
+        "<View {...props} className=\"divide-y\">{own}</View>",
+        "<View {...props} children={own} className=\"divide-y\" />",
+        "<View {...make()} className=\"divide-y\" />",
     ] {
         let out = jsx(own);
         assert!(!out.contains("?.children"), "{own}: {out}");
