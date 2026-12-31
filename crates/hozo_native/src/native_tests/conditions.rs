@@ -1336,23 +1336,30 @@ fn a_moved_breakpoint_is_asked_for_by_its_width() {
 }
 
 #[test]
-fn a_breakpoint_the_project_adds_is_reported() {
-    // The parser carries it as it would a class of the project's own, and
-    // here there is no stylesheet to carry it to.
+fn a_breakpoint_the_project_adds_is_compiled() {
     let source = r#"
         import { View } from '@hozo/core'
-        const el = <View className="hover:3xl:p-4 tablet:p-4 md:my-card" />
+        const el = <View className="3xl:p-4 max-3xl:p-2 max-w-screen-3xl tablet:p-4 md:my-card" />
         "#;
-    let parsed = hozo_parser::parse_tsx(source);
     let theme = Theme::default().with_breakpoints(std::collections::HashMap::from([
         ("md".into(), 600.0),
         ("3xl".into(), 1920.0),
     ]));
-    let diagnostics = lower(&parsed.roots[0].node, source, &theme).diagnostics;
-    // `tablet:` is not in this theme, so nothing says it is a variant.
-    assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
-    assert!(diagnostics[0].message.contains("`hover:3xl:p-4`"));
-    assert!(diagnostics[0].message.contains("`min-[1920px]:`"));
+    let _widths = hozo_parser::enter_project_widths(&theme);
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &theme);
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(output.jsx.contains("__hozoWidth_1920 &&"), "{}", output.jsx);
+    assert!(
+        output.jsx.contains("!__hozoWidth_1920 &&"),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output.styles.contains("maxWidth: 1920,"),
+        "{}",
+        output.styles
+    );
 }
 
 #[test]
@@ -1376,27 +1383,46 @@ fn a_moved_container_size_is_compared_by_its_width() {
 }
 
 #[test]
-fn a_container_size_the_project_adds_is_reported() {
+fn a_container_size_the_project_adds_is_compiled() {
     let source = r#"
         import { View } from '@hozo/core'
-        const el = <View className="max-w-page @max-page/main:p-4 hover:basis-page my-page" />
+        const el = <View className="@container/main"><View className="max-w-page @max-page/main:p-4 my-page" /></View>
         "#;
-    let parsed = hozo_parser::parse_tsx(source);
     let theme =
         Theme::default().with_containers(std::collections::HashMap::from([("page".into(), 720.0)]));
-    let messages: Vec<_> = lower(&parsed.roots[0].node, source, &theme)
-        .diagnostics
-        .into_iter()
-        .map(|diagnostic| diagnostic.message)
-        .collect();
-    assert_eq!(messages.len(), 3, "{messages:?}");
-    for (message, instead) in
-        messages
-            .iter()
-            .zip(["max-w-[720px]", "@max-[720px]/main:", "basis-[720px]"])
-    {
-        assert!(message.contains(&format!("`{instead}`")), "{message}");
-    }
+    let _widths = hozo_parser::enter_project_widths(&theme);
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &theme);
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(
+        output.styles.contains("maxWidth: 720,"),
+        "{}",
+        output.styles
+    );
+    assert!(output.jsx.contains("< 720"), "{}", output.jsx);
+}
+
+#[test]
+fn a_container_size_react_native_cannot_measure_is_refused() {
+    // Not drawn at Tailwind's 448px, which the project replaced.
+    let source = r#"
+        import { View } from '@hozo/core'
+        const el = <View className="@container"><View className="max-w-md @md:p-4" /></View>
+        "#;
+    let theme = Theme::default().with_written_widths(
+        Default::default(),
+        std::collections::HashMap::from([("md".into(), "60ch".into())]),
+    );
+    let _widths = hozo_parser::enter_project_widths(&theme);
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &theme);
+    let said: Vec<_> = output.diagnostics.iter().map(|d| &d.message).collect();
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(
+        said[0].contains("`Ch`") && said[1].contains("`60ch`"),
+        "{said:?}"
+    );
+    assert!(!output.styles.contains("448") && !output.jsx.contains("448"));
 }
 
 #[test]

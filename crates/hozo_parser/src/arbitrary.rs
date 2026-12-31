@@ -32,6 +32,7 @@ mod normalize;
 mod prefix;
 mod split;
 
+pub(crate) use length::parse_dimension;
 pub use normalize::normalize;
 pub use split::split_variant;
 

@@ -19,7 +19,9 @@ pub use class_evaluation::{
 mod class_slots;
 pub use colors::{resolve_color_token, ResolvedColor};
 
+mod project_widths;
 mod theme;
+pub use project_widths::ProjectWidths;
 pub use theme::{Theme, ThemeAnimation, ThemeColor};
 mod tailwind_units;
 pub use tailwind_units::{TailwindUnits, TailwindUnitsBuilder, TailwindUtilityId};

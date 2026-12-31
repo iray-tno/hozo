@@ -7,6 +7,7 @@
 /// Re-exported so callers can ask "was this class asking for something?"
 /// without reaching past this module for the answer.
 pub use crate::arbitrary::is_arbitrary;
+pub(crate) use dimension::CONTAINER_SCALE_FAMILIES;
 pub use expand::{expand_class, expand_utility};
 pub(crate) use gradient::mask_slots;
 pub use utility::parse_utility;

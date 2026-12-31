@@ -181,6 +181,7 @@ impl CandidateCache {
     pub fn render_css(&self, theme: Option<JsTheme>, order: Option<Vec<String>>) -> String {
         let mut names = self.inner.union();
         let theme = to_theme(theme);
+        let _widths = hozo_parser::enter_project_widths(&theme);
         if let Some(order) = order {
             let rank: std::collections::HashMap<&str, usize> = order
                 .iter()
@@ -212,7 +213,9 @@ impl CandidateCache {
     /// a Web build will never import would be wasted work.
     #[napi(catch_unwind)]
     pub fn render_native_module(&self, theme: Option<JsTheme>) -> napi::Result<String> {
-        builtin_candidate_module(&self.inner.union(), &to_theme(theme))
+        let theme = to_theme(theme);
+        let _widths = hozo_parser::enter_project_widths(&theme);
+        builtin_candidate_module(&self.inner.union(), &theme)
     }
 
     /// One context selects static and candidate output policy together.
@@ -231,6 +234,7 @@ impl CandidateCache {
         };
         let names = self.inner.union();
         let theme = to_theme(theme);
+        let _widths = hozo_parser::enter_project_widths(&theme);
         let mut plan =
             render(&names, &theme, &context.context).map_err(napi::Error::from_reason)?;
         if !context.ordered && !context.authored {

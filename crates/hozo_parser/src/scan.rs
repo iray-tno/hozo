@@ -152,7 +152,9 @@ pub fn resolve_class_name(class_name: &str) -> Option<ScannedUtility> {
 /// No parse, unlike the scan above: consumed spans are the thing being
 /// ignored, so there is nothing to ask the AST.
 pub fn source_uses_tailwind(source: &str) -> bool {
-    !scan_outside(source, &[]).is_empty()
+    scan_outside(source, &[])
+        .iter()
+        .any(|name| resolve_class_name(name).is_some())
 }
 
 /// Build-time ordering seed, including statically compiled utilities.
@@ -256,6 +258,50 @@ fn opens_container_name(bytes: &[u8], at: usize, within_token: bool) -> bool {
             .is_some_and(|next| *next == b'[' || next.is_ascii_alphanumeric())
 }
 
+/// Whether `token` is a class if the project names a width in it: `3xl:p-4`,
+/// `max-w-page`, `@page:p-4`.
+///
+/// The scan has no theme and its answers outlive one, so it keeps the name
+/// for a backend that has one, as it does `rounded-page`. What the project
+/// does not name resolves to nothing there and is dropped.
+fn may_name_a_project_width(token: &str) -> bool {
+    let named = |name: &str| {
+        name.starts_with(|first: char| first.is_ascii_alphanumeric())
+            && name
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+    };
+    let mut rest = token;
+    let mut found = false;
+    loop {
+        rest = tailwind::parse_variant_prefix(rest).1;
+        let Some((variant, tail)) = rest.split_once(':') else {
+            break;
+        };
+        let name = match variant.strip_prefix('@') {
+            Some(query) => query.split_once('/').map_or(query, |(name, _)| name),
+            None => variant,
+        };
+        let name = name
+            .strip_prefix("min-")
+            .or_else(|| name.strip_prefix("max-"))
+            .unwrap_or(name);
+        if !named(name) || crate::tailwind_variants::is_variant(name) {
+            return false;
+        }
+        found = true;
+        rest = tail;
+    }
+    let base = rest.trim_matches('!');
+    if resolve_class_name(base).is_some() {
+        return found;
+    }
+    tailwind::CONTAINER_SCALE_FAMILIES
+        .iter()
+        .chain(&["max-w-screen-"])
+        .any(|family| base.strip_prefix(family).is_some_and(named))
+}
+
 fn scan_outside(source: &str, consumed: &[SourceSpan]) -> Vec<String> {
     let bytes = source.as_bytes();
     let mut found: Vec<String> = Vec::new();
@@ -335,7 +381,7 @@ fn scan_outside(source: &str, consumed: &[SourceSpan]) -> Vec<String> {
         if found.iter().any(|name| name == token) {
             continue;
         }
-        if resolve_class_name(token).is_some() {
+        if resolve_class_name(token).is_some() || may_name_a_project_width(token) {
             found.push(token.to_string());
         }
     }
@@ -801,5 +847,39 @@ export const C = () => <View className=\"p-4\"><Skeleton className=\"h-4 w-48\" 
     fn a_file_with_no_utility_anywhere_uses_no_tailwind() {
         let source = r#"export const App = () => <View style={{ padding: 16 }} />;"#;
         assert!(!source_uses_tailwind(source));
+    }
+}
+
+#[cfg(test)]
+mod project_width_tests {
+    use super::scan_class_candidates;
+
+    #[test]
+    fn keeps_a_name_only_the_project_can_resolve() {
+        let source =
+            "const c = cn('3xl:p-4 hover:max-3xl:p-2 max-w-page @page/main:p-1 max-w-screen-3xl')";
+        assert_eq!(
+            scan_class_candidates(source),
+            [
+                "3xl:p-4",
+                "hover:max-3xl:p-2",
+                "max-w-page",
+                "@page/main:p-1",
+                "max-w-screen-3xl"
+            ]
+        );
+        // Nothing here is a class whatever a project names.
+        for source in [
+            "const c = '3xl:my-card'",
+            "const c = 'https://hozo.dev/p-4'",
+            "import x from '@hozo/core'",
+        ] {
+            assert!(scan_class_candidates(source).is_empty(), "{source}");
+        }
+    }
+
+    #[test]
+    fn does_not_say_a_file_uses_tailwind_for_one() {
+        assert!(!super::source_uses_tailwind("const c = 'max-w-page'"));
     }
 }

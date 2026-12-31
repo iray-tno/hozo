@@ -32,7 +32,7 @@ use serde::{Deserialize, Serialize};
 /// candidate now and was not before.
 /// 9: `@` starts a name, so `@md:p-4` is a candidate and the `md:p-4` it was
 /// read as is not.
-pub const SNAPSHOT_VERSION: u32 = 9;
+pub const SNAPSHOT_VERSION: u32 = 10;
 
 /// What one source file contributed.
 ///

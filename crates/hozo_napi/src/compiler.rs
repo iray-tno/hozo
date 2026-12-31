@@ -107,6 +107,7 @@ impl Compiler {
         bindings: Option<Vec<StylexExternalBinding>>,
         source_file: Option<String>,
     ) -> TailwindOrderInspection {
+        let _widths = hozo_parser::enter_project_widths(&self.theme);
         tailwind_order::inspect(self, &source, bindings, source_file.as_deref())
     }
 
@@ -123,6 +124,7 @@ impl Compiler {
         tag_evidence: Option<bool>,
         tailwind_plan: Option<bool>,
     ) -> Vec<CompiledComponent> {
+        let _widths = hozo_parser::enter_project_widths(&self.theme);
         let bindings = external_bindings(bindings);
         let compat = if rehome_react_native.unwrap_or(false) {
             hozo_parser::ReactNativeCompat::Lower
@@ -174,6 +176,7 @@ impl Compiler {
         bindings: Option<Vec<StylexExternalBinding>>,
         tailwind_plan: Option<bool>,
     ) -> Vec<CompiledNativeComponent> {
+        let _widths = hozo_parser::enter_project_widths(&self.theme);
         let bindings = external_bindings(bindings);
         lower_native(
             &source,
@@ -206,6 +209,7 @@ impl Compiler {
         source_file: Option<String>,
         options: Option<NativeCompileOptions>,
     ) -> napi::Result<CompiledNativeModule> {
+        let _widths = hozo_parser::enter_project_widths(&self.theme);
         let bindings = external_bindings(bindings);
         let options = options.unwrap_or_default();
         options.validate_owner_style()?;
@@ -396,6 +400,9 @@ impl Compiler {
         source: String,
         options: Option<WidgetCompileOptions>,
     ) -> napi::Result<Vec<CompiledWidgetComponent>> {
+        let _widths = hozo_parser::enter_project_widths(&self.theme);
+        let _widths = hozo_parser::enter_project_widths(&self.theme);
+        let _widths = hozo_parser::enter_project_widths(&self.theme);
         lower_widget_components(&source, &self.theme, self.sources.as_deref(), options)
     }
 }

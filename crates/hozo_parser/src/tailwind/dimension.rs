@@ -180,7 +180,23 @@ pub(super) fn parse_extremum_suffix(suffix: &str) -> Option<Dimension> {
     })))
 }
 
+/// The utilities `parse_inline_size_suffix` is asked for, whose argument can
+/// be a name on the container scale.
+pub const CONTAINER_SCALE_FAMILIES: [&str; 8] = [
+    "w-",
+    "min-w-",
+    "max-w-",
+    "basis-",
+    "inline-",
+    "min-inline-",
+    "max-inline-",
+    "columns-",
+];
+
 pub(super) fn parse_inline_size_suffix(suffix: &str) -> Option<Dimension> {
+    if let Some(value) = crate::project_widths::container(suffix) {
+        return Some(crate::arbitrary::parse_dimension(&value));
+    }
     if let Some(size) = ContainerSize::from_name(suffix) {
         return Some(Dimension::Length(Length::Container(size)));
     }

@@ -24,6 +24,15 @@ pub(super) const BREAKPOINTS: &[(&str, Breakpoint)] = &[
 /// also what keeps `min-w-0` and `max-h-[50px]` out of here -- neither has
 /// one after the prefix.
 pub(super) fn width_variant(token: &str) -> Option<(Condition, &str)> {
+    if let Some((name, rest)) = token.split_once(':') {
+        let (at_least, name) = match name.strip_prefix("max-") {
+            Some(name) => (false, name),
+            None => (true, name.strip_prefix("min-").unwrap_or(name)),
+        };
+        if let Some(value) = crate::project_widths::breakpoint(name) {
+            return Some((Condition::Width { at_least, value }, rest));
+        }
+    }
     for (prefix, at_least) in [("min-", true), ("max-", false)] {
         let Some(after) = token.strip_prefix(prefix) else {
             continue;
@@ -85,6 +94,9 @@ pub(super) fn container_argument(rest: &str) -> Option<(ContainerWidth, &str)> {
     }
     // Up to the colon, or the `/name` before it.
     let (name, tail) = rest.split_at(rest.find([':', '/'])?);
+    if let Some(value) = crate::project_widths::container(name) {
+        return Some((ContainerWidth::Written(value), tail));
+    }
     ContainerSize::from_name(name).map(|size| (ContainerWidth::Named(size), tail))
 }
 
