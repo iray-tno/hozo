@@ -97,7 +97,8 @@ test('the react-intl adapter uses the key as the id and the English as defaultMe
 })
 
 test('every key is namespaced under hozo., so a project catalogue can hold them beside its own', () => {
-  for (const key of Object.keys(hozoMessages)) assert.match(key, /^hozo\.[a-zA-Z]+\.[a-zA-Z]+$/)
+  for (const key of Object.keys(hozoMessages))
+    assert.match(key, /^hozo\.[a-zA-Z][a-zA-Z0-9]*\.[a-zA-Z]+$/)
 })
 
 test('without a provider the context is empty rather than missing', () => {

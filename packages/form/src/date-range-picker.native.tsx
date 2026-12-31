@@ -86,12 +86,7 @@ export interface HozoDateRangePickerProps {
    * was.
    */
   formatValue?: (range: CalendarRange, locale?: string) => string
-  /**
-   * The chrome's words, because Hozo does not own a message catalogue.
-   *
-   * #157 leaves string extraction to `i18next` and its peers; the dates
-   * themselves come from `Intl` and need no dictionary.
-   */
+  /** What the button says before a value is chosen. By default "Select dates", or the project's translation of it. */
   placeholder?: string
   /** Only reached when `Intl` will not write the range; see `rangeLabel`. */
   rangeSeparator?: string
@@ -159,7 +154,7 @@ export function HozoDateRangePicker({
   weeks,
   disabled,
   formatValue,
-  placeholder = 'Select dates',
+  placeholder: placeholderProp,
   rangeSeparator,
   dialogLabel: dialogLabelProp,
   previousMonthLabel,
@@ -192,6 +187,7 @@ export function HozoDateRangePicker({
   const hozoI18n = useHozoI18n()
   const locale = localeProp ?? hozoI18n.locale
   const dialogLabel = message('hozo.dateRangePicker.dialog', {}, dialogLabelProp)
+  const placeholder = message('hozo.dateRangePicker.placeholder', {}, placeholderProp)
   const [open, setOpen] = useState(defaultOpen)
 
   const change = useCallback(

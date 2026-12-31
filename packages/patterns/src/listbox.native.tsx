@@ -1,3 +1,4 @@
+import { useHozoMessage } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import { type JSX, type ReactNode, useCallback, useState } from 'react'
@@ -127,12 +128,13 @@ export function HozoListbox<T>(props: HozoListboxProps<T>) {
     hozoAuthoredStyle(style),
   ])
 
+  const message = useHozoMessage()
   return (
     <PatternScrollContainer
       enabled={hozoScrollY}
       accessibilityRole="list"
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint={multiple ? 'Choose one or more' : undefined}
+      accessibilityHint={multiple ? message('hozo.listbox.chooseMany') : undefined}
       style={rootBox}
     >
       {options.map((option, at) => {

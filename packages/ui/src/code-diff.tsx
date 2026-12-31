@@ -331,11 +331,15 @@ export function HozoCodeDiff({
         </View>
       </View>
 
-      {announcement ? (
-        <View className={STATUS_LINE} role="status" aria-live="polite">
-          <Text className={HUNK_HEADER_TEXT}>{announcement}</Text>
-        </View>
-      ) : null}
+      {/* Always here: a reader watches it for changes, and one that arrives with
+          its first message in it may not be read. */}
+      <View role="status" aria-live="polite">
+        {announcement ? (
+          <View className={STATUS_LINE}>
+            <Text className={HUNK_HEADER_TEXT}>{announcement}</Text>
+          </View>
+        ) : null}
+      </View>
 
       {hunks.length === 0 ? (
         <Text className={EMPTY}>{emptyMessage ?? say('hozo.codeDiff.empty')}</Text>

@@ -31,4 +31,5 @@ button, Move right
 button, Move up
 button, Move down
 button, Remove
+status
 end of region, Image annotator: Floor plan — Level 2

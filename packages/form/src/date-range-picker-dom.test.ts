@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { HozoI18nProvider } from '@hozo/behaviors'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -134,4 +135,18 @@ test('without formatRange it prints both dates in full, joined by a caller word'
   } finally {
     proto.formatRange = saved
   }
+})
+
+test('what an empty picker says is translated, and a placeholder of the caller is not', () => {
+  const value = { translate: (key: string) => `[${key}]` }
+  const draw = (props: Partial<HozoDateRangePickerProps>) =>
+    renderToStaticMarkup(
+      createElement(
+        HozoI18nProvider,
+        { value },
+        createElement(HozoDateRangePicker, { ...defaults, ...props }),
+      ),
+    )
+  assert.match(draw({}), />\[hozo\.dateRangePicker\.placeholder\]</)
+  assert.match(draw({ placeholder: 'When?' }), />When\?</)
 })

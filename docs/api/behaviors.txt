@@ -441,6 +441,13 @@
     formatMessage
     locale?
   hozoMessages
+    hozo.a2ui.close
+    hozo.a2ui.invalidChart
+    hozo.a2ui.invalidTable
+    hozo.a2ui.noData
+    hozo.a2ui.noPositive
+    hozo.a2ui.noRows
+    hozo.a2ui.waiting
     hozo.alert.dismiss
     hozo.alert.dismissNamed
     hozo.alertDialog.cancel
@@ -552,6 +559,7 @@
     hozo.commandPalette.label
     hozo.commandPalette.oneResult
     hozo.commandPalette.results
+    hozo.contextMenu.actions
     hozo.dataGrid.activeCell
     hozo.dataGrid.applyPaste
     hozo.dataGrid.cancel
@@ -600,9 +608,12 @@
     hozo.dataGrid.up
     hozo.dataGrid.updated
     hozo.datePicker.dialog
+    hozo.datePicker.placeholder
     hozo.dateRangePicker.dialog
+    hozo.dateRangePicker.placeholder
     hozo.dateTimePicker.dialog
     hozo.dateTimePicker.done
+    hozo.dateTimePicker.placeholder
     hozo.errorBoundary.message
     hozo.errorBoundary.retry
     hozo.errorBoundary.title
@@ -648,6 +659,7 @@
     hozo.imageAnnotator.shorter
     hozo.imageAnnotator.taller
     hozo.imageAnnotator.wider
+    hozo.listbox.chooseMany
     hozo.nativeSelect.cancel
     hozo.numberInput.decrease
     hozo.numberInput.increase
@@ -1081,6 +1093,13 @@
     locale?
   hasAccessibilityFocusMover
   hozoMessages
+    hozo.a2ui.close
+    hozo.a2ui.invalidChart
+    hozo.a2ui.invalidTable
+    hozo.a2ui.noData
+    hozo.a2ui.noPositive
+    hozo.a2ui.noRows
+    hozo.a2ui.waiting
     hozo.alert.dismiss
     hozo.alert.dismissNamed
     hozo.alertDialog.cancel
@@ -1192,6 +1211,7 @@
     hozo.commandPalette.label
     hozo.commandPalette.oneResult
     hozo.commandPalette.results
+    hozo.contextMenu.actions
     hozo.dataGrid.activeCell
     hozo.dataGrid.applyPaste
     hozo.dataGrid.cancel
@@ -1240,9 +1260,12 @@
     hozo.dataGrid.up
     hozo.dataGrid.updated
     hozo.datePicker.dialog
+    hozo.datePicker.placeholder
     hozo.dateRangePicker.dialog
+    hozo.dateRangePicker.placeholder
     hozo.dateTimePicker.dialog
     hozo.dateTimePicker.done
+    hozo.dateTimePicker.placeholder
     hozo.errorBoundary.message
     hozo.errorBoundary.retry
     hozo.errorBoundary.title
@@ -1288,6 +1311,7 @@
     hozo.imageAnnotator.shorter
     hozo.imageAnnotator.taller
     hozo.imageAnnotator.wider
+    hozo.listbox.chooseMany
     hozo.nativeSelect.cancel
     hozo.numberInput.decrease
     hozo.numberInput.increase

@@ -1,5 +1,5 @@
 import { BarChart, DonutChart, LineChart, PieChart } from '@hozo/charts'
-import { Text, View } from '@hozo/core'
+import { Text, useHozoMessage, View } from '@hozo/core'
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
 import {
@@ -30,19 +30,20 @@ function ChartFrame({
   rows: Record<string, unknown>[] | 'invalid' | 'zero' | undefined
   draw: (data: Record<string, unknown>[]) => ReactNode
 }) {
+  const say = useHozoMessage()
   return (
     // The body tone reaches the chart's axes, as it reaches the text of
     // every other component, and follows dark mode with the theme.
     <View aria-hidden={hidden} className="text-hozo-text-body">
       <Text className="font-semibold text-hozo-text">{title}</Text>
       {rows === undefined ? (
-        <Text>Waiting for data</Text>
+        <Text>{say('hozo.a2ui.waiting')}</Text>
       ) : rows === 'invalid' ? (
-        <Text>Invalid chart data</Text>
+        <Text>{say('hozo.a2ui.invalidChart')}</Text>
       ) : rows === 'zero' ? (
-        <Text>No positive values</Text>
+        <Text>{say('hozo.a2ui.noPositive')}</Text>
       ) : rows.length === 0 ? (
-        <Text>No data</Text>
+        <Text>{say('hozo.a2ui.noData')}</Text>
       ) : (
         draw(rows)
       )}

@@ -608,7 +608,7 @@ A button that opens a calendar to choose a day.
 | `nextMonthLabel?` | `string` | — |  |
 | `todayLabel?` | `string` | — | The word that marks today on Native; see `Calendar`. |
 | `renderDay?` | `(day: CalendarDay) => ReactNode` | — |  |
-| `placeholder?` | `string` | — | The chrome's words, because Hozo does not own a message catalogue. |
+| `placeholder?` | `string` | — | What the button says before a value is chosen. |
 | `defaultOpen?` | `boolean` | — | Open when it mounts. |
 | `onOpenChange?` | `(open: boolean) => void` | — |  |
 | `disabled?` | `boolean` | — |  |
@@ -645,7 +645,7 @@ A button that opens a calendar to choose a start and an end day.
 | `renderDay?` | `(day: CalendarDay) => ReactNode` | — |  |
 | `rangeStartLabel?` | `string` | — | What the two ends of the range are called; see `Calendar`. |
 | `rangeEndLabel?` | `string` | — |  |
-| `placeholder?` | `string` | — | The chrome's words, because Hozo does not own a message catalogue. |
+| `placeholder?` | `string` | — | What the button says before a value is chosen. |
 | `defaultOpen?` | `boolean` | — | Open when it mounts. |
 | `onOpenChange?` | `(open: boolean) => void` | — |  |
 | `disabled?` | `boolean` | — |  |
@@ -682,7 +682,7 @@ A button that opens a calendar and a clock to choose a day and a time.
 | `nextMonthLabel?` | `string` | — |  |
 | `todayLabel?` | `string` | — | The word that marks today on Native; see `Calendar`. |
 | `renderDay?` | `(day: CalendarDay) => ReactNode` | — |  |
-| `placeholder?` | `string` | — | The chrome's words, because Hozo does not own a message catalogue. |
+| `placeholder?` | `string` | — | What the button says before a value is chosen. |
 | `defaultOpen?` | `boolean` | — | Open when it mounts. |
 | `onOpenChange?` | `(open: boolean) => void` | — |  |
 | `disabled?` | `boolean` | — |  |
