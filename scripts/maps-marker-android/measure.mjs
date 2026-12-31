@@ -22,12 +22,16 @@ async function measure(screen, advance) {
     // The words before the picture. The screen gives its anchor only once the
     // map has stopped, so a picture taken after that shows it still. Taken
     // before, it can show the pin on its way (#3210).
-    shell('uiautomator', 'dump', '/sdcard/tree.xml')
-    const tree = shell('cat', '/sdcard/tree.xml')
-    save(`${name}.xml`, tree)
+    // While an app starts there may be no words to read: uiautomator then writes
+    // no file and still exits 0. The old file goes first, so that such a read is
+    // empty rather than the last screen's.
+    shell('rm', '-f', '/sdcard/tree.xml')
+    const said = shell('uiautomator dump /sdcard/tree.xml 2>&1').trim()
+    const tree = shell('cat /sdcard/tree.xml 2>/dev/null || true')
+    save(`${name}.xml`, tree || said)
     const png = adb('exec-out', 'screencap', '-p')
     save(`${name}.png`, png)
-    return { tree, image: PNG.sync.read(png) }
+    return { tree, said, image: PNG.sync.read(png) }
   }
 
   let tree
@@ -39,7 +43,7 @@ async function measure(screen, advance) {
     const frame = capture('loaded')
     tree = frame.tree
     const anchor = /text="([a-z-]+) anchor:(\d+),(\d+),(\d+) events:"/.exec(tree)
-    missing = `the screen's name, its anchor and an empty event log; it says ${/text="([a-z-]+ (?:anchor:|loading)[^"]*)"/.exec(tree)?.[1] ?? 'nothing'}`
+    missing = `the screen's name, its anchor and an empty event log; it says ${/text="([a-z-]+ (?:anchor:|loading)[^"]*)"/.exec(tree)?.[1] ?? `nothing (${frame.said})`}`
     if (anchor?.[1] !== screen) continue
     projection = anchor.slice(2).map(Number)
     pin = findPin(frame.image, projection[2])
@@ -74,6 +78,7 @@ async function measure(screen, advance) {
     shell('input', 'tap', String(x), String(y + dy))
     await pause(1000)
     const frame = capture(name)
+    assert.ok(frame.tree, `Could not read the screen after a tap: ${frame.said}`)
     assert.ok(frame.tree.includes(`text="${screen} anchor:`), 'Screen changed during measurement')
     assert.deepEqual(findPin(frame.image, size), pin, 'Pin moved during measurement')
     const after = /events:([a-z,]*)/.exec(frame.tree)
