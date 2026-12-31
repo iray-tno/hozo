@@ -34,6 +34,11 @@ jobs:
           node-version: 25
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
+      - name: Report documentation translations needing review
+        working-directory: apps/landing
+        run: |
+          node --test scripts/translation-status.test.mjs
+          node scripts/translation-status.mjs
       - run: pnpm lint
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
