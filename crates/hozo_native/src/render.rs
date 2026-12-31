@@ -10,7 +10,7 @@ use super::*;
 
 mod authored_style;
 mod child_list;
-mod class_fallback;
+pub(crate) mod class_fallback;
 mod class_slots;
 mod effects;
 mod frames;
@@ -888,7 +888,8 @@ pub(super) fn render_node(
     // Resolve the author's own contribution before composing it with those
     // class styles. Known unrelated static classes keep their direct path;
     // an opaque class may carry gap, so it needs the same bounded boundary.
-    let project_authored_gap = !node.class_name_fallback.is_empty() || has_gap(&effective_own);
+    let project_authored_gap =
+        crate::render::class_fallback::has_runtime_classes(node) || has_gap(&effective_own);
     let mut project_spread_gap = project_authored_gap;
     let authored_style =
         authored_style::authored_style(node, project_authored_gap, source, cx.runtime);
@@ -911,7 +912,7 @@ pub(super) fn render_node(
 
     style_array_parts = effects::compose_unmixed(style_array_parts, &effects, cx.runtime);
     if component == "Text"
-        && !node.class_name_fallback.is_empty()
+        && crate::render::class_fallback::has_runtime_classes(node)
         && !node
             .props
             .passthrough

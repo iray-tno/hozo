@@ -354,6 +354,13 @@ pub(super) fn build_node(
     props.touchable_role_alias &= props.role_always_named;
     let children = build_children(el, scope, diagnostics, consumed);
 
+    // A list of the element's own is what it shows, whatever a caller passed.
+    if seen_class_name || !style.is_empty() || !props.stylex_residuals.is_empty() {
+        for prop in &mut props.passthrough {
+            prop.caller_class = None;
+        }
+    }
+
     // Each input keeps its own ordering semantics; grouping must retain
     // these boundaries rather than merge a later input back into an old rule.
     // Tailwind's order within an input is the shared plan's (#1230); an input

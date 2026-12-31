@@ -99,6 +99,23 @@ pub(super) fn opaque_spread(
     };
     finder.visit_expression(&spread.argument);
     let nested = finder.nested;
+    let spread_excludes = match &spread.argument {
+        oxc_ast::ast::Expression::Identifier(id) => scope
+            .rest_exclusions
+            .get(&id.span.start)
+            .cloned()
+            .unwrap_or_default(),
+        _ => Vec::new(),
+    };
+    let caller_class = match &spread.argument {
+        oxc_ast::ast::Expression::Identifier(id)
+            if scope.prop_bindings.contains(id.name.as_str())
+                && !spread_excludes.iter().any(|key| key == "className") =>
+        {
+            Some(id.name.to_string())
+        }
+        _ => None,
+    };
     PassthroughProp {
         span: to_expr_ref(spread.span()),
         is_spread: true,
@@ -111,13 +128,7 @@ pub(super) fn opaque_spread(
         name: None,
         literal: None,
         nested,
-        spread_excludes: match &spread.argument {
-            oxc_ast::ast::Expression::Identifier(id) => scope
-                .rest_exclusions
-                .get(&id.span.start)
-                .cloned()
-                .unwrap_or_default(),
-            _ => Vec::new(),
-        },
+        spread_excludes,
+        caller_class,
     }
 }

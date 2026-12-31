@@ -583,8 +583,10 @@ fn parse(
     );
     let ids = label_targets::analyze(&ret.program);
     let control_arguments = control_arguments::analyze(&ret.program);
+    let prop_bindings = rest::prop_bindings(&ret.program);
     let scope = jsx::Scope {
         rest_exclusions: &bindings_facts.rest,
+        prop_bindings: &prop_bindings,
         unlabelled_ids: &ids.unlabelled,
         control_arguments: &control_arguments,
         constants: &bindings_facts.constants,

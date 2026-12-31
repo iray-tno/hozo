@@ -102,7 +102,7 @@ pub(super) fn hand_down_text(
     // sight: a copy of them on that Text would beat the caller's.
     let caller_label = has_label
         && !cx.text_reference
-        && !node.class_name_fallback.is_empty()
+        && crate::render::class_fallback::has_runtime_classes(node)
         && crate::pattern::interaction_slot(node.primitive, "className").is_none()
         && inherited.iter().all(|d| d.condition == Condition::Always)
         && label_takes_all_text(node);
@@ -149,7 +149,7 @@ pub(super) fn hand_down_text(
     // (decision 009). Only the seven protocol fields are read from them.
     // Not through a pattern's class route, which resolves with its owner.
     let runtime_scope = publishes
-        && !node.class_name_fallback.is_empty()
+        && crate::render::class_fallback::has_runtime_classes(node)
         && crate::pattern::interaction_slot(node.primitive, "className").is_none();
     let unified_scope: Vec<StyleDeclaration> = if publishes {
         descend
