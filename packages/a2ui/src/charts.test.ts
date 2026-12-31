@@ -7,6 +7,7 @@ import {
   LineChartSchema,
   PieChartSchema,
 } from '@hozo/a2ui/charts/schemas'
+import type { HozoMessageResolver } from '@hozo/core'
 import { buildSync } from 'esbuild'
 import { act, createElement } from 'react'
 import { create, type ReactTestRenderer } from 'react-test-renderer'
@@ -92,7 +93,9 @@ test('BarChart is opt-in, exports its binding, and rejects misleading inline dat
 
 // Exercise the public catalog and the real chart, box and table before
 // measurement. Only the surrounding UI and device services are stand-ins.
-function catalog(native: boolean): A2uiCatalog {
+const { englishHozoMessage } = require('@hozo/core') as typeof import('@hozo/core')
+
+function catalog(native: boolean, say: HozoMessageResolver = englishHozoMessage): A2uiCatalog {
   const bundle = buildSync({
     absWorkingDir: import.meta.dirname,
     entryPoints: ['@hozo/a2ui/charts'],
@@ -107,7 +110,7 @@ function catalog(native: boolean): A2uiCatalog {
   const module = { exports: {} as { hozoChartsCatalog: A2uiCatalog } }
   new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(
     (name: string) => {
-      if (name === '@hozo/core') return { View: 'View', Text: 'Text' }
+      if (name === '@hozo/core') return { View: 'View', Text: 'Text', useHozoMessage: () => say }
       if (name === '@hozo/ui') return { Stack: 'Stack' }
       if (name === '@hozo/ui/markdown' || name === '@hozo/svg') return {}
       if (name === 'react-native')
@@ -271,3 +274,45 @@ for (const native of [false, true]) {
     assert.equal(tables()[0].at(-1), '-2')
   })
 }
+
+test('what is said in place of a chart or a table comes from the project’s translation', async (t) => {
+  const charts = catalog(false, (key, _params, explicit) => explicit ?? `[${key}]`)
+  const store = createA2uiStore({ catalogs: [charts] })
+  const surfaceId = 'words'
+  const columns = [{ key: 'month', label: 'Month' }]
+  const send = (message: object) =>
+    assert.deepEqual(store.processMessage({ version: '1.0', ...message }), [])
+  send({
+    createSurface: {
+      surfaceId,
+      catalogId: charts.id,
+      components: [
+        { id: 'root', component: 'Stack', children: ['chart', 'whole', 'table', 'own'] },
+        { id: 'chart', component: 'BarChart', ...props },
+        { id: 'whole', component: 'PieChart', ...pie },
+        { id: 'table', component: 'Table', columns, rows: { path } },
+        { id: 'own', component: 'Table', columns, rows: { path }, emptyMessage: 'Mine' },
+      ],
+    },
+  })
+  let tree!: ReactTestRenderer
+  await act(() => {
+    tree = create(createElement(A2uiSurface, { store, surfaceId }))
+  })
+  t.after(() => act(() => tree.unmount()))
+  const said = async (rows?: unknown) => {
+    if (rows !== undefined)
+      await act(async () => send({ updateDataModel: { surfaceId, path, value: rows } }))
+    const text = tree.root.findAllByType('Text').map((n) => n.children.join(''))
+    return text
+      .filter((line) => /^\[|^Mine$/.test(line))
+      .map((line) => line.replace('hozo.a2ui.', ''))
+  }
+  assert.deepEqual(await said(), ['[waiting]', '[waiting]', '[waiting]', '[waiting]'])
+  assert.deepEqual(await said([]), ['[noData]', '[noData]', '[noRows]', 'Mine'])
+  assert.deepEqual((await said('x')).slice(0, 3), [
+    '[invalidChart]',
+    '[invalidChart]',
+    '[invalidTable]',
+  ])
+})
