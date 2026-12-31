@@ -241,6 +241,21 @@ fn in_inside_variant(bytes: &[u8], at: usize, within_token: bool) -> bool {
         && (!within_token || matches!(bytes[at - 1], b':' | b'*'))
 }
 
+/// Whether the `@` at `at` begins a container query variant (`@md:`,
+/// `@max-[400px]/main:`) or the `@container` they ask.
+///
+/// Not a class byte either: inside a run it is an address or a package's
+/// version. Without it `@md:p-4` was read as `md:p-4`, another class, so the
+/// one that was written had no rule and one nobody wrote did (#3249).
+/// `@hozo/core` and `@media` start the same way and resolve to nothing.
+fn opens_container_name(bytes: &[u8], at: usize, within_token: bool) -> bool {
+    bytes[at] == b'@'
+        && (!within_token || bytes[at - 1] == b':')
+        && bytes
+            .get(at + 1)
+            .is_some_and(|next| *next == b'[' || next.is_ascii_alphanumeric())
+}
+
 fn scan_outside(source: &str, consumed: &[SourceSpan]) -> Vec<String> {
     let bytes = source.as_bytes();
     let mut found: Vec<String> = Vec::new();
@@ -293,7 +308,11 @@ fn scan_outside(source: &str, consumed: &[SourceSpan]) -> Vec<String> {
                 }
                 continue;
             }
-            if !inside && (is_class_byte(b) || in_inside_variant(bytes, i, start.is_some())) {
+            if !inside
+                && (is_class_byte(b)
+                    || in_inside_variant(bytes, i, start.is_some())
+                    || opens_container_name(bytes, i, start.is_some()))
+            {
                 if b == b'[' {
                     depth += 1;
                 }
@@ -675,6 +694,35 @@ export const C = () => <View className=\"p-4\"><Skeleton className=\"h-4 w-48\" 
         assert!(resolve_class_name("border-bottom:").is_none());
         assert!(resolve_class_name("border-bottom:12px").is_none());
         assert!(resolve_class_name("hover:bg-[color:red]").is_some());
+    }
+
+    #[test]
+    fn reads_a_container_query_with_its_at_sign() {
+        for name in [
+            "@container",
+            "@container/main",
+            "@md:p-4",
+            "@max-md/main:p-4",
+            "@[400px]:p-4",
+            "@min-[400px]:p-4",
+            "hover:@md:p-4",
+            "@md:hover:p-4",
+        ] {
+            // Alone: the class without its `@` is a different one.
+            assert_eq!(
+                scan_class_candidates(&format!("const c = cn('m-1 {name}')")),
+                ["m-1", name]
+            );
+        }
+    }
+
+    #[test]
+    fn an_at_sign_elsewhere_is_not_a_class() {
+        let found = scan_class_candidates(
+            "import '@hozo/core'; const css = `@media print {}`; const to = 'me@flex-1.dev'
+@Component({}) class A {}",
+        );
+        assert!(found.is_empty(), "{found:?}");
     }
 
     #[test]
