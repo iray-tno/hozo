@@ -8,6 +8,8 @@ import { checkPagefind } from './scripts/check-pagefind.mjs'
 import { COMPONENT_GROUPS, pagesInGroup } from './scripts/component-pages.mjs'
 import { docsMarkdown } from './src/lib/docs-markdown.ts'
 
+import { defaultLocale, languages } from './src/lib/locale.ts'
+
 const base = process.env.BASE_PATH || '/hozo'
 
 const groupLabelsJa = {
@@ -38,10 +40,12 @@ export default defineConfig({
     starlight({
       defaultLocale: 'root',
       routeMiddleware: './src/lib/docs-locale.ts',
-      locales: {
-        root: { label: 'English', lang: 'en' },
-        ja: { label: '日本語', lang: 'ja' },
-      },
+      locales: Object.fromEntries(
+        languages.map(({ lang, label }) => [
+          lang === defaultLocale ? 'root' : lang,
+          { lang, label },
+        ]),
+      ),
       expressiveCode: false,
       title: 'Hozo',
       description:
