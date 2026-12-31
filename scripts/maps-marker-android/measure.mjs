@@ -19,11 +19,14 @@ async function measure(screen, advance) {
   mkdirSync(output, { recursive: true })
   const save = (name, data) => writeFileSync(`${output}/${name}`, data)
   function capture(name) {
-    const png = adb('exec-out', 'screencap', '-p')
-    save(`${name}.png`, png)
+    // The words before the picture. The screen gives its anchor only once the
+    // map has stopped, so a picture taken after that shows it still. Taken
+    // before, it can show the pin on its way (#3210).
     shell('uiautomator', 'dump', '/sdcard/tree.xml')
     const tree = shell('cat', '/sdcard/tree.xml')
     save(`${name}.xml`, tree)
+    const png = adb('exec-out', 'screencap', '-p')
+    save(`${name}.png`, png)
     return { tree, image: PNG.sync.read(png) }
   }
 
