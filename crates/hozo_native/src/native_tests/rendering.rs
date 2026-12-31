@@ -1560,3 +1560,69 @@ fn runtime_classes_on_a_button_are_told_that_flex_is_a_row() {
     let said = jsx("<Button className={`flex-col ${x}`}>a</Button>");
     assert!(!said.contains("hozoFlexRow"), "{said}");
 }
+
+/// A component need not pass `style` on, so a margin handed to it is lost.
+/// The gap is written on the parent where it lays the children out alike.
+#[test]
+fn space_around_children_the_build_cannot_see_is_a_gap() {
+    let compile = |class: &str, children: &str| {
+        let source = format!(
+            "import {{ View }} from '@hozo/core'; function C(props) {{ return <View className=\"{class}\">{children}</View> }}"
+        );
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default())
+    };
+    for (class, children, style) in [
+        ("space-y-4", "<Row /><Row />", "rowGap: 16"),
+        ("space-y-4", "{props.children}", "rowGap: 16"),
+        (
+            "space-y-4",
+            "{items.map((i) => <Row key={i} />)}",
+            "rowGap: 16",
+        ),
+        ("flex-row space-x-4", "<Row /><Row />", "columnGap: 16"),
+        ("space-y-4 md:space-y-6", "<Row /><Row />", "rowGap: 24"),
+        // A margin before the child is beside the spacing on the Web too.
+        (
+            "space-y-4",
+            "<Row className=\"mt-8\" /><Row />",
+            "rowGap: 16",
+        ),
+    ] {
+        let out = compile(class, children);
+        assert!(!out.jsx.contains("HozoSpaced"), "{class}: {}", out.jsx);
+        assert!(out.styles.contains(style), "{class}: {}", out.styles);
+    }
+    for (class, children) in [
+        // Hosts take the margin, and their own replaces it.
+        ("space-y-4", "<View /><View />"),
+        ("space-y-4", "{/* a note */}<View /><View />"),
+        ("space-y-4", "<Row className=\"mb-8\" /><Row />"),
+        (
+            "space-y-4",
+            "{items.map((i) => <View key={i} className=\"-my-1\" />)}",
+        ),
+        ("space-y-4", "<Row /><View className=\"absolute\" />"),
+        // Not along the layout, or not known to be.
+        ("flex-row space-y-4", "<Row /><Row />"),
+        ("space-x-4", "<Row /><Row />"),
+        ("md:flex-row space-y-4", "<Row /><Row />"),
+        ("flex-row flex-wrap space-x-4", "<Row /><Row />"),
+        ("flex-col-reverse space-y-4", "<Row /><Row />"),
+        ("space-y-4 space-y-reverse", "<Row /><Row />"),
+        // A gap cannot be negative, and another gap would add to this one.
+        ("-space-y-4", "<Row /><Row />"),
+        ("gap-2 space-y-4", "<Row /><Row />"),
+    ] {
+        let out = compile(class, children);
+        assert!(
+            out.jsx.contains("<HozoSpaced"),
+            "{class} {children}: {}",
+            out.jsx
+        );
+    }
+    let both = compile("space-y-4 divide-y", "<Row /><Row />");
+    assert!(both.styles.contains("rowGap: 16"), "{}", both.styles);
+    assert!(!both.styles.contains("marginBottom"), "{}", both.styles);
+    assert!(both.styles.contains("borderBottomWidth"), "{}", both.styles);
+}
