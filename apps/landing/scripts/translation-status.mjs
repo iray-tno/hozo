@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { defaultLocale, languages } from '../src/lib/locale.ts'
@@ -14,9 +14,7 @@ function pages(dir) {
     readdirSync(dir, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && /\.mdx?$/.test(entry.name))
       .map((entry) => {
-        const file = join(entry.parentPath, entry.name)
-          .slice(dir.length + 1)
-          .replaceAll('\\', '/')
+        const file = relative(dir, join(entry.parentPath, entry.name)).replaceAll('\\', '/')
         return [file.replace(/\.mdx?$/, ''), file]
       })
       .sort(([a], [b]) => a.localeCompare(b, 'en')),
@@ -76,34 +74,40 @@ function main() {
     return
   }
   if (positionals.length) throw new Error('Use --review to record reviewed files')
+  const { lines, summary } = report(rows, locales, values.missing, process.env.GITHUB_ACTIONS)
+  for (const line of lines) console.log(line)
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary)
+  }
+}
+
+export function report(rows, locales, includeMissing, github) {
+  const lines = []
   const summary = ['## Documentation translations', '']
   for (const locale of locales) {
     const local = rows.filter((row) => row.locale === locale)
     const count = (status) => local.filter((row) => row.status === status).length
     const line = `${locale} — ${count('current')} current, ${count('missing')} missing, ${local.length - count('current') - count('missing')} need review`
-    console.log(line)
+    lines.push(line)
     summary.push(`- ${line}`)
   }
   summary.push('')
   for (const { file, status } of rows) {
     if (status === 'current') continue
+    const safe = file.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
     if (status === 'missing') {
-      if (values.missing) console.log(`missing: ${file}`)
+      if (includeMissing) lines.push(`missing: ${safe}`)
       continue
     }
-    console.log(`${status}: ${file}`)
-    const safe = file.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
-    if (process.env.GITHUB_ACTIONS) {
+    if (github) {
       const path = safe.replaceAll(',', '%2C').replaceAll(':', '%3A')
-      console.log(
+      lines.push(
         `::warning file=apps/landing/src/content/docs/${path}::Translation ${status} — ${safe}`,
       )
-    }
+    } else lines.push(`${status}: ${safe}`)
     summary.push(`- ${status} — \`${safe.replaceAll('`', '%60')}\``)
   }
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary.join('\n')}\n`)
-  }
+  return { lines, summary: `${summary.join('\n')}\n` }
 }
 
 if (import.meta.main) main()
