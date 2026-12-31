@@ -162,6 +162,25 @@ where
     keys.into_iter().map(|(name, _, _)| name).collect()
 }
 
+/// Which of two classes Tailwind's stylesheet applies last, when both are
+/// under the same variants as written: then the variants cannot separate them,
+/// known here or not (`[&>a]:p-1 [&>a]:ps-3`), and only the utilities are
+/// compared. `None` when the variants differ or a utility is not in the data.
+pub(crate) fn last_under_shared_variants<'a>(
+    a: (&'a str, Vec<crate::StyleProperty>),
+    b: (&'a str, Vec<crate::StyleProperty>),
+) -> Option<&'a str> {
+    let utility = |name: &'a str| split_top_level(name, ':')?.pop();
+    let (a_utility, b_utility) = (utility(a.0)?, utility(b.0)?);
+    if a.0.strip_suffix(a_utility)? != b.0.strip_suffix(b_utility)? {
+        return None;
+    }
+    match builtin_tailwind_emission_order([(a_utility, a.1), (b_utility, b.1)])[..] {
+        [_, last] => Some(if last == a_utility { a.0 } else { b.0 }),
+        _ => None,
+    }
+}
+
 fn describe(
     name: &str,
     writes: &[crate::StyleProperty],

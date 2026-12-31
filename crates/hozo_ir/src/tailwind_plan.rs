@@ -12,7 +12,7 @@ use order::*;
 
 /// Output-cache identity changes when the eligible projection domain changes,
 /// even if the underlying CSS descriptors and comparator are unchanged.
-pub const TAILWIND_SCALAR_ORDER_POLICY: &str = "scalar-order-v71";
+pub const TAILWIND_SCALAR_ORDER_POLICY: &str = "scalar-order-v72";
 
 /// Shared platform-projection boundary, not a utility order table. Single-key
 /// projections share their ownership definition; padding, margin, gap and
@@ -218,7 +218,22 @@ impl<'a> TailwindWritePlan<'a> {
                         // Written order is Tailwind's order: nothing decided.
                         (Some(a), Some(b)) if a.0 <= b.0 => continue,
                         (Some(_), Some(_)) => Some(first),
-                        _ => None,
+                        _ => {
+                            let writes = |of: &StyleDeclaration| {
+                                region
+                                    .iter()
+                                    .filter(|write| write.source.utility() == of.source.utility())
+                                    .map(|write| write.property.clone())
+                                    .collect()
+                            };
+                            match crate::tailwind_builtin::last_under_shared_variants(
+                                (first, writes(earlier)),
+                                (second, writes(later)),
+                            ) {
+                                Some(last) if last == second => continue,
+                                last => last,
+                            }
+                        }
                     };
                     // A shorthand expands to several writes; one report.
                     if !found

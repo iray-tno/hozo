@@ -284,6 +284,28 @@ pub fn parse_utility(token: &str) -> Option<StyleProperty> {
             return Some(StyleProperty::ZIndex(Some(z)));
         }
     }
+    // A ratio of two whole numbers, `aspect-4/3`.
+    if let Some((width, height)) = token
+        .strip_prefix("aspect-")
+        .and_then(|ratio| ratio.split_once('/'))
+    {
+        if let (Ok(width), Ok(height)) = (width.parse::<u32>(), height.parse::<u32>()) {
+            return Some(StyleProperty::AspectRatio(format!("{width} / {height}")));
+        }
+    }
+    // Any whole number, as Tailwind takes; 0 is spelled out above.
+    if let Some(n) = token
+        .strip_prefix("grow-")
+        .and_then(|n| n.parse::<u32>().ok())
+    {
+        return Some(StyleProperty::FlexGrow(f64::from(n)));
+    }
+    if let Some(n) = token
+        .strip_prefix("shrink-")
+        .and_then(|n| n.parse::<u32>().ok())
+    {
+        return Some(StyleProperty::FlexShrink(f64::from(n)));
+    }
     if let Some(prop) = parse_order(token) {
         return Some(prop);
     }
