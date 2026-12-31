@@ -16,7 +16,9 @@ const stub = require('react-native')
 type Node = Tree | string | null | readonly Node[]
 
 function render(file: string, name: string, props: Record<string, unknown>): Node {
-  const component = require(`../../patterns/src/${file}.native.tsx`)[name]
+  const component = require(
+    `../../${file.includes('/') ? file : `patterns/src/${file}`}.native.tsx`,
+  )[name]
   let root: ReturnType<typeof renderer.create> | undefined
   renderer.act(() => {
     root = renderer.create(react.createElement(component, props))
@@ -61,6 +63,12 @@ const slots: [slot: string, file: string, name: string, props: (text: unknown) =
     'Carousel',
     (previousIcon) => ({ previousIcon, children: ['a', 'b'] }),
   ],
+  [
+    'Pagination icon',
+    'pagination',
+    'Pagination',
+    (previousIcon) => ({ previousIcon, pageCount: 3, defaultPage: 2 }),
+  ],
   ['Chip label', 'chip', 'Chip', (children) => ({ children, defaultSelected: true })],
 ]
 
@@ -81,5 +89,20 @@ for (const [slot, file, name, props] of slots) {
     assert.ok(drawn(h(react.Fragment, null, 'Tell ', 'Ada')).includes('Tell Ada'))
     const mixed = drawn(h(react.Fragment, null, 'See ', h(stub.Text, null, 'terms')))
     assert.ok(mixed.includes('See ') && mixed.includes('terms'))
+  })
+}
+
+// These two draw each piece in a Text of its own, as they do several children.
+const pieces: [slot: string, file: string, name: string, props: (text: unknown) => object][] = [
+  ['Calendar day', 'form/src/calendar', 'Calendar', (day) => ({ renderDay: () => day })],
+  ['FileDropzone children', 'form/src/file-dropzone', 'FileDropzone', (children) => ({ children })],
+]
+for (const [slot, file, name, props] of pieces) {
+  test(`${slot}: text in a fragment is drawn`, () => {
+    const text = react.createElement(react.Fragment, null, 'Day ', 37)
+    const drawn = strings(render(file, name, props(text) as Record<string, unknown>))
+    assert.ok(drawn.some(([string, inText]) => string === 'Day ' && inText))
+    assert.ok(drawn.some(([string, inText]) => string === '37' && inText))
+    assert.ok(drawn.every(([, inText]) => inText))
   })
 }

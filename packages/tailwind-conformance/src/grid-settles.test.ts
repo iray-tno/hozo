@@ -60,9 +60,21 @@ const measuringGrid = () =>
       columnGap: 8,
       rowGap: 8,
     },
-    react.createElement(runtime.HozoGridItem, { rowSpan: 2, key: 'tall' }, 'Tall'),
-    react.createElement(runtime.HozoGridItem, { key: 'top' }, 'Top'),
-    react.createElement(runtime.HozoGridItem, { key: 'bottom' }, 'Bottom'),
+    react.createElement(
+      runtime.HozoGridItem,
+      { rowSpan: 2, key: 'tall' },
+      react.createElement('Text', null, 'Tall'),
+    ),
+    react.createElement(
+      runtime.HozoGridItem,
+      { key: 'top' },
+      react.createElement('Text', null, 'Top'),
+    ),
+    react.createElement(
+      runtime.HozoGridItem,
+      { key: 'bottom' },
+      react.createElement('Text', null, 'Bottom'),
+    ),
   )
 
 /**
@@ -175,7 +187,11 @@ const container = require('@hozo/primitives/generated/container') as { HozoConta
 /** A container query, which stores a width and renders from it. */
 const mountedContainer = () =>
   mountMeasured('container', () =>
-    react.createElement(container.HozoContainer, { hozoContainerName: 'card' }, 'inside'),
+    react.createElement(
+      container.HozoContainer,
+      { hozoContainerName: 'card' },
+      react.createElement('Text', null, 'inside'),
+    ),
   )
 test('a container query settles on the same width too', () => {
   // `HozoContainer` had `current === measured`, which is what `HozoGrid`
@@ -228,7 +244,7 @@ test('HozoSelfMeasured settles on sub-pixel wobble, forwards onLayout, and compo
           forwarded += 1
         },
       },
-      'content',
+      react.createElement('Text', null, 'content'),
     ),
   )
   assert.ok(box.layout(200) >= 1, 'HozoSelfMeasured reports no layout')
@@ -386,7 +402,7 @@ test('definite-height HozoGrid evaluates calc() row tracks against content-box h
                 columnGap: 0,
                 rowGap: 0,
               },
-              react.createElement('View', null, 'Cell'),
+              react.createElement('View', null, react.createElement('Text', null, 'Cell')),
             ),
         ),
       ),
