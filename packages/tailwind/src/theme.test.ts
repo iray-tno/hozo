@@ -373,7 +373,7 @@ test('a breakpoint and a container size the project adds are compiled, also from
   assert.equal(cache.renderCss({ colors: [] }).trim(), '')
 })
 
-test('a container size that is not a number of pixels is used as written, or refused', async () => {
+test('a container size that is not a number of pixels is used as written, or estimated', async () => {
   const theme = await themeFrom(`@import "tailwindcss"; @theme { --container-md: 60ch; }`)
   const source = `import { View } from '@hozo/core'; const el = <View className="@container"><View className="max-w-md @md:p-4" /></View>`
   const compiler = createCompiler(theme)
@@ -381,6 +381,8 @@ test('a container size that is not a number of pixels is used as written, or ref
   assert.match(css, /max-width: 60ch/)
   assert.match(css, /@container \(width >= 60ch\)/)
   const native = compiler.compileNative(source)[0]
+  // 60 characters at half of React Native's 14px; the query is refused.
+  assert.match(native.styles, /maxWidth: 420,/)
   assert.equal(native.diagnostics.length, 2)
   assert.doesNotMatch(native.styles + native.jsx, /448/)
 })
