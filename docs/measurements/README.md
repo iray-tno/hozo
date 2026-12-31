@@ -24,6 +24,8 @@ Start here for current, user-visible measurements:
   ([CSV](screen-render-2026-12-25.csv)).
 - **Static text-contrast diagnostics:**
   [static-text-contrast.md](static-text-contrast.md).
+- **Live data updates and focus stability (#3246):**
+  [live-data-focus.md](live-data-focus.md).
 
 ## Component and platform measurements
 
