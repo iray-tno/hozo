@@ -1,11 +1,26 @@
 import { Link, Nav, Text, View } from '@hozo/core'
+import type { Locale } from '../lib/locale'
 import { SiteLinks } from './SiteLinks.tsx'
 
+const en = {
+  tagline: '| Universal UI Framework',
+  license: 'Hozo Contributors. MIT Licensed.',
+}
+const messages: Record<Locale, typeof en> = {
+  en,
+  ja: {
+    tagline: '| ユニバーサル UI フレームワーク',
+    license: 'Hozo Contributors. MIT ライセンス',
+  },
+}
+
 export interface FooterProps {
+  locale?: Locale
   baseUrl?: string
 }
 
-export function Footer({ baseUrl = '' }: FooterProps) {
+export function Footer({ locale = 'en', baseUrl = '' }: FooterProps) {
+  const copy = messages[locale]
   const year = new Date().getFullYear()
 
   return (
@@ -23,7 +38,7 @@ export function Footer({ baseUrl = '' }: FooterProps) {
                 </View>
               </View>
               <Text className="font-bold text-shikkui tracking-tight">Hozo</Text>
-              <Text className="text-xs text-stone-500">| Universal UI Framework</Text>
+              <Text className="text-xs text-stone-500">{copy.tagline}</Text>
             </View>
 
             <View className="flex flex-col items-center sm:items-end gap-1.5 shrink min-w-0">
@@ -31,7 +46,7 @@ export function Footer({ baseUrl = '' }: FooterProps) {
                   the header keeps to the page's own navigation. Mirrored by the
                   BreadcrumbList the index page emits as JSON-LD (#704). */}
               <Nav
-                accessibilityLabel="Breadcrumb"
+                accessibilityLabel={locale === 'ja' ? 'パンくずリスト' : 'Breadcrumb'}
                 className="flex flex-row items-center gap-1.5 text-xs text-stone-500"
               >
                 <Link href="https://iray-tno.github.io/" className="hover:underline">
@@ -41,12 +56,12 @@ export function Footer({ baseUrl = '' }: FooterProps) {
                 <Text className="font-medium text-shikkui">Hozo</Text>
               </Nav>
               <Text className="text-xs text-stone-500">
-                &copy; {year} Hozo Contributors. MIT Licensed.
+                &copy; {year} {copy.license}
               </Text>
             </View>
           </View>
 
-          <SiteLinks baseUrl={baseUrl} />
+          <SiteLinks locale={locale} baseUrl={baseUrl} />
         </View>
       </View>
     </View>

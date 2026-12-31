@@ -20,11 +20,17 @@ export default defineConfig({
   // Pages that moved keep their old address working. Astro does not put the
   // base in front of a redirect's destination, so it is written here.
   redirects: { '/docs/guides/a2ui/': `${base}/docs/renderers/a2ui/` },
-  markdown: { processor: docsMarkdown() },
+  markdown: { processor: docsMarkdown(base) },
   integrations: [
     // Before mdx(): Starlight adds its own only when none is listed, and
     // the landing's pages need the one configured here either way.
     starlight({
+      defaultLocale: 'root',
+      routeMiddleware: './src/lib/docs-locale.ts',
+      locales: {
+        root: { label: 'English', lang: 'en' },
+        ja: { label: '日本語', lang: 'ja' },
+      },
       expressiveCode: false,
       title: 'Hozo',
       description:
@@ -41,13 +47,15 @@ export default defineConfig({
       },
       customCss: ['./src/styles/docs.css'],
       sidebar: [
-        { label: 'Overview', link: '/docs/' },
+        { label: 'Overview', translations: { ja: '概要' }, slug: 'docs' },
         {
           label: 'Getting started',
+          translations: { ja: 'はじめに' },
           items: [{ autogenerate: { directory: 'docs/getting-started' } }],
         },
         {
           label: 'Tutorials',
+          translations: { ja: 'チュートリアル' },
           items: [
             { slug: 'docs/tutorial', label: 'A sales dashboard' },
             { slug: 'docs/tutorial-native', label: 'The dashboard on iOS and Android' },
@@ -55,9 +63,11 @@ export default defineConfig({
         },
         {
           label: 'Guides',
+          translations: { ja: 'ガイド' },
           items: [
             {
               label: 'Styling & layout',
+              translations: { ja: 'スタイルとレイアウト' },
               items: [
                 { slug: 'docs/guides/styles' },
                 { slug: 'docs/guides/tailwind' },
@@ -70,6 +80,7 @@ export default defineConfig({
             },
             {
               label: 'Forms & UI patterns',
+              translations: { ja: 'フォームと UI パターン' },
               items: [
                 { slug: 'docs/guides/forms' },
                 { slug: 'docs/guides/keyboard' },
@@ -79,6 +90,7 @@ export default defineConfig({
             },
             {
               label: 'Accessibility, tooling & platforms',
+              translations: { ja: 'アクセシビリティと開発ツール' },
               items: [
                 { slug: 'docs/guides/accessibility' },
                 { slug: 'docs/guides/diagnostics' },
@@ -90,6 +102,7 @@ export default defineConfig({
         },
         {
           label: 'Components',
+          translations: { ja: 'コンポーネント' },
           items: [
             { slug: 'docs/components', label: 'Overview' },
             ...COMPONENT_GROUPS.map((group) => ({
@@ -101,6 +114,7 @@ export default defineConfig({
         },
         {
           label: 'Graphics & Embedded Content',
+          translations: { ja: 'グラフィックと埋め込み' },
           collapsed: true,
           items: [
             { slug: 'docs/graphics-and-media', label: 'Overview' },
@@ -170,23 +184,42 @@ export default defineConfig({
         },
         {
           label: 'Agents & other renderers',
+          translations: { ja: 'エージェントとレンダラー' },
           collapsed: true,
           items: [{ autogenerate: { directory: 'docs/renderers' } }],
         },
-        { label: 'Reference', items: [{ autogenerate: { directory: 'docs/reference' } }] },
+        {
+          label: 'Reference',
+          translations: { ja: 'リファレンス' },
+          items: [{ autogenerate: { directory: 'docs/reference' } }],
+        },
         {
           label: 'Migration & Case Studies',
+          translations: { ja: '移行と事例' },
           items: [{ autogenerate: { directory: 'docs/migration' } }],
         },
-        { label: 'Concepts', items: [{ autogenerate: { directory: 'docs/concepts' } }] },
-        { label: 'Troubleshooting', link: '/docs/troubleshooting/' },
-        { label: 'What Hozo does not do yet', link: '/docs/status/' },
+        {
+          label: 'Concepts',
+          translations: { ja: '基本概念' },
+          items: [{ autogenerate: { directory: 'docs/concepts' } }],
+        },
+        {
+          label: 'Troubleshooting',
+          translations: { ja: 'トラブルシューティング' },
+          slug: 'docs/troubleshooting',
+        },
+        {
+          label: 'What Hozo does not do yet',
+          translations: { ja: '現時点での制約' },
+          slug: 'docs/status',
+        },
         // The rest of the site, so /docs is not a dead end: the landing's
         // own header is not on these pages.
         {
           label: 'Explore',
+          translations: { ja: '関連ページ' },
           items: [
-            { label: 'Home', link: '/' },
+            { label: 'Home', translations: { ja: 'ホーム' }, link: '/' },
             { label: 'REPL', link: '/repl/' },
             { label: 'Conformance Matrix', link: '/conformance/' },
             { label: 'Storybook', link: '/storybook/' },

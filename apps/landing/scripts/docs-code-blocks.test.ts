@@ -123,3 +123,15 @@ test('the real Markdown/MDX parser enumerates the entire Docs fence corpus', () 
   assert.ok(fences > 0, 'an empty corpus cannot validate a renderer')
   console.log(`Docs source corpus: ${files.length} files, ${fences} parsed fences`)
 })
+
+test('fallback docs keep sibling links relative and resolve shared demos at the site base', async () => {
+  const renderer = await docsMarkdown('/preview/').createRenderer({ syntaxHighlight: false })
+  for (const file of ['docs/guides/styles.md', 'docs/guides/styles/index.md']) {
+    const result = await renderer.render(
+      '[Guide](../tailwind/) [Demo](../../../tailwind/?tab=css#result)',
+      { fileURL: new URL(file, docs) },
+    )
+    assert.ok(result.code.includes('href="../tailwind/"'), result.code)
+    assert.ok(result.code.includes('href="/preview/tailwind/?tab=css#result"'), result.code)
+  }
+})

@@ -8,7 +8,8 @@ const current = pageSlug(id)
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 const ancestors: { href: string; label: string }[] = []
 
-if (current.startsWith('docs/')) {
+const ja = Astro.locals.starlightRoute.locale === 'ja'
+if (current.startsWith('docs/') || current.startsWith('ja/docs/')) {
   const pages = new Map(
     (await getCollection('docs', ({ data }) => !import.meta.env.PROD || !data.draft)).map(
       ({ id, data }) => [pageSlug(id), data.title],
@@ -19,7 +20,7 @@ if (current.startsWith('docs/')) {
   // to real overview pages, even if the sidebar shows a group for the rest.
   for (let depth = 1; depth < parts.length; depth++) {
     const slug = parts.slice(0, depth).join('/')
-    const title = pages.get(slug)
+    const title = pages.get(slug) ?? pages.get(slug.replace(/^ja\//, ''))
     if (title) ancestors.push({ href: `${base}/${slug}/`, label: slug === 'docs' ? 'Docs' : title })
   }
 }
@@ -31,7 +32,7 @@ const api = entry.data.component?.api ?? []
 ---
 
 {ancestors.length > 0 && (
-  <nav aria-label="Breadcrumb" data-pagefind-ignore>
+  <nav aria-label={ja ? 'パンくずリスト' : 'Breadcrumb'} data-pagefind-ignore>
     <ol role="list">
       {ancestors.map(({ href, label }, index) => (
         <li>
