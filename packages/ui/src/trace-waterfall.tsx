@@ -65,7 +65,7 @@ const FRAME =
 const HEADER =
   'flex flex-row flex-wrap items-center justify-between gap-2 border-b border-hozo-border bg-hozo-surface-sunken px-3 py-2'
 const HEADER_LEFT = 'flex min-w-0 max-w-full flex-row flex-wrap items-center gap-2'
-const HEADER_TITLE = 'max-w-full web:break-words text-sm font-semibold text-hozo-text'
+const HEADER_TITLE = 'max-w-full web:wrap-anywhere text-sm font-semibold text-hozo-text'
 const CONTROLS = 'flex max-w-full flex-row flex-wrap items-center gap-2'
 const RULER =
   'flex flex-row items-center gap-2 border-b border-hozo-border bg-hozo-surface-sunken px-3 py-2'
@@ -109,7 +109,7 @@ const BAR_RUNNING =
 const DETAIL_PANEL =
   'flex flex-col gap-2 border-t border-hozo-border bg-hozo-surface-sunken px-3 py-3'
 const DETAIL_HEADER = 'flex flex-row flex-wrap items-center justify-between gap-2'
-const DETAIL_TITLE = 'max-w-full web:break-words text-sm font-semibold text-hozo-text'
+const DETAIL_TITLE = 'max-w-full web:wrap-anywhere text-sm font-semibold text-hozo-text'
 const DETAIL_META = 'flex flex-row flex-wrap items-center gap-3'
 const DETAIL_FACT = 'font-mono text-xs text-hozo-text-muted'
 const DETAIL_TEXT = 'text-xs text-hozo-text-body'

@@ -2158,6 +2158,7 @@
     "web:in-aria-disabled:text-inherit",
     "web:touch-none",
     "web:touch-pan-y",
+    "web:wrap-anywhere",
     "whitespace-nowrap",
     "z-50"
   ],
