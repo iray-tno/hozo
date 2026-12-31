@@ -350,6 +350,41 @@ test('max-w-md and @md: follow the container size the project declares', async (
   }
 })
 
+test('a breakpoint and a container size the project adds are compiled, also from candidates', async () => {
+  const names = '3xl:p-4 max-w-page @page:p-2'
+  const theme = await themeFrom(`@import "tailwindcss";
+    @theme { --breakpoint-3xl: 120rem; --container-page: 45rem; }`)
+  const cache = openCandidateCache()
+  cache.scanFile('classes.ts', `export const classes = '${names}'`, 1)
+  const source = `import { View } from '@hozo/core'; const el = <View className="@container"><View className="${names}" /></View>`
+  const compiler = createCompiler(theme)
+  for (const css of [compiler.compile(source)[0].css, cache.renderCss(theme)]) {
+    assert.match(css, /@media \(width >= 1920px\)/)
+    assert.match(css, /max-width: 720px/)
+    assert.match(css, /@container \(width >= 720px\)/)
+  }
+  const native = compiler.compileNative(source)[0]
+  assert.deepEqual(native.diagnostics, [])
+  assert.ok(native.prelude.some((line) => line.includes('useHozoWidthAtLeast(1920)')))
+  assert.match(native.jsx, />= 720/)
+  for (const code of [native.styles, cache.renderNativeModule(theme)])
+    assert.match(code, /maxWidth: 720/)
+  // Another project's scan of the same source, whose theme names neither.
+  assert.equal(cache.renderCss({ colors: [] }).trim(), '')
+})
+
+test('a container size that is not a number of pixels is used as written, or refused', async () => {
+  const theme = await themeFrom(`@import "tailwindcss"; @theme { --container-md: 60ch; }`)
+  const source = `import { View } from '@hozo/core'; const el = <View className="@container"><View className="max-w-md @md:p-4" /></View>`
+  const compiler = createCompiler(theme)
+  const { css } = compiler.compile(source)[0]
+  assert.match(css, /max-width: 60ch/)
+  assert.match(css, /@container \(width >= 60ch\)/)
+  const native = compiler.compileNative(source)[0]
+  assert.equal(native.diagnostics.length, 2)
+  assert.doesNotMatch(native.styles + native.jsx, /448/)
+})
+
 test('explicit radii ignore scale overrides, while a default theme keeps every scale value', async () => {
   const theme = await themeFrom(
     `@import "tailwindcss"; @theme { --radius-lg: 10px; --radius-sm: 0px; }`,

@@ -267,6 +267,11 @@ pub fn parse_utility(token: &str) -> Option<StyleProperty> {
         // Not the scale below: `max-w-md` is 28rem, `max-w-screen-md` the
         // width `md:` starts at.
         if let Some(name) = rest.strip_prefix("screen-") {
+            if let Some(value) = crate::project_widths::breakpoint(name) {
+                return Some(StyleProperty::MaxWidth(crate::arbitrary::parse_dimension(
+                    &value,
+                )));
+            }
             return super::responsive::BREAKPOINTS
                 .iter()
                 .find(|(known, _)| *known == name)

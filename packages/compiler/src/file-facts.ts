@@ -25,7 +25,7 @@ import {
 } from './index.ts'
 
 /** Bumped when a field is added or changes meaning; older records are recomputed. */
-export const FILE_FACTS_SCHEMA = 3
+export const FILE_FACTS_SCHEMA = 4
 
 const SCRIPT = /\.(?:[cm]?[jt]sx?)$/
 
