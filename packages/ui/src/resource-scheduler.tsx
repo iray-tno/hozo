@@ -7,7 +7,7 @@
  */
 
 import { cx, Pressable, ScrollView, Section, Text, useHozoMessage, View } from '@hozo/core'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
   type FreeTimeSlot,
@@ -127,6 +127,12 @@ const DETAIL_FACT = 'font-mono text-xs text-hozo-text-muted'
 const DETAIL_TEXT = 'text-xs text-hozo-text-body'
 const EMPTY = 'px-4 py-6 text-center text-sm text-hozo-text-muted'
 
+type Focusable = { focus?: () => void }
+
+function slotKey(slot: FreeTimeSlot): string {
+  return `${slot.resourceId}-${slot.startMin}`
+}
+
 function slotsEqual(a: FreeTimeSlot | null, b: FreeTimeSlot | null): boolean {
   if (!a || !b) return false
   return a.resourceId === b.resourceId && a.startMin === b.startMin && a.endMin === b.endMin
@@ -166,6 +172,35 @@ export function HozoResourceScheduler({
     defaultSelectedBookingId,
   )
   const [uncontrolledSlot, setUncontrolledSlot] = useState<FreeTimeSlot | null>(defaultSelectedSlot)
+  // Pressing Clear unmounts the detail panel and Clear button; return keyboard
+  // focus to the booking or slot button that opened it (or the filter toggle).
+  const bookingButtons = useRef<Map<string, Focusable>>(new Map())
+  const slotButtons = useRef<Map<string, Focusable>>(new Map())
+  const conflictsButton = useRef<Focusable | null>(null)
+  const pendingFocus = useRef<
+    { kind: 'booking'; id: string } | { kind: 'slot'; key: string } | null
+  >(null)
+
+  useEffect(() => {
+    const target = pendingFocus.current
+    if (!target) return
+    pendingFocus.current = null
+    if (target.kind === 'booking') {
+      const button = bookingButtons.current.get(target.id)
+      if (button) {
+        button.focus?.()
+        return
+      }
+      conflictsButton.current?.focus?.()
+      return
+    }
+    const button = slotButtons.current.get(target.key)
+    if (button) {
+      button.focus?.()
+      return
+    }
+    conflictsButton.current?.focus?.()
+  })
 
   const activeBookingId =
     selectedBookingId !== undefined ? selectedBookingId : uncontrolledBookingId
@@ -246,6 +281,9 @@ export function HozoResourceScheduler({
         {layout.conflictCount > 0 ? (
           <View className={CONTROLS}>
             <HozoButton
+              ref={(node) => {
+                conflictsButton.current = node
+              }}
               size="sm"
               tone={conflictsOnly ? 'accent' : 'neutral'}
               aria-pressed={conflictsOnly}
@@ -323,6 +361,10 @@ export function HozoResourceScheduler({
                               width: `${item.widthPct}%`,
                             } as const
                             const onPress = () => chooseBooking(isSelected ? null : item.booking)
+                            const bookingRef = (node: Focusable | null) => {
+                              if (node) bookingButtons.current.set(item.booking.id, node)
+                              else bookingButtons.current.delete(item.booking.id)
+                            }
                             const content = (
                               <>
                                 <Text numberOfLines={1} className={BOOKING_TITLE}>
@@ -338,6 +380,7 @@ export function HozoResourceScheduler({
                               return (
                                 <Pressable
                                   key={item.booking.id}
+                                  ref={bookingRef}
                                   accessibilityRole="button"
                                   accessibilityLabel={itemLabel}
                                   aria-pressed={true}
@@ -353,6 +396,7 @@ export function HozoResourceScheduler({
                               return (
                                 <Pressable
                                   key={item.booking.id}
+                                  ref={bookingRef}
                                   accessibilityRole="button"
                                   accessibilityLabel={itemLabel}
                                   aria-pressed={false}
@@ -368,6 +412,7 @@ export function HozoResourceScheduler({
                               return (
                                 <Pressable
                                   key={item.booking.id}
+                                  ref={bookingRef}
                                   accessibilityRole="button"
                                   accessibilityLabel={itemLabel}
                                   aria-pressed={false}
@@ -383,6 +428,7 @@ export function HozoResourceScheduler({
                               return (
                                 <Pressable
                                   key={item.booking.id}
+                                  ref={bookingRef}
                                   accessibilityRole="button"
                                   accessibilityLabel={itemLabel}
                                   aria-pressed={false}
@@ -397,6 +443,7 @@ export function HozoResourceScheduler({
                             return (
                               <Pressable
                                 key={item.booking.id}
+                                ref={bookingRef}
                                 accessibilityRole="button"
                                 accessibilityLabel={itemLabel}
                                 aria-pressed={false}
@@ -427,11 +474,17 @@ export function HozoResourceScheduler({
                           resource: row.resource.name,
                           time: rangeText,
                         })
+                        const key = slotKey(slot)
                         const onPress = () => chooseSlot(isSlotSelected ? null : slot)
+                        const slotRef = (node: Focusable | null) => {
+                          if (node) slotButtons.current.set(key, node)
+                          else slotButtons.current.delete(key)
+                        }
                         if (isSlotSelected) {
                           return (
                             <Pressable
-                              key={`${slot.resourceId}-${slot.startMin}`}
+                              key={key}
+                              ref={slotRef}
                               accessibilityRole="button"
                               accessibilityLabel={slotLabel}
                               aria-pressed={true}
@@ -444,7 +497,8 @@ export function HozoResourceScheduler({
                         }
                         return (
                           <Pressable
-                            key={`${slot.resourceId}-${slot.startMin}`}
+                            key={key}
+                            ref={slotRef}
                             accessibilityRole="button"
                             accessibilityLabel={slotLabel}
                             aria-pressed={false}
@@ -477,7 +531,14 @@ export function HozoResourceScheduler({
                 )}
               </HozoBadge>
             </View>
-            <HozoButton size="sm" tone="neutral" onPress={() => chooseBooking(null)}>
+            <HozoButton
+              size="sm"
+              tone="neutral"
+              onPress={() => {
+                pendingFocus.current = { kind: 'booking', id: selectedPlacement.placed.booking.id }
+                chooseBooking(null)
+              }}
+            >
               {say('hozo.resourceScheduler.clear')}
             </HozoButton>
           </View>
@@ -514,7 +575,14 @@ export function HozoResourceScheduler({
               <Text className={DETAIL_TITLE}>{say('hozo.resourceScheduler.slotSelected')}</Text>
               <HozoBadge tone="accent">{say('hozo.resourceScheduler.statusOpen')}</HozoBadge>
             </View>
-            <HozoButton size="sm" tone="neutral" onPress={() => chooseSlot(null)}>
+            <HozoButton
+              size="sm"
+              tone="neutral"
+              onPress={() => {
+                pendingFocus.current = { kind: 'slot', key: slotKey(activeSlot) }
+                chooseSlot(null)
+              }}
+            >
               {say('hozo.resourceScheduler.clear')}
             </HozoButton>
           </View>

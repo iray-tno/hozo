@@ -184,6 +184,18 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
     col: Math.max(0, Math.min(chosenCell.col, columns.length - 1)),
   }
   const [editing, setEditing] = useState<DataGridCellCoord | null>(null)
+  // Drop a stale editing coordinate when rows shrink or the grid becomes read-only
+  // so arrow-key navigation is never blocked by an unmounted editor.
+  const activeEditing =
+    !readOnly &&
+    editing !== null &&
+    editing.row >= 0 &&
+    editing.row < currentRows.length &&
+    editing.col >= 0 &&
+    editing.col < columns.length &&
+    columns[editing.col]?.editable !== false
+      ? editing
+      : null
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
@@ -191,15 +203,26 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const [pasteText, setPasteText] = useState('')
 
   // What was pressed is gone when an editor opens, and the editor is gone when it
-  // closes. Focus would go with them, and a keyboard would start from the page's top.
+  // closes. Undo/Redo also disable themselves on the final step. Focus would go
+  // with them, and a keyboard would start from the page's top.
   const editor = useRef<Focusable | null>(null)
   const activeButton = useRef<Focusable | null>(null)
   const pasteButton = useRef<Focusable | null>(null)
-  const focusNext = useRef<'cell' | 'paste' | 'editor' | null>(null)
+  const undoButton = useRef<Focusable | null>(null)
+  const redoButton = useRef<Focusable | null>(null)
+  const focusNext = useRef<'cell' | 'paste' | 'editor' | 'undo' | 'redo' | null>(null)
   useEffect(() => {
-    const next = { cell: activeButton, paste: pasteButton, editor }[focusNext.current ?? 'editor']
-    if (focusNext.current) next.current?.focus?.()
+    const target = focusNext.current
+    if (!target) return
     focusNext.current = null
+    const next = {
+      cell: activeButton,
+      paste: pasteButton,
+      editor,
+      undo: undoButton,
+      redo: redoButton,
+    }[target]
+    next.current?.focus?.()
   })
 
   // On the Web the grid is one stop for Tab, and arrow keys move inside it. React
@@ -231,6 +254,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const handleUndo = () => {
     if (history.past.length === 0) return
     const nextHistory = undoGridHistory({ ...history, present: currentRows })
+    if (nextHistory.past.length === 0) focusNext.current = 'redo'
     setHistory(nextHistory)
     onRowsChange?.([...nextHistory.present] as Row[])
     setEditing(null)
@@ -241,6 +265,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const handleRedo = () => {
     if (history.future.length === 0) return
     const nextHistory = redoGridHistory({ ...history, present: currentRows })
+    if (nextHistory.future.length === 0) focusNext.current = 'undo'
     setHistory(nextHistory)
     onRowsChange?.([...nextHistory.present] as Row[])
     setEditing(null)
@@ -316,7 +341,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const { key, altKey, ctrlKey, metaKey, currentTarget } = event
     if (!roving || altKey) return
-    if (editing) {
+    if (activeEditing) {
       // The text editor hears its own. This is for the choices of a select.
       if (key === 'Escape') closeEditor()
       return
@@ -401,6 +426,9 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
           {!readOnly ? (
             <>
               <HozoButton
+                ref={(node) => {
+                  undoButton.current = node
+                }}
                 size="sm"
                 tone="neutral"
                 disabled={history.past.length === 0}
@@ -409,6 +437,9 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                 {say('hozo.dataGrid.undo')}
               </HozoButton>
               <HozoButton
+                ref={(node) => {
+                  redoButton.current = node
+                }}
                 size="sm"
                 tone="neutral"
                 disabled={history.future.length === 0}
@@ -457,6 +488,12 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
             multiline
             value={pasteText}
             onChangeText={setPasteText}
+            onKeyPress={(event) => {
+              if (hozoFieldKey(event) !== 'Escape') return
+              event.preventDefault()
+              event.stopPropagation()
+              closePaste()
+            }}
             accessibilityLabel={say('hozo.dataGrid.pasteLabel')}
             placeholder={say('hozo.dataGrid.pastePlaceholder')}
           />
@@ -529,7 +566,9 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                   {columns.map((col, colIndex) => {
                     const isActive = activeCell.row === rowIndex && activeCell.col === colIndex
                     const isEditing =
-                      editing !== null && editing.row === rowIndex && editing.col === colIndex
+                      activeEditing !== null &&
+                      activeEditing.row === rowIndex &&
+                      activeEditing.col === colIndex
                     const value = row[col.key]
                     const colType = col.type ?? 'text'
                     const canEdit = !readOnly && col.editable !== false
