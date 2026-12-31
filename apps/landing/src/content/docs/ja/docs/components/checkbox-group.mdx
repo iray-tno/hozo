@@ -1,0 +1,28 @@
+---
+title: "CheckboxGroup"
+description: "複数選択を 1 つの質問として扱い、全選択用のチェックボックスも追加できます。"
+component:
+  group: Choices
+  api: [CheckboxGroup]
+storybook:
+  - story: ui-checkboxgroup--default
+    label: "部分選択、無効な選択肢、エラー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { CheckboxGroupDemo } from '../../../../../examples/ui/CheckboxGroupDemo.tsx'
+import source from '../../../../../examples/ui/CheckboxGroupDemo.tsx?raw'
+
+`CheckboxGroup` は 1 つの質問に複数の回答を選べるようにします。「Every day」を押してから選択を解除し、エラー表示を確認してください。
+
+<UiExample source={source} file="CheckboxGroupDemo.tsx">
+  <CheckboxGroupDemo client:visible />
+</UiExample>
+
+- **`value`** には選んだ値が選択肢の並び順で入ります。グループ自身に状態を管理させる場合は **`defaultValue`** を使います。
+- **`selectAllLabel`** で全選択用のボックスを追加できます。一部だけ選択すると横線が表示され、その状態で押すと残りも選択されます。
+- **無効な選択肢の値は変わりません。** 全選択の操作や、すべて選択済みかどうかの判定からも除外されます。
+- **`label`** はグループの名前です。グループに入るとスクリーンリーダーがエラーや説明と一緒に読み上げます。
+- **Tab キーは各ボックスで止まります。** 1 つだけ選ぶ場合は、全体で 1 回だけ止まる [`RadioGroup`](../radio-group/) を使います。
+
+Web の [`Form`](../form/) 内では、入力欄と同様に `error` があるグループで送信が止まり、そこにフォーカスが移ります。

@@ -1,0 +1,27 @@
+---
+title: "Switch"
+description: "切り替えるとすぐに反映される設定に使うスイッチです。"
+component:
+  group: Choices
+  api: [Switch]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-shared-state-checks--switch
+    label: "状態の共有を確認"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { SwitchDemo } from '../../../../../examples/ui/SwitchDemo.tsx'
+import source from '../../../../../examples/ui/SwitchDemo.tsx?raw'
+
+`Switch` はチェックボックスをレールとつまみで表し、`role="switch"` を付けたものです。すぐに反映される設定に使います。後でフォームから送信する選択には[チェックボックス](../checkbox/)を使ってください。
+
+<UiExample source={source} file="SwitchDemo.tsx">
+  <SwitchDemo client:visible />
+</UiExample>
+
+- **`checked` と `onCheckedChange`** は `true` か `false` を扱います。スイッチに部分選択の状態はありません。
+- **`defaultChecked`** はスイッチ自身が状態を管理する場合の初期値です。
+- **`disabled`** を指定するとつまみはその位置に留まり、Tab キーの移動対象から外れます。
+- 子要素がラベルになり、押すとスイッチが切り替わります。

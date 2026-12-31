@@ -1,0 +1,36 @@
+---
+title: "NumberInput"
+description: "左右のボタンで値を増減できる数値入力欄です。"
+component:
+  group: Forms and text fields
+  api: [NumberInput]
+storybook:
+  - story: ui-numberinput--default
+    label: "人数と時間"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { NumberInputDemo } from '../../../../../examples/ui/NumberInputDemo.tsx'
+import source from '../../../../../examples/ui/NumberInputDemo.tsx?raw'
+
+`NumberInput` は左右に値を減らすボタンと増やすボタンが付いた数値入力欄です。人数、数量、時間など、直接打ち込むより少しずつ調整することが多い値に向いています。
+
+<UiExample source={source} file="NumberInputDemo.tsx">
+  <NumberInputDemo client:visible />
+</UiExample>
+
+- **`accessibilityLabel`** は必須です。入力欄はその名前を持つ `spinbutton` になり、ボタンにも「Decrease Guests」「Increase Guests」のように名前が付きます。
+- **`value` と `onValueChange`** の組み合わせか、**`defaultValue`** を使います。値は `number` で、空欄はゼロと区別して `null` で表します。
+- **`min`、`max`、`step`** で上下限と刻み幅を指定します。`step` の既定値は 1 です。値は範囲内に収まり、刻み幅の小数桁に合わせて丸められます。たとえば `0.5` 刻みなら `1.4999999` ではなく `1.5` と表示されます。
+
+## 入力とキー操作
+
+フォーカスが外れるか Enter キーを押すまでは入力した文字がそのまま残ります。確定時に数値として読み取り、範囲内に収めて丸めます。`-1.5` を入力する途中で `-` や `1.` になっても問題ありません。数値として読めなければ直前の値に戻ります。小数点に使うカンマやマイナス記号（−）にも対応します。
+
+上下の矢印キーで 1 刻み、PageUp と PageDown で 10 刻みずつ増減します。上下限を指定している場合、Home で `min`、End で `max` に移動します。
+
+## スクリーンリーダーでの操作
+
+「Guests, 2, spin button」のように名前、値、役割が一緒に読み上げられます。Web では入力欄にフォーカスしたまま矢印キーで値を変えられます。React Native では、スクリーンリーダーが値を調整するための `increment` と `decrement` を入力欄から実行できます。名前はボタンと同じ「Increase Guests」「Decrease Guests」です。マウスや指、これらの操作に未対応の読み上げ環境でもボタンで調整できます。上限が 8 なら、8 に達すると「Increase Guests」が無効になり、これ以上増やせないことが伝わります。
+
+名前の付いた少数の候補から選ぶ場合は [RadioGroup](../radio-group/) や [NativeSelect](../native-select/)、目盛りを見ながら調整する場合は [Slider](../slider/) が適しています。

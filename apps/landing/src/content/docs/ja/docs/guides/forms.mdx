@@ -1,0 +1,76 @@
+---
+title: "フォームの作り方"
+description: "Web と React Native でフォームを共有し、ラベルの設定、入力の検証、エラーの読み上げ、サーバーへの送信を実装します。"
+sidebar:
+  order: 4.8
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { SignUpForm } from '../../../../../examples/guides/SignUpForm.tsx'
+import source from '../../../../../examples/guides/SignUpForm.tsx?raw'
+
+入力値を保持して内容を検証するのはアプリのコンポーネントです。Hozo はラベルやエラーを入力欄に関連付け、Web ではエラーのあるフォームの送信を止めます。
+
+まず何も入力せずにボタンを押してみましょう。次に `taken@example.com` を使うと、サーバーから返されたエラーを確認できます。
+
+<UiExample source={source} file="SignUpForm.tsx">
+  <SignUpForm client:visible />
+</UiExample>
+
+## 各入力欄にラベルを付ける
+
+`Field` に関数を渡すと、引数として `control` を受け取れます。入力欄とラベル、説明、エラーを結び付ける ID と ARIA 属性が入っているので、入力欄に展開するだけで関連付けが完了します。
+
+自分でラベルを持つコントロールは `Field` の外で使います。
+
+| コントロール | ラベルの指定方法 |
+| --- | --- |
+| `Input`、`PasswordInput`、`TextArea`、`Select`、`NativeSelect` | `Field` に指定 |
+| `Checkbox`、`Switch` | 子要素として渡す |
+| `CheckboxGroup` | `label` に指定し、`description` と `error` も一緒に渡す |
+| `RadioGroup`、`SegmentedControl`、`NumberInput`、`Combobox` | `accessibilityLabel` に指定し、画面に表示するテキストも用意する |
+
+## エラーの内容を伝える
+
+検証ルールとエラーメッセージは自分で用意します。例のように条件式を書いても、スキーマライブラリを使っても構いません。描画のたびに入力値からエラーを求めれば、エラーを別の状態として保持して同期する手間が省けます。
+
+`Field` に `error` を渡すと、次の処理が行われます。
+
+- メッセージを表示し、スクリーンリーダーに読み上げさせます。
+- 入力欄に `aria-invalid` を付けます。この属性によって枠線も赤くなります。
+
+`Checkbox` にはエラーの表示欄がないので、この例では下にメッセージを置き、同じ文を `accessibilityHint` に渡します。スクリーンリーダーはチェックボックスと一緒に読み上げます。
+
+表示するタイミングも決めましょう。この例では、まだ操作していない欄にいきなりエラーが出ないよう、最初にボタンを押すまで表示を待ちます。その後は値が正しくなるとすぐにエラーが消えます。
+
+## フォームを送信する
+
+ボタンを押したときや入力欄で Enter キーを押したとき、`Form` は `onSubmit` を呼び出します。Web ではその前に `aria-invalid` が付いたコントロールを探し、見つかればそこにフォーカスを移して `onSubmit` の呼び出しを中止します。
+
+この判定でわかるのは画面に表示済みの状態だけなので、**`onSubmit` 内でも値を検証してください。** 初回はまだエラーが表示されていないため、`onSubmit` が呼ばれます。この例ではそこでエラーを表示し、`Form` が最初のエラーにフォーカスを移します。後からサーバーが返すエラーではフォーカスは移動しません。
+
+React Native ではスクリーンリーダーのフォーカスを入力欄に移せないため、`Form` はエラーの有無にかかわらずキーボードを閉じ、毎回 `onSubmit` を呼び出します。
+
+`Button` だけでは送信できません。例の `SubmitButton` のように `Form` 内のコンポーネントで `useFormSubmit()` を呼び出します。Web で入力欄が複数あるときに Enter キーでも送信するには、HTML の送信ボタンが必要です。`@hozo/form` のスタイル未設定の `SubmitButton` にクラスを指定して使えます。
+
+## サーバーと通信する
+
+- **送信中**はボタンを無効にして文言を変えます。Enter キーでも送信できるので、`onSubmit` 側でも重複した送信を無視します。
+- **特定の欄に問題がある場合**は、名前がすでに使われているなどのメッセージを、その欄の `error` に渡します。
+- **送信全体に失敗した場合**は、`live="assertive"` を指定した `Alert` を表示し、すぐに読み上げられるようにします。
+- **成功した場合**は `live="polite"` で知らせるか、次の画面に進みます。
+
+## React Native で使う場合
+
+同じコンポーネントをそのまま使えます。次の 4 点も検討してください。
+
+- **キーボードの種類**。入力内容に合わせて `inputMode="email"`、`"numeric"`、`"tel"` を指定します。
+- **先頭の大文字化**。メールアドレスやユーザー名には `autoCapitalize="none"` を指定し、先頭が自動的に大文字になるのを防ぎます。
+- **自動入力**。`autoComplete="email"`、`"current-password"`、`"one-time-code"` などを指定します。
+- **キーボードの表示領域**。ページの下にある入力欄は `ScrollView` の中でもキーボードに隠れます。[入力欄をキーボードの上に表示する](../keyboard/)を参照してください。
+
+## 関連ページ
+
+- [Form と Field](../../components/form/) で各プロパティを確認できます。
+- [その他の入力欄](../../components/#フォームとテキスト入力)と[選択コントロール](../../components/#選択)も参照してください。
+- [アクセシビリティ](../accessibility/)では、Hozo がビルド時に検証する内容を説明します。

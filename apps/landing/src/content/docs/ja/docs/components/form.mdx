@@ -1,0 +1,36 @@
+---
+title: "Form と Field"
+description: "@hozo/ui の Form で送信処理をまとめ、Field で入力欄にラベル、説明、エラーを関連付けます。"
+component:
+  group: Forms and text fields
+  api: [Form, Field]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { FormDemo } from '../../../../../examples/ui/FormDemo.tsx'
+import source from '../../../../../examples/ui/FormDemo.tsx?raw'
+
+`Form` はどの方法で送信しても `onSubmit` を 1 回呼び出します。`Field` は入力欄とラベル、説明、エラーを関連付けます。入力欄を空にして「Send」を押し、次に正しいメールアドレスを入力してもう一度送信してみましょう。
+
+<UiExample source={source} file="FormDemo.tsx">
+  <FormDemo client:visible />
+</UiExample>
+
+[フォームの作り方](../../guides/forms/)では、入力の検証からサーバーへの送信までを一緒に実装します。
+
+## Form
+
+- **`onSubmit`** にはイベントが渡りません。入力欄で Enter キーを押したときも、送信ボタンや **`useFormSubmit()`** を使ったときも、同じ順序で処理が進みます。
+- **`SubmitButton`**（`@hozo/form`）は、所属するフォームを送信します。Web では `<button type="submit">` になるため、どの 1 行入力欄でも Enter キーで送信できます。入力欄が複数あって送信ボタンがない場合は、Enter キーでは送信できません。React Native では `useFormSubmit()` を呼び出します。`onPress` はなく、送信時の処理は Enter キーでも呼ばれる `onSubmit` に書きます。
+- **`Button` で送信するには `useFormSubmit()` を使います。** `Button` は `<button type="submit">` になりません。例の `Submit` のようにフォーム内のコンポーネントでフックを呼び出します。
+- **Web では `aria-invalid` が付いた入力欄があると送信を止めます。** その欄にフォーカスを移すため、スクリーンリーダーでもエラーの場所がわかります。`onSubmit` で初めてエラーが表示された場合も同様です。この動作は **`focusInvalidOnSubmit={false}`** で無効にできます。React Native では毎回 `onSubmit` を呼び出します。
+- **`accessibilityLabel`** でフォームに名前を付けます。
+
+## Field
+
+- **`label`** は入力欄の名前、**`description`** は用途、**`error`** はエラーの内容です。エラーがある間は説明とエラーの両方が入力欄に関連付けられ、`aria-invalid` が付きます。
+- **`children` には関数を渡します。** 引数の `control` には入力欄をラベル、説明、エラーと結び付ける ID と ARIA 属性が入っています。`Input`、`TextArea`、`NativeSelect` に展開してください。
+- **`required`** を指定すると入力欄に `aria-required` が付き、ラベルの横に必須マークが表示されます。HTML の `required` は付かないため、ブラウザ独自のメッセージは表示されません。

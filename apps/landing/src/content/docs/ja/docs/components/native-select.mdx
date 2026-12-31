@@ -1,0 +1,25 @@
+---
+title: "NativeSelect"
+description: "プラットフォーム標準の一覧から 1 つ選び、閉じた状態の外観を変更できる選択欄です。"
+component:
+  group: Choices
+  api: [NativeSelect]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { NativeSelectDemo } from '../../../../../examples/ui/NativeSelectDemo.tsx'
+import source from '../../../../../examples/ui/NativeSelectDemo.tsx?raw'
+
+Web の `NativeSelect` は HTML の `<select>` です。iOS Safari ではホイール、Android Chrome ではドロップダウンといった OS 標準の一覧を使えるよう、スタイルの適用は閉じた状態に限定しています。React Native では iOS でアクションシート、Android でモーダルの一覧が開きます。
+
+<UiExample source={source} file="NativeSelectDemo.tsx">
+  <NativeSelectDemo client:visible />
+</UiExample>
+
+- **`options`** には各項目を `{ value, label, disabled? }` で指定します。`<select>` と同様、値は文字列です。
+- **`value` と `onValueChange`** の組み合わせか、**`defaultValue`** を使います。
+- **`placeholder`** は項目が選ばれるまで表示されます。プレースホルダー自体は選択できません。
+- [`Field`](../input/) 内では `Input` と同様に `{...control}` でラベルを渡します。一覧の外観も変えたい場合は [`Select`](../select/) を使ってください。リンク先で一覧から選ぶ 4 種類のコンポーネントを比較できます。

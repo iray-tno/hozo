@@ -1,0 +1,28 @@
+---
+title: "Slider"
+description: "ドラッグとキー操作で値を調整できる、つまみが 24 ピクセル四方のスライダーです。"
+component:
+  group: Choices
+  api: [Slider]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: patterns-slider--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { SliderDemo } from '../../../../../examples/ui/SliderDemo.tsx'
+import source from '../../../../../examples/ui/SliderDemo.tsx?raw'
+
+`Slider` には `role="slider"` が付き、ARIA Authoring Practices に沿って操作できます。矢印キーで少しずつ、Page Up と Page Down で大きく値を変え、Home と End で両端に移動します。レールの端を越えてもドラッグは続きます。WCAG 2.5.8 に合わせてつまみは 24 ピクセル四方で、行全体が操作対象です。
+
+<UiExample source={source} file="SliderDemo.tsx">
+  <SliderDemo client:visible />
+</UiExample>
+
+- **`value` と `onValueChange`** の組み合わせか、**`defaultValue`** を使います。ドラッグやキー操作が終わると **`onValueCommit`** が 1 回呼ばれます。
+- **`min`、`max`、`step`、`bigStep`** で範囲と通常・大きめの刻み幅を指定します。既定では 0 から 100 まで 1 刻みです。
+- **`keyStep`** は矢印キーでの刻み幅です。ドラッグでより細かく調整したい場合に使います。既定値は `step` と同じです。
+- **`valueText`** はスクリーンリーダーが値をどう読み上げるかを指定します。上の例では「40 percent」と単位も伝えます。
+- **`accessibilityLabel`、`disabled`、`orientation`** で名前、無効状態、向きを指定します。幅や余白を指定する `className` はレールに適用されます。

@@ -1,0 +1,27 @@
+---
+title: "RadioGroup"
+description: "矢印キーで複数の候補から 1 つを選ぶラジオボタンのグループです。"
+component:
+  group: Choices
+  api: [RadioGroup]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-shared-state-checks--radio
+    label: "状態の共有を確認"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { RadioGroupDemo } from '../../../../../examples/ui/RadioGroupDemo.tsx'
+import source from '../../../../../examples/ui/RadioGroupDemo.tsx?raw'
+
+`RadioGroup` はグループ全体で Tab キーが 1 回だけ止まり、グループ内の選択は矢印キーで変えます。この動作がチェックボックスを縦に並べた場合との違いです。各項目には `role="radio"` が付き、外周と中央の点は `aria-checked` に基づいて描画されます。
+
+<UiExample source={source} file="RadioGroupDemo.tsx">
+  <RadioGroupDemo client:visible />
+</UiExample>
+
+- **`options`** には各項目を `{ value, label, disabled? }` で指定します。矢印キーで移動すると無効な項目は飛ばされます。
+- **`value` と `onValueChange`** で選択を管理します。グループに管理させる場合は **`defaultValue`** を使います。値には任意の型を使えます。
+- **`accessibilityLabel`** でグループに名前を付け、選択肢がどの質問に対する回答なのかを伝えます。
+- **`orientation`** は `vertical`（既定）か `horizontal` です。向きに応じて選択に使う矢印キーも変わります。

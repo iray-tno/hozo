@@ -1,0 +1,28 @@
+---
+title: "ColorPicker"
+description: "色見本、スライダー、16 進数の入力に対応したカラーピッカーです。"
+component:
+  group: Choices
+  api: [ColorPicker]
+storybook:
+  - story: patterns-colorpicker--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { ColorPickerDemo } from '../../../../../examples/ui/ColorPickerDemo.tsx'
+import source from '../../../../../examples/ui/ColorPickerDemo.tsx?raw'
+
+`ColorPicker` では、色見本から選ぶ、3 本のスライダーで調整する、16 進数を入力するという 3 つの方法で色を指定できます。それぞれ試してみましょう。
+
+<UiExample source={source} file="ColorPickerDemo.tsx">
+  <ColorPickerDemo client:visible />
+</UiExample>
+
+- **`value` と `onChange`** では 16 進数の文字列 `#rrggbb` を扱います。**`alpha`** を指定すると `#rrggbbaa` になり、不透明度のスライダーが加わります。
+- **色相、彩度、明度をそれぞれ 1 本のスライダーで調整します。** 1 つのつまみを縦横に同時に動かす操作はアクセシビリティの確保が難しいためです。それぞれ「Hue, 217 degrees, blue」のように値を言葉で伝えます。
+- **色名と 16 進数を一緒に読み上げます。** 「blue, #3b82f6」のように伝えることで、数値だけではわかりにくい色も把握できます。
+- **`presets`** は色見本です。ラジオグループなので Tab キーで 1 回止まり、矢印キーで移動します。
+- **`showEyeDropper`** を指定すると、EyeDropper API 対応ブラウザで画面から色を拾うボタンが加わります。
+- **つまみの枠線はレールの色に応じて明暗が切り替わります。** 外側に反対の明るさの線を重ねるため、グラデーションの上や背景が透ける場所でも見分けられます。`hozo-marker-on-light` と `hozo-marker-on-dark` の明暗の関係はページのテーマを変えても同じです。配色を変更するときもコントラストを保ってください。
+- **`thumbLook({ track, color })`** から `{ className }` を返すと値に応じてクラスを変更できます。`track` は `hue`、`saturation`、`lightness`、`alpha` のいずれかです。`color` はそのレールの現在位置の色を表す 16 進数で、`alpha` では不透明度も含みます。透明部分の背後の色は判定できません。キーボードフォーカスはスライダーごとに独立しているため、通常のフォーカススタイルは `thumbClassName` に指定してください。

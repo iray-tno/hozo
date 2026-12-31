@@ -18,6 +18,7 @@
 // which show what the verdict cannot. A build without them shows neither an
 // image nor a gap, and one platform shows without the other.
 import DocsCodeBlock from './DocsCodeBlock.astro'
+import { nativeReasonJa } from '../../lib/native-reason-ja.ts'
 import status from '../../data/ui-native-status.json'
 import {
   type NativeScreenshotsByPlatform,
@@ -57,6 +58,9 @@ const shots = platforms.flatMap((platform) => {
   const shot = run?.pages[slug]
   return run && shot ? [{ platform, run, shot }] : []
 })
+const failures = shots.filter(({ shot }) => shot.status === 'failed')
+const platformsText = (items: typeof shots) =>
+  items.map(({ platform }) => platformNames[platform]).join(ja ? ' と ' : ' and ')
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 // The page's own title ("DatePicker"), so each image says which demo it is
 // of without the page around it.
@@ -92,7 +96,11 @@ const component = Astro.locals.starlightRoute?.entry.data.title ?? slug
         <details>
           <summary>
             <strong>React Native:</strong>{' '}
-            {[
+            {ja ? [
+              native.unapplied.length > 0 && `未適用のクラス指定プロパティが ${native.unapplied.length} 個`,
+              native.missing.length > 0 && `効果のないクラスが ${native.missing.length} 個`,
+              native.cosmetic.length > 0 && `対象外のカーソルや CSS トランジションのクラスが ${native.cosmetic.length} 個`,
+            ].filter(Boolean).join('、') + 'あります。' : [
               native.unapplied.length > 0 &&
                 `${native.unapplied.length === 1 ? 'one class prop' : `${native.unapplied.length} class props`} of this look ${native.unapplied.length === 1 ? 'is' : 'are'} not applied there yet`,
               native.missing.length > 0 &&
@@ -101,20 +109,20 @@ const component = Astro.locals.starlightRoute?.entry.data.title ?? slug
                 `${plural(native.cosmetic.length, 'class')} for a cursor or a CSS transition ${native.cosmetic.length === 1 ? 'does' : 'do'} not apply`,
             ]
               .filter(Boolean)
-              .join('; ')}
-            .
+              .join('; ') + '.'}
           </summary>
           {native.unapplied.length > 0 && (
             <p data-native-unapplied-props>
-              Not applied on React Native yet: the component's Native half accepts{' '}
+              {ja ? 'React Native 版は ' : "Not applied on React Native yet: the component's Native half accepts "}
               {native.unapplied.map((prop, at) => (
                 <>
                   {at > 0 && ', '}
                   <code>{prop}</code>
                 </>
               ))}{' '}
-              and does not use {native.unapplied.length === 1 ? 'it' : 'them'}, so that part of
-              the look is missing there whatever its classes are.
+              {ja
+                ? 'を受け取りますが、まだ使用していません。どのクラスを指定しても、その部分の外観には反映されません。'
+                : `and does not use ${native.unapplied.length === 1 ? 'it' : 'them'}, so that part of the look is missing there whatever its classes are.`}
             </p>
           )}
           {native.missing.length > 0 && (
@@ -122,7 +130,7 @@ const component = Astro.locals.starlightRoute?.entry.data.title ?? slug
               {native.missing.map(({ className, reason }) => (
                 <li>
                   <code>{className}</code>:{' '}
-                  {pieces(reason).map(({ text, code }) => (code ? <code>{text}</code> : text))}
+                  {pieces(ja ? nativeReasonJa(reason) : reason).map(({ text, code }) => (code ? <code>{text}</code> : text))}
                 </li>
               ))}
             </ul>
@@ -137,12 +145,13 @@ const component = Astro.locals.starlightRoute?.entry.data.title ?? slug
   shots.length > 0 && (
     <details class="hozo-ui-native-shot">
       <summary>
-        {shots.some(({ shot }) => shot.status === 'failed')
-          ? `On ${shots
-              .filter(({ shot }) => shot.status === 'failed')
-              .map(({ platform }) => platformNames[platform])
-              .join(' and ')}, this demo threw an error`
-          : `Screenshot${shots.length > 1 ? 's' : ''} on ${shots.map(({ platform }) => platformNames[platform]).join(' and ')}`}
+        {failures.length > 0
+          ? ja
+            ? `${platformsText(failures)} でデモの実行中にエラーが発生しました`
+            : `On ${platformsText(failures)}, this demo threw an error`
+          : ja
+            ? `${platformsText(shots)} のスクリーンショット`
+            : `Screenshot${shots.length > 1 ? 's' : ''} on ${platformsText(shots)}`}
       </summary>
       <div class="hozo-ui-native-shots">
         {shots.map(({ platform, run, shot }) => (
@@ -150,7 +159,9 @@ const component = Astro.locals.starlightRoute?.entry.data.title ?? slug
             <img
               src={`${base}/native-screenshots/${platform}/${shot.image}`}
               alt={
-                shot.status === 'failed'
+                ja
+                  ? `${platformNames[platform]} での ${component} のデモ${shot.status === 'failed' ? 'のエラー' : ''}`
+                  : shot.status === 'failed'
                   ? `The error the ${component} demo threw on ${platformNames[platform]}`
                   : `The ${component} demo on ${platformNames[platform]}`
               }
