@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { nativeReasonJa } from '../src/lib/native-reason-ja.ts'
 import { uiNativeStatusChecks } from './ui-native-status-checks.mjs'
 
 const expected = (props) => ({ missing: [], unapplied: props })
@@ -114,4 +115,14 @@ test('the unit checks run in the landing build gate and the template marks the r
     readFileSync(new URL('../src/components/docs/UiExample.astro', import.meta.url), 'utf8'),
     /<p data-native-unapplied-props>/,
   )
+})
+
+test('Japanese native notes preserve code spans and fall back for unknown diagnostics', () => {
+  assert.equal(
+    nativeReasonJa('`overflow-x-*`/`overflow-y-*`: React Native has one `overflow` for both axes'),
+    '`overflow-x-*`/`overflow-y-*`：React Native では縦横の両方に共通の `overflow` を指定します。',
+  )
+  assert.match(nativeReasonJa('`open:` needs an open state Details does not share'), /^`open:` に/)
+  const unknown = '`future:`: a new compiler diagnostic'
+  assert.equal(nativeReasonJa(unknown), unknown)
 })
