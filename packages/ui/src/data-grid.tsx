@@ -18,7 +18,7 @@ import {
   View,
 } from '@hozo/core'
 import { hozoFieldKey } from '@hozo/form'
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
   applyTsvPaste,
@@ -92,10 +92,14 @@ export interface HozoDataGridProps<Row extends DataGridRow = DataGridRow> {
 /** Called on the Web alone. A React Native app's types have no DOM globals to name. */
 const web = globalThis as unknown as {
   getComputedStyle: (element: unknown) => { direction: string }
+  document?: { activeElement?: unknown; body?: unknown; documentElement?: unknown }
 }
 
 /** What both a DOM element and a React Native one have here. */
 type Focusable = { focus?: () => void }
+type DomNode = Focusable & { contains?: (other: unknown) => boolean }
+
+const useFocusEffect = 'document' in globalThis ? useLayoutEffect : useEffect
 
 const FRAME =
   'flex w-full flex-col overflow-hidden rounded-hozo-surface border border-hozo-border bg-hozo-surface text-sm text-hozo-text-body shadow-hozo-surface'
@@ -177,24 +181,62 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const [history, setHistory] = useState(() => createGridHistory(controlledRows ?? defaultRows))
   const currentRows = controlledRows ?? history.present
 
-  const [chosenCell, setActiveCell] = useState<DataGridCellCoord>({ row: 0, col: 0 })
-  // Rows and columns can be taken away under it.
+  const [chosenCell, setChosenCell] = useState<{
+    rowKey: string | null
+    row: number
+    col: number
+  }>(() => {
+    const initial = controlledRows ?? defaultRows
+    return {
+      rowKey: initial[0] !== undefined ? resolveRowKey(initial[0], 0, getRowKey) : null,
+      row: 0,
+      col: 0,
+    }
+  })
+  const lastResolvedRow = useRef(0)
+  // Follow the active row by its stable key across inserts and reorders. When
+  // that row disappears, fall back deterministically to the same slot (or last row).
+  const matchedRowIndex =
+    chosenCell.rowKey !== null
+      ? currentRows.findIndex(
+          (row, index) => resolveRowKey(row, index, getRowKey) === chosenCell.rowKey,
+        )
+      : -1
   const activeCell = {
-    row: Math.max(0, Math.min(chosenCell.row, currentRows.length - 1)),
+    row:
+      currentRows.length === 0
+        ? 0
+        : matchedRowIndex !== -1
+          ? matchedRowIndex
+          : Math.max(0, Math.min(lastResolvedRow.current, currentRows.length - 1)),
     col: Math.max(0, Math.min(chosenCell.col, columns.length - 1)),
   }
-  const [editing, setEditing] = useState<DataGridCellCoord | null>(null)
-  // Drop a stale editing coordinate when rows shrink or the grid becomes read-only
-  // so arrow-key navigation is never blocked by an unmounted editor.
+  const setActiveCell = (next: DataGridCellCoord) => {
+    const clampedRow =
+      currentRows.length > 0 ? Math.max(0, Math.min(next.row, currentRows.length - 1)) : 0
+    const row = currentRows[clampedRow]
+    lastResolvedRow.current = clampedRow
+    setChosenCell({
+      rowKey: row !== undefined ? resolveRowKey(row, clampedRow, getRowKey) : null,
+      row: clampedRow,
+      col: next.col,
+    })
+  }
+  const [editing, setEditing] = useState<{ rowKey: string; col: number } | null>(null)
+  // Follow the edited row by its stable key and drop editing if that row disappears
+  // or the grid becomes read-only so arrow-key navigation is never locked out.
   const activeEditing =
     !readOnly &&
     editing !== null &&
-    editing.row >= 0 &&
-    editing.row < currentRows.length &&
     editing.col >= 0 &&
     editing.col < columns.length &&
     columns[editing.col]?.editable !== false
-      ? editing
+      ? (() => {
+          const row = currentRows.findIndex(
+            (item, index) => resolveRowKey(item, index, getRowKey) === editing.rowKey,
+          )
+          return row !== -1 ? { row, col: editing.col } : null
+        })()
       : null
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -205,24 +247,47 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   // What was pressed is gone when an editor opens, and the editor is gone when it
   // closes. Undo/Redo also disable themselves on the final step. Focus would go
   // with them, and a keyboard would start from the page's top.
+  const gridContainer = useRef<DomNode | null>(null)
+  const gridFocused = useRef(false)
   const editor = useRef<Focusable | null>(null)
   const activeButton = useRef<Focusable | null>(null)
+  const copyButton = useRef<Focusable | null>(null)
   const pasteButton = useRef<Focusable | null>(null)
   const undoButton = useRef<Focusable | null>(null)
   const redoButton = useRef<Focusable | null>(null)
   const focusNext = useRef<'cell' | 'paste' | 'editor' | 'undo' | 'redo' | null>(null)
-  useEffect(() => {
+  useFocusEffect(() => {
+    lastResolvedRow.current = activeCell.row
     const target = focusNext.current
-    if (!target) return
-    focusNext.current = null
-    const next = {
-      cell: activeButton,
-      paste: pasteButton,
-      editor,
-      undo: undoButton,
-      redo: redoButton,
-    }[target]
-    next.current?.focus?.()
+    if (target) {
+      focusNext.current = null
+      const next = {
+        cell: activeButton,
+        paste: pasteButton,
+        editor,
+        undo: undoButton,
+        redo: redoButton,
+      }[target]
+      next.current?.focus?.()
+      return
+    }
+    // When keyboard focus was inside the grid and a live row update drops focus
+    // to <body> (focused row removed, emptied, or moved in the DOM), restore it
+    // deterministically without stealing focus if the user moved elsewhere.
+    if (!gridFocused.current || activeEditing || pasteOpen || !('document' in globalThis)) return
+    const doc = web.document
+    const active = doc?.activeElement
+    if (active && gridContainer.current?.contains?.(active)) return
+    if (active && active !== doc?.body && active !== doc?.documentElement) {
+      gridFocused.current = false
+      return
+    }
+    if (currentRows.length > 0) {
+      activeButton.current?.focus?.()
+    } else {
+      gridFocused.current = false
+      copyButton.current?.focus?.()
+    }
   })
 
   // On the Web the grid is one stop for Tab, and arrow keys move inside it. React
@@ -283,7 +348,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
     setActiveCell({ row: rowIndex, col: colIndex })
     setPasteOpen(false)
     focusNext.current = 'editor'
-    setEditing({ row: rowIndex, col: colIndex })
+    setEditing({ rowKey: resolveRowKey(row, rowIndex, getRowKey), col: colIndex })
     setDraft(formatGridCellValue(row[col.key]))
     setError('')
   }
@@ -449,7 +514,14 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
               </HozoButton>
             </>
           ) : null}
-          <HozoButton size="sm" tone="neutral" onPress={handleCopyTsv}>
+          <HozoButton
+            ref={(node) => {
+              copyButton.current = node
+            }}
+            size="sm"
+            tone="neutral"
+            onPress={handleCopyTsv}
+          >
             {say('hozo.dataGrid.copy')}
           </HozoButton>
           {!readOnly ? (
@@ -540,8 +612,20 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
       ) : (
         <ScrollView horizontal>
           <View
+            ref={(node) => {
+              gridContainer.current = node as DomNode | null
+            }}
             className={GRID_BODY}
             role={roving ? 'grid' : 'table'}
+            onFocus={() => {
+              gridFocused.current = true
+            }}
+            onBlur={(event) => {
+              const related = (event as { relatedTarget?: unknown }).relatedTarget
+              if (related && !gridContainer.current?.contains?.(related)) {
+                gridFocused.current = false
+              }
+            }}
             onKeyDown={handleKeyDown as never}
           >
             <View className={HEADER_ROW} role="row">
