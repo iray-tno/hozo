@@ -15,6 +15,7 @@ import {
 } from 'react-native'
 import { chosenOptions, lastRemovable, toggleChosen } from './combobox-chosen.ts'
 import { activeAfter, filterOptions } from './combobox-rules.ts'
+import { labelText } from './label-text.native.tsx'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { PatternScrollContainer } from './scroll-container.native.tsx'
 import {
@@ -332,13 +333,7 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
                     style={(interaction) => look(interaction)[0]}
                     onPress={() => commit(index)}
                   >
-                    {(interaction) =>
-                      typeof content === 'string' ? (
-                        <Text style={look(interaction)[1]}>{content}</Text>
-                      ) : (
-                        content
-                      )
-                    }
+                    {(interaction) => labelText(content, look(interaction)[1])}
                   </Pressable>
                 )
               })}

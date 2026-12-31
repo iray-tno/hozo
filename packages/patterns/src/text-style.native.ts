@@ -1,5 +1,5 @@
 import { hozoSplitTextStyle } from '@hozo/engine'
-import { Children, type ReactNode } from 'react'
+import { Children, Fragment, isValidElement, type ReactNode } from 'react'
 import { type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 
 /**
@@ -22,12 +22,15 @@ export function splitTextStyle(style: StyleProp<ViewStyle | TextStyle>): [ViewSt
  *
  * `{error}{stale ? ' Showing old results.' : ''}` is one sentence in two
  * children. It belongs in one `Text`: a `View` would put each on a line of its
- * own. `undefined` when there is anything else, or nothing.
+ * own. A fragment is read through, since a prop that takes several children is
+ * given one. `undefined` when there is anything else, or nothing.
  */
 export function wholeText(children: ReactNode): string | undefined {
-  const parts = Children.toArray(children)
-  return parts.length > 0 &&
-    parts.every((part) => typeof part === 'string' || typeof part === 'number')
-    ? parts.join('')
-    : undefined
+  const parts = Children.toArray(children).map((part) => {
+    if (typeof part === 'string' || typeof part === 'number') return String(part)
+    return isValidElement<{ children?: ReactNode }>(part) && part.type === Fragment
+      ? wholeText(part.props.children)
+      : undefined
+  })
+  return parts.length > 0 && parts.every((part) => part !== undefined) ? parts.join('') : undefined
 }
