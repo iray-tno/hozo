@@ -1277,6 +1277,14 @@ pub(super) fn render_node(
         first_letter_style.as_ref(),
         cx,
     );
+    // Written out so that whatever goes around the children goes around these,
+    // and taken back below when nothing did.
+    let spread_children = spread_children(node).map(|children| format!("{{{children}}}"));
+    if let Some(children) = &spread_children {
+        if inner.text.trim().is_empty() {
+            inner.text = children.clone();
+        }
+    }
     if !first_letter_applied {
         if let Some(fl) = &first_letter_style {
             cx.runtime.need_component("HozoFirstLetter");
@@ -1454,6 +1462,14 @@ pub(super) fn render_node(
         rendered.text = format!("<{tag}{props_text} />");
         rendered
     } else {
+        let mut inner = inner;
+        if spread_children.as_ref() == Some(&inner.text)
+            && [&marker_jsx, &before_jsx, &after_jsx]
+                .iter()
+                .all(|text| text.is_empty())
+        {
+            inner.text.clear();
+        }
         let text = format!(
             "<{tag}{props_text}>{marker_jsx}{before_jsx}{}{after_jsx}</{tag}>",
             inner.text

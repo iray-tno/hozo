@@ -151,6 +151,9 @@ pub(crate) fn is_text_primitive(primitive: Primitive) -> bool {
 /// takes over -- anything below it is the platform's problem, not the
 /// compiler's.
 pub(crate) fn text_reach(node: &Node) -> TextReach {
+    if spread_children(node).is_some() {
+        return TextReach::Opaque;
+    }
     let mut reach = TextReach::None;
     for child in &node.children {
         match child {
@@ -179,6 +182,36 @@ pub(crate) fn text_reach(node: &Node) -> TextReach {
         }
     }
     reach
+}
+
+/// Where the children are, for an element that takes them through a spread:
+/// `<View {...props} />` in `function Box(props)`.
+///
+/// They need no mention while nothing goes around them. Anything Hozo does
+/// write inside the element replaces them, as JSX's own children replace a
+/// spread's, so it has to be written around this.
+///
+/// `None` when the element has children of its own, and when more than one
+/// spread, or one that is not a plain name, could bring them.
+pub(crate) fn spread_children(node: &Node) -> Option<String> {
+    if !node.children.is_empty() {
+        return None;
+    }
+    let passthrough = &node.props.passthrough;
+    if passthrough
+        .iter()
+        .any(|prop| prop.name.as_deref() == Some("children"))
+    {
+        return None;
+    }
+    let mut spreads = passthrough
+        .iter()
+        .filter(|prop| prop.is_spread && !prop.spread_excludes.iter().any(|key| key == "children"));
+    let only = spreads.next()?.spread_binding.as_deref()?;
+    spreads
+        .next()
+        .is_none()
+        .then(|| format!("{only}?.children"))
 }
 
 pub(crate) fn is_text_property(property: &StyleProperty) -> bool {

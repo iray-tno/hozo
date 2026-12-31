@@ -46,6 +46,9 @@ export const Around = ({ className }) => (
 )
 export const Box = (props) => <View {...props} />
 export const Rest = ({ tone, ...rest }) => <Pressable {...rest} />
+export const Stack = ({ className, ...rest }) => (
+  <View {...rest} className={cx('space-y-2 text-indigo-100', className)} />
+)
 export const Label = (props) => <Text {...props} />
 export const texts = 'text-amber-500 text-amber-700 hover:text-amber-600 disabled:text-amber-700 text-zinc-500 text-zinc-700 hover:text-zinc-600 disabled:text-zinc-700 text-2xl font-black uppercase text-indigo-100 text-indigo-200 text-indigo-300 text-indigo-900 text-red-500'
 export const callers = 'bg-amber-500 hover:bg-amber-600 focus:bg-amber-600 disabled:bg-amber-700 bg-zinc-500 hover:bg-zinc-600 focus:bg-zinc-600 disabled:bg-zinc-700'
@@ -75,7 +78,7 @@ after(() => {
 const { hozoClasses } = await import(pathToFileURL(sheet).href)
 const compiler = createCompiler(theme)
 const load = (source: string) => loadNativeModule(source, undefined, { root: project, compiler })
-const { Own, Unseen, Seen, Raw, Kept, Bare, Deep, Around, Box, Rest, Label } = load(app)
+const { Own, Unseen, Seen, Raw, Kept, Bare, Deep, Around, Box, Rest, Stack, Label } = load(app)
 const { HozoButton } = load(read('button'))
 const { Chip } = load(read('chip'))
 const { CommandPalette } = load(read('command-palette'))
@@ -346,4 +349,23 @@ test('the classes in props that a component spreads are drawn', () => {
   assert.equal(background(pressable), colour('bg-amber-500'))
   act(() => pressable.props.onHoverIn({ nativeEvent: {} }))
   assert.equal(background(pressable), colour('hover:bg-amber-600'))
+})
+
+// Whatever is written inside the View would replace the children its spread
+// brings, so they are written there too.
+test('children in props that a component spreads are drawn, with its text classes', () => {
+  const { Outside } = load(
+    `import { Text } from '@hozo/core'
+export const Outside = () => <Text>Save</Text>`,
+  )
+  const seen = (element: unknown) => words(element).color
+  assert.equal(seen(h(Box, { className: 'text-red-500' }, h(Outside))), textColour('text-red-500'))
+  assert.equal(seen(h(Box, {}, h(Outside))), undefined)
+  assert.equal(seen(h(Stack, {}, h(Outside))), textColour('text-indigo-100'))
+  assert.equal(
+    seen(h(Stack, { className: 'text-red-500' }, h(Outside))),
+    textColour('text-red-500'),
+  )
+  const two = draw(h(Stack, {}, h(Outside, { key: 1 }), h(Outside, { key: 2 })))
+  assert.equal(two.findAllByType('Text').length, 2)
 })
