@@ -1,11 +1,35 @@
 import { pathToFileURL } from 'node:url'
 import { satteri } from '@astrojs/markdown-satteri'
+import { defineMdastPlugin } from 'satteri'
 import { docsCodeBlocks, isDocsFile } from './docs-code-blocks.ts'
 import { mdxCodeBlocks } from './mdx-code-blocks.ts'
 
 /** Keep Starlight's normal Satteri hooks, with a Docs-only code renderer. */
-export function docsMarkdown() {
-  const processor = satteri({ mdastPlugins: [mdxCodeBlocks()], hastPlugins: [docsCodeBlocks()] })
+export function docsMarkdown(base = '/hozo') {
+  // The same Markdown renders under /docs/ and /ja/docs/. Only links that
+  // leave the docs tree need a fixed base. Preserve Storybook queries and hashes.
+  const sharedPages = defineMdastPlugin({
+    name: 'hozo-shared-pages',
+    link(node, context) {
+      if (!node.url.startsWith('../') || !isDocsFile(context.fileURL)) return
+      const file = context.fileURL!.href.slice(
+        new URL('../content/docs/', import.meta.url).href.length,
+      )
+      const slug = file.replace(/(?:\/index)?\.mdx?$/, '')
+      const root = '../'.repeat(slug.split('/').length)
+      if (node.url.startsWith(root) && !node.url.startsWith(root + '../')) {
+        context.setProperty(
+          node,
+          'url',
+          `${base.replace(/\/$/, '')}/${node.url.slice(root.length)}`,
+        )
+      }
+    },
+  })
+  const processor = satteri({
+    mdastPlugins: [mdxCodeBlocks(), sharedPages],
+    hastPlugins: [docsCodeBlocks()],
+  })
   const createRenderer = processor.createRenderer.bind(processor)
   processor.createRenderer = async (shared) => {
     const ordinary = await createRenderer(shared)

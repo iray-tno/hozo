@@ -1,6 +1,37 @@
 import { Heading, Link, List, ListItem, Paragraph, Section, Text, View } from '@hozo/core'
+import type { Locale } from '../lib/locale'
+
+const en = {
+  domains: 'Domains',
+  title: 'Beyond Boxes and Text',
+  description:
+    '3D, a 2D canvas, SVG, Tailwind and StyleX, on the same primitives and the same compiler. Each has a live page.',
+  three: 'Scenes on WebGL and WebGPU, with a bounded Native GPU path.',
+  canvas: 'Charts and heatmaps: HTML5 Canvas on the Web, Skia on Native.',
+  svg: 'One SVG source, DOM SVG on the Web and react-native-svg on Native, filters included.',
+  tailwind: 'Classes and state variants resolved at build time on both platforms.',
+  stylex: "Meta's StyleX read into the same compiler, beside Tailwind.",
+  conformance:
+    'How far the output matches Tailwind, React Native and WAI-ARIA, and where it does not.',
+}
+const messages: Record<Locale, typeof en> = {
+  en,
+  ja: {
+    domains: '対応分野',
+    title: 'レイアウトとテキストのその先へ',
+    description:
+      '共通の基本要素とコンパイラで 3D、2D Canvas、SVG、Tailwind、StyleX を扱えます。各ページで実際の動作を確認できます。',
+    three: 'WebGL と WebGPU で描画します。ネイティブ GPU にも一部対応しています。',
+    canvas: 'Web では HTML5 Canvas、ネイティブでは Skia でグラフやヒートマップを描きます。',
+    svg: 'フィルターも含め、同じ SVG を Web の DOM SVG とネイティブの react-native-svg に変換します。',
+    tailwind: 'どちらの環境でも、クラスと状態ごとのスタイルをビルド時に解決します。',
+    stylex: 'Tailwind と同じコンパイラで Meta の StyleX も扱えます。',
+    conformance: 'Tailwind、React Native、WAI-ARIA との一致点と相違点を確認できます。',
+  },
+}
 
 export interface DomainShowcaseProps {
+  locale?: Locale
   baseUrl?: string
 }
 
@@ -38,7 +69,8 @@ function Domain({
   )
 }
 
-export function DomainShowcase({ baseUrl = '' }: DomainShowcaseProps) {
+export function DomainShowcase({ locale = 'en', baseUrl = '' }: DomainShowcaseProps) {
+  const copy = messages[locale]
   const cleanBase = baseUrl ? baseUrl.replace(/\/$/, '') : ''
 
   return (
@@ -49,42 +81,49 @@ export function DomainShowcase({ baseUrl = '' }: DomainShowcaseProps) {
       <View className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <View className="text-center max-w-3xl mx-auto mb-10 flex flex-col items-center">
           <Text className="text-xs font-bold uppercase tracking-widest text-hinoki mb-3 block">
-            Domains
+            {copy.domains}
           </Text>
           <Heading
             level={2}
             className="text-3xl sm:text-5xl font-extrabold text-shikkui tracking-tight mb-4"
           >
-            Beyond Boxes and Text
+            {copy.title}
           </Heading>
           <Paragraph className="text-shikkui-muted text-base sm:text-lg leading-relaxed">
-            3D, a 2D canvas, SVG, Tailwind and StyleX, on the same primitives and the same compiler.
-            Each has a live page.
+            {copy.description}
           </Paragraph>
         </View>
 
         <List className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto list-none p-0 my-0">
           <Domain href={`${cleanBase}/three/`} name="Three.js" pkg="@hozo/three">
-            Scenes on WebGL and WebGPU, with a bounded Native GPU path.
+            {copy.three}
           </Domain>
           <Domain href={`${cleanBase}/canvas/`} name="2D Canvas" pkg="@hozo/canvas">
-            Charts and heatmaps: HTML5 Canvas on the Web, Skia on Native.
+            {copy.canvas}
           </Domain>
           <Domain href={`${cleanBase}/svg/`} name="Universal SVG" pkg="@hozo/svg">
-            One SVG source, DOM SVG on the Web and react-native-svg on Native, filters included.
+            {copy.svg}
           </Domain>
-          <Domain href={`${cleanBase}/tailwind/`} name="Tailwind, compiled" pkg="@hozo/tailwind">
-            Classes and state variants resolved at build time on both platforms.
+          <Domain
+            href={`${cleanBase}/tailwind/`}
+            name={locale === 'ja' ? 'Tailwind の変換' : 'Tailwind, compiled'}
+            pkg="@hozo/tailwind"
+          >
+            {copy.tailwind}
           </Domain>
-          <Domain href={`${cleanBase}/stylex/`} name="StyleX, compiled" pkg="@stylexjs/stylex">
-            Meta's StyleX read into the same compiler, beside Tailwind.
+          <Domain
+            href={`${cleanBase}/stylex/`}
+            name={locale === 'ja' ? 'StyleX の変換' : 'StyleX, compiled'}
+            pkg="@stylexjs/stylex"
+          >
+            {copy.stylex}
           </Domain>
           <Domain
             href={`${cleanBase}/conformance/`}
-            name="Conformance Matrix"
-            pkg="snapshot from CI"
+            name={locale === 'ja' ? '適合状況一覧' : 'Conformance Matrix'}
+            pkg={locale === 'ja' ? 'CI の測定結果' : 'snapshot from CI'}
           >
-            How far the output matches Tailwind, React Native and WAI-ARIA, and where it does not.
+            {copy.conformance}
           </Domain>
         </List>
       </View>

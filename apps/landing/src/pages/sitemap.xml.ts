@@ -22,6 +22,10 @@ import { lastModified } from '../../scripts/page-lastmod.mjs'
 // `<lastmod>` saying nothing (see page-lastmod.mjs).
 const snapshot = '../../packages/tailwind-conformance/snapshot.json'
 const content: Record<string, string[]> = {
+  search: ['src/layouts/Search.astro'],
+  'ja/search': ['src/layouts/Search.astro'],
+  index: ['src/layouts/Home.astro'],
+  ja: ['src/layouts/Home.astro'],
   conformance: [snapshot, 'src/components/conformance/ConformancePage.tsx'],
   stylex: [snapshot],
   svg: [snapshot],
@@ -38,7 +42,7 @@ for (const [name, files] of Object.entries(content)) {
 
 // Each page with the files it is built from, relative to the package (the
 // working directory of `astro build`).
-const pages = Object.keys(import.meta.glob('./*.astro')).map((file) => {
+const pages = Object.keys(import.meta.glob(['./*.astro', './ja/*.astro'])).map((file) => {
   const name = file.replace(/^\.\//, '').replace(/\.astro$/, '')
   return {
     page: name === 'index' ? '' : `${name}/`,

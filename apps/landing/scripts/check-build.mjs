@@ -227,10 +227,56 @@ function pagesUnder(directory) {
       // A moved page leaves a redirect stub behind, which is not a page.
       const here =
         existsSync(file) && !/http-equiv="refresh"/.test(readFileSync(file, 'utf8')) ? [page] : []
-      return page.startsWith('docs/') ? [...here, ...pagesUnder(page)] : here
+      return page.startsWith('docs/') || page.startsWith('ja/')
+        ? [...here, ...pagesUnder(page)]
+        : here
     })
 }
-const sitePages = ['', ...pagesUnder('').filter((page) => page !== 'mdx-example/')]
+// Count real translations independently of Starlight's English fallback routes.
+const translations = new Set(
+  readdirSync('src/content/docs/ja', { recursive: true })
+    .filter((file) => /\.mdx?$/.test(file))
+    .map((file) => `ja/${file.replaceAll('\\', '/').replace(/(?:\/index)?\.mdx?$/, '')}/`),
+)
+const built = pagesUnder('')
+const sitePages = [
+  '',
+  ...built.filter(
+    (page) => page !== 'mdx-example/' && (!page.startsWith('ja/docs/') || translations.has(page)),
+  ),
+]
+const japanese = readFileSync(path.join(dist, 'ja/index.html'), 'utf8')
+checks.push(
+  [html.includes('href="/hozo/ja/"'), 'English home has no Japanese switch'],
+  [
+    japanese.includes('lang="ja"') && japanese.includes('React Native で書く。'),
+    'Missing Japanese home',
+  ],
+  [
+    japanese.includes('href="/hozo/ja/docs/"') &&
+      japanese.includes('href="/hozo/ja/docs/getting-started/"'),
+    'Japanese home links outside Japanese docs',
+  ],
+  [
+    (japanese.match(/<astro-island\b/g) ?? []).length === 1,
+    'Japanese home must only hydrate Kumimono',
+  ],
+)
+for (const page of translations) {
+  const translated = readFileSync(path.join(dist, page, 'index.html'), 'utf8')
+  checks.push([
+    /<html [^>]*lang="ja"/.test(translated) && translated.includes('data-pagefind-body'),
+    `${page}: missing Japanese searchable body`,
+  ])
+}
+for (const page of built.filter((page) => page.startsWith('ja/docs/') && !translations.has(page))) {
+  const fallback = readFileSync(path.join(dist, page, 'index.html'), 'utf8')
+  checks.push([
+    fallback.includes('name="robots" content="noindex"') &&
+      !fallback.includes('data-pagefind-body'),
+    `${page}: English fallback indexed as Japanese`,
+  ])
+}
 const docsPages = sitePages.filter((page) => page.startsWith('docs/'))
 // Every link a docs page makes to this site arrives at a file the build wrote.
 // A relative link is resolved against its page, as a browser would: one `../`
@@ -238,7 +284,7 @@ const docsPages = sitePages.filter((page) => page.startsWith('docs/'))
 // Components overview's link to the Storybook did. The Storybook and the
 // reports are deployed beside the site, not built here, so for those only
 // the base is checked.
-for (const page of docsPages) {
+for (const page of [...docsPages, ...built.filter((page) => page.startsWith('ja/docs/'))]) {
   const html = readFileSync(path.join(dist, page, 'index.html'), 'utf8')
   for (const [, href] of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
     if (/^(?:[a-z]+:|#)/.test(href)) continue

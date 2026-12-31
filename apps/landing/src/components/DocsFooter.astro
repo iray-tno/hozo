@@ -9,7 +9,7 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
 
 <Default />
 <div class="site-links">
-  <SiteLinks baseUrl={baseUrl} />
+  <SiteLinks locale={Astro.locals.starlightRoute.locale === 'ja' ? 'ja' : 'en'} baseUrl={baseUrl} />
 </div>
 
 <style>
