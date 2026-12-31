@@ -290,8 +290,9 @@ pub struct PassthroughProp {
     /// `function Box(props) { return <View {...props} /> }`. `None` when the
     /// element has a class list of its own, which is read instead.
     pub caller_class: Option<String>,
-    /// The name this spreads, when it is one and not a longer expression. A
-    /// name can be read again where the spread is written; a call cannot.
+    /// What this spreads, when it is a name or a member of one
+    /// (`props.viewProps`). That can be read again where the spread is
+    /// written; a call cannot.
     pub spread_binding: Option<String>,
     /// For a spread, the attributes written after it, by name.
     ///
