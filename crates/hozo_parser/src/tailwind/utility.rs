@@ -2,8 +2,8 @@
 
 use hozo_ir::{
     Align, AlignSelf, Animation, Axis, Color, Dimension, Display, Em, FlexDirection, FlexShorthand,
-    Justify, LetterSpacing, LineHeight, Origin, Overflow, Position, StyleProperty, TextAlign,
-    TextOverflow, TextTransform, WhiteSpace,
+    Justify, Length, LetterSpacing, LineHeight, Origin, Overflow, Position, StyleProperty,
+    TextAlign, TextOverflow, TextTransform, WhiteSpace,
 };
 
 use super::color_family::{is_non_color_suffix, register_color, ColorFamily};
@@ -264,6 +264,16 @@ pub fn parse_utility(token: &str) -> Option<StyleProperty> {
         }
     }
     if let Some(rest) = token.strip_prefix("max-w-") {
+        // Not the scale below: `max-w-md` is 28rem, `max-w-screen-md` the
+        // width `md:` starts at.
+        if let Some(name) = rest.strip_prefix("screen-") {
+            return super::responsive::BREAKPOINTS
+                .iter()
+                .find(|(known, _, _)| *known == name)
+                .map(|(_, breakpoint, _)| {
+                    StyleProperty::MaxWidth(Dimension::Length(Length::Screen(*breakpoint)))
+                });
+        }
         if let Some(d) = parse_extremum_suffix(rest) {
             return Some(StyleProperty::MaxWidth(d));
         }
@@ -283,6 +293,28 @@ pub fn parse_utility(token: &str) -> Option<StyleProperty> {
         if let Ok(z) = rest.parse::<i32>() {
             return Some(StyleProperty::ZIndex(Some(z)));
         }
+    }
+    // A ratio of two whole numbers, `aspect-4/3`.
+    if let Some((width, height)) = token
+        .strip_prefix("aspect-")
+        .and_then(|ratio| ratio.split_once('/'))
+    {
+        if let (Ok(width), Ok(height)) = (width.parse::<u32>(), height.parse::<u32>()) {
+            return Some(StyleProperty::AspectRatio(format!("{width} / {height}")));
+        }
+    }
+    // Any whole number, as Tailwind takes; 0 is spelled out above.
+    if let Some(n) = token
+        .strip_prefix("grow-")
+        .and_then(|n| n.parse::<u32>().ok())
+    {
+        return Some(StyleProperty::FlexGrow(f64::from(n)));
+    }
+    if let Some(n) = token
+        .strip_prefix("shrink-")
+        .and_then(|n| n.parse::<u32>().ok())
+    {
+        return Some(StyleProperty::FlexShrink(f64::from(n)));
     }
     if let Some(prop) = parse_order(token) {
         return Some(prop);

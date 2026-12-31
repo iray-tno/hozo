@@ -3,14 +3,8 @@
 
 use hozo_ir::{Breakpoint, Condition, ConditionExpr, Environment};
 
-pub(super) fn breakpoint_min_width_px(bp: Breakpoint) -> u32 {
-    match bp {
-        Breakpoint::Sm => 640,
-        Breakpoint::Md => 768,
-        Breakpoint::Lg => 1024,
-        Breakpoint::Xl => 1280,
-        Breakpoint::Xl2 => 1536,
-    }
+pub(super) fn breakpoint_min_width_px(bp: Breakpoint) -> f64 {
+    bp.default_px()
 }
 
 /// A guard's class, keyed by the source span of the opaque expression it

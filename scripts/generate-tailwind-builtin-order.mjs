@@ -104,7 +104,26 @@ function cssEscape(value) {
 }
 
 // These static utilities compile but are not offered as completions.
-const nonCompletionProbes = ['filter-none', 'backdrop-filter-none']
+const nonCompletionProbes = [
+  'filter-none',
+  'backdrop-filter-none',
+  // Version 3's names, read as today's by `tailwind/renamed.rs`.
+  'break-words',
+  'overflow-ellipsis',
+  'decoration-clone',
+  'decoration-slice',
+  'bg-left-top',
+  'bg-right-top',
+  'bg-left-bottom',
+  'bg-right-bottom',
+  'object-left-top',
+  'object-right-top',
+  'object-left-bottom',
+  'object-right-bottom',
+  'flex-grow',
+  'flex-shrink',
+  'max-w-screen-md',
+]
 
 // Utility roots.
 const forms = new Map()
