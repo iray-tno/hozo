@@ -64,6 +64,15 @@ pub(super) fn classify_candidates<'n>(
             unsupported.push((name, hozo_parser::IMPORTANT_NOT_LOWERED.into()));
             continue;
         }
+        // Neither is a style of the element's own. The spacing would be read
+        // as its margin and border, and the animation as nothing at all.
+        if let Some(reason) = needs_the_build(name, &utility.groups) {
+            if let Some(plan) = plan.as_deref_mut() {
+                plan.refused(name, "unsupported-property");
+            }
+            unsupported.push((name, reason));
+            continue;
+        }
         // A transition utility draws nothing; it says how a change in what
         // is drawn should arrive. React Native cannot be told that through
         // a style object, so these go in a table of their own that the
@@ -228,4 +237,33 @@ pub(super) fn classify_candidates<'n>(
         relative_text_metrics,
         explicit_leading,
     }
+}
+
+/// Why a class works only where the build can read it, for one that is drawn
+/// by something the build writes: `HozoSpaced` around the children, or
+/// `HozoAnimated` in place of the element.
+fn needs_the_build(name: &str, groups: &[(Condition, Vec<StyleProperty>)]) -> Option<String> {
+    let has = |test: fn(&StyleProperty) -> bool| {
+        groups
+            .iter()
+            .any(|(_, properties)| properties.iter().any(test))
+    };
+    if has(style::is_child_scoped) {
+        return Some(format!(
+            "`{name}` styles the children, which a runtime-resolved class cannot reach on React \
+             Native. Write it in the className of the element itself, or pass `gap-*`, which is a \
+             style of the element."
+        ));
+    }
+    has(|property| match property {
+        StyleProperty::Animation(animation) => !matches!(animation, hozo_ir::Animation::None),
+        StyleProperty::AnimationName(..) | StyleProperty::ThemeAnimation(..) => true,
+        _ => false,
+    })
+    .then(|| {
+        format!(
+            "`{name}` is an animation, which a runtime-resolved class cannot start on React \
+             Native. Write it in the className of the element itself."
+        )
+    })
 }
