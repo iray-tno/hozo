@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync } from 'node:fs'
 
 const before = 'ddd6423ad61ea4410adc89d542357b522cfc1eb0'
-const after = 'bbafbcdd73446641902ccb58d166f6c069f44859'
+const after = '3431df9379cd135e50cf582588a4e22da39ce358'
 const dir = 'scripts/maplibre-android-cover'
 const script = process.argv[2] === 'hozo' ? 'ci-cover.sh' : 'ci-upstream.sh'
 const { status } = spawnSync(`${dir}/${script}`, [before, after], { stdio: 'inherit' })

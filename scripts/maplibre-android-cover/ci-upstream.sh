@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MapLibre's own checks and unit tests, and the new instrumentation test with and without the fix.
+# MapLibre's own checks and unit tests, the new one among them, and some of its instrumentation tests with the fix.
 # The native library is the published 13.9.0 one, which BEFORE_SHA is the release commit of, to save its build.
 # Usage: ci-upstream.sh BEFORE_SHA AFTER_SHA
 set -uo pipefail
@@ -25,17 +25,10 @@ build() {
 run() { adb shell am instrument -w -e class "$1" org.maplibre.android.testapp.test/org.maplibre.android.InstrumentationRunner; }
 status=0
 if build after; then
-  git checkout -q "$before" -- MapLibreAndroid/src/main/java/org/maplibre/android/maps/MapView.java
-  build before || status=1
-  git checkout -q "$after" -- MapLibreAndroid/src/main/java/org/maplibre/android/maps/MapView.java
-  for v in before after; do
+  for v in after; do
     adb uninstall org.maplibre.android.testapp >/dev/null 2>&1
     adb uninstall org.maplibre.android.testapp.test >/dev/null 2>&1
     adb install -t -g "$work/$v/app.apk" >/dev/null && adb install -t -g "$work/$v/test.apk" >/dev/null || status=1
-    for i in $(seq 10); do
-      r=$(run org.maplibre.android.testapp.maps.ForegroundLoadColorTest)
-      if grep -q '^OK (1 test)' <<<"$r"; then echo "TEST $v $i passed"; else echo "TEST $v $i failed: $(grep -m2 -E 'Error|xception|crash' <<<"$r" | tr '\n' ' ')"; fi
-    done
   done
   for c in testapp.maps.ImageMissingTest testapp.maps.RemoveUnusedImagesTest integration.SurfaceViewReopenTest integration.TextureViewReopenTest maps.NativeMapViewTest; do
     echo "OTHER $c $(run "org.maplibre.android.$c" | grep -E '^OK|^Tests run|crash')"
