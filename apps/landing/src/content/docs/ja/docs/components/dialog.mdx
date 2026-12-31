@@ -1,0 +1,84 @@
+---
+title: "Dialog"
+description: "@hozo/patterns を使い、パネルと背景の幕を表示する @hozo/ui のモーダルダイアログです。"
+component:
+  group: Overlays
+  api: [Dialog]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-gallery--dialog-open
+    label: "開いた状態"
+  - story: patterns-dialog--default
+    label: "スタイル適用前"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { DialogDemo } from '../../../../../examples/ui/DialogDemo.tsx'
+import source from '../../../../../examples/ui/DialogDemo.tsx?raw'
+
+`Dialog` はパネルと、その後ろを覆う半透明の幕を表示します。開閉などの動作は `@hozo/patterns` が担います。ダイアログを開いて、Escape キーや中のボタンを押してみてください。取り消せない操作の前に確認を求める場合は [AlertDialog](../alert-dialog/) を使います。
+
+<UiExample source={source} file="DialogDemo.tsx">
+  <DialogDemo client:visible />
+</UiExample>
+
+Web では `<dialog>` を `showModal()` で開きます。次の動作はブラウザが提供します。
+
+- ダイアログ以外の領域を操作できなくなります。
+- フォーカスが内部にとどまります。
+- Escape キーで `cancel` イベントが発生し、ダイアログが閉じます。
+- 開いたときに使ったボタンにフォーカスが戻ります。
+
+背景の幕には `::backdrop` を使うため、重ね合わせ用の要素や `z-index` の管理は不要です。
+
+## 開閉とフォーカス
+
+- **`open`** で開閉を制御します。Escape キーなどでブラウザが閉じるよう求めると **`onClose`** が呼ばれます。`open` を状態として保持し、そこで `false` にします。
+- **`accessibilityLabel`** はダイアログのアクセシブルな名前です。開いたときにスクリーンリーダーが読み上げます。
+- **`accessibilityLabelledBy`** に内部の見出しなどの `nativeID` を指定すると、名前を二重に書かずに済みます。React Native でこれを読み取るのは Android だけなので、iOS でも使う場合は `accessibilityLabel` を併記します。
+- **`closeOnBackdropPress`** を有効にすると背景を押して閉じられます。フォームの外側を押しただけで入力内容を失わないよう、ブラウザの `<dialog>` と同様に既定では無効です。
+- **閉じるボタンは自分で配置します。** 操作の名前と読み上げ順を決めて、例のように子要素に含めます。ボタンがなくても Escape キーは使えます。
+- **React Native では `Modal` を使います。** 直前にフォーカスされていた要素を取得できないため、開いたボタンの ref を `restoreFocusTo` に渡し、TalkBack と VoiceOver のフォーカスを戻します。パネルはキーボードの上に配置され、収まりきらなければスクロールできます。
+
+Web では `open` が `false` になると `data-state="closed"` が付きます。`data-[state=closed]:` で終了時のスタイルを指定すると、トランジションやアニメーションが終わってから閉じてフォーカスを戻します。指定しなければすぐ閉じます。React Native では `Modal` がフェードアウトします。
+
+## 背景もフェードアウトさせる
+
+ブラウザはダイアログを閉じた瞬間に `::backdrop` を取り除くため、パネルと一緒にフェードアウトできません。スタイルを持たない `@hozo/patterns` の `Dialog` に `scrimClassName` を指定すると、背景を要素として描画できます。ウィンドウ全体を透明なダイアログで覆い、その中にパネルを描きます。
+
+```tsx
+<Dialog
+  open={open}
+  onClose={close}
+  closeOnBackdropPress
+  accessibilityLabel="Rename"
+  className="group m-0 box-border h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-transparent p-6 open:flex backdrop:bg-transparent"
+  scrimClassName="bg-black/70 backdrop-blur-sm transition-opacity duration-200 data-[state=closed]:opacity-0"
+>
+  <View className="w-full max-w-2xl rounded-lg bg-white p-6 transition-opacity duration-200 group-data-[state=closed]:opacity-0">
+    {/* … */}
+  </View>
+</Dialog>
+```
+
+- `open:flex` と書きます。ブラウザは閉じた `<dialog>` を `display: none` で隠すため、常に `flex` を指定すると再び表示されてしまいます。
+- 背景は子要素の後ろでウィンドウ全体を覆います。位置や `z-index` の指定は不要です。
+- 背景にもダイアログと同じ `data-state` が付きます。ダイアログは背景のアニメーションの終了を待ちますが、子要素の終了は待ちません。パネルの再生時間は背景と同じか、それより短くします。
+- `closeOnBackdropPress` は子要素のない場所を押すと反応します。
+- React Native では `Modal` 全体がフェードします。上の例の `open:`、`transition-*`、`data-[state=closed]:` はコンパイラの診断対象です。ネイティブ用ファイルではレイヤーに `h-full w-full`、背景には色だけを指定します。
+
+## jsdom でのテスト
+
+jsdom には `HTMLDialogElement.showModal()` の実装がないので、単体テストで `Dialog` を開くと例外が発生します。描画前に `close()` と一緒にスタブを用意します。
+
+```ts
+HTMLDialogElement.prototype.showModal ??= function () {
+  this.setAttribute('open', '')
+}
+HTMLDialogElement.prototype.close ??= function () {
+  this.removeAttribute('open')
+}
+```
+
+このスタブではページのほかの部分の無効化、フォーカスの移動、`transitionend` の発火は行われません。テストで確認できるのは `open`、`data-state`、名前などのマークアップです。
