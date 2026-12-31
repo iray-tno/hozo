@@ -1,0 +1,35 @@
+---
+title: "InputGroup"
+description: "単位、アイコン、ボタンを入力欄の枠内に配置できます。"
+component:
+  group: Forms and text fields
+  api: [InputGroup, InputGroupStart, InputGroupEnd]
+storybook:
+  - story: ui-inputgroup--default
+    label: "テキスト、ボタン、エラー、無効な入力欄"
+  - story: ui-inputgroup--right-to-left
+    label: "右から左への表示"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { InputGroupDemo } from '../../../../../examples/ui/InputGroupDemo.tsx'
+import source from '../../../../../examples/ui/InputGroupDemo.tsx?raw'
+
+`InputGroup` を使うと入力欄の枠内に単位、アイコン、ボタンを置けます。「https://」を押すと入力欄にフォーカスが移ります。スペースを入力してエラー表示を確認しましょう。
+
+<UiExample source={source} file="InputGroupDemo.tsx">
+  <InputGroupDemo client:visible />
+</UiExample>
+
+枠線、フォーカスリング、エラー時や無効時の外観はグループが描画します。内側の [`Input`](../input/) ではこれらが自動でオフになります。
+
+- **状態は入力欄から取得します。** 通常どおり `Field` の `control` を `Input` に展開します。グループには `invalid` や `disabled` がないため、入力欄と状態が食い違うことはありません。
+- **リングは入力欄のフォーカスを示します。** グループ内のボタンには専用のリングがあるため、ボタンにフォーカスがある間はグループのリングが消えます。
+- **`InputGroupStart` と `InputGroupEnd`** は読む順序での先頭と末尾です。右から左に読むレイアウトでは左右が入れ替わります。
+- **1 グループにつき入力欄は 1 つです。** `Input` を使ってください。`TextArea` は自身で枠線を描画します。
+
+## 入力欄の横の文字が何を意味するか伝える
+
+横に置いた文字は入力欄の名前や説明に含まれません。スクリーンリーダーで欄に移動しても「https://」や「kg」は読み上げられません。入力に必要な情報は例のように `Field` の `description` にも書きます。アイコンだけのボタンには `accessibilityLabel` が必要です。
+
+サーバーで描画したページでは、最初からエラーがある欄や無効な欄の外観は、React がハイドレーションを行い操作可能になった時点でグループに反映されます。`aria-invalid` と `disabled` は最初の HTML に含まれます。

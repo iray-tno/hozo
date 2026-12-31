@@ -22,13 +22,16 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
-        <!-- hozonativedemo://census opens the census walk, for the TalkBack
-             harness: under TalkBack a tap explores rather than presses. -->
+        <!-- hozonativedemo://census opens the census walk, and
+             hozonativedemo://live-focus-* opens the #3246 live-update focus
+             probes: under TalkBack a tap explores rather than presses. -->
         <intent-filter>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.DEFAULT" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="hozonativedemo" android:host="census" />
+            <data android:scheme="hozonativedemo" android:host="live-focus-input" />
+            <data android:scheme="hozonativedemo" android:host="live-focus-talkback" />
         </intent-filter>
       </activity>
     </application>

@@ -241,7 +241,7 @@ pub(super) fn classify_candidates<'n>(
 
 /// Why a class works only where the build can read it, for one that is drawn
 /// by something the build writes: `HozoSpaced` around the children, or
-/// `HozoAnimated` in place of the element.
+/// `HozoAnimated` or the measuring container in place of the element.
 fn needs_the_build(name: &str, groups: &[(Condition, Vec<StyleProperty>)]) -> Option<String> {
     let has = |test: fn(&StyleProperty) -> bool| {
         groups
@@ -253,6 +253,14 @@ fn needs_the_build(name: &str, groups: &[(Condition, Vec<StyleProperty>)]) -> Op
             "`{name}` styles the children, which a runtime-resolved class cannot reach on React \
              Native. Write it in the className of the element itself, or pass `gap-*`, which is a \
              style of the element."
+        ));
+    }
+    if has(
+        |property| matches!(property, StyleProperty::Keyword("container-type", kind) if *kind != "normal"),
+    ) {
+        return Some(format!(
+            "`{name}` makes the element measure itself, which a runtime-resolved class cannot \
+             start on React Native. Write it in the className of the element itself."
         ));
     }
     has(|property| match property {

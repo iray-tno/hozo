@@ -24,7 +24,7 @@ import { hozoTextChildren, useHozoMessage } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import { HozoInheritedScope, hozoCallerText } from '@hozo/primitives/generated/inherited-leaves'
-import { Children, type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import {
   AccessibilityInfo,
   Platform,
@@ -36,7 +36,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { sentences } from './sentences.ts'
-import { splitTextStyle } from './text-style.native.ts'
+import { splitTextStyle, wholeText } from './text-style.native.ts'
 
 export type HozoAlertLive = 'polite' | 'assertive' | false
 
@@ -117,13 +117,7 @@ export function HozoAlert({
       ? hozoClasses(className)
       : undefined
   const [box, text] = resolved ? splitTextStyle(resolved) : [{}, {}]
-  // `{error}{stale ? ' Showing old results.' : ''}` is one sentence in two
-  // children: one `Text`, or a View would put each on a line of its own.
-  const parts = Children.toArray(children)
-  const spoken =
-    parts.length > 0 && parts.every((part) => typeof part === 'string' || typeof part === 'number')
-      ? parts.join('')
-      : undefined
+  const spoken = wholeText(children)
   const news = sentences([title, spoken])
 
   useEffect(() => {

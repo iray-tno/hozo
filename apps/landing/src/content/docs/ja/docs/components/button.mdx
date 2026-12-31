@@ -1,0 +1,54 @@
+---
+title: "Button"
+description: "4 種類の配色と 2 種類のサイズを選べる @hozo/ui のボタンです。"
+component:
+  group: Buttons and menus
+  api: [Button]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { ButtonDemo } from '../../../../../examples/ui/ButtonDemo.tsx'
+import source from '../../../../../examples/ui/ButtonDemo.tsx?raw'
+
+`@hozo/ui` の `Button` は、基本要素の `Button` にスタイルを加えたものです。Web では通常は `<button>`、`href` を渡すと `<a>` になります。React Native ではボタンのロールを持つ `Pressable` になります。
+
+<UiExample source={source} file="ButtonDemo.tsx">
+  <ButtonDemo client:visible />
+</UiExample>
+
+- **`tone`** は `accent`、`neutral`（既定）、`quiet`、`danger` から選びます。`accent` は画面で最も重要な操作 1 つに絞りましょう。
+- **`size`** は `md`（既定、高さ 44px）または `sm`（36px）です。どちらも WCAG 2.5.8 の基準値である 24px を超えています。
+- **`disabled`** は実際の `disabled` 属性を設定します。見た目もこの属性で切り替わるので、動作と表示が一致します。
+- **`href`** を指定すると、ボタンの外観を持つリンクになります。
+- **`accessibilityState={{ expanded }}`** と **`aria-controls`** はメニューやパネルを開くボタンに使います。`expanded` は両環境で開閉状態を伝えます。`aria-controls` は開く要素の ID を示します。React Native には対応する属性がないため省略されます。
+
+`onPress` や `accessibilityLabel` など、ほかのプロパティは基本要素にそのまま渡されます。`Form` を送信するには `@hozo/form` の `SubmitButton` を使います。[Form](../form/) を参照してください。
+
+## `title` の代わりに使うもの
+
+`Button` に `title` はありません。Web ではマウス操作でしか見えないツールチップになり、React Native では機能しないためです。用途に合わせて次の方法を使ってください。
+
+| 用途 | 指定方法 |
+| --- | --- |
+| アイコンだけのボタンの名前 | `accessibilityLabel` で名前を付け、`Tooltip` でも表示する |
+| 詳しい説明 | `accessibilityHint` を使い、画面にも表示する場合は `Tooltip` を併用する |
+| 省略された文字列の全文 | スクリーンリーダーはすでに全文を読み上げる。画面に表示するには `Text` を `Tooltip` で囲む |
+| ボタンを無効にした理由 | 次の例を参照 |
+
+## ボタンが無効な理由を伝える
+
+無効なボタンはどちらの環境でもフォーカスできません（[設計判断 001](https://github.com/iray-tno/hozo/blob/main/docs/decisions/001-disabled-and-focus.md)）。次の例では、理由を 2 通りの方法で伝えています。
+
+```tsx
+<Tooltip content="Add a name first">
+  <Button disabled accessibilityHint="Add a name first">Save</Button>
+</Tooltip>
+```
+
+- **`accessibilityHint`** はスクリーンリーダーでボタンを見つけた人に理由を伝えます。
+- **`Tooltip`** はポインターを重ねたときに理由を表示します。無効なボタンでもポインターには反応するので、押しても何も起きませんがツールチップは開きます。
+
+スクリーンリーダーを使わずにキーボードだけで操作する人には、どちらの方法でも理由が伝わりません。全員に伝える必要がある場合は、ボタンの横に理由を書くか、ボタンを有効にしておき、押されたときに不足している項目を示しましょう。

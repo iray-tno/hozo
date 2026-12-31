@@ -131,7 +131,7 @@ export function Navbar({ locale = 'en', baseUrl = '' }: NavbarProps) {
           </Link>
           <Link
             href="https://github.com/iray-tno/hozo"
-            aria-label="Hozo on GitHub"
+            aria-label={locale === 'ja' ? 'GitHub で Hozo を見る' : 'Hozo on GitHub'}
             className="inline-flex flex-row items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-yakisugi-800 hover:bg-yakisugi-700 text-shikkui border border-hinoki/18 hover:border-hinoki/35 transition-all"
           >
             <svg

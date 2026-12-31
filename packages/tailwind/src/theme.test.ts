@@ -339,10 +339,9 @@ test('max-w-md and @md: follow the container size the project declares', async (
   for (const css of [compiler.compile(source)[0].css, cache.renderCss(theme)]) {
     assert.match(css, /max-width: 160px/)
     assert.match(css, /flex-basis: 512px/)
+    assert.match(css, /@container \(width >= 160px\)/)
     assert.doesNotMatch(css, /448px/)
   }
-  // Compiled only: the project scan does not read a class that starts with `@`.
-  assert.match(compiler.compile(source)[0].css, /@container \(width >= 160px\)/)
   const native = compiler.compileNative(source)[0]
   assert.match(native.jsx, />= 160/)
   for (const code of [native.styles, cache.renderNativeModule(theme)]) {

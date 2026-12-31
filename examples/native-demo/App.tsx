@@ -24,6 +24,7 @@ import CalendarScreen from './CalendarScreen.tsx'
 import CensusWalk from './CensusWalk.tsx'
 import FormScreen from './FormScreen.tsx'
 import Gallery from './Gallery.tsx'
+import LiveFocusProbe from './LiveFocusProbe.tsx'
 
 const rows = [
   { id: 'one', title: 'First virtual row' },
@@ -35,11 +36,21 @@ export default function App() {
   const [email, setEmail] = useState('')
   const [confirming, setConfirming] = useState(false)
   const [showingGallery, setShowingGallery] = useState(false)
-  // The TalkBack harness opens the census walk by URL; see `CensusWalk.tsx`.
+  // The TalkBack and Android smoke harnesses open probe screens by URL.
   const [showingCensus, setShowingCensus] = useState(false)
+  const [liveFocusMode, setLiveFocusMode] = useState<'input' | 'talkback' | null>(null)
   useEffect(() => {
     const open = (url: string | null | undefined) => {
-      if (url?.startsWith('hozonativedemo://census')) setShowingCensus(true)
+      if (url?.startsWith('hozonativedemo://census')) {
+        setLiveFocusMode(null)
+        setShowingCensus(true)
+      } else if (url?.startsWith('hozonativedemo://live-focus-input')) {
+        setShowingCensus(false)
+        setLiveFocusMode('input')
+      } else if (url?.startsWith('hozonativedemo://live-focus-talkback')) {
+        setShowingCensus(false)
+        setLiveFocusMode('talkback')
+      }
     }
     void Linking.getInitialURL().then(open)
     const subscription = Linking.addEventListener('url', ({ url }) => open(url))
@@ -96,6 +107,7 @@ export default function App() {
   // to press a button. `Gallery.tsx` is the census the accessibility
   // contract needs -- every primitive at once, rather than the eight
   // this screen happens to arrange.
+  if (liveFocusMode) return <LiveFocusProbe mode={liveFocusMode} />
   if (showingCensus) return <CensusWalk />
   if (showingGallery) return <Gallery />
 

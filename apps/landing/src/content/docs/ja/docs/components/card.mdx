@@ -1,0 +1,25 @@
+---
+title: "Card"
+description: "コンテンツをひとまとまりに表示する @hozo/ui のカードです。影の有無を選べます。"
+component:
+  group: Layout and content
+  api: [Card]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { CardDemo } from '../../../../../examples/ui/CardDemo.tsx'
+import source from '../../../../../examples/ui/CardDemo.tsx?raw'
+
+`Card` は `View` に枠線、角の丸み、内側の余白、影を加えたコンポーネントです。
+
+<UiExample source={source} file="CardDemo.tsx">
+  <CardDemo client:visible />
+</UiExample>
+
+- **`flat`** を指定すると影が消えます。ほかのパネルの中にカードを置くときなど、影が重なって見づらくなる場合に使います。
+- **`className`** に指定したクラスはカード自身のクラスの後に追加されます。
+
+`Card` 自体にはロールがなく、ランドマークにもなりません。スクリーンリーダーで直接移動できる領域にしたい場合は、`accessibilityLabel` を付けた `Section` をカードの内側に置いてください。

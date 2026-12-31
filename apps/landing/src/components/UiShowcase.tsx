@@ -43,10 +43,10 @@ export function UiShowcase({ locale = 'en', baseUrl = '' }: UiShowcaseProps) {
   const copy = messages[locale]
   const docs = `${localBase(baseUrl.replace(/\/$/, ''), locale)}/docs/components`
   const pages = [
-    ['Button', 'button'],
-    ['Input', 'input'],
-    ['Card', 'card'],
-    ['Dialog', 'dialog'],
+    [locale === 'ja' ? 'ボタン' : 'Button', 'button'],
+    [locale === 'ja' ? '入力欄' : 'Input', 'input'],
+    [locale === 'ja' ? 'カード' : 'Card', 'card'],
+    [locale === 'ja' ? 'ダイアログ' : 'Dialog', 'dialog'],
   ] as const
 
   return (

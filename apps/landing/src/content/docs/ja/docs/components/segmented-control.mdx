@@ -1,0 +1,25 @@
+---
+title: "SegmentedControl"
+description: "複数の選択肢を帯状に並べ、値を 1 つ選べるコントロールです。"
+component:
+  group: Choices
+  api: [SegmentedControl]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { SegmentedControlDemo } from '../../../../../examples/ui/SegmentedControlDemo.tsx'
+import source from '../../../../../examples/ui/SegmentedControlDemo.tsx?raw'
+
+`SegmentedControl` は[ラジオグループ](../radio-group/)を帯状に表示します。プロパティもキー操作も同じで、選択した項目には `aria-checked` が付きます。
+
+タブを並べたように見えますが、用途が異なります。下に表示するパネルを切り替えるときは `Tabs` を、入力する値を選ぶときは `SegmentedControl` を使います。
+
+<UiExample source={source} file="SegmentedControlDemo.tsx">
+  <SegmentedControlDemo client:visible />
+</UiExample>
+
+- **`options`、`value`、`onValueChange`、`defaultValue`、`accessibilityLabel`** の使い方はラジオグループと同じです。
+- 幅は選択肢を並べた長さに合わせて決まり、フォーム全体には広がりません。

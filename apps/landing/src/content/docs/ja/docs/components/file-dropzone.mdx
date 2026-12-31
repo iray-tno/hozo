@@ -1,0 +1,26 @@
+---
+title: "FileDropzone"
+description: "ファイルをドロップするか、押してファイル選択画面を開ける @hozo/ui のボタンです。"
+component:
+  group: Forms and text fields
+  api: [FileDropzone]
+storybook:
+  - story: form-filedropzone--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { FileDropzoneDemo } from '../../../../../examples/ui/FileDropzoneDemo.tsx'
+import source from '../../../../../examples/ui/FileDropzoneDemo.tsx?raw'
+
+`FileDropzone` にはファイルをドロップできます。ボタンとして押すとファイル選択画面が開きます。画像をドロップするか、押してみてください。
+
+<UiExample source={source} file="FileDropzoneDemo.tsx">
+  <FileDropzoneDemo client:visible />
+</UiExample>
+
+- **基本はボタンです。** キーボードやスクリーンリーダーでも操作できるように、`<button>` を使っています。Enter キーやスペースキーでファイルを選べます。ドラッグ操作も使える環境では、ドロップで手順を省けます。
+- **`accept`、`maxSize`、`minSize`、`multiple`、`maxFiles`** で条件を設定します。条件に合わないファイルは理由とともに **`onRejected`** に、それ以外は **`onFilesSelected`** に渡されます。
+- **追加したファイルと受け付けなかったファイルをまとめて読み上げます。** たとえば「a.gif は対象外のファイル形式です」と伝えるため、赤い線が見えなくても理由がわかります。
+- **`accessibilityLabel`** でボタンに名前を付け、**`children`** で表示内容を指定します。
+- **ネイティブでは**自分で用意した `pickFiles` アダプターか、インストール済みの `expo-document-picker` を開きます。`className` はボタンに適用され、直接書いたラベルには文字スタイルも反映されます。独自の子コンポーネントは自身のスタイルを保ちます。**`activeClassName` は Web でファイルが領域上にドラッグされたときの指定です。** ネイティブでボタンを押している間やファイルの選択中には適用されません。ネイティブのファイルドラッグイベントへの対応は別途必要なため、上の対応状況でもこのプロパティは未適用と表示されます。

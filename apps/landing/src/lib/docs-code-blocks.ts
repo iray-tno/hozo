@@ -36,6 +36,8 @@ export function docsCodeBlocks(): HastPluginEntry {
             language,
             metadata,
           )
+          if (fileURL?.href.startsWith(new URL('../content/docs/ja/', import.meta.url).href))
+            data.locale = 'ja'
           const html = renderDocsCode(data, prefix)
           if (context.sourceFormat === 'mdx') {
             // MDX normally removes HTML comments, including React's adjacent

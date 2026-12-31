@@ -1,0 +1,30 @@
+---
+title: "Listbox"
+description: "常に表示される一覧から 1 つまたは複数の項目を選べます。"
+component:
+  group: Choices
+  api: [Listbox]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-shared-state-checks--listbox
+    label: "状態の共有を確認"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { ListboxDemo } from '../../../../../examples/ui/ListboxDemo.tsx'
+import source from '../../../../../examples/ui/ListboxDemo.tsx?raw'
+
+`Listbox` は選択肢の一覧をページに常時表示します。項目をクリックするか、Tab で一覧に移動して矢印キーで項目に移り、スペースまたは Enter を押してみましょう。
+
+<UiExample source={source} file="ListboxDemo.tsx">
+  <ListboxDemo client:visible />
+</UiExample>
+
+- **`options`** には各項目を `{ value, label, disabled? }` で指定します。
+- **`multiple`** で複数選択を有効にすると、`value` と `onValueChange` は配列を扱い、一覧には `aria-multiselectable` が付きます。指定しない場合は単一の値を扱います。
+- **`value` と `onValueChange`** で選択を管理します。一覧に管理させる場合は **`defaultValue`** を使います。
+- **Tab キーは一覧全体で 1 回止まります。** 矢印キーで項目間を移動します。文字を入力すると、その文字で始まる次の項目に移ります。無効な項目は飛ばされます。
+- **選択済みの項目は色と太字で示します。** 色だけで伝えると WCAG 1.4.1 を満たせないためです。スクリーンリーダーに伝わる `aria-selected` をもとにスタイルを決めます。
+- **`orientation`** は `vertical` が既定です。`horizontal` にすると移動に使う矢印キーが変わります。
+- TypeScript では `options` と `value` から値の型を推論します。

@@ -16,7 +16,8 @@ import { buildCodeShowcase } from '../lib/code-showcase'
 import codeThemeSource from '../styles/global.css?raw'
 import '../styles/global.css'
 
-import { localBase, type Locale } from '../lib/locale'
+import LanguagePicker from '../components/LanguagePicker.astro'
+import { languages, localBase, type Locale } from '../lib/locale'
 
 interface Props { locale: Locale }
 const { locale } = Astro.props
@@ -30,13 +31,17 @@ const homeUrl = new URL(`${localBase(baseUrl, locale)}/`, Astro.site).href
 const showcaseRelease = await loadShowcaseRelease()
 const philosophySnippet = await buildCodeSnippet('philosophy', codeThemeSource)
 const installSnippet = await buildCodeSnippet('install', codeThemeSource)
+if (ja) {
+  installSnippet.title = 'Hozo のインストール'
+  philosophySnippet.title = 'React Native のインポート'
+}
 const codeSamples = await buildCodeShowcase(codeThemeSource)
 ---
 
 <!doctype html>
 <html lang={locale} class="scroll-smooth">
   <head>
-    {(['en', 'ja'] as const).map(lang => (
+    {languages.map(({ lang }) => (
       <link rel="alternate" hreflang={lang} href={new URL(`${localBase(baseUrl, lang)}/`, Astro.site)} />
     ))}
     <SiteHead
@@ -105,10 +110,9 @@ const codeSamples = await buildCodeShowcase(codeThemeSource)
     <Navbar locale={locale} baseUrl={baseUrl} />
     <main id="main-content" tabindex="-1">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative">
-        <a class="absolute right-4 sm:right-6 lg:right-8 top-16 md:top-20 z-10 text-sm text-hinoki-light underline underline-offset-4 hover:text-shikkui"
-          href={ja ? `${baseUrl}/` : `${baseUrl}/ja/`} lang={ja ? 'en' : 'ja'} hreflang={ja ? 'en' : 'ja'}>
-          {ja ? 'English' : '日本語'}
-        </a>
+        <div class="absolute right-4 sm:right-6 lg:right-8 top-14 sm:top-16 md:top-20 z-10">
+          <LanguagePicker locale={locale} baseUrl={baseUrl} />
+        </div>
       </div>
       <Hero locale={locale} baseUrl={baseUrl} install={installSnippet} />
       <!-- What it is, what it does, why it is better, how to start, then the

@@ -1,0 +1,25 @@
+---
+title: "TextArea"
+description: "入力に合わせて高さが変わり、残り文字数を表示できる複数行のテキスト欄です。"
+component:
+  group: Forms and text fields
+  api: [TextArea]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { TextAreaDemo } from '../../../../../examples/ui/TextAreaDemo.tsx'
+import source from '../../../../../examples/ui/TextAreaDemo.tsx?raw'
+
+`TextArea` は入力に合わせて `minRows` から `maxRows` まで伸び、その後はスクロールできます。`maxLength` を指定すると残り文字数を表示します。文字数は説明として関連付けられるため、スクリーンリーダーは欄に移動したときに読み上げます。入力中に自動で知らせるのは、残り 10 文字に入ったときと、上限に達したときの 2 回だけです。
+
+<UiExample source={source} file="TextAreaDemo.tsx">
+  <TextAreaDemo client:visible />
+</UiExample>
+
+- **`value` と `onChangeText`** の組み合わせか、**`defaultValue`** を使います。
+- **`minRows` と `maxRows`** は行数で指定するので、文字サイズが変わっても表示行数を保てます。
+- **`maxLength`** で文字数の上限を設定し、カウンターを表示します。
+- [`Field`](../input/) 内では `Input` と同様に `{...control}` でラベル、説明、エラーを渡します。
