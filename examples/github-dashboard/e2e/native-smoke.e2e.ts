@@ -30,3 +30,11 @@ test('typing a repository opens it', async ({ app, screen }) => {
 
   await expect(screen.getByText('a/b')).toBeVisible()
 })
+
+test('a failed request says what went wrong', async ({ app, screen }) => {
+  await app.open()
+  await screen.getByLabel('Public repository').fill('a/missing')
+  await screen.getByRole('button', 'Open repository').tap()
+
+  await expect(screen.getByText('Public repository not found.')).toBeVisible()
+})
