@@ -45,6 +45,13 @@ pub(crate) struct Form {
     pub count: u16,
 }
 
+/// What a snapshot built here puts before its version; a captured one has none.
+const BUILTIN_VERSION: &str = "builtin:";
+
+pub(crate) fn is_builtin(snapshot: &crate::TailwindOrderSnapshot) -> bool {
+    snapshot.tailwind_version.starts_with(BUILTIN_VERSION)
+}
+
 /// The Tailwind version the built-in order was generated from.
 pub fn builtin_tailwind_version() -> &'static str {
     data::TAILWIND_VERSION
@@ -130,7 +137,7 @@ where
     crate::TailwindOrderSnapshot {
         schema: 1,
         policy: "tailwind-rule-signatures-v1".into(),
-        tailwind_version: format!("builtin:{}", data::TAILWIND_VERSION),
+        tailwind_version: format!("{BUILTIN_VERSION}{}", data::TAILWIND_VERSION),
         fingerprint: fingerprint.hex(),
         stylesheets: Vec::new(),
         candidates,
@@ -162,19 +169,28 @@ where
     keys.into_iter().map(|(name, _, _)| name).collect()
 }
 
-/// Which of two classes Tailwind's stylesheet applies last, when both are
-/// under the same variants as written: then the variants cannot separate them,
-/// known here or not (`[&>a]:p-1 [&>a]:ps-3`), and only the utilities are
-/// compared. `None` when the variants differ or a utility is not in the data.
-pub(crate) fn last_under_shared_variants<'a>(
+/// Whether two classes are written under the same variants, whatever those are:
+/// `[&>a]:p-1` and `[&>a]:ps-3`.
+pub(crate) fn same_variants(a: &str, b: &str) -> bool {
+    split_variants(a)
+        .zip(split_variants(b))
+        .is_some_and(|((a, _), (b, _))| a == b)
+}
+
+fn split_variants(name: &str) -> Option<(&str, &str)> {
+    let utility = split_top_level(name, ':')?.pop()?;
+    Some((name.strip_suffix(utility)?, utility))
+}
+
+/// Which of two classes under the same variants Tailwind's own stylesheet
+/// applies last. The variants cannot separate them, listed here or not, so
+/// only the utilities are compared. Not for a project's captured order: its
+/// CSS may define a utility of the same name.
+pub(crate) fn last_of_builtin<'a>(
     a: (&'a str, Vec<crate::StyleProperty>),
     b: (&'a str, Vec<crate::StyleProperty>),
 ) -> Option<&'a str> {
-    let utility = |name: &'a str| split_top_level(name, ':')?.pop();
-    let (a_utility, b_utility) = (utility(a.0)?, utility(b.0)?);
-    if a.0.strip_suffix(a_utility)? != b.0.strip_suffix(b_utility)? {
-        return None;
-    }
+    let (a_utility, b_utility) = (split_variants(a.0)?.1, split_variants(b.0)?.1);
     match builtin_tailwind_emission_order([(a_utility, a.1), (b_utility, b.1)])[..] {
         [_, last] => Some(if last == a_utility { a.0 } else { b.0 }),
         _ => None,
