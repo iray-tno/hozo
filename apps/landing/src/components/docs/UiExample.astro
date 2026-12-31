@@ -36,6 +36,7 @@ interface Props {
 const { source, file } = Astro.props
 type Finding = { className: string; reason: string }
 const slug = Astro.url.pathname.replace(/\/$/, '').split('/').pop() ?? ''
+const ja = Astro.locals.starlightRoute?.locale === 'ja'
 const native = (
   status as Record<string, { missing: Finding[]; cosmetic: Finding[]; unapplied: string[] }>
 )[slug]
@@ -74,7 +75,14 @@ const component = Astro.locals.starlightRoute?.entry.data.title ?? slug
       data-native-unapplied={native.unapplied.length}
     >
       {native.missing.length === 0 && native.unapplied.length === 0 ? (
-        <p>
+        ja ? (
+          <p>
+            <strong>React Native：</strong>
+            {native.cosmetic.length > 0
+              ? `カーソルや CSS トランジションを指定する ${native.cosmetic.length} 個を除き、すべてのクラスが使えます。`
+              : 'この例のクラスはすべて使えます。'}
+          </p>
+        ) : <p>
           <strong>React Native:</strong> no class in this look is Web-only
           {native.cosmetic.length > 0 &&
             `, apart from ${plural(native.cosmetic.length, 'class')} for a cursor or a CSS transition`}

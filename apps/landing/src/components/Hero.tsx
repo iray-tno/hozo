@@ -23,9 +23,9 @@ const messages: Record<Locale, typeof en> = {
   ja: {
     tagline: 'Rust でコンパイルするユニバーサル UI フレームワーク',
     headline: 'React Native で書く。',
-    outcome: 'Web にも、アプリにも。',
+    outcome: 'Web、iOS、Android へ。',
     summary:
-      'React Native と Hozo のコンポーネントを、Web では意味のある HTML と CSS に、iOS と Android ではネイティブの UI 要素に変換します。',
+      'React Native と Hozo のコンポーネントを、Web では要素の役割に合った HTML と CSS に、iOS と Android ではネイティブの UI 要素に変換します。',
     accessibility:
       '各環境に合った要素を選び、アクセシビリティをビルド時にチェック。開発者にも AI にも、問題の箇所と直し方を伝えます。',
     read: 'ドキュメントを読む',

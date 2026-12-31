@@ -1,0 +1,35 @@
+---
+title: "Input"
+description: "@hozo/ui のテキスト入力欄に Field でラベル、説明、エラーを関連付けます。"
+component:
+  group: Forms and text fields
+  api: [Input]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { InputDemo } from '../../../../../examples/ui/InputDemo.tsx'
+import source from '../../../../../examples/ui/InputDemo.tsx?raw'
+
+`Input` は基本要素の `TextInput` にスタイルを加えたものです。`Field` がラベル、説明、エラーを関連付けます。次の例でメールアドレス以外の文字列を入力してみてください。
+
+<UiExample source={source} file="InputDemo.tsx">
+  <InputDemo client:visible />
+</UiExample>
+
+`Field` は入力欄をアクセシブルにするために、次の 4 つの設定をまとめて管理します。
+
+- `<label for>` でラベルを入力欄の ID に結び付けます。
+- `aria-describedby` に説明とエラーの両方の ID を指定します。
+- `aria-invalid` をエラーの有無に合わせます。
+- `aria-required` で、アスタリスクだけでは伝えられない必須項目であることを示します。
+
+`Field` が子要素に渡す `control` にこれらの情報が入っています。`Input` に `{...control}` を渡せば設定は完了です。
+
+**エラー時の外観は `aria-invalid` で決まります。** `Field` が入力内容を無効と判定すると枠線が赤くなるため、見た目とスクリーンリーダーの読み上げが一致します。
+
+`multiline` を指定すると複数行の入力に合わせた高さのテキストエリアになります。入力に応じて高さを伸ばすには `TextArea` を使います。
+
+`value`、`onChangeText`、`inputMode` などは基本要素のプロパティです。`Input` 自体は状態を持ちません。

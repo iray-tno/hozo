@@ -25,7 +25,7 @@ if (current.startsWith('docs/') || current.startsWith('ja/docs/')) {
   }
 }
 const currentLabel = entry.data.sidebar.label
-const title = currentLabel && currentLabel !== 'Overview' ? currentLabel : entry.data.title
+const title = currentLabel && currentLabel !== 'Overview' && currentLabel !== '概要' ? currentLabel : entry.data.title
 const stories = entry.data.storybook ?? []
 // Each export has a heading of its own in the generated reference.
 const api = entry.data.component?.api ?? []
@@ -50,11 +50,11 @@ const api = entry.data.component?.api ?? []
 <Default />
 {api.length > 0 && (
   <p class="links" data-pagefind-ignore>
-    <span>All props:</span>
+    <span>{ja ? 'すべてのプロパティ' : 'All props:'}</span>
     {api.map((name, index) => (
       <>
         {index > 0 && <span aria-hidden="true">·</span>}
-        <a href={`${base}/docs/reference/components/#${name.toLowerCase()}`}><code>{name}</code></a>
+        <a href={`${base}${ja ? '/ja' : ''}/docs/reference/components/#${name.toLowerCase()}`}><code>{name}</code></a>
       </>
     ))}
   </p>

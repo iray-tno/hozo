@@ -30,6 +30,10 @@ const homeUrl = new URL(`${localBase(baseUrl, locale)}/`, Astro.site).href
 const showcaseRelease = await loadShowcaseRelease()
 const philosophySnippet = await buildCodeSnippet('philosophy', codeThemeSource)
 const installSnippet = await buildCodeSnippet('install', codeThemeSource)
+if (ja) {
+  installSnippet.title = 'Hozo のインストール'
+  philosophySnippet.title = 'React Native のインポート'
+}
 const codeSamples = await buildCodeShowcase(codeThemeSource)
 ---
 
