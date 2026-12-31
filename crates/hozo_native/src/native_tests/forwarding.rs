@@ -326,11 +326,6 @@ fn a_view_that_chooses_its_text_styles_by_a_prop_is_not_copied_from() {
 #[test]
 fn a_view_that_may_not_publish_a_style_still_has_it_copied() {
     for (body, caller) in [
-        // Either spread may bring the children.
-        (
-            "{ className, ...rest }) { return <View {...rest} {...rest} className={cx('text-red-500', className)} />",
-            "",
-        ),
         // Under a condition of the device, which the run-time protocol does not carry.
         (
             "{ children }) { return <View className=\"text-black md:text-red-500\">{children}</View>",

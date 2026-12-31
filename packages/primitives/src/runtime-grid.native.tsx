@@ -1,5 +1,6 @@
-import { Children, isValidElement, type ReactNode, useState } from 'react'
+import { isValidElement, type ReactNode, useState } from 'react'
 import { type LayoutChangeEvent, View } from 'react-native'
+import { laidOutChildren } from './runtime-children.ts'
 import {
   type GridTrack,
   gridCellStyle,
@@ -35,7 +36,7 @@ export function HozoGrid({
 }: Props): ReactNode {
   const [width, setWidth] = useState(0)
   const [heights, setHeights] = useState<number[]>([])
-  const list = Children.toArray(children)
+  const list = laidOutChildren(children)
   const placements = list.map((child) =>
     isValidElement<ItemProps>(child) && child.type === HozoGridItem
       ? {

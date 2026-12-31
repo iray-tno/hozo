@@ -130,9 +130,17 @@ pub(super) fn opaque_spread(
         nested,
         spread_excludes,
         caller_class,
-        spread_binding: match &spread.argument {
-            oxc_ast::ast::Expression::Identifier(id) => Some(id.name.to_string()),
-            _ => None,
-        },
+        spread_binding: readable(&spread.argument),
+    }
+}
+
+/// A name, or a member of one, as source. Reading it twice is reading it once.
+fn readable(expression: &oxc_ast::ast::Expression) -> Option<String> {
+    match expression {
+        oxc_ast::ast::Expression::Identifier(id) => Some(id.name.to_string()),
+        oxc_ast::ast::Expression::StaticMemberExpression(member) if !member.optional => Some(
+            format!("{}.{}", readable(&member.object)?, member.property.name),
+        ),
+        _ => None,
     }
 }

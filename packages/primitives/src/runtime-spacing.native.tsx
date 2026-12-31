@@ -5,8 +5,9 @@
 // Generated components render this; nothing here is meant to be written by
 // hand.
 
-import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 
+import { laidOutChildren } from './runtime-children.ts'
 import { spacingTargets } from './runtime-spacing.ts'
 
 interface Props {
@@ -60,11 +61,11 @@ function spaced(parent: unknown, own: unknown): unknown {
 }
 
 export function HozoSpaced({ style, children }: Props): ReactNode {
-  // `toArray` flattens nested arrays and drops null/undefined/booleans, so
+  // This flattens nested arrays and fragments and drops null/undefined/booleans, so
   // a conditional child that renders nothing doesn't take the last slot and
   // silently swallow the spacing -- the same way an unrendered element
   // wouldn't be `:last-child` on Web.
-  const list = Children.toArray(children)
+  const list = laidOutChildren(children)
   const targets = new Set(spacingTargets(list, isValidElement))
 
   return list.map((child, index) => {

@@ -1279,7 +1279,8 @@ pub(super) fn render_node(
     );
     // Written out so that whatever goes around the children goes around these,
     // and taken back below when nothing did.
-    let spread_children = spread_children(node).map(|children| format!("{{{children}}}"));
+    let spread_children =
+        spread_children(node).map(|children| format!("{{{}}}", children.expression));
     if let Some(children) = &spread_children {
         if inner.text.trim().is_empty() {
             inner.text = children.clone();
