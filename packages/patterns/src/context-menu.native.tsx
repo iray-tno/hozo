@@ -14,7 +14,7 @@
  * also does something on tap should handle that inside itself.
  */
 
-import { useHozoMessage } from '@hozo/behaviors'
+import { hozoTextChildren, useHozoMessage } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
@@ -28,7 +28,7 @@ import {
   menuItemSlotConstants,
   nonControlSlotConstants as nonControlSlotFacts,
 } from './slot-facts.native.ts'
-import { splitTextStyle } from './text-style.native.ts'
+import { splitTextStyle, wholeText } from './text-style.native.ts'
 
 type Style = StyleProp<ViewStyle | TextStyle>
 type ItemState = InteractionState & MenuItemSlotFacts
@@ -79,6 +79,7 @@ export function HozoContextMenu({
   }
   const asked = items.length > 0
   const message = useHozoMessage()
+  const words = wholeText(children)
 
   return (
     <Pressable
@@ -98,10 +99,10 @@ export function HozoContextMenu({
         if (asked && event.nativeEvent.actionName === 'longpress') setOpen(true)
       }}
     >
-      {typeof children === 'string' || typeof children === 'number' ? (
-        <Text style={rootText}>{children}</Text>
+      {words === undefined ? (
+        hozoTextChildren(children, rootText)
       ) : (
-        children
+        <Text style={rootText}>{words}</Text>
       )}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable

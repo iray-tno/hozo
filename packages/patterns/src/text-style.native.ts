@@ -1,4 +1,5 @@
 import { hozoSplitTextStyle } from '@hozo/engine'
+import { Children, type ReactNode } from 'react'
 import { type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 
 /**
@@ -14,4 +15,19 @@ import { type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'reac
 export function splitTextStyle(style: StyleProp<ViewStyle | TextStyle>): [ViewStyle, TextStyle] {
   const [box, text] = hozoSplitTextStyle(StyleSheet.flatten(style) ?? {})
   return [box as ViewStyle, text as TextStyle]
+}
+
+/**
+ * Children that are all text, as the one string they read as.
+ *
+ * `{error}{stale ? ' Showing old results.' : ''}` is one sentence in two
+ * children. It belongs in one `Text`: a `View` would put each on a line of its
+ * own. `undefined` when there is anything else, or nothing.
+ */
+export function wholeText(children: ReactNode): string | undefined {
+  const parts = Children.toArray(children)
+  return parts.length > 0 &&
+    parts.every((part) => typeof part === 'string' || typeof part === 'number')
+    ? parts.join('')
+    : undefined
 }

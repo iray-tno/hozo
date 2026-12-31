@@ -12,6 +12,7 @@ import './native-render.ts'
 const require = createRequire(import.meta.url)
 const react = require('react')
 const renderer = require('react-test-renderer')
+const stub = require('react-native')
 
 const items = (log: string[]) => [
   { label: 'Copy', onSelect: () => log.push('copy') },
@@ -139,4 +140,33 @@ test('on Native a long press opens it, and a region with no items offers nothing
   assert.equal(bare.props.accessibilityActions, undefined)
   assert.equal(bare.props.onLongPress, undefined)
   empty.unmount()
+})
+
+test('on Native, a region written as several children is drawn, in one Text', () => {
+  const { ContextMenu } = require('../../patterns/src/context-menu.native.tsx')
+  // Each string on the screen, with whether a Text holds it: React Native
+  // draws nothing for one directly in a View.
+  const strings = (node: Tree | string, inText = false): [string, boolean][] =>
+    typeof node === 'string'
+      ? [[node, inText]]
+      : (node.children ?? []).flatMap((child: Tree | string) =>
+          strings(child, inText || node.type === 'Text'),
+        )
+  const drawn = (...children: unknown[]) => {
+    let root: ReturnType<typeof renderer.create> | undefined
+    renderer.act(() => {
+      root = renderer.create(react.createElement(ContextMenu, { items: items([]) }, ...children))
+    })
+    const mounted = root as NonNullable<typeof root>
+    const found = strings(mounted.toJSON())
+    mounted.unmount()
+    return found
+  }
+  const has = (found: [string, boolean][], text: string) =>
+    found.filter(([value]) => value === text).map(([, inText]) => inText)
+
+  assert.deepEqual(has(drawn('Failed: ', 'try again'), 'Failed: try again'), [true])
+  const mixed = drawn('Failed. ', react.createElement(stub.Text, { key: 'more' }, 'Details'))
+  assert.deepEqual(has(mixed, 'Failed. '), [true])
+  assert.deepEqual(has(mixed, 'Details'), [true])
 })

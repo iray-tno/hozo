@@ -14,7 +14,7 @@
  * looked for. Measured on an emulator (#2929).
  */
 
-import { useHozoMessage } from '@hozo/behaviors'
+import { hozoTextChildren, useHozoMessage } from '@hozo/behaviors'
 import { hozoClasses } from '@hozo/engine/project'
 import type { ComponentRef, ReactNode, RefObject } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -22,7 +22,7 @@ import { useAlertAnswer } from './alert-dialog-answer.ts'
 import { Dialog } from './dialog.native.tsx'
 import { PatternScrollContainer } from './scroll-container.native.tsx'
 import { nonControlSlotConstants as nonControlSlotFacts } from './slot-facts.native.ts'
-import { splitTextStyle } from './text-style.native.ts'
+import { splitTextStyle, wholeText } from './text-style.native.ts'
 
 export interface HozoAlertDialogProps {
   /** Whether it is showing. */
@@ -101,6 +101,7 @@ export function HozoAlertDialog({
   const { pending, confirm, cancel } = useAlertAnswer(open, onConfirm, onCancel)
   const [panelBox, panelText] = still(panelClassName)
   const [actionsBox] = still(actionsClassName)
+  const words = wholeText(children)
 
   const button = (label: string, classes: string | undefined, busy: boolean, press: () => void) => {
     const look = (interaction: InteractionState) =>
@@ -147,10 +148,10 @@ export function HozoAlertDialog({
           {title}
         </Text>
         <Text style={[panelText, still(descriptionClassName)[1]]}>{description}</Text>
-        {typeof children === 'string' || typeof children === 'number' ? (
-          <Text style={panelText}>{children}</Text>
+        {words === undefined ? (
+          hozoTextChildren(children, panelText)
         ) : (
-          children
+          <Text style={panelText}>{words}</Text>
         )}
         <View style={actionsBox}>
           {button(
