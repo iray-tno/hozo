@@ -1385,7 +1385,7 @@ adb logcat -d -v epoch -s ReactNativeJS:I HozoSpeech:I | tr -d '\r' | node --eva
 # and utterances are bucketed by logcat timestamp into `talkback-live-focus.json`.
 echo "live TalkBack focus probe (#3246):"
 live_tb_since="$(adb shell date +%s | tr -d '\r')"
-adb shell am start -a android.intent.action.VIEW -d "hozonativedemo://live-focus-talkback" "$package" > /dev/null 2>&1 || true
+adb shell am start -a android.intent.action.VIEW -d "hozonativedemo://live-focus-talkback" "$package" || true
 live_tb_done=
 for _ in $(seq 1 35); do
   if adb logcat -d -v raw -s ReactNativeJS:I | tr -d '\r' | grep -q '\[hozo-live-focus-tb\] done'; then

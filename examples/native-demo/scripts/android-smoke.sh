@@ -712,7 +712,7 @@ fi
 # `android-live-focus-input.json`, never blocking existing smoke gates until read.
 echo "live input focus probe (#3246):"
 live_focus_since="$(adb shell date +%s | tr -d '\r')"
-adb shell am start -a android.intent.action.VIEW -d "hozonativedemo://live-focus-input" "$package" > /dev/null 2>&1 || true
+adb shell am start -a android.intent.action.VIEW -d "hozonativedemo://live-focus-input" "$package" || true
 live_focus_done=
 for _ in $(seq 1 30); do
   if adb logcat -d -v raw -s ReactNativeJS:I | tr -d '\r' | grep -q '\[hozo-live-focus-input\] done'; then
