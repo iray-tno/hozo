@@ -1,4 +1,4 @@
-import { useHozoI18n, useHozoMessage } from '@hozo/behaviors'
+import { hozoTextChildren, useHozoI18n, useHozoMessage } from '@hozo/behaviors'
 import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { hozoSplitTextStyle } from '@hozo/engine'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
@@ -358,13 +358,9 @@ function CalendarDay({
       onPointerDown={handlers.pointerDown}
       onKeyDown={handlers.keyDown}
     >
-      {/* As on the default path, primitive custom labels need a Text. Do not
-        wrap arbitrary caller-owned layouts or clone their elements. */}
-      {typeof content === 'string' || typeof content === 'number' ? (
-        <Text style={[inheritedText, text as TextStyle, textStyle]}>{content}</Text>
-      ) : (
-        content
-      )}
+      {/* As on the default path, the text of a custom label needs a Text, in a
+        fragment too. Arbitrary caller-owned layouts are left as they are. */}
+      {hozoTextChildren(content, [inheritedText, text as TextStyle, textStyle])}
     </Pressable>
   )
 }

@@ -311,7 +311,7 @@ export function Opaque({items,author,names}){return <Tools accessibilityLabel="T
                     presses++
                   },
                 },
-                'Action',
+                React.createElement('Text', null, 'Action'),
               )
             },
           },

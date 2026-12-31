@@ -24,6 +24,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { Compiler } from '@hozo/compiler'
 import { transformHozoSource } from '@hozo/metro'
+import { checkTextOutside } from './text-outside.ts'
 
 const require = createRequire(import.meta.url)
 
@@ -34,6 +35,7 @@ const require = createRequire(import.meta.url)
 // `act` warns without it, and the warning is noise rather than signal
 // here: this is a renderer, not a test of concurrent behaviour.
 ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
+checkTextOutside()
 
 // One React for the whole graph: the one the renderer uses. The native demo
 // installs its own, because React Native 0.89 needs a newer React than the
