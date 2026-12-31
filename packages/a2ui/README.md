@@ -15,7 +15,17 @@ DOM-free [A2UI](https://github.com/a2ui-project/a2ui) v1.0 (+ v0.9.1) renderer, 
 
 ## Example
 
-[Open it in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/a2ui), or copy it with `npx degit iray-tno/hozo/templates/a2ui my-agent-ui`: a booking form streamed from a stand-in agent, in two short source files.
+[Open it in StackBlitz](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/a2ui), or create it with `npm create hozo@latest my-agent-ui -- --template a2ui`: a booking form streamed from a stand-in agent, in two short source files.
+
+## Install
+
+```sh
+npm install @hozo/a2ui @hozo/ui @hozo/core
+```
+
+The app also needs one Hozo build integration, because the components are compiled in your project. Set up [Vite](https://iray-tno.github.io/hozo/docs/getting-started/vite/), [Next.js](https://iray-tno.github.io/hozo/docs/getting-started/next/) or [Metro, for Expo and React Native](https://iray-tno.github.io/hozo/docs/getting-started/metro/) first. **Without one, a Web build still succeeds, but the components have no styles.**
+
+In an Expo or Next.js project, also set `compilerOptions.allowImportingTsExtensions` to `true` in `tsconfig.json`; otherwise `tsc` reports TS5097 in the packages' source. Vite's starter already has it.
 
 ## Usage
 
@@ -32,16 +42,39 @@ import { hozoUiCatalog } from '@hozo/a2ui/catalog'
 
 const store = createA2uiStore({
   catalogs: [hozoUiCatalog],
-  onAction: (action) => sendToAgent(action),
-  onError: (error) => reportAgentError(error),
+  // Replace these two with your app's own functions.
+  onAction: (action) => console.log(action),
+  onError: (error) => console.error(error),
 })
 
-store.processMessages(agentMessages)
+// What an agent sends. One message creates the surface and its components.
+store.processMessages([
+  {
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'main',
+      catalogId: hozoUiCatalog.id,
+      components: [
+        { id: 'root', component: 'Card', children: ['body'] },
+        { id: 'body', component: 'Stack', children: ['question', 'approve'] },
+        { id: 'question', component: 'Text', text: 'Ship **0.8.0**?' },
+        {
+          id: 'approve',
+          component: 'Button',
+          label: 'Approve',
+          action: { event: { name: 'approve' } },
+        },
+      ],
+    },
+  },
+])
 
 export function AgentPanel() {
   return <A2uiSurface store={store} surfaceId="main" />
 }
 ```
+
+Pressing **Approve** calls `onAction`. A message the catalog does not accept changes nothing on screen and calls `onError`.
 
 ## Catalog and protocol features
 
@@ -94,7 +127,7 @@ import { exportCatalogJsonSchema, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas
 const jsonSchema = exportCatalogJsonSchema(hozoUiSchemaCatalog)
 ```
 
-Or export the same JSON Schema 2020-12 catalog offline from the CLI without loading React or the compiler addon:
+Or export the same JSON Schema 2020-12 catalog from the CLI, in a project that has `@hozo/a2ui` installed. It loads neither React nor the compiler addon:
 
 ```sh
 npx @hozo/cli spec a2ui --format json
