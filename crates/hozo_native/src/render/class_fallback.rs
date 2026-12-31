@@ -30,8 +30,8 @@ pub(super) fn class_fallback(
     //
     // A pressable hands the resolver the state it tracks, so a runtime
     // `active:` or `hover:` class applies as a compiled one does (#886).
-    let runtime_states = !node.class_name_fallback.is_empty()
-        && matches!(component, "Pressable" | "HozoLink" | "TextInput");
+    let runtime_states =
+        has_runtime_classes(node) && matches!(component, "Pressable" | "HozoLink" | "TextInput");
     if runtime_states {
         cx.runtime_states.push(crate::OwnerCallback {
             span: node.span,
@@ -77,6 +77,37 @@ pub(super) fn runtime_label_classes(
     }
 }
 
+/// Whether the element has classes only the program knows.
+pub(crate) fn has_runtime_classes(node: &Node) -> bool {
+    !node.class_name_fallback.is_empty() || caller_class(node).is_some()
+}
+
+/// The props a caller's `className` arrives in, when the element spreads them
+/// and has no class list of its own (`<View {...props} />`).
+///
+/// The Web hands the whole spread to the element, `className` with it. React
+/// Native has no such prop and ignored it, so a component written this way
+/// took its caller's classes on one platform only. Read as if the author had
+/// written `className={props.className}`.
+///
+/// Not for a pattern, whose owner receives the spread and reads it itself, and
+/// not for two such spreads, where which one supplies it is not known here.
+fn caller_class(node: &Node) -> Option<&str> {
+    let hosts_classes = node.primitive.is_view_box()
+        || crate::text::is_text_primitive(node.primitive)
+        || matches!(
+            node.primitive,
+            Primitive::Pressable | Primitive::TextInput | Primitive::Image | Primitive::ScrollView
+        );
+    let mut spreads = node
+        .props
+        .passthrough
+        .iter()
+        .filter_map(|prop| prop.caller_class.as_deref());
+    let only = spreads.next()?;
+    (hosts_classes && spreads.next().is_none()).then_some(only)
+}
+
 fn runtime_values(node: &Node, source: &str) -> Vec<String> {
     node.class_name_fallback
         .iter()
@@ -86,6 +117,7 @@ fn runtime_values(node: &Node, source: &str) -> Vec<String> {
                 |evaluation| evaluation.value(source, *expr_ref),
             )
         })
+        .chain(caller_class(node).map(|props| format!("{props}?.className")))
         .collect()
 }
 

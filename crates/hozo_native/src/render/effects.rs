@@ -123,36 +123,37 @@ pub(super) fn mixed_metric_defaults(
     node: &Node,
     own_entries: &[StyleEntry],
 ) -> Option<(String, String)> {
-    (matches!(component, "Text" | "TextInput") && !node.class_name_fallback.is_empty())
-        .then(|| {
-            let mut has_metrics = false;
-            let mut registers = Vec::new();
-            let defaults = own_entries
-                .iter()
-                .filter_map(|(name, props, _)| {
-                    if let Some(px) = props.iter().find_map(|property| match property {
-                        StyleProperty::LeadingRegister(px) => Some(px),
-                        _ => None,
-                    }) {
+    (matches!(component, "Text" | "TextInput")
+        && crate::render::class_fallback::has_runtime_classes(node))
+    .then(|| {
+        let mut has_metrics = false;
+        let mut registers = Vec::new();
+        let defaults = own_entries
+            .iter()
+            .filter_map(|(name, props, _)| {
+                if let Some(px) = props.iter().find_map(|property| match property {
+                    StyleProperty::LeadingRegister(px) => Some(px),
+                    _ => None,
+                }) {
+                    has_metrics = true;
+                    registers.push(format!("[{STYLE_OBJECT}.{name}, {px}]"));
+                }
+                props.iter().find_map(|property| match property {
+                    StyleProperty::LineHeight(hozo_ir::LineHeight::FontDefault(_)) => {
                         has_metrics = true;
-                        registers.push(format!("[{STYLE_OBJECT}.{name}, {px}]"));
+                        Some(format!("{STYLE_OBJECT}.{name}"))
                     }
-                    props.iter().find_map(|property| match property {
-                        StyleProperty::LineHeight(hozo_ir::LineHeight::FontDefault(_)) => {
-                            has_metrics = true;
-                            Some(format!("{STYLE_OBJECT}.{name}"))
-                        }
-                        StyleProperty::LineHeight(hozo_ir::LineHeight::Length(_)) => {
-                            has_metrics = true;
-                            None
-                        }
-                        _ => None,
-                    })
+                    StyleProperty::LineHeight(hozo_ir::LineHeight::Length(_)) => {
+                        has_metrics = true;
+                        None
+                    }
+                    _ => None,
                 })
-                .collect::<Vec<_>>();
-            has_metrics.then(|| (defaults.join(", "), registers.join(", ")))
-        })
-        .flatten()
+            })
+            .collect::<Vec<_>>();
+        has_metrics.then(|| (defaults.join(", "), registers.join(", ")))
+    })
+    .flatten()
 }
 
 /// Composes the effects a late-bound class shares, before the author's
@@ -305,7 +306,7 @@ pub(super) fn own_declarations(
     let mixed_effect_boundary = matches!(node.primitive, Primitive::View | Primitive::Pressable)
         && component != "HozoAnimated"
         && !node.props.has_spread()
-        && !node.class_name_fallback.is_empty();
+        && crate::render::class_fallback::has_runtime_classes(node);
     let mixed_shadows = mixed_effect_boundary && crate::shadows::can_mix(&own_declarations);
     let mixed_gradients = mixed_effect_boundary && crate::gradients::can_mix(&own_declarations);
     let mixed_transforms = mixed_effect_boundary && crate::transforms::can_mix(&own_declarations);

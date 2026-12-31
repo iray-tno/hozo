@@ -24,7 +24,7 @@ pub(super) fn plan_groups(
     let mixed_text = matches!(
         node.primitive,
         hozo_ir::Primitive::Text | hozo_ir::Primitive::TextInput
-    ) && !node.class_name_fallback.is_empty();
+    ) && crate::render::class_fallback::has_runtime_classes(node);
     let register = declarations
         .iter()
         .rev()

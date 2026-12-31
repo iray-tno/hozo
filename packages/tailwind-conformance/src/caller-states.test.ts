@@ -44,6 +44,9 @@ export const Deep = ({ className }) => (
 export const Around = ({ className }) => (
   <View className="text-red-500 text-center"><Pressable className={cx('p-2', className)}><Text>Save</Text></Pressable></View>
 )
+export const Box = (props) => <View {...props} />
+export const Rest = ({ tone, ...rest }) => <Pressable {...rest} />
+export const Label = (props) => <Text {...props} />
 export const texts = 'text-amber-500 text-amber-700 hover:text-amber-600 disabled:text-amber-700 text-zinc-500 text-zinc-700 hover:text-zinc-600 disabled:text-zinc-700 text-2xl font-black uppercase text-indigo-100 text-indigo-200 text-indigo-300 text-indigo-900 text-red-500'
 export const callers = 'bg-amber-500 hover:bg-amber-600 focus:bg-amber-600 disabled:bg-amber-700 bg-zinc-500 hover:bg-zinc-600 focus:bg-zinc-600 disabled:bg-zinc-700'
 `
@@ -72,7 +75,7 @@ after(() => {
 const { hozoClasses } = await import(pathToFileURL(sheet).href)
 const compiler = createCompiler(theme)
 const load = (source: string) => loadNativeModule(source, undefined, { root: project, compiler })
-const { Own, Unseen, Seen, Raw, Kept, Bare, Deep, Around } = load(app)
+const { Own, Unseen, Seen, Raw, Kept, Bare, Deep, Around, Box, Rest, Label } = load(app)
 const { HozoButton } = load(read('button'))
 const { Chip } = load(read('chip'))
 const { CommandPalette } = load(read('command-palette'))
@@ -323,4 +326,24 @@ test("a caller's item class loses to a component's state class list and wins at 
       }
     }
   }
+})
+
+// A component that only passes its props on takes its caller's classes with
+// them, as it does on the Web, where the element is handed the attribute.
+test('the classes in props that a component spreads are drawn', () => {
+  const className = 'bg-amber-500 hover:bg-amber-600'
+  const own = { opacity: 0.5, backgroundColor: 'teal' }
+  assert.equal(
+    background(draw(h(Box, { className: 'bg-amber-500' })).findByType('View')),
+    colour('bg-amber-500'),
+  )
+  const styled = draw(h(Box, { className: 'bg-amber-500', style: own })).findByType('View')
+  assert.deepEqual(look(styled), own)
+  assert.equal(look(draw(h(Box, { style: own })).findByType('View')).backgroundColor, 'teal')
+  const label = draw(h(Label, { className: 'text-red-500' }, 'Save')).findByType('Text')
+  assert.equal(look(label).color, StyleSheet.flatten(hozoClasses('text-red-500')).color)
+  const pressable = draw(h(Rest, { className }, 'Save')).findByType('Pressable')
+  assert.equal(background(pressable), colour('bg-amber-500'))
+  act(() => pressable.props.onHoverIn({ nativeEvent: {} }))
+  assert.equal(background(pressable), colour('hover:bg-amber-600'))
 })

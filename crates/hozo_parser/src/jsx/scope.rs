@@ -15,6 +15,8 @@ pub(crate) struct Scope<'r, 'a> {
     pub module_record: &'r ModuleRecord<'a>,
     /// What each `{...rest}` cannot carry, by reference offset (#656).
     pub rest_exclusions: &'r crate::rest::RestExclusions,
+    /// The names components take their props by, whole or the rest of them.
+    pub prop_bindings: &'r std::collections::HashSet<String>,
     /// Module-level string constants, by reference offset.
     pub constants: &'r crate::rest::ConstantStrings,
     /// `nativeID` attributes nothing in the file labels (#2848).

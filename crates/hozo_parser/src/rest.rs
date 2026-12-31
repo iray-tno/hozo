@@ -263,6 +263,37 @@ pub(crate) fn analyze_with_imports(program: &Program<'_>, imports: &[u32]) -> Bi
     out
 }
 
+/// Names a function's props go by: its first parameter, and the rest of an
+/// object pattern. By name and not by binding, because it only decides which
+/// spreads are worth asking for a `className`; asking another object that has
+/// the name reads what that object spreads.
+pub(crate) fn prop_bindings(program: &Program<'_>) -> HashSet<String> {
+    #[derive(Default)]
+    struct Names(HashSet<String>);
+    impl<'a> Visit<'a> for Names {
+        fn visit_formal_parameters(&mut self, params: &oxc_ast::ast::FormalParameters<'a>) {
+            if let Some(BindingPattern::BindingIdentifier(id)) =
+                params.items.first().map(|parameter| &parameter.pattern)
+            {
+                self.0.insert(id.name.to_string());
+            }
+            oxc_ast_visit::walk::walk_formal_parameters(self, params);
+        }
+
+        fn visit_object_pattern(&mut self, pattern: &oxc_ast::ast::ObjectPattern<'a>) {
+            if let Some(BindingPattern::BindingIdentifier(id)) =
+                pattern.rest.as_ref().map(|rest| &rest.argument)
+            {
+                self.0.insert(id.name.to_string());
+            }
+            oxc_ast_visit::walk::walk_object_pattern(self, pattern);
+        }
+    }
+    let mut names = Names::default();
+    names.visit_program(program);
+    names.0
+}
+
 #[derive(Default)]
 struct Probe {
     rest_found: bool,

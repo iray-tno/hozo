@@ -56,7 +56,7 @@ pub(super) fn compose(
         }
     } else if !authored_style.is_empty()
         && !style_array_parts.is_empty()
-        && (!node.class_name_fallback.is_empty()
+        && (crate::render::class_fallback::has_runtime_classes(node)
             || crate::edge_projection::writes_logical_inline(&node.style))
     {
         // Yoga prefers a class's `paddingEnd` to the author's `paddingRight`
