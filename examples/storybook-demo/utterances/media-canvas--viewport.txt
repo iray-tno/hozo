@@ -1,0 +1,17 @@
+heading, Harbour line, level 1
+Shift + wheel to zoom. Focus the map for +, −, arrows and 0 to reset.
+group, Map navigation
+image, Harbour line stations
+button, Park
+button, Museum
+button, Pier
+end of group, Map navigation
+Select a station. · 100%
+button, Zoom in
+button, Zoom out
+button, Left
+button, Right
+button, Up
+button, Down
+button, Resize
+button, Reset

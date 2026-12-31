@@ -16,6 +16,28 @@ resolution); the demo package's development React is not another renderer.
 
 For device setup, see [the Native showcase](../native-showcase/README.md).
 
+## Canvas viewport prototype (#3242)
+
+Open **Media / Canvas / Viewport** on either host. Zoom over Museum and
+select it, pan, resize, then reset and select Pier. The station should stay
+under the pointer or pinch midpoint until the view reaches a boundary.
+Resize keeps the scene centre and zoom. Reset fits the entire line.
+
+- Web reserves Shift + wheel for zoom. Plain wheel scrolls the page.
+  Focus the map group for arrow keys, +, − and 0. Station buttons keep
+  their own keys.
+- Native reserves two fingers for pan and pinch. One finger can tap a
+  station or scroll the parent. Starting a pinch cancels a pending tap.
+- Both hosts offer buttons. The camera never claims a single-pointer drag,
+  so an editor can use it to move a selected annotation.
+
+The prototype changes the root Canvas viewBox. Canvas still handles nested
+transforms and hit testing. The second fixture models ImageAnnotator's
+normalized rectangles with stretch fit. Its editable overlays need their
+own drag and selection rules, so the demo leaves the editor unchanged.
+The chart brush selects discrete row indices and keeps its own scale.
+Run `pnpm --filter @hozo/example-showcase test` to check both fixtures.
+
 ## Styled UI state checks
 
 Both hosts publish **UI / Shared state checks**, ten stories referencing the
