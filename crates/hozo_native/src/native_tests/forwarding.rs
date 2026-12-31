@@ -297,17 +297,19 @@ fn inside(body: &str, caller: &str) -> LowerOutput {
 
 #[test]
 fn a_view_that_publishes_its_text_styles_is_not_copied_from() {
-    let output = inside(
+    for body in [
         "{ children, className }) { return <View className={cx('p-2 text-sm text-red-500', className)}>{children}</View>",
-        "className={c}",
-    );
-    assert!(
-        output.jsx.contains("HozoInheritedLeafText"),
-        "{}",
-        output.jsx
-    );
-    assert!(!output.styles.contains("#fb2c36"), "{}", output.styles);
-    assert!(!output.styles.contains("fontSize"), "{}", output.styles);
+        "{ className, ...rest }) { return <View {...rest} className={cx('p-2 text-sm text-red-500', className)} />",
+    ] {
+        let output = inside(body, "className={c}");
+        assert!(
+            output.jsx.contains("HozoInheritedLeafText"),
+            "{}",
+            output.jsx
+        );
+        assert!(!output.styles.contains("#fb2c36"), "{}", output.styles);
+        assert!(!output.styles.contains("fontSize"), "{}", output.styles);
+    }
 }
 
 #[test]
@@ -324,9 +326,9 @@ fn a_view_that_chooses_its_text_styles_by_a_prop_is_not_copied_from() {
 #[test]
 fn a_view_that_may_not_publish_a_style_still_has_it_copied() {
     for (body, caller) in [
-        // Not in sight of the View's own build.
+        // Either spread may bring the children.
         (
-            "{ className, ...rest }) { return <View {...rest} className={cx('text-red-500', className)} />",
+            "{ className, ...rest }) { return <View {...rest} {...rest} className={cx('text-red-500', className)} />",
             "",
         ),
         // Under a condition of the device, which the run-time protocol does not carry.

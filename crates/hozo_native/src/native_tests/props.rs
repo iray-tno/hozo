@@ -717,3 +717,33 @@ fn a_spread_that_brings_no_callers_classes_is_left_alone() {
         assert!(!out.jsx.contains("?.className"), "{source}: {}", out.jsx);
     }
 }
+
+/// Whatever Hozo writes inside an element replaces the children a spread
+/// brings, as JSX's own children do. It goes around them instead.
+#[test]
+fn children_in_a_spread_stay_inside_what_is_written_around_them() {
+    let jsx = |element: &str| {
+        let source = format!("const Box = (props) => {element}");
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default()).jsx
+    };
+    for (class, wrapped) in [
+        ("space-y-2", ">{props?.children}</HozoSpaced>"),
+        ("grid grid-cols-2", ">{props?.children}</HozoGrid>"),
+        ("before:content-['x']", "</Text>{props?.children}</View>"),
+    ] {
+        let out = jsx(&format!("<View {{...props}} className=\"{class}\" />"));
+        assert!(out.contains(wrapped), "{class}: {out}");
+    }
+    // Nothing goes around them, so the spread still brings them itself.
+    let plain = jsx("<View {...props} className=\"p-2\" />");
+    assert!(plain.ends_with("></View>"), "{plain}");
+    for own in [
+        "<View {...props} className=\"space-y-2\">{own}</View>",
+        "<View {...props} children={own} className=\"space-y-2\" />",
+        "<View {...make()} className=\"space-y-2\" />",
+    ] {
+        let out = jsx(own);
+        assert!(!out.contains("?.children"), "{own}: {out}");
+    }
+}

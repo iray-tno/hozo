@@ -138,10 +138,11 @@ pub(super) fn hand_down_text(
         && !forwards_label
         && !is_text_primitive(node.primitive)
         && !renders_text(component)
-        && node
-            .children
-            .iter()
-            .any(|child| matches!(child, hozo_ir::Child::Verbatim { .. }));
+        && (spread_children(node).is_some()
+            || node
+                .children
+                .iter()
+                .any(|child| matches!(child, hozo_ir::Child::Verbatim { .. })));
     // A class the build could not read, typically the caller's `className`,
     // may carry text styles too. On the Web they reach the text inside; here
     // the View would take them and drop them. So they are published as well,

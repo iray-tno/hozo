@@ -61,9 +61,10 @@ cannot see.
    - The manifest says who publishes: a pressable (`hostStates`), and what
      `publishesText` names. `all` is a pattern component that dresses its
      label, `plain` a `View` around `{children}`, for the fields rule 4 can
-     carry. Its props may choose the classes. A `View` that may move, or whose
-     children are in a spread, may publish nothing, so it is still copied
-     from.
+     carry. Its props may choose the classes. A `View` whose children come with
+     one spread (`<View {...rest} />`) is `plain` too. One that may move, or
+     whose children more than one spread could bring, may publish nothing, so
+     it is still copied from.
 2. **A `Text` nested in a `Text` stays a plain `Text`.** React Native already
    inherits there.
 3. **An outermost `Text` reads only what it does not set.**
@@ -76,7 +77,8 @@ cannot see.
      resets the contexts below it to empty, so they do not apply the outer
      frame over this host's own values.
 4. **A text-styled container publishes only around what it cannot see.** When
-   a container has text declarations and an opaque child, its children are
+   a container has text declarations and an opaque child, written or brought
+   by a spread, its children are
    wrapped in one `HozoInheritedScope`. This renders no host; it publishes the
    container's frame merged over the inherited one. That is the unconditional
    declarations and those the author's own expression chooses

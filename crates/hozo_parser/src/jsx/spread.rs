@@ -130,5 +130,9 @@ pub(super) fn opaque_spread(
         nested,
         spread_excludes,
         caller_class,
+        spread_binding: match &spread.argument {
+            oxc_ast::ast::Expression::Identifier(id) => Some(id.name.to_string()),
+            _ => None,
+        },
     }
 }
