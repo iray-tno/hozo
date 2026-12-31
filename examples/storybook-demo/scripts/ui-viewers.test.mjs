@@ -3,12 +3,20 @@
 // after a press or a new prop. Focus and where things are drawn are the browser's
 // to answer.
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { openCandidateCache } from '@hozo/compiler'
+import { loadTheme } from '@hozo/tailwind'
 import { build } from 'esbuild'
-import { executablePath, launchCallerBrowser } from './caller-composition-harness.mjs'
+import {
+  createTempDirectory,
+  executablePath,
+  launchCallerBrowser,
+  removeTempDirectory,
+} from './caller-composition-harness.mjs'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const require = createRequire(import.meta.url)
@@ -608,6 +616,67 @@ for (const [name, props, press, words] of [
     })
   })
 }
+
+// The classes of `@hozo/ui`, for a test of where things are drawn.
+async function styles() {
+  const ui = path.join(root, 'packages/ui')
+  const directory = createTempDirectory('hozo-ui-viewers-')
+  try {
+    const theme = await loadTheme('@import "tailwindcss"; @import "./src/theme.css";', ui)
+    const cache = openCandidateCache(path.join(directory, 'candidates.json'))
+    for (const file of readdirSync(path.join(ui, 'src')))
+      if (file.endsWith('.tsx'))
+        cache.scanFile(file, readFileSync(path.join(ui, 'src', file), 'utf8'), 1)
+    return cache.renderCss(theme)
+  } finally {
+    removeTempDirectory(directory)
+  }
+}
+
+test('a long title takes more lines, and what follows it is not cut off', { skip }, async () => {
+  const css = await styles()
+  const long = 'packages/compiler/src/some-long-directory/a-long-file-name-without-spaces.test.ts'
+  for (const [name, props] of [
+    ['CodeDiff', { patch: '@@ -1 +1 @@\n-old\n+new' }],
+    ['ImageAnnotator', { src: 'data:,', alt: 'Plan' }],
+    ['AudioWaveform', { peaks: [1], durationMs: 9000 }],
+    [
+      'TraceWaterfall',
+      { spans: [{ ...spans('error').spans[0], label: long }], defaultSelectedId: 'p' },
+    ],
+    [
+      'ResourceScheduler',
+      {
+        resources: [{ id: 'r', name: 'Room' }],
+        bookings: [{ id: '1', resourceId: 'r', title: long, startMin: 540, endMin: 660 }],
+        defaultSelectedBookingId: '1',
+      },
+    ],
+  ])
+    await open(name, { ...props, title: long }, async (page) => {
+      await page.addStyleTag({ content: `${css} #root { width: 300px }` })
+      const cut = await page.evaluate(() => {
+        const frame = document.querySelector('#root > *').getBoundingClientRect()
+        const walk = document.createTreeWalker(
+          document.querySelector('#root'),
+          NodeFilter.SHOW_TEXT,
+        )
+        const past = []
+        while (walk.nextNode()) {
+          // What is in a box that scrolls can be reached.
+          let box = walk.currentNode.parentElement
+          while (box && !/auto|scroll/.test(getComputedStyle(box).overflowX))
+            box = box.parentElement
+          const range = document.createRange()
+          range.selectNodeContents(walk.currentNode)
+          if (!box && range.getBoundingClientRect().right > frame.right + 1)
+            past.push(walk.currentNode.data)
+        }
+        return past
+      })
+      assert.deepEqual(cut, [], name)
+    })
+})
 
 test('ResourceScheduler restores focus when clearing a booking or free slot', {
   skip,

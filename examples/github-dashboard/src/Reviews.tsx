@@ -68,11 +68,17 @@ function ReviewList({ repo, number }: { repo: string; number: number }) {
 
 export function Reviews({ repo, number }: { repo: string; number: number }) {
   const [open, setOpen] = useState(false)
+  const title = open ? 'Hide reviews' : 'Show reviews'
   return (
     <View className="gap-2">
       <View className="flex-row">
-        <Button size="sm" tone="neutral" onPress={() => setOpen((value) => !value)}>
-          {open ? 'Hide reviews' : 'Show reviews'}
+        <Button
+          size="sm"
+          tone="neutral"
+          accessibilityLabel={`${title}, #${number}`}
+          onPress={() => setOpen((value) => !value)}
+        >
+          {title}
         </Button>
       </View>
       {open ? <ReviewList repo={repo} number={number} /> : null}

@@ -67,9 +67,9 @@ const FRAME =
   'flex w-full flex-col overflow-hidden rounded-hozo-surface border border-hozo-border bg-hozo-surface text-sm text-hozo-text-body shadow-hozo-surface'
 const HEADER =
   'flex flex-row flex-wrap items-center justify-between gap-2 border-b border-hozo-border bg-hozo-surface-sunken px-3 py-2'
-const HEADER_LEFT = 'flex min-w-0 flex-row flex-wrap items-center gap-2'
-const HEADER_TITLE = 'font-mono text-xs font-semibold text-hozo-text'
-const CONTROLS = 'flex flex-row flex-wrap items-center gap-2'
+const HEADER_LEFT = 'flex min-w-0 max-w-full flex-row flex-wrap items-center gap-2'
+const HEADER_TITLE = 'max-w-full web:wrap-anywhere font-mono text-xs font-semibold text-hozo-text'
+const CONTROLS = 'flex max-w-full flex-row flex-wrap items-center gap-2'
 const STATUS_LINE =
   'border-b border-hozo-border-subtle bg-hozo-surface px-3 py-1 text-xs text-hozo-text-muted'
 const EMPTY = 'px-4 py-6 text-center text-sm text-hozo-text-muted'

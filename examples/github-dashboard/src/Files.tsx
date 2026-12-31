@@ -63,6 +63,7 @@ function FileList({ repo, number }: { repo: string; number: number }) {
                       <Button
                         size="sm"
                         tone="neutral"
+                        accessibilityLabel={`${isOpen ? 'Hide diff' : 'Show diff'}, ${file.filename}`}
                         onPress={() => setExpanded(isOpen ? undefined : file.filename)}
                       >
                         {isOpen ? 'Hide diff' : 'Show diff'}
@@ -92,11 +93,17 @@ function FileList({ repo, number }: { repo: string; number: number }) {
 
 export function Files({ repo, number }: { repo: string; number: number }) {
   const [open, setOpen] = useState(false)
+  const title = open ? 'Hide files' : 'Show files'
   return (
     <View className="gap-2">
       <View className="flex-row">
-        <Button size="sm" tone="neutral" onPress={() => setOpen((value) => !value)}>
-          {open ? 'Hide files' : 'Show files'}
+        <Button
+          size="sm"
+          tone="neutral"
+          accessibilityLabel={`${title}, #${number}`}
+          onPress={() => setOpen((value) => !value)}
+        >
+          {title}
         </Button>
       </View>
       {open ? <FileList repo={repo} number={number} /> : null}
