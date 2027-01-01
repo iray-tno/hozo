@@ -543,6 +543,7 @@
     hozo.colorPicker.presets
     hozo.colorPicker.saturation
     hozo.combobox.chosen
+    hozo.combobox.empty
     hozo.combobox.removed
     hozo.commandPalette.empty
     hozo.commandPalette.label
@@ -839,6 +840,7 @@
     hozo.colorPicker.presets
     hozo.colorPicker.saturation
     hozo.combobox.chosen
+    hozo.combobox.empty
     hozo.combobox.removed
     hozo.commandPalette.empty
     hozo.commandPalette.label
@@ -1537,6 +1539,7 @@
     hozo.colorPicker.presets
     hozo.colorPicker.saturation
     hozo.combobox.chosen
+    hozo.combobox.empty
     hozo.combobox.removed
     hozo.commandPalette.empty
     hozo.commandPalette.label

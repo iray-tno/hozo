@@ -13,6 +13,7 @@ import { exerciseAnnotatorDrag } from './annotator-drag.mjs'
 import { exerciseAudioOutput } from './audio-output.mjs'
 import { exerciseAudioSettingsOutput } from './audio-settings-output.mjs'
 import { readCanvasRounds } from './canvas-rounds.mjs'
+import { exerciseCombobox } from './combobox-list.mjs'
 import { centre, changedFraction, imageRegion, matchLabel, parseNodes } from './device-evidence.mjs'
 import { atTop, DRAG_STORY, measureDragStart, readBacklog } from './drag-start-evidence.mjs'
 import { waitForImage } from './image-ready.mjs'
@@ -710,21 +711,22 @@ try {
         landscape: UI_LANDSCAPE_OVERLAY_SCENES,
       },
     )
+    const openDoc = (page) =>
+      adb(
+        'shell',
+        'am',
+        'start',
+        '-W',
+        '-a',
+        'android.intent.action.VIEW',
+        '-d',
+        `hozo-showcase://storybook?STORYBOOK_STORY_ID=${uiDocStoryId(page)}`,
+        app,
+      )
     // After the walk, so a failure here still leaves every picture.
     evidence.accordion = await withMotion(adb, () =>
       exerciseAccordion({
-        open: () =>
-          adb(
-            'shell',
-            'am',
-            'start',
-            '-W',
-            '-a',
-            'android.intent.action.VIEW',
-            '-d',
-            `hozo-showcase://storybook?STORYBOOK_STORY_ID=${uiDocStoryId('accordion')}`,
-            app,
-          ),
+        open: () => openDoc('accordion'),
         waitFor: (value) => waitFor(label(value), value),
         tap: (value) => tap(label(value), value),
         // Then one tree that could be read, which `find` looks through.
@@ -737,6 +739,14 @@ try {
       }),
     )
     record('opened and closed accordion panels')
+    await exerciseCombobox({
+      open: () => openDoc('combobox'),
+      waitFor: (value) => waitFor(label(value), value),
+      tap: (value) => tap(label(value), value),
+      type: (text) => adb('shell', 'input', 'text', text),
+      capture: screenshot,
+    })
+    record('opened a combobox by touch')
   } else {
     await fullShowcase()
   }

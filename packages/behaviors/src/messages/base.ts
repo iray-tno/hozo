@@ -100,6 +100,7 @@ export const hozoBaseMessages = {
   'hozo.colorPicker.presets': 'Presets',
   'hozo.colorPicker.saturation': 'Saturation',
   'hozo.combobox.chosen': 'Chosen',
+  'hozo.combobox.empty': 'No results',
   'hozo.combobox.removed': '{label} removed',
   'hozo.commandPalette.empty': 'No results',
   'hozo.commandPalette.label': 'Command palette',
