@@ -4,9 +4,10 @@
 // a tab stop, and `Canvas` draws the ring around the one the keyboard is on.
 
 import { Canvas } from '@hozo/canvas'
-import { Text, View } from '@hozo/primitives'
+import { Button, Text, View } from '@hozo/primitives'
 import { Heading, Paragraph } from '@hozo/typography'
-import { useState } from 'react'
+import { type ComponentType, type ReactNode, useState } from 'react'
+import { type Camera, type Motion, viewport } from './canvas-viewport.ts'
 
 const weeks = [
   { name: 'Mon', km: 12 },
@@ -107,6 +108,117 @@ export function CanvasDemo() {
       <Text accessibilityLiveRegion="polite" className="text-base text-slate-700">
         {chosen}
       </Text>
+    </View>
+  )
+}
+
+export { pinch } from './canvas-viewport.ts'
+
+export interface NavigationProps {
+  children: ReactNode
+  navigate: (motion: Motion | 'reset') => void
+  width: number
+  height: number
+}
+
+const stations = [
+  { name: 'Park', x: 30, y: 112 },
+  { name: 'Museum', x: 100, y: 60 },
+  { name: 'Pier', x: 194, y: 60 },
+]
+const bounds = [0, 0, 280, 180] as const
+
+export function ViewportDemo({
+  Navigation,
+  hint,
+}: {
+  Navigation: ComponentType<NavigationProps>
+  hint: string
+}) {
+  const [camera, setCamera] = useState<Camera>()
+  const [selected, select] = useState('Select a station.')
+  const [tall, setTall] = useState(false)
+  const layout = { width: 280, height: tall ? 260 : 180, viewBox: bounds }
+  const view = viewport(layout, camera)
+  if (!view) return null
+  const navigate: NavigationProps['navigate'] = (motion) =>
+    setCamera((current) =>
+      motion === 'reset' ? undefined : viewport(layout, current)?.move(motion),
+    )
+  const { middle } = view
+  const controls = [
+    ['Zoom in', 2, 0, 0],
+    ['Zoom out', 0.5, 0, 0],
+    ['Left', 1, 32, 0],
+    ['Right', 1, -32, 0],
+    ['Up', 1, 0, 32],
+    ['Down', 1, 0, -32],
+  ] as const
+  return (
+    <View className="max-w-sm items-center gap-3 rounded-xl bg-white p-3">
+      <Heading level={1} className="text-xl font-bold text-slate-900">
+        Harbour line
+      </Heading>
+      <Text className="text-slate-700">{hint}</Text>
+      <Navigation navigate={navigate} width={layout.width} height={layout.height}>
+        <Canvas {...view.surface} accessibilityLabel="Harbour line stations">
+          <Canvas.Rect width={280} height={180} fill="#e0f2fe" />
+          <Canvas.Group transform={{ translateX: 20, translateY: 10 }}>
+            <Canvas.Path path="M30 112 L48 112 L100 60 L194 60" stroke="#0369a1" strokeWidth={6} />
+            {stations.map(({ name, x, y }) => (
+              <Canvas.Group key={name} transform={{ translateX: x, translateY: y }}>
+                <Canvas.Circle
+                  cx={0}
+                  cy={0}
+                  radius={14}
+                  fill={selected === name ? '#fbbf24' : '#ffffff'}
+                  stroke="#0c4a6e"
+                  strokeWidth={4}
+                  accessibilityLabel={name}
+                  onPress={() => select(name)}
+                />
+                <Canvas.Text
+                  x={0}
+                  y={-22}
+                  text={name}
+                  textAlign="center"
+                  fontSize={12}
+                  fill="#0c4a6e"
+                  decorative
+                />
+              </Canvas.Group>
+            ))}
+          </Canvas.Group>
+        </Canvas>
+      </Navigation>
+      <Text accessibilityLiveRegion="polite" className="text-slate-900">
+        {`${selected} · ${Math.round(view.zoom * 100)}%`}
+      </Text>
+      <View className="flex-row flex-wrap justify-center gap-2">
+        {controls.map(([label, factor, x, y]) => (
+          <Button
+            key={label}
+            className="rounded-lg bg-sky-100 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            onPress={() =>
+              navigate({ factor, from: middle, to: { x: middle.x + x, y: middle.y + y } })
+            }
+          >
+            <Text className="text-sky-950">{label}</Text>
+          </Button>
+        ))}
+        <Button
+          className="rounded-lg bg-sky-100 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          onPress={() => setTall(!tall)}
+        >
+          <Text className="text-sky-950">Resize</Text>
+        </Button>
+        <Button
+          className="rounded-lg bg-sky-100 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          onPress={() => navigate('reset')}
+        >
+          <Text className="text-sky-950">Reset</Text>
+        </Button>
+      </View>
     </View>
   )
 }

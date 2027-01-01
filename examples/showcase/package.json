@@ -14,7 +14,7 @@
     "./webview": "./src/webview.tsx"
   },
   "scripts": {
-    "test": "node --test scripts/svg-filter-pixels.test.mjs && node scripts/check-svg-filter-pixels.mjs && node scripts/check-semantic-layout.mjs",
+    "test": "node --test scripts/canvas-viewport.test.mjs scripts/svg-filter-pixels.test.mjs && node scripts/check-svg-filter-pixels.mjs && node scripts/check-semantic-layout.mjs",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
