@@ -32,6 +32,12 @@ export async function auditComponentPage(page, { name, url, exercise }) {
     // `<style>` of the View base. Scroll to the first child that renders.
     await page.locator('astro-island > :not(style)').first().scrollIntoViewIfNeeded()
     await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'))
+    // `networkidle` says the responses arrived, not that the page applied
+    // them, and an exercise may measure layout first thing (#3285). A sheet
+    // that never applies fails here, and the diagnostics name it.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('link[rel="stylesheet"]')].every((link) => link.sheet),
+    )
     await exercise(page)
     assert.deepEqual(errors, [], `${name}: the page logged errors`)
     return { name, url, status: 'passed' }
@@ -60,7 +66,7 @@ export async function auditComponentPage(page, { name, url, exercise }) {
   }
 }
 
-/** Where focus is, and which popups are open, when an exercise gives up. */
+/** Where focus is, which popups are open and which stylesheets have no effect, when an audit gives up. */
 async function pageState(page) {
   try {
     return await page.evaluate(() => {
@@ -73,6 +79,15 @@ async function pageState(page) {
             }
           : null
       const active = document.activeElement
+      const links = [...document.querySelectorAll('link[rel="stylesheet"]')]
+      // Another origin's rules cannot be read, which is not the same as none.
+      const isEmpty = (link) => {
+        try {
+          return link.sheet?.cssRules.length === 0
+        } catch {
+          return false
+        }
+      }
       return {
         focus: active === document.body ? 'body' : describe(active),
         popups: [
@@ -80,6 +95,10 @@ async function pageState(page) {
             '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="tooltip"]',
           ),
         ].map(describe),
+        stylesheets: {
+          unapplied: links.filter((link) => !link.sheet).map((link) => link.href),
+          empty: links.filter(isEmpty).map((link) => link.href),
+        },
       }
     })
   } catch (error) {
