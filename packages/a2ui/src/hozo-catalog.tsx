@@ -1,4 +1,4 @@
-import { cx, Separator, Text, useHozoMessage, View } from '@hozo/core'
+import { cx, hozoA2uiMessages, Separator, Text, useHozoMessage, View } from '@hozo/core'
 import {
   Accordion,
   Alert,
@@ -165,7 +165,7 @@ function TableNotice({
   reason: 'hozo.a2ui.waiting' | 'hozo.a2ui.invalidTable' | 'hozo.a2ui.noRows'
   children?: string
 }) {
-  const say = useHozoMessage()
+  const say = useHozoMessage(hozoA2uiMessages)
   return <Text className="text-sm text-hozo-text-muted">{say(reason, {}, children)}</Text>
 }
 
@@ -192,7 +192,7 @@ function A2uiModal({
   onOpenChange: (open: boolean) => void
   children: ReactNode
 }) {
-  const closeLabel = useHozoMessage()('hozo.a2ui.close', {}, closeLabelProp)
+  const closeLabel = useHozoMessage(hozoA2uiMessages)('hozo.a2ui.close', {}, closeLabelProp)
   const [localOpen, setLocalOpen] = useState(defaultOpen)
   const openerRef = useRef<ModalOpenerRef>(null)
   const isOpen = controlledOpen ?? localOpen

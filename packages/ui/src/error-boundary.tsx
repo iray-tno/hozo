@@ -28,7 +28,7 @@ import {
   describeError,
   type FallbackProps,
   Heading,
-  hozoMessages,
+  hozoBaseMessages,
   Text,
   useHozoI18n,
   View,
@@ -81,7 +81,7 @@ export function HozoErrorFallback({
   const { translate } = useHozoI18n()
   const say = (
     key: 'hozo.errorBoundary.title' | 'hozo.errorBoundary.message' | 'hozo.errorBoundary.retry',
-  ) => (translate ? translate(key, {}, hozoMessages[key]) : hozoMessages[key])
+  ) => (translate ? translate(key, {}, hozoBaseMessages[key]) : hozoBaseMessages[key])
   return (
     <View className={cx(box, className)}>
       <AlertPattern live="assertive">

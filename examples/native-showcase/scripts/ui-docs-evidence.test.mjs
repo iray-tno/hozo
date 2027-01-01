@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { hozoMessages } from '../../../packages/behaviors/src/i18n.ts'
+import { hozoMessages } from '../../../packages/behaviors/src/messages/all.ts'
 import {
   exerciseUiDocs,
   PACKAGE_SCENES,

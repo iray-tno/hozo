@@ -126,6 +126,8 @@
     from @hozo/typography
   HeadingProps
     from @hozo/typography
+  HozoBaseMessageKey
+    from @hozo/behaviors
   HozoDataProps
     from @hozo/primitives
   HozoFlatListHandle
@@ -151,6 +153,8 @@
   HozoMessageParams
     from @hozo/behaviors
   HozoMessageResolver
+    from @hozo/behaviors
+  HozoMessages
     from @hozo/behaviors
   HozoResponderEvent
     nativeEvent
@@ -456,15 +460,33 @@
     from @hozo/primitives
   englishHozoMessage
     from @hozo/behaviors
+  englishHozoMessagesFrom
+    from @hozo/behaviors
   fromI18next
     from @hozo/behaviors
   fromReactIntl
+    from @hozo/behaviors
+  hozoA2uiMessages
+    from @hozo/behaviors
+  hozoAudioWaveformMessages
+    from @hozo/behaviors
+  hozoBaseMessages
+    from @hozo/behaviors
+  hozoCodeDiffMessages
+    from @hozo/behaviors
+  hozoDataGridMessages
     from @hozo/behaviors
   hozoDataProps
     from @hozo/primitives
   hozoFocusWithinDomProps  (Web only)
     from @hozo/primitives
+  hozoImageAnnotatorMessages
+    from @hozo/behaviors
   hozoMessages
+    from @hozo/behaviors
+  hozoResourceSchedulerMessages
+    from @hozo/behaviors
+  hozoTraceWaterfallMessages
     from @hozo/behaviors
   toI18nextMessages
     from @hozo/behaviors

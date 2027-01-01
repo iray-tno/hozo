@@ -269,6 +269,12 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // Raised to 635 KB for #3262: main had reached 629,598, and the live-focus
 // probe loads DataGrid's 2,037-byte focus hook to measure it on a device. The
 // hook reaches an app only with DataGrid. This leaves about 3,400.
+//
+// Lowered to 590 KB when that question was answered: 629,598 to 584,119, and
+// 586,156 with the focus hook above. The large components keep their words in
+// files of their own, and Metro follows `@hozo/behaviors/native`, which
+// `index.js` imports from and which had loaded every behaviour and the whole
+// catalogue with it. This leaves 3,844.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
@@ -282,8 +288,8 @@ const hozoBytes = (() => {
 })()
 expect(hozoBytes > 0, "Hozo's own modules were found in the bundle by name")
 expect(
-  hozoBytes < 635_000,
-  `Hozo's modules stay below 635 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
+  hozoBytes < 590_000,
+  `Hozo's modules stay below 590 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
 )
 
 // The cause behind the six raises above, watched directly rather than
@@ -308,6 +314,16 @@ const barrels = moduleNames.filter((name) =>
 expect(
   barrels.length === 0,
   `no re-exporting Hozo barrel is in the bundle (found ${barrels.join(', ')})`,
+)
+
+// The whole catalogue is for a project that seeds its own from it, which this
+// one does not. One component importing `hozoMessages` would bring it back.
+const catalogue = moduleNames.filter((name) =>
+  /[\\/]behaviors[\\/]dist[\\/](messages[\\/]all|native)\.js$/.test(name),
+)
+expect(
+  catalogue.length === 0,
+  `no module loads every component's words (found ${catalogue.join(', ')})`,
 )
 
 // A control can publish to an opted-in ancestor without importing the

@@ -65,6 +65,12 @@ i18next.addResourceBundle('en', 'translation', toI18nextMessages())
 <HozoI18nProvider value={fromReactIntl(intl)}>{children}</HozoI18nProvider>
 ```
 
+`hozoMessages` holds the English of every component, so import it where you
+seed your catalogue and not in a component. The large components, such as
+`DataGrid`, load their own words with them, and an app that does not draw one
+does not carry them. To read one of those in a component of yours, pass its
+words: `useHozoMessage(hozoDataGridMessages)('hozo.dataGrid.undo')`.
+
 ## Native pressable interaction facts
 
 `@hozo/behaviors/pressable-interaction` exports `usePressableInteraction`, shared by compiled primitives and runtime patterns on React Native. It tracks `{ pressed, hovered, focused, focusVisible }` and returns eventless handlers that compose caller callbacks and feed Hozo's Native interaction style callbacks and `Animated` transition driver without extra wrapper views.

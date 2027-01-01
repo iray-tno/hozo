@@ -10,7 +10,15 @@
  * player that seeks on every frame of a drag stutters.
  */
 
-import { cx, Pressable, Section, Text, useHozoMessage, View } from '@hozo/core'
+import {
+  cx,
+  hozoAudioWaveformMessages,
+  Pressable,
+  Section,
+  Text,
+  useHozoMessage,
+  View,
+} from '@hozo/core'
 import { Slider } from '@hozo/patterns'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -201,7 +209,7 @@ export function HozoAudioWaveform({
   emptyMessage,
   className,
 }: HozoAudioWaveformProps) {
-  const say = useHozoMessage()
+  const say = useHozoMessage(hozoAudioWaveformMessages)
   const [uncontrolledTimeMs, setUncontrolledTimeMs] = useState(defaultCurrentTimeMs)
   const [uncontrolledRange, setUncontrolledRange] = useState<WaveformTimeRange | null>(defaultRange)
   const [uncontrolledMarkers, setUncontrolledMarkers] = useState<WaveformMarker[]>([

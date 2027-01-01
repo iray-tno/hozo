@@ -7,7 +7,16 @@
  * hunk-to-hunk navigation using `@hozo/core` primitives and semantic tokens.
  */
 
-import { cx, Pressable, ScrollView, Section, Text, useHozoMessage, View } from '@hozo/core'
+import {
+  cx,
+  hozoCodeDiffMessages,
+  Pressable,
+  ScrollView,
+  Section,
+  Text,
+  useHozoMessage,
+  View,
+} from '@hozo/core'
 import { useMemo, useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
@@ -224,7 +233,7 @@ export function HozoCodeDiff({
   emptyMessage,
   className,
 }: HozoCodeDiffProps) {
-  const say = useHozoMessage()
+  const say = useHozoMessage(hozoCodeDiffMessages)
   const [uncontrolledView, setUncontrolledView] = useState<CodeDiffView>(defaultView)
   const activeView = controlledView ?? uncontrolledView
 

@@ -8,7 +8,7 @@
 
 import {
   cx,
-  type HozoMessageKey,
+  hozoTraceWaterfallMessages,
   Pressable,
   ScrollView,
   Section,
@@ -117,7 +117,7 @@ const EMPTY = 'px-4 py-6 text-center text-sm text-hozo-text-muted'
 
 type Focusable = { focus?: () => void }
 
-function statusKey(status: TraceSpanStatus = 'ok'): HozoMessageKey {
+function statusKey(status: TraceSpanStatus = 'ok'): keyof typeof hozoTraceWaterfallMessages {
   if (status === 'error') return 'hozo.traceWaterfall.statusError'
   if (status === 'warn') return 'hozo.traceWaterfall.statusWarn'
   if (status === 'running') return 'hozo.traceWaterfall.statusRunning'
@@ -151,7 +151,7 @@ function SpanRow({
   onSelect: (span: TraceSpan) => void
   toggleRef?: (node: Focusable | null) => void
 }) {
-  const say = useHozoMessage()
+  const say = useHozoMessage(hozoTraceWaterfallMessages)
   const { span } = row
   const status = span.status ?? 'ok'
   const clampedDepth = Math.min(row.depth, 4)
@@ -251,7 +251,7 @@ export function HozoTraceWaterfall({
   emptyMessage,
   className,
 }: HozoTraceWaterfallProps) {
-  const say = useHozoMessage()
+  const say = useHozoMessage(hozoTraceWaterfallMessages)
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [onlyErrors, setOnlyErrors] = useState(false)
   const [uncontrolledSelectedId, setUncontrolledSelectedId] = useState<string | null>(

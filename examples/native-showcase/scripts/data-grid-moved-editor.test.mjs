@@ -26,6 +26,9 @@ const stubs = {
     Section: 'Section',
     Text: 'Text',
     View: 'View',
+    // The grid's words are its own; here the key stands for each.
+    englishHozoMessagesFrom: () => (key) => key,
+    hozoDataGridMessages: {},
     useHozoMessage: () => (key, values) => `${key} ${values?.row ?? ''} ${values?.column ?? ''}`,
   },
   '@hozo/form': { hozoFieldKey: (event) => event.key },

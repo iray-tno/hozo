@@ -7,7 +7,16 @@
  * keyboard and screen-reader users have full parity across platforms.
  */
 
-import { cx, Image, Pressable, Section, Text, useHozoMessage, View } from '@hozo/core'
+import {
+  cx,
+  hozoImageAnnotatorMessages,
+  Image,
+  Pressable,
+  Section,
+  Text,
+  useHozoMessage,
+  View,
+} from '@hozo/core'
 import { useEffect, useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
@@ -180,7 +189,7 @@ export function HozoImageAnnotator({
   accessibilityLabel,
   className,
 }: HozoImageAnnotatorProps) {
-  const say = useHozoMessage()
+  const say = useHozoMessage(hozoImageAnnotatorMessages)
   const [uncontrolledAnnotations, setUncontrolledAnnotations] = useState<ImageAnnotation[]>([
     ...defaultAnnotations,
   ])

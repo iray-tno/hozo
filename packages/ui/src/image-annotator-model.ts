@@ -6,7 +6,13 @@
  * pointer-free keyboard nudging and readable screen-reader descriptions.
  */
 
-import { englishHozoMessage, type HozoMessageResolver } from '@hozo/core'
+import {
+  englishHozoMessagesFrom,
+  type HozoMessageResolver,
+  hozoImageAnnotatorMessages,
+} from '@hozo/core'
+
+const english = englishHozoMessagesFrom(hozoImageAnnotatorMessages)
 
 export type ImageAnnotationTone = 'accent' | 'danger' | 'neutral'
 
@@ -166,7 +172,7 @@ export function resizeAnnotation(
 /** An annotation's position in words and percentages, for screen readers. */
 export function formatAnnotationPosition(
   annotation: ImageAnnotation,
-  say: HozoMessageResolver = englishHozoMessage,
+  say: HozoMessageResolver<keyof typeof hozoImageAnnotatorMessages> = english,
 ): string {
   const pct = (n: number) => Math.round(clampNormalized(n) * 100)
   if (annotation.kind === 'pin') {

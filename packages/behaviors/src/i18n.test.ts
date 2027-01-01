@@ -1,25 +1,27 @@
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
 import { test } from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import {
   englishHozoMessage,
+  englishHozoMessagesFrom,
   fromI18next,
   fromReactIntl,
   type HozoI18n,
   HozoI18nProvider,
-  type HozoMessageKey,
   type HozoMessageParams,
-  hozoMessages,
-  toI18nextMessages,
   useHozoI18n,
   useHozoMessage,
 } from './i18n.ts'
+import { hozoMessages, toI18nextMessages } from './messages/all.ts'
+import type { HozoBaseMessageKey } from './messages/base.ts'
+import { hozoDataGridMessages } from './messages/data-grid.ts'
 
 /** Renders one resolved message, under a provider if one is given. */
 function resolve(
-  key: HozoMessageKey,
+  key: HozoBaseMessageKey,
   options: { value?: HozoI18n; params?: HozoMessageParams; explicit?: string } = {},
 ) {
   function Probe() {
@@ -148,6 +150,31 @@ test('toI18nextMessages converts single-brace placeholders to i18next double-bra
 })
 
 test('Hozo’s English can be asked for outside React, for helpers that take a resolver', () => {
-  assert.equal(englishHozoMessage('hozo.dataGrid.rows', { count: 3 }), '3 rows')
-  assert.equal(englishHozoMessage('hozo.dataGrid.undo'), 'Undo')
+  assert.equal(englishHozoMessage('hozo.badge.overflow', { max: 9 }), 'more than 9')
+  const grid = englishHozoMessagesFrom(hozoDataGridMessages)
+  assert.equal(grid('hozo.dataGrid.rows', { count: 3 }), '3 rows')
+  assert.equal(grid('hozo.dataGrid.undo'), 'Undo')
+})
+
+test('a component that brings its own words is translated through the same provider', () => {
+  function Probe() {
+    const message = useHozoMessage(hozoDataGridMessages)
+    return createElement('output', null, message('hozo.dataGrid.rows', { count: 3 }))
+  }
+  assert.equal(renderToStaticMarkup(createElement(Probe)), '<output>3 rows</output>')
+  const value: HozoI18n = { translate: (key, params) => `${key} ${params.count}` }
+  const tree = createElement(HozoI18nProvider, { value }, createElement(Probe))
+  assert.equal(renderToStaticMarkup(tree), '<output>hozo.dataGrid.rows 3</output>')
+})
+
+test('the catalogue a project seeds from has the words of every file, once', async () => {
+  const files = readdirSync(new URL('./messages/', import.meta.url)).filter(
+    (file) => /\.[jt]s$/.test(file) && !/^all\.|\.d\.ts$/.test(file),
+  )
+  const keys: string[] = []
+  for (const file of files)
+    for (const table of Object.values(await import(`./messages/${file}`)))
+      keys.push(...Object.keys(table as object))
+  assert.ok(files.length > 1)
+  assert.deepEqual(keys.sort(), Object.keys(hozoMessages).sort())
 })

@@ -5,7 +5,8 @@
 // Rows are measured as rectangles and found by their centres, not counted
 // by index, so a column, a row and a grid share one notion of "where".
 
-import type { HozoMessageKey, HozoMessageParams } from './i18n.ts'
+import type { HozoMessageParams } from './i18n.ts'
+import type { HozoBaseMessageKey } from './messages/base.ts'
 
 /** A row's box, in any coordinate space shared by all rows of one list. */
 export interface SortableRect {
@@ -258,7 +259,7 @@ export function sortableStep(
 
 export type SortableActionName = 'moveUp' | 'moveDown' | 'moveToTop' | 'moveToBottom'
 
-const actionLabels: Record<SortableActionName, HozoMessageKey> = {
+const actionLabels: Record<SortableActionName, HozoBaseMessageKey> = {
   moveUp: 'hozo.sortable.moveUp',
   moveDown: 'hozo.sortable.moveDown',
   moveToTop: 'hozo.sortable.moveToTop',
@@ -266,7 +267,7 @@ const actionLabels: Record<SortableActionName, HozoMessageKey> = {
 }
 
 /** Side by side or in a grid, the one before is not above. */
-const inOrderLabels: Record<SortableActionName, HozoMessageKey> = {
+const inOrderLabels: Record<SortableActionName, HozoBaseMessageKey> = {
   moveUp: 'hozo.sortable.moveEarlier',
   moveDown: 'hozo.sortable.moveLater',
   moveToTop: 'hozo.sortable.moveToStart',
@@ -281,7 +282,7 @@ export function sortableActions(
   index: number,
   count: number,
   layout: SortableLayout = 'vertical',
-): { name: SortableActionName; label: HozoMessageKey }[] {
+): { name: SortableActionName; label: HozoBaseMessageKey }[] {
   const names: SortableActionName[] = []
   if (index > 0) names.push('moveUp', 'moveToTop')
   if (index < count - 1) names.push('moveDown', 'moveToBottom')
@@ -306,7 +307,7 @@ export function sortableActionTarget(name: string, index: number, count: number)
 
 export type SortableEvent = 'lifted' | 'moved' | 'dropped' | 'cancelled'
 
-const announcements: Record<SortableEvent, HozoMessageKey> = {
+const announcements: Record<SortableEvent, HozoBaseMessageKey> = {
   lifted: 'hozo.sortable.lifted',
   moved: 'hozo.sortable.moved',
   dropped: 'hozo.sortable.dropped',
@@ -319,6 +320,6 @@ export function sortableAnnouncement(
   label: string,
   index: number,
   count: number,
-): { key: HozoMessageKey; params: HozoMessageParams } {
+): { key: HozoBaseMessageKey; params: HozoMessageParams } {
   return { key: announcements[event], params: { label, position: index + 1, count } }
 }

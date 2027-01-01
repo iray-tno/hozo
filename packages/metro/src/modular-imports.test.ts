@@ -94,6 +94,23 @@ test('what cannot be followed stays on the barrel, and types are left alone', ()
   assert.match(out, /import \{ Mystery, Nowhere, type DialogProps \} from '@hozo\/core'/, out)
 })
 
+test('a barrel behind a subpath is followed through its own export', () => {
+  const dir = path.join(root, 'node_modules', '@hozo', 'behaviors')
+  mkdirSync(path.join(dir, 'dist'), { recursive: true })
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({
+      exports: { '.': './dist/index.js', './native': { default: './dist/native.js' } },
+    }),
+  )
+  writeFileSync(path.join(dir, 'dist', 'index.js'), "export { setMover } from './wrong.js'\n")
+  writeFileSync(path.join(dir, 'dist', 'native.js'), "export { setMover } from './focus.js'\n")
+  writeFileSync(path.join(dir, 'dist', 'focus.js'), 'export function setMover() {}\n')
+  const out = rewrite("import { setMover } from '@hozo/behaviors/native'\nsetMover()\n")
+  assert.match(out, /behaviors\/dist\/focus\.js/)
+  assert.doesNotMatch(out, /behaviors\/native'/)
+})
+
 test('a file with no Hozo barrel import is returned untouched', () => {
   const code =
     "import { View } from 'react-native'\nimport { HozoFlatList } from '@hozo/core/generated/flat-list'\n"
