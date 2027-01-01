@@ -53,7 +53,7 @@ const server = createServer((req, res) => {
 })
 
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-const url = `http://127.0.0.1:${server.address().port}/hozo/docs/guides/theme-gallery/`
+const base = `http://127.0.0.1:${server.address().port}/hozo`
 const browser = await chromium.launch({
   executablePath,
   headless: true,
@@ -63,10 +63,13 @@ const browser = await chromium.launch({
 const THEME_IDS = ['timber', 'forest', 'ocean', 'rose', 'graphite', 'dusk']
 const pageErrors = []
 
-try {
+async function checkGallery(prefix, darkLabel, copyLabel, confirmation) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   page.on('pageerror', (error) => pageErrors.push(error.message))
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await page.route('**/*', (route) =>
+    route.request().url().startsWith(base) ? route.continue() : route.abort(),
+  )
+  await page.goto(`${base}${prefix}/docs/guides/theme-gallery/`, { waitUntil: 'networkidle' })
 
   const readPreviewColors = async () =>
     page.evaluate((ids) => {
@@ -96,7 +99,7 @@ try {
     `expected 6 distinct light accent colours, got: ${JSON.stringify(light)}`,
   )
 
-  await page.getByRole('radio', { name: 'Dark' }).click()
+  await page.getByRole('radio', { name: darkLabel, exact: true }).click()
   const dark = await readPreviewColors()
   for (const id of THEME_IDS) {
     assert.equal(dark[id].scheme, 'dark', `${id} did not switch to dark scheme`)
@@ -122,7 +125,7 @@ try {
       },
     })
   })
-  await page.locator('[data-theme-copy="timber"]').click()
+  await page.getByRole('button', { name: copyLabel, exact: true }).click()
   await page.waitForFunction(() => typeof window.__copiedThemeCss === 'string')
   const copied = await page.evaluate(() => window.__copiedThemeCss)
   const expectedTimber = readFileSync(path.join(root, 'src', 'themes', 'timber.css'), 'utf8')
@@ -133,9 +136,15 @@ try {
   )
   assert.equal(
     await page.locator('[data-theme-copy="timber"]').textContent(),
-    'Copied timber.css',
+    confirmation,
     'copy button did not show confirmation label',
   )
+  await page.close()
+}
+
+try {
+  await checkGallery('', 'Dark', 'Copy timber.css', 'Copied timber.css')
+  await checkGallery('/ja', 'ダーク', 'timber.css をコピー', 'timber.css をコピーしました')
   assert.deepEqual(pageErrors, [], `unexpected page errors: ${pageErrors.join('; ')}`)
   console.log('Theme gallery browser check passed (6 themes, light/dark toggle, clipboard copy)')
 } finally {
