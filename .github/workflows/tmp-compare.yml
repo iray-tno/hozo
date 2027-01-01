@@ -17,8 +17,6 @@ jobs:
         include:
           - app: expo-router-demo
             link: 'hozofixture://'
-          - app: github-dashboard
-            link: 'hozo://'
     runs-on: macos-26
     timeout-minutes: 75
     env:
@@ -80,31 +78,24 @@ jobs:
           xcrun simctl install "$udid" "$APP_DIR"/ios/build/Build/Products/Release-iphonesimulator/*.app
           echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
           (node .github/tmp-compare/server.mjs > server.log 2>&1 &)
-      - name: The accessibility tree, read by idb
-        run: |
-          brew tap facebook/fb && brew trust facebook/fb
-          brew install facebook/fb/idb >/dev/null
-          xcrun simctl launch "$SIM_UDID" com.example.hozocompare
-          sleep 20
-          idb ui describe-all --nested --udid "$SIM_UDID" > "$RUNNER_TEMP/tree.json" || true
-          node -e '
-            const print = (n, d) => { console.log(" ".repeat(d) + [n.type, n.role, JSON.stringify(n.AXLabel), "value=" + JSON.stringify(n.AXValue), JSON.stringify(n.traits ?? null)].join(" ")); for (const c of n.children ?? []) print(c, d + 1) }
-            for (const n of [JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))].flat()) print(n, 0)' "$RUNNER_TEMP/tree.json" || head -c 6000 "$RUNNER_TEMP/tree.json"
       - name: Simulator
         working-directory: ${{ env.APP_DIR }}
         run: pnpm exec e2e run --config compare.config.ts --target simulator --output .b || true
       - name: Compare
         working-directory: ${{ env.APP_DIR }}
         run: node node_modules/petasos/adapters/e2e/compare.mjs .a .b || true
-      - name: The dashboard without keyboardShouldPersistTaps
-        if: matrix.app == 'github-dashboard'
+      - name: Where the content starts with contentInsetAdjustmentBehavior
         working-directory: ${{ env.APP_DIR }}
         run: |
-          sed -i '' 's/ keyboardShouldPersistTaps="handled"//' src/App.tsx
+          sed -i '' 's/ screenOptions={{ headerTransparent: false }}//' app/_layout.tsx
+          sed -i '' 's/<ScrollView className="flex-1 bg-white">/<ScrollView className="flex-1 bg-white" contentInsetAdjustmentBehavior="automatic">/' app/components.tsx
+          git diff app
+          cp ../../.github/tmp-compare/boxes.ts e2e/zz-boxes.e2e.ts
           bash petasos/bundle.sh ios "$RUNNER_TEMP/main.jsbundle" "$RUNNER_TEMP/assets"
           app="$(ls -d ios/build/Build/Products/Release-iphonesimulator/*.app)"
           cp "$RUNNER_TEMP/main.jsbundle" "$app/main.jsbundle"
           xcrun simctl install "$SIM_UDID" "$app"
+          pnpm exec e2e run --config compare.config.ts --target petasos --output .d zz-boxes || true
           pnpm exec e2e run --config compare.config.ts --target simulator --output .c || true
       - name: What was on screen at each failure
         if: always()
