@@ -357,7 +357,7 @@ function TalkBackFocusProbe() {
     return () => {
       cancelled = true
     }
-  }, [clearReorderFocus])
+  }, [])
 
   return (
     <View className="flex-1 gap-3 bg-white p-6 pt-16">
