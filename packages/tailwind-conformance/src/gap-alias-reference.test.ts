@@ -77,6 +77,8 @@ test('an actual compiled Pressable spread resolves its style callback once befor
       h: (_type, props) => props,
       hozoSpreadStyles,
       hozoGapSpreadStyles,
+      // No child here is text: the children come back as they were.
+      hozoSpreadChildren: (props: object) => props,
       hozoAuthoredStyle,
       rest: {
         get style() {
