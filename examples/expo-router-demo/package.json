@@ -12,7 +12,8 @@
     "test": "tsc -p . --noEmit && node scripts/check-config.mjs",
     "typecheck": "tsc -p . --noEmit",
     "test:web": "node scripts/check-web.mjs",
-    "test:native-smoke": "E2E_TELEMETRY_DISABLED=1 e2e run --target petasos"
+    "test:native-smoke": "E2E_TELEMETRY_DISABLED=1 e2e run --target petasos",
+    "test:native-smoke:ios": "E2E_TELEMETRY_DISABLED=1 e2e run --target petasos-ios"
   },
   "dependencies": {
     "@expo-google-fonts/material-symbols": "^0.4.45",

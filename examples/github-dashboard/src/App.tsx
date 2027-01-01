@@ -323,7 +323,9 @@ export default function App() {
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1 }}>
         <View className="flex-1 bg-hozo-surface-sunken">
-          <ScrollView className="flex-1">
+          {/* Without this, iOS spends the first tap after typing on closing the
+              keyboard, and the button needs a second one. */}
+          <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
             <Main className="mx-auto w-full max-w-2xl gap-6 px-5 py-8">
               <Heading level={1} className="text-3xl font-bold text-hozo-text">
                 Review desk

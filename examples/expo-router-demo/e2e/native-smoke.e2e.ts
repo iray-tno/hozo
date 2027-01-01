@@ -27,7 +27,12 @@ test('a dialog opens and its button closes it', async ({ app, screen }) => {
   await expect(screen.getByText('Panel text')).toHaveCount(0)
 })
 
-test('the hardware back button closes a dialog', async ({ app, screen }) => {
+// iPhones have no such button, and the edge swipe that stands in for it there
+// does not close a modal.
+test('the hardware back button closes a dialog', { platforms: ['android'] }, async ({
+  app,
+  screen,
+}) => {
   await app.open('components')
   await screen.getByRole('button', 'Open dialog').tap()
   await screen.getByText('Panel text').waitFor()
@@ -40,6 +45,7 @@ test('the hardware back button closes a dialog', async ({ app, screen }) => {
 test('a windowed table mounts the rows in view and not the rest', async ({ app, screen }) => {
   await app.open('components')
 
-  await expect(screen.getByText('Row 0')).toBeVisible()
-  await expect(screen.getByText('Row 900')).toHaveCount(0)
+  // By label: iOS offers a cell as one element, and not the text inside it.
+  await expect(screen.getByLabel('Name, Row 0')).toBeVisible()
+  await expect(screen.getByLabel('Name, Row 900')).toHaveCount(0)
 })
