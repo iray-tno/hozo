@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { hozoMessages } from './i18n.ts'
+import { hozoMessages } from './messages/all.ts'
 import {
   moveItem,
   type SortableRect,

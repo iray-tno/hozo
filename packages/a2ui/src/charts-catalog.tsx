@@ -1,5 +1,5 @@
 import { BarChart, DonutChart, LineChart, PieChart } from '@hozo/charts'
-import { Text, useHozoMessage, View } from '@hozo/core'
+import { hozoA2uiMessages, Text, useHozoMessage, View } from '@hozo/core'
 import {
   NativeSelect,
   Table,
@@ -40,7 +40,7 @@ function ChartFrame({
   rows: Record<string, unknown>[] | 'invalid' | 'zero' | undefined
   draw: (data: Record<string, unknown>[]) => ReactNode
 }) {
-  const say = useHozoMessage()
+  const say = useHozoMessage(hozoA2uiMessages)
   return (
     // The body tone reaches the chart's axes, as it reaches the text of
     // every other component, and follows dark mode with the theme.

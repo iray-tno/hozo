@@ -68,6 +68,10 @@ Keys are dotted and namespaced by component: `hozo.calendar.previousMonth`,
 rather than positional, because every library listed interpolates by name.
 The English defaults are exported as one object, `hozoMessages`, so a project
 can seed its catalogue from it and a test can check that none is missing.
+It is one object for the project and not for the components: since 2027-01-01
+a large component's words are in a file of their own, which it passes to
+`useHozoMessage`, because an object cannot be tree-shaken and one `Alert` was
+loading the words of every `DataGrid`.
 
 `locale` follows the same order: the component's prop, then the provider's,
 then the runtime's default.

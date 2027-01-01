@@ -35,6 +35,9 @@ export const MODULAR_SOURCES = [
   '@hozo/semantics',
   '@hozo/typography',
   '@hozo/behaviors',
+  // Where `@hozo/native`'s set-up lines import from, so an app that follows
+  // them loaded every behaviour and the whole message catalogue.
+  '@hozo/behaviors/native',
   '@hozo/form',
   // Source-distributed, and the largest barrel of all: one `Button` from its
   // entry loaded every component and the patterns behind them, 1,056,503
@@ -78,6 +81,8 @@ const tables = { native: new Map<string, ExportTable>(), web: new Map<string, Ex
 
 /** The file a package's entry resolves to for the target. */
 function packageEntry(spec: string, fromDir: string, target: ModularTarget): string | null {
+  const [scope = '', name = '', ...subpath] = spec.split('/')
+  const key = ['.', ...subpath].join('/')
   try {
     // Walked rather than `require.resolve(`${spec}/package.json`)`, which a
     // package whose `exports` does not list `./package.json` refuses. Each
@@ -85,7 +90,7 @@ function packageEntry(spec: string, fromDir: string, target: ModularTarget): str
     // real path of a dependency's own file finds its siblings this way too.
     let manifestPath: string | null = null
     for (let dir = path.resolve(fromDir); ; dir = path.dirname(dir)) {
-      const candidate = path.join(dir, 'node_modules', ...spec.split('/'), 'package.json')
+      const candidate = path.join(dir, 'node_modules', scope, name, 'package.json')
       if (existsSync(candidate)) {
         manifestPath = realpathSync(candidate)
         break
@@ -97,7 +102,7 @@ function packageEntry(spec: string, fromDir: string, target: ModularTarget): str
       exports?: Record<string, unknown>
       main?: string
     }
-    const root = manifest.exports?.['.']
+    const root = manifest.exports?.[key]
     const pick = (value: unknown): string | undefined => {
       if (typeof value === 'string') return value
       if (value && typeof value === 'object') {
@@ -107,7 +112,7 @@ function packageEntry(spec: string, fromDir: string, target: ModularTarget): str
       }
       return undefined
     }
-    const entry = pick(root) ?? manifest.main
+    const entry = pick(root) ?? (subpath.length === 0 ? manifest.main : undefined)
     return entry ? path.resolve(path.dirname(manifestPath), entry) : null
   } catch {
     return null

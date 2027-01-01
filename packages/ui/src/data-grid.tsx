@@ -9,7 +9,7 @@
 
 import {
   cx,
-  type HozoMessageKey,
+  hozoDataGridMessages,
   Pressable,
   ScrollView,
   Section,
@@ -26,6 +26,7 @@ import {
   type DataGridCellCoord,
   type DataGridColumn,
   type DataGridColumnType,
+  type DataGridMessageKey,
   type DataGridRow,
   formatGridCellValue,
   gridCellAtKey,
@@ -158,7 +159,7 @@ function resolveRowKey<Row extends DataGridRow>(
   return `row-${index}`
 }
 
-const TYPE_NAME: Record<DataGridColumnType, HozoMessageKey> = {
+const TYPE_NAME: Record<DataGridColumnType, DataGridMessageKey> = {
   text: 'hozo.dataGrid.typeText',
   number: 'hozo.dataGrid.typeNumber',
   select: 'hozo.dataGrid.typeSelect',
@@ -177,7 +178,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   emptyMessage,
   className,
 }: HozoDataGridProps<Row>) {
-  const say = useHozoMessage()
+  const say = useHozoMessage(hozoDataGridMessages)
   const [history, setHistory] = useState(() => createGridHistory(controlledRows ?? defaultRows))
   const currentRows = controlledRows ?? history.present
 

@@ -2,7 +2,8 @@
 // (RFC 023 §9): which list a drag is over, where in it the row would go, how
 // its rows make room, and what is offered and announced.
 
-import type { HozoMessageKey, HozoMessageParams } from './i18n.ts'
+import type { HozoMessageParams } from './i18n.ts'
+import type { HozoBaseMessageKey } from './messages/base.ts'
 import {
   type Axis,
   centre,
@@ -205,7 +206,7 @@ export function sortableListAnnouncement(
   lists: { from: string; to: string },
   index: number,
   count: number,
-): { key: HozoMessageKey; params: HozoMessageParams } {
+): { key: HozoBaseMessageKey; params: HozoMessageParams } {
   return {
     key: event === 'moved' ? 'hozo.sortable.movedToList' : 'hozo.sortable.droppedInList',
     params: { label, ...lists, position: index + 1, count },
@@ -217,7 +218,7 @@ export const sortableTargetAnnouncement = (
   event: 'moved' | 'dropped',
   label: string,
   target: string,
-): { key: HozoMessageKey; params: HozoMessageParams } => ({
+): { key: HozoBaseMessageKey; params: HozoMessageParams } => ({
   key: event === 'moved' ? 'hozo.sortable.overTarget' : 'hozo.sortable.droppedOnTarget',
   params: { label, target },
 })

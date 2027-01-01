@@ -93,9 +93,15 @@ test('BarChart is opt-in, exports its binding, and rejects misleading inline dat
 
 // Exercise the public catalog and the real chart, box and table before
 // measurement. Only the surrounding UI and device services are stand-ins.
-const { englishHozoMessage } = require('@hozo/core') as typeof import('@hozo/core')
+const { englishHozoMessagesFrom, hozoA2uiMessages } =
+  require('@hozo/core') as typeof import('@hozo/core')
 
-function catalog(native: boolean, say: HozoMessageResolver = englishHozoMessage): A2uiCatalog {
+function catalog(
+  native: boolean,
+  say: HozoMessageResolver<keyof typeof hozoA2uiMessages> = englishHozoMessagesFrom(
+    hozoA2uiMessages,
+  ),
+): A2uiCatalog {
   const bundle = buildSync({
     absWorkingDir: import.meta.dirname,
     entryPoints: ['@hozo/a2ui/charts'],
@@ -110,7 +116,8 @@ function catalog(native: boolean, say: HozoMessageResolver = englishHozoMessage)
   const module = { exports: {} as { hozoChartsCatalog: A2uiCatalog } }
   new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(
     (name: string) => {
-      if (name === '@hozo/core') return { View: 'View', Text: 'Text', useHozoMessage: () => say }
+      if (name === '@hozo/core')
+        return { View: 'View', Text: 'Text', hozoA2uiMessages, useHozoMessage: () => say }
       if (name === '@hozo/ui')
         return {
           Stack: 'Stack',

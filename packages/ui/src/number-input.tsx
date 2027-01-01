@@ -24,7 +24,7 @@
  * `null` is a value: an empty field is "no number", not zero.
  */
 
-import { cx, hozoMessages, Text, TextInput, useHozoI18n, View } from '@hozo/core'
+import { cx, hozoBaseMessages, Text, TextInput, useHozoI18n, View } from '@hozo/core'
 import { useEffect, useRef, useState } from 'react'
 import { HozoButton as Button } from './button.tsx'
 
@@ -106,7 +106,7 @@ function StyledNumberInput({
 }: HozoNumberInputProps) {
   const { translate } = useHozoI18n()
   const say = (key: 'hozo.numberInput.increase' | 'hozo.numberInput.decrease') => {
-    const fallback = hozoMessages[key].replace('{label}', accessibilityLabel)
+    const fallback = hozoBaseMessages[key].replace('{label}', accessibilityLabel)
     return translate ? translate(key, { label: accessibilityLabel }, fallback) : fallback
   }
   const [own, setOwn] = useState<number | null>(defaultValue)

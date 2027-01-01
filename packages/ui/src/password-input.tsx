@@ -9,7 +9,7 @@
  * text, and some browsers send plain text away to check it.
  */
 
-import { hozoMessages, useHozoI18n } from '@hozo/core'
+import { hozoBaseMessages, useHozoI18n } from '@hozo/core'
 import { hozoFieldButtonProps, useJoinedRef, usePasswordReveal } from '@hozo/form'
 import { HozoButton as Button } from './button.tsx'
 import { type HozoInputProps, HozoInput as Input } from './input.tsx'
@@ -35,7 +35,7 @@ export function HozoPasswordInput({
       | 'hozo.passwordInput.showLabel'
       | 'hozo.passwordInput.hide'
       | 'hozo.passwordInput.hideLabel',
-  ) => (translate ? translate(key, {}, hozoMessages[key]) : hozoMessages[key])
+  ) => (translate ? translate(key, {}, hozoBaseMessages[key]) : hozoBaseMessages[key])
   const { field, shown, toggle } = usePasswordReveal()
   const joined = useJoinedRef(field, ref as never)
   const marker = { 'data-password-field': '' }

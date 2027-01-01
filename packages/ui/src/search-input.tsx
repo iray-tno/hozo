@@ -9,7 +9,7 @@
  * also close a dialog around the field; with nothing to clear, it does.
  */
 
-import { hozoMessages, useHozoI18n } from '@hozo/core'
+import { hozoBaseMessages, useHozoI18n } from '@hozo/core'
 import { hozoFieldButtonProps, hozoFieldKey, useJoinedRef } from '@hozo/form'
 import { useRef, useState } from 'react'
 import { HozoButton as Button } from './button.tsx'
@@ -59,9 +59,9 @@ export function HozoSearchInput({
     onValueChange?.(next)
   }
   const clearWord = translate
-    ? translate('hozo.searchInput.clear', {}, hozoMessages['hozo.searchInput.clear'])
-    : hozoMessages['hozo.searchInput.clear']
-  const named = hozoMessages['hozo.searchInput.clearLabel'].replace(
+    ? translate('hozo.searchInput.clear', {}, hozoBaseMessages['hozo.searchInput.clear'])
+    : hozoBaseMessages['hozo.searchInput.clear']
+  const named = hozoBaseMessages['hozo.searchInput.clearLabel'].replace(
     '{label}',
     accessibilityLabel ?? '',
   )

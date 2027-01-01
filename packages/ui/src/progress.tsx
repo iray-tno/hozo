@@ -24,7 +24,7 @@
  * say "Saving..." should be `decorative`, so it is not read twice.
  */
 
-import { cx, hozoMessages, useHozoI18n, View } from '@hozo/core'
+import { cx, hozoBaseMessages, useHozoI18n, View } from '@hozo/core'
 
 export interface HozoProgressProps {
   /** How far along, from 0 to `max`. Leave it out when nobody knows. */
@@ -119,7 +119,7 @@ export function HozoSpinner({
   testID,
 }: HozoSpinnerProps) {
   const { translate } = useHozoI18n()
-  const fallback = hozoMessages['hozo.spinner.label']
+  const fallback = hozoBaseMessages['hozo.spinner.label']
   const label =
     accessibilityLabel ?? (translate ? translate('hozo.spinner.label', {}, fallback) : fallback)
   return (
