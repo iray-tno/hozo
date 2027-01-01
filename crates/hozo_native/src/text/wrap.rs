@@ -252,10 +252,9 @@ pub(crate) fn spread_children(node: &Node) -> Option<SpreadChildren> {
     Some(SpreadChildren {
         expression,
         certain: named.len() == spreads.len(),
-        from_caller: named.len() == 1
-            && passthrough.iter().any(|prop| {
-                prop.spreads_own_props && prop.spread_binding.as_deref() == Some(named[0])
-            }),
+        from_caller: passthrough.iter().any(|prop| {
+            prop.spreads_caller_props && !prop.spread_excludes.iter().any(|key| key == "children")
+        }),
     })
 }
 
@@ -265,8 +264,7 @@ pub(crate) struct SpreadChildren {
     /// instead. What must be written inside replaces those either way; what
     /// is only better written inside is left out.
     pub certain: bool,
-    /// Whether they are what a caller wrote, read from one object. Reading
-    /// them out of several spreads merges those again on every render.
+    /// Whether any of them is a caller's, who may have written text.
     pub from_caller: bool,
 }
 

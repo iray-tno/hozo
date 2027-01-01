@@ -815,8 +815,14 @@ fn children_in_a_spread_stay_inside_what_is_written_around_them() {
         assert!(out.contains(wrapped), "{class}: {out}");
     }
     for (spreads, children) in [
-        ("{...a} {...props}", "{({ ...a, ...props }).children}"),
-        ("{...props.view}", "{props.view?.children}"),
+        (
+            "{...a} {...props}",
+            "{hozoLooseText(({ ...a, ...props }).children, () => <Text></Text>)}",
+        ),
+        (
+            "{...props.view}",
+            "{hozoLooseText(props.view?.children, () => <Text></Text>)}",
+        ),
         // What a call returns cannot be read twice; the props still can.
         ("{...make()} {...props}", "{props?.children}"),
     ] {
@@ -827,15 +833,15 @@ fn children_in_a_spread_stay_inside_what_is_written_around_them() {
         );
     }
     // A Text draws what they are and nothing goes around them, so the spread
-    // still brings them itself. So do several, which would be merged again on
-    // every render.
+    // still brings them itself.
     let plain = jsx("<Text {...props} className=\"p-2\" />");
     assert!(plain.ends_with("></Text>"), "{plain}");
-    let several = jsx("<View {...a} {...props} className=\"p-2\" />");
-    assert!(several.ends_with("></View>"), "{several}");
     // What a hook returns holds handlers, not a caller's text.
     let handlers = jsx("<View {...pan.panHandlers} className=\"p-2\" />");
     assert!(handlers.ends_with("></View>"), "{handlers}");
+    // Nor can it be known what a call brings after the props.
+    let call = jsx("<View {...props} {...make()} className=\"p-2\" />");
+    assert!(call.ends_with("></View>"), "{call}");
     for own in [
         "<View {...props} className=\"divide-y\">{own}</View>",
         "<View {...props} children={own} className=\"divide-y\" />",
@@ -844,4 +850,25 @@ fn children_in_a_spread_stay_inside_what_is_written_around_them() {
         let out = jsx(own);
         assert!(!out.contains("?.children"), "{own}: {out}");
     }
+}
+
+/// A `Pressable` calls a function child with its state, so the text is in
+/// what it returns.
+#[test]
+fn a_function_child_is_looked_at_when_it_may_return_text() {
+    let jsx = |child: &str| {
+        let source = format!("const A = () => <Pressable>{child}</Pressable>");
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default()).jsx
+    };
+    for child in [
+        "{({ pressed }) => pressed ? 'Down' : label}",
+        "{() => { const name = of(row); return name }}",
+        "{function () { return label }}",
+    ] {
+        let out = jsx(child);
+        assert!(out.contains("{hozoLooseText("), "{child}: {out}");
+    }
+    let out = jsx("{({ pressed }) => <Icon down={pressed} />}");
+    assert!(!out.contains("hozoLooseText"), "{out}");
 }
