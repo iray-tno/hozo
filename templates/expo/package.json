@@ -12,6 +12,7 @@
     "test": "jest"
   },
   "dependencies": {
+    "@hozo/behaviors": "^0.12.0",
     "@hozo/core": "^0.12.0",
     "@hozo/navigation": "^0.12.0",
     "@hozo/ui": "^0.12.0",

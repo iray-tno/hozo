@@ -275,6 +275,11 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // files of their own, and Metro follows `@hozo/behaviors/native`, which
 // `index.js` imports from and which had loaded every behaviour and the whole
 // catalogue with it. This leaves 3,844.
+//
+// Raised to 595 KB for #3311, at 590,044: `Dialog` holds a `PortalProvider`,
+// so that what floats in a dialog, a Combobox's list first, is not drawn behind
+// it. `behaviors/portal.native` is 3,660 of that, and reached this screen with
+// it; the demo draws no Combobox, whose own modules stay out. This leaves 4,956.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
@@ -288,8 +293,8 @@ const hozoBytes = (() => {
 })()
 expect(hozoBytes > 0, "Hozo's own modules were found in the bundle by name")
 expect(
-  hozoBytes < 590_000,
-  `Hozo's modules stay below 590 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
+  hozoBytes < 595_000,
+  `Hozo's modules stay below 595 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
 )
 
 // The cause behind the six raises above, watched directly rather than

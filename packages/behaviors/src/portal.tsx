@@ -18,10 +18,11 @@ const PortalContext = createContext<{
  */
 export function PortalProvider({
   children,
-  container,
+  container = null,
 }: {
   children: ReactNode
-  container: Element | DocumentFragment | null
+  /** `document.body` unless given. A React Native root gives none. */
+  container?: Element | DocumentFragment | null
 }) {
   return <PortalContext.Provider value={{ container }}>{children}</PortalContext.Provider>
 }

@@ -1,5 +1,5 @@
 import { hozoTextChildren, shouldRestoreFocus } from '@hozo/behaviors'
-import { moveAccessibilityFocus } from '@hozo/behaviors/native'
+import { moveAccessibilityFocus, PortalProvider } from '@hozo/behaviors/native'
 import { hozoBackdropFilterAdapter } from '@hozo/engine'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
@@ -265,40 +265,43 @@ export function Dialog({
     ) : null
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      {scrollY || hozoBackdropStyle || hozoBackdropBlur || dismiss ? (
-        <View
-          accessible={false}
-          onLayout={keyboard.onLayout}
-          style={[
-            { flex: 1, justifyContent: 'center', alignItems: 'center' },
-            hozoBackdropStyle,
-            // A tall panel then fills what is left, up to the status bar.
-            keyboard.room > 0
-              ? { paddingTop: insets.top, paddingBottom: keyboard.room }
-              : undefined,
-          ]}
-        >
-          {/* With nothing behind the panel this holds it alone, as before. */}
-          {hozoBackdropBlur || dismiss ? (
-            <>
-              {hozoBackdropBlur ? backdropBlur(hozoBackdropBlur) : null}
-              {dismiss}
-              {panel}
-            </>
-          ) : (
-            panel
-          )}
-        </View>
-      ) : (
-        // The panel lays itself out in the whole window, less the keyboard.
-        <View
-          accessible={false}
-          onLayout={keyboard.onLayout}
-          style={{ flex: 1, paddingBottom: keyboard.room }}
-        >
-          {panel}
-        </View>
-      )}
+      {/* The window is the Modal's now: what opens in it floats in its layer. */}
+      <PortalProvider>
+        {scrollY || hozoBackdropStyle || hozoBackdropBlur || dismiss ? (
+          <View
+            accessible={false}
+            onLayout={keyboard.onLayout}
+            style={[
+              { flex: 1, justifyContent: 'center', alignItems: 'center' },
+              hozoBackdropStyle,
+              // A tall panel then fills what is left, up to the status bar.
+              keyboard.room > 0
+                ? { paddingTop: insets.top, paddingBottom: keyboard.room }
+                : undefined,
+            ]}
+          >
+            {/* With nothing behind the panel this holds it alone, as before. */}
+            {hozoBackdropBlur || dismiss ? (
+              <>
+                {hozoBackdropBlur ? backdropBlur(hozoBackdropBlur) : null}
+                {dismiss}
+                {panel}
+              </>
+            ) : (
+              panel
+            )}
+          </View>
+        ) : (
+          // The panel lays itself out in the whole window, less the keyboard.
+          <View
+            accessible={false}
+            onLayout={keyboard.onLayout}
+            style={{ flex: 1, paddingBottom: keyboard.room }}
+          >
+            {panel}
+          </View>
+        )}
+      </PortalProvider>
     </Modal>
   )
 }

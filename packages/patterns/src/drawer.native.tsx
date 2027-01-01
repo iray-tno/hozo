@@ -1,4 +1,5 @@
 import { hozoTextChildren } from '@hozo/behaviors'
+import { PortalProvider } from '@hozo/behaviors/native'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
@@ -217,60 +218,63 @@ export function HozoDrawer({
   // same layer.
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <View
-        onLayout={keyboard.onLayout}
-        style={[
-          { flex: 1 },
-          rootStyle,
-          // The panel is as tall as the root's content, so it ends where the
-          // keyboard starts (#2957).
-          insetPadding(rootStyle, { ...insets, bottom: keyboard.room }, ['bottom']),
-        ]}
-      >
-        {/*
+      {/* The window is the Modal's now: what opens in it floats in its layer. */}
+      <PortalProvider>
+        <View
+          onLayout={keyboard.onLayout}
+          style={[
+            { flex: 1 },
+            rootStyle,
+            // The panel is as tall as the root's content, so it ends where the
+            // keyboard starts (#2957).
+            insetPadding(rootStyle, { ...insets, bottom: keyboard.room }, ['bottom']),
+          ]}
+        >
+          {/*
           The scrim is the tap that dismisses, which is the alternative for anyone
           who cannot swipe the panel away. Hidden from the accessibility tree
           because `accessibilityViewIsModal` has already said the screen behind is
           unavailable.
         */}
-        <Pressable
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={(interaction) => [
-            hozoScrimStyle
-              ? hozoScrimStyle()
-              : scrimClassName
-                ? hozoClasses(scrimClassName, { ...interaction })
-                : undefined,
-            hozoAuthoredStyle(scrimStyle),
-          ]}
-          onPress={onClose}
-        />
-        <Animated.View
-          accessibilityViewIsModal
-          accessibilityRole="none"
-          accessibilityLabel={accessibilityLabel}
-          accessibilityActions={[{ name: 'escape' }]}
-          onAccessibilityAction={(event) => {
-            if (event.nativeEvent.actionName === 'escape') onClose?.()
-          }}
-          testID={testID}
-          onLayout={onLayout}
-          style={[
-            panelBox,
-            // Above the keyboard there is no home indicator to clear.
-            insetPadding([panelBox, panelStyle], insets, [
-              'top',
-              ...(keyboard.room > 0 ? [] : (['bottom'] as const)),
-              edge,
-            ]),
-            { transform: [{ translateX }] },
-          ]}
-          {...pan.panHandlers}
-        >
-          {hozoTextChildren(children, panelText)}
-        </Animated.View>
-      </View>
+          <Pressable
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={(interaction) => [
+              hozoScrimStyle
+                ? hozoScrimStyle()
+                : scrimClassName
+                  ? hozoClasses(scrimClassName, { ...interaction })
+                  : undefined,
+              hozoAuthoredStyle(scrimStyle),
+            ]}
+            onPress={onClose}
+          />
+          <Animated.View
+            accessibilityViewIsModal
+            accessibilityRole="none"
+            accessibilityLabel={accessibilityLabel}
+            accessibilityActions={[{ name: 'escape' }]}
+            onAccessibilityAction={(event) => {
+              if (event.nativeEvent.actionName === 'escape') onClose?.()
+            }}
+            testID={testID}
+            onLayout={onLayout}
+            style={[
+              panelBox,
+              // Above the keyboard there is no home indicator to clear.
+              insetPadding([panelBox, panelStyle], insets, [
+                'top',
+                ...(keyboard.room > 0 ? [] : (['bottom'] as const)),
+                edge,
+              ]),
+              { transform: [{ translateX }] },
+            ]}
+            {...pan.panHandlers}
+          >
+            {hozoTextChildren(children, panelText)}
+          </Animated.View>
+        </View>
+      </PortalProvider>
     </Modal>
   )
 }
