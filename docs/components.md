@@ -515,7 +515,7 @@ A text field that filters a list of options as you type.
 | `placeholder?` | `string` | — |  |
 | `defaultOpen?` | `boolean` | — | The list open on mount, nothing active, as `Menu`'s and `Popover`'s can be. |
 | `aria-invalid?` | `"false" \| "grammar" \| "spelling" \| "true" \| boolean` | — | Application validation state belongs to the editable field. |
-| `emptyMessage?` | `ReactNode` | — |  |
+| `emptyMessage?` | `ReactNode` | — | Drawn when nothing matches; "No results" unless given. |
 | `defaultValue?` | `readonly T[]` | — |  |
 
 Styling slots: `className`

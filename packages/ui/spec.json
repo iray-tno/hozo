@@ -1850,6 +1850,7 @@
           "name": "emptyMessage",
           "optional": true,
           "type": "ReactNode",
+          "description": "Drawn when nothing matches; \"No results\" unless given.",
           "kind": "prop"
         },
         {

@@ -52,6 +52,8 @@ interface Shared<T> {
   inputClassName?: string
   listClassName?: string
   optionClassName?: string
+  /** What is drawn when nothing matches, resolved like `className`. */
+  emptyClassName?: string
   options: readonly HozoComboboxOption<T>[]
   match?: 'starts' | 'contains'
   accessibilityLabel?: string
@@ -75,6 +77,7 @@ interface Shared<T> {
   hozoListScrollY?: boolean
   /** @internal Options own pointer/active facts, never the input's focus. */
   hozoOptionStyle?: (state: OptionState) => Style
+  /** Drawn when nothing matches; "No results" unless given. */
   emptyMessage?: ReactNode
 }
 
@@ -114,6 +117,7 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
     inputClassName,
     listClassName,
     optionClassName,
+    emptyClassName,
     options,
     match = 'starts',
     accessibilityLabel,
@@ -131,6 +135,7 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
     emptyMessage,
   } = props
   const message = useHozoMessage()
+  const empty = emptyMessage === undefined ? message('hozo.combobox.empty') : emptyMessage
   const several = props.multiple === true ? props : undefined
   const [own, setOwn] = useState<readonly T[]>(several?.defaultValue ?? [])
   const chosen = several ? (several.value ?? own) : undefined
@@ -140,15 +145,32 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
       (several ? undefined : options.find((option) => option.value === props.value)?.label) ?? '',
   )
   const [open, setOpen] = useState(defaultOpen)
+  // Opened by touching the field, which asks what there is to choose: every
+  // option until something is typed, and not only the one already in the field.
+  const [whole, setWhole] = useState(false)
   const [active, setActive] = useState<number | null>(null)
   const { state: inputInteraction, handlers: inputHandlers } = usePressableInteraction({
     focusVisible: 'keyboard-input',
   })
 
-  const visible = filterOptions({ query, labels: options.map((option) => option.label), match })
+  const visible = filterOptions({
+    query: whole ? '' : query,
+    labels: options.map((option) => option.label),
+    match,
+  })
+
+  // The Web half opens by typing or by an arrow key. A phone's keyboard has no
+  // arrows, so there the options would stay out of sight until a guess at one
+  // was typed.
+  const openWhole = () => {
+    if (open) return
+    setWhole(true)
+    setOpen(true)
+  }
 
   const close = useCallback(() => {
     setOpen(false)
+    setWhole(false)
     setActive(null)
   }, [])
 
@@ -190,6 +212,9 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
         hozoClasses(listClassName, nonControlSlotFacts),
         hozoAuthoredStyle(listStyle),
       ])
+    : []
+  const [emptyBox, emptyText] = open
+    ? splitTextStyle(hozoClasses(emptyClassName, nonControlSlotFacts))
     : []
   const inputFacts = {
     ...comboboxInputSlotConstants,
@@ -255,10 +280,17 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
         value={query}
         onChangeText={(text: string) => {
           setQuery(text)
+          setWhole(false)
           setOpen(true)
           setActive(null)
         }}
-        onFocus={inputHandlers.focus}
+        onFocus={() => {
+          inputHandlers.focus()
+          openWhole()
+        }}
+        // Choosing closes the list and leaves the focus here, so the next
+        // touch brings no focus event.
+        onPress={openWhole}
         onBlur={() => {
           inputHandlers.blur()
           close()
@@ -291,52 +323,54 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
           accessibilityLabel={accessibilityLabel}
           style={listBox}
         >
-          {visible.length === 0
-            ? hozoTextChildren(emptyMessage, listText)
-            : visible.map((index, at) => {
-                const option = options[index]
-                if (!option) return null
-                // A Native menuitem announces disabled, but its Web div does
-                // not become :disabled/:enabled or own DOM focus as a result.
-                // With one value `selected` is where the arrows are; with
-                // several it is what is chosen.
-                const selected = chosen ? chosen.includes(option.value) : at === active
-                const look = (interaction: InteractionState) => {
-                  const facts = {
-                    hovered: interaction.hovered,
-                    pressed: interaction.pressed,
-                    ...listOptionSlotConstants,
-                    'aria-selected': selected,
-                    'aria-disabled': Boolean(option.disabled),
-                  } satisfies OptionState
-                  return splitTextStyle([
-                    rootText,
-                    listText,
-                    hozoClasses(optionClassName, facts),
-                    several && at === active
-                      ? hozoClasses(several.activeOptionClassName, facts)
-                      : undefined,
-                    hozoOptionStyle?.(facts),
-                    hozoAuthoredStyle(optionStyle),
-                  ])
-                }
-                const content = option.render ?? option.label
-                return (
-                  <Pressable
-                    key={`option-${index}`}
-                    accessibilityRole="menuitem"
-                    accessibilityState={{
-                      selected,
-                      disabled: option.disabled,
-                    }}
-                    disabled={option.disabled}
-                    style={(interaction) => look(interaction)[0]}
-                    onPress={() => commit(index)}
-                  >
-                    {(interaction) => labelText(content, look(interaction)[1])}
-                  </Pressable>
-                )
-              })}
+          {visible.length === 0 ? (
+            <View style={emptyBox}>{hozoTextChildren(empty, [rootText, listText, emptyText])}</View>
+          ) : (
+            visible.map((index, at) => {
+              const option = options[index]
+              if (!option) return null
+              // A Native menuitem announces disabled, but its Web div does
+              // not become :disabled/:enabled or own DOM focus as a result.
+              // With one value `selected` is where the arrows are; with
+              // several it is what is chosen.
+              const selected = chosen ? chosen.includes(option.value) : at === active
+              const look = (interaction: InteractionState) => {
+                const facts = {
+                  hovered: interaction.hovered,
+                  pressed: interaction.pressed,
+                  ...listOptionSlotConstants,
+                  'aria-selected': selected,
+                  'aria-disabled': Boolean(option.disabled),
+                } satisfies OptionState
+                return splitTextStyle([
+                  rootText,
+                  listText,
+                  hozoClasses(optionClassName, facts),
+                  several && at === active
+                    ? hozoClasses(several.activeOptionClassName, facts)
+                    : undefined,
+                  hozoOptionStyle?.(facts),
+                  hozoAuthoredStyle(optionStyle),
+                ])
+              }
+              const content = option.render ?? option.label
+              return (
+                <Pressable
+                  key={`option-${index}`}
+                  accessibilityRole="menuitem"
+                  accessibilityState={{
+                    selected,
+                    disabled: option.disabled,
+                  }}
+                  disabled={option.disabled}
+                  style={(interaction) => look(interaction)[0]}
+                  onPress={() => commit(index)}
+                >
+                  {(interaction) => labelText(content, look(interaction)[1])}
+                </Pressable>
+              )
+            })
+          )}
         </PatternScrollContainer>
       ) : null}
     </View>

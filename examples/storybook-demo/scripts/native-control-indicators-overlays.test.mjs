@@ -1028,7 +1028,7 @@ test('Native Combobox options deliver interaction facts and retain filtering, di
   const input = () => tree.root.findByType('NativeTextInput')
   const hosts = () => tree.root.findAllByType('NativePressable')
   await act(() => input().props.onFocus({}))
-  assert.equal(hosts().length, 0, 'as on Web, focus alone does not open a filtered popup')
+  assert.equal(hosts().length, 3, 'a phone has no arrow key to open it with')
   await act(() => input().props.onChangeText(''))
   await checkInteraction(tree, 0, false)
   assert.deepEqual(selected, [])
@@ -1151,6 +1151,22 @@ test('compiled UI Listbox bounds the real scroller and puts child layout on its 
     false,
     'an explicit overflow override still wins at the owner',
   )
+})
+
+test('compiled UI Combobox says that nothing matches, in the padding of an option', async (t) => {
+  const tree = await mount(t, UiCombobox, {
+    options: [{ value: 'a', label: 'Alpha' }],
+    accessibilityLabel: 'Language',
+  })
+  await act(() => tree.root.findByType('NativeTextInput').props.onChangeText('zz'))
+  const text = tree.root.findByType('NativeScrollView').findByType('NativeText')
+  assert.equal(text.children.join(''), 'No results')
+  assert.equal(flat(text.props.style).color, color('hozo-text-subtle'))
+  assert.equal(flat(text.props.style).fontSize, 14)
+  const box = text.parent.parent
+  assert.equal(box.type, 'NativeView')
+  assert.equal(flat(box.props.style).paddingStart, 12)
+  assert.equal(flat(box.props.style).paddingTop, 8)
 })
 
 test('compiled UI Combobox scrolls only the popup list, not the editable field', async (t) => {

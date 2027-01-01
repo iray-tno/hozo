@@ -37,6 +37,7 @@ function combobox(props: Tree) {
     removes: () => hosts('button').map((node: Tree) => node.props.accessibilityLabel),
     choose: (at: number) => renderer.act(() => hosts('menuitem')[at].props.onPress()),
     remove: (at: number) => renderer.act(() => hosts('button')[at].props.onPress()),
+    touch: () => renderer.act(() => field().props.onPress()),
     type: (text: string) => renderer.act(() => field().props.onChangeText(text)),
     key: (key: string) => renderer.act(() => field().props.onKeyPress({ nativeEvent: { key } })),
     text: () => field().props.value,
@@ -55,6 +56,22 @@ test('a press chooses, a second takes away, and the list stays open and whole', 
   people.choose(2)
   assert.deepEqual(seen, [['c'], ['c', 'a'], ['a']])
   assert.deepEqual(people.removes(), ['Remove Ada'])
+})
+
+test('touching the field again opens the list its choice closed', () => {
+  const one = combobox({ multiple: false, value: 'a', defaultOpen: false })
+  assert.equal(one.selected().length, 0)
+  one.touch()
+  assert.equal(one.selected().length, 3, 'not only Ada, who is in the field')
+  one.choose(2)
+  assert.equal(one.text(), 'Cy')
+  assert.equal(one.selected().length, 0)
+  one.touch()
+  assert.equal(one.selected().length, 3)
+  one.type('c')
+  assert.equal(one.selected().length, 1)
+  one.touch()
+  assert.equal(one.selected().length, 1, 'moving the cursor keeps what was typed')
 })
 
 test('a remove button and Backspace say what went, and a disabled one stays', () => {
