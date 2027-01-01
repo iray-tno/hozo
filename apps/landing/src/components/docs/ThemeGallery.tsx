@@ -1,6 +1,7 @@
 import { SegmentedControl } from '@hozo/ui'
 import { useEffect, useRef, useState } from 'react'
 import { ThemeGalleryScreen } from '../../examples/guides/ThemeGalleryScreen.tsx'
+import type { Locale } from '../../lib/locale.ts'
 import { GALLERY_THEMES, type GalleryThemeId, themeCssVariables } from '../../themes/index.ts'
 
 type PreviewScheme = 'light' | 'dark'
@@ -9,6 +10,16 @@ const SCHEMES: readonly { value: PreviewScheme; label: string }[] = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ]
+
+const summariesJa: Record<GalleryThemeId, string> = {
+  timber:
+    '栗色をアクセントに、ライトでは温かみのある石色、ダークでは炭のような濃い色を背景に使います。',
+  forest: 'すっきりした亜鉛色の背景に、ライトでは深いエメラルド、ダークでは松葉色を合わせます。',
+  ocean: '青みのある石板色の背景に、シーグラスの淡い色と深い空色を組み合わせます。',
+  rose: 'ライトでもダークでも、無彩色の背景に鮮やかなローズ色が映えます。',
+  graphite: '亜鉛色のモノトーンを基調に、墨の黒とチョークの白でコントラストを強めています。',
+  dusk: '青みのある石板色の背景に、ライトではすみれ色、ダークではラベンダー色を合わせます。',
+}
 
 const SWATCH_SLOTS = ['surface', 'raised', 'accent', 'danger'] as const
 
@@ -36,7 +47,9 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function ThemeGallery() {
+export function ThemeGallery({ locale = 'en' }: { locale?: Locale }) {
+  const ja = locale === 'ja'
+  const schemeLabel = ja ? 'プレビューの配色' : 'Preview colour scheme'
   const [scheme, setScheme] = useState<PreviewScheme>('light')
   const [copiedId, setCopiedId] = useState<GalleryThemeId | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -51,11 +64,17 @@ export function ThemeGallery() {
   async function handleCopy(id: GalleryThemeId, file: string, css: string) {
     const ok = await copyText(css)
     if (!ok) {
-      setAnnouncement(`Could not copy ${file}. Open View ${file} to copy manually.`)
+      setAnnouncement(
+        ja
+          ? `${file} をコピーできませんでした。「${file} を表示」を開いて手動でコピーしてください。`
+          : `Could not copy ${file}. Open View ${file} to copy manually.`,
+      )
       return
     }
     setCopiedId(id)
-    setAnnouncement(`Copied ${file} to clipboard.`)
+    setAnnouncement(
+      ja ? `${file} をクリップボードにコピーしました。` : `Copied ${file} to clipboard.`,
+    )
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => {
       setCopiedId((current) => (current === id ? null : current))
@@ -65,11 +84,18 @@ export function ThemeGallery() {
   return (
     <div className="not-content hozo-theme-gallery" data-theme-gallery>
       <div className="hozo-theme-gallery-toolbar">
-        <span className="hozo-theme-gallery-toolbar-label">Preview colour scheme</span>
+        <span className="hozo-theme-gallery-toolbar-label">{schemeLabel}</span>
         <div className="hozo-ui-example">
           <SegmentedControl
-            accessibilityLabel="Preview colour scheme"
-            options={SCHEMES}
+            accessibilityLabel={schemeLabel}
+            options={
+              ja
+                ? [
+                    { value: 'light', label: 'ライト' },
+                    { value: 'dark', label: 'ダーク' },
+                  ]
+                : SCHEMES
+            }
             value={scheme}
             onValueChange={setScheme}
           />
@@ -107,7 +133,9 @@ export function ThemeGallery() {
                       ))}
                     </span>
                   </div>
-                  <p className="hozo-theme-gallery-summary">{theme.summary}</p>
+                  <p className="hozo-theme-gallery-summary">
+                    {ja ? summariesJa[theme.id] : theme.summary}
+                  </p>
                 </div>
 
                 <button
@@ -116,12 +144,17 @@ export function ThemeGallery() {
                   data-theme-copy={theme.id}
                   onClick={() => handleCopy(theme.id, theme.file, theme.css)}
                 >
-                  {isCopied ? `Copied ${theme.file}` : `Copy ${theme.file}`}
+                  {ja
+                    ? `${theme.file} を${isCopied ? 'コピーしました' : 'コピー'}`
+                    : isCopied
+                      ? `Copied ${theme.file}`
+                      : `Copy ${theme.file}`}
                 </button>
               </header>
 
               <div
                 className="hozo-ui-example hozo-theme-gallery-stage"
+                lang="en"
                 data-theme-gallery-preview={theme.id}
                 data-theme-gallery-scheme={scheme}
                 style={themeCssVariables(theme, scheme)}
@@ -130,7 +163,9 @@ export function ThemeGallery() {
               </div>
 
               <details className="hozo-theme-gallery-source">
-                <summary className="hozo-theme-gallery-source-summary">View {theme.file}</summary>
+                <summary className="hozo-theme-gallery-source-summary">
+                  {ja ? `${theme.file} を表示` : `View ${theme.file}`}
+                </summary>
                 <pre className="hozo-theme-gallery-source-pre">
                   <code>{theme.css}</code>
                 </pre>

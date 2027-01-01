@@ -1,0 +1,30 @@
+---
+title: "テーマギャラリー"
+description: "ライトとダークの両方で Storybook のコントラスト検証を通過した、コピーして使える 6 種類の @hozo/ui テーマです。"
+sidebar:
+  order: 2.6
+---
+
+import { ThemeGallery } from '../../../../../components/docs/ThemeGallery.tsx'
+
+各テーマは 1 つの独立した CSS ファイルです。Tailwind と `@hozo/ui/theme.css` をインポートし、`@theme` でライト用とダーク用の役割別トークンだけを上書きします。
+
+好きなテーマを Hozo の `css` オプションで指定したファイル（例：`src/theme.css`）にコピーすると、Web と React Native の両方ですべての `@hozo/ui` コンポーネントに反映されます。6 種類すべてをライトとダークの両方で Storybook の axe-core 監査にかけています。
+
+<ThemeGallery locale="ja" client:load />
+
+## コピーしたテーマを使う
+
+コピーした内容を Hozo のスタイルシートとして保存するか、既存のファイルを置き換え、バンドラープラグインの `css` オプションにそのパスを指定します。
+
+```ts title="vite.config.ts"
+import { hozo } from '@hozo/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [hozo({ css: 'src/theme.css' }), react()],
+})
+```
+
+個別のトークンや角の丸み（`--radius-hozo-control`）を調整する方法、ギャラリーのテーマにライトとダークの手動切り替えを追加する方法は、[テーマとダークモード](../theming/)を参照してください。
