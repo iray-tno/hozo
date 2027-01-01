@@ -1,0 +1,38 @@
+---
+title: "Tree"
+description: "展開と折りたたみができる階層リストです。"
+component:
+  group: Layout and content
+  api: [Tree]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-shared-state-checks--tree
+    label: "状態の共有を確認"
+  - story: patterns-tree--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { TreeDemo } from '../../../../../examples/ui/TreeDemo.tsx'
+import source from '../../../../../examples/ui/TreeDemo.tsx?raw'
+
+`Tree` は開閉できる階層を表示します。フォルダーをクリックするか、Tab でツリーに入り矢印キーで操作してみましょう。
+
+<UiExample source={source} file="TreeDemo.tsx">
+  <TreeDemo client:visible />
+</UiExample>
+
+- **`nodes`** は `{ id, label, children? }` です。`children` を持つノードは展開できる枝になります。
+- **`defaultExpanded`** は最初に開く枝の ID 一覧です。
+- **`selectedId` と `onSelect`** で選択項目を管理します。
+- **枝をクリックすると選択と開閉を同時に行います。** 山形の印は行を開けることを示すためです。枝自体を選ぶ場合や印が `+` のボックスの場合は、`@hozo/patterns` の `Tree` に `toggleOn="marker"` を渡すと印だけで開閉できます。
+- **キー操作は ARIA のツリーパターンに従います。**
+  - 上下で表示中の行を移動します。
+  - 右で枝を開き、開いていれば子に移動します。
+  - 左で枝を閉じるか親に移動します。
+  - Enter で選択します。
+  - 文字を入力すると、その文字で始まる次の行に移動します。
+  - 右から左に読む画面では左右が入れ替わります。
+- **開閉の印は CSS で描画します。** 既に開閉状態を読み上げるので、ラベルに ▾ を入れると重複します。
+- **`renderRow`** で行の表示を変更できます。行の階層と開閉状態が渡されます。

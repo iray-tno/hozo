@@ -1,0 +1,28 @@
+---
+title: "DatePicker"
+description: "カレンダーを開いて日付を選ぶボタンです。"
+component:
+  group: Dates and times
+  api: [DatePicker]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: form-date-and-time--showcase
+    label: "日付と時刻の入力欄"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { DatePickerDemo } from '../../../../../examples/ui/DatePickerDemo.tsx'
+import source from '../../../../../examples/ui/DatePickerDemo.tsx?raw'
+
+`DatePicker` は選択した日付を表示するボタンです。押すとポップオーバーにカレンダーが開きます。日付をクリックするか、矢印キーで移動して Enter を押してください。
+
+<UiExample source={source} file="DatePickerDemo.tsx">
+  <DatePickerDemo client:visible />
+</UiExample>
+
+- **`value` と `onChange`** は [Calendar](../calendar/) と同じ `{ year, month, day }` を扱います。日付を選ぶと閉じます。
+- **ポップオーバーはモーダルです。** 矢印キーで操作中にフォーカスが外れないよう、Tab の移動範囲を内部に限定します。Escape で閉じるとボタンにフォーカスが戻ります。
+- **`placeholder`** は選択前の表示です。**`formatValue`** で選択後の表記を変更できます。既定では `locale` に従います。
+- `min`、`max`、`locale`、`firstDayOfWeek`、`today` は内部のカレンダーに渡ります。
+- **`accessibilityLabel`** はボタン、**`dialogLabel`** はポップオーバーの名前です。

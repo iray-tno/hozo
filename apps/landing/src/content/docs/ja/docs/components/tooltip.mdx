@@ -1,0 +1,28 @@
+---
+title: "Tooltip"
+description: "ホバー時やフォーカス時に表示する短いラベルです。"
+component:
+  group: Overlays
+  api: [Tooltip]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-gallery--tooltip-open
+    label: "開いた状態"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { TooltipDemo } from '../../../../../examples/ui/TooltipDemo.tsx'
+import source from '../../../../../examples/ui/TooltipDemo.tsx?raw'
+
+`Tooltip` は囲んだ要素の隣に短い説明を表示します。ボタンにポインターを合わせるか、Tab で移動してみましょう。
+
+<UiExample source={source} file="TooltipDemo.tsx">
+  <TooltipDemo client:visible />
+</UiExample>
+
+- **子要素が表示のきっかけになります。** ref、ポインターとフォーカスのハンドラー、`aria-describedby` が追加され、ボタン名の後に説明が読み上げられます。子要素には `Button` など、これらを受け取れる要素を 1 つ指定します。
+- **`content`** は説明文です。吹き出しの最大幅は `max-w-xs` なので短い一言にします。必須情報はタッチ操作でも読めるようページ本文に置きます。
+- **ホバーとフォーカスの両方で開き**、Escape で閉じます。ボタンから吹き出しにポインターを移しても閉じません。
+- **`placement`** の既定は `top` です。空きがなければ反対側に表示します。**`openDelay` と `closeDelay`** で開閉のタイミングを調整します。
+- **明暗を反転**し、明るいページでは暗く、暗いページでは明るくして、ページの上に浮いて見えるようにします。

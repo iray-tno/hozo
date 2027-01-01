@@ -1,0 +1,75 @@
+---
+title: "Markdown"
+description: "エージェントの回答など実行時に届く Markdown を Web と React Native で表示するコンポーネントです。"
+component:
+  group: Layout and content
+  api: [Markdown]
+storybook:
+  - story: ui-markdown--default
+    label: "返信全体"
+  - story: ui-markdown--partway-through-a-stream
+    label: "ストリーミングの途中"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { MarkdownDemo } from '../../../../../examples/ui/MarkdownDemo.tsx'
+import source from '../../../../../examples/ui/MarkdownDemo.tsx?raw'
+
+`Markdown` は受け取った Markdown 文字列の見出し、段落、リスト、引用、コードブロックを、Web と React Native で共通の Hozo コンポーネントを使って表示します。エージェントの返信、A2UI の `Text`、サーバーから取得したリリースノートなど、実行中に届くテキスト向けです。
+
+```tsx
+import { Markdown } from '@hozo/ui/markdown'
+
+<Markdown>{reply}</Markdown>
+```
+
+パーサー（[marked](https://github.com/markedjs/marked) の字句解析器、gzip 圧縮で約 17 KB）を含むため、専用の `@hozo/ui/markdown` から読み込みます。`@hozo/ui` だけを使うアプリには含まれません。Metro がツリーシェイキングを行わない React Native では特に重要です。
+
+<UiExample source={source} file="MarkdownDemo.tsx">
+  <MarkdownDemo client:visible />
+</UiExample>
+
+## 解析とスタイルの適用
+
+コンパイラから見えないテキストは実行時にアプリで解析します。各要素の見た目はビルド時に決まります。`Markdown` が使うクラスはすべてソースに明記され、`@hozo/ui` と一緒にアプリのテーマでコンパイルされます。どんな内容でも見出しは同じ見た目になり、テキストが独自のスタイルを持ち込むことはありません。
+
+## 表示できるもの
+
+- **見出し**はレベルを保ちます。Web では `<h1>`～`<h6>`、React Native ではヘッダーです。
+- *強調*、**太字**、~~取り消し線~~、`インラインコード` は段落内で入れ子にできます。
+- **リスト**は箇条書きと番号付きに対応し、指定した開始番号から数えます。タスクにはチェックの有無を示すボックスが付きます。リストであることは既に伝わるのでマーカーは読み上げません。
+- **引用**、**区切り線**、**コードフェンス**に対応します。コードはコピー付きの [`CodeBlock`](../code-block/) になります。React Native では `CodeClipboardProvider` でクリップボードを提供するとボタンが現れます。
+- **表**は [`Table`](../table/) で列ごとの配置指定に従います。幅が足りないときは表の中で横スクロールできます。ストリーミング中は届いた行から表示します。
+- **段落内の改行**は Markdown の規則に従い両環境で空白になります。行末に空白 2 つまたは `\` を置くと、両方で [`LineBreak`](../../reference/typography-and-fonts/#line-breaks-linebreak-and-whitespace-pre-wrap) による改行になります。
+- **リンク**には `onLinkPress` が必要です。[リンク](#リンク)を参照してください。
+- **受信途中のテキスト**も届いた分だけ表示します。例の *Replay as a stream* で確認できます。強調を閉じる `**` が届くまでは入力どおりに表示します。
+
+## 表示を制限するもの
+
+- **生の HTML は破棄します。** モデルが生成した内容を含む場合があり、HTML では書式設定以外の処理もできるためです。表のセル内で改行するために `<br>` だけを例外として認めます。
+- **画像**は代替テキストを表示します。
+- **リンク**は `onLinkPress` がなければ文字だけを表示します。
+
+## リンク
+
+リンク先はモデルが生成することもあるため、リンクをたどる処理を指定した場合だけリンクとして表示します。
+
+```tsx
+<Markdown onLinkPress={(href) => openInBrowser(href)}>{reply}</Markdown>
+```
+
+押すと `onLinkPress` にアドレスが渡されます。プラットフォームが自動で開くことはありません。リンクは文と一緒に折り返し、どちらの環境でもリンクとして読み上げられます。対象は `http:`、`https:`、`mailto:` だけです。相対アドレス、`javascript:`、`data:` などは文字のままです。
+
+## テキストの装飾
+
+`className` のサイズ、太さ、色は Web と React Native の両方で各段落とリストマーカーに適用されます。見出しは固有のサイズを保ちます。
+
+```tsx
+<Markdown className="p-4 text-sm text-hozo-text-subtle">{reply}</Markdown>
+```
+
+## Web と React Native
+
+インラインコードには両環境で余白が付きます。React Native の行内の `Text` には背景を指定できますがパディングは効かず、`View` は行をまたいで折り返せません。そこでコードの両端に幅の狭い改行禁止スペースを入れ、Web でも同じ方法を使います。角丸は Web だけです。
+
+React Native では iOS、Android ともに見出しであることだけを読み上げ、レベルは読み上げません。

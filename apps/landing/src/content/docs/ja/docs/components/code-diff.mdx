@@ -1,0 +1,31 @@
+---
+title: "CodeDiff"
+description: "変更前後の行番号と折りたたみ機能を備え、統合表示と左右比較を切り替えられる差分ビューです。"
+component:
+  group: Layout and content
+  api: [CodeDiff]
+storybook:
+  - story: ui-codediff--default
+    label: "統合表示"
+  - story: ui-codediff--split
+    label: "左右に分割"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { CodeDiffDemo } from '../../../../../examples/ui/CodeDiffDemo.tsx'
+import source from '../../../../../examples/ui/CodeDiffDemo.tsx?raw'
+
+`CodeDiff` は Git や GitHub の unified diff、`oldText` と `newText`、または解析済みの差分ブロックを Web と React Native で表示します。新旧の行番号と `+`、`-` の記号で色に頼らず変更を示します。ブロックの折りたたみや移動、統合表示と分割表示の切り替えができます。
+
+<UiExample source={source} file="CodeDiffDemo.tsx">
+  <CodeDiffDemo client:visible />
+</UiExample>
+
+- `patch` は 1 ファイルの unified diff 文字列（`@@ -oldStart,oldCount +newStart,newCount @@`）です。複数ファイルの場合はファイル名を省いて全ブロックを表示します。
+- `oldText` と `newText` で文字列を直接比較できます。`contextLines` で各変更の前後に残す行数を指定します（既定は `3`）。
+- `hunks` はアプリで解析や絞り込みを済ませた `CodeDiffHunk[]` です。
+- `view`、`defaultView`、`onViewChange` で `'unified'`（既定）と左右に並べる `'split'` を切り替えます。内部でも外部でも管理できます。
+- `collapsible` で各ブロックを開閉できます（既定は `true`）。
+- `showLineNumbers` は統合表示では新旧両方、分割表示では各側の行番号を表示します（既定は `true`）。
+- 文言は既定で英語です。`hozo.codeDiff.*` のキーで[翻訳できます](../../reference/behaviors/#translating-hozos-own-labels)。
+- `@hozo/ui` は純粋関数 `parseUnifiedDiff`、`diffTextLines`、`splitHunkRows`、`summarizeDiff` を公開しています。

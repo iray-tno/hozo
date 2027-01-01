@@ -1,0 +1,30 @@
+---
+title: "DateTimePicker"
+description: "カレンダーと時計で日時を選ぶボタンです。"
+component:
+  group: Dates and times
+  api: [DateTimePicker]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: form-date-and-time--date-and-time
+    label: "日時"
+  - story: form-date-and-time--date-and-time-open
+    label: "日時の選択画面"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { DateTimePickerDemo } from '../../../../../examples/ui/DateTimePickerDemo.tsx'
+import source from '../../../../../examples/ui/DateTimePickerDemo.tsx?raw'
+
+`DateTimePicker` を開くとカレンダーの下に [TimePicker](../time-picker/) が表示されます。日付を選び、時刻を設定して「Done」を押します。
+
+<UiExample source={source} file="DateTimePickerDemo.tsx">
+  <DateTimePickerDemo client:visible />
+</UiExample>
+
+- **`value` と `onChange`** は `{ year, month, day, hour, minute }` という 1 つのオブジェクトを扱います。日付や時刻を受け取る処理にもそのまま渡せます。
+- 時刻も設定できるよう、日付を選んでもポップオーバーは開いたままです。**「Done」は閉じる操作だけを行います。** 変更のたびに `onChange` で通知済みなのでキャンセルボタンはありません。Escape や外側を押しても閉じます。**`doneLabel`** でボタン名を変えられます。
+- **`hour12`** で 12 時間表示を指定できます。既定では `locale` に従います。
+- **`min` と `max`** は時刻まで含む日時です。
+- その他の動作は [DatePicker](../date-picker/) と同じです。

@@ -1,0 +1,29 @@
+---
+title: "DateRangePicker"
+description: "カレンダーを開いて開始日と終了日を選ぶボタンです。"
+component:
+  group: Dates and times
+  api: [DateRangePicker]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: form-date-and-time--date-range
+    label: "期間"
+  - story: form-date-and-time--date-range-open
+    label: "期間の選択画面"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { DateRangePickerDemo } from '../../../../../examples/ui/DateRangePickerDemo.tsx'
+import source from '../../../../../examples/ui/DateRangePickerDemo.tsx?raw'
+
+`DateRangePicker` は [DatePicker](../date-picker/) と同じ操作で 2 つの日付を選べます。開いたら日付を順にクリックしてください。
+
+<UiExample source={source} file="DateRangePickerDemo.tsx">
+  <DateRangePickerDemo client:visible />
+</UiExample>
+
+- **`value` と `onChange`** は `{ start, end }` を扱います。どちらの日を先に選んでも、早い方が `start` になります。
+- 期間内の日には `aria-selected` が付き、両端はデータ属性でスタイルを指定します。開始日と終了日にはそれぞれ **`rangeStartLabel`** と **`rangeEndLabel`** が読み上げられます。
+- **`rangeSeparator`** はボタン上で 2 つの日付を区切る文字列です。
+- ほかは DatePicker と同じです。モーダルのポップオーバーは Escape で閉じられ、`min`、`max`、`locale` はカレンダーに渡ります。

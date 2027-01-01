@@ -1,0 +1,31 @@
+---
+title: "BottomSheet"
+description: "画面下端からドラッグできるモーダルパネルです。"
+component:
+  group: Overlays
+  api: [BottomSheet]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-gallery--bottom-sheet-open
+    label: "開いた状態"
+  - story: ui-bottom-sheet--half
+    label: "半分の高さで停止"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { BottomSheetDemo } from '../../../../../examples/ui/BottomSheetDemo.tsx'
+import source from '../../../../../examples/ui/BottomSheetDemo.tsx?raw'
+
+`BottomSheet` は画面下からせり上がります。広い画面では下端の中央に最大幅 32rem で表示します。画面幅にかかわらず上の角は丸く、ハンドルが使えます。開いてハンドルをドラッグするか、Escape を押すか、暗くなった背景をクリックしてみましょう。
+
+<UiExample source={source} file="BottomSheetDemo.tsx">
+  <BottomSheetDemo client:visible />
+</UiExample>
+
+- **`open`** で表示を制御します。Escape、背景の押下、十分に下までドラッグして離したときに **`onClose`** を呼びます。
+- **`detents`** は停止位置をシートの高さに対する割合で指定します。既定は `[1]`、半分と全体なら `[0.5, 1]` です。**`defaultDetent`** は開く位置、**`dismissBelow`** は離すと閉じる境界です。
+- **停止位置が複数あるとハンドルはボタンになります。** 名前は **`handleAccessibilityLabel`**（既定は「Resize」）です。押すか矢印キーを使えばドラッグせずに高さを変えられます。
+- 背景を暗くしてページを操作できないことを示すので、`Dialog` や `Drawer` と同様に**モーダル**です。
+- **閉じるボタン**が必要なら子要素に追加してください。
+- **React Native** ではキーボードの上に表示されます。残りの高さに収まらない場合は中に `ScrollView` を置きます。

@@ -1,0 +1,23 @@
+---
+title: "Skeleton"
+description: "読み込み中にコンテンツの形を示すプレースホルダーです。"
+component:
+  group: Status and feedback
+  api: [Skeleton]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { SkeletonDemo } from '../../../../../examples/ui/SkeletonDemo.tsx'
+import source from '../../../../../examples/ui/SkeletonDemo.tsx?raw'
+
+`Skeleton` はコンテンツが入る位置に明滅する少し浮いた面を表示します。空白を繰り返し読み上げないよう支援技術から隠し、動きを減らす設定では静止します。
+
+<UiExample source={source} file="SkeletonDemo.tsx">
+  <SkeletonDemo client:visible />
+</UiExample>
+
+- **`className`** でサイズを指定します。アバターなら `size-10 rounded-full`、テキスト 1 行なら `h-4 w-64` です。明滅する層は内側にあるのでサイズ指定はアニメーションに影響しません。
+- スケルトン自体は読み上げません。領域の `busy` 状態や完了時の `Alert` など、読み上げ可能な方法で処理状況を伝えます。

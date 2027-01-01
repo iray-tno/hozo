@@ -1,0 +1,25 @@
+---
+title: "Stack"
+description: "4 段階の間隔を指定して子要素を縦か横に並べるコンテナです。"
+component:
+  group: Layout and content
+  api: [Stack]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { StackDemo } from '../../../../../examples/ui/StackDemo.tsx'
+import source from '../../../../../examples/ui/StackDemo.tsx?raw'
+
+`Stack` は子要素の間に余白を設けて縦または横に並べます。他のページの例でもボタンの間隔をこの方法で調整しています。
+
+<UiExample source={source} file="StackDemo.tsx">
+  <StackDemo client:visible />
+</UiExample>
+
+- **`direction`** は `column`（既定）または `row` です。
+- **`gap`** は画面内の間隔を統一しやすいよう `none`、`tight`（8px）、`normal`（16px、既定）、`loose`（24px）の 4 種類です。他の間隔には `View` と `gap-*` クラスを使います。
+- **`align`** は並べる方向と直交する軸で子要素を揃えます。`start`、`center`、`end`、`stretch` から選べます。
+- **`className`** はスタック固有のクラスの後に追加されます。

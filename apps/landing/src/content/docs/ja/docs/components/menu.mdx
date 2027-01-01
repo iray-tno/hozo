@@ -1,0 +1,33 @@
+---
+title: "Menu"
+description: "ボタンを押すと開くコマンド一覧です。"
+component:
+  group: Buttons and menus
+  api: [Menu]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-gallery--menu-open
+    label: "開いた状態"
+  - story: ui-shared-state-checks--menu
+    label: "状態の共有を確認"
+  - story: patterns-menu-radio--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { MenuDemo } from '../../../../../examples/ui/MenuDemo.tsx'
+import source from '../../../../../examples/ui/MenuDemo.tsx?raw'
+
+`Menu` はコマンド一覧を開くボタンです。クリックするか、フォーカスして Enter、スペース、下矢印のいずれかで開き、矢印キーで移動してみましょう。
+
+<UiExample source={source} file="MenuDemo.tsx">
+  <MenuDemo client:visible />
+</UiExample>
+
+- **`trigger`** はボタンに表示する内容です。ボタンには `aria-haspopup` と `aria-expanded` が付きます。
+- **`items`** には各コマンドを `{ label, onSelect?, disabled? }` で指定します。選択すると `onSelect` を呼び出して閉じます。
+- Enter、スペース、下矢印で開くと先頭、上矢印なら末尾から始まります。矢印キーで項目間を移動し、文字を入力するとその文字で始まる次の項目へ移ります。Escape で閉じるとボタンにフォーカスが戻ります。
+- 無効な項目も `aria-disabled` を付けて一覧に残すので、読み上げでもコマンドの存在がわかります。
+- **`accessibilityLabel`** はメニューの名前です。既定ではボタンと同じ名前です。
+- ボタンの下に空きがなければ上に開きます。

@@ -1,0 +1,31 @@
+---
+title: "Spinner"
+description: "完了時刻が分からない処理で表示する回転リングです。"
+component:
+  group: Status and feedback
+  api: [Spinner]
+storybook:
+  - story: ui-spinner--default
+    label: "サイズとラベルの併用"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { SpinnerDemo } from '../../../../../examples/ui/SpinnerDemo.tsx'
+import source from '../../../../../examples/ui/SpinnerDemo.tsx?raw'
+
+`Spinner` は読み込み中に回転するリングです。
+
+- 値のない `progressbar` で、既定の名前は「Loading」です。
+- OS が動きを許可したときだけ回転し、動きを減らす設定では静止します。
+- React Native でもコンパイラが `animate-spin` を描画するため回転します。
+
+<UiExample source={source} file="SpinnerDemo.tsx">
+  <SpinnerDemo client:visible />
+</UiExample>
+
+- **`size`** は `sm`（16px）、`md`（24px、既定）、`lg`（40px）です。
+- **`accessibilityLabel`** は「Loading」だけでは伝わらない場合に対象を指定します。既定の文言は `hozo.spinner.label` で翻訳できます。
+- **`decorative`** で読み上げを省きます。「保存中…」などの文字を隣に表示するときに二重の読み上げを防げます。
+- **`className`** は外枠の既定のスタイルの後に追加されます。
+
+進捗を示すバーには [Progress](../progress/) を使います。
