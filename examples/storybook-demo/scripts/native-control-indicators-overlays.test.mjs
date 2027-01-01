@@ -132,7 +132,9 @@ test('Native BottomSheet keeps the UI bottom anchor and top corners at narrow an
     assert.equal(root.alignItems, 'flex-end')
     assert.equal(root.justifyContent, 'center')
     const sheet = flat(
-      views(tree).find((node) => node.props.testID === 'desktop-sheet').props.style,
+      tree.root
+        .findAllByType('NativeAnimatedView')
+        .find((node) => node.props.testID === 'desktop-sheet').props.style,
     )
     assert.equal(sheet.maxWidth, 512)
     assert.equal(sheet.borderTopLeftRadius, 16)
@@ -258,21 +260,15 @@ test('Native BottomSheet draws the handle bar as a box inside the handle, with o
 test('Native overlay BottomSheet resolves both the plain and pressable handle owners', async (t) => {
   for (const detents of [[1], [0.5, 1]]) {
     const resizable = detents.length > 1
+    // With detents the button is the handle, inside the view that is dragged.
+    const owner = (tree) =>
+      resizable
+        ? tree.root.findAllByType('NativePressable').at(-1)
+        : tree.root.findAllByType('NativeView').find((node) => node.props.onMoveShouldSetResponder)
     const { tree } = await checkClassSlots(t, HozoBottomSheet, { open: true, detents }, [
-      [
-        'handleClassName',
-        'handleStyle',
-        5,
-        (tree) =>
-          tree.root
-            .findAllByType(resizable ? 'NativePressable' : 'NativeView')
-            .find((node) => node.props.onMoveShouldSetResponder),
-      ],
+      ['handleClassName', 'handleStyle', 5, (tree) => owner(tree)],
     ])
-    const handle = tree.root
-      .findAllByType(resizable ? 'NativePressable' : 'NativeView')
-      .find((node) => node.props.onMoveShouldSetResponder)
-    assert.equal(handle.props.accessibilityRole, resizable ? 'button' : undefined)
+    assert.equal(owner(tree).props.accessibilityRole, resizable ? 'button' : undefined)
   }
 })
 
@@ -1795,7 +1791,7 @@ for (const [name, Component] of [
     await press(scrim())
     await act(() => tree.root.findByType('NativeModal').props.onRequestClose())
     const panel = tree.root
-      .findAllByType('NativeView')
+      .findAllByType('NativeAnimatedView')
       .find((node) => node.props.accessibilityViewIsModal)
     await act(() => panel.props.onAccessibilityAction({ nativeEvent: { actionName: 'escape' } }))
     assert.equal(closed.length, 3)
@@ -1819,9 +1815,14 @@ test('Native BottomSheet handle keeps detent and responder callbacks while deliv
   })
   const handle = () => tree.root.findAllByType('NativePressable')[1]
   const panel = () =>
-    tree.root.findAllByType('NativeView').find((node) => node.props.accessibilityViewIsModal)
+    tree.root
+      .findAllByType('NativeAnimatedView')
+      .find((node) => node.props.accessibilityViewIsModal)
   await act(() => panel().props.onLayout({ nativeEvent: { layout: { height: 400 } } }))
-  const travel = () => flat(panel().props.style).transform[0].translateY
+  const travel = () => flat(panel().props.style).transform[0].translateY.value
+  // Around the button, whose own responder handlers would replace these.
+  const grip = () =>
+    tree.root.findAllByType('NativeView').find((node) => node.props.onMoveShouldSetResponder)
   const frames = new Map()
   let frame = 0
   const oldFrame = globalThis.requestAnimationFrame
@@ -1842,17 +1843,17 @@ test('Native BottomSheet handle keeps detent and responder callbacks while deliv
   assert.equal(travel(), 0)
   await press(handle())
   assert.equal(travel(), 200)
-  assert.equal(handle().props.onMoveShouldSetResponder({}, { dy: 3 }), true)
-  await act(() => handle().props.onResponderGrant({}))
-  await act(() => handle().props.onResponderMove({}, { dy: -200 }))
+  assert.equal(grip().props.onMoveShouldSetResponder({}, { dy: 3 }), true)
+  await act(() => grip().props.onResponderGrant({}))
+  await act(() => grip().props.onResponderMove({}, { dy: -200 }))
   assert.equal(travel(), 200, 'drag movement waits for the animation frame')
   await act(() => {
     const callbacks = [...frames.values()]
     frames.clear()
     for (const callback of callbacks) callback()
   })
-  assert.equal(travel(), 0, 'shared pressable forwards the existing responder handlers')
-  await act(() => handle().props.onResponderRelease({}, { dy: -200, vy: 0 }))
+  assert.equal(travel(), 0, 'the sheet follows the finger')
+  await act(() => grip().props.onResponderRelease({}, { dy: -200, vy: 0 }))
   assert.equal(travel(), 0, 'release keeps the final detent')
   assert.equal(frames.size, 0)
 })

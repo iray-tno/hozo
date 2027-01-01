@@ -55,16 +55,14 @@ test('on Native, start follows I18nManager when there is no provider', async () 
         (node: { props: Record<string, unknown> }) => node.props.accessibilityViewIsModal === true,
       )
       const flat = stub.StyleSheet.flatten(panel.props.style)
-      return flat.transform?.[0]?.translateX
+      return flat.transform?.[0]?.translateX.__animatedInterpolation.outputRange
     } finally {
       renderer.act(() => root?.unmount())
       stub.I18nManager.isRTL = was
     }
   }
-  // Closed panels sit off their edge: a left-hand one at negative x, a
-  // right-hand one at positive. Open, both are at 0 -- so open is drawn as the
-  // sign of the travel it would make, read before the first layout.
-  // `away * 0` keeps the sign of `away`: -0 for the left edge, 0 for the right.
-  assert.ok(Object.is(panelShift(false), -0), 'start in LTR is the left edge')
-  assert.ok(Object.is(panelShift(true), 0), 'start in RTL is the right edge')
+  // A pixel away from open is a negative x for a left-hand panel and a
+  // positive one for a right-hand panel.
+  assert.deepEqual(panelShift(false), [0, -1], 'start in LTR is the left edge')
+  assert.deepEqual(panelShift(true), [0, 1], 'start in RTL is the right edge')
 })

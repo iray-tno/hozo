@@ -94,6 +94,9 @@ function loadNativePatternModule(
         constructor(value: number) {
           this.value = value
         }
+        interpolate() {
+          return this
+        }
       },
       timing: () => ({ start: () => {}, stop: () => {} }),
     },
@@ -306,8 +309,7 @@ export function Fallback() {
   const scrimStyle = assertScrimHost('Drawer.scrim', drawerMod.captured, '#000000')
   assert.equal(scrimStyle.opacity, 0.5)
 
-  const views = drawerMod.captured.filter((entry) => entry.host === 'View')
-  const panelHost = views[views.length - 1]!
+  const panelHost = drawerMod.captured.find((entry) => entry.host === 'Animated.View')!
   assert.equal(flattenStyle(panelHost.props.style).paddingTop, 24)
   assert.equal(flattenStyle(panelHost.props.style).backgroundColor, '#ffffff')
 
@@ -1441,7 +1443,7 @@ export function StatefulScrim() {
     renderToStaticMarkup(React.createElement(screenMod.exports.Screen, { detents }))
     return {
       views: sheetMod.captured
-        .filter((entry) => entry.host === 'View')
+        .filter((entry) => entry.host === 'View' || entry.host === 'Animated.View')
         .map((entry) => flattenStyle(entry.props.style)),
       pressables: sheetMod.captured
         .filter((entry) => entry.host === 'Pressable')
@@ -1452,15 +1454,15 @@ export function StatefulScrim() {
     }
   }
 
-  // Resizable shape: Pressables [0: scrim, 1: handle]; Views [0: root, 1: sheet, 2: handleBar]
+  // Resizable shape: Pressables [0: scrim, 1: handle]; Views [0: root, 1: sheet, 2: drag area, 3: handleBar]
   const resizable = renderCase([0.5, 1])
   assertScrimHost('BottomSheet.scrim', sheetMod.captured, '#010101')
   assert.equal(resizable.views[1]!.backgroundColor, '#fafafa')
   assert.equal(resizable.views[1]!.paddingTop, 16)
   assert.equal(resizable.pressables[1]!.backgroundColor, '#111111')
   assert.equal(resizable.pressables[1]!.paddingVertical ?? resizable.pressables[1]!.paddingTop, 8)
-  assert.equal(resizable.views[2]!.backgroundColor, '#333333')
-  assert.equal(resizable.views[2]!.width, 32)
+  assert.equal(resizable.views[3]!.backgroundColor, '#333333')
+  assert.equal(resizable.views[3]!.width, 32)
   assert.equal(resizable.texts[0]!.color, '#223344')
 
   // Decorative shape: Pressables [0: scrim]; Views [0: root, 1: sheet, 2: decorativeHandle, 3: handleBar]

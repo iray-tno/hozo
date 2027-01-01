@@ -5,6 +5,7 @@ import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Animated,
   type LayoutChangeEvent,
   Modal,
   type StyleProp,
@@ -14,6 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { useKeyboardRoom } from './keyboard-room.native.ts'
+import { useOverlaySlide } from './overlay-slide.native.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { insetPadding } from './safe-area-padding.native.ts'
 import {
@@ -108,9 +110,8 @@ export interface HozoBottomSheetProps {
  *
  * The Web half slides by a percentage, which resolves against the element's own
  * height and needs no measurement. React Native transforms take pixels, so the
- * panel reports its height through `onLayout` and the first frame of a sheet
- * whose default detent is not its largest shows it fully open. One frame, and
- * only for a sheet that opens part-way.
+ * panel reports its height through `onLayout`, and waits below the screen until
+ * it has one (see `overlay-slide.native.ts`).
  */
 export function HozoBottomSheet({
   open = false,
@@ -200,8 +201,10 @@ export function HozoBottomSheet({
         detents: stops,
         dismissBelow,
       })
+      // Back to where it was lifted from, for a caller that does not close it.
+      // One that does is past moving by then, and it fades where it was let go.
+      setFraction(landed ?? at.fraction)
       if (landed === null) onClose?.()
-      else setFraction(landed)
     },
     onCancel() {
       setFraction(start.current.fraction)
@@ -211,6 +214,13 @@ export function HozoBottomSheet({
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     setHeight(event.nativeEvent.layout.height)
   }, [])
+  const translateY = useOverlaySlide({
+    open,
+    axis: 'y',
+    extent: height,
+    travel: travelFor(fraction, height),
+    dragging: drag.dragging,
+  })
 
   if (nativeControls?.bottomSheet) {
     const nativeSheet = nativeControls.bottomSheet({
@@ -271,7 +281,7 @@ export function HozoBottomSheet({
   // and the scrim behind it only (#1349). Inside a `Modal` the window is the
   // Modal, so filling it is the same layer.
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <View
         onLayout={keyboard.onLayout}
         style={[
@@ -311,7 +321,7 @@ export function HozoBottomSheet({
           ]}
           onPress={onClose}
         />
-        <View
+        <Animated.View
           accessibilityViewIsModal
           accessibilityRole="none"
           // Carried for the platform to use as the modal's name. Whether it is
@@ -331,29 +341,33 @@ export function HozoBottomSheet({
             keyboard.room > 0
               ? { maxHeight: Math.min(ownMaxHeight, keyboard.left - insets.top) }
               : insetPadding([sheetClassStyle, sheetStyle], insets, ['bottom']),
-            { transform: [{ translateY: travelFor(fraction, height) }] },
+            { transform: [{ translateY }] },
           ]}
         >
           {resizable ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={handleAccessibilityLabel}
-              style={(interaction) => [
-                interactiveHandleStyle
-                  ? interactiveHandleStyle(interaction)
-                  : handleClassName
-                    ? hozoClasses(handleClassName, { ...interaction })
-                    : undefined,
-                hozoAuthoredStyle(handleStyle),
-              ]}
-              onPress={() => {
-                const next = cycleDetent(fraction, stops)
-                if (next !== null) setFraction(next)
-              }}
-              {...drag.handlers}
-            >
-              {bar}
-            </Pressable>
+            // Around the button, not on it: React Native's Pressable puts its
+            // own responder handlers over any it is given, and the drag never
+            // began. From here a finger that moves takes the touch from it.
+            <View {...drag.handlers}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={handleAccessibilityLabel}
+                style={(interaction) => [
+                  interactiveHandleStyle
+                    ? interactiveHandleStyle(interaction)
+                    : handleClassName
+                      ? hozoClasses(handleClassName, { ...interaction })
+                      : undefined,
+                  hozoAuthoredStyle(handleStyle),
+                ]}
+                onPress={() => {
+                  const next = cycleDetent(fraction, stops)
+                  if (next !== null) setFraction(next)
+                }}
+              >
+                {bar}
+              </Pressable>
+            </View>
           ) : (
             <DecorativeHandle
               handleClassName={handleClassName}
@@ -365,7 +379,7 @@ export function HozoBottomSheet({
             </DecorativeHandle>
           )}
           {hozoTextChildren(children, sheetText)}
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   )
