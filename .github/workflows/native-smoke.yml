@@ -1,11 +1,11 @@
-# The Native half of two Expo apps, opened and used on Linux in seconds:
-# petasos runs their real JavaScript on Hermes, Fabric and Yoga without an
-# emulator. The emulator and simulator workflows mostly start on changes to
+# The Native half of two Expo apps, opened and used in seconds: petasos runs
+# their real JavaScript on Hermes, Fabric and Yoga without an emulator or a
+# simulator. The emulator and simulator workflows mostly start on changes to
 # their own examples, so a change under `packages/` or `crates/` could merge
 # with no Native screen ever opened.
 #
-# Not a device: no TalkBack or VoiceOver, no Kotlin or Swift, no GPU, and
-# Android only. A workflow of its own while petasos is alpha, so that it can be
+# Not a device: no TalkBack or VoiceOver, no Kotlin or Swift, and no GPU. A
+# workflow of its own while petasos is alpha, so that it can be
 # read, or removed, without touching `ci`.
 name: native-smoke
 
@@ -38,8 +38,21 @@ concurrency:
 
 jobs:
   petasos:
-    # Its host program needs glibc 2.39.
-    runs-on: ubuntu-24.04
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # petasos's host program needs glibc 2.39.
+          - name: petasos
+            runner: ubuntu-24.04
+            script: test:native-smoke
+          # petasos can run iOS on Linux too, but Apple's fonts only come with
+          # macOS, and without them text has the wrong width and wraps elsewhere.
+          - name: petasos-ios
+            runner: macos-15
+            script: test:native-smoke:ios
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     env:
       EXPO_NO_TELEMETRY: '1'
@@ -58,13 +71,13 @@ jobs:
       - run: pnpm --filter @hozo/compiler build:native
       - run: pnpm turbo run build --filter='@hozo/example-expo-router-demo^...' --filter='@hozo/example-github-dashboard^...'
       # Both run whatever the first says: a broken app should not hide the other.
-      - run: pnpm --filter @hozo/example-expo-router-demo test:native-smoke
-      - run: pnpm --filter @hozo/example-github-dashboard test:native-smoke
+      - run: pnpm --filter @hozo/example-expo-router-demo ${{ matrix.script }}
+      - run: pnpm --filter @hozo/example-github-dashboard ${{ matrix.script }}
         if: success() || failure()
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: native-smoke
+          name: ${{ matrix.name }}
           path: examples/*/.e2e/results/
           include-hidden-files: true
           if-no-files-found: ignore

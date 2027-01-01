@@ -5,7 +5,9 @@ export default function RootLayout() {
   const router = useRouter()
   return (
     <ExpoRouterNavigationProvider router={router}>
-      <Stack />
+      {/* On iOS, Expo Router lets a screen start behind its header unless told
+          not to, and a button there cannot be pressed. */}
+      <Stack screenOptions={{ headerTransparent: false }} />
     </ExpoRouterNavigationProvider>
   )
 }

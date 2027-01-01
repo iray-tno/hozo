@@ -205,20 +205,27 @@ numeric work is `f64`, and an `as` cast truncates silently in both.
 
 ### The Native smoke
 
-`test:native-smoke` opens two Expo apps' Android half on Linux with
+`test:native-smoke` opens two Expo apps' Android half with
 [petasos](https://github.com/kazutoyo/petasos), which runs their JavaScript on
-React Native's own engine, renderer and layout without an emulator. After a
-change to a Native component, once the packages are built:
+React Native's own engine, renderer and layout without an emulator, and
+`test:native-smoke:ios` their iOS half. After a change to a Native component,
+once the packages are built:
 
 ```sh
 pnpm --filter @hozo/example-expo-router-demo test:native-smoke
+pnpm --filter @hozo/example-expo-router-demo test:native-smoke:ios
 pnpm --filter @hozo/example-github-dashboard test:native-smoke
+pnpm --filter @hozo/example-github-dashboard test:native-smoke:ios
 ```
 
 It needs Apple silicon macOS or Linux with glibc 2.39, and downloads about
-60 MB the first time. The tests are `e2e/*.e2e.ts` in each app. Keep them to
-what a user would notice at once: a screen opens, a control works, an overlay
-closes. A failure leaves a trace and a screenshot in `.e2e/results/`.
+60 MB the first time. CI runs Android on Linux and iOS on macOS: iOS works on
+Linux too, but without Apple's fonts, so text has the wrong width there. The
+tests are `e2e/*.e2e.ts` in each app, shared by both platforms; give one
+`platforms` only when the other has no such thing, like the hardware back
+button. Keep them to what a user would notice at once: a screen opens, a
+control works, an overlay closes. A failure leaves a trace and a screenshot in
+`.e2e/results/`.
 
 It is not a device. It has no screen reader, no Kotlin or Swift and no GPU, so
 it replaces none of the emulator and simulator workflows.

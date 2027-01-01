@@ -22,6 +22,7 @@ export function copyDashboard(destination) {
   const file = path.join(destination, 'package.json')
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   delete manifest.scripts['test:native-smoke']
+  delete manifest.scripts['test:native-smoke:ios']
   for (const name of ['petasos', 'e2e', '@e2e-dev/core']) delete manifest.devDependencies[name]
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
 }
