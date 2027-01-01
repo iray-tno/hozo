@@ -102,6 +102,13 @@ const web = globalThis as unknown as {
   document?: { activeElement?: unknown; body?: unknown; documentElement?: unknown }
 }
 
+/** Portable timer handles: strict React Native tsconfigs omit DOM and Node globals. */
+type TimerHandle = unknown
+const timers = globalThis as unknown as {
+  setTimeout: (fn: () => void, ms: number) => TimerHandle
+  clearTimeout: (handle: TimerHandle) => void
+}
+
 /** What both a DOM element and a React Native one have here. */
 type Focusable = { focus?: () => void }
 type DomNode = Focusable & { contains?: (other: unknown) => boolean }
@@ -262,9 +269,9 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const pendingReorderFocus = useRef<{
     rowKey: string
     col: number
-    expiry: ReturnType<typeof setTimeout>
+    expiry: TimerHandle
   } | null>(null)
-  const reorderRefocusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const reorderRefocusTimer = useRef<TimerHandle | null>(null)
   const activeButton = useRef<Focusable | null>(null)
   const copyButton = useRef<Focusable | null>(null)
   const pasteButton = useRef<Focusable | null>(null)
@@ -274,11 +281,11 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
 
   const clearReorderFocus = useCallback(() => {
     if (pendingReorderFocus.current) {
-      clearTimeout(pendingReorderFocus.current.expiry)
+      timers.clearTimeout(pendingReorderFocus.current.expiry)
       pendingReorderFocus.current = null
     }
-    if (reorderRefocusTimer.current) {
-      clearTimeout(reorderRefocusTimer.current)
+    if (reorderRefocusTimer.current !== null) {
+      timers.clearTimeout(reorderRefocusTimer.current)
       reorderRefocusTimer.current = null
     }
   }, [])
@@ -329,7 +336,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
       clearReorderFocus()
       const rowKey = editing.rowKey
       const col = activeEditing.col
-      const expiry = setTimeout(() => {
+      const expiry = timers.setTimeout(() => {
         if (pendingReorderFocus.current?.expiry === expiry) {
           pendingReorderFocus.current = null
         }
@@ -810,7 +817,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                                   pending.col === colIndex
                                 ) {
                                   clearReorderFocus()
-                                  reorderRefocusTimer.current = setTimeout(() => {
+                                  reorderRefocusTimer.current = timers.setTimeout(() => {
                                     reorderRefocusTimer.current = null
                                     if (
                                       lastEditing.current?.rowKey === rowKey &&

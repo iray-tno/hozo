@@ -58,6 +58,7 @@ and [live-focus.test.mjs](../../examples/github-dashboard/scripts/live-focus.tes
 | Empty results (`[a,b] → []`, focus on `a`) | Focus dropped to `document.body` | Focus restored to `Copy TSV` | `0` |
 | Replacement after user moved to `Copy TSV` (`[a,b] → [c]`, `[]`) | Stayed on `Copy TSV` | Stayed on `Copy TSV` (no focus stolen) | `0` |
 | Insert before an open cell editor (`[a,b] → [z,a,b]`, editing `b`) | Editor shifted onto `a` (index-keyed) | Editor stays on `b` (`Edit row 2 Count`), `Escape` returns to `b` | `0` |
+| Reorder an open cell editor (`[z,b,c,a] → [b,c,z,a] → [c,z,b,a]`, editing `b`) | Editor shifted onto the row now at the old index | Editor and focus follow `b` across index changes; focus stays on `Copy TSV` when user moved outside before reorder | `0` |
 
 ### `github-dashboard` (`examples/github-dashboard/src/App.tsx`)
 
@@ -75,17 +76,21 @@ and [live-focus.test.mjs](../../examples/github-dashboard/scripts/live-focus.tes
 
 Measured on the CI Android emulator in
 [native run 52947973900](https://github.com/iray-tno/hozo/actions/runs/52947973900/job/163930229336)
-(`0e8bb6bb6`, API 34 Pixel 6 emulator, `android-boot/android-live-focus-input.json`)
+(`0e8bb6bb6`, baseline) and
+[native run 53093163035](https://github.com/iray-tno/hozo/actions/runs/53093163035/job/164409180047)
+(`7370bc78c`, `#3292` fix for `#3262`, API 34 Pixel 6 emulator,
+`android-boot/android-live-focus-input.json`)
 via [LiveFocusProbe.tsx](../../examples/native-demo/LiveFocusProbe.tsx)
 (`hozonativedemo://live-focus-input`, driven by
 [android-smoke.sh](../../examples/native-demo/scripts/android-smoke.sh)).
 Focus was read directly from React Native's host `TextInput.isFocused()`.
 
-| Scenario | Before focus | After focus (no recovery) | After focus (with deterministic fallback) |
+| Scenario | Before focus | After focus (no recovery) | After focus (with deterministic fallback / `#3262` fix) |
 | --- | --- | --- | --- |
 | Insert before focus (`[a,b] → [z,a,b]`) | `b` | `b` (preserved by keyed `TextInput`) | — |
 | Reorder, sibling moves (`[a,b,c] → [c,a,b]`) | `b` | `b` (preserved) | — |
-| Reorder, focused row moves (`[a,b,c] → [b,c,a]`) | `b` | **`external`** (Android `ViewGroup` detachment transferred focus to the earlier `External filter` input) | Concrete defect filed in `#3262` |
+| Reorder, focused row moves (`[a,b,c] → [b,c,a]`) | `b` | **`external`** (Android `ViewGroup` detachment transferred focus to the earlier `External filter` input) | **`b`** (restored on involuntary `onBlur` after `TextInputState` clears stale focus, `#3292`) |
+| Reorder while focus is on `External filter` (`[a,b,c] → [b,c,a]`) | `external` | — | **`external`** (recovery window not armed; no focus stolen) |
 | Remove focused middle row (`[a,b,c] → [a,c]`) | `b` | `none` (focus lost) | `c` (restored via post-commit `.focus()`) |
 | Empty results (`[a,b] → []`) | `a` | `none` (focus lost) | `external` (`External filter`, restored via `.focus()`) |
 | Replacement while focus is on `External filter` (`[a,b] → [d]`) | `external` | `external` (no focus stolen) | `external` (no focus move issued) |
@@ -112,13 +117,6 @@ Measured on the CI Android TalkBack emulator in
 
 ## Remaining platform gaps and follow-up defects
 
-- **Android `TextInput` focus jump when a focused row moves during reorder (`#3262`)**:
-  As measured in `reorder-focused-moves` above (`before=b`, `after=external`),
-  moving a focused `TextInput`'s parent view in React Native Android detaches
-  the `EditText` and lets Android transfer input focus to an earlier field.
-  Consumers that edit rows inside a live-reordering Native list (such as
-  `DataGrid`) need explicit Native post-commit focus restoration on row-index
-  change rather than relying on React keys alone.
 - **Native TalkBack cursor observation**: React Native's `onFocus`/`onBlur`
   callbacks observe hardware/IME input focus, not TalkBack's swipe-exploration
   cursor. Until React Native exposes accessibility-focus tracking on views (or
