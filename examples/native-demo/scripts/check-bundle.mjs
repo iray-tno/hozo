@@ -266,10 +266,15 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // consider first whether an app has to load the words of components it does not
 // draw.
 //
-// Lowered to 590 KB when that question was answered: 629,598 to 584,119. The
-// large components keep their words in files of their own, and Metro follows
-// `@hozo/behaviors/native`, which `index.js` imports from and which had loaded
-// every behaviour and the whole catalogue with it. This leaves 5,881.
+// Raised to 635 KB for #3262: main had reached 629,598, and the live-focus
+// probe loads DataGrid's 2,037-byte focus hook to measure it on a device. The
+// hook reaches an app only with DataGrid. This leaves about 3,400.
+//
+// Lowered to 590 KB when that question was answered: 629,598 to 584,119, and
+// 586,156 with the focus hook above. The large components keep their words in
+// files of their own, and Metro follows `@hozo/behaviors/native`, which
+// `index.js` imports from and which had loaded every behaviour and the whole
+// catalogue with it. This leaves 3,844.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
