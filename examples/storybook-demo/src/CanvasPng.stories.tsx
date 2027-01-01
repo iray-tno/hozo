@@ -1,6 +1,7 @@
 import { height, PngDemo, PngScene, verifyPixels, width } from '@hozo/example-showcase/canvas-png'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useRef } from 'react'
+import texture from '../../showcase/assets/canvas-emerald.png'
 
 async function snapshot(canvas: HTMLCanvasElement) {
   await document.fonts.ready
@@ -37,7 +38,7 @@ function WebPng() {
       }}
     >
       <div ref={surface} style={{ width, height }}>
-        <PngScene />
+        <PngScene texture={texture} />
       </div>
     </PngDemo>
   )

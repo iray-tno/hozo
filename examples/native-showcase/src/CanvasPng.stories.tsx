@@ -46,7 +46,7 @@ function NativePng() {
   return (
     <PngDemo capture={capture} autoCheckLabel="PNG verified">
       <View ref={surface} collapsable={false} style={{ width, height }}>
-        <PngScene />
+        <PngScene texture={require('../../showcase/assets/canvas-emerald.png')} />
       </View>
     </PngDemo>
   )

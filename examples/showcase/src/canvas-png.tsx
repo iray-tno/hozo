@@ -5,11 +5,9 @@ import { height, width } from './png-pixels.ts'
 
 export { height, verifyPixels, width } from './png-pixels.ts'
 
-// A local 4x4 emerald PNG. The fixture accepts no user-provided resource URLs.
-const texture =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGMQ2NkIRwzEcQARghShAIG8lgAAAABJRU5ErkJggg=='
-
-export function PngScene() {
+// The hosts resolve the same local file. Android Skia expects a drawable
+// resource or a URL it can open, and rejects the Web data URI.
+export function PngScene({ texture }: { texture: string | number }) {
   return (
     <Canvas
       width={width}

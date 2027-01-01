@@ -10,6 +10,7 @@ const require = createRequire(import.meta.url)
 const cli = path.join(path.dirname(require.resolve('expo/package.json')), 'bin/cli')
 const videoFixture = readFileSync(path.join(root, '../showcase/assets/hozo-video.mp4'))
 const audioFixture = readFileSync(path.join(root, '../showcase/assets/hozo-audio.wav'))
+const canvasTexture = readFileSync(path.join(root, '../showcase/assets/canvas-emerald.png'))
 const posterFixture = readFileSync(path.join(root, '../showcase/assets/hozo-video-poster.png'))
 
 // Real production Metro exports run in main's integration report, not every
@@ -29,6 +30,7 @@ for (const platform of ['android', 'ios']) {
         'A2UI/Surface',
         'Data/Charts',
         'Media/Canvas',
+        'Media/Canvas PNG',
         'Media/Icons',
         'Media/WebView',
         'Maps/Map',
@@ -111,10 +113,14 @@ for (const platform of ['android', 'ios']) {
         videos.some((asset) => readFileSync(path.join(output, asset.path)).equals(videoFixture)),
         `${platform}: the exact local showcase video was not exported`,
       )
-      const posters = metadata.fileMetadata[platform].assets.filter((asset) => asset.ext === 'png')
+      const pngs = metadata.fileMetadata[platform].assets.filter((asset) => asset.ext === 'png')
       assert.ok(
-        posters.some((asset) => readFileSync(path.join(output, asset.path)).equals(posterFixture)),
+        pngs.some((asset) => readFileSync(path.join(output, asset.path)).equals(posterFixture)),
         `${platform}: the exact local poster was not exported`,
+      )
+      assert.ok(
+        pngs.some((asset) => readFileSync(path.join(output, asset.path)).equals(canvasTexture)),
+        `${platform}: the exact Canvas PNG texture was not exported`,
       )
       console.log(`[native-showcase] ${platform}: Storybook and all demo content bundled`)
     },
