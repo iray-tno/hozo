@@ -2,7 +2,8 @@ import { useHozoMessage } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import { type JSX, type ReactNode, useCallback, useState } from 'react'
-import { type StyleProp, Text, type TextStyle, type ViewStyle } from 'react-native'
+import type { StyleProp, TextStyle, ViewStyle } from 'react-native'
+import { labelText } from './label-text.native.tsx'
 import { optionKey } from './option-key.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { PatternScrollContainer } from './scroll-container.native.tsx'
@@ -163,13 +164,7 @@ export function HozoListbox<T>(props: HozoListboxProps<T>) {
             style={(interaction) => look(interaction)[0]}
             onPress={() => toggle(at)}
           >
-            {(interaction) =>
-              typeof content === 'string' ? (
-                <Text style={look(interaction)[1]}>{content}</Text>
-              ) : (
-                content
-              )
-            }
+            {(interaction) => labelText(content, look(interaction)[1])}
           </Pressable>
         )
       })}

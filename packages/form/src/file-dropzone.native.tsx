@@ -1,15 +1,14 @@
-import { useHozoI18n, useHozoMessage } from '@hozo/behaviors'
+import { hozoTextChildren, useHozoI18n, useHozoMessage } from '@hozo/behaviors'
 import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { hozoSplitTextStyle } from '@hozo/engine'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
-import { Children, type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import {
   AccessibilityInfo,
   Pressable,
   type StyleProp,
   StyleSheet,
-  Text,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
@@ -214,13 +213,7 @@ export function HozoFileDropzone({
     >
       {/* Only literal labels are ours to wrap/style. Opaque content retains
           its own declarations: no cloning or default context rollout here. */}
-      {Children.map(children, (child) =>
-        typeof child === 'string' || typeof child === 'number' ? (
-          <Text style={text as TextStyle}>{child}</Text>
-        ) : (
-          child
-        ),
-      )}
+      {hozoTextChildren(children, text as TextStyle)}
     </Pressable>
   )
 }

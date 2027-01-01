@@ -19,6 +19,7 @@ const require = createRequire(import.meta.url)
 const React = require('react')
 const renderer = require('react-test-renderer')
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
+const textRun = await import('@hozo/primitives/generated/text-run')
 
 // What the generated resolver returns for the caller's classes below.
 const RESOLVED: Record<string, object> = {
@@ -40,6 +41,7 @@ export const Scene = () => ${use}
       if (specifier === 'react' || specifier === 'react/jsx-runtime') return require(specifier)
       if (specifier === 'react-native') return runtime.native
       if (specifier === '@hozo/core/generated/inherited-leaves') return runtime
+      if (specifier === '@hozo/core/generated/text-run') return textRun
       if (specifier === '@hozo/core/generated/environment') return { useHozoDark: () => false }
       if (specifier.endsWith('candidates.native.js'))
         return { hozoClasses: (classes: string) => RESOLVED[classes] }
@@ -63,7 +65,16 @@ export const Scene = () => ${use}
             type: node.type === 'NativeText' ? 'Text' : node.type,
             children: node.children?.map(asNative) ?? null,
           }
-  return { texts: projectNativeText(asNative(json), flatten), output }
+  // Texts the compiler put in have no `testID` to be found by.
+  const drawn: Record<string, unknown>[] = []
+  const collect = (node: TextHostJson): void => {
+    if (node === null || typeof node === 'string') return
+    if (Array.isArray(node)) node.forEach(collect)
+    else if (node.type === 'NativeText') drawn.push(flatten(node.props.style))
+    else node.children?.forEach(collect)
+  }
+  collect(json)
+  return { texts: projectNativeText(asNative(json), flatten), drawn, output }
 }
 
 const pick = (style: Record<string, unknown> | undefined) => ({
@@ -103,4 +114,20 @@ test('children the build cannot see get them through the scope', () => {
     `<Card className="text-[20px] text-[#ff0000]"><Text testID="child">x</Text></Card>`,
   )
   assert.deepEqual(pick(texts.child), { fontSize: 20, color: '#ff0000' }, output)
+})
+
+test("a caller's text classes beat the container's own on text that is not in a Text", () => {
+  const container = (children: string) =>
+    `const Card = ({ className, children }) => <View className={cx('text-[16px] text-[#333333]', className)}>${children}</View>`
+  for (const children of ['Hi', '{children}', 'Hi {children}']) {
+    const { drawn, output } = render(
+      container(children),
+      `<View><Card className="text-[20px] text-[#ff0000]">{'Ada'}</Card></View>`,
+    )
+    assert.deepEqual(
+      drawn.map(pick),
+      [{ fontSize: 20, color: '#ff0000' }],
+      `${children}: ${output}`,
+    )
+  }
 })

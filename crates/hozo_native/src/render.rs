@@ -225,7 +225,6 @@ pub(super) fn render_node(
     let mut pressed_parts: Vec<String> = Vec::new();
 
     class_fallback::warn_unresolved(node, source, cx.diagnostics);
-    refusals::report_added_names(node, theme, cx.diagnostics);
 
     // Merge ancestor `*:` / `**:` declarations before this element's own
     // declarations so field-colour, truncation, line-breaking, backdrop,
@@ -342,6 +341,25 @@ pub(super) fn render_node(
         inherited,
         parent_font_size,
         theme,
+    );
+    let default_sizes = semantic_defaults::semantic_defaults(
+        node,
+        theme,
+        &style,
+        inherited,
+        parent_font_size,
+        parent_size_opaque,
+    );
+    let style = crate::text::fold_character_widths(
+        style,
+        crate::text::FontSizes {
+            inherited,
+            parent: parent_font_size,
+            defaults: &default_sizes,
+        },
+        node.span,
+        theme,
+        cx.diagnostics,
     );
     let mut layout = crate::pattern_layout::adapt(node.primitive, "className", style);
     let backdrop_blur = crate::pattern_layout::resolve_backdrop_blur(
@@ -692,22 +710,7 @@ pub(super) fn render_node(
     // here from that View and before this Text's own runtime class (#2569).
     if renders_text(component) && !caller_text.is_empty() {
         let own_fields = crate::text_region::set_fields(&node.style, theme);
-        let entries: Vec<String> = caller_text
-            .iter()
-            .map(|layer| {
-                let masked: Vec<String> = layer
-                    .masked
-                    .iter()
-                    .chain(own_fields.iter())
-                    .map(|field| format!("'{field}'"))
-                    .collect();
-                format!(
-                    "hozoCallerText({}, [{}])",
-                    layer.expression,
-                    masked.join(", ")
-                )
-            })
-            .collect();
+        let entries = crate::text::caller_text_entries(caller_text, &own_fields);
         if !entries.is_empty() {
             cx.runtime.need_component("hozoCallerText");
             let count = entries.len();
@@ -1272,6 +1275,12 @@ pub(super) fn render_node(
         list_ordered: child_list_ordered,
     };
     let raw_text_group_query = has_group_interaction_owner && interaction::owns_events(node);
+    // A pressable that styles its label puts the label's text in a `Text`
+    // itself, with every style it has and not only those a scope can carry.
+    let loose_text = child_list::draws_no_text(component)
+        && !forwards_label
+        && first_letter_style.is_none()
+        && node.primitive != Primitive::Separator;
     let (mut inner, needs_peer_scope, first_letter_applied) = child_list::render_child_list(
         node,
         component,
@@ -1283,12 +1292,35 @@ pub(super) fn render_node(
         group_ancestor,
         peer.preceding,
         first_letter_style.as_ref(),
+        loose_text,
         cx,
     );
     // Written out so that whatever goes around the children goes around these,
     // and taken back below when nothing did.
-    let spread_children =
-        spread_children(node).map(|children| format!("{{{}}}", children.expression));
+    // Unless a caller wrote them and they may be text, which this host would
+    // not draw.
+    let spread = spread_children(node);
+    let loose_spread = spread.as_ref().filter(|children| {
+        loose_text && children.certain && children.from_caller && inner.text.trim().is_empty()
+    });
+    if let Some(children) = loose_spread {
+        let mut content = Rendered::new(cx.source_evidence);
+        content.text = children.expression.clone();
+        inner = child_list::wrap_loose(
+            content,
+            for_children.inherited,
+            for_children.caller_text,
+            &base_name,
+            node,
+            position,
+            child_interaction_context,
+            raw_text_group_query,
+            group_ancestor,
+            peer.preceding,
+            cx,
+        );
+    }
+    let spread_children = spread.map(|children| format!("{{{}}}", children.expression));
     if let Some(children) = &spread_children {
         if inner.text.trim().is_empty() {
             inner.text = children.clone();

@@ -299,6 +299,7 @@ impl PreparedWebModule {
     #[napi(catch_unwind)]
     pub fn preview(&mut self) -> napi::Result<Vec<CompiledComponent>> {
         let state = self.state.as_mut().ok_or_else(consumed)?;
+        let _widths = hozo_parser::enter_project_widths(&state.theme);
         Ok(emit_web(
             &state.source,
             &state.theme,
@@ -322,6 +323,7 @@ impl PreparedWebModule {
         context: &PreparedTailwindContext,
     ) -> napi::Result<Vec<CompiledComponent>> {
         let mut state = self.state.take().ok_or_else(consumed)?;
+        let _widths = hozo_parser::enter_project_widths(&state.theme);
         Ok(emit_web(
             &state.source,
             &state.theme,
@@ -369,6 +371,7 @@ impl PreparedNativeModule {
         context: &PreparedTailwindContext,
     ) -> napi::Result<CompiledNativeModule> {
         let mut state = self.state.take().ok_or_else(consumed)?;
+        let _widths = hozo_parser::enter_project_widths(&state.theme);
         Ok(emit_native_module(
             &state.source,
             &state.theme,
@@ -445,6 +448,7 @@ impl Compiler {
         bindings: Option<Vec<StylexExternalBinding>>,
         options: Option<PreparedWebOptions>,
     ) -> PreparedWebModule {
+        let _widths = hozo_parser::enter_project_widths(&self.theme);
         let options = options.unwrap_or_default();
         let bindings = external_bindings(bindings);
         let compat = if options.rehome_react_native.unwrap_or(false) {
@@ -482,6 +486,7 @@ impl Compiler {
         source_file: Option<String>,
         options: Option<NativeCompileOptions>,
     ) -> napi::Result<PreparedNativeModule> {
+        let _widths = hozo_parser::enter_project_widths(&self.theme);
         let options = options.unwrap_or_default();
         options.validate_owner_style()?;
 

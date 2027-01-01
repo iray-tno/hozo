@@ -111,3 +111,88 @@ test('an owner that styles its label at run time styles a run, under its own loo
   assert.deepEqual(read(root), ['Row 2'])
   assert.deepEqual(style(texts(root)[0]), { color: '#fff', fontWeight: '700' })
 })
+
+// The same rule for an expression with no string beside it. Nothing is around
+// it when it runs but a call, so whatever is not text comes through untouched.
+const lone = loadNativeModule(`
+  import { Button, ListItem, Pressable, ScrollView, View } from '@hozo/core'
+  export const InButton = ({ label }) => <Button className="font-bold">{label}</Button>
+  export const InPressable = ({ label }) => <Pressable>{label}</Pressable>
+  export const InView = ({ label }) => <View className="font-bold">{label}</View>
+  export const InListItem = ({ label }) => <ListItem>{label}</ListItem>
+  export const InScrollView = ({ label }) => <ScrollView>{label}</ScrollView>
+  export const InFragment = ({ label }) => <View><>{label}</></View>
+  export const SpreadButton = ({ label }) => <Spread>{label}</Spread>
+  const Spread = ({ className, ...rest }) => <Button {...rest} />
+  export const SpreadView = ({ label }) => <SpreadBox>{label}</SpreadBox>
+  const SpreadBox = ({ className, ...rest }) => <View {...rest} />
+  export const Divided = ({ children }) => <View className="divide-y">{children}</View>`)
+
+for (const [name, component] of Object.entries(lone)) {
+  if (name === 'Divided') continue
+  test(`a lone expression is drawn when it is text: ${name}`, () => {
+    assert.deepEqual(read(mount(component, { label: 'Ada' })), ['Ada'])
+    assert.deepEqual(read(mount(component, { label: 0 })), ['0'])
+    assert.deepEqual(read(mount(component, { label: ['Tell ', 'Ada'] })), ['Tell Ada'])
+    for (const nothing of [null, undefined, false, '', ' ']) {
+      assert.deepEqual(read(mount(component, { label: nothing })), [])
+    }
+  })
+}
+
+test('a lone expression has the text styles of its element', () => {
+  for (const name of ['InButton', 'InView']) {
+    assert.equal(style(texts(mount(lone[name], { label: 'Ada' }))[0]).fontWeight, '700')
+  }
+})
+
+test('a pressable that styles its label styles text in any form', () => {
+  const { Labelled } = loadNativeModule(`
+    import { Pressable } from '@hozo/core'
+    export const Labelled = ({ label }) => (
+      <Pressable accessibilityRole="button" className="font-bold">{label}</Pressable>
+    )`)
+  const h = react.createElement
+  for (const label of ['Ada', ['A', 'da'], h(react.Fragment, null, 'A', 'da')]) {
+    const root = mount(Labelled, { label })
+    assert.deepEqual(read(root), ['Ada'])
+    assert.equal(style(texts(root)[0]).fontWeight, '700')
+  }
+})
+
+test('what is not text comes back as it was given', async () => {
+  const { hozoLooseText } = await import('@hozo/primitives/generated/text-run')
+  const h = react.createElement
+  const text = () => h(stub.Text)
+  const icon = h(stub.View, { key: 'icon' })
+  const pressed = () => 'a render function'
+  for (const given of [icon, [icon, null], h(react.Fragment, null, icon), pressed, null, true]) {
+    assert.equal(hozoLooseText(given as never, text), given)
+  }
+  // Beside text, an element is still the same one, under its own key.
+  const mixed = hozoLooseText(['Save ', icon, 'now'] as never, text) as unknown[]
+  assert.equal(mixed.length, 3)
+  assert.equal(mixed[1], icon)
+})
+
+test('an element keeps its state when text beside it comes and goes', () => {
+  let mounts = 0
+  const Counted = () => {
+    react.useEffect(() => void mounts++, [])
+    return null
+  }
+  const icon = react.createElement(Counted, { key: 'icon' })
+  const root = mount(lone.InView, { label: [icon] })
+  renderer.act(() => root.update(react.createElement(lone.InView, { label: ['Hi', icon] })))
+  assert.deepEqual(read(root), ['Hi'])
+  assert.equal(mounts, 1)
+})
+
+test('a parent that styles each child still sees each of them', () => {
+  const box = (key: string) => react.createElement(stub.View, { key, testID: key })
+  const tree = mount(lone.Divided, { children: [box('a'), box('b'), 'end'] }).toJSON() as {
+    children: Tree[]
+  }
+  const borders = tree.children.map((child) => Object.keys(style(child)).length > 0)
+  assert.deepEqual(borders, [true, true, false])
+})

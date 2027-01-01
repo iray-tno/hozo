@@ -400,6 +400,13 @@ pub enum DiagnosticCode {
     /// reported -- a cursor or a transition, which nobody on a touch screen
     /// would miss, is not.
     ClassNotDrawnOnNative,
+    /// A size counted in characters on React Native: `max-w-prose` or
+    /// `max-w-[60ch]`. A `ch` is the width of the font's `0`, which the build
+    /// cannot measure, so Hozo takes it as half the font size, as CSS does
+    /// when the glyph is unavailable. The width can be some 10 to 20 percent
+    /// from the Web's. Nothing is wrong; write `px` or `rem` where it has to
+    /// be exact.
+    CharacterWidthEstimated,
 }
 
 /// The stable name a diagnostic goes by outside this crate.
@@ -455,6 +462,7 @@ impl DiagnosticCode {
             DiagnosticCode::FlexDirectionUnsaid => "FLEX_DIRECTION_UNSAID",
             DiagnosticCode::MotionIgnoresReducedMotion => "MOTION_IGNORES_REDUCED_MOTION",
             DiagnosticCode::ClassNotDrawnOnNative => "CLASS_NOT_DRAWN_ON_NATIVE",
+            DiagnosticCode::CharacterWidthEstimated => "CHARACTER_WIDTH_ESTIMATED",
         }
     }
 }

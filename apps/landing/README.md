@@ -43,3 +43,26 @@ pnpm --filter @hozo/landing dev           # start Astro dev server
 pnpm --filter @hozo/landing build         # static site generation into dist/
 pnpm --filter @hozo/landing test          # build + run static probe assertions
 ```
+
+## Reviewing translations
+
+From `apps/landing`, run `node scripts/translation-status.mjs` to list translations
+that need review. Add `--missing` to include English pages without translations.
+The CI lint job reports counts per language in its summary and annotates stale
+translations, new translations without a review record and translations whose
+English source disappeared. These warnings do not block an English edit.
+
+After comparing a translation with the current English source, update the text
+as needed and record only the pages you checked. Paths are relative to
+`src/content/docs/`. For example, to record the Japanese Vite guide, run
+
+```sh
+node scripts/translation-status.mjs --review ja/docs/getting-started/vite.md
+```
+
+Commit `translations.json` alongside the translation. If you remove a translation,
+remove its entry too. The file stores a digest of the reviewed English Markdown
+or MDX, including frontmatter and code fences, with normalized line endings.
+Edits to shared demo imports or layout components are outside this check.
+Each language registered in `src/lib/locale.ts` uses the same relative paths as
+the English docs, with either `.md` or `.mdx`.

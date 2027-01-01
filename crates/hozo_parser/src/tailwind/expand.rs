@@ -21,8 +21,9 @@ pub(super) const MEMO_LIMIT: usize = 65_536;
 thread_local! {
     /// What each token expanded to, remembered for the next time it appears.
     ///
-    /// Sound because this is a pure function of the token and nothing else:
-    /// `hozo_parser` never sees a `Theme` -- `p-4` is `Spacing(4.0)` here and
+    /// Sound because this is a pure function of the token and nothing else,
+    /// outside a project's widths, which `project_widths` remembers apart:
+    /// `hozo_parser` otherwise never sees a `Theme` -- `p-4` is `Spacing(4.0)` here and
     /// the multiplier is applied in the backends, for the same reason
     /// `Color::Token` keeps the name -- and there is no other state in the
     /// crate to depend on. Both were checked rather than assumed.
@@ -47,6 +48,11 @@ thread_local! {
 /// (if any) and expands the remaining base utility, returning the
 /// condition that prefix implies alongside the properties it maps to.
 pub fn expand_utility(token: &str) -> (Condition, Vec<StyleProperty>) {
+    if let Some(expanded) =
+        crate::project_widths::memoized(token, MEMO_LIMIT, || expand_utility_uncached(token))
+    {
+        return expanded;
+    }
     EXPANDED.with(|memo| {
         if let Some(remembered) = memo.borrow().get(token) {
             return remembered.clone();
@@ -97,16 +103,8 @@ pub fn expand_class(token: &str) -> Vec<(Condition, Vec<StyleProperty>)> {
 /// The max-widths are the breakpoints' (`max-w-screen-sm`) and not the
 /// `max-w-*` scale, which is a different set of numbers: `max-w-sm` is
 /// 24rem and the `sm` container is 40rem. By name, so that both halves of
-/// each follow the project's `--breakpoint-*`.
+/// each follow the project's `--breakpoint-*`, which may add steps too.
 pub(super) fn expand_shorthand(token: &str) -> Option<Vec<String>> {
-    const CONTAINER: &[&str] = &[
-        "w-full",
-        "sm:max-w-screen-sm",
-        "md:max-w-screen-md",
-        "lg:max-w-screen-lg",
-        "xl:max-w-screen-xl",
-        "2xl:max-w-screen-2xl",
-    ];
     // Cheap rejection first. `parse_variant_prefix` walks the whole variant
     // table and every token that is not `container` was paying for it just
     // to be told so -- 14% of `expand_class`, on a question a nine-byte
@@ -120,10 +118,15 @@ pub(super) fn expand_shorthand(token: &str) -> Option<Vec<String>> {
         return None;
     }
     let prefix = &token[..token.len() - base.len()];
+    let steps = crate::project_widths::container_steps()
+        .unwrap_or_else(|| ["sm", "md", "lg", "xl", "2xl"].map(String::from).to_vec());
     Some(
-        CONTAINER
-            .iter()
-            .map(|part| format!("{prefix}{part}"))
+        std::iter::once(format!("{prefix}w-full"))
+            .chain(
+                steps
+                    .iter()
+                    .map(|name| format!("{prefix}{name}:max-w-screen-{name}")),
+            )
             .collect(),
     )
 }

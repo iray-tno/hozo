@@ -8,7 +8,7 @@ import { createCompiler } from '../../../packages/compiler/src/index.ts'
 import { hozoAuthoredEdges } from '../../../packages/engine/src/authored-edges.ts'
 import * as gapStyles from '../../../packages/engine/src/generated/gap-styles.ts'
 import { transformHozoSource } from '../../../packages/metro/src/transform.ts'
-import { textLeaves } from './text-leaves.mjs'
+import { looseText, textLeaves } from './text-leaves.mjs'
 import { videoStatus } from './video-evidence.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -33,6 +33,7 @@ function compiledVideoProbe(hooks = {}) {
       }
     if (name === '@hozo/media') return { Video: 'Video' }
     if (name === '@hozo/core/generated/inherited-leaves') return textLeaves('NativeText')
+    if (name === '@hozo/core/generated/text-run') return looseText
     throw new Error(`Unexpected Video probe dependency: ${name}`)
   }, module)
   return module.exports
@@ -207,6 +208,7 @@ test('compiled Video removal and remount buttons render their dynamic label insi
         }
       if (name === '@hozo/media') return { Video: 'Video' }
       if (name === '@hozo/core/generated/inherited-leaves') return textLeaves('NativeText')
+      if (name === '@hozo/core/generated/text-run') return looseText
       throw new Error(`Unexpected Video probe dependency: ${name}`)
     }, module)
     const tree = module.exports.VideoPlaybackProbe({ src: 'fixture.mp4' })

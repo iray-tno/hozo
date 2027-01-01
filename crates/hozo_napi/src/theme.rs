@@ -97,14 +97,18 @@ pub struct JsThemeShadow {
 pub struct JsThemeContainer {
     /// `md`, for `--container-md`, `max-w-md` and `@md:`.
     pub name: String,
-    pub px: f64,
+    pub px: Option<f64>,
+    /// The width as written, when it is not a number of pixels: `60ch`.
+    pub value: Option<String>,
 }
 
 #[napi(object)]
 pub struct JsThemeBreakpoint {
     /// `md`, for `--breakpoint-md` and `max-w-screen-md`.
     pub name: String,
-    pub px: f64,
+    pub px: Option<f64>,
+    /// The width as written, when it is not a number of pixels: `60ch`.
+    pub value: Option<String>,
 }
 
 #[napi(object)]
@@ -151,6 +155,24 @@ pub struct JsThemeColor {
 pub struct JsThemeColorValue {
     pub oklch: String,
     pub hex: String,
+}
+
+type Named<T> = std::collections::HashMap<String, T>;
+
+/// Splits a scale into the widths in pixels and the ones only CSS can say.
+fn widths(
+    scale: impl Iterator<Item = (String, Option<f64>, Option<String>)>,
+) -> (Named<f64>, Named<String>) {
+    let mut pixels = Named::new();
+    let mut written = Named::new();
+    for (name, px, value) in scale {
+        if let Some(px) = px {
+            pixels.insert(name, px);
+        } else if let Some(value) = value {
+            written.insert(name, value);
+        }
+    }
+    (pixels, written)
 }
 
 pub(super) fn to_theme(theme: Option<JsTheme>) -> hozo_ir::Theme {
@@ -222,6 +244,20 @@ pub(super) fn to_theme(theme: Option<JsTheme>) -> hozo_ir::Theme {
             },
         );
     }
+    let (breakpoints, written_breakpoints) = widths(
+        theme
+            .breakpoints
+            .unwrap_or_default()
+            .into_iter()
+            .map(|width| (width.name, width.px, width.value)),
+    );
+    let (containers, written_containers) = widths(
+        theme
+            .containers
+            .unwrap_or_default()
+            .into_iter()
+            .map(|width| (width.name, width.px, width.value)),
+    );
     let radii = theme
         .radii
         .unwrap_or_default()
@@ -237,22 +273,9 @@ pub(super) fn to_theme(theme: Option<JsTheme>) -> hozo_ir::Theme {
     hozo_ir::Theme::with_dark(colors, dark_colors, spacing_px, preflight)
         .with_animations(animations)
         .with_radii(radii)
-        .with_breakpoints(
-            theme
-                .breakpoints
-                .unwrap_or_default()
-                .into_iter()
-                .map(|breakpoint| (breakpoint.name, breakpoint.px))
-                .collect(),
-        )
-        .with_containers(
-            theme
-                .containers
-                .unwrap_or_default()
-                .into_iter()
-                .map(|container| (container.name, container.px))
-                .collect(),
-        )
+        .with_breakpoints(breakpoints)
+        .with_containers(containers)
+        .with_written_widths(written_breakpoints, written_containers)
         .with_shadows(
             theme
                 .shadows

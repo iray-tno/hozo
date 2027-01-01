@@ -661,15 +661,17 @@ export interface Theme {
    */
   radii?: { name: string; px: number }[]
   /**
-   * The project's breakpoints in pixels: `md` for `--breakpoint-md`, which
-   * `md:` and `max-w-screen-md` read. A name left out keeps Tailwind's width.
+   * The project's breakpoints: `md` for `--breakpoint-md`, which `md:` and
+   * `max-w-screen-md` read. In pixels, or as written in `value` when it is
+   * not a number of them (`60em`). A name left out keeps Tailwind's width.
    */
-  breakpoints?: { name: string; px: number }[]
+  breakpoints?: { name: string; px?: number; value?: string }[]
   /**
-   * The project's container scale in pixels: `md` for `--container-md`, which
-   * `max-w-md` and `@md:` read. A name left out keeps Tailwind's width.
+   * The project's container scale: `md` for `--container-md`, which
+   * `max-w-md` and `@md:` read. In pixels, or as written in `value` when it
+   * is not a number of them (`60ch`). A name left out keeps Tailwind's width.
    */
-  containers?: { name: string; px: number }[]
+  containers?: { name: string; px?: number; value?: string }[]
   /** `--shadow-<name>` as the box-shadow value its `var()` chain reaches; `shadow-<name>` reads it before a colour. */
   shadows?: { name: string; value: string }[]
   /** Named Tailwind font weights, kept separate from authored numeric weights. */

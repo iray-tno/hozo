@@ -1085,6 +1085,7 @@ fn emit_container_children(
             Child::Verbatim {
                 source: expr_ref,
                 nested,
+                ..
             } => {
                 let raw = source_text(source, *expr_ref);
                 match parse_widget_expression(&raw, expr_ref.0.start, expr_ref.0) {

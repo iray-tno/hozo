@@ -30,9 +30,10 @@ import { useHozoEnvironment } from '@hozo/engine/generated/environment'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses, hozoClassTransitions } from '@hozo/engine/project'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { type StyleProp, Text, type TextStyle, View, type ViewStyle } from 'react-native'
+import { type StyleProp, type TextStyle, View, type ViewStyle } from 'react-native'
 import { controlIndicator } from './control-indicator.native.tsx'
 import type { HozoControlIndicatorClasses } from './control-indicator-classes.ts'
+import { labelText } from './label-text.native.tsx'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { splitTextStyle } from './text-style.native.ts'
 
@@ -264,12 +265,7 @@ export function HozoAccordion(props: HozoAccordionProps) {
               onPress={() => toggle(at)}
             >
               {(interaction) => {
-                const header =
-                  typeof item.header === 'string' ? (
-                    <Text style={[trigger(interaction)[1], triggerTextStyle]}>{item.header}</Text>
-                  ) : (
-                    item.header
-                  )
+                const header = labelText(item.header, [trigger(interaction)[1], triggerTextStyle])
                 // Without an indicator the header is what it was before one existed.
                 if (!indicator) return header
                 return (

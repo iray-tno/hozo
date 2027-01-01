@@ -138,7 +138,7 @@ fn walk_inner(
             Child::Node(child_node) => {
                 walk_inner(trees, child_node, &inner, enclosing, false, diagnostics)
             }
-            Child::Verbatim { source, nested } => {
+            Child::Verbatim { source, nested, .. } => {
                 for result in nested {
                     if trees.branches.contains(source.0.start, result.span.start) {
                         // A rendered branch keeps its ancestors. Siblings from
