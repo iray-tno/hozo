@@ -40,7 +40,7 @@ import { Markdown } from '@hozo/ui/markdown'
 - **リスト**は箇条書きと番号付きに対応し、指定した開始番号から数えます。タスクにはチェックの有無を示すボックスが付きます。リストであることは既に伝わるのでマーカーは読み上げません。
 - **引用**、**区切り線**、**コードフェンス**に対応します。コードはコピー付きの [`CodeBlock`](../code-block/) になります。React Native では `CodeClipboardProvider` でクリップボードを提供するとボタンが現れます。
 - **表**は [`Table`](../table/) で列ごとの配置指定に従います。幅が足りないときは表の中で横スクロールできます。ストリーミング中は届いた行から表示します。
-- **段落内の改行**は Markdown の規則に従い両環境で空白になります。行末に空白 2 つまたは `\` を置くと、両方で [`LineBreak`](../../reference/typography-and-fonts/#line-breaks-linebreak-and-whitespace-pre-wrap) による改行になります。
+- **段落内の改行**は Markdown の規則に従い両環境で空白になります。行末に空白 2 つまたは `\` を置くと、両方で [`LineBreak`](../../reference/typography-and-fonts/#改行の扱い) による改行になります。
 - **リンク**には `onLinkPress` が必要です。[リンク](#リンク)を参照してください。
 - **受信途中のテキスト**も届いた分だけ表示します。例の *Replay as a stream* で確認できます。強調を閉じる `**` が届くまでは入力どおりに表示します。
 
