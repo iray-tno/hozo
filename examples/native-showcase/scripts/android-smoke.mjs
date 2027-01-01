@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { withMotion } from './android-motion.mjs'
 import { prepareAndroid } from './android-startup.mjs'
 import { waitForAndroidControl } from './android-ui-wait.mjs'
 import { exerciseAnnotatorDrag } from './annotator-drag.mjs'
@@ -289,7 +290,7 @@ async function fullShowcase() {
   screenshot('16-reordered')
   record('shared sortable list reorders by drag and exposes its pinned row as disabled')
 
-  await exerciseSheet(drag)
+  await withMotion(adb, () => exerciseSheet(drag))
 
   // The PATH editor lists /usr/local/bin twice. Rows are keyed by id, so
   // the last one moves alone, and removing the first leaves the moved one.
