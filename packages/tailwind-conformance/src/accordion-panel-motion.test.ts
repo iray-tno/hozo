@@ -22,7 +22,9 @@ interface Timing {
 }
 const stub = require('./react-native-stub.js') as {
   Animated: { __hozoTimings: Timing[]; __hozoResetTimings: () => void }
+  StyleSheet: { flatten: (style: unknown) => Record<string, unknown> }
 }
+const { StyleSheet } = stub
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 
 // The panel's classes, as `@hozo/ui`'s Accordion writes them.
@@ -58,22 +60,25 @@ interface Instance {
   findAll: (predicate: (node: Instance) => boolean) => Instance[]
 }
 
-function mount(panelClassName: string) {
+function mount(panelClassName: string, props: Record<string, unknown> = {}) {
   stub.Animated.__hozoResetTimings()
-  let tree: { root: Instance; unmount: () => void } | undefined
+  let tree: { root: Instance; unmount: () => void; update: (next: unknown) => void } | undefined
+  const element = () =>
+    react.createElement(Accordion, {
+      items: [{ id: 'a', header: 'Shipping', content: 'Two days.' }],
+      panelClassName,
+      ...props,
+    })
   renderer.act(() => {
-    tree = renderer.create(
-      react.createElement(Accordion, {
-        items: [{ id: 'a', header: 'Shipping', content: 'Two days.' }],
-        panelClassName,
-      }),
-    )
+    tree = renderer.create(element())
   })
   assert.ok(tree)
   const mounted = tree
   const panel = () => mounted.root.findAll((node) => node.type === 'Animated.View')[0]
   return {
     panel,
+    content: () => mounted.root.findAll((node) => typeof node.props.onLayout === 'function')[0],
+    update: () => renderer.act(() => mounted.update(element())),
     press: () => {
       const [header] = mounted.root.findAll(
         (node) =>
@@ -151,6 +156,43 @@ test('reopening halfway through a close grows from where it was, not from the en
   accordion.press()
   assert.deepEqual(range(accordion.panel(), 'height'), [60, 120])
   assert.equal(accordion.panel()?.props.pointerEvents, 'auto')
+  accordion.unmount()
+})
+
+test('the content is measured out of the panel’s flow, so a closing panel cannot squeeze it', () => {
+  // Yoga gives a child no more height than its parent has, and a Text takes no
+  // more than it is given. In flow, the content of a panel at 0 measured as its
+  // padding alone, and the panel reopened to that with its text 0 high.
+  const accordion = mount(animated)
+  accordion.press()
+  accordion.measure(120)
+  const style = () => StyleSheet.flatten(accordion.content()?.props.style)
+  assert.equal(style().position, 'absolute')
+  accordion.reach(1)
+  accordion.press()
+  assert.equal(style().position, 'absolute')
+  accordion.unmount()
+})
+
+test('a panel open on mount is in flow until its content has a height', () => {
+  const accordion = mount(animated, { defaultExpanded: 'a' })
+  const style = () => StyleSheet.flatten(accordion.content()?.props.style)
+  assert.notEqual(style().position, 'absolute')
+  accordion.measure(120)
+  assert.equal(style().position, 'absolute')
+  accordion.unmount()
+})
+
+test('neither a render nor a rounded pixel starts the animation over', () => {
+  const accordion = mount(animated)
+  accordion.press()
+  accordion.measure(120)
+  const started = stub.Animated.__hozoTimings.length
+  accordion.update()
+  accordion.measure(120.4)
+  assert.equal(stub.Animated.__hozoTimings.length, started)
+  accordion.measure(160)
+  assert.equal(stub.Animated.__hozoTimings.length, started + 1, 'new content still animates')
   accordion.unmount()
 })
 
