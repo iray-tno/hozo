@@ -25,5 +25,5 @@ import source from '../../../../../examples/ui/DataGridDemo.tsx?raw'
 - Web では Tab で表全体に入り、矢印キーでセル間を移動します。Home と End は行の両端、Ctrl または Command と併用すると表の先頭と末尾に移動します。Enter で編集を開始し、Enter で保存、Escape でキャンセルするとセルにフォーカスが戻ります。React Native のセル移動は OS に従います。
 - `number` と `select` の列に `optional` を指定すると空欄（行データでは `null`）を許可します。省略すると空の数値は拒否されます。
 - 貼り付け時に検証に失敗したセルは変更せずエラーを示し、入力内容を残して貼り付け欄を開いたままにします。他のセルは更新します。
-- 文言は既定で英語です。`hozo.dataGrid.*` のキーで[翻訳できます](../../reference/behaviors/#translating-hozos-own-labels)。
+- 文言は既定で英語です。`hozo.dataGrid.*` のキーで[翻訳できます](../../reference/behaviors/#hozo-の組み込みラベルを翻訳する)。
 - `@hozo/ui` は純粋関数 `createGridHistory`、`pushGridHistory`、`undoGridHistory`、`redoGridHistory`、`parseGridCellInput`、`serializeGridTsv`、`parseGridTsv`、`applyTsvPaste` を公開しています。

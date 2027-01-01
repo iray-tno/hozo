@@ -25,5 +25,5 @@ import source from '../../../../../examples/ui/ImageAnnotatorDemo.tsx?raw'
 - 選択中の注釈をドラッグするか画像を押すと移動します。領域の右下をドラッグするとサイズを変更できます。離したときに一度だけ `onAnnotationsChange` を呼びます。画像下のボタンで 5% ずつ移動し、幅や高さを増減できるので、キーボードやスクリーンリーダーでも操作できます。
 - タッチ画面では選択中の注釈に指を置くとドラッグでき、画像のほかの場所ではページをスクロールできます。
 - `readOnly` はマーカーとメモを表示し、作成、微調整、削除の操作を隠します。
-- 文言は既定で英語です。`hozo.imageAnnotator.*` のキーで[翻訳できます](../../reference/behaviors/#translating-hozos-own-labels)。
+- 文言は既定で英語です。`hozo.imageAnnotator.*` のキーで[翻訳できます](../../reference/behaviors/#hozo-の組み込みラベルを翻訳する)。
 - `@hozo/ui` は純粋関数 `clampNormalized`、`clampPoint`、`clampRect`、`pixelToNormalized`、`rectFromPoints`、`nudgeAnnotation`、`placeAnnotation`、`resizeAnnotation`、`formatAnnotationPosition` を公開しています。

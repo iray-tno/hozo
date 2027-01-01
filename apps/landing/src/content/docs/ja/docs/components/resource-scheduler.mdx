@@ -23,5 +23,5 @@ import source from '../../../../../examples/ui/ResourceSchedulerDemo.tsx?raw'
 - `bookings` は `{ id, resourceId, title, startMin, endMin, assignee?, tone?, detail? }` の配列です。同じ対象の予約が重なると別の段に分けて重複を示します。
 - `startMin`、`endMin`、`stepMin` は午前 0 時からの分数で指定する表示範囲と空き枠の長さです。既定は `09:00`～`17:00`、`60` 分で、枠は最短 `5` 分です。
 - `selectedBookingId` と `onSelectBooking`、`selectedSlot` と `onSelectSlot` で、読み上げ対応のボタンから予約の確認や空き枠の選択ができます。
-- 文言は既定で英語です。`hozo.resourceScheduler.*` のキーで[翻訳できます](../../reference/behaviors/#translating-hozos-own-labels)。
+- 文言は既定で英語です。`hozo.resourceScheduler.*` のキーで[翻訳できます](../../reference/behaviors/#hozo-の組み込みラベルを翻訳する)。
 - `@hozo/ui` は純粋関数 `layoutResourceSchedule`、`computeFreeSlots`、`bookingsOverlap`、`formatScheduleTime`、`formatScheduleRange` を公開しています。
