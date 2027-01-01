@@ -131,11 +131,21 @@ pub(super) fn opaque_spread(
         spread_excludes,
         caller_class,
         spread_binding: readable(&spread.argument),
-        spreads_own_props: matches!(
-            &spread.argument,
-            oxc_ast::ast::Expression::Identifier(id)
-                if scope.prop_bindings.contains(id.name.as_str())
-        ),
+        spreads_caller_props: from_caller(&spread.argument, scope),
+    }
+}
+
+/// Whether `expression` is a component's props, or something in them.
+fn from_caller(expression: &oxc_ast::ast::Expression, scope: &Scope) -> bool {
+    match expression {
+        oxc_ast::ast::Expression::Identifier(id) => {
+            scope.prop_bindings.contains(id.name.as_str())
+                || scope.prop_values.contains(id.name.as_str())
+        }
+        oxc_ast::ast::Expression::StaticMemberExpression(member) => {
+            from_caller(&member.object, scope)
+        }
+        _ => false,
     }
 }
 

@@ -126,6 +126,19 @@ const lone = loadNativeModule(`
   const Spread = ({ className, ...rest }) => <Button {...rest} />
   export const SpreadView = ({ label }) => <SpreadBox>{label}</SpreadBox>
   const SpreadBox = ({ className, ...rest }) => <View {...rest} />
+  export const SpreadsBefore = ({ label }) => <Two view={{ testID: 'v' }}>{label}</Two>
+  export const SpreadsAfter = ({ label }) => <Two view={{ children: label }} />
+  const Two = ({ className, view, ...rest }) => <View {...rest} {...view} />
+  export const SpreadMember = ({ label }) => <Member view={{ children: label }} />
+  const Member = (props) => <View {...props.view} />
+  export const SpreadProp = ({ label }) => <Prop view={{ children: label }} />
+  const Prop = ({ view }) => <View {...view} />
+  export const InFunction = ({ label }) => <Pressable>{() => label}</Pressable>
+  export const InFunctionStyled = ({ label }) => (
+    <Pressable className="p-4 hover:bg-red-500">{({ pressed }) => (pressed ? 'Down' : label)}</Pressable>
+  )
+  export const InPassedFunction = ({ label }) => <Passed>{() => label}</Passed>
+  const Passed = ({ children }) => <Pressable>{children}</Pressable>
   export const Divided = ({ children }) => <View className="divide-y">{children}</View>`)
 
 for (const [name, component] of Object.entries(lone)) {
@@ -165,14 +178,24 @@ test('what is not text comes back as it was given', async () => {
   const h = react.createElement
   const text = () => h(stub.Text)
   const icon = h(stub.View, { key: 'icon' })
-  const pressed = () => 'a render function'
-  for (const given of [icon, [icon, null], h(react.Fragment, null, icon), pressed, null, true]) {
+  for (const given of [icon, [icon, null], h(react.Fragment, null, icon), null, true]) {
     assert.equal(hozoLooseText(given as never, text), given)
   }
   // Beside text, an element is still the same one, under its own key.
   const mixed = hozoLooseText(['Save ', icon, 'now'] as never, text) as unknown[]
   assert.equal(mixed.length, 3)
   assert.equal(mixed[1], icon)
+})
+
+test('of several spreads the last with children brings them, even to nothing', () => {
+  const { Two } = loadNativeModule(`
+    import { View } from '@hozo/core'
+    export const Two = ({ first, last }) => <View {...first} {...last} />`)
+  const drawn = (first: object, last?: object) => read(mount(Two, { first, last }))
+  assert.deepEqual(drawn({ children: 'a' }, { children: 'b' }), ['b'])
+  assert.deepEqual(drawn({ children: 'a' }, { testID: 'x' }), ['a'])
+  assert.deepEqual(drawn({ children: 'a' }), ['a'])
+  assert.deepEqual(drawn({ children: 'a' }, { children: undefined }), [])
 })
 
 test('an element keeps its state when text beside it comes and goes', () => {

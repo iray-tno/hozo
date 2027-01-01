@@ -29,10 +29,12 @@ fn may_be_text(expression: &Expression) -> bool {
         Expression::JSXElement(_)
         | Expression::NullLiteral(_)
         | Expression::BooleanLiteral(_)
-        // A render function or an object is no child React draws.
-        | Expression::ArrowFunctionExpression(_)
-        | Expression::FunctionExpression(_)
+        // An object is no child React draws.
         | Expression::ObjectExpression(_) => false,
+        // A `Pressable` calls one with its state and draws what it returns.
+        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
+            result(expression).unwrap_or(true)
+        }
         Expression::Identifier(name) => name.name != "undefined",
         // `{' '}` between two boxes is dropped, as a browser does.
         Expression::StringLiteral(text) => text.value.chars().any(|c| !" \t\r\n".contains(c)),
@@ -79,12 +81,13 @@ fn mapped(call: &CallExpression) -> Option<bool> {
     if !matches!(callee.property.name.as_str(), "map" | "flatMap") {
         return None;
     }
-    match call
-        .arguments
-        .first()?
-        .as_expression()?
-        .get_inner_expression()
-    {
+    result(call.arguments.first()?.as_expression()?)
+}
+
+/// Whether what a function written here returns may be text, when that can be
+/// read.
+fn result(function: &Expression) -> Option<bool> {
+    match function.get_inner_expression() {
         Expression::ArrowFunctionExpression(arrow) => match &arrow.body {
             ArrowFunctionBody::FunctionBody(body) => returned(body),
             body => body.as_expression().map(may_be_text),
