@@ -171,8 +171,8 @@ export function HozoDrawer({
             extent: at.width,
             detents: [1],
           })
-          // Open again, for a caller that does not close it. One that does is
-          // past moving by then, and it fades where it was let go.
+          // Open again, for a caller that does not close it. One that does
+          // sees it leave from where it was let go.
           setFraction(landed ?? 1)
           if (landed === null) at.onClose?.()
         },
@@ -196,8 +196,8 @@ export function HozoDrawer({
     dragging,
   })
   const translateX = useMemo(
-    () => slide.interpolate({ inputRange: [0, 1], outputRange: [0, away] }),
-    [slide, away],
+    () => slide.value.interpolate({ inputRange: [0, 1], outputRange: [0, away] }),
+    [slide.value, away],
   )
 
   const panelClassStyle = hozoPanelStyle
@@ -216,8 +216,15 @@ export function HozoDrawer({
   // content. Inside a `Modal` the window is the Modal, so filling it is the
   // same layer.
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={slide.visible}
+      transparent
+      animationType={slide.animationType}
+      onRequestClose={open ? onClose : undefined}
+    >
       <View
+        // On its way out it takes no press and no drag.
+        pointerEvents={open ? undefined : 'none'}
         onLayout={keyboard.onLayout}
         style={[
           { flex: 1 },
@@ -234,6 +241,7 @@ export function HozoDrawer({
           unavailable.
         */}
         <Pressable
+          ref={slide.scrimRef}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           style={(interaction) => [

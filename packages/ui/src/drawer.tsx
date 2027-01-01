@@ -43,11 +43,15 @@ const scrim =
 /**
  * The radius and the border are on the inner edge only -- the outer one is
  * against the viewport, where a rounded corner would show the page through it.
+ *
+ * No border on Native. Android draws the fill of a view with both a border and
+ * a radius 0.8px short of every edge, for the border to cover, and on the edges
+ * without one the page showed through.
  */
 const PANEL: Record<'left' | 'right', string> = {
-  left: 'relative flex h-full w-80 max-w-[85vw] flex-col gap-4 overflow-y-auto rounded-r-hozo-panel border-r border-hozo-border bg-hozo-surface p-6 text-hozo-text-body shadow-hozo-surface transition duration-200 ease-out starting:opacity-0 data-[state=closed]:opacity-0 motion-safe:starting:-translate-x-full motion-safe:data-[state=closed]:-translate-x-full',
+  left: 'relative flex h-full w-80 max-w-[85vw] flex-col gap-4 overflow-y-auto rounded-r-hozo-panel web:border-r web:border-hozo-border bg-hozo-surface p-6 text-hozo-text-body shadow-hozo-surface transition duration-200 ease-out starting:opacity-0 data-[state=closed]:opacity-0 motion-safe:starting:-translate-x-full motion-safe:data-[state=closed]:-translate-x-full',
   right:
-    'relative flex h-full w-80 max-w-[85vw] flex-col gap-4 overflow-y-auto rounded-l-hozo-panel border-l border-hozo-border bg-hozo-surface p-6 text-hozo-text-body shadow-hozo-surface transition duration-200 ease-out starting:opacity-0 data-[state=closed]:opacity-0 motion-safe:starting:translate-x-full motion-safe:data-[state=closed]:translate-x-full',
+    'relative flex h-full w-80 max-w-[85vw] flex-col gap-4 overflow-y-auto rounded-l-hozo-panel web:border-l web:border-hozo-border bg-hozo-surface p-6 text-hozo-text-body shadow-hozo-surface transition duration-200 ease-out starting:opacity-0 data-[state=closed]:opacity-0 motion-safe:starting:translate-x-full motion-safe:data-[state=closed]:translate-x-full',
 }
 
 export function HozoDrawer({ side = 'left', ...rest }: HozoDrawerProps) {

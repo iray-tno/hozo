@@ -20,9 +20,10 @@
  * Focus is never moved to a toast.
  */
 
-import { useHozoMessage } from '@hozo/behaviors'
+import { Portal, useHozoMessage } from '@hozo/behaviors'
 import { useHozoEnvironment } from '@hozo/engine/generated/environment'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
+import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useEffect, useRef } from 'react'
 import {
@@ -30,6 +31,7 @@ import {
   Platform,
   Pressable,
   type StyleProp,
+  StyleSheet,
   Text,
   View,
   type ViewStyle,
@@ -79,6 +81,7 @@ export function HozoToastViewport({
   const message = useHozoMessage()
   const reader = useHozoEnvironment('screen-reader')
   const label = message('hozo.toast.region', {}, accessibilityLabel)
+  const insets = useHozoProvidedSafeArea()
 
   // iOS: each message not yet said, in order.
   useEffect(() => {
@@ -115,28 +118,36 @@ export function HozoToastViewport({
 
   if (visible.length === 0) return null
   const [box] = resolve(className)
+  const look = [box, hozoAuthoredStyle(style)]
+  // Pinned to an edge of the screen, it has to clear what the system draws
+  // there. Which edge is the class list's, and the other margin does nothing.
+  const pinned = StyleSheet.flatten(look as StyleProp<ViewStyle>)?.position === 'absolute'
   const newest = visible[visible.length - 1]
+  // Through the app's portal when it has one: React Native has no `fixed`, so
+  // drawn here the list could only reach the edges of the box it was put in.
   return (
-    <View
-      accessibilityLabel={label}
-      accessibilityLiveRegion={newest?.tone === 'danger' ? 'assertive' : 'polite'}
-      style={[box, hozoAuthoredStyle(style)]}
-    >
-      {visible.map((toast) => (
-        <ToastItem
-          key={toast.id}
-          toast={toast}
-          onDismiss={() => dismiss(toast.id)}
-          toastClassName={toastClassName}
-          dangerToastClassName={dangerToastClassName}
-          messageClassName={messageClassName}
-          actionClassName={actionClassName}
-          dismissClassName={dismissClassName}
-          dismissIcon={dismissIcon}
-          dismissLabel={message('hozo.toast.dismiss', { message: toast.message })}
-        />
-      ))}
-    </View>
+    <Portal>
+      <View
+        accessibilityLabel={label}
+        accessibilityLiveRegion={newest?.tone === 'danger' ? 'assertive' : 'polite'}
+        style={[look, pinned && { marginTop: insets.top, marginBottom: insets.bottom }]}
+      >
+        {visible.map((toast) => (
+          <ToastItem
+            key={toast.id}
+            toast={toast}
+            onDismiss={() => dismiss(toast.id)}
+            toastClassName={toastClassName}
+            dangerToastClassName={dangerToastClassName}
+            messageClassName={messageClassName}
+            actionClassName={actionClassName}
+            dismissClassName={dismissClassName}
+            dismissIcon={dismissIcon}
+            dismissLabel={message('hozo.toast.dismiss', { message: toast.message })}
+          />
+        ))}
+      </View>
+    </Portal>
   )
 }
 

@@ -22,7 +22,10 @@ export interface HozoToasterProps {
   className?: string
 }
 
-const list = 'fixed bottom-4 end-4 start-4 z-50 flex flex-col gap-2 sm:start-auto sm:w-96'
+// React Native has no `fixed`: `absolute` is from the portal's host, or from the
+// parent in an app without one.
+const list =
+  'absolute web:fixed bottom-4 end-4 start-4 z-50 flex flex-col gap-2 sm:start-auto sm:w-96'
 const toast =
   'flex flex-row items-center gap-3 rounded-hozo-surface border border-hozo-border bg-hozo-surface px-4 py-3 text-sm text-hozo-text-body shadow-hozo-surface'
 // A `danger` toast has both lists. On the Web the later rule in the sheet wins,

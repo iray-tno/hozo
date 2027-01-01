@@ -3,7 +3,7 @@ import {
   usePressableInteraction,
 } from '@hozo/behaviors/pressable-interaction'
 import { type ComponentRef, type Ref, useContext, useLayoutEffect, useState } from 'react'
-import { TextInput, type TextInputProps } from 'react-native'
+import { Platform, TextInput, type TextInputProps } from 'react-native'
 import { HozoPeerContext } from './peer-context.native.ts'
 import { HozoSubtreeContext, useReportSubtreeInteraction } from './subtree-context.native.ts'
 import { singleLineInputStyle } from './text-input-line-height.native.ts'
@@ -70,6 +70,14 @@ export function HozoTextInput(props: HozoTextInputProps) {
   return <FocusedTextInput {...props} />
 }
 
+/**
+ * Android gives a field a new background the first time it gets an outline,
+ * and with it the padding of the platform's own field, over ours: a focus ring
+ * moved the text and the caret to the left. With an outline there from the
+ * start, of no width, focus only changes its width.
+ */
+const OUTLINED = { outlineWidth: 0 }
+
 function FocusedTextInput({
   ref,
   hozoStyle,
@@ -106,7 +114,7 @@ function FocusedTextInput({
       cursorColor={normalized.cursorColor ?? fieldColors?.cursorColor}
       ref={ref}
       style={singleLineInputStyle(
-        hozoStyle ? [hozoStyle(inputState), style] : style,
+        hozoStyle ? [Platform.OS === 'android' && OUTLINED, hozoStyle(inputState), style] : style,
         normalized.multiline,
       )}
       onFocus={(event) => {

@@ -2,6 +2,7 @@ import { useHozoMessage, useHozoNativeControls } from '@hozo/behaviors'
 import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { hozoSplitTextStyle } from '@hozo/engine'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
+import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import {
@@ -226,6 +227,7 @@ export function HozoNativeSelect({
   const cancelLabel = message('hozo.nativeSelect.cancel', {}, cancelLabelProp)
   const presenter = useNativeSelectPresenter()
   const nativeControls = useHozoNativeControls()
+  const insets = useHozoProvidedSafeArea()
   const [uncontrolled, setUncontrolled] = useState(defaultValue)
   const [open, setOpen] = useState(false)
   const { state: interaction, handlers } = usePressableInteraction({ focusVisible: true })
@@ -450,7 +452,12 @@ export function HozoNativeSelect({
           }}
           style={sheet?.[0] as ViewStyle}
         >
-          <ScrollView accessibilityRole="list" accessibilityLabel={accessibilityLabel}>
+          <ScrollView
+            accessibilityRole="list"
+            accessibilityLabel={accessibilityLabel}
+            // The last row clears the gesture handle.
+            contentContainerStyle={{ paddingBottom: insets.bottom }}
+          >
             {options.map((option) => (
               <Pressable
                 key={option.value}

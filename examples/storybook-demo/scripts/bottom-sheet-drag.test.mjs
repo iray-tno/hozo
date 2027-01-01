@@ -401,16 +401,38 @@ test('Native sheet preserves tap negotiation and velocity while cancelling pendi
       },
     ],
   })
-  // A slide is over as soon as it starts, so a position is where it ends.
+  // A slide is over as soon as it starts, so a position is where it ends --
+  // unless `held`, which keeps one where a test can look at it part way.
   class Value {
+    listeners = new Map()
     constructor(value) {
       this.value = value
     }
     setValue(value) {
       this.value = value
+      for (const listener of this.listeners.values()) listener({ value })
+    }
+    addListener(listener) {
+      const id = String(this.listeners.size)
+      this.listeners.set(id, listener)
+      return id
+    }
+    removeListener(id) {
+      this.listeners.delete(id)
     }
   }
-  const timing = (value, { toValue }) => ({ start: () => value.setValue(toValue), stop() {} })
+  let held
+  const timing = (value, { toValue }) => ({
+    start(done) {
+      const finish = () => {
+        value.setValue(toValue)
+        done?.({ finished: true })
+      }
+      if (held) held.push({ value, toValue, finish })
+      else finish()
+    },
+    stop() {},
+  })
   const native = {
     Animated: { View: 'NativeView', Value, timing },
     Easing: { bezier: () => undefined },
@@ -465,6 +487,7 @@ test('Native sheet preserves tap negotiation and velocity while cancelling pendi
       .findAllByType('NativeView')
       .find((node) => node.props.onPanResponderGrant !== undefined)
   }
+  const modal = () => renderer.root.findByType('NativeModal').props
   const travel = () => panel().props.style.at(-1).transform[0].translateY.value
   const state = (dy, vy = 0) => ({ dx: 0, dy, vx: 0, vy })
   const flush = () => {
@@ -516,6 +539,29 @@ test('Native sheet preserves tap negotiation and velocity while cancelling pendi
     await act(async () => pendingRelease({}, state(400, 1)))
     assert.equal(closes, 1, 'closing cancels rather than committing the old drag')
     assert.equal(frames.size, 0)
+    assert.equal(modal().visible, false)
+    await act(async () => renderer.update(element()))
+    assert.equal(travel(), 0)
+    // It leaves downwards, and the `Modal` stays until it is out.
+    held = []
+    await act(async () => renderer.update(element(false)))
+    const leaving = held.at(-1)
+    assert.equal(leaving.toValue, 400)
+    assert.equal(modal().visible, true)
+    assert.equal(modal().animationType, 'none')
+    assert.equal(modal().onRequestClose, undefined, 'it is closing already')
+    assert.equal(panel().parent.props.pointerEvents, 'none')
+    // Opened again on its way, it comes back from where it is.
+    await act(async () => leaving.value.setValue(150))
+    await act(async () => renderer.update(element()))
+    assert.equal(travel(), 150)
+    assert.equal(held.at(-1).toValue, 0)
+    assert.equal(held.at(-1).value, leaving.value)
+    await act(async () => held.at(-1).finish())
+    await act(async () => renderer.update(element(false)))
+    await act(async () => held.at(-1).finish())
+    assert.equal(modal().visible, false)
+    held = undefined
     await act(async () => renderer.update(element()))
     assert.equal(travel(), 0)
     await act(async () => grip().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))

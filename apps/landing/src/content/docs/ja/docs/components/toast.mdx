@@ -23,6 +23,8 @@ import source from '../../../../../examples/ui/ToastDemo.tsx?raw'
 
 アプリのルート付近に `ToastProvider` を 1 つ、その中に `Toaster` を 1 つ置きます。配下の `useToast()` から、ID を返す `show(message, options)` と `dismiss(id)` を取得できます。
 
+React Native では、`@hozo/behaviors` の `PortalProvider` でもアプリを囲みます。トーストが画面全体の上に表示されます。囲まない場合は、`Toaster` を置いたビューの下端に表示されます。
+
 - **`tone`** は `neutral`（既定）または `danger` です。`danger` は警告色で表示し、進行中の読み上げに割り込んですぐに通知します。
 - **`action`** に `{ label, onPress }` を渡すと閉じるボタンのほかにボタンを 1 つ追加できます。押すとトーストも閉じます。操作付きの表示時間は 2 倍です。
 - **`duration`** はミリ秒単位で既定は 5000 です。`ToastProvider` でも設定できます。`Infinity` なら閉じるまで残ります。

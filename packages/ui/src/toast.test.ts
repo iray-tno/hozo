@@ -27,7 +27,8 @@ test('the list gets the look, then the caller’s classes', () => {
   )
   assert.match(html, /aria-label="Updates"/)
   const list = /<ol tabindex="-1" class="([^"]+)"/.exec(html)?.[1] ?? ''
-  assert.ok(list.startsWith('fixed '), list)
+  // `absolute` is React Native's, which has no `fixed`.
+  assert.ok(list.startsWith('absolute web:fixed '), list)
   assert.ok(list.endsWith(' bottom-8'), list)
 })
 

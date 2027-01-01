@@ -183,6 +183,9 @@ export function HozoCarousel({
         ref={scroller}
         horizontal
         pagingEnabled
+        // A ScrollView grows by default. In a column with a height to fill, the
+        // slides took all of it and pushed the picker off the bottom.
+        style={SLIDES}
         showsHorizontalScrollIndicator={false}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         onMomentumScrollEnd={(event) => {
@@ -242,6 +245,7 @@ export function HozoCarousel({
   )
 }
 
+const SLIDES: ViewStyle = { flexGrow: 0 }
 const ROW: ViewStyle = { flexDirection: 'row', alignItems: 'center' }
 
 export { HozoCarousel as Carousel, type HozoCarouselProps as CarouselProps }
