@@ -53,6 +53,7 @@ function run(jsx: string, styles: string, calls: string[], values: Record<string
     }),
     hozoInteractive: () => ({}),
     hozoLooseText: (children: unknown) => children,
+    hozoSpreadChildren: (props: object) => props,
     nativeDisabledProps: (props: unknown) => props,
     View: 'View',
     Text: 'Text',

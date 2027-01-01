@@ -77,6 +77,7 @@ export const GENERATED_ABI: Readonly<Record<string, string>> = {
   HozoSelfMeasured: '@hozo/core/generated/measured-box',
   hozoShadowStyles: '@hozo/core/generated/shadow-slots',
   HozoSpaced: '@hozo/core/generated/spaced',
+  hozoSpreadChildren: '@hozo/core/generated/text-run',
   hozoSpreadStyles: '@hozo/core/generated/spread-styles',
   HozoStepper: '@hozo/core/generated/stepper',
   HozoSubtreeBoundary: '@hozo/core/generated/subtree',

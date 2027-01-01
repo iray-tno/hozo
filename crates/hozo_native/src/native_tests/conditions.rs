@@ -3270,7 +3270,7 @@ fn inert_becomes_the_props_that_stop_touch_and_hide_the_subtree() {
     let out = jsx("<View inert={a} pointerEvents=\"box-none\" {...rest} />");
     let at = |text: &str| out.find(text).unwrap_or_else(|| panic!("{text}: {out}"));
     assert!(at("box-none") < at("'none'"), "{out}");
-    assert!(at("...rest") < at("'none'"), "{out}");
+    assert!(at("(rest,") < at("'none'"), "{out}");
 }
 
 #[test]

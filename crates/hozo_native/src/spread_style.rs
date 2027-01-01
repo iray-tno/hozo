@@ -82,20 +82,34 @@ fn split_attribute(attribute: &str) -> Option<(&str, &str)> {
         .then_some((name, value))
 }
 
-/// `{...expr}` to `expr`.
+/// `{...expr}` to `expr`, past any comment written before the dots.
 pub(crate) fn spread_expression(raw: &str) -> Option<&str> {
-    raw.trim()
-        .strip_prefix('{')?
-        .strip_suffix('}')?
-        .trim()
-        .strip_prefix("...")
-        .map(str::trim)
+    let mut inside = raw.trim().strip_prefix('{')?.strip_suffix('}')?.trim();
+    loop {
+        inside = if let Some(comment) = inside.strip_prefix("/*") {
+            comment.split_once("*/")?.1
+        } else if let Some(comment) = inside.strip_prefix("//") {
+            comment.split_once('\n')?.1
+        } else {
+            return inside.strip_prefix("...").map(str::trim);
+        }
+        .trim_start();
+    }
 }
 
 pub(crate) fn spread_argument(raw: &Rendered) -> Option<Rendered> {
     let expression = spread_expression(&raw.text)?;
     let start = expression.as_ptr() as usize - raw.text.as_ptr() as usize;
-    Some(raw.project(expression.to_string(), start..start + expression.len(), 0))
+    let mut text = expression.to_string();
+    // More is written after it on the line, which a comment would take in.
+    if expression
+        .lines()
+        .last()
+        .is_some_and(|line| line.contains("//"))
+    {
+        text.push('\n');
+    }
+    Some(raw.project(text, start..start + expression.len(), 0))
 }
 
 /// A non-spread attribute between two spreads, as a one-entry object, so
@@ -226,5 +240,10 @@ mod tests {
         assert_eq!(spread_expression("{...rest}"), Some("rest"));
         assert_eq!(spread_expression("{ ...props.a }"), Some("props.a"));
         assert_eq!(spread_expression("style={s}"), None);
+        assert_eq!(spread_expression("{/* a */ ...rest}"), Some("rest"));
+        assert_eq!(
+            spread_expression("{\n// a\n/* b */\n...rest}"),
+            Some("rest")
+        );
     }
 }

@@ -5,6 +5,7 @@
     "scheme": "hozo-showcase",
     "version": "1.0.0",
     "orientation": "default",
+    "icon": "./assets/icon.png",
     "newArchEnabled": true,
     "plugins": [
       "@maplibre/maplibre-react-native",
@@ -32,7 +33,12 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "dev.hozo.showcase"
+      "package": "dev.hozo.showcase",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#141312"
+      }
     }
   }
 }
