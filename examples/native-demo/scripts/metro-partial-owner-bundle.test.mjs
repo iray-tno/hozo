@@ -79,6 +79,8 @@ async function checkBundles(t, evidence, manifest) {
       `
       exports.Modal = 'Modal';
       exports.View = 'View';
+      exports.Animated = {View: 'View', Value: class {}};
+      exports.useWindowDimensions = () => ({width: 400, height: 800});
       exports.FlatList = 'FlatList';
       exports.Platform = {OS:${JSON.stringify(platform)}};
       exports.StyleSheet = {
@@ -122,6 +124,7 @@ async function checkBundles(t, evidence, manifest) {
     const engine = install('@hozo/engine', '', {
       exports: {
         '.': './index.js',
+        './generated/environment': './environment.js',
         './generated/gap-styles': './gap.js',
         './generated/native-collection': './collection.js',
         './generated/safe-area': './safe-area.js',
@@ -133,6 +136,7 @@ async function checkBundles(t, evidence, manifest) {
     copyFileSync(engineFile('authored-gap.js'), path.join(engine, 'gap.js'))
     // What the real list adapter below tells the rows inside it.
     copyFileSync(engineFile('native-collection.native.js'), path.join(engine, 'collection.js'))
+    writeFileSync(path.join(engine, 'environment.js'), 'exports.useHozoEnvironment = () => false;')
     writeFileSync(
       path.join(engine, 'safe-area.js'),
       'exports.useHozoProvidedSafeArea = () => ({top:0,right:0,bottom:0,left:0});',
@@ -165,6 +169,7 @@ export { Toolbar, HozoToolbar } from './toolbar.native.js';`,
       'toolbar.native.js',
       'sheet-rules.js',
       'keyboard-room.native.js',
+      'overlay-slide.native.js',
       'safe-area-padding.native.js',
       textStyle('.native.js'),
     ])
@@ -415,6 +420,7 @@ export { Toolbar, HozoToolbar } from './toolbar.native.js';`,
         ...[
           'react/jsx-runtime',
           '@hozo/behaviors/native',
+          '@hozo/engine/generated/environment',
           '@hozo/engine/generated/gap-styles',
           '@hozo/engine/generated/safe-area',
         ].map((specifier) => ({ importer: path.join(patterns, 'index.js'), specifier })),
