@@ -2,7 +2,7 @@ import { hozoTextChildren, useHozoMessage } from '@hozo/behaviors'
 import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
-import { type JSX, type ReactNode, useCallback, useState } from 'react'
+import { type ComponentRef, type JSX, type ReactNode, useCallback, useRef, useState } from 'react'
 import {
   AccessibilityInfo,
   type ColorValue,
@@ -14,6 +14,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { chosenOptions, lastRemovable, toggleChosen } from './combobox-chosen.ts'
+import { FloatingList, useFloats } from './combobox-float.native.tsx'
 import { activeAfter, filterOptions } from './combobox-rules.ts'
 import { labelText } from './label-text.native.tsx'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
@@ -149,6 +150,8 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
   // option until something is typed, and not only the one already in the field.
   const [whole, setWhole] = useState(false)
   const [active, setActive] = useState<number | null>(null)
+  const field = useRef<ComponentRef<typeof TextInput>>(null)
+  const floats = useFloats()
   const { state: inputInteraction, handlers: inputHandlers } = usePressableInteraction({
     focusVisible: 'keyboard-input',
   })
@@ -228,6 +231,65 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
     ? splitTextStyle(hozoClasses(several.chosenItemClassName, nonControlSlotFacts))
     : []
 
+  const list = open ? (
+    <PatternScrollContainer
+      // Floating, it has the room beside the field and no more.
+      enabled={floats || hozoListScrollY}
+      accessibilityRole="list"
+      accessibilityLabel={accessibilityLabel}
+      style={listBox}
+    >
+      {visible.length === 0 ? (
+        <View style={emptyBox}>{hozoTextChildren(empty, [rootText, listText, emptyText])}</View>
+      ) : (
+        visible.map((index, at) => {
+          const option = options[index]
+          if (!option) return null
+          // A Native menuitem announces disabled, but its Web div does
+          // not become :disabled/:enabled or own DOM focus as a result.
+          // With one value `selected` is where the arrows are; with
+          // several it is what is chosen.
+          const selected = chosen ? chosen.includes(option.value) : at === active
+          const look = (interaction: InteractionState) => {
+            const facts = {
+              hovered: interaction.hovered,
+              pressed: interaction.pressed,
+              ...listOptionSlotConstants,
+              'aria-selected': selected,
+              'aria-disabled': Boolean(option.disabled),
+            } satisfies OptionState
+            return splitTextStyle([
+              rootText,
+              listText,
+              hozoClasses(optionClassName, facts),
+              several && at === active
+                ? hozoClasses(several.activeOptionClassName, facts)
+                : undefined,
+              hozoOptionStyle?.(facts),
+              hozoAuthoredStyle(optionStyle),
+            ])
+          }
+          const content = option.render ?? option.label
+          return (
+            <Pressable
+              key={`option-${index}`}
+              accessibilityRole="menuitem"
+              accessibilityState={{
+                selected,
+                disabled: option.disabled,
+              }}
+              disabled={option.disabled}
+              style={(interaction) => look(interaction)[0]}
+              onPress={() => commit(index)}
+            >
+              {(interaction) => labelText(content, look(interaction)[1])}
+            </Pressable>
+          )
+        })
+      )}
+    </PatternScrollContainer>
+  ) : null
+
   return (
     <View style={rootBox}>
       {several && shown.length > 0 ? (
@@ -266,6 +328,7 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
         </View>
       ) : null}
       <TextInput
+        ref={field}
         style={[
           rootText,
           hozoClasses(inputClassName, inputFacts),
@@ -316,63 +379,13 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
           }
         }}
       />
-      {open ? (
-        <PatternScrollContainer
-          enabled={hozoListScrollY}
-          accessibilityRole="list"
-          accessibilityLabel={accessibilityLabel}
-          style={listBox}
-        >
-          {visible.length === 0 ? (
-            <View style={emptyBox}>{hozoTextChildren(empty, [rootText, listText, emptyText])}</View>
-          ) : (
-            visible.map((index, at) => {
-              const option = options[index]
-              if (!option) return null
-              // A Native menuitem announces disabled, but its Web div does
-              // not become :disabled/:enabled or own DOM focus as a result.
-              // With one value `selected` is where the arrows are; with
-              // several it is what is chosen.
-              const selected = chosen ? chosen.includes(option.value) : at === active
-              const look = (interaction: InteractionState) => {
-                const facts = {
-                  hovered: interaction.hovered,
-                  pressed: interaction.pressed,
-                  ...listOptionSlotConstants,
-                  'aria-selected': selected,
-                  'aria-disabled': Boolean(option.disabled),
-                } satisfies OptionState
-                return splitTextStyle([
-                  rootText,
-                  listText,
-                  hozoClasses(optionClassName, facts),
-                  several && at === active
-                    ? hozoClasses(several.activeOptionClassName, facts)
-                    : undefined,
-                  hozoOptionStyle?.(facts),
-                  hozoAuthoredStyle(optionStyle),
-                ])
-              }
-              const content = option.render ?? option.label
-              return (
-                <Pressable
-                  key={`option-${index}`}
-                  accessibilityRole="menuitem"
-                  accessibilityState={{
-                    selected,
-                    disabled: option.disabled,
-                  }}
-                  disabled={option.disabled}
-                  style={(interaction) => look(interaction)[0]}
-                  onPress={() => commit(index)}
-                >
-                  {(interaction) => labelText(content, look(interaction)[1])}
-                </Pressable>
-              )
-            })
-          )}
-        </PatternScrollContainer>
-      ) : null}
+      {list && floats ? (
+        <FloatingList field={field} onClose={close}>
+          {list}
+        </FloatingList>
+      ) : (
+        list
+      )}
     </View>
   )
 }
