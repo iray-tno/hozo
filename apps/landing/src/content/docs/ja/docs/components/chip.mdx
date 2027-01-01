@@ -1,0 +1,44 @@
+---
+title: "Chip"
+description: "オンとオフを切り替えるフィルターや、削除できる項目です。"
+component:
+  group: Layout and content
+  api: [Chip]
+storybook:
+  - story: ui-chip--filters
+    label: "フィルター"
+  - story: ui-chip--removable
+    label: "削除できる項目"
+  - story: ui-chip--saved-filters
+    label: "削除できるフィルター"
+  - story: patterns-chip--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { ChipDemo } from '../../../../../examples/ui/ChipDemo.tsx'
+import source from '../../../../../examples/ui/ChipDemo.tsx?raw'
+
+`Chip` は次の一方または両方の役割を持つ短いラベルです。
+
+- オンとオフを切り替える**フィルター**
+- 削除できる**項目**
+
+フィルターは押下状態を読み上げるトグルボタンです。削除できる項目には対象名を含む削除ボタンが付きます。両方を兼ねる場合は 2 つの操作を別々のボタンにします。
+
+<UiExample source={source} file="ChipDemo.tsx">
+  <ChipDemo client:visible />
+</UiExample>
+
+- **`selected`**、**`defaultSelected`**、**`onSelectedChange`** のいずれかを渡すとトグルになります。選択色には `aria-pressed:` クラスを使うので、`defaultSelected` だけでも両環境で状態に追従します。どれも渡さないと単なるラベルになるため、初期状態がオフでも `defaultSelected={false}` を指定します。
+- **`onRemove`** で削除ボタンを追加します。タグ入力欄のようにチップ上で Delete や Backspace を押しても削除できます。
+- **`removeLabel`** は削除ボタンの名前です。既定では「Remove」にチップのラベルが続きます。
+- **`disabled`** はチップをグレー表示にし、Tab の移動先から外します。
+- **`className`** と **`removeClassName`** は既定のスタイルの後に追加され、指定したクラスが優先されます。
+
+選択時や無効時の見た目には、チップ自身と同じバリアントを使います。削除ボタンがある場合、`className` は両ボタンを囲む行に付きます。行自体には押下状態や無効状態がないので、内側のボタンの状態を参照します。どちらも React Native で使えます。
+
+| 状態 | フィルター | 削除ボタン付き |
+| --- | --- | --- |
+| 選択中 | `aria-pressed:` | `has-aria-pressed:` |
+| 無効 | `disabled:` | `has-disabled:` |

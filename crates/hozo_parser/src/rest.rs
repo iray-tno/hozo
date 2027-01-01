@@ -266,32 +266,52 @@ pub(crate) fn analyze_with_imports(program: &Program<'_>, imports: &[u32]) -> Bi
 /// Names a function's props go by: its first parameter, and the rest of an
 /// object pattern. By name and not by binding, because it only decides which
 /// spreads are worth asking for a `className`; asking another object that has
-/// the name reads what that object spreads.
-pub(crate) fn prop_bindings(program: &Program<'_>) -> HashSet<String> {
-    #[derive(Default)]
-    struct Names(HashSet<String>);
-    impl<'a> Visit<'a> for Names {
-        fn visit_formal_parameters(&mut self, params: &oxc_ast::ast::FormalParameters<'a>) {
-            if let Some(BindingPattern::BindingIdentifier(id)) =
-                params.items.first().map(|parameter| &parameter.pattern)
-            {
-                self.0.insert(id.name.to_string());
-            }
-            oxc_ast_visit::walk::walk_formal_parameters(self, params);
-        }
-
-        fn visit_object_pattern(&mut self, pattern: &oxc_ast::ast::ObjectPattern<'a>) {
-            if let Some(BindingPattern::BindingIdentifier(id)) =
-                pattern.rest.as_ref().map(|rest| &rest.argument)
-            {
-                self.0.insert(id.name.to_string());
-            }
-            oxc_ast_visit::walk::walk_object_pattern(self, pattern);
-        }
-    }
-    let mut names = Names::default();
+/// the name reads what that object spreads. The same goes for `single`, which
+/// decides which spreads are asked for children.
+pub(crate) fn prop_bindings(program: &Program<'_>) -> PropNames {
+    let mut names = PropNames::default();
     names.visit_program(program);
-    names.0
+    names
+}
+
+#[derive(Default)]
+pub(crate) struct PropNames {
+    /// All of a component's props, or the rest of them.
+    pub whole: HashSet<String>,
+    /// One prop, taken out in the parameter.
+    pub single: HashSet<String>,
+}
+
+impl<'a> Visit<'a> for PropNames {
+    fn visit_formal_parameters(&mut self, params: &oxc_ast::ast::FormalParameters<'a>) {
+        match params.items.first().map(|parameter| &parameter.pattern) {
+            Some(BindingPattern::BindingIdentifier(id)) => {
+                self.whole.insert(id.name.to_string());
+            }
+            Some(BindingPattern::ObjectPattern(pattern)) => {
+                for property in &pattern.properties {
+                    let value = match &property.value {
+                        BindingPattern::AssignmentPattern(default) => &default.left,
+                        value => value,
+                    };
+                    if let BindingPattern::BindingIdentifier(id) = value {
+                        self.single.insert(id.name.to_string());
+                    }
+                }
+            }
+            _ => {}
+        }
+        oxc_ast_visit::walk::walk_formal_parameters(self, params);
+    }
+
+    fn visit_object_pattern(&mut self, pattern: &oxc_ast::ast::ObjectPattern<'a>) {
+        if let Some(BindingPattern::BindingIdentifier(id)) =
+            pattern.rest.as_ref().map(|rest| &rest.argument)
+        {
+            self.whole.insert(id.name.to_string());
+        }
+        oxc_ast_visit::walk::walk_object_pattern(self, pattern);
+    }
 }
 
 #[derive(Default)]

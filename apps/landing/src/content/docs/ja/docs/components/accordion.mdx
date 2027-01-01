@@ -1,0 +1,29 @@
+---
+title: "Accordion"
+description: "開閉できるセクションです。"
+component:
+  group: Layout and content
+  api: [Accordion]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-shared-state-checks--accordion
+    label: "状態の共有を確認"
+  - story: patterns-accordion--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { AccordionDemo } from '../../../../../examples/ui/AccordionDemo.tsx'
+import source from '../../../../../examples/ui/AccordionDemo.tsx?raw'
+
+`Accordion` は複数の開閉パネルをまとめて管理します。[タブ](../tabs/)と違い、各見出しを個別に操作するため、ARIA Authoring Practices に従って Tab キーで各見出しに移動できます。矢印キーではフォーカスだけが移動し、開閉状態は変わりません。
+
+<UiExample source={source} file="AccordionDemo.tsx">
+  <AccordionDemo client:visible />
+</UiExample>
+
+- **`items`** には各セクションの `{ id, header, content, disabled? }` を渡します。`id` をキーにするので、並べ替えても開いているパネルは変わりません。
+- **`defaultExpanded`** または **`expanded` と `onExpandedChange`** で、開いているセクションの ID または `null` を扱います。
+- **`multiple`** を指定すると複数を同時に開けます。このとき値は ID のリストです。
+- **`headingLevel`** は各見出しのレベルです。既定値は `3` です。ページの見出し構成に合わせてください。

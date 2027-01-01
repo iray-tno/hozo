@@ -1,0 +1,26 @@
+---
+title: "Avatar"
+description: "在席状態を示すドット付きの写真やイニシャルです。"
+component:
+  group: Layout and content
+  api: [Avatar]
+storybook:
+  - story: patterns-avatar--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { AvatarDemo } from '../../../../../examples/ui/AvatarDemo.tsx'
+import source from '../../../../../examples/ui/AvatarDemo.tsx?raw'
+
+`Avatar` は写真を表示し、写真がない場合や読み込みに失敗した場合はイニシャルを表示します。人物名の付いた 1 枚の画像として扱い、名前に続いて状態を読み上げます。CSS セレクターのない React Native でも同じ点を表示できるように、状態を示す色はコンポーネント内で選びます。
+
+<UiExample source={source} file="AvatarDemo.tsx">
+  <AvatarDemo client:visible />
+</UiExample>
+
+- **`name`** は人物名です。アクセシブルネームとイニシャルの生成に使います。
+- **`src`** は写真です。未指定時や読み込み失敗時はイニシャルになります。
+- **`status`** は `online`、`busy`、`offline` を点で示し、名前の後に読み上げます。
+- **`size`** は `sm`（32px）、`md`（40px、既定）、`lg`（56px）です。
+- **`initials`** と **`fallback`** で自動生成したイニシャルを、**`accessibilityLabel`** で読み上げる名前を変更できます。

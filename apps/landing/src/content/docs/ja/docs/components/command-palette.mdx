@@ -1,0 +1,30 @@
+---
+title: "CommandPalette"
+description: "モーダル内で検索できるコマンド一覧です。"
+component:
+  group: Buttons and menus
+  api: [CommandPalette]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-gallery--command-palette-open
+    label: "開いた状態"
+  - story: patterns-commandpalette--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { CommandPaletteDemo } from '../../../../../examples/ui/CommandPaletteDemo.tsx'
+import source from '../../../../../examples/ui/CommandPaletteDemo.tsx?raw'
+
+`CommandPalette` を開くと、ページの手前に検索欄とコマンド一覧が表示されます。「dark」と入力して Enter を押してみましょう。
+
+<UiExample source={source} file="CommandPaletteDemo.tsx">
+  <CommandPaletteDemo client:visible />
+</UiExample>
+
+- **`commands`** は `{ id, label, onSelect, group?, keywords?, shortcut?, disabled? }` の配列です。同じ `group` の項目は同じ見出しの下に並びます。ラベルと `keywords` の両方を検索するため、「colour」でも「Toggle dark mode」が見つかります。
+- **`open` と `onOpenChange`** で開閉を管理します。例のボタンや Ctrl+K など、開く操作はアプリ側で用意します。
+- **コンボボックスを含むモーダルダイアログです。** 開くと入力欄にフォーカスが移り、Tab で外には出られません。Escape または外側を押すと閉じ、フォーカスが元に戻ります。
+- 入力欄にフォーカスを残したまま矢印キーで移動し、Enter で強調中のコマンドを実行して閉じます。絞り込むたびに、進行中の読み上げを遮らずに一致件数を伝えます。
+- **`shortcut`** はコマンドの横に表示するラベルです。キー操作の割り当ては別途必要です。

@@ -17,6 +17,8 @@ pub(crate) struct Scope<'r, 'a> {
     pub rest_exclusions: &'r crate::rest::RestExclusions,
     /// The names components take their props by, whole or the rest of them.
     pub prop_bindings: &'r std::collections::HashSet<String>,
+    /// The names they take single props by: `view` in `({ view }) =>`.
+    pub prop_values: &'r std::collections::HashSet<String>,
     /// Module-level string constants, by reference offset.
     pub constants: &'r crate::rest::ConstantStrings,
     /// `nativeID` attributes nothing in the file labels (#2848).

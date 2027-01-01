@@ -1,0 +1,28 @@
+---
+title: "TimePicker"
+description: "時と分を入力する欄です。"
+component:
+  group: Dates and times
+  api: [TimePicker]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: form-date-and-time--clock
+    label: "時計"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { TimePickerDemo } from '../../../../../examples/ui/TimePickerDemo.tsx'
+import source from '../../../../../examples/ui/TimePickerDemo.tsx?raw'
+
+`TimePicker` は時と分、12 時間表示なら午前・午後の欄も備えています。Tab で各欄に移動し、直接入力するか、上下の矢印キーやボタンで調整します。
+
+<UiExample source={source} file="TimePickerDemo.tsx">
+  <TimePickerDemo client:visible />
+</UiExample>
+
+- **`value` と `onChange`** が扱う値は `{ hour, minute }` です。12 時間表示でも内部の `hour` は 0〜23 です。
+- 各欄は独立したスピンボタンで、**`hourFieldLabel`、`minuteFieldLabel`、`periodFieldLabel`** で名前を付けます。値が読み上げられ、矢印キーで変更できます。
+- **`step`** は矢印キーで何分ずつ移動するかを指定します。手入力した分は指定の刻みに合わなくても丸めずに受け付けます。
+- **`hour12`** で表示方式を選べます。既定では `locale` に従います。
+- **`min` と `max`** で時刻の範囲を指定します。
