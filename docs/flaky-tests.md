@@ -18,6 +18,7 @@ investigation moves.
 | --- | --- | --- |
 | `expo-gl-android`, the app closed for a key it left unanswered while it draws Kumimono | `examples/three-native-probe` | [#3073](https://github.com/iray-tno/hozo/issues/3073) |
 | `check-components`, the `code-block` page measured without its stylesheet | `apps/landing` | [#3285](https://github.com/iray-tno/hozo/issues/3285) |
+| `native` `android`, the app closed seconds after launch by a crash in the emulator's WebView library | `examples/native-demo` | [#3301](https://github.com/iray-tno/hozo/issues/3301) |
 
 ## Not flaky: the Storybook audits on a lowered priority
 
