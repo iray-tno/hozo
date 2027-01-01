@@ -10,8 +10,10 @@
 
 import { View } from '@hozo/core'
 
-// Local, so that an app without `@types/node` can type check this source.
+// Local, because an app type checks this source with its own settings, which
+// may have neither `@types/node` nor the DOM's types.
 declare const process: { env: { NODE_ENV?: string } }
+declare const console: { warn(message: string): void }
 
 /**
  * Whether this very file went through Hozo. A compiled Web `View` is a DOM
