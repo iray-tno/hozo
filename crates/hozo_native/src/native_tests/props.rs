@@ -631,7 +631,7 @@ fn an_attribute_between_spreads_it_cannot_take_apart_keeps_the_old_emission() {
     let jsx = &output.jsx;
     assert!(!jsx.contains("hozoSpreadStyles"), "{jsx}");
     assert!(
-        jsx.contains("{...a}") && jsx.contains("{...hozoSpreadChildren(b, "),
+        jsx.contains("{...hozoSpreadChildren({ ...a, ...{ \"title\": 'a & b' }, ...b }, "),
         "{jsx}"
     );
     // That emission lets a spread's style replace the compiled one, so it
@@ -817,6 +817,28 @@ fn what_is_drawn_around_spread_children_is_written_in_the_spread() {
             jsx(&format!("<View {spreads} />")),
             format!("<View {{...hozoSpreadChildren({object}, (hozoGiven) => {text})}}></View>"),
         );
+    }
+    for (spreads, written) in [
+        ("{/* why */ ...view}", "{...hozoSpreadChildren(view, "),
+        (
+            "{...view // why\n}",
+            "{...hozoSpreadChildren(view // why\n, ",
+        ),
+        (
+            "{...a} label=\"a &amp; b\" {...b}",
+            "{...hozoSpreadChildren({ ...a, ...{ \"label\": 'a & b' }, ...b }, ",
+        ),
+        (
+            "{...a} icon=<Icon /> {...b}",
+            "{...hozoSpreadChildren({ ...a, ...{ \"icon\": (<Icon />) }, ...b }, ",
+        ),
+        (
+            "{...a} key=\"k\" {...b}",
+            " key=\"k\" {...hozoSpreadChildren({ ...a, ...b }, ",
+        ),
+    ] {
+        let out = jsx(&format!("<View {spreads} />"));
+        assert!(out.contains(written), "{spreads}: {out}");
     }
     // What is written outside the spreads stays there.
     assert_eq!(

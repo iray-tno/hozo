@@ -1509,13 +1509,8 @@ pub(super) fn render_node(
             } else {
                 format!("<>{marker_jsx}{before_jsx}{}{after_jsx}</>", inner.text)
             };
-            if body != spreads::GIVEN {
-                spread_props.expect("a spread brought them").draw_children(
-                    &body,
-                    &mut props_text,
-                    &mut prop_copies,
-                    cx,
-                );
+            if let Some(spread_props) = spread_props.filter(|_| body != spreads::GIVEN) {
+                spread_props.draw_children(&body, &mut props_text, &mut prop_copies, cx);
             }
             inner = Rendered::new(cx.source_evidence);
             marker_jsx = "";

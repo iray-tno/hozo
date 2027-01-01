@@ -11,6 +11,9 @@ pub(super) const GIVEN: &str = "hozoGiven";
 pub(super) struct SpreadProps {
     written: std::ops::Range<usize>,
     object: Rendered,
+    /// A `key` between the spreads. React takes it from an attribute, and
+    /// warns about one that arrives in an object.
+    key: Option<Rendered>,
 }
 
 impl SpreadProps {
@@ -28,7 +31,12 @@ impl SpreadProps {
         cx.runtime.need_component("hozoSpreadChildren");
         let close = format!(", ({GIVEN}) => {body})}}");
         let text = format!("{{...hozoSpreadChildren({}{close}", self.object.text);
-        let object = self.object.wrap(text, close.len());
+        let mut object = self.object.wrap(text, close.len());
+        if let Some(mut key) = self.key {
+            key.text.push(' ');
+            key.append(object);
+            object = key;
+        }
         let after = props_text.split_off(self.written.end);
         props_text.truncate(self.written.start);
         let moved = object.text.len() as isize - self.written.len() as isize;
@@ -47,6 +55,27 @@ impl SpreadProps {
     }
 }
 
+fn is_key(prop: &hozo_ir::PassthroughProp) -> bool {
+    !prop.is_spread && prop.name.as_deref() == Some("key")
+}
+
+/// An attribute whose value is not JavaScript as it is written: a string with
+/// JSX's entities, or an element.
+fn rewritten_attribute(raw: &Rendered, evidence: bool) -> Option<Rendered> {
+    let (name, value) = raw.text.trim().split_once('=')?;
+    let value = value.trim();
+    let value = match value.chars().next()? {
+        quote @ ('"' | '\'') => crate::style::js_string(&hozo_parser::jsx_attribute_string(
+            value.strip_prefix(quote)?.strip_suffix(quote)?,
+        )),
+        '<' => format!("({value})"),
+        _ => return None,
+    };
+    let mut object = Rendered::new(evidence);
+    object.text = format!("{{ \"{}\": {value} }}", name.trim());
+    Some(object)
+}
+
 /// The spreads and what is between them as one object, in source order.
 fn merged(rendered: &[(&hozo_ir::PassthroughProp, Rendered)], evidence: bool) -> Option<Rendered> {
     if let [(_, only)] = rendered {
@@ -54,14 +83,19 @@ fn merged(rendered: &[(&hozo_ir::PassthroughProp, Rendered)], evidence: bool) ->
     }
     let mut object = Rendered::new(evidence);
     object.text.push_str("{ ");
-    for (index, (prop, text)) in rendered.iter().enumerate() {
+    for (index, (prop, text)) in rendered
+        .iter()
+        .filter(|(prop, _)| !is_key(prop))
+        .enumerate()
+    {
         object
             .text
             .push_str(if index == 0 { "..." } else { ", ..." });
         object.append(if prop.is_spread {
             crate::spread_style::spread_argument(text)?
         } else {
-            crate::spread_style::attribute_object(text)?
+            crate::spread_style::attribute_object(text)
+                .or_else(|| rewritten_attribute(text, evidence))?
         });
     }
     object.text.push_str(" }");
@@ -185,6 +219,7 @@ pub(super) fn append_passthrough(
                     spread_props = object.map(|object| SpreadProps {
                         written: start..props_text.len(),
                         object,
+                        key: None,
                     });
                 }
                 if index < first || index > last {
@@ -210,6 +245,12 @@ pub(super) fn append_passthrough(
                     }),
                 _ => None,
             };
+            let key = object.as_ref().and_then(|(first, last, _)| {
+                let (_, key) = rendered[*first..=*last]
+                    .iter()
+                    .find(|(prop, _)| is_key(prop))?;
+                Some(key.project(key.text.clone(), 0..key.text.len(), 0))
+            });
             let mut start = 0;
             let mut end = 0;
             for (index, (_, text)) in rendered.into_iter().enumerate() {
@@ -225,6 +266,7 @@ pub(super) fn append_passthrough(
             spread_props = object.map(|(_, _, object)| SpreadProps {
                 written: start..end,
                 object,
+                key,
             });
         }
     }
