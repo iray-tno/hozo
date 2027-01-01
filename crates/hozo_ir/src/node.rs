@@ -316,6 +316,52 @@ pub struct PassthroughProp {
     pub nested: Vec<NestedNode>,
 }
 
+impl PassthroughProp {
+    /// The names written after this spread that a backend emits before it,
+    /// so that the spread's copy would win instead (#1127, #3304).
+    ///
+    /// Not a key the spread provably lacks, and not a passthrough prop after
+    /// it: those are emitted after the spread in source order and win
+    /// already, unless `moved_earlier` says the backend moves that one.
+    pub fn overridden_later(
+        &self,
+        passthrough: &[PassthroughProp],
+        moved_earlier: impl Fn(&str) -> bool,
+    ) -> Vec<&str> {
+        let mut seen: Vec<&str> = Vec::new();
+        for name in &self.later_names {
+            let emitted_after = !moved_earlier(name)
+                && passthrough.iter().any(|prop| {
+                    !prop.is_spread
+                        && prop.name.as_deref() == Some(name.as_str())
+                        && prop.span.0.start > self.span.0.start
+                });
+            if !emitted_after
+                && !self.spread_excludes.contains(name)
+                && !seen.contains(&name.as_str())
+            {
+                seen.push(name);
+            }
+        }
+        seen
+    }
+}
+
+/// The object pattern that takes `names` out of a spread, as
+/// `{ "testID": _hozoOmit0, ..._hozoRest }`. `None` when there are none.
+pub fn omission_pattern(names: &[&str]) -> Option<String> {
+    if names.is_empty() {
+        return None;
+    }
+    let keys = names
+        .iter()
+        .enumerate()
+        .map(|(at, name)| format!("{name:?}: _hozoOmit{at}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(format!("{{ {keys}, ..._hozoRest }}"))
+}
+
 /// The unsupported half of a partially lowered static StyleX `props()` call.
 ///
 /// This is source-rewrite metadata rather than style IR: supported

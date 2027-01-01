@@ -67,7 +67,7 @@ fn unmodeled_props_and_spreads_reach_the_output() {
     assert!(
         output
             .jsx
-            .contains("(hozoSpreadStyles({ style: hozoStyles.hozo0 }, [], rest), "),
+            .contains("(hozoSpreadStyles({ style: hozoStyles.hozo0 }, [], (({ \"onLayout\": "),
         "{}",
         output.jsx
     );
@@ -580,6 +580,65 @@ fn multiple_spreads_keep_their_order_with_the_props_between_them() {
 }
 
 #[test]
+fn a_named_prop_after_a_spread_is_taken_out_of_it() {
+    // The element is given the props Hozo knows before the spread, so the
+    // spread's copy would win over the one the author wrote last (#3304).
+    let jsx = |element: &str| {
+        native(&format!(
+            "import {{ Button, Image, Link, View }} from '@hozo/core'\nconst el = {element}"
+        ))
+    };
+    let button = jsx("<Button {...rest} onPress={go} disabled={off}>Send</Button>");
+    assert!(
+        button.contains(
+            r#"{...hozoButtonProps((({ "onPress": _hozoOmit0, "disabled": _hozoOmit1, ..._hozoRest }) => _hozoRest)((rest) ?? {}))}"#
+        ),
+        "{button}"
+    );
+    let link = jsx(r#"<Link {...rest} href="/a" testID="t">Go</Link>"#);
+    assert!(
+        link.contains(
+            r#"{...(({ "testID": _hozoOmit0, ..._hozoRest }) => _hozoRest)((rest) ?? {})} href="/a""#
+        ),
+        "{link}"
+    );
+    // Each spread lets go of what comes after it, not of what comes before.
+    let view = jsx(r#"<View {...a} testID="t" {...b} onLayout={f} className="p-4" />"#);
+    assert!(
+        view.contains(
+            r#"[], (({ "testID": _hozoOmit0, "onLayout": _hozoOmit1, ..._hozoRest }) => _hozoRest)((a) ?? {}), (({ "onLayout": _hozoOmit0, ..._hozoRest }) => _hozoRest)((b) ?? {}))"#
+        ),
+        "{view}"
+    );
+    // Emitted under another name, which the spread can hold too.
+    let image = jsx(r#"<Image {...rest} src="u" aria-label="L" />"#);
+    for name in ["src", "source", "aria-label", "accessibilityLabel"] {
+        assert!(image.contains(&format!("\"{name}\": _hozoOmit")), "{image}");
+    }
+}
+
+#[test]
+fn a_spread_with_nothing_to_take_out_stays_as_it_is_written() {
+    for element in [
+        // Before the spread, which is meant to win.
+        r#"<View testID="t" onLayout={f} {...rest} />"#,
+        // Emitted after the spread already.
+        "<View {...rest} id={id} hitSlop={4} />",
+        // Composed with the spread's, not replaced.
+        r#"<View {...rest} className="p-4" style={mine} />"#,
+    ] {
+        let jsx = native(&format!(
+            "import {{ View }} from '@hozo/core'\nconst el = {element}"
+        ));
+        assert!(!jsx.contains("_hozoOmit"), "{jsx}");
+    }
+    let known = native(
+        "import { View } from '@hozo/core'\nfunction Box({ testID, ...rest }) { return <View {...rest} testID={testID} /> }",
+    );
+    assert!(!known.contains("_hozoOmit"), "{known}");
+}
+
+#[test]
 fn a_style_written_after_the_spreads_still_wins_over_theirs() {
     let after = native(
         r#"
@@ -616,7 +675,11 @@ fn a_pressed_style_function_goes_through_the_spread_too() {
         jsx.contains("(hozoSpreadStyles({ style: ({ pressed }) => ["),
         "{jsx}"
     );
-    assert!(jsx.contains("}, [], rest), "), "{jsx}");
+    assert!(jsx.contains("}, [], (({ \"role\": "), "{jsx}");
+    assert!(
+        jsx.contains("..._hozoRest }) => _hozoRest)((rest) ?? {})), "),
+        "{jsx}"
+    );
 }
 
 #[test]
