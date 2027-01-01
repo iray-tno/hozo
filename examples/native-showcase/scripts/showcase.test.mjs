@@ -534,7 +534,8 @@ test('Native Dialog isolates its modal without combining descendant controls', (
     if (name === './text-style.native.ts') return { splitTextStyle: () => [{}, {}] }
     if (name === '@hozo/behaviors')
       return { shouldRestoreFocus: () => false, hozoTextChildren: (children) => children }
-    if (name === '@hozo/behaviors/native') return { moveAccessibilityFocus: () => {} }
+    if (name === '@hozo/behaviors/native')
+      return { moveAccessibilityFocus: () => {}, PortalProvider: 'PortalProvider' }
     // Its `className`, resolved through the project's candidate map (#886).
     if (name === '@hozo/engine/project') return { hozoClasses: () => [] }
     // This source probe needs the real projection, not a no-op substitute.
@@ -568,7 +569,13 @@ test('Native Dialog isolates its modal without combining descendant controls', (
   assert.equal(modal.type, native.Modal)
   assert.equal(modal.props.visible, true)
   assert.equal(modal.props.onRequestClose, onClose)
-  const panelElement = modal.props.children.props.children
+  // What floats over the dialog is drawn in its own window, so the provider is
+  // the Modal's only child.
+  const inWindow = (element) => {
+    assert.equal(element.props.children.type, 'PortalProvider')
+    return element.props.children.props.children
+  }
+  const panelElement = inWindow(modal).props.children
   const panel = panelElement.type(panelElement.props)
   assert.equal(panel.type, native.View)
   assert.equal(panel.props.accessible, false)
@@ -586,7 +593,7 @@ test('Native Dialog isolates its modal without combining descendant controls', (
     children: controls,
     style: author,
   })
-  const frame = styled.props.children
+  const frame = inWindow(styled)
   assert.equal(frame.type, native.View)
   assert.equal(frame.props.accessible, false)
   const owner = frame.props.children.type(frame.props.children.props)
