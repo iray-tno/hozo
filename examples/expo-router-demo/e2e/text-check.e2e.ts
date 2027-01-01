@@ -3,7 +3,7 @@ import { expect, type Screen, test } from 'e2e'
 // The screen made for looking at on a phone, read here on every change. Its
 // boxes are numbered; those that need a press or typing have a test of their own.
 
-const AT_ONCE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 23, 24]
+const AT_ONCE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 24]
 
 /**
  * Each box from the top down. What is off the screen is not in the tree, so
@@ -35,6 +35,18 @@ test('every way of writing text is drawn, and drawn again when it changes', asyn
   await readDown(screen, 'Grace')
 })
 
+// A button with a name of its own, "Previous page". iOS offers it as one
+// element with that name, and not the text inside it.
+test('an icon given to a pagination is drawn', { platforms: ['android'] }, async ({
+  app,
+  screen,
+}) => {
+  await app.open('text-check')
+  await screen.scrollUntilVisible(screen.getByText('23 Ada'))
+
+  await expect(screen.getByText('23 Ada')).toBeVisible()
+})
+
 test('text in a popover is drawn', async ({ app, screen }) => {
   await app.open('text-check')
   await screen.scrollUntilVisible(screen.getByText('17 Ada'))
@@ -47,6 +59,8 @@ test('an option of a combobox is drawn', async ({ app, screen }) => {
   await app.open('text-check')
   await screen.scrollUntilVisible(screen.getByLabel('Combobox'))
   await screen.getByLabel('Combobox').fill('a')
+  // The list opens under the field, which on iOS can be behind the keyboard.
+  await screen.scrollUntilVisible(screen.getByText('21 Ada'))
 
   await expect(screen.getByText('21 Ada')).toBeVisible()
 })
