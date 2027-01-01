@@ -164,6 +164,7 @@ function loadNativePatternModule(
           done: () => {},
         }),
         Portal: ({ children }: { children?: React.ReactNode }) => children ?? null,
+        PortalProvider: ({ children }: { children?: React.ReactNode }) => children ?? null,
         get FloatingPositioner() {
           return loadTsFile(
             path.join(root, 'packages/behaviors/src/floating-positioner.native.tsx'),

@@ -264,7 +264,7 @@
     name?  (React Native only)
   PortalProvider
     children
-    container  (Web only)
+    container?  (Web only)
   PositionResult
     alignment
     anchorWidth
@@ -1781,6 +1781,7 @@
     shift?
     viewportPadding?
   useFocusedArrows
+  useHasPortalHost
   useHoverTrigger
     closeDelay?
     contentId?

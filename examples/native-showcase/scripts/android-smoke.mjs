@@ -744,6 +744,7 @@ try {
       waitFor: (value) => waitFor(label(value), value),
       tap: (value) => tap(label(value), value),
       type: (text) => adb('shell', 'input', 'text', text),
+      find: (value) => parseNodes(latestXml).find(label(value)),
       capture: screenshot,
     })
     record('opened a combobox by touch')

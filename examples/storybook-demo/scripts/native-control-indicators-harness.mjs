@@ -351,7 +351,10 @@ const bundled = await build({
               'FloatingPositioner',
               'packages/behaviors/src/floating-positioner.native.tsx',
             ),
-            exportsFrom('Portal', 'packages/behaviors/src/portal.native.tsx'),
+            exportsFrom(
+              'Portal, PortalProvider, useHasPortalHost',
+              'packages/behaviors/src/portal.native.tsx',
+            ),
             exportsFrom('usePresence', 'packages/behaviors/src/presence.native.ts'),
             exportsFrom('useDrag1D', 'packages/behaviors/src/drag-1d.native.ts'),
             exportsFrom('useFocusedArrows', 'packages/behaviors/src/focused-arrows.native.ts'),

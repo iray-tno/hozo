@@ -395,7 +395,15 @@ test('Native sheet preserves tap negotiation and velocity while cancelling pendi
             resolveDir: root,
           }))
           build.onResolve({ filter: /^@hozo\/behaviors\/native$/ }, () => ({
-            path: path.join(root, 'packages/behaviors/src/drag-1d.native.ts'),
+            path: 'native',
+            namespace: 'behaviors-native',
+          }))
+          build.onLoad({ filter: /.*/, namespace: 'behaviors-native' }, () => ({
+            contents: ['drag-1d.native.ts', 'portal.native.tsx']
+              .map((file) => path.join(root, 'packages/behaviors/src', file))
+              .map((file) => `export * from ${JSON.stringify(file)}`)
+              .join('\n'),
+            resolveDir: root,
           }))
         },
       },
