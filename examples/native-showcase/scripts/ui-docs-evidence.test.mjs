@@ -390,6 +390,14 @@ test('the package scenes the walk captures are the stories each file exports', (
     assert.match(source, /decorators: \[with(Still)?Scene\]/, `${file} shows no label to wait for`)
   }
   assert.deepEqual(
+    PACKAGE_SCENES.find(({ name }) => name === 'CanvasPngDefault'),
+    {
+      name: 'CanvasPngDefault',
+      id: 'media-canvas-png--default',
+      ready: 'PNG verified',
+    },
+  )
+  assert.deepEqual(
     PACKAGE_SCENES.find(({ name }) => name === 'ChartsPieAndDonut'),
     {
       name: 'ChartsPieAndDonut',
