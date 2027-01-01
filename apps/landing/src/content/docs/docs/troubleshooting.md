@@ -15,6 +15,16 @@ React Native 0.87 resolves androidx.collection 1.4.0–1.4.2, which can lose
 entries. Pin `androidx.collection:collection:1.4.4`. See
 [Metro](../getting-started/metro/).
 
+## `@hozo/ui` has no styles
+
+The console says `@hozo/ui: no Hozo build compiled this package`. The package
+is shipped as source, and an app without a Hozo build integration still
+bundles and runs it, only without its look. Add the integration for your
+bundler; see [Getting started](../getting-started/).
+
+If the message does not appear, the stylesheet Hozo reads is probably missing
+`@import "@hozo/ui/theme.css"`; see [Components](../components/).
+
 ## A box lays its children out in a column, not a row
 
 `className="flex"` does not make a row. Hozo's boxes follow React Native,
