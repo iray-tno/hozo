@@ -127,6 +127,13 @@ const KNOWN = {
     "the browser's own ring, on the white panels of maplibre-gl and of @hozo/maps, which ships no stylesheet to write a rule in",
   'media-canvas--default/focus-visible':
     'the controls are clipped, so a ring on them could not be seen; `Canvas` draws one in the picture, and `canvas-focus-ring.test.mjs` presses Tab and looks for it',
+  // By name, so that the buttons around the map must still draw their own.
+  'media-canvas--viewport/focus-visible/Park':
+    'the same clipped controls, with the ring in the picture; `canvas-focus-ring.test.mjs` looks for it under a moved camera too',
+  'media-canvas--viewport/focus-visible/Museum':
+    'the same clipped controls, with the ring in the picture; `canvas-focus-ring.test.mjs` looks for it under a moved camera too',
+  'media-canvas--viewport/focus-visible/Pier':
+    'the same clipped controls, with the ring in the picture; `canvas-focus-ring.test.mjs` looks for it under a moved camera too',
   'ui-inputgroup--default/focus-visible/INPUT':
     'the group around the field draws it from state, not from a `:focus` rule; `input-group.test.mjs` asks Chrome when that state is on',
   'ui-inputgroup--right-to-left/focus-visible/INPUT':

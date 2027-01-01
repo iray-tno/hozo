@@ -198,7 +198,7 @@ export function ViewportDemo({
         {controls.map(([label, factor, x, y]) => (
           <Button
             key={label}
-            className="rounded-lg bg-sky-100 p-3"
+            className="rounded-lg bg-sky-100 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             onPress={() =>
               navigate({ factor, from: middle, to: { x: middle.x + x, y: middle.y + y } })
             }
@@ -206,10 +206,16 @@ export function ViewportDemo({
             <Text className="text-sky-950">{label}</Text>
           </Button>
         ))}
-        <Button className="rounded-lg bg-sky-100 p-3" onPress={() => setTall(!tall)}>
+        <Button
+          className="rounded-lg bg-sky-100 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          onPress={() => setTall(!tall)}
+        >
           <Text className="text-sky-950">Resize</Text>
         </Button>
-        <Button className="rounded-lg bg-sky-100 p-3" onPress={() => navigate('reset')}>
+        <Button
+          className="rounded-lg bg-sky-100 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          onPress={() => navigate('reset')}
+        >
           <Text className="text-sky-950">Reset</Text>
         </Button>
       </View>
