@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { exerciseAccordion } from './accordion-panels.mjs'
+import { withMotion } from './android-motion.mjs'
 import { prepareAndroid } from './android-startup.mjs'
 import { waitForAndroidControl } from './android-ui-wait.mjs'
 import { exerciseAnnotatorDrag } from './annotator-drag.mjs'
@@ -671,29 +672,31 @@ try {
       },
     )
     // After the walk, so a failure here still leaves every picture.
-    evidence.accordion = await exerciseAccordion({
-      open: () =>
-        adb(
-          'shell',
-          'am',
-          'start',
-          '-W',
-          '-a',
-          'android.intent.action.VIEW',
-          '-d',
-          `hozo-showcase://storybook?STORYBOOK_STORY_ID=${uiDocStoryId('accordion')}`,
-          app,
-        ),
-      waitFor: (value) => waitFor(label(value), value),
-      tap: (value) => tap(label(value), value),
-      // Then one tree that could be read, which `find` looks through.
-      settle: async () => {
-        await pause(1500)
-        await waitFor(() => true, 'a readable screen')
-      },
-      find: (value) => parseNodes(latestXml).find(label(value)),
-      capture: screenshot,
-    })
+    evidence.accordion = await withMotion(adb, () =>
+      exerciseAccordion({
+        open: () =>
+          adb(
+            'shell',
+            'am',
+            'start',
+            '-W',
+            '-a',
+            'android.intent.action.VIEW',
+            '-d',
+            `hozo-showcase://storybook?STORYBOOK_STORY_ID=${uiDocStoryId('accordion')}`,
+            app,
+          ),
+        waitFor: (value) => waitFor(label(value), value),
+        tap: (value) => tap(label(value), value),
+        // Then one tree that could be read, which `find` looks through.
+        settle: async () => {
+          await pause(1500)
+          await waitFor(() => true, 'a readable screen')
+        },
+        find: (value) => parseNodes(latestXml).find(label(value)),
+        capture: screenshot,
+      }),
+    )
     record('opened and closed accordion panels')
   } else {
     await fullShowcase()
