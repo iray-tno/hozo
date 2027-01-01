@@ -3,14 +3,19 @@ import { expect, type Screen, test } from 'e2e'
 // The screen made for looking at on a phone, read here on every change. Its
 // boxes are numbered; those that need a press or typing have a test of their own.
 
-const AT_ONCE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 24]
+const AT_ONCE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 23, 24]
+
+// Inside a button with a name of its own, "Previous page". iOS offers that as
+// one element with its name, and not the text inside it.
+const NOT_ON_IOS = [23]
 
 /**
  * Each box from the top down. What is off the screen is not in the tree, so
  * this drags half a screen at a time; a plain swipe goes to the end at once.
  */
-async function readDown(screen: Screen, name: string) {
+async function readDown(screen: Screen, platform: string, name: string) {
   for (const n of AT_ONCE) {
+    if (platform === 'ios' && NOT_ON_IOS.includes(n)) continue
     const text = screen.getByText(`${n} ${name}`)
     for (let drags = 0; drags < 3 && (await text.count()) === 0; drags++)
       await screen.swipe({
@@ -25,26 +30,15 @@ async function readDown(screen: Screen, name: string) {
 test('every way of writing text is drawn, and drawn again when it changes', async ({
   app,
   screen,
+  platform,
 }) => {
   await app.open('text-check')
-  await readDown(screen, 'Ada')
+  await readDown(screen, platform, 'Ada')
 
   const change = screen.getByRole('button', 'Change the name')
   await screen.scrollUntilVisible(change, { direction: 'up' })
   await change.tap()
-  await readDown(screen, 'Grace')
-})
-
-// A button with a name of its own, "Previous page". iOS offers it as one
-// element with that name, and not the text inside it.
-test('an icon given to a pagination is drawn', { platforms: ['android'] }, async ({
-  app,
-  screen,
-}) => {
-  await app.open('text-check')
-  await screen.scrollUntilVisible(screen.getByText('23 Ada'))
-
-  await expect(screen.getByText('23 Ada')).toBeVisible()
+  await readDown(screen, platform, 'Grace')
 })
 
 test('text in a popover is drawn', async ({ app, screen }) => {
