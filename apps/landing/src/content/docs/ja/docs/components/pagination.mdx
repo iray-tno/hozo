@@ -1,0 +1,30 @@
+---
+title: "Pagination"
+description: "前後のページとページ番号で移動するナビゲーションです。"
+component:
+  group: Navigation
+  api: [Pagination]
+storybook:
+  - story: ui-shared-state-checks--pagination
+    label: "状態の共有を確認"
+  - story: patterns-pagination--default
+    label: "スタイル適用前の動作"
+  - story: patterns-pagination--links
+    label: "リンクとして表示"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { PaginationDemo } from '../../../../../examples/ui/PaginationDemo.tsx'
+import source from '../../../../../examples/ui/PaginationDemo.tsx?raw'
+
+`Pagination` はページ番号と前後の移動ボタンを表示します。番号や両端の矢印を押してみましょう。
+
+<UiExample source={source} file="PaginationDemo.tsx">
+  <PaginationDemo client:visible />
+</UiExample>
+
+- **`page` と `onPageChange`** で制御するか、**`defaultPage`** で初期値だけを渡します。**`pageCount`** は総ページ数です。
+- 一覧を含む「Pagination」という名前の**ナビゲーションランドマーク**なので、スクリーンリーダーから直接移動できます。各ページには「Page 5」のような名前が付き、現在のページは `aria-current="page"` で示します。
+- 両端では前後のボタンを無効にして残し、ポインターの下で位置がずれないようにします。
+- 省略部分は読み上げ対象外の省略記号です。**`siblingCount`** は現在位置の前後、**`boundaryCount`** は両端にそれぞれ表示するページ数です。
+- ページごとに URL があるときは **`getPageHref`** で各ページをリンクにします。

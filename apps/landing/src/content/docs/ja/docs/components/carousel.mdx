@@ -1,0 +1,41 @@
+---
+title: "Carousel"
+description: "前後ボタンやスワイプで 1 枚ずつ切り替えるスライドです。"
+component:
+  group: Layout and content
+  api: [Carousel]
+storybook:
+  - story: ui-carousel--default
+    label: "3 つのヒント"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { CarouselDemo } from '../../../../../examples/ui/CarouselDemo.tsx'
+import source from '../../../../../examples/ui/CarouselDemo.tsx?raw'
+
+`Carousel` はヒント、写真、ツアーの手順などを 1 枚ずつ表示します。前後のボタンやスワイプで移動できます。
+
+<UiExample source={source} file="CarouselDemo.tsx">
+  <CarouselDemo client:visible />
+</UiExample>
+
+各子要素が 1 枚のスライドです。`accessibilityLabel` には「物件の写真」など内容が分かる名前を指定します。表示位置は 0 から始まる `index` と `onIndexChange` で制御するか、`defaultIndex` で初期位置だけを指定します。
+
+## 移動の仕組み
+
+- **Web** では読み上げ時に最初に見つかるよう、前後のボタンをスライドの前に置きます。タッチ画面では横スワイプも使えます。各スライドは「2 of 3」のような名前のグループです。ライブリージョンを使うため、次へ進むとボタンにフォーカスを残したまま、読み上げの切れ目に新しい内容を伝えます。
+- **React Native** では写真のように指で横に送れます。スワイプできない人やスクリーンリーダーでも前後のボタンで移動できます。アクセシビリティツリーには表示中の 1 枚だけを含め、VoiceOver や TalkBack が画面外の内容を読まないようにします。次へ進むと「Slide 2 of 3」のように通知します。
+
+両端では前後のボタンを無効にして残すので、ポインターの下で位置がずれません。
+
+## 指定したスライドに移動する
+
+`picker` を指定するとスライドの後に各スライドへ直接移動するボタンが並びます。名前は「Slide 2 of 3」など読み上げと同じです。現在位置は Web では `aria-current`、React Native では選択状態で示します。少数のスライドでは Tab の移動先が増えるだけなので既定では無効です。前後のボタンを何度も押す必要があるときに有効にします。上の例では有効です。
+
+WAI-ARIA のタブリストには矢印キーによる移動と個別のタブパネルが必要です。ここでは操作がそのまま伝わるボタングループを使います。
+
+## 自動では切り替わりません
+
+読んでいる途中やリンクを押す直前にスライドが変わると操作を妨げます。WCAG 2.2.2 でも自動切り替えを一時停止する手段が求められます。各自のペースで読めるよう自動再生はありません。
+
+ほかのスライドは非表示のまま残るので、戻ったときに画像の再読み込みが不要で、フォームの入力内容も保持されます。

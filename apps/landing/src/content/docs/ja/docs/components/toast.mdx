@@ -1,0 +1,48 @@
+---
+title: "Toast"
+description: "画面の隅に現れ、一定時間で消える短い通知です。"
+component:
+  group: Status and feedback
+  api: [Toaster, ToastProvider]
+storybook:
+  - story: ui-toast--default
+    label: "保存通知、取り消し、エラー"
+  - story: patterns-toast--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { ToastDemo } from '../../../../../examples/ui/ToastDemo.tsx'
+import source from '../../../../../examples/ui/ToastDemo.tsx?raw'
+
+トーストは「変更を保存しました」「下書きを削除しました」などの結果を知らせます。画面下部の行末側の隅に表示され、自動で消えます。
+
+<UiExample source={source} file="ToastDemo.tsx">
+  <ToastDemo client:visible />
+</UiExample>
+
+アプリのルート付近に `ToastProvider` を 1 つ、その中に `Toaster` を 1 つ置きます。配下の `useToast()` から、ID を返す `show(message, options)` と `dismiss(id)` を取得できます。
+
+- **`tone`** は `neutral`（既定）または `danger` です。`danger` は警告色で表示し、進行中の読み上げに割り込んですぐに通知します。
+- **`action`** に `{ label, onPress }` を渡すと閉じるボタンのほかにボタンを 1 つ追加できます。押すとトーストも閉じます。操作付きの表示時間は 2 倍です。
+- **`duration`** はミリ秒単位で既定は 5000 です。`ToastProvider` でも設定できます。`Infinity` なら閉じるまで残ります。
+- `ToastProvider` の **`max`** は同時表示数で既定は 3 です。残りは順番を待ち、表示されてから時間を計ります。
+
+## 読む時間の確保
+
+読み終える前やボタンに到達する前に通知が消えないよう、次の条件で時間を調整します。
+
+- ポインターやフォーカスがトースト内にある間は一時停止します。
+- ページがバックグラウンドタブにある間も一時停止します。
+- React Native ではスクリーンリーダーが有効な間、操作付きのトーストは一時停止します。
+- Android ではすべてのトーストに、OS のユーザー補助設定の「Time to take action」以上の時間を確保します。
+
+再開時は残り時間から続けます。毎回 5 秒に戻ることはありません。
+
+## 読み上げと操作
+
+作業を妨げないよう、トーストはフォーカスを奪わず読み上げで通知します。Web ではページに常設したライブリージョンから一度だけ読み上げ、トースト本体からは繰り返しません。Android もライブリージョンを使い、iOS では OS に読み上げる文を渡します。
+
+ページのどこからでも F8 でトーストに移動できます。一覧は「Notifications」というランドマークでもあり、スクリーンリーダーから直接移動できます。Escape でフォーカス中のトーストを閉じます。
+
+トーストは見逃しても支障がない通知に使います。対応が必要なら [Dialog](../dialog/)、その場に残す通知には [Alert](../alert/) を使います。

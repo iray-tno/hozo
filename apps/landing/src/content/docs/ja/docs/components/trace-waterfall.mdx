@@ -1,0 +1,26 @@
+---
+title: "TraceWaterfall"
+description: "階層化したスパンのタイムライン。グループの折りたたみ、エラーの絞り込み、読み上げ用リストとの同期に対応します。"
+component:
+  group: Layout and content
+  api: [TraceWaterfall]
+storybook:
+  - story: ui-tracewaterfall--default
+    label: "基本例"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { TraceWaterfallDemo } from '../../../../../examples/ui/TraceWaterfallDemo.tsx'
+import source from '../../../../../examples/ui/TraceWaterfallDemo.tsx?raw'
+
+`TraceWaterfall` は CI のジョブ、リクエストのトレース、ビルド工程などの入れ子になった処理区間を、所要時間に比例する棒で表示します。Web と React Native の両方で、読み上げに対応した階層リストと同期します。
+
+<UiExample source={source} file="TraceWaterfallDemo.tsx">
+  <TraceWaterfallDemo client:visible />
+</UiExample>
+
+- `spans` は `{ id, parentId?, label, startMs, durationMs, status?, group?, detail? }` の一次元配列です。階層、時系列順、子の処理を除いた時間、棒の割合を自動で計算します。
+- `selectedId`、`defaultSelectedId`、`onSelectSpan` で各区間の相対開始時刻、合計時間、自己時間、グループ、詳細を確認できます。
+- 親区間には読み上げ可能な開閉操作があります。エラー区間があれば `Errors only` で上位の階層を残して絞り込めます。
+- 文言は既定で英語です。`hozo.traceWaterfall.*` のキーで[翻訳できます](../../reference/behaviors/#translating-hozos-own-labels)。
+- `@hozo/ui` は純粋関数 `layoutTraceWaterfall`、`formatTraceDuration`、`traceScaleTicks` を公開しています。

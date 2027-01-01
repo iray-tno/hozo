@@ -1,0 +1,31 @@
+---
+title: "Calendar"
+description: "日付や期間を選択できる月間カレンダーです。"
+component:
+  group: Dates and times
+  api: [Calendar]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-shared-state-checks--calendar
+    label: "状態の共有を確認"
+  - story: form-date-and-time--month-grid
+    label: "月間カレンダー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { CalendarDemo } from '../../../../../examples/ui/CalendarDemo.tsx'
+import source from '../../../../../examples/ui/CalendarDemo.tsx?raw'
+
+`Calendar` はページに常時表示される月間カレンダーです。日付をクリックするか、Tab でカレンダーに入り、矢印キーで移動してみましょう。
+
+<UiExample source={source} file="CalendarDemo.tsx">
+  <CalendarDemo client:visible />
+</UiExample>
+
+- 日付は **`{ year, month, day }`** で表し、`month` は 1〜12 です。`Date` やタイムゾーンを使わないため、どこで開いても 24 日は 24 日のままです。
+- **`value` と `onChange`** は選択した日付を扱います。**`range`** を指定すると `{ start, end }` を扱います。
+- 左右の矢印で 1 日、上下で 1 週間移動します。Home と End で週の初めと終わりに移り、Page Up と Page Down で月を切り替えます。Enter で日付を選びます。
+- **`min` と `max`** の範囲外は選べません。例では 24 日より前の日付を無効にしています。
+- **`locale`** で月と曜日の表記が決まります。**`firstDayOfWeek`** で週の開始曜日を変更できます。
+- **`today`** は今日として示す日です。既定では端末の日付を使います。例ではいつ開いても同じ表示になるよう固定しています。

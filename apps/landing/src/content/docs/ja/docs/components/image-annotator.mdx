@@ -1,0 +1,29 @@
+---
+title: "ImageAnnotator"
+description: "画像の相対座標に置いたピンや矩形と、読み上げ可能な注釈一覧を同期するツールです。"
+component:
+  group: Layout and content
+  api: [ImageAnnotator]
+storybook:
+  - story: ui-imageannotator--default
+    label: "基本例"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { ImageAnnotatorDemo } from '../../../../../examples/ui/ImageAnnotatorDemo.tsx'
+import source from '../../../../../examples/ui/ImageAnnotatorDemo.tsx?raw'
+
+`ImageAnnotator` は画像上に正規化座標（`0..1`）でピンや矩形を配置します。Web と React Native の両方で、読み上げに対応した注釈一覧と画像上の選択を双方向に同期します。作成、微調整、編集、削除はドラッグせずにボタンとキーボードでも行えます。
+
+<UiExample source={source} file="ImageAnnotatorDemo.tsx">
+  <ImageAnnotatorDemo client:visible />
+</UiExample>
+
+- `src`、`alt`、`aspectRatio` で画像と枠を指定します。どの環境でもマーカーが同じ場所を指すよう画像を枠に合わせて伸縮するため、画像本来の幅を高さで割った比率を渡してください。
+- `annotations` と `onAnnotationsChange` で `ImageAnnotationPin` と `ImageAnnotationRect` の一覧を制御するか、`defaultAnnotations` で初期値を渡します。
+- `selectedId`、`defaultSelectedId`、`onSelectAnnotation` で画像と一覧の選択を同期します。
+- 選択中の注釈をドラッグするか画像を押すと移動します。領域の右下をドラッグするとサイズを変更できます。離したときに一度だけ `onAnnotationsChange` を呼びます。画像下のボタンで 5% ずつ移動し、幅や高さを増減できるので、キーボードやスクリーンリーダーでも操作できます。
+- タッチ画面では選択中の注釈に指を置くとドラッグでき、画像のほかの場所ではページをスクロールできます。
+- `readOnly` はマーカーとメモを表示し、作成、微調整、削除の操作を隠します。
+- 文言は既定で英語です。`hozo.imageAnnotator.*` のキーで[翻訳できます](../../reference/behaviors/#translating-hozos-own-labels)。
+- `@hozo/ui` は純粋関数 `clampNormalized`、`clampPoint`、`clampRect`、`pixelToNormalized`、`rectFromPoints`、`nudgeAnnotation`、`placeAnnotation`、`resizeAnnotation`、`formatAnnotationPosition` を公開しています。

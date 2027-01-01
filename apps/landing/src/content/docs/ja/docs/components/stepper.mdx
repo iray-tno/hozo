@@ -1,0 +1,27 @@
+---
+title: "Stepper"
+description: "複数の手順のうち、どこまで進んだかを示す表示です。"
+component:
+  group: Navigation
+  api: [Stepper]
+storybook:
+  - story: patterns-stepper--default
+    label: "スタイル適用前の動作"
+  - story: patterns-stepper--pressable
+    label: "押せるステップ"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { StepperDemo } from '../../../../../examples/ui/StepperDemo.tsx'
+import source from '../../../../../examples/ui/StepperDemo.tsx?raw'
+
+`Stepper` は手順と現在位置を表示します。Next、Back、またはステップ自体を押してみましょう。
+
+<UiExample source={source} file="StepperDemo.tsx">
+  <StepperDemo client:visible />
+</UiExample>
+
+- **`steps`** に各ステップの `{ label, description?, status? }` を渡します。
+- **`activeStep`** は現在のインデックスです。`status` に `error` などの指定がない限り、それより前は完了、後は未着手になります。
+- **状態は色と言葉で伝えます。** 順序付きリストの現在位置を `aria-current="step"` で示し、「Step 2 of 4: Address, current」のように読み上げます。数字やチェックマークは重複するため読み上げません。
+- **`onStepPress`** でステップがボタンになります。順番に進む必要がある場合は省略してテキストとして表示します。

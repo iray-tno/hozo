@@ -1,0 +1,31 @@
+---
+title: "Tabs"
+description: "タブと切り替え先のパネルです。"
+component:
+  group: Navigation
+  api: [Tabs]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-shared-state-checks--tabs
+    label: "状態の共有を確認"
+  - story: patterns-tabs--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { TabsDemo } from '../../../../../examples/ui/TabsDemo.tsx'
+import source from '../../../../../examples/ui/TabsDemo.tsx?raw'
+
+`Tabs` で表示するパネルを選びます。Tab キーではタブ列全体が 1 つの移動先になります。矢印キーでタブ間を移動し、Enter または Space でフォーカス中のタブを開きます。Home と End は両端に移動し、無効なタブは飛ばします。選択中のスタイルと読み上げには同じ `aria-selected` を使います。
+
+<UiExample source={source} file="TabsDemo.tsx">
+  <TabsDemo client:visible />
+</UiExample>
+
+- **`tabs`** にタブごとの `{ label, content, disabled? }` を渡します。
+- **`index` と `onIndexChange`** で制御するか、**`defaultIndex`** で初期値だけを指定します。
+- **`accessibilityLabel`** はタブ列の名前です。
+- **`orientation`** は `horizontal`（既定）またはパネルの横に並べる `vertical` です。
+
+下の表示を変えずに値を選ぶ場合は[セグメントコントロール](../segmented-control/)を使います。

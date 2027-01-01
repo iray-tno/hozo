@@ -1,0 +1,78 @@
+---
+title: "Table"
+description: "キャプション、見出しセル、行の区切り線を持つ小さな表です。"
+component:
+  group: Layout and content
+  api: [Table, TableCaption, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell, TableSortHead, TableSelectHead, TableSelectCell]
+storybook:
+  - story: ui-table--default
+    label: "注文内容"
+  - story: ui-table--sort-and-select
+    label: "並べ替えと行の選択"
+  - story: semantics-data-display--default
+    label: "スタイルなしの意味構造を持つ表"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { TableDemo } from '../../../../../examples/ui/TableDemo.tsx'
+import source from '../../../../../examples/ui/TableDemo.tsx?raw'
+
+`Table` は注文内容、比較表、設定の一覧など、画面に収まる行と列に向いています。`@hozo/semantics` の表にスタイルを加えています。
+
+- Web ではキャプションと見出しセルのある `<table>` です。
+- React Native には表がないため、行と列を数えるビューを組み合わせます。各セルの位置も読み上げられます。
+
+<UiExample source={source} file="TableDemo.tsx">
+  <TableDemo client:visible />
+</UiExample>
+
+行を表示するだけなら、上の例のように状態を管理する必要はありません。
+
+```tsx
+<Table>
+  <TableCaption>Your order</TableCaption>
+  <TableHeader>
+    <TableRow>
+      <TableHead>Item</TableHead>
+      <TableHead align="end">Price</TableHead>
+    </TableRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Green tea</TableCell>
+      <TableCell align="end">$8.00</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+構成要素は `Table`、`TableCaption`、`TableHeader`、`TableBody`、`TableFooter`、`TableRow`、`TableHead`（見出しセル）、`TableCell` です。どれも `className` を既定のスタイルの後に追加できます。
+
+- **`TableCaption`** は見出しがセクションを示すように表に名前を付けます。すべての表に用意します。
+- `Table` の **`scrollable`** は幅が足りないときに表の領域内で横スクロールできるようにします。スクロールできる間はキーボードで領域に移動できます。
+- `TableHead` と `TableCell` の **`align`** は `start`（既定）、`center`、`end` です。金額には `end` が向いています。見出しとセルに同じ値を指定して列を揃えます。
+- `TableHead` の **`scope`** は列見出しなら `col`、行名を示す先頭セルなら `row` です。
+- `TableRow` の **`onPress`** はポインターや指で行を押したときにチェックボックスの切り替えなどを行います。行内のコントロールを押すとその操作だけが実行されるので、ハンドラーで除外する必要はありません。行は行のままで Tab の移動先にはなりません。キーボードや読み上げで操作できるよう行内にコントロールを置きます。コンパイラが解析できる行にない場合は警告します。
+
+React Native に `:nth-child` セレクターがないため、行は交互に色を変えず罫線で区切ります。
+
+## 並べ替えと行の選択
+
+ページ冒頭の例では両方を試せます。
+
+**`TableSortHead`** はボタンとして操作できる見出しです。対象の `column`、現在の `sort`、`onSortChange` を渡します。押すとその列の昇順を要求し、もう一度押すと順序が反転します。
+
+- **行を並べ替えるのはアプリ側です。** 渡された順に描画するので、サーバー側で並べ替える場合も同じ見出しを使えます。
+- Web では並べ替えた見出しに `aria-sort` が付きます。React Native では同等の状態がないため「Amount, sorted ascending」のようにボタン名で伝えます。
+- 子要素には列名を文字列で渡します。
+
+**`useRowSelection`** が選択行を管理します。`selection.all` を `TableSelectHead` に、`selection.row(value)` を各行の `TableSelectCell` に展開します。
+
+- **`label`** は各チェックボックスの名前です。すべて同じ名前にせず、氏名や注文番号など行を識別できる情報を使います。
+- 一部の行だけを選ぶと見出しのチェックボックスは混在状態になります。
+- **全選択の対象は渡した行です。** 絞り込みで非表示になった選択行は選択を保ちます。`disabled: true` の行は状態を保ち、集計から外れます。
+- 選択を自分で管理するときは `value` と `onValueChange` を渡します。
+
+並べ替えても同じ行を指す `key` を各行に指定してください。
+
+数百行の表には [`WindowedTable`](../windowed-table/) を使います。

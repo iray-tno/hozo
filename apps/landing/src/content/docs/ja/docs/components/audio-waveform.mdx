@@ -1,0 +1,27 @@
+---
+title: "AudioWaveform"
+description: "事前計算したピーク値で音声波形を表示し、再生位置の変更、範囲選択、時刻付きマーカーに対応します。"
+component:
+  group: Layout and content
+  api: [AudioWaveform]
+storybook:
+  - story: ui-audiowaveform--default
+    label: "基本例"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { AudioWaveformDemo } from '../../../../../examples/ui/AudioWaveformDemo.tsx'
+import source from '../../../../../examples/ui/AudioWaveformDemo.tsx?raw'
+
+`AudioWaveform` は計算済みの振幅に比例する棒を共通の時間軸に並べます。Web と React Native の両方で再生位置を動かし、区間を強調表示できます。時刻付きマーカーはスクリーンリーダーで操作できる一覧と同期します。
+
+<UiExample source={source} file="AudioWaveformDemo.tsx">
+  <AudioWaveformDemo client:visible />
+</UiExample>
+
+- `peaks` と `durationMs` は振幅の配列（`0..1`）と全長（ミリ秒）です。大きな配列は区間ごとに最大値を取り、反復処理で棒の数を減らします（`maxBars` は既定で `40`）。
+- `currentTimeMs`、`defaultCurrentTimeMs`、`onSeek` で再生位置を外部または内部で管理します。波形のドラッグや押下、移動ボタン、マーカー選択で移動できます。ドラッグでは終了時に一度だけ `onSeek` を呼びます。
+- `seekStepMs` は矢印キーと内側の 2 ボタンの移動幅です。既定は 1 秒です。Page Up、Page Down と外側の 2 ボタンはその 5 倍移動し、Home と End は両端に移動します。
+- `range`、`defaultRange`、`onRangeChange` で強調区間を指定、確認、解除できます。
+- `markers`、`defaultMarkers`、`onMarkersChange` で時刻付きマーカーを配置、選択、削除し、その位置に移動できます。番号は単調に増え、変更は読み上げの切れ目に通知します。
+- `@hozo/ui` はモデルを扱う純粋関数 `layoutAudioWaveform`、`bucketWaveformPeaks`、`formatWaveformTime`、`formatWaveformRange`、`normalizeTimeRange`、`sortWaveformMarkers`、`nextMarkerNumber`、`waveformScaleTicks` も公開しています。

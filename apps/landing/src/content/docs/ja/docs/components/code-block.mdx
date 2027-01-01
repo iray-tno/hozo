@@ -1,0 +1,100 @@
+---
+title: "CodeBlock"
+description: "構文の色分け、行の追加と削除の表示、コピーに対応したコード欄です。"
+component:
+  group: Layout and content
+  api: [CodeBlock, CodeClipboardProvider]
+storybook:
+  - story: patterns-codeblock--default
+    label: "基本例"
+  - story: patterns-codeblock--windowed
+    label: "表示範囲に応じた描画"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { CodeBlockDemo } from '../../../../../examples/ui/CodeBlockDemo.tsx'
+import source from '../../../../../examples/ui/CodeBlockDemo.tsx?raw'
+
+`CodeBlock` はアプリから渡されたテキストやトークンを名前付きの図として表示します。行の追加、削除、強調を意味に合った要素、専用列の記号、翻訳済みの読み上げ用接頭辞で示します。行番号と記号はアクセシビリティツリーに含めません。構文の色分けと差分の計算はアプリ側で行います。
+
+<UiExample source={source} file="CodeBlockDemo.tsx">
+  <CodeBlockDemo client:visible />
+</UiExample>
+
+- `lines` は文字列または `{ tokens: string | CodeToken[], mark?: 'ins' | 'del' | 'mark' }[]` です。Native では同じオブジェクトを再度渡しても再描画しないので、変更した行だけを新しいオブジェクトに置き換えます。
+- `title`、`language`、`accessibilityLabel` でキャプションとアクセシブルネームを指定します。
+- `lineNumbers` は `true` または `{ start: 10 }` です。`wrap` で長い行を折り返し、省略すると横スクロールできます。はみ出す領域にはキーボードでフォーカスでき、隣にコピーボタンがあります。
+- `tabSize` は正の整数で既定は 2 です。タブ位置はトークンの境界を越えて計算します。
+- `maxHeight` はピクセル単位の高さの上限です。長い内容は内部でスクロールします。`max-h-*` でも枠を制限できますが、仮想化には `maxHeight` が必要です。
+- `windowing` は `'auto'`（既定）、`'on'`、`'off'` です。`maxHeight` と併用して仮想化すると表示範囲付近の行だけをマウントし、長いコードの初期描画コストを抑えます。全選択はマウント中の行に限られますが、コピーボタンは全文をコピーします。Web のスクリーンリーダーは読み進めてもブロックをスクロールしないので、接頭辞付きの全文を非表示のプレーンテキストとして別に保持します。このため読み上げ位置と画面がずれ、ページ内検索で表示できない行も一致します。Native では名前に行数を加えます（「Code, 4000 lines」）。スクロールに伴って TalkBack と VoiceOver が最終行まで到達できるかは実機未確認です（#1643）。`'auto'` は 100 行を超えると仮想化します。
+- `copy` は削除行を含む全行を、番号、記号、読み上げ用接頭辞を除いてコピーします。`{ text: 'replacement' }` でコピー内容を変更できます。
+- `className`、`lineClassName`、`gutterClassName`、`insClassName`、`delClassName`、`markClassName`、`captionClassName`、`copyClassName` で各部の外観を変更できます。
+- `ref` は `CodeBlockHandle` です。仮想化の有無にかかわらず `scrollToLine(line)` で指定行を中央に表示します。[指定行への移動](#指定行への移動)を参照してください。
+
+## 指定行への移動
+
+```tsx
+const code = useRef<CodeBlockHandle>(null)
+
+<CodeBlock ref={code} lines={log} lineNumbers maxHeight={400} />
+<Button onPress={() => code.current?.scrollToLine(error.line)}>Show the error</Button>
+```
+
+`line` は行番号欄の数字で、`lineNumbers.start`（行番号なしなら 1）から数えます。範囲外なら近い方の端に移動します。
+
+React Native では `scrollToLine` が読み上げのフォーカスも移し、TalkBack や VoiceOver はその行から読み進めます。Web ではフォーカスを保ちます。仮想化した表示行は読み上げ対象外で、スクリプトから読み上げカーソルをテキストの特定行に置くこともできないためです。
+
+Web ではブラウザーのクリップボードを使い、利用できない場合は Copy を隠します。Native ではアプリ側でクリップボードを接続します。
+
+```tsx
+<CodeClipboardProvider value={{ writeText: clipboard.setStringAsync }}>
+  <CodeBlock title="PATH" lines={lines} copy />
+</CodeClipboardProvider>
+```
+
+`CodeClipboardProvider` を `@hozo/core` または `@hozo/ui` からインポートします。Hozo 自体は Native のクリップボードモジュールを読み込みません。コピー結果の通知には Hozo の国際化と読み上げの仕組みを使います。プロバイダーがないと Native のコピー操作は表示されません。
+
+Native でも各行のテキストを選択できるため、プロバイダーなしで一部をコピーできます。React Native では選択範囲は 1 行以内で、iOS では行全体になります。ブロック全体にはコピーボタンを使います。
+
+シンプルに表示するには `@hozo/typography` または `@hozo/core` の `CodeLines` を使います。トークンには `text` と任意の `color`（文字列またはテーマ別のマップ）、`italic`、`bold`、`underline` を指定できます。明暗のマップは OS 設定に従い、`theme` でキーを明示できます。トークンのコントラストはアプリの構文強調テーマで調整します。枠、行番号欄、行の印には Hozo の UI トークンを使います。Native のクラス指定には既存の候補解決処理とバリアントの制約が適用され、CSS の対応範囲は変わりません。トークンのテーマは共通の配色ストアから直接選びます。
+
+```ts
+import { fromShiki } from '@hozo/typography/code/shiki'
+import { parseCodeMeta } from '@hozo/typography/code/meta'
+import { markCodeLines } from '@hozo/typography/code/model'
+
+const meta = parseCodeMeta('tsx', 'title="App.tsx" {2} ins={4} wrap')
+const lines = markCodeLines(fromShiki(tokens), meta.marks)
+```
+
+`fromShiki` は構造的型付けを使い、Shiki のコードを読み込みません。複数テーマには `{ themes: { light: 'light', dark: 'dark' } }` を渡します。値は Shiki の `--shiki-*` スロット名です。コードフェンスのメタデータは `showLineNumbers`、`startLineNumber=10`、追加・削除範囲に対応し、不明なトークンも保持します。Markdown との連携はアプリ側で行います。
+
+このサイトのドキュメントでは通常の Markdown と MDX のコードフェンスを共通の CodeBlock で表示します。ページごとのインポートやフラグは不要です。タイトル、行番号、行の印はフェンスのメタデータで指定します。
+
+```tsx title="App.tsx" showLineNumbers startLineNumber=7 {2} ins={3} del={4} wrap
+const stable = true
+const highlighted = true
+const added = 'new'
+const removed = '</script><script>alert(1)</script>'
+```
+
+構文の色分けはビルド時に行うため、JavaScript の読み込み前でも読めます。共通のクライアント処理でコピーとキーボードスクロールを有効にします。元の全行から番号、記号、読み上げ用接頭辞を除いてコピーします。配色は OS 設定と異なる場合もドキュメントのテーマ選択に従います。UI 例のソースやビルド時のコンパイラ出力も同じ仕組みです。
+
+ドキュメント以外のランディングページでは静的 MDX 連携を明示的に使えます。`MdxCodeBlock` をインポートして `hozo` を付けると、折り返しあり、コピーなしの表示になります。
+
+````mdx
+import { MdxCodeBlock } from '../components/MdxCodeBlock.tsx'
+
+```tsx hozo title="App.tsx" showLineNumbers startLineNumber=7 {2} ins={3} del={4} wrap
+const stable = true
+const highlighted = true
+const added = 'new'
+const removed = 'old'
+```
+````
+
+この静的表示はランディングページの配色を使い、クライアントディレクティブは不要です。どちらも未知の言語はプレーンテキストにし、不明なメタデータは実行せず保持します。行範囲はソースの実際の行を指し、`startLineNumber` は表示番号だけを変えます。ドキュメント外の他のフェンスは従来のレンダラーを使います。スクリプトなしの MDX 検証では引用内のフェンスも確認します。
+
+ビルド時の `CodeLines` と折り返しあり、コピーなしの CodeBlock は Astro でクライアントディレクティブなしで表示できます。既定のスクロール表示と Copy は、はみ出しの監視とクリップボード操作のためにハイドレーションが必要です。静的なマークアップだけでは動作しません。
+
+Native では読み上げ可能な Text を行ごとに置き、トークンを入れ子にします。[既知の制約](../../status/)にあるとおり、実機での VoiceOver、TalkBack とフレーム性能は未確認です。[条件を固定した Android エミュレーターでの計測と再現手順](https://github.com/iray-tno/hozo/blob/main/docs/measurements/code-block-android.md)には初期表示、全体更新、スクロールを失敗例も含めて個別に記録しています。Native ではブロックを小さく保ち、数百行を 1 フレーム内で更新できると仮定せず、実際のトークン密度と更新頻度で計測してください。`maxHeight` を指定すると長いブロックは仮想化されます（`windowing` を参照）。Native では `Ins` は下線、`Del` は取り消し線です。Web ではそれぞれ `<ins>`、`<del>` になり、`Strikethrough` は引き続き `<s>` になります。

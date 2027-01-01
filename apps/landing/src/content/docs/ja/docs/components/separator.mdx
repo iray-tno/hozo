@@ -1,0 +1,28 @@
+---
+title: "Separator"
+description: "グループを縦または横に区切る 1px の線です。"
+component:
+  group: Layout and content
+  api: [Separator]
+storybook:
+  - story: ui-separator--default
+    label: "横線と縦線"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { SeparatorDemo } from '../../../../../examples/ui/SeparatorDemo.tsx'
+import source from '../../../../../examples/ui/SeparatorDemo.tsx?raw'
+
+`Separator` は 2 つのグループを区切る細い線です。
+
+- Web では `<hr>` です。
+- React Native では `role="separator"` を持つビューです。
+- 縦線は `aria-orientation` で向きを伝えます。
+
+<UiExample source={source} file="SeparatorDemo.tsx">
+  <SeparatorDemo client:visible />
+</UiExample>
+
+- **`orientation`** が `horizontal`（既定）ならコンテナの幅いっぱいに、`vertical` なら行の高さに合わせて伸びます。React Native にセレクターがないため、このプロパティでクラスを選びます。
+- **`decorative`** で支援技術から隠します。リンクの列など、既に区別できる項目間で毎回「区切り」と読み上げる必要がない場合に使います。
+- **`className`** は既定のスタイルの後に追加されます。
