@@ -303,6 +303,16 @@ const transitionOf = createClassTransitions(hozoClassTransitions)
 /** How long past the transition to wait for an exit that never reports. */
 const GRACE_MS = 100
 
+const OUT_OF_FLOW = { position: 'absolute', top: 0, left: 0, right: 0 } as const
+
+/**
+ * Layout is rounded to whole pixels by where a view lands, so a panel moved by
+ * the one closing above it reports heights up to a pixel apart. That is not new
+ * content, and animating to it would start the opening over on each frame.
+ */
+const isSameHeight = (current: number | null, next: number) =>
+  current !== null && Math.abs(current - next) <= 1
+
 interface PanelProps {
   expanded: boolean
   className: string | undefined
@@ -318,11 +328,16 @@ interface PanelProps {
  * A panel, which animates its height when its classes ask for a transition
  * of it and is otherwise there or not, as before.
  *
- * The content is measured by `onLayout` on the view that holds it, whose
- * height does not depend on the panel's, and the panel's height runs between
- * `0` and that number through `HozoAnimated` -- `auto` has nothing to
- * interpolate. The exit is `HozoAnimated`'s own, under a `PresenceContext`
- * this panel provides, so the content is removed when its height reaches `0`.
+ * The content is measured by `onLayout` on the view that holds it, and the
+ * panel's height runs between `0` and that number through `HozoAnimated` --
+ * `auto` has nothing to interpolate. That view is out of flow whenever the
+ * panel has a height, because Yoga offers a child no more height than its
+ * parent has and a `Text` takes no more than it is offered: in flow, the
+ * content would be measured shrinking with the panel, and a panel closed to
+ * `0` would remember its text as `0` high.
+ *
+ * The exit is `HozoAnimated`'s own, under a `PresenceContext` this panel
+ * provides, so the content is removed when its height reaches `0`.
  *
  * While it closes it is drawn and nothing else: no touches, and hidden from
  * TalkBack and VoiceOver, the Web half's `inert`. The header already says
@@ -399,6 +414,8 @@ function Panel({
   if (!presence.mounted) return null
 
   const leaving = !expanded
+  // A panel open on mount has no height until its content has been laid out.
+  const sized = height !== null || entersFromZero
   return (
     <PresenceContext.Provider value={context}>
       <HozoAnimated
@@ -414,8 +431,17 @@ function Panel({
         accessibilityElementsHidden={leaving}
         importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
       >
-        <View style={box} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
-          {hozoTextChildren(content, [outerText, text])}
+        {/* Holds the content's place, inside any padding of the panel's own. */}
+        <View style={sized ? { height: height ?? 0 } : undefined}>
+          <View
+            style={sized ? [box, OUT_OF_FLOW] : box}
+            onLayout={(event) => {
+              const next = event.nativeEvent.layout.height
+              setHeight((current) => (isSameHeight(current, next) ? current : next))
+            }}
+          >
+            {hozoTextChildren(content, [outerText, text])}
+          </View>
         </View>
       </HozoAnimated>
     </PresenceContext.Provider>
