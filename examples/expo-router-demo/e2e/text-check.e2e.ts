@@ -12,6 +12,7 @@ const NOT_ON_IOS = [23]
 /**
  * Each box from the top down. What is off the screen is not in the tree, so
  * this drags half a screen at a time; a plain swipe goes to the end at once.
+ * Slowly, because iOS glides on after a fast one, past a box it never showed.
  */
 async function readDown(screen: Screen, platform: string, name: string) {
   for (const n of AT_ONCE) {
@@ -21,7 +22,7 @@ async function readDown(screen: Screen, platform: string, name: string) {
       await screen.swipe({
         from: { x: '50%', y: '80%' },
         to: { x: '50%', y: '40%' },
-        duration: 400,
+        duration: 2000,
       })
     await expect(text).toBeVisible()
   }
