@@ -280,7 +280,8 @@ const PACKAGES = {
     // (#950); `scripts/component-manifests.mjs` keeps it current.
     files: ['src', '!src/**/*.hozo.css', 'hozo.manifest.json', 'COMPONENTS.md', 'spec.json'],
     hozo: { manifest: './hozo.manifest.json' },
-    sideEffects: ['./src/**/*.css'],
+    // `index.ts` warns in development when nothing compiled the package.
+    sideEffects: ['./src/**/*.css', './src/index.ts'],
     keywords: ['react-native', 'react', 'design-system', 'tailwind', 'accessibility'],
   },
   semantics: {

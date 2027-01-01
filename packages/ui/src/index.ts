@@ -1,3 +1,5 @@
+import { warnIfUncompiled } from './compiled-check.tsx'
+
 export {
   type CodeClipboard,
   CodeClipboardProvider,
@@ -560,3 +562,8 @@ export {
   type HozoWindowedTableSelection as WindowedTableSelection,
   WindowedTable,
 } from './windowed-table.tsx'
+
+// Here rather than in each component: every import of the package but
+// `./markdown` passes this file. It is listed in `sideEffects` so that a
+// bundler keeps the call.
+warnIfUncompiled()
