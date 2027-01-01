@@ -97,6 +97,13 @@ jobs:
       - run: pnpm --filter @hozo/landing run test:build
       - run: pnpm --filter @hozo/landing exec node scripts/check-landing.mjs dist-check
         timeout-minutes: 2
+      # Each documentation page's demos, pressed and typed into in Chrome.
+      # A language picker added to every page broke the Select demo's check,
+      # and nothing here ran it, so `main` stayed broken (#3266). The Three
+      # guide's check is left to the local `test`: it takes as long as all of
+      # these together, and check-kumimono below already draws a scene.
+      - run: pnpm --filter @hozo/landing run test:pages
+        timeout-minutes: 8
       - run: pnpm --filter @hozo/example-three-kumimono test
       - run: pnpm --filter @hozo/example-three-native-probe test
       # Keep Metro export costs in main's integration report, but catch a
