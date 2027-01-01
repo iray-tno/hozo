@@ -102,6 +102,7 @@ export function evaluate(code, context) {
     hozoGapSpreadStyles,
     // These probes read styles; no text is drawn here.
     hozoLooseText: (children) => children,
+    hozoSpreadChildren: (props, draw) => ({ ...props, children: draw(props?.children) }),
     hozoMixedTextMetricStyles,
     hozoRelativeTextMetricStyles,
     hozoShadowStyles,

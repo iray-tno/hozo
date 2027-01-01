@@ -67,7 +67,7 @@ fn unmodeled_props_and_spreads_reach_the_output() {
     assert!(
         output
             .jsx
-            .contains("{...hozoSpreadStyles({ style: hozoStyles.hozo0 }, [], rest)}"),
+            .contains("(hozoSpreadStyles({ style: hozoStyles.hozo0 }, [], rest), "),
         "{}",
         output.jsx
     );
@@ -518,8 +518,8 @@ fn a_spread_that_cannot_carry_style_keeps_the_plain_attribute() {
     );
     assert_eq!(
         jsx,
-        "<View style={[hozoStyles.hozo0, style]} {...rest}>\
-         {hozoLooseText(rest?.children, () => <Text></Text>)}</View>"
+        "<View style={[hozoStyles.hozo0, style]} {...hozoSpreadChildren(rest, (hozoGiven) => \
+         hozoLooseText(hozoGiven, () => <Text></Text>))}></View>"
     );
     // No spread at all, no helper.
     let plain = native(
@@ -575,7 +575,7 @@ fn multiple_spreads_keep_their_order_with_the_props_between_them() {
     );
     assert_eq!(
         jsx,
-        r#"<View first="1" {...hozoSpreadStyles({ style: hozoStyles.hozo0 }, [], a, { "label": "Go" }, { "onThing": (measure) }, b)} last></View>"#
+        r#"<View first="1" {...hozoSpreadChildren(hozoSpreadStyles({ style: hozoStyles.hozo0 }, [], a, { "label": "Go" }, { "onThing": (measure) }, b), (hozoGiven) => hozoLooseText(hozoGiven, () => <Text></Text>))} last></View>"#
     );
 }
 
@@ -613,10 +613,10 @@ fn a_pressed_style_function_goes_through_the_spread_too() {
         "#,
     );
     assert!(
-        jsx.contains("{...hozoSpreadStyles({ style: ({ pressed }) => ["),
+        jsx.contains("(hozoSpreadStyles({ style: ({ pressed }) => ["),
         "{jsx}"
     );
-    assert!(jsx.contains("}, [], rest)}"), "{jsx}");
+    assert!(jsx.contains("}, [], rest), "), "{jsx}");
 }
 
 #[test]
@@ -630,7 +630,10 @@ fn an_attribute_between_spreads_it_cannot_take_apart_keeps_the_old_emission() {
     let output = lower(&parsed.roots[0].node, source, &Theme::default());
     let jsx = &output.jsx;
     assert!(!jsx.contains("hozoSpreadStyles"), "{jsx}");
-    assert!(jsx.contains("{...a}") && jsx.contains("{...b}"), "{jsx}");
+    assert!(
+        jsx.contains("{...hozoSpreadChildren({ ...a, ...{ \"title\": 'a & b' }, ...b }, "),
+        "{jsx}"
+    );
     // That emission lets a spread's style replace the compiled one, so it
     // is said, at the prop that stopped the composition.
     let warning = output
@@ -789,66 +792,88 @@ fn an_expression_that_may_be_text_is_looked_at_when_it_runs() {
 }
 
 /// Whatever Hozo writes inside an element replaces the children a spread
-/// brings, as JSX's own children do. It goes around them instead.
+/// brings, as JSX's own children do. So it is written where they are spread,
+/// around the children the spreads bring.
 #[test]
-fn children_in_a_spread_stay_inside_what_is_written_around_them() {
+fn what_is_drawn_around_spread_children_is_written_in_the_spread() {
     let jsx = |element: &str| {
         let source = format!("const Box = (props) => {element}");
         let parsed = hozo_parser::parse_tsx(&source);
         lower(&parsed.roots[0].node, &source, &Theme::default()).jsx
     };
-    for (class, wrapped) in [
+    let text = "hozoLooseText(hozoGiven, () => <Text></Text>)";
+    // One rule for every spread: each is evaluated once, where it was.
+    for (spreads, object) in [
+        ("{...view}", "view"),
+        ("{...props.view}", "props.view"),
+        ("{...make()}", "make()"),
+        ("{...a} {...make()}", "{ ...a, ...make() }"),
         (
-            "divide-y",
-            ">{hozoLooseText(props?.children, () => <Text></Text>)}</HozoSpaced>",
+            "{...a} label=\"x\" {...b}",
+            "{ ...a, ...{ \"label\": \"x\" }, ...b }",
+        ),
+    ] {
+        assert_eq!(
+            jsx(&format!("<View {spreads} />")),
+            format!("<View {{...hozoSpreadChildren({object}, (hozoGiven) => {text})}}></View>"),
+        );
+    }
+    for (spreads, written) in [
+        ("{/* why */ ...view}", "{...hozoSpreadChildren(view, "),
+        (
+            "{...view // why\n}",
+            "{...hozoSpreadChildren(view // why\n, ",
         ),
         (
+            "{...a} label=\"a &amp; b\" {...b}",
+            "{...hozoSpreadChildren({ ...a, ...{ \"label\": 'a & b' }, ...b }, ",
+        ),
+        (
+            "{...a} icon=<Icon /> {...b}",
+            "{...hozoSpreadChildren({ ...a, ...{ \"icon\": (<Icon />) }, ...b }, ",
+        ),
+        (
+            "{...a} key=\"k\" {...b}",
+            " key=\"k\" {...hozoSpreadChildren({ ...a, ...b }, ",
+        ),
+    ] {
+        let out = jsx(&format!("<View {spreads} />"));
+        assert!(out.contains(written), "{spreads}: {out}");
+    }
+    // What is written outside the spreads stays there.
+    assert_eq!(
+        jsx("<View label=\"x\" {...view} hint=\"y\" />"),
+        format!(
+            "<View label=\"x\" {{...hozoSpreadChildren(view, (hozoGiven) => {text})}} \
+             hint=\"y\"></View>"
+        ),
+    );
+    for (class, wrapped) in [
+        ("divide-y", format!(">{{{text}}}</HozoSpaced>)}}></View>")),
+        (
             "grid grid-cols-2",
-            ">{hozoLooseText(props?.children, () => <Text></Text>)}</HozoGrid>",
+            format!(">{{{text}}}</HozoGrid>)}}></View>"),
         ),
         (
             "before:content-['x']",
-            "</Text>{hozoLooseText(props?.children, () => <Text></Text>)}</View>",
+            format!("</Text>{{{text}}}</>)}}></View>"),
         ),
     ] {
-        let out = jsx(&format!("<View {{...props}} className=\"{class}\" />"));
-        assert!(out.contains(wrapped), "{class}: {out}");
+        for spread in ["{...props}", "{...make()}"] {
+            let out = jsx(&format!("<View {spread} className=\"{class}\" />"));
+            assert!(out.contains(&wrapped), "{class}: {out}");
+        }
     }
-    for (spreads, children) in [
-        (
-            "{...a} {...props}",
-            "{hozoLooseText(({ ...a, ...props }).children, () => <Text></Text>)}",
-        ),
-        (
-            "{...props.view}",
-            "{hozoLooseText(props.view?.children, () => <Text></Text>)}",
-        ),
-        // What a call returns cannot be read twice; the props still can.
-        ("{...make()} {...props}", "{props?.children}"),
-    ] {
-        let out = jsx(&format!("<View {spreads} className=\"divide-y\" />"));
-        assert!(
-            out.contains(&format!(">{children}</HozoSpaced>")),
-            "{spreads}: {out}"
-        );
-    }
-    // A Text draws what they are and nothing goes around them, so the spread
-    // still brings them itself.
-    let plain = jsx("<Text {...props} className=\"p-2\" />");
-    assert!(plain.ends_with("></Text>"), "{plain}");
-    // What a hook returns holds handlers, not a caller's text.
-    let handlers = jsx("<View {...pan.panHandlers} className=\"p-2\" />");
-    assert!(handlers.ends_with("></View>"), "{handlers}");
-    // Nor can it be known what a call brings after the props.
-    let call = jsx("<View {...props} {...make()} className=\"p-2\" />");
-    assert!(call.ends_with("></View>"), "{call}");
-    for own in [
+    for plain in [
+        // A Text draws what they are, and nothing goes around them.
+        "<Text {...props} className=\"p-2\" />",
+        // React Native's own name for a drag's handlers.
+        "<View {...pan.panHandlers} className=\"p-2\" />",
         "<View {...props} className=\"divide-y\">{own}</View>",
         "<View {...props} children={own} className=\"divide-y\" />",
-        "<View {...make()} className=\"divide-y\" />",
     ] {
-        let out = jsx(own);
-        assert!(!out.contains("?.children"), "{own}: {out}");
+        let out = jsx(plain);
+        assert!(!out.contains("hozoSpreadChildren"), "{plain}: {out}");
     }
 }
 

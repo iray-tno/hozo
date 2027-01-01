@@ -203,6 +203,8 @@ export async function prepareGapAliasSubjects() {
               I18nManager: { isRTL: false, doLeftAndRightSwapInRTL: true },
               hozoSpreadStyles,
               hozoGapSpreadStyles,
+              // No child here is text: the children come back as they were.
+              hozoSpreadChildren: (props: object) => props,
               hozoEdgeSpreadStyles,
               rest: {
                 get style() {
