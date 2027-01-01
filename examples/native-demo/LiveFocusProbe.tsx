@@ -11,7 +11,7 @@
 
 import { Pressable, Text, TextInput, View } from '@hozo/core'
 import { moveAccessibilityFocus } from '@hozo/native'
-import { type ComponentRef, useEffect, useRef, useState } from 'react'
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, findNodeHandle } from 'react-native'
 
 type HostNode = ComponentRef<typeof View>
@@ -39,16 +39,36 @@ function InputFocusProbe() {
   const externalRef = useRef<InputNode | null>(null)
   const inputRefs = useRef<Map<string, InputNode>>(new Map())
   const pendingInputFocus = useRef<string | null>(null)
-  // Mirrors DataGrid's #3262 index-change recovery: restore focus to a focused
-  // TextInput row when it survives a reorder at a new index, without stealing
-  // focus if the user moved to the external field.
+  // Mirrors DataGrid's #3262 reorder recovery: when a focused TextInput row
+  // survives a reorder at a new index, arm a short window so Android's
+  // involuntary ViewGroup-detach blur restores focus once native focus settles,
+  // without stealing focus if the user moved to the external field.
   const restoreOnReorder = useRef(false)
   const focusedRow = useRef<{ id: string; index: number } | null>(null)
+  const pendingReorderFocus = useRef<{
+    id: string
+    expiry: ReturnType<typeof setTimeout>
+  } | null>(null)
+  const reorderRefocusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const clearReorderFocus = useCallback(() => {
+    if (pendingReorderFocus.current) {
+      clearTimeout(pendingReorderFocus.current.expiry)
+      pendingReorderFocus.current = null
+    }
+    if (reorderRefocusTimer.current) {
+      clearTimeout(reorderRefocusTimer.current)
+      reorderRefocusTimer.current = null
+    }
+  }, [])
+
+  useEffect(() => clearReorderFocus, [clearReorderFocus])
 
   useEffect(() => {
     const target = pendingInputFocus.current
     if (target) {
       pendingInputFocus.current = null
+      clearReorderFocus()
       if (target === 'external') externalRef.current?.focus?.()
       else inputRefs.current.get(target)?.focus?.()
       return
@@ -58,7 +78,14 @@ function InputFocusProbe() {
     const nextIndex = rows.findIndex((row) => row.id === tracked.id)
     if (nextIndex !== -1 && nextIndex !== tracked.index) {
       focusedRow.current = { id: tracked.id, index: nextIndex }
-      inputRefs.current.get(tracked.id)?.focus?.()
+      clearReorderFocus()
+      const id = tracked.id
+      const expiry = setTimeout(() => {
+        if (pendingReorderFocus.current?.expiry === expiry) {
+          pendingReorderFocus.current = null
+        }
+      }, 400)
+      pendingReorderFocus.current = { id, expiry }
     }
   })
 
@@ -170,6 +197,7 @@ function InputFocusProbe() {
         if (cancelled) return
         restoreOnReorder.current = false
         focusedRow.current = null
+        clearReorderFocus()
         setRows(scenario.initial)
         await wait(500)
         if (cancelled) return
@@ -194,7 +222,7 @@ function InputFocusProbe() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [clearReorderFocus])
 
   return (
     <View className="flex-1 gap-3 bg-white p-6 pt-16">
@@ -224,6 +252,15 @@ function InputFocusProbe() {
               focusedRow.current = { id: row.id, index }
             }}
             onBlur={() => {
+              if (pendingReorderFocus.current?.id === row.id) {
+                clearReorderFocus()
+                const id = row.id
+                reorderRefocusTimer.current = setTimeout(() => {
+                  reorderRefocusTimer.current = null
+                  inputRefs.current.get(id)?.focus?.()
+                }, 0)
+                return
+              }
               if (focusedRow.current?.id === row.id) focusedRow.current = null
             }}
           />
@@ -320,7 +357,7 @@ function TalkBackFocusProbe() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [clearReorderFocus])
 
   return (
     <View className="flex-1 gap-3 bg-white p-6 pt-16">

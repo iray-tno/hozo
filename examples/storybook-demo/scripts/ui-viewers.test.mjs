@@ -859,6 +859,9 @@ test('DataGrid keeps focus predictable across live row inserts, reorders, remova
     await draw({ ...rest, rows: [rB, rC, rZ, rA] })
     await page.getByLabel('Edit row 1 Count').waitFor()
     assert.equal(await focused(page), 'Edit row 1 Count')
+    await draw({ ...rest, rows: [rC, rZ, rB, rA] })
+    await page.getByLabel('Edit row 3 Count').waitFor()
+    assert.equal(await focused(page), 'Edit row 3 Count')
 
     // Reordering rows while an editor is open must not steal focus if the user moved outside.
     await button(page, 'Copy TSV').focus()

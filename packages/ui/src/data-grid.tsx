@@ -18,7 +18,14 @@ import {
   View,
 } from '@hozo/core'
 import { hozoFieldKey } from '@hozo/form'
-import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { HozoButton } from './button.tsx'
 import {
   applyTsvPaste,
@@ -252,12 +259,32 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const editor = useRef<Focusable | null>(null)
   const editorFocused = useRef(false)
   const lastEditing = useRef<{ rowKey: string; row: number; col: number } | null>(null)
+  const pendingReorderFocus = useRef<{
+    rowKey: string
+    col: number
+    expiry: ReturnType<typeof setTimeout>
+  } | null>(null)
+  const reorderRefocusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const activeButton = useRef<Focusable | null>(null)
   const copyButton = useRef<Focusable | null>(null)
   const pasteButton = useRef<Focusable | null>(null)
   const undoButton = useRef<Focusable | null>(null)
   const redoButton = useRef<Focusable | null>(null)
   const focusNext = useRef<'cell' | 'paste' | 'editor' | 'undo' | 'redo' | null>(null)
+
+  const clearReorderFocus = useCallback(() => {
+    if (pendingReorderFocus.current) {
+      clearTimeout(pendingReorderFocus.current.expiry)
+      pendingReorderFocus.current = null
+    }
+    if (reorderRefocusTimer.current) {
+      clearTimeout(reorderRefocusTimer.current)
+      reorderRefocusTimer.current = null
+    }
+  }, [])
+
+  useEffect(() => clearReorderFocus, [clearReorderFocus])
+
   useFocusEffect(() => {
     lastResolvedRow.current = activeCell.row
     const prevEditing = lastEditing.current
@@ -265,10 +292,14 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
       activeEditing && editing
         ? { rowKey: editing.rowKey, row: activeEditing.row, col: activeEditing.col }
         : null
-    if (!activeEditing) editorFocused.current = false
+    if (!activeEditing) {
+      editorFocused.current = false
+      clearReorderFocus()
+    }
     const target = focusNext.current
     if (target) {
       focusNext.current = null
+      clearReorderFocus()
       const next = {
         cell: activeButton,
         paste: pasteButton,
@@ -280,10 +311,13 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
       return
     }
     // On Android (#3262), moving a keyed row's View during a list reorder
-    // detaches its EditText and jumps input focus to an earlier field. When
-    // the active cell editor was focused and its row survives at a new index,
-    // restore focus to the moved editor without stealing focus from elsewhere.
+    // detaches its EditText on the UI thread after JS commit, so a direct
+    // `.focus()` here is a no-op while React Native's TextInputState still
+    // considers the field focused. Arm a short recovery window so the
+    // involuntary `onBlur` from that detach restores focus once native focus
+    // settles, without stealing focus when the user was outside the editor.
     if (
+      !('document' in globalThis) &&
       activeEditing &&
       editing &&
       prevEditing &&
@@ -292,13 +326,21 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
       prevEditing.row !== activeEditing.row &&
       editorFocused.current
     ) {
-      editor.current?.focus?.()
+      clearReorderFocus()
+      const rowKey = editing.rowKey
+      const col = activeEditing.col
+      const expiry = setTimeout(() => {
+        if (pendingReorderFocus.current?.expiry === expiry) {
+          pendingReorderFocus.current = null
+        }
+      }, 400)
+      pendingReorderFocus.current = { rowKey, col, expiry }
       return
     }
     // When keyboard focus was inside the grid and a live row update drops focus
     // to <body> (focused row removed, emptied, or moved in the DOM), restore it
     // deterministically without stealing focus if the user moved elsewhere.
-    if (!gridFocused.current || activeEditing || pasteOpen || !('document' in globalThis)) return
+    if (!gridFocused.current || pasteOpen || !('document' in globalThis)) return
     const doc = web.document
     const active = doc?.activeElement
     if (active && gridContainer.current?.contains?.(active)) return
@@ -306,7 +348,9 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
       gridFocused.current = false
       return
     }
-    if (currentRows.length > 0) {
+    if (activeEditing) {
+      editor.current?.focus?.()
+    } else if (currentRows.length > 0) {
       activeButton.current?.focus?.()
     } else {
       gridFocused.current = false
@@ -322,6 +366,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   useEffect(() => setRoving('document' in globalThis), [])
 
   const closeEditor = () => {
+    clearReorderFocus()
     focusNext.current = 'cell'
     setEditing(null)
     setError('')
@@ -758,6 +803,24 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                                 editorFocused.current = true
                               }}
                               onBlur={() => {
+                                const pending = pendingReorderFocus.current
+                                if (
+                                  pending &&
+                                  pending.rowKey === rowKey &&
+                                  pending.col === colIndex
+                                ) {
+                                  clearReorderFocus()
+                                  reorderRefocusTimer.current = setTimeout(() => {
+                                    reorderRefocusTimer.current = null
+                                    if (
+                                      lastEditing.current?.rowKey === rowKey &&
+                                      lastEditing.current?.col === colIndex
+                                    ) {
+                                      editor.current?.focus?.()
+                                    }
+                                  }, 0)
+                                  return
+                                }
                                 editorFocused.current = false
                               }}
                               // The event's text: a phone's keyboard may correct the word
