@@ -1,0 +1,65 @@
+---
+title: "WebView のメッセージ送受信"
+description: "埋め込み文書からアプリにメッセージを送り、Web と Native で検証できる内容を確認します。"
+sidebar:
+  label: "メッセージ送受信"
+  order: 1
+---
+
+import DocsCodeBlock from '../../../../../../components/docs/DocsCodeBlock.astro'
+import { MessageFrame } from '../../../../../../examples/webview/MessageFrame.tsx'
+import messageFrameSource from '../../../../../../examples/webview/MessageFrame.tsx?raw'
+
+まず名前を付けた [WebView](../) を用意します。この例ではブリッジを使って、埋め込んだヘルプパネルの準備ができたことをホストに通知します。
+
+## ブラウザーでブリッジを試す
+
+フレーム内で **Send ready** を押し、ホストが受信件数を数える様子を確認します。このデモでは自身のインラインページにだけスクリプトを許可します。サンドボックスで不透明なオリジン（`"null"`）が割り当てられるのはこの例の仕様です。外部でホストされたページの信頼できるオリジンとして扱わないでください。送信先はホストページ自身のオリジンです。下の外部ページの例では埋め込み先の実際のオリジンを確認します。インライン文書は固定し、利用者から受け取った HTML を埋め込まないでください。
+
+<MessageFrame client:visible />
+<DocsCodeBlock code={messageFrameSource.trim()} lang="tsx" title="MessageFrame.tsx" />
+
+## ページからメッセージを送信する
+
+Web では親ウィンドウを、Native の WebView 内ではネイティブブリッジを使います。下の送信先オリジンには、埋め込みページを表示している Hozo アプリ側のオリジンを指定してください。
+
+```js
+const message = { type: 'ready' }
+
+if (window.ReactNativeWebView) {
+  window.ReactNativeWebView.postMessage(JSON.stringify(message))
+} else if (window.parent !== window) {
+  window.parent.postMessage(message, 'https://app.example.com')
+}
+```
+
+## ホストで受信内容を検証する
+
+Web では Hozo はこの iframe のウィンドウから届いたイベントだけを渡します。同じウィンドウでも別ページへ移動できるので、`origin` が想定どおりかを確認し、**受信データの中身も**検証します。Web のデータは送信されたまま届きます。
+
+```tsx
+import { Platform } from '@hozo/rn-compat'
+import { WebView } from '@hozo/webview'
+
+export function HelpPanel({ onReady }: { onReady: () => void }) {
+  return (
+    <WebView
+      src="https://help.example.com/panel"
+      title="Help panel"
+      onMessage={({ origin, data }) => {
+        if (Platform.OS === 'web' && origin !== 'https://help.example.com') return
+        if (typeof data === 'object' && data !== null && 'type' in data && data.type === 'ready') {
+          onReady()
+        }
+      }}
+      className="h-96 w-full"
+    />
+  )
+}
+```
+
+## Native で確認できる範囲
+
+Native では送られた文字列を可能なら JSON として解析し、できなければ文字列のまま渡します。`origin` は**提供されず**、iframe のポリシーも適用されません。この例は自分で管理するページで使ってください。オリジンがないことは信頼の根拠になりません。ページ移動後は指定した `src` から送信元を証明できません。決済、ログイン、権限の確認にはブリッジのメッセージを証拠にせず、それぞれを管理するサービスに問い合わせます。
+
+Native アプリに `react-native-webview` がない場合も、ブラウザーへのリンクからリモートの `src` を開けます。ただしアプリの `onMessage` は呼ばれません。準備完了の通知がなくても必須の操作を使えるようにしてください。

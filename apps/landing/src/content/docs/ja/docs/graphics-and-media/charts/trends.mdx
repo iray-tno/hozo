@@ -1,0 +1,54 @@
+---
+title: "比較と推移"
+description: "棒グラフ、折れ線グラフ、積み上げ面グラフ、複合グラフ、スパークラインを使い分けます。"
+---
+
+import ChartExample from '../../../../../../components/docs/ChartExample.astro'
+import { DailyVisits } from '../../../../../../examples/charts/DailyVisits.tsx'
+import dailyVisitsSource from '../../../../../../examples/charts/DailyVisits.tsx?raw'
+import { SignupsByPlan } from '../../../../../../examples/charts/SignupsByPlan.tsx'
+import signupsByPlanSource from '../../../../../../examples/charts/SignupsByPlan.tsx?raw'
+import { DeliveriesAgainstTarget } from '../../../../../../examples/charts/DeliveriesAgainstTarget.tsx'
+import deliveriesAgainstTargetSource from '../../../../../../examples/charts/DeliveriesAgainstTarget.tsx?raw'
+import { VisitsTrend } from '../../../../../../examples/charts/VisitsTrend.tsx'
+import visitsTrendSource from '../../../../../../examples/charts/VisitsTrend.tsx?raw'
+
+インストール方法は[グラフの概要](../)を参照してください。
+
+## 棒グラフの配置
+
+[集合棒グラフの例](../#インストールとグラフの描画)では系列を横に並べて比較します。長いカテゴリ名を左に並べたい場合は `horizontal`、合計と内訳がともに重要なら `stacked` を渡します。横棒でも値の軸は `y` で設定します。
+
+## 折れ線グラフ
+
+順序のある観測値に使います。欠損値はゼロとして描かず、そこで線が途切れます。
+
+<ChartExample source={dailyVisitsSource} file="DailyVisits.tsx">
+  <DailyVisits client:visible />
+</ChartExample>
+
+時間間隔が不均等なら行を時系列に並べ、タイムスタンプや日付を格納したフィールドに `x={{ key: 'date', type: 'time' }}` を指定します。時間軸を使わない場合は等間隔になります。
+
+## 積み上げ面グラフ
+
+増加する合計と各系列の寄与を同時に見たい場合に使います。表には各系列の値が個別に表示されます。
+
+<ChartExample source={signupsByPlanSource} file="SignupsByPlan.tsx">
+  <SignupsByPlan client:visible />
+</ChartExample>
+
+## 棒と折れ線の組み合わせ
+
+同じ単位の受注実績と目標など、2 系列を一緒に読みたい場合は `ComposedChart` を使います。折れ線の系列に `type: 'line'` を指定します。単位が異なる場合、同じ図で 2 つの尺度を比較する必要がなければグラフを分けます。
+
+<ChartExample source={deliveriesAgainstTargetSource} file="DeliveriesAgainstTarget.tsx">
+  <DeliveriesAgainstTarget client:visible />
+</ChartExample>
+
+## スパークライン
+
+傾向の形だけを伝える場合に、表のセルや数値の横に置きます。画像の説明で値を要約し、Tab の移動先やデータ表は追加しません。
+
+<ChartExample source={visitsTrendSource} file="VisitsTrend.tsx" staticPreview>
+  <VisitsTrend />
+</ChartExample>

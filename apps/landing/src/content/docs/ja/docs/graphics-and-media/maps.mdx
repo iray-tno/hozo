@@ -1,0 +1,108 @@
+---
+title: "地図 (@hozo/maps)"
+description: "Web と React Native で MapLibre 地図を表示し、マーカー、ポップアップ、読み上げ可能な地点一覧を使います。"
+---
+
+import PreviewExample from '../../../../../components/docs/PreviewExample.astro'
+import { BikeStations } from '../../../../../examples/maps/BikeStations.tsx'
+import bikeStationsSource from '../../../../../examples/maps/BikeStations.tsx?raw'
+
+`@hozo/maps` は共通の記述から操作可能な [MapLibre](https://maplibre.org/) 地図を描きます。Web は [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js)、React Native は [`@maplibre/maplibre-react-native`](https://github.com/maplibre/maplibre-react-native) を使います。どちらも任意のピア依存なので対象環境に必要な方をインストールします。
+
+> 以下の機能は両環境に実装されています。Native は Android エミュレーターと iOS シミュレーターで動作確認済みです。スマートフォン実機では未検証です（[RFC 022](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/022-maps.md)）。
+
+## 操作してみる
+
+下の地図は [OpenFreeMap Liberty のベースマップ](https://openfreemap.org/quick_start/)でアムステルダム中心部を表示します。ステーションの位置と自転車の台数はサンプルです。ドラッグで移動し、スクロールやピンチで拡大縮小します。青いステーションを押すとポップアップが開きます。Tab で地図に移動して矢印キーを使うか、さらに Tab で **Stations** の一覧に移動して項目を実行すると、地点を押したときと同じ操作ができます。
+
+<PreviewExample source={bikeStationsSource} file="BikeStations.tsx">
+  <BikeStations client:visible />
+</PreviewExample>
+
+## インストールと地図の描画
+
+```sh
+pnpm add @hozo/maps maplibre-gl                      # Web
+npx expo install @hozo/maps @maplibre/maplibre-react-native   # Native, then rebuild the app
+```
+
+```tsx
+import { Camera, GeoJSONSource, Layer, Map, Marker } from '@hozo/maps'
+import 'maplibre-gl/dist/maplibre-gl.css' // Web: positions markers and controls
+
+<Map
+  mapStyle="https://tiles.openfreemap.org/styles/liberty"
+  accessibilityLabel="Example bike stations in central Amsterdam"
+  accessibilityListLabel="Stations"
+  style={{ height: 320 }}
+>
+  <Camera initialViewState={{ center: [4.8986, 52.3728], zoom: 13 }} />
+  <GeoJSONSource
+    data={stations}
+    featureLabel={(station) => station.properties?.name}
+    onPress={(e) => select(e.features[0])}
+  >
+    <Layer type="circle" paint={{ 'circle-radius': 6, 'circle-color': '#2563eb' }} />
+  </GeoJSONSource>
+</Map>
+```
+
+OpenFreeMap の公開サービスには API キーが不要です。帰属表示は常に見えるようにしてください。別のタイル提供元や可用性の保証が必要なら独自のスタイル URL を渡します。プレビューは OpenFreeMap に接続します。パッケージのブラウザーテストはローカルのテストデータを使います。
+
+**Web の `maplibre-gl` にはワーカーファイルが必要です。** 自身のモジュールの隣から読み込むファイルは、通常のバンドラーでは自動でコピーされません。`@hozo/vite` と `@hozo/next` はファイルを出力して場所を地図に伝えるので、Vite と Next.js では追加設定が不要です（Turbopack では Next 16.2 以降）。それ以外では最初の地図を表示する前に `maplibre-gl` の `setWorkerUrl` で URL を指定します。指定がないと背景だけが表示され、コンソールに「Worker failed to load」と出ます。
+
+プロパティは `maplibre-gl` に準拠する `@maplibre/maplibre-react-native` 11 に合わせています。どちらの環境でもコールバックには React Native のイベントで包まず `{ lngLat, point, features }` を直接渡します。
+
+## 構成要素
+
+| コンポーネント | 役割 |
+| --- | --- |
+| `Map` | 地図本体。`accessibilityLabel` は必須です。押下、長押し、表示領域のイベントと、`project`、`queryRenderedFeatures`、表示状態を扱える ref を提供します。 |
+| `Camera` | 中心、ズーム、方位、傾き、表示範囲を設定し、アニメーションで移動できます。 |
+| `GeoJSONSource`、`VectorSource`、`RasterSource`、`RasterDEMSource`、`ImageSource` | データソース。GeoJSON の地物を押すとソースの `onPress` に届きます。 |
+| `Layer` | 全種類の MapLibre レイヤーに `paint`、`layout`、`filter`、ズーム範囲を指定できます。 |
+| `Images` | シンボルレイヤーのアイコンです。 |
+| `Marker` | 地点に置く React 要素です。 |
+| `Popup` | 地点に表示するアプリ独自の内容です。内部の操作要素はタップでき、アクセシビリティツリーにも現れます。 |
+| `UserLocation` | 端末位置を点で示し、`{ lngLat, accuracy, heading, timestamp }` を通知します。 |
+
+## 読み上げでたどれる一覧
+
+GPU に描いた地図はスクリーンリーダーでは読めません。`Map` は `accessibilityLabel` 付きの `Marker`、ソースの `featureLabel` で名前の付いた地物、取得済みの現在地を一覧にします。項目を実行すると地図上で押したときと同じ動作になります。Web ではキーボードフォーカスが当たるまで画面外にあり、Native では地図の下に置かれます。Android と iOS でアクセシビリティツリーに項目が現れることを確認しました。TalkBack と VoiceOver による実行は実機での検証が必要です。
+
+iOS ではマーカーボタンの名前に子の `aria-label` または `accessibilityLabel` を使い、なければマーカーの `accessibilityLabel` を使います。地図自体の `accessibilityLabel` はボタンや一覧項目と別に、iOS のアクセシビリティツリーに一度だけ現れます。
+
+## マーカーの操作とポップアップ
+
+`Marker.onPress` で開き、`Map.onPress` で閉じます。Web、Android、iOS のいずれでもマーカーを押したときに地図の押下は発生しません。
+
+Android では操作と `accessibilityLabel` を `Marker` 自体に指定します。エミュレーターではマーカーはタップを受け取りましたが、内側の `Pressable` は受け取りませんでした。一覧には名前が現れ、ピン自体はアクセシビリティツリーにありませんでした。個別の操作要素は `Popup` に置きます（[#2636](https://github.com/iray-tno/hozo/issues/2636)）。
+
+```tsx
+{selected && (
+  <Popup lngLat={selected.lngLat} offset={[0, -12]}>
+    <StationCard station={selected} onClose={() => select(null)} />
+  </Popup>
+)}
+```
+
+`Popup` には枠がないのでアプリで描き、描画をやめて閉じます。Native では地図上に重ねたビューのため、移動中は地図より少し遅れて追従します。
+
+## 現在地とリクエストの規則
+
+- **`UserLocation`** 自体は権限を要求しません。Web ではブラウザーが要求します。Native では描画前にアプリで要求してください。
+- `Map` の **`requestTransforms`** はタイルのキーやトークンに使う URL 書き換え、クエリパラメーターやヘッダーの追加を行います。Native ではネイティブコードで適用するため規則として指定します。地図がマウントされている間はアプリ全体に適用されます。
+
+## Native で描画できないスタイル
+
+`maplibre-gl` の一部のスタイルプロパティや式は MapLibre Native に未対応です。開発時に `Layer` で使うと警告が出ます。`findNativeStyleGaps(layer)` でスタイル仕様の対応表に基づく一覧を取得できます。
+
+## サイズ
+
+Web では最初の `Map` のマウント時に `maplibre-gl` を読み込みます。地図をインポートする画面では起動時に gzip 圧縮で約 4 KiB が加わり、最初の地図で約 300 KiB のエンジンを読み込みます（[計測結果](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-web-bundle.md)）。
+
+## 関連資料
+
+- 全プロパティは[パッケージの README](https://github.com/iray-tno/hozo/blob/main/packages/maps/README.md) に掲載されています。
+- [Android エミュレーターの計測](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-android.md)と [iOS シミュレーターの計測](https://github.com/iray-tno/hozo/blob/main/docs/measurements/maps-ios.md)
+- 未解決の課題は [#2636](https://github.com/iray-tno/hozo/issues/2636)（Android のマーカー）と [#2637](https://github.com/iray-tno/hozo/issues/2637)（スクリーンリーダーの発話）です。

@@ -1,0 +1,60 @@
+---
+title: "構成比・段階・流れ"
+description: "Hozo Charts で割合、段階、階層、流れ、放射状の比較を表現します。"
+---
+
+import ChartExample from '../../../../../../components/docs/ChartExample.astro'
+import { TrafficPie, TrafficDonut } from '../../../../../../examples/charts/TrafficPie.tsx'
+import trafficPieSource from '../../../../../../examples/charts/TrafficPie.tsx?raw'
+import { SignupFunnel } from '../../../../../../examples/charts/SignupFunnel.tsx'
+import signupFunnelSource from '../../../../../../examples/charts/SignupFunnel.tsx?raw'
+import { TeamBudget } from '../../../../../../examples/charts/TeamBudget.tsx'
+import teamBudgetSource from '../../../../../../examples/charts/TeamBudget.tsx?raw'
+import { VisitorFlows } from '../../../../../../examples/charts/VisitorFlows.tsx'
+import visitorFlowsSource from '../../../../../../examples/charts/VisitorFlows.tsx?raw'
+import { GoalProfiles, GoalProgress } from '../../../../../../examples/charts/GoalProfiles.tsx'
+import goalProfilesSource from '../../../../../../examples/charts/GoalProfiles.tsx?raw'
+
+環境ごとの設定は[グラフの概要](../)を参照してください。
+
+## 円グラフとドーナツグラフ
+
+どちらもカテゴリごとに 1 つの値を取り、正の値の合計に対する割合を示します。ドーナツグラフは中央に穴を開けます。ゼロ、負の値、欠損値は表に残りますが扇形は描きません。
+
+<ChartExample source={trafficPieSource} file="TrafficPie.tsx">
+  <TrafficPie client:visible />
+  <TrafficDonut client:visible />
+</ChartExample>
+
+## ファネルチャート
+
+行の順序が段階の順序になります。各段階の値と、前の段階からどれだけ残ったかを示します。ゼロや欠損値の段階は図に描かず、表には残します。
+
+<ChartExample source={signupFunnelSource} file="SignupFunnel.tsx">
+  <SignupFunnel client:visible />
+</ChartExample>
+
+## ツリーマップ
+
+グループ内の内訳を示します。`children` に行を入れ子で指定し、グループの値は子孫から求めます。Web では Enter で現在のグループに入り、Escape で戻ります。Native では同等の実行・終了操作を支援技術から使えます。
+
+<ChartExample source={teamBudgetSource} file="TeamBudget.tsx">
+  <TeamBudget client:visible />
+</ChartExample>
+
+## サンキー図
+
+各行は `source` から `target` への流れで、幅が値を示します。流れは前方に向けてください。同じ列や前の列に戻る経路は表と要約には含めますが、図には描きません。
+
+<ChartExample source={visitorFlowsSource} file="VisitorFlows.tsx">
+  <VisitorFlows client:visible />
+</ChartExample>
+
+## レーダーチャートと放射状の棒グラフ
+
+レーダーチャートは 1 行を 1 本の軸にして、同じ指標で複数の特徴を比較します。放射状の棒グラフでは各リングが独立し、棒の長さは各行の値そのものを表します。どちらの例も範囲は 0～100 に固定しています。
+
+<ChartExample source={goalProfilesSource} file="GoalProfiles.tsx">
+  <GoalProfiles client:visible />
+  <GoalProgress client:visible />
+</ChartExample>
