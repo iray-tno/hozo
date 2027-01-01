@@ -4,6 +4,43 @@
 
 use super::*;
 
+/// The pattern that takes out of `spread` what the author wrote after it and
+/// the element has already been given before it (#3304).
+///
+/// Styles and classes stay in: `hozoSpreadStyles` composes those with the
+/// compiled ones, in the order they were written.
+fn omitted_later(node: &Node, spread: &hozo_ir::PassthroughProp) -> Option<String> {
+    let composed = |name: &str| {
+        matches!(name, "className" | "style")
+            || node
+                .primitive
+                .class_slots()
+                .iter()
+                .any(|slot| slot.class_prop == name || slot.style_prop == Some(name))
+    };
+    let mut names = spread.overridden_later(&node.props.passthrough, |_| false);
+    names.retain(|name| !composed(name));
+    // Two are emitted under another name, which React Native ranks below the
+    // one the author wrote. The spread's copy of it has to go as well.
+    for (authored, emitted) in [("aria-label", "accessibilityLabel"), ("src", "source")] {
+        if names.contains(&authored)
+            && !names.contains(&emitted)
+            && !spread.spread_excludes.iter().any(|key| key == emitted)
+        {
+            names.push(emitted);
+        }
+    }
+    hozo_ir::omission_pattern(&names)
+}
+
+/// `argument` without the props `pattern` takes out of it. A spread of
+/// nothing (`{...undefined}`) is allowed, and destructuring it is not.
+fn without(argument: Rendered, pattern: &str) -> Rendered {
+    let close = ") ?? {})";
+    let text = format!("(({pattern}) => _hozoRest)(({}{close}", argument.text);
+    argument.wrap(text, close.len())
+}
+
 /// Each passthrough prop that survives, in source order, with its rendering.
 pub(super) fn render_passthrough<'n>(
     node: &'n Node,
@@ -56,6 +93,10 @@ pub(super) fn render_passthrough<'n>(
                         None,
                         cx,
                     );
+                    let argument = match omitted_later(node, prop) {
+                        Some(pattern) => without(argument, &pattern),
+                        None => argument,
+                    };
                     cx.runtime.need_component("hozoButtonProps");
                     rendered.push((
                         prop,
@@ -135,6 +176,15 @@ pub(super) fn render_passthrough<'n>(
         if alias {
             let renamed = format!("accessibilityRole{}", text.text);
             text = text.wrap(renamed, 0);
+        }
+        if prop.is_spread {
+            if let Some(pattern) = omitted_later(node, prop) {
+                if let Some(argument) = crate::spread_style::spread_argument(&text) {
+                    let argument = without(argument, &pattern);
+                    let spread = format!("{{...{}}}", argument.text);
+                    text = argument.wrap(spread, 1);
+                }
+            }
         }
         rendered.push((prop, text));
     }

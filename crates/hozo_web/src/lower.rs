@@ -260,27 +260,6 @@ pub(super) fn omit_moved_later_names(
     passthrough: &[hozo_ir::PassthroughProp],
     moved_earlier: impl Fn(&str) -> bool,
 ) -> Option<String> {
-    let mut seen: Vec<&str> = Vec::new();
-    for name in &spread.later_names {
-        let emitted_after = !moved_earlier(name)
-            && passthrough.iter().any(|prop| {
-                !prop.is_spread
-                    && prop.name.as_deref() == Some(name.as_str())
-                    && prop.span.0.start > spread.span.0.start
-            });
-        if emitted_after || spread.spread_excludes.contains(name) || seen.contains(&name.as_str()) {
-            continue;
-        }
-        seen.push(name);
-    }
-    if seen.is_empty() {
-        return None;
-    }
-    let keys = seen
-        .iter()
-        .enumerate()
-        .map(|(at, name)| format!("{name:?}: _hozoOmit{at}"))
-        .collect::<Vec<_>>()
-        .join(", ");
-    Some(format!("{{ {keys}, ..._hozoRest }}"))
+    let names = spread.overridden_later(passthrough, moved_earlier);
+    hozo_ir::omission_pattern(&names)
 }
