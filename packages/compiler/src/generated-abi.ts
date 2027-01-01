@@ -51,6 +51,7 @@ export const GENERATED_ABI: Readonly<Record<string, string>> = {
   HozoLink: '@hozo/core/generated/link',
   hozoLinkDomProps: '@hozo/core/generated/button-dom-props',
   HozoListbox: '@hozo/core/generated/listbox',
+  hozoLooseText: '@hozo/core/generated/text-run',
   HozoMeasuredParent: '@hozo/core/generated/measured-box',
   HozoMenu: '@hozo/core/generated/menu',
   HozoMeter: '@hozo/core/generated/meter',

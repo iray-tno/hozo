@@ -1,5 +1,8 @@
 import { Children, type ReactNode } from 'react'
 
+/** Only space a browser collapses, as between two boxes. A no-break space is not. */
+export const isBlankText = (text: string): boolean => /^[ \t\r\n]*$/.test(text)
+
 /**
  * Children with neighbouring strings and numbers joined into one string, as
  * a browser draws them: `Pressed {count} times` is one run of text, not
@@ -12,7 +15,7 @@ export function joinTextRuns(children: ReactNode): ReactNode[] {
   const out: ReactNode[] = []
   let run = ''
   const flush = () => {
-    if (!/^[ \t\r\n]*$/.test(run)) out.push(run)
+    if (!isBlankText(run)) out.push(run)
     run = ''
   }
   for (const child of Children.toArray(children)) {

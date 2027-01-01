@@ -391,6 +391,7 @@ pub(super) fn render_node(node: &Node, cx: &mut WebRenderContext<'_>) -> Rendere
             hozo_ir::Child::Verbatim {
                 source: expr_ref,
                 nested,
+                ..
             } => inner.append(render_verbatim(*expr_ref, nested, cx)),
         }
     }

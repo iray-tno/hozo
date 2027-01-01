@@ -9,6 +9,7 @@ use crate::*;
 pub(crate) fn wrap_in_text(
     content: &str,
     text_declarations: &[StyleDeclaration],
+    caller_text: &[crate::context::CallerText],
     base_name: &str,
     node: &Node,
     // The *enclosing* node's position, not the wrapper's: these
@@ -60,6 +61,13 @@ pub(crate) fn wrap_in_text(
         cx,
     );
 
+    // A caller's class on the element, or on one around it, beats what was
+    // just copied here from the same place, as it does on an authored `Text`.
+    if !caller_text.is_empty() {
+        cx.runtime.need_component("hozoCallerText");
+        style_array_parts.extend(caller_text_entries(caller_text, &[]));
+    }
+
     if interaction_context && !pressed_parts.is_empty() {
         style_array_parts.extend(pressed_parts);
         cx.runtime.need_component("HozoText");
@@ -99,6 +107,30 @@ pub(crate) fn wrap_in_text(
         return format!("<HozoInheritedLeafText{style_prop}>{content}</HozoInheritedLeafText>");
     }
     format!("<Text{style_prop}>{content}</Text>")
+}
+
+/// The callers' classes that reach a `Text`, without the fields in `own`,
+/// which something nearer it sets.
+pub(crate) fn caller_text_entries(
+    layers: &[crate::context::CallerText],
+    own: &[&'static str],
+) -> Vec<String> {
+    layers
+        .iter()
+        .map(|layer| {
+            let masked: Vec<String> = layer
+                .masked
+                .iter()
+                .chain(own)
+                .map(|field| format!("'{field}'"))
+                .collect();
+            format!(
+                "hozoCallerText({}, [{}])",
+                layer.expression,
+                masked.join(", ")
+            )
+        })
+        .collect()
 }
 
 /// Properties that style text itself. They matter separately on this
@@ -220,6 +252,10 @@ pub(crate) fn spread_children(node: &Node) -> Option<SpreadChildren> {
     Some(SpreadChildren {
         expression,
         certain: named.len() == spreads.len(),
+        from_caller: named.len() == 1
+            && passthrough.iter().any(|prop| {
+                prop.spreads_own_props && prop.spread_binding.as_deref() == Some(named[0])
+            }),
     })
 }
 
@@ -229,6 +265,9 @@ pub(crate) struct SpreadChildren {
     /// instead. What must be written inside replaces those either way; what
     /// is only better written inside is left out.
     pub certain: bool,
+    /// Whether they are what a caller wrote, read from one object. Reading
+    /// them out of several spreads merges those again on every render.
+    pub from_caller: bool,
 }
 
 pub(crate) fn is_text_property(property: &StyleProperty) -> bool {

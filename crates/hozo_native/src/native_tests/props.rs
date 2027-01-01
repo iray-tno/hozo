@@ -509,7 +509,7 @@ fn native(source: &str) -> String {
 #[test]
 fn a_spread_that_cannot_carry_style_keeps_the_plain_attribute() {
     // `style` was taken out by name, so `rest` provably has none: no helper,
-    // and the output is what it was before #1054.
+    // and the attributes are what they were before #1054.
     let jsx = native(
         r#"
         import { View } from '@hozo/core'
@@ -518,7 +518,8 @@ fn a_spread_that_cannot_carry_style_keeps_the_plain_attribute() {
     );
     assert_eq!(
         jsx,
-        "<View style={[hozoStyles.hozo0, style]} {...rest}></View>"
+        "<View style={[hozoStyles.hozo0, style]} {...rest}>\
+         {hozoLooseText(rest?.children, () => <Text></Text>)}</View>"
     );
     // No spread at all, no helper.
     let plain = native(
@@ -718,6 +719,75 @@ fn a_spread_that_brings_no_callers_classes_is_left_alone() {
     }
 }
 
+/// React Native draws text only in a `Text`, and an expression may be text.
+/// It is looked at when it runs, unless the syntax says it is none.
+#[test]
+fn an_expression_that_may_be_text_is_looked_at_when_it_runs() {
+    let jsx = |element: &str| {
+        let source = format!("const Box = ({{ label, open, rows, ...rest }}) => {element}");
+        let parsed = hozo_parser::parse_tsx(&source);
+        lower(&parsed.roots[0].node, &source, &Theme::default()).jsx
+    };
+    for (child, written) in [
+        ("{label}", "{hozoLooseText(label, () => <Text></Text>)}"),
+        (
+            "{`Hi ${label}`}",
+            "{hozoLooseText(`Hi ${label}`, () => <Text></Text>)}",
+        ),
+        (
+            "{open ? label : <Icon />}",
+            "{hozoLooseText(open ? label : <Icon />, () => <Text></Text>)}",
+        ),
+        (
+            "{open && label}",
+            "{hozoLooseText(open && label, () => <Text></Text>)}",
+        ),
+        (
+            "{label ?? null}",
+            "{hozoLooseText(label ?? null, () => <Text></Text>)}",
+        ),
+        (
+            "{rows.map((row) => row.name)}",
+            "{hozoLooseText(rows.map((row) => row.name), () => <Text></Text>)}",
+        ),
+        (
+            "{render()}",
+            "{hozoLooseText(render(), () => <Text></Text>)}",
+        ),
+        (
+            "<>{label}</>",
+            "{hozoLooseText(<>{label}</>, () => <Text></Text>)}",
+        ),
+    ] {
+        for tag in ["View", "Pressable", "Button", "ScrollView", "ListItem"] {
+            let out = jsx(&format!("<{tag}>{child}</{tag}>"));
+            assert!(out.contains(written), "{tag} {child}: {out}");
+        }
+    }
+    for child in [
+        "{open && <Icon />}",
+        "{open ? <Icon /> : null}",
+        "{rows.map((row) => <Row key={row.id} />)}",
+        "{rows.map((row) => { const id = row.id; return <Row key={id} /> })}",
+        "{/* a note */}",
+        "{' '}",
+        "{open === 1}",
+        "<><Icon /></>",
+        "<Icon />",
+    ] {
+        let out = jsx(&format!("<View><Icon />{child}</View>"));
+        assert!(!out.contains("hozoLooseText"), "{child}: {out}");
+    }
+    // A Text draws it as it is.
+    assert!(!jsx("<Text>{label}</Text>").contains("hozoLooseText"));
+    // The element's own text styles go on the Text, as for a string.
+    let styled = jsx("<View className=\"font-bold\">{label}</View>");
+    assert!(
+        styled.contains("hozoLooseText(label, () => <Text style={hozoStyles.hozo0_text}></Text>)"),
+        "{styled}"
+    );
+}
+
 /// Whatever Hozo writes inside an element replaces the children a spread
 /// brings, as JSX's own children do. It goes around them instead.
 #[test]
@@ -728,9 +798,18 @@ fn children_in_a_spread_stay_inside_what_is_written_around_them() {
         lower(&parsed.roots[0].node, &source, &Theme::default()).jsx
     };
     for (class, wrapped) in [
-        ("divide-y", ">{props?.children}</HozoSpaced>"),
-        ("grid grid-cols-2", ">{props?.children}</HozoGrid>"),
-        ("before:content-['x']", "</Text>{props?.children}</View>"),
+        (
+            "divide-y",
+            ">{hozoLooseText(props?.children, () => <Text></Text>)}</HozoSpaced>",
+        ),
+        (
+            "grid grid-cols-2",
+            ">{hozoLooseText(props?.children, () => <Text></Text>)}</HozoGrid>",
+        ),
+        (
+            "before:content-['x']",
+            "</Text>{hozoLooseText(props?.children, () => <Text></Text>)}</View>",
+        ),
     ] {
         let out = jsx(&format!("<View {{...props}} className=\"{class}\" />"));
         assert!(out.contains(wrapped), "{class}: {out}");
@@ -747,9 +826,16 @@ fn children_in_a_spread_stay_inside_what_is_written_around_them() {
             "{spreads}: {out}"
         );
     }
-    // Nothing goes around them, so the spread still brings them itself.
-    let plain = jsx("<View {...props} className=\"p-2\" />");
-    assert!(plain.ends_with("></View>"), "{plain}");
+    // A Text draws what they are and nothing goes around them, so the spread
+    // still brings them itself. So do several, which would be merged again on
+    // every render.
+    let plain = jsx("<Text {...props} className=\"p-2\" />");
+    assert!(plain.ends_with("></Text>"), "{plain}");
+    let several = jsx("<View {...a} {...props} className=\"p-2\" />");
+    assert!(several.ends_with("></View>"), "{several}");
+    // What a hook returns holds handlers, not a caller's text.
+    let handlers = jsx("<View {...pan.panHandlers} className=\"p-2\" />");
+    assert!(handlers.ends_with("></View>"), "{handlers}");
     for own in [
         "<View {...props} className=\"divide-y\">{own}</View>",
         "<View {...props} children={own} className=\"divide-y\" />",

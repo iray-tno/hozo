@@ -298,6 +298,7 @@ pub(super) fn lower_node(
             Child::Verbatim {
                 source: expr,
                 nested,
+                ..
             } => {
                 inner.push_str(&lower_verbatim(*expr, nested, source, theme, state));
             }

@@ -295,6 +295,7 @@ fn emit_element_with_children(
                 Child::Verbatim {
                     source: expr,
                     nested,
+                    ..
                 } => {
                     inner.push_str(&lower_verbatim(*expr, nested, source, theme, state));
                 }
@@ -322,6 +323,7 @@ fn emit_element_with_children(
             Child::Verbatim {
                 source: expr,
                 nested,
+                ..
             } => {
                 let lowered = lower_verbatim(*expr, nested, source, theme, state);
                 if matches!(host, HostKind::Button | HostKind::Link)

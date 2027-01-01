@@ -44,6 +44,7 @@ mod finder;
 mod hook_site;
 mod label_in_name;
 mod label_props;
+mod loose_text;
 mod messages;
 mod navigation_props;
 mod primitives;

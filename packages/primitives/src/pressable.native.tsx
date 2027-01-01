@@ -9,6 +9,7 @@ import {
   cloneElement,
   createContext,
   type ElementType,
+  Fragment,
   isValidElement,
   type ReactElement,
   type ReactNode,
@@ -88,7 +89,11 @@ function withLabelStyle(children: ReactNode, label: StyleProp<TextStyle>): React
     if (typeof child === 'string') {
       return <Text style={label}>{child}</Text>
     }
-    if (!isValidElement<{ style?: unknown }>(child)) return child
+    if (!isValidElement<{ style?: unknown; children?: ReactNode }>(child)) return child
+    // Not a host, so the text in it is as bare as text beside it.
+    if (child.type === Fragment) {
+      return <Fragment key={child.key}>{withLabelStyle(child.props.children, label)}</Fragment>
+    }
     if (!isLabelText(child)) {
       // Around each child and not all of them, so that one that comes or goes
       // does not remount the others; also with nothing to say, because a

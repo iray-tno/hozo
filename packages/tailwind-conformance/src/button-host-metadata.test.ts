@@ -54,8 +54,7 @@ test('Native IDs survive compilation and value rendering; DOM metadata is diagno
             react.createElement(
               C,
               { nativeID: 'copy', href, disabled: true, 'data-copy-label': 'Copy' },
-              // An element: a string in a spread reaches the Pressable as it is.
-              react.createElement('Text', null, 'Copy'),
+              'Copy',
             ),
           )
         })
