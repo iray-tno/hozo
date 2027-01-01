@@ -121,6 +121,43 @@ async function assembly(state) {
   return waitFor(label('組物: timber bracket assembly'), 'native GL image')
 }
 
+// A sheet with two stops, by its handle: dragged to the lower one, put back
+// by a tap, and dragged away. The handle is a button, and React Native's
+// Pressable once kept the drag for itself.
+async function exerciseSheet(drag) {
+  await story('ui-docs--bottom-sheet', 'Filters')
+  await tap(label('Filters'), 'sheet opener')
+  await waitFor(label('Apply'), 'sheet opens')
+  await pause(DIALOG_PRESENTATION)
+  const grip = () => waitFor(label('Resize'), 'sheet handle')
+  const top = async () => centre(await grip())[1]
+  const open = await grip()
+  const screenBottom = Math.max(...parseNodes(latestXml).map((node) => node.rect?.[3] ?? 0))
+  // A third of the sheet, which lands on the half-way stop, and from there
+  // is past the point where letting go closes it.
+  const step = Math.round((screenBottom - centre(open)[1]) * 0.35)
+  try {
+    await drag(open, [0, step])
+    await pause(DIALOG_PRESENTATION)
+    const half = await top()
+    assert.ok(half - centre(open)[1] > step, `the handle went from ${centre(open)[1]} to ${half}`)
+    screenshot('16-sheet-half')
+    await tap(label('Resize'), 'sheet handle')
+    await pause(DIALOG_PRESENTATION)
+    assert.ok(Math.abs((await top()) - centre(open)[1]) <= 2, 'a tap opens the sheet fully again')
+    await drag(await grip(), [0, step])
+    await pause(DIALOG_PRESENTATION)
+    await drag(await grip(), [0, step])
+    await pause(DIALOG_PRESENTATION)
+    await waitFor(label('UI docs bottom-sheet'), 'the page behind is back')
+    assert.ok(!parseNodes(latestXml).some(label('Resize')), 'a drag past the last stop closes it')
+  } catch (error) {
+    screenshot('16-sheet-failed')
+    throw error
+  }
+  record('a sheet follows its handle between its stops, and closes past the last')
+}
+
 async function fullShowcase() {
   await story('primitives-shared-showcase--buttons', 'Add one')
   await waitFor(label('Pressed 0 times'), 'initial counter')
@@ -251,6 +288,8 @@ async function fullShowcase() {
   }
   screenshot('16-reordered')
   record('shared sortable list reorders by drag and exposes its pinned row as disabled')
+
+  await exerciseSheet(drag)
 
   // The PATH editor lists /usr/local/bin twice. Rows are keyed by id, so
   // the last one moves alone, and removing the first leaves the moved one.

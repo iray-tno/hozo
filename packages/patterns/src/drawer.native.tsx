@@ -4,6 +4,7 @@ import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Animated,
   type LayoutChangeEvent,
   Modal,
   PanResponder,
@@ -15,6 +16,7 @@ import {
 import type { HozoDrawerSide } from './drawer-side.ts'
 import { useHozoDrawerSide } from './drawer-side-hook.native.ts'
 import { useKeyboardRoom } from './keyboard-room.native.ts'
+import { useOverlaySlide } from './overlay-slide.native.ts'
 import { Pressable } from './pressable.native.tsx'
 import { insetPadding } from './safe-area-padding.native.ts'
 import { clampToDetents, fractionAfter, restingFraction, travelFor } from './sheet-rules.ts'
@@ -114,6 +116,7 @@ export function HozoDrawer({
     throw new Error('Prepared Drawer styles must consume panelClassName')
   const [fraction, setFraction] = useState(1)
   const [width, setWidth] = useState(0)
+  const [dragging, setDragging] = useState(false)
   // The panel runs the window's height, under the status bar and the notch
   // at the top and the home indicator at the bottom (#1350).
   const insets = useHozoProvidedSafeArea()
@@ -151,6 +154,7 @@ export function HozoDrawer({
           Math.abs(state.dx) > 2 && Math.abs(state.dx) > Math.abs(state.dy),
         onPanResponderGrant: () => {
           start.current = live.current.fraction
+          setDragging(true)
         },
         onPanResponderMove: (_event, state) => {
           const at = live.current
@@ -160,17 +164,22 @@ export function HozoDrawer({
         },
         onPanResponderRelease: (_event, state) => {
           const at = live.current
+          setDragging(false)
           const landed = restingFraction({
             fraction: at.fraction,
             velocity: at.away * state.vx,
             extent: at.width,
             detents: [1],
           })
-          if (landed === null) {
-            at.onClose?.()
-            return
-          }
-          setFraction(landed)
+          // Open again, for a caller that does not close it. One that does is
+          // past moving by then, and it fades where it was let go.
+          setFraction(landed ?? 1)
+          if (landed === null) at.onClose?.()
+        },
+        // Taken by something else before it was let go: back to where it was.
+        onPanResponderTerminate: () => {
+          setDragging(false)
+          setFraction(start.current)
         },
       }),
     [],
@@ -179,6 +188,17 @@ export function HozoDrawer({
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     setWidth(event.nativeEvent.layout.width)
   }, [])
+  const slide = useOverlaySlide({
+    open,
+    axis: 'x',
+    extent: width,
+    travel: travelFor(fraction, width),
+    dragging,
+  })
+  const translateX = useMemo(
+    () => slide.interpolate({ inputRange: [0, 1], outputRange: [0, away] }),
+    [slide, away],
+  )
 
   const panelClassStyle = hozoPanelStyle
     ? hozoPanelStyle()
@@ -196,7 +216,7 @@ export function HozoDrawer({
   // content. Inside a `Modal` the window is the Modal, so filling it is the
   // same layer.
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <View
         onLayout={keyboard.onLayout}
         style={[
@@ -226,7 +246,7 @@ export function HozoDrawer({
           ]}
           onPress={onClose}
         />
-        <View
+        <Animated.View
           accessibilityViewIsModal
           accessibilityRole="none"
           accessibilityLabel={accessibilityLabel}
@@ -244,12 +264,12 @@ export function HozoDrawer({
               ...(keyboard.room > 0 ? [] : (['bottom'] as const)),
               edge,
             ]),
-            { transform: [{ translateX: away * travelFor(fraction, width) }] },
+            { transform: [{ translateX }] },
           ]}
           {...pan.panHandlers}
         >
           {hozoTextChildren(children, panelText)}
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   )
