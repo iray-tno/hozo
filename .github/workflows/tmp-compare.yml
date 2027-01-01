@@ -1,0 +1,107 @@
+# Temporary: runs the smoke on petasos and on a simulator and compares them.
+# Removed before this pull request is ready.
+name: tmp-compare
+on:
+  pull_request:
+    paths: ['.github/workflows/tmp-compare.yml', '.github/tmp-compare/**']
+permissions:
+  contents: read
+concurrency:
+  group: tmp-compare-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: expo-router-demo
+            link: 'hozofixture://'
+          - app: github-dashboard
+            link: 'hozo://'
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      E2E_TELEMETRY_DISABLED: '1'
+      LINK_BASE: ${{ matrix.link }}
+      APP_DIR: examples/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 25
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
+      - run: pnpm --filter "./$APP_DIR" add -D @e2e-dev/mobile@0.13.1 --config.minimumReleaseAge=0 --config.strictDepBuilds=false
+      - run: pnpm --filter @hozo/compiler build:native
+      - run: pnpm turbo run build --filter="@hozo/example-${{ matrix.app }}^..."
+      - name: Give the app an identifier and a local server
+        run: |
+          if [ -f "$APP_DIR/app.json" ]; then
+            sed -i '' 's/"android": {/"ios": { "bundleIdentifier": "com.example.hozocompare" }, "android": {/' "$APP_DIR/app.json"
+            sed -i '' 's#https://api.github.com#http://localhost:8787#' "$APP_DIR/src/github.ts"
+          else
+            sed -i '' "s/  orientation: 'portrait',/  orientation: 'portrait', ios: { bundleIdentifier: 'com.example.hozocompare' },/" "$APP_DIR/app.config.ts"
+          fi
+          cp .github/tmp-compare/config.ts "$APP_DIR/compare.config.ts"
+          git diff -- "$APP_DIR"
+      - name: petasos
+        working-directory: ${{ env.APP_DIR }}
+        run: pnpm exec e2e run --config compare.config.ts --target petasos --output .a || true
+      - run: pnpm exec expo prebuild --platform ios --no-install
+        working-directory: ${{ env.APP_DIR }}
+      - run: pod install || pod install
+        working-directory: ${{ env.APP_DIR }}/ios
+      - name: Build
+        working-directory: ${{ env.APP_DIR }}/ios
+        run: |
+          set -o pipefail
+          workspace="$(ls -d *.xcworkspace)"
+          xcodebuild build -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tail -150
+      - name: Boot an iPhone 17
+        run: |
+          udid="$(xcrun simctl list devices available -j | node -e '
+            const { devices } = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+            process.stdout.write(Object.values(devices).flat().filter(({ name }) => name === "iPhone 17").at(-1).udid)')"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl list devices booted
+          xcrun simctl install "$udid" "$APP_DIR"/ios/build/Build/Products/Release-iphonesimulator/*.app
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          (node .github/tmp-compare/server.mjs > server.log 2>&1 &)
+      - name: Simulator
+        working-directory: ${{ env.APP_DIR }}
+        run: pnpm exec e2e run --config compare.config.ts --target simulator --output .b || true
+      - name: Compare
+        working-directory: ${{ env.APP_DIR }}
+        run: node node_modules/petasos/adapters/e2e/compare.mjs .a .b || true
+      - name: The dashboard without keyboardShouldPersistTaps
+        if: matrix.app == 'github-dashboard'
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          sed -i '' 's/ keyboardShouldPersistTaps="handled"//' src/App.tsx
+          bash petasos/bundle.sh ios "$RUNNER_TEMP/main.jsbundle" "$RUNNER_TEMP/assets"
+          app="$(ls -d ios/build/Build/Products/Release-iphonesimulator/*.app)"
+          cp "$RUNNER_TEMP/main.jsbundle" "$app/main.jsbundle"
+          xcrun simctl install "$SIM_UDID" "$app"
+          pnpm exec e2e run --config compare.config.ts --target simulator --output .c || true
+      - run: cat server.log || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: compare-${{ matrix.app }}
+          path: |
+            examples/*/.a/
+            examples/*/.b/
+            examples/*/.c/
+          include-hidden-files: true
+          retention-days: 7
