@@ -261,6 +261,18 @@ test('NativeSelect applies closed-control classes to the box and its owned value
   assert.equal(flat(selectControl(custom).findByType('NativeText').props.style).color, '#abcdef')
 })
 
+test('Native Select on Android does not move its scrim with the list', async (t) => {
+  const previous = nativePlatform.OS
+  nativePlatform.OS = 'android'
+  t.after(() => {
+    nativePlatform.OS = previous
+  })
+  const tree = await mount(t, HozoNativeSelect, { options: selectOptions })
+  await press(selectControl(tree))
+  const modal = tree.root.findByType('NativeModal')
+  assert.equal(modal.props.animationType, 'fade', 'a slide moves everything in the Modal')
+})
+
 // React Native has no `::after`, so a chevron drawn with one showed on the Web
 // only (#1205). Both are now real nodes the patterns own and hide.
 // Its right border is written as the LTR end edge, so the RTL swap cannot

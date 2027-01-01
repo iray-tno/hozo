@@ -412,7 +412,9 @@ export function HozoNativeSelect({
       <Modal
         visible={open}
         transparent
-        animationType="slide"
+        // Not `slide`: it moves everything in here, so the scrim came up from the
+        // bottom of the screen together with the list.
+        animationType="fade"
         // Android's back button, which is this platform's dismiss and the thing a
         // `Modal` answers for free.
         onRequestClose={() => setOpen(false)}
