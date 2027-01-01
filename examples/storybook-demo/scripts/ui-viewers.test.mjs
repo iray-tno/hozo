@@ -850,12 +850,23 @@ test('DataGrid keeps focus predictable across live row inserts, reorders, remova
     await page.keyboard.press('ArrowRight')
     assert.equal(await focused(page), 'Row 1 Kind: b')
 
-    // Editing a row follows its stable key when another row inserts above it.
+    // Editing a row follows its stable key when another row inserts above it or reorders it.
     await button(page, 'Row 1 Count: 2').click()
     assert.equal(await focused(page), 'Edit row 1 Count')
     await draw({ ...rest, rows: [rZ, rB, rC, rA] })
     await page.getByLabel('Edit row 2 Count').waitFor()
     assert.equal(await focused(page), 'Edit row 2 Count')
+    await draw({ ...rest, rows: [rB, rC, rZ, rA] })
+    await page.getByLabel('Edit row 1 Count').waitFor()
+    assert.equal(await focused(page), 'Edit row 1 Count')
+
+    // Reordering rows while an editor is open must not steal focus if the user moved outside.
+    await button(page, 'Copy TSV').focus()
+    await draw({ ...rest, rows: [rA, rB, rC, rZ] })
+    await page.getByLabel('Edit row 2 Count').waitFor()
+    assert.equal(await focused(page), 'Copy TSV')
+
+    await page.getByLabel('Edit row 2 Count').focus()
     await page.keyboard.press('Escape')
     assert.equal(await focused(page), 'Row 2 Count: 2')
     assert.deepEqual(await page.evaluate(() => window.__statusUpdates), [])

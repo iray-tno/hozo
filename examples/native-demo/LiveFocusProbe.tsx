@@ -39,13 +39,27 @@ function InputFocusProbe() {
   const externalRef = useRef<InputNode | null>(null)
   const inputRefs = useRef<Map<string, InputNode>>(new Map())
   const pendingInputFocus = useRef<string | null>(null)
+  // Mirrors DataGrid's #3262 index-change recovery: restore focus to a focused
+  // TextInput row when it survives a reorder at a new index, without stealing
+  // focus if the user moved to the external field.
+  const restoreOnReorder = useRef(false)
+  const focusedRow = useRef<{ id: string; index: number } | null>(null)
 
   useEffect(() => {
     const target = pendingInputFocus.current
-    if (!target) return
-    pendingInputFocus.current = null
-    if (target === 'external') externalRef.current?.focus?.()
-    else inputRefs.current.get(target)?.focus?.()
+    if (target) {
+      pendingInputFocus.current = null
+      if (target === 'external') externalRef.current?.focus?.()
+      else inputRefs.current.get(target)?.focus?.()
+      return
+    }
+    const tracked = focusedRow.current
+    if (!restoreOnReorder.current || !tracked) return
+    const nextIndex = rows.findIndex((row) => row.id === tracked.id)
+    if (nextIndex !== -1 && nextIndex !== tracked.index) {
+      focusedRow.current = { id: tracked.id, index: nextIndex }
+      inputRefs.current.get(tracked.id)?.focus?.()
+    }
   })
 
   useEffect(() => {
@@ -76,6 +90,7 @@ function InputFocusProbe() {
         startFocus: string
         next: Row[]
         fallbackFocus: string | null
+        recoverOnReorder?: boolean
       }> = [
         {
           step: 'insert-before-focus',
@@ -92,11 +107,27 @@ function InputFocusProbe() {
           fallbackFocus: null,
         },
         {
-          step: 'reorder-focused-moves',
+          step: 'reorder-focused-moves-before',
           initial: [ROW_A, ROW_B, ROW_C],
           startFocus: 'b',
           next: [ROW_B, ROW_C, ROW_A],
           fallbackFocus: null,
+        },
+        {
+          step: 'reorder-focused-moves-after',
+          initial: [ROW_A, ROW_B, ROW_C],
+          startFocus: 'b',
+          next: [ROW_B, ROW_C, ROW_A],
+          fallbackFocus: null,
+          recoverOnReorder: true,
+        },
+        {
+          step: 'reorder-while-elsewhere',
+          initial: [ROW_A, ROW_B, ROW_C],
+          startFocus: 'external',
+          next: [ROW_B, ROW_C, ROW_A],
+          fallbackFocus: null,
+          recoverOnReorder: true,
         },
         {
           step: 'remove-focused-before',
@@ -137,6 +168,8 @@ function InputFocusProbe() {
 
       for (const scenario of scenarios) {
         if (cancelled) return
+        restoreOnReorder.current = false
+        focusedRow.current = null
         setRows(scenario.initial)
         await wait(500)
         if (cancelled) return
@@ -144,6 +177,7 @@ function InputFocusProbe() {
         await wait(700)
         if (cancelled) return
         const before = activeInputId()
+        restoreOnReorder.current = Boolean(scenario.recoverOnReorder)
         if (scenario.fallbackFocus) pendingInputFocus.current = scenario.fallbackFocus
         setRows(scenario.next)
         await wait(700)
@@ -172,8 +206,11 @@ function InputFocusProbe() {
         className="rounded border border-slate-400 p-2"
         accessibilityLabel="External filter"
         value="filter"
+        onFocus={() => {
+          focusedRow.current = null
+        }}
       />
-      {rows.map((row) => (
+      {rows.map((row, index) => (
         <View key={row.id}>
           <TextInput
             ref={(node) => {
@@ -183,6 +220,12 @@ function InputFocusProbe() {
             className="rounded border border-slate-300 p-2"
             accessibilityLabel={`Edit ${row.label}`}
             value={row.label}
+            onFocus={() => {
+              focusedRow.current = { id: row.id, index }
+            }}
+            onBlur={() => {
+              if (focusedRow.current?.id === row.id) focusedRow.current = null
+            }}
           />
         </View>
       ))}

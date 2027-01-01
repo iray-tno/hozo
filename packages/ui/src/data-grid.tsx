@@ -250,6 +250,8 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const gridContainer = useRef<DomNode | null>(null)
   const gridFocused = useRef(false)
   const editor = useRef<Focusable | null>(null)
+  const editorFocused = useRef(false)
+  const lastEditing = useRef<{ rowKey: string; row: number; col: number } | null>(null)
   const activeButton = useRef<Focusable | null>(null)
   const copyButton = useRef<Focusable | null>(null)
   const pasteButton = useRef<Focusable | null>(null)
@@ -258,6 +260,12 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const focusNext = useRef<'cell' | 'paste' | 'editor' | 'undo' | 'redo' | null>(null)
   useFocusEffect(() => {
     lastResolvedRow.current = activeCell.row
+    const prevEditing = lastEditing.current
+    lastEditing.current =
+      activeEditing && editing
+        ? { rowKey: editing.rowKey, row: activeEditing.row, col: activeEditing.col }
+        : null
+    if (!activeEditing) editorFocused.current = false
     const target = focusNext.current
     if (target) {
       focusNext.current = null
@@ -269,6 +277,22 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
         redo: redoButton,
       }[target]
       next.current?.focus?.()
+      return
+    }
+    // On Android (#3262), moving a keyed row's View during a list reorder
+    // detaches its EditText and jumps input focus to an earlier field. When
+    // the active cell editor was focused and its row survives at a new index,
+    // restore focus to the moved editor without stealing focus from elsewhere.
+    if (
+      activeEditing &&
+      editing &&
+      prevEditing &&
+      prevEditing.rowKey === editing.rowKey &&
+      prevEditing.col === activeEditing.col &&
+      prevEditing.row !== activeEditing.row &&
+      editorFocused.current
+    ) {
+      editor.current?.focus?.()
       return
     }
     // When keyboard focus was inside the grid and a live row update drops focus
@@ -730,6 +754,12 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                               className={EDITOR_INPUT}
                               value={draft}
                               onChangeText={setDraft}
+                              onFocus={() => {
+                                editorFocused.current = true
+                              }}
+                              onBlur={() => {
+                                editorFocused.current = false
+                              }}
                               // The event's text: a phone's keyboard may correct the word
                               // as it submits, before that has been rendered.
                               onSubmitEditing={(event) =>
