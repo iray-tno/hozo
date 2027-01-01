@@ -116,6 +116,7 @@ test('an owner that styles its label at run time styles a run, under its own loo
 // it when it runs but a call, so whatever is not text comes through untouched.
 const lone = loadNativeModule(`
   import { Button, ListItem, Pressable, ScrollView, View } from '@hozo/core'
+  import { useMemo } from 'react'
   export const InButton = ({ label }) => <Button className="font-bold">{label}</Button>
   export const InPressable = ({ label }) => <Pressable>{label}</Pressable>
   export const InView = ({ label }) => <View className="font-bold">{label}</View>
@@ -133,6 +134,14 @@ const lone = loadNativeModule(`
   const Member = (props) => <View {...props.view} />
   export const SpreadProp = ({ label }) => <Prop view={{ children: label }} />
   const Prop = ({ view }) => <View {...view} />
+  export const SpreadCall = ({ label }) => <View {...made(label)} />
+  const made = (children) => ({ children })
+  export const SpreadCallFirst = ({ label }) => <Box testID="x">{label}</Box>
+  const Box = ({ className, ...rest }) => <View {...made(null)} {...rest} />
+  export const SpreadHook = ({ label }) => { const view = useView(label); return <View {...view} /> }
+  const useView = (children) => useMemo(() => ({ children }), [children])
+  export const SpreadCallDivided = ({ label }) => <View {...made(label)} className="divide-y" />
+  export const SpreadCallBefore = ({ label }) => <View {...made(label)} className="before:content-['']" />
   export const InFunction = ({ label }) => <Pressable>{() => label}</Pressable>
   export const InFunctionStyled = ({ label }) => (
     <Pressable className="p-4 hover:bg-red-500">{({ pressed }) => (pressed ? 'Down' : label)}</Pressable>
@@ -196,6 +205,28 @@ test('of several spreads the last with children brings them, even to nothing', (
   assert.deepEqual(drawn({ children: 'a' }, { testID: 'x' }), ['a'])
   assert.deepEqual(drawn({ children: 'a' }), ['a'])
   assert.deepEqual(drawn({ children: 'a' }, { children: undefined }), [])
+})
+
+test('a spread is evaluated once, and its props come back as they were without text', async () => {
+  const module = loadNativeModule(`
+    import { View } from '@hozo/core'
+    export const calls = []
+    const make = (props) => { calls.push(1); return props }
+    export const Called = ({ given }) => <View {...make(given)} testID="v" className="divide-y" />`)
+  const tree = mount(module.Called, { given: { children: 'a' } })
+  assert.deepEqual(read(tree), ['a'])
+  assert.equal((module as unknown as { calls: number[] }).calls.length, 1)
+
+  const { hozoSpreadChildren } = await import('@hozo/primitives/generated/text-run')
+  const props = { children: ['x'] }
+  assert.equal(
+    hozoSpreadChildren(props, (children) => children),
+    props,
+  )
+  assert.equal(
+    hozoSpreadChildren(undefined, (children) => children),
+    undefined,
+  )
 })
 
 test('an element keeps its state when text beside it comes and goes', () => {

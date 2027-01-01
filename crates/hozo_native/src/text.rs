@@ -22,8 +22,8 @@ pub(crate) use line_breaks::{
     text_break_strategy, truncation_only_reason, truncation_props,
 };
 pub(crate) use wrap::{
-    caller_text_entries, is_text_primitive, is_text_property, spread_children, text_reach,
-    wrap_in_text, TextReach,
+    caller_text_entries, is_text_primitive, is_text_property, spreads_children, spreads_text,
+    text_reach, wrap_in_text, TextReach,
 };
 
 /// React Native's own default, from `RCTFont.mm`:

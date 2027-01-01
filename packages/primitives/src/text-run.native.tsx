@@ -70,6 +70,17 @@ export function hozoLooseText<T>(children: T, text: () => HozoTextRunProps['text
   return children
 }
 
+/**
+ * Props an element is spread, with what `draw` makes of the children among
+ * them: text put in a `Text`, or something the compiler writes around them.
+ * They are the same props when that leaves the children as they were.
+ */
+export function hozoSpreadChildren<P>(props: P, draw: (children: ReactNode) => ReactNode): P {
+  const given = (props as { children?: ReactNode } | null | undefined)?.children
+  const children = draw(given)
+  return children === given ? props : { ...props, children }
+}
+
 type RenderFunction = (...state: unknown[]) => ReactNode
 
 /** A `Pressable`'s function child, whose text is known once it is called. */

@@ -1177,7 +1177,7 @@ pub(super) fn render_node(
                 .position(|(prop, _)| std::ptr::eq(*prop, inert))
         })
         .map(|index| rendered.remove(index).1);
-    let prop_copies = spreads::append_passthrough(
+    let (mut prop_copies, spread_props) = spreads::append_passthrough(
         node,
         rendered,
         &held,
@@ -1295,17 +1295,13 @@ pub(super) fn render_node(
         loose_text,
         cx,
     );
-    // Written out so that whatever goes around the children goes around these,
-    // and taken back below when nothing did.
-    // Unless a caller wrote them and they may be text, which this host would
+    // Named so that whatever goes around children goes around these, and
+    // written where they are spread. They may be text, which this host would
     // not draw.
-    let spread = spread_children(node);
-    let loose_spread = spread.as_ref().filter(|children| {
-        loose_text && children.certain && children.from_caller && inner.text.trim().is_empty()
-    });
-    if let Some(children) = loose_spread {
+    let given = spreads_children(node) && inner.text.trim().is_empty();
+    if given && loose_text && spreads_text(node) {
         let mut content = Rendered::new(cx.source_evidence);
-        content.text = children.expression.clone();
+        content.text = spreads::GIVEN.to_string();
         inner = child_list::wrap_loose(
             content,
             for_children.inherited,
@@ -1319,13 +1315,10 @@ pub(super) fn render_node(
             peer.preceding,
             cx,
         );
+    } else if given {
+        inner.text = format!("{{{}}}", spreads::GIVEN);
     }
-    let spread_children = spread.map(|children| format!("{{{}}}", children.expression));
-    if let Some(children) = &spread_children {
-        if inner.text.trim().is_empty() {
-            inner.text = children.clone();
-        }
-    }
+    let given = given.then(|| inner.text.clone());
     if !first_letter_applied {
         if let Some(fl) = &first_letter_style {
             cx.runtime.need_component("HozoFirstLetter");
@@ -1503,13 +1496,31 @@ pub(super) fn render_node(
         rendered.text = format!("<{tag}{props_text} />");
         rendered
     } else {
+        let (mut marker_jsx, mut before_jsx, mut after_jsx) = (marker_jsx, before_jsx, after_jsx);
         let mut inner = inner;
-        if spread_children.as_ref() == Some(&inner.text)
-            && [&marker_jsx, &before_jsx, &after_jsx]
+        if let Some(given) = given {
+            let alone = [&marker_jsx, &before_jsx, &after_jsx]
                 .iter()
-                .all(|text| text.is_empty())
-        {
-            inner.text.clear();
+                .all(|text| text.is_empty());
+            let body = if alone && inner.text == given {
+                given[1..given.len() - 1].to_string()
+            } else if alone && inner.text.starts_with('<') {
+                inner.text.clone()
+            } else {
+                format!("<>{marker_jsx}{before_jsx}{}{after_jsx}</>", inner.text)
+            };
+            if body != spreads::GIVEN {
+                spread_props.expect("a spread brought them").draw_children(
+                    &body,
+                    &mut props_text,
+                    &mut prop_copies,
+                    cx,
+                );
+            }
+            inner = Rendered::new(cx.source_evidence);
+            marker_jsx = "";
+            before_jsx = "";
+            after_jsx = "";
         }
         let text = format!(
             "<{tag}{props_text}>{marker_jsx}{before_jsx}{}{after_jsx}</{tag}>",
