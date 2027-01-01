@@ -117,4 +117,9 @@ test('a cold dev server finds the modules compiled output imports without re-opt
     late.filter((id) => id.startsWith('@hozo/')),
     [],
   )
+  // Closing does not wait for the bundle being written: it removes the folder,
+  // the write then fails, and nobody handles that error but the test runner.
+  await Promise.all(
+    Object.values(optimizer.metadata.discovered).map((dependency) => dependency.processing),
+  )
 })
