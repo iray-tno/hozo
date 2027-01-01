@@ -75,6 +75,7 @@ export const uiFailureStoryId = (name) => `ui-failures--${kebab(name)}`
 // `package-<file>-<story>.png`.
 export const PACKAGE_STORIES = [
   { file: 'A2ui', title: 'A2UI/Surface', stories: ['Booking', 'Report'] },
+  { file: 'CanvasPng', title: 'Media/Canvas PNG', stories: ['Default'], ready: 'PNG verified' },
   { file: 'Canvas', title: 'Media/Canvas', stories: ['Default', 'Viewport'] },
   {
     file: 'Charts',
@@ -119,7 +120,7 @@ export const PACKAGE_STORIES = [
 ]
 export const PACKAGE_SCENES = PACKAGE_STORIES.flatMap(({ file, title, stories, ready }) =>
   stories.map((story) => {
-    const id = `${title.toLowerCase().replaceAll('/', '-')}--${kebab(story)}`
+    const id = `${title.toLowerCase().replaceAll(/[ /]/g, '-')}--${kebab(story)}`
     return { name: `${file}${story}`, id, ready: ready ?? `Showcase ${id}` }
   }),
 )

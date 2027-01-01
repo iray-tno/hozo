@@ -1,0 +1,3 @@
+image, Blue path and green image above the word Harbour
+button, Verify PNG, not disabled
+Check the current viewport.

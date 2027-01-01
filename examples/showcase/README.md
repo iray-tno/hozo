@@ -106,3 +106,32 @@ for these **five Chromium scenes**, not complete filter-property compatibility,
 Safari/Firefox parity or Android/iOS rendering. Native currently has transform,
 type and Metro bundle checks plus the interactive story; device pixel evidence
 is a separate follow-up. The API coverage denominator is unchanged by this test.
+
+## PNG snapshots (#3243)
+
+Open **Media / Canvas PNG** and choose **Verify PNG**. The two hosts capture
+only the diagram at its current 160 × 96 logical size and device scale. The
+nonzero viewBox origin and two translations place the blue path inside a
+clip. A local PNG supplies the green texture. The controls stay outside the
+capture. The Native docs walk waits for “PNG verified” after an automatic
+round trip. It retries for up to 13 attempts as the surface loads.
+The app receives PNG bytes and decides whether to save or share them.
+
+The Web example encodes the Canvas backing store after the document fonts
+settle. Native uses Skia to snapshot the non-collapsible view containing
+the Canvas. Each decodes the PNG and checks dimensions, transparency, paint
+inside and outside the clip, texture colour and ink in the text area. An
+early capture can fail while the image loads. Retry after it appears.
+System font fallback is allowed. The ink check cannot identify a typeface.
+
+The fixture accepts only its embedded image. It never fetches arbitrary
+URLs, and a tainted Web canvas fails capture. This prototype covers the
+visible viewport at its existing resolution. Cropped content, a different
+scale or a full-scene export would require another render. It captures
+effects as drawn and gives no fidelity guarantee for other effects.
+
+SVG export is unsupported. It would require a separate scene serializer
+with explicit support for transforms, clip paths, fonts and texture mapping.
+Such a serializer must escape text and attributes, reject unsafe references,
+and report unsupported nodes before emitting a file. No markup is generated
+by this example.
