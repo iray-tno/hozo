@@ -16,7 +16,9 @@ import {
 } from 'react-native'
 import type { HozoCommand } from './command-palette.tsx'
 import { currentCommand, rankCommands } from './command-rules.ts'
+import { useKeyboardRoom } from './keyboard-room.native.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
+import { insetPadding } from './safe-area-padding.native.ts'
 import { PatternScrollContainer } from './scroll-container.native.tsx'
 import {
   type CommandInputSlotFacts,
@@ -131,6 +133,7 @@ export function HozoCommandPalette({
   const { locale } = useHozoI18n()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState<number | null>(null)
+  const keyboard = useKeyboardRoom(open)
   const { state: inputInteraction, handlers: inputHandlers } = usePressableInteraction({
     focusVisible: 'keyboard-input',
   })
@@ -195,7 +198,17 @@ export function HozoCommandPalette({
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-      <View style={[FILL, rootBox]} testID={testID}>
+      <View
+        onLayout={keyboard.onLayout}
+        style={[
+          FILL,
+          rootBox,
+          // The field opens with the keyboard up, which covered the last
+          // commands: the list could not be scrolled out from under it.
+          insetPadding(rootBox, { top: 0, left: 0, right: 0, bottom: keyboard.room }, ['bottom']),
+        ]}
+        testID={testID}
+      >
         <Pressable
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
@@ -213,7 +226,8 @@ export function HozoCommandPalette({
           onAccessibilityAction={(event) => {
             if (event.nativeEvent.actionName === 'escape') close()
           }}
-          style={panelBox}
+          // Gives way to the keyboard, and the list in it scrolls.
+          style={[SHRINK, panelBox]}
         >
           <TextInput
             onFocus={inputHandlers.focus}
@@ -376,6 +390,7 @@ export function HozoCommandPalette({
 }
 
 const FILL: ViewStyle = { flex: 1 }
+const SHRINK: ViewStyle = { flexShrink: 1 }
 const FILL_ABSOLUTE: ViewStyle = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }
 const ROW: ViewStyle = {
   flexDirection: 'row',

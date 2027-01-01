@@ -12,7 +12,13 @@ const native = require('react-native')
 // biome-ignore lint/suspicious/noExplicitAny: the test renderer has no types here
 type Any = any
 
-const { HozoBottomSheet, HozoDialog, HozoDrawer } = require('../../patterns/src/index.native.ts')
+const {
+  HozoBottomSheet,
+  HozoCommandPalette,
+  HozoDialog,
+  HozoDrawer,
+  HozoMenu,
+} = require('../../patterns/src/index.native.ts')
 const { keyboardTop } = require('../../patterns/src/keyboard-room.native.ts')
 
 const width = native.Dimensions.get('window').width
@@ -46,6 +52,7 @@ for (const [name, component, props] of [
   ['BottomSheet', HozoBottomSheet, {}],
   ['Drawer', HozoDrawer, {}],
   ['Dialog', HozoDialog, {}],
+  ['CommandPalette', HozoCommandPalette, { commands: [] }],
   ['Dialog with a scrim', HozoDialog, { scrimStyle: { backgroundColor: 'black' } }],
 ] as const) {
   test(`${name}: the root gives up what the keyboard covers, and takes it back`, () => {
@@ -82,6 +89,36 @@ test('a Dialog whose classes scroll on the Web scrolls here', () => {
   const plain = open(HozoDialog, { className: 'max-h-60 overflow-hidden' })
   assert.equal(plain.panel().type, 'View')
   plain.close()
+})
+
+test('a CommandPalette gives way to the keyboard, and its list scrolls', () => {
+  const at = open(HozoCommandPalette, { commands: [{ id: 'a', label: 'A', onSelect() {} }] })
+  assert.equal(flat(at.panel()).flexShrink, 1)
+  const [list] = at.panel().findAll((node: Any) => node.type === 'ScrollView')
+  assert.equal(native.StyleSheet.flatten(list.props.style).flexShrink, 1)
+  at.close()
+})
+
+test('a menu taller than the screen scrolls, and leaves something to press beside it', () => {
+  let tree: Any
+  renderer.act(() => {
+    tree = renderer.create(
+      react.createElement(HozoMenu, {
+        trigger: 'Actions',
+        defaultOpen: true,
+        items: [{ label: 'Rename' }],
+        accessibilityLabel: 'Panel',
+      }),
+    )
+  })
+  const [menu] = tree.root.findAll(
+    (node: Any) => node.type === 'ScrollView' && node.props.accessibilityRole === 'menu',
+  )
+  assert.equal(native.StyleSheet.flatten(menu.props.style).flexShrink, 1)
+  const [modal] = tree.root.findAll((node: Any) => node.type === 'Modal')
+  const scrim = modal.findAll((node: Any) => node.type === 'Pressable')[0]
+  assert.ok(native.StyleSheet.flatten(scrim.props.style).minHeight >= 48)
+  renderer.act(() => tree.unmount())
 })
 
 test('a hidden or floating keyboard takes no room', () => {

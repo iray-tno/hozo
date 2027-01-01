@@ -15,7 +15,9 @@ import { CommandPalette, type CommandPaletteProps, cx } from '@hozo/core'
 
 export type HozoCommandPaletteProps = Omit<CommandPaletteProps, 'className' | 'scrimClassName'>
 
-const root = 'fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4'
+// A column: in a row, which React Native does not start with, the panel was
+// near the top on the Web and in the middle of a phone, lower than it had to be.
+const root = 'fixed inset-0 z-50 flex flex-col items-center justify-start pt-[12vh] px-4'
 const scrim = 'absolute inset-0 bg-hozo-scrim/50'
 // A column, so the field below stretches to the panel's width less its margin.
 const panel =
