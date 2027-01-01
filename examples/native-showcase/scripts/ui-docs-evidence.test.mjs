@@ -334,6 +334,10 @@ test('the open overlays the walk captures are the stories UiOverlays exports, wa
     UI_OVERLAY_SCENES.map((scene) => scene.name),
   )
   assert.match(stories, /title: 'UI\/Open overlays'/, 'the story ids assume this title')
+  // A modal one that ignores its close covers Storybook's menu for good.
+  assert.doesNotMatch(stories, /onClose=\{\(\) => \{\}\}/)
+  // iOS has no back button, and a dialog ignores its backdrop unless told.
+  assert.match(stories, /<UiDialog[^>]*closeOnBackdropPress/)
   for (const { ready } of UI_OVERLAY_SCENES) assert.ok(stories.includes(`'${ready}'`), ready)
   assert.equal(uiOverlayStoryId('BottomSheet'), 'ui-open-overlays--bottom-sheet')
 })
