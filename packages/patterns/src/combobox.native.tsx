@@ -77,7 +77,7 @@ interface Shared<T> {
   hozoListScrollY?: boolean
   /** @internal Options own pointer/active facts, never the input's focus. */
   hozoOptionStyle?: (state: OptionState) => Style
-  /** Drawn when nothing matches. "No results" unless given. */
+  /** Drawn when nothing matches; "No results" unless given. */
   emptyMessage?: ReactNode
 }
 

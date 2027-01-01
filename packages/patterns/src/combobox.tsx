@@ -44,7 +44,7 @@ interface Shared<T> {
   optionClassName?: string
   /** What is drawn when nothing matches. */
   emptyClassName?: string
-  /** Drawn when nothing matches. "No results" unless given. */
+  /** Drawn when nothing matches; "No results" unless given. */
   emptyMessage?: ReactNode
 }
 
