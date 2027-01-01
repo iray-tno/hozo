@@ -75,9 +75,21 @@ jobs:
           xcrun simctl boot "$udid" || true
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl list devices booted
+          # Opening a link would ask first; this is the answer it stores.
+          xcrun simctl spawn "$udid" defaults write com.apple.launchservices.schemeapproval 'com.apple.CoreSimulator.CoreSimulatorBridge-->hozofixture' com.example.hozocompare
           xcrun simctl install "$udid" "$APP_DIR"/ios/build/Build/Products/Release-iphonesimulator/*.app
           echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
           (node .github/tmp-compare/server.mjs > server.log 2>&1 &)
+      - name: The accessibility tree, read by idb
+        run: |
+          brew tap facebook/fb && brew trust facebook/fb
+          brew install facebook/fb/idb >/dev/null
+          xcrun simctl launch "$SIM_UDID" com.example.hozocompare
+          sleep 20
+          idb ui describe-all --nested --udid "$SIM_UDID" > "$RUNNER_TEMP/tree.json" || true
+          node -e '
+            const print = (n, d) => { console.log(" ".repeat(d) + [n.type, n.role, JSON.stringify(n.AXLabel), "value=" + JSON.stringify(n.AXValue), JSON.stringify(n.traits ?? null)].join(" ")); for (const c of n.children ?? []) print(c, d + 1) }
+            for (const n of [JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))].flat()) print(n, 0)' "$RUNNER_TEMP/tree.json" || head -c 6000 "$RUNNER_TEMP/tree.json"
       - name: Simulator
         working-directory: ${{ env.APP_DIR }}
         run: pnpm exec e2e run --config compare.config.ts --target simulator --output .b || true
@@ -94,7 +106,9 @@ jobs:
           cp "$RUNNER_TEMP/main.jsbundle" "$app/main.jsbundle"
           xcrun simctl install "$SIM_UDID" "$app"
           pnpm exec e2e run --config compare.config.ts --target simulator --output .c || true
-      - run: cat server.log || true
+      - name: What was on screen at each failure
+        if: always()
+        run: find "$APP_DIR"/.b "$APP_DIR"/.c -name 'screen-at-failure.txt' -print -exec cat {} \; || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
