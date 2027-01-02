@@ -1,5 +1,28 @@
 # @hozo/ui
 
+## 0.14.0
+
+### Minor Changes
+
+- [#3332](https://github.com/iray-tno/hozo/pull/3332) [`ef466a6`](https://github.com/iray-tno/hozo/commit/ef466a6cbbc7036b6951935af4ae92c8444cce86) Thanks [@iray-tno](https://github.com/iray-tno)! - **Breaking:** on React Native, `@hozo/ui` now needs `react-native-svg` 15.9.0 or newer. Install it with `npx expo install react-native-svg`, or your package manager and `npx pod-install`, and rebuild the app. Without it Metro cannot resolve `react-native-svg`. The Web needs nothing new.
+  
+  `Button` takes an `icon`, with `iconPosition` (`start`, `end` or `top`) and `shape="pill"`: `<Button icon={Save}>Save</Button>`, where `Save` is from `lucide` or any data of that shape, or an element. It sets the icon's size and spacing and hides it from screen readers. `IconButton` is new: a button that is only an icon, in `Button`'s tones and heights, square or round, whose `accessibilityLabel` is required.
+  
+  On React Native, an `Icon` with no `color` has the text colour of the Hozo button or `View` around it, as on the Web. It was black.
+  
+  A `neutral` `Button` is as tall as the others, 44px or 36px. Its border made it 2px taller.
+
+### Patch Changes
+
+- [#3330](https://github.com/iray-tno/hozo/pull/3330) [`a36d2d0`](https://github.com/iray-tno/hozo/commit/a36d2d00189ca0f16eed165b93de977cdba32c87) Thanks [@iray-tno](https://github.com/iray-tno)! - The remove button of a `Chip`, and of an option chosen in a multiple `Combobox`, sits in the centre of the pill's round end, where it was 8px too far in. Its cross is drawn now, so it is in the middle with every font, and the label has 4px more room at a round end. In a `Chip` that a column stretches, the button is at the end rather than beside the label. The `Combobox` of `@hozo/patterns` takes a `removeIcon`.
+- Updated dependencies [[`ef466a6`](https://github.com/iray-tno/hozo/commit/ef466a6cbbc7036b6951935af4ae92c8444cce86), [`a36d2d0`](https://github.com/iray-tno/hozo/commit/a36d2d00189ca0f16eed165b93de977cdba32c87)]:
+  - @hozo/svg@0.14.0
+  - @hozo/patterns@0.14.0
+  - @hozo/core@0.14.0
+  - @hozo/form@0.14.0
+  - @hozo/primitives@0.14.0
+  - @hozo/typography@0.14.0
+
 ## 0.13.0
 
 ### Minor Changes

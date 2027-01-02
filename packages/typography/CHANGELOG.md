@@ -1,5 +1,14 @@
 # @hozo/typography
 
+## 0.14.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @hozo/behaviors@0.14.0
+  - @hozo/engine@0.14.0
+  - @hozo/primitives@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes
