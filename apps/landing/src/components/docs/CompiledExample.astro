@@ -47,12 +47,12 @@ const nativeCode = [...native.prelude, formatJsx(native.jsx)].join('\n')
     where it lands, and a disclosure needs no script either. */}
 <details class="hozo-example-output">
   <summary>{ja ? 'Web 向けの出力' : 'What the Web build writes'}</summary>
-  <DocsCodeBlock code={formatJsx(web.jsx)} lang="tsx" title="Markup" />
+  <DocsCodeBlock code={formatJsx(web.jsx)} lang="tsx" title={ja ? 'マークアップ' : 'Markup'} />
   <DocsCodeBlock code={webCss} lang="css" title="CSS" />
 </details>
 <details class="hozo-example-output">
   <summary>{ja ? 'React Native 向けの出力' : 'What the React Native build writes'}</summary>
-  <DocsCodeBlock code={nativeCode} lang="tsx" title="Components" />
+  <DocsCodeBlock code={nativeCode} lang="tsx" title={ja ? 'コンポーネント' : 'Components'} />
   <DocsCodeBlock code={native.styles} lang="js" title="StyleSheet" />
 </details>
 
