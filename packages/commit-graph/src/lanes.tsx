@@ -6,7 +6,7 @@
 
 import { View } from '@hozo/primitives'
 import { Svg } from '@hozo/svg'
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import type { CommitGraphRow } from './layout.ts'
 import { type CommitGraphLineShape, lanePath } from './path.ts'
 
@@ -53,106 +53,100 @@ export interface CommitGraphLanesProps extends CommitGraphLook {
   below?: boolean
 }
 
+/** What holds the drawing and keeps it from a screen reader, which each platform says its own way. */
+export interface HiddenBoxProps {
+  width: number
+  minHeight: number
+  children: ReactNode
+}
+
 const FILL = { position: 'absolute', top: 0, left: 0 } as const
 
-/**
- * The lines and the dot of one row, for a list of your own. Put it at the start
- * of each row and leave no space between the rows.
- *
- * A row can be taller than `rowHeight`. The commit stays where it is, and the
- * lines go on to the row's end.
- */
-export function CommitGraphLanes({
-  row,
-  laneCount,
-  laneWidth = 16,
-  rowHeight = 44,
-  lineShape = 'curve',
-  lineWidth = 2,
-  nodeRadius = 5,
-  laneColors,
-  head = false,
-  node,
-  below = false,
-}: CommitGraphLanesProps) {
-  const colors = laneColors?.length ? laneColors : DEFAULT_LANE_COLORS
-  const colorOf = (color: number) => colors[color % colors.length]
-  const x = (lane: number) => (lane + 0.5) * laneWidth
-  const width = laneCount * laneWidth
-  const commit = { x: x(row.lane), y: rowHeight / 2 }
-  const ring = head && (node === undefined || node === null)
-  const gap = ring ? nodeRadius : 0
-  return (
-    <View
-      aria-hidden
-      style={{
-        position: 'relative',
-        flexShrink: 0,
-        alignSelf: 'stretch',
-        width,
-        minHeight: below ? 0 : rowHeight,
-      }}
-    >
-      <Svg width={width} height="100%" style={FILL}>
-        {row.segments.map(({ kind, lane, color }) => {
-          const at = x(lane)
-          const key = `${kind}-${lane}`
-          const stroke = colorOf(color)
-          const upright = (from: number) => (
-            <Svg.Line
-              key={`${key}-upright`}
-              x1={at}
-              x2={at}
-              y1={from}
-              y2="100%"
-              stroke={stroke}
+export function createCommitGraphLanes(HiddenBox: ComponentType<HiddenBoxProps>) {
+  function CommitGraphLanes({
+    row,
+    laneCount,
+    laneWidth = 16,
+    rowHeight = 44,
+    lineShape = 'curve',
+    lineWidth = 2,
+    nodeRadius = 5,
+    laneColors,
+    head = false,
+    node,
+    below = false,
+  }: CommitGraphLanesProps) {
+    const colors = laneColors?.length ? laneColors : DEFAULT_LANE_COLORS
+    const colorOf = (color: number) => colors[color % colors.length]
+    const x = (lane: number) => (lane + 0.5) * laneWidth
+    const width = laneCount * laneWidth
+    const commit = { x: x(row.lane), y: rowHeight / 2 }
+    const ring = head && (node === undefined || node === null)
+    const gap = ring ? nodeRadius : 0
+    return (
+      <HiddenBox width={width} minHeight={below ? 0 : rowHeight}>
+        <Svg width={width} height="100%" style={FILL}>
+          {row.segments.map(({ kind, lane, color }) => {
+            const at = x(lane)
+            const key = `${kind}-${lane}`
+            const stroke = colorOf(color)
+            const upright = (from: number) => (
+              <Svg.Line
+                key={`${key}-upright`}
+                x1={at}
+                x2={at}
+                y1={from}
+                y2="100%"
+                stroke={stroke}
+                strokeWidth={lineWidth}
+              />
+            )
+            // What came in from above ended at the commit.
+            if (below) return kind === 'in' ? null : upright(0)
+            if (kind === 'pass') return upright(0)
+            if (kind === 'out' && lane === row.lane) return upright(commit.y + gap)
+            const edge = { x: at, y: kind === 'in' ? 0 : rowHeight }
+            return [
+              <Svg.Path
+                key={key}
+                d={lanePath({ shape: lineShape, commit, edge, gap })}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={lineWidth}
+              />,
+              kind === 'out' ? upright(rowHeight) : null,
+            ]
+          })}
+          {below || (node !== undefined && node !== null) ? null : (
+            <Svg.Circle
+              cx={commit.x}
+              cy={commit.y}
+              r={ring ? nodeRadius - lineWidth / 2 : nodeRadius}
+              fill={ring ? 'none' : colorOf(row.color)}
+              stroke={ring ? colorOf(row.color) : 'none'}
               strokeWidth={lineWidth}
             />
-          )
-          // What came in from above ended at the commit.
-          if (below) return kind === 'in' ? null : upright(0)
-          if (kind === 'pass') return upright(0)
-          if (kind === 'out' && lane === row.lane) return upright(commit.y + gap)
-          const edge = { x: at, y: kind === 'in' ? 0 : rowHeight }
-          return [
-            <Svg.Path
-              key={key}
-              d={lanePath({ shape: lineShape, commit, edge, gap })}
-              fill="none"
-              stroke={stroke}
-              strokeWidth={lineWidth}
-            />,
-            kind === 'out' ? upright(rowHeight) : null,
-          ]
-        })}
-        {below || (node !== undefined && node !== null) ? null : (
-          <Svg.Circle
-            cx={commit.x}
-            cy={commit.y}
-            r={ring ? nodeRadius - lineWidth / 2 : nodeRadius}
-            fill={ring ? 'none' : colorOf(row.color)}
-            stroke={ring ? colorOf(row.color) : 'none'}
-            strokeWidth={lineWidth}
-          />
+          )}
+        </Svg>
+        {below || node === undefined || node === null ? null : (
+          <View
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: row.lane * laneWidth,
+              width: laneWidth,
+              height: rowHeight,
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {node}
+          </View>
         )}
-      </Svg>
-      {below || node === undefined || node === null ? null : (
-        <View
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: row.lane * laneWidth,
-            width: laneWidth,
-            height: rowHeight,
-            display: 'flex',
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {node}
-        </View>
-      )}
-    </View>
-  )
+      </HiddenBox>
+    )
+  }
+  return CommitGraphLanes
 }

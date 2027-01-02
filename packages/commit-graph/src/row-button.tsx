@@ -1,5 +1,5 @@
 // The Web half of a row that can be selected: a button with nothing of the
-// browser's look but its focus ring.
+// browser's look, and a focus ring that a page's own reset does not take away.
 
 import type { CSSProperties } from 'react'
 import type { RowButtonProps } from './commit-graph.tsx'
@@ -17,9 +17,11 @@ const RESET: CSSProperties = {
   color: 'inherit',
   textAlign: 'start',
   cursor: 'pointer',
-  // Inside the row, since the rows touch and the list may clip.
-  outlineOffset: -2,
 }
+
+// Inside the row, since the rows touch and the list may clip.
+const RING =
+  '@layer base{[data-hozo-commit]:focus-visible{outline:2px solid currentColor;outline-offset:-2px}}'
 
 export function RowButton({
   label,
@@ -31,15 +33,21 @@ export function RowButton({
   children,
 }: RowButtonProps) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={expands ? undefined : selected}
-      aria-expanded={expands ? selected : undefined}
-      onClick={onPress}
-      style={{ ...RESET, background, padding: `0 ${padding}px` }}
-    >
-      {children}
-    </button>
+    <>
+      <style href="hozo-commit-graph" precedence="hozo-base">
+        {RING}
+      </style>
+      <button
+        type="button"
+        data-hozo-commit=""
+        aria-label={label}
+        aria-pressed={expands ? undefined : selected}
+        aria-expanded={expands ? selected : undefined}
+        onClick={onPress}
+        style={{ ...RESET, background, padding: `0 ${padding}px` }}
+      >
+        {children}
+      </button>
+    </>
   )
 }

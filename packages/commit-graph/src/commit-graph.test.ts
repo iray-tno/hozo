@@ -150,6 +150,8 @@ test('rows are plain until something can be selected', () => {
   const plain = renderToStaticMarkup(createElement(CommitGraph, { commits: COMMITS }))
   assert.match(plain, /<ul[^>]* aria-label="Commit graph"/)
   assert.doesNotMatch(plain, /<button/)
+  // The words say it all: a reader gets no drawing, and no dot of the caller's.
+  assert.equal(plain.match(/<div aria-hidden="true"[^>]*><svg/g)?.length, COMMITS.length)
 
   const html = renderToStaticMarkup(
     createElement(CommitGraph, { commits: COMMITS, selectedId: 'b', onSelectCommit: () => {} }),

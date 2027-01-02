@@ -1,0 +1,56 @@
+list, Shop history
+listitem, level 1, position 1, set size 8
+button, Merge branch feat/search, merge commit, current branch main, Mei, Today 14:20, not expanded
+main
+Merge branch feat/search
+Mei · Today 14:20
+end of button, Merge branch feat/search, merge commit, current branch main, Mei, Today 14:20, not expanded
+end of listitem, level 1, position 1, set size 8
+listitem, level 1, position 2, set size 8
+button, Cache the product images, branch feat/cache, Jonas, Today 13:05, not expanded
+feat/cache
+Cache the product images
+Jonas · Today 13:05
+end of button, Cache the product images, branch feat/cache, Jonas, Today 13:05, not expanded
+end of listitem, level 1, position 2, set size 8
+listitem, level 1, position 3, set size 8
+button, Show recent searches, Amara, Today 11:48, not expanded
+Show recent searches
+Amara · Today 11:48
+end of button, Show recent searches, Amara, Today 11:48, not expanded
+end of listitem, level 1, position 3, set size 8
+listitem, level 1, position 4, set size 8
+button, Merge branch fix/cart-total, merge commit, tag v2.4.0, Mei, Yesterday 17:32, expanded
+tag v2.4.0
+Merge branch fix/cart-total
+Mei · Yesterday 17:32
+end of button, Merge branch fix/cart-total, merge commit, tag v2.4.0, Mei, Yesterday 17:32, expanded
+b7d0a13
+←
+c036e9a, e85b2d7
+end of listitem, level 1, position 4, set size 8
+listitem, level 1, position 5, set size 8
+button, Add the search field, Amara, Yesterday 16:10, not expanded
+Add the search field
+Amara · Yesterday 16:10
+end of button, Add the search field, Amara, Yesterday 16:10, not expanded
+end of listitem, level 1, position 5, set size 8
+listitem, level 1, position 6, set size 8
+button, Round the cart total once, Jonas, Yesterday 15:27, not expanded
+Round the cart total once
+Jonas · Yesterday 15:27
+end of button, Round the cart total once, Jonas, Yesterday 15:27, not expanded
+end of listitem, level 1, position 6, set size 8
+listitem, level 1, position 7, set size 8
+button, Update the shipping rates, Mei, Yesterday 10:02, not expanded
+Update the shipping rates
+Mei · Yesterday 10:02
+end of button, Update the shipping rates, Mei, Yesterday 10:02, not expanded
+end of listitem, level 1, position 7, set size 8
+listitem, level 1, position 8, set size 8
+button, Open the shop, Mei, Monday 09:15, not expanded
+Open the shop
+Mei · Monday 09:15
+end of button, Open the shop, Mei, Monday 09:15, not expanded
+end of listitem, level 1, position 8, set size 8
+end of list, Shop history

@@ -1,11 +1,11 @@
 // The list around the lanes: each commit's words, selection and details. Each
-// platform's entry passes in its own button, as `@hozo/charts` does its box.
+// platform's entry passes in its own parts, as `@hozo/charts` does its box.
 
 import { hozoCommitGraphMessages, useHozoMessage } from '@hozo/behaviors'
 import { Text, View } from '@hozo/primitives'
 import { List, ListItem } from '@hozo/semantics'
 import { type ComponentType, type ReactNode, useMemo, useState } from 'react'
-import { CommitGraphLanes, type CommitGraphLook, DEFAULT_LANE_COLORS } from './lanes.tsx'
+import { type CommitGraphLanesProps, type CommitGraphLook, DEFAULT_LANE_COLORS } from './lanes.tsx'
 import { type CommitGraphNode, type CommitGraphRow, layoutCommitGraph } from './layout.ts'
 
 export interface CommitGraphRef {
@@ -150,7 +150,10 @@ function CommitWords({
   )
 }
 
-export function createCommitGraph(RowButton: ComponentType<RowButtonProps>) {
+export function createCommitGraph(
+  RowButton: ComponentType<RowButtonProps>,
+  CommitGraphLanes: ComponentType<CommitGraphLanesProps>,
+) {
   function CommitGraph<Commit extends CommitGraphCommit = CommitGraphCommit>({
     commits,
     selectedId: controlledSelectedId,

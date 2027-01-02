@@ -1,0 +1,22 @@
+list, Releases
+listitem, level 1, position 1, set size 4
+Release 3.1
+: checks
+passed
+end of listitem, level 1, position 1, set size 4
+listitem, level 1, position 2, set size 4
+Translate the menu
+: checks
+passed
+end of listitem, level 1, position 2, set size 4
+listitem, level 1, position 3, set size 4
+Try a new header
+: checks
+failed
+end of listitem, level 1, position 3, set size 4
+listitem, level 1, position 4, set size 4
+Release 3.0
+: checks
+passed
+end of listitem, level 1, position 4, set size 4
+end of list, Releases
