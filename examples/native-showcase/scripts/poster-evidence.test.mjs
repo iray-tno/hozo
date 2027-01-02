@@ -81,10 +81,7 @@ test('cover round preserves source/cover hashes, paused observations, one seek, 
   await exerciseVideoPoster(h.driver, h.evidence)
   assert.equal(h.evidence.videoPoster.passed, true)
   assert.deepEqual(h.taps, ['Seek probe start', 'Remove probe', 'Mount probe', 'Add one'])
-  assert.deepEqual(h.routes, [
-    'media-video--poster-evidence',
-    'primitives-shared-showcase--buttons',
-  ])
+  assert.deepEqual(h.routes, ['media-video--poster-evidence', 'primitives-basics--buttons'])
   assert.equal(h.checks.length, 1)
   assert.equal(h.evidence.videoPoster.captures.length, 3)
   assert.equal(

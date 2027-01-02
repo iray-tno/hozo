@@ -78,10 +78,10 @@ test('a failed or unreachable demo is recorded and the walk goes on', async () =
       assertAvailable: () => probes++,
       open: (id) => opened.push(id),
       waitForEither: async (labels) => {
-        if (labels[2] === 'UI docs gone') throw new Error('never appeared')
+        if (labels[2] === 'gone demo') throw new Error('never appeared')
         // labels: [ours failed, Storybook failed, ready]
-        if (labels[2] === 'UI docs crashed') return labels[1]
-        return labels[2] === 'UI docs broken' ? labels[0] : labels[2]
+        if (labels[2] === 'crashed demo') return labels[1]
+        return labels[2] === 'broken demo' ? labels[0] : labels[2]
       },
       settle: async () => {},
       capture: (name) => captured.push(name),
@@ -309,7 +309,7 @@ test('a page that appears on its second attempt counts as reached', async () => 
     {
       open: () => {},
       waitForEither: async (labels) => {
-        if (labels[2] === 'UI docs accordion' && ++attempts === 1) throw new Error('cold start')
+        if (labels[2] === 'accordion demo' && ++attempts === 1) throw new Error('cold start')
         return labels[2]
       },
       settle: async () => {},
@@ -437,9 +437,13 @@ test('the package scenes the walk captures are the stories each file exports', (
     {
       name: 'ChartsPieAndDonut',
       id: 'data-charts--pie-and-donut',
-      ready: 'Showcase data-charts--pie-and-donut',
+      ready: 'Charts pie and donut demo',
     },
   )
+  assert.equal(PACKAGE_SCENES.find(({ name }) => name === 'MapsDefault').ready, 'Map demo')
+  // The walk goes from one to the next: a shared label would pass on the last screen.
+  const labels = PACKAGE_SCENES.map(({ ready }) => ready)
+  assert.equal(new Set(labels).size, labels.length, 'two package screens have the same label')
 })
 
 test('packages are walked by their own ids, under their own key', async () => {

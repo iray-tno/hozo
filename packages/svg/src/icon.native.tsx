@@ -1,4 +1,5 @@
-import { createElement } from 'react'
+import { HozoInheritedPaintContext } from '@hozo/engine/generated/text-inheritance-protocol'
+import { createElement, useContext } from 'react'
 import * as NativeSvg from 'react-native-svg'
 import {
   type IconBaseProps,
@@ -23,9 +24,10 @@ const ELEMENT = {
 /**
  * An icon on React Native: the same `IconNode` drawn with `react-native-svg`.
  *
- * `currentColor` has nothing to follow here -- a `View` passes no text colour
- * down -- so it resolves to the `color` given, or to black. Pass `color` from
- * the theme. Decoration unless named, as on the Web: hidden from a reader
+ * `currentColor` in `react-native-svg` follows only its own `color`, so this
+ * gives it the text colour of the Hozo button or `View` around it, which those
+ * publish for text (decision 013). Where nothing has one it is black, as text
+ * is; a `color` given here wins. Decoration unless named, as on the Web: hidden from a reader
  * with no name, one `image` element named for it with one.
  */
 export function Icon({
@@ -37,13 +39,14 @@ export function Icon({
   accessibilityLabel,
   testID,
 }: IconProps) {
+  const surrounding = useContext(HozoInheritedPaintContext).color
   return (
     <NativeSvg.Svg
       width={size}
       height={size}
       viewBox={viewBox}
       fill="none"
-      color={color}
+      color={color ?? surrounding}
       stroke="currentColor"
       strokeWidth={strokeWidth}
       strokeLinecap="round"

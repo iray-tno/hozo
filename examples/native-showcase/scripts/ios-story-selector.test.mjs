@@ -188,8 +188,8 @@ test('an ambiguous HID failure propagates after exactly one attempt with attempt
   assert.equal(run.observation.tapCompletedAt, undefined)
 })
 
-const previousStory = 'Primitives/Shared showcase/Buttons'
-const expectedStory = 'Primitives/Shared showcase/Typography'
+const previousStory = 'Primitives/Basics/Buttons'
+const expectedStory = 'Primitives/Basics/Typography'
 const menu = (story) => ({ AXUniqueId: 'mobile-menu-button', AXLabel: story })
 
 test('route verification waits for the actual new breadcrumb, not the previous selection', async () => {
@@ -212,10 +212,10 @@ test('a wrong story fails immediately, without trying to select again or disguis
       ...run.options,
       readNodes: () => {
         reads++
-        return [menu('Primitives/Shared showcase/Form')]
+        return [menu('Primitives/Basics/Form')]
       },
     }),
-    /Storybook selected the wrong story: Primitives\/Shared showcase\/Form/,
+    /Storybook selected the wrong story: Primitives\/Basics\/Form/,
   )
   assert.equal(reads, 1)
   assert.equal(run.taps.length, 0)

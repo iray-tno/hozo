@@ -29,6 +29,7 @@ export async function buildNativeCatalogHarness() {
   for (const rel of [
     'packages/ui/src/accordion.tsx',
     'packages/ui/src/button.tsx',
+    'packages/ui/src/button-icon.tsx',
     'packages/ui/src/calendar-day.tsx',
     'packages/ui/src/calendar-look.ts',
     'packages/ui/src/card.tsx',

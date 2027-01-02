@@ -318,15 +318,16 @@ pub(super) fn read_host(element: &JSXElement, scope: &Scope) -> Option<Host> {
         .iter()
         .filter(|child| !matches!(child, JSXChild::Text(text) if text.value.trim().is_empty() && text.value.contains('\n')))
         .collect();
-    match children.as_slice() {
-        [] => {}
-        [JSXChild::ExpressionContainer(container)] if children_destructured => {
-            let JSXExpression::Identifier(id) = &container.expression else {
-                return None;
-            };
-            forwards_children = params.prop_name(id.name.as_str()) == Some("children");
-        }
-        _ => return None,
+    // What stands beside `{children}`, such as an icon the component draws,
+    // does not change what the children are given. Without `{children}`, it
+    // replaces any that came with the rest.
+    if !children.is_empty() {
+        let written = |child: &&&JSXChild| {
+            matches!(child, JSXChild::ExpressionContainer(container)
+                if matches!(&container.expression, JSXExpression::Identifier(id)
+                    if params.prop_name(id.name.as_str()) == Some("children")))
+        };
+        forwards_children = children_destructured && children.iter().filter(written).count() == 1;
     }
     if !forwards_children {
         return None;

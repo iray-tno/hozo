@@ -74,8 +74,12 @@ export { Breadcrumb, type BreadcrumbProps } from './breadcrumb.tsx'
 export {
   HozoButton as Button,
   HozoButton,
+  type HozoButtonIconPosition,
+  type HozoButtonIconPosition as ButtonIconPosition,
   type HozoButtonProps as ButtonProps,
   type HozoButtonProps,
+  type HozoButtonShape,
+  type HozoButtonShape as ButtonShape,
   type HozoButtonSize as ButtonSize,
   type HozoButtonSize,
   type HozoButtonTone as ButtonTone,
@@ -242,6 +246,14 @@ export {
   type HozoFormProps,
   useFormSubmit,
 } from './form.tsx'
+export {
+  HozoIconButton,
+  HozoIconButton as IconButton,
+  type HozoIconButtonProps,
+  type HozoIconButtonProps as IconButtonProps,
+  type HozoIconButtonShape,
+  type HozoIconButtonShape as IconButtonShape,
+} from './icon-button.tsx'
 export {
   clampNormalized,
   clampPoint,

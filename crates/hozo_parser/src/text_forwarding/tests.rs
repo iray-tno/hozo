@@ -78,6 +78,31 @@ fn a_tone_chain_is_read_for_every_combination() {
 }
 
 #[test]
+fn a_test_of_two_props_is_read_for_every_combination() {
+    let source = button(
+        "  return <Host {...rest} disabled={disabled} className={cx(size === 'sm' && tone === 'quiet' ? 'text-xs' : tone === 'quiet' ? 'text-sm' : 'text-base', className)} />",
+    );
+    let summary = summarize_text_forwarding(&source);
+    let [component] = summary.components.as_slice() else {
+        panic!("{summary:?}")
+    };
+    let variants: Vec<_> = component
+        .variants
+        .iter()
+        .map(|v| (v.when.join(" "), v.classes.as_str()))
+        .collect();
+    assert_eq!(
+        variants,
+        [
+            ("md neutral".to_string(), "text-base"),
+            ("md quiet".to_string(), "text-sm"),
+            ("sm neutral".to_string(), "text-base"),
+            ("sm quiet".to_string(), "text-xs"),
+        ]
+    );
+}
+
+#[test]
 fn string_switch_returns_have_the_same_summary_as_an_if_chain() {
     let imports = "import {Button as Host} from '@hozo/primitives'";
     let params = "{tone: t = 'quiet', children: label, disabled: off, ...rest}";
@@ -618,6 +643,24 @@ export function Chip({ children, onPress }) { return <Pressable onPress={onPress
     let summary = summarize_text_forwarding(source);
     assert_eq!(summary.components[0].variants[0].classes, "text-blue-600");
     assert!(summary.components[0].props.is_empty());
+}
+
+#[test]
+fn what_stands_beside_the_children_does_not_hide_them() {
+    let source = |inside: &str| {
+        format!(
+            "import {{ Button as Host }} from '@hozo/primitives'
+export const Button = ({{ icon, children, ...rest }}) => <Host {{...rest}} className=\"text-white\">{inside}</Host>"
+        )
+    };
+    for inside in ["{icon}{children}", "{children}<Icon />", "{children}"] {
+        let summary = summarize_text_forwarding(&source(inside));
+        assert_eq!(summary.components.len(), 1, "{inside}");
+    }
+    for inside in ["{icon}", "{icon && children}", "<Icon />"] {
+        let summary = summarize_text_forwarding(&source(inside));
+        assert!(summary.components.is_empty(), "{inside}");
+    }
 }
 
 #[test]

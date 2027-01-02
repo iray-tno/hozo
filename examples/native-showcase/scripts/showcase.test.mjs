@@ -342,7 +342,7 @@ test('cold Native Storybook starts with a lightweight primitive, not implicit GP
     if (name === './storybook.requires') return { view }
     throw new Error(`Unexpected Storybook dependency: ${name}`)
   }, module)
-  assert.equal(options.initialSelection, 'primitives-shared-showcase--buttons')
+  assert.equal(options.initialSelection, 'primitives-basics--buttons')
   assert.equal(options.storage.getItem, storage.getItem)
   assert.equal(module.exports.default, 'Storybook')
 })

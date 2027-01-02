@@ -248,6 +248,20 @@ if adb logcat -d | grep -q 'FATAL EXCEPTION'; then
   fail "$package logged a fatal exception"
 fi
 
+# The remote image on the acceptance screen must not start Android System
+# WebView via React Native's ForwardingCookieHandler (#3301). Record how many
+# logcat lines the app emitted so a zero WebView count is known to come from
+# a working `--pid` filter rather than an empty read.
+pid_log="$(adb logcat -d --pid="$pid" -v brief 2>/dev/null || true)"
+pid_lines="$(printf '%s\n' "$pid_log" | grep -c . || true)"
+webview_lines="$(printf '%s\n' "$pid_log" | grep -cE 'WebViewFactory|WebViewChromium' || true)"
+echo "launch logcat for pid $pid: $pid_lines lines, $webview_lines WebView lines"
+if [ "$webview_lines" -gt 0 ]; then
+  echo '--- WebView lines for com.hozonativedemo ---'
+  printf '%s\n' "$pid_log" | grep -E 'WebViewFactory|WebViewChromium' || true
+  fail "$package loaded Android System WebView during launch (#3301)"
+fi
+
 # A system dialog on top of everything, which is not the app failing.
 #
 # `uiautomator` dumps the frontmost window, and on a loaded runner that

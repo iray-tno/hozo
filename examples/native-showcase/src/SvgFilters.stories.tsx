@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-native'
 import { ScrollView } from 'react-native'
 
 const meta = {
-  title: 'SVG/Shared filters',
+  title: 'SVG/Filters',
   component: SvgFiltersDemo,
   decorators: [
     (Story) => (

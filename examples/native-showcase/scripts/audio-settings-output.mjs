@@ -142,7 +142,7 @@ export async function exerciseAudioSettingsOutput(
           'Android resetting rate/pitch/gain restores the original output pattern and amplitude',
         )
     }
-    await driver.story('primitives-shared-showcase--buttons', 'Add one')
+    await driver.story('primitives-basics--buttons', 'Add one')
     await act('Add one')
     await driver.waitFor('Pressed 1 times')
     driver.record('Android remains interactive after settings-output player unmount')

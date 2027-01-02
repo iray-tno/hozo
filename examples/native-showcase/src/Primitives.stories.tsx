@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-native'
 import { ScrollView } from 'react-native'
 
 const meta = {
-  title: 'Primitives/Shared showcase',
+  title: 'Primitives/Basics',
   component: ButtonDemo,
   decorators: [
     (Story) => (

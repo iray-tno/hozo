@@ -101,7 +101,15 @@ try {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   browser = await chromium.launch({
     executablePath,
-    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    args: [
+      '--no-sandbox',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      // Without Vulkan, showing a WebGPU canvas takes the GPU process down.
+      '--enable-unsafe-webgpu',
+      '--enable-features=Vulkan',
+      '--use-vulkan=swiftshader',
+    ],
   })
   const page = await browser.newPage({ viewport: { width: 700, height: 300 } })
   const errors = []
@@ -165,6 +173,7 @@ try {
     page.evaluate((name) => {
       const record = window.__hozoContextLoss[name]
       return {
+        backend: record.backend(),
         camera: record.camera(),
         errors: record.errors,
         memory: record.memory(),
@@ -178,10 +187,19 @@ try {
     return (await state(id)).presses - before
   }
 
+  const drewAgain = async (id, at, expected) => {
+    const { counts } = await waitDrawn(id)
+    assert.ok(
+      counts.every((count, index) => Math.abs(count - expected[index]) <= 4),
+      `${at}: drew ${counts} pixels of each colour, ${expected} before`,
+    )
+    assert.equal(await press(id), 1, `${at}: the object could not be pressed`)
+  }
+
   const ids = await page
     .waitForFunction(() => {
       const names = Object.keys(window.__hozoContextLoss)
-      return names.length === 6 && names
+      return names.length === 8 && names
     })
     .then((handle) => handle.jsonValue())
   for (const id of ids) {
@@ -191,6 +209,18 @@ try {
     const before = await state(id)
     for (let cycle = 1; cycle <= cycles; cycle += 1) {
       const at = `${id}, loss ${cycle}`
+      if (before.backend === 'webgpu') {
+        // A device is never given back, so there is nothing to restore, and no
+        // telling how long the surface is blank.
+        await page.evaluate((name) => window.__hozoContextLoss[name].destroyDevice(), id)
+        await page.waitForFunction(
+          ([name, count]) => window.__hozoContextLoss[name].renderers > count,
+          [id, before.renderers + cycle - 1],
+          { timeout: 5000 },
+        )
+        await drewAgain(id, at, first.counts)
+        continue
+      }
       assert.ok(await act(id, 'lose'), `${at}: the context was not lost`)
       // Without this, a browser that keeps the last picture would pass below
       // with nothing drawn again.
@@ -198,12 +228,7 @@ try {
       // A request that arrives while there is nothing to draw on must be harmless.
       await page.evaluate((name) => window.__hozoContextLoss[name].invalidate(), id)
       assert.ok(await act(id, 'restore'), `${at}: the context was not restored`)
-      const { counts } = await waitDrawn(id)
-      assert.ok(
-        counts.every((count, index) => Math.abs(count - first.counts[index]) <= 4),
-        `${at}: drew ${counts} pixels of each colour, ${first.counts} before`,
-      )
-      assert.equal(await press(id), 1, `${at}: the object could not be pressed`)
+      await drewAgain(id, at, first.counts)
     }
     const after = await state(id)
     assert.deepEqual(after.camera, before.camera, `${id}: the camera moved`)
@@ -214,6 +239,29 @@ try {
     await page.evaluate((name) => window.__hozoContextLoss[name].setMounted(true), id)
     assert.ok(drawn((await waitDrawn(id)).counts), `${id}: a remount did not draw`)
   }
+
+  // The real thing, once: the GPU process dies and takes every surface with it.
+  // After a second crash Chromium refuses the page any GPU, so there is no loop.
+  const counted = (key) =>
+    page.evaluate(
+      (name) => Object.values(window.__hozoContextLoss).map((record) => record[name]),
+      key,
+    )
+  const before = {}
+  for (const id of ids) before[id] = (await waitDrawn(id)).counts
+  const renderers = await counted('renderers')
+  const backends = await Promise.all(ids.map(async (id) => (await state(id)).backend))
+  const session = await browser.newBrowserCDPSession()
+  await session.send('Browser.crashGpuProcess').catch(() => undefined)
+  await page.waitForFunction(
+    (previous) =>
+      Object.entries(window.__hozoContextLoss).every(
+        ([name, record], index) => !name.startsWith('webgpu') || record.renderers > previous[index],
+      ),
+    renderers,
+    { timeout: 10_000 },
+  )
+  for (const id of ids) await drewAgain(id, `${id}, GPU process crash`, before[id])
 
   for (const id of ids)
     await page.evaluate((name) => window.__hozoContextLoss[name].setMounted(false), id)
@@ -231,7 +279,7 @@ try {
   })
   assert.deepEqual(errors, [])
   console.log(
-    `three context loss check: ${ids.length} surfaces drew the same picture again after each of ${cycles} losses, and no listener was left`,
+    `three context loss check: ${ids.length} surfaces drew the same picture again after each of ${cycles} losses and a GPU process crash, and no listener was left (WebGPU: ${backends.includes('webgpu') ? 'yes' : 'no adapter, so its WebGL 2 backend'})`,
   )
 } finally {
   await browser?.close()
