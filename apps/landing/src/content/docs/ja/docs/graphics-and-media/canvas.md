@@ -7,6 +7,8 @@ sidebar:
 
 `@hozo/canvas` では保持型の 2D シーンを JSX で宣言できます。同じシーンを Web ではブラウザーの Canvas 2D API、React Native では `@shopify/react-native-skia` で描画します。
 
+**単独利用に対応:** Hozo コンパイラなしの既存 React / React Native アプリでも、`fill` や `stroke` などの props でそのまま描画できます。Hozo のビルドプラグインを追加すると、両環境で図形要素に `<Canvas.Rect className="fill-red-500" />` のような Tailwind の描画クラスを書けます（[パッケージを単独で使う](../../standalone/)）。
+
 ```tsx
 import { Canvas } from '@hozo/canvas'
 

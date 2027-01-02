@@ -20,7 +20,7 @@ export function Mark() {
 }
 ```
 
-On the Web, the compiler lowers the `Svg` namespace directly to intrinsic HTML SVG elements (`<svg>`, `<circle>`, `<path>`, and so on) with zero runtime wrapper. On React Native, lowering imports the matching components from `@hozo/svg`. Ordinary SVG uses `react-native-svg`; extended filter graphs can use an optional Skia renderer.
+**Works standalone:** `@hozo/svg` runs in an existing React or React Native app without the Hozo compiler through its runtime components (`react-native-svg` on Native, plus Skia for extended filter graphs). When you also add a Hozo build plugin, Web lowers `Svg.*` directly to intrinsic `<svg>`, `<circle>`, and `<path>` elements with zero runtime wrapper, Native compiles `fill-*`/`stroke-*` classes, and Metro omits the Skia filter entry when unused (see [Use packages standalone](../../standalone/)).
 
 Install `react-native-svg` (`15.9.0` or newer) only in projects that render SVG on React Native. On React Native 0.89, Android needs `15.16.1` or newer to build:
 

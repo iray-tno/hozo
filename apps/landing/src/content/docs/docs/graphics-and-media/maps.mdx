@@ -13,6 +13,12 @@ one description. On the Web it uses
 it uses [`@maplibre/maplibre-react-native`](https://github.com/maplibre/maplibre-react-native).
 Both are optional peers, so install the one your platform loads.
 
+**Works standalone:** `@hozo/maps` runs in an existing React or React Native
+app without the Hozo compiler using `style` (on the Web, call `setWorkerUrl`
+from `maplibre-gl` as noted below). Adding `@hozo/vite`, `@hozo/next`, or
+`@hozo/metro` automates the MapLibre worker and compiles `className` on Native
+(see [Use packages standalone](../../standalone/)).
+
 > Everything below is implemented on both platforms. The Native half has run
 > on an Android emulator and an iOS simulator, not yet on a phone
 > ([RFC 022](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/022-maps.md)).

@@ -9,6 +9,8 @@ import bikeStationsSource from '../../../../../examples/maps/BikeStations.tsx?ra
 
 `@hozo/maps` は共通の記述から操作可能な [MapLibre](https://maplibre.org/) 地図を描きます。Web は [`maplibre-gl`](https://github.com/maplibre/maplibre-gl-js)、React Native は [`@maplibre/maplibre-react-native`](https://github.com/maplibre/maplibre-react-native) を使います。どちらも任意のピア依存なので対象環境に必要な方をインストールします。
 
+**単独利用に対応:** Hozo コンパイラを使わない既存の React / React Native アプリでも `style` 指定で動作します（Web では下述のとおり `maplibre-gl` の `setWorkerUrl` を呼び出します）。`@hozo/vite`・`@hozo/next`・`@hozo/metro` を追加すると MapLibre worker の配信自動化と Native での `className` が有効になります（[パッケージを単独で使う](../../standalone/)）。
+
 > 以下の機能は両環境に実装されています。Native は Android エミュレーターと iOS シミュレーターで動作確認済みです。スマートフォン実機では未検証です（[RFC 022](https://github.com/iray-tno/hozo/blob/main/docs/rfcs/022-maps.md)）。
 
 ## 操作してみる

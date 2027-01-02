@@ -19,6 +19,8 @@ Everything on these pages is in `@hozo/charts` 0.7.0.
 In an existing React 19 web app, including one built with React Native Web,
 install just `@hozo/charts`. You can use your current build setup. Charts
 render browser SVG without the Hozo compiler, `@hozo/core` or Tailwind CSS.
+On React Native, adding `@hozo/metro` is optional and splits barrel imports
+per chart to shrink bundles (see [Use packages standalone](../../standalone/)).
 
 ```sh
 pnpm add @hozo/charts

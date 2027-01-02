@@ -5,7 +5,9 @@ sidebar:
   order: 3
 ---
 
-`@hozo/three` connects Three.js scenes and React Three Fiber to Hozo's layout, interaction, and accessibility model across five explicit entry points:
+`@hozo/three` connects Three.js scenes and React Three Fiber to Hozo's layout, interaction, and accessibility model across five explicit entry points.
+
+**Works standalone:** every entry point works in an existing React or React Native app without the Hozo compiler using standard `three` scenes and props; adding a Hozo build plugin integrates outer `className` and Canvas optimizations (see [Use packages standalone](../../standalone/)).
 
 | Entry point | Renderer | Platforms | Use case |
 | --- | --- | --- | --- |

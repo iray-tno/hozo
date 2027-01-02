@@ -20,7 +20,7 @@ export function Mark() {
 }
 ```
 
-Web ではコンパイラが `Svg` 名前空間を `<svg>`、`<circle>`、`<path>` など HTML 内の標準 SVG 要素に直接変換します。実行時のラッパーはありません。React Native では対応するコンポーネントを `@hozo/svg` からインポートします。通常は `react-native-svg`、拡張フィルターを含む場合は任意の Skia レンダラーを使えます。
+**単独利用に対応:** Hozo コンパイラなしの既存 React / React Native アプリでもランタイムコンポーネント経由で動作します（Native は `react-native-svg`、拡張フィルターは任意の Skia レンダラー）。Hozo のビルドプラグインを追加すると、Web ではラッパーなしの標準 `<svg>` / `<circle>` / `<path>` 要素へ直接展開され、Native では `fill-*` / `stroke-*` クラスがコンパイルされ、Metro で未使用時は Skia フィルターのエントリが除外されます（[パッケージを単独で使う](../../standalone/)）。
 
 React Native で SVG を描画するプロジェクトだけに `react-native-svg`（`15.9.0` 以降）をインストールします。React Native 0.89 の Android ビルドには `15.16.1` 以降が必要です。
 
