@@ -92,7 +92,7 @@ const chosen = 'm-0 flex list-none flex-row flex-wrap gap-2 p-0 pb-2'
 const chosenItem =
   'inline-flex flex-row items-center gap-1 rounded-full border border-hozo-border bg-hozo-surface px-3 py-1 text-sm leading-6 text-hozo-text-body'
 const remove =
-  'inline-flex size-6 items-center justify-center rounded-full border-0 bg-transparent p-0 text-hozo-text-muted cursor-pointer hover:bg-hozo-surface-hover hover:text-hozo-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
+  '-me-2 inline-flex size-6 items-center justify-center rounded-full border-0 bg-transparent p-0 text-hozo-text-muted cursor-pointer hover:bg-hozo-surface-hover hover:text-hozo-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus'
 
 // Compiled output imports HozoCombobox for the pattern below; an export alias
 // preserves the public name without colliding with that generated binding.

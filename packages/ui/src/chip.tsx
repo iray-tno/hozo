@@ -36,9 +36,11 @@ const chip =
 const row =
   'has-disabled:cursor-not-allowed web:has-disabled:*:cursor-not-allowed has-disabled:text-hozo-text-subtle has-disabled:hover:bg-hozo-surface has-aria-pressed:border-hozo-accent has-aria-pressed:bg-hozo-accent-subtle has-aria-pressed:text-hozo-accent-text has-disabled:has-aria-pressed:border-hozo-border-strong has-disabled:has-aria-pressed:bg-hozo-surface-raised has-disabled:has-aria-pressed:text-hozo-text-subtle web:[&>[aria-pressed]]:-m-1 web:[&>[aria-pressed]]:-ms-3 web:[&>[aria-pressed]]:min-w-6 web:[&>[aria-pressed]]:self-stretch web:[&>[aria-pressed]]:rounded-full web:[&>[aria-pressed]]:p-1 web:[&>[aria-pressed]]:ps-3 web:[&>[aria-pressed]]:focus-visible:outline-2 web:[&>[aria-pressed]]:focus-visible:-outline-offset-2 web:[&>[aria-pressed]]:focus-visible:outline-hozo-focus web:forced-colors:has-disabled:border-[GrayText] web:forced-colors:has-disabled:text-[GrayText] web:forced-colors:has-aria-pressed:forced-color-adjust-none web:forced-colors:has-aria-pressed:border-transparent web:forced-colors:has-aria-pressed:bg-[Highlight] web:forced-colors:has-aria-pressed:text-[HighlightText] web:forced-colors:has-aria-pressed:[&_*]:bg-transparent web:forced-colors:has-aria-pressed:[&_*]:text-inherit web:forced-colors:has-aria-pressed:[&_button]:bg-transparent web:forced-colors:has-aria-pressed:[&_button]:text-inherit web:forced-colors:has-aria-pressed:[&_button]:focus-visible:outline-[HighlightText] web:forced-colors:has-disabled:has-aria-pressed:border-transparent web:forced-colors:has-disabled:has-aria-pressed:bg-[GrayText] web:forced-colors:has-disabled:has-aria-pressed:text-[Canvas]'
 
-// 24px, the smallest target the appearance check accepts (WCAG 2.5.8).
+// 24px, the smallest target the appearance check accepts (WCAG 2.5.8). `-me-2`
+// takes the pill's `px-3` down to its `py-1` at this end, so the button shares
+// the centre of the round end.
 const remove =
-  'inline-flex size-6 items-center justify-center rounded-full text-hozo-text-muted hover:bg-hozo-surface-hover hover:text-hozo-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle disabled:hover:bg-transparent'
+  '-me-2 inline-flex size-6 items-center justify-center rounded-full text-hozo-text-muted hover:bg-hozo-surface-hover hover:text-hozo-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle disabled:hover:bg-transparent'
 
 // Not named `HozoChip` here: compiled output imports a runtime component
 // under that name for the `<Chip>` below (#670), so the local binding takes
