@@ -1,5 +1,78 @@
 # @hozo/compiler
 
+## 0.13.0
+
+### Minor Changes
+
+- [#3202](https://github.com/iray-tno/hozo/pull/3202) [`a7ebeaf`](https://github.com/iray-tno/hozo/commit/a7ebeafe5270a2c82fbf4e3b9a8eaff0948e9d4e) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: a `View` whose text classes are chosen by a prop now gives them to every `Text` inside it, with its caller's classes over them. Take `const Note = ({ tone, children, className }) => <View className={cx(tone === 'warn' ? 'text-amber-700' : 'text-zinc-700', className)}>{children}</View>` in another file. `<Note className="text-red-500"><Text>Late</Text></Note>` kept the component's colour, and a `Text` drawn by a component of yours, or inside a `Note` whose `tone` is known only at run time, had no colour from it at all.
+  
+  The `NOT_WIRED_ON_NATIVE` warning for such a `View` is gone with it. Text classes under `dark:`, `md:` or a state still reach only a `Text` the compiler can see, and still warn.
+
+- [#3170](https://github.com/iray-tno/hozo/pull/3170) [`6dfd189`](https://github.com/iray-tno/hozo/commit/6dfd18982d84e8dd27a231b87aff4e1661e5617e) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: classes passed to an `Alert`, or to a component of your own that is a `View` around `{children}`, now reach every `Text` inside it. Before, the component's own text classes won: with `const Box = ({ children, className }) => <View className={cx('text-white', className)}>{children}</View>` in another file, `<Box className="text-red-500"><Text>Late</Text></Box>` was white.
+  
+  A `Text`'s own classes still win. Package manifests gain an optional `publishesText`, which an older compiler rejects, so update every `@hozo/*` package together. A component library that writes its own manifest needs no change; writing it again gives its callers the same fix.
+
+- [#3168](https://github.com/iray-tno/hozo/pull/3168) [`b446790`](https://github.com/iray-tno/hozo/commit/b4467905f8fee4f3790dea737aa43e208a519bbb) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: classes passed to a `Button`, a `Checkbox` or a `Switch` now reach every `Text` inside it, and so do the component's own disabled colours. Before, only bare words took them: `<Button className="text-red-500"><Text>Save</Text></Button>` kept the button's own colour, and a component of your own that draws the label got none of the button's text styles.
+  
+  A `Text`'s own classes still win. This also holds for a component you write on `Pressable`. The compiled output needs `@hozo/primitives` and `@hozo/patterns` of this version, so update every `@hozo/*` package together.
+
+- [#3253](https://github.com/iray-tno/hozo/pull/3253) [`e0f023d`](https://github.com/iray-tno/hozo/commit/e0f023d2c9a957c604da42e57da9323282bafea0) Thanks [@iray-tno](https://github.com/iray-tno)! - **Breaking:** `@hozo/migration-audit` is now part of `@hozo/cli` and is no longer released, and the three binaries deprecated in 0.5.0 are gone.
+  
+  - Replace `hozo-migration-audit` with `hozo dry-fit`, `hozo-manifest` with `hozo manifest`, and `hozo-links` with `hozo links`. The options, output files and JSON are the same. All three need `@hozo/cli` installed.
+  - Remove `@hozo/migration-audit` from `package.json`. If you imported `measureRealApp`, `compareReports` or `runCli` from it, run `hozo dry-fit --format json` (with `--compare` for a comparison) and read its report instead.
+
+- [#3276](https://github.com/iray-tno/hozo/pull/3276) [`44254b2`](https://github.com/iray-tno/hozo/commit/44254b26514fe3b537d664cfb0cdafe23a45570c) Thanks [@iray-tno](https://github.com/iray-tno)! - `max-w-prose`, `max-w-[60ch]` and the other sizes in `ch` are drawn on React Native, where they were refused. A `ch` is taken as half the element's font size, as CSS does when it cannot measure the font's `0`, so the width can be some 10 to 20 percent from the Web's. The new `CHARACTER_WIDTH_ESTIMATED` hint says which width was used.
+
+### Patch Changes
+
+- [#3158](https://github.com/iray-tno/hozo/pull/3158) [`193af80`](https://github.com/iray-tno/hozo/commit/193af808e6d6334b11f0651efe12e76be5669844) Thanks [@iray-tno](https://github.com/iray-tno)! - Stop rejecting React Native `accessibilityState` on accessible `View` elements or requiring Web-only `aria-level` on Native `accessibilityRole="header"`, and fix the `ARIA_INCOMPLETE_PATTERN` message wording.
+
+- [#3222](https://github.com/iray-tno/hozo/pull/3222) [`a34596a`](https://github.com/iray-tno/hozo/commit/a34596aa4d300ef430f66d14559cb3a44673c48d) Thanks [@iray-tno](https://github.com/iray-tno)! - Keep `LOW_CONTRAST_TEXT_ON_SURFACE` warnings on Web and Native when an ancestor uses unconditional, nonnegative spacing steps such as `space-x-2` or `space-y-4`. Child margins and colors render as before.
+
+- [#3233](https://github.com/iray-tno/hozo/pull/3233) [`acdfb28`](https://github.com/iray-tno/hozo/commit/acdfb28456833807ef431a7578c794bbcad2ca2b) Thanks [@iray-tno](https://github.com/iray-tno)! - On the Web, a class such as `rounded-card` or `animate-wiggle` that the theme does not define now stays on the element when it is written in an expression: `cx('p-4', active && 'rounded-card')`. It was removed without a warning, so the project's own CSS for it did not apply. `className="rounded-card"` already kept it. The same goes for a component's second class list, such as `removeClassName`.
+
+- [#3248](https://github.com/iray-tno/hozo/pull/3248) [`2130bc5`](https://github.com/iray-tno/hozo/commit/2130bc55687a67935f3eb2ad1f53a0bfb6170c96) Thanks [@iray-tno](https://github.com/iray-tno)! - Read the class names Tailwind 4 still compiles but no longer lists: `flex-grow`, `flex-shrink-0`, `break-words`, `overflow-ellipsis`, `decoration-slice`, `bg-left-top`, `object-left-top` and the like. On React Native they were dropped without a word. `grow-3`, `shrink-2` and `aspect-4/3` are read as well.
+  
+  `max-w-screen-md` is read too, as the width of the project's `--breakpoint-md`.
+  
+  `TAILWIND_ORDER_AS_WRITTEN` is no longer reported for two classes under one arbitrary variant that are already in Tailwind's order, as in `[&>a]:p-1 [&>a]:ps-3`; a `Chip` from `@hozo/ui` gave that warning twice in every app.
+
+- [#3218](https://github.com/iray-tno/hozo/pull/3218) [`c2f3cbe`](https://github.com/iray-tno/hozo/commit/c2f3cbec3f986dffd4a0bbe421dfbd17b6253a2b) Thanks [@iray-tno](https://github.com/iray-tno)! - Raise the `hozo.manifest.json` size cap from 64 KiB to 256 KiB via a shared `OWNER_MANIFEST_MAX_BYTES` constant across `@hozo/compiler`, `@hozo/vite`, `@hozo/metro`, and `@hozo/next`, giving large component libraries like `@hozo/ui` (currently 63.8 KiB) headroom without inconsistent per-adapter limits.
+
+- [#3251](https://github.com/iray-tno/hozo/pull/3251) [`a284300`](https://github.com/iray-tno/hozo/commit/a28430032f2f74a1098f07bdff70615b613832c5) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: `space-*` and `divide-*` in a class known only at run time, such as a caller's `<Card className="space-y-4">`, no longer become the element's own margin and border. They cannot reach the children from there, so they now do nothing and warn when used, with `gap-*` as the way to pass a gap. `animate-*`, which did nothing without a word, warns too.
+
+- [#3283](https://github.com/iray-tno/hozo/pull/3283) [`59248ee`](https://github.com/iray-tno/hozo/commit/59248ee3c8a932b4bf3ddfa50e2b80c756968e4c) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: an expression on its own, such as `<Button>{label}</Button>` or `<View>{count}</View>`, is drawn when it is text. So is text a component gets through a spread, `<Button {...props} />`. Only text written beside a string, `Tell {name}`, was. Compiled output calls `hozoLooseText` from `@hozo/core` for this, so update the two together.
+  
+  A caller's text classes also beat a component's own on text written straight in a `View`, as they already did on a `Text`: `<View className={cx('text-gray-900', className)}>Hi</View>`.
+
+- [#3250](https://github.com/iray-tno/hozo/pull/3250) [`d033429`](https://github.com/iray-tno/hozo/commit/d0334290bc0067d49210910825294d7cf3728e40) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: children are no longer lost, or counted as one, in two more ways of writing a component. With several spreads (`<View {...extra} {...props} className="space-y-2" />`) or a member (`{...props.viewProps}`), `space-*`, `divide-*`, `grid`, `before:` and `after:` keep the children. And `grid`, `space-*` and `divide-*` count what is inside a fragment, as on the Web: `<>{items}</>` took one grid cell and no spacing.
+
+- [#3307](https://github.com/iray-tno/hozo/pull/3307) [`b2c52ac`](https://github.com/iray-tno/hozo/commit/b2c52ac73607ffb3999edacacf5cb9f7706cb6bc) Thanks [@iray-tno](https://github.com/iray-tno)! - On Native, a named prop written after a spread now wins over the spread's, as it does uncompiled and on the Web. In `<Button {...rest} onPress={submit}>`, the `onPress` inside `rest` ran instead, with no warning; the same held for `disabled`, `testID`, `accessibilityLabel` and the other props the compiler knows.
+
+- [#3264](https://github.com/iray-tno/hozo/pull/3264) [`16311c9`](https://github.com/iray-tno/hozo/commit/16311c93bd72cfd8c8899fae40992eb15a0fe0a8) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: `space-x-*` and `space-y-*` now reach components that do not pass `style` on. `<View className="space-y-4"><Row /><Row /></View>` left the rows touching when `Row` ignored `style`; the spacing is now the parent's own `gap` where that lays the children out as the margins do. A margin a component sets for itself, out of sight of the parent, now adds to the spacing instead of being replaced by it.
+
+- [#3289](https://github.com/iray-tno/hozo/pull/3289) [`8e31400`](https://github.com/iray-tno/hozo/commit/8e31400e6032fe5edcf966524682b091c7438a4b) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: text is drawn in three more places it was lost: with several spreads on one element, `<View {...view} {...rest} />`; from a prop that is spread, `<View {...props.view} />`; and when a `Pressable`'s function child returns it, `<Pressable>{({ pressed }) => (pressed ? 'Down' : label)}</Pressable>`.
+
+- [#3299](https://github.com/iray-tno/hozo/pull/3299) [`541db38`](https://github.com/iray-tno/hozo/commit/541db383b95b7f4bb38f40bfdf735843a38c3477) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: children that any spread brings are drawn, whatever the spread is: what a hook returns (`const view = useView()`, `<View {...view} />`) and what a call returns (`<View {...make()} />`), with a divider, a grid or a `before:` around them too.
+
+- [#3235](https://github.com/iray-tno/hozo/pull/3235) [`75b5123`](https://github.com/iray-tno/hozo/commit/75b51231baba8cf7f71a6f5dbbbc8b7e232c9c70) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: a component that takes its children through a spread, such as `const Stack = (props) => <View {...props} className="space-y-2" />`, no longer loses them. Classes that need something written inside the element (`space-*`, `divide-*`, `grid`, `before:`, `after:`) replaced the children with it. Text classes on such a `View`, its own or its caller's, now also reach the text inside, as on the Web.
+
+- [#3234](https://github.com/iray-tno/hozo/pull/3234) [`a617b0c`](https://github.com/iray-tno/hozo/commit/a617b0cb87f9fc44e0d9e37934da185124b201f5) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: a component that spreads its props onto an element now draws the `className` its caller passes, as on the Web: `const Box = (props) => <View {...props} />`, used as `<Box className="p-4" />`. The class was ignored without a warning. This covers a component's props or the rest of them, on an element with no `className` of its own.
+
+- [#3169](https://github.com/iray-tno/hozo/pull/3169) [`c60d0b9`](https://github.com/iray-tno/hozo/commit/c60d0b9e71ff2fd6f8193626bf1984105da7e61e) Thanks [@iray-tno](https://github.com/iray-tno)! - Report literal URL strings and other scalar literals on NitroUI images and omit the invalid `image` prop. Use a bundled asset or an `ImageLoader` instead. Dynamic sources still pass through.
+
+- [#3160](https://github.com/iray-tno/hozo/pull/3160) [`d8a97a9`](https://github.com/iray-tno/hozo/commit/d8a97a92ad35f089d01465aeedde8990b34e47d9) Thanks [@iray-tno](https://github.com/iray-tno)! - Update the experimental NitroUI target and diagnostics to `nitro-ui-renderer@0.8.0` and `nitro-ui-bundler@0.8.0`. Generated JSX is unchanged. The renderer still lacks accessibility props, so Hozo continues to warn when it drops them.
+
+- [#3257](https://github.com/iray-tno/hozo/pull/3257) [`99b4822`](https://github.com/iray-tno/hozo/commit/99b482211e5e3ccf6875574ed8f0891f147c5624) Thanks [@iray-tno](https://github.com/iray-tno)! - `md:`, `max-md:` and `container` follow the project's own `--breakpoint-*`, on Web and React Native. A project with `--breakpoint-md: 40rem` had `md:` switch at Tailwind's 768px, with no warning.
+  
+  A breakpoint the project adds, such as `3xl:`, is compiled too, also from a class list resolved at run time on Web, and `container` stops at it.
+
+- [#3258](https://github.com/iray-tno/hozo/pull/3258) [`c0d6549`](https://github.com/iray-tno/hozo/commit/c0d6549545320b9e2a167e53f76507cbc8c78c9c) Thanks [@iray-tno](https://github.com/iray-tno)! - `max-w-md`, `basis-md`, `columns-md`, `@md:` and the other names on the container scale follow the project's own `--container-*`, on Web and React Native. A project with `--container-md: 10rem` got Tailwind's 448px, with no warning.
+  
+  A size the project adds is compiled too, such as `max-w-page` and `@page:p-4`. One that is not a number of pixels, such as `--container-md: 60ch`, is used as written on Web. On React Native a size in `ch` is estimated from the font size, and one nothing can resolve there is refused, as every size in `ch` is for `@md:`.
+
+- [#3270](https://github.com/iray-tno/hozo/pull/3270) [`9587749`](https://github.com/iray-tno/hozo/commit/95877498256ba3167c575081c2857a958058492c) Thanks [@iray-tno](https://github.com/iray-tno)! - `@container` and `@md:p-4` in a class string resolved at run time, such as `cn('@md:p-4')`, get their CSS on Web. The project scan dropped the `@`, so it generated `md:p-4` and `container` instead. On React Native, where neither can be resolved at run time, `@container` now says so as `@md:p-4` does.
+
 ## 0.12.0
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @hozo/native
 
+## 0.13.0
+
+### Minor Changes
+
+- [#3320](https://github.com/iray-tno/hozo/pull/3320) [`c2643a2`](https://github.com/iray-tno/hozo/commit/c2643a22e690bb7af10f7fcc1f050d492896aa3d) Thanks [@iray-tno](https://github.com/iray-tno)! - Android: with a hardware keyboard, Alt+Up and Alt+Down move the focused row of a vertical `SortableList`, and Up and Down change a focused `Slider`. React Native does not pass these keys to JavaScript, so this needs the optional `@hozo/native`: call `setFocusedArrowBinder(bindFocusedArrows)` before mounting the app.
+
 ## 0.12.0
 
 ## 0.11.0

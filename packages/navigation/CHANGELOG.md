@@ -1,5 +1,20 @@
 # @hozo/navigation
 
+## 0.13.0
+
+### Minor Changes
+
+- [#3253](https://github.com/iray-tno/hozo/pull/3253) [`e0f023d`](https://github.com/iray-tno/hozo/commit/e0f023d2c9a957c604da42e57da9323282bafea0) Thanks [@iray-tno](https://github.com/iray-tno)! - **Breaking:** `@hozo/migration-audit` is now part of `@hozo/cli` and is no longer released, and the three binaries deprecated in 0.5.0 are gone.
+  
+  - Replace `hozo-migration-audit` with `hozo dry-fit`, `hozo-manifest` with `hozo manifest`, and `hozo-links` with `hozo links`. The options, output files and JSON are the same. All three need `@hozo/cli` installed.
+  - Remove `@hozo/migration-audit` from `package.json`. If you imported `measureRealApp`, `compareReports` or `runCli` from it, run `hozo dry-fit --format json` (with `--compare` for a comparison) and read its report instead.
+
+### Patch Changes
+
+- Updated dependencies [[`3d4c3ea`](https://github.com/iray-tno/hozo/commit/3d4c3ea3218abc9768c9f2c40afe2465e1a72131), [`59248ee`](https://github.com/iray-tno/hozo/commit/59248ee3c8a932b4bf3ddfa50e2b80c756968e4c), [`8e31400`](https://github.com/iray-tno/hozo/commit/8e31400e6032fe5edcf966524682b091c7438a4b), [`541db38`](https://github.com/iray-tno/hozo/commit/541db383b95b7f4bb38f40bfdf735843a38c3477), [`c5100a2`](https://github.com/iray-tno/hozo/commit/c5100a2ef7818be347ceeb076345b147f362edfb), [`795f57c`](https://github.com/iray-tno/hozo/commit/795f57c11399ae306aebc3a67dcb4868caa25b6e)]:
+  - @hozo/engine@0.13.0
+  - @hozo/core@0.13.0
+
 ## 0.12.0
 
 ### Patch Changes

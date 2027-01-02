@@ -1,5 +1,60 @@
 # @hozo/patterns
 
+## 0.13.0
+
+### Minor Changes
+
+- [#3320](https://github.com/iray-tno/hozo/pull/3320) [`c2643a2`](https://github.com/iray-tno/hozo/commit/c2643a22e690bb7af10f7fcc1f050d492896aa3d) Thanks [@iray-tno](https://github.com/iray-tno)! - Android: with a hardware keyboard, Alt+Up and Alt+Down move the focused row of a vertical `SortableList`, and Up and Down change a focused `Slider`. React Native does not pass these keys to JavaScript, so this needs the optional `@hozo/native`: call `setFocusedArrowBinder(bindFocusedArrows)` before mounting the app.
+
+- [#3170](https://github.com/iray-tno/hozo/pull/3170) [`6dfd189`](https://github.com/iray-tno/hozo/commit/6dfd18982d84e8dd27a231b87aff4e1661e5617e) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: classes passed to an `Alert`, or to a component of your own that is a `View` around `{children}`, now reach every `Text` inside it. Before, the component's own text classes won: with `const Box = ({ children, className }) => <View className={cx('text-white', className)}>{children}</View>` in another file, `<Box className="text-red-500"><Text>Late</Text></Box>` was white.
+  
+  A `Text`'s own classes still win. Package manifests gain an optional `publishesText`, which an older compiler rejects, so update every `@hozo/*` package together. A component library that writes its own manifest needs no change; writing it again gives its callers the same fix.
+
+- [#3168](https://github.com/iray-tno/hozo/pull/3168) [`b446790`](https://github.com/iray-tno/hozo/commit/b4467905f8fee4f3790dea737aa43e208a519bbb) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: classes passed to a `Button`, a `Checkbox` or a `Switch` now reach every `Text` inside it, and so do the component's own disabled colours. Before, only bare words took them: `<Button className="text-red-500"><Text>Save</Text></Button>` kept the button's own colour, and a component of your own that draws the label got none of the button's text styles.
+  
+  A `Text`'s own classes still win. This also holds for a component you write on `Pressable`. The compiled output needs `@hozo/primitives` and `@hozo/patterns` of this version, so update every `@hozo/*` package together.
+
+- [#3311](https://github.com/iray-tno/hozo/pull/3311) [`ee85141`](https://github.com/iray-tno/hozo/commit/ee851410e48286f49acebafbeb3a07ffb21b298e) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, `Combobox`'s list floats over the page instead of moving what follows it down, in an app wrapped in `PortalProvider`. It goes above the field when the keyboard leaves more room there, and follows the field as the page scrolls. Without a provider, and while a screen reader is on, it stays under the field as before. `Dialog`, `BottomSheet` and `Drawer` now hold a provider of their own; your own `Modal`, or a screen presented as a modal, needs one inside it. On the Web `PortalProvider`'s `container` is now optional, so one root can be written for both, and the Expo template has the provider in place.
+
+- [#3309](https://github.com/iray-tno/hozo/pull/3309) [`7ef781f`](https://github.com/iray-tno/hozo/commit/7ef781f01c6620232ca0c6da7aaf50e6bf8221a6) Thanks [@iray-tno](https://github.com/iray-tno)! - `Combobox` opens when its field is touched on React Native, with every option in the list. It opened only once something had been typed, because the other way to open it is an arrow key. When nothing matches, both platforms now say "No results" instead of drawing an empty box; `emptyMessage` still replaces it, and the pattern takes `emptyClassName`.
+
+- [#3206](https://github.com/iray-tno/hozo/pull/3206) [`df2fb7c`](https://github.com/iray-tno/hozo/commit/df2fb7c07afb8baa25b4133a4fd4fda620055c2e) Thanks [@iray-tno](https://github.com/iray-tno)! - An uncompiled `Pressable` on the Web keeps the `tabIndex` it is given, as a compiled one does; it was always 0. `View` takes `onFocus`, `onBlur` and `onKeyDown`, and `Checkbox` takes `ref` and `tabIndex`.
+
+### Patch Changes
+
+- [#3260](https://github.com/iray-tno/hozo/pull/3260) [`c53ae47`](https://github.com/iray-tno/hozo/commit/c53ae47916de00cf9166fc8e460eda1e1137c555) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: an `Alert` whose message is several children, such as `<Alert>{error}{stale ? ' Showing previous results.' : ''}</Alert>`, shows its text. It drew an empty box, and iOS announced nothing. Text beside an element is drawn too.
+
+- [#3265](https://github.com/iray-tno/hozo/pull/3265) [`f4cd399`](https://github.com/iray-tno/hozo/commit/f4cd399bc351d6ae052e469b0844dd3be65e86cc) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: an `AlertDialog` or a `ContextMenu` whose content is several children, such as `<AlertDialog …>{error}{hint}</AlertDialog>`, shows its text. Text there was not drawn unless it was the only child.
+
+- [#3295](https://github.com/iray-tno/hozo/pull/3295) [`3d4c3ea`](https://github.com/iray-tno/hozo/commit/3d4c3ea3218abc9768c9f2c40afe2465e1a72131) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, an Accordion panel that animates its height no longer flickers open and shut when it is tapped, and no longer opens to an empty box afterwards. Its content was measured while the panel squeezed it, so closing a panel restarted its own animation and then remembered the text as having no height. A transition read from classes also no longer starts over each time its component renders.
+
+- [#3275](https://github.com/iray-tno/hozo/pull/3275) [`f632731`](https://github.com/iray-tno/hozo/commit/f632731229af021ecea45e7eb36939c1bcbf4e1e) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: text in a fragment, such as `<>Day {n}</>`, shows when it is a `Pagination` icon, what a `Calendar`'s `renderDay` returns, or a `FileDropzone`'s children. It was not drawn.
+
+- [#3272](https://github.com/iray-tno/hozo/pull/3272) [`44ca636`](https://github.com/iray-tno/hozo/commit/44ca6362d2aba78c2c3415913af3d9fb413dc650) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: text given to `RadioGroup`, `Menu`, `Popover`, `Listbox`, `Combobox`, `Accordion` and `Carousel` as a label, a trigger, a header, an icon or a slide shows when it is not one string: a number, or `<>Tell {name}</>`. It was not drawn. In `Alert`, `AlertDialog`, `ContextMenu`, `Checkbox`, `Switch` and `Chip`, such a fragment is now one line of text.
+
+- [#3319](https://github.com/iray-tno/hozo/pull/3319) [`8ef2c16`](https://github.com/iray-tno/hozo/commit/8ef2c164e62d0497b2d437458b70644327400a0d) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, every item of a long `Menu` or `ContextMenu` can be reached: the sheet scrolls, where it used to run off the bottom of the screen. `CommandPalette` keeps its list above the keyboard, and stands near the top of the screen as it does on the Web.
+
+- [#3297](https://github.com/iray-tno/hozo/pull/3297) [`aa428f2`](https://github.com/iray-tno/hozo/commit/aa428f2dfef5357319a13239d03e7ac6080b6f90) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, a BottomSheet or Drawer slides in over a scrim that fades, where the scrim used to come in from the edge with it. Both leave the way they came. A BottomSheet with more than one stop follows its handle again: the drag never began, so touching the handle only jumped the sheet to its next stop, and that move is now a slide. A sheet or drawer dragged away goes back when its owner keeps it open.
+
+- [#3316](https://github.com/iray-tno/hozo/pull/3316) [`0b76b17`](https://github.com/iray-tno/hozo/commit/0b76b174c6636d3e26986e3292158a6e378dfe5c) Thanks [@iray-tno](https://github.com/iray-tno)! - Fixes on React Native, found by using the components on a phone:
+  
+  - `NativeSelect` shows its choices on Android in a sheet at the bottom of the screen. They were unstyled rows with no background at the top of it, the first under the status bar.
+  - `Toaster` puts toasts at the bottom of the screen, clear of the home indicator. They were drawn where the `Toaster` was written. Put `PortalProvider` from `@hozo/behaviors` around the app: without one, they are at the bottom of the view the `Toaster` is in.
+  - A text field keeps its padding when it is focused on Android. The focus ring moved its text and caret to the left.
+  - `Carousel` keeps its dots under the slides in a column with room to spare. The slides took all the height.
+  - `Drawer` has no border, and no line of the page shows along the edge it stands on.
+
+- [#3227](https://github.com/iray-tno/hozo/pull/3227) [`31845de`](https://github.com/iray-tno/hozo/commit/31845dec08c556619ccbeeda0c7b788f4c9c9573) Thanks [@iray-tno](https://github.com/iray-tno)! - The text of an empty `DatePicker`, `DateRangePicker` and `DateTimePicker`, and on React Native the action `ContextMenu` offers a screen reader and the hint of a `Listbox` that takes several, come from `HozoI18nProvider`. They were English whatever the language.
+
+- [#3219](https://github.com/iray-tno/hozo/pull/3219) [`41056db`](https://github.com/iray-tno/hozo/commit/41056db50f3bf67482a1c863b3dc43168dc3f107) Thanks [@iray-tno](https://github.com/iray-tno)! - `Slider` takes `keyStep`: what an arrow key moves by, when a drag has to be finer than a key. It is `step` by default.
+
+- [#3267](https://github.com/iray-tno/hozo/pull/3267) [`9c1b512`](https://github.com/iray-tno/hozo/commit/9c1b512a5b9c8d4bbd91dc3041056c35c2a8234f) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: a `Checkbox` or `Switch` whose label is several children, such as `<Checkbox>Tell {name}</Checkbox>`, or a number, shows it. The label was not drawn. A mixed `Checkbox` with such a label is named by it too.
+- Updated dependencies [[`3c18393`](https://github.com/iray-tno/hozo/commit/3c183934581bc7769ab3301b9ca25f082d5f712e), [`c2643a2`](https://github.com/iray-tno/hozo/commit/c2643a22e690bb7af10f7fcc1f050d492896aa3d), [`b446790`](https://github.com/iray-tno/hozo/commit/b4467905f8fee4f3790dea737aa43e208a519bbb), [`3d4c3ea`](https://github.com/iray-tno/hozo/commit/3d4c3ea3218abc9768c9f2c40afe2465e1a72131), [`ee85141`](https://github.com/iray-tno/hozo/commit/ee851410e48286f49acebafbeb3a07ffb21b298e), [`7ef781f`](https://github.com/iray-tno/hozo/commit/7ef781f01c6620232ca0c6da7aaf50e6bf8221a6), [`59248ee`](https://github.com/iray-tno/hozo/commit/59248ee3c8a932b4bf3ddfa50e2b80c756968e4c), [`d033429`](https://github.com/iray-tno/hozo/commit/d0334290bc0067d49210910825294d7cf3728e40), [`0b76b17`](https://github.com/iray-tno/hozo/commit/0b76b174c6636d3e26986e3292158a6e378dfe5c), [`8e31400`](https://github.com/iray-tno/hozo/commit/8e31400e6032fe5edcf966524682b091c7438a4b), [`541db38`](https://github.com/iray-tno/hozo/commit/541db383b95b7f4bb38f40bfdf735843a38c3477), [`31845de`](https://github.com/iray-tno/hozo/commit/31845dec08c556619ccbeeda0c7b788f4c9c9573), [`df2fb7c`](https://github.com/iray-tno/hozo/commit/df2fb7c07afb8baa25b4133a4fd4fda620055c2e), [`c5100a2`](https://github.com/iray-tno/hozo/commit/c5100a2ef7818be347ceeb076345b147f362edfb), [`795f57c`](https://github.com/iray-tno/hozo/commit/795f57c11399ae306aebc3a67dcb4868caa25b6e)]:
+  - @hozo/behaviors@0.13.0
+  - @hozo/primitives@0.13.0
+  - @hozo/engine@0.13.0
+  - @hozo/typography@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes
