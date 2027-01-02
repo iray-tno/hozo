@@ -7,6 +7,7 @@
 import { datumTitle } from './active.ts'
 import type { Candles } from './candlestick.ts'
 import type { ChartModel, ChartSeries } from './model.ts'
+import { namesOf } from './names.ts'
 import type { Sankey } from './sankey.ts'
 import { KEPT_LABEL } from './shape.ts'
 import type { Tree } from './treemap.ts'
@@ -29,11 +30,11 @@ export function includesTable(count: number, showTable: boolean): boolean {
  * first, which is the funnel's overall rate.
  */
 function funnelSentence(model: ChartModel, read: (value: number) => string): string {
-  const { categories } = model
+  const categories = namesOf(model)
   const kept = model.values[1] ?? []
   const counts = model.values[0] ?? []
   const shares = kept.flatMap((share, i) =>
-    share === undefined ? [] : [`${categories[i]} ${read(share)}`],
+    share === undefined ? [] : [`${categories.at(i)} ${read(share)}`],
   )
   const parts = [
     shares.length > 0 ? `${KEPT_LABEL}: ${shares.join(', ')}.` : `${KEPT_LABEL}: none.`,
@@ -41,7 +42,9 @@ function funnelSentence(model: ChartModel, read: (value: number) => string): str
   const first = counts[0]
   const last = counts[counts.length - 1]
   if (counts.length > 2 && first !== undefined && first > 0 && last !== undefined)
-    parts.push(`${categories[counts.length - 1]} is ${read(last / first)} of ${categories[0]}.`)
+    parts.push(
+      `${categories.at(counts.length - 1)} is ${read(last / first)} of ${categories.at(0)}.`,
+    )
   return parts.join(' ')
 }
 
@@ -57,7 +60,7 @@ function treeSummary(
   read: (value: number) => string,
   share: (value: number) => string,
 ): string {
-  const { categories } = model
+  const categories = namesOf(model)
   const values = model.values[0] ?? []
   const shares = model.values[1] ?? []
   const leaves = tree.children.filter((below) => below.length === 0).length
@@ -69,7 +72,7 @@ function treeSummary(
   ]
   const named = tree.top.map((i) => {
     const value = values[i]
-    if (value === undefined) return `${categories[i]} no value`
+    if (value === undefined) return `${categories.at(i)} no value`
     const part = shares[i] === undefined ? '' : ` (${share(shares[i] as number)})`
     let largest = -1
     for (const child of tree.children[i] ?? [])
@@ -78,8 +81,8 @@ function treeSummary(
       )
         largest = child
     const most =
-      largest >= 0 ? `, largest ${categories[largest]} ${read(values[largest] as number)}` : ''
-    return `${categories[i]} ${read(value)}${part}${most}`
+      largest >= 0 ? `, largest ${categories.at(largest)} ${read(values[largest] as number)}` : ''
+    return `${categories.at(i)} ${read(value)}${part}${most}`
   })
   parts.push(`${named.join('; ')}.`)
   const gaps = values.filter((value) => value === undefined).length
@@ -175,7 +178,7 @@ export function chartSummary(
   format: (value: number) => string = String,
   tableOmitted = false,
 ): string {
-  const { categories } = model
+  const categories = namesOf(model)
   const count = categories.length
   if (count === 0) return 'No data.'
   if (model.tree || model.sankey) {
@@ -205,7 +208,8 @@ export function chartSummary(
     parts.push(`${count.toLocaleString('en-US')} ${count === 1 ? 'point' : 'points'}, ${range}.`)
   } else {
     const noun = count === 1 ? 'category' : 'categories'
-    const range = count === 1 ? `${categories[0]}` : `${categories[0]} to ${categories[count - 1]}`
+    const range =
+      count === 1 ? `${categories.at(0)}` : `${categories.at(0)} to ${categories.at(count - 1)}`
     parts.push(`${count.toLocaleString('en-US')} ${noun}, ${range}.`)
   }
   // Each value is read as given; the scale only says why the drawing looks as it does.
@@ -237,8 +241,8 @@ export function chartSummary(
       parts.push(
         low < 0
           ? `${entry.label}: no values.`
-          : `${entry.label}: lowest ${read(values[low] as number)} at ${categories[low]}, ` +
-              `highest ${read(values[high] as number)} at ${categories[high]}${missing}.`,
+          : `${entry.label}: lowest ${read(values[low] as number)} at ${categories.at(low)}, ` +
+              `highest ${read(values[high] as number)} at ${categories.at(high)}${missing}.`,
       )
     })
   // Which series the right axis is for: each value is read in its own

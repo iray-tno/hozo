@@ -8,6 +8,7 @@
 // one sentence rather than one per chart.
 
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react'
+import type { Names } from './names.ts'
 
 export interface ChartSyncProps {
   /**
@@ -53,7 +54,7 @@ export function ChartSync({ category, onCategoryChange, children }: ChartSyncPro
  * it, and whether this chart is the one that speaks.
  */
 export function syncedActive(
-  categories: readonly string[],
+  categories: Names,
   shared: { category: string | null; source: string | null },
   id: string,
 ): { active: number | undefined; speaks: boolean } {
@@ -66,7 +67,7 @@ export function syncedActive(
 
 /** `[active, setActive, speaks]` for a chart, shared when inside a `ChartSync`. */
 export function useActiveDatum(
-  categories: readonly string[],
+  categories: Names,
   id: string,
 ): [number | undefined, (datum: number | undefined) => void, boolean] {
   const shared = useContext(SyncContext)
@@ -74,7 +75,7 @@ export function useActiveDatum(
   const set = useCallback(
     (datum: number | undefined) => {
       if (!shared) setOwn(datum)
-      else shared.move(datum === undefined ? null : (categories[datum] ?? null), id)
+      else shared.move(datum === undefined ? null : (categories.at(datum) ?? null), id)
     },
     [shared, categories, id],
   )

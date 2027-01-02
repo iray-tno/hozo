@@ -3,6 +3,7 @@
 // a drag leaves the range, and on what the summary says is shown.
 
 import { linearScale } from './scale.ts'
+import { thinLine } from './thin.ts'
 
 /** The first and last row shown, both included, in data order. */
 export interface BrushRange {
@@ -108,14 +109,13 @@ export function brushModel(
     : () => height / 2
   let overview = ''
   let open = false
-  values.forEach((value, i) => {
-    if (value === undefined) {
-      open = false
-      return
-    }
-    overview += `${open ? 'L' : 'M'}${round((i + 0.5) * cell)},${round(y(value))}`
-    open = true
-  })
+  const placed = values.map((value, i) =>
+    value === undefined ? undefined : ([(i + 0.5) * cell, y(value)] as const),
+  )
+  for (const point of thinLine(placed, width)) {
+    if (point) overview += `${open ? 'L' : 'M'}${round(point[0])},${round(point[1])}`
+    open = point !== undefined
+  }
   return {
     width,
     height,

@@ -14,6 +14,7 @@ import {
   EDGE_PAD,
   type PlacedReference,
 } from './model.ts'
+import { namesOf } from './names.ts'
 import { seriesColor } from './palette.ts'
 import {
   arcPath,
@@ -249,7 +250,7 @@ export function ChartSvg({
         look={look}
         id={id}
       />
-      {active !== undefined && active >= 0 && active < model.categories.length ? (
+      {active !== undefined && active >= 0 && active < namesOf(model).length ? (
         <Tooltip
           model={model}
           series={series}
@@ -301,7 +302,9 @@ const Drawing = memo(function Drawing({
   // Gridlines run across the value axis: horizontal for upright charts,
   // vertical when the bars lie down. The category axis has none.
   // Bars thinner than a point are drawn a column of points at a time.
-  const marks = thinCandles(thinTiles(thinBars(model.marks, horizontal)))
+  // A line's points are drawn only with `points` on, and there is one per value.
+  const visible = points ? model.marks : model.marks.filter((mark) => mark.kind !== 'point')
+  const marks = thinCandles(thinTiles(thinBars(visible, horizontal)))
   const batched =
     marks.length >= BATCH_FROM ? batchMarks(marks, series, colors, look, points) : undefined
   const body = (

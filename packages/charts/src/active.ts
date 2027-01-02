@@ -3,6 +3,7 @@
 // renderer read the same answer.
 
 import { type ChartModel, type ChartSeries, estimateTextWidth } from './model.ts'
+import { namesOf } from './names.ts'
 import { NO_VALUE } from './no-value.ts'
 import { seriesColor } from './palette.ts'
 
@@ -74,7 +75,7 @@ export function datumTitle(model: ChartModel, datum: number): string {
     const { nodes, from, to } = model.sankey
     return `${nodes[from[datum] ?? -1]?.name ?? ''} to ${nodes[to[datum] ?? -1]?.name ?? ''}`
   }
-  const category = model.categories[datum] ?? ''
+  const category = namesOf(model).at(datum) ?? ''
   const x = model.xColumn
   if (!x) return category
   const at = `${x.label}: ${x.values[datum] ?? ''}`
