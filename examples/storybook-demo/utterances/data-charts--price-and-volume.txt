@@ -1,0 +1,297 @@
+heading, Price and volume, level 2
+paragraph
+Point at a day, or step to it, in either chart: both show it. The strip picks the days.
+end of paragraph
+chart, Daily price, 24 categories, Aug 31, 2026 to Oct 1, 2026. Opened at $182, closed at $205. Highest $217 at Sep 17, 2026, lowest $175 at Aug 31, 2026. 12 closed higher, 7 lower, 4 unchanged. 1 without all four prices.
+table, Daily price
+rowgroup
+row, Date Open High Low Close
+columnheader, Date
+columnheader, Open
+columnheader, High
+columnheader, Low
+columnheader, Close
+end of row, Date Open High Low Close
+end of rowgroup
+rowgroup
+row, Aug 31, 2026 $182 $187 $175 $177
+rowheader, Aug 31, 2026
+cell, $182
+cell, $187
+cell, $175
+cell, $177
+end of row, Aug 31, 2026 $182 $187 $175 $177
+row, Sep 1, 2026 $177 $183 $175 $180
+rowheader, Sep 1, 2026
+cell, $177
+cell, $183
+cell, $175
+cell, $180
+end of row, Sep 1, 2026 $177 $183 $175 $180
+row, Sep 2, 2026 $180 $186 $176 $183
+rowheader, Sep 2, 2026
+cell, $180
+cell, $186
+cell, $176
+cell, $183
+end of row, Sep 2, 2026 $180 $186 $176 $183
+row, Sep 3, 2026 $183 $189 $181 $187
+rowheader, Sep 3, 2026
+cell, $183
+cell, $189
+cell, $181
+cell, $187
+end of row, Sep 3, 2026 $183 $189 $181 $187
+row, Sep 4, 2026 $187 $190 $183 $189
+rowheader, Sep 4, 2026
+cell, $187
+cell, $190
+cell, $183
+cell, $189
+end of row, Sep 4, 2026 $187 $190 $183 $189
+row, Sep 7, 2026 $189 $198 $188 $194
+rowheader, Sep 7, 2026
+cell, $189
+cell, $198
+cell, $188
+cell, $194
+end of row, Sep 7, 2026 $189 $198 $188 $194
+row, Sep 8, 2026 $194 $203 $190 $199
+rowheader, Sep 8, 2026
+cell, $194
+cell, $203
+cell, $190
+cell, $199
+end of row, Sep 8, 2026 $194 $203 $190 $199
+row, Sep 9, 2026 $199 $209 $197 $204
+rowheader, Sep 9, 2026
+cell, $199
+cell, $209
+cell, $197
+cell, $204
+end of row, Sep 9, 2026 $199 $209 $197 $204
+row, Sep 10, 2026 No value No value No value No value
+rowheader, Sep 10, 2026
+cell, No value
+cell, No value
+cell, No value
+cell, No value
+end of row, Sep 10, 2026 No value No value No value No value
+row, Sep 11, 2026 $204 $210 $202 $208
+rowheader, Sep 11, 2026
+cell, $204
+cell, $210
+cell, $202
+cell, $208
+end of row, Sep 11, 2026 $204 $210 $202 $208
+row, Sep 14, 2026 $208 $210 $203 $208
+rowheader, Sep 14, 2026
+cell, $208
+cell, $210
+cell, $203
+cell, $208
+end of row, Sep 14, 2026 $208 $210 $203 $208
+row, Sep 15, 2026 $208 $216 $207 $211
+rowheader, Sep 15, 2026
+cell, $208
+cell, $216
+cell, $207
+cell, $211
+end of row, Sep 15, 2026 $208 $216 $207 $211
+row, Sep 16, 2026 $211 $215 $208 $212
+rowheader, Sep 16, 2026
+cell, $211
+cell, $215
+cell, $208
+cell, $212
+end of row, Sep 16, 2026 $211 $215 $208 $212
+row, Sep 17, 2026 $212 $217 $211 $212
+rowheader, Sep 17, 2026
+cell, $212
+cell, $217
+cell, $211
+cell, $212
+end of row, Sep 17, 2026 $212 $217 $211 $212
+row, Sep 18, 2026 $212 $216 $206 $211
+rowheader, Sep 18, 2026
+cell, $212
+cell, $216
+cell, $206
+cell, $211
+end of row, Sep 18, 2026 $212 $216 $206 $211
+row, Sep 21, 2026 $211 $214 $206 $208
+rowheader, Sep 21, 2026
+cell, $211
+cell, $214
+cell, $206
+cell, $208
+end of row, Sep 21, 2026 $211 $214 $206 $208
+row, Sep 22, 2026 $208 $210 $205 $208
+rowheader, Sep 22, 2026
+cell, $208
+cell, $210
+cell, $205
+cell, $208
+end of row, Sep 22, 2026 $208 $210 $205 $208
+row, Sep 23, 2026 $208 $213 $203 $206
+rowheader, Sep 23, 2026
+cell, $208
+cell, $213
+cell, $203
+cell, $206
+end of row, Sep 23, 2026 $208 $213 $203 $206
+row, Sep 24, 2026 $206 $214 $202 $210
+rowheader, Sep 24, 2026
+cell, $206
+cell, $214
+cell, $202
+cell, $210
+end of row, Sep 24, 2026 $206 $214 $202 $210
+row, Sep 25, 2026 $210 $214 $205 $210
+rowheader, Sep 25, 2026
+cell, $210
+cell, $214
+cell, $205
+cell, $210
+end of row, Sep 25, 2026 $210 $214 $205 $210
+row, Sep 28, 2026 $210 $214 $207 $212
+rowheader, Sep 28, 2026
+cell, $210
+cell, $214
+cell, $207
+cell, $212
+end of row, Sep 28, 2026 $210 $214 $207 $212
+row, Sep 29, 2026 $212 $215 $207 $211
+rowheader, Sep 29, 2026
+cell, $212
+cell, $215
+cell, $207
+cell, $211
+end of row, Sep 29, 2026 $212 $215 $207 $211
+row, Sep 30, 2026 $211 $215 $207 $208
+rowheader, Sep 30, 2026
+cell, $211
+cell, $215
+cell, $207
+cell, $208
+end of row, Sep 30, 2026 $211 $215 $207 $208
+row, Oct 1, 2026 $208 $209 $200 $205
+rowheader, Oct 1, 2026
+cell, $208
+cell, $209
+cell, $200
+cell, $205
+end of row, Oct 1, 2026 $208 $209 $200 $205
+end of rowgroup
+end of table, Daily price
+chart, Daily volume, 24 categories, Aug 31, 2026 to Oct 1, 2026. Volume: lowest 0 at Sep 10, 2026, highest 18,286 at Sep 29, 2026, 1 without a value.
+table, Daily volume
+rowgroup
+row, Date Volume
+columnheader, Date
+columnheader, Volume
+end of row, Date Volume
+end of rowgroup
+rowgroup
+row, Aug 31, 2026 8,948
+rowheader, Aug 31, 2026
+cell, 8,948
+end of row, Aug 31, 2026 8,948
+row, Sep 1, 2026 16,529
+rowheader, Sep 1, 2026
+cell, 16,529
+end of row, Sep 1, 2026 16,529
+row, Sep 2, 2026 14,903
+rowheader, Sep 2, 2026
+cell, 14,903
+end of row, Sep 2, 2026 14,903
+row, Sep 3, 2026 15,911
+rowheader, Sep 3, 2026
+cell, 15,911
+end of row, Sep 3, 2026 15,911
+row, Sep 4, 2026 12,551
+rowheader, Sep 4, 2026
+cell, 12,551
+end of row, Sep 4, 2026 12,551
+row, Sep 7, 2026 13,183
+rowheader, Sep 7, 2026
+cell, 13,183
+end of row, Sep 7, 2026 13,183
+row, Sep 8, 2026 14,084
+rowheader, Sep 8, 2026
+cell, 14,084
+end of row, Sep 8, 2026 14,084
+row, Sep 9, 2026 10,695
+rowheader, Sep 9, 2026
+cell, 10,695
+end of row, Sep 9, 2026 10,695
+row, Sep 10, 2026 0
+rowheader, Sep 10, 2026
+cell, 0
+end of row, Sep 10, 2026 0
+row, Sep 11, 2026 10,167
+rowheader, Sep 11, 2026
+cell, 10,167
+end of row, Sep 11, 2026 10,167
+row, Sep 14, 2026 13,803
+rowheader, Sep 14, 2026
+cell, 13,803
+end of row, Sep 14, 2026 13,803
+row, Sep 15, 2026 9,829
+rowheader, Sep 15, 2026
+cell, 9,829
+end of row, Sep 15, 2026 9,829
+row, Sep 16, 2026 8,701
+rowheader, Sep 16, 2026
+cell, 8,701
+end of row, Sep 16, 2026 8,701
+row, Sep 17, 2026 11,116
+rowheader, Sep 17, 2026
+cell, 11,116
+end of row, Sep 17, 2026 11,116
+row, Sep 18, 2026 13,208
+rowheader, Sep 18, 2026
+cell, 13,208
+end of row, Sep 18, 2026 13,208
+row, Sep 21, 2026 11,102
+rowheader, Sep 21, 2026
+cell, 11,102
+end of row, Sep 21, 2026 11,102
+row, Sep 22, 2026 14,597
+rowheader, Sep 22, 2026
+cell, 14,597
+end of row, Sep 22, 2026 14,597
+row, Sep 23, 2026 No value
+rowheader, Sep 23, 2026
+cell, No value
+end of row, Sep 23, 2026 No value
+row, Sep 24, 2026 13,227
+rowheader, Sep 24, 2026
+cell, 13,227
+end of row, Sep 24, 2026 13,227
+row, Sep 25, 2026 11,554
+rowheader, Sep 25, 2026
+cell, 11,554
+end of row, Sep 25, 2026 11,554
+row, Sep 28, 2026 10,908
+rowheader, Sep 28, 2026
+cell, 10,908
+end of row, Sep 28, 2026 10,908
+row, Sep 29, 2026 18,286
+rowheader, Sep 29, 2026
+cell, 18,286
+end of row, Sep 29, 2026 18,286
+row, Sep 30, 2026 11,695
+rowheader, Sep 30, 2026
+cell, 11,695
+end of row, Sep 30, 2026 11,695
+row, Oct 1, 2026 9,080
+rowheader, Oct 1, 2026
+cell, 9,080
+end of row, Oct 1, 2026 9,080
+end of rowgroup
+end of table, Daily volume
+group, Daily volume, range shown
+slider, First shown, orientated horizontally, max value 23, min value 0, current value Aug 31, 2026
+slider, Last shown, orientated horizontally, max value 23, min value 0, current value Oct 1, 2026
+end of group, Daily volume, range shown

@@ -5,6 +5,7 @@
 // table (docs/measurements/charts-scale.md).
 
 import { datumTitle } from './active.ts'
+import type { Candles } from './candlestick.ts'
 import type { ChartModel, ChartSeries } from './model.ts'
 import type { Sankey } from './sankey.ts'
 import { KEPT_LABEL } from './shape.ts'
@@ -120,6 +121,51 @@ function sankeySummary(model: ChartModel, sankey: Sankey, read: (value: number) 
 }
 
 /**
+ * "Opened at $182, closed at $190. Highest $205 at Sep 9, lowest $170 at
+ * Sep 18. 11 closed higher, 8 lower, 1 unchanged." The period as a whole
+ * and which way its candles went; each price's own extremes would say the
+ * same thing four times.
+ */
+function candleSummary(
+  model: ChartModel,
+  candles: Candles,
+  read: (value: number) => string,
+): string {
+  const [opens = [], highs = [], lows = [], closes = []] = model.values
+  const { drawn, invalid } = candles
+  const parts: string[] = []
+  const first = drawn[0]
+  const last = drawn.at(-1)
+  if (first === undefined || last === undefined) parts.push('No candles.')
+  else {
+    let [top, bottom] = [first, first]
+    let [higher, lower] = [0, 0]
+    for (const i of drawn) {
+      if ((highs[i] as number) > (highs[top] as number)) top = i
+      if ((lows[i] as number) < (lows[bottom] as number)) bottom = i
+      const change = (closes[i] as number) - (opens[i] as number)
+      if (change > 0) higher++
+      else if (change < 0) lower++
+    }
+    const same = drawn.length - higher - lower
+    const count = (n: number) => n.toLocaleString('en-US')
+    parts.push(
+      `Opened at ${read(opens[first] as number)}, closed at ${read(closes[last] as number)}.`,
+      `Highest ${read(highs[top] as number)} at ${model.categories[top]}, ` +
+        `lowest ${read(lows[bottom] as number)} at ${model.categories[bottom]}.`,
+      `${count(higher)} closed higher, ${count(lower)} lower${same ? `, ${count(same)} unchanged` : ''}.`,
+    )
+  }
+  const missing = model.categories.length - drawn.length - invalid.length
+  if (missing > 0) parts.push(`${missing.toLocaleString('en-US')} without all four prices.`)
+  if (invalid.length > 0)
+    parts.push(
+      `${invalid.length.toLocaleString('en-US')} not drawn, as the high and low do not contain the open and close.`,
+    )
+  return parts.join(' ')
+}
+
+/**
  * "3 categories, Jan to Mar. Online: lowest $90 at Mar, highest $200 at
  * Feb. In store: lowest $60 at Mar, highest $80 at Jan, 1 without a value."
  */
@@ -164,35 +210,37 @@ export function chartSummary(
   }
   // Each value is read as given; the scale only says why the drawing looks as it does.
   if (model.log) parts.push('Values on a log scale.')
-  series.forEach((entry, index) => {
-    const values = model.values[index] ?? []
-    const read = entry.format ?? format
-    // A funnel's second series is read stage by stage: what each kept of the
-    // one before is the point of a funnel, and its extremes alone are not.
-    if (model.funnel && index === 1) {
-      parts.push(funnelSentence(model, read))
-      return
-    }
-    let low = -1
-    let high = -1
-    let gaps = 0
-    for (let i = 0; i < count; i++) {
-      const value = values[i]
-      if (value === undefined) {
-        gaps++
-        continue
+  if (model.candles) parts.push(candleSummary(model, model.candles, format))
+  else
+    series.forEach((entry, index) => {
+      const values = model.values[index] ?? []
+      const read = entry.format ?? format
+      // A funnel's second series is read stage by stage: what each kept of the
+      // one before is the point of a funnel, and its extremes alone are not.
+      if (model.funnel && index === 1) {
+        parts.push(funnelSentence(model, read))
+        return
       }
-      if (low < 0 || value < (values[low] as number)) low = i
-      if (high < 0 || value > (values[high] as number)) high = i
-    }
-    const missing = gaps > 0 ? `, ${gaps.toLocaleString('en-US')} without a value` : ''
-    parts.push(
-      low < 0
-        ? `${entry.label}: no values.`
-        : `${entry.label}: lowest ${read(values[low] as number)} at ${categories[low]}, ` +
-            `highest ${read(values[high] as number)} at ${categories[high]}${missing}.`,
-    )
-  })
+      let low = -1
+      let high = -1
+      let gaps = 0
+      for (let i = 0; i < count; i++) {
+        const value = values[i]
+        if (value === undefined) {
+          gaps++
+          continue
+        }
+        if (low < 0 || value < (values[low] as number)) low = i
+        if (high < 0 || value > (values[high] as number)) high = i
+      }
+      const missing = gaps > 0 ? `, ${gaps.toLocaleString('en-US')} without a value` : ''
+      parts.push(
+        low < 0
+          ? `${entry.label}: no values.`
+          : `${entry.label}: lowest ${read(values[low] as number)} at ${categories[low]}, ` +
+              `highest ${read(values[high] as number)} at ${categories[high]}${missing}.`,
+      )
+    })
   // Which series the right axis is for: each value is read in its own
   // format already, so this only says why the drawing has two scales.
   if (model.rightAxis?.series.length)

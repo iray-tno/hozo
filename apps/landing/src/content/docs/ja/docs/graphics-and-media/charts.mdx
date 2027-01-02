@@ -50,13 +50,14 @@ export function RevenueScreen() {
 
 - **カテゴリの比較**には `BarChart` を使います。長いラベルには `horizontal`、合計と内訳を両方見せるには `stacked` が適しています。
 - **推移**には `LineChart` や `AreaChart` を使います。`x.type: 'time'` と時系列順の行で実際の時間間隔を表せます。折れ線と棒を重ねる場合は `ComposedChart` を使います。
+- **価格の動き**には `CandlestickChart` を使い、出来高は同期した `BarChart` で表します。
 - **相関や密集箇所**を調べるには、2 本の数値軸なら `ScatterChart`、行と列に対応する値なら `HeatmapChart` を使います。
 - **構成比、段階、流れ**には、割合なら `PieChart` や `DonutChart`、階層なら `TreemapChart`、段階なら `FunnelChart`、流れなら `SankeyChart` を使います。放射状の配置には `RadarChart` と `RadialBarChart` があります。
 - **小さな領域での要約**には `Sparkline` を使います。画像の説明を 1 つ提供し、キー操作の移動先や表は追加しません。
 
 ## 使用例
 
-- [比較と推移](./trends/)では棒の配置、折れ線、面、複合グラフ、スパークラインを扱います。
+- [比較と推移](./trends/)では棒の配置、折れ線、面、複合グラフ、ローソク足、スパークラインを扱います。
 - [散布図とヒートマップ](./distributions/)では数値の点と集計表のセルを扱います。
 - [構成比・段階・流れ](./composition/)では円、ドーナツ、ファネル、ツリーマップ、サンキー図、レーダー、放射状の棒グラフを扱います。
 - [テーマ・同期・範囲](./customize/)ではスタイルの共有、グラフの連動、行の表示範囲の選択を扱います。

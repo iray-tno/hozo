@@ -104,6 +104,18 @@ function between(from: Mark | undefined, to: Mark, t: number): Mark {
         height: lerp(start.height, to.height, t),
       }
     }
+    case 'candle':
+      return from?.kind === 'candle'
+        ? {
+            ...to,
+            x: lerp(from.x, to.x, t),
+            width: lerp(from.width, to.width, t),
+            open: lerp(from.open, to.open, t),
+            high: lerp(from.high, to.high, t),
+            low: lerp(from.low, to.low, t),
+            close: lerp(from.close, to.close, t),
+          }
+        : to
     case 'point':
       return from?.kind === 'point'
         ? { ...to, cx: lerp(from.cx, to.cx, t), cy: lerp(from.cy, to.cy, t) }

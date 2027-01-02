@@ -15,10 +15,19 @@ import {
   type PlacedReference,
 } from './model.ts'
 import { seriesColor } from './palette.ts'
-import { arcPath, FLOW_OPACITY, flowPath, labelInk, sweepPath } from './shape.ts'
+import {
+  arcPath,
+  CANDLE_STROKE,
+  candlePath,
+  FLOW_OPACITY,
+  flowPath,
+  isRising,
+  labelInk,
+  sweepPath,
+} from './shape.ts'
 import { dashOf, TEXTURE_OPACITY, TEXTURE_SIZE, TEXTURES, textureOf } from './texture.ts'
 import { DEFAULT_THEME, type ResolvedChartTheme } from './theme.tsx'
-import { thinBars, thinTiles } from './thin.ts'
+import { thinBars, thinCandles, thinTiles } from './thin.ts'
 
 /**
  * From this many marks, a scatter's dots and a heatmap's cells are drawn as
@@ -70,7 +79,7 @@ interface Batch {
 function batchMarks(
   marks: readonly ChartModel['marks'][number][],
   series: readonly ChartSeries[],
-  colors: readonly string[] | undefined,
+  colors: readonly (string | undefined)[] | undefined,
   look: ResolvedChartTheme,
   points: boolean,
 ): { under: ReactNode[]; rest: ChartModel['marks']; over: ReactNode[] } {
@@ -204,8 +213,8 @@ export interface ChartSvgProps {
   /** The datum the keyboard, pointer or touch is on; its tooltip is drawn. */
   active?: number
   format?: (value: number) => string
-  /** A pie's slice colours, by datum; the default palette fills the rest. */
-  colors?: readonly string[]
+  /** A pie's slice colours, by datum, or a candle's rising and falling; the default palette fills the rest. */
+  colors?: readonly (string | undefined)[]
   /** Palette, bar shape, line weight and frame; the defaults when absent. */
   look?: ResolvedChartTheme
 }
@@ -280,7 +289,7 @@ const Drawing = memo(function Drawing({
   fontSize: number
   ink: string
   look: ResolvedChartTheme
-  colors?: readonly string[]
+  colors?: readonly (string | undefined)[]
   /** Starts the ids of this drawing's textures. */
   id: string
 }) {
@@ -292,7 +301,7 @@ const Drawing = memo(function Drawing({
   // Gridlines run across the value axis: horizontal for upright charts,
   // vertical when the bars lie down. The category axis has none.
   // Bars thinner than a point are drawn a column of points at a time.
-  const marks = thinTiles(thinBars(model.marks, horizontal))
+  const marks = thinCandles(thinTiles(thinBars(model.marks, horizontal)))
   const batched =
     marks.length >= BATCH_FROM ? batchMarks(marks, series, colors, look, points) : undefined
   const body = (
@@ -565,6 +574,16 @@ const Drawing = memo(function Drawing({
                   fill={color}
                 />
               )
+            case 'candle':
+              return (
+                <Path
+                  key={`o${mark.datum}`}
+                  d={candlePath(mark)}
+                  fill={isRising(mark) ? 'none' : solid}
+                  stroke={solid}
+                  strokeWidth={Math.min(CANDLE_STROKE, mark.width)}
+                />
+              )
             case 'area':
               // A series of lone values has no band to fill.
               return mark.path ? (
@@ -675,6 +694,38 @@ const Drawing = memo(function Drawing({
           look={look}
           id={`${id}k`}
         />
+      ) : null}
+      {model.candles?.key.length ? (
+        <G>
+          {/* Hollow and filled, in words: the two are told apart by shape before colour. */}
+          {model.candles.key.map((entry) => {
+            const color =
+              colors?.[entry.rising ? 0 : 1] ?? seriesColor(0, series[0]?.color, look.palette)
+            const side = fontSize * 0.75 - CANDLE_STROKE
+            return (
+              <G key={entry.label}>
+                <Rect
+                  x={entry.x + (fontSize - side) / 2}
+                  y={entry.y + fontSize * 0.8 - side / 2}
+                  width={side}
+                  height={side}
+                  fill={entry.rising ? 'none' : color}
+                  stroke={color}
+                  strokeWidth={CANDLE_STROKE}
+                />
+                <SvgText
+                  x={entry.x + fontSize * 1.5}
+                  y={entry.y + fontSize * 0.8}
+                  dy={fontSize * 0.35}
+                  fill={ink}
+                  fontSize={fontSize}
+                >
+                  {entry.label}
+                </SvgText>
+              </G>
+            )
+          })}
+        </G>
       ) : null}
       {model.funnel ? (
         <G>
@@ -1005,7 +1056,7 @@ function ReferenceLabel({ reference, model, ink, fontSize }: ReferenceProps) {
 function sliceColor(
   model: ChartModel,
   datum: number,
-  colors: readonly string[] | undefined,
+  colors: readonly (string | undefined)[] | undefined,
   palette: readonly string[],
 ): string | undefined {
   const mark = model.marks.find((entry) => entry.kind === 'arc' && entry.datum === datum)
@@ -1019,11 +1070,13 @@ function sliceColor(
 function markColor(
   mark: ChartModel['marks'][number],
   series: readonly ChartSeries[],
-  colors: readonly string[] | undefined,
+  colors: readonly (string | undefined)[] | undefined,
   palette: readonly string[],
 ): string {
   if (mark.kind === 'arc') return seriesColor(mark.tone, colors?.[mark.datum], palette)
   if (mark.kind === 'cell') return seriesColor(mark.tone, colors?.[mark.tone], palette)
+  if (mark.kind === 'candle')
+    return colors?.[isRising(mark) ? 0 : 1] ?? seriesColor(0, series[0]?.color, palette)
   return seriesColor(mark.series, series[mark.series]?.color, palette)
 }
 
@@ -1053,7 +1106,7 @@ function Tooltip({
   look: ResolvedChartTheme
   format?: (value: number) => string
   points: boolean
-  colors?: readonly string[]
+  colors?: readonly (string | undefined)[]
   id: string
 }) {
   const title = datumTitle(model, datum)
@@ -1204,8 +1257,8 @@ function Tooltip({
         const baseline = box.y + box.padding + box.lineHeight * (i + 1.75)
         return (
           <G key={row.label}>
-            {/* A funnel's or a treemap's share has no mark of its own, so no colour to match. */}
-            {(model.funnel || model.tree || model.sankey) && i > 0 ? null : (
+            {/* A candle's four prices are one mark; a funnel's or a treemap's share has no mark of its own, so no colour to match. */}
+            {model.candles || ((model.funnel || model.tree || model.sankey) && i > 0) ? null : (
               <Rect
                 x={box.x + box.padding}
                 y={baseline - fontSize * 0.75}

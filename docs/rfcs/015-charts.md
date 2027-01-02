@@ -312,6 +312,15 @@ What is then left is decided afresh, not continued by default.
   cells under a point are merged in the drawing only; the model, table and
   tooltip keep every cell
   ([measured](../measurements/charts-scale.md)).
+- A candlestick chart has since been added ([#3240](https://github.com/iray-tno/hozo/issues/3240)).
+  Composition came first and was not enough for the price: every bar
+  measures from zero, and a candle's body floats between two values. It
+  was enough for the volume, which is a `BarChart` in the same
+  `ChartSync`, so there is no pane layout and no price-and-volume chart.
+  A candle is one `candle` mark holding its four prices, hollow or filled
+  by direction and one colour by default: which of red and green means a
+  rise differs between countries. A row that cannot be a candle is left
+  out of the drawing and the axis, and counted in the summary.
 - **Brushing and zoom.**
 
 ## 9. Open questions

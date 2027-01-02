@@ -69,6 +69,7 @@ export function RevenueScreen() {
 - **See a trend:** use `LineChart` or `AreaChart`. Use `x.type: 'time'` and
   chronological rows to show real time intervals. `ComposedChart` overlays
   lines and bars when they need to be read together.
+- **Follow a price:** use `CandlestickChart`, with a synced `BarChart` for volume.
 - **Find a relationship or a dense spot:** use `ScatterChart` for two
   numeric axes, or `HeatmapChart` for values indexed by row and column.
 - **Show parts, stages, or flows:** use `PieChart` or `DonutChart` for shares,
@@ -79,7 +80,7 @@ export function RevenueScreen() {
 
 ## Recipes
 
-- [Comparisons and trends](./trends/): bar layouts, Line, Area, Composed, and Sparkline.
+- [Comparisons and trends](./trends/): bar layouts, Line, Area, Composed, Candlestick, and Sparkline.
 - [Scatter and heatmaps](./distributions/): numeric points and pivoted cells.
 - [Parts, stages, and flows](./composition/): Pie, Donut, Funnel, Treemap, Sankey, Radar, and RadialBar.
 - [Theme, sync, and range](./customize/): shared styles, linked charts, and a selectable row window.
