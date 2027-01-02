@@ -17,7 +17,7 @@ and 9 shared names (`Button`, `Card`, `Text`, `Tabs`, `Modal`, `TextField`,
 `CheckBox`, `Slider`, `DateTimeInput`) carried incompatible props.
 
 Starting in `0.14.0`, `@hozo/a2ui/catalog` (`urn:hozo:a2ui:ui:v2`) unifies on
-**A2UI's Basic Catalog** as its base and layers only **9 non-overlapping or
+**A2UI's Basic Catalog** as its base and layers only **10 non-overlapping or
 gap-filling Hozo components** on top. `@hozo/a2ui/charts`
 (`urn:hozo:a2ui:ui+charts:v2`) layers `BarChart`, `LineChart`, and `PieChart`
 onto that unified catalog.
@@ -34,7 +34,7 @@ All 14 Basic functions are inherited (`and`, `or`, `not`, `required`, `regex`,
 `length`, `numeric`, `email`, `formatString`, `formatNumber`, `formatCurrency`,
 `formatDate`, `pluralize`, `openUrl`).
 
-### Hozo extensions (9 components)
+### Hozo extensions (10 components)
 
 Every Hozo extension schema accepts Basic's optional `weight` prop and wraps its
 presenter in Basic's `Slot` so it participates in `Row`/`Column` space
@@ -49,12 +49,13 @@ distribution and `aria-hidden` handling identically to Basic components.
 | `Progress` | Complete gap | Determinate or indeterminate `progressbar`. |
 | `Spinner` | Complete gap | Compact loading indicator with bounded `size` (`sm`/`md`/`lg`). |
 | `Table` | Complete gap | Accessible tabular data summary backed by `@hozo/ui` `Table`. |
+| `DateRangePicker` | Form gap | Bind both days together, without converting civil dates to instants. |
 | `NumberInput` | Form gap | True `number` binding with `min`/`max`/`step` spinbutton (Basic's `TextField(variant: "number")` writes a `string` and `Slider` is imprecise). |
 | `Select` | Form gap | Compact dropdown / native picker for long option lists (Basic's `ChoicePicker` only supports `checkbox`/`chips`). Re-evaluate if upstream A2UI adds `ChoicePicker.displayStyle: "dropdown"`. |
 
 ### Optional extension catalogs
 
-- **`@hozo/a2ui/charts`** (`urn:hozo:a2ui:ui+charts:v2`, 30 components): adds
+- **`@hozo/a2ui/charts`** (`urn:hozo:a2ui:ui+charts:v2`, 31 components): adds
   `BarChart`, `LineChart`, and `PieChart` (each supporting optional `weight` and
   `Slot` layout).
 - **`@hozo/a2ui/basic`**: remains available standalone (`a2uiBasicCatalogs`,

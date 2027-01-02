@@ -3,6 +3,7 @@ import {
   Accordion,
   Alert,
   Badge,
+  DateRangePicker,
   Field,
   NativeSelect,
   NumberInput,
@@ -19,6 +20,7 @@ import {
 } from '@hozo/ui'
 import { type A2uiBasicCatalogOptions, createA2uiBasicCatalogs } from './basic-catalog.tsx'
 import { Container, Slot } from './basic-context.tsx'
+import { formatIsoDate, parseIsoDate } from './datetime.ts'
 import {
   type A2uiCatalog,
   type A2uiCatalogComponent,
@@ -30,6 +32,7 @@ import {
   AccordionSchema,
   AlertSchema,
   BadgeSchema,
+  dateRangeEntry,
   HOZO_A2UI_CATALOG_ID,
   hozoUiSchemaCatalog,
   NumberInputSchema,
@@ -78,7 +81,65 @@ function withSlot(component: A2uiCatalogComponent): A2uiCatalogComponent {
   }
 }
 
+// Bound values bypass component validation. Reject malformed pairs without
+// changing the agent's model, but let the reader choose a replacement.
+function DateRangeField({
+  label,
+  name,
+  value,
+  disabled,
+  change,
+}: {
+  label: string
+  name: string
+  value: unknown
+  disabled: boolean
+  change: (dates: string[]) => void
+}) {
+  const say = useHozoMessage(hozoA2uiMessages)
+  const pair =
+    Array.isArray(value) &&
+    value.length === 2 &&
+    value.every((date) => typeof date === 'string' && date.length === 10)
+      ? value
+      : null
+  const start = parseIsoDate(pair?.[0])
+  const end = parseIsoDate(pair?.[1])
+  const range = pair && start && end && pair[0] <= pair[1] ? { start, end } : null
+  return (
+    <View className="flex flex-col gap-2">
+      <Text className="text-sm font-medium text-hozo-text">{label}</Text>
+      <DateRangePicker
+        accessibilityLabel={name}
+        value={range}
+        disabled={disabled}
+        onChange={({ start, end }) => change([formatIsoDate(start), formatIsoDate(end)])}
+      />
+      {value != null && !range ? (
+        <Text role="alert" className="text-sm font-medium text-hozo-danger-text">
+          {say('hozo.a2ui.invalidRange')}
+        </Text>
+      ) : null}
+    </View>
+  )
+}
+
 const HOZO_EXTENSION_COMPONENTS: readonly A2uiCatalogComponent[] = [
+  defineA2uiComponent({
+    ...dateRangeEntry,
+    presenter: ({ props, accessibility, write }) => {
+      const label = String(props.label)
+      return (
+        <DateRangeField
+          label={label}
+          name={accessibility.label ?? label}
+          value={props.value}
+          disabled={toBoolean(props.disabled)}
+          change={(dates) => write('value', dates)}
+        />
+      )
+    },
+  }),
   defineA2uiComponent({
     name: 'Alert',
     description: 'Semantic notice or status banner with optional live-region announcement.',
@@ -341,9 +402,9 @@ const HOZO_EXTENSION_COMPONENTS: readonly A2uiCatalogComponent[] = [
 
 /**
  * Creates the unified Hozo A2UI catalog: A2UI's Basic Catalog (18 standard
- * components + 14 built-in functions) extended with 9 non-overlapping semantic
+ * components + 14 built-in functions) extended with 10 non-overlapping semantic
  * `@hozo/ui` components (`Alert`, `Badge`, `Accordion`, `Select`, `Switch`,
- * `Progress`, `Spinner`, `NumberInput`, `Table`).
+ * `Progress`, `Spinner`, `NumberInput`, `DateRangePicker`, `Table`).
  *
  * Pass `options` to customize locale, link opening, labels, icons, or opt-in
  * media players (`media: a2uiBasicMedia`).

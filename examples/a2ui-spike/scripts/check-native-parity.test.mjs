@@ -1443,6 +1443,97 @@ test('TextField(longText), Select, ChoicePicker(multipleSelection), and Slider h
   }
 })
 
+test('DateRangePicker writes both civil dates together and flags invalid replies', async (t) => {
+  const initial = ['2028-02-28', '2028-02-29']
+  const messages = [
+    {
+      version: '1.0',
+      createSurface: {
+        surfaceId: SURFACE_ID,
+        catalogId: nativeHarness.hozoUiCatalog.id,
+        components: [
+          {
+            id: 'root',
+            component: 'DateRangePicker',
+            label: 'Period',
+            value: { '@path': '/dates' },
+          },
+        ],
+      },
+    },
+  ]
+  const set = (value) => ({
+    version: '1.0',
+    updateDataModel: { surfaceId: SURFACE_ID, path: '/dates', value },
+  })
+  const store = createA2uiStore({ catalogs: [nativeHarness.hozoUiCatalog] })
+  assert.deepEqual(store.processMessages(messages), [])
+  let tree
+  await act(async () => {
+    tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
+  })
+  t.after(() => act(() => tree.unmount()))
+  const buttons = () => tree.root.findAllByType('NativePressable')
+  const trigger = () => buttons().find((n) => n.props.accessibilityLabel === 'Period')
+  assert.ok(trigger())
+  const page = await browser?.newPage()
+  if (page) {
+    t.after(() => page.close())
+    await page.goto(baseUrl)
+    await page.waitForFunction(() => Boolean(window.__a2uiSpike))
+    assert.deepEqual(await page.evaluate((msgs) => window.__a2uiSpike.load(msgs), messages), [])
+  }
+  for (const value of [
+    ['2027-02-29', '2027-03-01'],
+    ['2028-03-01', '2028-02-29'],
+    ['2028-02-28T00:00Z', '2028-02-29'],
+    Array(1000).fill('2028-02-28'),
+    initial,
+  ]) {
+    const valid = value === initial
+    await act(async () => {
+      assert.deepEqual(store.processMessages([set(value)]), [])
+    })
+    assert.equal(
+      tree.root
+        .findAllByType('NativeText')
+        .some((n) => n.children.join('') === 'Invalid date range'),
+      !valid,
+    )
+    if (page) {
+      assert.deepEqual(await page.evaluate((msg) => window.__a2uiSpike.send([msg]), set(value)), [])
+      await page
+        .getByRole('alert')
+        .filter({ hasText: 'Invalid date range' })
+        .waitFor({ state: valid ? 'hidden' : 'visible' })
+    }
+  }
+  await act(() => trigger().props.onPress())
+  const press = (day) =>
+    act(() =>
+      buttons()
+        .find((b) => b.findAllByType('NativeText').some((n) => n.children.join('') === day))
+        .props.onPress(),
+    )
+  await press('15')
+  assert.deepEqual(store.getSurface(SURFACE_ID).dataModel.dates, initial)
+  await press('18')
+  assert.deepEqual(store.getSurface(SURFACE_ID).dataModel.dates, ['2028-02-15', '2028-02-18'])
+  if (page) {
+    const button = page.getByRole('button', { name: /Period/ })
+    await button.click()
+    const day = (d) => page.getByRole('gridcell').filter({ hasText: d }).first()
+    await day(/^15$/).click()
+    assert.match(
+      await page.locator('button').filter({ hasText: 'Period' }).first().textContent(),
+      /28/,
+    )
+    await day(/^18$/).click()
+    assert.match(await button.textContent(), /15.*18/)
+    assert.deepEqual(await page.evaluate(() => window.__a2uiSpike.getActions()), [])
+  }
+})
+
 test('DateTimeInput, Accordion, and Modal have Web and Native parity', {
   skip: !executablePath,
 }, async (t) => {

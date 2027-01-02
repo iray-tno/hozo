@@ -170,7 +170,7 @@ try {
     .locator('[data-a2ui-stream-status]')
     .getByText('Streamed 5 messages (JSONL)')
     .waitFor()
-  await stage.getByText('a2ui-schemas: 27 strict components').waitFor()
+  await stage.getByText('a2ui-schemas: 28 strict components').waitFor()
   await playground.getByRole('button', { name: 'SSE', exact: true }).click()
   await playground
     .locator('[data-a2ui-stream-status]')
@@ -195,7 +195,7 @@ try {
   assert.match(errBanner ?? '', /VALIDATION_FAILED/)
   assert.match(errBanner ?? '', /className/i)
 
-  // 7. Catalog Schema tab displays all 27 strict components in JSON Schema 2020-12.
+  // 7. Catalog Schema tab displays all 28 strict components in JSON Schema 2020-12.
   await playground.getByRole('button', { name: 'Catalog Schema' }).click()
   const schemaText = await playground.locator('[data-a2ui-schema]').textContent()
   assert.match(schemaText ?? '', /json-schema\.org\/draft\/2020-12\/schema/)
@@ -204,7 +204,7 @@ try {
   assert.match(schemaText ?? '', /"Modal"/)
   assert.match(schemaText ?? '', /"Table"/)
   assert.match(schemaText ?? '', /"NumberInput"/)
-  assert.equal(Object.keys(JSON.parse(schemaText).components).length, 27)
+  assert.equal(Object.keys(JSON.parse(schemaText).components).length, 28)
 
   // 7b. Status + Table: Progress bar, Spinner, NumberInput stepping, and accessible Table.
   await playground.getByRole('button', { name: 'Status + Table', exact: true }).click()

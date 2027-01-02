@@ -23,6 +23,7 @@ import {
   setAtPointer,
 } from '../dist/index.js'
 import {
+  DateRangePickerSchema,
   exportCatalogJsonSchema,
   extendA2uiSchemaCatalog,
   HOZO_A2UI_CATALOG_ID,
@@ -30,6 +31,19 @@ import {
 } from '../dist/schemas.js'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+test('a range needs a visible label and a writable binding, not a literal or a callback', () => {
+  const good = { label: 'Period', value: { '@path': '/period' } }
+  assert.ok(DateRangePickerSchema.safeParse(good).success)
+  for (const change of [
+    { label: ' ' },
+    { value: ['2028-02-28', '2028-02-29'] },
+    { value: { '@path': '' } },
+    { onChange: 'run' },
+  ]) {
+    assert.equal(DateRangePickerSchema.safeParse({ ...good, ...change }).success, false)
+  }
+})
 
 const probeCatalog = defineA2uiCatalog({
   id: hozoUiSchemaCatalog.id,
@@ -282,6 +296,7 @@ test('exportCatalogJsonSchema outputs JSON Schema 2020-12 with strict semantic s
     'CheckBox',
     'ChoicePicker',
     'Column',
+    'DateRangePicker',
     'DateTimeInput',
     'Divider',
     'Icon',
