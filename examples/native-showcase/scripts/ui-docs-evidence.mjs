@@ -1,6 +1,6 @@
 // The /docs component previews, captured on a device (#1159).
 //
-// Opens each `UI/Docs` story by its id, waits for its marker -- or for the
+// Opens each `Components` story by its id, waits for its marker -- or for the
 // marker its error boundary shows -- and takes a screenshot. A demo that
 // fails, or never appears, is recorded and the walk goes on: the docs show
 // what Native makes of each component, a broken one included, and one bad
@@ -13,11 +13,17 @@
 
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { componentPages } from '../../../apps/landing/scripts/component-pages.mjs'
 import { UI_DOC_PAGES } from './ui-docs-pages.mjs'
 
-export const uiDocStoryId = (page) => `ui-docs--${page}`
+const titleId = (title) => title.toLowerCase().replaceAll(/[ /]/g, '-')
 
-// The `UI/Shared state checks` stories (`src/UiStates.stories.tsx`): each
+// A demo is listed in the app under the group its docs page is in, and Storybook
+// makes a story's id from where it is listed.
+const groupOf = new Map(componentPages.map(({ slug, group }) => [slug, group]))
+export const uiDocStoryId = (page) => `${titleId(`Components/${groupOf.get(page)}`)}--${page}`
+
+// The `Diagnostics/Shared state checks` stories (`src/UiStates.stories.tsx`): each
 // control held in a known selected, expanded or disabled state, which #898
 // asks to see on a device. Each screen's heading is its name.
 export const UI_STATE_SCENES = [
@@ -33,9 +39,9 @@ export const UI_STATE_SCENES = [
   'Switch',
   'Calendar',
 ]
-export const uiStateStoryId = (scene) => `ui-shared-state-checks--${scene.toLowerCase()}`
+export const uiStateStoryId = (scene) => `diagnostics-shared-state-checks--${scene.toLowerCase()}`
 
-// The `UI/Open overlays` stories (`src/UiOverlays.stories.tsx`): a dialog,
+// The `Diagnostics/Open overlays` stories (`src/UiOverlays.stories.tsx`): a dialog,
 // a tooltip, a popover, a menu and a combobox held open, whose contents the
 // docs demos and state screens never show. Each waits for text only the open
 // overlay draws: a body the pattern has to put in a Text itself (#1306), or a
@@ -58,9 +64,9 @@ export const UI_LANDSCAPE_OVERLAY_SCENES = UI_OVERLAY_SCENES.filter(({ name }) =
 // Storybook splits an export name at its capitals: `BottomSheet` is
 // `bottom-sheet`, and a story id that only lowercases it opens nothing.
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
-export const uiOverlayStoryId = (name) => `ui-open-overlays--${kebab(name)}`
+export const uiOverlayStoryId = (name) => `diagnostics-open-overlays--${kebab(name)}`
 
-// The `UI/Failures` stories (`src/UiFailures.stories.tsx`): an ErrorBoundary
+// The `Diagnostics/Failures` stories (`src/UiFailures.stories.tsx`): an ErrorBoundary
 // that has caught, drawing @hozo/ui's themed fallback, and one whose fallback
 // threw too, drawing the bare one. Each waits for a message only its fallback
 // shows; the themed title is a prefix of STORYBOOK_FAILURE, so not the title.
@@ -68,7 +74,7 @@ export const UI_FAILURE_SCENES = [
   { name: 'Themed', ready: 'This part of the app hit an error it could not recover from.' },
   { name: 'Bare', ready: 'Bare fallback, after the fallback threw' },
 ]
-export const uiFailureStoryId = (name) => `ui-failures--${kebab(name)}`
+export const uiFailureStoryId = (name) => `diagnostics-failures--${kebab(name)}`
 
 // Whole packages the docs pages do not cover, by story file: `src/<file>.stories.tsx`,
 // whose `withScene` shows `Showcase <story id>`. Images are
@@ -120,7 +126,7 @@ export const PACKAGE_STORIES = [
 ]
 export const PACKAGE_SCENES = PACKAGE_STORIES.flatMap(({ file, title, stories, ready }) =>
   stories.map((story) => {
-    const id = `${title.toLowerCase().replaceAll(/[ /]/g, '-')}--${kebab(story)}`
+    const id = `${titleId(title)}--${kebab(story)}`
     return { name: `${file}${story}`, id, ready: ready ?? `Showcase ${id}` }
   }),
 )

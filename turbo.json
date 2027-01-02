@@ -346,6 +346,8 @@
     "@hozo/example-native-showcase#test": {
       "dependsOn": ["^build"],
       "inputs": [
+        "$TURBO_ROOT$/apps/landing/scripts/component-pages.mjs",
+        "$TURBO_ROOT$/apps/landing/src/content/docs/docs/components/*.mdx",
         "$TURBO_ROOT$/packages/semantics/src/table.native.tsx",
         "$TURBO_ROOT$/packages/patterns/src/windowed-table.native.tsx",
         "$TURBO_ROOT$/packages/patterns/src/windowed-table-types.ts",

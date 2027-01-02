@@ -306,6 +306,11 @@ For maintainers, fixed Android key setup and failure recovery are in
 
 ## Stories
 
+- **Components**: the demo of every `@hozo/ui` docs page, in the groups and order
+  of the docs' sidebar. A page that moves to another group moves here too; a test
+  fails until its story is in that group's file in `src/ui-docs`.
+- **Diagnostics**: screens the device checks open: state checks, overlays that
+  start open, caught errors, pixel probes and timings. Last in the list.
 - **Primitives / Shared showcase**: buttons (including disabled controls),
   typography and an editable form. Storybook Controls can change `disabled`.
 - **Patterns / Shared showcase**: checkbox/switch preferences, controlled tabs

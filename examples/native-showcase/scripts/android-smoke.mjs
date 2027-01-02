@@ -129,7 +129,7 @@ async function assembly(state) {
 // by a tap, and dragged away. The handle is a button, and React Native's
 // Pressable once kept the drag for itself.
 async function exerciseSheet(drag) {
-  await story('ui-docs--bottom-sheet', 'Filters')
+  await story(uiDocStoryId('bottom-sheet'), 'Filters')
   await tap(label('Filters'), 'sheet opener')
   await waitFor(label('Apply'), 'sheet opens')
   await pause(DIALOG_PRESENTATION)
