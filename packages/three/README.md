@@ -255,6 +255,23 @@ background/resume, frame sampling, and teardown; trusted pointer and VoiceOver
 operation still need device evidence. Expo Go, bare React Native setup, and
 forced driver/OS context loss are not yet claimed.
 
+## When the browser takes the WebGL context away
+
+A browser can drop a page's WebGL context, for example when the GPU process
+restarts or too many canvases are open, and give it back later. The surface is
+blank in between. Once the context is back, each Web entry draws again, also
+under `frameloop="demand"`, with the same scene, camera and picking:
+
+| Entry | What happens |
+| --- | --- |
+| `@hozo/three/webgl`, `@hozo/three/r3f` | Three restores the renderer, and the surface asks for a frame |
+| `@hozo/three/webgpu` on its WebGL 2 backend | Three cannot restore this renderer. The surface replaces it and its `<canvas>`, so `onCreated` runs again |
+| `@hozo/three` | Draws with no WebGL context, so there is none to lose |
+
+`scripts/check-context-loss.mjs` measures this in Chromium. Not covered: a lost
+WebGPU device, a `WebGPURenderer` given to R3F through `gl`, and Native, where
+Expo GL reports no context loss to JavaScript.
+
 ## Portable projection details
 
 The result is a retained `CanvasScene`, with world transforms and camera
