@@ -11,6 +11,7 @@ import { type ComponentType, memo, type ReactNode, useId, useMemo, useRef, useSt
 import { datumSentence, nextDatum } from './active.ts'
 import { type BrushModel, type BrushRange, brushModel, clampRange, rangeNote } from './brush.ts'
 import { BrushSvg } from './brush-svg.tsx'
+import type { CandlePrices } from './candlestick.ts'
 import { ChartSvg, type ChartSvgProps } from './chart-svg.tsx'
 import { ChartTable } from './chart-table.tsx'
 import type { FunnelValue } from './funnel.ts'
@@ -101,6 +102,15 @@ export type LineChartProps = Common &
   }
 
 export type AreaChartProps = LineChartProps & Pick<AreaChartInput, 'stacked'>
+
+export type CandlestickChartProps = Omit<Common, 'series'> &
+  Brushable &
+  CandlePrices & {
+    /** A candle that closed at or above its open, drawn hollow; the palette's first colour by default. */
+    risingColor?: string
+    /** One that closed below it, drawn filled; the palette's first colour by default. */
+    fallingColor?: string
+  }
 
 export type RadarChartProps = Omit<Common, 'margin' | 'references'> & {
   /** Draw a dot at each value. */
@@ -318,7 +328,8 @@ export interface Built {
   props: Common
   model: (width: number, theme: ResolvedChartTheme) => ChartModel
   points?: boolean
-  colors?: readonly string[]
+  /** Colours by slice or group, or a candle's rising and falling; absent ones take the palette's. */
+  colors?: readonly (string | undefined)[]
   /**
    * The datum a key moves to from `active`, for data whose keys are not a
    * row's (a treemap's levels, a heatmap's grid); the row before or after
@@ -335,8 +346,10 @@ export interface Built {
  */
 export interface ChartKit {
   Chart<P extends object>(props: { input: P; build: (input: P) => Built }): ReactNode
+  /** `overview` is the series the brush's strip draws; the first by default. */
   brushable<P extends Common & Brushable>(
     build: (props: Omit<P, 'brush'>) => Built,
+    overview?: number,
   ): (props: P) => ReactNode
 }
 
@@ -475,13 +488,15 @@ export function createChartKit(
   /**
    * The chart over the rows the brush picks, and the brush under it. The
    * range is the brush's own state unless `range` controls it; the strip
-   * draws the whole of the first series, so the reader sees where to look.
+   * draws the whole of one series, so the reader sees where to look.
    */
   function BrushedChart<P extends Common & Brushable>({
     props,
     draw,
+    overview,
   }: {
     props: P
+    overview: number
     draw: (props: P, shown?: Shown) => ReactNode
   }) {
     const options = props.brush === true || !props.brush ? {} : props.brush
@@ -490,7 +505,7 @@ export function createChartKit(
     const range = clampRange(options.range ?? own, count)
     const theme = useChartTheme(props.theme, useSystemScheme)
     const surrounding = useSurroundingInk()
-    const first = props.series[0]
+    const first = props.series[overview]
     const values = useMemo(
       () => props.data.map((row) => (first ? rowValue(row, first.key) : undefined)),
       [props.data, first],
@@ -537,11 +552,15 @@ export function createChartKit(
   }
 
   /** `build` as a chart that takes `brush`: drawn as it is without one. */
-  function brushable<P extends Common & Brushable>(build: (props: Omit<P, 'brush'>) => Built) {
+  function brushable<P extends Common & Brushable>(
+    build: (props: Omit<P, 'brush'>) => Built,
+    overview = 0,
+  ) {
     const draw = (props: P, shown?: Shown) => (
       <Chart input={withoutBrush(props)} build={build} shown={shown} />
     )
-    return (props: P) => (props.brush ? <BrushedChart props={props} draw={draw} /> : draw(props))
+    return (props: P) =>
+      props.brush ? <BrushedChart props={props} draw={draw} overview={overview} /> : draw(props)
   }
 
   return { Chart, brushable }

@@ -449,7 +449,7 @@ for (const [docPath, expectedText] of [
 // hydrate; Sparkline is already an SVG in the initial HTML.
 for (const [suffix, expectedText, examples, interactive] of [
   ['', 'TABLE_ROW_LIMIT', 1, 1],
-  ['/trends', 'ComposedChart', 4, 3],
+  ['/trends', 'ComposedChart', 5, 4],
   ['/distributions', 'pivotRows', 2, 2],
   ['/composition', 'SankeyChart', 5, 7],
   ['/customize', 'ChartThemeProvider', 3, 3],

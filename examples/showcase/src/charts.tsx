@@ -1,4 +1,4 @@
-// Charts (RFC 015): Bar, Line, Area, Scatter, Pie, Donut, Funnel, Treemap, Heatmap, Sankey, Radar and RadialBar from @hozo/charts. Each is one
+// Charts (RFC 015): Bar, Line, Area, Scatter, Pie, Donut, Funnel, Treemap, Heatmap, Sankey, Radar, RadialBar and Candlestick from @hozo/charts. Each is one
 // tab stop; the arrow keys, Home and End move along the data and a live region reads
 // every series there, the pointer does the same with a tooltip, and a
 // screen reader also has the table of the data, out of sight unless shown.
@@ -6,6 +6,7 @@
 import {
   AreaChart,
   BarChart,
+  CandlestickChart,
   ChartSync,
   ChartThemeProvider,
   ComposedChart,
@@ -25,7 +26,7 @@ import {
 import { Button, Text, View } from '@hozo/primitives'
 import { Section } from '@hozo/semantics'
 import { Heading, Paragraph } from '@hozo/typography'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 const revenue = [
   { month: 'Jan', online: 120, store: 80 },
@@ -870,6 +871,73 @@ export function SyncedDemo() {
             points
           />
         </Section>
+      </ChartSync>
+    </View>
+  )
+}
+
+// Twenty-four trading days, from a fixed seed so every host draws the same
+// ones. Weekends have no row. One day was halted, with no prices, and one
+// has no volume yet: the first leaves its slot empty, the second has no bar.
+const sessions = (() => {
+  let seed = 7
+  const random = () => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+  let price = 182
+  return Array.from({ length: 24 }, (_, i) => {
+    const day = new Date(Date.UTC(2026, 7, 31 + i + Math.floor(i / 5) * 2))
+    const date = day.toISOString().slice(0, 10)
+    if (i === 8) return { date, open: null, high: null, low: null, close: null, volume: 0 }
+    const open = price
+    const close = i === 13 ? open : Math.round(open + (random() - 0.46) * 10)
+    price = close
+    return {
+      date,
+      open,
+      high: Math.max(open, close) + Math.round(random() * 4) + 1,
+      low: Math.min(open, close) - Math.round(random() * 4) - 1,
+      close,
+      volume: i === 17 ? null : Math.round(6000 + random() * 14000),
+    }
+  })
+})()
+const sessionAxis = { key: 'date', label: 'Date', type: 'time' } as const
+// One left margin for both, so a day's bar stands under its candle.
+const paneMargin = { left: 56, right: 12 }
+
+// Price over volume. The two are separate charts: `ChartSync` gives them one
+// active day, and the brush under the volume picks the days both show.
+export function PriceAndVolumeDemo() {
+  const [range, setRange] = useState({ start: 0, end: sessions.length - 1 })
+  const shown = useMemo(() => sessions.slice(range.start, range.end + 1), [range])
+  return (
+    <View className="w-full max-w-2xl gap-2 p-6 text-slate-700">
+      <Heading level={2}>Price and volume</Heading>
+      <Paragraph>
+        Point at a day, or step to it, in either chart: both show it. The strip picks the days.
+      </Paragraph>
+      <ChartSync>
+        <CandlestickChart
+          accessibilityLabel="Daily price"
+          data={shown}
+          x={sessionAxis}
+          y={{ format: (value) => `$${value}` }}
+          margin={paneMargin}
+          height={260}
+          animate={false}
+        />
+        <BarChart
+          accessibilityLabel="Daily volume"
+          data={sessions}
+          x={sessionAxis}
+          y={{ format: (value) => value.toLocaleString('en-US') }}
+          series={[{ key: 'volume', label: 'Volume', color: '#64748b' }]}
+          margin={paneMargin}
+          height={120}
+          brush={{ range, onRangeChange: setRange }}
+        />
       </ChartSync>
     </View>
   )

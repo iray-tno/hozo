@@ -17,14 +17,14 @@
 // whether each emitted style is one it would accept. Types say the styles
 // are valid; this says the tree is assembled correctly.
 
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire, registerHooks } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { Compiler } from '@hozo/compiler'
 import { transformHozoSource } from '@hozo/metro'
 import { checkTextOutside } from './text-outside.ts'
+import { evaluateCommonJs, transpileTsx } from './transpile.ts'
 
 const require = createRequire(import.meta.url)
 
@@ -137,44 +137,10 @@ registerHooks({
     return {
       format: 'module',
       shortCircuit: true,
-      source: transpileTsx(fileURLToPath(url)),
+      source: transpileTsx(readFileSync(fileURLToPath(url), 'utf8'), 'esm'),
     }
   },
 })
-
-function transpileTsx(file: string): string {
-  const dir = mkdtempSync(path.join(packageRoot(), '.tsx-'))
-  try {
-    const copy = path.join(dir, 'module.tsx')
-    writeFileSync(copy, readFileSync(file, 'utf8'))
-    execFileSync(
-      process.execPath,
-      [
-        tscBinary(),
-        copy,
-        '--jsx',
-        'react-jsx',
-        '--module',
-        'esnext',
-        '--target',
-        'es2022',
-        '--outDir',
-        dir,
-        '--types',
-        '',
-        '--noCheck',
-      ],
-      { encoding: 'utf8', stdio: 'pipe' },
-    )
-    return readFileSync(path.join(dir, 'module.js'), 'utf8')
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
-}
-
-function tscBinary(): string {
-  return path.join(path.dirname(require.resolve('typescript/package.json')), 'bin', 'tsc')
-}
 
 function packageRoot(): string {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -249,15 +215,11 @@ export function renderNativeWithLayouts(
 export function loadNativeModule(
   source: string,
   /**
-   * Where to put the transformed module, when the source has relative
-   * imports.
+   * The directory the source came from, when it has relative imports.
    *
-   * The default is a temporary directory inside this package, which is
-   * fine for a fixture written as a string and wrong for a real file:
-   * `examples/native-demo/App.tsx` imports `./Gallery.tsx`, and a copy of
-   * it compiled somewhere else cannot resolve that. Pass the directory the
-   * source came from and the relative imports resolve as they do on a
-   * device.
+   * The default is this package, which is fine for a fixture written as a
+   * string and wrong for a real file: `examples/native-demo/App.tsx` imports
+   * `./Gallery.tsx`, and that resolves only from where `App.tsx` is.
    */
   near?: string,
   /** A real candidate sheet/theme for project-aware runtime class probes. */
@@ -273,48 +235,14 @@ export function loadNativeModule(
     throw new Error('the transformer declined this source')
   }
 
-  const dir = mkdtempSync(path.join(near ?? packageRoot(), '.native-render-'))
-  try {
-    writeFileSync(path.join(dir, 'input.tsx'), transformed)
-    execFileSync(
-      process.execPath,
-      // Same reasoning as the Web renderer: transpile only, automatic JSX
-      // runtime, because the generated code carries identifiers from the
-      // original module and has no `React` in scope.
-      [
-        tscBinary(),
-        path.join(dir, 'input.tsx'),
-        '--jsx',
-        'react-jsx',
-        '--module',
-        'commonjs',
-        '--target',
-        'es2022',
-        '--outDir',
-        dir,
-        '--types',
-        '',
-        '--noCheck',
-      ],
-      { encoding: 'utf8', stdio: 'pipe' },
-    )
-
-    const compiled = readFileSync(path.join(dir, 'input.js'), 'utf8')
-    const exports: Record<string, unknown> = {}
-    // A `require` rooted at the file that was written, not at this one.
-    // The generated module carries the original’s relative imports --
-    // `App.tsx` imports `./Gallery.tsx` -- and resolving those against
-    // `native-render.ts` looks for them in this package, where they are
-    // not. Bound to the temporary file instead, so `near` is enough to
-    // make them resolve.
-    new Function('require', 'exports', compiled)(
-      createRequire(path.join(near ?? packageRoot(), 'input.tsx')),
-      exports,
-    )
-    return exports
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+  // A `require` rooted beside the source, not at this file. The generated
+  // module carries the original's relative imports -- `App.tsx` imports
+  // `./Gallery.tsx` -- and resolving those against `native-render.ts` looks
+  // for them in this package, where they are not.
+  return evaluateCommonJs(
+    transpileTsx(transformed, 'cjs'),
+    createRequire(path.join(near ?? packageRoot(), 'input.tsx')),
+  )
 }
 
 function renderNativeFixture(

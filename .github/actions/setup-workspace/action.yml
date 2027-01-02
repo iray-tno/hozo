@@ -1,0 +1,28 @@
+name: Set up the workspace
+description: Rust, Node, the JavaScript dependencies and the debug native addon
+inputs:
+  save-rust-cache:
+    description: Whether this job writes the Rust cache the others read
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      with:
+        toolchain: stable
+    # One cache for every job that uses this, saved only by the job that also
+    # builds the Rust tests. Whichever job finished first would otherwise save
+    # a cache without them, and a saved key is never replaced.
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        shared-key: workspace
+        save-if: ${{ inputs.save-rust-cache }}
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 25
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
+      shell: bash
+    - run: pnpm --filter @hozo/compiler build:native
+      shell: bash

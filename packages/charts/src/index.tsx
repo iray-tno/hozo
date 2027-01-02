@@ -1,5 +1,6 @@
 import { useReducedMotion } from '@hozo/behaviors'
 import { BrushBox } from './brush-box.tsx'
+import { candlestickChart } from './candlestick-chart.tsx'
 import { areaChart, barChart, composedChart, lineChart } from './cartesian-charts.tsx'
 import { ChartBox } from './chart-box.tsx'
 import { createChartKit } from './charts.tsx'
@@ -23,6 +24,7 @@ export const BarChart = /* @__PURE__ */ barChart(kit)
 export const LineChart = /* @__PURE__ */ lineChart(kit)
 export const AreaChart = /* @__PURE__ */ areaChart(kit)
 export const ComposedChart = /* @__PURE__ */ composedChart(kit)
+export const CandlestickChart = /* @__PURE__ */ candlestickChart(kit)
 export const ScatterChart = /* @__PURE__ */ scatterChart(kit)
 export const PieChart = /* @__PURE__ */ pieChart(kit)
 export const DonutChart = /* @__PURE__ */ donutChart(kit)
@@ -45,11 +47,21 @@ export {
   moveEnd,
   rangeNote,
 } from './brush.ts'
+export {
+  type CandlePrice,
+  type CandlePrices,
+  type Candles,
+  type CandlestickChartInput,
+  type CandlestickModel,
+  candleSeries,
+  candlestickChartModel,
+} from './candlestick.ts'
 export type {
   AreaChartProps,
   BarChartProps,
   BrushBoxComponentProps,
   BrushOptions,
+  CandlestickChartProps,
   ComposedChartProps,
   FunnelChartProps,
   HeatmapChartProps,

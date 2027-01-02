@@ -29,9 +29,25 @@ before(async () => {
   const bundle = await build({
     stdin: {
       contents: `import React from 'react'; import {createRoot} from 'react-dom/client';
-      import {BarChart} from './packages/charts/src/index.tsx';
+      import {BarChart, CandlestickChart, ChartSync} from './packages/charts/src/index.tsx';
       const h = React.createElement;
-      createRoot(document.querySelector('#root')).render(h('div', {style: {width: 480}},
+      const days = [
+        {d: '2026-09-04', open: 10, high: 14, low: 9, close: 13, volume: 500},
+        {d: '2026-09-07', open: 13, high: 15, low: 8, close: 9, volume: null},
+        {d: '2026-09-08', open: null, high: null, low: null, close: null, volume: 0},
+        {d: '2026-09-09', open: 9, high: 12, low: 7, close: 11, volume: 300},
+      ];
+      const pane = {x: {key: 'd'}, margin: {left: 56, right: 12}};
+      function Panes() {
+        const [range, setRange] = React.useState({start: 0, end: 3});
+        return h(ChartSync, null,
+          h(CandlestickChart, {...pane, accessibilityLabel: 'Price', height: 200,
+            data: days.slice(range.start, range.end + 1)}),
+          h(BarChart, {...pane, accessibilityLabel: 'Volume', height: 100, data: days,
+            series: [{key: 'volume', label: 'Volume'}], brush: {range, onRangeChange: setRange}}));
+      }
+      if (window.PANES) createRoot(document.querySelector('#root')).render(h('div', {style: {width: 480}}, h(Panes)));
+      else createRoot(document.querySelector('#root')).render(h('div', {style: {width: 480}},
         h('button', {id: 'before'}, 'Before'),
         h(BarChart, {
           accessibilityLabel: 'Revenue',
@@ -62,11 +78,14 @@ after(async () => {
   await browser?.close()
 })
 
-async function open() {
+async function open(panes = false) {
   const page = await browser.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.setContent('<!doctype html><body style="margin:0"><div id="root"></div></body>')
+  await page.evaluate((value) => {
+    window.PANES = value
+  }, panes)
   await page.addScriptTag({ content: script })
   // The box measures before it draws, so the drawing arriving is the signal.
   await page.waitForSelector('svg rect')
@@ -128,6 +147,53 @@ test('the pointer moves the same datum, nearest in x, and leaving clears it', {
     assert.match(await announced(page), /^Feb\./)
     await page.mouse.move(box.x + box.width / 2, box.y + box.height + 200)
     assert.deepEqual(await tooltip(page), [])
+  } finally {
+    await page.close()
+  }
+})
+
+test('price and volume panes share the day, by key and by pointer, and the days the brush picks', {
+  skip: !executablePath,
+}, async () => {
+  const page = await open(true)
+  const said = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('[aria-live="polite"]')].map((node) => node.textContent),
+    )
+  const titles = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('svg text[font-weight="bold"]')].map(
+        (node) => node.textContent,
+      ),
+    )
+  try {
+    const [price, volume] = [page.locator(chart).nth(0), page.locator(chart).nth(1)]
+    await price.focus()
+    await page.keyboard.press('ArrowRight')
+    assert.deepEqual(await titles(), ['2026-09-04', '2026-09-04'])
+    assert.deepEqual(await said(), ['2026-09-04. Open: 10. High: 14. Low: 9. Close: 13.', ''])
+    await volume.focus()
+    await page.keyboard.press('End')
+    assert.deepEqual(await titles(), ['2026-09-09', '2026-09-09'])
+    assert.deepEqual(await said(), ['', '2026-09-09. Volume: 300.'])
+
+    // The plots line up, so one x is one day in both.
+    const box = await volume.boundingBox()
+    assert.ok(box)
+    await page.mouse.move(box.x + 56 + ((480 - 68) * 3) / 8, box.y + box.height / 2)
+    assert.deepEqual(await titles(), ['2026-09-07', '2026-09-07'])
+    await page.mouse.move(box.x, box.y + 600)
+
+    const rows = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('table')].map(
+          (table) => table.querySelectorAll('tbody tr').length,
+        ),
+      )
+    assert.deepEqual(await rows(), [4, 4])
+    await page.getByRole('slider').first().focus()
+    await page.keyboard.press('ArrowRight')
+    assert.deepEqual(await rows(), [3, 3])
   } finally {
     await page.close()
   }

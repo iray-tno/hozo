@@ -111,6 +111,7 @@ export const PACKAGE_STORIES = [
       'Curves',
       'TimeAndLog',
       'Synced',
+      'PriceAndVolume',
       'Animation',
     ],
   },
