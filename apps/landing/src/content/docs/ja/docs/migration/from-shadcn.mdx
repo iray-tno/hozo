@@ -1,0 +1,121 @@
+---
+title: "shadcn/ui からの移行"
+description: "テーマを保ったまま shadcn/ui と Hozo を併用し、React Native でも動く画面に一つずつ移行します。"
+sidebar:
+  order: 0
+  label: "shadcn/ui からの移行"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { AccountSettings } from '../../../../../examples/guides/AccountSettings.tsx'
+import source from '../../../../../examples/guides/AccountSettings.tsx?raw'
+
+shadcn/ui と Hozo は同じプロジェクトで併用できます。Tailwind、テーマ、未移行の画面はそのままにして、1 画面ずつ移せます。
+
+移行後は同じファイルから React Native でも動く画面を作れます。Web 専用で shadcn/ui が用途に合っているなら移行は不要です。
+
+## 1. Hozo を追加する
+
+プロジェクト内で次を実行します。
+
+```sh
+npx @hozo/cli init --write
+npm install @hozo/ui
+```
+
+`init` が設定を読み取り、既存のスタイルシート（`src/index.css`、Next.js では `app/globals.css`）を Hozo に指定します。リセットは引き続き Tailwind が行い、shadcn/ui のコンポーネントもこれまでどおりビルドされます。
+
+## 2. テーマを共有する
+
+Tailwind の後に `@hozo/ui` のトークンをインポートし、shadcn/ui の色を割り当てます。各色の 2 行目はダークモード用です。
+
+```css title="src/index.css"
+@import "tailwindcss";
+@import "@hozo/ui/theme.css";
+/* … your other imports, then: */
+
+@theme {
+  --color-hozo-surface: var(--card);
+  --color-hozo-surface--dark: var(--card);
+  --color-hozo-surface-sunken: var(--muted);
+  --color-hozo-surface-sunken--dark: var(--muted);
+  --color-hozo-surface-raised: var(--secondary);
+  --color-hozo-surface-raised--dark: var(--secondary);
+  --color-hozo-surface-hover: var(--accent);
+  --color-hozo-surface-hover--dark: var(--accent);
+  --color-hozo-text: var(--foreground);
+  --color-hozo-text--dark: var(--foreground);
+  --color-hozo-text-body: var(--foreground);
+  --color-hozo-text-body--dark: var(--foreground);
+  --color-hozo-text-muted: var(--muted-foreground);
+  --color-hozo-text-muted--dark: var(--muted-foreground);
+  --color-hozo-border: var(--border);
+  --color-hozo-border--dark: var(--border);
+  --color-hozo-border-strong: var(--input);
+  --color-hozo-border-strong--dark: var(--input);
+  --color-hozo-accent: var(--primary);
+  --color-hozo-accent--dark: var(--primary);
+  --color-hozo-accent-hover: var(--primary);
+  --color-hozo-accent-hover--dark: var(--primary);
+  --color-hozo-on-accent: var(--primary-foreground);
+  --color-hozo-on-accent--dark: var(--primary-foreground);
+  --color-hozo-focus: var(--ring);
+  --color-hozo-focus--dark: var(--ring);
+}
+```
+
+`bg-muted` や `text-primary` などのクラスは Hozo のコンポーネントでも使えます。React Native ではビルド時に `:root` と `.dark` の値を読み、システムの明暗設定に従います。
+
+角丸は設定不要です。`@hozo/ui` は shadcn/ui が `--radius` から設定する Tailwind の半径スケールを使います。
+
+## 3. 画面を移行する
+
+移行後の設定カードです。元の画面では shadcn/ui の `Card`、`Badge`、`Label`、`Input`、`Select`、`Switch`、`Button`、`Dialog` を使っていました。
+
+<UiExample source={source} file="AccountSettings.tsx">
+  <AccountSettings client:visible />
+</UiExample>
+
+多くの画面で次の点が変わります。
+
+- **タグをコンポーネントに置き換えます。** `div` は `View`、`p` と `span` は `Text`、`h2` は `<Heading level={2}>` にします。いずれも `@hozo/core` から取得します。
+- **`View` は縦並びです。** `flex flex-col` は削除でき、横並びには `flex-row` を使います。
+- **文字列は `Text` か `Heading` で囲みます。** React Native では `View` に直接置けません。
+- **イベント名を React Native に合わせます。** `onClick` は `onPress`、`onChange={(event) => setName(event.target.value)}` は `onChangeText={setName}` になります。
+- **ラベルとエラーは `Field` に渡します。** 操作要素との関連付けは自動で、`id` や `htmlFor` を書く必要はありません。
+- **一覧は配列で渡します。** `Select`、`Tabs`、`Menu`、`Accordion` は React Native 独自の方法で描画するため、子要素の代わりにデータを受け取ります。
+
+Web に残す画面は一部だけ移行できます。shadcn/ui の `Card` に Hozo のコンポーネントを入れることも、その逆も可能です。
+
+## コンポーネントの対応表
+
+| shadcn/ui | Hozo | 違い |
+| --- | --- | --- |
+| `Button` | [`Button`](../../components/button/) | `variant="default"` は `tone="accent"`、`outline` は `neutral`（既定）、`ghost` は `quiet`、`destructive` は `danger`。リンクは `asChild` や `render` の代わりに `href` を指定 |
+| `Card`, `CardHeader`, `CardContent` … | [`Card`](../../components/card/) | 1 つのコンポーネントにまとめ、内部は [`Stack`](../../components/stack/) で配置 |
+| `Label`, `Input`, エラー文 | [`Field` と `Input`](../../components/input/) | `Field` がラベル、説明、エラーを表示 |
+| `Textarea` | [`TextArea`](../../components/text-area/) | 入力に合わせて伸びる |
+| `Select`, `SelectItem` … | [`Select`](../../components/select/) | `options` と `value` を指定 |
+| `Checkbox`, `Switch` | [`Checkbox`](../../components/checkbox/), [`Switch`](../../components/switch/) | ラベルは子要素。`checked` と `onCheckedChange` は共通 |
+| `RadioGroup` | [`RadioGroup`](../../components/radio-group/) | `options` を指定 |
+| `Dialog`, `DialogContent` … | [`Dialog`](../../components/dialog/) | `open` と `onClose` を指定。開くための専用部品はないので状態は自分で管理 |
+| `AlertDialog` | [`AlertDialog`](../../components/alert-dialog/) | `title`、`description`、`confirmLabel` を指定 |
+| `Sheet`, `Drawer` | [`Drawer`](../../components/drawer/), [`BottomSheet`](../../components/bottom-sheet/) | 横または下から開く |
+| `DropdownMenu` | [`Menu`](../../components/menu/) | `trigger` と `items` を指定 |
+| `ContextMenu` | [`ContextMenu`](../../components/context-menu/) | `items` を指定 |
+| `Popover`, `Tooltip` | [`Popover`](../../components/popover/), [`Tooltip`](../../components/tooltip/) | それぞれ `trigger` と `content` を指定 |
+| `Command` | [`CommandPalette`](../../components/command-palette/), [`Combobox`](../../components/combobox/) | ダイアログ内または入力欄で使う |
+| `Tabs`, `Accordion` | [`Tabs`](../../components/tabs/), [`Accordion`](../../components/accordion/) | それぞれ `tabs` と `items` を指定 |
+| `Sonner` | [`Toast`](../../components/toast/) | `ToastProvider` 内で `useToast()` を使用 |
+| `Calendar`, 日付選択 | [`Calendar`](../../components/calendar/), [`DatePicker`](../../components/date-picker/) | 日付には `Date` の代わりに `{ year, month, day }` を使用 |
+| `Table`, `Badge`, `Alert`, `Avatar`, `Skeleton`, `Progress`, `Separator`, `Slider`, `Breadcrumb`, `Pagination`, `Carousel` | 同名 | [コンポーネント一覧](../../components/)を参照 |
+| `Chart` | [`@hozo/charts`](../../graphics-and-media/charts/) | 専用のパッケージ |
+| `Sidebar`, `NavigationMenu`, `Menubar`, `HoverCard` | 未対応 | 既存のものを残すか上記の部品から作成 |
+
+## 移行時の注意点
+
+- **コンポーネントの管理方法が変わります。** shadcn/ui はコードをプロジェクトにコピーしますが、`@hozo/ui` はパッケージです。外観はテーマや `className` で変え、動作だけが必要なら [`@hozo/patterns`](../../reference/patterns-and-form/) を使います。
+- **既存の `cn` は `className` で使えます。** 新しい shadcn/ui プロジェクトが使う `cn` パッケージの規則は Hozo が読み取れないため、ブラウザーや端末上で実行されます。条件でクラスを選ぶ場合、`@hozo/core` の `cx` ならコンパイルできます。[スタイルの解決方法](../../guides/styles/)を参照してください。
+- **アイコン**は `lucide-react` では Web だけに描画されます。両環境で使うなら [`@hozo/svg`](../../graphics-and-media/svg/) を使います。
+
+すべての画面を移行したら `components/ui` と、そこでしか使っていなかったパッケージを削除します。Tailwind 自体のプラグインはスタイルシートに必要なので残します。

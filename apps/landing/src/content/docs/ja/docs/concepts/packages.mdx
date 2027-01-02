@@ -1,0 +1,28 @@
+---
+title: "パッケージの構成"
+description: "ビルド時と実行時の役割を分けて、Hozo のパッケージ間の依存関係を説明します。"
+sidebar:
+  order: 1
+---
+
+import { PackageStackDiagram } from '../../../../../components/docs/PackageStackDiagram.tsx'
+
+各パッケージの用途は[パッケージ一覧](../../reference/packages/)にまとめています。
+
+Hozo のパッケージは、コンパイラが実行するものとアプリが実行時に使うものに分かれます。依存先は下向きの矢印で示しています。最下層に依存先はありません。
+
+<PackageStackDiagram />
+
+- **プリミティブ**は `View`、`Text`、`Heading`、`Meter` など、コードに書く要素です。コンパイラはクラスを変換し、各要素を `<div>` や React Native の `View` などのホスト要素に変換します。単一のタグで表せない構造には `HozoBadge` や `HozoDialog` などの小さな実行時コンポーネントを使います。静的な出力は `'use client'` なしでサーバー描画できます。
+- **`@hozo/engine`** は変換後のコードが呼ぶランタイムです。環境用のフック（`dark:`、`md:`、`motion-safe:`）、アニメーションとキーフレームのフック、実行時に決まるクラスの解決処理を提供します。
+- **パターン**は状態を持つウィジェットで、実行時コードとして配布されます。Web のフォーカスやキー操作、Native のタッチやアクセシビリティ操作などはウィジェットが管理します。コンパイラが認識したクラスのスロットにスタイルを用意しても、ホストへの適用はウィジェットが行います。処理の境界は[アーキテクチャ](../architecture/)を参照してください。
+- **`@hozo/behaviors`** は、文字列の表示やフォーカス管理を行う各パッケージの基盤です。アクセシビリティと国際化を最初から組み込んでいます（[設計判断 008](https://github.com/iray-tno/hozo/blob/main/docs/decisions/008-i18n-is-a-connection.md)）。初期フォーカス、ARIA の ID、ポータルの兄弟要素の `inert` などビルド時に確定できる部分はコンパイラが実行時の処理から取り除きます。
+- **`@hozo/ui`** は外観を担当します。上記のパッケージにクラスを付けたコンポーネントをソースで配布し、アプリのビルドでテーマに合わせてコンパイルします。
+- RFC や古いコメントではプリミティブを第 1 層、振る舞いを第 2 層、パターンを第 3 層と呼びます。番号だけを見ると順に積み重なるようですが、パターンが直接の基盤とするのは振る舞いです。以前の説明ではこの点に誤りがありました（#764）。
+- **用途別、ナビゲーション、移行用のパッケージ**は個別に導入できます。使わないアプリには依存関係が入りません。
+  - 描画、メディア、埋め込みには [`@hozo/charts`](../../graphics-and-media/charts/)、[`@hozo/svg`](../../graphics-and-media/svg/)、[`@hozo/canvas`](../../graphics-and-media/canvas/)、[`@hozo/three`](../../graphics-and-media/three/)、[`@hozo/media`](../../graphics-and-media/media/)、[`@hozo/webview`](../../graphics-and-media/webview/) を使います。
+  - 操作可能な地図には [`@hozo/maps`](../../graphics-and-media/maps/) を使います。
+  - エージェントの A2UI メッセージの描画には [`@hozo/a2ui`](../../renderers/a2ui/)、NitroUI のホストビューへの変換には実験段階の [`@hozo/nitro-ui`](../../renderers/nitro-ui/) を使います。
+  - ルーターに依存しないリンク、ディープリンク、`.well-known` の検証ファイルは [`@hozo/navigation`](../../reference/navigation/) が扱います。
+  - Android の TalkBack のフォーカス復帰には [`@hozo/native`](../../reference/native/) を使います。
+  - 既存の React Native アプリの移行には [`@hozo/rn-compat`](../../reference/rn-compat/) を使います。移行作業の規模は [`hozo dry-fit`](../../migration/migration-audit/) で調べられます。各ツール共通の `hozo` コマンドは `@hozo/cli` が提供します。
