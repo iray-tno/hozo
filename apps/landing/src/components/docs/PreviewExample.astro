@@ -7,11 +7,12 @@ interface Props {
   file: string
 }
 
+const ja = Astro.locals.starlightRoute?.locale === 'ja'
 const { source, file } = Astro.props
 ---
 
 <figure class="not-content hozo-docs-preview" data-docs-preview={file}>
-  <figcaption>Web preview</figcaption>
+  <figcaption>{ja ? 'Web プレビュー' : 'Web preview'}</figcaption>
   <slot />
 </figure>
 <DocsCodeBlock code={source.trim()} lang="tsx" title={file} />

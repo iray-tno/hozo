@@ -17,6 +17,7 @@ import {
 import { Text, View } from '@hozo/core'
 import { Badge, Button } from '@hozo/ui'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import type { Locale } from '../lib/locale.ts'
 
 const SURFACE_ID = 'playground'
 
@@ -990,7 +991,50 @@ type LogEntry =
   | { readonly kind: 'action'; readonly payload: RendererToAgentActionMessage }
   | { readonly kind: 'error'; readonly payload: RendererToAgentErrorMessage }
 
-export function A2uiPlayground() {
+const japanesePresets: Record<PresetId, Pick<Preset, 'label' | 'summary'>> = {
+  approval: {
+    label: '承認フロー',
+    summary:
+      'Basic のレイアウトやボタンと Hozo の Alert や Badge を組み合わせ、リストのテンプレート、updateDataModel による即時更新、sendDataModel によるデータ送信を試せます。',
+  },
+  form: {
+    label: 'フォームと検証',
+    summary:
+      'メールアドレスや文字数の検証、Switch と ChoicePicker の値の更新を、サーバーと通信せずに行います。',
+  },
+  'rich-controls': {
+    label: '入力欄とモーダル',
+    summary:
+      'Basic の TextField（longText）、ChoicePicker、Slider、DateTimeInput、Modal と Hozo の Select、Accordion を組み合わせます。',
+  },
+  streaming: {
+    label: 'ストリーミング（JSONL / SSE）',
+    summary: '行の途中で分割した JSONL または SSE のデータを consumeA2uiStream に順次渡します。',
+  },
+  markdown: {
+    label: 'Markdown とタブ',
+    summary:
+      'Text で安全に Markdown を表示します。Basic の Icon と Divider、上限を超えた数値を示す Badge、formatString を使った Tabs も確認できます。',
+  },
+  charts: {
+    label: 'グラフ',
+    summary:
+      'Values で正確な件数を確認できます。グラフ上で矢印キーを押すか、「メッセージ JSON」で /quarters を編集して適用してください。',
+  },
+  'status-table': {
+    label: '進捗と表',
+    summary:
+      'アクセシビリティに配慮した Table、進捗バー、Spinner、NumberInput を同じデータモデルに結び付けます。',
+  },
+  security: {
+    label: 'セキュリティ境界',
+    summary:
+      'スキーマは className と style を許可しません。不正なデータを送ると VALIDATION_FAILED が返り、画面は変わりません。',
+  },
+}
+
+export function A2uiPlayground({ locale = 'en' }: { locale?: Locale }) {
+  const ja = locale === 'ja'
   const [presetId, setPresetId] = useState<PresetId>('approval')
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('messages')
   const [streamFormat, setStreamFormat] = useState<StreamFormat>('jsonl')
@@ -1063,7 +1107,9 @@ export function A2uiPlayground() {
       const controller = new AbortController()
       streamAbortRef.current = controller
       setParseError(null)
-      setStreamStatus(`Streaming (${format.toUpperCase()})...`)
+      setStreamStatus(
+        ja ? `受信中（${format.toUpperCase()}）` : `Streaming (${format.toUpperCase()})...`,
+      )
       resetSurface()
 
       const chunkSize = Math.max(128, Math.ceil(wire.length / 8))
@@ -1079,10 +1125,14 @@ export function A2uiPlayground() {
           setParseError(`${first.error.code}: ${first.error.message}`)
           setInspectorTab('events')
         }
-        setStreamStatus(`Streamed ${summary.messagesProcessed} messages (${format.toUpperCase()})`)
+        setStreamStatus(
+          ja
+            ? `${summary.messagesProcessed} 件のメッセージを受信（${format.toUpperCase()}）`
+            : `Streamed ${summary.messagesProcessed} messages (${format.toUpperCase()})`,
+        )
       })
     },
-    [cancelActiveStream, resetSurface, store],
+    [cancelActiveStream, ja, resetSurface, store],
   )
 
   const selectPreset = (preset: Preset) => {
@@ -1116,7 +1166,9 @@ export function A2uiPlayground() {
       const list = Array.isArray(parsed) ? parsed : [parsed]
       loadMessages(list)
     } catch (error) {
-      setParseError(error instanceof Error ? error.message : 'Invalid JSON')
+      setParseError(
+        error instanceof Error ? error.message : ja ? 'JSON が正しくありません' : 'Invalid JSON',
+      )
     }
   }
 
@@ -1141,7 +1193,7 @@ export function A2uiPlayground() {
       <View className="flex min-w-0 flex-col gap-2">
         <View className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-2">
           <Text className="text-xs font-semibold uppercase tracking-wide text-hozo-text-muted">
-            Presets
+            {ja ? 'プリセット' : 'Presets'}
           </Text>
           <Badge tone="neutral">{catalog.id}</Badge>
         </View>
@@ -1153,13 +1205,15 @@ export function A2uiPlayground() {
               size="sm"
               onPress={() => selectPreset(preset)}
             >
-              {preset.label}
+              {ja ? japanesePresets[preset.id].label : preset.label}
             </Button>
           ))}
         </View>
       </View>
 
-      <Text className="text-sm text-hozo-text-muted">{activePreset.summary}</Text>
+      <Text className="text-sm text-hozo-text-muted">
+        {ja ? japanesePresets[activePreset.id].summary : activePreset.summary}
+      </Text>
 
       {/* Starlight's article column is 45rem wide; two side-by-side panes leave
           the inner surface card ~240px wide, crowding titles, badges, and action
@@ -1169,7 +1223,7 @@ export function A2uiPlayground() {
           <View className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-2">
             <View className="flex min-w-0 max-w-full shrink flex-row flex-wrap items-center gap-2">
               <Text className="text-xs font-semibold uppercase tracking-wide text-hozo-text-muted">
-                Live A2UI Surface
+                {ja ? 'A2UI プレビュー' : 'Live A2UI Surface'}
               </Text>
               {streamStatus ? (
                 <View data-a2ui-stream-status="">
@@ -1180,7 +1234,7 @@ export function A2uiPlayground() {
             <View className="flex min-w-0 max-w-full shrink flex-row flex-wrap gap-2">
               {presetId === 'approval' ? (
                 <Button tone="neutral" size="sm" onPress={sendUnblock}>
-                  Simulate agent update
+                  {ja ? 'エージェントの更新を再現' : 'Simulate agent update'}
                 </Button>
               ) : null}
               {presetId === 'streaming' ? (
@@ -1204,17 +1258,17 @@ export function A2uiPlayground() {
                     size="sm"
                     onPress={() => playStream(jsonText, streamFormat)}
                   >
-                    Replay stream
+                    {ja ? '再生し直す' : 'Replay stream'}
                   </Button>
                 </>
               ) : null}
               {presetId === 'security' ? (
                 <Button tone="danger" size="sm" onPress={sendRogueClassName}>
-                  Inject rogue className
+                  {ja ? '不正な className を送信' : 'Inject rogue className'}
                 </Button>
               ) : null}
               <Button tone="quiet" size="sm" onPress={() => selectPreset(activePreset)}>
-                Reset
+                {ja ? 'リセット' : 'Reset'}
               </Button>
             </View>
           </View>
@@ -1242,37 +1296,49 @@ export function A2uiPlayground() {
                 size="sm"
                 onPress={() => setInspectorTab('messages')}
               >
-                {presetId === 'streaming' ? 'Wire Stream' : 'Messages JSON'}
+                {ja
+                  ? presetId === 'streaming'
+                    ? 'ストリームデータ'
+                    : 'メッセージ JSON'
+                  : presetId === 'streaming'
+                    ? 'Wire Stream'
+                    : 'Messages JSON'}
               </Button>
               <Button
                 tone={inspectorTab === 'events' ? 'accent' : 'quiet'}
                 size="sm"
                 onPress={() => setInspectorTab('events')}
               >
-                {`Events (${logs.length})`}
+                {`${ja ? 'イベント' : 'Events'} (${logs.length})`}
               </Button>
               <Button
                 tone={inspectorTab === 'schema' ? 'accent' : 'quiet'}
                 size="sm"
                 onPress={() => setInspectorTab('schema')}
               >
-                Catalog Schema
+                {ja ? 'カタログのスキーマ' : 'Catalog Schema'}
               </Button>
             </View>
             {inspectorTab === 'messages' ? (
               <Button tone="accent" size="sm" onPress={applyEditorInput}>
-                {presetId === 'streaming' ? 'Apply stream' : 'Apply JSON'}
+                {ja
+                  ? presetId === 'streaming'
+                    ? 'ストリームを適用'
+                    : 'JSON を適用'
+                  : presetId === 'streaming'
+                    ? 'Apply stream'
+                    : 'Apply JSON'}
               </Button>
             ) : inspectorTab === 'events' && logs.length > 0 ? (
               <Button tone="quiet" size="sm" onPress={() => setLogs([])}>
-                Clear log
+                {ja ? 'ログを消去' : 'Clear log'}
               </Button>
             ) : null}
           </View>
 
           {inspectorTab === 'messages' ? (
             <textarea
-              aria-label="A2UI messages JSON"
+              aria-label={ja ? 'A2UI メッセージ JSON' : 'A2UI messages JSON'}
               value={jsonText}
               onChange={(event) => setJsonText(event.target.value)}
               spellCheck={false}
@@ -1282,8 +1348,9 @@ export function A2uiPlayground() {
             <View data-a2ui-events="" className="flex flex-col gap-2">
               {logs.length === 0 ? (
                 <Text className="text-sm text-hozo-text-muted">
-                  Interact with the live surface or inject an invalid payload to inspect
-                  renderer-to-agent messages.
+                  {ja
+                    ? 'プレビューを操作するか、不正なデータを送信すると、レンダラーからエージェントへのメッセージを確認できます。'
+                    : 'Interact with the live surface or inject an invalid payload to inspect renderer-to-agent messages.'}
                 </Text>
               ) : (
                 logs.map((entry, index) => (

@@ -11,12 +11,12 @@ import { A2uiPlayground } from '../../../../../components/A2uiPlayground.tsx'
 
 ## 動作を試す
 
-**Charts** を選ぶと、受注件数（棒または折れ線）と年間合計に占める割合（円またはドーナツ）が表示されます。**Messages JSON** で Q1 を 120 から 160 に変えて **Apply JSON** を押してください。両グラフが更新され、Q1 が 640 件の 25% になります。グラフにフォーカスして矢印キーで四半期ごとに確認するか、**Values** で 4 期分の件数を一覧にできます。
+**グラフ** を選ぶと、受注件数（棒または折れ線）と年間合計に占める割合（円またはドーナツ）が表示されます。**メッセージ JSON** で Q1 を 120 から 160 に変えて **JSON を適用** を押してください。両グラフが更新され、Q1 が 640 件の 25% になります。グラフにフォーカスして矢印キーで四半期ごとに確認するか、**Values** で 4 期分の件数を一覧にできます。
 
-すべてのプリセットは `<A2uiSurface />` を通して動作します。データの即時更新、フォーム検証、ストリーミング応答（JSONL または SSE）を試せます。許可されていない `className` を追加すると厳格なスキーマが拒否する様子も分かります。**Catalog Schema** は現在の表示面が使うカタログを示します。
+すべてのプリセットは `<A2uiSurface />` を通して動作します。データの即時更新、フォーム検証、ストリーミング応答（JSONL または SSE）を試せます。許可されていない `className` を追加すると厳格なスキーマが拒否する様子も分かります。**カタログのスキーマ** は現在の表示面が使うカタログを示します。
 
 <div class="not-content">
-  <A2uiPlayground client:visible />
+  <A2uiPlayground locale="ja" client:visible />
 </div>
 
 ひな形として[サンプルを StackBlitz で開く](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/a2ui)か、次のコマンドで作成できます。

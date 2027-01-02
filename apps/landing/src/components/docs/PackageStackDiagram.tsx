@@ -1,15 +1,19 @@
 import { Svg } from '@hozo/svg'
+import type { Locale } from '../../lib/locale.ts'
 import { Arrow, ArrowHead, Box } from './diagram.tsx'
 
 const HEAD = 'package-stack-arrow'
 
 // Arrows point from a package to what it depends on, so they run down and
 // the bottom box depends on nothing. Patterns skip primitives and engine.
-export function PackageStackDiagram() {
+export function PackageStackDiagram({ locale = 'en' }: { locale?: Locale }) {
+  const ja = locale === 'ja'
   return (
     <Svg
       viewBox="0 0 640 568"
-      accessibilityLabel="How Hozo's packages depend on each other"
+      accessibilityLabel={
+        ja ? 'Hozo のパッケージ間の依存関係' : "How Hozo's packages depend on each other"
+      }
       className="block w-full h-auto max-w-[640px] my-6"
     >
       <ArrowHead id={HEAD} />
@@ -19,7 +23,11 @@ export function PackageStackDiagram() {
         width={624}
         height={60}
         title="@hozo/ui"
-        lines={['Looks: classes over the layers below. Shipped as source, compiled by your build.']}
+        lines={[
+          ja
+            ? '下位層にクラスを指定して外観を定義。ソースで配布し、アプリのビルド時にコンパイル。'
+            : 'Looks: classes over the layers below. Shipped as source, compiled by your build.',
+        ]}
       />
       <Arrow d="M320 68V96" marker={HEAD} />
       <Box
@@ -28,7 +36,11 @@ export function PackageStackDiagram() {
         width={624}
         height={60}
         title="@hozo/core"
-        lines={['Re-exports, for zero-setup authoring. Owns no implementation.']}
+        lines={[
+          ja
+            ? '設定なしで使えるように各機能を再エクスポート。独自の実装は持たない。'
+            : 'Re-exports, for zero-setup authoring. Owns no implementation.',
+        ]}
       />
       <Arrow d="M160 156V184" marker={HEAD} />
       <Arrow d="M480 156V184" marker={HEAD} />
@@ -37,12 +49,12 @@ export function PackageStackDiagram() {
         y={184}
         width={304}
         height={132}
-        title="Primitives (compiled)"
+        title={ja ? 'プリミティブ（コンパイル時）' : 'Primitives (compiled)'}
         lines={[
           '@hozo/primitives · @hozo/semantics',
           '@hozo/typography',
-          'Lowered by the compiler;',
-          'listed in docs/primitives.md',
+          ja ? 'コンパイラが変換する要素。' : 'Lowered by the compiler;',
+          ja ? '一覧は docs/primitives.md を参照。' : 'listed in docs/primitives.md',
         ]}
       />
       <Box
@@ -50,12 +62,12 @@ export function PackageStackDiagram() {
         y={184}
         width={304}
         height={132}
-        title="Patterns (runtime)"
+        title={ja ? 'パターン（実行時）' : 'Patterns (runtime)'}
         lines={[
           '@hozo/patterns · @hozo/form',
           'Dialog · Tabs · Menu · Combobox ·',
           'Popover · Chip · DatePicker …',
-          'Write host elements directly',
+          ja ? 'ホスト要素を直接記述' : 'Write host elements directly',
         ]}
       />
       <Arrow d="M160 316V344" marker={HEAD} />
@@ -66,9 +78,9 @@ export function PackageStackDiagram() {
         height={96}
         title="@hozo/engine"
         lines={[
-          'What compiled output calls at',
-          'runtime: environment, animation',
-          'and class hooks',
+          ja ? 'コンパイル後のコードが' : 'What compiled output calls at',
+          ja ? '実行時に呼び出す環境、' : 'runtime: environment, animation',
+          ja ? 'アニメーション、クラス用のフック' : 'and class hooks',
         ]}
       />
       <Arrow d="M160 440V468" marker={HEAD} />
@@ -80,9 +92,13 @@ export function PackageStackDiagram() {
         height={92}
         title="@hozo/behaviors"
         lines={[
-          'Accessibility and internationalisation as first-class behaviours:',
+          ja
+            ? 'アクセシビリティと国際化の基本機能を提供。'
+            : 'Accessibility and internationalisation as first-class behaviours:',
           'FocusScope · RovingFocus · LiveRegion · Portal · FloatingPositioner ·',
-          'usePresence · HozoI18nProvider. Depends on nothing.',
+          ja
+            ? 'usePresence · HozoI18nProvider。ほかの層への依存なし。'
+            : 'usePresence · HozoI18nProvider. Depends on nothing.',
         ]}
       />
     </Svg>

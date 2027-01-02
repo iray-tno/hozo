@@ -11,7 +11,7 @@ import { PackageStackDiagram } from '../../../../../components/docs/PackageStack
 
 Hozo のパッケージは、コンパイラが実行するものとアプリが実行時に使うものに分かれます。依存先は下向きの矢印で示しています。最下層に依存先はありません。
 
-<PackageStackDiagram />
+<PackageStackDiagram locale="ja" />
 
 - **プリミティブ**は `View`、`Text`、`Heading`、`Meter` など、コードに書く要素です。コンパイラはクラスを変換し、各要素を `<div>` や React Native の `View` などのホスト要素に変換します。単一のタグで表せない構造には `HozoBadge` や `HozoDialog` などの小さな実行時コンポーネントを使います。静的な出力は `'use client'` なしでサーバー描画できます。
 - **`@hozo/engine`** は変換後のコードが呼ぶランタイムです。環境用のフック（`dark:`、`md:`、`motion-safe:`）、アニメーションとキーフレームのフック、実行時に決まるクラスの解決処理を提供します。

@@ -8,12 +8,13 @@ interface Props {
   staticPreview?: boolean
 }
 
+const ja = Astro.locals.starlightRoute?.locale === 'ja'
 const { source, file, staticPreview = false } = Astro.props
 ---
 
 <figure class="not-content hozo-chart-example" data-chart-example={file}>
-  <figcaption>Web preview</figcaption>
-  {!staticPreview && <noscript>Enable JavaScript to draw and explore this chart.</noscript>}
+  <figcaption>{ja ? 'Web プレビュー' : 'Web preview'}</figcaption>
+  {!staticPreview && <noscript>{ja ? 'グラフを表示して操作するには JavaScript を有効にしてください。' : 'Enable JavaScript to draw and explore this chart.'}</noscript>}
   <slot />
 </figure>
 <DocsCodeBlock code={source.trim()} lang="tsx" title={file} />
