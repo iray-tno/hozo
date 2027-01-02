@@ -1,0 +1,31 @@
+---
+title: "GanttChart"
+description: "作業を日・週・月の目盛りに並べ、担当者の稼働日に応じた長さのバーで示すガントチャートです。"
+component:
+  group: Layout and content
+  api: [GanttChart]
+storybook:
+  - story: ui-ganttchart--default
+    label: "基本例"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { GanttChartDemo } from '../../../../../examples/ui/GanttChartDemo.tsx'
+import source from '../../../../../examples/ui/GanttChartDemo.tsx?raw'
+
+`GanttChart` は作業を、かかる日数分のバーで表示します。作業には工数を人日で持たせ、終了日はチャートが計算します。次の例では Design と API の開始日と工数は同じです。API の担当者は毎日 2 割を別の作業に使い、休みも 2 日あるため、API のほうが遅く終わります。
+
+<UiExample source={source} file="GanttChartDemo.tsx">
+  <GanttChartDemo client:visible />
+</UiExample>
+
+- `tasks` は `{ id, title, start, effort, assigneeId?, dependsOn? }` の配列です。`start` は [Calendar](../calendar/) と同じ `{ year, month, day }`、`effort` は人日です。休みの日に始まる作業は、次の稼働日から始まります。
+- `people` は `{ id, name }` の配列で、`assigneeId` の表示名に使います。
+- `capacity` は `(assigneeId, date) => number` で、その人がその日にこの作業へ使える割合を返します。`1` は丸 1 日、`0.8` は 2 割を別の作業に使う日、`0` は休みです。既定の `ganttWeekdays` は平日を丸 1 日、土日を休みとします。これに割合を掛ければ土日の休みを保てます。祝日や休暇はアプリ側で判定してください。関数はコンポーネントの外で定義するか、`useCallback` で保持します。
+- `scale` と `onScaleChange` で `"day"`、`"week"`、`"month"` を切り替えます。`from` と `to` で表示する期間を固定できます。
+- `selectedTaskId` と `onSelectTask` で、チャートの下に詳細を出す作業を選びます。
+- `dependsOn` はこの詳細に表示します。線の描画や、依存に応じた移動にはまだ対応していません。
+- 今後 10 年間に担当者の稼働日がない作業は、破線のバーで示します。
+- 各バーはボタンです。名前には作業、担当者、開始日と終了日、工数が入ります。
+- 文言は既定で英語です。`hozo.ganttChart.*` のキーで[翻訳できます](../../reference/behaviors/#hozo-の組み込みラベルを翻訳する)。日付の言語は `locale` で指定します。
+- `ganttTaskSpan` と `ganttEffortBetween` は同じ計算をアプリから使うための関数です。それぞれ作業にかかる期間と、2 つの日の間に収まる工数を返します。

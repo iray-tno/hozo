@@ -21,6 +21,7 @@ export {
   hozoBaseMessages,
   hozoCodeDiffMessages,
   hozoDataGridMessages,
+  hozoGanttChartMessages,
   hozoImageAnnotatorMessages,
   hozoMessages,
   hozoResourceSchedulerMessages,

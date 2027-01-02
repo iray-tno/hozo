@@ -7,6 +7,7 @@ import { hozoAudioWaveformMessages } from './audio-waveform.ts'
 import { hozoBaseMessages } from './base.ts'
 import { hozoCodeDiffMessages } from './code-diff.ts'
 import { hozoDataGridMessages } from './data-grid.ts'
+import { hozoGanttChartMessages } from './gantt-chart.ts'
 import { hozoImageAnnotatorMessages } from './image-annotator.ts'
 import { hozoResourceSchedulerMessages } from './resource-scheduler.ts'
 import { hozoTraceWaterfallMessages } from './trace-waterfall.ts'
@@ -23,6 +24,7 @@ export const hozoMessages = {
   ...hozoAudioWaveformMessages,
   ...hozoCodeDiffMessages,
   ...hozoDataGridMessages,
+  ...hozoGanttChartMessages,
   ...hozoImageAnnotatorMessages,
   ...hozoResourceSchedulerMessages,
   ...hozoTraceWaterfallMessages,

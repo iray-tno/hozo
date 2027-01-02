@@ -141,6 +141,7 @@ React Native では、コンポーネントに渡すクラスに `dark:` や `md
 - [CodeBlock](./code-block/) — 構文の色分け、行の追加と削除の表示、コピーに対応したコード欄
 - [CodeDiff](./code-diff/) — 変更前後の行番号と折りたたみ機能を備え、統合表示と左右比較を切り替えられる差分ビュー
 - [DataGrid](./data-grid/) — 型付きセル、入力検証、元に戻す・やり直す操作、TSV のコピーと貼り付けに対応した編集可能な表
+- [GanttChart](./gantt-chart/) — 作業を日・週・月の目盛りに並べ、担当者の稼働日に応じた長さのバーで示すガントチャート
 - [ImageAnnotator](./image-annotator/) — 画像の相対座標に置いたピンや矩形と、読み上げ可能な注釈一覧を同期するツール
 - [Markdown](./markdown/) — エージェントの回答など実行時に届く Markdown を Web と React Native で表示するコンポーネント
 - [ResizablePane](./resizable-pane/) — ドラッグ、キーボード、スクリーンリーダーで幅や高さを調整できるペイン

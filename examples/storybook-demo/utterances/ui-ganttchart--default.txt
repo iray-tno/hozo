@@ -1,0 +1,25 @@
+region, Spring release
+Spring release
+4 tasks
+radiogroup, Time scale, orientated horizontally
+radio, Day, checked, position 1, set size 3
+radio, Week, not checked, position 2, set size 3
+radio, Month, not checked, position 3, set size 3
+end of radiogroup, Time scale, orientated horizontally
+button, Research, Mika, Tuesday, January 12, 2027 to Thursday, January 14, 2027, 3 person-days, not pressed
+Research
+end of button, Research, Mika, Tuesday, January 12, 2027 to Thursday, January 14, 2027, 3 person-days, not pressed
+button, Design, Mika, Friday, January 15, 2027 to Wednesday, January 20, 2027, 4 person-days, not pressed
+Design
+end of button, Design, Mika, Friday, January 15, 2027 to Wednesday, January 20, 2027, 4 person-days, not pressed
+button, API, Ravi, Friday, January 15, 2027 to Monday, January 25, 2027, 4 person-days, pressed
+API
+end of button, API, Ravi, Friday, January 15, 2027 to Monday, January 25, 2027, 4 person-days, pressed
+button, Launch, Mika, Tuesday, January 26, 2027 to Tuesday, January 26, 2027, 1 person-day, not pressed
+API
+4 person-days
+5 working days
+Friday, January 15, 2027 to Monday, January 25, 2027
+assignee: Ravi
+after: Research
+end of region, Spring release

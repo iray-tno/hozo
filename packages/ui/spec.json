@@ -3161,6 +3161,168 @@
       }
     },
     {
+      "name": "GanttChart",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/gantt-chart.tsx",
+      "summary": "A plan of work over days, weeks or months, with bars as wide as their effort needs on each person's working days.",
+      "props": [
+        {
+          "name": "tasks",
+          "optional": false,
+          "type": "readonly GanttTask[]",
+          "description": "The work, one row each, in the order given.",
+          "kind": "prop"
+        },
+        {
+          "name": "people",
+          "optional": true,
+          "type": "readonly GanttPerson[]",
+          "description": "Names for the tasks' `assigneeId`.",
+          "kind": "prop"
+        },
+        {
+          "name": "capacity",
+          "optional": true,
+          "type": "GanttCapacity",
+          "description": "The share of a day a person has for this work, `0` to `1`.",
+          "kind": "prop"
+        },
+        {
+          "name": "title",
+          "optional": true,
+          "type": "string",
+          "description": "Optional heading shown above the chart.",
+          "kind": "prop"
+        },
+        {
+          "name": "from",
+          "optional": true,
+          "type": "CalendarDate",
+          "description": "First day shown.",
+          "kind": "prop"
+        },
+        {
+          "name": "to",
+          "optional": true,
+          "type": "CalendarDate",
+          "description": "Last day shown.",
+          "kind": "prop"
+        },
+        {
+          "name": "scale",
+          "optional": true,
+          "type": "\"day\" | \"month\" | \"week\"",
+          "values": [
+            "day",
+            "month",
+            "week"
+          ],
+          "description": "Controlled width of a day.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultScale",
+          "optional": true,
+          "type": "\"day\" | \"month\" | \"week\"",
+          "values": [
+            "day",
+            "month",
+            "week"
+          ],
+          "default": "'day'",
+          "description": "Initial width of a day when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onScaleChange",
+          "optional": true,
+          "type": "(scale: GanttScale) => void",
+          "description": "Called when the user picks another scale.",
+          "kind": "event"
+        },
+        {
+          "name": "selectedTaskId",
+          "optional": true,
+          "type": "string",
+          "description": "Controlled selected task id.",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelectedTaskId",
+          "optional": true,
+          "type": "string",
+          "description": "Initial selected task id when uncontrolled.",
+          "kind": "prop"
+        },
+        {
+          "name": "onSelectTask",
+          "optional": true,
+          "type": "(task: GanttTask | null) => void",
+          "description": "Called when the user selects a task, or presses the selected one again.",
+          "kind": "event"
+        },
+        {
+          "name": "today",
+          "optional": true,
+          "type": "CalendarDate",
+          "description": "Which day to mark as today.",
+          "kind": "prop"
+        },
+        {
+          "name": "firstDayOfWeek",
+          "optional": true,
+          "type": "0 | 1 | 2 | 3 | 4 | 5 | 6",
+          "values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "description": "First day of a week.",
+          "kind": "prop"
+        },
+        {
+          "name": "locale",
+          "optional": true,
+          "type": "string",
+          "description": "A BCP 47 tag for the dates.",
+          "kind": "prop"
+        },
+        {
+          "name": "accessibilityLabel",
+          "optional": true,
+          "type": "string",
+          "description": "Accessible name for the chart.",
+          "kind": "a11y"
+        },
+        {
+          "name": "emptyMessage",
+          "optional": true,
+          "type": "string",
+          "description": "Message shown when `tasks` is empty.",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string",
+          "description": "Extra classes applied to the outer frame."
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": false
+      }
+    },
+    {
       "name": "IconButton",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
@@ -8097,6 +8259,60 @@
           "name": "endMin",
           "optional": false,
           "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "GanttPerson",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "GanttTask",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "start",
+          "optional": false,
+          "type": "CalendarDate",
+          "description": "The day the work may begin."
+        },
+        {
+          "name": "effort",
+          "optional": false,
+          "type": "number",
+          "description": "Person-days."
+        },
+        {
+          "name": "assigneeId",
+          "optional": true,
+          "type": "string",
+          "description": "Whose days the work takes."
+        },
+        {
+          "name": "dependsOn",
+          "optional": true,
+          "type": "readonly string[]",
+          "description": "Tasks that have to end before this one begins."
         }
       ]
     },

@@ -1134,6 +1134,61 @@
     endMin
     resourceId
     startMin
+  GanttCapacity
+  GanttChart
+    accessibilityLabel?
+    capacity?
+    className?
+    defaultScale?
+    defaultSelectedTaskId?
+    emptyMessage?
+    firstDayOfWeek?
+    from?
+    locale?
+    onScaleChange?
+    onSelectTask?
+    people?
+    scale?
+    selectedTaskId?
+    tasks
+    title?
+    to?
+    today?
+  GanttChartProps
+    accessibilityLabel?
+    capacity?
+    className?
+    defaultScale?
+    defaultSelectedTaskId?
+    emptyMessage?
+    firstDayOfWeek?
+    from?
+    locale?
+    onScaleChange?
+    onSelectTask?
+    people?
+    scale?
+    selectedTaskId?
+    tasks
+    title?
+    to?
+    today?
+  GanttPerson
+    id
+    name
+  GanttScale
+  GanttSpan
+    days
+    end
+    start
+    workingDays
+  GanttTask
+    assigneeId?
+    dependsOn?
+    effort
+    id
+    start
+    title
   HozoTableAlign
   HozoTableCaptionProps
     children?
@@ -2719,6 +2774,15 @@
     endMs
     startMs
   formatWaveformTime
+  ganttEffortBetween
+    day
+    month
+    year
+  ganttTaskSpan
+    assigneeId?
+    effort
+    start
+  ganttWeekdays
   gridCellAtKey
     col
     row

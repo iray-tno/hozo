@@ -691,6 +691,27 @@
     hozo.dataGrid.undone
     hozo.dataGrid.up
     hozo.dataGrid.updated
+  hozoGanttChartMessages
+    hozo.ganttChart.bar
+    hozo.ganttChart.barAssigned
+    hozo.ganttChart.barNoDays
+    hozo.ganttChart.effort
+    hozo.ganttChart.empty
+    hozo.ganttChart.factAfter
+    hozo.ganttChart.factAssignee
+    hozo.ganttChart.factDates
+    hozo.ganttChart.label
+    hozo.ganttChart.noDays
+    hozo.ganttChart.oneEffort
+    hozo.ganttChart.oneTask
+    hozo.ganttChart.oneWorkingDay
+    hozo.ganttChart.scale
+    hozo.ganttChart.scaleDay
+    hozo.ganttChart.scaleMonth
+    hozo.ganttChart.scaleWeek
+    hozo.ganttChart.task
+    hozo.ganttChart.tasks
+    hozo.ganttChart.workingDays
   hozoImageAnnotatorMessages
     hozo.imageAnnotator.addPin
     hozo.imageAnnotator.addRegion
@@ -912,6 +933,26 @@
     hozo.fileDropzone.tooSmall
     hozo.fileDropzone.unavailable
     hozo.fileDropzone.wrongType
+    hozo.ganttChart.bar
+    hozo.ganttChart.barAssigned
+    hozo.ganttChart.barNoDays
+    hozo.ganttChart.effort
+    hozo.ganttChart.empty
+    hozo.ganttChart.factAfter
+    hozo.ganttChart.factAssignee
+    hozo.ganttChart.factDates
+    hozo.ganttChart.label
+    hozo.ganttChart.noDays
+    hozo.ganttChart.oneEffort
+    hozo.ganttChart.oneTask
+    hozo.ganttChart.oneWorkingDay
+    hozo.ganttChart.scale
+    hozo.ganttChart.scaleDay
+    hozo.ganttChart.scaleMonth
+    hozo.ganttChart.scaleWeek
+    hozo.ganttChart.task
+    hozo.ganttChart.tasks
+    hozo.ganttChart.workingDays
     hozo.imageAnnotator.addPin
     hozo.imageAnnotator.addRegion
     hozo.imageAnnotator.added
@@ -1611,6 +1652,26 @@
     hozo.fileDropzone.tooSmall
     hozo.fileDropzone.unavailable
     hozo.fileDropzone.wrongType
+    hozo.ganttChart.bar
+    hozo.ganttChart.barAssigned
+    hozo.ganttChart.barNoDays
+    hozo.ganttChart.effort
+    hozo.ganttChart.empty
+    hozo.ganttChart.factAfter
+    hozo.ganttChart.factAssignee
+    hozo.ganttChart.factDates
+    hozo.ganttChart.label
+    hozo.ganttChart.noDays
+    hozo.ganttChart.oneEffort
+    hozo.ganttChart.oneTask
+    hozo.ganttChart.oneWorkingDay
+    hozo.ganttChart.scale
+    hozo.ganttChart.scaleDay
+    hozo.ganttChart.scaleMonth
+    hozo.ganttChart.scaleWeek
+    hozo.ganttChart.task
+    hozo.ganttChart.tasks
+    hozo.ganttChart.workingDays
     hozo.imageAnnotator.addPin
     hozo.imageAnnotator.addRegion
     hozo.imageAnnotator.added
