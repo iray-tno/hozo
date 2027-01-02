@@ -168,8 +168,9 @@ after(() => {
   rmSync(project, { recursive: true, force: true })
 })
 const compiler = createCompiler(theme)
-const load = (source: string) => loadNativeModule(source, undefined, { root: project, compiler })
-const { HozoButton } = load(read('button'))
+const load = (source: string, near?: string) =>
+  loadNativeModule(source, near, { root: project, compiler })
+const { HozoButton } = load(read('button'), path.join(ui, 'src'))
 const { HozoCheckbox, HozoSwitch } = load(read('toggle'))
 const { HozoAlert } = load(read('status'))
 Object.assign(require(stub), {

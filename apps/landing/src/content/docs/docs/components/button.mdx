@@ -39,24 +39,24 @@ primitive's and passes straight through. To submit a `Form`, use
 
 ## With an icon
 
-Put the icon and the text in the button. They stand in a row, in the order you
-write them, with a gap between. `flex-col` puts the icon above the text:
+Pass the icon as `icon` and keep the text as the child:
 
 ```tsx
-<Button onPress={save}>
-  <Icon icon={Save} size={20} color={iconColor} />
-  Save
-</Button>
-
-<Button tone="quiet" className="flex-col gap-1" onPress={goHome}>
-  <Icon icon={Home} size={20} color={iconColor} />
-  Home
-</Button>
+<Button icon={<Icon icon={Save} />} onPress={save}>Save</Button>
+<Button icon={<Icon icon={ArrowRight} />} iconPosition="end" onPress={next}>Next</Button>
+<Button icon={<Icon icon={Home} />} iconPosition="top" tone="quiet" onPress={goHome}>Home</Button>
+<Button icon={<Icon icon={Save} />} shape="pill" onPress={save}>Save</Button>
 ```
 
-On React Native an icon needs its `color`; see
-[SVG](../../graphics-and-media/svg/). For an icon with no text, use
-[`IconButton`](../icon-button/).
+- **Size and spacing** are set for you, for each `size`. An icon with a `size`
+  of its own keeps it.
+- **The colour** is the text's, also when the button is disabled.
+- **Screen readers** skip the icon and read the text.
+- **`shape="pill"`** has round ends, with the icon in the centre of one. With
+  `iconPosition="top"` the corners stay square.
+
+`Icon` is from [`@hozo/svg`](../../graphics-and-media/svg/); any element works.
+For an icon with no text, use [`IconButton`](../icon-button/).
 
 ## No `title`
 

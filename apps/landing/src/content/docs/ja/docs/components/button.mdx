@@ -29,21 +29,21 @@ import source from '../../../../../examples/ui/ButtonDemo.tsx?raw'
 
 ## アイコンを付ける
 
-アイコンと文字をボタンの中に並べます。書いた順に横に並び、間隔も空きます。`flex-col` を付けると、アイコンが文字の上に来ます。
+アイコンは `icon` に、文字は子要素に渡します。
 
 ```tsx
-<Button onPress={save}>
-  <Icon icon={Save} size={20} color={iconColor} />
-  Save
-</Button>
-
-<Button tone="quiet" className="flex-col gap-1" onPress={goHome}>
-  <Icon icon={Home} size={20} color={iconColor} />
-  Home
-</Button>
+<Button icon={<Icon icon={Save} />} onPress={save}>Save</Button>
+<Button icon={<Icon icon={ArrowRight} />} iconPosition="end" onPress={next}>Next</Button>
+<Button icon={<Icon icon={Home} />} iconPosition="top" tone="quiet" onPress={goHome}>Home</Button>
+<Button icon={<Icon icon={Save} />} shape="pill" onPress={save}>Save</Button>
 ```
 
-React Native ではアイコンに `color` が必要です（[SVG](../../graphics-and-media/svg/)）。文字を付けない場合は [`IconButton`](../icon-button/) を使います。
+- **大きさと間隔**は `size` に合わせて自動で決まります。アイコンに `size` を指定した場合は、その大きさのままです。
+- **色**は文字と同じです。無効なときも揃います。
+- **スクリーンリーダー**はアイコンを飛ばし、文字だけを読み上げます。
+- **`shape="pill"`** は両端が丸い形で、アイコンは端の丸みの中心に置かれます。`iconPosition="top"` のときは通常の角丸のままです。
+
+`Icon` は [`@hozo/svg`](../../graphics-and-media/svg/) のものですが、ほかの要素も渡せます。文字を付けない場合は [`IconButton`](../icon-button/) を使います。
 
 ## `title` の代わりに使うもの
 

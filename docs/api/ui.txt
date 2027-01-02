@@ -245,6 +245,8 @@
     download?
     external?
     href?
+    icon?
+    iconPosition?
     nativeID?
     onBlur?
     onFocus?
@@ -260,12 +262,14 @@
     ref?
     rel?
     replace?
+    shape?
     size?
     style?  (React Native only)
     tabIndex?  (Web only)
     target?
     testID?
     tone?
+  ButtonIconPosition
   ButtonProps
     accessibilityHint?
     accessibilityLabel?
@@ -282,6 +286,8 @@
     download?
     external?
     href?
+    icon?
+    iconPosition?
     nativeID?
     onBlur?
     onFocus?
@@ -297,12 +303,14 @@
     ref?
     rel?
     replace?
+    shape?
     size?
     style?  (React Native only)
     tabIndex?  (Web only)
     target?
     testID?
     tone?
+  ButtonShape
   ButtonSize
   ButtonTone
   Calendar
@@ -1204,6 +1212,7 @@
     download?
     external?
     href?
+    icon
     nativeID?
     onBlur?
     onFocus?
@@ -1242,6 +1251,7 @@
     download?
     external?
     href?
+    icon
     nativeID?
     onBlur?
     onFocus?

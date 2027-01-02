@@ -874,6 +874,22 @@
     "Button": {
       "props": [
         {
+          "name": "iconPosition",
+          "values": [
+            "start",
+            "top"
+          ],
+          "default": "start"
+        },
+        {
+          "name": "shape",
+          "values": [
+            "pill",
+            "square"
+          ],
+          "default": "square"
+        },
+        {
           "name": "size",
           "values": [
             "md",
@@ -895,59 +911,291 @@
       "variants": [
         {
           "when": [
+            "start",
+            "pill",
             "md",
             "accent"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-4 py-3 text-sm"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm"
         },
         {
           "when": [
+            "start",
+            "pill",
             "md",
             "danger"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-4 py-3 text-sm"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm"
         },
         {
           "when": [
+            "start",
+            "pill",
             "md",
             "neutral"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised px-4 py-3 text-sm"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm"
         },
         {
           "when": [
+            "start",
+            "pill",
             "md",
             "quiet"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 px-4 py-3 text-sm"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm"
         },
         {
           "when": [
+            "start",
+            "pill",
             "sm",
             "accent"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-3 py-2 text-sm"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm"
         },
         {
           "when": [
+            "start",
+            "pill",
             "sm",
             "danger"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-3 py-2 text-sm"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm"
         },
         {
           "when": [
+            "start",
+            "pill",
             "sm",
             "neutral"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised px-3 py-2 text-sm"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm"
         },
         {
           "when": [
+            "start",
+            "pill",
             "sm",
             "quiet"
           ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 px-3 py-2 text-sm"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm"
+        },
+        {
+          "when": [
+            "start",
+            "square",
+            "md",
+            "accent"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-hozo-control px-4 py-3 text-sm"
+        },
+        {
+          "when": [
+            "start",
+            "square",
+            "md",
+            "danger"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-hozo-control px-4 py-3 text-sm"
+        },
+        {
+          "when": [
+            "start",
+            "square",
+            "md",
+            "neutral"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center gap-2 rounded-hozo-control px-4 py-3 text-sm"
+        },
+        {
+          "when": [
+            "start",
+            "square",
+            "md",
+            "quiet"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center gap-2 rounded-hozo-control px-4 py-3 text-sm"
+        },
+        {
+          "when": [
+            "start",
+            "square",
+            "sm",
+            "accent"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-hozo-control px-3 py-2 text-sm"
+        },
+        {
+          "when": [
+            "start",
+            "square",
+            "sm",
+            "danger"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-hozo-control px-3 py-2 text-sm"
+        },
+        {
+          "when": [
+            "start",
+            "square",
+            "sm",
+            "neutral"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center gap-2 rounded-hozo-control px-3 py-2 text-sm"
+        },
+        {
+          "when": [
+            "start",
+            "square",
+            "sm",
+            "quiet"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center gap-2 rounded-hozo-control px-3 py-2 text-sm"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "md",
+            "accent"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "md",
+            "danger"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "md",
+            "neutral"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "md",
+            "quiet"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "sm",
+            "accent"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "sm",
+            "danger"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "sm",
+            "neutral"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "sm",
+            "quiet"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "md",
+            "accent"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "md",
+            "danger"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "md",
+            "neutral"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "md",
+            "quiet"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "sm",
+            "accent"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "sm",
+            "danger"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "sm",
+            "neutral"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "sm",
+            "quiet"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
         }
       ],
       "disabledProp": "disabled",
@@ -1001,102 +1249,17 @@
     "HozoButton": {
       "props": [
         {
-          "name": "size",
+          "name": "iconPosition",
           "values": [
-            "md",
-            "sm"
+            "start",
+            "top"
           ],
-          "default": "md"
+          "default": "start"
         },
-        {
-          "name": "tone",
-          "values": [
-            "accent",
-            "danger",
-            "neutral",
-            "quiet"
-          ],
-          "default": "neutral"
-        }
-      ],
-      "variants": [
-        {
-          "when": [
-            "md",
-            "accent"
-          ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-4 py-3 text-sm"
-        },
-        {
-          "when": [
-            "md",
-            "danger"
-          ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-4 py-3 text-sm"
-        },
-        {
-          "when": [
-            "md",
-            "neutral"
-          ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised px-4 py-3 text-sm"
-        },
-        {
-          "when": [
-            "md",
-            "quiet"
-          ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 px-4 py-3 text-sm"
-        },
-        {
-          "when": [
-            "sm",
-            "accent"
-          ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-3 py-2 text-sm"
-        },
-        {
-          "when": [
-            "sm",
-            "danger"
-          ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border px-3 py-2 text-sm"
-        },
-        {
-          "when": [
-            "sm",
-            "neutral"
-          ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised px-3 py-2 text-sm"
-        },
-        {
-          "when": [
-            "sm",
-            "quiet"
-          ],
-          "classes": "inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 px-3 py-2 text-sm"
-        }
-      ],
-      "disabledProp": "disabled",
-      "hostStates": true
-    },
-    "HozoCheckbox": {
-      "props": [],
-      "variants": [
-        {
-          "when": [],
-          "classes": "relative block w-full text-left text-sm leading-6 text-hozo-text rounded-hozo-control ps-9 pe-3 py-2 cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle disabled:hover:bg-transparent disabled:cursor-not-allowed"
-        }
-      ],
-      "disabledProp": "disabled",
-      "hostStates": true
-    },
-    "HozoIconButton": {
-      "props": [
         {
           "name": "shape",
           "values": [
-            "round",
+            "pill",
             "square"
           ],
           "default": "square"
@@ -1123,131 +1286,302 @@
       "variants": [
         {
           "when": [
-            "round",
+            "start",
+            "pill",
             "md",
             "accent"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-11 text-base rounded-full"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm"
         },
         {
           "when": [
-            "round",
+            "start",
+            "pill",
             "md",
             "danger"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-11 text-base rounded-full"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm"
         },
         {
           "when": [
-            "round",
+            "start",
+            "pill",
             "md",
             "neutral"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised size-11 text-base rounded-full"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm"
         },
         {
           "when": [
-            "round",
+            "start",
+            "pill",
             "md",
             "quiet"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 size-11 text-base rounded-full"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm"
         },
         {
           "when": [
-            "round",
+            "start",
+            "pill",
             "sm",
             "accent"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-9 text-sm rounded-full"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm"
         },
         {
           "when": [
-            "round",
+            "start",
+            "pill",
             "sm",
             "danger"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-9 text-sm rounded-full"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm"
         },
         {
           "when": [
-            "round",
+            "start",
+            "pill",
             "sm",
             "neutral"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised size-9 text-sm rounded-full"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm"
         },
         {
           "when": [
-            "round",
+            "start",
+            "pill",
             "sm",
             "quiet"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 size-9 text-sm rounded-full"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm"
         },
         {
           "when": [
+            "start",
             "square",
             "md",
             "accent"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-11 text-base rounded-hozo-control"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-hozo-control px-4 py-3 text-sm"
         },
         {
           "when": [
+            "start",
             "square",
             "md",
             "danger"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-11 text-base rounded-hozo-control"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-hozo-control px-4 py-3 text-sm"
         },
         {
           "when": [
+            "start",
             "square",
             "md",
             "neutral"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised size-11 text-base rounded-hozo-control"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center gap-2 rounded-hozo-control px-4 py-3 text-sm"
         },
         {
           "when": [
+            "start",
             "square",
             "md",
             "quiet"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 size-11 text-base rounded-hozo-control"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center gap-2 rounded-hozo-control px-4 py-3 text-sm"
         },
         {
           "when": [
+            "start",
             "square",
             "sm",
             "accent"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-9 text-sm rounded-hozo-control"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-hozo-control px-3 py-2 text-sm"
         },
         {
           "when": [
+            "start",
             "square",
             "sm",
             "danger"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-9 text-sm rounded-hozo-control"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center gap-2 rounded-hozo-control px-3 py-2 text-sm"
         },
         {
           "when": [
+            "start",
             "square",
             "sm",
             "neutral"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised size-9 text-sm rounded-hozo-control"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center gap-2 rounded-hozo-control px-3 py-2 text-sm"
         },
         {
           "when": [
+            "start",
             "square",
             "sm",
             "quiet"
           ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 size-9 text-sm rounded-hozo-control"
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center gap-2 rounded-hozo-control px-3 py-2 text-sm"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "md",
+            "accent"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "md",
+            "danger"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "md",
+            "neutral"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "md",
+            "quiet"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "sm",
+            "accent"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "sm",
+            "danger"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "sm",
+            "neutral"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "pill",
+            "sm",
+            "quiet"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "md",
+            "accent"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "md",
+            "danger"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "md",
+            "neutral"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "md",
+            "quiet"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "sm",
+            "accent"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "sm",
+            "danger"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "sm",
+            "neutral"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        },
+        {
+          "when": [
+            "top",
+            "square",
+            "sm",
+            "quiet"
+          ],
+          "classes": "font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs"
+        }
+      ],
+      "disabledProp": "disabled",
+      "hostStates": true
+    },
+    "HozoCheckbox": {
+      "props": [],
+      "variants": [
+        {
+          "when": [],
+          "classes": "relative block w-full text-left text-sm leading-6 text-hozo-text rounded-hozo-control ps-9 pe-3 py-2 cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle disabled:hover:bg-transparent disabled:cursor-not-allowed"
         }
       ],
       "disabledProp": "disabled",
@@ -1505,168 +1839,6 @@
         {
           "when": [],
           "classes": "relative block w-full text-left text-sm leading-6 text-hozo-text rounded-hozo-control ps-11 pe-3 py-2 cursor-pointer hover:bg-hozo-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle disabled:hover:bg-transparent disabled:cursor-not-allowed"
-        }
-      ],
-      "disabledProp": "disabled",
-      "hostStates": true
-    },
-    "IconButton": {
-      "props": [
-        {
-          "name": "shape",
-          "values": [
-            "round",
-            "square"
-          ],
-          "default": "square"
-        },
-        {
-          "name": "size",
-          "values": [
-            "md",
-            "sm"
-          ],
-          "default": "md"
-        },
-        {
-          "name": "tone",
-          "values": [
-            "accent",
-            "danger",
-            "neutral",
-            "quiet"
-          ],
-          "default": "neutral"
-        }
-      ],
-      "variants": [
-        {
-          "when": [
-            "round",
-            "md",
-            "accent"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-11 text-base rounded-full"
-        },
-        {
-          "when": [
-            "round",
-            "md",
-            "danger"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-11 text-base rounded-full"
-        },
-        {
-          "when": [
-            "round",
-            "md",
-            "neutral"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised size-11 text-base rounded-full"
-        },
-        {
-          "when": [
-            "round",
-            "md",
-            "quiet"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 size-11 text-base rounded-full"
-        },
-        {
-          "when": [
-            "round",
-            "sm",
-            "accent"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-9 text-sm rounded-full"
-        },
-        {
-          "when": [
-            "round",
-            "sm",
-            "danger"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-9 text-sm rounded-full"
-        },
-        {
-          "when": [
-            "round",
-            "sm",
-            "neutral"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised size-9 text-sm rounded-full"
-        },
-        {
-          "when": [
-            "round",
-            "sm",
-            "quiet"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 size-9 text-sm rounded-full"
-        },
-        {
-          "when": [
-            "square",
-            "md",
-            "accent"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-11 text-base rounded-hozo-control"
-        },
-        {
-          "when": [
-            "square",
-            "md",
-            "danger"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-11 text-base rounded-hozo-control"
-        },
-        {
-          "when": [
-            "square",
-            "md",
-            "neutral"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised size-11 text-base rounded-hozo-control"
-        },
-        {
-          "when": [
-            "square",
-            "md",
-            "quiet"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 size-11 text-base rounded-hozo-control"
-        },
-        {
-          "when": [
-            "square",
-            "sm",
-            "accent"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-9 text-sm rounded-hozo-control"
-        },
-        {
-          "when": [
-            "square",
-            "sm",
-            "danger"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border size-9 text-sm rounded-hozo-control"
-        },
-        {
-          "when": [
-            "square",
-            "sm",
-            "neutral"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised size-9 text-sm rounded-hozo-control"
-        },
-        {
-          "when": [
-            "square",
-            "sm",
-            "quiet"
-          ],
-          "classes": "inline-flex items-center justify-center shrink-0 p-0 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80 size-9 text-sm rounded-hozo-control"
         }
       ],
       "disabledProp": "disabled",
@@ -1933,10 +2105,12 @@
   "candidates": [
     "-mb-3",
     "-mb-px",
+    "-me-3",
     "-me-px",
     "-ml-4",
     "-ms-3",
     "-mt-4",
+    "-mx-1",
     "-outline-offset-2",
     "-rotate-135",
     "-rotate-45",
@@ -2181,6 +2355,7 @@
     "max-w-none",
     "max-w-xl",
     "max-w-xs",
+    "me-1",
     "min-h-10",
     "min-h-12",
     "min-h-6",
@@ -2204,6 +2379,7 @@
     "motion-safe:starting:-translate-x-full",
     "motion-safe:starting:translate-x-full",
     "motion-safe:starting:translate-y-full",
+    "ms-1",
     "mt-2",
     "mx-2",
     "native:bg-hozo-border",
@@ -2262,6 +2438,7 @@
     "px-2",
     "px-3",
     "px-4",
+    "px-5",
     "px-6",
     "py-1",
     "py-2",
@@ -2305,6 +2482,7 @@
     "size-2",
     "size-3",
     "size-4",
+    "size-5",
     "size-6",
     "size-7",
     "size-8",

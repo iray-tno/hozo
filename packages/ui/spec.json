@@ -751,6 +751,38 @@
           "kind": "prop"
         },
         {
+          "name": "icon",
+          "optional": true,
+          "type": "ReactNode",
+          "description": "An icon to stand beside the text, such as `<Icon icon={Save} />` from `@hozo/svg`.",
+          "kind": "prop"
+        },
+        {
+          "name": "iconPosition",
+          "optional": true,
+          "type": "\"end\" | \"start\" | \"top\"",
+          "values": [
+            "end",
+            "start",
+            "top"
+          ],
+          "default": "'start'",
+          "description": "Before the text, after it, or above it.",
+          "kind": "prop"
+        },
+        {
+          "name": "shape",
+          "optional": true,
+          "type": "\"pill\" | \"square\"",
+          "values": [
+            "pill",
+            "square"
+          ],
+          "default": "'square'",
+          "description": "`pill` has round ends, with the icon in the centre of one.",
+          "kind": "prop"
+        },
+        {
           "name": "children",
           "optional": true,
           "type": "ReactNode",
@@ -3143,6 +3175,20 @@
           "kind": "a11y"
         },
         {
+          "name": "icon",
+          "optional": false,
+          "type": "ReactNode",
+          "description": "Such as `<Icon icon={Close} />` from `@hozo/svg`.",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "never",
+          "description": "The icon is all there is: a button with text is a `Button` with an `icon`.",
+          "kind": "prop"
+        },
+        {
           "name": "tone",
           "optional": true,
           "type": "\"accent\" | \"danger\" | \"neutral\" | \"quiet\"",
@@ -3177,12 +3223,6 @@
           ],
           "default": "'square'",
           "description": "`square` has a `Button`'s corners, to stand beside one.",
-          "kind": "prop"
-        },
-        {
-          "name": "children",
-          "optional": true,
-          "type": "ReactNode",
           "kind": "prop"
         },
         {

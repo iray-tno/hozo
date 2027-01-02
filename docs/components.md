@@ -43,7 +43,7 @@ Machine-readable spec: `packages/ui/spec.json` (`@hozo/ui/spec.json`). Targeted 
 | `Field` | `@hozo/ui` | `children`, `label` | `descriptionClassName`, `errorClassName`, `labelClassName` | A label, a description and an error, wired to the control inside it. |
 | `FileDropzone` | `@hozo/ui` | `accessibilityLabel` | `activeClassName` | A place to drop files that is also a button for the file picker. |
 | `Form` | `@hozo/ui` | — | — | A form that submits through one path. |
-| `IconButton` | `@hozo/ui` | `accessibilityLabel` | — | A button that is only an icon, with a name screen readers can say. |
+| `IconButton` | `@hozo/ui` | `accessibilityLabel`, `icon` | — | A button that is only an icon, with a name screen readers can say. |
 | `ImageAnnotator` | `@hozo/ui` | `src`, `alt` | — | Normalized image-coordinate pins and rectangles synchronized with an accessible annotations list. |
 | `Input` | `@hozo/ui` | — | — | A text field, and the Field that wires its label, description and error. |
 | `InputGroup` | `@hozo/ui` | `children` | — | A text field with a unit, an icon or a button inside its border. |
@@ -277,6 +277,9 @@ A pressable control in four tones and two sizes.
 | --- | --- | --- | --- |
 | `tone?` | `"accent" \| "danger" \| "neutral" \| "quiet"` | `'neutral'` |  |
 | `size?` | `"md" \| "sm"` | `'md'` |  |
+| `icon?` | `ReactNode` | — | An icon to stand beside the text, such as `<Icon icon={Save} />` from `@hozo/svg`. |
+| `iconPosition?` | `"end" \| "start" \| "top"` | `'start'` | Before the text, after it, or above it. |
+| `shape?` | `"pill" \| "square"` | `'square'` | `pill` has round ends, with the icon in the centre of one. |
 | `children?` | `ReactNode` | — |  |
 | `onPress?` | `() => void` | — |  |
 | `disabled?` | `boolean` | — |  |
@@ -826,10 +829,11 @@ A button that is only an icon, with a name screen readers can say.
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `accessibilityLabel` | `string` | — | What the button does, in words: an icon has no name of its own. |
+| `icon` | `ReactNode` | — | Such as `<Icon icon={Close} />` from `@hozo/svg`. |
+| `children?` | `never` | — | The icon is all there is: a button with text is a `Button` with an `icon`. |
 | `tone?` | `"accent" \| "danger" \| "neutral" \| "quiet"` | `'neutral'` |  |
 | `size?` | `"md" \| "sm"` | `'md'` | 44px, or 36px for `sm`: a `Button`'s height, without the border `neutral` adds. |
 | `shape?` | `"round" \| "square"` | `'square'` | `square` has a `Button`'s corners, to stand beside one. |
-| `children?` | `ReactNode` | — |  |
 | `onPress?` | `() => void` | — |  |
 | `disabled?` | `boolean` | — |  |
 | `href?` | `string` | — |  |

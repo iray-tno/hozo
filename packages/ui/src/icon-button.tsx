@@ -16,13 +16,22 @@
 
 import { cx } from '@hozo/core'
 import { Button as ButtonPrimitive, type ButtonProps } from '@hozo/primitives'
+import type { ReactNode } from 'react'
 import type { HozoButtonSize, HozoButtonTone } from './button.tsx'
+import { ButtonIcon } from './button-icon.tsx'
 
 export type HozoIconButtonShape = 'square' | 'round'
 
 export interface HozoIconButtonProps extends ButtonProps {
   /** What the button does, in words: an icon has no name of its own. */
   accessibilityLabel: string
+  /**
+   * Such as `<Icon icon={Close} />` from `@hozo/svg`. The button sets its size,
+   * unless it has one of its own.
+   */
+  icon: ReactNode
+  /** The icon is all there is: a button with text is a `Button` with an `icon`. */
+  children?: never
   tone?: HozoButtonTone
   /** 44px, or 36px for `sm`: a `Button`'s height, without the border `neutral` adds. */
   size?: HozoButtonSize
@@ -47,11 +56,13 @@ export function HozoIconButton({
   tone = 'neutral',
   size = 'md',
   shape = 'square',
+  icon,
   className,
   disabled,
   href,
   ...rest
 }: HozoIconButtonProps) {
+  const mark = <ButtonIcon icon={icon} size={size} at="alone" />
   if (tone === 'accent') {
     if (href !== undefined) {
       return (
@@ -65,7 +76,9 @@ export function HozoIconButton({
             shape === 'round' ? ROUND : SQUARE,
             className,
           )}
-        />
+        >
+          {mark}
+        </ButtonPrimitive>
       )
     }
     return (
@@ -78,7 +91,9 @@ export function HozoIconButton({
           shape === 'round' ? ROUND : SQUARE,
           className,
         )}
-      />
+      >
+        {mark}
+      </ButtonPrimitive>
     )
   }
   if (tone === 'quiet') {
@@ -94,7 +109,9 @@ export function HozoIconButton({
             shape === 'round' ? ROUND : SQUARE,
             className,
           )}
-        />
+        >
+          {mark}
+        </ButtonPrimitive>
       )
     }
     return (
@@ -107,7 +124,9 @@ export function HozoIconButton({
           shape === 'round' ? ROUND : SQUARE,
           className,
         )}
-      />
+      >
+        {mark}
+      </ButtonPrimitive>
     )
   }
   if (tone === 'danger') {
@@ -123,7 +142,9 @@ export function HozoIconButton({
             shape === 'round' ? ROUND : SQUARE,
             className,
           )}
-        />
+        >
+          {mark}
+        </ButtonPrimitive>
       )
     }
     return (
@@ -136,7 +157,9 @@ export function HozoIconButton({
           shape === 'round' ? ROUND : SQUARE,
           className,
         )}
-      />
+      >
+        {mark}
+      </ButtonPrimitive>
     )
   }
   if (href !== undefined) {
@@ -151,7 +174,9 @@ export function HozoIconButton({
           shape === 'round' ? ROUND : SQUARE,
           className,
         )}
-      />
+      >
+        {mark}
+      </ButtonPrimitive>
     )
   }
   return (
@@ -164,6 +189,8 @@ export function HozoIconButton({
         shape === 'round' ? ROUND : SQUARE,
         className,
       )}
-    />
+    >
+      {mark}
+    </ButtonPrimitive>
   )
 }

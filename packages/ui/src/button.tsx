@@ -1,5 +1,5 @@
 /**
- * A button with a look, wrapping the `Button` primitive and adding nothing.
+ * A button with a look, wrapping the `Button` primitive and adding no behaviour.
  *
  * No role, no keyboard contract, no state machine -- all of that is the
  * primitive's, verified where it lives. This file picks class names. That is
@@ -51,29 +51,55 @@
 
 import { cx } from '@hozo/core'
 import { Button as ButtonPrimitive, type ButtonProps } from '@hozo/primitives'
+import type { ReactNode } from 'react'
+import { ButtonIcon } from './button-icon.tsx'
 
 /** How loud the button is. Finite and closed, so a compiler can enumerate it. */
 export type HozoButtonTone = 'accent' | 'neutral' | 'quiet' | 'danger'
 
 export type HozoButtonSize = 'sm' | 'md'
 
+export type HozoButtonShape = 'square' | 'pill'
+
+export type HozoButtonIconPosition = 'start' | 'end' | 'top'
+
 export interface HozoButtonProps extends ButtonProps {
   tone?: HozoButtonTone
   size?: HozoButtonSize
+  /**
+   * An icon to stand beside the text, such as `<Icon icon={Save} />` from
+   * `@hozo/svg`. The button sets its size and spacing, and hides it from
+   * screen readers, which read the text.
+   */
+  icon?: ReactNode
+  /** Before the text, after it, or above it. */
+  iconPosition?: HozoButtonIconPosition
+  /**
+   * `pill` has round ends, with the icon in the centre of one. With the icon on
+   * top it stays `square`: the text below would meet the curve.
+   */
+  shape?: HozoButtonShape
 }
 
 // A contrast theme drops the fill (`toggle.tsx` says how), and bare text would be
 // left. So `ACCENT` and `DANGER` have a border there, as `NEUTRAL` always has.
 const ACCENT =
-  'inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border'
+  'font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-accent text-hozo-on-accent hover:bg-hozo-accent-hover active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border'
 const QUIET =
-  'inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80'
+  'font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle text-hozo-text-body hover:bg-hozo-surface-hover active:opacity-80'
 const DANGER =
-  'inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border'
+  'font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-danger text-hozo-on-danger hover:bg-hozo-danger-text active:opacity-80 disabled:bg-hozo-surface-raised web:forced-colors:border'
 const NEUTRAL =
-  'inline-flex items-center justify-center gap-2 font-semibold rounded-hozo-control transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised'
-const SM = 'px-3 py-2 text-sm'
-const MD = 'px-4 py-3 text-sm'
+  'font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:cursor-not-allowed disabled:text-hozo-text-subtle bg-hozo-surface text-hozo-text-body border border-hozo-border-strong hover:bg-hozo-surface-hover active:opacity-80 disabled:bg-hozo-surface-raised'
+const SM = 'inline-flex items-center justify-center gap-2 rounded-hozo-control px-3 py-2 text-sm'
+const MD = 'inline-flex items-center justify-center gap-2 rounded-hozo-control px-4 py-3 text-sm'
+// At a round end the text stops before the curve: the padding is more than the radius.
+const SM_PILL = 'inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm'
+const MD_PILL = 'inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm'
+const SM_TOP =
+  'inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-2 py-1 text-xs'
+const MD_TOP =
+  'inline-flex items-center justify-center flex-col gap-1 rounded-hozo-control px-3 py-2 text-xs'
 
 /**
  * The focus ring lives in every one of these, and that is the point.
@@ -96,11 +122,21 @@ const MD = 'px-4 py-3 text-sm'
 export function HozoButton({
   tone = 'neutral',
   size = 'md',
+  shape = 'square',
+  icon,
+  iconPosition = 'start',
   className,
   disabled,
   href,
+  children,
   ...rest
 }: HozoButtonProps) {
+  const mark =
+    icon != null && icon !== false ? (
+      <ButtonIcon icon={icon} size={size} at={iconPosition} pill={shape === 'pill'} />
+    ) : null
+  const before = iconPosition === 'end' ? null : mark
+  const after = iconPosition === 'end' ? mark : null
   if (tone === 'accent') {
     if (href !== undefined) {
       return (
@@ -108,16 +144,52 @@ export function HozoButton({
           {...rest}
           href={href}
           disabled={disabled}
-          className={cx(ACCENT, size === 'sm' ? SM : MD, className)}
-        />
+          className={cx(
+            ACCENT,
+            iconPosition === 'top' && size === 'sm'
+              ? SM_TOP
+              : iconPosition === 'top'
+                ? MD_TOP
+                : shape === 'pill' && size === 'sm'
+                  ? SM_PILL
+                  : shape === 'pill'
+                    ? MD_PILL
+                    : size === 'sm'
+                      ? SM
+                      : MD,
+            className,
+          )}
+        >
+          {before}
+          {children}
+          {after}
+        </ButtonPrimitive>
       )
     }
     return (
       <ButtonPrimitive
         {...rest}
         disabled={disabled}
-        className={cx(ACCENT, size === 'sm' ? SM : MD, className)}
-      />
+        className={cx(
+          ACCENT,
+          iconPosition === 'top' && size === 'sm'
+            ? SM_TOP
+            : iconPosition === 'top'
+              ? MD_TOP
+              : shape === 'pill' && size === 'sm'
+                ? SM_PILL
+                : shape === 'pill'
+                  ? MD_PILL
+                  : size === 'sm'
+                    ? SM
+                    : MD,
+          className,
+        )}
+      >
+        {before}
+        {children}
+        {after}
+      </ButtonPrimitive>
     )
   }
   if (tone === 'quiet') {
@@ -127,16 +199,52 @@ export function HozoButton({
           {...rest}
           href={href}
           disabled={disabled}
-          className={cx(QUIET, size === 'sm' ? SM : MD, className)}
-        />
+          className={cx(
+            QUIET,
+            iconPosition === 'top' && size === 'sm'
+              ? SM_TOP
+              : iconPosition === 'top'
+                ? MD_TOP
+                : shape === 'pill' && size === 'sm'
+                  ? SM_PILL
+                  : shape === 'pill'
+                    ? MD_PILL
+                    : size === 'sm'
+                      ? SM
+                      : MD,
+            className,
+          )}
+        >
+          {before}
+          {children}
+          {after}
+        </ButtonPrimitive>
       )
     }
     return (
       <ButtonPrimitive
         {...rest}
         disabled={disabled}
-        className={cx(QUIET, size === 'sm' ? SM : MD, className)}
-      />
+        className={cx(
+          QUIET,
+          iconPosition === 'top' && size === 'sm'
+            ? SM_TOP
+            : iconPosition === 'top'
+              ? MD_TOP
+              : shape === 'pill' && size === 'sm'
+                ? SM_PILL
+                : shape === 'pill'
+                  ? MD_PILL
+                  : size === 'sm'
+                    ? SM
+                    : MD,
+          className,
+        )}
+      >
+        {before}
+        {children}
+        {after}
+      </ButtonPrimitive>
     )
   }
   if (tone === 'danger') {
@@ -146,16 +254,52 @@ export function HozoButton({
           {...rest}
           href={href}
           disabled={disabled}
-          className={cx(DANGER, size === 'sm' ? SM : MD, className)}
-        />
+          className={cx(
+            DANGER,
+            iconPosition === 'top' && size === 'sm'
+              ? SM_TOP
+              : iconPosition === 'top'
+                ? MD_TOP
+                : shape === 'pill' && size === 'sm'
+                  ? SM_PILL
+                  : shape === 'pill'
+                    ? MD_PILL
+                    : size === 'sm'
+                      ? SM
+                      : MD,
+            className,
+          )}
+        >
+          {before}
+          {children}
+          {after}
+        </ButtonPrimitive>
       )
     }
     return (
       <ButtonPrimitive
         {...rest}
         disabled={disabled}
-        className={cx(DANGER, size === 'sm' ? SM : MD, className)}
-      />
+        className={cx(
+          DANGER,
+          iconPosition === 'top' && size === 'sm'
+            ? SM_TOP
+            : iconPosition === 'top'
+              ? MD_TOP
+              : shape === 'pill' && size === 'sm'
+                ? SM_PILL
+                : shape === 'pill'
+                  ? MD_PILL
+                  : size === 'sm'
+                    ? SM
+                    : MD,
+          className,
+        )}
+      >
+        {before}
+        {children}
+        {after}
+      </ButtonPrimitive>
     )
   }
   if (href !== undefined) {
@@ -164,15 +308,51 @@ export function HozoButton({
         {...rest}
         href={href}
         disabled={disabled}
-        className={cx(NEUTRAL, size === 'sm' ? SM : MD, className)}
-      />
+        className={cx(
+          NEUTRAL,
+          iconPosition === 'top' && size === 'sm'
+            ? SM_TOP
+            : iconPosition === 'top'
+              ? MD_TOP
+              : shape === 'pill' && size === 'sm'
+                ? SM_PILL
+                : shape === 'pill'
+                  ? MD_PILL
+                  : size === 'sm'
+                    ? SM
+                    : MD,
+          className,
+        )}
+      >
+        {before}
+        {children}
+        {after}
+      </ButtonPrimitive>
     )
   }
   return (
     <ButtonPrimitive
       {...rest}
       disabled={disabled}
-      className={cx(NEUTRAL, size === 'sm' ? SM : MD, className)}
-    />
+      className={cx(
+        NEUTRAL,
+        iconPosition === 'top' && size === 'sm'
+          ? SM_TOP
+          : iconPosition === 'top'
+            ? MD_TOP
+            : shape === 'pill' && size === 'sm'
+              ? SM_PILL
+              : shape === 'pill'
+                ? MD_PILL
+                : size === 'sm'
+                  ? SM
+                  : MD,
+        className,
+      )}
+    >
+      {before}
+      {children}
+      {after}
+    </ButtonPrimitive>
   )
 }

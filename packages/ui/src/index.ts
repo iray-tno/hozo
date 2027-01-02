@@ -74,8 +74,12 @@ export { Breadcrumb, type BreadcrumbProps } from './breadcrumb.tsx'
 export {
   HozoButton as Button,
   HozoButton,
+  type HozoButtonIconPosition,
+  type HozoButtonIconPosition as ButtonIconPosition,
   type HozoButtonProps as ButtonProps,
   type HozoButtonProps,
+  type HozoButtonShape,
+  type HozoButtonShape as ButtonShape,
   type HozoButtonSize as ButtonSize,
   type HozoButtonSize,
   type HozoButtonTone as ButtonTone,

@@ -7,7 +7,9 @@ import { Button, type ButtonProps, IconButton, type IconButtonProps } from './in
 
 const classes = (html: string) => (/class="([^"]*)"/.exec(html)?.[1] ?? '').split(/\s+/)
 const icon = (props: Partial<IconButtonProps> = {}) =>
-  renderToStaticMarkup(createElement(IconButton, { accessibilityLabel: 'Close', ...props }, 'x'))
+  renderToStaticMarkup(
+    createElement(IconButton, { accessibilityLabel: 'Close', icon: 'x', ...props }),
+  )
 const button = (props: ButtonProps = {}) =>
   renderToStaticMarkup(createElement(Button, props, 'Close'))
 
@@ -17,7 +19,10 @@ const SHAPE = /^(p|px|py|gap|size|rounded|shrink)-|^text-(sm|base)$/
 test('an IconButton looks like the Button of the same tone', () => {
   for (const tone of ['accent', 'neutral', 'quiet', 'danger'] as const)
     for (const href of [undefined, '/']) {
-      const look = (html: string) => classes(html).filter((name) => !SHAPE.test(name))
+      const look = (html: string) =>
+        classes(html)
+          .filter((name) => !SHAPE.test(name))
+          .sort()
       assert.deepEqual(look(icon({ tone, href })), look(button({ tone, href })), tone)
     }
 })
@@ -27,7 +32,7 @@ test('its name is its label, as a button and as a link', () => {
   assert.match(icon({ href: '/' }), /<a [^>]*aria-label="Close"/)
   assert.match(icon({ disabled: true }), /<button [^>]*disabled=""/)
   // @ts-expect-error -- an icon alone has no name.
-  const unnamed: IconButtonProps = { children: 'x' }
+  const unnamed: IconButtonProps = { icon: 'x' }
   assert.ok(unnamed)
 })
 
