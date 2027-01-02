@@ -637,9 +637,9 @@ export function HozoGanttChart({
               ))}
               {onCreateTask ? (
                 <View
+                  {...draw}
                   className={ADD_ROW}
                   aria-hidden={true}
-                  {...draw}
                   onResponderGrant={(event: Touch) => {
                     const { locationX } = event.nativeEvent
                     const along = rtl.current ? layout.days * width - locationX : locationX
@@ -762,24 +762,24 @@ function Grips({
   return (
     <>
       <View
-        className={chosen ? GRIP_CHOSEN : GRIP_ANY}
-        style={{ insetInlineStart: start, width: end - start }}
         {...grip(move)}
+        className={cx(chosen ? GRIP_CHOSEN : GRIP_ANY)}
+        style={{ insetInlineStart: start, width: end - start }}
       />
       {chosen ? (
         <>
           <View
+            {...grip((days) => resize('start', days))}
             className={GRIP_END}
             // Inside the bar where there is nothing beside it.
             style={{ insetInlineStart: Math.max(0, start - GRIP_WIDTH), width: GRIP_WIDTH }}
-            {...grip((days) => resize('start', days))}
           >
             <View className={GRIP_MARK} />
           </View>
           <View
+            {...grip((days) => resize('end', days))}
             className={GRIP_END}
             style={{ insetInlineStart: Math.min(total - GRIP_WIDTH, end), width: GRIP_WIDTH }}
-            {...grip((days) => resize('end', days))}
           >
             <View className={GRIP_MARK} />
           </View>
