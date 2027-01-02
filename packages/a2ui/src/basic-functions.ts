@@ -223,8 +223,13 @@ export function createA2uiBasicFunctions(
         .strict(),
       run: ({ value, pattern }) => {
         const text = toText(value)
-        if ([...text].length > MAX_REGEX_VALUE_LENGTH) return false
-        return new RegExp(String(pattern), 'u').test(text)
+        const source = String(pattern)
+        if ([...text].length > MAX_REGEX_VALUE_LENGTH || regexProblem(source)) return false
+        try {
+          return new RegExp(source, 'u').test(text)
+        } catch {
+          return false
+        }
       },
     },
     formatString: {

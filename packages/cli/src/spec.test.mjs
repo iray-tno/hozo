@@ -206,32 +206,36 @@ test('hozo spec a2ui exports the JSON Schema 2020-12 catalog in text, json, and 
   assert.equal(json.exit, 0)
   const doc = JSON.parse(json.stdout)
   assert.equal(doc.$schema, 'https://json-schema.org/draft/2020-12/schema')
-  assert.equal(doc.catalogId, 'urn:hozo:a2ui:ui:v1')
+  assert.equal(doc.catalogId, 'urn:hozo:a2ui:ui:v2')
   assert.equal(doc.protocolVersion, '1.0')
   assert.deepEqual(Object.keys(doc.components).sort(), [
     'Accordion',
     'Alert',
+    'AudioPlayer',
     'Badge',
     'Button',
     'Card',
     'CheckBox',
+    'ChoicePicker',
+    'Column',
     'DateTimeInput',
+    'Divider',
+    'Icon',
+    'Image',
+    'List',
     'Modal',
-    'MultiSelect',
     'NumberInput',
     'Progress',
-    'RadioGroup',
+    'Row',
     'Select',
-    'Separator',
     'Slider',
     'Spinner',
-    'Stack',
     'Switch',
     'Table',
     'Tabs',
     'Text',
-    'TextArea',
     'TextField',
+    'Video',
   ])
   assert.equal(doc.components.Button.additionalProperties, false)
   assert.equal(doc.components.Button.properties.className, undefined)
@@ -261,11 +265,11 @@ test('hozo spec a2ui exports the JSON Schema 2020-12 catalog in text, json, and 
   const oneTextMd = await invoke(root, 'a2ui', 'text-field', '--format', 'md')
   assert.equal(oneTextMd.exit, 0)
   assert.match(oneTextMd.stdout, /\| `label` \| yes \| `string \\\| Binding \\\| Call` \|/)
-  assert.match(oneTextMd.stdout, /\| `value` \| yes \| `Binding` \|/)
+  assert.match(oneTextMd.stdout, /\| `value` \| yes \| `string \\\| Binding \\\| Call` \|/)
 
-  const multiJson = await invoke(root, 'a2ui', 'multi-select', '--format', 'json')
-  assert.equal(multiJson.exit, 0)
-  assert.equal(JSON.parse(multiJson.stdout).component, 'MultiSelect')
+  const choiceJson = await invoke(root, 'a2ui', 'choice-picker', '--format', 'json')
+  assert.equal(choiceJson.exit, 0)
+  assert.equal(JSON.parse(choiceJson.stdout).component, 'ChoicePicker')
 
   const dtJson = await invoke(root, 'a2ui', 'date-time-input', '--format', 'json')
   assert.equal(dtJson.exit, 0)
@@ -311,5 +315,5 @@ test('hozo spec and hozo spec a2ui run offline without loading @hozo/compiler, @
   )
   assert.equal(a2uiResult.status, 0, a2uiResult.stderr)
   assert.equal(a2uiResult.stderr, '')
-  assert.equal(JSON.parse(a2uiResult.stdout).catalogId, 'urn:hozo:a2ui:ui:v1')
+  assert.equal(JSON.parse(a2uiResult.stdout).catalogId, 'urn:hozo:a2ui:ui:v2')
 })

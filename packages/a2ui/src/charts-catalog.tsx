@@ -11,6 +11,8 @@ import {
 } from '@hozo/ui'
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
+import type { A2uiBasicCatalogOptions } from './basic-catalog.tsx'
+import { Slot } from './basic-context.tsx'
 import {
   type BarChartSchema,
   barChartEntry,
@@ -22,8 +24,14 @@ import {
   uniqueRowKeys,
 } from './chart-data.ts'
 import { hozoChartsSchemaCatalog } from './charts-schemas.ts'
-import { type A2uiPresenterProps, defineA2uiComponent, extendA2uiCatalog } from './engine.ts'
-import { hozoUiCatalog } from './hozo-catalog.tsx'
+import {
+  type A2uiCatalog,
+  type A2uiCatalogComponent,
+  type A2uiPresenterProps,
+  defineA2uiComponent,
+  extendA2uiCatalog,
+} from './engine.ts'
+import { createHozoUiCatalog, hozoUiCatalog } from './hozo-catalog.tsx'
 
 export { HOZO_A2UI_CHARTS_CATALOG_ID } from './charts-schemas.ts'
 
@@ -153,39 +161,59 @@ function cartesian(Chart: typeof BarChart | typeof LineChart) {
   }
 }
 
+function withChartSlot(component: A2uiCatalogComponent): A2uiCatalogComponent {
+  const Presenter = component.presenter
+  return {
+    ...component,
+    presenter: (args) => (
+      <Slot
+        name={component.name}
+        variant={args.props.variant}
+        weight={typeof args.props.weight === 'number' ? args.props.weight : undefined}
+        hidden={args.accessibility.hidden}
+      >
+        <Presenter {...args} />
+      </Slot>
+    ),
+  }
+}
+
+const CHART_COMPONENTS: readonly A2uiCatalogComponent[] = [
+  defineA2uiComponent({ ...barChartEntry, presenter: cartesian(BarChart) }),
+  defineA2uiComponent({ ...lineChartEntry, presenter: cartesian(LineChart) }),
+  defineA2uiComponent({
+    ...pieChartEntry,
+    presenter: ({ props, accessibility }) => {
+      const { title, category, value, variant } = props as Omit<
+        z.infer<typeof PieChartSchema>,
+        'rows'
+      >
+      const Chart = variant === 'donut' ? DonutChart : PieChart
+      const rows = props.rows === undefined ? undefined : pieRowsState(props.rows, category, value)
+      return (
+        <ChartFrame
+          title={title}
+          hidden={accessibility.hidden}
+          rows={rows}
+          draw={(data) => (
+            <Chart accessibilityLabel={title} data={data} x={category} value={value} height={240} />
+          )}
+        />
+      )
+    },
+  }),
+].map(withChartSlot)
+
+export function createHozoChartsCatalog(options: A2uiBasicCatalogOptions = {}): A2uiCatalog {
+  return extendA2uiCatalog(createHozoUiCatalog(options), {
+    id: hozoChartsSchemaCatalog.id,
+    description: hozoChartsSchemaCatalog.description,
+    components: CHART_COMPONENTS,
+  })
+}
+
 export const hozoChartsCatalog = extendA2uiCatalog(hozoUiCatalog, {
   id: hozoChartsSchemaCatalog.id,
   description: hozoChartsSchemaCatalog.description,
-  components: [
-    defineA2uiComponent({ ...barChartEntry, presenter: cartesian(BarChart) }),
-    defineA2uiComponent({ ...lineChartEntry, presenter: cartesian(LineChart) }),
-    defineA2uiComponent({
-      ...pieChartEntry,
-      presenter: ({ props, accessibility }) => {
-        const { title, category, value, variant } = props as Omit<
-          z.infer<typeof PieChartSchema>,
-          'rows'
-        >
-        const Chart = variant === 'donut' ? DonutChart : PieChart
-        const rows =
-          props.rows === undefined ? undefined : pieRowsState(props.rows, category, value)
-        return (
-          <ChartFrame
-            title={title}
-            hidden={accessibility.hidden}
-            rows={rows}
-            draw={(data) => (
-              <Chart
-                accessibilityLabel={title}
-                data={data}
-                x={category}
-                value={value}
-                height={240}
-              />
-            )}
-          />
-        )
-      },
-    }),
-  ],
+  components: CHART_COMPONENTS,
 })

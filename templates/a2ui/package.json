@@ -13,6 +13,7 @@
   "dependencies": {
     "@hozo/a2ui": "^0.13.0",
     "@hozo/core": "^0.13.0",
+    "@hozo/svg": "^0.13.0",
     "@hozo/ui": "^0.13.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"

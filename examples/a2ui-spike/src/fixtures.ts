@@ -5,7 +5,8 @@ export const SURFACE_ID = 'release-gate'
 
 /**
  * A2UI v1.0 single-message surface creation (inline `components` + `dataModel`,
- * `@path` bindings, template child list, semantic tones, live alert, actions).
+ * `@path` bindings, template child list, Basic layout/buttons + Hozo Alert,
+ * actions).
  */
 export const deploymentStatusV1Messages: readonly AgentToRendererMessage[] = [
   {
@@ -18,14 +19,11 @@ export const deploymentStatusV1Messages: readonly AgentToRendererMessage[] = [
         {
           id: 'root',
           component: 'Card',
-          flat: false,
-          children: ['layout'],
+          child: 'layout',
         },
         {
           id: 'layout',
-          component: 'Stack',
-          direction: 'column',
-          gap: 'normal',
+          component: 'Column',
           align: 'stretch',
           children: ['heading', 'summary', 'alert', 'checks_list', 'actions'],
         },
@@ -33,15 +31,13 @@ export const deploymentStatusV1Messages: readonly AgentToRendererMessage[] = [
           id: 'heading',
           component: 'Text',
           text: { '@path': '/release/title' },
-          variant: 'heading',
-          tone: 'body',
+          variant: 'body',
         },
         {
           id: 'summary',
           component: 'Text',
           text: { '@path': '/release/summary' },
           variant: 'body',
-          tone: 'subtle',
         },
         {
           id: 'alert',
@@ -52,9 +48,7 @@ export const deploymentStatusV1Messages: readonly AgentToRendererMessage[] = [
         },
         {
           id: 'checks_list',
-          component: 'Stack',
-          direction: 'column',
-          gap: 'tight',
+          component: 'Column',
           align: 'start',
           children: {
             componentId: 'check_item',
@@ -66,23 +60,29 @@ export const deploymentStatusV1Messages: readonly AgentToRendererMessage[] = [
           component: 'Text',
           text: { '@path': 'label' },
           variant: 'caption',
-          tone: 'accent',
         },
         {
           id: 'actions',
-          component: 'Stack',
-          direction: 'row',
-          gap: 'tight',
+          component: 'Row',
           align: 'center',
           children: ['approve_btn', 'rollback_btn'],
         },
         {
+          id: 'approve_label',
+          component: 'Text',
+          text: { '@path': '/actions/approveLabel' },
+        },
+        {
           id: 'approve_btn',
           component: 'Button',
-          label: { '@path': '/actions/approveLabel' },
-          tone: 'accent',
-          size: 'md',
-          disabled: { '@path': '/release/blocked' },
+          child: 'approve_label',
+          variant: 'primary',
+          '@checks': [
+            {
+              condition: { '@call': 'not', args: { value: { '@path': '/release/blocked' } } },
+              message: 'Checks still running.',
+            },
+          ],
           '@accessibility': {
             label: { '@path': '/actions/approveA11y' },
           },
@@ -98,11 +98,15 @@ export const deploymentStatusV1Messages: readonly AgentToRendererMessage[] = [
           },
         },
         {
+          id: 'rollback_label',
+          component: 'Text',
+          text: 'Rollback',
+        },
+        {
           id: 'rollback_btn',
           component: 'Button',
-          label: 'Rollback',
-          tone: 'danger',
-          size: 'sm',
+          child: 'rollback_label',
+          variant: 'default',
           action: {
             event: {
               name: 'rollback_release',
@@ -149,12 +153,10 @@ export const deploymentStatusV091Messages: readonly AgentToRendererMessage[] = [
     updateComponents: {
       surfaceId: SURFACE_ID,
       components: [
-        { id: 'root', component: 'Card', flat: false, children: ['layout'] },
+        { id: 'root', component: 'Card', child: 'layout' },
         {
           id: 'layout',
-          component: 'Stack',
-          direction: 'column',
-          gap: 'normal',
+          component: 'Column',
           align: 'stretch',
           children: ['heading', 'summary', 'alert', 'checks_list', 'actions'],
         },
@@ -162,15 +164,13 @@ export const deploymentStatusV091Messages: readonly AgentToRendererMessage[] = [
           id: 'heading',
           component: 'Text',
           text: { path: '/release/title' },
-          variant: 'heading',
-          tone: 'body',
+          variant: 'body',
         },
         {
           id: 'summary',
           component: 'Text',
           text: { path: '/release/summary' },
           variant: 'body',
-          tone: 'subtle',
         },
         {
           id: 'alert',
@@ -181,9 +181,7 @@ export const deploymentStatusV091Messages: readonly AgentToRendererMessage[] = [
         },
         {
           id: 'checks_list',
-          component: 'Stack',
-          direction: 'column',
-          gap: 'tight',
+          component: 'Column',
           align: 'start',
           children: { componentId: 'check_item', path: '/checks' },
         },
@@ -192,23 +190,29 @@ export const deploymentStatusV091Messages: readonly AgentToRendererMessage[] = [
           component: 'Text',
           text: { path: 'label' },
           variant: 'caption',
-          tone: 'accent',
         },
         {
           id: 'actions',
-          component: 'Stack',
-          direction: 'row',
-          gap: 'tight',
+          component: 'Row',
           align: 'center',
           children: ['approve_btn', 'rollback_btn'],
         },
         {
+          id: 'approve_label',
+          component: 'Text',
+          text: { path: '/actions/approveLabel' },
+        },
+        {
           id: 'approve_btn',
           component: 'Button',
-          label: { path: '/actions/approveLabel' },
-          tone: 'accent',
-          size: 'md',
-          disabled: { path: '/release/blocked' },
+          child: 'approve_label',
+          variant: 'primary',
+          checks: [
+            {
+              condition: { call: 'not', args: { value: { path: '/release/blocked' } } },
+              message: 'Checks still running.',
+            },
+          ],
           accessibility: {
             label: { path: '/actions/approveA11y' },
           },
@@ -224,11 +228,15 @@ export const deploymentStatusV091Messages: readonly AgentToRendererMessage[] = [
           },
         },
         {
+          id: 'rollback_label',
+          component: 'Text',
+          text: 'Rollback',
+        },
+        {
           id: 'rollback_btn',
           component: 'Button',
-          label: 'Rollback',
-          tone: 'danger',
-          size: 'sm',
+          child: 'rollback_label',
+          variant: 'default',
           action: {
             event: {
               name: 'rollback_release',
@@ -305,7 +313,8 @@ export const invalidClassNameMessage = {
       {
         id: 'rogue_btn',
         component: 'Button',
-        label: 'Escape',
+        child: 'rollback_label',
+        action: { event: { name: 'escape' } },
         className: 'bg-[#ff0044] p-20',
       },
     ],
@@ -335,8 +344,8 @@ export const cyclicGraphMessage = {
     surfaceId: 'cyclic-surface',
     catalogId: HOZO_A2UI_CATALOG_ID,
     components: [
-      { id: 'root', component: 'Stack', children: ['child_a'] },
-      { id: 'child_a', component: 'Card', children: ['root'] },
+      { id: 'root', component: 'Column', children: ['child_a'] },
+      { id: 'child_a', component: 'Card', child: 'root' },
     ],
   },
 }
@@ -349,18 +358,23 @@ export const rollbackFormMessages: readonly AgentToRendererMessage[] = [
       surfaceId: SURFACE_ID,
       catalogId: HOZO_A2UI_CATALOG_ID,
       components: [
-        { id: 'root', component: 'Stack', children: ['reason', 'targets', 'when', 'submit'] },
+        { id: 'root', component: 'Column', children: ['reason', 'targets', 'when', 'submit'] },
         {
           id: 'reason',
           component: 'TextField',
           label: 'Reason',
-          description: 'Shown in the release log.',
+          '@accessibility': { description: 'Shown in the release log.' },
           value: { '@path': '/form/reason' },
-          error: { '@path': '/form/reasonError' },
+          '@checks': [
+            {
+              condition: { '@call': 'not', args: { value: { '@path': '/form/reasonRejected' } } },
+              message: 'Say which incident this is for.',
+            },
+          ],
         },
         {
           id: 'targets',
-          component: 'Stack',
+          component: 'Column',
           children: { componentId: 'target', path: '/form/targets' },
         },
         {
@@ -371,7 +385,8 @@ export const rollbackFormMessages: readonly AgentToRendererMessage[] = [
         },
         {
           id: 'when',
-          component: 'RadioGroup',
+          component: 'ChoicePicker',
+          variant: 'mutuallyExclusive',
           label: 'When',
           value: { '@path': '/form/when' },
           options: [
@@ -379,10 +394,11 @@ export const rollbackFormMessages: readonly AgentToRendererMessage[] = [
             { label: 'Tonight', value: 'tonight' },
           ],
         },
+        { id: 'submit_label', component: 'Text', text: 'Request rollback' },
         {
           id: 'submit',
           component: 'Button',
-          label: 'Request rollback',
+          child: 'submit_label',
           action: {
             event: {
               name: 'request_rollback',
@@ -398,7 +414,8 @@ export const rollbackFormMessages: readonly AgentToRendererMessage[] = [
       dataModel: {
         form: {
           reason: '',
-          when: 'now',
+          reasonRejected: false,
+          when: ['now'],
           targets: [
             { name: 'Web', selected: false },
             { name: 'Android', selected: true },
@@ -414,7 +431,7 @@ export const rollbackFormRejection: AgentToRendererMessage = {
   version: '1.0',
   updateDataModel: {
     surfaceId: SURFACE_ID,
-    path: '/form/reasonError',
-    value: 'Say which incident this is for.',
+    path: '/form/reasonRejected',
+    value: true,
   },
 }

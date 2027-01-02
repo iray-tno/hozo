@@ -1,6 +1,4 @@
-paragraph
-Orders this spring
-end of paragraph
+heading, Orders this spring, level 2
 paragraph
 Online passed the shop in March.
 end of paragraph

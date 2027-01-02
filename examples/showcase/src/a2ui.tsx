@@ -15,15 +15,15 @@ const form: AgentToRendererMessage = {
     surfaceId: 'booking',
     catalogId: HOZO_A2UI_CATALOG_ID,
     components: [
-      { id: 'root', component: 'Card', children: ['body'] },
-      { id: 'body', component: 'Stack', children: ['title', 'name', 'seats', 'book'] },
-      { id: 'title', component: 'Text', variant: 'heading', text: 'Book a table' },
+      { id: 'root', component: 'Card', child: 'body' },
+      { id: 'body', component: 'Column', children: ['title', 'name', 'seats', 'book'] },
+      { id: 'title', component: 'Text', text: '## Book a table' },
       {
         id: 'name',
         component: 'TextField',
         label: 'Name',
         value: { '@path': '/name' },
-        checks: [
+        '@checks': [
           {
             condition: { '@call': 'required', args: { value: { '@path': '/name' } } },
             message: 'Enter a name for the booking.',
@@ -32,7 +32,8 @@ const form: AgentToRendererMessage = {
       },
       {
         id: 'seats',
-        component: 'RadioGroup',
+        component: 'ChoicePicker',
+        variant: 'mutuallyExclusive',
         label: 'Table',
         value: { '@path': '/seats' },
         options: [
@@ -40,11 +41,12 @@ const form: AgentToRendererMessage = {
           { label: 'For four', value: '4' },
         ],
       },
+      { id: 'book_label', component: 'Text', text: 'Book' },
       {
         id: 'book',
         component: 'Button',
-        label: 'Book',
-        tone: 'accent',
+        child: 'book_label',
+        variant: 'primary',
         action: {
           event: {
             name: 'book',
@@ -53,25 +55,28 @@ const form: AgentToRendererMessage = {
         },
       },
     ],
-    dataModel: { name: 'Aki', seats: '2' },
+    dataModel: { name: 'Aki', seats: ['2'] },
   },
 }
 
-const confirmation = ({ name, seats }: Record<string, unknown>): AgentToRendererMessage => ({
-  version: '1.0',
-  updateComponents: {
-    surfaceId: 'booking',
-    components: [
-      { id: 'body', component: 'Stack', children: ['done'] },
-      {
-        id: 'done',
-        component: 'Alert',
-        live: 'polite',
-        text: `Booked a table for ${seats}, under ${name}.`,
-      },
-    ],
-  },
-})
+const confirmation = ({ name, seats }: Record<string, unknown>): AgentToRendererMessage => {
+  const count = Array.isArray(seats) ? (seats[0] ?? '') : seats
+  return {
+    version: '1.0',
+    updateComponents: {
+      surfaceId: 'booking',
+      components: [
+        { id: 'body', component: 'Column', children: ['done'] },
+        {
+          id: 'done',
+          component: 'Alert',
+          live: 'polite',
+          text: `Booked a table for ${count}, under ${name}.`,
+        },
+      ],
+    },
+  }
+}
 
 function createBooking() {
   const store = createA2uiStore({
@@ -102,13 +107,13 @@ const report: AgentToRendererMessage = {
     surfaceId: 'report',
     catalogId: HOZO_A2UI_CHARTS_CATALOG_ID,
     components: [
-      { id: 'root', component: 'Card', children: ['body'] },
-      { id: 'body', component: 'Stack', children: ['title', 'summary', 'orders', 'share'] },
-      { id: 'title', component: 'Text', variant: 'heading', text: 'Orders this spring' },
+      { id: 'root', component: 'Card', child: 'body' },
+      { id: 'body', component: 'Column', children: ['title', 'summary', 'orders', 'share'] },
+      { id: 'title', component: 'Text', text: '## Orders this spring' },
       {
         id: 'summary',
         component: 'Text',
-        tone: 'subtle',
+        variant: 'caption',
         text: 'Online passed the shop in March.',
       },
       {

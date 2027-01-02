@@ -15,9 +15,6 @@ export const TARGET_PATH = path.join(root, 'packages', 'a2ui', 'src', 'spec-enum
 
 /** Canonical mapping from A2UI catalog component/prop to `@hozo/ui/spec.json`. */
 export const SPEC_ENUM_BINDINGS = [
-  { a2ui: 'Stack', ui: 'Stack', prop: 'direction' },
-  { a2ui: 'Stack', ui: 'Stack', prop: 'gap' },
-  { a2ui: 'Stack', ui: 'Stack', prop: 'align' },
   { a2ui: 'Alert', ui: 'Alert', prop: 'tone' },
   {
     a2ui: 'Alert',
@@ -27,10 +24,6 @@ export const SPEC_ENUM_BINDINGS = [
     mapSpecToA2ui: (value) => (value === false ? 'off' : String(value)),
   },
   { a2ui: 'Badge', ui: 'Badge', prop: 'tone' },
-  { a2ui: 'Tabs', ui: 'Tabs', prop: 'orientation' },
-  { a2ui: 'Slider', ui: 'Slider', prop: 'orientation' },
-  { a2ui: 'Button', ui: 'Button', prop: 'tone' },
-  { a2ui: 'Button', ui: 'Button', prop: 'size' },
   { a2ui: 'Spinner', ui: 'Spinner', prop: 'size' },
 ]
 

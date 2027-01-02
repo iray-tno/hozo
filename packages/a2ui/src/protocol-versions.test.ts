@@ -117,7 +117,7 @@ test('v1.0 @index is the position in a template, and nothing outside one', () =>
   const { store, errors } = open(
     '1.0',
     [
-      { id: 'root', component: 'Stack', children: { componentId: 'row', path: '/rows' } },
+      { id: 'root', component: 'Column', children: { componentId: 'row', path: '/rows' } },
       { id: 'row', component: 'Text', text: { '@call': '@index', args: { offset: 1 } } },
       { id: 'plain', component: 'Text', text: { '@call': '@index' } },
     ],
@@ -189,7 +189,8 @@ test('replies and errors carry the version of the surface they answer', () => {
   for (const version of ['1.0', 'v0.9.1'] as const) {
     const action = { event: { name: 'save' } }
     const { store, actions } = open(version, [
-      { id: 'root', component: 'Button', label: 'Save', action },
+      { id: 'root', component: 'Button', child: 'lbl', action },
+      { id: 'lbl', component: 'Text', text: 'Save' },
     ])
     store.dispatchAction('s', 'root', action, '/')
     assert.equal(actions[0]?.version, version)

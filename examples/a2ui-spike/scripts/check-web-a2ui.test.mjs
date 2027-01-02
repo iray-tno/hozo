@@ -172,7 +172,7 @@ test('Web bundle renders A2UI v1.0 surface with compiled Hozo DOM, live updates,
   }
 })
 
-test('a vertical Separator is as tall as its row, decorative or not', {
+test('a vertical Divider is as tall as its row', {
   skip: !executablePath,
 }, async () => {
   const page = await browser.newPage()
@@ -185,18 +185,22 @@ test('a vertical Separator is as tall as its row, decorative or not', {
           version: '1.0',
           createSurface: {
             surfaceId: SURFACE_ID,
-            catalogId: 'urn:hozo:a2ui:ui:v1',
+            catalogId: 'urn:hozo:a2ui:ui:v2',
             components: [
               {
                 id: 'root',
-                component: 'Stack',
-                direction: 'row',
+                component: 'Row',
                 children: ['left', 'rule', 'middle', 'quiet', 'right'],
               },
               { id: 'left', component: 'Text', text: 'Left' },
-              { id: 'rule', component: 'Separator', orientation: 'vertical' },
+              { id: 'rule', component: 'Divider', axis: 'vertical' },
               { id: 'middle', component: 'Text', text: 'Middle' },
-              { id: 'quiet', component: 'Separator', orientation: 'vertical', decorative: true },
+              {
+                id: 'quiet',
+                component: 'Divider',
+                axis: 'vertical',
+                '@accessibility': { hidden: true },
+              },
               { id: 'right', component: 'Text', text: 'Right' },
             ],
           },

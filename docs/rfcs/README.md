@@ -76,6 +76,7 @@ so ("recorded after implementation"); the number does not.
 | [025](025-app-accessibility-report.md) | App accessibility review: scope, observations and human checks | `@hozo/cli` | **Draft** | [#3051](https://github.com/iray-tno/hozo/issues/3051) |
 | [026](026-hozo-add-screens.md) | Copy a sign-in screen, settings or a searchable list with `hozo add` | `@hozo/cli` | **Implemented** | [#3049](https://github.com/iray-tno/hozo/issues/3049) |
 | [027](027-package-stability.md) | Which packages are stable, and what 1.0 requires | Every published package | **Implemented**; section 6 is what 1.0 waits for | [#3050](https://github.com/iray-tno/hozo/issues/3050) |
+| [028](028-a2ui-catalog.md) | Unified A2UI catalog (Basic Catalog + Hozo extensions) | `@hozo/a2ui`, `@hozo/cli`, `create-hozo` | **Implemented** (targeted for `0.14.0`) | [#3321](https://github.com/iray-tno/hozo/issues/3321) |
 
 ---
 

@@ -173,7 +173,7 @@ test('an exported schema names the functions of its own catalog', () => {
   const names = (functions?: ReturnType<typeof createA2uiBasicFunctions>) => {
     const schema = exportCatalogJsonSchema({
       ...hozoUiSchemaCatalog,
-      ...(functions ? { functions } : {}),
+      functions,
     }) as {
       functions: Record<string, unknown>
       $defs: { FunctionCall: { properties: { '@call': { enum: string[] } } } }
