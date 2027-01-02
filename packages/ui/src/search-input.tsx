@@ -12,7 +12,6 @@
 import { hozoBaseMessages, useHozoI18n, View } from '@hozo/core'
 import { hozoFieldButtonProps, hozoFieldKey, useJoinedRef } from '@hozo/form'
 import { useRef, useState } from 'react'
-import { type HozoButtonIcon, sizedIcon } from './button-icon.tsx'
 import { HozoIconButton as IconButton } from './icon-button.tsx'
 import { type HozoInputProps, HozoInput as Input } from './input.tsx'
 import {
@@ -21,6 +20,7 @@ import {
   HozoInputGroupStart as InputGroupStart,
 } from './input-group.tsx'
 import { CLOSE, SEARCH } from './marks.tsx'
+import { type HozoButtonIcon, sizedIcon } from './sized-icon.tsx'
 
 export interface HozoSearchInputProps
   extends Omit<

@@ -1498,10 +1498,12 @@ test('Native UI date-picker triggers draw their shared real look', async (t) => 
   for (const [name, , Picker, value] of pickerCases) {
     const tree = await mount(t, Picker, { ...calendarProps, value })
     const trigger = tree.root.findAllByType('NativePressable')[0]
+    // Beside the calendar drawn before it.
+    const words = trigger.findByType('NativeText')
     assert.equal(flat(trigger.props.style).paddingTop, 12, name)
     assert.equal(flat(trigger.props.style).paddingStart, 16, name)
-    assert.equal(flat(trigger.props.children.props.style).fontSize, 14, name)
-    assert.equal(flat(trigger.props.children.props.style).color, color('hozo-text-body'), name)
+    assert.equal(flat(words.props.style).fontSize, 14, name)
+    assert.equal(flat(words.props.style).color, color('hozo-text-body'), name)
   }
 })
 
@@ -1752,7 +1754,9 @@ test('Native UI date-picker panels consume their real chrome without overriding 
     assert.equal(flat(panel(tree).props.style).paddingTop, 8, name)
     assert.equal(flat(panel(tree).props.style).backgroundColor, color('hozo-surface'), name)
     const trigger = tree.root.findAllByType('NativePressable')[0]
-    assert.equal(flat(trigger.props.children.props.style).fontSize, 14, name)
+    // Beside the calendar drawn before it.
+    const words = trigger.findByType('NativeText')
+    assert.equal(flat(words.props.style).fontSize, 14, name)
     const heading = tree.root.findByProps({ accessibilityLiveRegion: 'polite' })
     assert.equal(flat(heading.props.style).fontSize, 14, name)
     assert.equal(flat(heading.props.style).color, color('hozo-text'), name)

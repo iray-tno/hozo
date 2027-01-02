@@ -193,9 +193,11 @@ test('the marks of a component have the colour of the text beside them', () => {
     named('text-muted', 'text-muted', 'text-muted', 'text-muted'),
   )
   const DatePicker = ui('date-picker', 'DatePicker')
-  assert.deepEqual(marks(draw(h(DatePicker, {}))), named('text-body'))
-  assert.deepEqual(marks(draw(h(DatePicker, { disabled: true }))), named('text-subtle'))
-  assert.deepEqual(marks(draw(h(DatePicker, { icon: false }))), [])
+  // The first is the button's. This Modal draws its calendar while closed too.
+  const button = (props: object) => marks(draw(h(DatePicker, props)))[0]
+  assert.equal(button({}), color('hozo-text-body'))
+  assert.equal(button({ disabled: true }), color('hozo-text-subtle'))
+  assert.equal(marks(draw(h(DatePicker, { icon: false }))).length, 2, 'the calendar has its two')
 })
 
 test('a chip with a remove button looks chosen, disabled, or both, as a whole', () => {

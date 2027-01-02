@@ -18,11 +18,10 @@
  */
 
 import { DateRangePicker as DateRangePickerPattern, type DateRangePickerProps } from '@hozo/form'
-
-import { type HozoButtonIcon, sizedIcon } from './button-icon.tsx'
 import { renderCalendarDay } from './calendar-day.tsx'
 import { CALENDAR } from './calendar-look.ts'
 import { BackMark, CALENDAR_ICON, ForwardMark } from './marks.tsx'
+import { type HozoButtonIcon, sizedIcon } from './sized-icon.tsx'
 
 export interface HozoDateRangePickerProps
   extends Omit<

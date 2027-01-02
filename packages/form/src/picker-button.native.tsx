@@ -75,6 +75,9 @@ export function PickerButton({
       hozoAuthoredStyle(style),
     ]) ?? {},
   )
+  const look = [inheritedTextStyle, text as TextStyle, textStyle]
+  const mark = icon ? <ControlIcon style={look}>{icon}</ControlIcon> : null
+  const words = children === undefined ? null : <Text style={look}>{children}</Text>
   return (
     <Pressable
       accessibilityRole="button"
@@ -99,11 +102,13 @@ export function PickerButton({
       onPointerDown={handlers.pointerDown}
       onKeyDown={handlers.keyDown}
     >
-      {icon ? (
-        <ControlIcon style={[inheritedTextStyle, text as TextStyle, textStyle]}>{icon}</ControlIcon>
-      ) : null}
-      {children === undefined ? null : (
-        <Text style={[inheritedTextStyle, text as TextStyle, textStyle]}>{children}</Text>
+      {mark && words ? (
+        <>
+          {mark}
+          {words}
+        </>
+      ) : (
+        (mark ?? words)
       )}
     </Pressable>
   )

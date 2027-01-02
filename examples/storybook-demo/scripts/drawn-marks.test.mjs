@@ -15,7 +15,7 @@ describe('@hozo/ui: the marks of its own buttons', () => {
     const fixture = await buildFixture('scripts/drawn-marks-fixture.tsx')
     browser = await chromium.launch({ channel: 'chrome' })
     page = await openFixture(browser, fixture, 'light', 'none')
-    await page.getByText('Draft deleted').first().waitFor()
+    await page.getByRole('button', { name: 'Dismiss: Draft deleted' }).waitFor()
     marks = await page.$$eval('button', (nodes) =>
       nodes
         .filter((node) => node.querySelector('svg'))
@@ -42,8 +42,8 @@ describe('@hozo/ui: the marks of its own buttons', () => {
   after(() => browser?.close())
 
   test('are in the middle, and hidden from readers', () => {
-    // 16 in each direction, and the toast's.
-    assert.equal(marks.length, 2 * 16 + 1, marks.map(({ name }) => name).join())
+    // 17 in each direction, and the toast's.
+    assert.equal(marks.length, 2 * 17 + 1, marks.map(({ name }) => name).join())
     assert.deepEqual(
       marks.filter(({ x, y, words }) => Math.abs(y) > 0.1 || (words === '' && Math.abs(x) > 0.1)),
       [],

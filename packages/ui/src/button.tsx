@@ -51,7 +51,8 @@
 
 import { cx } from '@hozo/core'
 import { Button as ButtonPrimitive, type ButtonProps } from '@hozo/primitives'
-import { ButtonIcon, type HozoButtonIcon } from './button-icon.tsx'
+import { ButtonIcon } from './button-icon.tsx'
+import type { HozoButtonIcon } from './sized-icon.tsx'
 
 /** How loud the button is. Finite and closed, so a compiler can enumerate it. */
 export type HozoButtonTone = 'accent' | 'neutral' | 'quiet' | 'danger'

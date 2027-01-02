@@ -20,18 +20,8 @@
  */
 
 import { View } from '@hozo/core'
-// Apart from the value: where a build keeps `import { type … }` as an import,
-// the package's entry would load Skia.
-import type { IconNode } from '@hozo/svg'
-import { Icon } from '@hozo/svg'
-import { cloneElement, isValidElement, type ReactElement } from 'react'
 import type { HozoButtonSize } from './button.tsx'
-
-/**
- * An icon as data, the shape `lucide` exports for every icon, or an element for
- * anything else.
- */
-export type HozoButtonIcon = IconNode | ReactElement
+import { type HozoButtonIcon, sizedIcon } from './sized-icon.tsx'
 
 // The icon is a little smaller than its box, which keeps lengths on the 4px
 // grid of `grid.test.ts`.
@@ -42,15 +32,6 @@ const PILL_SM_START = 'flex flex-row size-5 shrink-0 items-center justify-center
 const PILL_SM_END = 'flex flex-row size-5 shrink-0 items-center justify-center -me-3'
 const TOP = 'flex flex-row size-6 shrink-0 items-center justify-center'
 const BARE = 'flex flex-row shrink-0 items-center justify-center'
-
-/** Exported for the fields, which draw an icon and no button. `icon` at `size`, unless it has a size of its own or cannot take one. */
-export function sizedIcon(icon: HozoButtonIcon, size: number) {
-  if (!isValidElement<{ size?: number | string }>(icon))
-    return <Icon icon={icon as IconNode} size={size} />
-  return typeof icon.type !== 'string' && icon.props.size === undefined
-    ? cloneElement(icon, { size })
-    : icon
-}
 
 export function ButtonIcon({
   icon,

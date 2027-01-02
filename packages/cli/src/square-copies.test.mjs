@@ -83,10 +83,10 @@ test('copies and installed components naming only defined tokens pass', async (t
   const { check } = await square(root)
   assert.equal(check.status, 'passed')
   assert.deepEqual(check.findings, [])
-  // The copy, the icon it draws, and card.tsx, which the project imports from @hozo/ui.
+  // The copy, the two files that draw its icon, and card.tsx, which the project imports from @hozo/ui.
   assert.match(
     check.summary,
-    /^2 copies in src\/components\/ui; \d+ tokens named in 3 component files, checked against src\/theme\.css$/,
+    /^3 copies in src\/components\/ui; \d+ tokens named in 4 component files, checked against src\/theme\.css$/,
   )
 })
 

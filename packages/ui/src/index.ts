@@ -87,10 +87,6 @@ export {
   type HozoButtonTone as ButtonTone,
   type HozoButtonTone,
 } from './button.tsx'
-export type {
-  HozoButtonIcon as ButtonIcon,
-  HozoButtonIcon,
-} from './button-icon.tsx'
 export {
   HozoCalendar as Calendar,
   HozoCalendar,
@@ -422,6 +418,10 @@ export {
   Separator,
   type SeparatorProps,
 } from './separator.tsx'
+export type {
+  HozoButtonIcon as ButtonIcon,
+  HozoButtonIcon,
+} from './sized-icon.tsx'
 export {
   HozoSkeleton,
   HozoSkeleton as Skeleton,
