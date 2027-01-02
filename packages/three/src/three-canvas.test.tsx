@@ -7,11 +7,15 @@ import {
   BoxGeometry,
   BufferGeometry,
   Color,
+  DoubleSide,
   Float32BufferAttribute,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
+  PlaneGeometry,
   Scene,
+  SRGBColorSpace,
+  Texture,
 } from 'three'
 
 import { ThreeCanvas, type ThreeCanvasHandle } from './three-canvas.tsx'
@@ -196,6 +200,45 @@ test('ThreeCanvas switches line interpolation without leaking the option to the 
   gradientStops.length = 0
   await testRenderer.act(async () => renderer?.update(render('bounded')))
   assert.ok(gradientStops.length > 6 && gradientStops.length <= 96)
+  await testRenderer.act(async () => renderer?.unmount())
+})
+
+test('ThreeCanvas forwards textureProjection and textureSubdivisionBudget without leaking to host', async () => {
+  const { camera, scene } = triangleScene()
+  const map = new Texture({ uri: '/checker.png' } as unknown as HTMLImageElement)
+  map.colorSpace = SRGBColorSpace
+  const plane = new Mesh(
+    new PlaneGeometry(2.4, 3.6),
+    new MeshBasicMaterial({ map, side: DoubleSide }),
+  )
+  plane.position.set(0, -0.4, -2.8)
+  plane.rotation.x = (-70 * Math.PI) / 180
+  scene.clear()
+  scene.add(plane)
+  camera.position.set(0, 0, 0)
+  camera.lookAt(0, 0, -1)
+  let renderer: ReturnType<typeof testRenderer.create> | undefined
+  const render = (textureProjection: 'affine' | 'bounded', textureSubdivisionBudget?: number) => (
+    <ThreeCanvas
+      decorative
+      scene={scene}
+      camera={camera}
+      width={256}
+      height={256}
+      textureProjection={textureProjection}
+      textureSubdivisionBudget={textureSubdivisionBudget}
+    />
+  )
+  await testRenderer.act(async () => {
+    renderer = testRenderer.create(render('affine'), {
+      createNodeMock: (element) => (element.type === 'canvas' ? recordingSurface([]) : null),
+    })
+  })
+  const hostCanvas = renderer?.root.findByType('canvas')
+  assert.equal(hostCanvas?.props.textureProjection, undefined)
+  assert.equal(hostCanvas?.props.textureSubdivisionBudget, undefined)
+  await testRenderer.act(async () => renderer?.update(render('bounded', 64)))
+  assert.equal(renderer?.root.findByType('canvas').props.textureProjection, undefined)
   await testRenderer.act(async () => renderer?.unmount())
 })
 

@@ -25,6 +25,7 @@ import {
   projectSprite,
   reportDiagnostic,
 } from './project-objects.ts'
+import { DEFAULT_TEXTURE_SUBDIVISION_BUDGET } from './texture-subdivision.ts'
 
 export type ThreeProjectionDiagnosticCode =
   | 'INVALID_VIEWPORT'
@@ -46,6 +47,17 @@ export interface ThreeProjectionOptions {
   height: number
   /** Bounded opaque RGB refinement (default), or the cheaper two-stop approximation. */
   lineColorInterpolation?: 'bounded' | 'endpoints'
+  /**
+   * Textured-triangle projection mode. `'affine'` (default) emits one affine
+   * patch per clipped triangle; `'bounded'` adaptively subdivides
+   * perspective-foreshortened textured triangles within a hard work cap.
+   */
+  textureProjection?: 'affine' | 'bounded'
+  /**
+   * Hard cap on extra triangles added by bounded texture subdivision across
+   * one projection call (default: 2048).
+   */
+  textureSubdivisionBudget?: number
   onDiagnostic?: (diagnostic: ThreeProjectionDiagnostic) => void
 }
 
@@ -128,6 +140,8 @@ function projectThreeSceneInternal(
           width: viewport.z,
           height: viewport.w,
           lineColorInterpolation: options.lineColorInterpolation,
+          textureProjection: options.textureProjection,
+          textureSubdivisionBudget: options.textureSubdivisionBudget,
           onDiagnostic: options.onDiagnostic,
         },
         false,
@@ -167,6 +181,13 @@ function projectThreeSceneInternal(
       options.lineColorInterpolation !== 'endpoints' &&
       ColorManagement.enabled &&
       ColorManagement.workingColorSpace === LinearSRGBColorSpace,
+    boundedTextureSubdivision: options.textureProjection === 'bounded',
+    remainingTextureSubdivisionBudget:
+      options.textureProjection === 'bounded'
+        ? Number.isFinite(options.textureSubdivisionBudget)
+          ? Math.max(0, Math.floor(options.textureSubdivisionBudget as number))
+          : DEFAULT_TEXTURE_SUBDIVISION_BUDGET
+        : 0,
     diagnostics,
     primitives,
     nextOrder: () => order++,

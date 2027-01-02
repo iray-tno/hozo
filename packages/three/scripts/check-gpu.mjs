@@ -81,9 +81,10 @@ try {
     server.listen(0, () => resolve(server.address().port)),
   )
   const modes = process.argv.includes('--portable-only')
-    ? ['portable-textures', 'portable-gradients']
+    ? ['portable-textures', 'portable-texture-perspective', 'portable-gradients']
     : [
         'portable-textures',
+        'portable-texture-perspective',
         'portable-gradients',
         'classic-webgl',
         'modern-auto',
@@ -139,6 +140,14 @@ try {
         result.backend !== 'canvas2d' ||
         result.portableTextures?.length !== 36 ||
         result.portableTextures.some(({ passed, samples }) => !passed || samples < 1)
+      )
+    }
+    if (result.mode === 'portable-texture-perspective') {
+      return (
+        result.error ||
+        result.backend !== 'canvas2d' ||
+        result.portableTexturePerspective?.length !== 5 ||
+        result.portableTexturePerspective.some(({ samples }) => samples < 100)
       )
     }
     if (result.mode === 'modern-auto' && result.backend === 'unavailable') return false
@@ -233,6 +242,35 @@ function markdown(report) {
         `| ${texture.name} | ${texture.passed ? 'yes' : 'no'} | ${texture.samples} | ${texture.maxChannelError} |`,
       )
     }
+  }
+  for (const result of report.results.filter(
+    ({ portableTexturePerspective }) => portableTexturePerspective,
+  )) {
+    lines.push(
+      '',
+      '## Portable textured perspective (Canvas 2D vs upstream WebGL)',
+      '',
+      '| Fixture | Size | Samples | Affine tris | Bounded tris | Affine mismatch % | Bounded mismatch % | Affine mean err | Bounded mean err | Affine landmark px | Bounded landmark px | Min alpha (aff/bnd) | Shared-edge T-junctions |',
+      '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    )
+    for (const row of result.portableTexturePerspective) {
+      lines.push(
+        `| ${row.name} | ${row.width}x${row.height} | ${row.samples} | ${row.affineTriangles} | ${row.boundedTriangles} | ${row.affineMismatchRate} | ${row.boundedMismatchRate} | ${row.affineMeanChannelError} | ${row.boundedMeanChannelError} | ${row.affineMaxLandmarkErrorPx} | ${row.boundedMaxLandmarkErrorPx} | ${row.affineMinInteriorAlpha}/${row.boundedMinInteriorAlpha} | ${row.sharedEdgeTjunctions ?? '-'} |`,
+      )
+    }
+    lines.push(
+      '',
+      '### Portable textured perspective timings (report only)',
+      '',
+      '| Quads | Size | Workload | Projection | Emitted tris | Trials | Median ms |',
+      '| ---: | ---: | --- | --- | ---: | ---: | ---: |',
+    )
+    for (const row of result.portableTexturePerspectiveTimings ?? []) {
+      lines.push(
+        `| ${row.quads} | ${row.size}x${row.size} | ${row.workload} | ${row.textureProjection} | ${row.emittedTriangles} | ${row.trials} | ${row.medianMs.toFixed(2)} |`,
+      )
+    }
+    lines.push('')
   }
   lines.push(
     '',

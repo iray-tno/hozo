@@ -276,8 +276,13 @@ export const PORTABLE_MATERIAL_CAPABILITIES: readonly PortableCapability[] = [
     'MeshBasicMaterial',
     'affine colour-map projection',
     'approximate',
-    'Supported sRGB maps preserve transformed UVs, but projection is affine rather than perspective-correct.',
-    [project('MeshBasicMaterial map and UVs become a portable textured triangle')],
+    'Supported sRGB maps preserve transformed UVs. Default projection is affine; opt-in textureProjection="bounded" refines perspective-foreshortened triangles within a hard work cap while keeping flat views untouched, and remains an approximation rather than perspective-correct sampling.',
+    [
+      project('MeshBasicMaterial map and UVs become a portable textured triangle'),
+      project(
+        'bounded texture projection refines oblique quads within budget while leaving flat views untouched',
+      ),
+    ],
   ),
   capability(
     'Texture-backed materials',

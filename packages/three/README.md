@@ -307,7 +307,14 @@ Primary `MeshBasicMaterial.map` colour textures also project when they use
 `SRGBColorSpace`, clamp, repeat, or mirrored wrapping on either axis, a URL/URI or Native
 asset source, and complete two-component UVs. Texture transforms and `flipY`
 are preserved, including UVs created by clipping. Sampling is affine in screen
-space and has no mipmaps. Mesh, point, and sprite material colours multiply the
+space and has no mipmaps. Pass `textureProjection="bounded"` on `ThreeCanvas`,
+or the same option to `projectThreeScene`, to opt into conforming bounded
+clip-space subdivision for perspective-foreshortened textured triangles (capped
+at `textureSubdivisionBudget`, default 2,048 extra triangles per scene, and
+max 64 sub-triangles per clipped triangle). Constant-depth and orthographic
+views skip subdivision with zero extra triangles. Bounded subdivision reduces
+interior texel drift but remains an approximation rather than
+perspective-correct GPU sampling. Mesh, point, and sprite material colours multiply the
 map's linear RGB while preserving its alpha. Web caches up to eight processed
 colours per decoded image (fewer for large images); non-white tints require same-origin or CORS-enabled
 images, and continuously animated tints should use a GPU renderer instead.

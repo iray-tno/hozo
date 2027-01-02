@@ -26,6 +26,8 @@
     scene
     style?
     testID?
+    textureProjection?
+    textureSubdivisionBudget?
     width?
   ThreeCanvasCamera
   ThreeCanvasFrame
@@ -64,6 +66,8 @@
     scene
     style?
     testID?
+    textureProjection?
+    textureSubdivisionBudget?
     width?
   ThreeProjection
     diagnostics
@@ -78,6 +82,8 @@
     height
     lineColorInterpolation?
     onDiagnostic?
+    textureProjection?
+    textureSubdivisionBudget?
     width
   ThreeSurfaceCameraResize
   ThreeSurfaceFrame

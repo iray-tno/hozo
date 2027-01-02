@@ -114,16 +114,73 @@ without expanding primitive count.
 ## Priority 2: opt-in, bounded textured-triangle refinement
 
 The projector already retains homogeneous coordinates and UVs through clipping.
-It can subdivide only triangles whose projective mapping differs appreciably
-from affine mapping, interpolate in source/clip space and emit affine patches.
-Constant-depth triangles should remain untouched.
+Opting into `textureProjection="bounded"` on `ThreeCanvas` or
+`projectThreeScene` (default remains `'affine'`) runs conforming edge-flag
+subdivision in clip space (`1->2`, `1->3`, or `1->4` per level) only where an
+edge's exact screen-space midpoint displacement
+`(|w_a - w_b| / (2 * (w_a + w_b))) * ||P_a - P_b||` exceeds `2 px`:
 
-This increases primitive count, unlike line stops. Require a per-triangle and
-per-scene budget, explicit quality control, shared-edge handling to avoid cracks,
-and pixel/CPU measurements before choosing a default. Preserve source object
-identity, clipping, culling and ordering. Without decoded texture dimensions at
-projection time, a normalized-UV threshold is not a promise of texel accuracy.
-Do not call bounded tessellation perspective-correct sampling.
+- **Flat and constant-UV views stay untouched.** When `w_a === w_b` (orthographic
+  or front-facing planes) or UVs are constant, the fast path returns before
+  allocating any sub-mesh and emits the same single affine triangle.
+- **Shared edges stay conforming.** Because the edge error and clip-space
+  midpoint depend symmetrically on the edge's own endpoints and per-triangle
+  depth is bounded uniformly (`maxDepth = 3`, max 64 sub-triangles per clipped
+  triangle), adjacent triangles sharing a geometric edge emit identical vertices
+  along that edge (0 T-junctions).
+- **Hard work cap and single node per clipped triangle.** Sub-triangles pack into
+  one indexed `triangle-mesh` node per clipped source triangle, preserving
+  `projection.scene.length`, `projection.objects`, clipping, culling, and
+  painter order. Extra triangles across a scene stop at
+  `textureSubdivisionBudget` (default `2,048`).
+- **Still approximate.** Bounded tessellation reduces interior texel drift, not
+  to zero, and has no mipmaps or per-fragment sampling. Capability status
+  remains `approximate` (`exact 105/116`, `approximate 11`).
+
+Reproduce Web Canvas 2D vs upstream r180 `WebGLRenderer` pixel comparisons and
+host timings with:
+
+```sh
+pnpm --filter @hozo/three exec node scripts/check-gpu.mjs --portable-only --output ../../artifacts/three-texture-perspective
+pnpm --filter @hozo/three exec node scripts/audit-portable-textures.mjs
+```
+
+Local Windows Chrome 159 (Canvas 2D vs upstream r180 `WebGLRenderer` on an 8×8
+unlit checkerboard at 256×256, fully covered interior pixels):
+
+| Fixture | Samples | Affine tris | Bounded tris | Affine mismatch % | Bounded mismatch % | Affine mean err | Bounded mean err | Affine landmark px | Bounded landmark px | Min alpha (aff/bnd) | Shared-edge T-junctions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `front-facing-control` | 30,976 | 2 | 2 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 255/255 | - |
+| `oblique-quad` | 38,352 | 5 | 94 | 35.47 | 2.14 | 79.21 | 4.75 | 46.66 | 1.13 | 227/255 | - |
+| `receding-checkerboard` | 28,450 | 5 | 98 | 38.24 | 3.71 | 85.34 | 8.23 | 66.66 | 2.79 | 215/255 | - |
+| `shared-edge` | 31,364 | 8 | 146 | 43.08 | 4.87 | 96.15 | 10.83 | 37.42 | 3.43 | 207/240 | 0 |
+| `near-plane-clipping` | 30,574 | 5 | 115 | 45.87 | 4.71 | 102.42 | 10.52 | 60.46 | 1.65 | 255/255 | - |
+
+Fixed-size Web Canvas 2D workload timings (3-trial medians including pixel
+readback) and Node 25 projection-only timings (5-trial medians):
+
+| Quads | Size | Projection | Emitted tris | Node projection ms | Web cached draw ms | Web animated proj+draw ms |
+| ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | 256×256 | affine | 3 | 0.18 | 1.40 | 1.90 |
+| 1 | 256×256 | bounded | 63 | 0.20 | 4.10 | 4.30 |
+| 25 | 256×256 | affine | 80 | 1.53 | 6.90 | 7.80 |
+| 25 | 256×256 | bounded | 1,136 | 0.88 | 63.80 | 59.30 |
+| 100 | 256×256 | affine | 297 | 1.59 | 25.40 | 25.50 |
+| 100 | 256×256 | bounded | 2,345 (cap) | 1.70 | 119.90 | 127.40 |
+| 1 | 512×512 | affine | 3 | 0.01 | 13.40 | 3.90 |
+| 1 | 512×512 | bounded | 75 | 0.02 | 6.30 | 6.50 |
+| 25 | 512×512 | affine | 80 | 0.23 | 25.40 | 25.50 |
+| 25 | 512×512 | bounded | 1,753 | 0.49 | 93.10 | 88.00 |
+| 100 | 512×512 | affine | 297 | 1.01 | 43.20 | 43.40 |
+| 100 | 512×512 | bounded | 2,345 (cap) | 1.56 | 126.10 | 131.40 |
+
+Because Canvas 2D draw cost scales with emitted triangles (25 receding quads
+grow from 7–25 ms to 59–93 ms), `'affine'` remains the default and `'bounded'`
+is opt-in for scenes that want reduced perspective warp on oblique surfaces.
+Native Android Skia pixel and frame-cost measurements for the same five fixtures
+and fixed-size workloads are collected by
+`examples/native-demo/scripts/android-three-textures.sh` inside the `native`
+workflow (`canvas-android` job).
 
 ## Priority 3: reuse refinement for fog and normal shading
 

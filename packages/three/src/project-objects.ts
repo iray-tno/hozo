@@ -79,6 +79,8 @@ export interface ProjectionContext {
   options: ThreeProjectionOptions
   viewProjection: Matrix4
   boundedLineColors: boolean
+  boundedTextureSubdivision: boolean
+  remainingTextureSubdivisionBudget: number
   diagnostics: ThreeProjectionDiagnostic[]
   primitives: ProjectedPrimitive[]
   nextOrder(): number

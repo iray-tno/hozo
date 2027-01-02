@@ -17,6 +17,12 @@ import {
   probePortableGradients,
   probePortableGradientTimings,
 } from './portable-gradient-probe.ts'
+import {
+  type PortableTexturePerspectiveResult,
+  type PortableTexturePerspectiveTiming,
+  probePortableTexturePerspective,
+  probePortableTexturePerspectiveTimings,
+} from './portable-texture-perspective-probe.ts'
 import { type PortableTextureResult, probePortableTextures } from './portable-texture-probe.ts'
 
 type SceneCorpusProbeResult = {
@@ -41,6 +47,8 @@ type ProbeResult = {
   sceneCorpus?: readonly SceneCorpusProbeResult[]
   semanticControl: boolean
   portableTextures?: readonly PortableTextureResult[]
+  portableTexturePerspective?: readonly PortableTexturePerspectiveResult[]
+  portableTexturePerspectiveTimings?: readonly PortableTexturePerspectiveTiming[]
   portableGradients?: readonly PortableGradientResult[]
   portableGradientTimings?: readonly PortableGradientTiming[]
 }
@@ -283,6 +291,16 @@ if (mode === 'portable-gradients') {
     renderCalls: 0,
     semanticControl: false,
     portableTextures: probePortableTextures(),
+  })
+} else if (mode === 'portable-texture-perspective') {
+  finish({
+    activated: false,
+    backend: 'canvas2d',
+    mode,
+    renderCalls: 0,
+    semanticControl: false,
+    portableTexturePerspective: probePortableTexturePerspective(),
+    portableTexturePerspectiveTimings: probePortableTexturePerspectiveTimings(),
   })
 } else {
   createRoot(document.getElementById('app')!).render(
