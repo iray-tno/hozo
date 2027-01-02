@@ -2717,7 +2717,7 @@
     "web:forced-colors:text-[HighlightText]",
     "web:has-disabled:*:cursor-not-allowed",
     "web:in-aria-disabled:text-inherit",
-    "web:pointer-fine:flex",
+    "web:pointer-fine:block",
     "web:touch-none",
     "web:touch-pan-y",
     "web:wrap-anywhere",

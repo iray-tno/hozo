@@ -214,7 +214,7 @@ const BAR_TITLE = 'relative min-w-0 flex-1 px-2 text-xs font-medium text-hozo-te
 
 const START = 'absolute start-0 top-0 size-px'
 // Over a bar that is not chosen, for a mouse alone: see "Whose drag it is".
-const GRIP_ANY = 'absolute top-0 bottom-0 hidden cursor-grab web:pointer-fine:flex'
+const GRIP_ANY = 'absolute top-0 bottom-0 hidden cursor-grab web:pointer-fine:block'
 const GRIP_CHOSEN = 'absolute top-0 bottom-0 cursor-grab web:touch-none'
 const GRIP_END =
   'absolute top-0 bottom-0 flex flex-row items-center justify-center cursor-ew-resize web:touch-none'
@@ -759,13 +759,14 @@ function Grips({
 }) {
   const start = row.offset * width
   const end = start + (row.span?.days ?? 1) * width
+  const over = { insetInlineStart: start, width: end - start }
   return (
     <>
-      <View
-        {...grip(move)}
-        className={cx(chosen ? GRIP_CHOSEN : GRIP_ANY)}
-        style={{ insetInlineStart: start, width: end - start }}
-      />
+      {chosen ? (
+        <View {...grip(move)} className={GRIP_CHOSEN} style={over} />
+      ) : (
+        <View {...grip(move)} className={GRIP_ANY} style={over} />
+      )}
       {chosen ? (
         <>
           <View
