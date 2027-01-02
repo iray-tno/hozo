@@ -11,17 +11,10 @@
 // renders, not how it behaves, and `renderToStaticMarkup` answers it
 // without a jsdom in the tree.
 
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { evaluateCommonJs, transpileTsx } from './transpile.ts'
 
 const require = createRequire(import.meta.url)
-
-function packageRoot(): string {
-  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-}
 
 export interface Component {
   name: string
@@ -39,11 +32,6 @@ export interface Rendered {
 /**
  * Compiles and renders each component, in one pass.
  *
- * Transpiled by the `tsc` binary rather than a JavaScript API: TypeScript 7
- * doesn't expose `transpileModule` from the package entry any more, and the
- * binary is already how the type-check runs. One process for the whole
- * batch, since starting it is the expensive part.
- *
  * The automatic JSX runtime matters here: Hozo's generated code has no
  * `React` in scope, and requiring one would mean testing something other
  * than what the compiler emits.
@@ -56,77 +44,44 @@ export function renderWeb(
   // global is the least machinery that can.
   scope: Record<string, unknown> = {},
 ): Rendered[] {
-  const dir = mkdtempSync(path.join(packageRoot(), '.render-'))
+  const source = components
+    .map(({ name, jsx }) => `export function ${name}() { return ${jsx}; }`)
+    .join('\n')
+  // Transpile only. The generated JSX carries expressions from the original
+  // source verbatim -- an `onPress={save}` refers to a `save` that lives in
+  // the user's module, not here -- so type checking this in isolation asks a
+  // question with no answer. What is being tested is that it parses and
+  // renders.
+  const exports = evaluateCommonJs(transpileTsx(source, 'cjs'), require)
+
+  const { renderToStaticMarkup } = require('react-dom/server') as {
+    renderToStaticMarkup: (element: unknown) => string
+  }
+  const { createElement } = require('react') as { createElement: (c: unknown) => unknown }
+
+  // Everything `@hozo/engine` exports, because the compiler decides
+  // which of them the generated JSX calls and this has no business
+  // keeping a second list. A caller's own scope still wins, since that
+  // is where the module-level identifiers come from.
+  const runtime = require('@hozo/engine') as Record<string, unknown>
+  // And the spread translators for a lowered primitive, which
+  // `@hozo/primitives` owns rather than the engine (#1096, #1118, #1122).
+  const translators = {
+    ...(require('@hozo/primitives/generated/button-dom-props') as Record<string, unknown>),
+    ...(require('@hozo/primitives/generated/text-input-dom-props') as Record<string, unknown>),
+    ...(require('@hozo/primitives/generated/view-dom-props') as Record<string, unknown>),
+  }
+  const full = { ...runtime, ...translators, ...scope }
+  const globals = globalThis as Record<string, unknown>
+  const restore = Object.keys(full).map((key) => [key, globals[key]] as const)
+  Object.assign(globals, full)
   try {
-    const source = components
-      .map(({ name, jsx }) => `export function ${name}() { return ${jsx}; }`)
-      .join('\n')
-    writeFileSync(path.join(dir, 'input.tsx'), source)
-
-    const tsc = path.join(path.dirname(require.resolve('typescript/package.json')), 'bin', 'tsc')
-    execFileSync(
-      process.execPath,
-      [
-        tsc,
-        path.join(dir, 'input.tsx'),
-        '--jsx',
-        'react-jsx',
-        '--module',
-        'commonjs',
-        '--target',
-        'es2022',
-        '--outDir',
-        dir,
-        '--types',
-        '',
-        // Transpile only. The generated JSX carries expressions from the
-        // original source verbatim -- an `onPress={save}` refers to a
-        // `save` that lives in the user's module, not here -- so type
-        // checking this in isolation asks a question with no answer. What
-        // is being tested is that it parses and renders.
-        '--noCheck',
-      ],
-      { encoding: 'utf8', stdio: 'pipe' },
-    )
-
-    const compiled = readFileSync(path.join(dir, 'input.js'), 'utf8')
-    const exports: Record<string, unknown> = {}
-    // A plain function rather than a module loader: the transpiled text is
-    // CommonJS whose only dependency is the JSX runtime, so a `require` and
-    // an `exports` are the whole environment it needs.
-    new Function('require', 'exports', compiled)(require, exports)
-
-    const { renderToStaticMarkup } = require('react-dom/server') as {
-      renderToStaticMarkup: (element: unknown) => string
-    }
-    const { createElement } = require('react') as { createElement: (c: unknown) => unknown }
-
-    // Everything `@hozo/engine` exports, because the compiler decides
-    // which of them the generated JSX calls and this has no business
-    // keeping a second list. A caller's own scope still wins, since that
-    // is where the module-level identifiers come from.
-    const runtime = require('@hozo/engine') as Record<string, unknown>
-    // And the spread translators for a lowered primitive, which
-    // `@hozo/primitives` owns rather than the engine (#1096, #1118, #1122).
-    const translators = {
-      ...(require('@hozo/primitives/generated/button-dom-props') as Record<string, unknown>),
-      ...(require('@hozo/primitives/generated/text-input-dom-props') as Record<string, unknown>),
-      ...(require('@hozo/primitives/generated/view-dom-props') as Record<string, unknown>),
-    }
-    const full = { ...runtime, ...translators, ...scope }
-    const globals = globalThis as Record<string, unknown>
-    const restore = Object.keys(full).map((key) => [key, globals[key]] as const)
-    Object.assign(globals, full)
-    try {
-      return components.map(({ name }) => {
-        const html = renderToStaticMarkup(createElement(exports[name]))
-        return { name, html, classes: classesIn(html) }
-      })
-    } finally {
-      for (const [key, value] of restore) globals[key] = value
-    }
+    return components.map(({ name }) => {
+      const html = renderToStaticMarkup(createElement(exports[name]))
+      return { name, html, classes: classesIn(html) }
+    })
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    for (const [key, value] of restore) globals[key] = value
   }
 }
 
