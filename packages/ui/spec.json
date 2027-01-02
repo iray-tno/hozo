@@ -3263,6 +3263,20 @@
           "kind": "event"
         },
         {
+          "name": "onTasksChange",
+          "optional": true,
+          "type": "(changes: GanttChange[]) => void",
+          "description": "Called once when a task is moved, made longer or made shorter, with the new start and effort of each task it changes.",
+          "kind": "event"
+        },
+        {
+          "name": "onCreateTask",
+          "optional": true,
+          "type": "(task: Pick<GanttTask, \"start\" | \"effort\">) => void",
+          "description": "Called when a task is drawn on the empty row under the others, or added with the button, one day long.",
+          "kind": "event"
+        },
+        {
           "name": "today",
           "optional": true,
           "type": "CalendarDate",
@@ -8257,6 +8271,26 @@
         },
         {
           "name": "endMin",
+          "optional": false,
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "name": "GanttChange",
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "start",
+          "optional": false,
+          "type": "CalendarDate"
+        },
+        {
+          "name": "effort",
           "optional": false,
           "type": "number"
         }

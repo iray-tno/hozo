@@ -17,6 +17,7 @@ import source from '../../../../examples/ui/GanttChartDemo.tsx?raw'
 effort in person-days, and the chart works out where it ends. In the example,
 Design and API start on the same day with the same effort. API ends later,
 because its person spends a fifth of each day on other work and has two days off.
+Drag a bar over a weekend and it gets wider, because its effort stays the same.
 
 <UiExample source={source} file="GanttChartDemo.tsx">
   <GanttChartDemo client:visible />
@@ -32,10 +33,20 @@ because its person spends a fifth of each day on other work and has two days off
   Define it outside the component, or keep it with `useCallback`.
 - `scale` / `onScaleChange`: `"day"`, `"week"` or `"month"`. `from` and `to` fix the days shown.
 - `selectedTaskId` / `onSelectTask`: the task whose details are under the chart.
+- `onTasksChange`: with it, tasks can be changed. Called once when a change is made, with an array of
+  `{ id, start, effort }`. Give the chart `tasks` with the change in it, or leave them to refuse it.
+  Moving a bar keeps its effort. Moving one of its ends makes the effort what fits between them.
+  - A mouse takes any bar. A finger takes only the selected one, and scrolls the chart from anywhere else.
+  - On a bar, the left and right arrow keys move the task to the next working day, and with Shift they move its end.
+  - The selected task has buttons that do the same.
+- `onCreateTask`: with it, there is an empty row to draw a task on, and a button that adds one of a day. Called with
+  `{ start, effort }`. The id, the title and the person are yours to give. The effort is counted with
+  `capacity(undefined, date)`, as nobody is on the task yet.
 - `dependsOn` is shown in those details. The chart does not draw it or move anything by it yet.
 - A task whose person has no working day in the next ten years is drawn dashed, and says so.
 - Each bar is a button whose name says the task, the person, both dates and the effort.
 - Words: English unless you [translate them](../../reference/behaviors/#translating-hozos-own-labels),
   under the keys `hozo.ganttChart.*`. `locale` is for the dates.
+- A plan that began earlier opens at today.
 - `ganttTaskSpan` and `ganttEffortBetween` are the same arithmetic for your own code: the days a task takes, and the
   effort that fits between two days.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { CalendarDate } from '@hozo/form'
 import {
+  drawGanttTask,
   type GanttCapacity,
   ganttDaysOff,
   ganttEffortBetween,
@@ -9,6 +10,9 @@ import {
   ganttTaskSpan,
   ganttWeekdays,
   layoutGantt,
+  moveGanttTask,
+  resizeGanttTask,
+  stepGanttTask,
 } from './gantt-chart-model.ts'
 
 const jan = (day: number): CalendarDate => ({ year: 2027, month: 1, day })
@@ -121,5 +125,59 @@ describe('gantt-chart-model', () => {
       ],
     )
     assert.deepEqual(months[1]?.date, jan(1))
+  })
+
+  // Monday to Wednesday.
+  const task = { id: 'a', title: 'A', start: jan(4), effort: 3 }
+
+  it('keeps the effort of a task that is moved, so its bar goes over the weekend', () => {
+    assert.deepEqual(moveGanttTask(task, 3), { id: 'a', start: jan(7), effort: 3 })
+    // Put down on Saturday, it begins on Monday.
+    assert.deepEqual(moveGanttTask(task, 5), { id: 'a', start: jan(11), effort: 3 })
+    assert.equal(moveGanttTask(task, 0), null)
+    assert.equal(moveGanttTask({ ...task, start: jan(11) }, -1), null, 'back on its own Monday')
+    assert.equal(
+      moveGanttTask(task, 3, () => 0),
+      null,
+    )
+  })
+
+  it('makes the effort what fits when an end is moved', () => {
+    assert.equal(resizeGanttTask(task, 'end', 2)?.effort, 5)
+    assert.equal(resizeGanttTask(task, 'end', 4)?.effort, 5, 'the weekend adds nothing')
+    assert.equal(resizeGanttTask(task, 'end', -9)?.effort, 1, 'the day it begins on is left')
+    assert.deepEqual(resizeGanttTask(task, 'start', 1), { id: 'a', start: jan(5), effort: 2 })
+    assert.deepEqual(resizeGanttTask(task, 'start', 9), { id: 'a', start: jan(6), effort: 1 })
+    assert.equal(resizeGanttTask({ ...task, start: jan(11) }, 'start', -2), null)
+    assert.equal(resizeGanttTask(task, 'end', 1, fifthAway)?.effort, 4)
+  })
+
+  it('keeps an effort that half fills its last day while the end stays there', () => {
+    const half = { ...task, start: jan(4), effort: 4.5 }
+    assert.equal(resizeGanttTask(half, 'end', 1), null, 'to Saturday')
+    assert.equal(resizeGanttTask(half, 'end', 3)?.effort, 6)
+  })
+
+  it('steps to the next day worked, past the weekend', () => {
+    const friday = { ...task, start: jan(8), effort: 1 }
+    assert.deepEqual(stepGanttTask(friday, 'move', 1)?.start, jan(11))
+    assert.deepEqual(stepGanttTask({ ...friday, start: jan(11) }, 'move', -1)?.start, jan(8))
+    assert.equal(stepGanttTask(friday, 'end', 1)?.effort, 2)
+    assert.equal(stepGanttTask(friday, 'end', -1), null)
+  })
+
+  it('draws a task in either direction, without its days off', () => {
+    assert.deepEqual(drawGanttTask(jan(7), jan(12)), { start: jan(7), effort: 4 })
+    assert.deepEqual(drawGanttTask(jan(12), jan(7)), { start: jan(7), effort: 4 })
+    assert.deepEqual(drawGanttTask(jan(9), jan(12)), { start: jan(11), effort: 2 })
+    assert.deepEqual(drawGanttTask(jan(9), jan(10)), { start: jan(11), effort: 1 })
+    assert.equal(
+      drawGanttTask(jan(4), jan(5), () => 0),
+      null,
+    )
+  })
+
+  it('shows days around a date when there is no task', () => {
+    assert.deepEqual(layoutGantt([], { around: jan(6) })?.from, jan(4))
   })
 })

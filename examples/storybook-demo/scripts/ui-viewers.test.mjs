@@ -37,7 +37,15 @@ before(async () => {
       import {AudioWaveform} from './packages/ui/src/audio-waveform.tsx';
       import {DataGrid} from './packages/ui/src/data-grid.tsx';
       import {NumberInput} from './packages/ui/src/number-input.tsx';
-      const all = {DataGrid, CodeDiff, TraceWaterfall, ResourceScheduler, GanttChart, ImageAnnotator, AudioWaveform, NumberInput};
+      // Props go to the page as JSON, so what a change does to them is here.
+      const EditableGantt = (props) => {
+        const [tasks, setTasks] = React.useState(props.tasks);
+        return React.createElement(GanttChart, {...props, tasks,
+          onTasksChange: (changes) => { (window.changes ??= []).push(changes);
+            setTasks((all) => all.map((task) => ({...task, ...changes.find(({id}) => id === task.id)}))) },
+          onCreateTask: (task) => setTasks((all) => [...all, {...task, id: 'new' + all.length, title: 'New'}])});
+      };
+      const all = {EditableGantt, DataGrid, CodeDiff, TraceWaterfall, ResourceScheduler, GanttChart, ImageAnnotator, AudioWaveform, NumberInput};
       const root = createRoot(document.querySelector('#root'));
       window.draw = (name, props) => root.render(React.createElement(all[name], props));`,
       resolveDir: root,
@@ -932,5 +940,131 @@ test('a GanttChart bar is as wide as its effort needs, and is reached and chosen
     await page.getByText('after: Before', { exact: true }).waitFor()
     await page.keyboard.press('Enter')
     assert.equal(await page.getByText('after: Before', { exact: true }).count(), 0)
+  })
+})
+
+const gantt = {
+  locale: 'en-US',
+  today: { year: 2027, month: 1, day: 4 },
+  tasks: [
+    { id: 'a', title: 'First', start: { year: 2027, month: 1, day: 4 }, effort: 3 },
+    { id: 'b', title: 'Second', start: { year: 2027, month: 1, day: 11 }, effort: 1 },
+  ],
+}
+const changes = (page) =>
+  page.evaluate(() =>
+    (window.changes ?? []).map(([{ id, start, effort }]) => [id, start.day, effort]),
+  )
+
+for (const dir of ['ltr', 'rtl'])
+  test(`a mouse moves a GanttChart bar and changes its ends, ${dir}`, { skip }, async () => {
+    const css = await styles()
+    await open('EditableGantt', gantt, async (page) => {
+      await page.addStyleTag({ content: `${css} #root { width: 1300px }` })
+      await page.setViewportSize({ width: 1400, height: 700 })
+      await page.evaluate((to) => {
+        document.documentElement.dir = to
+      }, dir)
+      // Direction is read where the chart is laid out, which a page does once.
+      await page.evaluate(() => window.draw('GanttChart', { tasks: [] }))
+      await page.evaluate((props) => window.draw('EditableGantt', props), gantt)
+      const forward = dir === 'rtl' ? -1 : 1
+      const bar = page.getByRole('button', { name: /^First/ })
+      const box = async () => await bar.boundingBox()
+      const drag = async (x, y, days) => {
+        await page.mouse.move(x, y)
+        await page.mouse.down()
+        await page.mouse.move(x + (forward * days * 36) / 2, y)
+        await page.mouse.move(x + forward * days * 36, y)
+        assert.deepEqual(await changes(page), seen, 'nothing is said before it is let go')
+        await page.mouse.up()
+        seen = await changes(page)
+      }
+      let seen = []
+
+      // Three days on from Monday it begins on Thursday, and goes over the weekend.
+      let at = await box()
+      await drag(at.x + at.width / 2, at.y + 10, 3)
+      assert.deepEqual(seen, [['a', 7, 3]])
+      assert.equal((await box()).width, 180)
+      await page
+        .getByRole('status')
+        .getByText(/^First, Thursday, January 7, 2027 to Mon/)
+        .waitFor()
+      assert.equal(await bar.getAttribute('aria-pressed'), 'true')
+
+      // Its end, which is beside the bar: to Wednesday.
+      at = await box()
+      const after = dir === 'rtl' ? at.x - 12 : at.x + at.width + 12
+      await drag(after, at.y + 10, 2)
+      assert.deepEqual(seen.at(-1), ['a', 7, 5])
+      // And its start: to Friday.
+      at = await box()
+      const before = dir === 'rtl' ? at.x + at.width + 12 : at.x - 12
+      await drag(before, at.y + 10, 1)
+      assert.deepEqual(seen.at(-1), ['a', 8, 4])
+      assert.equal(seen.length, 3)
+
+      // A press that does not go anywhere chooses, and changes nothing.
+      at = await box()
+      await page.mouse.click(at.x + at.width / 2, at.y + 10)
+      assert.equal(await bar.getAttribute('aria-pressed'), 'false')
+      assert.equal((await changes(page)).length, 3)
+    })
+  })
+
+test('a GanttChart is changed by keys and buttons, and a task is drawn on the empty row', {
+  skip,
+}, async () => {
+  const css = await styles()
+  await open('EditableGantt', gantt, async (page) => {
+    await page.addStyleTag({ content: `${css} #root { width: 1300px }` })
+    await page.setViewportSize({ width: 1400, height: 700 })
+    const bar = page.getByRole('button', { name: /^Second/ })
+    await bar.focus()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Shift+ArrowRight')
+    assert.deepEqual(await changes(page), [
+      ['b', 8, 1],
+      ['b', 8, 2],
+    ])
+    assert.ok(await bar.evaluate((node) => node === document.activeElement))
+    await button(page, 'Shorter').click()
+    await button(page, 'Later').click()
+    assert.deepEqual((await changes(page)).slice(2), [
+      ['b', 8, 1],
+      ['b', 11, 1],
+    ])
+    assert.ok(await button(page, 'Shorter').isDisabled(), 'a day is the least')
+
+    // From the second Thursday to the Tuesday after, under the last bar.
+    const last = await bar.boundingBox()
+    const thursday = last.x + 3.5 * 36
+    await page.mouse.move(thursday, last.y + 60)
+    await page.mouse.down()
+    await page.mouse.move(thursday + 5 * 36, last.y + 60)
+    await page.getByText('4 person-days', { exact: true }).waitFor()
+    await page.mouse.up()
+    await page
+      .getByRole('button', { name: /^New, Thursday, January 14, 2027 to Tuesday, January 19/ })
+      .waitFor()
+    await button(page, 'Add task').click()
+    await page.getByRole('button', { name: /^New, Monday, January 4, 2027/ }).waitFor()
+  })
+})
+
+test('a finger scrolls a GanttChart from any bar but the chosen one', { skip }, async () => {
+  const css = await styles()
+  await open('EditableGantt', { ...gantt, defaultSelectedTaskId: 'b' }, async (page) => {
+    await page.addStyleTag({ content: css })
+    // What a browser asks before a finger that moves is the page's or its own.
+    const claimed = (name) =>
+      page.getByRole('button', { name }).evaluate((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect()
+        return getComputedStyle(document.elementFromPoint(x + width / 2, y + height / 2))
+          .touchAction
+      })
+    assert.notEqual(await claimed(/^First/), 'none')
+    assert.equal(await claimed(/^Second/), 'none')
   })
 })

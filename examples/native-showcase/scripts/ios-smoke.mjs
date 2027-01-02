@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import { exerciseAnnotatorDrag } from './annotator-drag.mjs'
 import { centre, changedFraction, imageRegion } from './device-evidence.mjs'
+import { exerciseGanttDrag } from './gantt-drag.mjs'
 import { observeLateImage, PresentedImageTimeout, waitForImage } from './image-ready.mjs'
 import { parseIosNodes, pixelBounds } from './ios-evidence.mjs'
 import { enterIosText, inputObstruction } from './ios-form-input.mjs'
@@ -578,7 +579,7 @@ try {
       screenshot('09-confirmation-saved')
       record('shared dialog opens, cancels and confirms')
 
-      await exerciseAnnotatorDrag({
+      const finger = {
         story,
         waitFor,
         isText: label,
@@ -589,7 +590,9 @@ try {
         },
         screenshot,
         record,
-      })
+      }
+      await exerciseAnnotatorDrag(finger)
+      await exerciseGanttDrag(finger)
 
       const videoDriver = {
         story,

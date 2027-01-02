@@ -1,6 +1,7 @@
 region, Spring release
 Spring release
 4 tasks
+button, Add task
 radiogroup, Time scale, orientated horizontally
 radio, Day, checked, position 1, set size 3
 radio, Week, not checked, position 2, set size 3
@@ -22,4 +23,11 @@ API
 Friday, January 15, 2027 to Monday, January 25, 2027
 assignee: Ravi
 after: Research
+group, Change API
+button, Earlier, not disabled
+button, Later, not disabled
+button, Shorter, not disabled
+button, Longer, not disabled
+end of group, Change API
+status
 end of region, Spring release

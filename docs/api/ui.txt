@@ -1134,6 +1134,10 @@
     resourceId
     startMin
   GanttCapacity
+  GanttChange
+    effort
+    id
+    start
   GanttChart
     accessibilityLabel?
     capacity?
@@ -1144,8 +1148,10 @@
     firstDayOfWeek?
     from?
     locale?
+    onCreateTask?
     onScaleChange?
     onSelectTask?
+    onTasksChange?
     people?
     scale?
     selectedTaskId?
@@ -1163,8 +1169,10 @@
     firstDayOfWeek?
     from?
     locale?
+    onCreateTask?
     onScaleChange?
     onSelectTask?
+    onTasksChange?
     people?
     scale?
     selectedTaskId?
