@@ -1,18 +1,7 @@
 import { Link, Nav, Text, View } from '@hozo/core'
+import { footer } from '../i18n/footer.ts'
 import type { Locale } from '../lib/locale'
 import { SiteLinks } from './SiteLinks.tsx'
-
-const en = {
-  tagline: '| Universal UI Framework',
-  license: 'Hozo Contributors. MIT Licensed.',
-}
-const messages: Record<Locale, typeof en> = {
-  en,
-  ja: {
-    tagline: '| ユニバーサル UI フレームワーク',
-    license: 'Hozo Contributors. MIT ライセンス',
-  },
-}
 
 export interface FooterProps {
   locale?: Locale
@@ -20,7 +9,7 @@ export interface FooterProps {
 }
 
 export function Footer({ locale = 'en', baseUrl = '' }: FooterProps) {
-  const copy = messages[locale]
+  const copy = footer[locale]
   const year = new Date().getFullYear()
 
   return (
@@ -46,7 +35,7 @@ export function Footer({ locale = 'en', baseUrl = '' }: FooterProps) {
                   the header keeps to the page's own navigation. Mirrored by the
                   BreadcrumbList the index page emits as JSON-LD (#704). */}
               <Nav
-                accessibilityLabel={locale === 'ja' ? 'パンくずリスト' : 'Breadcrumb'}
+                accessibilityLabel={copy.breadcrumb}
                 className="flex flex-row items-center gap-1.5 text-xs text-stone-500"
               >
                 <Link href="https://iray-tno.github.io/" className="hover:underline">

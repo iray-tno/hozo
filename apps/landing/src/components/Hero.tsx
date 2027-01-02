@@ -1,40 +1,9 @@
 import { Heading, Link, Paragraph, Section, Text, View } from '@hozo/core'
 import { CodeBlock } from '@hozo/patterns'
+import { hero } from '../i18n/hero.ts'
 import type { CodeSnippet } from '../lib/code-snippets.ts'
 import { type Locale, localBase } from '../lib/locale'
 import { HeroJoint } from './HeroJoint.tsx'
-
-const en = {
-  tagline: 'Universal UI Framework, Rust-Compiled',
-  headline: 'Write React Native.',
-  outcome: 'Ship Semantic Web & Native UI.',
-  summary:
-    "React Native and Hozo's own components compile to semantic HTML and CSS on the Web, and to native primitives on iOS and Android.",
-  accessibility:
-    'Native semantics on every platform. First-class accessibility. Diagnostics and guardrails for humans and AI alike.',
-  read: 'Read the docs',
-  guides: 'Guides',
-  showcase: 'Try the showcase',
-  repl: 'Try the REPL',
-  setup: 'Set it up for Vite, Next.js, Astro, Metro & more →',
-}
-const messages: Record<Locale, typeof en> = {
-  en,
-  ja: {
-    tagline: 'Rust でコンパイルするユニバーサル UI フレームワーク',
-    headline: 'React Native で書く。',
-    outcome: 'Web、iOS、Android へ。',
-    summary:
-      'React Native と Hozo のコンポーネントを、Web では要素の役割に合った HTML と CSS に、iOS と Android ではネイティブの UI 要素に変換します。',
-    accessibility:
-      '各環境に合った要素を選び、アクセシビリティをビルド時にチェック。開発者にも AI にも、問題の箇所と直し方を伝えます。',
-    read: 'ドキュメントを読む',
-    guides: 'ガイド',
-    showcase: 'デモを試す',
-    repl: 'REPL で試す',
-    setup: 'Vite、Next.js、Astro、Metro などの設定方法 →',
-  },
-}
 
 export interface HeroProps {
   locale?: Locale
@@ -43,7 +12,7 @@ export interface HeroProps {
 }
 
 export function Hero({ locale = 'en', baseUrl = '', install }: HeroProps) {
-  const copy = messages[locale]
+  const copy = hero[locale]
   const cleanBase = baseUrl.replace(/\/$/, '')
 
   return (

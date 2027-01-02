@@ -1,31 +1,6 @@
 import { Heading, Link, List, ListItem, Paragraph, Section, Text, View } from '@hozo/core'
+import { integrations } from '../i18n/integrations.ts'
 import { type Locale, localBase } from '../lib/locale'
-
-const en = {
-  ecosystem: 'Ecosystem',
-  title: 'Works in the Build You Already Have',
-  description: 'Each is one plugin or wrapper in the config you already have.',
-  vite: 'Runs before the React plugin and lowers JSX to semantic DOM and compiled CSS.',
-  next: 'One wrapper around your Next config, on Turbopack or webpack.',
-  astro: 'Static components ship no JavaScript; islands hydrate as usual.',
-  metro: 'Precomputed StyleSheets for iOS and Android from the same source.',
-  storybook: 'An addon for the Storybook you already run.',
-  tanstack: 'Full-stack SSR with TanStack Start and Nitro.',
-}
-const messages: Record<Locale, typeof en> = {
-  en,
-  ja: {
-    ecosystem: '連携',
-    title: '今のビルド環境に組み込む',
-    description: '設定にプラグインかラッパーをひとつ追加するだけです。',
-    vite: 'React プラグインの前に JSX を処理し、意味のある DOM と CSS に変換します。',
-    next: 'Next.js の設定をラップします。Turbopack と webpack に対応しています。',
-    astro: '静的コンポーネントは JavaScript を配信せず、アイランドは通常どおり動作します。',
-    metro: '同じソースから iOS と Android の StyleSheet を事前に生成します。',
-    storybook: 'お使いの Storybook にアドオンを追加します。',
-    tanstack: 'TanStack Start と Nitro でサーバーサイドレンダリングを行います。',
-  },
-}
 
 export interface IntegrationsProps {
   locale?: Locale
@@ -63,7 +38,7 @@ function Integration({
         </View>
         <Text className="text-xs text-stone-400 leading-relaxed">{children}</Text>
         <Text className="mt-1 text-xs font-semibold text-hinoki-light">
-          {locale === 'ja' ? `${name} の設定方法 →` : `${name} setup guide →`}
+          {integrations[locale].guide(name)}
         </Text>
       </Link>
     </ListItem>
@@ -71,7 +46,7 @@ function Integration({
 }
 
 export function Integrations({ locale = 'en', baseUrl = '' }: IntegrationsProps) {
-  const copy = messages[locale]
+  const copy = integrations[locale]
   const cleanBase = baseUrl ? baseUrl.replace(/\/$/, '') : ''
   const guides = `${localBase(cleanBase, locale)}/docs/getting-started`
 

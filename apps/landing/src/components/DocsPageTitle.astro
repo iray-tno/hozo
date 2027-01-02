@@ -1,4 +1,6 @@
 ---
+import { docs } from '../i18n/docs.ts'
+import { localBase, resolveLocale } from '../lib/locale.ts'
 import Default from '@astrojs/starlight/components/PageTitle.astro'
 import { getCollection } from 'astro:content'
 
@@ -8,7 +10,8 @@ const current = pageSlug(id)
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 const ancestors: { href: string; label: string }[] = []
 
-const ja = Astro.locals.starlightRoute.locale === 'ja'
+const locale = resolveLocale(Astro.locals.starlightRoute?.locale)
+const copy = docs[locale]
 if (current.startsWith('docs/') || current.startsWith('ja/docs/')) {
   const pages = new Map(
     (await getCollection('docs', ({ data }) => !import.meta.env.PROD || !data.draft)).map(
@@ -32,7 +35,7 @@ const api = entry.data.component?.api ?? []
 ---
 
 {ancestors.length > 0 && (
-  <nav aria-label={ja ? 'パンくずリスト' : 'Breadcrumb'} data-pagefind-ignore>
+  <nav aria-label={copy.breadcrumb} data-pagefind-ignore>
     <ol role="list">
       {ancestors.map(({ href, label }, index) => (
         <li>
@@ -50,11 +53,11 @@ const api = entry.data.component?.api ?? []
 <Default />
 {api.length > 0 && (
   <p class="links" data-pagefind-ignore>
-    <span>{ja ? 'すべてのプロパティ' : 'All props:'}</span>
+    <span>{copy.props}</span>
     {api.map((name, index) => (
       <>
         {index > 0 && <span aria-hidden="true">·</span>}
-        <a href={`${base}${ja ? '/ja' : ''}/docs/reference/components/#${name.toLowerCase()}`}><code>{name}</code></a>
+        <a href={`${base}${localBase('', locale)}/docs/reference/components/#${name.toLowerCase()}`}><code>{name}</code></a>
       </>
     ))}
   </p>
