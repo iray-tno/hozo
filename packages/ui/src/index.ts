@@ -254,6 +254,7 @@ export {
 } from './form.tsx'
 export {
   type GanttCapacity,
+  type GanttChange,
   GanttChart,
   type GanttChartProps,
   type GanttPerson,

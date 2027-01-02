@@ -12,6 +12,13 @@
  * shows, and the list is hidden from a screen reader: it would read every
  * title and then every title again. It also keeps something to focus inside
  * the box that scrolls, which a keyboard could not reach otherwise.
+ *
+ * ## Whose drag it is
+ *
+ * A finger along a bar could mean the bar or the chart under it. So a finger
+ * moves only the chosen bar, which has grips over it and at its ends, and
+ * scrolls from anywhere else. A mouse has no such doubt, and takes any bar.
+ * Nothing needs a drag: the chosen task has buttons, and a bar has keys.
  */
 
 import {
@@ -34,22 +41,35 @@ import {
   todayLocal,
   type Weekday,
 } from '@hozo/form'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { HozoButton } from './button.tsx'
 import {
+  drawGanttTask,
   type GanttCapacity,
+  type GanttChange,
   type GanttHeading,
   type GanttRow,
   type GanttScale,
   type GanttTask,
   ganttDaysBetween,
   ganttMonths,
+  ganttTaskSpan,
   ganttWeekdays,
   layoutGantt,
+  moveGanttTask,
+  resizeGanttTask,
+  stepGanttTask,
 } from './gantt-chart-model.ts'
 import { HozoSegmentedControl } from './segmented-control.tsx'
 import { HozoBadge } from './status.tsx'
 
-export type { GanttCapacity, GanttScale, GanttSpan, GanttTask } from './gantt-chart-model.ts'
+export type {
+  GanttCapacity,
+  GanttChange,
+  GanttScale,
+  GanttSpan,
+  GanttTask,
+} from './gantt-chart-model.ts'
 export { ganttEffortBetween, ganttTaskSpan, ganttWeekdays } from './gantt-chart-model.ts'
 
 export interface GanttPerson {
@@ -86,6 +106,17 @@ export interface HozoGanttChartProps {
   defaultSelectedTaskId?: string | null
   /** Called when the user selects a task, or presses the selected one again. */
   onSelectTask?: (task: GanttTask | null) => void
+  /**
+   * Called once when a task is moved, made longer or made shorter, with the new
+   * start and effort of each task it changes. The chart shows the change only
+   * when `tasks` has it. Without this, bars cannot be changed.
+   */
+  onTasksChange?: (changes: GanttChange[]) => void
+  /**
+   * Called when a task is drawn on the empty row under the others, or added
+   * with the button, one day long. Without this there is neither.
+   */
+  onCreateTask?: (task: Pick<GanttTask, 'start' | 'effort'>) => void
   /** Which day to mark as today. Defaults to today where the viewer is. */
   today?: CalendarDate
   /** First day of a week. Defaults to the locale's. */
@@ -107,6 +138,35 @@ const AT_LEAST: Record<GanttScale, number> = { day: 28, week: 70, month: 210 }
 const BAR_LABEL = 40
 /** Narrower than this, a month's name is cut to a letter or two and says nothing. */
 const MONTH_LABEL = 72
+/** How far a press may slip, in pixels, and still be a press. */
+const DRAG_FROM = 4
+/** Beside the chosen bar rather than on it, which may be one day wide. */
+const GRIP_WIDTH = 24
+
+type Touch = { nativeEvent: { pageX: number; locationX: number } }
+type ResponderProps = {
+  onStartShouldSetResponder: () => boolean
+  onResponderGrant: (event: Touch) => boolean
+  onResponderTerminationRequest: () => boolean
+  onResponderMove: (event: Touch) => void
+  onResponderRelease: (event: Touch) => void
+  onResponderTerminate: () => void
+}
+const STEPS = [
+  { name: 'hozo.ganttChart.earlier', what: 'move', step: -1 },
+  { name: 'hozo.ganttChart.later', what: 'move', step: 1 },
+  { name: 'hozo.ganttChart.shorter', what: 'end', step: -1 },
+  { name: 'hozo.ganttChart.longer', what: 'end', step: 1 },
+] as const
+/** What a browser's key event and React Native's have in common. */
+type BarKeyEvent = {
+  nativeEvent: Record<'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey', boolean> & { key: string }
+  preventDefault: () => void
+}
+type Focusable = { focus?: (options?: { focusVisible?: boolean }) => void }
+type Scroller = {
+  scrollTo?: (to: { x: number; y: number; left: number; animated: boolean }) => void
+}
 
 const FRAME =
   'flex w-full flex-col overflow-hidden rounded-hozo-surface border border-hozo-border bg-hozo-surface text-sm text-hozo-text-body shadow-hozo-surface'
@@ -152,12 +212,27 @@ const BAR_WORK = 'absolute bottom-0 h-1 bg-hozo-accent web:forced-colors:bg-[Hig
 // `relative`, so that it is over the days off and not under them.
 const BAR_TITLE = 'relative min-w-0 flex-1 px-2 text-xs font-medium text-hozo-text'
 
+const START = 'absolute start-0 top-0 size-px'
+// Over a bar that is not chosen, for a mouse alone: see "Whose drag it is".
+const GRIP_ANY = 'absolute top-0 bottom-0 hidden cursor-grab web:pointer-fine:block'
+const GRIP_CHOSEN = 'absolute top-0 bottom-0 cursor-grab web:touch-none'
+const GRIP_END =
+  'absolute top-0 bottom-0 flex flex-row items-center justify-center cursor-ew-resize web:touch-none'
+const GRIP_MARK = 'h-5 w-1 rounded-full bg-hozo-accent web:forced-colors:bg-[Highlight]'
+const ADD_ROW = 'relative h-12 cursor-crosshair web:touch-none'
+const DRAWN =
+  'absolute top-2 bottom-2 rounded-hozo-inset border border-dashed border-hozo-accent bg-hozo-accent-subtle'
+const DRAWN_EFFORT = 'absolute top-4 px-2 text-xs font-medium text-hozo-text'
+const LIST_ADD = 'flex h-12 flex-col justify-center px-3'
+
 const DETAIL_PANEL =
   'flex flex-col gap-2 border-t border-hozo-border bg-hozo-surface-sunken px-3 py-3'
 const DETAIL_HEADER = 'flex flex-row flex-wrap items-center gap-2'
 const DETAIL_TITLE = 'max-w-full web:wrap-anywhere text-sm font-semibold text-hozo-text'
 const DETAIL_META = 'flex flex-row flex-wrap items-center gap-3'
 const DETAIL_FACT = 'max-w-full web:wrap-anywhere text-xs text-hozo-text-muted'
+const DETAIL_EDIT = 'flex flex-row flex-wrap items-center gap-2'
+const SAID = 'border-t border-hozo-border bg-hozo-surface-sunken px-3 py-2'
 const EMPTY = 'px-4 py-6 text-center text-sm text-hozo-text-muted'
 
 export function HozoGanttChart({
@@ -173,6 +248,8 @@ export function HozoGanttChart({
   selectedTaskId,
   defaultSelectedTaskId = null,
   onSelectTask,
+  onTasksChange,
+  onCreateTask,
   today,
   firstDayOfWeek,
   locale,
@@ -187,23 +264,40 @@ export function HozoGanttChart({
   const selectedId = selectedTaskId !== undefined ? selectedTaskId : ownSelectedId
   const weekStart = firstDayOfWeek ?? firstDayOfWeekIn(locale)
 
-  const layout = useMemo(
-    () =>
+  const width = DAY_WIDTH[scale]
+  const now = today ?? todayLocal()
+
+  // A plan with nothing in it still has days to draw the first task on.
+  const around = onCreateTask && tasks.length === 0 ? now : undefined
+  const kept = useRef<{ from: CalendarDate; days: number; scale: GanttScale } | null>(null)
+  const layout = useMemo(() => {
+    const place = (first = from, last = to) =>
       layoutGantt(tasks, {
         capacity,
-        from,
-        to,
+        from: first,
+        to: last,
         firstDayOfWeek: weekStart,
         atLeast: AT_LEAST[scale],
-      }),
-    [tasks, capacity, from, to, weekStart, scale],
-  )
+        around,
+      })
+    const fresh = place()
+    const before = kept.current
+    kept.current = fresh && { from: fresh.from, days: fresh.days, scale }
+    if (!fresh || before?.scale !== scale || from || to) return fresh
+    // Moving the first task would move the days under every other one, so an
+    // edit does not take days away. Another plan, somewhere else, starts again.
+    const ahead = ganttDaysBetween(before.from, fresh.from)
+    if (ahead < 0 || ahead >= before.days) return fresh
+    const days = Math.max(before.days, ahead + fresh.days)
+    kept.current = { from: before.from, days, scale }
+    return place(before.from, addDays(before.from, days - 1))
+  }, [tasks, capacity, from, to, weekStart, scale, around])
   const names = useMemo(() => new Map(people?.map(({ id, name }) => [id, name])), [people])
   const titles = useMemo(() => new Map(tasks.map((task) => [task.id, task.title])), [tasks])
 
   const nameOf = (task: GanttTask) =>
     task.assigneeId === undefined ? undefined : names.get(task.assigneeId)
-  const effortOf = (task: GanttTask) =>
+  const effortOf = (task: Pick<GanttTask, 'effort'>) =>
     say(task.effort === 1 ? 'hozo.ganttChart.oneEffort' : 'hozo.ganttChart.effort', {
       count: task.effort,
     })
@@ -220,13 +314,144 @@ export function HozoGanttChart({
       : say('hozo.ganttChart.barAssigned', { ...facts, assignee })
   }
 
-  const select = (task: GanttTask) => {
-    const next = selectedId === task.id ? null : task
-    if (selectedTaskId === undefined) setOwnSelectedId(next?.id ?? null)
-    onSelectTask?.(next)
+  const choose = (task: GanttTask | null) => {
+    if (selectedTaskId === undefined) setOwnSelectedId(task?.id ?? null)
+    onSelectTask?.(task)
+  }
+  const select = (task: GanttTask) => choose(selectedId === task.id ? null : task)
+
+  // What a drag would do if it were let go. The app hears once, then.
+  const [draft, setDraft] = useState<GanttChange | null>(null)
+  const [drawn, setDrawn] = useState<Pick<GanttTask, 'start' | 'effort'> | null>(null)
+  const grab = useRef<{ x: number; moved: boolean } | null>(null)
+  // The platforms have no question in common for the direction of writing, but
+  // both say where a box at the start of the line came to be.
+  const rtl = useRef(false)
+  const scroller = useRef<Scroller | null>(null)
+  const room = useRef({ view: 0, known: false, opened: false })
+  const bars = useRef(new Map<string, Focusable>())
+
+  /** Once, when there is a chart to scroll: a plan begun months ago opens at today. */
+  const open = () => {
+    const { view, known, opened } = room.current
+    if (!layout || !known || view === 0 || opened) return
+    room.current.opened = true
+    const at = ganttDaysBetween(layout.from, now) * width
+    if (at < (view * 2) / 3 || at >= layout.days * width) return
+    const left = Math.round(at - view / 3)
+    // From the right, a browser counts down from 0, and React Native from the left all the same.
+    const x = rtl.current ? layout.days * width - view - left : left
+    scroller.current?.scrollTo?.({ x, y: 0, left: rtl.current ? -left : left, animated: false })
   }
 
-  const selected = layout?.rows.find(({ task }) => task.id === selectedId)
+  const rows = layout?.rows.map((row) => {
+    if (draft?.id !== row.task.id) return row
+    const moved = layoutGantt([{ ...row.task, ...draft }], { capacity, from: layout.from })
+    return moved?.rows[0] ?? row
+  })
+  const selected = rows?.find(({ task }) => task.id === selectedId)
+
+  const commit = (change: GanttChange | null, task: GanttTask) => {
+    if (!change) return
+    if (selectedId !== task.id) choose({ ...task, ...change })
+    changed.current = task.id
+    onTasksChange?.([change])
+  }
+  // Said when `tasks` has the change, and as it then is: the app may refuse it or alter it.
+  const changed = useRef<string | null>(null)
+  const [announcement, setAnnouncement] = useState('')
+  // biome-ignore lint/correctness/useExhaustiveDependencies: for new tasks alone, not for each render
+  useEffect(() => {
+    const row = layout?.rows.find(({ task }) => task.id === changed.current)
+    changed.current = null
+    if (row) setAnnouncement(barLabel(row))
+  }, [tasks])
+
+  /** The responder props of a pointer that goes some days along the chart. */
+  const dragProps = (move: (days: number) => void, end: (days: number, moved: boolean) => void) => {
+    // By the page and not the element, which moves with the pointer.
+    const daysTo = ({ nativeEvent: { pageX } }: Touch) => {
+      const start = grab.current
+      if (!start) return 0
+      const dx = pageX - start.x
+      start.moved ||= Math.abs(dx) >= DRAG_FROM
+      return start.moved ? Math.round(((rtl.current ? -1 : 1) * dx) / width) : 0
+    }
+    const clear = () => {
+      grab.current = null
+      setDraft(null)
+      setDrawn(null)
+    }
+    return {
+      onStartShouldSetResponder: () => true,
+      onResponderGrant: ({ nativeEvent: { pageX } }: Touch) => {
+        grab.current = { x: pageX, moved: false }
+        // To React Native: the scroll view around this one does not take it either.
+        return true
+      },
+      onResponderTerminationRequest: () => false,
+      onResponderMove: (event: Touch) => {
+        const days = daysTo(event)
+        if (grab.current?.moved) move(days)
+      },
+      onResponderRelease: (event: Touch) => {
+        const days = daysTo(event)
+        const moved = grab.current?.moved ?? false
+        clear()
+        end(days, moved)
+      },
+      onResponderTerminate: clear,
+    }
+  }
+
+  /** A drag that changes `row`, which is where it was when the finger went down. */
+  const edit = (row: GanttRow, change: (days: number) => GanttChange | null) =>
+    dragProps(
+      (days) => setDraft(change(days)),
+      (days, moved) => {
+        if (moved) commit(change(days), row.task)
+        else select(row.task)
+        // The grip is what was pressed, and the keys are the bar's.
+        bars.current.get(row.task.id)?.focus?.({ focusVisible: false })
+      },
+    )
+  /** Not off the start of the chart, where it could not be seen or taken again. */
+  const moveRow = (row: GanttRow, days: number) =>
+    moveGanttTask(row.task, Math.max(days, -row.offset), capacity)
+
+  const onBarKey = (event: BarKeyEvent, { task }: GanttRow) => {
+    const { key, altKey, ctrlKey, metaKey, shiftKey } = event.nativeEvent
+    if (altKey || ctrlKey || metaKey || (key !== 'ArrowLeft' && key !== 'ArrowRight')) return
+    // The chart would scroll as well.
+    event.preventDefault()
+    const step = (key === 'ArrowRight') === rtl.current ? -1 : 1
+    commit(stepGanttTask(task, shiftKey ? 'end' : 'move', step, capacity), task)
+  }
+
+  const drawnFrom = useRef(0)
+  const drawTo = (days: number) => {
+    if (!layout) return null
+    const at = Math.min(Math.max(drawnFrom.current + days, 0), layout.days - 1)
+    return drawGanttTask(
+      addDays(layout.from, drawnFrom.current),
+      addDays(layout.from, at),
+      capacity,
+    )
+  }
+  const draw = dragProps(
+    (days) => setDrawn(drawTo(days)),
+    (days) => {
+      const task = drawTo(days)
+      if (task) onCreateTask?.(task)
+    },
+  )
+  const add = () => {
+    if (!layout) return
+    const at = ganttDaysBetween(layout.from, now)
+    const day = at >= 0 && at < layout.days ? now : layout.from
+    const task = drawGanttTask(day, day, capacity)
+    if (task) onCreateTask?.(task)
+  }
   const selectedName = selected && nameOf(selected.task)
   const after = selected?.task.dependsOn?.flatMap((id) => titles.get(id) ?? [])
 
@@ -244,22 +469,29 @@ export function HozoGanttChart({
             })}
           </HozoBadge>
         </View>
-        <HozoSegmentedControl
-          accessibilityLabel={say('hozo.ganttChart.scale')}
-          options={[
-            { value: 'day', label: say('hozo.ganttChart.scaleDay') },
-            { value: 'week', label: say('hozo.ganttChart.scaleWeek') },
-            { value: 'month', label: say('hozo.ganttChart.scaleMonth') },
-          ]}
-          value={scale}
-          onValueChange={(next: GanttScale) => {
-            if (controlledScale === undefined) setOwnScale(next)
-            onScaleChange?.(next)
-          }}
-        />
+        <View className={HEADER_LEFT}>
+          {onCreateTask && layout ? (
+            <HozoButton size="sm" tone="neutral" onPress={add}>
+              {say('hozo.ganttChart.addTask')}
+            </HozoButton>
+          ) : null}
+          <HozoSegmentedControl
+            accessibilityLabel={say('hozo.ganttChart.scale')}
+            options={[
+              { value: 'day', label: say('hozo.ganttChart.scaleDay') },
+              { value: 'week', label: say('hozo.ganttChart.scaleWeek') },
+              { value: 'month', label: say('hozo.ganttChart.scaleMonth') },
+            ]}
+            value={scale}
+            onValueChange={(next: GanttScale) => {
+              if (controlledScale === undefined) setOwnScale(next)
+              onScaleChange?.(next)
+            }}
+          />
+        </View>
       </View>
 
-      {!layout || tasks.length === 0 ? (
+      {!layout || !rows || (tasks.length === 0 && !onCreateTask) ? (
         <Text className={EMPTY}>{emptyMessage ?? say('hozo.ganttChart.empty')}</Text>
       ) : (
         <View className={BODY}>
@@ -267,7 +499,7 @@ export function HozoGanttChart({
             <View className={LIST_HEAD}>
               <Text className={LIST_HEAD_TEXT}>{say('hozo.ganttChart.task')}</Text>
             </View>
-            {layout.rows.map(({ task }) => {
+            {rows.map(({ task }) => {
               const name = nameOf(task)
               return (
                 <View
@@ -285,15 +517,40 @@ export function HozoGanttChart({
                 </View>
               )
             })}
+            {onCreateTask ? (
+              <View className={LIST_ADD}>
+                <Text className={LIST_PERSON}>{say('hozo.ganttChart.addHint')}</Text>
+              </View>
+            ) : null}
           </View>
 
-          <ScrollView horizontal className={SCROLLER}>
-            <View className={CHART} style={{ width: layout.days * DAY_WIDTH[scale] }}>
+          <ScrollView
+            horizontal
+            className={SCROLLER}
+            ref={(node: unknown) => {
+              scroller.current = node as Scroller | null
+            }}
+            onLayout={(event) => {
+              room.current.view = event.nativeEvent.layout.width
+              open()
+            }}
+          >
+            <View className={CHART} style={{ width: layout.days * width }}>
+              <View
+                className={START}
+                aria-hidden={true}
+                pointerEvents="none"
+                onLayout={(event) => {
+                  rtl.current = event.nativeEvent.layout.x > 1
+                  room.current.known = true
+                  open()
+                }}
+              />
               <Axis
                 from={layout.from}
                 days={layout.days}
                 scale={scale}
-                today={today ?? todayLocal()}
+                today={now}
                 locale={locale}
               />
               {layout.off.map((run) => (
@@ -302,14 +559,23 @@ export function HozoGanttChart({
                   aria-hidden={true}
                   className={DAYS_OFF}
                   style={{
-                    insetInlineStart: run.offset * DAY_WIDTH[scale],
-                    width: run.days * DAY_WIDTH[scale],
+                    insetInlineStart: run.offset * width,
+                    width: run.days * width,
                   }}
                 />
               ))}
-              {layout.rows.map((row) => (
+              {rows.map((row, at) => (
                 <View key={row.task.id} className={ROW}>
                   <Pressable
+                    ref={(node: unknown) => {
+                      if (node) bars.current.set(row.task.id, node as Focusable)
+                      else bars.current.delete(row.task.id)
+                    }}
+                    onKeyDown={
+                      onTasksChange
+                        ? (event: unknown) => onBarKey(event as BarKeyEvent, row)
+                        : undefined
+                    }
                     accessibilityRole="button"
                     accessibilityLabel={barLabel(row)}
                     aria-pressed={row.task.id === selectedId}
@@ -323,8 +589,8 @@ export function HozoGanttChart({
                           : BAR_NO_DAYS,
                     )}
                     style={{
-                      insetInlineStart: row.offset * DAY_WIDTH[scale],
-                      width: (row.span?.days ?? 1) * DAY_WIDTH[scale],
+                      insetInlineStart: row.offset * width,
+                      width: (row.span?.days ?? 1) * width,
                     }}
                   >
                     {row.off.map((run) => (
@@ -332,8 +598,8 @@ export function HozoGanttChart({
                         key={run.offset}
                         className={BAR_OFF}
                         style={{
-                          insetInlineStart: run.offset * DAY_WIDTH[scale],
-                          width: run.days * DAY_WIDTH[scale],
+                          insetInlineStart: run.offset * width,
+                          width: run.days * width,
                         }}
                       />
                     ))}
@@ -342,19 +608,56 @@ export function HozoGanttChart({
                         key={run.offset}
                         className={BAR_WORK}
                         style={{
-                          insetInlineStart: run.offset * DAY_WIDTH[scale],
-                          width: run.days * DAY_WIDTH[scale],
+                          insetInlineStart: run.offset * width,
+                          width: run.days * width,
                         }}
                       />
                     ))}
-                    {(row.span?.days ?? 1) * DAY_WIDTH[scale] < BAR_LABEL ? null : (
+                    {(row.span?.days ?? 1) * width < BAR_LABEL ? null : (
                       <Text className={BAR_TITLE} numberOfLines={1}>
                         {row.task.title}
                       </Text>
                     )}
                   </Pressable>
+                  {onTasksChange && row.span ? (
+                    <Grips
+                      row={row}
+                      total={layout.days * width}
+                      width={width}
+                      chosen={row.task.id === selectedId}
+                      // From where the task is, not from where this drag has it.
+                      grip={(change) => edit(layout.rows[at] ?? row, change)}
+                      move={(days) => moveRow(layout.rows[at] ?? row, days)}
+                      resize={(edge, days) =>
+                        resizeGanttTask((layout.rows[at] ?? row).task, edge, days, capacity)
+                      }
+                    />
+                  ) : null}
                 </View>
               ))}
+              {onCreateTask ? (
+                <View
+                  {...draw}
+                  className={ADD_ROW}
+                  aria-hidden={true}
+                  onResponderGrant={(event: Touch) => {
+                    const { locationX } = event.nativeEvent
+                    const along = rtl.current ? layout.days * width - locationX : locationX
+                    drawnFrom.current = Math.floor(along / width)
+                    return draw.onResponderGrant(event)
+                  }}
+                >
+                  {drawn ? (
+                    <Drawn
+                      task={drawn}
+                      from={layout.from}
+                      width={width}
+                      capacity={capacity}
+                      effort={effortOf(drawn)}
+                    />
+                  ) : null}
+                </View>
+              ) : null}
             </View>
           </ScrollView>
         </View>
@@ -398,9 +701,123 @@ export function HozoGanttChart({
               </Text>
             ) : null}
           </View>
+          {onTasksChange && selected.span ? (
+            <View
+              className={DETAIL_EDIT}
+              role="group"
+              accessibilityLabel={say('hozo.ganttChart.editGroup', { title: selected.task.title })}
+            >
+              {STEPS.map(({ name, what, step }) => {
+                const change = stepGanttTask(selected.task, what, step, capacity)
+                return (
+                  <HozoButton
+                    key={name}
+                    size="sm"
+                    tone="neutral"
+                    disabled={!change}
+                    onPress={() => commit(change, selected.task)}
+                  >
+                    {say(name)}
+                  </HozoButton>
+                )
+              })}
+            </View>
+          ) : null}
         </View>
       ) : null}
+
+      {/* Always here: a reader watches it for changes, and one that arrives with
+          its first message in it may not be read. */}
+      <View role="status" aria-live="polite">
+        {announcement ? (
+          <View className={SAID}>
+            <Text className={DETAIL_FACT}>{announcement}</Text>
+          </View>
+        ) : null}
+      </View>
     </Section>
+  )
+}
+
+/** What a pointer takes hold of. Over the bar, which is what has the name and the keys. */
+function Grips({
+  row,
+  width,
+  total,
+  chosen,
+  grip,
+  move,
+  resize,
+}: {
+  row: GanttRow
+  width: number
+  total: number
+  chosen: boolean
+  grip: (change: (days: number) => GanttChange | null) => ResponderProps
+  move: (days: number) => GanttChange | null
+  resize: (edge: 'start' | 'end', days: number) => GanttChange | null
+}) {
+  const start = row.offset * width
+  const end = start + (row.span?.days ?? 1) * width
+  const over = { insetInlineStart: start, width: end - start }
+  return (
+    <>
+      {chosen ? (
+        <View {...grip(move)} className={GRIP_CHOSEN} style={over} />
+      ) : (
+        <View {...grip(move)} className={GRIP_ANY} style={over} />
+      )}
+      {chosen ? (
+        <>
+          <View
+            {...grip((days) => resize('start', days))}
+            className={GRIP_END}
+            // Inside the bar where there is nothing beside it.
+            style={{ insetInlineStart: Math.max(0, start - GRIP_WIDTH), width: GRIP_WIDTH }}
+          >
+            <View className={GRIP_MARK} />
+          </View>
+          <View
+            {...grip((days) => resize('end', days))}
+            className={GRIP_END}
+            style={{ insetInlineStart: Math.min(total - GRIP_WIDTH, end), width: GRIP_WIDTH }}
+          >
+            <View className={GRIP_MARK} />
+          </View>
+        </>
+      ) : null}
+    </>
+  )
+}
+
+/** A task while it is being drawn, with the effort it would have. */
+function Drawn({
+  task,
+  from,
+  width,
+  capacity,
+  effort,
+}: {
+  task: Pick<GanttTask, 'start' | 'effort'>
+  from: CalendarDate
+  width: number
+  capacity: GanttCapacity | undefined
+  effort: string
+}) {
+  const days = ganttTaskSpan(task, capacity)?.days ?? 1
+  const insetInlineStart = ganttDaysBetween(from, task.start) * width
+  return (
+    <>
+      <View
+        className={DRAWN}
+        pointerEvents="none"
+        style={{ insetInlineStart, width: days * width }}
+      />
+      {/* Beside the box and not in it, which may be too narrow for the words. */}
+      <Text className={DRAWN_EFFORT} style={{ insetInlineStart }}>
+        {effort}
+      </Text>
+    </>
   )
 }
 

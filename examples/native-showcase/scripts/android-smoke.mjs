@@ -16,6 +16,7 @@ import { readCanvasRounds } from './canvas-rounds.mjs'
 import { exerciseCombobox } from './combobox-list.mjs'
 import { centre, changedFraction, imageRegion, matchLabel, parseNodes } from './device-evidence.mjs'
 import { atTop, DRAG_STORY, measureDragStart, readBacklog } from './drag-start-evidence.mjs'
+import { exerciseGanttDrag } from './gantt-drag.mjs'
 import { waitForImage } from './image-ready.mjs'
 import { observeStoryRoute } from './story-route-evidence.mjs'
 import { exerciseSvgFilters, readAndroidScenario } from './svg-filter-evidence.mjs'
@@ -440,7 +441,7 @@ async function fullShowcase() {
   await exerciseVideo(videoDriver, evidence)
   await exerciseVideoPoster(videoDriver, evidence)
 
-  await exerciseAnnotatorDrag({
+  const finger = {
     story,
     waitFor,
     isText: label,
@@ -451,7 +452,9 @@ async function fullShowcase() {
     },
     screenshot,
     record,
-  })
+  }
+  await exerciseAnnotatorDrag(finger)
+  await exerciseGanttDrag(finger)
 
   await story('three-kumimono--assembly', '組物: timber bracket assembly')
   const canvas = await assembly('assembled')

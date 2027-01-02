@@ -1,5 +1,6 @@
 import { View } from '@hozo/core'
 import { type GanttCapacity, GanttChart, type GanttTask, ganttWeekdays } from '@hozo/ui'
+import { useState } from 'react'
 
 const people = [
   { id: 'mika', name: 'Mika' },
@@ -14,7 +15,7 @@ const capacity: GanttCapacity = (person, date) => {
   return share * 0.8
 }
 
-const tasks: GanttTask[] = [
+const plan: GanttTask[] = [
   {
     id: 'research',
     title: 'Research',
@@ -49,6 +50,7 @@ const tasks: GanttTask[] = [
 ]
 
 export function GanttChartDemo() {
+  const [tasks, setTasks] = useState(plan)
   return (
     <View className="w-full max-w-3xl">
       <GanttChart
@@ -59,6 +61,17 @@ export function GanttChartDemo() {
         today={{ year: 2027, month: 1, day: 18 }}
         locale="en-US"
         defaultSelectedTaskId="api"
+        onTasksChange={(changes) =>
+          setTasks((before) =>
+            before.map((task) => ({ ...task, ...changes.find(({ id }) => id === task.id) })),
+          )
+        }
+        onCreateTask={(task) =>
+          setTasks((before) => [
+            ...before,
+            { ...task, id: `new-${before.length}`, title: `Task ${before.length + 1}` },
+          ])
+        }
       />
     </View>
   )

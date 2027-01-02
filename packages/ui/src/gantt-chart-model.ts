@@ -178,6 +178,8 @@ export function layoutGantt(
     firstDayOfWeek?: Weekday
     /** The fewest days shown without a `to`. */
     atLeast?: number
+    /** A day to show when there is no task and no `from`. */
+    around?: CalendarDate
   } = {},
 ): GanttLayout | null {
   const { capacity = ganttWeekdays, firstDayOfWeek = 1, atLeast = 28 } = options
@@ -186,7 +188,8 @@ export function layoutGantt(
   const ends = placed.map(({ task, span }) => span?.end ?? task.start)
   const first =
     options.from ??
-    starts.reduce((a, b) => (compareDates(b, a) < 0 ? b : a), starts[0] as CalendarDate)
+    starts.reduce((a, b) => (compareDates(b, a) < 0 ? b : a), starts[0] as CalendarDate) ??
+    options.around
   if (!first) return null
   const last = options.to ?? ends.reduce((a, b) => (compareDates(b, a) > 0 ? b : a), first)
   const from = options.from ?? addDays(first, -((weekdayOf(first) - firstDayOfWeek + 7) % 7))
@@ -230,4 +233,109 @@ export function ganttMonths(from: CalendarDate, days: number): GanttHeading[] {
     at += length
   }
   return months
+}
+
+/** What an edit does to one task. */
+export interface GanttChange {
+  id: string
+  start: CalendarDate
+  effort: number
+}
+
+function nextWorked(
+  from: CalendarDate,
+  step: 1 | -1,
+  assigneeId: string | undefined,
+  capacity: GanttCapacity,
+): CalendarDate | null {
+  let date = from
+  for (let at = 0; at < LONGEST; at++) {
+    date = addDays(date, step)
+    if (shareOf(capacity, assigneeId, date) > 0) return date
+  }
+  return null
+}
+
+const same = (task: GanttTask, span: GanttSpan, next: GanttChange) =>
+  next.effort === task.effort && compareDates(next.start, span.start) === 0 ? null : next
+
+/**
+ * The task some days later, or earlier. The effort stays, so the bar's width
+ * may not. `null` when it comes down where it was.
+ */
+export function moveGanttTask(
+  task: GanttTask,
+  days: number,
+  capacity: GanttCapacity = ganttWeekdays,
+): GanttChange | null {
+  const span = ganttTaskSpan(task, capacity)
+  if (!span || days === 0) return null
+  const start = addDays(span.start, days)
+  const moved = ganttTaskSpan({ ...task, start }, capacity)
+  // Put on a day off, it begins where it is drawn, not on the day off.
+  return moved && same(task, span, { id: task.id, start: moved.start, effort: task.effort })
+}
+
+/**
+ * The task with one end some days later, or earlier. The other end stays and
+ * the effort becomes what fits between them, at least the one day left.
+ */
+export function resizeGanttTask(
+  task: GanttTask,
+  edge: 'start' | 'end',
+  days: number,
+  capacity: GanttCapacity = ganttWeekdays,
+): GanttChange | null {
+  const span = ganttTaskSpan(task, capacity)
+  if (!span || days === 0) return null
+  let { start, end } = span
+  if (edge === 'end') {
+    end = addDays(end, days)
+    if (compareDates(end, start) < 0) end = start
+  } else {
+    start = addDays(start, days)
+    if (compareDates(start, end) > 0) start = end
+    // Over a day off, the end that moved is the next day worked.
+    else start = ganttTaskSpan({ ...task, start, effort: 0 }, capacity)?.start ?? start
+  }
+  const effort = ganttEffortBetween(start, end, task.assigneeId, capacity)
+  // Nothing was crossed but days off, so an effort that only half fills its last day is kept.
+  if (effort === ganttEffortBetween(span.start, span.end, task.assigneeId, capacity)) return null
+  return same(task, span, { id: task.id, start, effort })
+}
+
+/** One step for a key or a button: to the next day worked, past any days off. */
+export function stepGanttTask(
+  task: GanttTask,
+  what: 'move' | 'end',
+  step: 1 | -1,
+  capacity: GanttCapacity = ganttWeekdays,
+): GanttChange | null {
+  const span = ganttTaskSpan(task, capacity)
+  if (!span) return null
+  const from = what === 'move' ? span.start : span.end
+  const to = nextWorked(from, step, task.assigneeId, capacity)
+  if (!to) return null
+  const days = ganttDaysBetween(from, to)
+  return what === 'move'
+    ? moveGanttTask(task, days, capacity)
+    : resizeGanttTask(task, 'end', days, capacity)
+}
+
+/**
+ * The task drawn by a drag from one day to another. Over days off alone it is
+ * one day, the next one worked.
+ */
+export function drawGanttTask(
+  one: CalendarDate,
+  other: CalendarDate,
+  capacity: GanttCapacity = ganttWeekdays,
+): Pick<GanttTask, 'start' | 'effort'> | null {
+  const from = compareDates(one, other) <= 0 ? one : other
+  const to = from === one ? other : one
+  const first = ganttTaskSpan({ start: from, effort: 0 }, capacity)
+  if (!first) return null
+  const { start } = first
+  const end = compareDates(start, to) > 0 ? start : to
+  return { start, effort: ganttEffortBetween(start, end, undefined, capacity) }
 }
