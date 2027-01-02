@@ -14,6 +14,7 @@
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { componentPages } from '../../../apps/landing/scripts/component-pages.mjs'
+import { sceneLabel } from '../src/scene-label.ts'
 import { UI_DOC_PAGES } from './ui-docs-pages.mjs'
 
 const titleId = (title) => title.toLowerCase().replaceAll(/[ /]/g, '-')
@@ -77,7 +78,7 @@ export const UI_FAILURE_SCENES = [
 export const uiFailureStoryId = (name) => `diagnostics-failures--${kebab(name)}`
 
 // Whole packages the docs pages do not cover, by story file: `src/<file>.stories.tsx`,
-// whose `withScene` shows `Showcase <story id>`. Images are
+// whose `withScene` shows the label of `src/scene-label.ts`. Images are
 // `package-<file>-<story>.png`.
 export const PACKAGE_STORIES = [
   { file: 'A2ui', title: 'A2UI/Surface', stories: ['Booking', 'Report'] },
@@ -127,7 +128,7 @@ export const PACKAGE_STORIES = [
 export const PACKAGE_SCENES = PACKAGE_STORIES.flatMap(({ file, title, stories, ready }) =>
   stories.map((story) => {
     const id = `${titleId(title)}--${kebab(story)}`
-    return { name: `${file}${story}`, id, ready: ready ?? `Showcase ${id}` }
+    return { name: `${file}${story}`, id, ready: ready ?? sceneLabel(title, id) }
   }),
 )
 
@@ -310,6 +311,16 @@ export async function exerciseUiDocs(
   }
   await checkDevice()
   writeFileSync(resolve(output, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+  // In the log too: the walk passes with screens missing, and only the manifest said so.
+  for (const key of ['pages', 'states', 'overlays', 'landscape', 'failures', 'packages']) {
+    const entries = Object.entries(manifest[key])
+    const missed = entries.filter(([, { status }]) => status !== 'ok')
+    const names = missed.map(([name, { status }]) => `${name} (${status})`).join(', ')
+    if (entries.length > 0)
+      console.log(
+        `[ui-docs] ${key}: ${entries.length - missed.length}/${entries.length} ok${names && `; ${names}`}`,
+      )
+  }
   // What each failure threw, which the screenshot shows only in part.
   try {
     if (device.logs) writeFileSync(resolve(output, logFile), device.logs())
