@@ -7,6 +7,8 @@ sidebar:
 
 `@hozo/three` は 5 つのエントリを通して Three.js のシーンと React Three Fiber を Hozo のレイアウト、操作、アクセシビリティの仕組みに接続します。
 
+**単独利用に対応:** すべてのエントリが Hozo コンパイラなしの既存 React / React Native アプリで標準の `three` シーンと props のまま動作します。Hozo のビルドプラグインを追加すると外枠の `className` や Canvas 側の最適化と統合されます（[パッケージを単独で使う](../../standalone/)）。
+
 | エントリ | レンダラー | 対応環境 | 用途 |
 | --- | --- | --- | --- |
 | `@hozo/three` | [`@hozo/canvas`](../canvas/) への共通の投影処理 | Web と React Native | GPU コンテキストを使わない 3D 図、グラフ、ワイヤーフレーム、法線・基本色・テクスチャ付きのメッシュ |

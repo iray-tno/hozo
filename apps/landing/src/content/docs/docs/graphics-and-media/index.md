@@ -4,8 +4,9 @@ description: "Choose how to draw, play, or embed content in a Hozo app."
 ---
 
 Use [Components](../components/) for controls such as Button, Input, and
-Dialog. The packages below handle drawing, playback, and embedded documents
-and can be installed separately.
+Dialog. The packages below handle drawing, playback, and embedded documents,
+can be installed separately, and work standalone in an existing React or React
+Native app without the Hozo compiler (see [Use packages standalone](../standalone/)).
 
 ## Choose a starting point
 

@@ -1,41 +1,57 @@
 import type { Locale } from '../lib/locale.ts'
 
 const en = {
-  domains: 'Domains',
-  title: 'Beyond Boxes and Text',
+  eyebrow: 'Standalone packages',
+  title: 'Use Only What You Need',
   description:
-    '3D, a 2D canvas, SVG, Tailwind and StyleX, on the same primitives and the same compiler. Each has a live page.',
-  three: 'Scenes on WebGL and WebGPU, with a bounded Native GPU path.',
-  canvas: 'Charts and heatmaps: HTML5 Canvas on the Web, Skia on Native.',
-  svg: 'One SVG source, DOM SVG on the Web and react-native-svg on Native, filters included.',
-  tailwind: 'Classes and state variants resolved at build time on both platforms.',
-  stylex: "Meta's StyleX read into the same compiler, beside Tailwind.",
-  conformance:
-    'How far the output matches Tailwind, React Native and WAI-ARIA, and where it does not.',
-  canvasTitle: '2D Canvas',
+    'You do not have to adopt Hozo for an entire project. These six packages drop straight into an existing React or React Native app—with no compiler required, and optional build-time optimizations if you add the Hozo plugin later.',
+  chartsTitle: 'Charts',
+  charts:
+    'Accessible Bar, Line, Area, Scatter, Heatmap, Pie, and Sankey plots with keyboard exploration and data tables.',
+  mapsTitle: 'Maps',
+  maps: 'Interactive MapLibre maps on Web and Native from one description, with a place list screen readers can walk.',
+  webviewTitle: 'WebView',
+  webview:
+    'An iframe on the Web and react-native-webview on Native, with sandboxing and unified messaging.',
   svgTitle: 'Universal SVG',
-  tailwindTitle: 'Tailwind, compiled',
-  stylexTitle: 'StyleX, compiled',
+  svg: 'One Svg namespace, Icon primitive, and cross-platform SVG filters over DOM SVG and react-native-svg.',
+  canvasTitle: '2D Canvas',
+  canvas: 'Declarative retained-mode 2D scenes and triangle meshes on Canvas 2D and Native Skia.',
+  threeTitle: 'Three.js & 3D',
+  three:
+    'Portable 3D projection onto Canvas alongside WebGL, WebGPU, and React Three Fiber entry points.',
+  standaloneGuide: 'Compare standalone vs. compiler plugin →',
+  demosLabel: 'Live compiler & rendering demos:',
+  tailwindTitle: 'Tailwind AOT',
+  stylexTitle: 'StyleX',
   conformanceTitle: 'Conformance Matrix',
-  snapshot: 'snapshot from CI',
 }
 const ja: typeof en = {
-  domains: '対応分野',
-  title: 'レイアウトとテキストのその先へ',
+  eyebrow: '単独で使えるパッケージ',
+  title: '全部入れなくても、必要な部品だけ使える',
   description:
-    '共通の基本要素とコンパイラで 3D、2D Canvas、SVG、Tailwind、StyleX を扱えます。各ページで実際の動作を確認できます。',
-  three: 'WebGL と WebGPU で描画します。ネイティブ GPU にも一部対応しています。',
-  canvas: 'Web では HTML5 Canvas、ネイティブでは Skia でグラフやヒートマップを描きます。',
-  svg: 'フィルターも含め、同じ SVG を Web の DOM SVG とネイティブの react-native-svg に変換します。',
-  tailwind: 'どちらの環境でも、クラスと状態ごとのスタイルをビルド時に解決します。',
-  stylex: 'Tailwind と同じコンパイラで Meta の StyleX も扱えます。',
-  conformance: 'Tailwind、React Native、WAI-ARIA との一致点と相違点を確認できます。',
-  canvasTitle: '2D キャンバス',
+    'プロジェクト全体を Hozo に移行しなくても大丈夫です。次の 6 パッケージはコンパイラなしで既存の React / React Native アプリにそのまま追加でき、後からプラグインを 1 行足せばビルド時最適化も有効になります。',
+  chartsTitle: 'グラフ',
+  charts:
+    '棒・折れ線・散布図・ヒートマップ・円・サンキーなどを共通 API で描画。キーボード操作とデータ表を標準装備。',
+  mapsTitle: '地図',
+  maps: '共通の記述で MapLibre 地図を Web と Native に表示。スクリーンリーダーでたどれる地点一覧も備えます。',
+  webviewTitle: 'WebView',
+  webview:
+    'Web の iframe と Native の react-native-webview を統一。サンドボックス設定や双方向通信にも対応。',
   svgTitle: '共通の SVG',
+  svg: '共通の Svg 名前空間、Icon、クロスプラットフォーム SVG フィルターを DOM SVG と react-native-svg で描画。',
+  canvasTitle: '2D キャンバス',
+  canvas:
+    'Canvas 2D と Native Skia で描画する保持型 2D シーン。図形や三角形メッシュ、フォーカス管理に対応。',
+  threeTitle: 'Three.js と 3D',
+  three:
+    'Web と Native で動く共通 3D 投影に加え、WebGL・WebGPU・React Three Fiber の専用エントリを提供。',
+  standaloneGuide: '単独利用ガイドとコンパイラ併用時の違いを見る →',
+  demosLabel: 'コンパイル・描画のライブデモ:',
   tailwindTitle: 'Tailwind の変換',
   stylexTitle: 'StyleX の変換',
   conformanceTitle: '適合状況一覧',
-  snapshot: 'CI の測定結果',
 }
 
 export const domainShowcase = { en, ja } satisfies Record<Locale, typeof en>

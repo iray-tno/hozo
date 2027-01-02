@@ -338,3 +338,72 @@
   font-size: 0.8125rem;
   line-height: 1.5;
 }
+
+.hozo-docs-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+  gap: 0.875rem;
+  margin: 1.25rem 0 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+.hozo-docs-card-item {
+  display: flex;
+  min-width: 0;
+}
+.hozo-docs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  background: var(--sl-color-gray-6);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.hozo-docs-card:hover {
+  border-color: var(--sl-color-accent);
+  background: var(--sl-color-black);
+}
+.hozo-docs-card:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+.hozo-docs-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+.hozo-docs-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--sl-color-white);
+}
+.hozo-docs-card-tag {
+  font-family: var(--sl-font-mono), monospace;
+  font-size: 0.75rem;
+  color: var(--sl-color-accent-high);
+}
+.hozo-docs-card-body {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--sl-color-gray-2);
+}
+.hozo-docs-card-meta {
+  margin-top: auto;
+  padding-top: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sl-color-accent);
+}
