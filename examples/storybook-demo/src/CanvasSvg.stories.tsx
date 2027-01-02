@@ -24,7 +24,11 @@ function WebSvg() {
           />
         </div>
       </div>
-      <a href={src} download="harbour.svg">
+      <a
+        className="inline-flex min-h-9 items-center text-blue-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        href={src}
+        download="harbour.svg"
+      >
         Download SVG
       </a>
     </div>
