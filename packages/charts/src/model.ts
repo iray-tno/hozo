@@ -4,6 +4,7 @@
 
 import type { Funnel } from './funnel.ts'
 import type { Grid } from './heatmap.ts'
+import { lazyNames, type Names } from './names.ts'
 import type { Radial } from './pie.ts'
 import type { Radar } from './radar.ts'
 import type { RadialBar } from './radial-bar.ts'
@@ -18,6 +19,7 @@ import {
   pointScale,
   type ValueScale,
 } from './scale.ts'
+import { type Placed, thinLine } from './thin.ts'
 import { type TimeZone, timeDomain, timeFormatter, timeTicks, timeValue } from './time.ts'
 import type { Tree } from './treemap.ts'
 
@@ -207,12 +209,13 @@ export type Mark =
        */
       end?: BarEnd
     }
-  | { kind: 'line'; series: number; path: string }
+  /** `dense` when the path is thinned: its numbers are not one to a value. */
+  | { kind: 'line'; series: number; path: string; dense?: true }
   /**
    * The filled band under a line, or between two in a stack; translucent
    * when the bands of an unstacked chart overlap.
    */
-  | { kind: 'area'; series: number; path: string; opacity: number }
+  | { kind: 'area'; series: number; path: string; opacity: number; dense?: true }
   | { kind: 'point'; series: number; datum: number; cx: number; cy: number }
   /**
    * A pie or donut slice; `cx`/`cy` is the middle of its ring, and `tone`
@@ -310,6 +313,11 @@ export interface ChartModel {
   plot: { x: number; y: number; width: number; height: number }
   /** One label per row, in data order. */
   categories: string[]
+  /**
+   * The same labels, each written when it is read. Set where writing every
+   * one is slow, as dates are; `categories` then writes them all.
+   */
+  names?: Names
   /** `values[series][datum]`; `undefined` is a gap, never zero. */
   values: (number | undefined)[][]
   marks: Mark[]
@@ -381,12 +389,19 @@ export const defaultFormat = (value: number) => {
 export function categoriesOf(input: ChartInput): string[] {
   const { format, key } = input.x
   if (format) return input.data.map((row) => format(row[key]))
-  if (input.x.type === 'time') {
-    const times = input.data.map((row) => timeValue(row[key]))
-    const date = timeFormatter(times, input.x.timeZone, input.x.locale)
-    return times.map((ms, i) => (ms === undefined ? String(input.data[i]?.[key] ?? '') : date(ms)))
-  }
-  return input.data.map((row) => String(row[key] ?? ''))
+  return dateNames(input)?.all() ?? input.data.map((row) => String(row[key] ?? ''))
+}
+
+/** The labels of a time axis without a `format` of its own, written as they are read. */
+export function dateNames(input: ChartInput) {
+  const { data, x } = input
+  if (x.type !== 'time' || x.format) return undefined
+  const times = data.map((row) => timeValue(row[x.key]))
+  const date = timeFormatter(times, x.timeZone, x.locale)
+  return lazyNames(times.length, (i) => {
+    const ms = times[i]
+    return ms === undefined ? String(data[i]?.[x.key] ?? '') : date(ms)
+  })
 }
 
 /**
@@ -1030,7 +1045,7 @@ export function composedChartModel(input: ComposedChartInput): ChartModel {
     const points = (values[series] ?? []).map((value, datum) =>
       value === undefined ? undefined : ([centers[datum] as number, sy(value)] as const),
     )
-    marks.push({ kind: 'line', series, path: linePath(points, input.curve) })
+    marks.push({ kind: 'line', series, ...pathOf(linePath, points, plot.width, input.curve) })
     for (const [datum, point] of points.entries())
       if (point) marks.push({ kind: 'point', series, datum, cx: point[0], cy: point[1] })
   }
@@ -1244,6 +1259,23 @@ export function linePath(
   return path
 }
 
+/**
+ * What a line or an area draws of `points`: every one, or when they are
+ * dense, what a thinned path keeps. A curve between values a fraction of a
+ * point apart cannot be seen, so a dense path is straight.
+ */
+function pathOf<P extends Placed>(
+  draw: (points: readonly (P | undefined)[], curve?: Curve) => string,
+  points: readonly (P | undefined)[],
+  width: number,
+  curve: Curve | undefined,
+): { path: string; dense?: true } {
+  const kept = thinLine(points, width)
+  return kept === points
+    ? { path: draw(points, curve) }
+    : { path: draw(kept, 'linear'), dense: true }
+}
+
 type Point = readonly [number, number]
 
 /** The path from `run[0]` on through the rest, straight or curved. */
@@ -1368,7 +1400,8 @@ export function areaChartModel(input: AreaChartInput): ChartModel {
 
 /** Line and Area: one point per datum, a line through each series, and for Area its bands. */
 function pointChart(input: LineChartInput, area: boolean | undefined): ChartModel {
-  const categories = categoriesOf(input)
+  const names = dateNames(input)
+  const categories = names ? [] : categoriesOf(input)
   const values = input.series.map((series) => input.data.map((row) => rowValue(row, series.key)))
   const fontSize = input.fontSize ?? 12
   const log = area === undefined && input.y?.scale === 'log'
@@ -1403,10 +1436,12 @@ function pointChart(input: LineChartInput, area: boolean | undefined): ChartMode
       marks.push({
         kind: 'area',
         series,
-        path: areaPath(
+        ...pathOf(
+          areaPath,
           column.map((span, datum) =>
-            span ? [centers[datum] as number, y(span[1]), y(span[0])] : undefined,
+            span ? ([centers[datum] as number, y(span[1]), y(span[0])] as const) : undefined,
           ),
+          plot.width,
           input.curve,
         ),
         opacity: area ? 0.7 : 0.25,
@@ -1415,7 +1450,7 @@ function pointChart(input: LineChartInput, area: boolean | undefined): ChartMode
     const points = column.map((span, datum) =>
       span === undefined ? undefined : ([centers[datum] as number, y(span[1])] as const),
     )
-    marks.push({ kind: 'line', series, path: linePath(points, input.curve) })
+    marks.push({ kind: 'line', series, ...pathOf(linePath, points, plot.width, input.curve) })
     for (const [datum, point] of points.entries())
       if (point) marks.push({ kind: 'point', series, datum, cx: point[0], cy: point[1] })
   }
@@ -1448,7 +1483,10 @@ function pointChart(input: LineChartInput, area: boolean | undefined): ChartMode
     width: input.width,
     height: input.height,
     plot,
-    categories,
+    get categories() {
+      return names?.all() ?? categories
+    },
+    ...(names ? { names } : {}),
     values,
     marks,
     xTicks: placed?.ticks ?? xTicks(categories, centers, x.step, fontSize, input.width),

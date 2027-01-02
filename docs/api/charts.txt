@@ -182,6 +182,7 @@
     legend?
     log?
     marks
+    names?
     plot
     radar?
     radial?
@@ -387,6 +388,7 @@
     legend?
     log?
     marks
+    names?
     plot
     radar?
     radial?
@@ -462,6 +464,7 @@
     legend?
     log?
     marks
+    names?
     plot
     radar?
     radial?
@@ -556,6 +559,7 @@
     cx?
     cy?
     datum?
+    dense?
     end?
     height?
     inner?
@@ -627,6 +631,7 @@
     legend?
     log?
     marks
+    names?
     plot
     radar?
     radial
@@ -715,6 +720,7 @@
     legend?
     log?
     marks
+    names?
     plot
     radar
     radial?
@@ -789,6 +795,7 @@
     legend?
     log?
     marks
+    names?
     plot
     radar?
     radial?
@@ -880,6 +887,7 @@
     legend?
     log?
     marks
+    names?
     plot
     radar?
     radial?
@@ -1067,6 +1075,7 @@
     legend?
     log?
     marks
+    names?
     plot
     radar?
     radial?
@@ -1132,6 +1141,7 @@
     legend?
     log?
     marks
+    names?
     plot
     radar?
     radial?
@@ -1176,6 +1186,7 @@
     legend?
     log?
     marks
+    names?
     plot
     radar?
     radial?
@@ -1201,6 +1212,7 @@
     legend?
     log?
     marks
+    names?
     plot
     radar?
     radial?

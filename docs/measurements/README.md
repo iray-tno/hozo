@@ -31,6 +31,8 @@ Start here for current, user-visible measurements:
 
 - **Charts scale (SVG vs Canvas prerequisite, RFC 015):**
   [charts-scale.md](charts-scale.md).
+- **Charts at density (many values to a pixel, #3241):**
+  [charts-density.md](charts-density.md).
 - **CodeBlock and Splitter (RFC 008 / RFC 009):**
   [code-block-android.md](code-block-android.md)
   ([JSON](code-block-android.json)),

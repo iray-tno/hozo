@@ -110,6 +110,10 @@ function between(from: Mark | undefined, to: Mark, t: number): Mark {
         : to
     case 'line':
     case 'area':
+      // A dense path's numbers are whichever values were kept: the same
+      // place in two of them is not the same value.
+      if (to.dense || (from && 'dense' in from && from.dense)) return to
+      return from?.kind === to.kind ? { ...to, path: lerpPath(from.path, to.path, t) } : to
     case 'stage':
       return from?.kind === to.kind ? { ...to, path: lerpPath(from.path, to.path, t) } : to
     // A slice's outline holds arc flags that do not blend; slices change at once.
@@ -118,11 +122,54 @@ function between(from: Mark | undefined, to: Mark, t: number): Mark {
   }
 }
 
+/**
+ * Whether a mark is worth moving. A line keeps a point per value, which is
+ * drawn only with `points` on or under the tooltip; moving all of them on
+ * every frame was most of what new data cost a dense line
+ * (docs/measurements/charts-density.md).
+ */
+export type Drawn = (mark: Mark) => boolean
+const everything: Drawn = () => true
+
+/** `model` with other marks. Not a spread, which would write every row's name. */
+function withMarks(model: ChartModel, marks: Mark[]): ChartModel {
+  return Object.defineProperties({} as ChartModel, {
+    ...Object.getOwnPropertyDescriptors(model),
+    marks: { value: marks, enumerable: true, configurable: true, writable: true },
+  })
+}
+
+/** Where `model` has a dense line, `drawn` without the points on it: they jump with their line. */
+function movable(model: ChartModel, drawn: Drawn): Drawn {
+  const dense = new Set<number>()
+  for (const mark of model.marks) if ('dense' in mark && mark.dense) dense.add(mark.series)
+  if (dense.size === 0) return drawn
+  return (mark) => drawn(mark) && !(mark.kind === 'point' && dense.has(mark.series))
+}
+
 /** `to` with its marks `t` of the way from where they were in `from`. */
-export function interpolateModel(from: ChartModel, to: ChartModel, t: number): ChartModel {
+export function interpolateModel(
+  from: ChartModel,
+  to: ChartModel,
+  t: number,
+  drawn: Drawn = everything,
+): ChartModel {
   if (t >= 1) return to
-  const before = new Map(from.marks.map((mark) => [key(mark), mark]))
-  return { ...to, marks: to.marks.map((mark) => between(before.get(key(mark)), mark, t)) }
+  const moves = movable(to, drawn)
+  const before = new Map<string, Mark>()
+  for (const mark of from.marks) if (moves(mark)) before.set(key(mark), mark)
+  return withMarks(
+    to,
+    to.marks.map((mark) => (moves(mark) ? between(before.get(key(mark)), mark, t) : mark)),
+  )
+}
+
+/** Whether any drawn mark can be somewhere between its old place and its new one. */
+export function canMove(model: ChartModel, drawn: Drawn = everything): boolean {
+  const moves = movable(model, drawn)
+  return model.marks.some(
+    (mark) => moves(mark) && mark.kind !== 'arc' && !('dense' in mark && mark.dense),
+  )
 }
 
 /**
@@ -135,21 +182,22 @@ export function useAnimatedModel(
   version: unknown,
   enabled: boolean,
   duration = MOTION_DURATION,
+  drawn: Drawn = everything,
 ): ChartModel {
   const [progress, setProgress] = useState<{ from: ChartModel; t: number } | null>(null)
   const seen = useRef(version)
   // Read when the version changes; toggling them alone must not cut a move short.
-  const options = useRef({ enabled, duration })
-  options.current = { enabled, duration }
-  const shown = progress ? interpolateModel(progress.from, target, ease(progress.t)) : target
+  const options = useRef({ enabled, duration, target, drawn })
+  options.current = { enabled, duration, target, drawn }
+  const shown = progress ? interpolateModel(progress.from, target, ease(progress.t), drawn) : target
   const onScreen = useRef(shown)
   // Before `onScreen` moves on: a change mid-way starts from where the
   // marks are, not from where they were headed.
   useLayoutEffect(() => {
     if (seen.current === version) return
     seen.current = version
-    const { enabled, duration } = options.current
-    if (!enabled || duration <= 0) {
+    const { enabled, duration, target, drawn } = options.current
+    if (!enabled || duration <= 0 || !canMove(target, drawn)) {
       setProgress(null)
       return
     }

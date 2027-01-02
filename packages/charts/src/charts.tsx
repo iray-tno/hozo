@@ -24,9 +24,12 @@ import {
   type ComposedSeries,
   type Curve,
   categoriesOf,
+  dateNames,
+  type Mark,
   rowValue,
 } from './model.ts'
-import { useAnimatedModel } from './motion.ts'
+import { MOTION_DURATION, useAnimatedModel } from './motion.ts'
+import { type Names, namesOf } from './names.ts'
 import { seriesColor } from './palette.ts'
 import type { PieValue } from './pie.ts'
 import type { SankeyValue } from './sankey.ts'
@@ -278,7 +281,14 @@ const MovingSvg = memo(function MovingSvg({
   model,
   ...props
 }: ChartSvgProps & { version: unknown; enabled: boolean }) {
-  return <ChartSvg {...props} model={useAnimatedModel(model, version, enabled)} />
+  const { points, active } = props
+  const drawn = (mark: Mark) => mark.kind !== 'point' || points === true || mark.datum === active
+  return (
+    <ChartSvg
+      {...props}
+      model={useAnimatedModel(model, version, enabled, MOTION_DURATION, drawn)}
+    />
+  )
 })
 
 /** Whether two props objects hold the same values, each compared by identity. */
@@ -382,11 +392,12 @@ export function createChartKit(
       () => (width === undefined ? model(1, theme) : drawn(width)),
       [model, drawn, width, theme],
     )
-    const count = data.categories.length
+    const names = namesOf(data)
+    const count = names.length
     // Shared with the other charts in a `ChartSync`, where only the chart the
     // reader moved in announces.
     const id = useId()
-    const [active, setActive, speaks] = useActiveDatum(data.categories, id)
+    const [active, setActive, speaks] = useActiveDatum(names, id)
     const interaction = {
       label: accessibilityLabel,
       announcement:
@@ -414,10 +425,10 @@ export function createChartKit(
       return shown?.note ? `${shown.note} ${text}` : text
     }, [data, series, y?.format, withTable, shown?.note])
     // A brushed table is named with the run it lists, so it is not taken for the whole.
-    const first = data.categories[0]
+    const first = names.at(0)
     const tableLabel =
       shown?.note && first !== undefined
-        ? `${accessibilityLabel}, ${first} to ${data.categories[count - 1]}`
+        ? `${accessibilityLabel}, ${first} to ${names.at(count - 1)}`
         : accessibilityLabel
     const table = useMemo(
       () =>
@@ -484,7 +495,10 @@ export function createChartKit(
       () => props.data.map((row) => (first ? rowValue(row, first.key) : undefined)),
       [props.data, first],
     )
-    const categories = useMemo(() => categoriesOf({ ...props, width: 0 }), [props])
+    const categories = useMemo((): Names => {
+      const input = { ...props, width: 0 }
+      return dateNames(input) ?? categoriesOf(input)
+    }, [props])
     const data = useMemo(
       () => props.data.slice(range.start, range.end + 1),
       [props.data, range.start, range.end],
@@ -501,7 +515,7 @@ export function createChartKit(
             label={props.accessibilityLabel}
             count={count}
             range={range}
-            valueText={(index) => categories[index] ?? ''}
+            valueText={(index) => categories.at(index) ?? ''}
             model={strip}
             onRange={(next) => {
               if (next.start === range.start && next.end === range.end) return

@@ -102,3 +102,71 @@ export function thinTiles(marks: readonly Mark[]): readonly Mark[] {
   for (const { tile, sum, count } of cells.values()) tile.level = sum / count
   return out
 }
+
+/** A placed value: its x, then each y drawn there, one for a line and two for a band. */
+export type Placed = readonly [x: number, ...ys: number[]]
+
+/**
+ * The columns a dense line is thinned to, in points: a pixel on a screen of
+ * twice the density. A column keeps four values of a line, so at most eight
+ * are left to a point.
+ */
+const COLUMN = 0.5
+/** More values to a point than thinning leaves, so it is done only where it drops some. */
+export const DENSE_FROM = 4 / COLUMN
+
+/**
+ * `points` with the first, last, lowest and highest of every column kept, in
+ * the order they came, when there are more than `DENSE_FROM` of them to a
+ * point of `width`; `points` itself otherwise. The line through what is kept
+ * covers the height it did in each column and enters and leaves it where it
+ * did, so a spike of one value stays. Gaps stay too: nothing is joined
+ * across one. At 100,000 values this is what lets a tooltip move over the
+ * line without repainting for 180 ms (docs/measurements/charts-density.md).
+ */
+export function thinLine<P extends Placed>(
+  points: readonly (P | undefined)[],
+  width: number,
+): readonly (P | undefined)[] {
+  if (points.length <= width * DENSE_FROM) return points
+  const out: (P | undefined)[] = []
+  let from = 0
+  while (from < points.length) {
+    const first = points[from]
+    if (!first) {
+      out.push(undefined)
+      while (from < points.length && !points[from]) from++
+      continue
+    }
+    const column = Math.floor(first[0] / COLUMN)
+    const ys = first.length - 1
+    const keep = [from]
+    let to = from
+    for (let y = 1; y <= ys; y++) {
+      let low = from
+      let high = from
+      let lowest = first[y] as number
+      let highest = lowest
+      let i = from + 1
+      for (; i < points.length; i++) {
+        const point = points[i]
+        if (!point || Math.floor(point[0] / COLUMN) !== column) break
+        const value = point[y] as number
+        if (value < lowest) {
+          lowest = value
+          low = i
+        } else if (value > highest) {
+          highest = value
+          high = i
+        }
+      }
+      to = i - 1
+      keep.push(low, high)
+    }
+    keep.push(to)
+    keep.sort((a, b) => a - b)
+    for (const [k, i] of keep.entries()) if (i !== keep[k - 1]) out.push(points[i])
+    from = to + 1
+  }
+  return out
+}
