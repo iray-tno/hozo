@@ -41,7 +41,7 @@ import {
   todayLocal,
   type Weekday,
 } from '@hozo/form'
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
   drawGanttTask,
@@ -158,6 +158,11 @@ const STEPS = [
   { name: 'hozo.ganttChart.shorter', what: 'end', step: -1 },
   { name: 'hozo.ganttChart.longer', what: 'end', step: 1 },
 ] as const
+/** What a browser's key event and React Native's have in common. */
+type BarKeyEvent = {
+  nativeEvent: Record<'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey', boolean> & { key: string }
+  preventDefault: () => void
+}
 type Focusable = { focus?: (options?: { focusVisible?: boolean }) => void }
 type Scroller = {
   scrollTo?: (to: { x: number; y: number; left: number; animated: boolean }) => void
@@ -414,8 +419,8 @@ export function HozoGanttChart({
   const moveRow = (row: GanttRow, days: number) =>
     moveGanttTask(row.task, Math.max(days, -row.offset), capacity)
 
-  const onBarKey = (event: KeyboardEvent<HTMLElement>, { task }: GanttRow) => {
-    const { key, altKey, ctrlKey, metaKey, shiftKey } = event
+  const onBarKey = (event: BarKeyEvent, { task }: GanttRow) => {
+    const { key, altKey, ctrlKey, metaKey, shiftKey } = event.nativeEvent
     if (altKey || ctrlKey || metaKey || (key !== 'ArrowLeft' && key !== 'ArrowRight')) return
     // The chart would scroll as well.
     event.preventDefault()
@@ -566,7 +571,11 @@ export function HozoGanttChart({
                       if (node) bars.current.set(row.task.id, node as Focusable)
                       else bars.current.delete(row.task.id)
                     }}
-                    onKeyDown={onTasksChange ? (event) => onBarKey(event, row) : undefined}
+                    onKeyDown={
+                      onTasksChange
+                        ? (event: unknown) => onBarKey(event as BarKeyEvent, row)
+                        : undefined
+                    }
                     accessibilityRole="button"
                     accessibilityLabel={barLabel(row)}
                     aria-pressed={row.task.id === selectedId}
