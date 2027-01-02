@@ -36,6 +36,9 @@ jobs:
           app="$(mktemp -d)"
           node scripts/copy-dashboard.mjs "$app"
           cd "$app"
+          # pnpm 11 passes over versions less than a day old. This runs minutes
+          # after a release, so it would otherwise check the one before.
+          printf "minimumReleaseAgeExclude:\n  - '@hozo/*'\n" > pnpm-workspace.yaml
           pnpm install --ignore-scripts
           pnpm list --depth 0
           pnpm run check:consumer
