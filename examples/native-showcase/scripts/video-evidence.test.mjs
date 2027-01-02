@@ -196,7 +196,7 @@ test('one action per phase yields decoder, playback and lifetime checks, with or
   )
   assert.equal(h.checks.length, 3)
   assert.equal(h.routes[0], 'media-video--playback-evidence')
-  assert.equal(h.routes.at(-1), 'primitives-shared-showcase--buttons')
+  assert.equal(h.routes.at(-1), 'primitives-basics--buttons')
   assert.deepEqual(h.taps, [
     'Seek probe middle',
     'Seek probe start',

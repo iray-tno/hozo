@@ -154,7 +154,7 @@ export async function exerciseVideo(driver, evidence) {
     )
     result.surface = await driver.waitFor(VIDEO_PROBE_LABEL)
     result.remounted = await frame('remounted', (m) => m.centreX < 0.25)
-    await driver.story('primitives-shared-showcase--buttons', 'Add one')
+    await driver.story('primitives-basics--buttons', 'Add one')
     await driver.tap('Add one')
     await driver.waitFor('Pressed 1 times')
     result.passed = true
@@ -261,7 +261,7 @@ export async function exerciseVideoPoster(driver, evidence) {
     await paused()
     result.surface = await driver.waitFor(VIDEO_PROBE_LABEL)
     result.remounted = await capture('remounted', posterFrame)
-    await driver.story('primitives-shared-showcase--buttons', 'Add one')
+    await driver.story('primitives-basics--buttons', 'Add one')
     await driver.tap('Add one')
     await driver.waitFor('Pressed 1 times')
     result.passed = true

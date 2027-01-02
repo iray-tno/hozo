@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict'
 
-export const DRAG_STORY = 'patterns-shared-showcase--reorder-long'
+export const DRAG_STORY = 'patterns-basics--reorder-long'
 export const TRIALS = 20
 /** Swipe durations in ms; the distance is the same two rows every time. */
 export const SWIPES = [50, 100, 200, 400, 800]

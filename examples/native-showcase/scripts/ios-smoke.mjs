@@ -431,7 +431,7 @@ try {
       assert.ok(screen, 'missing screen bounds for visual selection')
       const selection = {
         previousStory: menu.AXLabel,
-        expectedStory: 'Primitives/Shared showcase/Typography',
+        expectedStory: 'Primitives/Basics/Typography',
       }
       evidence.storySelector = selection
       let sample = 0
@@ -488,7 +488,7 @@ try {
       screenshot('03-typography')
       record('Storybook selector switches stories')
 
-      await story('primitives-shared-showcase--disabled', 'Add one')
+      await story('primitives-basics--disabled', 'Add one')
       const disabled = await waitFor(label('Add one'), 'disabled counter button')
       assert.equal(disabled.enabled, false, 'button is not exposed as disabled')
       await tap(label('Add one'), 'disabled counter button')
@@ -496,7 +496,7 @@ try {
       screenshot('04-disabled')
       record('disabled button does not activate')
 
-      await story('primitives-shared-showcase--form', 'Save profile')
+      await story('primitives-basics--form', 'Save profile')
       const nameField = (node) => label('Display name')(node) && /TextField/.test(node.type)
       await tap(nameField, 'name input')
       await waitFor(
@@ -541,7 +541,7 @@ try {
       screenshot('05-form')
       record('native keyboard input and save')
 
-      await story('patterns-shared-showcase--preferences', 'Email notifications')
+      await story('patterns-basics--preferences', 'Email notifications')
       evidence.preferences = {}
       await exerciseIosPreferences({
         readNodes: nodes,
@@ -551,7 +551,7 @@ try {
       screenshot('06-preferences')
       record('shared checkbox and switch change state, disabled checkbox does not activate')
 
-      await story('patterns-shared-showcase--sections', 'Current section: Overview')
+      await story('patterns-basics--sections', 'Current section: Overview')
       await tap(label('Details'), 'details tab')
       await waitFor(label('Current section: Details'), 'selected tab updates')
       await waitFor(label('Workspace details and activity.'), 'selected tab panel')
@@ -560,7 +560,7 @@ try {
       screenshot('07-sections')
       record('shared tabs switch panels and reject disabled selection')
 
-      await story('patterns-shared-showcase--confirmation', 'Review changes')
+      await story('patterns-basics--confirmation', 'Review changes')
       await tap(label('Review changes'), 'dialog opener')
       await waitFor(label('Confirm save'), 'dialog opens')
       screenshot('08-confirmation-open')
@@ -710,7 +710,7 @@ try {
       reassemblyWaitMs: reassembledFrame.presentedAfterMs,
     })
 
-    await story('primitives-shared-showcase--buttons', 'Add one')
+    await story('primitives-basics--buttons', 'Add one')
     await tap(label('Add one'), 'counter after GL unmount')
     await waitFor(label('Pressed 1 times'), 'counter after GL unmount works')
     screenshot('13-after-gpu')

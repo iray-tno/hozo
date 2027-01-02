@@ -15,7 +15,7 @@
 //
 // The boundaries are `@hozo/ui`'s, which this file used to write by hand
 // (decision 017 cites that one). Its fallback is still this file's own: the
-// driver looks for the `UI docs <page> failed` label, and the screenshot
+// driver looks for the `<page> demo failed` label, and the screenshot
 // should say what was thrown.
 
 import { describeError, type FallbackProps, ScrollView, Text, View } from '@hozo/core'
@@ -24,7 +24,7 @@ import type { ComponentType, ErrorInfo } from 'react'
 
 function Failure({ page, error }: { page: string } & Pick<FallbackProps, 'error'>) {
   return (
-    <Text accessibilityLabel={`UI docs ${page} failed`} className="text-sm text-hozo-danger-text">
+    <Text accessibilityLabel={`${page} demo failed`} className="text-sm text-hozo-danger-text">
       {`This demo failed on React Native: ${describeError(error).message}`}
     </Text>
   )
@@ -79,7 +79,7 @@ function Surface({ page, load }: { page: string; load: () => ComponentType }) {
           and making the demo's box one would hide the demo's own tree --
           including the failure the boundary above shows, which the driver
           has to be able to see together with this marker. */}
-        <View accessible accessibilityLabel={`UI docs ${page}`} className="size-px" />
+        <View accessible accessibilityLabel={`${page} demo`} className="size-px" />
       </View>
     </ScrollView>
   )

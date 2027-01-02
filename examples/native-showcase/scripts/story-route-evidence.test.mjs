@@ -4,9 +4,9 @@ import test from 'node:test'
 import { observeStoryRoute } from './story-route-evidence.mjs'
 
 const request = {
-  id: 'patterns-shared-showcase--preferences',
+  id: 'patterns-basics--preferences',
   expected: 'Preferences',
-  url: 'hozo-showcase://storybook?STORYBOOK_STORY_ID=patterns-shared-showcase--preferences',
+  url: 'hozo-showcase://storybook?STORYBOOK_STORY_ID=patterns-basics--preferences',
 }
 
 test('route command and independently observed UI have separate timing and do not create functional checks', async () => {
