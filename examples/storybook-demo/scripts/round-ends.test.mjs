@@ -37,11 +37,22 @@ describe('@hozo/ui: a round button in the end of a pill', { skip: !executablePat
           const { left, right, top, bottom } = button.getBoundingClientRect()
           const side = direction === 'ltr' ? pill.right - right : left - pill.left
           const gaps = [side, top - pill.top, pill.bottom - bottom]
-          return { name: root.dataset.pill, gaps }
+          // The cross is drawn, so its box is where it is seen.
+          const cross = button
+            .querySelector('.hozo-view, [aria-hidden] > *')
+            .getBoundingClientRect()
+          const off = [
+            (cross.left + cross.right - left - right) / 2,
+            (cross.top + cross.bottom - top - bottom) / 2,
+          ]
+          return { name: root.dataset.pill, gaps, off }
         })
       }, direction)
       assert.equal(pills.length, 5)
-      const off = pills.filter(({ gaps }) => Math.max(...gaps) - Math.min(...gaps) > 0.5)
-      assert.deepEqual(off, [])
+      const wrong = pills.filter(
+        ({ gaps, off }) =>
+          Math.max(...gaps) - Math.min(...gaps) > 0.5 || off.some((by) => Math.abs(by) > 0.5),
+      )
+      assert.deepEqual(wrong, [])
     })
 })

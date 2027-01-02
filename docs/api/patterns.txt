@@ -516,6 +516,7 @@
     options
     placeholder?
     removeClassName?
+    removeIcon?
     style?  (React Native only)
     value?
   ComboboxMultipleProps
@@ -542,6 +543,7 @@
     options
     placeholder?
     removeClassName?
+    removeIcon?
     style?  (React Native only)
     value?
   ComboboxOption
@@ -573,6 +575,7 @@
     options
     placeholder?
     removeClassName?
+    removeIcon?
     style?  (React Native only)
     value?
   ComboboxSingleProps
