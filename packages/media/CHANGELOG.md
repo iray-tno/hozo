@@ -1,5 +1,13 @@
 # @hozo/media
 
+## 0.13.0
+
+### Patch Changes
+
+- [#3228](https://github.com/iray-tno/hozo/pull/3228) [`8e895fa`](https://github.com/iray-tno/hozo/commit/8e895fa7921a476e1ab871df3386c699f6007c55) Thanks [@iray-tno](https://github.com/iray-tno)! - Android: `seekTo` on a paused `Video` draws its frame again when the player is already there. Android can lose a paused video's first frame while it loads. With a `poster`, seeking to the start then took the poster away and left a black view until playback.
+- Updated dependencies [[`3d4c3ea`](https://github.com/iray-tno/hozo/commit/3d4c3ea3218abc9768c9f2c40afe2465e1a72131)]:
+  - @hozo/engine@0.13.0
+
 ## 0.12.0
 
 ### Patch Changes

@@ -1,5 +1,27 @@
 # @hozo/behaviors
 
+## 0.13.0
+
+### Minor Changes
+
+- [#3320](https://github.com/iray-tno/hozo/pull/3320) [`c2643a2`](https://github.com/iray-tno/hozo/commit/c2643a22e690bb7af10f7fcc1f050d492896aa3d) Thanks [@iray-tno](https://github.com/iray-tno)! - Android: with a hardware keyboard, Alt+Up and Alt+Down move the focused row of a vertical `SortableList`, and Up and Down change a focused `Slider`. React Native does not pass these keys to JavaScript, so this needs the optional `@hozo/native`: call `setFocusedArrowBinder(bindFocusedArrows)` before mounting the app.
+
+- [#3311](https://github.com/iray-tno/hozo/pull/3311) [`ee85141`](https://github.com/iray-tno/hozo/commit/ee851410e48286f49acebafbeb3a07ffb21b298e) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, `Combobox`'s list floats over the page instead of moving what follows it down, in an app wrapped in `PortalProvider`. It goes above the field when the keyboard leaves more room there, and follows the field as the page scrolls. Without a provider, and while a screen reader is on, it stays under the field as before. `Dialog`, `BottomSheet` and `Drawer` now hold a provider of their own; your own `Modal`, or a screen presented as a modal, needs one inside it. On the Web `PortalProvider`'s `container` is now optional, so one root can be written for both, and the Expo template has the provider in place.
+
+- [#3309](https://github.com/iray-tno/hozo/pull/3309) [`7ef781f`](https://github.com/iray-tno/hozo/commit/7ef781f01c6620232ca0c6da7aaf50e6bf8221a6) Thanks [@iray-tno](https://github.com/iray-tno)! - `Combobox` opens when its field is touched on React Native, with every option in the list. It opened only once something had been typed, because the other way to open it is an arrow key. When nothing matches, both platforms now say "No results" instead of drawing an empty box; `emptyMessage` still replaces it, and the pattern takes `emptyClassName`.
+
+- [#3204](https://github.com/iray-tno/hozo/pull/3204) [`c5100a2`](https://github.com/iray-tno/hozo/commit/c5100a2ef7818be347ceeb076345b147f362edfb) Thanks [@iray-tno](https://github.com/iray-tno)! - `AudioWaveform`, `CodeDiff`, `DataGrid`, `ImageAnnotator`, `ResourceScheduler` and `TraceWaterfall` take their words from `HozoI18nProvider`, and `hozoMessages` has the keys. `@hozo/core` now exports `useHozoMessage`, which resolves one of Hozo's strings, and `englishHozoMessage`, its English for code outside React.
+
+- [#3298](https://github.com/iray-tno/hozo/pull/3298) [`795f57c`](https://github.com/iray-tno/hozo/commit/795f57c11399ae306aebc3a67dcb4868caa25b6e) Thanks [@iray-tno](https://github.com/iray-tno)! - **Breaking:** `useHozoMessage()` and `englishHozoMessage` take the new type `HozoBaseMessageKey`. If your code keeps a key in a variable typed `HozoMessageKey` and passes it to either, type it `HozoBaseMessageKey`. Keys written in place, `hozoMessages` and the `translate` of a provider are as before.
+  
+  An app no longer loads the English of components it does not draw: `AudioWaveform`, `CodeDiff`, `DataGrid`, `ImageAnnotator`, `ResourceScheduler`, `TraceWaterfall` and `@hozo/a2ui` bring their own words. Metro also splits imports from `@hozo/behaviors/native`, which used to load every behaviour.
+
+### Patch Changes
+
+- [#3229](https://github.com/iray-tno/hozo/pull/3229) [`3c18393`](https://github.com/iray-tno/hozo/commit/3c183934581bc7769ab3301b9ca25f082d5f712e) Thanks [@iray-tno](https://github.com/iray-tno)! - The words `@hozo/a2ui` adds of its own, such as "No data", "Waiting for data" and a dialog's "Close", come from `HozoI18nProvider`. They were English whatever the language. What an agent sends is still used as it is.
+
+- [#3227](https://github.com/iray-tno/hozo/pull/3227) [`31845de`](https://github.com/iray-tno/hozo/commit/31845dec08c556619ccbeeda0c7b788f4c9c9573) Thanks [@iray-tno](https://github.com/iray-tno)! - The text of an empty `DatePicker`, `DateRangePicker` and `DateTimePicker`, and on React Native the action `ContextMenu` offers a screen reader and the hint of a `Listbox` that takes several, come from `HozoI18nProvider`. They were English whatever the language.
+
 ## 0.12.0
 
 ### Minor Changes

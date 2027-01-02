@@ -1,5 +1,11 @@
 # @hozo/engine
 
+## 0.13.0
+
+### Patch Changes
+
+- [#3295](https://github.com/iray-tno/hozo/pull/3295) [`3d4c3ea`](https://github.com/iray-tno/hozo/commit/3d4c3ea3218abc9768c9f2c40afe2465e1a72131) Thanks [@iray-tno](https://github.com/iray-tno)! - On React Native, an Accordion panel that animates its height no longer flickers open and shut when it is tapped, and no longer opens to an empty box afterwards. Its content was measured while the panel squeezed it, so closing a panel restarted its own animation and then remembered the text as having no height. A transition read from classes also no longer starts over each time its component renders.
+
 ## 0.12.0
 
 ### Patch Changes

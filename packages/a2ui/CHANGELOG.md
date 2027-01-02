@@ -1,5 +1,25 @@
 # @hozo/a2ui
 
+## 0.13.0
+
+### Minor Changes
+
+- [#3320](https://github.com/iray-tno/hozo/pull/3320) [`c2643a2`](https://github.com/iray-tno/hozo/commit/c2643a22e690bb7af10f7fcc1f050d492896aa3d) Thanks [@iray-tno](https://github.com/iray-tno)! - A `BarChart` can let the reader choose a bar and see its detail. Give it `rowKey`, `selectionLabel` and `selection` together: a picker under the chart shows one row of detail and writes the choice to the surface's data, and an `action` sends it to the agent. A chart without them stays read-only.
+
+- [#3298](https://github.com/iray-tno/hozo/pull/3298) [`795f57c`](https://github.com/iray-tno/hozo/commit/795f57c11399ae306aebc3a67dcb4868caa25b6e) Thanks [@iray-tno](https://github.com/iray-tno)! - **Breaking:** `useHozoMessage()` and `englishHozoMessage` take the new type `HozoBaseMessageKey`. If your code keeps a key in a variable typed `HozoMessageKey` and passes it to either, type it `HozoBaseMessageKey`. Keys written in place, `hozoMessages` and the `translate` of a provider are as before.
+  
+  An app no longer loads the English of components it does not draw: `AudioWaveform`, `CodeDiff`, `DataGrid`, `ImageAnnotator`, `ResourceScheduler`, `TraceWaterfall` and `@hozo/a2ui` bring their own words. Metro also splits imports from `@hozo/behaviors/native`, which used to load every behaviour.
+
+### Patch Changes
+
+- [#3229](https://github.com/iray-tno/hozo/pull/3229) [`3c18393`](https://github.com/iray-tno/hozo/commit/3c183934581bc7769ab3301b9ca25f082d5f712e) Thanks [@iray-tno](https://github.com/iray-tno)! - The words `@hozo/a2ui` adds of its own, such as "No data", "Waiting for data" and a dialog's "Close", come from `HozoI18nProvider`. They were English whatever the language. What an agent sends is still used as it is.
+- Updated dependencies [[`c53ae47`](https://github.com/iray-tno/hozo/commit/c53ae47916de00cf9166fc8e460eda1e1137c555), [`5abf2c7`](https://github.com/iray-tno/hozo/commit/5abf2c74e62d8ee03f34c730417674c2e7cdc694), [`a93034a`](https://github.com/iray-tno/hozo/commit/a93034acb3f671931f2ebe448fbf4ec051bab7ce), [`ff9e44d`](https://github.com/iray-tno/hozo/commit/ff9e44df896c3ab0782bf4f433c64d594e18b7a6), [`6dfd189`](https://github.com/iray-tno/hozo/commit/6dfd18982d84e8dd27a231b87aff4e1661e5617e), [`f4cd399`](https://github.com/iray-tno/hozo/commit/f4cd399bc351d6ae052e469b0844dd3be65e86cc), [`c557ab6`](https://github.com/iray-tno/hozo/commit/c557ab687e025a59f8a73c2e8d3c98d207be0888), [`3d4c3ea`](https://github.com/iray-tno/hozo/commit/3d4c3ea3218abc9768c9f2c40afe2465e1a72131), [`ee85141`](https://github.com/iray-tno/hozo/commit/ee851410e48286f49acebafbeb3a07ffb21b298e), [`7ef781f`](https://github.com/iray-tno/hozo/commit/7ef781f01c6620232ca0c6da7aaf50e6bf8221a6), [`f632731`](https://github.com/iray-tno/hozo/commit/f632731229af021ecea45e7eb36939c1bcbf4e1e), [`44ca636`](https://github.com/iray-tno/hozo/commit/44ca6362d2aba78c2c3415913af3d9fb413dc650), [`59248ee`](https://github.com/iray-tno/hozo/commit/59248ee3c8a932b4bf3ddfa50e2b80c756968e4c), [`8ef2c16`](https://github.com/iray-tno/hozo/commit/8ef2c164e62d0497b2d437458b70644327400a0d), [`aa428f2`](https://github.com/iray-tno/hozo/commit/aa428f2dfef5357319a13239d03e7ac6080b6f90), [`0b76b17`](https://github.com/iray-tno/hozo/commit/0b76b174c6636d3e26986e3292158a6e378dfe5c), [`8e31400`](https://github.com/iray-tno/hozo/commit/8e31400e6032fe5edcf966524682b091c7438a4b), [`541db38`](https://github.com/iray-tno/hozo/commit/541db383b95b7f4bb38f40bfdf735843a38c3477), [`df2fb7c`](https://github.com/iray-tno/hozo/commit/df2fb7c07afb8baa25b4133a4fd4fda620055c2e), [`41056db`](https://github.com/iray-tno/hozo/commit/41056db50f3bf67482a1c863b3dc43168dc3f107), [`9c1b512`](https://github.com/iray-tno/hozo/commit/9c1b512a5b9c8d4bbd91dc3041056c35c2a8234f), [`d28a0e4`](https://github.com/iray-tno/hozo/commit/d28a0e45c46a6cee1419227a945774fb567afe58), [`d8d638d`](https://github.com/iray-tno/hozo/commit/d8d638db6c580ea56d11e098c713bcd4b8d9b4b1), [`54a6630`](https://github.com/iray-tno/hozo/commit/54a6630c803d93f6d6e2f6862eb45fb8f690b52d), [`ea37aa8`](https://github.com/iray-tno/hozo/commit/ea37aa8d3cb9a7fe09bc22efb2ab7d7737a4bace), [`d46c931`](https://github.com/iray-tno/hozo/commit/d46c9310ee813dc3f2539d43f3ff8566035a2d16), [`9eb80b3`](https://github.com/iray-tno/hozo/commit/9eb80b30460c5041e5ecb4d3a1256f220bb1405d), [`115beed`](https://github.com/iray-tno/hozo/commit/115beede8974b127f8141971dd576900f136c1a0), [`8e895fa`](https://github.com/iray-tno/hozo/commit/8e895fa7921a476e1ab871df3386c699f6007c55), [`cccdd8d`](https://github.com/iray-tno/hozo/commit/cccdd8d3e10836a27eff34ef4eb1265963a8ac94), [`27dd043`](https://github.com/iray-tno/hozo/commit/27dd043ed76cb88ae8ff5dbaec510d29af02611d), [`c5100a2`](https://github.com/iray-tno/hozo/commit/c5100a2ef7818be347ceeb076345b147f362edfb), [`795f57c`](https://github.com/iray-tno/hozo/commit/795f57c11399ae306aebc3a67dcb4868caa25b6e)]:
+  - @hozo/ui@0.13.0
+  - @hozo/core@0.13.0
+  - @hozo/media@0.13.0
+  - @hozo/charts@0.13.0
+  - @hozo/svg@0.13.0
+
 ## 0.12.0
 
 ### Patch Changes
