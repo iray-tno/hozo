@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8')
 const bootstrap = readFileSync(
@@ -27,9 +28,13 @@ test('the fresh NDK compiler check cannot hide a failing producer behind tee', (
 // A tag or a branch can be moved to other code, which then runs with the job's
 // rights. Three of these workflows can publish without a stored secret.
 test('every action from outside is named by a commit, with its version beside it', () => {
-  const directory = new URL('../.github/workflows/', import.meta.url)
-  const uses = readdirSync(directory).flatMap((file) =>
-    [...readFileSync(new URL(file, directory), 'utf8').matchAll(/^\s*(?:- )?uses: *(.*?)\r?$/gm)]
+  const github = new URL('../.github/', import.meta.url)
+  const files = globSync(['workflows/*.yml', 'actions/*/action.yml'], {
+    cwd: fileURLToPath(github),
+  }).map((file) => file.replaceAll('\\', '/'))
+  assert.ok(files.some((file) => file.startsWith('actions/')))
+  const uses = files.flatMap((file) =>
+    [...readFileSync(new URL(file, github), 'utf8').matchAll(/^\s*(?:- )?uses: *(.*?)\r?$/gm)]
       .map(([, action]) => `${file}: ${action}`)
       .filter((line) => !line.includes(': ./')),
   )
@@ -40,6 +45,20 @@ test('every action from outside is named by a commit, with its version beside it
     [],
     'write `uses: owner/action@<full commit> # v1.2.3`',
   )
+})
+
+// `main` requires these checks by name, in a setting no file here can see. A job
+// outside them, and outside what `test` waits for, can fail without stopping a
+// merge.
+test('no job of the pull-request gate can fail unnoticed', () => {
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+  const jobs = [...ci.split(/^jobs:\r?$/m)[1].matchAll(/^ {2}([\w-]+):\r?$/gm)].map(
+    ([, name]) => name,
+  )
+  const gate = ci.split(/^ {2}test:\r?$/m)[1].split(/^ {2}[\w-]+:\r?$/m)[0]
+  const needs = gate.match(/^ {4}needs: \[(.*)\]\r?$/m)[1].split(', ')
+  assert.match(gate, /^ {4}if: always\(\)\r?$/m)
+  assert.deepEqual([...needs, 'lint', 'platform-compat', 'test'].sort(), jobs.sort())
 })
 
 test('the normal release contains no long-lived registry secret', () => {
