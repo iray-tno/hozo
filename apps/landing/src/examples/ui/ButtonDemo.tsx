@@ -1,6 +1,5 @@
 import { Text, View } from '@hozo/core'
-import { Icon, type IconNode } from '@hozo/svg'
-import { Button } from '@hozo/ui'
+import { Button, type IconNode } from '@hozo/ui'
 import { useState } from 'react'
 
 // From any set with Lucide's shape; these are Lucide's (ISC licence).
@@ -39,21 +38,16 @@ export function ButtonDemo() {
         </Button>
       </View>
       <View className="flex-row flex-wrap items-center gap-2">
-        <Button tone="accent" icon={<Icon icon={CHECK} />} onPress={() => setPressed('Done')}>
+        <Button tone="accent" icon={CHECK} onPress={() => setPressed('Done')}>
           Done
         </Button>
-        <Button icon={<Icon icon={NEXT} />} iconPosition="end" onPress={() => setPressed('Next')}>
+        <Button icon={NEXT} iconPosition="end" onPress={() => setPressed('Next')}>
           Next
         </Button>
-        <Button shape="pill" icon={<Icon icon={PLUS} />} onPress={() => setPressed('Add')}>
+        <Button shape="pill" icon={PLUS} onPress={() => setPressed('Add')}>
           Add
         </Button>
-        <Button
-          tone="quiet"
-          icon={<Icon icon={PLUS} />}
-          iconPosition="top"
-          onPress={() => setPressed('New')}
-        >
+        <Button tone="quiet" icon={PLUS} iconPosition="top" onPress={() => setPressed('New')}>
           New
         </Button>
       </View>

@@ -3,23 +3,14 @@
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
-import { after, test } from 'node:test'
+import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { loadNativeModule, type Tree } from './native-render.ts'
-
-const TAGS = ['Svg', 'Path', 'Circle', 'Ellipse', 'Line', 'Polygon', 'Polyline', 'Rect']
-const stub = `data:text/javascript,${TAGS.map((tag) => `export const ${tag}='${tag}';`).join('')}`
-const hook = registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier === 'react-native-svg' ? { url: stub, shortCircuit: true } : next(specifier, context),
-})
-after(() => hook.deregister())
 
 const { act, create } = (await import('react-test-renderer' as string)).default
 const { createElement } = await import('react')
 const { Icon } = await import(
-  new URL('../../svg/dist/icon.native.js', import.meta.url).href as string
+  new URL('../../svg/src/icon.native.tsx', import.meta.url).href as string
 )
 const icon = [
   ['path', { d: 'M0 0' }],
@@ -62,7 +53,7 @@ test("a Button's icon has the colour of its text and is hidden", () => {
   const { ButtonIcon } = loadNativeModule(source, ui) as Record<string, never>
   let tree: { root: Tree } | undefined
   act(() => {
-    const props = { icon: createElement(Icon, { icon }), size: 'md', at: 'start' }
+    const props = { icon, size: 'md', at: 'start' }
     tree = create(createElement(InButton, null, createElement(ButtonIcon, props)))
   })
   const { root } = tree as unknown as { root: { findByType(type: string): Tree } }

@@ -269,6 +269,7 @@
     target?
     testID?
     tone?
+  ButtonIcon
   ButtonIconPosition
   ButtonProps
     accessibilityHint?
@@ -1275,6 +1276,8 @@
     testID?
     tone?
   IconButtonShape
+  IconNode
+    from @hozo/svg
   ImageAnnotation
     height?
     id

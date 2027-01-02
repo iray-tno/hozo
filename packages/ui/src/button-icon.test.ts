@@ -34,6 +34,17 @@ test('the button sets its size, and one it has already stays', () => {
   assert.doesNotMatch(html({ icon: createElement('svg') }), /<svg [^>]*size=/)
 })
 
+test('the data of an icon is drawn, hidden, at the size the button sets', () => {
+  const icon = [['path', { d: 'M5 12h14' }]] as const
+  assert.match(
+    html({ icon }),
+    /<svg [^>]*width="18" height="18"[^>]*aria-hidden="true"[^>]*><path d="M5 12h14"><\/path><\/svg><\/div>Save/,
+  )
+  const alone = { accessibilityLabel: 'Close', icon }
+  assert.match(renderToStaticMarkup(createElement(IconButton, alone)), /<svg [^>]*width="20"/)
+})
+
 test('no icon is no icon', () => {
-  for (const icon of [undefined, null, false]) assert.match(html({ icon }), /">Save<\/button>/)
+  for (const icon of [undefined, null, false] as const)
+    assert.match(html({ icon }), /">Save<\/button>/)
 })

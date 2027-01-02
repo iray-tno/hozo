@@ -1,6 +1,5 @@
 import { Text, View } from '@hozo/core'
-import { Icon, type IconNode } from '@hozo/svg'
-import { Button, IconButton } from '@hozo/ui'
+import { Button, IconButton, type IconNode } from '@hozo/ui'
 import { useState } from 'react'
 
 // From any set with Lucide's shape; these are Lucide's (ISC licence).
@@ -25,30 +24,30 @@ export function IconButtonDemo() {
       <View className="flex-row flex-wrap items-center gap-2">
         <IconButton
           accessibilityLabel="Remove one"
-          icon={<Icon icon={MINUS} />}
+          icon={MINUS}
           disabled={count === 0}
           onPress={() => setCount(count - 1)}
         />
         <IconButton
           accessibilityLabel="Add one"
-          icon={<Icon icon={PLUS} />}
+          icon={PLUS}
           tone="accent"
           onPress={() => setCount(count + 1)}
         />
-        <Button icon={<Icon icon={REDO} />} onPress={() => setCount(1)}>
+        <Button icon={REDO} onPress={() => setCount(1)}>
           Reset
         </Button>
       </View>
       <View className="flex-row flex-wrap items-center gap-2">
         <IconButton
           accessibilityLabel="Add ten"
-          icon={<Icon icon={PLUS} />}
+          icon={PLUS}
           shape="round"
           onPress={() => setCount(count + 10)}
         />
         <IconButton
           accessibilityLabel="Remove all"
-          icon={<Icon icon={CROSS} />}
+          icon={CROSS}
           shape="round"
           size="sm"
           tone="danger"
