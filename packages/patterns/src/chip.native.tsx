@@ -4,7 +4,7 @@ import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useCallback, useState } from 'react'
 import { type StyleProp, Text, type TextStyle, View, type ViewStyle } from 'react-native'
 import { useChipRowInteraction } from './chip-row-interaction.native.ts'
-import { labelText } from './label-text.native.tsx'
+import { iconText, labelText } from './label-text.native.tsx'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { type ChipSlotFacts, chipSlotConstants } from './slot-facts.native.ts'
 import { splitTextStyle as split, wholeText } from './text-style.native.ts'
@@ -120,15 +120,7 @@ export function HozoChip({
         style={(interaction) => removeLook(interaction)[0]}
         onPress={onRemove}
       >
-        {(interaction) => (
-          <Text
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={removeLook(interaction)[1]}
-          >
-            {removeIcon}
-          </Text>
-        )}
+        {(interaction) => iconText(removeIcon, removeLook(interaction)[1])}
       </Pressable>
     ) : null
 

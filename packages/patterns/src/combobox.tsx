@@ -68,6 +68,8 @@ export interface HozoComboboxMultipleProps<T> extends Shared<T> {
   /** One chosen value, which holds its label and its remove button. */
   chosenItemClassName?: string
   removeClassName?: string
+  /** What each remove button shows; `×` by default. Hidden from readers. */
+  removeIcon?: ReactNode
   /** Added to the option the arrow keys have moved to. */
   activeOptionClassName?: string
 }
@@ -233,7 +235,7 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
                     input.current?.focus()
                   }}
                 >
-                  <span aria-hidden="true">×</span>
+                  <span aria-hidden="true">{several.removeIcon ?? '×'}</span>
                 </button>
               )}
             </li>

@@ -16,7 +16,7 @@ import {
 import { chosenOptions, lastRemovable, toggleChosen } from './combobox-chosen.ts'
 import { FloatingList, useFloats } from './combobox-float.native.tsx'
 import { activeAfter, filterOptions } from './combobox-rules.ts'
-import { labelText } from './label-text.native.tsx'
+import { iconText, labelText } from './label-text.native.tsx'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { PatternScrollContainer } from './scroll-container.native.tsx'
 import {
@@ -102,6 +102,8 @@ export interface HozoComboboxMultipleProps<T> extends Shared<T> {
   /** One chosen value, which holds its label and its remove button. */
   chosenItemClassName?: string
   removeClassName?: string
+  /** What each remove button shows; `×` by default. Hidden from readers. */
+  removeIcon?: ReactNode
   /** Added to the option the arrow keys have moved to. */
   activeOptionClassName?: string
 }
@@ -308,19 +310,13 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
                   style={(interaction) => removeLook(several.removeClassName, interaction)[0]}
                   onPress={() => remove(option)}
                 >
-                  {(interaction) => (
-                    <Text
-                      style={[
-                        rootText,
-                        chosenItemText,
-                        removeLook(several.removeClassName, interaction)[1],
-                      ]}
-                      importantForAccessibility="no"
-                      accessibilityElementsHidden
-                    >
-                      ×
-                    </Text>
-                  )}
+                  {(interaction) =>
+                    iconText(several.removeIcon ?? '×', [
+                      rootText,
+                      chosenItemText,
+                      removeLook(several.removeClassName, interaction)[1],
+                    ])
+                  }
                 </Pressable>
               )}
             </View>

@@ -210,6 +210,14 @@ const CASES: Record<string, () => unknown> = {
       emptyMessage: LABEL,
       accessibilityLabel: 'Combobox',
     }),
+  'patterns/combobox:removeIcon': () =>
+    react.createElement(patterns.Combobox, {
+      multiple: true,
+      options: [{ value: 'a', label: 'A' }],
+      value: ['a'],
+      removeIcon: LABEL,
+      accessibilityLabel: 'Combobox',
+    }),
   'patterns/combobox:render': () =>
     react.createElement(patterns.Combobox, {
       options: [{ value: 'a', label: 'A', render: LABEL }],
