@@ -31,7 +31,7 @@ function record(value, area, file) {
 function visit(node, file, area) {
   const { tagName, properties: props = {} } = node
   if (['style', 'script', 'pre', 'code', 'template'].includes(tagName)) return
-  if (tagName === 'nav' || tagName === 'aside') area = 'navigation'
+  if (area === 'page' && (tagName === 'nav' || tagName === 'aside')) area = 'navigation'
   if (
     'dataA2uiStage' in props ||
     props.className?.some((name) =>

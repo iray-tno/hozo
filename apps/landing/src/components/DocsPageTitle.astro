@@ -1,6 +1,6 @@
 ---
 import { docs } from '../i18n/docs.ts'
-import { localBase, resolveLocale } from '../lib/locale.ts'
+import { defaultLocale, localBase, resolveLocale } from '../lib/locale.ts'
 import Default from '@astrojs/starlight/components/PageTitle.astro'
 import { getCollection } from 'astro:content'
 
@@ -12,7 +12,8 @@ const ancestors: { href: string; label: string }[] = []
 
 const locale = resolveLocale(Astro.locals.starlightRoute?.locale)
 const copy = docs[locale]
-if (current.startsWith('docs/') || current.startsWith('ja/docs/')) {
+const prefix = locale === defaultLocale ? '' : `${locale}/`
+if (current.startsWith(`${prefix}docs/`)) {
   const pages = new Map(
     (await getCollection('docs', ({ data }) => !import.meta.env.PROD || !data.draft)).map(
       ({ id, data }) => [pageSlug(id), data.title],
@@ -23,12 +24,12 @@ if (current.startsWith('docs/') || current.startsWith('ja/docs/')) {
   // to real overview pages, even if the sidebar shows a group for the rest.
   for (let depth = 1; depth < parts.length; depth++) {
     const slug = parts.slice(0, depth).join('/')
-    const title = pages.get(slug) ?? pages.get(slug.replace(/^ja\//, ''))
-    if (title) ancestors.push({ href: `${base}/${slug}/`, label: slug === 'docs' ? 'Docs' : title })
+    const title = pages.get(slug) ?? pages.get(slug.slice(prefix.length))
+    if (title) ancestors.push({ href: `${base}/${slug}/`, label: slug === 'docs' ? copy.siteTitle : title })
   }
 }
 const currentLabel = entry.data.sidebar.label
-const title = currentLabel && currentLabel !== 'Overview' && currentLabel !== '概要' ? currentLabel : entry.data.title
+const title = currentLabel && currentLabel !== copy.overview ? currentLabel : entry.data.title
 const stories = entry.data.storybook ?? []
 // Each export has a heading of its own in the generated reference.
 const api = entry.data.component?.api ?? []
@@ -57,7 +58,7 @@ const api = entry.data.component?.api ?? []
     {api.map((name, index) => (
       <>
         {index > 0 && <span aria-hidden="true">·</span>}
-        <a href={`${base}${localBase('', locale)}/docs/reference/components/#${name.toLowerCase()}`}><code>{name}</code></a>
+        <a href={`${localBase(base, locale)}/docs/reference/components/#${name.toLowerCase()}`}><code>{name}</code></a>
       </>
     ))}
   </p>

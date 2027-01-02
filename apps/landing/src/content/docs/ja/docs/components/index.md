@@ -71,7 +71,7 @@ React Native では、コンポーネントに渡すクラスに `dark:` や `md
 ### フォームとテキスト入力
 
 - [FileDropzone](./file-dropzone/) — ファイルをドロップするか、押してファイル選択画面を開く領域
-- [Form and Field](./form/) — 送信処理を一元化するフォームと、ラベル付きの入力欄
+- [Form と Field](./form/) — 送信処理を一元化するフォームと、ラベル付きの入力欄
 - [Input](./input/) — ラベル、説明、エラーを Field で関連付けるテキスト入力欄
 - [InputGroup](./input-group/) — 枠内に単位、アイコン、ボタンを置ける入力欄
 - [NumberInput](./number-input/) — 値を増減するボタン付きの数値入力欄

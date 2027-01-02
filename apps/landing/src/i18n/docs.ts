@@ -2,6 +2,7 @@ import type { Locale } from '../lib/locale.ts'
 
 const en = {
   siteTitle: 'Docs',
+  overview: 'Overview',
   breadcrumb: 'Breadcrumb',
   props: 'All props:',
   preview: 'Web preview',
@@ -14,6 +15,7 @@ const en = {
 }
 const ja: typeof en = {
   siteTitle: 'ドキュメント',
+  overview: '概要',
   breadcrumb: 'パンくずリスト',
   props: 'すべてのプロパティ',
   preview: 'Web プレビュー',
