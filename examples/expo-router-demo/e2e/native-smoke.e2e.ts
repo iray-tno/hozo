@@ -45,7 +45,8 @@ test('the hardware back button closes a dialog', { platforms: ['android'] }, asy
 test('a windowed table mounts the rows in view and not the rest', async ({ app, screen }) => {
   await app.open('components')
 
-  // By label: iOS offers a cell as one element, and not the text inside it.
-  await expect(screen.getByLabel('Name, Row 0')).toBeVisible()
-  await expect(screen.getByLabel('Name, Row 900')).toHaveCount(0)
+  // By label: iOS offers a cell as one element, and not the text inside it. Android
+  // leaves the column out of it from React Native 0.89, where TalkBack says it.
+  await expect(screen.getByLabel(/^(Name, )?Row 0$/)).toBeVisible()
+  await expect(screen.getByLabel(/^(Name, )?Row 900$/)).toHaveCount(0)
 })
