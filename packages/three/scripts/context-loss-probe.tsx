@@ -19,6 +19,8 @@ import { ThreeCanvas as WebGLThreeCanvas } from '../src/webgl-renderer.tsx'
 import { ThreeCanvas as WebGPUThreeCanvas } from '../src/webgpu.tsx'
 
 export interface ContextLossCase {
+  backend: () => string
+  destroyDevice: () => void
   camera: () => number[]
   errors: string[]
   invalidate: () => void
@@ -57,12 +59,17 @@ function makeContent() {
   return { camera, mesh, scene }
 }
 
+interface GPUDeviceLike {
+  destroy(): void
+}
+
 interface CaseProps {
   frameloop: 'always' | 'demand'
   id: string
 }
 
 interface RendererLike {
+  backend?: { device?: GPUDeviceLike; isWebGPUBackend?: boolean }
   info: { memory: { geometries: number; textures: number } }
 }
 
@@ -71,6 +78,8 @@ function useCase(id: string) {
   const content = useMemo(makeContent, [])
   const record = useMemo(() => {
     const created: ContextLossCase = {
+      backend: () => 'none',
+      destroyDevice: () => undefined,
       camera: () => content.camera.matrixWorld.toArray(),
       errors: [],
       invalidate: () => undefined,
@@ -85,6 +94,8 @@ function useCase(id: string) {
   record.setMounted = (next) => flushSync(() => setMounted(next))
   const onCreated = (renderer: RendererLike) => {
     record.renderers += 1
+    record.backend = () => (renderer.backend?.isWebGPUBackend ? 'webgpu' : 'webgl')
+    record.destroyDevice = () => renderer.backend?.device?.destroy()
     record.memory = () => ({
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures,
@@ -177,6 +188,11 @@ for (const frameloop of ['demand', 'always'] as const) {
     ],
     [`r3f-${frameloop}`, () => <R3FCase id={`r3f-${frameloop}`} frameloop={frameloop} />],
   )
+  // WebGPU where the browser has an adapter, and the same backend as above where not.
+  cases.push([
+    `webgpu-${frameloop}`,
+    () => <DirectCase id={`webgpu-${frameloop}`} Surface={webgpu} frameloop={frameloop} />,
+  ])
 }
 
 const mount = document.getElementById('app')
