@@ -47,6 +47,11 @@ interface AsyncRenderState {
   pending: boolean
 }
 
+/** A replacement lost sooner than this did not help. */
+const briefReplacement = 5000
+/** How many of those in a row before the surface stops trying. */
+const briefReplacementLimit = 3
+
 type CanvasElementProps = Omit<
   ComponentPropsWithoutRef<'canvas'>,
   'aria-label' | 'children' | 'height' | 'ref' | 'role' | 'width'
@@ -65,7 +70,14 @@ export type ThreeWebCanvasProps<TRenderer extends ThreeWebRenderer> = CanvasAcce
      */
     contextRecovery: 'rebuild' | 'redraw'
     createRaycaster: () => Raycaster
-    createRenderer: (canvas: HTMLCanvasElement) => Promise<TRenderer> | TRenderer
+    /**
+     * `onDeviceLost` is for a loss with no way back, a WebGPU device's: unlike a
+     * WebGL context, the browser never returns it, so the renderer is replaced.
+     */
+    createRenderer: (
+      canvas: HTMLCanvasElement,
+      onDeviceLost: () => void,
+    ) => Promise<TRenderer> | TRenderer
     /**
      * On each accessible control; see the R3F surface, which takes the same prop
      * for the same reason. The strip is clipped at rest and revealed while focus
@@ -146,6 +158,7 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
   const [renderer, setRenderer] = useState<TRenderer>()
   // Counts the canvas elements this surface has used; see `contextRecovery`.
   const [canvasGeneration, setCanvasGeneration] = useState(0)
+  const replacements = useRef({ at: Number.NEGATIVE_INFINITY, brief: 0 })
   const [creationError, setCreationError] = useState<unknown>()
   // Whether the control strip is showing; see `accessible-controls.ts`. State
   // rather than `:focus-within`, because this package ships no stylesheet.
@@ -282,16 +295,33 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
   )
 
   useEffect(() => {
-    void canvasGeneration
     const canvas = canvasRef.current
     if (!canvas) return
     let cancelled = false
     let nextRenderer: TRenderer | undefined
+    const deviceLost = () => {
+      // Disposing a renderer can destroy its device too. The reason does not tell
+      // the two apart: Chromium was seen to say `destroyed` of a device that
+      // nobody here had destroyed.
+      if (cancelled) return
+      const last = replacements.current
+      const now = performance.now()
+      const brief = now - last.at < briefReplacement ? last.brief + 1 : 0
+      if (brief >= briefReplacementLimit) {
+        // An application's own dead `device`, or a scene that takes the GPU down.
+        errorCallback.current?.(
+          new Error('The WebGPU device was lost again each time the renderer was replaced.'),
+        )
+        return
+      }
+      replacements.current = { at: now, brief }
+      setCanvasGeneration((value) => value + 1)
+    }
     Promise.resolve()
       // StrictMode unmounts before this runs. A renderer made for that mount
       // would share the canvas with the next one, and disposing it can lose the
       // context they share.
-      .then(() => (cancelled ? undefined : createRenderer(canvas)))
+      .then(() => (cancelled ? undefined : createRenderer(canvas, deviceLost)))
       .then((createdRenderer) => {
         if (!createdRenderer) return
         if (cancelled) {
@@ -304,8 +334,10 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        errorCallback.current?.(error)
-        if (!errorCallback.current) setCreationError(error)
+        if (errorCallback.current) errorCallback.current(error)
+        // A surface that was working loses its picture, not the page around it.
+        else if (canvasGeneration > 0) console.error(error)
+        else setCreationError(error)
       })
     return () => {
       cancelled = true
