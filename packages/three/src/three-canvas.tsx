@@ -52,6 +52,8 @@ type CanvasSurfaceProps = CanvasProps extends infer Variant
 export type ThreeCanvasProps = CanvasSurfaceProps &
   ThreeSurfaceProps<ThreeCanvasCamera> & {
     lineColorInterpolation?: ThreeProjectionOptions['lineColorInterpolation']
+    textureProjection?: ThreeProjectionOptions['textureProjection']
+    textureSubdivisionBudget?: ThreeProjectionOptions['textureSubdivisionBudget']
     onDiagnostic?: (diagnostic: ThreeProjectionDiagnostic) => void
     /** Name an interactive Three object for its single keyboard control. */
     getAccessibilityLabel?: (object: Object3D) => string | undefined
@@ -78,6 +80,8 @@ export function ThreeCanvas({
   getAccessibilityLabel,
   height,
   lineColorInterpolation = 'bounded',
+  textureProjection = 'affine',
+  textureSubdivisionBudget,
   onDiagnostic,
   onFrame,
   onObjectActiveChange,
@@ -115,8 +119,23 @@ export function ThreeCanvas({
     void frameRevision
     void revision
     resizeThreeCamera(camera, size, cameraResize)
-    return projectThreeScene(scene, camera, { ...size, lineColorInterpolation })
-  }, [camera, cameraResize, frameRevision, revision, scene, size, lineColorInterpolation])
+    return projectThreeScene(scene, camera, {
+      ...size,
+      lineColorInterpolation,
+      textureProjection,
+      textureSubdivisionBudget,
+    })
+  }, [
+    camera,
+    cameraResize,
+    frameRevision,
+    revision,
+    scene,
+    size,
+    lineColorInterpolation,
+    textureProjection,
+    textureSubdivisionBudget,
+  ])
 
   useEffect(() => {
     if (!onDiagnostic) return

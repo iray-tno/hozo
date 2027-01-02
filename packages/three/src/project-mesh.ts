@@ -61,6 +61,7 @@ import {
   type ProjectionContext,
   reportDiagnostic,
 } from './project-objects.ts'
+import { subdivideTexturedTriangle } from './texture-subdivision.ts'
 
 interface MeshKinds {
   batchedMesh: BatchedMesh | undefined
@@ -826,6 +827,21 @@ function projectBasicMesh(
             if (area === 0) continue
             const side = range.material.side
             if (side !== DoubleSide && (side === BackSide ? area < 0 : area > 0)) continue
+            const subdivided =
+              textured && ctx.boundedTextureSubdivision && ctx.remainingTextureSubdivisionBudget > 0
+                ? subdivideTexturedTriangle(
+                    clipTriangle as readonly [TexturedVertex, TexturedVertex, TexturedVertex],
+                    ctx.options.width,
+                    ctx.options.height,
+                    { budget: ctx.remainingTextureSubdivisionBudget },
+                  )
+                : undefined
+            if (subdivided) {
+              ctx.remainingTextureSubdivisionBudget = Math.max(
+                0,
+                ctx.remainingTextureSubdivisionBudget - subdivided.extraTriangles,
+              )
+            }
             const path = `M ${printable(projected[0]?.x ?? 0)} ${printable(projected[0]?.y ?? 0)} L ${printable(projected[1]?.x ?? 0)} ${printable(projected[1]?.y ?? 0)} L ${printable(projected[2]?.x ?? 0)} ${printable(projected[2]?.y ?? 0)} Z`
             ctx.primitives.push({
               depth: projected.reduce((sum, point) => sum + point.z, 0) / 3,
@@ -835,21 +851,35 @@ function projectBasicMesh(
               renderOrder: mesh.renderOrder,
               transparent: range.material.transparent,
               node: textured
-                ? {
-                    kind: 'triangle-mesh',
-                    props: {
-                      texture: canvasTextureProps(
-                        map,
-                        clipTriangle.map((point) => {
-                          const coordinate = (point as TexturedVertex).texture
-                          return { x: coordinate.x, y: coordinate.y }
-                        }),
-                        range.material.color,
-                      ),
-                      vertices: projected.map(({ x, y }) => ({ x, y })),
-                      ...projectedOpacityProps(range.material),
-                    },
-                  }
+                ? subdivided
+                  ? {
+                      kind: 'triangle-mesh',
+                      props: {
+                        indices: subdivided.indices,
+                        texture: canvasTextureProps(
+                          map,
+                          subdivided.coordinates,
+                          range.material.color,
+                        ),
+                        vertices: subdivided.vertices,
+                        ...projectedOpacityProps(range.material),
+                      },
+                    }
+                  : {
+                      kind: 'triangle-mesh',
+                      props: {
+                        texture: canvasTextureProps(
+                          map,
+                          clipTriangle.map((point) => {
+                            const coordinate = (point as TexturedVertex).texture
+                            return { x: coordinate.x, y: coordinate.y }
+                          }),
+                          range.material.color,
+                        ),
+                        vertices: projected.map(({ x, y }) => ({ x, y })),
+                        ...projectedOpacityProps(range.material),
+                      },
+                    }
                 : coloured
                   ? {
                       kind: 'triangle-mesh',

@@ -2296,3 +2296,81 @@ test('unsupported inputs are omitted with actionable diagnostics', () => {
   assert.equal(cameraResult.diagnostics[0]?.code, 'UNSUPPORTED_CAMERA')
   assert.equal(viewportResult.diagnostics[0]?.code, 'INVALID_VIEWPORT')
 })
+
+test('bounded texture projection refines oblique quads within budget while leaving flat views untouched', () => {
+  const map = new Texture({ uri: '/checker.png' } as unknown as HTMLImageElement)
+  map.colorSpace = THREE.SRGBColorSpace
+  const countTriangles = (result: ReturnType<typeof projectThreeScene>) =>
+    result.scene.reduce((sum, node) => {
+      if (node.kind !== 'triangle-mesh') return sum
+      return (
+        sum + (node.props.indices ? node.props.indices.length / 3 : node.props.vertices.length / 3)
+      )
+    }, 0)
+
+  const camera = new PerspectiveCamera(60, 1, 0.2, 50)
+  const flatMesh = new Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new MeshBasicMaterial({ map, side: DoubleSide }),
+  )
+  flatMesh.position.set(0, 0, -2.5)
+  const flatScene = new Scene().add(flatMesh)
+  const flatAffine = projectThreeScene(flatScene, camera, {
+    width: 256,
+    height: 256,
+    textureProjection: 'affine',
+  })
+  const flatBounded = projectThreeScene(flatScene, camera, {
+    width: 256,
+    height: 256,
+    textureProjection: 'bounded',
+  })
+  assert.equal(countTriangles(flatAffine), 2)
+  assert.equal(countTriangles(flatBounded), 2)
+  assert.deepEqual(flatBounded.scene, flatAffine.scene)
+
+  const obliqueMesh = new Mesh(
+    new THREE.PlaneGeometry(2.4, 3.6),
+    new MeshBasicMaterial({ map, side: DoubleSide }),
+  )
+  obliqueMesh.position.set(0, -0.4, -2.8)
+  obliqueMesh.rotation.x = (-70 * Math.PI) / 180
+  const obliqueScene = new Scene().add(obliqueMesh)
+  const obliqueAffine = projectThreeScene(obliqueScene, camera, {
+    width: 256,
+    height: 256,
+    textureProjection: 'affine',
+  })
+  const obliqueBounded = projectThreeScene(obliqueScene, camera, {
+    width: 256,
+    height: 256,
+    textureProjection: 'bounded',
+  })
+  assert.deepEqual(obliqueBounded.diagnostics, [])
+  assert.equal(obliqueBounded.scene.length, obliqueAffine.scene.length)
+  assert.deepEqual(obliqueBounded.objects, obliqueAffine.objects)
+  assert.ok(countTriangles(obliqueBounded) > countTriangles(obliqueAffine))
+
+  const capped = projectThreeScene(obliqueScene, camera, {
+    width: 256,
+    height: 256,
+    textureProjection: 'bounded',
+    textureSubdivisionBudget: 8,
+  })
+  assert.ok(countTriangles(capped) <= countTriangles(obliqueAffine) + 8)
+
+  const nearMesh = new Mesh(
+    new THREE.PlaneGeometry(3, 5),
+    new MeshBasicMaterial({ map, side: DoubleSide }),
+  )
+  nearMesh.position.set(0, -0.55, -2.0)
+  nearMesh.rotation.x = (-75 * Math.PI) / 180
+  const nearCamera = new PerspectiveCamera(65, 1, 0.8, 50)
+  const nearResult = projectThreeScene(new Scene().add(nearMesh), nearCamera, {
+    width: 256,
+    height: 256,
+    textureProjection: 'bounded',
+  })
+  assert.deepEqual(nearResult.diagnostics, [])
+  assert.ok(countTriangles(nearResult) > 4)
+})
