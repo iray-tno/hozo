@@ -21,3 +21,24 @@ console error.
 ```sh
 pnpm --filter @hozo/example-expo-router-demo test:web
 ```
+
+## Looking at it on a phone
+
+`app/text-check.tsx` has a numbered box for each way of writing text that React Native was once
+left not to draw. Every box should show its number and the name; the screen says which to press.
+
+```sh
+pnpm install
+pnpm --filter @hozo/compiler build:native
+pnpm turbo run build --filter='@hozo/example-expo-router-demo^...'
+pnpm --filter @hozo/example-expo-router-demo start
+```
+
+Open the printed code with Expo Go for SDK 58, on the same network as the computer, then press
+"Check that text is drawn". The app has no native module that Expo Go lacks. A release build is the
+stricter check, because a development build reports text outside a `Text` and a release build does
+not: add `--no-dev --minify` to `start` for a production bundle.
+
+`start` rewrites `tsconfig.json` and `expo-env.d.ts` and adds a `.gitignore`. Do not commit those.
+
+`test:native-smoke` reads the same boxes on petasos.

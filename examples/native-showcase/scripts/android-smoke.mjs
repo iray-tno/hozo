@@ -5,12 +5,15 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { exerciseAccordion } from './accordion-panels.mjs'
+import { withMotion } from './android-motion.mjs'
 import { prepareAndroid } from './android-startup.mjs'
 import { waitForAndroidControl } from './android-ui-wait.mjs'
 import { exerciseAnnotatorDrag } from './annotator-drag.mjs'
 import { exerciseAudioOutput } from './audio-output.mjs'
 import { exerciseAudioSettingsOutput } from './audio-settings-output.mjs'
 import { readCanvasRounds } from './canvas-rounds.mjs'
+import { exerciseCombobox } from './combobox-list.mjs'
 import { centre, changedFraction, imageRegion, matchLabel, parseNodes } from './device-evidence.mjs'
 import { atTop, DRAG_STORY, measureDragStart, readBacklog } from './drag-start-evidence.mjs'
 import { waitForImage } from './image-ready.mjs'
@@ -23,6 +26,7 @@ import {
   UI_LANDSCAPE_OVERLAY_SCENES,
   UI_OVERLAY_SCENES,
   UI_STATE_SCENES,
+  uiDocStoryId,
 } from './ui-docs-evidence.mjs'
 import {
   exerciseVideo,
@@ -121,8 +125,45 @@ async function assembly(state) {
   return waitFor(label('組物: timber bracket assembly'), 'native GL image')
 }
 
+// A sheet with two stops, by its handle: dragged to the lower one, put back
+// by a tap, and dragged away. The handle is a button, and React Native's
+// Pressable once kept the drag for itself.
+async function exerciseSheet(drag) {
+  await story(uiDocStoryId('bottom-sheet'), 'Filters')
+  await tap(label('Filters'), 'sheet opener')
+  await waitFor(label('Apply'), 'sheet opens')
+  await pause(DIALOG_PRESENTATION)
+  const grip = () => waitFor(label('Resize'), 'sheet handle')
+  const top = async () => centre(await grip())[1]
+  const open = await grip()
+  const screenBottom = Math.max(...parseNodes(latestXml).map((node) => node.rect?.[3] ?? 0))
+  // A third of the sheet, which lands on the half-way stop, and from there
+  // is past the point where letting go closes it.
+  const step = Math.round((screenBottom - centre(open)[1]) * 0.35)
+  try {
+    await drag(open, [0, step])
+    await pause(DIALOG_PRESENTATION)
+    const half = await top()
+    assert.ok(half - centre(open)[1] > step, `the handle went from ${centre(open)[1]} to ${half}`)
+    screenshot('16-sheet-half')
+    await tap(label('Resize'), 'sheet handle')
+    await pause(DIALOG_PRESENTATION)
+    assert.ok(Math.abs((await top()) - centre(open)[1]) <= 2, 'a tap opens the sheet fully again')
+    await drag(await grip(), [0, step])
+    await pause(DIALOG_PRESENTATION)
+    await drag(await grip(), [0, step])
+    await pause(DIALOG_PRESENTATION)
+    await waitFor(label('bottom-sheet demo'), 'the page behind is back')
+    assert.ok(!parseNodes(latestXml).some(label('Resize')), 'a drag past the last stop closes it')
+  } catch (error) {
+    screenshot('16-sheet-failed')
+    throw error
+  }
+  record('a sheet follows its handle between its stops, and closes past the last')
+}
+
 async function fullShowcase() {
-  await story('primitives-shared-showcase--buttons', 'Add one')
+  await story('primitives-basics--buttons', 'Add one')
   await waitFor(label('Pressed 0 times'), 'initial counter')
   await tap(label('Add one'), 'counter button')
   await waitFor(label('Pressed 1 times'), 'incremented counter')
@@ -151,7 +192,7 @@ async function fullShowcase() {
   screenshot('03-typography')
   record('Storybook selector switches stories')
 
-  await story('primitives-shared-showcase--disabled', 'Add one')
+  await story('primitives-basics--disabled', 'Add one')
   const disabledButton = await waitFor(
     (node) => node.class === 'android.widget.Button' && matchLabel(node, 'Add one'),
     'native disabled button',
@@ -162,7 +203,7 @@ async function fullShowcase() {
   screenshot('04-disabled')
   record('disabled button does not activate')
 
-  await story('primitives-shared-showcase--form', 'Save profile')
+  await story('primitives-basics--form', 'Save profile')
   await tap((node) => node.class === 'android.widget.EditText', 'name input')
   adb('shell', 'input', 'text', 'Hozo')
   adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
@@ -171,7 +212,7 @@ async function fullShowcase() {
   screenshot('05-form')
   record('native keyboard input and save')
 
-  await story('patterns-shared-showcase--preferences', 'Email notifications')
+  await story('patterns-basics--preferences', 'Email notifications')
   await tap(label('Email notifications'), 'email checkbox')
   await tap(label('Automatic updates'), 'updates switch')
   await waitFor(label('Preferences: email on, updates off'), 'preference state changes')
@@ -183,7 +224,7 @@ async function fullShowcase() {
   screenshot('12-preferences')
   record('shared checkbox and switch change state, disabled checkbox stays checked')
 
-  await story('patterns-shared-showcase--sections', 'Current section: Overview')
+  await story('patterns-basics--sections', 'Current section: Overview')
   await tap(label('Details'), 'details tab')
   await waitFor(label('Current section: Details'), 'selected tab updates')
   await waitFor(label('Workspace details and activity.'), 'selected tab panel')
@@ -192,7 +233,7 @@ async function fullShowcase() {
   screenshot('13-sections')
   record('shared tabs switch panels and reject disabled selection')
 
-  await story('patterns-shared-showcase--confirmation', 'Review changes')
+  await story('patterns-basics--confirmation', 'Review changes')
   await tap(label('Review changes'), 'dialog opener')
   await waitFor(label('Confirm save'), 'dialog opens')
   screenshot('14-confirmation-open')
@@ -208,7 +249,7 @@ async function fullShowcase() {
   screenshot('15-confirmation-saved')
   record('shared dialog opens, Android Back cancels, confirmation saves')
 
-  await story('patterns-shared-showcase--reorder', 'Move Check out the branch')
+  await story('patterns-basics--reorder', 'Move Check out the branch')
   const first = await waitFor(label('Move Check out the branch'), 'first sortable handle')
   const third = await waitFor(label('Move Build the packages'), 'third sortable handle')
   const pinned = await waitFor(label('Move Open a pull request'), 'pinned sortable handle')
@@ -252,9 +293,11 @@ async function fullShowcase() {
   screenshot('16-reordered')
   record('shared sortable list reorders by drag and exposes its pinned row as disabled')
 
+  await withMotion(adb, () => exerciseSheet(drag))
+
   // The PATH editor lists /usr/local/bin twice. Rows are keyed by id, so
   // the last one moves alone, and removing the first leaves the moved one.
-  await story('patterns-shared-showcase--reorder-path', 'Move /usr/bin, entry 3')
+  await story('patterns-basics--reorder-path', 'Move /usr/bin, entry 3')
   const last = await waitFor(label('Move /usr/local/bin, entry 5'), 'last PATH handle')
   const fourth = await waitFor(label('Move /bin, entry 4'), 'fourth PATH handle')
   await drag(last, [0, between(last, fourth)[1] - 8])
@@ -277,7 +320,7 @@ async function fullShowcase() {
 
   // Twenty rows in a box that shows about five: the first can only become the
   // last if the box scrolls while the finger waits at its bottom edge.
-  await story('patterns-shared-showcase--reorder-long', 'Move Task 1')
+  await story('patterns-basics--reorder-long', 'Move Task 1')
   const task = await waitFor(label('Move Task 1'), 'first backlog handle')
   const summary = await waitFor(label('First: Task 1, last: Task 20'), 'backlog summary')
   // The summary starts just under the box, so its top is past the edge.
@@ -292,7 +335,7 @@ async function fullShowcase() {
   record('a row dragged to the edge of a ScrollView scrolls it and lands last')
 
   // Three to a line: the first tile to the middle of the second line.
-  await story('patterns-shared-showcase--reorder-grid', 'Move Mail')
+  await story('patterns-basics--reorder-grid', 'Move Mail')
   const tile = await waitFor(label('Move Mail'), 'first tile')
   const fifth = await waitFor(label('Move Photos'), 'fifth tile')
   await drag(tile, between(tile, fifth))
@@ -308,7 +351,7 @@ async function fullShowcase() {
   screenshot('19-grid')
   record('a tile in a sortable grid is dragged in two directions')
 
-  await story('patterns-shared-showcase--reorder-row', 'Move Tokyo')
+  await story('patterns-basics--reorder-row', 'Move Tokyo')
   const city = await waitFor(label('Move Tokyo'), 'first city')
   const heading = await waitFor(label('Saved cities'), 'cities heading')
   const screen = parseNodes(latestXml)[0].rect
@@ -327,7 +370,7 @@ async function fullShowcase() {
   record('a horizontal list scrolls sideways during a drag')
 
   // Each column is a ScrollView of its own, and the last one is empty.
-  await story('patterns-shared-showcase--reorder-board', 'Move Plan')
+  await story('patterns-basics--reorder-board', 'Move Plan')
   const card = await waitFor(label('Move Plan'), 'first card')
   const write = await waitFor(label('Move Write'), 'first card of the second column')
   const test = await waitFor(label('Move Test'), 'second card of the second column')
@@ -351,7 +394,7 @@ async function fullShowcase() {
 
   // The preview is hidden from the tree, so look for its colour under the
   // finger, where the row alone would be white and grey.
-  await story('patterns-shared-showcase--reorder-preview', 'Move Prelude')
+  await story('patterns-basics--reorder-preview', 'Move Prelude')
   const prelude = await waitFor(label('Move Prelude'), 'first track')
   const waltz = await waitFor(label('Move Waltz'), 'third track')
   let share = 0
@@ -365,7 +408,7 @@ async function fullShowcase() {
   await waitFor(label('Tracks: Nocturne, Waltz, Prelude, Finale'), 'the row lands where it waited')
   record('a preview follows the finger in place of the row')
 
-  await story('patterns-shared-showcase--reorder-target', 'Move Invoice')
+  await story('patterns-basics--reorder-target', 'Move Invoice')
   const onto = async (item, target) => {
     const row = await waitFor(label(`Move ${item}`), `${item} row`)
     await drag(row, between(row, await waitFor(label(target), `${target} target`)), 400)
@@ -473,7 +516,7 @@ async function fullShowcase() {
   assert.ok(changedFraction(resumed, resumedChanged) >= 0.01, 'GL animation stopped after resume')
   record('background/resume preserves interactive rendering')
 
-  await story('primitives-shared-showcase--buttons', 'Add one')
+  await story('primitives-basics--buttons', 'Add one')
   await tap(label('Add one'), 'counter after GL unmount')
   await waitFor(label('Pressed 1 times'), 'counter after GL unmount works')
   screenshot('11-after-gpu')
@@ -505,7 +548,7 @@ async function fullShowcase() {
       (image) => image.colours >= 40 && changedFraction(after, image) >= 0.01,
       `${prefix} reassembled frame`,
     )
-    await story('primitives-shared-showcase--buttons', 'Add one')
+    await story('primitives-basics--buttons', 'Add one')
     await waitFor(label('Pressed 0 times'), `${prefix} new counter after GPU unmount`)
     await tap(label('Add one'), `${prefix} counter after GPU unmount`)
     await waitFor(label('Pressed 1 times'), `${prefix} counter responds after GPU unmount`)
@@ -668,6 +711,43 @@ try {
         landscape: UI_LANDSCAPE_OVERLAY_SCENES,
       },
     )
+    const openDoc = (page) =>
+      adb(
+        'shell',
+        'am',
+        'start',
+        '-W',
+        '-a',
+        'android.intent.action.VIEW',
+        '-d',
+        `hozo-showcase://storybook?STORYBOOK_STORY_ID=${uiDocStoryId(page)}`,
+        app,
+      )
+    // After the walk, so a failure here still leaves every picture.
+    evidence.accordion = await withMotion(adb, () =>
+      exerciseAccordion({
+        open: () => openDoc('accordion'),
+        waitFor: (value) => waitFor(label(value), value),
+        tap: (value) => tap(label(value), value),
+        // Then one tree that could be read, which `find` looks through.
+        settle: async () => {
+          await pause(1500)
+          await waitFor(() => true, 'a readable screen')
+        },
+        find: (value) => parseNodes(latestXml).find(label(value)),
+        capture: screenshot,
+      }),
+    )
+    record('opened and closed accordion panels')
+    await exerciseCombobox({
+      open: () => openDoc('combobox'),
+      waitFor: (value) => waitFor(label(value), value),
+      tap: (value) => tap(label(value), value),
+      type: (text) => adb('shell', 'input', 'text', text),
+      find: (value) => parseNodes(latestXml).find(label(value)),
+      capture: screenshot,
+    })
+    record('opened a combobox by touch')
   } else {
     await fullShowcase()
   }

@@ -1,0 +1,29 @@
+---
+title: "DataGrid"
+description: "型付きセル、入力検証、元に戻す・やり直す操作、TSV のコピーと貼り付けに対応した編集可能な表です。"
+component:
+  group: Layout and content
+  api: [DataGrid]
+storybook:
+  - story: ui-datagrid--default
+    label: "基本例"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { DataGridDemo } from '../../../../../examples/ui/DataGridDemo.tsx'
+import source from '../../../../../examples/ui/DataGridDemo.tsx?raw'
+
+`DataGrid` は Web と React Native で表のセルを直接編集できます。列ごとに型（`text`、`number`、`select`、`boolean`）と任意の検証関数を指定します。編集履歴から取り消しややり直しができ、複数行・列の矩形範囲を TSV でコピー、貼り付けできます。表計算の数式には対応しません。
+
+<UiExample source={source} file="DataGridDemo.tsx">
+  <DataGridDemo client:visible />
+</UiExample>
+
+- `columns` は `{ key, header, type?, options?, editable?, optional?, align?, validate? }` の配列です。
+- `rows` と `onRowsChange` で行データを制御するか、`defaultRows` で初期値を渡します。
+- `readOnly` は編集、取り消し、やり直し、貼り付けを無効にし、TSV コピーは残します。
+- Web では Tab で表全体に入り、矢印キーでセル間を移動します。Home と End は行の両端、Ctrl または Command と併用すると表の先頭と末尾に移動します。Enter で編集を開始し、Enter で保存、Escape でキャンセルするとセルにフォーカスが戻ります。React Native のセル移動は OS に従います。
+- `number` と `select` の列に `optional` を指定すると空欄（行データでは `null`）を許可します。省略すると空の数値は拒否されます。
+- 貼り付け時に検証に失敗したセルは変更せずエラーを示し、入力内容を残して貼り付け欄を開いたままにします。他のセルは更新します。
+- 文言は既定で英語です。`hozo.dataGrid.*` のキーで[翻訳できます](../../reference/behaviors/#hozo-の組み込みラベルを翻訳する)。
+- `@hozo/ui` は純粋関数 `createGridHistory`、`pushGridHistory`、`undoGridHistory`、`redoGridHistory`、`parseGridCellInput`、`serializeGridTsv`、`parseGridTsv`、`applyTsvPaste` を公開しています。

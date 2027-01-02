@@ -997,8 +997,8 @@ test('BottomSheet keeps separate slot authors and measured translation when its 
       const marked = (key: string, value: number) => {
         const matches = view.root.findAll(
           (node) =>
-            ['View', 'Pressable'].includes(node.type) &&
-            stub.StyleSheet.flatten(node.props.style)[key] === value,
+            ['View', 'Animated.View', 'Pressable'].includes(node.type) &&
+            stub.StyleSheet.flatten(node.props.style)?.[key] === value,
         )
         assert.equal(matches.length, 1, `${key}=${value}: one actual slot`)
         return matches[0]
@@ -1009,9 +1009,11 @@ test('BottomSheet keeps separate slot authors and measured translation when its 
         assert.equal(target.type, resizable ? 'Pressable' : 'View')
         if (resizable) assert.equal(target.props.accessibilityRole, 'button')
         else assert.equal(target.props.accessibilityElementsHidden, true)
-        assert.deepEqual(stub.StyleSheet.flatten(marked('zIndex', 51).props.style).transform, [
-          { translateY: translation },
-        ])
+        // Where it is sliding to: the stub's animations never advance.
+        const [{ translateY }] = stub.StyleSheet.flatten(marked('zIndex', 51).props.style).transform
+        const slide = stub.Animated.__hozoTimings.at(-1)
+        assert.equal(slide.value, translateY)
+        assert.equal(slide.config.toValue, translation)
         assert.equal(view.root.findByType('Modal').props.visible, true)
         const slots = [
           { node: target, expected: author.expected },

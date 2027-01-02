@@ -1,0 +1,27 @@
+---
+title: "ResourceScheduler"
+description: "予約の重なりを分けて表示し、競合の絞り込みや空き時間の選択ができるスケジューラーです。"
+component:
+  group: Layout and content
+  api: [ResourceScheduler]
+storybook:
+  - story: ui-resourcescheduler--default
+    label: "基本例"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { ResourceSchedulerDemo } from '../../../../../examples/ui/ResourceSchedulerDemo.tsx'
+import source from '../../../../../examples/ui/ResourceSchedulerDemo.tsx?raw'
+
+`ResourceScheduler` は人、部屋、機材の予約を共通の時間軸に表示します。重なる予約は別の段に並べます。Web と React Native の両方で重複を確認し、空き枠を選べます。
+
+<UiExample source={source} file="ResourceSchedulerDemo.tsx">
+  <ResourceSchedulerDemo client:visible />
+</UiExample>
+
+- `resources` は `{ id, name, subtitle? }` の配列です。
+- `bookings` は `{ id, resourceId, title, startMin, endMin, assignee?, tone?, detail? }` の配列です。同じ対象の予約が重なると別の段に分けて重複を示します。
+- `startMin`、`endMin`、`stepMin` は午前 0 時からの分数で指定する表示範囲と空き枠の長さです。既定は `09:00`～`17:00`、`60` 分で、枠は最短 `5` 分です。
+- `selectedBookingId` と `onSelectBooking`、`selectedSlot` と `onSelectSlot` で、読み上げ対応のボタンから予約の確認や空き枠の選択ができます。
+- 文言は既定で英語です。`hozo.resourceScheduler.*` のキーで[翻訳できます](../../reference/behaviors/#hozo-の組み込みラベルを翻訳する)。
+- `@hozo/ui` は純粋関数 `layoutResourceSchedule`、`computeFreeSlots`、`bookingsOverlap`、`formatScheduleTime`、`formatScheduleRange` を公開しています。

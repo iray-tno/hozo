@@ -1336,23 +1336,30 @@ fn a_moved_breakpoint_is_asked_for_by_its_width() {
 }
 
 #[test]
-fn a_breakpoint_the_project_adds_is_reported() {
-    // The parser carries it as it would a class of the project's own, and
-    // here there is no stylesheet to carry it to.
+fn a_breakpoint_the_project_adds_is_compiled() {
     let source = r#"
         import { View } from '@hozo/core'
-        const el = <View className="hover:3xl:p-4 tablet:p-4 md:my-card" />
+        const el = <View className="3xl:p-4 max-3xl:p-2 max-w-screen-3xl tablet:p-4 md:my-card" />
         "#;
-    let parsed = hozo_parser::parse_tsx(source);
     let theme = Theme::default().with_breakpoints(std::collections::HashMap::from([
         ("md".into(), 600.0),
         ("3xl".into(), 1920.0),
     ]));
-    let diagnostics = lower(&parsed.roots[0].node, source, &theme).diagnostics;
-    // `tablet:` is not in this theme, so nothing says it is a variant.
-    assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
-    assert!(diagnostics[0].message.contains("`hover:3xl:p-4`"));
-    assert!(diagnostics[0].message.contains("`min-[1920px]:`"));
+    let _widths = hozo_parser::enter_project_widths(&theme);
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &theme);
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(output.jsx.contains("__hozoWidth_1920 &&"), "{}", output.jsx);
+    assert!(
+        output.jsx.contains("!__hozoWidth_1920 &&"),
+        "{}",
+        output.jsx
+    );
+    assert!(
+        output.styles.contains("maxWidth: 1920,"),
+        "{}",
+        output.styles
+    );
 }
 
 #[test]
@@ -1376,27 +1383,57 @@ fn a_moved_container_size_is_compared_by_its_width() {
 }
 
 #[test]
-fn a_container_size_the_project_adds_is_reported() {
+fn a_container_size_the_project_adds_is_compiled() {
     let source = r#"
         import { View } from '@hozo/core'
-        const el = <View className="max-w-page @max-page/main:p-4 hover:basis-page my-page" />
+        const el = <View className="@container/main"><View className="max-w-page @max-page/main:p-4 my-page" /></View>
         "#;
-    let parsed = hozo_parser::parse_tsx(source);
     let theme =
         Theme::default().with_containers(std::collections::HashMap::from([("page".into(), 720.0)]));
-    let messages: Vec<_> = lower(&parsed.roots[0].node, source, &theme)
-        .diagnostics
-        .into_iter()
-        .map(|diagnostic| diagnostic.message)
-        .collect();
-    assert_eq!(messages.len(), 3, "{messages:?}");
-    for (message, instead) in
-        messages
-            .iter()
-            .zip(["max-w-[720px]", "@max-[720px]/main:", "basis-[720px]"])
-    {
-        assert!(message.contains(&format!("`{instead}`")), "{message}");
-    }
+    let _widths = hozo_parser::enter_project_widths(&theme);
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &theme);
+    assert!(output.diagnostics.is_empty(), "{:?}", output.diagnostics);
+    assert!(
+        output.styles.contains("maxWidth: 720,"),
+        "{}",
+        output.styles
+    );
+    assert!(output.jsx.contains("< 720"), "{}", output.jsx);
+}
+
+#[test]
+fn a_container_size_in_characters_is_estimated_and_never_compared() {
+    // As a width it is 60 characters of 14px text. As a query's threshold
+    // it has no font to be measured in. Neither is Tailwind's 448px, which
+    // the project replaced.
+    let source = r#"
+        import { View } from '@hozo/core'
+        const el = <View className="@container"><View className="max-w-md @md:p-4" /></View>
+        "#;
+    let theme = Theme::default().with_written_widths(
+        Default::default(),
+        std::collections::HashMap::from([("md".into(), "60ch".into())]),
+    );
+    let _widths = hozo_parser::enter_project_widths(&theme);
+    let parsed = hozo_parser::parse_tsx(source);
+    let output = lower(&parsed.roots[0].node, source, &theme);
+    assert!(
+        output.styles.contains("maxWidth: 420,"),
+        "{}",
+        output.styles
+    );
+    let said = &output.diagnostics;
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(
+        said.iter()
+            .any(|d| d.code == DiagnosticCode::CharacterWidthEstimated)
+            && said
+                .iter()
+                .any(|d| d.message.contains("`60ch` is not a supported")),
+        "{said:?}"
+    );
+    assert!(!output.styles.contains("448") && !output.jsx.contains("448"));
 }
 
 #[test]
@@ -3233,7 +3270,7 @@ fn inert_becomes_the_props_that_stop_touch_and_hide_the_subtree() {
     let out = jsx("<View inert={a} pointerEvents=\"box-none\" {...rest} />");
     let at = |text: &str| out.find(text).unwrap_or_else(|| panic!("{text}: {out}"));
     assert!(at("box-none") < at("'none'"), "{out}");
-    assert!(at("...rest") < at("'none'"), "{out}");
+    assert!(at("(rest,") < at("'none'"), "{out}");
 }
 
 #[test]
@@ -3247,4 +3284,75 @@ fn focus_within_change_on_a_control_is_left_to_the_control() {
     let parsed = hozo_parser::parse_tsx(source);
     let output = lower(&parsed.roots[0].node, source, &Theme::default());
     assert!(!output.jsx.contains("HozoFocusWithin"), "{}", output.jsx);
+}
+
+fn character_width(body: &str) -> LowerOutput {
+    let source = format!("import {{ View, Text, Heading }} from '@hozo/core'\nconst el = {body}\n");
+    let parsed = hozo_parser::parse_tsx(&source);
+    lower(&parsed.roots[0].node, &source, &Theme::default())
+}
+
+#[test]
+fn a_width_in_characters_is_half_the_font_size_each() {
+    for (body, width) in [
+        // No size anywhere: React Native draws at 14.
+        (r#"<View className="max-w-prose" />"#, "maxWidth: 455,"),
+        (r#"<View className="max-w-[60ch]" />"#, "maxWidth: 420,"),
+        (
+            r#"<Text className="max-w-[60ch] text-xl">a</Text>"#,
+            "maxWidth: 600,",
+        ),
+        // Inherited, and a heading's own size (2 x 14).
+        (
+            r#"<View className="text-xl"><Text className="basis-[10ch]">a</Text></View>"#,
+            "flexBasis: 100,",
+        ),
+        (
+            r#"<Heading level={1} className="max-w-[10ch]">a</Heading>"#,
+            "maxWidth: 140,",
+        ),
+    ] {
+        let output = character_width(body);
+        assert!(output.styles.contains(width), "{body}\n{}", output.styles);
+        let said: Vec<_> = output
+            .diagnostics
+            .iter()
+            .map(|d| (d.code, d.severity))
+            .collect();
+        assert_eq!(
+            said,
+            [(DiagnosticCode::CharacterWidthEstimated, Severity::Info)],
+            "{body}"
+        );
+    }
+}
+
+#[test]
+fn a_width_in_characters_follows_a_conditional_font_size() {
+    let output = character_width(r#"<Text className="text-base md:text-xl max-w-[10ch]">a</Text>"#);
+    assert!(output.styles.contains("maxWidth: 80,"), "{}", output.styles);
+    assert!(
+        output.styles.contains("maxWidth: 100,"),
+        "{}",
+        output.styles
+    );
+    // One written for the condition still wins over the recomputed one.
+    let output = character_width(
+        r#"<Text className="text-base md:text-xl max-w-[10ch] md:max-w-[50px]">a</Text>"#,
+    );
+    let at = |text: &str| output.styles.find(text);
+    assert!(
+        at("maxWidth: 100,") < at("maxWidth: 50,") && at("maxWidth: 50,").is_some(),
+        "{}",
+        output.styles
+    );
+}
+
+#[test]
+fn a_width_in_characters_of_an_unknown_size_is_refused() {
+    let output = character_width(r#"<Text className="text-[2vw] max-w-[10ch]">a</Text>"#);
+    assert!(output
+        .diagnostics
+        .iter()
+        .any(|d| d.message.contains("`Ch`")));
 }

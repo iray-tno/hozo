@@ -1,42 +1,15 @@
 import { Heading, Link, List, ListItem, Paragraph, Section, Text, View } from '@hozo/core'
-import type { Locale } from '../lib/locale'
-
-const en = {
-  domains: 'Domains',
-  title: 'Beyond Boxes and Text',
-  description:
-    '3D, a 2D canvas, SVG, Tailwind and StyleX, on the same primitives and the same compiler. Each has a live page.',
-  three: 'Scenes on WebGL and WebGPU, with a bounded Native GPU path.',
-  canvas: 'Charts and heatmaps: HTML5 Canvas on the Web, Skia on Native.',
-  svg: 'One SVG source, DOM SVG on the Web and react-native-svg on Native, filters included.',
-  tailwind: 'Classes and state variants resolved at build time on both platforms.',
-  stylex: "Meta's StyleX read into the same compiler, beside Tailwind.",
-  conformance:
-    'How far the output matches Tailwind, React Native and WAI-ARIA, and where it does not.',
-}
-const messages: Record<Locale, typeof en> = {
-  en,
-  ja: {
-    domains: '対応分野',
-    title: 'レイアウトとテキストのその先へ',
-    description:
-      '共通の基本要素とコンパイラで 3D、2D Canvas、SVG、Tailwind、StyleX を扱えます。各ページで実際の動作を確認できます。',
-    three: 'WebGL と WebGPU で描画します。ネイティブ GPU にも一部対応しています。',
-    canvas: 'Web では HTML5 Canvas、ネイティブでは Skia でグラフやヒートマップを描きます。',
-    svg: 'フィルターも含め、同じ SVG を Web の DOM SVG とネイティブの react-native-svg に変換します。',
-    tailwind: 'どちらの環境でも、クラスと状態ごとのスタイルをビルド時に解決します。',
-    stylex: 'Tailwind と同じコンパイラで Meta の StyleX も扱えます。',
-    conformance: 'Tailwind、React Native、WAI-ARIA との一致点と相違点を確認できます。',
-  },
-}
+import { domainShowcase } from '../i18n/domainShowcase.ts'
+import { type Locale, localBase } from '../lib/locale'
 
 export interface DomainShowcaseProps {
   locale?: Locale
   baseUrl?: string
 }
 
-// One card per page of the site that shows a domain at work. Each page has
-// the detail; the card says what it is and where it goes.
+// One card per standalone-usable domain package. Each card goes to the
+// localized guide that shows both the zero-config standalone setup and the
+// optional Hozo plugin upgrade.
 function Domain({
   href,
   name,
@@ -70,8 +43,9 @@ function Domain({
 }
 
 export function DomainShowcase({ locale = 'en', baseUrl = '' }: DomainShowcaseProps) {
-  const copy = messages[locale]
+  const copy = domainShowcase[locale]
   const cleanBase = baseUrl ? baseUrl.replace(/\/$/, '') : ''
+  const docsBase = `${localBase(cleanBase, locale)}/docs`
 
   return (
     <Section
@@ -81,7 +55,7 @@ export function DomainShowcase({ locale = 'en', baseUrl = '' }: DomainShowcasePr
       <View className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <View className="text-center max-w-3xl mx-auto mb-10 flex flex-col items-center">
           <Text className="text-xs font-bold uppercase tracking-widest text-hinoki mb-3 block">
-            {copy.domains}
+            {copy.eyebrow}
           </Text>
           <Heading
             level={2}
@@ -95,45 +69,94 @@ export function DomainShowcase({ locale = 'en', baseUrl = '' }: DomainShowcasePr
         </View>
 
         <List className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto list-none p-0 my-0">
-          <Domain href={`${cleanBase}/three/`} name="Three.js" pkg="@hozo/three">
-            {copy.three}
+          <Domain
+            href={`${docsBase}/graphics-and-media/charts/`}
+            name={copy.chartsTitle}
+            pkg="@hozo/charts"
+          >
+            {copy.charts}
           </Domain>
           <Domain
-            href={`${cleanBase}/canvas/`}
-            name={locale === 'ja' ? '2D キャンバス' : '2D Canvas'}
+            href={`${docsBase}/graphics-and-media/maps/`}
+            name={copy.mapsTitle}
+            pkg="@hozo/maps"
+          >
+            {copy.maps}
+          </Domain>
+          <Domain
+            href={`${docsBase}/graphics-and-media/webview/`}
+            name={copy.webviewTitle}
+            pkg="@hozo/webview"
+          >
+            {copy.webview}
+          </Domain>
+          <Domain href={`${docsBase}/graphics-and-media/svg/`} name={copy.svgTitle} pkg="@hozo/svg">
+            {copy.svg}
+          </Domain>
+          <Domain
+            href={`${docsBase}/graphics-and-media/canvas/`}
+            name={copy.canvasTitle}
             pkg="@hozo/canvas"
           >
             {copy.canvas}
           </Domain>
           <Domain
-            href={`${cleanBase}/svg/`}
-            name={locale === 'ja' ? '共通の SVG' : 'Universal SVG'}
-            pkg="@hozo/svg"
+            href={`${docsBase}/graphics-and-media/three/`}
+            name={copy.threeTitle}
+            pkg="@hozo/three"
           >
-            {copy.svg}
-          </Domain>
-          <Domain
-            href={`${cleanBase}/tailwind/`}
-            name={locale === 'ja' ? 'Tailwind の変換' : 'Tailwind, compiled'}
-            pkg="@hozo/tailwind"
-          >
-            {copy.tailwind}
-          </Domain>
-          <Domain
-            href={`${cleanBase}/stylex/`}
-            name={locale === 'ja' ? 'StyleX の変換' : 'StyleX, compiled'}
-            pkg="@stylexjs/stylex"
-          >
-            {copy.stylex}
-          </Domain>
-          <Domain
-            href={`${cleanBase}/conformance/`}
-            name={locale === 'ja' ? '適合状況一覧' : 'Conformance Matrix'}
-            pkg={locale === 'ja' ? 'CI の測定結果' : 'snapshot from CI'}
-          >
-            {copy.conformance}
+            {copy.three}
           </Domain>
         </List>
+
+        <View className="mt-8 flex flex-col items-center gap-4 text-center">
+          <Link
+            href={`${docsBase}/standalone/`}
+            className="inline-flex flex-row items-center px-5 py-2.5 rounded-xl text-sm font-semibold text-shikkui bg-yakisugi-800 hover:bg-yakisugi-700 border border-hinoki/25 hover:border-hinoki/50 transition-colors"
+          >
+            <Text>{copy.standaloneGuide}</Text>
+          </Link>
+
+          <View className="flex flex-row flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-stone-400">
+            <Text className="text-stone-500">{copy.demosLabel}</Text>
+            <Link
+              href={`${cleanBase}/three/`}
+              className="text-hinoki-light underline hover:text-shikkui"
+            >
+              <Text>Three.js</Text>
+            </Link>
+            <Link
+              href={`${cleanBase}/canvas/`}
+              className="text-hinoki-light underline hover:text-shikkui"
+            >
+              <Text>{copy.canvasTitle}</Text>
+            </Link>
+            <Link
+              href={`${cleanBase}/svg/`}
+              className="text-hinoki-light underline hover:text-shikkui"
+            >
+              <Text>SVG</Text>
+            </Link>
+            <Link
+              href={`${cleanBase}/tailwind/`}
+              className="text-hinoki-light underline hover:text-shikkui"
+            >
+              <Text>{copy.tailwindTitle}</Text>
+            </Link>
+            <Link
+              href={`${cleanBase}/stylex/`}
+              className="text-hinoki-light underline hover:text-shikkui"
+            >
+              <Text>{copy.stylexTitle}</Text>
+            </Link>
+            <Link
+              href={`${cleanBase}/conformance/`}
+              className="text-hinoki-light underline hover:text-shikkui"
+            >
+              <Text>{copy.conformanceTitle}</Text>
+            </Link>
+          </View>
+        </View>
       </View>
     </Section>
   )

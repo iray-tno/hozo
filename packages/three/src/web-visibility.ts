@@ -4,12 +4,18 @@ import { type RefObject, useEffect, useState } from 'react'
  * Reports whether a Web element is intersecting the viewport while the page
  * is visible. Falls back to `true` when `IntersectionObserver` or `document`
  * is unavailable (SSR or non-DOM unit tests) so callers keep drawing there.
+ * `generation` changes when the caller puts another element in `ref`.
  */
-export function useWebElementVisible(ref: RefObject<Element | null>, active: boolean): boolean {
+export function useWebElementVisible(
+  ref: RefObject<Element | null>,
+  active: boolean,
+  generation = 0,
+): boolean {
   const canObserve = typeof IntersectionObserver === 'function' && typeof document !== 'undefined'
   const [visible, setVisible] = useState(() => !canObserve)
 
   useEffect(() => {
+    void generation
     if (!active) {
       setVisible(!canObserve)
       return
@@ -34,7 +40,7 @@ export function useWebElementVisible(ref: RefObject<Element | null>, active: boo
       observer.disconnect()
       document.removeEventListener('visibilitychange', update)
     }
-  }, [active, canObserve, ref])
+  }, [active, canObserve, generation, ref])
 
   return canObserve ? visible : true
 }

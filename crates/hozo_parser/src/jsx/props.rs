@@ -36,6 +36,7 @@ pub(super) fn carry_verbatim(
     Child::Verbatim {
         source: to_expr_ref(span),
         nested: finder.nested,
+        may_be_text: super::loose_text::may_render_text(child),
     }
 }
 

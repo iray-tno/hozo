@@ -8,3 +8,9 @@ export const textLeaves = (Text) => ({
   HozoInheritedLeafText: Text,
   HozoInheritedScope: ({ children }) => children,
 })
+
+// These probes pass elements where `{children}` is, which come back as given.
+export const looseText = {
+  hozoLooseText: (children) => children,
+  hozoSpreadChildren: (props, draw) => ({ ...props, children: draw(props?.children) }),
+}

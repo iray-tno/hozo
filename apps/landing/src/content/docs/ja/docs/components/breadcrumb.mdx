@@ -1,0 +1,26 @@
+---
+title: "Breadcrumb"
+description: "上位ページへのリンクと現在のページを示すパンくずリストです。"
+component:
+  group: Navigation
+  api: [Breadcrumb]
+storybook:
+  - story: ui-breadcrumb--default
+    label: "基本例"
+  - story: ui-breadcrumb--wrapping
+    label: "狭い幅での折り返し"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { BreadcrumbDemo } from '../../../../../examples/ui/BreadcrumbDemo.tsx'
+import source from '../../../../../examples/ui/BreadcrumbDemo.tsx?raw'
+
+`Breadcrumb` はアプリ内での現在地を示します。この例では親階層のリンクは実際のページに移動し、最後のラベルは現在のページを示します。
+
+<UiExample source={source} file="BreadcrumbDemo.tsx">
+  <BreadcrumbDemo basePath={import.meta.env.BASE_URL.replace(/\/$/, '')} />
+</UiExample>
+
+`ancestors` に上位階層から順に `{ label, href }` を渡し、`current` に現在のページ名を指定します。狭い画面では全リンクを残して折り返します。区切りは装飾です。複数のナビゲーション領域を区別するには `accessibilityLabel` を設定します。
+
+Web のプレビューは通常の HTML で、JavaScript がなくてもリンクが機能します。アプリでは `Link` と同じ[ナビゲーションアダプター](../../reference/navigation/)を使います。UI テーマなしで使うには `@hozo/semantics` または `@hozo/core` から `Breadcrumb` をインポートします。

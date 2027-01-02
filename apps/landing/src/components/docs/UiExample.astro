@@ -1,4 +1,6 @@
 ---
+import { nativeExample } from '../../i18n/nativeExample.ts'
+import { resolveLocale } from '../../lib/locale.ts'
 // A @hozo/ui component, live: the page hydrates the example as an island
 // so a reader can press, type and open it here, then reads its source
 // below. The preview is server-rendered first, so it is there before the
@@ -18,7 +20,6 @@
 // which show what the verdict cannot. A build without them shows neither an
 // image nor a gap, and one platform shows without the other.
 import DocsCodeBlock from './DocsCodeBlock.astro'
-import { nativeReasonJa } from '../../lib/native-reason-ja.ts'
 import status from '../../data/ui-native-status.json'
 import {
   type NativeScreenshotsByPlatform,
@@ -37,13 +38,13 @@ interface Props {
 const { source, file } = Astro.props
 type Finding = { className: string; reason: string }
 const slug = Astro.url.pathname.replace(/\/$/, '').split('/').pop() ?? ''
-const ja = Astro.locals.starlightRoute?.locale === 'ja'
+const locale = resolveLocale(Astro.locals.starlightRoute?.locale)
+const copy = nativeExample[locale]
 const native = (
   status as Record<string, { missing: Finding[]; cosmetic: Finding[]; unapplied: string[] }>
 )[slug]
 // The compiler writes code in backticks; show it as code.
 const pieces = (reason: string) => reason.split('`').map((text, at) => ({ text, code: at % 2 === 1 }))
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 'es'}`
 // Present only in a build that ran the fetch; a glob, so its absence is not
 // an error.
 const screenshots =
@@ -60,7 +61,7 @@ const shots = platforms.flatMap((platform) => {
 })
 const failures = shots.filter(({ shot }) => shot.status === 'failed')
 const platformsText = (items: typeof shots) =>
-  items.map(({ platform }) => platformNames[platform]).join(ja ? ' と ' : ' and ')
+  items.map(({ platform }) => platformNames[platform]).join(copy.separator)
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 // The page's own title ("DatePicker"), so each image says which demo it is
 // of without the page around it.
@@ -79,50 +80,23 @@ const component = Astro.locals.starlightRoute?.entry.data.title ?? slug
       data-native-unapplied={native.unapplied.length}
     >
       {native.missing.length === 0 && native.unapplied.length === 0 ? (
-        ja ? (
-          <p>
-            <strong>React Native：</strong>
-            {native.cosmetic.length > 0
-              ? `カーソルや CSS トランジションを指定する ${native.cosmetic.length} 個を除き、すべてのクラスが使えます。`
-              : 'この例のクラスはすべて使えます。'}
-          </p>
-        ) : <p>
-          <strong>React Native:</strong> no class in this look is Web-only
-          {native.cosmetic.length > 0 &&
-            `, apart from ${plural(native.cosmetic.length, 'class')} for a cursor or a CSS transition`}
-          .
-        </p>
+        <p><strong>{copy.label}</strong>{' '}{copy.available(native.cosmetic.length)}</p>
       ) : (
         <details>
           <summary>
-            <strong>React Native:</strong>{' '}
-            {ja ? [
-              native.unapplied.length > 0 && `未適用のクラス指定プロパティが ${native.unapplied.length} 個`,
-              native.missing.length > 0 && `効果のないクラスが ${native.missing.length} 個`,
-              native.cosmetic.length > 0 && `対象外のカーソルや CSS トランジションのクラスが ${native.cosmetic.length} 個`,
-            ].filter(Boolean).join('、') + 'あります。' : [
-              native.unapplied.length > 0 &&
-                `${native.unapplied.length === 1 ? 'one class prop' : `${native.unapplied.length} class props`} of this look ${native.unapplied.length === 1 ? 'is' : 'are'} not applied there yet`,
-              native.missing.length > 0 &&
-                `${plural(native.missing.length, 'class')} ${native.missing.length === 1 ? 'has' : 'have'} no effect there`,
-              native.cosmetic.length > 0 &&
-                `${plural(native.cosmetic.length, 'class')} for a cursor or a CSS transition ${native.cosmetic.length === 1 ? 'does' : 'do'} not apply`,
-            ]
-              .filter(Boolean)
-              .join('; ') + '.'}
+            <strong>{copy.label}</strong>{' '}
+            {copy.summary(native.unapplied.length, native.missing.length, native.cosmetic.length)}
           </summary>
           {native.unapplied.length > 0 && (
             <p data-native-unapplied-props>
-              {ja ? 'React Native 版は ' : "Not applied on React Native yet: the component's Native half accepts "}
+              {copy.beforeProps}
               {native.unapplied.map((prop, at) => (
                 <>
                   {at > 0 && ', '}
                   <code>{prop}</code>
                 </>
               ))}{' '}
-              {ja
-                ? 'を受け取りますが、まだ使用していません。どのクラスを指定しても、その部分の外観には反映されません。'
-                : `and does not use ${native.unapplied.length === 1 ? 'it' : 'them'}, so that part of the look is missing there whatever its classes are.`}
+              {copy.afterProps(native.unapplied.length)}
             </p>
           )}
           {native.missing.length > 0 && (
@@ -130,7 +104,7 @@ const component = Astro.locals.starlightRoute?.entry.data.title ?? slug
               {native.missing.map(({ className, reason }) => (
                 <li>
                   <code>{className}</code>:{' '}
-                  {pieces(ja ? nativeReasonJa(reason) : reason).map(({ text, code }) => (code ? <code>{text}</code> : text))}
+                  {pieces(copy.reason(reason)).map(({ text, code }) => (code ? <code>{text}</code> : text))}
                 </li>
               ))}
             </ul>
@@ -146,25 +120,15 @@ const component = Astro.locals.starlightRoute?.entry.data.title ?? slug
     <details class="hozo-ui-native-shot">
       <summary>
         {failures.length > 0
-          ? ja
-            ? `${platformsText(failures)} でデモの実行中にエラーが発生しました`
-            : `On ${platformsText(failures)}, this demo threw an error`
-          : ja
-            ? `${platformsText(shots)} のスクリーンショット`
-            : `Screenshot${shots.length > 1 ? 's' : ''} on ${platformsText(shots)}`}
+          ? copy.failure(platformsText(failures))
+          : copy.screenshots(platformsText(shots), shots.length)}
       </summary>
       <div class="hozo-ui-native-shots">
         {shots.map(({ platform, run, shot }) => (
           <figure data-native-screenshot={shot.status} data-platform={platform}>
             <img
               src={`${base}/native-screenshots/${platform}/${shot.image}`}
-              alt={
-                ja
-                  ? `${platformNames[platform]} での ${component} のデモ${shot.status === 'failed' ? 'のエラー' : ''}`
-                  : shot.status === 'failed'
-                  ? `The error the ${component} demo threw on ${platformNames[platform]}`
-                  : `The ${component} demo on ${platformNames[platform]}`
-              }
+              alt={copy.alt(component, platformNames[platform], shot.status === 'failed')}
               width={shot.width}
               height={shot.height}
               loading="lazy"

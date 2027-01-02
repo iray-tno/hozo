@@ -102,10 +102,10 @@ export interface Theme {
    * keep their defaults.
    */
   radii?: ThemeRadius[]
-  /** `--breakpoint-<name>` in pixels, which `<name>:` and `max-w-screen-<name>` read. */
-  breakpoints?: { name: string; px: number }[]
-  /** `--container-<name>` in pixels, which `max-w-<name>` and `@<name>:` read. */
-  containers?: { name: string; px: number }[]
+  /** `--breakpoint-<name>`, which `<name>:` and `max-w-screen-<name>` read. */
+  breakpoints?: ThemeWidth[]
+  /** `--container-<name>`, which `max-w-<name>` and `@<name>:` read. */
+  containers?: ThemeWidth[]
   /** `--shadow-<name>` as the box-shadow value its `var()` chain reaches. */
   shadows?: { name: string; value: string }[]
   /** Values remain visible even when a Native font cannot represent them. */
@@ -120,6 +120,13 @@ export interface Theme {
    * at-rule. Absent for Tailwind's default, `prefers-color-scheme` (#1654).
    */
   darkSelector?: string
+}
+
+/** A width in pixels, or as written when it is not a number of them: `60ch`. */
+export interface ThemeWidth {
+  name: string
+  px?: number
+  value?: string
 }
 
 export interface ThemeRadius {
@@ -682,14 +689,16 @@ function readShadows(declared: ReadonlyMap<string, string>): { name: string; val
   return shadows
 }
 
-function readWidths(
-  prefix: string,
-  declared: ReadonlyMap<string, string>,
-): { name: string; px: number }[] {
-  return [...declared].flatMap(([name, declaration]) => {
+function readWidths(prefix: string, declared: ReadonlyMap<string, string>): ThemeWidth[] {
+  return [...declared].flatMap(([name, declaration]): ThemeWidth[] => {
     if (!name.startsWith(prefix)) return []
-    const px = lengthPx(dereference(declaration, declared))
-    return px === undefined ? [] : [{ name: name.slice(prefix.length), px }]
+    const value = dereference(declaration, declared).trim()
+    const px = lengthPx(value)
+    const key = name.slice(prefix.length)
+    if (px !== undefined) return [{ name: key, px }]
+    // `60ch` is a width all the same. Left out, the name would keep
+    // Tailwind's own width with nothing said.
+    return value === '' || value === 'initial' ? [] : [{ name: key, value }]
   })
 }
 

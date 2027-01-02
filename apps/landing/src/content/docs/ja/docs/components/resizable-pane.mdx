@@ -1,0 +1,34 @@
+---
+title: "ResizablePane"
+description: "ドラッグ、キーボード、スクリーンリーダーで幅や高さを調整できるペインです。"
+component:
+  group: Layout and content
+  api: [ResizablePane, Splitter]
+storybook:
+  - story: patterns-resizablepane--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { ResizablePaneDemo } from '../../../../../examples/ui/ResizablePaneDemo.tsx'
+import source from '../../../../../examples/ui/ResizablePaneDemo.tsx?raw'
+
+名前付きのペインとフォーカスできる仕切りです。Web では仕切りのドラッグや矢印キーでサイズを変更し、Enter で折りたたみと元のサイズへの復帰を切り替えます。折りたたむと内容は Tab の移動先から外れますが、仕切りには引き続き移動できます。
+
+<UiExample source={source} file="ResizablePaneDemo.tsx">
+  <ResizablePaneDemo client:visible />
+</UiExample>
+
+- `side` は `start`、`end`、`top`、`bottom` です。先頭と末尾は書字方向に従います。
+- `label`、`min`、`max` と `defaultSize` を指定します。制御する場合は `size` と `onSizeChange` を使います。
+- `step` の既定は 8 です。Shift+矢印キーと PageUp/PageDown には `bigStep`（既定は 32）を使います。別名の `largeStep` も指定すると `bigStep` が優先されます。Home/End で上下限に移動します。
+- 折りたたみには `collapsible`、`collapsedSize`（既定は 0）、`collapsed`、`onCollapsedChange` を使います。
+- ドラッグ中は 1 フレームに最大 1 回 `onSizeChange` を呼びます。離したとき、対象キーの操作ごと、折りたたみと復帰時に `onSizeCommit` を呼びます。中止時は元のサイズに戻し、確定せず `onSizeCancel` を呼びます。
+- `valueText` は読み上げるサイズです。既定の「144 pixels」などは Hozo の国際化機能で翻訳します。値は各環境のレイアウト単位です。
+- `paneClassName` はペイン、`handleClassName` は仕切り、`className` は外枠を装飾します。
+
+スタイルなしの `@hozo/patterns` 版も同じ API です。仕切り単体の `Splitter` では `controls` にペインの ID を渡し、折りたたみ時の内容の非表示はアプリで管理します。`side` または `orientation`（既定は `vertical`）を指定できます。
+
+Native ではドラッグや読み上げの増減操作でサイズを変更し、独自の Collapse/Expand 操作で開閉します。物理キーボードの操作は未実装です。主にタブレット、折りたたみ端末、幅の広い画面向けで、スマートフォンのサイドバーにはサイズ変更が不要な場合もあります。
+
+保存はアプリ側で行います。`onSizeCommit` で保存し、保存値を `defaultSize` に渡します。Hozo はストレージを読みません。実機とスクリーンリーダーの発話は未検証です。

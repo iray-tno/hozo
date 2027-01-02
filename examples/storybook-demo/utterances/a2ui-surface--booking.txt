@@ -1,8 +1,6 @@
-paragraph
-Book a table
-end of paragraph
+heading, Book a table, level 2
 Name
-textbox, Name, Aki, not disabled
+textbox, Name, Aki
 Table
 radiogroup, Table, orientated vertically
 radio, For two, checked, position 1, set size 2

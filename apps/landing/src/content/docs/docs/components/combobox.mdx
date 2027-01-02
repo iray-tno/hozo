@@ -33,7 +33,16 @@ as you type. Type "j", then use the arrow keys and Enter, or click an option:
   label.
 - **`autocomplete`** is `list` by default, which filters the list. `both` also
   completes the rest of the first match inline, and `none` shows every option.
-- **`emptyMessage`** is shown when nothing matches.
+- **`emptyMessage`** is shown when nothing matches. It is "No results" unless
+  you give another.
+- **On React Native** touching the field opens the list with every option in it,
+  because a phone's keyboard has no arrow keys. The list floats over the page
+  where the app is wrapped in `PortalProvider` from `@hozo/behaviors`. Without
+  one, or while a screen reader is on, it opens under the field and moves what
+  follows down.
+  `Dialog`, `BottomSheet` and `Drawer` have a provider of their own. Your own
+  `Modal`, or a screen your router presents as a modal, needs one inside it:
+  the list would otherwise open behind it.
 - **`multiple`** lets several be chosen. Then `value` and `onValueChange` hold an
   array. The list stays open after a choice, choosing an option again takes it
   away, and what is chosen is listed before the field, each with a remove

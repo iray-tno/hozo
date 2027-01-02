@@ -12,7 +12,7 @@ import { ErrorBoundary } from '@hozo/ui'
 import type { Meta, StoryObj } from '@storybook/react-native'
 
 function Throws(): never {
-  throw new Error('Thrown on purpose by the UI/Failures story')
+  throw new Error('Thrown on purpose by the Diagnostics/Failures story')
 }
 
 // The themed fallback draws the default message. The bare one is given its
@@ -40,7 +40,7 @@ function BareFallback() {
 }
 
 const meta = {
-  title: 'UI/Failures',
+  title: 'Diagnostics/Failures',
   component: ThemedFallback,
 } satisfies Meta<typeof ThemedFallback>
 export default meta

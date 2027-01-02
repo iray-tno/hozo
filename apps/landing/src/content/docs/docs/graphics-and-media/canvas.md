@@ -7,6 +7,8 @@ sidebar:
 
 `@hozo/canvas` lets you author declarative, retained-mode 2D scenes in JSX. The same scene is drawn with the browser's Canvas 2D API on the Web and `@shopify/react-native-skia` on React Native.
 
+**Works standalone:** install `@hozo/canvas` in an existing React or React Native app without the Hozo compiler and pass paint props (`fill`, `stroke`, etc.). Adding a Hozo build plugin lets you write Tailwind paint classes directly on shapes (`<Canvas.Rect className="fill-red-500" />`) on both platforms (see [Use packages standalone](../../standalone/)).
+
 ```tsx
 import { Canvas } from '@hozo/canvas'
 

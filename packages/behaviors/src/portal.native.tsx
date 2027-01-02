@@ -33,6 +33,14 @@ type PortalMethods = {
 const PortalContext = createContext<PortalMethods | null>(null)
 
 /**
+ * Whether a `Portal` here is drawn in a provider's layer, over the page. Without
+ * a provider it is drawn in place, where what follows it can cover it.
+ */
+export function useHasPortalHost(): boolean {
+  return useContext(PortalContext) !== null
+}
+
+/**
  * Global PortalProvider for React Native applications.
  * Typically placed at the root of the app next to the root View.
  */

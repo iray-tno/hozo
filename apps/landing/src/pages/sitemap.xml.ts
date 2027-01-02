@@ -22,10 +22,10 @@ import { lastModified } from '../../scripts/page-lastmod.mjs'
 // `<lastmod>` saying nothing (see page-lastmod.mjs).
 const snapshot = '../../packages/tailwind-conformance/snapshot.json'
 const content: Record<string, string[]> = {
-  search: ['src/layouts/Search.astro'],
-  'ja/search': ['src/layouts/Search.astro'],
-  index: ['src/layouts/Home.astro'],
-  ja: ['src/layouts/Home.astro'],
+  search: ['src/layouts/Search.astro', 'src/i18n/search.ts'],
+  'ja/search': ['src/layouts/Search.astro', 'src/i18n/search.ts'],
+  index: ['src/layouts/Home.astro', 'src/i18n/home.ts'],
+  ja: ['src/layouts/Home.astro', 'src/i18n/home.ts'],
   conformance: [snapshot, 'src/components/conformance/ConformancePage.tsx'],
   stylex: [snapshot],
   svg: [snapshot],

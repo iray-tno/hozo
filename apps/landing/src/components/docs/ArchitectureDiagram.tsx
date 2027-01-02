@@ -1,14 +1,17 @@
 import { Svg } from '@hozo/svg'
+import { architectureDiagram } from '../../i18n/architectureDiagram.ts'
+import type { Locale } from '../../lib/locale.ts'
 import { Arrow, ArrowHead, Box } from './diagram.tsx'
 
 const HEAD = 'architecture-arrow'
 
 // Diagnostics are reported to the caller, not fed to the target backends.
-export function ArchitectureDiagram() {
+export function ArchitectureDiagram({ locale = 'en' }: { locale?: Locale }) {
+  const copy = architectureDiagram[locale]
   return (
     <Svg
       viewBox="0 0 640 436"
-      accessibilityLabel="Hozo compiler passes shared style and semantic information to Web and Native backends and reports diagnostics separately"
+      accessibilityLabel={copy.label}
       className="block w-full h-auto max-w-[640px] my-6"
     >
       <ArrowHead id={HEAD} />
@@ -17,8 +20,8 @@ export function ArchitectureDiagram() {
         y={8}
         width={260}
         height={56}
-        title="Application source"
-        lines={['Components · styles · theme']}
+        title={copy.source}
+        lines={[copy.sourceDetail]}
         centered
       />
 
@@ -28,22 +31,22 @@ export function ArchitectureDiagram() {
         y={108}
         width={240}
         height={56}
-        title="Hozo Compiler"
-        lines={['Reads source and context']}
+        title={copy.compiler}
+        lines={[copy.compilerDetail]}
         accent
         centered
       />
 
       <Arrow d="M440 136H480" marker={HEAD} />
-      <Box x={480} y={116} width={150} height={40} title="Diagnostics" centered />
+      <Box x={480} y={116} width={150} height={40} title={copy.diagnostics} centered />
       <Arrow d="M320 164V218" marker={HEAD} />
       <Box
         x={190}
         y={218}
         width={260}
         height={56}
-        title="Shared information"
-        lines={['Styles and semantics']}
+        title={copy.shared}
+        lines={[copy.sharedDetail]}
         centered
       />
 
@@ -54,8 +57,8 @@ export function ArchitectureDiagram() {
         y={348}
         width={230}
         height={72}
-        title="Web backend"
-        lines={['DOM + CSS + ARIA', 'semantic HTML']}
+        title={copy.web}
+        lines={['DOM + CSS + ARIA', copy.html]}
         centered
       />
       <Box
@@ -63,7 +66,7 @@ export function ArchitectureDiagram() {
         y={348}
         width={230}
         height={72}
-        title="Native backend"
+        title={copy.native}
         lines={['React Native', 'View / Text, StyleSheet']}
         centered
       />

@@ -27,15 +27,13 @@ export {
   type HozoI18n,
   HozoI18nProvider,
   type HozoI18nProviderProps,
-  type HozoMessageKey,
   type HozoMessageParams,
-  hozoMessages,
   type I18nextLike,
   type ReactIntlLike,
-  toI18nextMessages,
   useHozoI18n,
   useHozoMessage,
 } from './i18n.ts'
+export { type HozoMessageKey, hozoMessages, toI18nextMessages } from './messages/all.ts'
 export {
   type HozoNativeBottomSheetProps,
   type HozoNativeControlDate,
@@ -53,6 +51,12 @@ export {
   mergeHozoNativeControls,
   useHozoNativeControls,
 } from './native-controls.ts'
-export { Portal, PortalHost, type PortalProps, PortalProvider } from './portal.native.tsx'
+export {
+  Portal,
+  PortalHost,
+  type PortalProps,
+  PortalProvider,
+  useHasPortalHost,
+} from './portal.native.tsx'
 export { type PresenceBinding, type PresenceState, usePresence } from './presence.native.ts'
 export { useReducedMotion } from './reduced-motion.native.ts'

@@ -42,3 +42,7 @@ for application inputs. The regression test reconstructs the original 3420-byte
 recording and verifies its original SHA-256, so changing the fixture to conceal
 a playback failure cannot pass. The indexed fixture is 3464 bytes, SHA-256
 `ec717bea2e39273270213654f7774a51aaed47b75b37ef843276f7d765322f58`.
+
+`canvas-emerald.png` is an original 4 × 4 solid RGB texture (#10b981).
+The Web and Native PNG examples use the same file so a missing texture
+can be distinguished from a successful capture of the other shapes.

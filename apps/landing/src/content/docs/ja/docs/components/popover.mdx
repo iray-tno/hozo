@@ -1,0 +1,29 @@
+---
+title: "Popover"
+description: "開いたボタンを基準に配置するパネルです。"
+component:
+  group: Overlays
+  api: [Popover]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-gallery--popover-open
+    label: "開いた状態"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { PopoverDemo } from '../../../../../examples/ui/PopoverDemo.tsx'
+import source from '../../../../../examples/ui/PopoverDemo.tsx?raw'
+
+`Popover` はボタンの隣にパネルを開きます。任意の内容を入れられるため、コマンド一覧を想定させるメニューではなく `role="dialog"` を使います。開いたら Escape を押すか、外側をクリックするか、Tab で外に移動してみましょう。
+
+<UiExample source={source} file="PopoverDemo.tsx">
+  <PopoverDemo client:visible />
+</UiExample>
+
+- **`trigger`** はボタンの内容です。コンポーネントがボタンを描画し、`aria-expanded` と `aria-controls` でパネルに関連付けます。
+- 読み上げ時にダイアログを識別できるよう、**`accessibilityLabel`** で名前を付けるか、**`accessibilityLabelledBy`** で内部の見出しを参照します。
+- **`triggerAccessibilityLabel`** はボタンの名前で、アイコンだけの場合に必要です。**`triggerAccessibilityHint`** は説明、**`triggerTestID`** はテスト ID です。
+- 既定ではページの他の部分も操作でき、フォーカスが外れると閉じます。日付グリッドのようにキー操作を内部に限定する場合は **`modal`** を渡します。Tab の移動を内部に限定し、`aria-modal` も伝えます。
+- **`open` と `onOpenChange`** で制御するか、**`defaultOpen`** で初回表示時に開いて後の管理を任せます。
+- **`placement` と `offset`** で位置を指定します。空きが足りなければ反対側に開きます。

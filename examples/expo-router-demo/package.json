@@ -6,13 +6,15 @@
   "license": "MIT",
   "main": "expo-router/entry",
   "scripts": {
+    "start": "expo start",
     "build": "pnpm run build:web && pnpm run build:android",
     "build:web": "expo export --platform web --output-dir dist/web",
     "build:android": "expo export --platform android --output-dir dist/android",
     "test": "tsc -p . --noEmit && node scripts/check-config.mjs",
     "typecheck": "tsc -p . --noEmit",
     "test:web": "node scripts/check-web.mjs",
-    "test:native-smoke": "E2E_TELEMETRY_DISABLED=1 e2e run --target petasos"
+    "test:native-smoke": "E2E_TELEMETRY_DISABLED=1 e2e run --target petasos",
+    "test:native-smoke:ios": "E2E_TELEMETRY_DISABLED=1 e2e run --target petasos-ios"
   },
   "dependencies": {
     "@expo-google-fonts/material-symbols": "^0.4.45",
@@ -32,6 +34,7 @@
     "react-native": "0.89.0",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.2",
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
@@ -39,7 +42,7 @@
     "@hozo/metro": "workspace:*",
     "@types/react": "^19.2.18",
     "e2e": "0.26.1",
-    "petasos": "0.0.9",
+    "petasos": "0.3.0",
     "playwright-core": "^1.63.0",
     "typescript": "~6.0.3"
   }

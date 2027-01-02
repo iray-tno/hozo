@@ -202,7 +202,7 @@ test('Native leaves cell work to the list and retains exact geometry, labels and
         style: { height: 32 },
         onLayout: () => {},
         onFocusCapture: () => {},
-        children: 'row',
+        children: createElement('Text', null, 'row'),
       }),
     )
   })

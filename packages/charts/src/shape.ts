@@ -78,6 +78,32 @@ export function flowPath(flow: Flow): string {
   )
 }
 
+type Candle = Extract<Mark, { kind: 'candle' }>
+
+/** A candle's outline, and its wick. */
+export const CANDLE_STROKE = 1.5
+
+/** Whether the close is at or above the open; y runs down. */
+export const isRising = (candle: Candle) => candle.close <= candle.open
+
+/**
+ * A candle as one path, stroked, and filled when it fell: the body, then
+ * the wick in two parts, above and below it, so a hollow body stays hollow.
+ * An open and close at one price leave a body with no height, a line across.
+ */
+export function candlePath(candle: Candle): string {
+  const inset = Math.min(CANDLE_STROKE, candle.width) / 2
+  const left = round(candle.x + inset)
+  const width = round(candle.width - inset * 2)
+  const middle = round(candle.x + candle.width / 2)
+  const top = round(Math.min(candle.open, candle.close))
+  const bottom = round(Math.max(candle.open, candle.close))
+  return (
+    `M${left},${top}h${width}v${round(bottom - top)}h${-width}Z` +
+    `M${middle},${round(candle.high)}V${top}M${middle},${bottom}V${round(candle.low)}`
+  )
+}
+
 /** Black or white text on `color`, whichever has more contrast; white for a colour it cannot read. */
 export function labelInk(color: string): '#000000' | '#ffffff' {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color)?.[1]

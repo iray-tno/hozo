@@ -1,4 +1,6 @@
 ---
+import { docs } from '../../i18n/docs.ts'
+import { resolveLocale } from '../../lib/locale.ts'
 import DocsCodeBlock from './DocsCodeBlock.astro'
 
 interface Props {
@@ -8,12 +10,14 @@ interface Props {
   staticPreview?: boolean
 }
 
+const locale = resolveLocale(Astro.locals.starlightRoute?.locale)
+const copy = docs[locale]
 const { source, file, staticPreview = false } = Astro.props
 ---
 
 <figure class="not-content hozo-chart-example" data-chart-example={file}>
-  <figcaption>Web preview</figcaption>
-  {!staticPreview && <noscript>Enable JavaScript to draw and explore this chart.</noscript>}
+  <figcaption>{copy.preview}</figcaption>
+  {!staticPreview && <noscript>{copy.chartHint}</noscript>}
   <slot />
 </figure>
 <DocsCodeBlock code={source.trim()} lang="tsx" title={file} />

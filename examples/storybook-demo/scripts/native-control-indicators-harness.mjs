@@ -160,6 +160,12 @@ const nativeAnimated = {
     constructor(value) {
       this.value = value
     }
+    setValue(value) {
+      this.value = value
+    }
+    interpolate() {
+      return this
+    }
   },
   timing: (value, config) => ({
     start: (done) => {
@@ -345,7 +351,10 @@ const bundled = await build({
               'FloatingPositioner',
               'packages/behaviors/src/floating-positioner.native.tsx',
             ),
-            exportsFrom('Portal', 'packages/behaviors/src/portal.native.tsx'),
+            exportsFrom(
+              'Portal, PortalProvider, useHasPortalHost',
+              'packages/behaviors/src/portal.native.tsx',
+            ),
             exportsFrom('usePresence', 'packages/behaviors/src/presence.native.ts'),
             exportsFrom('useDrag1D', 'packages/behaviors/src/drag-1d.native.ts'),
             exportsFrom('useFocusedArrows', 'packages/behaviors/src/focused-arrows.native.ts'),
@@ -416,7 +425,11 @@ new Function('require', 'module', 'exports', bundled.outputFiles[0].text)(
         AccessibilityInfo: { announceForAccessibility: (message) => announcements.push(message) },
         Linking: { openURL: (url) => openedURLs.push(url) },
         Animated: nativeAnimated,
-        Easing: { quad: (value) => value * value, out: (easing) => easing },
+        Easing: {
+          quad: (value) => value * value,
+          out: (easing) => easing,
+          bezier: () => (value) => value,
+        },
         PanResponder: nativePanResponder,
         Keyboard: {
           dismiss: () => hostState.keyboardDismissals++,
@@ -514,7 +527,11 @@ const press = async (node) => {
 // generated candidate resolver have run. Native scheduling/painting is not
 // emulated; a passing test is not device, focus-restoration or pixel evidence.
 const views = (tree) => tree.root.findAllByType('NativeView')
-const panel = (tree) => views(tree).find((node) => node.props.accessibilityViewIsModal)
+// A Dialog's is a plain view; a Drawer's and a BottomSheet's slides.
+const panel = (tree) =>
+  [...views(tree), ...tree.root.findAllByType('NativeAnimatedView')].find(
+    (node) => node.props.accessibilityViewIsModal,
+  )
 const scrim = (tree) => tree.root.findAllByType('NativePressable')[0]
 async function checkClassSlots(t, Component, initial, slots, options) {
   const props = { ...initial }

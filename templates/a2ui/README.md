@@ -27,13 +27,13 @@ npm run dev
 
 ## Connect your agent
 
-The components are Hozo's own catalog, so the agent needs this schema in its prompt or its structured output:
+`hozoUiCatalog` builds directly on A2UI's Basic Catalog (18 standard components + 14 built-in functions) and adds 9 non-overlapping Hozo extensions (`Alert`, `Badge`, `Accordion`, `Select`, `Switch`, `Progress`, `Spinner`, `NumberInput`, `Table`). Give your agent this schema in its prompt or structured output:
 
 ```sh
 npx @hozo/cli spec a2ui --format json
 ```
 
-If your agent already writes for A2UI's own Basic Catalog, install `@hozo/svg` and register that catalog too: `catalogs: [...a2uiBasicCatalogs, hozoUiCatalog]`, with `a2uiBasicCatalogs` from `@hozo/a2ui/basic`.
+If an external agent sends A2UI's own Basic Catalog ID (`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json` or v0.9.1) instead of `HOZO_A2UI_CATALOG_ID`, register `a2uiBasicCatalogs` beside `hozoUiCatalog`: `catalogs: [...a2uiBasicCatalogs, hozoUiCatalog]`, with `a2uiBasicCatalogs` from `@hozo/a2ui/basic`.
 
 The [A2UI guide](https://iray-tno.github.io/hozo/docs/renderers/a2ui/) covers SSE, charts, adding your own components and React Native.
 

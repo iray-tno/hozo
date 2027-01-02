@@ -38,7 +38,7 @@ export const chartTasks = cases.flatMap(([kind, title, goal, labels]) => {
     const chart = arm === 'chart'
     const instruction = chart
       ? `Use one chart as root to ${goal}. Plot orders by name.`
-      : 'Use only Stack and Text. Show the title and each caption in order, one per row.'
+      : 'Use only Column and Text. Show the title and each caption in order, one per row.'
     return {
       id: `${kind}-${arm}`,
       arm,
@@ -52,7 +52,11 @@ export const chartTasks = cases.flatMap(([kind, title, goal, labels]) => {
         assert.ok(Array.isArray(messages) && messages.length === 1, 'expected one message')
         const components = messages[0]?.updateComponents?.components
         const root = components?.find((c) => c.id === 'root')
-        assert.equal(root?.component, chart ? kind : 'Stack', `wrong root kind: ${root?.component}`)
+        assert.equal(
+          root?.component,
+          chart ? kind : 'Column',
+          `wrong root kind: ${root?.component}`,
+        )
         if (chart) {
           assert.equal(root.rows?.['@path'], '/rows', 'expected a binding to /rows')
           assert.equal((root.x ?? root.category)?.key, 'name', 'wrong category')
@@ -64,7 +68,7 @@ export const chartTasks = cases.flatMap(([kind, title, goal, labels]) => {
           )
         } else {
           assert.ok(
-            components.every((c) => ['Text', 'Stack'].includes(c.component)),
+            components.every((c) => ['Text', 'Column'].includes(c.component)),
             'not text only',
           )
         }

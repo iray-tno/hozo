@@ -123,3 +123,7 @@ Run the automated accessibility test suite:
 pnpm --filter @hozo/example-storybook test
 ```
 
+CI runs its two halves at the same time. Each also runs alone:
+`test:behavior` drives the components, and `test:catalogue` builds the
+Storybook and audits every story of it.
+

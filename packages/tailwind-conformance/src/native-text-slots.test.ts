@@ -210,6 +210,14 @@ const CASES: Record<string, () => unknown> = {
       emptyMessage: LABEL,
       accessibilityLabel: 'Combobox',
     }),
+  'patterns/combobox:removeIcon': () =>
+    react.createElement(patterns.Combobox, {
+      multiple: true,
+      options: [{ value: 'a', label: 'A' }],
+      value: ['a'],
+      removeIcon: LABEL,
+      accessibilityLabel: 'Combobox',
+    }),
   'patterns/combobox:render': () =>
     react.createElement(patterns.Combobox, {
       options: [{ value: 'a', label: 'A', render: LABEL }],
@@ -242,6 +250,7 @@ const AFTER: Record<string, (root: { root: { findByType: (type: string) => Tree 
 /** Slots this test does not render, with the reason. */
 const EXCUSED = new Map([
   ['patterns/alert:icon', 'An internal parameter of the dismiss button, given `dismissIcon`.'],
+  ['patterns/combobox-float:children', 'The layer for the list Combobox draws, which is the case.'],
   ['patterns/pressable:children', 'The shared host; each pattern that hands it text is a case.'],
   ['patterns/scroll-container:children', 'The shared scroller; Dialog is the case through it.'],
   ['patterns/sortable-scope:children', 'Lists and what is around them: context, not a box.'],

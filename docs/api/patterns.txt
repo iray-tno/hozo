@@ -502,6 +502,7 @@
     className?
     defaultOpen?
     defaultValue?
+    emptyClassName?
     emptyMessage?
     inputClassName?
     inputStyle?  (React Native only)
@@ -515,6 +516,7 @@
     options
     placeholder?
     removeClassName?
+    removeIcon?
     style?  (React Native only)
     value?
   ComboboxMultipleProps
@@ -527,6 +529,7 @@
     className?
     defaultOpen?
     defaultValue?
+    emptyClassName?
     emptyMessage?
     inputClassName?
     inputStyle?  (React Native only)
@@ -540,6 +543,7 @@
     options
     placeholder?
     removeClassName?
+    removeIcon?
     style?  (React Native only)
     value?
   ComboboxOption
@@ -557,6 +561,7 @@
     className?
     defaultOpen?
     defaultValue?
+    emptyClassName?
     emptyMessage?
     inputClassName?
     inputStyle?  (React Native only)
@@ -570,6 +575,7 @@
     options
     placeholder?
     removeClassName?
+    removeIcon?
     style?  (React Native only)
     value?
   ComboboxSingleProps
@@ -578,6 +584,7 @@
     autocomplete?  (Web only)
     className?
     defaultOpen?
+    emptyClassName?
     emptyMessage?
     inputClassName?
     inputStyle?  (React Native only)

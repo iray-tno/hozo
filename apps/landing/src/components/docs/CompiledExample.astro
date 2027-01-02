@@ -1,4 +1,6 @@
 ---
+import { docs } from '../../i18n/docs.ts'
+import { resolveLocale } from '../../lib/locale.ts'
 // A docs example that shows what it claims: the component rendered, then
 // its source and what the compiler makes of it for each platform -- all
 // produced when the site is built, so a page cannot show output the
@@ -19,7 +21,8 @@ interface Props {
   file: string
 }
 
-const ja = Astro.locals.starlightRoute?.lang === 'ja'
+const locale = resolveLocale(Astro.locals.starlightRoute?.locale)
+const copy = docs[locale]
 const { source, file } = Astro.props
 const [web] = compile(source)
 const [native] = compileNative(source)
@@ -36,7 +39,7 @@ const nativeCode = [...native.prelude, formatJsx(native.jsx)].join('\n')
     <slot />
   </div>
   <figcaption>
-    {ja ? 'この例はビルド時に Hozo が描画したもので、ブラウザへの JavaScript の配信は不要です。' : 'Rendered by Hozo when this page was built. No JavaScript reaches the browser for it.'}
+    {copy.rendered}
   </figcaption>
 </figure>
 
@@ -46,13 +49,13 @@ const nativeCode = [...native.prelude, formatJsx(native.jsx)].join('\n')
     with satteri, a native module the prerender bundle cannot load from
     where it lands, and a disclosure needs no script either. */}
 <details class="hozo-example-output">
-  <summary>{ja ? 'Web 向けの出力' : 'What the Web build writes'}</summary>
-  <DocsCodeBlock code={formatJsx(web.jsx)} lang="tsx" title="Markup" />
+  <summary>{copy.web}</summary>
+  <DocsCodeBlock code={formatJsx(web.jsx)} lang="tsx" title={copy.markup} />
   <DocsCodeBlock code={webCss} lang="css" title="CSS" />
 </details>
 <details class="hozo-example-output">
-  <summary>{ja ? 'React Native 向けの出力' : 'What the React Native build writes'}</summary>
-  <DocsCodeBlock code={nativeCode} lang="tsx" title="Components" />
+  <summary>{copy.native}</summary>
+  <DocsCodeBlock code={nativeCode} lang="tsx" title={copy.components} />
   <DocsCodeBlock code={native.styles} lang="js" title="StyleSheet" />
 </details>
 

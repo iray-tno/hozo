@@ -1,5 +1,23 @@
 # @hozo/tailwind
 
+## 0.13.0
+
+### Patch Changes
+
+- [#3248](https://github.com/iray-tno/hozo/pull/3248) [`2130bc5`](https://github.com/iray-tno/hozo/commit/2130bc55687a67935f3eb2ad1f53a0bfb6170c96) Thanks [@iray-tno](https://github.com/iray-tno)! - Read the class names Tailwind 4 still compiles but no longer lists: `flex-grow`, `flex-shrink-0`, `break-words`, `overflow-ellipsis`, `decoration-slice`, `bg-left-top`, `object-left-top` and the like. On React Native they were dropped without a word. `grow-3`, `shrink-2` and `aspect-4/3` are read as well.
+  
+  `max-w-screen-md` is read too, as the width of the project's `--breakpoint-md`.
+  
+  `TAILWIND_ORDER_AS_WRITTEN` is no longer reported for two classes under one arbitrary variant that are already in Tailwind's order, as in `[&>a]:p-1 [&>a]:ps-3`; a `Chip` from `@hozo/ui` gave that warning twice in every app.
+
+- [#3257](https://github.com/iray-tno/hozo/pull/3257) [`99b4822`](https://github.com/iray-tno/hozo/commit/99b482211e5e3ccf6875574ed8f0891f147c5624) Thanks [@iray-tno](https://github.com/iray-tno)! - `md:`, `max-md:` and `container` follow the project's own `--breakpoint-*`, on Web and React Native. A project with `--breakpoint-md: 40rem` had `md:` switch at Tailwind's 768px, with no warning.
+  
+  A breakpoint the project adds, such as `3xl:`, is compiled too, also from a class list resolved at run time on Web, and `container` stops at it.
+
+- [#3258](https://github.com/iray-tno/hozo/pull/3258) [`c0d6549`](https://github.com/iray-tno/hozo/commit/c0d6549545320b9e2a167e53f76507cbc8c78c9c) Thanks [@iray-tno](https://github.com/iray-tno)! - `max-w-md`, `basis-md`, `columns-md`, `@md:` and the other names on the container scale follow the project's own `--container-*`, on Web and React Native. A project with `--container-md: 10rem` got Tailwind's 448px, with no warning.
+  
+  A size the project adds is compiled too, such as `max-w-page` and `@page:p-4`. One that is not a number of pixels, such as `--container-md: 60ch`, is used as written on Web. On React Native a size in `ch` is estimated from the font size, and one nothing can resolve there is refused, as every size in `ch` is for `@md:`.
+
 ## 0.12.0
 
 ## 0.11.0

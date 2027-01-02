@@ -103,6 +103,8 @@ pub(super) fn render_child_list(
     parent_group_ancestor: Option<GroupAncestor<'_>>,
     parent_peers: &[PeerSibling<'_>],
     first_letter: Option<&super::pseudo::FirstLetterStyle>,
+    // Whether an expression that is text would not be drawn here.
+    loose_text: bool,
     cx: &mut NativeRenderContext<'_>,
 ) -> (Rendered, bool, bool) {
     let mut inner = Rendered::new(cx.source_evidence);
@@ -192,6 +194,7 @@ pub(super) fn render_child_list(
             inner.append(wrap_run(
                 content,
                 for_children.inherited,
+                for_children.caller_text,
                 base_name,
                 node,
                 position,
@@ -262,6 +265,7 @@ pub(super) fn render_child_list(
                     wrap_in_text(
                         &escaped,
                         for_children.inherited,
+                        for_children.caller_text,
                         base_name,
                         node,
                         position,
@@ -278,9 +282,16 @@ pub(super) fn render_child_list(
             hozo_ir::Child::Verbatim {
                 source: expr_ref,
                 nested,
+                may_be_text,
             } => {
+                let loose = loose_text && run.is_none() && *may_be_text;
+                let expr_ref = if loose {
+                    without_braces(*expr_ref, cx.source)
+                } else {
+                    *expr_ref
+                };
                 let rendered = render_verbatim(
-                    *expr_ref,
+                    expr_ref,
                     nested,
                     for_children.inherited,
                     child_interaction_context,
@@ -292,6 +303,19 @@ pub(super) fn render_child_list(
                 );
                 match &mut run {
                     Some((content, _)) => content.append(rendered),
+                    None if loose => inner.append(wrap_loose(
+                        rendered,
+                        for_children.inherited,
+                        for_children.caller_text,
+                        base_name,
+                        node,
+                        position,
+                        child_interaction_context,
+                        raw_text_group_query,
+                        parent_group_ancestor,
+                        parent_peers,
+                        cx,
+                    )),
                     None => inner.append(rendered),
                 }
             }
@@ -301,6 +325,7 @@ pub(super) fn render_child_list(
         inner.append(wrap_run(
             content,
             for_children.inherited,
+            for_children.caller_text,
             base_name,
             node,
             position,
@@ -314,12 +339,33 @@ pub(super) fn render_child_list(
     (inner, needs_peer_scope, first_letter_applied)
 }
 
-/// The run, with the `Text` a lone string here would get handed over empty:
-/// which of the expressions are text is known only at run time.
+/// A host that puts its children on the screen and draws none that is text.
+/// Any other component decides for itself what a string in it is.
+pub(super) fn draws_no_text(component: &str) -> bool {
+    matches!(
+        component,
+        "View" | "Animated.View" | "Pressable" | "ScrollView"
+    )
+}
+
+/// `{label}` as `label`. A fragment has no braces, and stays as it is.
+fn without_braces(expr: hozo_ir::ExprRef, source: &str) -> hozo_ir::ExprRef {
+    let mut inner = expr;
+    if source[expr.0.start as usize..].starts_with('{') {
+        inner.0.start += 1;
+        inner.0.end -= 1;
+    }
+    inner
+}
+
+/// An expression that may turn out to be text, looked at when it runs. A
+/// call and not a component around it: an element comes back as it was given,
+/// so a parent that counts or spaces its children still sees each of them.
 #[allow(clippy::too_many_arguments)]
-fn wrap_run(
+pub(super) fn wrap_loose(
     content: Rendered,
     inherited: &[StyleDeclaration],
+    caller_text: &[crate::context::CallerText],
     base_name: &str,
     node: &Node,
     position: SiblingPosition,
@@ -332,6 +378,44 @@ fn wrap_run(
     let template = wrap_in_text(
         "",
         inherited,
+        caller_text,
+        base_name,
+        node,
+        position,
+        interaction_context,
+        group_interaction_query,
+        group_ancestor,
+        peers,
+        cx,
+    );
+    cx.runtime.need_component("hozoLooseText");
+    // Built only for text. Most of what passes here is `{children}`, and an
+    // element made for nothing on each render is what this would cost.
+    let close = format!(", () => {template})}}");
+    let text = format!("{{hozoLooseText({}{close}", content.text);
+    content.wrap(text, close.len())
+}
+
+/// The run, with the `Text` a lone string here would get handed over empty:
+/// which of the expressions are text is known only at run time.
+#[allow(clippy::too_many_arguments)]
+fn wrap_run(
+    content: Rendered,
+    inherited: &[StyleDeclaration],
+    caller_text: &[crate::context::CallerText],
+    base_name: &str,
+    node: &Node,
+    position: SiblingPosition,
+    interaction_context: bool,
+    group_interaction_query: bool,
+    group_ancestor: Option<GroupAncestor<'_>>,
+    peers: &[PeerSibling<'_>],
+    cx: &mut NativeRenderContext<'_>,
+) -> Rendered {
+    let template = wrap_in_text(
+        "",
+        inherited,
+        caller_text,
         base_name,
         node,
         position,

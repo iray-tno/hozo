@@ -1,34 +1,7 @@
 import { Heading, Link, List, ListItem, Paragraph, Section, Text, View } from '@hozo/core'
 import { Button, Card, Field, Input } from '@hozo/ui'
+import { uiShowcase } from '../i18n/uiShowcase.ts'
 import { type Locale, localBase } from '../lib/locale'
-
-const en = {
-  title: 'Components to Start From',
-  description:
-    'A styled component library written in the same primitives as your code, shipped as source and compiled with it, for the Web and Native.',
-  weekly: 'Weekly report',
-  subscribe: 'Subscribe',
-  preview: 'Preview',
-  later: 'Not now',
-  panel:
-    'This panel is plain HTML and CSS, rendered by Hozo at build time. Each component has a page in the docs with a live preview to press and type into, and the source beside it.',
-  all: 'All components and how to install them',
-}
-const messages: Record<Locale, typeof en> = {
-  en,
-  ja: {
-    title: 'すぐに使えるコンポーネント',
-    description:
-      'アプリと同じ基本要素で作った、スタイル付きの UI ライブラリです。ソース形式で配布し、アプリと一緒に Web とネイティブ向けにコンパイルします。',
-    weekly: '週次レポート',
-    subscribe: '登録',
-    preview: 'プレビュー',
-    later: 'あとで',
-    panel:
-      'このパネルは Hozo がビルド時に生成した HTML と CSS です。各コンポーネントのドキュメントでは、ソースを見ながら入力やボタン操作を試せます。',
-    all: 'コンポーネント一覧と導入方法',
-  },
-}
 
 export interface UiShowcaseProps {
   locale?: Locale
@@ -40,13 +13,13 @@ export interface UiShowcaseProps {
 // respond here; the component pages in /docs are where they do, and each
 // link below goes to one.
 export function UiShowcase({ locale = 'en', baseUrl = '' }: UiShowcaseProps) {
-  const copy = messages[locale]
+  const copy = uiShowcase[locale]
   const docs = `${localBase(baseUrl.replace(/\/$/, ''), locale)}/docs/components`
   const pages = [
-    [locale === 'ja' ? 'ボタン' : 'Button', 'button'],
-    [locale === 'ja' ? '入力欄' : 'Input', 'input'],
-    [locale === 'ja' ? 'カード' : 'Card', 'card'],
-    [locale === 'ja' ? 'ダイアログ' : 'Dialog', 'dialog'],
+    [copy.button, 'button'],
+    [copy.input, 'input'],
+    [copy.card, 'card'],
+    [copy.dialog, 'dialog'],
   ] as const
 
   return (
@@ -76,12 +49,7 @@ export function UiShowcase({ locale = 'en', baseUrl = '' }: UiShowcaseProps) {
                 <Heading level={3} className="text-lg font-bold text-hozo-text">
                   {copy.weekly}
                 </Heading>
-                <Field
-                  label={locale === 'ja' ? 'メールアドレス' : 'Email'}
-                  description={
-                    locale === 'ja' ? 'レポートの送信先です。' : 'Where the report goes.'
-                  }
-                >
+                <Field label={copy.email} description={copy.emailHint}>
                   {(control) => (
                     <Input {...control} inputMode="email" placeholder="you@example.com" />
                   )}

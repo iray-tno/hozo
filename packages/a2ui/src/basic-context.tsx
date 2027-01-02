@@ -30,10 +30,18 @@ export const NamedByIconContext = createContext(false)
 export const InsideCardContext = createContext(false)
 
 /** Its own size matters more than the room there is: it does not shrink in a row. */
-const RIGID = new Set(['Button', 'Icon', 'Modal'])
+const RIGID = new Set(['Badge', 'Button', 'Icon', 'Modal', 'Spinner'])
 const RIGID_PICTURES = new Set<unknown>(['icon', 'avatar', 'smallFeature'])
 /** Nothing in it says how wide it is, so in a row it takes the room that is left. */
-const ROOMY = new Set(['AudioPlayer', 'Slider', 'TextField', 'Video'])
+const ROOMY = new Set([
+  'AudioPlayer',
+  'NumberInput',
+  'Progress',
+  'Select',
+  'Slider',
+  'TextField',
+  'Video',
+])
 
 /**
  * A component's box in the `Row` or `Column` it is in.
@@ -67,7 +75,7 @@ export function Slot({
       <View
         aria-hidden={hidden || undefined}
         className={cx(
-          boxed ? 'flex flex-col' : '',
+          boxed ? 'flex flex-col' : name === 'Divider' ? 'flex flex-row self-stretch' : '',
           !boxed ? '' : rigid ? 'max-w-full shrink-0' : 'shrink',
           // Never narrower than a word: a `View` would let the next one run over it.
           place === 'row' ? 'min-w-auto' : '',

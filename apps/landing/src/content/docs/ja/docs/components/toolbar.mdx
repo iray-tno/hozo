@@ -1,0 +1,27 @@
+---
+title: "Toolbar"
+description: "Tab キーでひとまとまりとして移動できる操作ボタンの列です。"
+component:
+  group: Buttons and menus
+  api: [Toolbar]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: patterns-toolbar--default
+    label: "スタイル適用前の動作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { ToolbarDemo } from '../../../../../examples/ui/ToolbarDemo.tsx'
+import source from '../../../../../examples/ui/ToolbarDemo.tsx?raw'
+
+`Toolbar` は複数のコントロールを Tab キーの停止位置 1 つにまとめます。Tab で入り、矢印キー、Home、End で移動してみましょう。
+
+<UiExample source={source} file="ToolbarDemo.tsx">
+  <ToolbarDemo client:visible />
+</UiExample>
+
+- **`items`** では各項目を `{ render, disabled? }` で指定します。`render` にはフォーカス位置に応じて変わる `tabIndex`、キーとフォーカスのイベントハンドラー、ref が渡ります。例の `Button` のように対象に展開してください。
+- Tab で入ると最後に使った項目に移り、次の Tab で外に出ます。無効な項目は飛ばされます。
+- **`orientation`** が既定の `horizontal` なら左右、`vertical` なら上下の矢印キーを使います。**`wrap`** を指定すると端から反対側に移動できます。
+- **`accessibilityLabel`** で名前を付け、読み上げでツールバーの用途が伝わるようにします。

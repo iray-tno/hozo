@@ -12,6 +12,16 @@ export {
   moveEnd,
   rangeNote,
 } from './brush.ts'
+export {
+  type CandlePrice,
+  type CandlePrices,
+  type Candles,
+  type CandlestickChartInput,
+  type CandlestickModel,
+  candleSeries,
+  candlestickChartModel,
+} from './candlestick.ts'
+export { CandlestickChart } from './chart-candlestick.native.tsx'
 export { AreaChart, BarChart, ComposedChart, LineChart } from './chart-cartesian.native.tsx'
 export { FunnelChart } from './chart-funnel.native.tsx'
 export { HeatmapChart } from './chart-heatmap.native.tsx'
@@ -27,6 +37,7 @@ export type {
   BarChartProps,
   BrushBoxComponentProps,
   BrushOptions,
+  CandlestickChartProps,
   ComposedChartProps,
   FunnelChartProps,
   HeatmapChartProps,

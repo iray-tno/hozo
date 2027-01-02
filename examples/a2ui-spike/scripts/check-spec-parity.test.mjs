@@ -28,24 +28,34 @@ const catalogJson = exportCatalogJsonSchema(hozoUiSchemaCatalog)
 
 /** Explicit mapping from each A2UI catalog entry to its backing Hozo spec components. */
 const BACKING_COMPONENTS = {
-  Stack: ['Stack'],
-  Card: ['Card'],
+  // 18 standard A2UI Basic Catalog components
   Text: ['Text', 'Markdown'],
+  Row: [],
+  Column: [],
+  List: [],
+  Card: ['Card'],
+  Tabs: ['Tabs'],
+  Divider: [],
+  Icon: [],
+  Image: [],
+  Video: ['Button'],
+  AudioPlayer: ['Button'],
+  Button: ['Button'],
+  Modal: ['Dialog', 'Button'],
+  TextField: ['Field', 'Input', 'TextArea'],
+  CheckBox: ['Checkbox'],
+  ChoicePicker: ['Input', 'Chip', 'Checkbox', 'RadioGroup'],
+  Slider: ['Slider'],
+  DateTimeInput: ['DatePicker', 'TimePicker', 'DateTimePicker'],
+  // 9 non-overlapping Hozo extensions (#3321)
   Alert: ['Alert'],
   Badge: ['Badge'],
-  // Separator is a `@hozo/core` semantic primitive (outside the 5 core layout entries in spec.json).
-  Separator: [],
-  Tabs: ['Tabs'],
   Accordion: ['Accordion'],
-  Modal: ['Dialog', 'Button'],
-  Button: ['Button'],
-  TextField: ['Field', 'Input'],
-  TextArea: ['Field', 'TextArea'],
   Select: ['Field', 'NativeSelect'],
-  MultiSelect: ['Listbox'],
-  NumberInput: ['NumberInput'],
+  Switch: ['Switch'],
   Progress: ['Progress'],
   Spinner: ['Spinner'],
+  NumberInput: ['NumberInput'],
   Table: [
     'Table',
     'TableCaption',
@@ -55,18 +65,10 @@ const BACKING_COMPONENTS = {
     'TableHead',
     'TableCell',
   ],
-  Slider: ['Slider'],
-  DateTimeInput: ['DatePicker', 'TimePicker', 'DateTimePicker'],
-  CheckBox: ['Checkbox'],
-  Switch: ['Switch'],
-  RadioGroup: ['RadioGroup'],
 }
 
 /** Shared bounded enum props whose A2UI values must match `@hozo/ui/spec.json`. */
 const ENUM_PARITY = [
-  { a2ui: 'Stack', ui: 'Stack', prop: 'direction' },
-  { a2ui: 'Stack', ui: 'Stack', prop: 'gap' },
-  { a2ui: 'Stack', ui: 'Stack', prop: 'align' },
   { a2ui: 'Alert', ui: 'Alert', prop: 'tone' },
   {
     a2ui: 'Alert',
@@ -76,10 +78,7 @@ const ENUM_PARITY = [
     mapA2uiToSpec: (value) => (value === 'off' ? false : value),
   },
   { a2ui: 'Badge', ui: 'Badge', prop: 'tone' },
-  { a2ui: 'Tabs', ui: 'Tabs', prop: 'orientation' },
-  { a2ui: 'Slider', ui: 'Slider', prop: 'orientation' },
-  { a2ui: 'Button', ui: 'Button', prop: 'tone' },
-  { a2ui: 'Button', ui: 'Button', prop: 'size' },
+  { a2ui: 'Spinner', ui: 'Spinner', prop: 'size' },
 ]
 
 /** Semantic colour tokens wired by `A2uiText` in `src/hozo-catalog.tsx`. */
@@ -112,10 +111,6 @@ test('every A2UI catalog component is backed by real components in @hozo/ui/spec
       )
     }
   }
-
-  const cardFlat = specComponents.get('Card')?.props.find((p) => p.name === 'flat')
-  assert.equal(cardFlat?.type, 'boolean')
-  assert.equal(catalogJson.components.Card.properties?.flat?.type, 'boolean')
 })
 
 test('A2UI bounded enum props stay in lockstep with @hozo/ui/spec.json', () => {
@@ -168,15 +163,17 @@ test('A2UI schemas are strict and expose zero styling slots from @hozo/ui/spec.j
 
   // Runtime check: strict Zod schemas reject className and style payloads.
   assert.equal(
-    hozoUiSchemaCatalog.components
-      .get('Button')
-      .schema.safeParse({ label: 'Save', className: 'bg-red-500' }).success,
+    hozoUiSchemaCatalog.components.get('Button').schema.safeParse({
+      child: 'lbl',
+      action: { event: { name: 'save' } },
+      className: 'bg-red-500',
+    }).success,
     false,
   )
   assert.equal(
     hozoUiSchemaCatalog.components
       .get('Card')
-      .schema.safeParse({ children: ['a'], style: { padding: 12 } }).success,
+      .schema.safeParse({ child: 'a', style: { padding: 12 } }).success,
     false,
   )
 })

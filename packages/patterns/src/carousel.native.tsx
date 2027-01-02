@@ -28,6 +28,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { carouselIndex } from './carousel-rules.ts'
+import { labelText } from './label-text.native.tsx'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import {
   nonControlSlotConstants as nonControlSlotFacts,
@@ -154,13 +155,7 @@ export function HozoCarousel({
           change(target)
         }}
       >
-        {(interaction) =>
-          typeof content === 'string' ? (
-            <Text style={[rootText, look(interaction)[1]]}>{content}</Text>
-          ) : (
-            content
-          )
-        }
+        {(interaction) => labelText(content, [rootText, look(interaction)[1]])}
       </Pressable>
     )
   }
@@ -188,6 +183,9 @@ export function HozoCarousel({
         ref={scroller}
         horizontal
         pagingEnabled
+        // A ScrollView grows by default. In a column with a height to fill, the
+        // slides took all of it and pushed the picker off the bottom.
+        style={SLIDES}
         showsHorizontalScrollIndicator={false}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         onMomentumScrollEnd={(event) => {
@@ -204,7 +202,7 @@ export function HozoCarousel({
               accessibilityElementsHidden={hidden}
               importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
             >
-              {typeof slide === 'string' ? <Text style={rootText}>{slide}</Text> : slide}
+              {labelText(slide, rootText)}
             </View>
           )
         })}
@@ -247,6 +245,7 @@ export function HozoCarousel({
   )
 }
 
+const SLIDES: ViewStyle = { flexGrow: 0 }
 const ROW: ViewStyle = { flexDirection: 'row', alignItems: 'center' }
 
 export { HozoCarousel as Carousel, type HozoCarouselProps as CarouselProps }

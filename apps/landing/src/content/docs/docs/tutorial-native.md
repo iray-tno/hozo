@@ -20,8 +20,14 @@ in the Metro guide instead; the checked build below uses React Native CLI.
 
 ```sh
 npm install --save-dev @hozo/metro @hozo/compiler
-npm install @hozo/core @hozo/ui react-native-safe-area-context
+npm install @hozo/core @hozo/ui react-native-safe-area-context react-native-svg
 ```
+
+For the RN CLI on iOS, run `npx pod-install` after adding native dependencies
+and rebuild the app. On Android, rebuild too so autolinking includes them. In
+Expo, install the native ones with
+`npx expo install react-native-svg react-native-safe-area-context` to use the
+versions supported by your SDK.
 
 Replace your Metro config with this file (rename the starter's
 `metro.config.js` to `metro.config.cjs` so there is only one config):
@@ -113,13 +119,8 @@ space; `ScrollView` scrolls when the content is taller than the screen.
 ## 2. Reuse the chart
 
 ```sh
-npm install @hozo/charts react-native-svg
+npm install @hozo/charts
 ```
-
-For the RN CLI on iOS, run `npx pod-install` after adding native dependencies
-and rebuild the app. On Android, rebuild too so autolinking includes the SVG
-renderer. In Expo, install native peers with `npx expo install react-native-svg react-native-safe-area-context`
-to use the versions supported by your SDK.
 
 Copy `src/RevenueChart.tsx` from
 [step 3 of the Web tutorial](../tutorial/#3-add-a-chart) without changing it.

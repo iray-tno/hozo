@@ -263,7 +263,7 @@ function OtemonDemo() {
 }
 
 const meta = {
-  title: 'Three/Studies',
+  title: 'Three/3D scenes',
   decorators: [withScene],
 } satisfies Meta
 export default meta

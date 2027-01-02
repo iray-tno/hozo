@@ -15,9 +15,9 @@ const FORM: AgentToRendererMessage[] = [
       surfaceId: SURFACE_ID,
       catalogId: HOZO_A2UI_CATALOG_ID,
       components: [
-        { id: 'root', component: 'Card', children: ['body'] },
-        { id: 'body', component: 'Stack', children: ['title', 'name', 'seats', 'book'] },
-        { id: 'title', component: 'Text', variant: 'heading', text: 'Book a table' },
+        { id: 'root', component: 'Card', child: 'body' },
+        { id: 'body', component: 'Column', children: ['title', 'name', 'seats', 'book'] },
+        { id: 'title', component: 'Text', text: '## Book a table' },
         {
           id: 'name',
           component: 'TextField',
@@ -40,11 +40,12 @@ const FORM: AgentToRendererMessage[] = [
             { label: 'For four', value: '4' },
           ],
         },
+        { id: 'book_label', component: 'Text', text: 'Book' },
         {
           id: 'book',
           component: 'Button',
-          label: 'Book',
-          tone: 'accent',
+          child: 'book_label',
+          variant: 'primary',
           action: {
             event: {
               name: 'book',
@@ -66,7 +67,7 @@ function confirmation({ name, seats }: Record<string, unknown>): AgentToRenderer
       updateComponents: {
         surfaceId: SURFACE_ID,
         components: [
-          { id: 'body', component: 'Stack', children: ['done'] },
+          { id: 'body', component: 'Column', children: ['done'] },
           {
             id: 'done',
             component: 'Alert',

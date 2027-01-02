@@ -98,7 +98,7 @@ test('a Button carries accessibilityState to the Native host, and drops aria-con
   }
   const trigger = { accessibilityState: { expanded: true }, 'aria-controls': 'menu' }
   for (const C of [Fallback, Spread]) {
-    const props = host(react.createElement(C, trigger, 'Open'))
+    const props = host(react.createElement(C, trigger, react.createElement('Text', null, 'Open')))
     assert.equal(props.accessibilityState.expanded, true)
     assert.equal(props.accessibilityRole, 'button')
   }

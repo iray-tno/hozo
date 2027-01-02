@@ -40,12 +40,17 @@ export function matchesChartRows(
   )
 }
 
+const weight = z.number().optional().meta({
+  description: 'Share of the free space, for a direct child of a Row or Column.',
+})
+
 export const LineChartSchema = z
   .object({
     title: name,
     rows: z.union([DataBindingSchema, z.array(row).max(MAX_ROWS)]),
     x: field,
     series: z.array(field).min(1).max(4),
+    weight,
   })
   .strict()
   .refine(
@@ -130,6 +135,7 @@ export const PieChartSchema = z
     category: field,
     value: field,
     variant: z.enum(['pie', 'donut']).optional(),
+    weight,
   })
   .strict()
   .refine(({ category, value }) => category.key !== value.key, {

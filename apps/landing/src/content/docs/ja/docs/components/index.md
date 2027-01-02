@@ -12,6 +12,8 @@ sidebar:
 pnpm add @hozo/ui
 ```
 
+React Native では、アイコンを描く `react-native-svg`（15.9.0 以降）もインストールし、アプリを再ビルドします。Expo では `npx expo install react-native-svg` を実行します。
+
 Hozo がデザイントークンを読み込むスタイルシートで、Tailwind の直後にテーマをインポートします。
 
 ```css
@@ -52,7 +54,7 @@ Hozo がデザイントークンを読み込むスタイルシートで、Tailwi
 </Button>
 ```
 
-テーマの色に[ダークモード用の値](../guides/theming/#add-your-own-colours)を用意しておくと、同じクラスを両方のモードで使えます。
+テーマの色に[ダークモード用の値](../guides/theming/#独自の色を追加する)を用意しておくと、同じクラスを両方のモードで使えます。
 
 React Native では、コンポーネントに渡すクラスに `dark:` や `md:` のようなダークモードや画面幅に依存する指定を使えません。該当するクラス名はコンソールに表示されます。すべてのコンポーネントをまとめて変更するなら、[テーマのトークン](../guides/theming/)を再定義してください。
 
@@ -65,13 +67,14 @@ React Native では、コンポーネントに渡すクラスに `dark:` や `md
 - [Button](./button/) — 4 種類の配色と 2 種類のサイズから選べるボタン
 - [CommandPalette](./command-palette/) — モーダル内で検索できるコマンド一覧
 - [ContextMenu](./context-menu/) — 右クリック、Shift+F10、長押しで開くメニュー
+- [IconButton](./icon-button/) — アイコンだけのボタン。読み上げ用の名前が必須
 - [Menu](./menu/) — ボタンを押すと開くコマンド一覧
 - [Toolbar](./toolbar/) — Tab キーでひとまとまりとして移動できる操作ボタンの列
 
 ### フォームとテキスト入力
 
 - [FileDropzone](./file-dropzone/) — ファイルをドロップするか、押してファイル選択画面を開く領域
-- [Form and Field](./form/) — 送信処理を一元化するフォームと、ラベル付きの入力欄
+- [Form と Field](./form/) — 送信処理を一元化するフォームと、ラベル付きの入力欄
 - [Input](./input/) — ラベル、説明、エラーを Field で関連付けるテキスト入力欄
 - [InputGroup](./input-group/) — 枠内に単位、アイコン、ボタンを置ける入力欄
 - [NumberInput](./number-input/) — 値を増減するボタン付きの数値入力欄

@@ -4,8 +4,10 @@ import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useState } from 'react'
 import { Modal, type StyleProp, Text, type TextStyle, View, type ViewStyle } from 'react-native'
+import { labelText } from './label-text.native.tsx'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { insetPadding } from './safe-area-padding.native.ts'
+import { PatternScrollContainer } from './scroll-container.native.tsx'
 import {
   type MenuItemSlotFacts,
   type MenuTriggerSlotFacts,
@@ -13,7 +15,7 @@ import {
   menuTriggerSlotConstants,
   nonControlSlotConstants as nonControlSlotFacts,
 } from './slot-facts.native.ts'
-import { splitTextStyle } from './text-style.native.ts'
+import { splitTextStyle, wholeText } from './text-style.native.ts'
 
 type Style = StyleProp<ViewStyle | TextStyle>
 type TriggerState = InteractionState & MenuTriggerSlotFacts
@@ -129,20 +131,14 @@ export function HozoMenu({
       style={(interaction) => triggerLook(interaction)[0]}
       onPress={() => setOpen(true)}
     >
-      {(interaction) =>
-        typeof trigger === 'string' ? (
-          <Text style={triggerLook(interaction)[1]}>{trigger}</Text>
-        ) : (
-          trigger
-        )
-      }
+      {(interaction) => labelText(trigger, triggerLook(interaction)[1])}
     </Pressable>
   )
 
   if (nativeControls?.menu) {
     const nativeMenu = nativeControls.menu({
       trigger,
-      triggerLabel: typeof trigger === 'string' ? trigger : undefined,
+      triggerLabel: wholeText(trigger),
       items,
       accessibilityLabel,
       open,
@@ -161,10 +157,13 @@ export function HozoMenu({
         <Pressable
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={{ flex: 1 }}
+          // Always something left of it to press, over the longest menu.
+          style={{ flex: 1, minHeight: insets.top + 48 }}
           onPress={() => setOpen(false)}
         />
-        <View
+        {/* Scrolls: a menu taller than the screen had items nothing could reach. */}
+        <PatternScrollContainer
+          enabled
           accessibilityViewIsModal
           accessibilityRole="menu"
           accessibilityLabel={accessibilityLabel}
@@ -207,7 +206,7 @@ export function HozoMenu({
             importantForAccessibility="no-hide-descendants"
             style={{ height: insets.bottom }}
           />
-        </View>
+        </PatternScrollContainer>
       </Modal>
     </View>
   )

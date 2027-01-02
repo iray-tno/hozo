@@ -71,7 +71,7 @@ Hozo app has a trap that is Hozo's, not React's:
   theme and compiled output as the app it replaces. When the failure is
   there, the fallback throws again and the user gets a blank window.
 - **It has happened in this repository.** The Native showcase's own
-  boundary (`examples/native-showcase/src/UiDocs.stories.tsx`, `Caught` and
+  boundary (`examples/native-showcase/src/ui-docs/Preview.tsx`, `Caught` and
   `Failure`) threw on every story on its first device run.
   - The Native compiler had hoisted `useHozoDark()`, which a themed class
     needs, into the class's `render()`. That is an invalid hook call

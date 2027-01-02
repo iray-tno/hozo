@@ -27,7 +27,7 @@ function FilterPixels({ kind }: { kind: SvgFilterKind }) {
 }
 
 const meta = {
-  title: 'SVG/Filter pixels',
+  title: 'Diagnostics/SVG filter pixels',
   component: FilterPixels,
 } satisfies Meta<typeof FilterPixels>
 export default meta

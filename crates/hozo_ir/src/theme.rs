@@ -15,6 +15,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use crate::ProjectWidths;
+
 /// A color resolved at build time: `oklch` is the CSS spelling,
 /// and `hex` is what Native uses since RN's style system doesn't
 /// understand the `oklch()` CSS function.
@@ -109,6 +111,8 @@ pub struct Theme {
     /// The container scale in pixels, by name -- `md` for `--container-md`,
     /// which `max-w-md` and `@md:` read.
     containers: HashMap<String, f64>,
+    /// Which of the two the parser has to read; see `ProjectWidths`.
+    project_widths: Arc<ProjectWidths>,
     /// The project's own shadow tokens by name -- `surface` for
     /// `--shadow-surface` -- each as the box-shadow value its `var()` chain
     /// reaches. Tailwind reads `shadow-<name>` as one of these before it
@@ -151,6 +155,7 @@ impl Default for Theme {
             radii: HashMap::new(),
             breakpoints: HashMap::new(),
             containers: HashMap::new(),
+            project_widths: Arc::default(),
             shadows: HashMap::new(),
             font_weights: HashMap::new(),
             font_families: HashMap::new(),
@@ -202,6 +207,7 @@ impl Theme {
             radii: HashMap::new(),
             breakpoints: HashMap::new(),
             containers: HashMap::new(),
+            project_widths: Arc::default(),
             shadows: HashMap::new(),
             font_weights: HashMap::new(),
             font_families: HashMap::new(),
@@ -270,7 +276,7 @@ impl Theme {
 
     pub fn with_breakpoints(mut self, breakpoints: HashMap<String, f64>) -> Self {
         self.breakpoints = breakpoints;
-        self
+        self.with_written_widths(HashMap::new(), HashMap::new())
     }
 
     /// A breakpoint's width: the project's, or Tailwind's own.
@@ -281,18 +287,9 @@ impl Theme {
             .unwrap_or_else(|| breakpoint.default_px())
     }
 
-    /// The width of a breakpoint the project adds to Tailwind's five, such
-    /// as `3xl`.
-    pub fn added_breakpoint_px(&self, name: &str) -> Option<f64> {
-        if matches!(name, "sm" | "md" | "lg" | "xl" | "2xl") {
-            return None;
-        }
-        self.breakpoints.get(name).copied()
-    }
-
     pub fn with_containers(mut self, containers: HashMap<String, f64>) -> Self {
         self.containers = containers;
-        self
+        self.with_written_widths(HashMap::new(), HashMap::new())
     }
 
     /// A container size's width: the project's, or Tailwind's own.
@@ -303,13 +300,24 @@ impl Theme {
             .unwrap_or_else(|| size.default_px())
     }
 
-    /// The width of a name the project adds to the container scale, such as
-    /// `page`.
-    pub fn added_container_px(&self, name: &str) -> Option<f64> {
-        if crate::ContainerSize::from_name(name).is_some() {
-            return None;
-        }
-        self.containers.get(name).copied()
+    /// The same theme with the widths a pixel count cannot say, by name:
+    /// `("md", "60ch")`. Call after `with_breakpoints` and `with_containers`.
+    pub fn with_written_widths(
+        mut self,
+        breakpoints: HashMap<String, String>,
+        containers: HashMap<String, String>,
+    ) -> Self {
+        self.project_widths = Arc::new(ProjectWidths::new(
+            &self.breakpoints,
+            &self.containers,
+            breakpoints,
+            containers,
+        ));
+        self
+    }
+
+    pub fn project_widths(&self) -> &Arc<ProjectWidths> {
+        &self.project_widths
     }
 
     pub fn with_shadows(mut self, shadows: HashMap<String, String>) -> Self {
@@ -463,6 +471,7 @@ impl Theme {
             radii: self.radii.clone(),
             breakpoints: self.breakpoints.clone(),
             containers: self.containers.clone(),
+            project_widths: self.project_widths.clone(),
             shadows: self.shadows.clone(),
             font_weights: self.font_weights.clone(),
             font_families: self.font_families.clone(),

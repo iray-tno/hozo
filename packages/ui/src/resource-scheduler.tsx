@@ -6,7 +6,16 @@
  * slots, and synchronizes with an accessible detail panel.
  */
 
-import { cx, Pressable, ScrollView, Section, Text, useHozoMessage, View } from '@hozo/core'
+import {
+  cx,
+  hozoResourceSchedulerMessages,
+  Pressable,
+  ScrollView,
+  Section,
+  Text,
+  useHozoMessage,
+  View,
+} from '@hozo/core'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { HozoButton } from './button.tsx'
 import {
@@ -166,7 +175,7 @@ export function HozoResourceScheduler({
   emptyMessage,
   className,
 }: HozoResourceSchedulerProps) {
-  const say = useHozoMessage()
+  const say = useHozoMessage(hozoResourceSchedulerMessages)
   const [conflictsOnly, setConflictsOnly] = useState(false)
   const [uncontrolledBookingId, setUncontrolledBookingId] = useState<string | null>(
     defaultSelectedBookingId,

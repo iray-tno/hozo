@@ -79,7 +79,7 @@ function Line({
   return (
     <View
       className={cx(
-        axis === 'row' ? 'flex w-full flex-row gap-2' : 'flex w-full flex-col gap-2',
+        axis === 'row' ? 'flex w-full flex-row flex-wrap gap-2' : 'flex w-full flex-col gap-2',
         fills ? 'grow' : '',
         // `stretch` has nothing to stretch along the main axis: `weight` does that.
         justify === 'center'

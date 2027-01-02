@@ -1,5 +1,13 @@
 # @hozo/maps
 
+## 0.13.0
+
+### Patch Changes
+
+- [#3217](https://github.com/iray-tno/hozo/pull/3217) [`26274ec`](https://github.com/iray-tno/hozo/commit/26274ecb12db5dadafb37e6344344bf9a3e46c0b) Thanks [@iray-tno](https://github.com/iray-tno)! - Android: a `Map` with nothing left to fetch, such as one with an inline style, no longer sometimes stays blank until it is moved. MapLibre keeps its view under a flat colour, markers included, until the third frame after the style has loaded, and a still map can stop at two. `Map` now makes it draw the rest.
+- Updated dependencies [[`3d4c3ea`](https://github.com/iray-tno/hozo/commit/3d4c3ea3218abc9768c9f2c40afe2465e1a72131)]:
+  - @hozo/engine@0.13.0
+
 ## 0.12.0
 
 ### Patch Changes

@@ -1,0 +1,45 @@
+---
+title: "SVG フィルター"
+description: "フィルターを組み合わせ、Native での Skia の必要性や描画結果の違いを確認します。"
+---
+
+import PreviewExample from '../../../../../../components/docs/PreviewExample.astro'
+import { FilterComparison } from '../../../../../../examples/svg/FilterComparison.tsx'
+import source from '../../../../../../examples/svg/FilterComparison.tsx?raw'
+
+Web と Native で同じ `Svg.Filter` グラフを使えます。必要なフィルター要素によってレンダラーが決まります。
+
+| グラフ | Web | React Native |
+| --- | --- | --- |
+| 基本機能（ぼかし、色行列、オフセット、塗りつぶし、合成、ブレンド、マージ、ドロップシャドウ） | ブラウザーの SVG | `react-native-svg`。Skia は不要 |
+| 拡張機能（膨張・収縮、変位、畳み込み、チャンネル変換、ノイズ、タイル、画像入力、照明） | ブラウザーの SVG | Hozo の Skia 描画処理。`@shopify/react-native-skia` が必要 |
+
+## グラフの構築と適用
+
+`Svg.Defs` にフィルターを置き、`result` で中間出力に名前を付け、`in` や `in2` で参照します。適用には `url(#id)` を使います。同じ Web ページに複数のインスタンスがある場合は別々の ID を付けてください。
+
+下の 3 つの円は元の半径と色が同じです。中央は彩度を下げてからぼかし、右は輪郭をぼかさず色の付いた領域を広げています。ここで見えるのはブラウザーでの描画です。
+
+<PreviewExample source={source} file="FilterComparison.tsx">
+  <FilterComparison idPrefix="docs-badge" />
+</PreviewExample>
+
+効果が及ぶ範囲はフィルター領域に制限されます。ぼかしや影が端で切れるときは、強さを変える前に領域を広げてください。広いほど描画負荷が増える場合があるので必要な範囲に留めます。
+
+## Native で拡張フィルターを使う
+
+右のバッジは `FeMorphology` を使い、ブラウザーでは直接処理されます。Native では拡張フィルターを含む SVG 全体が Skia で描画されます。基本機能の例を `react-native-svg` で描きたい場合は SVG を分けます。この比較例をそのまま使うには `react-native-svg` を残し、アプリに Skia を追加します（Expo）。
+
+```sh
+npx expo install @shopify/react-native-skia
+```
+
+Hozo は拡張要素を含む SVG に自動で Skia を選びます。未導入の場合は警告を出し `react-native-svg` に切り替えます。この場合に拡張効果が使える保証はありません。Skia なしでも必要なら基本機能で近似するか、事前に描画した画像を使います。
+
+## 環境による違いの確認
+
+- Native の基本機能で `FeBlend` が扱えるのは `normal`、`multiply`、`screen`、`darken`、`lighten` です。`FeGaussianBlur.edgeMode` は既定の `none` のままにします。ほかの値は未実装です。
+- Android の基本のぼかしには画面密度とルートの `viewBox` の拡大率に応じた補正が入ります。半径は両軸共通で、ビットマップ上の 25 ピクセルが上限です。ブラウザーの描画とは完全には一致しません。
+- [適合状況の一覧](../../../../../conformance/)で確認できるのは公開 API とグラフの処理先やコンパイルです。ピクセル単位の一致は保証しません。見た目が重要な場合は対象環境で効果を比較してください。
+
+[SVG フィルタースタジオ](../../../../../svg/)で実例を試せます。基本・拡張フィルターの一覧は[パッケージのリファレンス](https://github.com/iray-tno/hozo/tree/main/packages/svg#filters)を参照してください。

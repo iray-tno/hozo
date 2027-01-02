@@ -29,6 +29,7 @@ export async function buildNativeCatalogHarness() {
   for (const rel of [
     'packages/ui/src/accordion.tsx',
     'packages/ui/src/button.tsx',
+    'packages/ui/src/button-icon.tsx',
     'packages/ui/src/calendar-day.tsx',
     'packages/ui/src/calendar-look.ts',
     'packages/ui/src/card.tsx',
@@ -55,6 +56,7 @@ export async function buildNativeCatalogHarness() {
     'packages/a2ui/src/basic-images.tsx',
     'packages/a2ui/src/basic-media.tsx',
     'packages/ui/src/chip.tsx',
+    'packages/ui/src/cross.tsx',
     'packages/a2ui/src/charts-catalog.tsx',
   ]) {
     cache.scanFile(rel, readFileSync(path.join(repoRoot, rel), 'utf8'), 1)
@@ -312,7 +314,9 @@ export async function buildNativeCatalogHarness() {
               `export { cx } from ${JSON.stringify(filename('packages/engine/src/cx.ts'))};`,
               `export { Badge, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from ${JSON.stringify(filename('packages/semantics/src/index.native.tsx'))};`,
               // What NumberInput, Progress and the catalogue read their strings from.
-              `export { hozoMessages, useHozoI18n, useHozoMessage } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
+              `export { useHozoI18n, useHozoMessage } from ${JSON.stringify(filename('packages/behaviors/src/i18n.ts'))};`,
+              `export { hozoBaseMessages } from ${JSON.stringify(filename('packages/behaviors/src/messages/base.ts'))};`,
+              `export { hozoA2uiMessages } from ${JSON.stringify(filename('packages/behaviors/src/messages/a2ui.ts'))};`,
               `export { Button, TextInput } from ${JSON.stringify(filename('packages/primitives/src/foundation.native.tsx'))};`,
               `export { HozoChip as Chip } from ${JSON.stringify(filename('packages/patterns/src/chip.native.tsx'))};`,
               `export { Image, ScrollView, View, Text } from 'react-native';`,
@@ -356,7 +360,7 @@ export async function buildNativeCatalogHarness() {
           builder.onResolve(
             {
               filter:
-                /^@hozo\/(?:core|primitives)\/generated\/(button-props|pressable|view|link|text|text-input|text-size|spaced|native-disabled|inherited-leaves)$/,
+                /^@hozo\/(?:core|primitives)\/generated\/(button-props|pressable|view|link|text|text-input|text-size|spaced|native-disabled|inherited-leaves|text-run)$/,
             },
             ({ path: specifier }) => {
               const leaf = specifier.split('/').at(-1)

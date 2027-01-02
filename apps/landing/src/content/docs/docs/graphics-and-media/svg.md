@@ -20,7 +20,7 @@ export function Mark() {
 }
 ```
 
-On the Web, the compiler lowers the `Svg` namespace directly to intrinsic HTML SVG elements (`<svg>`, `<circle>`, `<path>`, and so on) with zero runtime wrapper. On React Native, lowering imports the matching components from `@hozo/svg`. Ordinary SVG uses `react-native-svg`; extended filter graphs can use an optional Skia renderer.
+**Works standalone:** `@hozo/svg` runs in an existing React or React Native app without the Hozo compiler through its runtime components (`react-native-svg` on Native, plus Skia for extended filter graphs). When you also add a Hozo build plugin, Web lowers `Svg.*` directly to intrinsic `<svg>`, `<circle>`, and `<path>` elements with zero runtime wrapper, Native compiles `fill-*`/`stroke-*` classes, and Metro omits the Skia filter entry when unused (see [Use packages standalone](../../standalone/)).
 
 Install `react-native-svg` (`15.9.0` or newer) only in projects that render SVG on React Native. On React Native 0.89, Android needs `15.16.1` or newer to build:
 
@@ -47,7 +47,7 @@ import { Search, Wifi } from 'lucide' // or the set's per-icon module on Metro
 - **No icon set is bundled.** `icon` takes the `IconNode` tuple shape that `lucide` exports for every icon (`[['path', { d }], ['circle', { cx, cy, r }], …]`). Your application brings the icon set it chose and imports only the icons it uses — crucial on Metro, which does not tree-shake barrel modules.
 - **Decorative unless named.** Without `accessibilityLabel`, an icon is `aria-hidden="true"` on the Web and hidden from TalkBack and VoiceOver on React Native. With `accessibilityLabel`, it becomes `role="img"` with a `<title>` on the Web and an accessible `image` element on React Native.
 - **Other grids.** `viewBox` is `0 0 24 24` by default. For icons drawn on 16 units, pass `viewBox="0 0 16 16"`; `strokeWidth` is in the same units. Shapes are stroked, not filled, so a filled set such as Octicons needs `Svg` instead.
-- **Colour.** On the Web, `Icon` strokes with `currentColor`, inheriting the surrounding text colour. React Native does not cascade text colour into a `View`, so pass `color` explicitly when you want a non-black stroke on device.
+- **Colour.** `Icon` takes the surrounding text colour: `currentColor` on the Web, and on React Native the colour that a `text-*` class gives the Hozo button or `View` around it, or black where there is none. `color` sets another.
 
 ## Cross-platform SVG filters
 

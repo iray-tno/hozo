@@ -20,6 +20,7 @@ const require = createRequire(import.meta.url)
 const React = require('react')
 const renderer = require('react-test-renderer')
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
+const textRun = await import('@hozo/primitives/generated/text-run')
 
 type Mode = 'reference' | 'unified'
 
@@ -72,6 +73,7 @@ function load(mode: Mode, files: Record<string, string>) {
             HozoInheritedLeafText: shipped.HozoInheritedLeafText,
             HozoInheritedScope: shipped.HozoInheritedScope,
           }
+        if (specifier === '@hozo/core/generated/text-run') return textRun
         throw new Error(`Unexpected generated dependency ${specifier} in ${name}`)
       },
       cjs,

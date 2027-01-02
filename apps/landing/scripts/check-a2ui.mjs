@@ -139,11 +139,11 @@ try {
   assert.equal(await stage.getByText('Pick a target cluster.').count(), 0)
   assert.equal(await save.isDisabled(), false)
 
-  // 3. Rich controls + Modal: TextArea, Select, MultiSelect, Slider, Accordion, and Modal action dispatch.
+  // 3. Rich controls + Modal: TextField(longText), Select, ChoicePicker, Slider, Accordion, and Modal action dispatch.
   await playground.getByRole('button', { name: 'Rich controls + Modal' }).click()
   await stage.getByText('Maintenance Window', { exact: true }).waitFor()
   await stage.getByRole('combobox', { name: 'Region' }).selectOption('eu-central')
-  await stage.getByRole('option', { name: 'PagerDuty' }).click()
+  await stage.getByRole('checkbox', { name: 'PagerDuty' }).click()
   const slider = stage.getByRole('slider', { name: 'Canary rollout (%)' })
   await slider.focus()
   await page.keyboard.press('ArrowRight')
@@ -157,9 +157,9 @@ try {
   await dialog.waitFor()
   await dialog.getByText('Region eu-central (25% canary) on 2026-12-15 at 09:30.').waitFor()
   await dialog.getByRole('button', { name: 'Confirm schedule' }).click()
-  await dialog.getByRole('button', { name: 'Dismiss' }).click()
+  await dialog.getByRole('button', { name: 'Close' }).click()
   await dialog.waitFor({ state: 'hidden' })
-  await playground.getByRole('button', { name: 'Events (1)' }).click()
+  await playground.getByRole('button', { name: 'Events (2)' }).click()
   const richEvent = await playground.locator('[data-a2ui-events]').textContent()
   assert.match(richEvent ?? '', /"schedule_maintenance"/)
   assert.match(richEvent ?? '', /"eu-central"/)
@@ -170,7 +170,7 @@ try {
     .locator('[data-a2ui-stream-status]')
     .getByText('Streamed 5 messages (JSONL)')
     .waitFor()
-  await stage.getByText('a2ui-schemas: 23 strict components').waitFor()
+  await stage.getByText('a2ui-schemas: 27 strict components').waitFor()
   await playground.getByRole('button', { name: 'SSE', exact: true }).click()
   await playground
     .locator('[data-a2ui-stream-status]')
@@ -186,7 +186,7 @@ try {
   await playground.getByRole('button', { name: 'Markdown + Tabs' }).click()
   await stage.getByText('99+').waitFor()
   await stage.getByRole('tab', { name: 'Details' }).click()
-  await stage.getByText('Catalog urn:hozo:a2ui:ui:v1 verified on Web and React Native.').waitFor()
+  await stage.getByText('Catalog urn:hozo:a2ui:ui:v2 verified on Web and React Native.').waitFor()
 
   // 6. Security boundary: rogue className fails with VALIDATION_FAILED.
   await playground.getByRole('button', { name: 'Security boundary' }).click()
@@ -195,7 +195,7 @@ try {
   assert.match(errBanner ?? '', /VALIDATION_FAILED/)
   assert.match(errBanner ?? '', /className/i)
 
-  // 7. Catalog Schema tab displays all 23 strict components in JSON Schema 2020-12.
+  // 7. Catalog Schema tab displays all 27 strict components in JSON Schema 2020-12.
   await playground.getByRole('button', { name: 'Catalog Schema' }).click()
   const schemaText = await playground.locator('[data-a2ui-schema]').textContent()
   assert.match(schemaText ?? '', /json-schema\.org\/draft\/2020-12\/schema/)
@@ -204,7 +204,7 @@ try {
   assert.match(schemaText ?? '', /"Modal"/)
   assert.match(schemaText ?? '', /"Table"/)
   assert.match(schemaText ?? '', /"NumberInput"/)
-  assert.equal(Object.keys(JSON.parse(schemaText).components).length, 23)
+  assert.equal(Object.keys(JSON.parse(schemaText).components).length, 27)
 
   // 7b. Status + Table: Progress bar, Spinner, NumberInput stepping, and accessible Table.
   await playground.getByRole('button', { name: 'Status + Table', exact: true }).click()
@@ -228,8 +228,8 @@ try {
   await checkStageCardOverflow('320px Approval gate')
   await playground.getByRole('button', { name: 'Charts', exact: true }).click()
   const schema = JSON.parse(await playground.locator('[data-a2ui-schema]').textContent())
-  assert.equal(schema.catalogId, 'urn:hozo:a2ui:ui+charts:v1')
-  assert.equal(Object.keys(schema.components).length, 26)
+  assert.equal(schema.catalogId, 'urn:hozo:a2ui:ui+charts:v2')
+  assert.equal(Object.keys(schema.components).length, 30)
   for (const kind of ['BarChart', 'LineChart', 'PieChart']) assert.ok(schema.components[kind])
   await playground.getByRole('button', { name: 'Messages JSON' }).click()
   const editor = playground.getByRole('textbox', { name: 'A2UI messages JSON' })
@@ -283,8 +283,30 @@ try {
     await playground.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     'counts fit at 320px',
   )
+  // The Japanese guide names these controls in its instructions. The wire
+  // payload and the Values tab inside it are shared across both languages.
+  await page.goto(url.replace('/hozo/docs/', '/hozo/ja/docs/'), { waitUntil: 'networkidle' })
+  await playground.scrollIntoViewIfNeeded()
+  await page
+    .locator('astro-island[component-export="A2uiPlayground"]:not([ssr])')
+    .waitFor({ state: 'attached' })
+  await playground.getByRole('button', { name: 'グラフ', exact: true }).click()
+  await playground.getByRole('button', { name: 'メッセージ JSON', exact: true }).click()
+  const japaneseEditor = playground.getByRole('textbox', { name: 'A2UI メッセージ JSON' })
+  assert.equal(
+    JSON.parse(await japaneseEditor.inputValue())[0].createSurface.dataModel.quarters[0].orders,
+    120,
+  )
+  await japaneseEditor.fill(JSON.stringify(messages, null, 2))
+  await playground.getByRole('button', { name: 'JSON を適用' }).click()
+  await stage.getByRole('tab', { name: 'Values', exact: true }).click()
+  await values.getByText('160', { exact: true }).waitFor()
+  assert.ok(
+    await playground.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    'Japanese playground fits at 320px',
+  )
   assert.deepEqual(pageErrors, [], `unexpected page errors: ${pageErrors.join('; ')}`)
-  console.log('A2UI guide: all 8 interactive playground checks passed in Chromium')
+  console.log('A2UI guide: English and Japanese playground checks passed in Chromium')
 } finally {
   await browser.close()
   await new Promise((resolve) => server.close(resolve))

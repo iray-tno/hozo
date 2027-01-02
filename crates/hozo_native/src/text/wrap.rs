@@ -9,6 +9,7 @@ use crate::*;
 pub(crate) fn wrap_in_text(
     content: &str,
     text_declarations: &[StyleDeclaration],
+    caller_text: &[crate::context::CallerText],
     base_name: &str,
     node: &Node,
     // The *enclosing* node's position, not the wrapper's: these
@@ -60,6 +61,13 @@ pub(crate) fn wrap_in_text(
         cx,
     );
 
+    // A caller's class on the element, or on one around it, beats what was
+    // just copied here from the same place, as it does on an authored `Text`.
+    if !caller_text.is_empty() {
+        cx.runtime.need_component("hozoCallerText");
+        style_array_parts.extend(caller_text_entries(caller_text, &[]));
+    }
+
     if interaction_context && !pressed_parts.is_empty() {
         style_array_parts.extend(pressed_parts);
         cx.runtime.need_component("HozoText");
@@ -99,6 +107,30 @@ pub(crate) fn wrap_in_text(
         return format!("<HozoInheritedLeafText{style_prop}>{content}</HozoInheritedLeafText>");
     }
     format!("<Text{style_prop}>{content}</Text>")
+}
+
+/// The callers' classes that reach a `Text`, without the fields in `own`,
+/// which something nearer it sets.
+pub(crate) fn caller_text_entries(
+    layers: &[crate::context::CallerText],
+    own: &[&'static str],
+) -> Vec<String> {
+    layers
+        .iter()
+        .map(|layer| {
+            let masked: Vec<String> = layer
+                .masked
+                .iter()
+                .chain(own)
+                .map(|field| format!("'{field}'"))
+                .collect();
+            format!(
+                "hozoCallerText({}, [{}])",
+                layer.expression,
+                masked.join(", ")
+            )
+        })
+        .collect()
 }
 
 /// Properties that style text itself. They matter separately on this
@@ -152,7 +184,7 @@ pub(crate) fn is_text_primitive(primitive: Primitive) -> bool {
 /// takes over -- anything below it is the platform's problem, not the
 /// compiler's.
 pub(crate) fn text_reach(node: &Node) -> TextReach {
-    if spread_children(node).is_some() {
+    if spreads_children(node) {
         return TextReach::Opaque;
     }
     let mut reach = TextReach::None;
@@ -185,50 +217,36 @@ pub(crate) fn text_reach(node: &Node) -> TextReach {
     reach
 }
 
-/// Where the children are, for an element that takes them through a spread:
+/// Whether an element may take its children through a spread:
 /// `<View {...props} />` in `function Box(props)`.
 ///
 /// They need no mention while nothing goes around them. Anything Hozo does
-/// write inside the element replaces them, as JSX's own children replace a
-/// spread's, so it has to be written around this.
-///
-/// Of several spreads the last that has `children` brings them, as in JSX.
-/// `None` when the element has children of its own, or no spread that can be
-/// read a second time.
-pub(crate) fn spread_children(node: &Node) -> Option<SpreadChildren> {
-    if !node.children.is_empty() {
-        return None;
-    }
+/// write inside the element would replace them, as JSX's own children replace
+/// a spread's, so it is written where they are spread: see
+/// `render::spreads::SpreadProps`.
+pub(crate) fn spreads_children(node: &Node) -> bool {
     let passthrough = &node.props.passthrough;
-    if passthrough
-        .iter()
-        .any(|prop| prop.name.as_deref() == Some("children"))
-    {
-        return None;
-    }
-    let spreads: Vec<_> = passthrough
-        .iter()
-        .filter(|prop| prop.is_spread && !prop.spread_excludes.iter().any(|key| key == "children"))
-        .map(|prop| prop.spread_binding.as_deref())
-        .collect();
-    let named: Vec<&str> = spreads.iter().copied().flatten().collect();
-    let expression = match named.as_slice() {
-        [] => return None,
-        [only] => format!("{only}?.children"),
-        several => format!("({{ ...{} }}).children", several.join(", ...")),
-    };
-    Some(SpreadChildren {
-        expression,
-        certain: named.len() == spreads.len(),
+    node.children.is_empty()
+        && !passthrough
+            .iter()
+            .any(|prop| prop.name.as_deref() == Some("children"))
+        && passthrough.iter().any(may_bring_children)
+}
+
+/// Whether the children an element is spread may be text. React Native's own
+/// `{...pan.panHandlers}` holds handlers, and is what most drags spread.
+pub(crate) fn spreads_text(node: &Node) -> bool {
+    node.props.passthrough.iter().any(|prop| {
+        may_bring_children(prop)
+            && !prop
+                .spread_binding
+                .as_deref()
+                .is_some_and(|name| name.rsplit('.').next() == Some("panHandlers"))
     })
 }
 
-pub(crate) struct SpreadChildren {
-    pub expression: String,
-    /// Whether no other spread, one that cannot be read again, may bring them
-    /// instead. What must be written inside replaces those either way; what
-    /// is only better written inside is left out.
-    pub certain: bool,
+fn may_bring_children(prop: &hozo_ir::PassthroughProp) -> bool {
+    prop.is_spread && !prop.spread_excludes.iter().any(|key| key == "children")
 }
 
 pub(crate) fn is_text_property(property: &StyleProperty) -> bool {

@@ -1,0 +1,40 @@
+---
+title: "テーマ・同期・範囲"
+description: "複数のグラフの配色と選択を揃え、表示する行の範囲を指定します。"
+---
+
+import ChartExample from '../../../../../../components/docs/ChartExample.astro'
+import { ThemedOrders } from '../../../../../../examples/charts/ThemedOrders.tsx'
+import themedOrdersSource from '../../../../../../examples/charts/ThemedOrders.tsx?raw'
+import { LinkedCharts } from '../../../../../../examples/charts/LinkedCharts.tsx'
+import linkedChartsSource from '../../../../../../examples/charts/LinkedCharts.tsx?raw'
+import { VisitWindow } from '../../../../../../examples/charts/VisitWindow.tsx'
+import visitWindowSource from '../../../../../../examples/charts/VisitWindow.tsx?raw'
+
+インストール方法は[グラフの概要](../)を参照してください。
+
+## グラフのテーマをまとめて指定する
+
+`ChartThemeProvider` で配下のグラフの既定値を設定します。個別の `theme` が既定値を上書きし、系列に明示した `color` はパレットより優先されます。明暗どちらの配色でも十分なコントラストを確保してください。`texture` を有効にすると対応する系列を色以外でも区別できます。
+
+<ChartExample source={themedOrdersSource} file="ThemedOrders.tsx">
+  <ThemedOrders client:visible />
+</ChartExample>
+
+## 選択中のカテゴリを同期する
+
+`ChartSync` はカテゴリのラベルで照合するので、あるグラフで 1 か月分が抜けてもほかのグラフとずれません。値を読み上げるのは操作中のグラフだけです。アプリで選択を制御、表示するには `category` と `onCategoryChange` を使います。
+
+<ChartExample source={linkedChartsSource} file="LinkedCharts.tsx">
+  <LinkedCharts client:visible />
+</ChartExample>
+
+## 表示範囲を選ぶ
+
+棒、折れ線、面、複合グラフ、ローソク足では `brush` で連続した行を選べます。開始と終了は**0 始まりで両端を含みます**。`brush={true}` なら全行を表示した状態から内部で管理します。アプリで管理する場合は `range` と `onRangeChange` を使います。
+
+<ChartExample source={visitWindowSource} file="VisitWindow.tsx">
+  <VisitWindow client:visible />
+</ChartExample>
+
+この例は火曜から木曜までを最初に表示します。Web では 2 本のスライダー、Native では値を調整できる 2 つの操作要素が使えます。要約と表は表示範囲に合わせて変わります。`ChartSync` が共有するのは選択中のカテゴリだけで、表示範囲は各グラフで独立しています。

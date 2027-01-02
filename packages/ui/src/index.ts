@@ -1,3 +1,5 @@
+import { warnIfUncompiled } from './compiled-check.tsx'
+
 export {
   type CodeClipboard,
   CodeClipboardProvider,
@@ -15,6 +17,8 @@ export {
   useRowSelection,
   useToast,
 } from '@hozo/patterns'
+// What `icon` takes, so that an application names it without `@hozo/svg`.
+export type { IconNode } from '@hozo/svg'
 export {
   HozoAccordion as Accordion,
   HozoAccordion,
@@ -72,13 +76,21 @@ export { Breadcrumb, type BreadcrumbProps } from './breadcrumb.tsx'
 export {
   HozoButton as Button,
   HozoButton,
+  type HozoButtonIconPosition,
+  type HozoButtonIconPosition as ButtonIconPosition,
   type HozoButtonProps as ButtonProps,
   type HozoButtonProps,
+  type HozoButtonShape,
+  type HozoButtonShape as ButtonShape,
   type HozoButtonSize as ButtonSize,
   type HozoButtonSize,
   type HozoButtonTone as ButtonTone,
   type HozoButtonTone,
 } from './button.tsx'
+export type {
+  HozoButtonIcon as ButtonIcon,
+  HozoButtonIcon,
+} from './button-icon.tsx'
 export {
   HozoCalendar as Calendar,
   HozoCalendar,
@@ -240,6 +252,14 @@ export {
   type HozoFormProps,
   useFormSubmit,
 } from './form.tsx'
+export {
+  HozoIconButton,
+  HozoIconButton as IconButton,
+  type HozoIconButtonProps,
+  type HozoIconButtonProps as IconButtonProps,
+  type HozoIconButtonShape,
+  type HozoIconButtonShape as IconButtonShape,
+} from './icon-button.tsx'
 export {
   clampNormalized,
   clampPoint,
@@ -560,3 +580,8 @@ export {
   type HozoWindowedTableSelection as WindowedTableSelection,
   WindowedTable,
 } from './windowed-table.tsx'
+
+// Here rather than in each component: every import of the package but
+// `./markdown` passes this file. It is listed in `sideEffects` so that a
+// bundler keeps the call.
+warnIfUncompiled()

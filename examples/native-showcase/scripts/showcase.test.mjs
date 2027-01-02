@@ -8,7 +8,7 @@ import { createCompiler } from '../../../packages/compiler/src/index.ts'
 import { hozoAuthoredEdges } from '../../../packages/engine/src/authored-edges.ts'
 import * as gapStyles from '../../../packages/engine/src/generated/gap-styles.ts'
 import { transformHozoSource } from '../../../packages/metro/src/transform.ts'
-import { textLeaves } from './text-leaves.mjs'
+import { looseText, textLeaves } from './text-leaves.mjs'
 import { videoStatus } from './video-evidence.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -33,6 +33,7 @@ function compiledVideoProbe(hooks = {}) {
       }
     if (name === '@hozo/media') return { Video: 'Video' }
     if (name === '@hozo/core/generated/inherited-leaves') return textLeaves('NativeText')
+    if (name === '@hozo/core/generated/text-run') return looseText
     throw new Error(`Unexpected Video probe dependency: ${name}`)
   }, module)
   return module.exports
@@ -207,6 +208,7 @@ test('compiled Video removal and remount buttons render their dynamic label insi
         }
       if (name === '@hozo/media') return { Video: 'Video' }
       if (name === '@hozo/core/generated/inherited-leaves') return textLeaves('NativeText')
+      if (name === '@hozo/core/generated/text-run') return looseText
       throw new Error(`Unexpected Video probe dependency: ${name}`)
     }, module)
     const tree = module.exports.VideoPlaybackProbe({ src: 'fixture.mp4' })
@@ -340,7 +342,7 @@ test('cold Native Storybook starts with a lightweight primitive, not implicit GP
     if (name === './storybook.requires') return { view }
     throw new Error(`Unexpected Storybook dependency: ${name}`)
   }, module)
-  assert.equal(options.initialSelection, 'primitives-shared-showcase--buttons')
+  assert.equal(options.initialSelection, 'primitives-basics--buttons')
   assert.equal(options.storage.getItem, storage.getItem)
   assert.equal(module.exports.default, 'Storybook')
 })
@@ -532,7 +534,8 @@ test('Native Dialog isolates its modal without combining descendant controls', (
     if (name === './text-style.native.ts') return { splitTextStyle: () => [{}, {}] }
     if (name === '@hozo/behaviors')
       return { shouldRestoreFocus: () => false, hozoTextChildren: (children) => children }
-    if (name === '@hozo/behaviors/native') return { moveAccessibilityFocus: () => {} }
+    if (name === '@hozo/behaviors/native')
+      return { moveAccessibilityFocus: () => {}, PortalProvider: 'PortalProvider' }
     // Its `className`, resolved through the project's candidate map (#886).
     if (name === '@hozo/engine/project') return { hozoClasses: () => [] }
     // This source probe needs the real projection, not a no-op substitute.
@@ -566,7 +569,13 @@ test('Native Dialog isolates its modal without combining descendant controls', (
   assert.equal(modal.type, native.Modal)
   assert.equal(modal.props.visible, true)
   assert.equal(modal.props.onRequestClose, onClose)
-  const panelElement = modal.props.children.props.children
+  // What floats over the dialog is drawn in its own window, so the provider is
+  // the Modal's only child.
+  const inWindow = (element) => {
+    assert.equal(element.props.children.type, 'PortalProvider')
+    return element.props.children.props.children
+  }
+  const panelElement = inWindow(modal).props.children
   const panel = panelElement.type(panelElement.props)
   assert.equal(panel.type, native.View)
   assert.equal(panel.props.accessible, false)
@@ -584,7 +593,7 @@ test('Native Dialog isolates its modal without combining descendant controls', (
     children: controls,
     style: author,
   })
-  const frame = styled.props.children
+  const frame = inWindow(styled)
   assert.equal(frame.type, native.View)
   assert.equal(frame.props.accessible, false)
   const owner = frame.props.children.type(frame.props.children.props)

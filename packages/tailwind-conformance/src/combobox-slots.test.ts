@@ -121,7 +121,7 @@ for (const mode of ['Literal', 'Opaque', 'Mixed', 'Raw'])
       event(field(), 'onFocus')
       assert.equal(flat(field()).opacity, 0.5)
       assert.equal(flat(field()).outlineWidth, 2)
-      assert.equal(rows().length, 0, 'focus alone does not open the Web popup')
+      assert.equal(rows().length, 3, 'touching the field shows every option, not only its own')
       query('')
       assert.equal(rows().length, 3)
       assert.equal(field().props.accessibilityState.expanded, true)
@@ -182,8 +182,15 @@ for (const mode of ['Literal', 'Opaque', 'Mixed', 'Raw'])
       assert.equal(rows().length, 0)
       assert.equal(flat(field()).opacity, 1)
       event(field(), 'onFocus')
+      assert.equal(rows().length, 3)
       query('no-match')
       assert.equal(rows().length, 0)
+      assert.ok(
+        view.tree.root.findAll(
+          (node) => node.type === 'Text' && node.props.children === 'No results',
+        ).length === 1,
+        'an empty list says so',
+      )
       key('ArrowDown')
       key('Enter')
       assert.deepEqual(changes, ['c'])

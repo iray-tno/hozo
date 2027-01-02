@@ -379,6 +379,50 @@ const el = <View className=\"max-w-md basis-md columns-md max-w-lg @md:p-4 @max-
 }
 
 #[test]
+fn widths_only_the_project_names_are_compiled() {
+    let source = "import { View } from '@hozo/core'
+const el = <View className=\"container 3xl:p-4 max-w-page @page:p-2 basis-md @md:m-1\" />
+";
+    let theme = Theme::default()
+        .with_breakpoints(std::collections::HashMap::from([
+            ("xs".into(), 480.0),
+            ("3xl".into(), 1920.0),
+        ]))
+        .with_containers(std::collections::HashMap::from([("page".into(), 720.0)]))
+        .with_written_widths(
+            Default::default(),
+            std::collections::HashMap::from([("md".into(), "60ch".into())]),
+        );
+    let css = {
+        let _widths = hozo_parser::enter_project_widths(&theme);
+        let parsed = hozo_parser::parse_tsx(source);
+        lower(&parsed.roots[0].node, source, &theme).css
+    };
+    for written in [
+        "@media (width >= 1920px)",
+        "max-width: 1920px;",
+        "max-width: 720px;",
+        "@container (width >= 720px)",
+        "flex-basis: 60ch;",
+        "@container (width >= 60ch)",
+    ] {
+        assert!(css.contains(written), "{written}\n{css}");
+    }
+    // `container` stops at the added widths in their place on the scale.
+    let at = |written: &str| {
+        css.find(written)
+            .unwrap_or_else(|| panic!("{written}\n{css}"))
+    };
+    assert!(at("max-width: 480px;") < at("max-width: 40rem;"), "{css}");
+
+    // Outside the scope the names are again the project's own classes, and
+    // `md` is Tailwind's, whatever was remembered inside it.
+    let parsed = hozo_parser::parse_tsx(source);
+    let css = lower(&parsed.roots[0].node, source, &Theme::default()).css;
+    assert!(!css.contains("1920px") && !css.contains("60ch"), "{css}");
+}
+
+#[test]
 fn a_variant_can_be_more_than_one_rule() {
     // `condition_shape` returned one shape per condition until this,
     // and `marker:` is four: the element's own `::marker`, a

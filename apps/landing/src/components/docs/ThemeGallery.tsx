@@ -1,14 +1,11 @@
 import { SegmentedControl } from '@hozo/ui'
 import { useEffect, useRef, useState } from 'react'
 import { ThemeGalleryScreen } from '../../examples/guides/ThemeGalleryScreen.tsx'
+import { gallery } from '../../i18n/gallery.ts'
+import type { Locale } from '../../lib/locale.ts'
 import { GALLERY_THEMES, type GalleryThemeId, themeCssVariables } from '../../themes/index.ts'
 
 type PreviewScheme = 'light' | 'dark'
-
-const SCHEMES: readonly { value: PreviewScheme; label: string }[] = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-]
 
 const SWATCH_SLOTS = ['surface', 'raised', 'accent', 'danger'] as const
 
@@ -36,7 +33,9 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function ThemeGallery() {
+export function ThemeGallery({ locale = 'en' }: { locale?: Locale }) {
+  const copy = gallery[locale]
+  const schemeLabel = copy.scheme
   const [scheme, setScheme] = useState<PreviewScheme>('light')
   const [copiedId, setCopiedId] = useState<GalleryThemeId | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -51,11 +50,11 @@ export function ThemeGallery() {
   async function handleCopy(id: GalleryThemeId, file: string, css: string) {
     const ok = await copyText(css)
     if (!ok) {
-      setAnnouncement(`Could not copy ${file}. Open View ${file} to copy manually.`)
+      setAnnouncement(copy.failed(file))
       return
     }
     setCopiedId(id)
-    setAnnouncement(`Copied ${file} to clipboard.`)
+    setAnnouncement(copy.success(file))
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => {
       setCopiedId((current) => (current === id ? null : current))
@@ -65,11 +64,14 @@ export function ThemeGallery() {
   return (
     <div className="not-content hozo-theme-gallery" data-theme-gallery>
       <div className="hozo-theme-gallery-toolbar">
-        <span className="hozo-theme-gallery-toolbar-label">Preview colour scheme</span>
+        <span className="hozo-theme-gallery-toolbar-label">{schemeLabel}</span>
         <div className="hozo-ui-example">
           <SegmentedControl
-            accessibilityLabel="Preview colour scheme"
-            options={SCHEMES}
+            accessibilityLabel={schemeLabel}
+            options={[
+              { value: 'light', label: copy.light },
+              { value: 'dark', label: copy.dark },
+            ]}
             value={scheme}
             onValueChange={setScheme}
           />
@@ -107,7 +109,9 @@ export function ThemeGallery() {
                       ))}
                     </span>
                   </div>
-                  <p className="hozo-theme-gallery-summary">{theme.summary}</p>
+                  <p className="hozo-theme-gallery-summary">
+                    {copy.summary(theme.id, theme.summary)}
+                  </p>
                 </div>
 
                 <button
@@ -116,12 +120,13 @@ export function ThemeGallery() {
                   data-theme-copy={theme.id}
                   onClick={() => handleCopy(theme.id, theme.file, theme.css)}
                 >
-                  {isCopied ? `Copied ${theme.file}` : `Copy ${theme.file}`}
+                  {isCopied ? copy.copied(theme.file) : copy.copy(theme.file)}
                 </button>
               </header>
 
               <div
                 className="hozo-ui-example hozo-theme-gallery-stage"
+                lang="en"
                 data-theme-gallery-preview={theme.id}
                 data-theme-gallery-scheme={scheme}
                 style={themeCssVariables(theme, scheme)}
@@ -130,7 +135,9 @@ export function ThemeGallery() {
               </div>
 
               <details className="hozo-theme-gallery-source">
-                <summary className="hozo-theme-gallery-source-summary">View {theme.file}</summary>
+                <summary className="hozo-theme-gallery-source-summary">
+                  {copy.view(theme.file)}
+                </summary>
                 <pre className="hozo-theme-gallery-source-pre">
                   <code>{theme.css}</code>
                 </pre>

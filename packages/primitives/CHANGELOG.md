@@ -1,5 +1,38 @@
 # @hozo/primitives
 
+## 0.13.0
+
+### Minor Changes
+
+- [#3168](https://github.com/iray-tno/hozo/pull/3168) [`b446790`](https://github.com/iray-tno/hozo/commit/b4467905f8fee4f3790dea737aa43e208a519bbb) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: classes passed to a `Button`, a `Checkbox` or a `Switch` now reach every `Text` inside it, and so do the component's own disabled colours. Before, only bare words took them: `<Button className="text-red-500"><Text>Save</Text></Button>` kept the button's own colour, and a component of your own that draws the label got none of the button's text styles.
+  
+  A `Text`'s own classes still win. This also holds for a component you write on `Pressable`. The compiled output needs `@hozo/primitives` and `@hozo/patterns` of this version, so update every `@hozo/*` package together.
+
+- [#3206](https://github.com/iray-tno/hozo/pull/3206) [`df2fb7c`](https://github.com/iray-tno/hozo/commit/df2fb7c07afb8baa25b4133a4fd4fda620055c2e) Thanks [@iray-tno](https://github.com/iray-tno)! - An uncompiled `Pressable` on the Web keeps the `tabIndex` it is given, as a compiled one does; it was always 0. `View` takes `onFocus`, `onBlur` and `onKeyDown`, and `Checkbox` takes `ref` and `tabIndex`.
+
+### Patch Changes
+
+- [#3283](https://github.com/iray-tno/hozo/pull/3283) [`59248ee`](https://github.com/iray-tno/hozo/commit/59248ee3c8a932b4bf3ddfa50e2b80c756968e4c) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: an expression on its own, such as `<Button>{label}</Button>` or `<View>{count}</View>`, is drawn when it is text. So is text a component gets through a spread, `<Button {...props} />`. Only text written beside a string, `Tell {name}`, was. Compiled output calls `hozoLooseText` from `@hozo/core` for this, so update the two together.
+  
+  A caller's text classes also beat a component's own on text written straight in a `View`, as they already did on a `Text`: `<View className={cx('text-gray-900', className)}>Hi</View>`.
+
+- [#3250](https://github.com/iray-tno/hozo/pull/3250) [`d033429`](https://github.com/iray-tno/hozo/commit/d0334290bc0067d49210910825294d7cf3728e40) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: children are no longer lost, or counted as one, in two more ways of writing a component. With several spreads (`<View {...extra} {...props} className="space-y-2" />`) or a member (`{...props.viewProps}`), `space-*`, `divide-*`, `grid`, `before:` and `after:` keep the children. And `grid`, `space-*` and `divide-*` count what is inside a fragment, as on the Web: `<>{items}</>` took one grid cell and no spacing.
+
+- [#3316](https://github.com/iray-tno/hozo/pull/3316) [`0b76b17`](https://github.com/iray-tno/hozo/commit/0b76b174c6636d3e26986e3292158a6e378dfe5c) Thanks [@iray-tno](https://github.com/iray-tno)! - Fixes on React Native, found by using the components on a phone:
+  
+  - `NativeSelect` shows its choices on Android in a sheet at the bottom of the screen. They were unstyled rows with no background at the top of it, the first under the status bar.
+  - `Toaster` puts toasts at the bottom of the screen, clear of the home indicator. They were drawn where the `Toaster` was written. Put `PortalProvider` from `@hozo/behaviors` around the app: without one, they are at the bottom of the view the `Toaster` is in.
+  - A text field keeps its padding when it is focused on Android. The focus ring moved its text and caret to the left.
+  - `Carousel` keeps its dots under the slides in a column with room to spare. The slides took all the height.
+  - `Drawer` has no border, and no line of the page shows along the edge it stands on.
+
+- [#3289](https://github.com/iray-tno/hozo/pull/3289) [`8e31400`](https://github.com/iray-tno/hozo/commit/8e31400e6032fe5edcf966524682b091c7438a4b) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: text is drawn in three more places it was lost: with several spreads on one element, `<View {...view} {...rest} />`; from a prop that is spread, `<View {...props.view} />`; and when a `Pressable`'s function child returns it, `<Pressable>{({ pressed }) => (pressed ? 'Down' : label)}</Pressable>`.
+
+- [#3299](https://github.com/iray-tno/hozo/pull/3299) [`541db38`](https://github.com/iray-tno/hozo/commit/541db383b95b7f4bb38f40bfdf735843a38c3477) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: children that any spread brings are drawn, whatever the spread is: what a hook returns (`const view = useView()`, `<View {...view} />`) and what a call returns (`<View {...make()} />`), with a divider, a grid or a `before:` around them too.
+- Updated dependencies [[`3c18393`](https://github.com/iray-tno/hozo/commit/3c183934581bc7769ab3301b9ca25f082d5f712e), [`c2643a2`](https://github.com/iray-tno/hozo/commit/c2643a22e690bb7af10f7fcc1f050d492896aa3d), [`3d4c3ea`](https://github.com/iray-tno/hozo/commit/3d4c3ea3218abc9768c9f2c40afe2465e1a72131), [`ee85141`](https://github.com/iray-tno/hozo/commit/ee851410e48286f49acebafbeb3a07ffb21b298e), [`7ef781f`](https://github.com/iray-tno/hozo/commit/7ef781f01c6620232ca0c6da7aaf50e6bf8221a6), [`31845de`](https://github.com/iray-tno/hozo/commit/31845dec08c556619ccbeeda0c7b788f4c9c9573), [`c5100a2`](https://github.com/iray-tno/hozo/commit/c5100a2ef7818be347ceeb076345b147f362edfb), [`795f57c`](https://github.com/iray-tno/hozo/commit/795f57c11399ae306aebc3a67dcb4868caa25b6e)]:
+  - @hozo/behaviors@0.13.0
+  - @hozo/engine@0.13.0
+
 ## 0.12.0
 
 ### Patch Changes

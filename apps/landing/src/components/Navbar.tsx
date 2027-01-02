@@ -3,24 +3,9 @@ import { Link, Nav, Text, View } from '@hozo/core'
 // written here. The badge said "v0.0.0 prototype" through the first release,
 // because it was a string nobody had a reason to revisit.
 import { version } from '../../../../packages/core/package.json'
+import { navbar } from '../i18n/navbar.ts'
 import { type Locale, localBase } from '../lib/locale'
 import { BrandMark } from './BrandMark.tsx'
-
-const en = {
-  docs: 'Docs',
-  conformance: 'Conformance',
-  reports: 'Reports',
-  search: 'Search',
-}
-const messages: Record<Locale, typeof en> = {
-  en,
-  ja: {
-    docs: 'ガイド',
-    conformance: '適合状況',
-    reports: 'レポート',
-    search: '検索',
-  },
-}
 
 export interface NavbarProps {
   locale?: Locale
@@ -39,7 +24,7 @@ export interface NavbarProps {
 // assembled in a template literal cannot be read at build time, and the
 // header would lose its compiled styles to the runtime candidate sheet.
 export function Navbar({ locale = 'en', baseUrl = '' }: NavbarProps) {
-  const copy = messages[locale]
+  const copy = navbar[locale]
   const cleanBase = baseUrl ? baseUrl.replace(/\/$/, '') : ''
   const homeUrl = `${localBase(cleanBase, locale)}/`
 
@@ -112,7 +97,7 @@ export function Navbar({ locale = 'en', baseUrl = '' }: NavbarProps) {
           {/* A link, not a dialog: these pages ship no script (search.astro). */}
           <Link
             href={`${localBase(cleanBase, locale)}/search/`}
-            aria-label={locale === 'ja' ? 'ドキュメントを検索' : 'Search the docs'}
+            aria-label={copy.searchLabel}
             className="inline-flex flex-row items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-yakisugi-800 hover:bg-yakisugi-700 text-shikkui border border-hinoki/18 hover:border-hinoki/35 transition-all"
           >
             <svg
@@ -131,7 +116,7 @@ export function Navbar({ locale = 'en', baseUrl = '' }: NavbarProps) {
           </Link>
           <Link
             href="https://github.com/iray-tno/hozo"
-            aria-label={locale === 'ja' ? 'GitHub で Hozo を見る' : 'Hozo on GitHub'}
+            aria-label={copy.github}
             className="inline-flex flex-row items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-yakisugi-800 hover:bg-yakisugi-700 text-shikkui border border-hinoki/18 hover:border-hinoki/35 transition-all"
           >
             <svg

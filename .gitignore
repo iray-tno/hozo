@@ -47,9 +47,6 @@ target/
 .vscode/
 .idea/
 .typecheck-*/
-.render-*/
-.native-render-*/
-.tsx-*/
 .theme-test-*/
 .probe-*/
 .test-build/

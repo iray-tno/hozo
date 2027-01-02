@@ -284,6 +284,7 @@ fn lower_node(node: &Node, source: &str, theme: &Theme, state: &mut LowerState) 
                 Child::Verbatim {
                     source: expr,
                     nested,
+                    ..
                 } => inner.push_str(&lower_verbatim(*expr, nested, source, theme, state)),
             }
         }
@@ -338,6 +339,7 @@ fn lower_text_children(
             Child::Verbatim {
                 source: expr,
                 nested,
+                ..
             } => {
                 if !nested.is_empty() {
                     state.push_unsupported(

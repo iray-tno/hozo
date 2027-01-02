@@ -1,0 +1,29 @@
+---
+title: "Progress"
+description: "進捗や処理中であることを示すバーです。"
+component:
+  group: Status and feedback
+  api: [Progress]
+storybook:
+  - story: ui-progress--default
+    label: "進捗が分かる場合と分からない場合"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { ProgressDemo } from '../../../../../examples/ui/ProgressDemo.tsx'
+import source from '../../../../../examples/ui/ProgressDemo.tsx?raw'
+
+`Progress` は処理に合わせて伸びるバーです。名前付きの `progressbar` で、進捗が分かる場合は値を整数のパーセントで読み上げます。
+
+Web の `<progress>` の配色にはブラウザー固有の疑似要素が必要で、React Native に相当する仕組みがありません。そこで両方ともビューで背景のトラックと進捗部分を描画します。
+
+<UiExample source={source} file="ProgressDemo.tsx">
+  <ProgressDemo client:visible />
+</UiExample>
+
+- **`value` と `max`** は現在値と最大値（既定は 100）です。範囲外の値は上下限に収め、Android と同様に整数のパーセントで読み上げます。
+- **`value` を省略**すると終了時点が不明な処理を示します。値は読み上げず、進捗部分が明滅します。動きを減らす設定では静止します。
+- **`accessibilityLabel`** には「photo.jpg をアップロード中」など処理名を指定します。バー自体に文字は表示されません。
+- **`className`** は既定スタイルの後に追加され、`w-64` などでトラックのサイズを指定できます。
+
+回転する表示には [Spinner](../spinner/) を使います。

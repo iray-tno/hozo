@@ -1,0 +1,48 @@
+---
+title: "WindowedTable"
+description: "数百行のデータを扱え、並べ替えと行選択ができる表です。"
+component:
+  group: Layout and content
+  api: [WindowedTable]
+storybook:
+  - story: ui-windowed-table--default
+    label: "並べ替えと行の選択"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { WindowedTableDemo } from '../../../../../examples/ui/WindowedTableDemo.tsx'
+import source from '../../../../../examples/ui/WindowedTableDemo.tsx?raw'
+
+`WindowedTable` は [`Table`](../table/) と同じ見た目で、指定した高さの中でスクロールします。React Native では画面付近の行だけをマウントします。Web では完全な `<table>` を使うため、ブラウザーで全行を検索できます。
+
+<UiExample source={source} file="WindowedTableDemo.tsx">
+  <WindowedTableDemo client:visible />
+</UiExample>
+
+- **`data` と `getRowKey`** を渡します。キーは一意で、並べ替えても同じ行を指すようにします。`getRowKey` はコンポーネントの外で定義するか `useCallback` で保持します。
+- **`columns`** は `{ key, header, width, getText, renderCell?, align?, sortable? }` です。`getText` はセルの文言で、読み上げにも使います。`renderCell` では `Badge` などで表示を変えられます。ボタンやリンクには使えません。
+- **`maxHeight`** は見出しを含めた高さの上限です。
+- **`rowHeight`** の既定は 40 です。
+- **`accessibilityLabel`** は表の名前です。
+
+幅と高さは論理ピクセル単位で、全行が同じ高さです。列幅を超えた文字は切り取られます。大きなフォントを使う場合は `rowHeight` も大きくします。
+
+## 並べ替え
+
+列に `sortable` を指定すると見出しがボタンになります。`onSortChange` に次の `{ column, direction }` が渡されます。アプリ側で行を並べ替え、見出しが状態を伝えられるよう `sort` を渡します。
+
+## 行の選択
+
+`useRowSelection` の結果を `selection` として渡し、次の 2 種類の名前を指定します。
+
+- **`label`** は見出しのチェックボックスの読み上げ名です。
+- **`getRowLabel`** は各行のチェックボックスの読み上げ名です。注文番号など行を特定できる情報を使います。
+
+`useRowSelection` の各行の `value` には `getRowKey` が返すキーを使います。他の動作は [`Table`](../table/) と同じです。
+
+## 表の使い分け
+
+| コンポーネント | 適した用途 |
+| --- | --- |
+| [`Table`](../table/) | 1～2 画面に収まる表や、セルに独自の操作要素を置く表 |
+| `WindowedTable` | 数百行あり、各行が 1 行のテキストに収まる表 |

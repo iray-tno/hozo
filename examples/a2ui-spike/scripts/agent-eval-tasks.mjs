@@ -108,7 +108,7 @@ export const tasks = [
           { name: 'Web', selected: true },
           { name: 'Android', selected: true },
         ],
-        when: 'now',
+        when: ['now'],
       },
     },
     events: 'request_rollback { reason, targets, when }',
@@ -124,7 +124,7 @@ export const tasks = [
           { name: 'Web', selected: true },
           { name: 'Android', selected: true },
         ],
-        when: 'now',
+        when: ['now'],
       })
     },
   },
@@ -174,7 +174,7 @@ export const tasks = [
           { name: 'Android', selected: true },
           { name: 'iOS', selected: true },
         ],
-        when: 'now',
+        when: ['now'],
       })
     },
   },

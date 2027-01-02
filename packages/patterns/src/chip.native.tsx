@@ -1,12 +1,13 @@
-import { hozoTextChildren, useHozoMessage } from '@hozo/behaviors'
+import { useHozoMessage } from '@hozo/behaviors'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useCallback, useState } from 'react'
 import { type StyleProp, Text, type TextStyle, View, type ViewStyle } from 'react-native'
 import { useChipRowInteraction } from './chip-row-interaction.native.ts'
+import { iconText, labelText } from './label-text.native.tsx'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { type ChipSlotFacts, chipSlotConstants } from './slot-facts.native.ts'
-import { splitTextStyle as split } from './text-style.native.ts'
+import { splitTextStyle as split, wholeText } from './text-style.native.ts'
 
 type ChipSlotState = InteractionState & ChipSlotFacts
 
@@ -40,15 +41,6 @@ export interface HozoChipProps {
   hozoRemoveStyle?: (state: ChipSlotState) => StyleProp<ViewStyle | TextStyle>
 
   testID?: string
-}
-
-function label(children: ReactNode, style: TextStyle) {
-  if (Object.keys(style).length === 0) return hozoTextChildren(children)
-  return typeof children === 'string' || typeof children === 'number' ? (
-    <Text style={style}>{children}</Text>
-  ) : (
-    children
-  )
 }
 
 /**
@@ -116,7 +108,7 @@ export function HozoChip({
       hozoAuthoredStyle(removeStyle),
     ])
   }
-  const name = accessibilityLabel ?? (typeof children === 'string' ? children : undefined)
+  const name = accessibilityLabel ?? wholeText(children)
   const remove = (events?: ReturnType<typeof useChipRowInteraction>['events']['remove']) =>
     onRemove ? (
       <Pressable
@@ -128,15 +120,7 @@ export function HozoChip({
         style={(interaction) => removeLook(interaction)[0]}
         onPress={onRemove}
       >
-        {(interaction) => (
-          <Text
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={removeLook(interaction)[1]}
-          >
-            {removeIcon}
-          </Text>
-        )}
+        {(interaction) => iconText(removeIcon, removeLook(interaction)[1])}
       </Pressable>
     ) : null
 
@@ -153,7 +137,7 @@ export function HozoChip({
         onPress={toggle}
       >
         {/* Both controls can activate/hover the ancestor, never focus it. */}
-        {(interaction) => label(children, look(row?.state ?? interaction)[1])}
+        {(interaction) => labelText(children, look(row?.state ?? interaction)[1])}
       </Pressable>
     ) : (
       <Text style={look(row?.state ?? IDLE)[1]}>{children}</Text>

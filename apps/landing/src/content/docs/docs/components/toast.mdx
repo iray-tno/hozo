@@ -26,6 +26,10 @@ Put one `ToastProvider` near the root of the app and one `Toaster` inside
 it. Below them, `useToast()` gives `show(message, options)`, which returns an
 id, and `dismiss(id)`.
 
+On React Native, put `PortalProvider` from `@hozo/behaviors` around the app as
+well. Toasts are then drawn over the whole screen. Without it they are at the
+bottom of the view the `Toaster` is in.
+
 - **`tone`:** `neutral` (the default) or `danger`. A `danger` toast is drawn
   in the danger colours and announced at once, interrupting the reader.
 - **`action`:** one button besides dismiss, as `{ label, onPress }`. Pressing

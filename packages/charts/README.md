@@ -4,7 +4,7 @@
 > **Stable.** A breaking change comes only in a minor release, and the changelog says what to do about it. [What the levels mean](https://iray-tno.github.io/hozo/docs/reference/packages/#stability)
 <!-- /generated: package-stability -->
 
-Bar, Line, Area, Composed (bars and lines), Scatter, Pie, Donut, Funnel, Treemap, Sankey, Radar and RadialBar charts, and sparklines, that a screen reader, a keyboard and a finger can all use, drawn with
+Bar, Line, Area, Composed (bars and lines), Scatter, Pie, Donut, Funnel, Treemap, Sankey, Radar, RadialBar and Candlestick charts, and sparklines, that a screen reader, a keyboard and a finger can all use, drawn with
 [`@hozo/svg`](https://www.npmjs.com/package/@hozo/svg) on the Web and React Native.
 
 In a React 19 web app, run `pnpm add @hozo/charts`. Charts work without the Hozo compiler,
@@ -249,6 +249,50 @@ columns. The summary reads what enters the chart, where it ends up and the large
 between 4 nodes. In: Visit 10000. Out: Left 8600, Paid 1400. Largest flow: Visit to Left 5800." The arrow keys, Page Up and Down, Home and End step through the flows in the table's
 order. A pointer or finger picks the flow under it, or, on a node, that node's largest flow.
 
+## Candlestick
+
+```tsx
+const margin = { left: 56, right: 12 }
+
+<ChartSync>
+  <CandlestickChart
+    accessibilityLabel="Daily price"
+    data={days}
+    x={{ key: 'date', type: 'time' }}
+    y={{ format: (value) => `$${value}` }}
+    margin={margin}
+    height={260}
+  />
+  <BarChart
+    accessibilityLabel="Daily volume"
+    data={days}
+    x={{ key: 'date', type: 'time' }}
+    series={[{ key: 'volume', label: 'Volume' }]}
+    margin={margin}
+    height={120}
+  />
+</ChartSync>
+```
+
+One candle per row, from the fields `open`, `high`, `low` and `close`; pass
+`close={{ key: 'last', label: 'Last' }}`, and so on, for other fields or names. The body is hollow
+when the close is at or above the open and filled when it is below, with a key above the plot saying
+so, and a line when the two are equal. Both take the palette's first colour unless `risingColor`
+and `fallingColor` are set.
+
+- **Rows go in time order**, evenly spaced as bars are. A day with no row takes no room, and a row
+  with no prices leaves its slot empty.
+- **A row missing a price is not drawn**, nor is one whose high or low does not contain the open
+  and close. The table still reads what it holds, and the summary counts each kind.
+- **The axis** covers the lows to the highs, not zero.
+- **Volume is a chart of its own.** With the same rows and the same `margin`, each bar stands under
+  its candle. `ChartSync` gives the two one active day, and each announces its own values. To zoom
+  both, give one a controlled `brush` and the other `data.slice(range.start, range.end + 1)`.
+
+The summary says where the period opened and closed, its highest and lowest price, and how many
+candles closed higher, lower and unchanged. Candles thinner than a point are drawn joined, as the
+one candle of the days they cover; the table and the tooltip keep every row.
+
 ## Sparklines
 
 ```tsx
@@ -344,7 +388,7 @@ every chart and announced by none, because the reader did not move there.
 | `stacked` | `BarChart` and `AreaChart`: stack the series instead of grouping or overlapping them. A stacked area's top edge is the total; the table still reads each series' own value. |
 | `points` | `LineChart` and `AreaChart`: draw a dot at each value. |
 | `endLabels` | `LineChart`, `AreaChart` and `ComposedChart`: each series' name right of the plot, level with its last value (a stacked band's at the middle of its last thickness), so a line is read where it ends rather than by matching its colour to the key. The name is in the text colour beside a short swatch of its line, which carries the colour and, with `texture`, the dash. Names of series ending close together are spread a line apart. The plot gives up the room, and a reference's label moves out past the names. In `ComposedChart` only the lines are named, past the right axis' labels, each level with its value on its own axis; bars end at every band, so they have no end. The key stays. |
-| `brush` | `BarChart`, `LineChart`, `AreaChart` and `ComposedChart`: a strip under the chart, drawing the whole of the first series, that picks which run of rows the chart shows. `true` starts with every row; `{ defaultRange, range, onRangeChange, height }` sets where it starts, or controls it. Each end is a slider (one tab stop, read as its row's name) moved a row by the arrow keys, a tenth of the rows by Page Up and Page Down, and to the limit by Home and End; on Native each is an adjustable element. A press on the strip drags the nearer end, or the whole range when inside it. The summary then begins "Showing 30 of 120 categories." and the table is named with the run it lists. Rows are taken in the order given. |
+| `brush` | `BarChart`, `LineChart`, `AreaChart`, `ComposedChart` and `CandlestickChart`: a strip under the chart, drawing the whole of the first series (the close, for candles), that picks which run of rows the chart shows. `true` starts with every row; `{ defaultRange, range, onRangeChange, height }` sets where it starts, or controls it. Each end is a slider (one tab stop, read as its row's name) moved a row by the arrow keys, a tenth of the rows by Page Up and Page Down, and to the limit by Home and End; on Native each is an adjustable element. A press on the strip drags the nearer end, or the whole range when inside it. The summary then begins "Showing 30 of 120 categories." and the table is named with the run it lists. Rows are taken in the order given. |
 | `curve` | `LineChart`, `AreaChart` and the lines of `ComposedChart`: `'linear'` (the default) or `'monotone'`, a curve through each value that never overshoots it, so it shows no peak or dip that is not in the data. A gap still breaks it. |
 
 `color` is a runtime string rather than a `className`, because a class list is compile-time

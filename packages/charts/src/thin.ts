@@ -12,6 +12,7 @@
 import type { Mark } from './model.ts'
 
 type Bar = Extract<Mark, { kind: 'bar' }>
+type Candle = Extract<Mark, { kind: 'candle' }>
 type Tile = Extract<Mark, { kind: 'tile' }>
 
 /** Narrower than this, in points, a bar is thinned with its neighbours. */
@@ -55,6 +56,37 @@ export function thinBars(marks: readonly Mark[], horizontal = false): readonly M
       column.height = Math.max(column.y + column.height, mark.y + mark.height) - top
       column.y = top
     }
+  }
+  return out
+}
+
+/**
+ * `marks` with the candles thinner than a point joined per point column
+ * into the one candle of their whole period: the first open, the last
+ * close, and the highest and lowest between. Others are kept as they are.
+ */
+export function thinCandles(marks: readonly Mark[]): readonly Mark[] {
+  const thin = (mark: Mark): mark is Candle => mark.kind === 'candle' && mark.width < THIN_BELOW
+  if (!marks.some(thin)) return marks
+  const columns = new Map<number, Candle>()
+  const out: Mark[] = []
+  for (const mark of marks) {
+    if (!thin(mark)) {
+      out.push(mark)
+      continue
+    }
+    const at = Math.floor(mark.x)
+    const column = columns.get(at)
+    if (column) {
+      column.close = mark.close
+      // y runs down, so the highest price is the least y.
+      column.high = Math.min(column.high, mark.high)
+      column.low = Math.max(column.low, mark.low)
+      continue
+    }
+    const candle: Candle = { ...mark, x: at, width: THIN_BELOW }
+    columns.set(at, candle)
+    out.push(candle)
   }
   return out
 }

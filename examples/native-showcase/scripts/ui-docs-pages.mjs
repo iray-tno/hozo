@@ -1,5 +1,5 @@
 // The /docs component pages captured on a device (#1159), by the story id
-// suffix and the page slug they share. `src/UiDocs.stories.tsx` has one story
+// suffix and the page slug they share. The files in `src/ui-docs` have one story
 // per entry; `ui-docs-evidence.test.mjs` keeps the two and the docs in step.
 export const UI_DOC_PAGES = [
   'accordion',
@@ -31,6 +31,7 @@ export const UI_DOC_PAGES = [
   'drawer',
   'file-dropzone',
   'form',
+  'icon-button',
   'image-annotator',
   'input',
   'input-group',

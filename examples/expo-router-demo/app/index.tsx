@@ -14,6 +14,7 @@ export default function Home() {
         This page was exported through Expo's real Metro stack.
       </Text>
       <Link href="/details">Open details</Link>
+      <Link href="/text-check">Check that text is drawn</Link>
       <Button href="/details" replace prefetch>
         Replace with details
       </Button>

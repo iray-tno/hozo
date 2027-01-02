@@ -46,6 +46,8 @@ function props(
     {
       module,
       children: null,
+      hozoLooseText: (value) => value,
+      hozoSpreadChildren: (value) => value,
       HozoPressable: 'owner',
       HozoChip: 'owner',
       hozoFilterStyles,

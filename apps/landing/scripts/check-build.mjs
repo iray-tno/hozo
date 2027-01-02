@@ -269,8 +269,29 @@ checks.push(
     'Japanese home must only hydrate Kumimono',
   ],
 )
+// Check the rendered SVG labels and example captions, including accessible names.
+for (const [route, english, japanese] of [
+  ['concepts/architecture', '>Docs<', '>ドキュメント<'],
+  ['concepts/architecture', 'Section titled “', '」へのリンク'],
+  ['concepts/architecture', 'Application source', 'アプリのソース'],
+  ['concepts/architecture', 'aria-label="Hozo compiler passes', 'aria-label="Hozo コンパイラは'],
+  ['concepts/packages', 'Patterns (runtime)', 'パターン（実行時）'],
+  ['concepts/packages', 'aria-label="How Hozo', 'aria-label="Hozo のパッケージ間の依存関係'],
+  ['graphics-and-media/maps', '>Web preview<', '>Web プレビュー<'],
+  ['graphics-and-media/charts', '>Web preview<', '>Web プレビュー<'],
+  ['graphics-and-media/charts', 'Enable JavaScript to draw', 'グラフを表示して操作するには'],
+]) {
+  for (const [prefix, label] of [
+    ['docs', english],
+    ['ja/docs', japanese],
+  ]) {
+    const html = readFileSync(path.join(dist, prefix, route, 'index.html'), 'utf8')
+    checks.push([html.includes(label), `${prefix}/${route}: missing ${label}`])
+  }
+}
 for (const page of translations) {
   const translated = readFileSync(path.join(dist, page, 'index.html'), 'utf8')
+  checks.push([!translated.includes('>Section titled “'), `${page}: untranslated heading link`])
   checks.push([
     /<html [^>]*lang="ja"/.test(translated) && translated.includes('data-pagefind-body'),
     `${page}: missing Japanese searchable body`,
@@ -428,7 +449,7 @@ for (const [docPath, expectedText] of [
 // hydrate; Sparkline is already an SVG in the initial HTML.
 for (const [suffix, expectedText, examples, interactive] of [
   ['', 'TABLE_ROW_LIMIT', 1, 1],
-  ['/trends', 'ComposedChart', 4, 3],
+  ['/trends', 'ComposedChart', 5, 4],
   ['/distributions', 'pivotRows', 2, 2],
   ['/composition', 'SankeyChart', 5, 7],
   ['/customize', 'ChartThemeProvider', 3, 3],

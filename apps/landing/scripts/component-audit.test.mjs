@@ -147,6 +147,7 @@ test('component audit retains network failures and the original failed verdict b
         assert.deepEqual(error.diagnostics.page, {
           focus: { tag: 'button', role: null, name: 'Run' },
           popups: [{ tag: 'div', role: 'menu', name: 'Actions' }],
+          stylesheets: { unapplied: [], empty: [] },
         })
         return true
       },
@@ -161,6 +162,65 @@ test('component audit retains network failures and the original failed verdict b
       await new Promise((resolve) => server.close(resolve))
       await new Promise((resolve) => third.close(resolve))
     }
+  }
+})
+
+test('component audit measures only once every stylesheet is applied, and names one that is not', {
+  skip: !executablePath,
+}, async () => {
+  const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] })
+  try {
+    const page = await browser.newPage()
+    page.setDefaultTimeout(2_000)
+    page.setDefaultNavigationTimeout(30_000)
+    // The gap between a response and its sheet cannot be produced on demand,
+    // so the page reports no sheet for its first `reads` reads.
+    let reads
+    await page.route('http://audit.test/', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<link rel="stylesheet" href="/late.css"><link rel="stylesheet" href="/empty.css">
+          <astro-island><div>Ready</div></astro-island>
+          <script>
+            const link = document.querySelector('link')
+            const { get } = Object.getOwnPropertyDescriptor(HTMLLinkElement.prototype, 'sheet')
+            let left = ${reads}
+            Object.defineProperty(link, 'sheet', { get: () => (left-- > 0 ? null : get.call(link)) })
+          </script>`,
+      }),
+    )
+    await page.route('**/late.css', (route) =>
+      route.fulfill({ contentType: 'text/css', body: 'div { color: red }' }),
+    )
+    await page.route('**/empty.css', (route) =>
+      route.fulfill({ contentType: 'text/css', body: '' }),
+    )
+    const audit = (exercise) =>
+      auditComponentPage(page, { name: 'late', url: 'http://audit.test/', exercise })
+
+    reads = 3
+    const { status } = await audit(async () => {
+      assert.ok(await page.evaluate(() => document.querySelector('link').sheet))
+    })
+    assert.equal(status, 'passed')
+
+    reads = 1e9
+    let exercised = false
+    await assert.rejects(
+      audit(async () => {
+        exercised = true
+      }),
+      (error) => {
+        assert.deepEqual(error.diagnostics.page.stylesheets, {
+          unapplied: ['http://audit.test/late.css'],
+          empty: ['http://audit.test/empty.css'],
+        })
+        return true
+      },
+    )
+    assert.equal(exercised, false)
+  } finally {
+    await browser.close()
   }
 })
 

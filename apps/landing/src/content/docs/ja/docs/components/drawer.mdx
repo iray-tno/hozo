@@ -1,0 +1,29 @@
+---
+title: "Drawer"
+description: "画面の端に表示するモーダルパネルです。"
+component:
+  group: Overlays
+  api: [Drawer]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+  - story: ui-gallery--drawer-open
+    label: "開いた状態"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { DrawerDemo } from '../../../../../examples/ui/DrawerDemo.tsx'
+import source from '../../../../../examples/ui/DrawerDemo.tsx?raw'
+
+`Drawer` は背景を暗くして画面の横からパネルを表示します。開いたら Escape を押すか、背景をクリックするか、Close を押してみましょう。
+
+<UiExample source={source} file="DrawerDemo.tsx">
+  <DrawerDemo client:visible />
+</UiExample>
+
+- **`open`** で開閉を制御し、Escape や背景の押下で **`onClose`** を呼びます。`Dialog` と同様に `open` をアプリの状態に保持します。
+- **モーダルです。** 開いている間はフォーカスが内部にとどまり、背後のスクロールが止まります。閉じると開いた要素にフォーカスが戻ります。
+- **`side`** の既定は `left` です。`start` と `end` は書字方向に従い、右から左に読む場合の `start` は右側です。
+- **`accessibilityLabel`** で名前を付けるか、**`accessibilityLabelledBy`** で内部の見出しを参照します。
+- `Dialog` と同じく**閉じるボタン**は組み込まれていません。例のように子要素に追加します。
+- **React Native** では `Modal` 上に表示し、端に向けてスワイプすると閉じます。パネルはキーボードの上までなので、収まらない場合は中に `ScrollView` を置きます。

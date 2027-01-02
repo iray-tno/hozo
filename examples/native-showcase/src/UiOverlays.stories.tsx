@@ -1,4 +1,4 @@
-// Overlays held open, for the device walk to see (#1306, #1319, #1320, #1326,
+// Overlays that start open, for the device walk to see (#1306, #1319, #1320, #1326,
 // #1346).
 //
 // The /docs demos and the shared state screens are captured closed, so a
@@ -13,6 +13,11 @@
 //
 // Each body is a string the compiler cannot see -- it comes from state -- so
 // it is the pattern, at runtime, that has to put it in a `Text` (#1306).
+//
+// A modal one covers Storybook's own menu, so each closes as its component
+// does (the dialog by its backdrop too, since iOS has no back button), and
+// leaves a button that opens it again. A person looking through the
+// app would otherwise have to quit it to get out.
 
 import { View } from '@hozo/core'
 import {
@@ -26,14 +31,28 @@ import {
   Tooltip as UiTooltip,
 } from '@hozo/ui'
 import type { Meta, StoryObj } from '@storybook/react-native'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
+
+function StartsOpen({ children }: { children: (open: boolean, close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <View className="items-start p-8">
+      {open ? null : <Button onPress={() => setOpen(true)}>Open again</Button>}
+      {children(open, () => setOpen(false))}
+    </View>
+  )
+}
 
 function OpenDialog() {
   const [body] = useState('Dialog body, passed as a string')
   return (
-    <UiDialog open onClose={() => {}} accessibilityLabel="Open dialog">
-      {body}
-    </UiDialog>
+    <StartsOpen>
+      {(open, close) => (
+        <UiDialog open={open} onClose={close} closeOnBackdropPress accessibilityLabel="Open dialog">
+          {body}
+        </UiDialog>
+      )}
+    </StartsOpen>
   )
 }
 
@@ -95,32 +114,44 @@ function OpenCombobox() {
 function OpenBottomSheet() {
   const [body] = useState('Bottom sheet body, shown open')
   return (
-    <UiBottomSheet open onClose={() => {}} accessibilityLabel="Open bottom sheet">
-      {body}
-    </UiBottomSheet>
+    <StartsOpen>
+      {(open, close) => (
+        <UiBottomSheet open={open} onClose={close} accessibilityLabel="Open bottom sheet">
+          {body}
+        </UiBottomSheet>
+      )}
+    </StartsOpen>
   )
 }
 
 function OpenDrawer() {
   const [body] = useState('Drawer body, shown open')
   return (
-    <UiDrawer open onClose={() => {}} accessibilityLabel="Open drawer">
-      {body}
-    </UiDrawer>
+    <StartsOpen>
+      {(open, close) => (
+        <UiDrawer open={open} onClose={close} accessibilityLabel="Open drawer">
+          {body}
+        </UiDrawer>
+      )}
+    </StartsOpen>
   )
 }
 
 function OpenRightDrawer() {
   const [body] = useState('Right drawer body, shown open')
   return (
-    <UiDrawer open side="right" onClose={() => {}} accessibilityLabel="Open right drawer">
-      {body}
-    </UiDrawer>
+    <StartsOpen>
+      {(open, close) => (
+        <UiDrawer open={open} side="right" onClose={close} accessibilityLabel="Open right drawer">
+          {body}
+        </UiDrawer>
+      )}
+    </StartsOpen>
   )
 }
 
 const meta = {
-  title: 'UI/Open overlays',
+  title: 'Diagnostics/Open overlays',
   component: OpenDialog,
 } satisfies Meta<typeof OpenDialog>
 export default meta

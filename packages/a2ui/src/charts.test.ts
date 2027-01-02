@@ -93,9 +93,15 @@ test('BarChart is opt-in, exports its binding, and rejects misleading inline dat
 
 // Exercise the public catalog and the real chart, box and table before
 // measurement. Only the surrounding UI and device services are stand-ins.
-const { englishHozoMessage } = require('@hozo/core') as typeof import('@hozo/core')
+const { englishHozoMessagesFrom, hozoA2uiMessages } =
+  require('@hozo/core') as typeof import('@hozo/core')
 
-function catalog(native: boolean, say: HozoMessageResolver = englishHozoMessage): A2uiCatalog {
+function catalog(
+  native: boolean,
+  say: HozoMessageResolver<keyof typeof hozoA2uiMessages> = englishHozoMessagesFrom(
+    hozoA2uiMessages,
+  ),
+): A2uiCatalog {
   const bundle = buildSync({
     absWorkingDir: import.meta.dirname,
     entryPoints: ['@hozo/a2ui/charts'],
@@ -105,23 +111,51 @@ function catalog(native: boolean, say: HozoMessageResolver = englishHozoMessage)
     format: 'cjs',
     conditions: native ? ['react-native'] : [],
     jsx: 'automatic',
-    external: ['react', 'react-native', '@hozo/core', '@hozo/ui', '@hozo/svg', 'zod'],
+    external: [
+      'react',
+      'react-native',
+      '@hozo/core',
+      '@hozo/core/generated/text-inheritance-protocol',
+      '@hozo/ui',
+      '@hozo/ui/markdown',
+      '@hozo/svg',
+      'zod',
+    ],
   })
   const module = { exports: {} as { hozoChartsCatalog: A2uiCatalog } }
   new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(
     (name: string) => {
-      if (name === '@hozo/core') return { View: 'View', Text: 'Text', useHozoMessage: () => say }
-      if (name === '@hozo/ui')
+      if (name === '@hozo/core')
         return {
-          Stack: 'Stack',
-          NativeSelect: 'NativeSelect',
-          Table: 'Table',
-          TableHeader: 'TableHeader',
-          TableHead: 'TableHead',
-          TableBody: 'TableBody',
-          TableRow: 'TableRow',
-          TableCell: 'TableCell',
+          cx: (...parts: unknown[]) => parts.filter(Boolean).join(' '),
+          View: 'View',
+          Text: 'Text',
+          Button: 'Button',
+          Image: 'Image',
+          ScrollView: 'ScrollView',
+          Separator: 'Separator',
+          hozoA2uiMessages,
+          useHozoMessage: () => say,
         }
+      if (name === '@hozo/core/generated/text-inheritance-protocol')
+        return { HozoInheritedPaintContext: { Provider: 'Provider' } }
+      if (name === '@hozo/ui')
+        return new Proxy(
+          {
+            Stack: 'Stack',
+            NativeSelect: 'NativeSelect',
+            Table: 'Table',
+            TableHeader: 'TableHeader',
+            TableHead: 'TableHead',
+            TableBody: 'TableBody',
+            TableRow: 'TableRow',
+            TableCell: 'TableCell',
+          },
+          {
+            get: (target, key) =>
+              key in target ? target[key as keyof typeof target] : String(key),
+          },
+        )
       if (name === '@hozo/ui/markdown' || name === '@hozo/svg') return {}
       if (name === 'react-native')
         return {
@@ -197,7 +231,7 @@ for (const native of [false, true]) {
             surfaceId: id,
             catalogId: charts.id,
             components: [
-              { id: 'root', component: 'Stack', children: ['a', 'b'] },
+              { id: 'root', component: 'Column', children: ['a', 'b'] },
               { id: 'a', component: 'BarChart', ...selectable, action },
               { id: 'b', component: 'BarChart', ...selectable, selection: { '@path': '/local' } },
             ],
@@ -269,7 +303,7 @@ for (const native of [false, true]) {
           surfaceId,
           catalogId: charts.id,
           components: [
-            { id: 'root', component: 'Stack', children: ['trend', 'whole', 'ring'] },
+            { id: 'root', component: 'Column', children: ['trend', 'whole', 'ring'] },
             { id: 'trend', component: 'LineChart', ...props },
             { id: 'whole', component: 'PieChart', ...pie },
             { id: 'ring', component: 'PieChart', ...pie, variant: 'donut', title: 'Ring' },
@@ -320,7 +354,7 @@ for (const native of [false, true]) {
       createSurface: {
         surfaceId,
         catalogId: charts.id,
-        components: [{ id: 'root', component: 'Stack', children: ['a', 'b'] }, first, second],
+        components: [{ id: 'root', component: 'Column', children: ['a', 'b'] }, first, second],
       },
     })
     let tree!: ReactTestRenderer
@@ -410,7 +444,7 @@ test('what is said in place of a chart or a table comes from the project’s tra
       surfaceId,
       catalogId: charts.id,
       components: [
-        { id: 'root', component: 'Stack', children: ['chart', 'whole', 'table', 'own'] },
+        { id: 'root', component: 'Column', children: ['chart', 'whole', 'table', 'own'] },
         { id: 'chart', component: 'BarChart', ...props },
         { id: 'whole', component: 'PieChart', ...pie },
         { id: 'table', component: 'Table', columns, rows: { path } },

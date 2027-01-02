@@ -1,6 +1,6 @@
 {
   "name": "@hozo/three",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Projects Three.js scenes into portable Hozo Canvas scenes.",
   "keywords": [
     "react-native",
@@ -88,7 +88,7 @@
     "test:gpu": "node scripts/check-gpu.mjs",
     "typecheck": "tsc -p . --noEmit",
     "test": "node -e \"require('node:fs').rmSync('.test-build', { recursive: true, force: true })\" && tsc -p tsconfig.test.json && node --test .test-build/*.test.js && node --test scripts/conformance.test.ts scripts/renderer-entrypoints.test.ts scripts/scene-corpus.test.ts && node scripts/report-conformance.ts --check && node scripts/report-scenes.ts --check",
-    "test:browser": "node scripts/check-offscreen.mjs"
+    "test:browser": "node scripts/check-offscreen.mjs && node scripts/check-context-loss.mjs"
   },
   "dependencies": {
     "@hozo/canvas": "workspace:^",

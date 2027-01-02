@@ -6,6 +6,10 @@
       "owners": []
     },
     {
+      "name": "createHozoUiCatalog",
+      "owners": []
+    },
+    {
       "name": "hozoUiCatalog",
       "owners": []
     }
@@ -16,24 +20,12 @@
   "candidates": [
     "!hidden",
     "absolute",
-    "container",
-    "flex",
-    "flex-nowrap",
-    "flex-wrap",
-    "font-bold",
-    "font-normal",
-    "font-semibold",
     "grow",
     "hidden",
     "inline",
     "text-base",
-    "text-hozo-accent-text",
-    "text-hozo-danger-text",
     "text-hozo-text-body",
     "text-hozo-text-muted",
-    "text-hozo-text-subtle",
-    "text-sm",
-    "text-xl",
     "text-xs",
     "visible",
     "w-full"

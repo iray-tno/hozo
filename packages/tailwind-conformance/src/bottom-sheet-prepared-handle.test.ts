@@ -855,9 +855,13 @@ test('one prepared callback evaluation reads one frozen author and retains real 
   renderer.act(() =>
     (panels[0].props.onLayout as (e: object) => void)({ nativeEvent: { layout: { height: 100 } } }),
   )
-  const translation = () =>
-    (rn.StyleSheet.flatten(panels[0].props.style).transform as { translateY: number }[])[0]
-      .translateY
+  // Where the sheet is sliding to: the stub's animations never advance.
+  const translation = () => {
+    const [{ translateY }] = rn.StyleSheet.flatten(panels[0].props.style).transform
+    const slide = rn.Animated.__hozoTimings.at(-1)
+    assert.equal(slide.value, translateY, 'the sheet is drawn by the value that slides')
+    return slide.config.toValue
+  }
   assert.equal(translation(), 0)
   renderer.act(() => (handle(tree, true).props.onPress as () => void)())
   assert.equal(translation(), 50)

@@ -15,6 +15,10 @@ your build's output. There is no prebuilt stylesheet to import.
 pnpm add @hozo/ui
 ```
 
+On React Native, also install `react-native-svg` (15.9.0 or later), which draws
+the icons, and rebuild the app. With Expo, run
+`npx expo install react-native-svg`.
+
 Then, next to `@import "tailwindcss"` in the stylesheet Hozo reads your
 tokens from:
 
@@ -92,6 +96,7 @@ under a page's title, opens the full list.
 - [Button](./button/): A pressable control in four tones and two sizes.
 - [CommandPalette](./command-palette/): A searchable list of commands in a modal.
 - [ContextMenu](./context-menu/): A menu for a region, opened by a right-click, Shift+F10 or a long press.
+- [IconButton](./icon-button/): A button that is only an icon, with a name screen readers can say.
 - [Menu](./menu/): A button that opens a list of commands.
 - [Toolbar](./toolbar/): A row of controls that is one tab stop.
 

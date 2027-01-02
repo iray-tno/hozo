@@ -63,25 +63,24 @@ const PACKAGES = {
         './basic': "A2UI's own Basic Catalog is new here. This includes the entries below it.",
       },
     },
-    // Only the /charts, /basic and /basic/media presenters need these. Prompt
-    // builders and the base UI catalog must work without installing them.
+    // Only the /charts and /basic/media presenters need these. Prompt builders
+    // and the unified Basic + Hozo UI catalog work without installing them.
     peerOverrides: {
       '@hozo/charts': 'workspace:^',
       '@hozo/media': 'workspace:^',
-      '@hozo/svg': 'workspace:^',
     },
     peerMetadataOverrides: {
       '@hozo/charts': { optional: true },
       '@hozo/media': { optional: true },
-      '@hozo/svg': { optional: true },
     },
     dependencyOverrides: {
       '@hozo/core': 'workspace:^',
+      '@hozo/svg': 'workspace:^',
       '@hozo/ui': 'workspace:^',
       zod: '4.6.6',
     },
     description:
-      'DOM-free A2UI v1.0 renderer and strict semantic @hozo/ui catalog for Web and React Native.',
+      'DOM-free A2UI v1.0 renderer and unified Basic + @hozo/ui semantic catalog for Web and React Native.',
     exports: {
       '.': './dist/index.js',
       './schemas': './dist/schemas.js',
@@ -128,7 +127,6 @@ const PACKAGES = {
       devDependencies: {
         '@hozo/charts': 'workspace:^',
         '@hozo/media': 'workspace:^',
-        '@hozo/svg': 'workspace:^',
         '@types/node': '26.2.0',
         '@types/react': '^19.2.18',
         react: '^19.2.8',
@@ -177,7 +175,7 @@ const PACKAGES = {
       './webgpu': './dist/webgpu-react-native.js',
     },
     scriptOverrides: {
-      'test:browser': 'node scripts/check-offscreen.mjs',
+      'test:browser': 'node scripts/check-offscreen.mjs && node scripts/check-context-loss.mjs',
     },
     keywords: ['react-native', 'three.js', '3d', 'canvas', 'graphics'],
   },
@@ -264,7 +262,7 @@ const PACKAGES = {
     // Markdown's parser. Only `./markdown` imports it: Metro does not
     // tree-shake, so an app that never renders Markdown must not reach it
     // through `.`.
-    dependencyOverrides: { marked: '^18.4.0' },
+    dependencyOverrides: { '@hozo/svg': 'workspace:^', marked: '^18.4.0' },
     // The consumer compiles these components against its own theme. A dist
     // entry would bypass that compilation; CSS imports must survive shaking.
     exports: {
@@ -280,7 +278,8 @@ const PACKAGES = {
     // (#950); `scripts/component-manifests.mjs` keeps it current.
     files: ['src', '!src/**/*.hozo.css', 'hozo.manifest.json', 'COMPONENTS.md', 'spec.json'],
     hozo: { manifest: './hozo.manifest.json' },
-    sideEffects: ['./src/**/*.css'],
+    // `index.ts` warns in development when nothing compiled the package.
+    sideEffects: ['./src/**/*.css', './src/index.ts'],
     keywords: ['react-native', 'react', 'design-system', 'tailwind', 'accessibility'],
   },
   semantics: {

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
+import { checkCanvasSvg } from './check-canvas-svg.mjs'
 import { checkSearchList } from './check-search-list.mjs'
 import { checkSettings } from './check-settings.mjs'
 import { checkSignIn } from './check-sign-in.mjs'
@@ -321,6 +322,19 @@ try {
   await checkSignIn(page, `http://127.0.0.1:${server.address().port}`)
   await checkSettings(page, `http://127.0.0.1:${server.address().port}`)
   await checkSearchList(page, `http://127.0.0.1:${server.address().port}`)
+  await page.goto(
+    `http://127.0.0.1:${server.address().port}/iframe.html?id=media-canvas-png--default&viewMode=story`,
+  )
+  // The backing store can exist before the texture has loaded. Wait for its
+  // green pixel, then exercise the same encode/decode path as the button.
+  await page.waitForFunction(() => {
+    const context = document.querySelector('#storybook-root canvas')?.getContext('2d')
+    return context && context.getImageData(105, 27, 1, 1).data[1] > 160
+  })
+  await page.getByRole('button', { name: 'Verify PNG' }).press('Enter')
+  await page.getByText(/^Verified PNG · 160 × 96 · [1-9]\d* bytes$/).waitFor()
+  console.log('[canvas] current viewport PNG dimensions and decoded pixels passed')
+  await checkCanvasSvg(page, `http://127.0.0.1:${server.address().port}`)
   await page.exposeFunction('__reportSharedProgress', (report) => {
     latest = report
   })

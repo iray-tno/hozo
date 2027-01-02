@@ -68,8 +68,14 @@ test('the actual UI Button translates its rest spread for the element it was dec
   const output = lowerModule(source, 'Button.tsx', 'Button.tsx', compiler, ROOT)
   assert.ok(output)
   assert.doesNotMatch(output.code, /hozoDomProps\(rest\)/)
-  assert.match(output.code, /\{\.\.\.hozoButtonDomProps\(rest\)\}><\/button>/)
-  assert.match(output.code, /\{\.\.\.hozoLinkDomProps\(rest, \(disabled\)\)\} href=\{href\}><\/a>/)
+  assert.match(
+    output.code,
+    /\{\.\.\.hozoButtonDomProps\(rest\)\}>\{before\}\{children\}\{after\}<\/button>/,
+  )
+  assert.match(
+    output.code,
+    /\{\.\.\.hozoLinkDomProps\(rest, \(disabled\)\)\} href=\{href\}>\{before\}\{children\}\{after\}<\/a>/,
+  )
   assert.match(
     output.code,
     /import \{ hozoButtonDomProps, hozoLinkDomProps \} from '@hozo\/core\/generated\/button-dom-props'/,

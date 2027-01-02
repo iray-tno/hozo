@@ -265,6 +265,21 @@ expect(/fontSize:/.test(bundle), 'text styles reached the StyleSheet')
 // translatable word in Hozo, drawn here or not. If that asks for another raise,
 // consider first whether an app has to load the words of components it does not
 // draw.
+//
+// Raised to 635 KB for #3262: main had reached 629,598, and the live-focus
+// probe loads DataGrid's 2,037-byte focus hook to measure it on a device. The
+// hook reaches an app only with DataGrid. This leaves about 3,400.
+//
+// Lowered to 590 KB when that question was answered: 629,598 to 584,119, and
+// 586,156 with the focus hook above. The large components keep their words in
+// files of their own, and Metro follows `@hozo/behaviors/native`, which
+// `index.js` imports from and which had loaded every behaviour and the whole
+// catalogue with it. This leaves 3,844.
+//
+// Raised to 595 KB for #3311, at 590,044: `Dialog` holds a `PortalProvider`,
+// so that what floats in a dialog, a Combobox's list first, is not drawn behind
+// it. `behaviors/portal.native` is 3,660 of that, and reached this screen with
+// it; the demo draws no Combobox, whose own modules stay out. This leaves 4,956.
 const hozoBytes = (() => {
   const starts = [...bundle.matchAll(/__d\(function/g)].map((match) => match.index)
   starts.push(bundle.length)
@@ -278,8 +293,8 @@ const hozoBytes = (() => {
 })()
 expect(hozoBytes > 0, "Hozo's own modules were found in the bundle by name")
 expect(
-  hozoBytes < 630_000,
-  `Hozo's modules stay below 630 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
+  hozoBytes < 595_000,
+  `Hozo's modules stay below 595 KB of the Native dev bundle (were ${hozoBytes} bytes)`,
 )
 
 // The cause behind the six raises above, watched directly rather than
@@ -304,6 +319,16 @@ const barrels = moduleNames.filter((name) =>
 expect(
   barrels.length === 0,
   `no re-exporting Hozo barrel is in the bundle (found ${barrels.join(', ')})`,
+)
+
+// The whole catalogue is for a project that seeds its own from it, which this
+// one does not. One component importing `hozoMessages` would bring it back.
+const catalogue = moduleNames.filter((name) =>
+  /[\\/]behaviors[\\/]dist[\\/](messages[\\/]all|native)\.js$/.test(name),
+)
+expect(
+  catalogue.length === 0,
+  `no module loads every component's words (found ${catalogue.join(', ')})`,
 )
 
 // A control can publish to an opted-in ancestor without importing the

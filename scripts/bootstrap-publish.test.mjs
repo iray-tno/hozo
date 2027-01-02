@@ -46,7 +46,8 @@ test('source-distributed UI is release-listed and admitted for bootstrap', async
   assert.equal(metadata.types, './src/index.ts')
   assert.equal(metadata.exports['.'], './src/index.ts')
   assert.equal(metadata.exports['./theme.css'], './src/theme.css')
-  assert.deepEqual(metadata.sideEffects, ['./src/**/*.css'])
+  // `index.ts` holds the development warning about a missing build.
+  assert.deepEqual(metadata.sideEffects, ['./src/**/*.css', './src/index.ts'])
   assert.ok(metadata.files.includes('src'))
   assert.ok(metadata.files.includes('CHANGELOG.md'))
   assert.ok(metadata.files.includes('!src/**/*.hozo.css'))

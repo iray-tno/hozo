@@ -29,6 +29,8 @@ mod label_targets;
 mod module_exports;
 mod owner_slots;
 mod plan_order;
+mod project_widths;
+pub use project_widths::{enter_project_widths, ProjectWidthScope};
 mod rest;
 mod scan;
 mod slotted;

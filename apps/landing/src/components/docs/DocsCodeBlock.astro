@@ -1,4 +1,5 @@
 ---
+import { defaultLocale, resolveLocale } from '../../lib/locale.ts'
 import { docsCodeData } from '../../lib/docs-code-data.ts'
 import { docsExamplePrefix, renderDocsCode } from '../../lib/docs-code-render.ts'
 
@@ -9,7 +10,8 @@ interface Props {
 }
 const { code, lang = '', title } = Astro.props
 const data = await docsCodeData(code, lang, `title=${JSON.stringify(title)}`)
-if (Astro.locals.starlightRoute?.locale === 'ja') data.locale = 'ja'
+const locale = resolveLocale(Astro.locals.starlightRoute?.locale)
+if (locale !== defaultLocale) data.locale = locale
 const prefix = docsExamplePrefix(Astro.locals)
 ---
 

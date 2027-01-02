@@ -1,9 +1,9 @@
-import { useHozoI18n, useHozoMessage } from '@hozo/behaviors'
+import { hozoTextChildren, useHozoI18n, useHozoMessage } from '@hozo/behaviors'
 import { usePressableInteraction } from '@hozo/behaviors/pressable-interaction'
 import { hozoSplitTextStyle } from '@hozo/engine'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { hozoClasses } from '@hozo/engine/project'
-import { type ReactNode, useEffect, useState } from 'react'
+import { Children, Fragment, isValidElement, type ReactNode, useEffect, useState } from 'react'
 import {
   Pressable,
   type StyleProp,
@@ -293,6 +293,18 @@ function monthStep(month: CalendarMonth, months: number): CalendarMonth {
   return { year: at.year, month: at.month }
 }
 
+/** Whether there is text directly in `content`, through any fragments. */
+function holdsText(content: ReactNode): boolean {
+  return Children.toArray(content).some(
+    (child) =>
+      typeof child === 'string' ||
+      typeof child === 'number' ||
+      (isValidElement<{ children?: ReactNode }>(child) &&
+        child.type === Fragment &&
+        holdsText(child.props.children)),
+  )
+}
+
 // Native activates a Pressable, but this shared class prop belongs to a Web
 // td: aria-disabled does not make a td match :disabled or blur it. A leaf
 // scopes interaction updates without reevaluating the caller's renderDay.
@@ -358,10 +370,13 @@ function CalendarDay({
       onPointerDown={handlers.pointerDown}
       onKeyDown={handlers.keyDown}
     >
-      {/* As on the default path, primitive custom labels need a Text. Do not
-        wrap arbitrary caller-owned layouts or clone their elements. */}
+      {/* As on the default path, primitive custom labels need a Text, and so
+        does text in a fragment. Do not wrap arbitrary caller-owned layouts or
+        clone their elements. */}
       {typeof content === 'string' || typeof content === 'number' ? (
         <Text style={[inheritedText, text as TextStyle, textStyle]}>{content}</Text>
+      ) : holdsText(content) ? (
+        hozoTextChildren(content, [inheritedText, text as TextStyle, textStyle])
       ) : (
         content
       )}

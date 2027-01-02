@@ -5,7 +5,12 @@
  * range copy/paste) without a spreadsheet formula engine.
  */
 
-import { englishHozoMessage, type HozoMessageResolver } from '@hozo/core'
+import { englishHozoMessagesFrom, type HozoMessageResolver, hozoDataGridMessages } from '@hozo/core'
+
+/** Not exported by the package: the words of this component. */
+export type DataGridMessageKey = keyof typeof hozoDataGridMessages
+
+const english = englishHozoMessagesFrom(hozoDataGridMessages)
 
 /** `null` is a number or a choice left empty, in a column that is `optional`. */
 export type DataGridCellValue = string | number | boolean | null
@@ -113,7 +118,7 @@ export function parseGridCellInput<Row extends DataGridRow>(
   raw: string,
   column: DataGridColumn<Row>,
   row: Row,
-  say: HozoMessageResolver = englishHozoMessage,
+  say: HozoMessageResolver<DataGridMessageKey> = english,
 ): { ok: true; value: DataGridCellValue } | { ok: false; error: string } {
   const type = column.type ?? 'text'
   const checked = (parsed: DataGridCellValue) => {
@@ -244,7 +249,7 @@ export function applyTsvPaste<Row extends DataGridRow>(
   columns: readonly DataGridColumn<Row>[],
   anchor: DataGridCellCoord,
   tsv: string,
-  say: HozoMessageResolver = englishHozoMessage,
+  say: HozoMessageResolver<DataGridMessageKey> = english,
 ): DataGridPasteResult<Row> {
   const matrix = parseGridTsv(tsv)
   const nextRows = rows.map((row) => ({ ...row }))

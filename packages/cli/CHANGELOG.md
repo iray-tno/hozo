@@ -1,5 +1,22 @@
 # @hozo/cli
 
+## 0.13.0
+
+### Minor Changes
+
+- [#3253](https://github.com/iray-tno/hozo/pull/3253) [`e0f023d`](https://github.com/iray-tno/hozo/commit/e0f023d2c9a957c604da42e57da9323282bafea0) Thanks [@iray-tno](https://github.com/iray-tno)! - **Breaking:** `@hozo/migration-audit` is now part of `@hozo/cli` and is no longer released, and the three binaries deprecated in 0.5.0 are gone.
+  
+  - Replace `hozo-migration-audit` with `hozo dry-fit`, `hozo-manifest` with `hozo manifest`, and `hozo-links` with `hozo links`. The options, output files and JSON are the same. All three need `@hozo/cli` installed.
+  - Remove `@hozo/migration-audit` from `package.json`. If you imported `measureRealApp`, `compareReports` or `runCli` from it, run `hozo dry-fit --format json` (with `--compare` for a comparison) and read its report instead.
+
+### Patch Changes
+
+- [#3191](https://github.com/iray-tno/hozo/pull/3191) [`ee7e389`](https://github.com/iray-tno/hozo/commit/ee7e389477ae2620cae326792b9ecaee1f32645b) Thanks [@iray-tno](https://github.com/iray-tno)! - Add `hozo a11y-report <report>` (RFC 025) to render a static accessibility review report (Markdown or JSON) from a saved `hozo dry-fit --format json` or `hozo square --format json` report, mapping all 17 `A11Y_*`/`ARIA_*` diagnostics and 5 additional accessibility signals to WCAG 2.2 / WCAG2ICT review questions alongside scope gaps and an untested human review checklist.
+- Updated dependencies [[`193af80`](https://github.com/iray-tno/hozo/commit/193af808e6d6334b11f0651efe12e76be5669844), [`a7ebeaf`](https://github.com/iray-tno/hozo/commit/a7ebeafe5270a2c82fbf4e3b9a8eaff0948e9d4e), [`a34596a`](https://github.com/iray-tno/hozo/commit/a34596aa4d300ef430f66d14559cb3a44673c48d), [`6dfd189`](https://github.com/iray-tno/hozo/commit/6dfd18982d84e8dd27a231b87aff4e1661e5617e), [`b446790`](https://github.com/iray-tno/hozo/commit/b4467905f8fee4f3790dea737aa43e208a519bbb), [`acdfb28`](https://github.com/iray-tno/hozo/commit/acdfb28456833807ef431a7578c794bbcad2ca2b), [`2130bc5`](https://github.com/iray-tno/hozo/commit/2130bc55687a67935f3eb2ad1f53a0bfb6170c96), [`c2f3cbe`](https://github.com/iray-tno/hozo/commit/c2f3cbec3f986dffd4a0bbe421dfbd17b6253a2b), [`e0f023d`](https://github.com/iray-tno/hozo/commit/e0f023d2c9a957c604da42e57da9323282bafea0), [`a284300`](https://github.com/iray-tno/hozo/commit/a28430032f2f74a1098f07bdff70615b613832c5), [`44254b2`](https://github.com/iray-tno/hozo/commit/44254b26514fe3b537d664cfb0cdafe23a45570c), [`59248ee`](https://github.com/iray-tno/hozo/commit/59248ee3c8a932b4bf3ddfa50e2b80c756968e4c), [`d033429`](https://github.com/iray-tno/hozo/commit/d0334290bc0067d49210910825294d7cf3728e40), [`b2c52ac`](https://github.com/iray-tno/hozo/commit/b2c52ac73607ffb3999edacacf5cb9f7706cb6bc), [`16311c9`](https://github.com/iray-tno/hozo/commit/16311c93bd72cfd8c8899fae40992eb15a0fe0a8), [`8e31400`](https://github.com/iray-tno/hozo/commit/8e31400e6032fe5edcf966524682b091c7438a4b), [`541db38`](https://github.com/iray-tno/hozo/commit/541db383b95b7f4bb38f40bfdf735843a38c3477), [`75b5123`](https://github.com/iray-tno/hozo/commit/75b51231baba8cf7f71a6f5dbbbc8b7e232c9c70), [`a617b0c`](https://github.com/iray-tno/hozo/commit/a617b0cb87f9fc44e0d9e37934da185124b201f5), [`c60d0b9`](https://github.com/iray-tno/hozo/commit/c60d0b9e71ff2fd6f8193626bf1984105da7e61e), [`d8a97a9`](https://github.com/iray-tno/hozo/commit/d8a97a92ad35f089d01465aeedde8990b34e47d9), [`99b4822`](https://github.com/iray-tno/hozo/commit/99b482211e5e3ccf6875574ed8f0891f147c5624), [`c0d6549`](https://github.com/iray-tno/hozo/commit/c0d6549545320b9e2a167e53f76507cbc8c78c9c), [`9587749`](https://github.com/iray-tno/hozo/commit/95877498256ba3167c575081c2857a958058492c)]:
+  - @hozo/compiler@0.13.0
+  - @hozo/tailwind@0.13.0
+  - @hozo/navigation@0.13.0
+
 ## 0.12.0
 
 ### Patch Changes

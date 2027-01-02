@@ -1,5 +1,28 @@
 # @hozo/form
 
+## 0.13.0
+
+### Patch Changes
+
+- [#3320](https://github.com/iray-tno/hozo/pull/3320) [`c2643a2`](https://github.com/iray-tno/hozo/commit/c2643a22e690bb7af10f7fcc1f050d492896aa3d) Thanks [@iray-tno](https://github.com/iray-tno)! - Android: TalkBack says the new time as soon as a step button of a `TimePicker` changes it. It said nothing until the focus moved.
+
+- [#3275](https://github.com/iray-tno/hozo/pull/3275) [`f632731`](https://github.com/iray-tno/hozo/commit/f632731229af021ecea45e7eb36939c1bcbf4e1e) Thanks [@iray-tno](https://github.com/iray-tno)! - React Native: text in a fragment, such as `<>Day {n}</>`, shows when it is a `Pagination` icon, what a `Calendar`'s `renderDay` returns, or a `FileDropzone`'s children. It was not drawn.
+
+- [#3300](https://github.com/iray-tno/hozo/pull/3300) [`7ec57e2`](https://github.com/iray-tno/hozo/commit/7ec57e22442d50826250ba39cf6c2e4e00dcd551) Thanks [@iray-tno](https://github.com/iray-tno)! - On Android, opening a `NativeSelect` no longer moves its scrim up from the bottom of the screen together with the list. The two now fade in, as the date pickers do.
+
+- [#3316](https://github.com/iray-tno/hozo/pull/3316) [`0b76b17`](https://github.com/iray-tno/hozo/commit/0b76b174c6636d3e26986e3292158a6e378dfe5c) Thanks [@iray-tno](https://github.com/iray-tno)! - Fixes on React Native, found by using the components on a phone:
+  
+  - `NativeSelect` shows its choices on Android in a sheet at the bottom of the screen. They were unstyled rows with no background at the top of it, the first under the status bar.
+  - `Toaster` puts toasts at the bottom of the screen, clear of the home indicator. They were drawn where the `Toaster` was written. Put `PortalProvider` from `@hozo/behaviors` around the app: without one, they are at the bottom of the view the `Toaster` is in.
+  - A text field keeps its padding when it is focused on Android. The focus ring moved its text and caret to the left.
+  - `Carousel` keeps its dots under the slides in a column with room to spare. The slides took all the height.
+  - `Drawer` has no border, and no line of the page shows along the edge it stands on.
+
+- [#3227](https://github.com/iray-tno/hozo/pull/3227) [`31845de`](https://github.com/iray-tno/hozo/commit/31845dec08c556619ccbeeda0c7b788f4c9c9573) Thanks [@iray-tno](https://github.com/iray-tno)! - The text of an empty `DatePicker`, `DateRangePicker` and `DateTimePicker`, and on React Native the action `ContextMenu` offers a screen reader and the hint of a `Listbox` that takes several, come from `HozoI18nProvider`. They were English whatever the language.
+- Updated dependencies [[`3c18393`](https://github.com/iray-tno/hozo/commit/3c183934581bc7769ab3301b9ca25f082d5f712e), [`c2643a2`](https://github.com/iray-tno/hozo/commit/c2643a22e690bb7af10f7fcc1f050d492896aa3d), [`3d4c3ea`](https://github.com/iray-tno/hozo/commit/3d4c3ea3218abc9768c9f2c40afe2465e1a72131), [`ee85141`](https://github.com/iray-tno/hozo/commit/ee851410e48286f49acebafbeb3a07ffb21b298e), [`7ef781f`](https://github.com/iray-tno/hozo/commit/7ef781f01c6620232ca0c6da7aaf50e6bf8221a6), [`31845de`](https://github.com/iray-tno/hozo/commit/31845dec08c556619ccbeeda0c7b788f4c9c9573), [`c5100a2`](https://github.com/iray-tno/hozo/commit/c5100a2ef7818be347ceeb076345b147f362edfb), [`795f57c`](https://github.com/iray-tno/hozo/commit/795f57c11399ae306aebc3a67dcb4868caa25b6e)]:
+  - @hozo/behaviors@0.13.0
+  - @hozo/engine@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes

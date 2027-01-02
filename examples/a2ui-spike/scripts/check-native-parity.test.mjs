@@ -379,17 +379,17 @@ function extractNativeMeasurements(tree) {
     heading: {
       color: headingStyle.color?.toLowerCase(),
       fontSize: headingStyle.fontSize,
-      fontWeight: String(headingStyle.fontWeight),
+      fontWeight: String(headingStyle.fontWeight ?? '400'),
     },
     summary: {
       color: summaryStyle.color?.toLowerCase(),
       fontSize: summaryStyle.fontSize,
-      fontWeight: String(summaryStyle.fontWeight),
+      fontWeight: String(summaryStyle.fontWeight ?? '400'),
     },
     checkItem: {
       color: checkItemStyle.color?.toLowerCase(),
       fontSize: checkItemStyle.fontSize,
-      fontWeight: String(checkItemStyle.fontWeight),
+      fontWeight: String(checkItemStyle.fontWeight ?? '400'),
     },
     approveNode: approve,
     rollbackNode: rollback,
@@ -425,7 +425,7 @@ test('Native compiled catalog renders A2UI v1.0 and v0.9.1 with real theme token
     assert.equal(locked.card.borderColor, nativeHarness.tokenHex('hozo-border'))
     assert.equal(locked.card.paddingTop, 24)
     assert.equal(locked.rootStack.flexDirection, 'column')
-    assert.equal(locked.rootStack.gap, 16)
+    assert.equal(locked.rootStack.gap, 8)
     assert.equal(locked.actionsRow.flexDirection, 'row')
     assert.equal(locked.actionsRow.gap, 8)
     assert.equal(locked.alert.backgroundColor, nativeHarness.tokenHex('hozo-danger-subtle'))
@@ -436,8 +436,8 @@ test('Native compiled catalog renders A2UI v1.0 and v0.9.1 with real theme token
     assert.equal(locked.approve.accessibilityLabel, 'Approve release 0.5.2 for production')
     assert.equal(locked.approve.backgroundColor, nativeHarness.tokenHex('hozo-surface-raised'))
     assert.equal(locked.approve.color, nativeHarness.tokenHex('hozo-text-subtle'))
-    assert.equal(locked.rollback.backgroundColor, nativeHarness.tokenHex('hozo-danger'))
-    assert.equal(locked.rollback.color, nativeHarness.tokenHex('hozo-on-danger'))
+    assert.equal(locked.rollback.backgroundColor, nativeHarness.tokenHex('hozo-surface'))
+    assert.equal(locked.rollback.color, nativeHarness.tokenHex('hozo-text-body'))
 
     // Live in-place `updateDataModel` unblocks Approve button: `disabled` flips
     // to false and both background (`hozo-accent`) and label (`hozo-on-accent`)
@@ -504,7 +504,7 @@ test('Web Chromium and Native produce matching resolved styles and identical A2U
         const buttons = Array.from(root.querySelectorAll('button'))
         const approve = buttons[0]
         const rollback = buttons[1]
-        const actionsRow = approve.parentElement
+        const actionsRow = approve.parentElement.parentElement
         const heading = Array.from(root.querySelectorAll('p, span')).find(
           (el) => el.textContent === 'Release 0.5.2 Ready Check',
         )
@@ -701,14 +701,6 @@ test('A form collects the same input on Web and Native, and shows the agent its 
     now: () => '2026-11-25T00:00:00.000Z',
   })
   assert.deepEqual(store.processMessages(rollbackFormMessages), [])
-  const [literal] = store.processMessage({
-    version: '1.0',
-    updateComponents: {
-      surfaceId: SURFACE_ID,
-      components: [{ id: 'reason', component: 'TextField', label: 'Reason', value: 'fixed' }],
-    },
-  })
-  assert.equal(literal.error.code, 'VALIDATION_FAILED', 'an unbound input could never change')
   let tree
   await act(() => {
     tree = create(React.createElement(A2uiSurface, { store, surfaceId: SURFACE_ID }))
@@ -771,7 +763,7 @@ test('A form collects the same input on Web and Native, and shows the agent its 
       { name: 'Web', selected: true },
       { name: 'Android', selected: true },
     ],
-    when: 'tonight',
+    when: ['tonight'],
   })
 })
 
@@ -799,10 +791,12 @@ test('A hidden component stays on screen and leaves the accessibility tree', {
     updateComponents: {
       surfaceId: SURFACE_ID,
       components: [
+        { id: 'rollback_label', component: 'Text', text: 'Undo' },
         {
           id: 'rollback_btn',
           component: 'Button',
-          label: 'Undo',
+          child: 'rollback_label',
+          action: { event: { name: 'undo' } },
           '@accessibility': { hidden: true },
         },
       ],
@@ -838,8 +832,8 @@ test('Text reads numeric fields from repeated rows on Web and Native', async (t)
       surfaceId: SURFACE_ID,
       catalogId: nativeHarness.hozoUiCatalog.id,
       components: [
-        { id: 'root', component: 'Stack', children: { componentId: 'row', path: '/rows' } },
-        { id: 'row', component: 'Stack', direction: 'row', children: ['name', 'count'] },
+        { id: 'root', component: 'Column', children: { componentId: 'row', path: '/rows' } },
+        { id: 'row', component: 'Row', children: ['name', 'count'] },
         { id: 'name', component: 'Text', text: { '@path': 'name' } },
         { id: 'count', component: 'Text', text: { '@path': 'count' } },
       ],
@@ -984,7 +978,7 @@ test("An agent's Markdown in a Text draws the same on Web and Native", {
     delete web.text
     assert.deepEqual(native, web)
     assert.equal(web.items, 2)
-    assert.equal(web.paragraph.fontSize, 14)
+    assert.equal(web.paragraph.fontSize, 16)
 
     // A streamed edit can change both the number and nesting of inline
     // tokens without remounting the paragraph that owns them.
@@ -1007,7 +1001,7 @@ test("An agent's Markdown in a Text draws the same on Web and Native", {
   }
 })
 
-test('Switch, Badge, Separator, Tabs, RadioGroup error/description, and client-side checks have Web and Native parity', {
+test('Switch, Badge, Divider, Tabs, ChoicePicker, and client-side checks have Web and Native parity', {
   skip: !executablePath,
 }, async (t) => {
   const messages = [
@@ -1015,19 +1009,17 @@ test('Switch, Badge, Separator, Tabs, RadioGroup error/description, and client-s
       version: '1.0',
       createSurface: {
         surfaceId: SURFACE_ID,
-        catalogId: 'urn:hozo:a2ui:ui:v1',
+        catalogId: nativeHarness.hozoUiCatalog.id,
         sendDataModel: true,
         components: [
           {
             id: 'root',
-            component: 'Stack',
+            component: 'Column',
             children: ['header_row', 'divider', 'tabs'],
           },
           {
             id: 'header_row',
-            component: 'Stack',
-            direction: 'row',
-            gap: 'tight',
+            component: 'Row',
             align: 'center',
             children: ['status_badge', 'count_badge'],
           },
@@ -1047,22 +1039,21 @@ test('Switch, Badge, Separator, Tabs, RadioGroup error/description, and client-s
           },
           {
             id: 'divider',
-            component: 'Separator',
-            orientation: 'horizontal',
+            component: 'Divider',
+            axis: 'horizontal',
           },
           {
             id: 'tabs',
             component: 'Tabs',
             '@accessibility': { label: 'Release sections' },
             tabs: [
-              { label: 'Controls', child: 'controls_panel' },
-              { label: 'Notes', child: 'notes_panel' },
+              { title: 'Controls', child: 'controls_panel' },
+              { title: 'Notes', child: 'notes_panel' },
             ],
           },
           {
             id: 'controls_panel',
-            component: 'Stack',
-            gap: 'normal',
+            component: 'Column',
             children: ['owner_email', 'canary_switch', 'region_group', 'send_btn'],
           },
           {
@@ -1070,7 +1061,7 @@ test('Switch, Badge, Separator, Tabs, RadioGroup error/description, and client-s
             component: 'TextField',
             label: 'Owner email',
             value: { '@path': '/form/email' },
-            checks: [
+            '@checks': [
               {
                 condition: { '@call': 'email', args: { value: { '@path': '/form/email' } } },
                 message: 'Provide a valid email.',
@@ -1085,25 +1076,29 @@ test('Switch, Badge, Separator, Tabs, RadioGroup error/description, and client-s
           },
           {
             id: 'region_group',
-            component: 'RadioGroup',
+            component: 'ChoicePicker',
+            variant: 'mutuallyExclusive',
             label: 'Region',
-            description: 'Target deployment cluster.',
             value: { '@path': '/form/region' },
             options: [
               { label: 'US East', value: 'us-east' },
               { label: 'Tokyo', value: 'ap-northeast' },
             ],
-            checks: [
+            '@checks': [
               {
-                condition: { '@call': 'required', args: { value: { '@path': '/form/region' } } },
+                condition: {
+                  '@call': 'length',
+                  args: { value: { '@path': '/form/region' }, min: 1 },
+                },
                 message: 'Pick a target region.',
               },
             ],
           },
+          { id: 'send_label', component: 'Text', text: 'Save settings' },
           {
             id: 'send_btn',
             component: 'Button',
-            label: 'Save settings',
+            child: 'send_label',
             action: {
               event: {
                 name: 'save_settings',
@@ -1120,12 +1115,13 @@ test('Switch, Badge, Separator, Tabs, RadioGroup error/description, and client-s
             component: 'Text',
             text: {
               '@call': 'formatString',
-              args: { template: 'Owner: {email}', values: { email: { '@path': '/form/email' } } },
+              // biome-ignore lint/suspicious/noTemplateCurlyInString: A2UI formatString interpolation
+              args: { value: 'Owner: ${/form/email}' },
             },
           },
         ],
         dataModel: {
-          form: { email: 'invalid', canary: false, region: '' },
+          form: { email: 'invalid', canary: false, region: [] },
         },
       },
     },
@@ -1153,11 +1149,10 @@ test('Switch, Badge, Separator, Tabs, RadioGroup error/description, and client-s
   assert.ok(nativeTexts().includes('Canary'))
   assert.ok(nativeTexts().includes('99+'))
   assert.ok(nativeTexts().includes('Provide a valid email.'))
-  assert.ok(nativeTexts().includes('Target deployment cluster.'))
   assert.ok(nativeTexts().includes('Pick a target region.'))
   assert.ok(
     tree.root.findAllByType('NativeView').some((node) => node.props.role === 'separator'),
-    'Native Separator carries role="separator"',
+    'Native Divider carries role="separator"',
   )
 
   const nativeInput = () => tree.root.findByType('NativeTextInput')
@@ -1191,7 +1186,6 @@ test('Switch, Badge, Separator, Tabs, RadioGroup error/description, and client-s
     await page.getByText('99+').waitFor()
     assert.equal(await page.getByRole('separator').count(), 1)
     await page.getByText('Provide a valid email.').waitFor()
-    await page.getByText('Target deployment cluster.').waitFor()
     await page.getByText('Pick a target region.').waitFor()
 
     await page.getByRole('textbox', { name: 'Owner email' }).fill('alice@hozo.dev')
@@ -1206,14 +1200,14 @@ test('Switch, Badge, Separator, Tabs, RadioGroup error/description, and client-s
     const webActions = await page.evaluate(() => window.__a2uiSpike.getActions())
     assert.deepEqual(webActions, nativeActions)
     assert.deepEqual(webActions[0].dataModel, {
-      form: { email: 'alice@hozo.dev', canary: true, region: 'ap-northeast' },
+      form: { email: 'alice@hozo.dev', canary: true, region: ['ap-northeast'] },
     })
   } finally {
     await page.close()
   }
 })
 
-test('TextArea, Select, MultiSelect, and Slider have Web and Native parity', {
+test('TextField(longText), Select, ChoicePicker(multipleSelection), and Slider have Web and Native parity', {
   skip: !executablePath,
 }, async (t) => {
   const messages = [
@@ -1221,25 +1215,22 @@ test('TextArea, Select, MultiSelect, and Slider have Web and Native parity', {
       version: '1.0',
       createSurface: {
         surfaceId: SURFACE_ID,
-        catalogId: 'urn:hozo:a2ui:ui:v1',
+        catalogId: nativeHarness.hozoUiCatalog.id,
         sendDataModel: true,
         components: [
           {
             id: 'root',
-            component: 'Stack',
-            gap: 'normal',
+            component: 'Column',
             children: ['summary_area', 'env_select', 'channels_multi', 'rollout_slider', 'submit'],
           },
           {
             id: 'summary_area',
-            component: 'TextArea',
+            component: 'TextField',
+            variant: 'longText',
             label: 'Incident summary',
-            description: 'Describe impact and mitigation.',
             placeholder: 'Write details...',
-            minRows: 3,
-            maxRows: 6,
             value: { '@path': '/incident/summary' },
-            checks: [
+            '@checks': [
               {
                 condition: {
                   '@call': 'length',
@@ -1259,7 +1250,7 @@ test('TextArea, Select, MultiSelect, and Slider have Web and Native parity', {
               { label: 'Staging', value: 'staging' },
               { label: 'Production', value: 'production' },
             ],
-            checks: [
+            '@checks': [
               {
                 condition: { '@call': 'required', args: { value: { '@path': '/incident/env' } } },
                 message: 'Pick an environment.',
@@ -1268,16 +1259,16 @@ test('TextArea, Select, MultiSelect, and Slider have Web and Native parity', {
           },
           {
             id: 'channels_multi',
-            component: 'MultiSelect',
+            component: 'ChoicePicker',
+            variant: 'multipleSelection',
             label: 'Notify channels',
-            description: 'Select all teams to notify.',
             value: { '@path': '/incident/channels' },
             options: [
               { label: 'Slack', value: 'slack' },
               { label: 'PagerDuty', value: 'pagerduty' },
               { label: 'Statuspage', value: 'statuspage' },
             ],
-            checks: [
+            '@checks': [
               {
                 condition: {
                   '@call': 'length',
@@ -1291,12 +1282,11 @@ test('TextArea, Select, MultiSelect, and Slider have Web and Native parity', {
             id: 'rollout_slider',
             component: 'Slider',
             label: 'Canary traffic',
-            description: 'Percentage of traffic routed to canary.',
             value: { '@path': '/incident/canary' },
             min: 0,
             max: 100,
-            step: 5,
-            checks: [
+            steps: 20,
+            '@checks': [
               {
                 condition: {
                   '@call': 'numeric',
@@ -1306,11 +1296,12 @@ test('TextArea, Select, MultiSelect, and Slider have Web and Native parity', {
               },
             ],
           },
+          { id: 'submit_label', component: 'Text', text: 'Launch incident update' },
           {
             id: 'submit',
             component: 'Button',
-            label: 'Launch incident update',
-            tone: 'accent',
+            child: 'submit_label',
+            variant: 'primary',
             action: {
               event: {
                 name: 'submit_incident',
@@ -1357,7 +1348,7 @@ test('TextArea, Select, MultiSelect, and Slider have Web and Native parity', {
   assert.ok(nativeTexts().includes('Keep canary between 10 and 50.'))
   assert.ok(nativeTexts().includes('5'))
 
-  // Edit TextArea
+  // Edit TextField(longText)
   const nativeTextArea = tree.root.findByType('NativeTextInput')
   await act(() => nativeTextArea.props.onChangeText('Mitigated 5xx spike in API gateway'))
 
@@ -1373,13 +1364,13 @@ test('TextArea, Select, MultiSelect, and Slider have Web and Native parity', {
   assert.ok(productionOption, 'NativeSelect modal exposes Production option')
   await act(() => productionOption.props.onPress())
 
-  // Toggle two options in MultiSelect (Listbox)
-  const listOption = (name) =>
+  // Toggle two options in ChoicePicker (Checkboxes)
+  const checkboxOption = (name) =>
     tree.root
       .findAllByType('NativePressable')
-      .find((n) => n.props.accessibilityRole === 'menuitem' && textOf(n) === name)
-  await act(() => listOption('Slack').props.onPress())
-  await act(() => listOption('PagerDuty').props.onPress())
+      .find((n) => n.props.accessibilityRole === 'checkbox' && textOf(n) === name)
+  await act(() => checkboxOption('Slack').props.onPress())
+  await act(() => checkboxOption('PagerDuty').props.onPress())
 
   // Increment Slider twice via accessibilityAction (5 -> 10 -> 15)
   const nativeSliderThumb = tree.root
@@ -1421,8 +1412,8 @@ test('TextArea, Select, MultiSelect, and Slider have Web and Native parity', {
       .getByRole('textbox', { name: 'Incident summary' })
       .fill('Mitigated 5xx spike in API gateway')
     await page.getByRole('combobox', { name: 'Target environment' }).selectOption('production')
-    await page.getByRole('option', { name: 'Slack' }).click()
-    await page.getByRole('option', { name: 'PagerDuty' }).click()
+    await page.getByRole('checkbox', { name: 'Slack' }).click()
+    await page.getByRole('checkbox', { name: 'PagerDuty' }).click()
 
     const webSlider = page.getByRole('slider', { name: 'Canary traffic' })
     await webSlider.focus()
@@ -1460,24 +1451,23 @@ test('DateTimeInput, Accordion, and Modal have Web and Native parity', {
       version: '1.0',
       createSurface: {
         surfaceId: SURFACE_ID,
-        catalogId: 'urn:hozo:a2ui:ui:v1',
+        catalogId: nativeHarness.hozoUiCatalog.id,
         sendDataModel: true,
         components: [
           {
             id: 'root',
-            component: 'Stack',
-            gap: 'normal',
+            component: 'Column',
             children: ['release_date', 'release_time', 'audit_acc', 'confirm_modal'],
           },
           {
             id: 'release_date',
             component: 'DateTimeInput',
             label: 'Release date',
-            mode: 'date',
+            enableDate: true,
             value: { '@path': '/schedule/date' },
             min: '2026-12-01',
             max: '2026-12-31',
-            checks: [
+            '@checks': [
               {
                 condition: {
                   '@call': 'regex',
@@ -1491,7 +1481,7 @@ test('DateTimeInput, Accordion, and Modal have Web and Native parity', {
             id: 'release_time',
             component: 'DateTimeInput',
             label: 'Window time',
-            mode: 'time',
+            enableTime: true,
             value: { '@path': '/schedule/time' },
           },
           {
@@ -1512,20 +1502,24 @@ test('DateTimeInput, Accordion, and Modal have Web and Native parity', {
             component: 'Text',
             text: 'Automatic rollback in 5m.',
           },
+          { id: 'modal_trigger_label', component: 'Text', text: 'Review schedule' },
+          {
+            id: 'modal_trigger',
+            component: 'Button',
+            child: 'modal_trigger_label',
+            variant: 'primary',
+            action: { event: { name: 'review_schedule' } },
+          },
           {
             id: 'confirm_modal',
             component: 'Modal',
-            title: 'Confirm schedule',
-            triggerLabel: 'Review schedule',
-            triggerTone: 'accent',
-            closeLabel: 'Dismiss',
-            open: { '@path': '/modalOpen' },
+            '@accessibility': { label: 'Confirm schedule' },
+            trigger: 'modal_trigger',
             content: 'modal_body',
           },
           {
             id: 'modal_body',
-            component: 'Stack',
-            gap: 'tight',
+            component: 'Column',
             children: ['modal_summary', 'confirm_btn'],
           },
           {
@@ -1534,19 +1528,17 @@ test('DateTimeInput, Accordion, and Modal have Web and Native parity', {
             text: {
               '@call': 'formatString',
               args: {
-                template: 'Scheduled {date} at {time}',
-                values: {
-                  date: { '@path': '/schedule/date' },
-                  time: { '@path': '/schedule/time' },
-                },
+                // biome-ignore lint/suspicious/noTemplateCurlyInString: A2UI formatString interpolation
+                value: 'Scheduled ${/schedule/date} at ${/schedule/time}',
               },
             },
           },
+          { id: 'confirm_label', component: 'Text', text: 'Confirm schedule' },
           {
             id: 'confirm_btn',
             component: 'Button',
-            label: 'Confirm schedule',
-            tone: 'accent',
+            child: 'confirm_label',
+            variant: 'primary',
             action: {
               event: {
                 name: 'confirm_schedule',
@@ -1560,7 +1552,6 @@ test('DateTimeInput, Accordion, and Modal have Web and Native parity', {
         ],
         dataModel: {
           schedule: { date: '2026-12-10', time: '09:30' },
-          modalOpen: false,
         },
       },
     },
@@ -1617,13 +1608,12 @@ test('DateTimeInput, Accordion, and Modal have Web and Native parity', {
   await act(() => accTrigger.props.onPress())
   assert.ok(nativeTexts().includes('Signed by release CI.'))
 
-  // Open Modal on Native via trigger, confirm action inside, then dismiss
+  // Open Modal on Native via trigger, confirm action inside, then close
   const modalTrigger = tree.root
     .findAllByType('NativePressable')
     .find((n) => n.props.accessibilityRole === 'button' && textOf(n) === 'Review schedule')
   assert.ok(modalTrigger, 'Native Modal renders trigger button')
   await act(() => modalTrigger.props.onPress())
-  assert.equal(store.getSurface(SURFACE_ID)?.dataModel.modalOpen, true)
   assert.ok(nativeTexts().includes('Scheduled 2026-12-15 at 10:30'))
 
   const confirmBtn = tree.root
@@ -1632,11 +1622,10 @@ test('DateTimeInput, Accordion, and Modal have Web and Native parity', {
   assert.ok(confirmBtn, 'Native Modal renders inner confirm button')
   await act(() => confirmBtn.props.onPress())
 
-  const dismissBtn = tree.root
+  const closeBtn = tree.root
     .findAllByType('NativePressable')
-    .find((n) => n.props.accessibilityRole === 'button' && textOf(n) === 'Dismiss')
-  await act(() => dismissBtn.props.onPress())
-  assert.equal(store.getSurface(SURFACE_ID)?.dataModel.modalOpen, false)
+    .find((n) => n.props.accessibilityRole === 'button' && textOf(n) === 'Close')
+  await act(() => closeBtn.props.onPress())
 
   // 2. Web Chromium run on the exact same A2UI messages
   const page = await browser.newPage()
@@ -1662,20 +1651,19 @@ test('DateTimeInput, Accordion, and Modal have Web and Native parity', {
     await page.getByRole('button', { name: 'Audit details' }).click()
     await page.getByText('Signed by release CI.').waitFor()
 
-    // Open Modal on Web, verify content, dispatch action, dismiss
+    // Open Modal on Web, verify content, dispatch action, close
     await page.getByRole('button', { name: 'Review schedule' }).click()
     const dialog = page.getByRole('dialog', { name: 'Confirm schedule' })
     await dialog.waitFor()
     await dialog.getByText('Scheduled 2026-12-15 at 10:30').waitFor()
     await dialog.getByRole('button', { name: 'Confirm schedule' }).click()
-    await dialog.getByRole('button', { name: 'Dismiss' }).click()
+    await dialog.getByRole('button', { name: 'Close' }).click()
     await dialog.waitFor({ state: 'hidden' })
 
     const webActions = await page.evaluate(() => window.__a2uiSpike.getActions())
     assert.deepEqual(webActions, nativeActions)
-    assert.deepEqual(webActions[0].dataModel, {
+    assert.deepEqual(webActions[1].dataModel, {
       schedule: { date: '2026-12-15', time: '10:30' },
-      modalOpen: true,
     })
   } finally {
     await page.close()

@@ -4,8 +4,11 @@ import { defineHastPlugin, type HastPluginEntry, htmlToHast } from 'satteri'
 import { docsCodeData } from './docs-code-data.ts'
 import { renderDocsCode } from './docs-code-render.ts'
 
+import { defaultLocale, resolveLocale } from './locale.ts'
+
+const docsRoot = new URL('../content/docs/', import.meta.url).href
 export function isDocsFile(fileURL?: URL) {
-  return Boolean(fileURL?.href.startsWith(new URL('../content/docs/', import.meta.url).href))
+  return Boolean(fileURL?.href.startsWith(docsRoot))
 }
 
 /** One AST transform handles every fence, including those nested in lists/quotes. */
@@ -13,6 +16,7 @@ export function docsCodeBlocks(): HastPluginEntry {
   return ({ fileURL }) => {
     if (!isDocsFile(fileURL)) return
     const document = createHash('sha256').update(fileURLToPath(fileURL!)).digest('hex').slice(0, 12)
+    const locale = resolveLocale(fileURL!.href.slice(docsRoot.length).split('/')[0])
     let serial = 0
     return defineHastPlugin({
       name: 'hozo-docs-code-blocks',
@@ -36,8 +40,7 @@ export function docsCodeBlocks(): HastPluginEntry {
             language,
             metadata,
           )
-          if (fileURL?.href.startsWith(new URL('../content/docs/ja/', import.meta.url).href))
-            data.locale = 'ja'
+          if (locale !== defaultLocale) data.locale = locale
           const html = renderDocsCode(data, prefix)
           if (context.sourceFormat === 'mdx') {
             // MDX normally removes HTML comments, including React's adjacent

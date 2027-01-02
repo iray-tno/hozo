@@ -211,6 +211,11 @@ export function C() {
 `,
     backend: 'native',
   },
+  // Characters are counted in the font's `0`, which only a browser measures.
+  CHARACTER_WIDTH_ESTIMATED: {
+    source: '<View className="max-w-prose">x</View>',
+    backend: 'native',
+  },
   // Tailwind's important marker, which neither lowering can carry: a
   // stylesheet order and an inline style both lose the precedence it asks for.
   TAILWIND_IMPORTANT_NOT_LOWERED: { source: '<View className="p-2!">x</View>' },

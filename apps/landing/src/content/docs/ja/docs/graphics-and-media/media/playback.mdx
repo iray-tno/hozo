@@ -1,0 +1,34 @@
+---
+title: "再生・シーク・字幕"
+description: "同梱した動画と音声で再生位置の変更や字幕の切り替えを試します。"
+---
+
+import PreviewExample from '../../../../../../components/docs/PreviewExample.astro'
+import { CaptionedVideo } from '../../../../../../examples/media/CaptionedVideo.tsx'
+import captionedSource from '../../../../../../examples/media/CaptionedVideo.tsx?raw'
+import { TonePlayer } from '../../../../../../examples/media/TonePlayer.tsx'
+import toneSource from '../../../../../../examples/media/TonePlayer.tsx?raw'
+import clip from '../../../../../../../../../examples/showcase/assets/hozo-video.mp4?url&inline'
+import tones from '../../../../../../../../../examples/showcase/assets/hozo-audio.wav?url'
+
+このブラウザープレビューでは Hozo のデモに同梱された小さなファイルを再生します。自動再生や外部サービスからのメディア取得は行いません。インストールと Native の依存関係は[動画と音声](../)を参照してください。
+
+## 動画のシークと字幕の切り替え
+
+無音のアニメーションを再生するか、停止したまま **Video position** スライダーを動かしてください。字幕は紫色の正方形が右に動く様子を説明します。Tab でスライダーに移動して矢印キーを使うか、トラック上の位置を選びます。**English**、**日本語**、**Captions off** を選ぶと、再生をやり直さずに字幕が変わります。
+
+<PreviewExample source={captionedSource} file="CaptionedVideo.tsx">
+  <CaptionedVideo src={clip} client:visible />
+</PreviewExample>
+
+スライダーはプレーヤーの実際の状態を読み取ります。シークで新しい位置を要求し、プレーヤーが結果を返します。字幕も同じ状態から該当時刻のキューを選びます。この例では両言語とも同梱の WebVTT テキストを解析します。字幕が個別の URL にある場合は[字幕のリファレンス](../#時刻に合わせた字幕と-webvtt)を参照してください。
+
+## 動画要素を使わずに音声を再生する
+
+このファイルには順に高くなる短い音が 3 つ入っています。**Play audio** を押すか、シークボタンで 1 秒ずつ移動してください。音声には専用のエントリとデコーダーがあるので、非表示の動画プレーヤーは不要です。
+
+<PreviewExample source={toneSource} file="TonePlayer.tsx">
+  <TonePlayer src={tones} client:visible />
+</PreviewExample>
+
+各例の `src` に自分のメディアを渡せます。Native に同梱する場合は [Metro アセットの例](../bundled-assets/)で先に ID を解決してください。このプレビューで確認できるのはブラウザーでの再生です。

@@ -1,0 +1,28 @@
+---
+title: "Alert"
+description: "読み上げの有無を選べる通知です。"
+component:
+  group: Status and feedback
+  api: [Alert]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { AlertDemo } from '../../../../../examples/ui/AlertDemo.tsx'
+import source from '../../../../../examples/ui/AlertDemo.tsx?raw'
+
+`Alert` は枠内にメッセージを表示します。スクリーンリーダーへの通知方法は別に指定できます。`role="status"` は読み上げの切れ目を待ち、`role="alert"` は割り込みます。React Native では Android のライブリージョンと iOS のアナウンスを使います。**Save draft** を押すと、新しい通知だけが切れ目を待って読み上げられます。最初から表示されていた 2 件は読み上げません。
+
+<UiExample source={source} file="AlertDemo.tsx">
+  <AlertDemo client:visible />
+</UiExample>
+
+- **`tone`** は `neutral`（既定）、`accent`、`danger` から選びます。見た目だけに影響します。
+- **`live`** は `'polite'`、`'assertive'`、`false`（既定）から選びます。訪問のたびに既存の通知を読み上げないよう、既定では通知しません。`'assertive'` は問題が起きたときだけ使います。
+- **`title`** は本文の上に経緯を短く表示します。見出しレベルはページによるため、見出しにはなりません。
+- **`action`** に `{ label, onPress }` を渡すと、対応する操作を 1 つ追加できます。押しても通知は閉じません。
+- **`onDismiss`** を渡すと閉じるボタンが表示され、押すとこの関数が呼ばれます。例のようにアプリ側で表示を終了します。キーボード操作を続ける場合は次の操作先にフォーカスを移してください。
+
+`live` で読み上げるのはタイトルと本文です。ボタンはライブリージョンの外にあり、移動すると読み上げられます。閉じるボタンには「Dismiss: Payment failed」のように通知名が入ります。文言は `hozoMessages` の `hozo.alert.dismiss` と `hozo.alert.dismissNamed` で指定します。

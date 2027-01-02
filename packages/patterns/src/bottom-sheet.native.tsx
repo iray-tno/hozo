@@ -1,10 +1,11 @@
 import { hozoTextChildren, useHozoMessage, useHozoNativeControls } from '@hozo/behaviors'
-import { useDrag1D } from '@hozo/behaviors/native'
+import { PortalProvider, useDrag1D } from '@hozo/behaviors/native'
 import { hozoAuthoredStyle } from '@hozo/engine/generated/gap-styles'
 import { useHozoProvidedSafeArea } from '@hozo/engine/generated/safe-area'
 import { hozoClasses } from '@hozo/engine/project'
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Animated,
   type LayoutChangeEvent,
   Modal,
   type StyleProp,
@@ -14,6 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { useKeyboardRoom } from './keyboard-room.native.ts'
+import { useOverlaySlide } from './overlay-slide.native.ts'
 import { type InteractionState, Pressable } from './pressable.native.tsx'
 import { insetPadding } from './safe-area-padding.native.ts'
 import {
@@ -108,9 +110,8 @@ export interface HozoBottomSheetProps {
  *
  * The Web half slides by a percentage, which resolves against the element's own
  * height and needs no measurement. React Native transforms take pixels, so the
- * panel reports its height through `onLayout` and the first frame of a sheet
- * whose default detent is not its largest shows it fully open. One frame, and
- * only for a sheet that opens part-way.
+ * panel reports its height through `onLayout`, and waits below the screen until
+ * it has one (see `overlay-slide.native.ts`).
  */
 export function HozoBottomSheet({
   open = false,
@@ -200,8 +201,10 @@ export function HozoBottomSheet({
         detents: stops,
         dismissBelow,
       })
+      // Back to where it was lifted from, for a caller that does not close it.
+      // One that does sees it leave from where it was let go.
+      setFraction(landed ?? at.fraction)
       if (landed === null) onClose?.()
-      else setFraction(landed)
     },
     onCancel() {
       setFraction(start.current.fraction)
@@ -211,6 +214,13 @@ export function HozoBottomSheet({
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     setHeight(event.nativeEvent.layout.height)
   }, [])
+  const slide = useOverlaySlide({
+    open,
+    axis: 'y',
+    extent: height,
+    travel: travelFor(fraction, height),
+    dragging: drag.dragging,
+  })
 
   if (nativeControls?.bottomSheet) {
     const nativeSheet = nativeControls.bottomSheet({
@@ -271,102 +281,117 @@ export function HozoBottomSheet({
   // and the scrim behind it only (#1349). Inside a `Modal` the window is the
   // Modal, so filling it is the same layer.
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <View
-        onLayout={keyboard.onLayout}
-        style={[
-          { flex: 1 },
-          rootClassStyle,
-          hozoAuthoredStyle(style),
-          // A landscape notch is on the left or the right, and the sheet is
-          // centred with a maximum width: whether it reaches that edge depends
-          // on the screen. Keeping the root's content off the inset holds the
-          // sheet clear either way, and the scrim is absolute, so it still
-          // covers the strip under the notch.
-          // The bottom is the keyboard's, which the sheet then stands on (#2957).
-          insetPadding([rootClassStyle, style], { ...insets, bottom: keyboard.room }, [
-            'left',
-            'right',
-            'bottom',
-          ]),
-        ]}
-      >
-        {/*
+    <Modal
+      visible={slide.visible}
+      transparent
+      animationType={slide.animationType}
+      onRequestClose={open ? onClose : undefined}
+    >
+      {/* The window is the Modal's now: what opens in it floats in its layer. */}
+      <PortalProvider>
+        <View
+          // On its way out it takes no press and no drag.
+          pointerEvents={open ? undefined : 'none'}
+          onLayout={keyboard.onLayout}
+          style={[
+            { flex: 1 },
+            rootClassStyle,
+            hozoAuthoredStyle(style),
+            // A landscape notch is on the left or the right, and the sheet is
+            // centred with a maximum width: whether it reaches that edge depends
+            // on the screen. Keeping the root's content off the inset holds the
+            // sheet clear either way, and the scrim is absolute, so it still
+            // covers the strip under the notch.
+            // The bottom is the keyboard's, which the sheet then stands on (#2957).
+            insetPadding([rootClassStyle, style], { ...insets, bottom: keyboard.room }, [
+              'left',
+              'right',
+              'bottom',
+            ]),
+          ]}
+        >
+          {/*
           The scrim is the tap that dismisses, which is the single-pointer
           alternative to dragging the sheet away. Hidden from the accessibility
           tree because `accessibilityViewIsModal` has already said the screen
           behind is unavailable, and a full-screen unnamed button saying it again
           is something a reader has to walk past.
         */}
-        <Pressable
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={(interaction) => [
-            hozoScrimStyle
-              ? hozoScrimStyle()
-              : scrimClassName
-                ? hozoClasses(scrimClassName, { ...interaction })
-                : undefined,
-            hozoAuthoredStyle(scrimStyle),
-          ]}
-          onPress={onClose}
-        />
-        <View
-          accessibilityViewIsModal
-          accessibilityRole="none"
-          // Carried for the platform to use as the modal's name. Whether it is
-          // spoken on entry is a screen reader's decision and a Verification
-          // Matrix row, not something this file can assert.
-          accessibilityLabel={accessibilityLabel}
-          accessibilityActions={[{ name: 'escape' }]}
-          onAccessibilityAction={(event) => {
-            if (event.nativeEvent.actionName === 'escape') onClose?.()
-          }}
-          testID={testID}
-          onLayout={onLayout}
-          style={[
-            sheetBox,
-            // Above the keyboard there is no home indicator to clear, and less
-            // height: a list in the sheet scrolls in what is left.
-            keyboard.room > 0
-              ? { maxHeight: Math.min(ownMaxHeight, keyboard.left - insets.top) }
-              : insetPadding([sheetClassStyle, sheetStyle], insets, ['bottom']),
-            { transform: [{ translateY: travelFor(fraction, height) }] },
-          ]}
-        >
-          {resizable ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={handleAccessibilityLabel}
-              style={(interaction) => [
-                interactiveHandleStyle
-                  ? interactiveHandleStyle(interaction)
-                  : handleClassName
-                    ? hozoClasses(handleClassName, { ...interaction })
-                    : undefined,
-                hozoAuthoredStyle(handleStyle),
-              ]}
-              onPress={() => {
-                const next = cycleDetent(fraction, stops)
-                if (next !== null) setFraction(next)
-              }}
-              {...drag.handlers}
-            >
-              {bar}
-            </Pressable>
-          ) : (
-            <DecorativeHandle
-              handleClassName={handleClassName}
-              handleStyle={handleStyle}
-              hozoHandleStyle={hozoHandleStyle}
-              handlers={drag.handlers}
-            >
-              {bar}
-            </DecorativeHandle>
-          )}
-          {hozoTextChildren(children, sheetText)}
+          <Pressable
+            ref={slide.scrimRef}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={(interaction) => [
+              hozoScrimStyle
+                ? hozoScrimStyle()
+                : scrimClassName
+                  ? hozoClasses(scrimClassName, { ...interaction })
+                  : undefined,
+              hozoAuthoredStyle(scrimStyle),
+            ]}
+            onPress={onClose}
+          />
+          <Animated.View
+            accessibilityViewIsModal
+            accessibilityRole="none"
+            // Carried for the platform to use as the modal's name. Whether it is
+            // spoken on entry is a screen reader's decision and a Verification
+            // Matrix row, not something this file can assert.
+            accessibilityLabel={accessibilityLabel}
+            accessibilityActions={[{ name: 'escape' }]}
+            onAccessibilityAction={(event) => {
+              if (event.nativeEvent.actionName === 'escape') onClose?.()
+            }}
+            testID={testID}
+            onLayout={onLayout}
+            style={[
+              sheetBox,
+              // Above the keyboard there is no home indicator to clear, and less
+              // height: a list in the sheet scrolls in what is left.
+              keyboard.room > 0
+                ? { maxHeight: Math.min(ownMaxHeight, keyboard.left - insets.top) }
+                : insetPadding([sheetClassStyle, sheetStyle], insets, ['bottom']),
+              { transform: [{ translateY: slide.value }] },
+            ]}
+          >
+            {resizable ? (
+              // Around the button, not on it: React Native's Pressable puts its
+              // own responder handlers over any it is given, and the drag never
+              // began. From here a finger that moves takes the touch from it.
+              <View {...drag.handlers}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={handleAccessibilityLabel}
+                  style={(interaction) => [
+                    interactiveHandleStyle
+                      ? interactiveHandleStyle(interaction)
+                      : handleClassName
+                        ? hozoClasses(handleClassName, { ...interaction })
+                        : undefined,
+                    hozoAuthoredStyle(handleStyle),
+                  ]}
+                  onPress={() => {
+                    const next = cycleDetent(fraction, stops)
+                    if (next !== null) setFraction(next)
+                  }}
+                >
+                  {bar}
+                </Pressable>
+              </View>
+            ) : (
+              <DecorativeHandle
+                handleClassName={handleClassName}
+                handleStyle={handleStyle}
+                hozoHandleStyle={hozoHandleStyle}
+                handlers={drag.handlers}
+              >
+                {bar}
+              </DecorativeHandle>
+            )}
+            {hozoTextChildren(children, sheetText)}
+          </Animated.View>
         </View>
-      </View>
+      </PortalProvider>
     </Modal>
   )
 }

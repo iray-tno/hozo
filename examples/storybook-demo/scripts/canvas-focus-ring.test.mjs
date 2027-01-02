@@ -52,7 +52,10 @@ test('Tab rings each shape in turn, a click rings none, and focusRing={false} dr
       const surface = (testID, props) => h(Canvas, {key: testID, testID, width: 200, height: 100, accessibilityLabel: testID, ...props},
         h(Canvas.Rect, {x: 20, y: 20, width: 40, height: 40, fill: '#2563eb', accessibilityLabel: testID + ' bar', onPress() {}}),
         h(Canvas.Path, {path: 'M100 20 L160 20 L130 60 Z', fill: '#2563eb', accessibilityLabel: testID + ' peak', onPress() {}}));
-      createRoot(document.querySelector('#root')).render([surface('ringed'), surface('own', {focusRing: false})]);`,
+      createRoot(document.querySelector('#root')).render([surface('ringed'), surface('own', {focusRing: false}),
+        h(Canvas, {key: 'moved', testID: 'moved', width: 200, height: 100, viewBox: [20, 10, 100, 50], accessibilityLabel: 'moved'},
+          h(Canvas.Group, {transform: {translateX: 40, translateY: 20}},
+            h(Canvas.Rect, {width: 20, height: 20, fill: '#2563eb', accessibilityLabel: 'moved bar', onPress() {}})))]);`,
       resolveDir: root,
       loader: 'tsx',
     },
@@ -71,7 +74,7 @@ test('Tab rings each shape in turn, a click rings none, and focusRing={false} dr
     const page = await browser.newPage()
     await page.setContent('<!doctype html><body style="margin:0"><div id="root"></div>')
     await page.addScriptTag({ content: bundle.outputFiles[0].text })
-    await page.getByRole('button', { name: 'own peak' }).waitFor({ state: 'attached' })
+    await page.getByRole('button', { name: 'moved bar' }).waitFor({ state: 'attached' })
     assert.equal(await ring(page, 'ringed'), undefined)
 
     await page.keyboard.press('Tab')
@@ -83,6 +86,12 @@ test('Tab rings each shape in turn, a click rings none, and focusRing={false} dr
     await page.keyboard.press('Tab')
     assert.equal(await ring(page, 'ringed'), undefined, 'focus has left this canvas')
     assert.equal(await ring(page, 'own'), undefined)
+
+    // A camera zoomed in two times, as in the Viewport story: the ring is
+    // around the shape where it is drawn, not where it is written.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    assert.deepEqual(await ring(page, 'moved'), [36, 16, 83, 63])
 
     await page.mouse.click(40, 40)
     assert.equal(await ring(page, 'ringed'), undefined)

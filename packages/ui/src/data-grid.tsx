@@ -9,7 +9,7 @@
 
 import {
   cx,
-  type HozoMessageKey,
+  hozoDataGridMessages,
   Pressable,
   ScrollView,
   Section,
@@ -26,6 +26,7 @@ import {
   type DataGridCellCoord,
   type DataGridColumn,
   type DataGridColumnType,
+  type DataGridMessageKey,
   type DataGridRow,
   formatGridCellValue,
   gridCellAtKey,
@@ -37,6 +38,7 @@ import {
   undoGridHistory,
 } from './data-grid-model.ts'
 import { HozoInput } from './input.tsx'
+import { useMovedEditorFocus } from './moved-editor-focus.ts'
 import { HozoBadge } from './status.tsx'
 import { HozoCheckbox } from './toggle.tsx'
 
@@ -158,7 +160,7 @@ function resolveRowKey<Row extends DataGridRow>(
   return `row-${index}`
 }
 
-const TYPE_NAME: Record<DataGridColumnType, HozoMessageKey> = {
+const TYPE_NAME: Record<DataGridColumnType, DataGridMessageKey> = {
   text: 'hozo.dataGrid.typeText',
   number: 'hozo.dataGrid.typeNumber',
   select: 'hozo.dataGrid.typeSelect',
@@ -177,7 +179,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   emptyMessage,
   className,
 }: HozoDataGridProps<Row>) {
-  const say = useHozoMessage()
+  const say = useHozoMessage(hozoDataGridMessages)
   const [history, setHistory] = useState(() => createGridHistory(controlledRows ?? defaultRows))
   const currentRows = controlledRows ?? history.present
 
@@ -250,6 +252,16 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
   const gridContainer = useRef<DomNode | null>(null)
   const gridFocused = useRef(false)
   const editor = useRef<Focusable | null>(null)
+  // The edited cell is in it too: another cell's editor is another field.
+  const restoreMovedEditor = useMovedEditorFocus(
+    editor,
+    activeEditing && !('document' in globalThis)
+      ? JSON.stringify([
+          editing,
+          currentRows.map((row, index) => resolveRowKey(row, index, getRowKey)),
+        ])
+      : null,
+  )
   const activeButton = useRef<Focusable | null>(null)
   const copyButton = useRef<Focusable | null>(null)
   const pasteButton = useRef<Focusable | null>(null)
@@ -730,6 +742,7 @@ export function HozoDataGrid<Row extends DataGridRow = DataGridRow>({
                               className={EDITOR_INPUT}
                               value={draft}
                               onChangeText={setDraft}
+                              onBlur={restoreMovedEditor}
                               // The event's text: a phone's keyboard may correct the word
                               // as it submits, before that has been rendered.
                               onSubmitEditing={(event) =>

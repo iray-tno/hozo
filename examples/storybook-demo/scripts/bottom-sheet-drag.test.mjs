@@ -369,7 +369,12 @@ test('Native sheet preserves tap negotiation and velocity while cancelling pendi
     write: false,
     format: 'cjs',
     platform: 'node',
-    external: ['react', 'react-native', '@hozo/engine/project'],
+    external: [
+      'react',
+      'react-native',
+      '@hozo/engine/project',
+      '@hozo/engine/generated/environment',
+    ],
     plugins: [
       {
         name: 'native-behavior-leaves',
@@ -390,13 +395,56 @@ test('Native sheet preserves tap negotiation and velocity while cancelling pendi
             resolveDir: root,
           }))
           build.onResolve({ filter: /^@hozo\/behaviors\/native$/ }, () => ({
-            path: path.join(root, 'packages/behaviors/src/drag-1d.native.ts'),
+            path: 'native',
+            namespace: 'behaviors-native',
+          }))
+          build.onLoad({ filter: /.*/, namespace: 'behaviors-native' }, () => ({
+            contents: ['drag-1d.native.ts', 'portal.native.tsx']
+              .map((file) => path.join(root, 'packages/behaviors/src', file))
+              .map((file) => `export * from ${JSON.stringify(file)}`)
+              .join('\n'),
+            resolveDir: root,
           }))
         },
       },
     ],
   })
+  // A slide is over as soon as it starts, so a position is where it ends --
+  // unless `held`, which keeps one where a test can look at it part way.
+  class Value {
+    listeners = new Map()
+    constructor(value) {
+      this.value = value
+    }
+    setValue(value) {
+      this.value = value
+      for (const listener of this.listeners.values()) listener({ value })
+    }
+    addListener(listener) {
+      const id = String(this.listeners.size)
+      this.listeners.set(id, listener)
+      return id
+    }
+    removeListener(id) {
+      this.listeners.delete(id)
+    }
+  }
+  let held
+  const timing = (value, { toValue }) => ({
+    start(done) {
+      const finish = () => {
+        value.setValue(toValue)
+        done?.({ finished: true })
+      }
+      if (held) held.push({ value, toValue, finish })
+      else finish()
+    },
+    stop() {},
+  })
   const native = {
+    Animated: { View: 'NativeView', Value, timing },
+    Easing: { bezier: () => undefined },
+    useWindowDimensions: () => ({ width: 400, height: 800 }),
     View: 'NativeView',
     Modal: 'NativeModal',
     Pressable: 'NativePressable',
@@ -418,7 +466,9 @@ test('Native sheet preserves tap negotiation and velocity while cancelling pendi
         ? native
         : name === '@hozo/engine/project'
           ? { hozoClasses: () => [] }
-          : require(name),
+          : name === '@hozo/engine/generated/environment'
+            ? { useHozoEnvironment: () => false }
+            : require(name),
     module,
     module.exports,
   )
@@ -437,7 +487,16 @@ test('Native sheet preserves tap negotiation and velocity while cancelling pendi
     renderer.root
       .findAllByType('NativePressable')
       .find((node) => node.props.accessibilityLabel === 'Resize')
-  const travel = () => panel().props.style.at(-1).transform[0].translateY
+  // Around the button: a real Pressable replaces the responder handlers it is
+  // given with its own, which a string for a host does not show.
+  const grip = () => {
+    assert.equal(handle().props.onPanResponderGrant, undefined)
+    return renderer.root
+      .findAllByType('NativeView')
+      .find((node) => node.props.onPanResponderGrant !== undefined)
+  }
+  const modal = () => renderer.root.findByType('NativeModal').props
+  const travel = () => panel().props.style.at(-1).transform[0].translateY.value
   const state = (dy, vy = 0) => ({ dx: 0, dy, vx: 0, vy })
   const flush = () => {
     const callbacks = [...frames.values()]
@@ -449,49 +508,72 @@ test('Native sheet preserves tap negotiation and velocity while cancelling pendi
       renderer = create(element())
     })
     assert.equal(
-      handle().props.onMoveShouldSetPanResponder({}, state(20)),
+      grip().props.onMoveShouldSetPanResponder({}, state(20)),
       false,
       'unmeasured panel cannot drag',
     )
     await act(async () => panel().props.onLayout({ nativeEvent: { layout: { height: 400 } } }))
-    assert.equal(handle().props.onStartShouldSetPanResponder(), false)
-    assert.equal(handle().props.onMoveShouldSetPanResponder({}, state(2)), false)
-    assert.equal(handle().props.onMoveShouldSetPanResponder({}, state(3)), true)
-    assert.equal(handle().props.onMoveShouldSetPanResponder({}, { dx: 80, dy: 0 }), false)
+    assert.equal(grip().props.onStartShouldSetPanResponder(), false)
+    assert.equal(grip().props.onMoveShouldSetPanResponder({}, state(2)), false)
+    assert.equal(grip().props.onMoveShouldSetPanResponder({}, state(3)), true)
+    assert.equal(grip().props.onMoveShouldSetPanResponder({}, { dx: 80, dy: 0 }), false)
     await act(async () => handle().props.onPress())
     assert.equal(travel(), 200)
     await act(async () => handle().props.onPress())
     assert.equal(travel(), 0)
-    await act(async () => handle().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
-    await act(async () => handle().props.onPanResponderMove({}, state(100)))
+    await act(async () => grip().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
+    await act(async () => grip().props.onPanResponderMove({}, state(100)))
     assert.equal(travel(), 0, 'moves wait for the frame')
-    await act(async () => handle().props.onPanResponderRelease({}, state(200)))
+    await act(async () => grip().props.onPanResponderRelease({}, state(200)))
     assert.equal(travel(), 200, 'release uses its final position before a frame or render')
     assert.equal(frames.size, 0)
     await act(async () => handle().props.onPress())
-    await act(async () => handle().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
+    await act(async () => grip().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
     await act(async () => {
-      handle().props.onPanResponderMove({}, state(300))
+      grip().props.onPanResponderMove({}, state(300))
       flush()
     })
     assert.equal(travel(), 300)
-    await act(async () => handle().props.onPanResponderTerminate())
+    await act(async () => grip().props.onPanResponderTerminate())
     assert.equal(travel(), 0)
     assert.equal(closes, 0)
-    await act(async () => handle().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
-    await act(async () => handle().props.onPanResponderRelease({}, state(20, 1)))
+    await act(async () => grip().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
+    await act(async () => grip().props.onPanResponderRelease({}, state(20, 1)))
     assert.equal(closes, 1, 'the native release velocity still projects a flick to dismissal')
-    await act(async () => handle().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
-    await act(async () => handle().props.onPanResponderMove({}, state(300)))
-    const pendingRelease = handle().props.onPanResponderRelease
+    await act(async () => grip().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
+    await act(async () => grip().props.onPanResponderMove({}, state(300)))
+    const pendingRelease = grip().props.onPanResponderRelease
     await act(async () => renderer.update(element(false)))
     await act(async () => pendingRelease({}, state(400, 1)))
     assert.equal(closes, 1, 'closing cancels rather than committing the old drag')
     assert.equal(frames.size, 0)
+    assert.equal(modal().visible, false)
     await act(async () => renderer.update(element()))
     assert.equal(travel(), 0)
-    await act(async () => handle().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
-    await act(async () => handle().props.onPanResponderMove({}, state(300)))
+    // It leaves downwards, and the `Modal` stays until it is out.
+    held = []
+    await act(async () => renderer.update(element(false)))
+    const leaving = held.at(-1)
+    assert.equal(leaving.toValue, 400)
+    assert.equal(modal().visible, true)
+    assert.equal(modal().animationType, 'none')
+    assert.equal(modal().onRequestClose, undefined, 'it is closing already')
+    assert.equal(panel().parent.props.pointerEvents, 'none')
+    // Opened again on its way, it comes back from where it is.
+    await act(async () => leaving.value.setValue(150))
+    await act(async () => renderer.update(element()))
+    assert.equal(travel(), 150)
+    assert.equal(held.at(-1).toValue, 0)
+    assert.equal(held.at(-1).value, leaving.value)
+    await act(async () => held.at(-1).finish())
+    await act(async () => renderer.update(element(false)))
+    await act(async () => held.at(-1).finish())
+    assert.equal(modal().visible, false)
+    held = undefined
+    await act(async () => renderer.update(element()))
+    assert.equal(travel(), 0)
+    await act(async () => grip().props.onPanResponderGrant({}, { x0: 0, y0: 0 }))
+    await act(async () => grip().props.onPanResponderMove({}, state(300)))
     await act(async () => renderer.unmount())
     renderer = undefined
     assert.equal(frames.size, 0)

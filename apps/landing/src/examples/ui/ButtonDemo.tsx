@@ -1,6 +1,17 @@
 import { Text, View } from '@hozo/core'
-import { Button } from '@hozo/ui'
+import { Button, type IconNode } from '@hozo/ui'
 import { useState } from 'react'
+
+// From any set with Lucide's shape; these are Lucide's (ISC licence).
+const CHECK: IconNode = [['path', { d: 'M20 6 9 17l-5-5' }]]
+const NEXT: IconNode = [
+  ['path', { d: 'M5 12h14' }],
+  ['path', { d: 'm12 5 7 7-7 7' }],
+]
+const PLUS: IconNode = [
+  ['path', { d: 'M5 12h14' }],
+  ['path', { d: 'M12 5v14' }],
+]
 
 export function ButtonDemo() {
   const [pressed, setPressed] = useState('nothing yet')
@@ -24,6 +35,20 @@ export function ButtonDemo() {
         </Button>
         <Button tone="neutral" disabled onPress={() => setPressed('Disabled')}>
           Disabled
+        </Button>
+      </View>
+      <View className="flex-row flex-wrap items-center gap-2">
+        <Button tone="accent" icon={CHECK} onPress={() => setPressed('Done')}>
+          Done
+        </Button>
+        <Button icon={NEXT} iconPosition="end" onPress={() => setPressed('Next')}>
+          Next
+        </Button>
+        <Button shape="pill" icon={PLUS} onPress={() => setPressed('Add')}>
+          Add
+        </Button>
+        <Button tone="quiet" icon={PLUS} iconPosition="top" onPress={() => setPressed('New')}>
+          New
         </Button>
       </View>
       <Text className="text-sm text-hozo-text-muted">Last pressed: {pressed}</Text>

@@ -18,6 +18,8 @@ import { Button } from '@hozo/ui'
 <Button tone="accent" onPress={save}>Save</Button>
 ```
 
+On React Native, also install `react-native-svg` (15.9.0 or newer), which draws the icons: `npx expo install react-native-svg` with Expo. Rebuild the app after that.
+
 There is no prebuilt stylesheet to import and nothing to override. The TSX in `node_modules` goes through the same compiler your own components do, so its classes resolve against **your** `@theme` and its CSS lands in your build's output.
 
 ## What it adds, and what it does not

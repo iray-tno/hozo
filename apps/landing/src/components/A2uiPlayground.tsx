@@ -17,25 +17,16 @@ import {
 import { Text, View } from '@hozo/core'
 import { Badge, Button } from '@hozo/ui'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { type PresetId, playground } from '../i18n/playground.ts'
+import type { Locale } from '../lib/locale.ts'
 
 const SURFACE_ID = 'playground'
 
-type PresetId =
-  | 'approval'
-  | 'form'
-  | 'rich-controls'
-  | 'status-table'
-  | 'streaming'
-  | 'markdown'
-  | 'charts'
-  | 'security'
 type InspectorTab = 'messages' | 'events' | 'schema'
 type StreamFormat = 'jsonl' | 'sse'
 
 interface Preset {
   readonly id: PresetId
-  readonly label: string
-  readonly summary: string
   readonly messages: readonly AgentToRendererMessage[]
 }
 
@@ -47,26 +38,22 @@ const STREAMING_MESSAGES: readonly AgentToRendererMessage[] = [
       catalogId: HOZO_A2UI_CATALOG_ID,
       sendDataModel: true,
       components: [
-        { id: 'root', component: 'Card', children: ['stream_stack'] },
+        { id: 'root', component: 'Card', child: 'stream_stack' },
         {
           id: 'stream_stack',
-          component: 'Stack',
-          gap: 'normal',
+          component: 'Column',
           children: ['stream_header', 'stream_status'],
         },
         {
           id: 'stream_header',
-          component: 'Stack',
-          direction: 'row',
-          gap: 'tight',
+          component: 'Row',
           align: 'center',
           children: ['stream_title', 'stream_badge'],
         },
         {
           id: 'stream_title',
           component: 'Text',
-          text: 'Live Deployment Stream',
-          variant: 'heading',
+          text: '## Live Deployment Stream',
         },
         {
           id: 'stream_badge',
@@ -78,7 +65,7 @@ const STREAMING_MESSAGES: readonly AgentToRendererMessage[] = [
           id: 'stream_status',
           component: 'Text',
           text: { '@path': '/stream/status' },
-          tone: 'subtle',
+          variant: 'caption',
         },
       ],
       dataModel: {
@@ -99,8 +86,7 @@ const STREAMING_MESSAGES: readonly AgentToRendererMessage[] = [
       components: [
         {
           id: 'stream_stack',
-          component: 'Stack',
-          gap: 'normal',
+          component: 'Column',
           children: ['stream_header', 'stream_status', 'stream_alert', 'stream_checks'],
         },
         {
@@ -112,8 +98,7 @@ const STREAMING_MESSAGES: readonly AgentToRendererMessage[] = [
         },
         {
           id: 'stream_checks',
-          component: 'Stack',
-          gap: 'tight',
+          component: 'Column',
           children: { componentId: 'stream_check_row', path: '/checks' },
         },
         {
@@ -121,7 +106,6 @@ const STREAMING_MESSAGES: readonly AgentToRendererMessage[] = [
           component: 'Text',
           text: { '@path': 'label' },
           variant: 'caption',
-          tone: 'accent',
         },
       ],
     },
@@ -134,7 +118,7 @@ const STREAMING_MESSAGES: readonly AgentToRendererMessage[] = [
       value: [
         { label: 'web-bundle: passed' },
         { label: 'native-metro: passed' },
-        { label: 'a2ui-schemas: 23 strict components' },
+        { label: 'a2ui-schemas: 27 strict components' },
       ],
     },
   },
@@ -164,8 +148,7 @@ const STREAMING_MESSAGES: readonly AgentToRendererMessage[] = [
         },
         {
           id: 'stream_stack',
-          component: 'Stack',
-          gap: 'normal',
+          component: 'Column',
           children: [
             'stream_header',
             'stream_status',
@@ -175,11 +158,15 @@ const STREAMING_MESSAGES: readonly AgentToRendererMessage[] = [
           ],
         },
         {
+          id: 'promote_label',
+          component: 'Text',
+          text: 'Promote streamed build',
+        },
+        {
           id: 'promote_btn',
           component: 'Button',
-          label: 'Promote streamed build',
-          tone: 'accent',
-          size: 'sm',
+          child: 'promote_label',
+          variant: 'primary',
           action: {
             event: {
               name: 'promote_build',
@@ -232,9 +219,6 @@ const chartRows = { '@path': '/quarters' }
 const PRESETS: readonly Preset[] = [
   {
     id: 'approval',
-    label: 'Approval gate',
-    summary:
-      'A2UI v1.0 surface with template lists, live updateDataModel, and sendDataModel actions.',
     messages: [
       {
         version: '1.0',
@@ -243,19 +227,15 @@ const PRESETS: readonly Preset[] = [
           catalogId: HOZO_A2UI_CATALOG_ID,
           sendDataModel: true,
           components: [
-            { id: 'root', component: 'Card', children: ['layout'] },
+            { id: 'root', component: 'Card', child: 'layout' },
             {
               id: 'layout',
-              component: 'Stack',
-              direction: 'column',
-              gap: 'normal',
+              component: 'Column',
               children: ['header', 'summary', 'alert', 'divider', 'checks', 'actions'],
             },
             {
               id: 'header',
-              component: 'Stack',
-              direction: 'row',
-              gap: 'tight',
+              component: 'Row',
               align: 'center',
               children: ['title', 'status_badge'],
             },
@@ -263,7 +243,6 @@ const PRESETS: readonly Preset[] = [
               id: 'title',
               component: 'Text',
               text: { '@path': '/release/title' },
-              variant: 'heading',
             },
             {
               id: 'status_badge',
@@ -275,7 +254,7 @@ const PRESETS: readonly Preset[] = [
               id: 'summary',
               component: 'Text',
               text: { '@path': '/release/summary' },
-              tone: 'subtle',
+              variant: 'caption',
             },
             {
               id: 'alert',
@@ -284,12 +263,10 @@ const PRESETS: readonly Preset[] = [
               tone: 'danger',
               live: 'polite',
             },
-            { id: 'divider', component: 'Separator', orientation: 'horizontal' },
+            { id: 'divider', component: 'Divider', axis: 'horizontal' },
             {
               id: 'checks',
-              component: 'Stack',
-              direction: 'column',
-              gap: 'tight',
+              component: 'Column',
               children: { componentId: 'check_row', path: '/checks' },
             },
             {
@@ -297,22 +274,24 @@ const PRESETS: readonly Preset[] = [
               component: 'Text',
               text: { '@path': 'label' },
               variant: 'caption',
-              tone: 'accent',
             },
             {
               id: 'actions',
-              component: 'Stack',
-              direction: 'row',
-              gap: 'tight',
+              component: 'Row',
               children: ['approve_btn', 'rollback_btn'],
             },
+            { id: 'approve_label', component: 'Text', text: 'Approve release' },
             {
               id: 'approve_btn',
               component: 'Button',
-              label: 'Approve release',
-              tone: 'accent',
-              size: 'sm',
-              disabled: { '@path': '/release/blocked' },
+              child: 'approve_label',
+              variant: 'primary',
+              '@checks': [
+                {
+                  condition: { '@call': 'not', args: { value: { '@path': '/release/blocked' } } },
+                  message: 'Approval is locked until checks pass.',
+                },
+              ],
               action: {
                 event: {
                   name: 'approve_release',
@@ -323,12 +302,12 @@ const PRESETS: readonly Preset[] = [
                 },
               },
             },
+            { id: 'rollback_label', component: 'Text', text: 'Rollback' },
             {
               id: 'rollback_btn',
               component: 'Button',
-              label: 'Rollback',
-              tone: 'danger',
-              size: 'sm',
+              child: 'rollback_label',
+              variant: 'default',
               action: {
                 event: {
                   name: 'rollback_release',
@@ -341,7 +320,7 @@ const PRESETS: readonly Preset[] = [
             release: {
               version: '0.7.0',
               stage: 'Staging',
-              title: 'Release 0.7.0 Gate',
+              title: '## Release 0.7.0 Gate',
               summary: 'Waiting for browser verification before promoting to production.',
               notice: 'Approval is locked until all checks turn green.',
               blocked: true,
@@ -354,9 +333,6 @@ const PRESETS: readonly Preset[] = [
   },
   {
     id: 'form',
-    label: 'Form + checks',
-    summary:
-      'Client-side checks (email, required) and Switch/RadioGroup write locally and validate with zero round-trips.',
     messages: [
       {
         version: '1.0',
@@ -365,24 +341,22 @@ const PRESETS: readonly Preset[] = [
           catalogId: HOZO_A2UI_CATALOG_ID,
           sendDataModel: true,
           components: [
-            { id: 'root', component: 'Card', children: ['form_stack'] },
+            { id: 'root', component: 'Card', child: 'form_stack' },
             {
               id: 'form_stack',
-              component: 'Stack',
-              gap: 'normal',
+              component: 'Column',
               children: ['heading', 'email', 'canary', 'region', 'submit'],
             },
             {
               id: 'heading',
               component: 'Text',
-              text: 'Deployment Settings',
-              variant: 'heading',
+              text: '## Deployment Settings',
             },
             {
               id: 'email',
               component: 'TextField',
               label: 'Owner email',
-              description: 'Notified if the rollout pauses.',
+              '@accessibility': { description: 'Notified if the rollout pauses.' },
               value: { '@path': '/form/email' },
               '@checks': [
                 {
@@ -399,9 +373,9 @@ const PRESETS: readonly Preset[] = [
             },
             {
               id: 'region',
-              component: 'RadioGroup',
+              component: 'ChoicePicker',
+              variant: 'mutuallyExclusive',
               label: 'Target cluster',
-              description: 'Choose the first region to receive the build.',
               value: { '@path': '/form/region' },
               options: [
                 { label: 'US East', value: 'us-east' },
@@ -409,31 +383,37 @@ const PRESETS: readonly Preset[] = [
               ],
               '@checks': [
                 {
-                  condition: { '@call': 'required', args: { value: { '@path': '/form/region' } } },
+                  condition: {
+                    '@call': 'length',
+                    args: { value: { '@path': '/form/region' }, min: 1 },
+                  },
                   message: 'Pick a target cluster.',
                 },
               ],
             },
+            { id: 'submit_label', component: 'Text', text: 'Save settings' },
             {
               id: 'submit',
               component: 'Button',
-              label: 'Save settings',
-              tone: 'accent',
-              size: 'sm',
-              disabled: {
-                '@call': 'not',
-                args: {
-                  value: {
+              child: 'submit_label',
+              variant: 'primary',
+              '@checks': [
+                {
+                  condition: {
                     '@call': 'and',
                     args: {
                       values: [
                         { '@call': 'email', args: { value: { '@path': '/form/email' } } },
-                        { '@call': 'required', args: { value: { '@path': '/form/region' } } },
+                        {
+                          '@call': 'length',
+                          args: { value: { '@path': '/form/region' }, min: 1 },
+                        },
                       ],
                     },
                   },
+                  message: 'Complete all required fields.',
                 },
-              },
+              ],
               action: {
                 event: {
                   name: 'save_settings',
@@ -447,7 +427,7 @@ const PRESETS: readonly Preset[] = [
             },
           ],
           dataModel: {
-            form: { email: 'not-an-email', canary: true, region: '' },
+            form: { email: 'not-an-email', canary: true, region: [] },
           },
         },
       },
@@ -455,9 +435,6 @@ const PRESETS: readonly Preset[] = [
   },
   {
     id: 'rich-controls',
-    label: 'Rich controls + Modal',
-    summary:
-      'Stage 2 semantic controls: TextArea, Select, MultiSelect, Slider, DateTimeInput, Accordion, and Modal.',
     messages: [
       {
         version: '1.0',
@@ -466,11 +443,10 @@ const PRESETS: readonly Preset[] = [
           catalogId: HOZO_A2UI_CATALOG_ID,
           sendDataModel: true,
           components: [
-            { id: 'root', component: 'Card', children: ['rich_stack'] },
+            { id: 'root', component: 'Card', child: 'rich_stack' },
             {
               id: 'rich_stack',
-              component: 'Stack',
-              gap: 'normal',
+              component: 'Column',
               children: [
                 'rich_heading',
                 'notes',
@@ -486,14 +462,13 @@ const PRESETS: readonly Preset[] = [
             {
               id: 'rich_heading',
               component: 'Text',
-              text: 'Maintenance Window',
-              variant: 'heading',
+              text: '## Maintenance Window',
             },
             {
               id: 'notes',
-              component: 'TextArea',
+              component: 'TextField',
+              variant: 'longText',
               label: 'Change summary',
-              minRows: 2,
               value: { '@path': '/window/summary' },
               '@checks': [
                 {
@@ -530,7 +505,8 @@ const PRESETS: readonly Preset[] = [
             },
             {
               id: 'channels',
-              component: 'MultiSelect',
+              component: 'ChoicePicker',
+              variant: 'multipleSelection',
               label: 'Notify channels',
               value: { '@path': '/window/channels' },
               options: [
@@ -546,20 +522,20 @@ const PRESETS: readonly Preset[] = [
               value: { '@path': '/window/canary' },
               min: 0,
               max: 100,
-              step: 5,
+              steps: 20,
             },
             {
               id: 'window_date',
               component: 'DateTimeInput',
               label: 'Date',
-              mode: 'date',
+              enableDate: true,
               value: { '@path': '/window/date' },
             },
             {
               id: 'window_time',
               component: 'DateTimeInput',
               label: 'Start time',
-              mode: 'time',
+              enableTime: true,
               value: { '@path': '/window/time' },
             },
             {
@@ -573,30 +549,33 @@ const PRESETS: readonly Preset[] = [
             {
               id: 'rollback_copy',
               component: 'Text',
-              tone: 'subtle',
+              variant: 'caption',
               text: 'Auto-rollback triggers if 5xx error rate exceeds 1% for 2 minutes.',
             },
             {
               id: 'audit_copy',
               component: 'Text',
-              tone: 'subtle',
+              variant: 'caption',
               text: 'Every confirmation emits a typed A2UI action with dataModel snapshot.',
+            },
+            { id: 'modal_trigger_label', component: 'Text', text: 'Review & schedule' },
+            {
+              id: 'modal_trigger',
+              component: 'Button',
+              child: 'modal_trigger_label',
+              variant: 'primary',
+              action: { event: { name: 'review_maintenance' } },
             },
             {
               id: 'confirm_modal',
               component: 'Modal',
-              title: 'Confirm maintenance window',
-              triggerLabel: 'Review & schedule',
-              triggerTone: 'accent',
-              triggerSize: 'sm',
-              closeLabel: 'Dismiss',
-              open: { '@path': '/modalOpen' },
+              '@accessibility': { label: 'Confirm maintenance window' },
+              trigger: 'modal_trigger',
               content: 'modal_body',
             },
             {
               id: 'modal_body',
-              component: 'Stack',
-              gap: 'normal',
+              component: 'Column',
               children: ['modal_summary', 'confirm_schedule_btn'],
             },
             {
@@ -605,22 +584,18 @@ const PRESETS: readonly Preset[] = [
               text: {
                 '@call': 'formatString',
                 args: {
-                  template: 'Region {region} ({canary}% canary) on {date} at {time}.',
-                  values: {
-                    region: { '@path': '/window/region' },
-                    canary: { '@path': '/window/canary' },
-                    date: { '@path': '/window/date' },
-                    time: { '@path': '/window/time' },
-                  },
+                  value:
+                    // biome-ignore lint/suspicious/noTemplateCurlyInString: A2UI formatString interpolation
+                    'Region ${/window/region} (${/window/canary}% canary) on ${/window/date} at ${/window/time}.',
                 },
               },
             },
+            { id: 'confirm_schedule_label', component: 'Text', text: 'Confirm schedule' },
             {
               id: 'confirm_schedule_btn',
               component: 'Button',
-              label: 'Confirm schedule',
-              tone: 'accent',
-              size: 'sm',
+              child: 'confirm_schedule_label',
+              variant: 'primary',
               action: {
                 event: {
                   name: 'schedule_maintenance',
@@ -645,7 +620,6 @@ const PRESETS: readonly Preset[] = [
               date: '2026-12-15',
               time: '09:30',
             },
-            modalOpen: false,
           },
         },
       },
@@ -653,16 +627,10 @@ const PRESETS: readonly Preset[] = [
   },
   {
     id: 'streaming',
-    label: 'Streaming (JSONL / SSE)',
-    summary:
-      'Runs real consumeA2uiStream chunk-by-chunk across mid-line splits in JSONL or SSE wire format.',
     messages: STREAMING_MESSAGES,
   },
   {
     id: 'markdown',
-    label: 'Markdown + Tabs',
-    summary:
-      'Safe Markdown rendering in Text, numeric overflow Badge, Separator, and Tabs with formatString.',
     messages: [
       {
         version: '1.0',
@@ -670,22 +638,20 @@ const PRESETS: readonly Preset[] = [
           surfaceId: SURFACE_ID,
           catalogId: HOZO_A2UI_CATALOG_ID,
           components: [
-            { id: 'root', component: 'Card', children: ['stack'] },
+            { id: 'root', component: 'Card', child: 'stack' },
             {
               id: 'stack',
-              component: 'Stack',
-              gap: 'normal',
+              component: 'Column',
               children: ['bar', 'sep', 'tabs'],
             },
             {
               id: 'bar',
-              component: 'Stack',
-              direction: 'row',
-              gap: 'tight',
+              component: 'Row',
               align: 'center',
-              children: ['title', 'events_badge'],
+              children: ['check_icon', 'title', 'events_badge'],
             },
-            { id: 'title', component: 'Text', text: 'Agent Summary', variant: 'subheading' },
+            { id: 'check_icon', component: 'Icon', name: 'check' },
+            { id: 'title', component: 'Text', text: '### Agent Summary' },
             {
               id: 'events_badge',
               component: 'Badge',
@@ -694,33 +660,30 @@ const PRESETS: readonly Preset[] = [
               tone: 'danger',
               '@accessibility': { label: '128 audit events' },
             },
-            { id: 'sep', component: 'Separator', orientation: 'horizontal' },
+            { id: 'sep', component: 'Divider', axis: 'horizontal' },
             {
               id: 'tabs',
               component: 'Tabs',
               '@accessibility': { label: 'Summary tabs' },
               tabs: [
-                { label: 'Summary', child: 'md_body' },
-                { label: 'Details', child: 'detail_body' },
+                { title: 'Summary', child: 'md_body' },
+                { title: 'Details', child: 'detail_body' },
               ],
             },
             {
               id: 'md_body',
               component: 'Text',
-              text: '**Ready** after checking `packages/a2ui`:\n\n- Zero DOM globals\n- Strict Zod 4 schemas\n- Same catalog on Web and Native',
+              text: '**Ready** after checking `packages/a2ui`:\n\n- Zero DOM globals\n- Strict Zod 4 schemas\n- Unified Basic + Hozo catalog on Web and Native',
             },
             {
               id: 'detail_body',
               component: 'Text',
-              tone: 'subtle',
+              variant: 'caption',
               text: {
                 '@call': 'formatString',
                 args: {
-                  template: 'Catalog {catalog} verified on {targets}.',
-                  values: {
-                    catalog: { '@path': '/meta/catalog' },
-                    targets: { '@path': '/meta/targets' },
-                  },
+                  // biome-ignore lint/suspicious/noTemplateCurlyInString: A2UI formatString interpolation
+                  value: 'Catalog ${/meta/catalog} verified on ${/meta/targets}.',
                 },
               },
             },
@@ -737,9 +700,6 @@ const PRESETS: readonly Preset[] = [
   },
   {
     id: 'charts',
-    label: 'Charts',
-    summary:
-      'Switch to Values for exact counts. Use the arrow keys on a chart, or edit /quarters in Messages JSON and apply it.',
     messages: [
       {
         version: '1.0',
@@ -749,8 +709,7 @@ const PRESETS: readonly Preset[] = [
           components: [
             {
               id: 'root',
-              component: 'Stack',
-              gap: 'loose',
+              component: 'Column',
               children: ['counts', 'shares'],
             },
             {
@@ -758,44 +717,41 @@ const PRESETS: readonly Preset[] = [
               component: 'Tabs',
               '@accessibility': { label: 'Order counts' },
               tabs: [
-                { label: 'Bar', child: 'bar' },
-                { label: 'Line', child: 'line' },
-                { label: 'Values', child: 'values' },
+                { title: 'Bar', child: 'bar' },
+                { title: 'Line', child: 'line' },
+                { title: 'Values', child: 'values' },
               ],
             },
             {
               id: 'values',
-              component: 'Stack',
+              component: 'Column',
               children: ['values-title', 'order-list'],
             },
             {
               id: 'values-title',
               component: 'Text',
               text: 'Orders by quarter',
-              variant: 'subheading',
             },
             {
               id: 'order-list',
-              component: 'Stack',
-              gap: 'tight',
+              component: 'Column',
               children: { componentId: 'order-row', path: '/quarters' },
             },
             {
               id: 'order-row',
-              component: 'Stack',
-              direction: 'row',
+              component: 'Row',
               align: 'center',
               children: ['period', 'count'],
             },
-            { id: 'period', component: 'Text', text: { '@path': 'quarter' }, tone: 'subtle' },
+            { id: 'period', component: 'Text', text: { '@path': 'quarter' }, variant: 'caption' },
             { id: 'count', component: 'Text', text: { '@path': 'orders' } },
             {
               id: 'shares',
               component: 'Tabs',
               '@accessibility': { label: 'Order shares' },
               tabs: [
-                { label: 'Pie', child: 'pie' },
-                { label: 'Donut', child: 'donut' },
+                { title: 'Pie', child: 'pie' },
+                { title: 'Donut', child: 'donut' },
               ],
             },
             {
@@ -846,9 +802,6 @@ const PRESETS: readonly Preset[] = [
   },
   {
     id: 'status-table',
-    label: 'Status + Table',
-    summary:
-      'Accessible Table, Progress bar, Spinner, and NumberInput spinbutton bound to one surface data model.',
     messages: [
       {
         version: '1.0',
@@ -857,18 +810,15 @@ const PRESETS: readonly Preset[] = [
           catalogId: HOZO_A2UI_CATALOG_ID,
           sendDataModel: true,
           components: [
-            { id: 'root', component: 'Card', children: ['status_stack'] },
+            { id: 'root', component: 'Card', child: 'status_stack' },
             {
               id: 'status_stack',
-              component: 'Stack',
-              gap: 'normal',
+              component: 'Column',
               children: ['status_header', 'rollout_bar', 'replica_count', 'cluster_table'],
             },
             {
               id: 'status_header',
-              component: 'Stack',
-              direction: 'row',
-              gap: 'tight',
+              component: 'Row',
               align: 'center',
               children: ['status_spinner', 'status_title'],
             },
@@ -876,8 +826,7 @@ const PRESETS: readonly Preset[] = [
             {
               id: 'status_title',
               component: 'Text',
-              text: 'Cluster Rollout Status',
-              variant: 'heading',
+              text: '## Cluster Rollout Status',
             },
             {
               id: 'rollout_bar',
@@ -922,9 +871,6 @@ const PRESETS: readonly Preset[] = [
   },
   {
     id: 'security',
-    label: 'Security boundary',
-    summary:
-      'Strict schemas omit className and style: rogue payloads fail with VALIDATION_FAILED without touching the UI.',
     messages: [
       {
         version: '1.0',
@@ -932,26 +878,25 @@ const PRESETS: readonly Preset[] = [
           surfaceId: SURFACE_ID,
           catalogId: HOZO_A2UI_CATALOG_ID,
           components: [
-            { id: 'root', component: 'Card', children: ['box'] },
+            { id: 'root', component: 'Card', child: 'box' },
             {
               id: 'box',
-              component: 'Stack',
-              gap: 'normal',
+              component: 'Column',
               children: ['heading', 'notice', 'safe_btn'],
             },
-            { id: 'heading', component: 'Text', text: 'Protected Surface', variant: 'heading' },
+            { id: 'heading', component: 'Text', text: '## Protected Surface' },
             {
               id: 'notice',
               component: 'Alert',
               tone: 'neutral',
               text: 'Press "Inject rogue className" below to send an unapproved Tailwind class to this surface.',
             },
+            { id: 'safe_btn_label', component: 'Text', text: 'Approved semantic action' },
             {
               id: 'safe_btn',
               component: 'Button',
-              label: 'Approved semantic action',
-              tone: 'accent',
-              size: 'sm',
+              child: 'safe_btn_label',
+              variant: 'primary',
               action: { event: { name: 'approved_click' } },
             },
           ],
@@ -1000,7 +945,8 @@ const ROGUE_CLASSNAME_MESSAGE = {
       {
         id: 'rogue_btn',
         component: 'Button',
-        label: 'Escape design system',
+        child: 'safe_btn_label',
+        action: { event: { name: 'escape' } },
         className: 'bg-[#ff0044] p-20',
       },
     ],
@@ -1011,7 +957,8 @@ type LogEntry =
   | { readonly kind: 'action'; readonly payload: RendererToAgentActionMessage }
   | { readonly kind: 'error'; readonly payload: RendererToAgentErrorMessage }
 
-export function A2uiPlayground() {
+export function A2uiPlayground({ locale = 'en' }: { locale?: Locale }) {
+  const copy = playground[locale]
   const [presetId, setPresetId] = useState<PresetId>('approval')
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('messages')
   const [streamFormat, setStreamFormat] = useState<StreamFormat>('jsonl')
@@ -1084,7 +1031,7 @@ export function A2uiPlayground() {
       const controller = new AbortController()
       streamAbortRef.current = controller
       setParseError(null)
-      setStreamStatus(`Streaming (${format.toUpperCase()})...`)
+      setStreamStatus(copy.streaming(format))
       resetSurface()
 
       const chunkSize = Math.max(128, Math.ceil(wire.length / 8))
@@ -1100,10 +1047,10 @@ export function A2uiPlayground() {
           setParseError(`${first.error.code}: ${first.error.message}`)
           setInspectorTab('events')
         }
-        setStreamStatus(`Streamed ${summary.messagesProcessed} messages (${format.toUpperCase()})`)
+        setStreamStatus(copy.streamed(format, summary.messagesProcessed))
       })
     },
-    [cancelActiveStream, resetSurface, store],
+    [cancelActiveStream, copy, resetSurface, store],
   )
 
   const selectPreset = (preset: Preset) => {
@@ -1137,7 +1084,7 @@ export function A2uiPlayground() {
       const list = Array.isArray(parsed) ? parsed : [parsed]
       loadMessages(list)
     } catch (error) {
-      setParseError(error instanceof Error ? error.message : 'Invalid JSON')
+      setParseError(error instanceof Error ? error.message : copy.invalid)
     }
   }
 
@@ -1162,7 +1109,7 @@ export function A2uiPlayground() {
       <View className="flex min-w-0 flex-col gap-2">
         <View className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-2">
           <Text className="text-xs font-semibold uppercase tracking-wide text-hozo-text-muted">
-            Presets
+            {copy.presets}
           </Text>
           <Badge tone="neutral">{catalog.id}</Badge>
         </View>
@@ -1174,13 +1121,13 @@ export function A2uiPlayground() {
               size="sm"
               onPress={() => selectPreset(preset)}
             >
-              {preset.label}
+              {copy.examples[preset.id].label}
             </Button>
           ))}
         </View>
       </View>
 
-      <Text className="text-sm text-hozo-text-muted">{activePreset.summary}</Text>
+      <Text className="text-sm text-hozo-text-muted">{copy.examples[activePreset.id].summary}</Text>
 
       {/* Starlight's article column is 45rem wide; two side-by-side panes leave
           the inner surface card ~240px wide, crowding titles, badges, and action
@@ -1190,7 +1137,7 @@ export function A2uiPlayground() {
           <View className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-2">
             <View className="flex min-w-0 max-w-full shrink flex-row flex-wrap items-center gap-2">
               <Text className="text-xs font-semibold uppercase tracking-wide text-hozo-text-muted">
-                Live A2UI Surface
+                {copy.surface}
               </Text>
               {streamStatus ? (
                 <View data-a2ui-stream-status="">
@@ -1201,7 +1148,7 @@ export function A2uiPlayground() {
             <View className="flex min-w-0 max-w-full shrink flex-row flex-wrap gap-2">
               {presetId === 'approval' ? (
                 <Button tone="neutral" size="sm" onPress={sendUnblock}>
-                  Simulate agent update
+                  {copy.update}
                 </Button>
               ) : null}
               {presetId === 'streaming' ? (
@@ -1225,17 +1172,17 @@ export function A2uiPlayground() {
                     size="sm"
                     onPress={() => playStream(jsonText, streamFormat)}
                   >
-                    Replay stream
+                    {copy.replay}
                   </Button>
                 </>
               ) : null}
               {presetId === 'security' ? (
                 <Button tone="danger" size="sm" onPress={sendRogueClassName}>
-                  Inject rogue className
+                  {copy.inject}
                 </Button>
               ) : null}
               <Button tone="quiet" size="sm" onPress={() => selectPreset(activePreset)}>
-                Reset
+                {copy.reset}
               </Button>
             </View>
           </View>
@@ -1263,37 +1210,37 @@ export function A2uiPlayground() {
                 size="sm"
                 onPress={() => setInspectorTab('messages')}
               >
-                {presetId === 'streaming' ? 'Wire Stream' : 'Messages JSON'}
+                {presetId === 'streaming' ? copy.messagesStream : copy.messages}
               </Button>
               <Button
                 tone={inspectorTab === 'events' ? 'accent' : 'quiet'}
                 size="sm"
                 onPress={() => setInspectorTab('events')}
               >
-                {`Events (${logs.length})`}
+                {`${copy.events} (${logs.length})`}
               </Button>
               <Button
                 tone={inspectorTab === 'schema' ? 'accent' : 'quiet'}
                 size="sm"
                 onPress={() => setInspectorTab('schema')}
               >
-                Catalog Schema
+                {copy.schema}
               </Button>
             </View>
             {inspectorTab === 'messages' ? (
               <Button tone="accent" size="sm" onPress={applyEditorInput}>
-                {presetId === 'streaming' ? 'Apply stream' : 'Apply JSON'}
+                {presetId === 'streaming' ? copy.applyStream : copy.apply}
               </Button>
             ) : inspectorTab === 'events' && logs.length > 0 ? (
               <Button tone="quiet" size="sm" onPress={() => setLogs([])}>
-                Clear log
+                {copy.clear}
               </Button>
             ) : null}
           </View>
 
           {inspectorTab === 'messages' ? (
             <textarea
-              aria-label="A2UI messages JSON"
+              aria-label={copy.editor}
               value={jsonText}
               onChange={(event) => setJsonText(event.target.value)}
               spellCheck={false}
@@ -1302,10 +1249,7 @@ export function A2uiPlayground() {
           ) : inspectorTab === 'events' ? (
             <View data-a2ui-events="" className="flex flex-col gap-2">
               {logs.length === 0 ? (
-                <Text className="text-sm text-hozo-text-muted">
-                  Interact with the live surface or inject an invalid payload to inspect
-                  renderer-to-agent messages.
-                </Text>
+                <Text className="text-sm text-hozo-text-muted">{copy.empty}</Text>
               ) : (
                 logs.map((entry, index) => (
                   <pre

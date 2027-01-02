@@ -22,10 +22,14 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 export type ThreeCanvasProps = DistributiveOmit<
   ThreeWebCanvasProps<WebGPURenderer>,
-  'createRaycaster' | 'createRenderer' | 'onCreated'
+  'contextRecovery' | 'createRaycaster' | 'createRenderer' | 'onCreated'
 > & {
   /** Creates the owned modern renderer. Hozo awaits `init()` before drawing. */
   createRenderer?: ThreeWebGPURendererFactory
+  /**
+   * Called for every renderer, so again after the browser loses the GPU: Three
+   * cannot restore this renderer, and the surface replaces it.
+   */
   onCreated?: (renderer: WebGPURenderer) => void
   rendererOptions?: Omit<WebGPURendererParameters, 'canvas'>
 }
@@ -48,8 +52,14 @@ export function ThreeCanvas({
 }: ThreeCanvasProps) {
   const creationOptions = useRef(rendererOptions)
   const create = useCallback(
-    async (canvas: HTMLCanvasElement) => {
+    async (canvas: HTMLCanvasElement, onDeviceLost: () => void) => {
       const renderer = await createRenderer(canvas, creationOptions.current)
+      const report = renderer.onDeviceLost
+      renderer.onDeviceLost = (info) => {
+        report?.call(renderer, info)
+        // The WebGL 2 backend reports here too, and its context can come back.
+        if (info.api === 'WebGPU') onDeviceLost()
+      }
       try {
         await renderer.init()
         return renderer
@@ -63,6 +73,7 @@ export function ThreeCanvas({
   return (
     <ThreeWebCanvas
       {...props}
+      contextRecovery="rebuild"
       createRaycaster={createRaycaster}
       createRenderer={create}
       onCreated={onCreated}

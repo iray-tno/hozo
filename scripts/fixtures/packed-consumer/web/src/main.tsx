@@ -26,15 +26,19 @@ function App() {
         components: [
           {
             id: 'root',
-            component: 'Stack',
-            gap: 'tight',
+            component: 'Column',
             children: ['ping_btn'],
+          },
+          {
+            id: 'ping_label',
+            component: 'Text',
+            text: 'A2UI ping',
           },
           {
             id: 'ping_btn',
             component: 'Button',
-            label: 'A2UI ping',
-            tone: 'accent',
+            child: 'ping_label',
+            variant: 'primary',
             action: { event: { name: 'ping' } },
           },
         ],

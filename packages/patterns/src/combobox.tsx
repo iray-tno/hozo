@@ -42,6 +42,9 @@ interface Shared<T> {
   inputClassName?: string
   listClassName?: string
   optionClassName?: string
+  /** What is drawn when nothing matches. */
+  emptyClassName?: string
+  /** Drawn when nothing matches; "No results" unless given. */
   emptyMessage?: ReactNode
 }
 
@@ -65,6 +68,8 @@ export interface HozoComboboxMultipleProps<T> extends Shared<T> {
   /** One chosen value, which holds its label and its remove button. */
   chosenItemClassName?: string
   removeClassName?: string
+  /** What each remove button shows; `×` by default. Hidden from readers. */
+  removeIcon?: ReactNode
   /** Added to the option the arrow keys have moved to. */
   activeOptionClassName?: string
 }
@@ -93,9 +98,11 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
     inputClassName,
     listClassName,
     optionClassName,
+    emptyClassName,
     emptyMessage,
   } = props
   const message = useHozoMessage()
+  const empty = emptyMessage === undefined ? message('hozo.combobox.empty') : emptyMessage
   const base = useId()
   const several = props.multiple === true ? props : undefined
   const [own, setOwn] = useState<readonly T[]>(several?.defaultValue ?? [])
@@ -228,7 +235,7 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
                     input.current?.focus()
                   }}
                 >
-                  <span aria-hidden="true">×</span>
+                  <span aria-hidden="true">{several.removeIcon ?? '×'}</span>
                 </button>
               )}
             </li>
@@ -271,35 +278,37 @@ export function HozoCombobox<T>(props: HozoComboboxProps<T>) {
               aria-multiselectable={several ? true : undefined}
               className={listClassName}
             >
-              {visible.length === 0
-                ? emptyMessage
-                : visible.map((index, at) => {
-                    const option = options[index]
-                    if (!option) return null
-                    return (
-                      <div
-                        key={`option-${index}`}
-                        role="option"
-                        data-hozo-pressable=""
-                        id={`${base}-option-${index}`}
-                        // With one value it is where the arrows are; with
-                        // several it is what is chosen.
-                        aria-selected={chosen ? chosen.includes(option.value) : at === active}
-                        aria-disabled={option.disabled || undefined}
-                        className={
-                          several && at === active
-                            ? join(optionClassName, several.activeOptionClassName)
-                            : optionClassName
-                        }
-                        onMouseDown={(event) => {
-                          event.preventDefault()
-                          commit(at)
-                        }}
-                      >
-                        {option.render ?? option.label}
-                      </div>
-                    )
-                  })}
+              {visible.length === 0 ? (
+                <div className={emptyClassName}>{empty}</div>
+              ) : (
+                visible.map((index, at) => {
+                  const option = options[index]
+                  if (!option) return null
+                  return (
+                    <div
+                      key={`option-${index}`}
+                      role="option"
+                      data-hozo-pressable=""
+                      id={`${base}-option-${index}`}
+                      // With one value it is where the arrows are; with
+                      // several it is what is chosen.
+                      aria-selected={chosen ? chosen.includes(option.value) : at === active}
+                      aria-disabled={option.disabled || undefined}
+                      className={
+                        several && at === active
+                          ? join(optionClassName, several.activeOptionClassName)
+                          : optionClassName
+                      }
+                      onMouseDown={(event) => {
+                        event.preventDefault()
+                        commit(at)
+                      }}
+                    >
+                      {option.render ?? option.label}
+                    </div>
+                  )
+                })
+              )}
             </div>
           )}
         </FloatingPositioner>

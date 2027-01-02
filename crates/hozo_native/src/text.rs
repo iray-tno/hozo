@@ -5,11 +5,13 @@
 
 use super::*;
 
+mod character_width;
 mod field_colours;
 mod font_relative;
 mod line_breaks;
 mod wrap;
 
+pub(crate) use character_width::{fold_character_widths, FontSizes};
 pub(crate) use field_colours::{
     caret_only_reason, placeholder_only_reason, placeholder_value_for_slot, resolve_field_colours,
     FieldColours,
@@ -20,7 +22,8 @@ pub(crate) use line_breaks::{
     text_break_strategy, truncation_only_reason, truncation_props,
 };
 pub(crate) use wrap::{
-    is_text_primitive, is_text_property, spread_children, text_reach, wrap_in_text, TextReach,
+    caller_text_entries, is_text_primitive, is_text_property, spreads_children, spreads_text,
+    text_reach, wrap_in_text, TextReach,
 };
 
 /// React Native's own default, from `RCTFont.mm`:

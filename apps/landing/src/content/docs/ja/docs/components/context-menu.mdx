@@ -1,0 +1,35 @@
+---
+title: "ContextMenu"
+description: "右クリック、Shift+F10、長押しで開くメニューです。"
+component:
+  group: Buttons and menus
+  api: [ContextMenu]
+storybook:
+  - story: ui-contextmenu--default
+    label: "請求書の操作"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { ContextMenuDemo } from '../../../../../examples/ui/ContextMenuDemo.tsx'
+import source from '../../../../../examples/ui/ContextMenuDemo.tsx?raw'
+
+`ContextMenu` は行、ファイル、カードなどの領域に専用の操作メニューを追加します。呼び出した位置で開きます。
+
+<UiExample source={source} file="ContextMenuDemo.tsx">
+  <ContextMenuDemo client:visible />
+</UiExample>
+
+対象を `ContextMenu` で囲み、`items` の各項目に `label`、`onSelect`、必要に応じて `disabled` を指定します。`accessibilityLabel` には「請求書 1042 の操作」のように対象を含めます。
+
+## メニューの開き方
+
+- **Web** では右クリックするとポインターの位置に開きます。領域内にフォーカスがあるときは、デスクトップ標準の Shift+F10 またはメニューキーで、フォーカス中の要素の隅に開きます。
+- **React Native** では長押しすると `Menu` と同じく画面下部にシートが開きます。スクリーンリーダーではメニュー名と同じ名前のアクションを使えます。VoiceOver の「アクション」や TalkBack のアクションメニューから実行できます。
+
+開くメニューは `Menu` と共通です。矢印キーや文字入力で移動し、Enter で選択します。Escape で閉じるとフォーカスが戻ります。
+
+## 操作を見つけられるようにする
+
+領域を見ただけではコンテキストメニューの存在に気付けません。各操作は行の [Menu](../menu/) ボタン、ツールバー、ページ上など、目に見える場所にも用意してください。コンテキストメニューはそれらへの近道です。
+
+領域の役割や外観は変わりません。Tab の停止位置やロールも追加されないため、キーボードで移動できるようにするには領域内にフォーカス可能な要素を置きます。

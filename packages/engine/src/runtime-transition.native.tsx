@@ -140,12 +140,18 @@ export interface HozoAnimatedProps {
 
 export function HozoAnimated({
   style,
-  hozoTransition,
+  hozoTransition: givenTransition,
   hozoStarting,
   hozoExit,
   children,
   ...props
 }: HozoAnimatedProps) {
+  // The same spec for as long as it says the same thing. A component that
+  // reads its spec from classes builds a new object on every render, and an
+  // effect keyed on that object would start the animation over each time.
+  const transitionKey = JSON.stringify(givenTransition)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: its contents are what count, not its identity
+  const hozoTransition = useMemo(() => givenTransition, [transitionKey])
   const presence = useContext(PresenceContext)
   // Only an element that has somewhere to leave to takes part. One without
   // `hozoExit` neither waits for `Presence` nor makes it wait.

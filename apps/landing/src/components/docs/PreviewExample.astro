@@ -1,4 +1,6 @@
 ---
+import { docs } from '../../i18n/docs.ts'
+import { resolveLocale } from '../../lib/locale.ts'
 import DocsCodeBlock from './DocsCodeBlock.astro'
 
 interface Props {
@@ -7,11 +9,13 @@ interface Props {
   file: string
 }
 
+const locale = resolveLocale(Astro.locals.starlightRoute?.locale)
+const copy = docs[locale]
 const { source, file } = Astro.props
 ---
 
 <figure class="not-content hozo-docs-preview" data-docs-preview={file}>
-  <figcaption>Web preview</figcaption>
+  <figcaption>{copy.preview}</figcaption>
   <slot />
 </figure>
 <DocsCodeBlock code={source.trim()} lang="tsx" title={file} />

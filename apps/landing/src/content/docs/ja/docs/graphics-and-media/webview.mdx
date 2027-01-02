@@ -1,0 +1,61 @@
+---
+title: "WebView"
+description: "Web と React Native で外部ページやインライン HTML を埋め込むときの設定と制約を説明します。"
+---
+
+import DocsCodeBlock from '../../../../../components/docs/DocsCodeBlock.astro'
+import { HelpFrame } from '../../../../../examples/webview/HelpFrame.tsx'
+import helpFrameSource from '../../../../../examples/webview/HelpFrame.tsx?raw'
+
+`@hozo/webview` は外部の Web コンテンツやサンドボックス内の文書を両環境に埋め込みます。Web では `<iframe>`、React Native では `react-native-webview` を使います。
+
+**単独利用に対応:** Hozo コンパイラなしの既存 React / React Native アプリにもそのまま導入でき、`style`（Web では通常の CSS `className` も可）でスタイルを指定できます。`@hozo/metro` を追加すると Native 側でも Tailwind の `className` が使えます（[パッケージを単独で使う](../../standalone/)）。
+
+```sh
+pnpm add @hozo/webview
+# On React Native when embedding in-app web views:
+npx expo install react-native-webview
+```
+
+## 埋め込みページを試す
+
+フレーム内の質問を開いてみてください。インライン HTML（`srcDoc`）を使っているので、外部へのリクエストやクライアント側の JavaScript がなくても動作します。空の `sandbox` でブラウザーの厳格な iframe 制限を適用しています。
+
+<HelpFrame />
+<DocsCodeBlock code={helpFrameSource.trim()} lang="tsx" title="HelpFrame.tsx" />
+
+## URL を埋め込む
+
+別の場所でホストしているページには `src` を使います。対象サイトがフレームへの埋め込みを許可している必要があります。自分で管理していない場合は代わりに開けるリンクも用意します。
+
+```tsx
+import { WebView } from '@hozo/webview'
+
+export function HelpFrame() {
+  return (
+    <WebView
+      src="https://example.com/help"
+      title="Help centre"
+      className="h-96 w-full"
+    />
+  )
+}
+```
+
+## インライン HTML のサンドボックス（`srcDoc`）
+
+Web の `srcDoc` は `<iframe srcdoc={…}>` を出力します。`sandbox` を省くと、フレームには**アプリ自身のオリジン**が割り当てられます。HTML 内のスクリプトがホストページの DOM や `localStorage` を読み、`window.parent.document` を変更したり、アプリとして認証済みのリクエストを送ったりできる状態です。
+
+- 静的なインライン HTML には `sandbox=""` を渡します。`onMessage` への送信などでスクリプトが必要なら `sandbox="allow-scripts"` を使います。どちらも不透明な `"null"` オリジンにフレームを隔離し、ホストページやストレージにアクセスできないようにします。
+- 信頼できない HTML に `allow-scripts` と `allow-same-origin` を併用しないでください。同一オリジンのアクセスが可能になり、埋め込んだスクリプトが `sandbox` 属性を削除できます。
+- `sandbox` は Web の iframe 用のポリシーで、React Native の `react-native-webview` は隔離しません。どちらの環境でも信頼できない HTML や無害化していない HTML を `srcDoc` に渡さないでください。
+
+## 共通仕様と環境ごとの動作
+
+- **両環境**で埋め込み先の内容が伝わる `title` を指定します。Web では iframe のタイトル、Native では読み上げ用のラベルになります。
+- **Web** では iframe を遅延読み込みします。`sandbox`、`allow`、`referrerPolicy` は iframe だけに適用されます。
+- **Native** で `react-native-webview` がない場合、Hozo は警告を出し、システムブラウザーで `src` を開く読み上げ対応のリンクを表示します。`srcDoc` だけの場合は代替 URL がありません。どちらの場合もメッセージブリッジは動作しません。
+
+Native では `style` または親のレイアウトで表示サイズを指定します。iframe のサンドボックスは Web 専用で、Native の WebView を隔離しません。
+
+対話型の埋め込みに必要な送受信コードと、各環境で検証できる内容は [WebView のメッセージ送受信](./messaging/)を参照してください。

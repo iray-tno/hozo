@@ -13,7 +13,11 @@ const testRenderer = require('react-test-renderer') as {
   create(
     node: React.ReactNode,
     options: { createNodeMock(element: { type: unknown }): unknown },
-  ): { unmount(): void; update(node: React.ReactNode): void }
+  ): {
+    root: { findByType(type: string): unknown }
+    unmount(): void
+    update(node: React.ReactNode): void
+  }
 }
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -161,4 +165,97 @@ test('modern async draws coalesce and never continue after disposal', async () =
   completions[1]?.()
   await Promise.resolve()
   assert.equal(renders, 2, 'continued a queued draw after renderer disposal')
+})
+
+test('a lost WebGPU device replaces the renderer, until replacements stop helping', async () => {
+  const scene = new Scene()
+  const camera = new PerspectiveCamera()
+  const errors: unknown[] = []
+  const renderers: (WebGPURenderer & { disposed?: boolean })[] = []
+  const lose = (api: 'WebGL' | 'WebGPU') =>
+    testRenderer.act(async () =>
+      renderers
+        .at(-1)
+        ?.onDeviceLost({ api, message: '', reason: null, originalEvent: {} as Event }),
+    )
+  const reported: string[] = []
+  const createRenderer = () => {
+    const renderer = {
+      // Three destroys the device here, which reports it as lost like any other.
+      dispose: () => {
+        renderer.disposed = true
+        renderer.onDeviceLost({ api: 'WebGPU', message: '', reason: 'destroyed' } as never)
+      },
+      init: async () => renderer,
+      onDeviceLost: (info: { api: string }) => reported.push(info.api),
+      render: async () => undefined,
+      setPixelRatio: () => undefined,
+      setSize: () => undefined,
+    } as unknown as WebGPURenderer & { disposed?: boolean }
+    renderers.push(renderer)
+    return renderer
+  }
+  let root: ReturnType<typeof testRenderer.create> | undefined
+  await testRenderer.act(async () => {
+    root = testRenderer.create(
+      <ThreeCanvas
+        decorative
+        scene={scene}
+        camera={camera}
+        createRenderer={createRenderer}
+        onError={(error) => errors.push(error)}
+      />,
+      { createNodeMock: (element) => (element.type === 'canvas' ? {} : null) },
+    )
+  })
+
+  await lose('WebGL')
+  assert.equal(renderers.length, 1, 'a WebGL context can come back to the renderer it left')
+  for (let loss = 1; loss <= 3; loss += 1) {
+    await lose('WebGPU')
+    assert.equal(renderers.length, loss + 1)
+    assert.equal(renderers[loss - 1]?.disposed, true)
+  }
+  assert.ok(reported.includes('WebGPU'), "the renderer's own report still runs")
+  assert.deepEqual(errors, [])
+  await lose('WebGPU')
+  assert.equal(renderers.length, 4)
+  assert.match(String(errors[0]), /lost again each time/)
+  await testRenderer.act(async () => root?.unmount())
+  assert.equal(renderers.length, 4, 'disposing is not a loss to recover from')
+})
+
+test('a replacement that cannot be made leaves the page standing', async (context) => {
+  const logged = context.mock.method(console, 'error', () => undefined)
+  let made: WebGPURenderer | undefined
+  const createRenderer = () => {
+    if (made) throw new Error('the browser refuses this page a GPU')
+    made = {
+      dispose: () => undefined,
+      init: async () => made,
+      onDeviceLost: () => undefined,
+      render: async () => undefined,
+      setPixelRatio: () => undefined,
+      setSize: () => undefined,
+    } as unknown as WebGPURenderer
+    return made
+  }
+  let root: ReturnType<typeof testRenderer.create> | undefined
+  await testRenderer.act(async () => {
+    root = testRenderer.create(
+      <ThreeCanvas
+        decorative
+        scene={new Scene()}
+        camera={new PerspectiveCamera()}
+        createRenderer={createRenderer}
+      />,
+      { createNodeMock: (element) => (element.type === 'canvas' ? {} : null) },
+    )
+  })
+  await testRenderer.act(async () => made?.onDeviceLost({ api: 'WebGPU' } as never))
+  assert.ok(
+    logged.mock.calls.some((call) => String(call.arguments[0]).includes('refuses this page a GPU')),
+  )
+  assert.ok(root?.root.findByType('canvas'), 'the error did not unmount the tree')
+  await testRenderer.act(async () => root?.unmount())
 })

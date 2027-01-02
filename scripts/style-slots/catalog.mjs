@@ -1104,6 +1104,13 @@ export const components = {
         }),
       },
     }),
+    ...formSlots('emptyClassName', '', {
+      emptyClassName: {
+        owner: 'combobox-empty-message',
+        gate: 'popup-open-and-nothing-matches',
+        composition: 'root/list-text inheritance; classes; split-box-text',
+      },
+    }),
     // #3003, with `multiple`: no prepared carrier yet, as AlertDialog.
     ...formSlots('chosenClassName chosenItemClassName removeClassName activeOptionClassName', '', {
       chosenClassName: {

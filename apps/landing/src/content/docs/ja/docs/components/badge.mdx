@@ -1,0 +1,25 @@
+---
+title: "Badge"
+description: "短いステータスや件数を表示するバッジです。"
+component:
+  group: Status and feedback
+  api: [Badge]
+storybook:
+  - story: ui-gallery--default
+    label: "UI ギャラリー"
+---
+
+import UiExample from '../../../../../components/docs/UiExample.astro'
+import { BadgeDemo } from '../../../../../examples/ui/BadgeDemo.tsx'
+import source from '../../../../../examples/ui/BadgeDemo.tsx?raw'
+
+`Badge` は色付きの短い語句や数値を表示します。語句はロールのない `<span>` で、色が見えなくても言葉だけで意味が伝わります。一方、件数は「3」だけでは意味が伝わらないため、数字を表示し、`accessibilityLabel` を読み上げます。
+
+<UiExample source={source} file="BadgeDemo.tsx">
+  <BadgeDemo client:visible />
+</UiExample>
+
+- **`tone`** は `neutral`（既定）、`accent`、`danger` です。
+- **`count`** を指定すると子要素の代わりに数値を表示します。
+- **`max`** を超えると、例えば `max={99}` なら `99+` と表示します。未指定なら全桁を表示します。
+- **`accessibilityLabel`** は「未読メッセージ 3 件」など、件数の読み上げ文です。省略して上限を超えると「more than 99」のように読み上げます。

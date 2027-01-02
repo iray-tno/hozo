@@ -61,6 +61,7 @@ async function loadHozoNativeDeps() {
       candidateModulePath: metroMod.candidateModulePath,
       generateCandidateModule: metroMod.generateCandidateModule,
       transformHozoSource: metroMod.transformHozoSource,
+      modularizeHozoImports: metroMod.modularizeHozoImports,
     }
   }
   return cachedHozoNativeDeps
@@ -451,6 +452,8 @@ export const findNodeHandle = rn.findNodeHandle;
 export default rn;
 `
 
+const SVG_HOSTS = ['Svg', 'G', 'Path', 'Circle', 'Ellipse', 'Line', 'Polygon', 'Polyline', 'Rect']
+
 /**
  * Bundles `src/Screen.tsx` for Node evaluation using esbuild + (for `hozo` arm)
  * `@hozo/metro`'s `generateCandidateModule` and `transformHozoSource`.
@@ -466,11 +469,13 @@ async function bundleNativeScreen(workspaceDir, arm) {
 
   let compiler
   let transformHozoSourceFn
+  let modularizeHozoImports
   let resolvedCandidateModulePath
 
   if (arm === 'hozo') {
     const hozo = await loadHozoNativeDeps()
     transformHozoSourceFn = hozo.transformHozoSource
+    modularizeHozoImports = hozo.modularizeHozoImports
     resolvedCandidateModulePath = hozo.candidateModulePath(workspaceDir)
     const cssRel = existsSync(path.join(workspaceDir, 'src/theme.css'))
       ? 'src/theme.css'
@@ -506,6 +511,16 @@ async function bundleNativeScreen(workspaceDir, arm) {
           contents: 'export default function rnInternalStub() { return () => null }\n',
           loader: 'js',
         }))
+        // Native code, as `react-native` is. `@hozo/ui`'s Button draws its icon
+        // with it.
+        build.onResolve({ filter: /^react-native-svg$/ }, () => ({
+          path: 'react-native-svg',
+          namespace: 'bench-svg-host',
+        }))
+        build.onLoad({ filter: /.*/, namespace: 'bench-svg-host' }, () => ({
+          contents: SVG_HOSTS.map((name) => `export const ${name} = '${name}'`).join('\n'),
+          loader: 'js',
+        }))
         // Prefer `.native.tsx` / `.native.ts` for source imports (never redirecting a
         // compiled `.native.js` module back to itself on `export * from './index.js'`).
         build.onResolve({ filter: /^\./ }, (args) => {
@@ -538,7 +553,8 @@ async function bundleNativeScreen(workspaceDir, arm) {
           const source = readFileSync(args.path, 'utf8')
           const rewritten = transformHozoSourceFn(source, args.path, workspaceDir, compiler)
           return {
-            contents: rewritten ?? source,
+            // As Metro does: `@hozo/svg`'s entry would load Skia.
+            contents: modularizeHozoImports(rewritten ?? source, args.path),
             loader: args.path.endsWith('.tsx') ? 'tsx' : 'jsx',
           }
         })

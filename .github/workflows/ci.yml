@@ -1,6 +1,10 @@
 # The pull-request gate is deliberately deterministic and bounded:
 # - `lint`: static checks (Biome, rustfmt and Clippy).
-# - `test`: Rust plus publishable-package behavior on one reference OS.
+# - `packages`: Rust plus publishable-package behavior on one reference OS.
+# - `apps`: the site and the example apps, built and driven in a browser.
+# - `storybook-behavior`: what the components do, in a browser.
+# - `storybook-catalogue`: every story built, then audited and read.
+# - `test`: passes when those four do. It is the check `main` requires.
 # - `platform-compat`: the native addon and a compiler smoke suite on macOS/Windows.
 #
 # Real app bundles, performance tripwires, WASM parity and full differential
@@ -34,38 +38,25 @@ jobs:
           node-version: 25
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
+      - name: Report documentation translations needing review
+        working-directory: apps/landing
+        run: |
+          node --test scripts/translation-status.test.mjs
+          node scripts/translation-status.mjs
       - run: pnpm lint
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
-  test:
+  # Rust, the published packages and everything generated from them.
+  packages:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      - uses: ./.github/actions/setup-workspace
         with:
-          toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 25
-          cache: pnpm
+          save-rust-cache: 'true'
       - run: cargo test --workspace
-      - run: pnpm install --frozen-lockfile --filter '!@hozo/test-reporter'
-      - run: pnpm --filter @hozo/compiler build:native
       - run: pnpm test:packages
-      # Small production component bundles, not a Metro/emulator build.
-      # Uncached so the exact current-head receipt exists even on a Turbo hit.
-      - run: node --test --test-concurrency=1 packages/tailwind-conformance/src/owner-bundle.test.ts
-        env:
-          GOMAXPROCS: '1'
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: owner-handle-bundle-evidence
-          path: artifacts/style-fact-model/handle-bundle.json
-          if-no-files-found: warn
       - run: pnpm test:publishing
       # The full report installs Allure only on main. These dependency-free
       # pipeline fixtures still guard discovery/reporting on every PR.
@@ -82,6 +73,24 @@ jobs:
       # condition resolving to the Web declarations was visible, and it
       # went unseen for the whole life of the Native backend.
       - run: pnpm typecheck
+      # The generated documentation: the primitives reference, from the
+      # `Primitive` enum and from what the compiler emits, and the README
+      # repository layout, from the directories that exist and what each
+      # says about itself. Both can only ever be stale, and a stale
+      # reference is what #265 exists to prevent. Needs the native addon,
+      # which this job already built.
+      - run: pnpm docs:check
+      # The manifests component packages ship (#950), generated from their
+      # source for the same reason and with the same staleness to catch.
+      - run: pnpm manifests:check
+
+  # The site and the example apps, most of them driven in Chrome.
+  apps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm turbo run build --filter='./packages/*'
       # A real Astro build, and the assertions about what came out of it.
       # `apps/landing` is the only place a `.mdx` is compiled end to end
       # -- through `@astrojs/mdx`, which hands Hozo `_jsx()` calls rather
@@ -92,6 +101,13 @@ jobs:
       - run: pnpm --filter @hozo/landing run test:build
       - run: pnpm --filter @hozo/landing exec node scripts/check-landing.mjs dist-check
         timeout-minutes: 2
+      # Each documentation page's demos, pressed and typed into in Chrome.
+      # A language picker added to every page broke the Select demo's check,
+      # and nothing here ran it, so `main` stayed broken (#3266). The Three
+      # guide's check is left to the local `test`: it takes as long as all of
+      # these together, and check-kumimono below already draws a scene.
+      - run: pnpm --filter @hozo/landing run test:pages
+        timeout-minutes: 8
       - run: pnpm --filter @hozo/example-three-kumimono test
       - run: pnpm --filter @hozo/example-three-native-probe test
       # Keep Metro export costs in main's integration report, but catch a
@@ -142,13 +158,27 @@ jobs:
       # ThreeCanvas `frameloop="always"` pauses off-screen on Web, draws zero
       # frames while hidden, and resumes with `delta = 0` (#3083).
       - run: pnpm --filter @hozo/three run test:browser
-      # The Storybook catalogue, in a real browser: axe-core over every
-      # story, and a virtual screen reader's reading order for every story
-      # compared against `examples/storybook-demo/utterances/`. Per pull
-      # request because a lost label or a changed role is cheapest to catch
-      # in the change that caused it; a new reading order is approved as a
-      # diff with `pnpm --filter @hozo/example-storybook utterances:update`.
-      - run: pnpm --filter @hozo/example-storybook test
+
+  # What the components do in a browser, one test file each, and the styling
+  # receipts two of those files write.
+  storybook-behavior:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm turbo run build --filter='./packages/*'
+      # Small production component bundles, not a Metro/emulator build.
+      # Uncached so the exact current-head receipt exists even on a Turbo hit.
+      - run: node --test --test-concurrency=1 packages/tailwind-conformance/src/owner-bundle.test.ts
+        env:
+          GOMAXPROCS: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: owner-handle-bundle-evidence
+          path: artifacts/style-fact-model/handle-bundle.json
+          if-no-files-found: warn
+      - run: pnpm --filter @hozo/example-storybook test:behavior
       - name: Styling fact inventories and scoped current-source receipts
         if: always()
         run: node scripts/style-slots/status.mjs --output artifacts/style-fact-model/status.json artifacts/style-fact-model/handle-bundle.json artifacts/style-fact-model/handle-browser.json
@@ -168,6 +198,21 @@ jobs:
           name: tailwind-order-baseline
           path: artifacts/tailwind-order/browser-baseline.json
           if-no-files-found: warn
+
+  # Every story of the built Storybook.
+  storybook-catalogue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm turbo run build --filter='./packages/*'
+      # The Storybook catalogue, in a real browser: axe-core over every
+      # story, and a virtual screen reader's reading order for every story
+      # compared against `examples/storybook-demo/utterances/`. Per pull
+      # request because a lost label or a changed role is cheapest to catch
+      # in the change that caused it; a new reading order is approved as a
+      # diff with `pnpm --filter @hozo/example-storybook utterances:update`.
+      - run: pnpm --filter @hozo/example-storybook test:catalogue
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -187,16 +232,21 @@ jobs:
             examples/storybook-demo/storybook-static-check/_shared-interactions-dom.html
             examples/storybook-demo/storybook-static-check/_utterances-result.json
           if-no-files-found: warn
-      # The generated documentation: the primitives reference, from the
-      # `Primitive` enum and from what the compiler emits, and the README
-      # repository layout, from the directories that exist and what each
-      # says about itself. Both can only ever be stale, and a stale
-      # reference is what #265 exists to prevent. Needs the native addon,
-      # which this job already built.
-      - run: pnpm docs:check
-      # The manifests component packages ship (#950), generated from their
-      # source for the same reason and with the same staleness to catch.
-      - run: pnpm manifests:check
+
+  # The one name `main` requires for the jobs above, so that dividing them
+  # again needs no change to the branch protection. `always()`, because GitHub
+  # counts a required check that was skipped as passed.
+  test:
+    if: always()
+    needs: [packages, apps, storybook-behavior, storybook-catalogue]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job this stands for passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq 'map_values(.result)' <<< "$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
 
   platform-compat:
     strategy:
