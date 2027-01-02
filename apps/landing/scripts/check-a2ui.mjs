@@ -283,8 +283,30 @@ try {
     await playground.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     'counts fit at 320px',
   )
+  // The Japanese guide names these controls in its instructions. The wire
+  // payload and the Values tab inside it are shared across both languages.
+  await page.goto(url.replace('/hozo/docs/', '/hozo/ja/docs/'), { waitUntil: 'networkidle' })
+  await playground.scrollIntoViewIfNeeded()
+  await page
+    .locator('astro-island[component-export="A2uiPlayground"]:not([ssr])')
+    .waitFor({ state: 'attached' })
+  await playground.getByRole('button', { name: 'グラフ', exact: true }).click()
+  await playground.getByRole('button', { name: 'メッセージ JSON', exact: true }).click()
+  const japaneseEditor = playground.getByRole('textbox', { name: 'A2UI メッセージ JSON' })
+  assert.equal(
+    JSON.parse(await japaneseEditor.inputValue())[0].createSurface.dataModel.quarters[0].orders,
+    120,
+  )
+  await japaneseEditor.fill(JSON.stringify(messages, null, 2))
+  await playground.getByRole('button', { name: 'JSON を適用' }).click()
+  await stage.getByRole('tab', { name: 'Values', exact: true }).click()
+  await values.getByText('160', { exact: true }).waitFor()
+  assert.ok(
+    await playground.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    'Japanese playground fits at 320px',
+  )
   assert.deepEqual(pageErrors, [], `unexpected page errors: ${pageErrors.join('; ')}`)
-  console.log('A2UI guide: all 8 interactive playground checks passed in Chromium')
+  console.log('A2UI guide: English and Japanese playground checks passed in Chromium')
 } finally {
   await browser.close()
   await new Promise((resolve) => server.close(resolve))
