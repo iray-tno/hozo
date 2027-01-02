@@ -175,7 +175,7 @@ const PACKAGES = {
       './webgpu': './dist/webgpu-react-native.js',
     },
     scriptOverrides: {
-      'test:browser': 'node scripts/check-offscreen.mjs',
+      'test:browser': 'node scripts/check-offscreen.mjs && node scripts/check-context-loss.mjs',
     },
     keywords: ['react-native', 'three.js', '3d', 'canvas', 'graphics'],
   },

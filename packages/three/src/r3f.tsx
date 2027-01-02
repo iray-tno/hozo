@@ -1,6 +1,10 @@
 import type { CanvasAccessibilityProps } from '@hozo/canvas'
-import { Canvas as FiberCanvas, type CanvasProps as FiberCanvasProps } from '@react-three/fiber'
-import { type CSSProperties, type ReactNode, useState } from 'react'
+import {
+  Canvas as FiberCanvas,
+  type CanvasProps as FiberCanvasProps,
+  useThree,
+} from '@react-three/fiber'
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
 
 import { accessibleOnlyStyle, focusLeft, revealedControlsStyle } from './accessible-controls.ts'
 import {
@@ -49,6 +53,22 @@ export type ThreeCanvasProps = CanvasAccessibilityProps &
   }
 
 /**
+ * Asks for a frame once the browser gives a lost WebGL context back. Three
+ * restores its renderer, but under `frameloop="demand"` nothing requests the
+ * picture that went with the context, and the surface stays blank.
+ */
+function RedrawRestoredContext() {
+  const canvas = useThree((state) => state.gl.domElement)
+  const invalidate = useThree((state) => state.invalidate)
+  useEffect(() => {
+    const restore = () => invalidate()
+    canvas.addEventListener('webglcontextrestored', restore)
+    return () => canvas.removeEventListener('webglcontextrestored', restore)
+  }, [canvas, invalidate])
+  return null
+}
+
+/**
  * An accessibility and layout envelope around React Three Fiber's Web Canvas.
  *
  * R3F retains ownership of its reconciler, renderer, events, and scene. Hozo
@@ -88,6 +108,7 @@ export function ThreeCanvas({
         data-hozo-three-surface=""
       >
         <FiberCanvas {...fiberProps} aria-hidden style={{ width: '100%', height: '100%' }}>
+          <RedrawRestoredContext />
           {children}
         </FiberCanvas>
       </div>

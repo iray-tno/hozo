@@ -22,10 +22,14 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 export type ThreeCanvasProps = DistributiveOmit<
   ThreeWebCanvasProps<WebGPURenderer>,
-  'createRaycaster' | 'createRenderer' | 'onCreated'
+  'contextRecovery' | 'createRaycaster' | 'createRenderer' | 'onCreated'
 > & {
   /** Creates the owned modern renderer. Hozo awaits `init()` before drawing. */
   createRenderer?: ThreeWebGPURendererFactory
+  /**
+   * Called for every renderer, so again after a lost WebGL context comes back:
+   * Three cannot restore this renderer, and the surface replaces it.
+   */
   onCreated?: (renderer: WebGPURenderer) => void
   rendererOptions?: Omit<WebGPURendererParameters, 'canvas'>
 }
@@ -63,6 +67,7 @@ export function ThreeCanvas({
   return (
     <ThreeWebCanvas
       {...props}
+      contextRecovery="rebuild"
       createRaycaster={createRaycaster}
       createRenderer={create}
       onCreated={onCreated}

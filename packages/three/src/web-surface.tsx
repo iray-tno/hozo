@@ -56,6 +56,14 @@ export type ThreeWebCanvasProps<TRenderer extends ThreeWebRenderer> = CanvasAcce
   CanvasElementProps & {
     camera: Camera
     cameraResize?: ThreeSurfaceCameraResize
+    /**
+     * What a renderer family needs once the browser gives a lost WebGL context
+     * back. `redraw`: the renderer restores itself, and only the frame is
+     * missing. `rebuild`: it stays stopped for good, so it is replaced. A canvas
+     * keeps one context for life and the old renderer's `dispose()` loses it
+     * again, so the element is replaced with it.
+     */
+    contextRecovery: 'rebuild' | 'redraw'
     createRaycaster: () => Raycaster
     createRenderer: (canvas: HTMLCanvasElement) => Promise<TRenderer> | TRenderer
     /**
@@ -92,6 +100,7 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
   accessibleFallback,
   camera,
   cameraResize = 'auto',
+  contextRecovery,
   createRaycaster,
   createRenderer,
   controlClassName,
@@ -135,6 +144,8 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
   const drawInputs = useRef({ camera, renderer: undefined as TRenderer | undefined, scene })
   const renderState = useRef<AsyncRenderState>({ generation: 0, inFlight: false, pending: false })
   const [renderer, setRenderer] = useState<TRenderer>()
+  // Counts the canvas elements this surface has used; see `contextRecovery`.
+  const [canvasGeneration, setCanvasGeneration] = useState(0)
   const [creationError, setCreationError] = useState<unknown>()
   // Whether the control strip is showing; see `accessible-controls.ts`. State
   // rather than `:focus-within`, because this package ships no stylesheet.
@@ -181,7 +192,7 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
     )
   }, [])
   drawCallback.current = draw
-  const visible = useWebElementVisible(canvasRef, frameloop === 'always')
+  const visible = useWebElementVisible(canvasRef, frameloop === 'always', canvasGeneration)
   const { frameRevision } = useThreeSurfaceLifecycle({
     camera,
     frameloop,
@@ -193,6 +204,7 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
   })
 
   useEffect(() => {
+    void canvasGeneration
     const canvas = canvasRef.current
     if (!canvas) return
     const measureCanvas = () => {
@@ -217,7 +229,7 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
         browserWindow.removeEventListener('resize', measureCanvas)
       }
     }
-  }, [height, measure, pixelRatio, width])
+  }, [canvasGeneration, height, measure, pixelRatio, width])
 
   const objectEvent = useCallback(
     (object: Object3D, intersections: readonly Intersection<Object3D>[] = []) => ({
@@ -270,13 +282,18 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
   )
 
   useEffect(() => {
+    void canvasGeneration
     const canvas = canvasRef.current
     if (!canvas) return
     let cancelled = false
     let nextRenderer: TRenderer | undefined
     Promise.resolve()
-      .then(() => createRenderer(canvas))
+      // StrictMode unmounts before this runs. A renderer made for that mount
+      // would share the canvas with the next one, and disposing it can lose the
+      // context they share.
+      .then(() => (cancelled ? undefined : createRenderer(canvas)))
       .then((createdRenderer) => {
+        if (!createdRenderer) return
         if (cancelled) {
           createdRenderer.dispose()
           return
@@ -295,7 +312,20 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
       setRenderer(undefined)
       nextRenderer?.dispose()
     }
-  }, [createRenderer])
+  }, [canvasGeneration, createRenderer])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!renderer || typeof canvas?.addEventListener !== 'function') return
+    // Added once the renderer exists, so that its own listener runs first and
+    // the draw below meets a renderer that has already restored itself.
+    const restore = () => {
+      if (contextRecovery === 'redraw') drawCallback.current()
+      else setCanvasGeneration((value) => value + 1)
+    }
+    canvas.addEventListener('webglcontextrestored', restore)
+    return () => canvas.removeEventListener('webglcontextrestored', restore)
+  }, [contextRecovery, renderer])
 
   useEffect(() => {
     // A new renderer starts a new queue generation; completions belonging to
@@ -340,6 +370,7 @@ export function ThreeWebCanvas<TRenderer extends ThreeWebRenderer>({
     <>
       <canvas
         {...canvasProps}
+        key={canvasGeneration}
         ref={canvasRef}
         data-hozo-frameloop={frameloop !== 'always' ? 'demand' : visible ? 'running' : 'paused'}
         width={Math.max(1, Math.round(size.width * size.pixelRatio))}

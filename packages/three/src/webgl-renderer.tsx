@@ -21,7 +21,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 export type ThreeCanvasProps = DistributiveOmit<
   ThreeWebCanvasProps<WebGLRenderer>,
-  'createRaycaster' | 'createRenderer' | 'onCreated'
+  'contextRecovery' | 'createRaycaster' | 'createRenderer' | 'onCreated'
 > & {
   /** Creates the owned renderer. Primarily useful for custom renderer subclasses and tests. */
   createRenderer?: ThreeWebGLRendererFactory
@@ -48,6 +48,7 @@ export function ThreeCanvas({
   return (
     <ThreeWebCanvas
       {...props}
+      contextRecovery="redraw"
       createRaycaster={createRaycaster}
       createRenderer={create}
       onCreated={onCreated}
