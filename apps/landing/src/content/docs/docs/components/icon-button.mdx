@@ -1,0 +1,44 @@
+---
+title: "IconButton"
+description: "A button that is only an icon, with a name screen readers can say, from @hozo/ui."
+component:
+  group: Buttons and menus
+  api: [IconButton]
+storybook:
+  - story: ui-iconbutton--default
+    label: "Tones, sizes and shapes"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { IconButtonDemo } from '../../../../examples/ui/IconButtonDemo.tsx'
+import source from '../../../../examples/ui/IconButtonDemo.tsx?raw'
+
+An `IconButton` is a [`Button`](../button/) with an icon and no text.
+
+<UiExample source={source} file="IconButtonDemo.tsx">
+  <IconButtonDemo client:visible />
+</UiExample>
+
+- **`accessibilityLabel`** is required. It is the button's only name, so say
+  what the button does ("Remove one"), not what the icon shows ("Minus").
+- **`tone`** and **`size`** are `Button`'s. `md` is 44px and `sm` is 36px, as
+  tall as a `Button` of that size. A `neutral` `Button` is 2px taller, for its
+  border.
+- **`shape`:** `square` (the default) has a `Button`'s corners; `round` is a
+  circle.
+- **The icon** is a child of any size, and stays in the centre.
+
+Someone who can see the icon may still not know what it means. Wrap the button
+in a [`Tooltip`](../tooltip/) to show its name.
+
+## With an SVG icon
+
+On the Web an icon from `@hozo/svg` takes the button's text colour. React
+Native passes no colour down to it, so give it one with `color`; see
+[SVG](../../graphics-and-media/svg/).
+
+```tsx
+<IconButton accessibilityLabel="Close" onPress={close}>
+  <Icon icon={X} size={20} color={iconColor} />
+</IconButton>
+```

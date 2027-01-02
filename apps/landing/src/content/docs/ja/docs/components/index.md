@@ -65,6 +65,7 @@ React Native では、コンポーネントに渡すクラスに `dark:` や `md
 - [Button](./button/) — 4 種類の配色と 2 種類のサイズから選べるボタン
 - [CommandPalette](./command-palette/) — モーダル内で検索できるコマンド一覧
 - [ContextMenu](./context-menu/) — 右クリック、Shift+F10、長押しで開くメニュー
+- [IconButton](./icon-button/) — アイコンだけのボタン。読み上げ用の名前が必須
 - [Menu](./menu/) — ボタンを押すと開くコマンド一覧
 - [Toolbar](./toolbar/) — Tab キーでひとまとまりとして移動できる操作ボタンの列
 

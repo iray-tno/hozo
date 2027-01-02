@@ -343,6 +343,16 @@ export const Form: Story = {
     />
   ),
 }
+export const IconButton: Story = {
+  render: () => (
+    <Preview
+      page="icon-button"
+      load={() =>
+        require('../../../apps/landing/src/examples/ui/IconButtonDemo.tsx').IconButtonDemo
+      }
+    />
+  ),
+}
 export const ImageAnnotator: Story = {
   render: () => (
     <Preview

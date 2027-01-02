@@ -243,6 +243,14 @@ export {
   useFormSubmit,
 } from './form.tsx'
 export {
+  HozoIconButton,
+  HozoIconButton as IconButton,
+  type HozoIconButtonProps,
+  type HozoIconButtonProps as IconButtonProps,
+  type HozoIconButtonShape,
+  type HozoIconButtonShape as IconButtonShape,
+} from './icon-button.tsx'
+export {
   clampNormalized,
   clampPoint,
   clampRect,

@@ -1188,6 +1188,83 @@
     sort
     style?
     testID?
+  IconButton
+    accessibilityHint?
+    accessibilityLabel
+    accessibilityLanguage?
+    accessibilityState?
+    aria-controls?
+    aria-current?
+    aria-describedby?  (Web only)
+    aria-pressed?
+    aria-roledescription?
+    children?
+    className?
+    disabled?
+    download?
+    external?
+    href?
+    nativeID?
+    onBlur?
+    onFocus?
+    onHoverIn?  (React Native only)
+    onHoverOut?  (React Native only)
+    onKeyDown?  (Web only)
+    onLongPress?  (React Native only)
+    onPointerDown?
+    onPointerEnter?  (Web only)
+    onPointerLeave?  (Web only)
+    onPress?
+    prefetch?
+    ref?
+    rel?
+    replace?
+    shape?
+    size?
+    style?  (React Native only)
+    tabIndex?  (Web only)
+    target?
+    testID?
+    tone?
+  IconButtonProps
+    accessibilityHint?
+    accessibilityLabel
+    accessibilityLanguage?
+    accessibilityState?
+    aria-controls?
+    aria-current?
+    aria-describedby?  (Web only)
+    aria-pressed?
+    aria-roledescription?
+    children?
+    className?
+    disabled?
+    download?
+    external?
+    href?
+    nativeID?
+    onBlur?
+    onFocus?
+    onHoverIn?  (React Native only)
+    onHoverOut?  (React Native only)
+    onKeyDown?  (Web only)
+    onLongPress?  (React Native only)
+    onPointerDown?
+    onPointerEnter?  (Web only)
+    onPointerLeave?  (Web only)
+    onPress?
+    prefetch?
+    ref?
+    rel?
+    replace?
+    shape?
+    size?
+    style?  (React Native only)
+    tabIndex?  (Web only)
+    target?
+    testID?
+    tone?
+  IconButtonShape
   ImageAnnotation
     height?
     id

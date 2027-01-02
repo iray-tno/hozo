@@ -40,6 +40,7 @@ ErrorFallback: title?: string; message?: ReactNode; retryLabel?: string; actions
 Field: children: (control: FieldControl) => ReactNode; label: ReactNode; accessibilityLabel?: string; description?: ReactNode; error?: ReactNode; controlId?: string; required?: boolean
 FileDropzone: accessibilityLabel: string; onFilesSelected?: (files: PickedFile[]) => void; onRejected?: (rejections: FileRejection[]) => void; disabled?: boolean; children?: ReactNode; pickFiles?: {}; accept?: readonly string[]; maxSize?: number; minSize?: number; multiple?: boolean; maxFiles?: number
 Form: accessibilityLabel?: string; children?: ReactNode; accessibilityLabelledBy?: string; onSubmit?: () => void; focusInvalidOnSubmit?: boolean
+IconButton: accessibilityLabel: string; tone?: "accent" | "danger" | "neutral" | "quiet"; size?: "md" | "sm"; shape?: "round" | "square"; children?: ReactNode; onPress?: () => void; disabled?: boolean; href?: string
 ImageAnnotator: src: string; alt: string; annotations?: readonly ImageAnnotation[]; defaultAnnotations?: readonly ImageAnnotation[]; onAnnotationsChange?: (annotations: ImageAnnotation[]) => void; selectedId?: string; defaultSelectedId?: string; onSelectAnnotation?: (annotation: ImageAnnotation | null) => void; title?: string; aspectRatio?: number; readOnly?: boolean; accessibilityLabel?: string
 Input: multiline?: boolean; children?: ReactNode; value?: string; onChangeText?: (text: string) => void; placeholder?: string; disabled?: boolean
 InputGroup: children: ReactNode

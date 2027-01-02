@@ -27,13 +27,31 @@ import source from '../../../../../examples/ui/ButtonDemo.tsx?raw'
 
 `onPress` や `accessibilityLabel` など、ほかのプロパティは基本要素にそのまま渡されます。`Form` を送信するには `@hozo/form` の `SubmitButton` を使います。[Form](../form/) を参照してください。
 
+## アイコンを付ける
+
+アイコンと文字をボタンの中に並べます。書いた順に横に並び、間隔も空きます。`flex-col` を付けると、アイコンが文字の上に来ます。
+
+```tsx
+<Button onPress={save}>
+  <Icon icon={Save} size={20} color={iconColor} />
+  Save
+</Button>
+
+<Button tone="quiet" className="flex-col gap-1" onPress={goHome}>
+  <Icon icon={Home} size={20} color={iconColor} />
+  Home
+</Button>
+```
+
+React Native ではアイコンに `color` が必要です（[SVG](../../graphics-and-media/svg/)）。文字を付けない場合は [`IconButton`](../icon-button/) を使います。
+
 ## `title` の代わりに使うもの
 
 `Button` に `title` はありません。Web ではマウス操作でしか見えないツールチップになり、React Native では機能しないためです。用途に合わせて次の方法を使ってください。
 
 | 用途 | 指定方法 |
 | --- | --- |
-| アイコンだけのボタンの名前 | `accessibilityLabel` で名前を付け、`Tooltip` でも表示する |
+| アイコンだけのボタンの名前 | [`IconButton`](../icon-button/) の `accessibilityLabel` で名前を付け、`Tooltip` でも表示する |
 | 詳しい説明 | `accessibilityHint` を使い、画面にも表示する場合は `Tooltip` を併用する |
 | 省略された文字列の全文 | スクリーンリーダーはすでに全文を読み上げる。画面に表示するには `Text` を `Tooltip` で囲む |
 | ボタンを無効にした理由 | 次の例を参照 |

@@ -3129,6 +3129,96 @@
       }
     },
     {
+      "name": "IconButton",
+      "package": "@hozo/ui",
+      "importPath": "@hozo/ui",
+      "sourceFile": "src/icon-button.tsx",
+      "summary": "A button that is only an icon, with a name screen readers can say.",
+      "props": [
+        {
+          "name": "accessibilityLabel",
+          "optional": false,
+          "type": "string",
+          "description": "What the button does, in words: an icon has no name of its own.",
+          "kind": "a11y"
+        },
+        {
+          "name": "tone",
+          "optional": true,
+          "type": "\"accent\" | \"danger\" | \"neutral\" | \"quiet\"",
+          "values": [
+            "accent",
+            "danger",
+            "neutral",
+            "quiet"
+          ],
+          "default": "'neutral'",
+          "kind": "prop"
+        },
+        {
+          "name": "size",
+          "optional": true,
+          "type": "\"md\" | \"sm\"",
+          "values": [
+            "md",
+            "sm"
+          ],
+          "default": "'md'",
+          "description": "44px, or 36px for `sm`: a `Button`'s height, without the border `neutral` adds.",
+          "kind": "prop"
+        },
+        {
+          "name": "shape",
+          "optional": true,
+          "type": "\"round\" | \"square\"",
+          "values": [
+            "round",
+            "square"
+          ],
+          "default": "'square'",
+          "description": "`square` has a `Button`'s corners, to stand beside one.",
+          "kind": "prop"
+        },
+        {
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode",
+          "kind": "prop"
+        },
+        {
+          "name": "onPress",
+          "optional": true,
+          "type": "() => void",
+          "kind": "event"
+        },
+        {
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean",
+          "kind": "prop"
+        },
+        {
+          "name": "href",
+          "optional": true,
+          "type": "string",
+          "kind": "prop"
+        }
+      ],
+      "slots": [
+        {
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "a11y": {
+        "props": [
+          "accessibilityLabel"
+        ],
+        "requiresLabel": true
+      }
+    },
+    {
       "name": "ImageAnnotator",
       "package": "@hozo/ui",
       "importPath": "@hozo/ui",
