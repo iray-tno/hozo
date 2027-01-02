@@ -253,6 +253,19 @@ test('the actual CLI persists and distinguishes genuine findings from execution 
     <div id="storybook-root"></div><script>
       const id = new URL(location.href).searchParams.get('id')
       document.getElementById('storybook-root').innerHTML = '<p class="' + (id === 'contrast' ? 'bad' : '') + '">Audit fixture</p>'
+      if (id === 'ui-datagrid--default') {
+        const root = document.getElementById('storybook-root')
+        root.innerHTML = '<button>Row 1 Seats: 5</button><div role="status"></div>'
+        root.querySelector('button').onclick = () => {
+          const input = document.createElement('input')
+          input.setAttribute('aria-label', 'Edit row 1 Seats')
+          root.append(input)
+          input.onkeydown = event => {
+            if (event.key === 'Enter' && input.value === '0')
+              root.querySelector('[role=status]').innerHTML = '<span class="bad">Seats must be at least 1.</span>'
+          }
+        }
+      }
       if (id === 'runtime-error') throw new Error('deliberate fixture render error')
     </script>`,
   )
@@ -287,13 +300,21 @@ test('the actual CLI persists and distinguishes genuine findings from execution 
   assert.equal(clean.report.verdict.passed, true)
   assert.equal(clean.report.verdict.audited, 2)
   assert.match(clean.output.stdout, /2\/2 story\/scheme cases audited/)
-  const bad = await run(['contrast', 'runtime-error'])
+  const bad = await run(['contrast', 'runtime-error', 'ui-datagrid--default'])
   assert.equal(bad.failure.code, 1)
   assert.equal(bad.report.verdict.passed, false)
-  assert.equal(bad.report.verdict.audited, 2)
+  assert.equal(bad.report.verdict.audited, 6)
   assert.equal(bad.report.verdict.errors.length, 2)
   assert.equal(bad.report.verdict.notRun.length, 0)
-  assert.ok(bad.report.verdict.fresh.some((finding) => finding.rule === 'color-contrast'))
+  for (const id of ['contrast', 'ui-datagrid--default#invalid-seats']) {
+    assert.deepEqual(
+      bad.report.verdict.fresh
+        .filter((finding) => finding.id === id && finding.rule === 'color-contrast')
+        .map((finding) => finding.scheme),
+      ['light', 'dark'],
+    )
+  }
+  assert.ok(!bad.report.verdict.fresh.some((finding) => finding.id === 'ui-datagrid--default'))
   assert.ok(bad.report.verdict.fresh.every((finding) => finding.impact !== 'error'))
   const failedRender = bad.report.cases.filter((entry) => entry.id === 'runtime-error')
   for (const entry of failedRender) {
@@ -304,6 +325,25 @@ test('the actual CLI persists and distinguishes genuine findings from execution 
   assert.match(bad.output.stderr, /execution error: runtime-error/)
   assert.match(bad.output.stderr, /failure state:/)
   assert.match(bad.output.stderr, /actual axe violation/)
+
+  // A gradient needs manual review. A scan with no violations alone would
+  // report a false pass even though axe could not determine the background.
+  const iframe = path.join(directory, 'iframe.html')
+  writeFileSync(
+    iframe,
+    readFileSync(iframe, 'utf8').replace(
+      '.bad {color: #ddd}',
+      '.bad {background: linear-gradient(white, black)}',
+    ),
+  )
+  const incomplete = await run(['ui-datagrid--default'])
+  assert.equal(incomplete.failure.code, 1)
+  assert.equal(incomplete.report.verdict.violations, 0)
+  assert.equal(incomplete.report.verdict.errors.length, 2)
+  for (const entry of incomplete.report.verdict.errors) {
+    assert.equal(entry.id, 'ui-datagrid--default#invalid-seats')
+    assert.match(entry.error, /could not determine the contrast/)
+  }
 })
 
 test('a paused finite entrance retains its state and still fails within the original bound', {

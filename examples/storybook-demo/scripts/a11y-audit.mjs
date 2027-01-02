@@ -153,14 +153,44 @@ export async function auditPage(
     error.diagnostics = { browser: await captureAuditState(page) }
     throw error
   }
+  return runAxe(page, axeSource, onStage)
+}
+
+// This message doesn't exist on the initial page. Exercise the shipped editor
+// and validator so the check sees the theme, font and surface users get.
+export async function auditGridError(page, axeSource, onStage) {
+  onStage('preparation')
+  await page.evaluate(waitForSettledStory)
+  onStage('invalid seats')
+  const root = page.locator('#storybook-root')
+  await root.getByRole('button', { name: 'Row 1 Seats: 5', exact: true }).press('Enter')
+  const editor = root.getByRole('textbox', { name: 'Edit row 1 Seats', exact: true })
+  await editor.fill('0')
+  await editor.press('Enter')
+  const message = root.getByRole('status').getByText('Seats must be at least 1.', { exact: true })
+  await message.waitFor({ state: 'visible' })
+  await page.evaluate(waitForSettledStory)
+  return runAxe(page, axeSource, onStage, await message.elementHandle())
+}
+
+async function runAxe(page, axeSource, onStage, contrastTarget = null) {
   // Storybook's a11y addon owns a separate axe instance. Retain ours before an
   // addon render can replace window.axe and race this explicitly awaited audit.
   onStage('axe')
   await page.addScriptTag({ content: `${axeSource}\nwindow.__hozoAuditAxe = window.axe;` })
-  return page.evaluate(async () => {
-    const result = await window.__hozoAuditAxe.run(document.getElementById('storybook-root'), {
-      resultTypes: ['violations'],
-    })
+  return page.evaluate(async (target) => {
+    const result = await window.__hozoAuditAxe.run(
+      target ?? document.getElementById('storybook-root'),
+      target ? { runOnly: ['color-contrast'] } : { resultTypes: ['violations'] },
+    )
+    if (
+      target &&
+      !result.violations.length &&
+      (result.incomplete.length ||
+        !result.passes.some((rule) => rule.id === 'color-contrast' && rule.nodes.length))
+    ) {
+      throw new Error('axe could not determine the contrast of the DataGrid validation message')
+    }
     return {
       dark: matchMedia('(prefers-color-scheme: dark)').matches,
       found: result.violations.flatMap((violation) =>
@@ -173,5 +203,5 @@ export async function auditPage(
         })),
       ),
     }
-  })
+  }, contrastTarget)
 }

@@ -29,7 +29,7 @@ import {
   captureAuditState,
   observePageRequests,
 } from '../../../scripts/browser-audit-diagnostics.mjs'
-import { auditPage } from './a11y-audit.mjs'
+import { auditGridError, auditPage } from './a11y-audit.mjs'
 import { createAuditReport, runAuditCatalogue, summarizeAudit } from './a11y-catalogue.mjs'
 import { LATE_STORIES } from './late-stories.mjs'
 
@@ -112,7 +112,11 @@ const controller = new AbortController()
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   process.on(signal, () => controller.abort())
 }
-const report = createAuditReport(ids)
+// Give the interaction its own result so a failed edit cannot hide a finding
+// on the initial page, and both cases share the catalogue's time budget.
+const grid = 'ui-datagrid--default'
+const invalidSeats = `${grid}#invalid-seats`
+const report = createAuditReport(ids.includes(grid) ? [...ids, invalidSeats] : ids)
 const started = performance.now()
 // Port 0 avoids stale-run/parallel-run collisions. Never block this event loop
 // with a synchronous browser child: the same process serves its requests.
@@ -144,10 +148,14 @@ try {
           page.on('pageerror', onError)
           try {
             onStage('navigation')
+            const story = id === invalidSeats ? grid : id
             await page.goto(
-              `http://localhost:${server.address().port}/iframe.html?id=${id}&viewMode=story`,
+              `http://localhost:${server.address().port}/iframe.html?id=${story}&viewMode=story`,
             )
-            const result = await auditPage(page, axeSource, 10000, onStage, LATE_STORIES[id])
+            const result =
+              id === invalidSeats
+                ? await auditGridError(page, axeSource, onStage)
+                : await auditPage(page, axeSource, 10000, onStage, LATE_STORIES[id])
             if (errors.length) throw new Error(errors.join('\n'))
             return result
           } catch (error) {
