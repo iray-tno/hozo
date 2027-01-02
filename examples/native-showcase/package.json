@@ -38,6 +38,7 @@
     "@hozo/media": "workspace:^",
     "@hozo/patterns": "workspace:^",
     "@hozo/primitives": "workspace:^",
+    "@hozo/svg": "workspace:^",
     "@hozo/three": "workspace:^",
     "@hozo/typography": "workspace:^",
     "@hozo/ui": "workspace:^",
