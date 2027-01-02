@@ -31,6 +31,7 @@ export const UI_DOC_PAGES = [
   'drawer',
   'file-dropzone',
   'form',
+  'gantt-chart',
   'icon-button',
   'image-annotator',
   'input',

@@ -247,6 +247,20 @@ export {
   useFormSubmit,
 } from './form.tsx'
 export {
+  type GanttCapacity,
+  GanttChart,
+  type GanttChartProps,
+  type GanttPerson,
+  type GanttScale,
+  type GanttSpan,
+  type GanttTask,
+  ganttEffortBetween,
+  ganttTaskSpan,
+  ganttWeekdays,
+  HozoGanttChart,
+  type HozoGanttChartProps,
+} from './gantt-chart.tsx'
+export {
   HozoIconButton,
   HozoIconButton as IconButton,
   type HozoIconButtonProps,

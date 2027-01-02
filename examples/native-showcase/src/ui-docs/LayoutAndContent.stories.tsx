@@ -83,6 +83,16 @@ export const DataGrid: Story = {
     />
   ),
 }
+export const GanttChart: Story = {
+  render: () => (
+    <Preview
+      page="gantt-chart"
+      load={() =>
+        require('../../../../apps/landing/src/examples/ui/GanttChartDemo.tsx').GanttChartDemo
+      }
+    />
+  ),
+}
 export const ImageAnnotator: Story = {
   render: () => (
     <Preview

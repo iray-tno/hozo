@@ -1,0 +1,23 @@
+/** The English of `GanttChart`, loaded with it. See `./all.ts`. */
+export const hozoGanttChartMessages = {
+  'hozo.ganttChart.label': 'Gantt chart',
+  'hozo.ganttChart.empty': 'No tasks to display.',
+  'hozo.ganttChart.oneTask': '{count} task',
+  'hozo.ganttChart.tasks': '{count} tasks',
+  'hozo.ganttChart.task': 'Task',
+  'hozo.ganttChart.scale': 'Time scale',
+  'hozo.ganttChart.scaleDay': 'Day',
+  'hozo.ganttChart.scaleWeek': 'Week',
+  'hozo.ganttChart.scaleMonth': 'Month',
+  'hozo.ganttChart.oneEffort': '{count} person-day',
+  'hozo.ganttChart.effort': '{count} person-days',
+  'hozo.ganttChart.oneWorkingDay': '{count} working day',
+  'hozo.ganttChart.workingDays': '{count} working days',
+  'hozo.ganttChart.bar': '{title}, {start} to {end}, {effort}',
+  'hozo.ganttChart.barAssigned': '{title}, {assignee}, {start} to {end}, {effort}',
+  'hozo.ganttChart.noDays': 'No day to work on it',
+  'hozo.ganttChart.barNoDays': '{title}, {effort}, no day to work on it from {start}',
+  'hozo.ganttChart.factAssignee': 'assignee: {assignee}',
+  'hozo.ganttChart.factDates': '{start} to {end}',
+  'hozo.ganttChart.factAfter': 'after: {titles}',
+} as const

@@ -46,6 +46,7 @@ sidebar:
 | `Field` | `@hozo/ui` | `children`, `label` | `descriptionClassName`, `errorClassName`, `labelClassName` | ラベル、説明、エラーを内部の操作要素に関連付けるコンポーネント |
 | `FileDropzone` | `@hozo/ui` | `accessibilityLabel` | `activeClassName` | ファイルをドロップするか、押してファイル選択画面を開く領域 |
 | `Form` | `@hozo/ui` | — | — | 送信処理を一元化するフォーム |
+| `GanttChart` | `@hozo/ui` | `tasks` | — | 作業を日・週・月の目盛りに並べ、担当者の稼働日に応じた長さのバーで示すガントチャート |
 | `ImageAnnotator` | `@hozo/ui` | `src`, `alt` | — | 画像の相対座標に置いたピンや矩形と、読み上げ可能な注釈一覧を同期するツール |
 | `Input` | `@hozo/ui` | — | — | ラベル、説明、エラーを Field で関連付けるテキスト入力欄 |
 | `InputGroup` | `@hozo/ui` | `children` | — | 枠内に単位、アイコン、ボタンを置ける入力欄 |
@@ -819,6 +820,36 @@ React Native で `CodeBlock` にコピー先のクリップボードを提供。
 | `focusInvalidOnSubmit?` | `boolean` | — | 送信時に無効な欄へフォーカスを移すか |
 
 アクセシビリティ用のプロパティ　`accessibilityLabel`, `accessibilityLabelledBy`
+
+### `GanttChart`
+
+インポート例　`import { GanttChart } from '@hozo/ui'`
+
+作業を日・週・月の目盛りに並べ、担当者の稼働日に応じた長さのバーで示すガントチャート。
+
+| プロパティ | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `tasks` | `readonly GanttTask[]` | — | 1 行ずつ表示する作業。渡した順に並ぶ |
+| `people?` | `readonly GanttPerson[]` | — | 作業の `assigneeId` に対応する名前 |
+| `capacity?` | `GanttCapacity` | — | その人がその日にこの作業へ使える割合。`0` から `1` |
+| `title?` | `string` | — | チャートの上に表示する任意の見出し |
+| `from?` | `CalendarDate` | — | 表示する最初の日 |
+| `to?` | `CalendarDate` | — | 表示する最後の日 |
+| `scale?` | `"day" \| "month" \| "week"` | — | 外部で制御する目盛り |
+| `defaultScale?` | `"day" \| "month" \| "week"` | `'day'` | 内部で管理する場合の最初の目盛り |
+| `onScaleChange?` | `(scale: GanttScale) => void` | — | 目盛りを切り替えたときに呼び出す関数 |
+| `selectedTaskId?` | `string` | — | 外部で制御する選択中の作業 ID |
+| `defaultSelectedTaskId?` | `string` | — | 内部で管理する場合に最初に選択する作業 ID |
+| `onSelectTask?` | `(task: GanttTask \| null) => void` | — | 作業を選択したとき、または選択中の作業をもう一度押したときに呼び出す関数 |
+| `today?` | `CalendarDate` | — | 今日として示す日 |
+| `firstDayOfWeek?` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6` | — | 週の最初の曜日 |
+| `locale?` | `string` | — | 日付に使う BCP 47 言語タグ |
+| `accessibilityLabel?` | `string` | — | チャートのアクセシブルネーム |
+| `emptyMessage?` | `string` | — | `tasks` が空のときのメッセージ |
+
+スタイル指定用のスロット　`className`
+
+アクセシビリティ用のプロパティ　`accessibilityLabel`
 
 ### `ImageAnnotator`
 

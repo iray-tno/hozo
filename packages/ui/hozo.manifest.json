@@ -134,6 +134,10 @@
       "owners": []
     },
     {
+      "name": "GanttChart",
+      "owners": []
+    },
+    {
       "name": "HozoAccordion",
       "owners": []
     },
@@ -251,6 +255,10 @@
     },
     {
       "name": "HozoForm",
+      "owners": []
+    },
+    {
+      "name": "HozoGanttChart",
       "owners": []
     },
     {
@@ -707,6 +715,18 @@
     },
     {
       "name": "formatWaveformTime",
+      "owners": []
+    },
+    {
+      "name": "ganttEffortBetween",
+      "owners": []
+    },
+    {
+      "name": "ganttTaskSpan",
+      "owners": []
+    },
+    {
+      "name": "ganttWeekdays",
       "owners": []
     },
     {
@@ -2199,6 +2219,7 @@
     "border-hozo-text-subtle",
     "border-l-2",
     "border-r-2",
+    "border-s",
     "border-s-2",
     "border-s-4",
     "border-s-hozo-accent",
@@ -2210,6 +2231,7 @@
     "border-x",
     "bottom-0",
     "bottom-1",
+    "bottom-2",
     "bottom-4",
     "box-border",
     "container",
@@ -2295,12 +2317,15 @@
     "grid",
     "h-1",
     "h-10",
+    "h-12",
+    "h-14",
     "h-2",
     "h-24",
     "h-3",
     "h-4",
     "h-40",
     "h-6",
+    "h-7",
     "h-9",
     "h-[var(--hozo-panel-height)]",
     "h-auto",
@@ -2501,6 +2526,7 @@
     "size-9",
     "size-full",
     "sm:start-auto",
+    "sm:w-48",
     "sm:w-96",
     "start-0",
     "start-1",
@@ -2512,6 +2538,7 @@
     "text-base",
     "text-center",
     "text-end",
+    "text-hozo-accent",
     "text-hozo-accent-text",
     "text-hozo-code-delete",
     "text-hozo-code-highlight",
@@ -2533,6 +2560,7 @@
     "top-0",
     "top-1",
     "top-1/2",
+    "top-14",
     "top-2",
     "top-3",
     "touch-none",
@@ -2548,6 +2576,7 @@
     "w-12",
     "w-2",
     "w-20",
+    "w-28",
     "w-32",
     "w-40",
     "w-48",
@@ -2790,6 +2819,10 @@
         "className"
       ]
     },
+    "GanttChart": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
+    },
     "HozoAccordion": {
       "defaultBackground": "hozo-surface",
       "backgroundProp": "className"
@@ -2864,6 +2897,10 @@
       "textOverrideProps": [
         "className"
       ]
+    },
+    "HozoGanttChart": {
+      "defaultBackground": "hozo-surface",
+      "backgroundProp": "className"
     },
     "HozoImageAnnotator": {
       "defaultBackground": "hozo-surface",

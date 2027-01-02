@@ -480,6 +480,8 @@
     from @hozo/primitives
   hozoFocusWithinDomProps  (Web only)
     from @hozo/primitives
+  hozoGanttChartMessages
+    from @hozo/behaviors
   hozoImageAnnotatorMessages
     from @hozo/behaviors
   hozoMessages

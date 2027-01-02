@@ -32,11 +32,12 @@ before(async () => {
       import {CodeDiff} from './packages/ui/src/code-diff.tsx';
       import {TraceWaterfall} from './packages/ui/src/trace-waterfall.tsx';
       import {ResourceScheduler} from './packages/ui/src/resource-scheduler.tsx';
+      import {GanttChart} from './packages/ui/src/gantt-chart.tsx';
       import {ImageAnnotator} from './packages/ui/src/image-annotator.tsx';
       import {AudioWaveform} from './packages/ui/src/audio-waveform.tsx';
       import {DataGrid} from './packages/ui/src/data-grid.tsx';
       import {NumberInput} from './packages/ui/src/number-input.tsx';
-      const all = {DataGrid, CodeDiff, TraceWaterfall, ResourceScheduler, ImageAnnotator, AudioWaveform, NumberInput};
+      const all = {DataGrid, CodeDiff, TraceWaterfall, ResourceScheduler, GanttChart, ImageAnnotator, AudioWaveform, NumberInput};
       const root = createRoot(document.querySelector('#root'));
       window.draw = (name, props) => root.render(React.createElement(all[name], props));`,
       resolveDir: root,
@@ -645,6 +646,13 @@ test('a long title takes more lines, and what follows it is not cut off', { skip
       { spans: [{ ...spans('error').spans[0], label: long }], defaultSelectedId: 'p' },
     ],
     [
+      'GanttChart',
+      {
+        tasks: [{ id: '1', title: long, start: { year: 2027, month: 1, day: 4 }, effort: 1 }],
+        defaultSelectedTaskId: '1',
+      },
+    ],
+    [
       'ResourceScheduler',
       {
         resources: [{ id: 'r', name: 'Room' }],
@@ -894,5 +902,35 @@ test('DataGrid keeps focus predictable across live row inserts, reorders, remova
     await draw({ ...rest, rows: [] })
     await page.getByText('No rows to display.', { exact: true }).waitFor()
     assert.equal(await focused(page), 'Copy TSV')
+  })
+})
+
+test('a GanttChart bar is as wide as its effort needs, and is reached and chosen by keyboard', {
+  skip,
+}, async () => {
+  // January 7, 2027 is a Thursday, so the second three days go over a weekend.
+  const day = (at) => ({ year: 2027, month: 1, day: at })
+  const props = {
+    locale: 'en-US',
+    tasks: [
+      { id: 'a', title: 'Before', start: day(4), effort: 3 },
+      { id: 'b', title: 'Over', start: day(7), effort: 3, dependsOn: ['a'] },
+    ],
+  }
+  await open('GanttChart', props, async (page) => {
+    const before = page.getByRole('button', { name: /^Before, Monday, January 4, 2027 to Wed/ })
+    const over = page.getByRole('button', { name: /^Over, Thursday, January 7, 2027 to Mon/ })
+    const width = (bar) => bar.evaluate((node) => Number.parseFloat(node.style.width))
+    assert.equal(await width(before), 108)
+    assert.equal(await width(over), 180)
+    await page.getByRole('radio', { name: 'Week' }).click()
+    assert.equal(await width(over), 70)
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    assert.equal(await over.getAttribute('aria-pressed'), 'true')
+    await page.getByText('after: Before', { exact: true }).waitFor()
+    await page.keyboard.press('Enter')
+    assert.equal(await page.getByText('after: Before', { exact: true }).count(), 0)
   })
 })

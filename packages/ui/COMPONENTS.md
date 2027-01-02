@@ -40,6 +40,7 @@ ErrorFallback: title?: string; message?: ReactNode; retryLabel?: string; actions
 Field: children: (control: FieldControl) => ReactNode; label: ReactNode; accessibilityLabel?: string; description?: ReactNode; error?: ReactNode; controlId?: string; required?: boolean
 FileDropzone: accessibilityLabel: string; onFilesSelected?: (files: PickedFile[]) => void; onRejected?: (rejections: FileRejection[]) => void; disabled?: boolean; children?: ReactNode; pickFiles?: {}; accept?: readonly string[]; maxSize?: number; minSize?: number; multiple?: boolean; maxFiles?: number
 Form: accessibilityLabel?: string; children?: ReactNode; accessibilityLabelledBy?: string; onSubmit?: () => void; focusInvalidOnSubmit?: boolean
+GanttChart: tasks: readonly GanttTask[]; people?: readonly GanttPerson[]; capacity?: GanttCapacity; title?: string; from?: CalendarDate; to?: CalendarDate; scale?: "day" | "month" | "week"; defaultScale?: "day" | "month" | "week"; onScaleChange?: (scale: GanttScale) => void; selectedTaskId?: string; defaultSelectedTaskId?: string; onSelectTask?: (task: GanttTask | null) => void; today?: CalendarDate; firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6; locale?: string; accessibilityLabel?: string; emptyMessage?: string
 IconButton: accessibilityLabel: string; icon: ReactNode; children?: never; tone?: "accent" | "danger" | "neutral" | "quiet"; size?: "md" | "sm"; shape?: "round" | "square"; onPress?: () => void; disabled?: boolean; href?: string
 ImageAnnotator: src: string; alt: string; annotations?: readonly ImageAnnotation[]; defaultAnnotations?: readonly ImageAnnotation[]; onAnnotationsChange?: (annotations: ImageAnnotation[]) => void; selectedId?: string; defaultSelectedId?: string; onSelectAnnotation?: (annotation: ImageAnnotation | null) => void; title?: string; aspectRatio?: number; readOnly?: boolean; accessibilityLabel?: string
 Input: multiline?: boolean; children?: ReactNode; value?: string; onChangeText?: (text: string) => void; placeholder?: string; disabled?: boolean
@@ -150,6 +151,8 @@ DateTimeHalf: { value: CalendarTime; onChange: (time: CalendarTime) => void; min
 FieldControl: { id: string; aria-describedby: string; aria-invalid: boolean; aria-required: boolean }
 FileRejection: { file: PickedFile; reason: "too-large" | "too-many" | "too-small" | "type" }
 FreeTimeSlot: { resourceId: string; startMin: number; endMin: number }
+GanttPerson: { id: string; name: string }
+GanttTask: { id: string; title: string; start: CalendarDate; effort: number; assigneeId?: string; dependsOn?: readonly string[] }
 ImageAnnotationPin: { kind: "pin"; x: number; y: number; id: string; label: string; note?: string; tone?: "accent" | "danger" | "neutral" }
 ImageAnnotationRect: { kind: "rect"; x: number; y: number; width: number; height: number; id: string; label: string; note?: string; tone?: "accent" | "danger" | "neutral" }
 ImageSourceObject: { uri?: string; default?: string }

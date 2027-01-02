@@ -1,0 +1,41 @@
+---
+title: "GanttChart"
+description: "A plan of work over days, weeks or months, with bars as wide as their effort needs on each person's working days."
+component:
+  group: Layout and content
+  api: [GanttChart]
+storybook:
+  - story: ui-ganttchart--default
+    label: "Default"
+---
+
+import UiExample from '../../../../components/docs/UiExample.astro'
+import { GanttChartDemo } from '../../../../examples/ui/GanttChartDemo.tsx'
+import source from '../../../../examples/ui/GanttChartDemo.tsx?raw'
+
+`GanttChart` shows tasks as bars over the days they take. A task holds its
+effort in person-days, and the chart works out where it ends. In the example,
+Design and API start on the same day with the same effort. API ends later,
+because its person spends a fifth of each day on other work and has two days off.
+
+<UiExample source={source} file="GanttChartDemo.tsx">
+  <GanttChartDemo client:visible />
+</UiExample>
+
+- `tasks`: array of `{ id, title, start, effort, assigneeId?, dependsOn? }`. `start` is a
+  `{ year, month, day }`, as in [Calendar](../calendar/), and `effort` is in person-days. A task that starts on
+  a day off begins on the next day worked.
+- `people`: array of `{ id, name }`, for the names of `assigneeId`.
+- `capacity`: `(assigneeId, date) => number`, the share of that day the person has for this work. `1` is a
+  whole day, `0.8` leaves a fifth for something else, and `0` is a day off. The default, `ganttWeekdays`, is whole
+  weekdays and no weekend; multiply it to keep the weekends. Holidays and leave are your app's to know.
+  Define it outside the component, or keep it with `useCallback`.
+- `scale` / `onScaleChange`: `"day"`, `"week"` or `"month"`. `from` and `to` fix the days shown.
+- `selectedTaskId` / `onSelectTask`: the task whose details are under the chart.
+- `dependsOn` is shown in those details. The chart does not draw it or move anything by it yet.
+- A task whose person has no working day in the next ten years is drawn dashed, and says so.
+- Each bar is a button whose name says the task, the person, both dates and the effort.
+- Words: English unless you [translate them](../../reference/behaviors/#translating-hozos-own-labels),
+  under the keys `hozo.ganttChart.*`. `locale` is for the dates.
+- `ganttTaskSpan` and `ganttEffortBetween` are the same arithmetic for your own code: the days a task takes, and the
+  effort that fits between two days.
