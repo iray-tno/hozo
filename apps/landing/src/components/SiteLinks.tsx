@@ -1,31 +1,6 @@
 import { Link, Nav, Text } from '@hozo/core'
+import { siteLinks } from '../i18n/siteLinks.ts'
 import { type Locale, localBase } from '../lib/locale'
-
-const en = {
-  docs: 'Documentation',
-  start: 'Getting started',
-  tryHozo: 'Try Hozo',
-  repl: 'Interactive REPL',
-  reports: 'Test Reports (Allure)',
-  conformance: 'Conformance Matrix',
-  repo: 'GitHub Repository',
-  proposal: 'Proposal (JP)',
-  license: 'MIT License',
-}
-const messages: Record<Locale, typeof en> = {
-  en,
-  ja: {
-    docs: 'ドキュメント',
-    start: 'はじめに',
-    tryHozo: 'Hozo を試す',
-    repl: 'REPL で試す',
-    reports: 'テストレポート（Allure）',
-    conformance: '適合状況一覧',
-    repo: 'GitHub リポジトリ',
-    proposal: '提案書（日本語）',
-    license: 'MIT ライセンス',
-  },
-}
 
 export interface SiteLinksProps {
   locale?: Locale
@@ -38,12 +13,12 @@ export interface SiteLinksProps {
 // Starlight's (src/styles/docs.css), so the row follows Starlight's light
 // and dark themes there without a second copy of it.
 export function SiteLinks({ locale = 'en', baseUrl = '' }: SiteLinksProps) {
-  const copy = messages[locale]
+  const copy = siteLinks[locale]
   const cleanBase = baseUrl ? baseUrl.replace(/\/$/, '') : ''
 
   return (
     <Nav
-      accessibilityLabel={locale === 'ja' ? 'サイト内リンク' : 'Site'}
+      accessibilityLabel={copy.site}
       className="flex flex-row flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-3 pt-6 border-t border-hinoki/18 text-xs font-medium"
     >
       <Link
@@ -98,19 +73,19 @@ export function SiteLinks({ locale = 'en', baseUrl = '' }: SiteLinksProps) {
         href={`${cleanBase}/canvas/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>{locale === 'ja' ? '2D キャンバス' : '2D Canvas'}</Text>
+        <Text>{copy.canvas}</Text>
       </Link>
       <Link
         href={`${cleanBase}/svg/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>{locale === 'ja' ? '共通の SVG' : 'Universal SVG'}</Text>
+        <Text>{copy.svg}</Text>
       </Link>
       <Link
         href={`${cleanBase}/tailwind/`}
         className="no-underline hover:underline hover:text-hinoki-light text-shikkui-muted transition-colors"
       >
-        <Text>{locale === 'ja' ? 'Tailwind の事前コンパイル' : 'Tailwind AOT'}</Text>
+        <Text>{copy.tailwind}</Text>
       </Link>
       <Link
         href={`${cleanBase}/stylex/`}

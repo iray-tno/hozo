@@ -11,3 +11,7 @@ export const defaultLocale = 'en' satisfies Locale
 export function localBase(base: string, locale: Locale) {
   return locale === defaultLocale ? base : `${base}/${locale}`
 }
+
+export function resolveLocale(value?: string): Locale {
+  return languages.find(({ lang }) => lang === value)?.lang ?? defaultLocale
+}

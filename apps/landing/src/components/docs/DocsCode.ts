@@ -1,38 +1,12 @@
-import { type HozoI18n, HozoI18nProvider } from '@hozo/core'
+import { HozoI18nProvider } from '@hozo/core'
 import { CodeBlock } from '@hozo/patterns'
 import type { CodeLine } from '@hozo/typography/code/model'
 import { createElement } from 'react'
-
-const japanese: HozoI18n = {
-  locale: 'ja',
-  translate(key, params, fallback) {
-    switch (key) {
-      case 'hozo.code.label':
-        return 'コード'
-      case 'hozo.code.contents':
-        return `コードの内容：${params.title}`
-      case 'hozo.code.lines':
-        return `${params.title}（${params.count} 行）`
-      case 'hozo.code.added':
-        return '追加'
-      case 'hozo.code.removed':
-        return '削除'
-      case 'hozo.code.highlighted':
-        return '強調'
-      case 'hozo.code.copy':
-        return 'コードをコピー'
-      case 'hozo.code.copied':
-        return 'コピーしました'
-      case 'hozo.code.copyFailed':
-        return 'コピーできませんでした'
-      default:
-        return fallback
-    }
-  },
-}
+import { code } from '../../i18n/code.ts'
+import { defaultLocale, type Locale } from '../../lib/locale.ts'
 
 export interface DocsCodeData {
-  locale?: 'en' | 'ja'
+  locale?: Locale
   code: string
   title: string
   language: string
@@ -62,5 +36,6 @@ export function DocsCode({ data }: { data: DocsCodeData }) {
     lineStyle: { fontFamily: 'var(--sl-font-mono), ui-monospace, monospace', lineHeight: 1.625 },
     gutterStyle: { fontFamily: 'var(--sl-font-mono), ui-monospace, monospace', lineHeight: 1.625 },
   })
-  return data.locale === 'ja' ? createElement(HozoI18nProvider, { value: japanese }, block) : block
+  const value = code[data.locale ?? defaultLocale]
+  return value ? createElement(HozoI18nProvider, { value }, block) : block
 }

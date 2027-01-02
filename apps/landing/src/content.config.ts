@@ -1,12 +1,13 @@
 import { defineCollection } from 'astro:content'
-import { docsLoader } from '@astrojs/starlight/loaders'
-import { docsSchema } from '@astrojs/starlight/schema'
+import { docsLoader, i18nLoader } from '@astrojs/starlight/loaders'
+import { docsSchema, i18nSchema } from '@astrojs/starlight/schema'
 import { z } from 'astro/zod'
 import { COMPONENT_GROUPS } from '../scripts/component-pages.mjs'
 
 // Every page lives under `docs/`, so Starlight's routes are `/docs/...` and
 // leave the landing's own pages (`/`, `/repl/`, `/tailwind/`, …) alone.
 export const collections = {
+  i18n: defineCollection({ loader: i18nLoader(), schema: i18nSchema() }),
   docs: defineCollection({
     loader: docsLoader(),
     schema: docsSchema({

@@ -1,4 +1,5 @@
 ---
+import { home } from '../i18n/home.ts'
 import { CodeShowcase } from '../components/CodeShowcase.tsx'
 import { DomainShowcase } from '../components/DomainShowcase.tsx'
 import { Footer } from '../components/Footer.tsx'
@@ -21,8 +22,7 @@ import { languages, localBase, type Locale } from '../lib/locale'
 
 interface Props { locale: Locale }
 const { locale } = Astro.props
-const ja = locale === 'ja'
-const description = 'React Native のコードを Web、iOS、Android 向けにコンパイル。Hozo は Rust 製のコンパイラで、各環境に合った UI を生成し、アクセシビリティを検証します。'
+const copy = home[locale]
 const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
 // The home page's URL as the canonical tag and the sitemap spell it, with
 // the trailing slash. `new URL(BASE_URL, site)` gave `/hozo`, so the
@@ -31,10 +31,8 @@ const homeUrl = new URL(`${localBase(baseUrl, locale)}/`, Astro.site).href
 const showcaseRelease = await loadShowcaseRelease()
 const philosophySnippet = await buildCodeSnippet('philosophy', codeThemeSource)
 const installSnippet = await buildCodeSnippet('install', codeThemeSource)
-if (ja) {
-  installSnippet.title = 'Hozo のインストール'
-  philosophySnippet.title = 'React Native のインポート'
-}
+installSnippet.title = copy.install
+philosophySnippet.title = copy.imports
 const codeSamples = await buildCodeShowcase(codeThemeSource)
 ---
 
@@ -45,15 +43,14 @@ const codeSamples = await buildCodeShowcase(codeThemeSource)
       <link rel="alternate" hreflang={lang} href={new URL(`${localBase(baseUrl, lang)}/`, Astro.site)} />
     ))}
     <SiteHead
-      title={ja ? 'Hozo — React Native のためのユニバーサル UI フレームワーク' : 'Hozo — Universal UI Framework for React Native'}
-      description={ja ? description : 'Write React Native. Ship semantic Web and native UI. A Rust-compiled universal UI framework with components, native semantics on every platform, first-class accessibility, and diagnostics and guardrails for humans and AI alike.'}
+      title={copy.title}
+      description={copy.description}
       jsonLd={[
         {
           '@context': 'https://schema.org',
           '@type': 'SoftwareSourceCode',
           name: 'Hozo',
-          description: ja ? description :
-            'A universal UI framework for React Native, compiled by Rust: native semantics on every platform, first-class accessibility, and diagnostics and guardrails for humans and AI agents alike.',
+          description: copy.structuredDescription,
           url: homeUrl,
           codeRepository: 'https://github.com/iray-tno/hozo',
           programmingLanguage: ['Rust', 'TypeScript'],
@@ -106,7 +103,7 @@ const codeSamples = await buildCodeShowcase(codeThemeSource)
     />
   </head>
   <body class="bg-yakisugi-950 text-shikkui antialiased min-h-screen relative grid-background">
-    <a href="#main-content" class="skip-link">{ja ? '本文へ移動' : 'Skip to content'}</a>
+    <a href="#main-content" class="skip-link">{copy.skip}</a>
     <Navbar locale={locale} baseUrl={baseUrl} />
     <main id="main-content" tabindex="-1">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative">

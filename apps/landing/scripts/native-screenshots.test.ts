@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { nativeExample } from '../src/i18n/nativeExample.ts'
 import {
   artifactNames,
   pngSize,
@@ -136,13 +137,12 @@ test('the artifact names are the ones native-showcase uploads', () => {
 })
 
 test('each screenshot names its component and platform in its alt text', () => {
-  const template = readFileSync(
-    new URL('../src/components/docs/UiExample.astro', import.meta.url),
-    'utf8',
-  )
-  assert.match(template, /`The \$\{component\} demo on \$\{platformNames\[platform\]\}`/)
-  assert.match(
-    template,
-    /`The error the \$\{component\} demo threw on \$\{platformNames\[platform\]\}`/,
-  )
+  for (const copy of Object.values(nativeExample)) {
+    for (const failed of [true, false]) {
+      const alt = copy.alt('Dialog', 'iOS', failed)
+      assert.match(alt, /Dialog/)
+      assert.match(alt, /iOS/)
+    }
+    assert.notEqual(copy.alt('Dialog', 'iOS', true), copy.alt('Dialog', 'iOS', false))
+  }
 })

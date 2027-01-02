@@ -1,15 +1,19 @@
 ---
+import { docs } from '../i18n/docs.ts'
+import { resolveLocale } from '../lib/locale.ts'
 // Starlight's site title, as the landing's mark: the same Hozo component the
 // landing's header renders, so the two halves of the site carry one name.
 // It still links where Starlight's does -- the site's root, the landing.
 import { BrandMark } from './BrandMark.tsx'
 
+const locale = resolveLocale(Astro.locals.starlightRoute?.locale)
+const copy = docs[locale]
 const { siteTitleHref } = Astro.locals.starlightRoute
 ---
 
 <a href={siteTitleHref} class="site-title group">
   <BrandMark />
-  <span class="docs-label">Docs</span>
+  <span class="docs-label">{copy.siteTitle}</span>
 </a>
 
 <style>

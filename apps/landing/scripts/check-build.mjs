@@ -271,6 +271,8 @@ checks.push(
 )
 // Check the rendered SVG labels and example captions, including accessible names.
 for (const [route, english, japanese] of [
+  ['concepts/architecture', '>Docs<', '>ドキュメント<'],
+  ['concepts/architecture', 'Section titled “', '」へのリンク'],
   ['concepts/architecture', 'Application source', 'アプリのソース'],
   ['concepts/architecture', 'aria-label="Hozo compiler passes', 'aria-label="Hozo コンパイラは'],
   ['concepts/packages', 'Patterns (runtime)', 'パターン（実行時）'],
@@ -289,6 +291,7 @@ for (const [route, english, japanese] of [
 }
 for (const page of translations) {
   const translated = readFileSync(path.join(dist, page, 'index.html'), 'utf8')
+  checks.push([!translated.includes('>Section titled “'), `${page}: untranslated heading link`])
   checks.push([
     /<html [^>]*lang="ja"/.test(translated) && translated.includes('data-pagefind-body'),
     `${page}: missing Japanese searchable body`,
