@@ -2,6 +2,7 @@
 // out (RFC 015 §4). Pure: no React, no platform, so the SVG renderer, a
 // later Canvas renderer and the accessible table all read one answer.
 
+import type { Candles } from './candlestick.ts'
 import type { Funnel } from './funnel.ts'
 import type { Grid } from './heatmap.ts'
 import type { Radial } from './pie.ts'
@@ -283,6 +284,21 @@ export type Mark =
       y1: number
       width: number
     }
+  /**
+   * A candle: its body's left edge and width, and the y of each price, kept
+   * apart so a change of value blends and its direction reads from them.
+   */
+  | {
+      kind: 'candle'
+      series: number
+      datum: number
+      x: number
+      width: number
+      open: number
+      high: number
+      low: number
+      close: number
+    }
   /** A Sankey node: not a datum, so `node` is its index among the nodes. */
   | {
       kind: 'node'
@@ -336,6 +352,8 @@ export interface ChartModel {
   grid?: Grid
   /** A Sankey's nodes, which flow joins which, and their names; absent on other charts. */
   sankey?: Sankey
+  /** A candlestick chart's rows drawn and not, and its key; absent on other charts. */
+  candles?: Candles
   /** The series key above the plot; absent or empty for one series and for a pie. */
   legend?: LegendKey[]
   /**
@@ -556,7 +574,7 @@ export function frame(input: ChartInput, domain: [number, number], log = false):
  * where the margin is narrower than half of it, so it is pushed against the
  * edge instead; a neighbour it would then touch is left out.
  */
-function xTicks(
+export function xTicks(
   categories: string[],
   centers: number[],
   step: number,
@@ -631,7 +649,7 @@ const BAR_GAP = 2
  * thick as fits up to `shape.maxWidth`, a gap apart, and centred on the band. A band
  * too narrow for the gap drops it rather than the bars.
  */
-function barSlots(start: number, bandwidth: number, groups: number, shape?: BarShape) {
+export function barSlots(start: number, bandwidth: number, groups: number, shape?: BarShape) {
   const max = shape?.maxWidth ?? BAR_MAX
   const want = shape?.gap ?? BAR_GAP
   const gap = bandwidth / groups > want * 3 ? want : 0

@@ -158,6 +158,102 @@
   BrushRange
     end
     start
+  CandlePrice
+    key
+    label?
+  CandlePrices
+    close?
+    high?
+    low?
+    open?
+  Candles
+    drawn
+    invalid
+    key
+  CandlestickChart
+    accessibilityLabel
+    animate?
+    bar?
+    brush?
+    close?
+    data
+    fallingColor?
+    fontSize?
+    height
+    high?
+    legend?
+    low?
+    margin?
+    open?
+    references?
+    risingColor?
+    showTable?
+    textColor?
+    theme?
+    width?
+    x
+    y?
+  CandlestickChartInput
+    bar?
+    data
+    fontSize?
+    height
+    legend?
+    margin?
+    references?
+    series
+    width
+    x
+    y?
+  CandlestickChartProps
+    accessibilityLabel
+    animate?
+    bar?
+    brush?
+    close?
+    data
+    fallingColor?
+    fontSize?
+    height
+    high?
+    legend?
+    low?
+    margin?
+    open?
+    references?
+    risingColor?
+    showTable?
+    textColor?
+    theme?
+    width?
+    x
+    y?
+  CandlestickModel
+    candles
+    categories
+    centers
+    datumAt
+    endLabels?
+    funnel?
+    grid?
+    height
+    horizontal?
+    legend?
+    log?
+    marks
+    plot
+    radar?
+    radial?
+    radialBar?
+    references
+    rightAxis?
+    sankey?
+    tree?
+    values
+    width
+    xColumn?
+    xTicks
+    yTicks
   ChartInput
     bar?
     data
@@ -171,6 +267,7 @@
     x
     y?
   ChartModel
+    candles?
     categories
     centers
     datumAt
@@ -376,6 +473,7 @@
     x
     y
   FunnelModel
+    candles?
     categories
     centers
     datumAt
@@ -451,6 +549,7 @@
     key
     label
   HeatmapModel
+    candles?
     categories
     centers
     datumAt
@@ -553,16 +652,20 @@
     right
     top
   Mark
+    close?
     cx?
     cy?
     datum?
     end?
     height?
+    high?
     inner?
     kind
     level?
+    low?
     node?
     opacity?
+    open?
     outer?
     path?
     series
@@ -616,6 +719,7 @@
     width?
     x
   PieModel
+    candles?
     categories
     centers
     datumAt
@@ -704,6 +808,7 @@
     x
     y
   RadarModel
+    candles?
     categories
     centers
     datumAt
@@ -778,6 +883,7 @@
     x
     y?
   RadialBarModel
+    candles?
     categories
     centers
     datumAt
@@ -869,6 +975,7 @@
     x
     y
   SankeyModel
+    candles?
     categories
     centers
     datumAt
@@ -1056,6 +1163,7 @@
     width?
     x
   TreemapModel
+    candles?
     categories
     centers
     datumAt
@@ -1119,8 +1227,26 @@
     y?
   barPath
   brushModel
+  candleSeries
+    close?
+    high?
+    low?
+    open?
+  candlestickChartModel
+    bar?
+    data
+    fontSize?
+    height
+    legend?
+    margin?
+    references?
+    series
+    width
+    x
+    y?
   cellLevel
   chartSummary
+    candles?
     categories
     centers
     datumAt
@@ -1165,6 +1291,7 @@
     y?
   dashOf
   datumSentence
+    candles?
     categories
     centers
     datumAt
@@ -1190,6 +1317,7 @@
     xTicks
     yTicks
   datumTitle
+    candles?
     categories
     centers
     datumAt

@@ -10,6 +10,8 @@ import { SignupsByPlan } from '../../../../../examples/charts/SignupsByPlan.tsx'
 import signupsByPlanSource from '../../../../../examples/charts/SignupsByPlan.tsx?raw'
 import { DeliveriesAgainstTarget } from '../../../../../examples/charts/DeliveriesAgainstTarget.tsx'
 import deliveriesAgainstTargetSource from '../../../../../examples/charts/DeliveriesAgainstTarget.tsx?raw'
+import { PriceAndVolume } from '../../../../../examples/charts/PriceAndVolume.tsx'
+import priceAndVolumeSource from '../../../../../examples/charts/PriceAndVolume.tsx?raw'
 import { VisitsTrend } from '../../../../../examples/charts/VisitsTrend.tsx'
 import visitsTrendSource from '../../../../../examples/charts/VisitsTrend.tsx?raw'
 
@@ -54,6 +56,26 @@ unless comparing the two scales in a single plot is essential.
 <ChartExample source={deliveriesAgainstTargetSource} file="DeliveriesAgainstTarget.tsx">
   <DeliveriesAgainstTarget client:visible />
 </ChartExample>
+
+## Price and volume
+
+Use `CandlestickChart` for an open, high, low, and close per row. A candle is
+hollow when the close is at or above the open and filled when it is below, so
+direction does not depend on colour. Set `risingColor` and `fallingColor` if
+your readers expect a pair of colours.
+
+Put the volume in a `BarChart` under it, inside a `ChartSync`, and give both
+the same rows and the same `margin`. Each bar then stands under its candle,
+and a day chosen in one chart is shown in the other.
+
+<ChartExample source={priceAndVolumeSource} file="PriceAndVolume.tsx">
+  <PriceAndVolume client:visible />
+</ChartExample>
+
+Rows go in time order, evenly spaced, so a day with no row takes no room. A
+row with no prices keeps an empty slot. A row missing a price, or whose high
+and low do not contain its open and close, is not drawn; the table still
+lists it and the summary counts it.
 
 ## Sparkline
 

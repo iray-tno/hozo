@@ -10,6 +10,7 @@ import {
   HorizontalBarsDemo,
   ManyValuesDemo,
   PieAndDonutDemo,
+  PriceAndVolumeDemo,
   RadarDemo,
   RadialBarsDemo,
   ReferenceLinesDemo,
@@ -57,4 +58,5 @@ export const EndLabels: Story = { render: () => <EndLabelsDemo /> }
 export const Curves: Story = { render: () => <CurvesDemo /> }
 export const TimeAndLog: Story = { render: () => <TimeAndLogDemo /> }
 export const Synced: Story = { render: () => <SyncedDemo /> }
+export const PriceAndVolume: Story = { render: () => <PriceAndVolumeDemo /> }
 export const Animation: Story = { render: () => <AnimationDemo /> }

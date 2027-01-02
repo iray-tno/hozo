@@ -31,7 +31,7 @@ import visitWindowSource from '../../../../../../examples/charts/VisitWindow.tsx
 
 ## 表示範囲を選ぶ
 
-棒、折れ線、面、複合グラフでは `brush` で連続した行を選べます。開始と終了は**0 始まりで両端を含みます**。`brush={true}` なら全行を表示した状態から内部で管理します。アプリで管理する場合は `range` と `onRangeChange` を使います。
+棒、折れ線、面、複合グラフ、ローソク足では `brush` で連続した行を選べます。開始と終了は**0 始まりで両端を含みます**。`brush={true}` なら全行を表示した状態から内部で管理します。アプリで管理する場合は `range` と `onRangeChange` を使います。
 
 <ChartExample source={visitWindowSource} file="VisitWindow.tsx">
   <VisitWindow client:visible />

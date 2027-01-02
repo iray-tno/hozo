@@ -10,6 +10,8 @@ import { SignupsByPlan } from '../../../../../../examples/charts/SignupsByPlan.t
 import signupsByPlanSource from '../../../../../../examples/charts/SignupsByPlan.tsx?raw'
 import { DeliveriesAgainstTarget } from '../../../../../../examples/charts/DeliveriesAgainstTarget.tsx'
 import deliveriesAgainstTargetSource from '../../../../../../examples/charts/DeliveriesAgainstTarget.tsx?raw'
+import { PriceAndVolume } from '../../../../../../examples/charts/PriceAndVolume.tsx'
+import priceAndVolumeSource from '../../../../../../examples/charts/PriceAndVolume.tsx?raw'
 import { VisitsTrend } from '../../../../../../examples/charts/VisitsTrend.tsx'
 import visitsTrendSource from '../../../../../../examples/charts/VisitsTrend.tsx?raw'
 
@@ -44,6 +46,18 @@ import visitsTrendSource from '../../../../../../examples/charts/VisitsTrend.tsx
 <ChartExample source={deliveriesAgainstTargetSource} file="DeliveriesAgainstTarget.tsx">
   <DeliveriesAgainstTarget client:visible />
 </ChartExample>
+
+## 価格と出来高
+
+行ごとの始値、高値、安値、終値には `CandlestickChart` を使います。終値が始値以上なら中抜き、下回れば塗りつぶしで描くので、色に頼らず向きが分かります。色の組み合わせで見分けてもらう場合は `risingColor` と `fallingColor` を指定します。
+
+出来高は `ChartSync` の中で下に `BarChart` を置いて表します。両方に同じ行と同じ `margin` を渡すと、棒が対応するローソク足の真下に並び、一方で選んだ日がもう一方にも表示されます。
+
+<ChartExample source={priceAndVolumeSource} file="PriceAndVolume.tsx">
+  <PriceAndVolume client:visible />
+</ChartExample>
+
+行は時系列に並べます。間隔は均等で、行のない日は詰めて描きます。価格のない行は空きとして残ります。4 つの価格がそろわない行と、高値と安値の間に始値と終値が収まらない行は描きません。その場合も表には値が残り、要約に件数が入ります。
 
 ## スパークライン
 
