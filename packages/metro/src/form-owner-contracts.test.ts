@@ -133,6 +133,8 @@ function loadNativeFormModule(
         }),
       }
     }
+    if (specifier === '@hozo/engine/generated/safe-area')
+      return { useHozoProvidedSafeArea: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }
     if (specifier.startsWith('.')) {
       const target = path.resolve(path.dirname(fullPath), specifier)
       if (!cache.has(target)) {

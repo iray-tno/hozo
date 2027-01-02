@@ -202,7 +202,7 @@ export function HozoBottomSheet({
         dismissBelow,
       })
       // Back to where it was lifted from, for a caller that does not close it.
-      // One that does is past moving by then, and it fades where it was let go.
+      // One that does sees it leave from where it was let go.
       setFraction(landed ?? at.fraction)
       if (landed === null) onClose?.()
     },
@@ -214,7 +214,7 @@ export function HozoBottomSheet({
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     setHeight(event.nativeEvent.layout.height)
   }, [])
-  const translateY = useOverlaySlide({
+  const slide = useOverlaySlide({
     open,
     axis: 'y',
     extent: height,
@@ -281,10 +281,17 @@ export function HozoBottomSheet({
   // and the scrim behind it only (#1349). Inside a `Modal` the window is the
   // Modal, so filling it is the same layer.
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={slide.visible}
+      transparent
+      animationType={slide.animationType}
+      onRequestClose={open ? onClose : undefined}
+    >
       {/* The window is the Modal's now: what opens in it floats in its layer. */}
       <PortalProvider>
         <View
+          // On its way out it takes no press and no drag.
+          pointerEvents={open ? undefined : 'none'}
           onLayout={keyboard.onLayout}
           style={[
             { flex: 1 },
@@ -311,6 +318,7 @@ export function HozoBottomSheet({
           is something a reader has to walk past.
         */}
           <Pressable
+            ref={slide.scrimRef}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             style={(interaction) => [
@@ -343,7 +351,7 @@ export function HozoBottomSheet({
               keyboard.room > 0
                 ? { maxHeight: Math.min(ownMaxHeight, keyboard.left - insets.top) }
                 : insetPadding([sheetClassStyle, sheetStyle], insets, ['bottom']),
-              { transform: [{ translateY }] },
+              { transform: [{ translateY: slide.value }] },
             ]}
           >
             {resizable ? (

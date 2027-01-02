@@ -16,7 +16,7 @@
 // driver looks for the `UI docs <page> failed` label, and the screenshot
 // should say what was thrown.
 
-import { describeError, type FallbackProps, Text, View } from '@hozo/core'
+import { describeError, type FallbackProps, ScrollView, Text, View } from '@hozo/core'
 import { ErrorBoundary } from '@hozo/ui'
 import type { Meta, StoryObj } from '@storybook/react-native'
 import type { ComponentType, ErrorInfo } from 'react'
@@ -47,7 +47,8 @@ function Load({ load }: { load: () => ComponentType }) {
 
 /**
  * The same surface the docs page puts a preview on (`UiStage`), with the
- * marker the driver waits for beside the demo rather than around it.
+ * marker the driver waits for beside the demo rather than around it. It
+ * scrolls, as the page does: a demo taller than the screen was cut off.
  */
 function Preview({ page, load }: { page: string; load: () => ComponentType }) {
   // Outermost too: a failure in the surface itself must be shown and named,
@@ -65,19 +66,21 @@ function Preview({ page, load }: { page: string; load: () => ComponentType }) {
 
 function Surface({ page, load }: { page: string; load: () => ComponentType }) {
   return (
-    <View className="flex-1 items-start bg-hozo-surface p-6 text-hozo-text">
-      <View className="w-full items-start">
-        <ErrorBoundary fallback={({ error }) => <Failure page={page} error={error} />}>
-          <Load load={load} />
-        </ErrorBoundary>
-      </View>
-      {/* Its own one-point element, accessible so both platforms report it:
+    <ScrollView className="flex-1 bg-hozo-surface" keyboardShouldPersistTaps="handled">
+      <View className="items-start p-6 text-hozo-text">
+        <View className="w-full items-start">
+          <ErrorBoundary fallback={({ error }) => <Failure page={page} error={error} />}>
+            <Load load={load} />
+          </ErrorBoundary>
+        </View>
+        {/* Its own one-point element, accessible so both platforms report it:
           iOS lists no label on a box that is not an accessibility element,
           and making the demo's box one would hide the demo's own tree --
           including the failure the boundary above shows, which the driver
           has to be able to see together with this marker. */}
-      <View accessible accessibilityLabel={`UI docs ${page}`} className="size-px" />
-    </View>
+        <View accessible accessibilityLabel={`UI docs ${page}`} className="size-px" />
+      </View>
+    </ScrollView>
   )
 }
 

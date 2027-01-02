@@ -46,8 +46,27 @@ const field =
 // Pointing down: see `accordion.tsx` for why `rotate-45` on these two borders does.
 const chevron = 'size-2 shrink-0 rotate-45 border-b-2 border-r-2 border-hozo-text-muted'
 
+// What Android shows in place of a system list, which React Native has none
+// of: the sheet `select.tsx` draws. Without these it was bare rows at the top
+// of the screen, the first under the status bar. iOS and the Web use the
+// system's own and read none of them.
+const scrim = 'absolute inset-0 bg-hozo-scrim/50'
+const sheet =
+  'absolute inset-x-0 bottom-0 max-h-[85vh] rounded-t-hozo-panel border border-hozo-border bg-hozo-surface p-4 text-hozo-text-body shadow-hozo-surface'
+const option =
+  'rounded-hozo-control px-3 py-3 text-base leading-6 text-hozo-text active:bg-hozo-surface-hover aria-selected:font-semibold aria-selected:text-hozo-accent-text aria-disabled:text-hozo-text-subtle'
+
 export function HozoNativeSelect(props: HozoNativeSelectProps) {
-  return <NativeSelectBase {...props} className={field} indicatorClassName={chevron} />
+  return (
+    <NativeSelectBase
+      {...props}
+      className={field}
+      indicatorClassName={chevron}
+      scrimClassName={scrim}
+      sheetClassName={sheet}
+      optionClassName={option}
+    />
+  )
 }
 
 export { HozoNativeSelect as NativeSelect, type HozoNativeSelectProps as NativeSelectProps }

@@ -56,6 +56,7 @@ function open(component: Any, props: object = {}) {
       const [at, velocity] = moves.at(-1)!
       renderer.act(() => host.props.onResponderRelease({}, state(at, velocity)))
     },
+    finish: () => renderer.act(() => native.Animated.__hozoTimings.at(-1).finish()),
     update: (more: object) => renderer.act(() => tree.update(element(more))),
     close: () => renderer.act(() => tree.unmount()),
   }
@@ -122,13 +123,44 @@ test('a sheet dragged away goes back when its owner keeps it open', () => {
   at.close()
 })
 
+test('a closed panel leaves the way it came, and its Modal stays until it is out', () => {
+  for (const [component, layout, out] of [
+    [HozoBottomSheet, { height: 300 }, 300],
+    [HozoDrawer, { width: 320 }, 320],
+  ] as const) {
+    const at = open(component)
+    at.measure(layout)
+    at.update({ open: false })
+    assert.equal(at.timings().at(-1).config.toValue, out)
+    assert.equal(at.modal().props.visible, true)
+    assert.equal(at.modal().props.animationType, 'none')
+    at.finish()
+    assert.notEqual(at.modal()?.props.visible, true)
+    at.close()
+  }
+})
+
 test('each opening starts off screen again', () => {
   const at = open(HozoBottomSheet)
   at.measure({ height: 300 })
   const first = at.moved()
   at.update({ open: false })
+  at.finish()
   at.update({ open: true })
   assert.notEqual(at.moved(), first)
   assert.equal(at.moved().value, 300)
+  at.close()
+})
+
+test('opened again on its way out, it turns back from where it is', () => {
+  const at = open(HozoBottomSheet)
+  at.measure({ height: 300 })
+  const first = at.moved()
+  at.update({ open: false })
+  renderer.act(() => first.setValue(120))
+  at.update({ open: true })
+  assert.equal(at.moved(), first)
+  assert.equal(at.moved().value, 120)
+  assert.equal(at.timings().at(-1).config.toValue, 0)
   at.close()
 })

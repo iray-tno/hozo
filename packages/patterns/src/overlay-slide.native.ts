@@ -4,13 +4,15 @@
 // dark layer came up from the edge together with the panel. So the `Modal`
 // fades, which is right for the scrim, and the panel slides inside it.
 //
-// Only the entrance slides. Closing is the `Modal`'s fade: it takes its
-// children away the moment it is told to close on Android, and keeping it
-// open for an exit of ours would keep the screen behind unreachable too.
+// It leaves the way it came. A `Modal` takes its children away the moment it
+// is told to close on Android, so it is told only once the panel is out, and
+// the scrim is faded by hand meanwhile. The screen behind stays unreachable
+// for those 200ms. Under reduced motion nothing slides and the `Modal`'s own
+// fade is the whole of it.
 
 import { useHozoEnvironment } from '@hozo/engine/generated/environment'
-import { useEffect, useRef } from 'react'
-import { Animated, Easing, useWindowDimensions } from 'react-native'
+import { type ComponentRef, type RefObject, useEffect, useRef, useState } from 'react'
+import { Animated, Easing, useWindowDimensions, type View } from 'react-native'
 
 /** `duration-200`, as the Web panel's transition is written. */
 const SLIDE_MS = 200
@@ -26,8 +28,30 @@ export interface OverlaySlide {
   dragging: boolean
 }
 
+export interface OverlaySlideState {
+  /** How far the panel is from fully open, in pixels. */
+  value: Animated.Value
+  /** What the `Modal` is told: open, or still on its way out. */
+  visible: boolean
+  /**
+   * The `Modal`'s own: it fades the scrim in, and has nothing left to fade
+   * once the panel has slid out.
+   */
+  animationType: 'fade' | 'none'
+  /** For the scrim, which is faded through it while the panel leaves. */
+  scrimRef: RefObject<ComponentRef<typeof View> | null>
+}
+
+const timing = (value: Animated.Value, toValue: number) =>
+  Animated.timing(value, {
+    toValue,
+    duration: SLIDE_MS,
+    easing: Easing.bezier(0, 0, 0.2, 1),
+    useNativeDriver: false,
+  })
+
 /**
- * How far the panel is from fully open, in pixels.
+ * The panel's slide, and how long its `Modal` has to stay for it.
  *
  * On the JavaScript driver, because React Native learns where a view that the
  * native driver moved has got to only when it stops, and a button inside the
@@ -39,16 +63,22 @@ export function useOverlaySlide({
   extent,
   travel,
   dragging,
-}: OverlaySlide): Animated.Value {
+}: OverlaySlide): OverlaySlideState {
   const reduceMotion = useHozoEnvironment('motion-reduce')
   const window = useWindowDimensions()
   const at = useRef<Animated.Value | null>(null)
   const wasOpen = useRef(false)
   const entered = useRef(false)
+  const scrimRef = useRef<ComponentRef<typeof View>>(null)
+  const size = useRef(extent)
+  size.current = extent
+  // Stays true after `open` goes, until the panel is out.
+  const [shown, setShown] = useState(open)
+  if (open && !shown) setShown(true)
   // A new value for each opening, set as it renders: the first frame is then
-  // off screen whatever size the panel turns out to be. The old one is left
-  // where it was, for the frames iOS still draws while the `Modal` fades.
-  if (at.current === null || (open && !wasOpen.current)) {
+  // off screen whatever size the panel turns out to be. Opened again on its
+  // way out, it turns back from where it is.
+  if (at.current === null || (open && !wasOpen.current && !shown)) {
     at.current = new Animated.Value(axis === 'x' ? window.width : window.height)
     entered.current = false
   }
@@ -65,15 +95,45 @@ export function useOverlaySlide({
       value.setValue(travel)
       return
     }
-    const slide = Animated.timing(value, {
-      toValue: travel,
-      duration: SLIDE_MS,
-      easing: Easing.bezier(0, 0, 0.2, 1),
-      useNativeDriver: false,
-    })
+    const slide = timing(value, travel)
     slide.start()
     return () => slide.stop()
   }, [value, open, extent, travel, dragging, reduceMotion])
 
-  return value
+  useEffect(() => {
+    if (open || !shown) return
+    // Read once: the keyboard leaving resizes the panel while it slides.
+    const out = size.current
+    if (reduceMotion || out <= 0) {
+      setShown(false)
+      return
+    }
+    const scrim = scrimRef.current
+    const fade = (opacity: number) => scrim?.setNativeProps?.({ style: { opacity } })
+    let from: number | undefined
+    let gone = false
+    const listener = value.addListener(({ value: now }) => {
+      from ??= now
+      fade(from < out ? Math.min(1, Math.max(0, (out - now) / (out - from))) : 0)
+    })
+    const slide = timing(value, out)
+    slide.start(({ finished }) => {
+      if (!finished) return
+      gone = true
+      setShown(false)
+    })
+    return () => {
+      value.removeListener(listener)
+      slide.stop()
+      // Opened again before it was out.
+      if (!gone) fade(1)
+    }
+  }, [value, open, shown, reduceMotion])
+
+  return {
+    value,
+    visible: open || (shown && !reduceMotion && extent > 0),
+    animationType: open || reduceMotion ? 'fade' : 'none',
+    scrimRef,
+  }
 }
