@@ -163,22 +163,45 @@ pub(super) fn read_classes(expr: &Expression, scope: &Scope) -> Option<Classes> 
                 let without = read_classes(&conditional.alternate, scope)?.normalized();
                 return (with == without).then_some(without);
             }
-            Some(Classes::Choice {
-                when: read_comparison(&conditional.test, scope.params)?,
-                then: Box::new(read_classes(&conditional.consequent, scope)?),
-                otherwise: Box::new(read_classes(&conditional.alternate, scope)?),
-            })
+            read_choice(
+                &conditional.test,
+                read_classes(&conditional.consequent, scope)?,
+                read_classes(&conditional.alternate, scope)?,
+                scope,
+            )
         }
         Expression::LogicalExpression(logical) if logical.operator == LogicalOperator::And => {
-            Some(Classes::Choice {
-                when: read_comparison(&logical.left, scope.params)?,
-                then: Box::new(read_classes(&logical.right, scope)?),
-                otherwise: Box::new(Classes::Literal(String::new())),
-            })
+            read_choice(
+                &logical.left,
+                read_classes(&logical.right, scope)?,
+                Classes::Literal(String::new()),
+                scope,
+            )
         }
         Expression::CallExpression(call) => read_join(call, scope),
         _ => None,
     }
+}
+
+/// A test is one comparison, or several that must all hold: `a && b ? x : y`
+/// is `a ? (b ? x : y) : y`.
+fn read_choice(
+    test: &Expression,
+    then: Classes,
+    otherwise: Classes,
+    scope: &Scope,
+) -> Option<Classes> {
+    if let Expression::LogicalExpression(both) = test.without_parentheses() {
+        if both.operator == LogicalOperator::And {
+            let inner = read_choice(&both.right, then, otherwise.clone(), scope)?;
+            return read_choice(&both.left, inner, otherwise, scope);
+        }
+    }
+    Some(Classes::Choice {
+        when: read_comparison(test, scope.params)?,
+        then: Box::new(then),
+        otherwise: Box::new(otherwise),
+    })
 }
 
 /// `tones[tone]`: one comparison per key, the way the `if` chain it replaces

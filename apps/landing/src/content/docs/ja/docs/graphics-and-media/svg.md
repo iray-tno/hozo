@@ -47,7 +47,7 @@ import { Search, Wifi } from 'lucide' // or the set's per-icon module on Metro
 - **アイコンセットは同梱しません。** `icon` には `lucide` が各アイコン用に公開する `IconNode` のタプル形式（`[['path', { d }], ['circle', { cx, cy, r }], …]`）を渡します。アプリでセットを選び、使うものだけをインポートします。再エクスポートをまとめたモジュールのツリーシェイキングを行わない Metro では特に重要です。
 - **名前を付けない場合は装飾です。** `accessibilityLabel` を省くと Web では `aria-hidden="true"` になり、React Native では TalkBack と VoiceOver から隠れます。指定すると Web では `<title>` 付きの `role="img"`、React Native では読み上げ可能な `image` になります。
 - **グリッドの変更**には `viewBox` を使います。既定は `0 0 24 24` です。16 単位のアイコンには `viewBox="0 0 16 16"` を渡します。`strokeWidth` も同じ単位です。輪郭線だけを描くため、Octicons のような塗りつぶし型のセットには `Svg` を使います。
-- **色**は Web では `currentColor` で周囲の文字色を継承します。React Native では `View` に文字色が継承されないため、黒以外の線には `color` を明示します。
+- **色**は周囲の文字色に揃います。Web では `currentColor`、React Native では外側の Hozo のボタンや `View` に付けた `text-*` の色を使い、指定がなければ黒です。別の色にするときだけ `color` を渡します。
 
 ## 両環境での SVG フィルター
 

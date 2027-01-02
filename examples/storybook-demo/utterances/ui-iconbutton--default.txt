@@ -1,0 +1,34 @@
+button, Add, accent
+button, Add, neutral
+button, Add, quiet
+button, Add, danger
+button, Remove, accent
+button, Remove, neutral
+button, Remove, quiet
+button, Remove, danger
+button, Add, disabled, disabled
+button, Beside
+button, Add, accent
+button, Add, neutral
+button, Add, quiet
+button, Add, danger
+button, Remove, accent
+button, Remove, neutral
+button, Remove, quiet
+button, Remove, danger
+button, Add, disabled, disabled
+button, Beside
+button, Add
+button, Add
+button, Add
+button, Add
+button, Add
+button, Add, disabled
+button, Add
+button, Add
+button, Add
+button, Add
+button, Add
+button, Add
+button, Add, disabled
+button, Add

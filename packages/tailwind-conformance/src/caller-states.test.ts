@@ -81,7 +81,7 @@ const compiler = createCompiler(theme)
 const load = (source: string, near?: string) =>
   loadNativeModule(source, near, { root: project, compiler })
 const { Own, Unseen, Seen, Raw, Kept, Bare, Deep, Around, Box, Rest, Stack, Label } = load(app)
-const { HozoButton } = load(read('button'))
+const { HozoButton } = load(read('button'), path.join(ui, 'src'))
 const { Chip } = load(read('chip'), path.join(ui, 'src'))
 const { CommandPalette } = load(read('command-palette'))
 const { Input } = load(read('input'))

@@ -687,6 +687,9 @@ importers:
       '@hozo/primitives':
         specifier: workspace:^
         version: link:../../packages/primitives
+      '@hozo/svg':
+        specifier: workspace:^
+        version: link:../../packages/svg
       '@hozo/three':
         specifier: workspace:^
         version: link:../../packages/three

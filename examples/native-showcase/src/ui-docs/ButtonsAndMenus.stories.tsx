@@ -34,6 +34,16 @@ export const ContextMenu: Story = {
     />
   ),
 }
+export const IconButton: Story = {
+  render: () => (
+    <Preview
+      page="icon-button"
+      load={() =>
+        require('../../../../apps/landing/src/examples/ui/IconButtonDemo.tsx').IconButtonDemo
+      }
+    />
+  ),
+}
 export const Menu: Story = {
   render: () => (
     <Preview
