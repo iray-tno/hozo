@@ -61,6 +61,7 @@ Hozo が公開するパッケージを用途別にまとめました。多くの
 | `@hozo/media` | 共通の操作部を持つ動画と音声 | 可 | 安定版 | [動画と音声](../../graphics-and-media/media/) |
 | `@hozo/webview` | Web の iframe と Native の `react-native-webview` | 可 | 安定版 | [WebView](../../graphics-and-media/webview/) |
 | `@hozo/maps` | 読み上げでたどれる一覧付きの MapLibre 地図。Android エミュレーターと iOS シミュレーターで動作確認済み。実機は未検証 | 可 | 実験段階 | [地図](../../graphics-and-media/maps/) |
+| `@hozo/commit-graph` | 分岐とマージの線を添えたコミット履歴。実機は未検証 | 可 | 実験段階 | [コミットグラフ](../../graphics-and-media/commit-graph/) |
 
 ## エージェントとその他のレンダラー
 

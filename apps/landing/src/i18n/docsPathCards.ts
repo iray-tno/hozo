@@ -82,6 +82,13 @@ const en = {
       body: 'Portable 3D projection on Web and Native alongside dedicated WebGL, WebGPU, and React Three Fiber entry points.',
       cta: 'Portable Canvas, WebGL & WebGPU →',
     },
+    {
+      href: '/docs/graphics-and-media/commit-graph/',
+      title: 'Commit graph',
+      tag: '@hozo/commit-graph',
+      body: 'A commit history with its branches and merges drawn beside it, and your own rows, dots and details.',
+      cta: 'Browser SVG & react-native-svg →',
+    },
   ] satisfies DocsCardEntry[],
 }
 
@@ -158,6 +165,13 @@ const ja: typeof en = {
       tag: '@hozo/three',
       body: 'Web と Native で動く共通投影に加え、WebGL・WebGPU・React Three Fiber の専用エントリを用意しています。',
       cta: '共通投影 / WebGL / WebGPU →',
+    },
+    {
+      href: '/docs/graphics-and-media/commit-graph/',
+      title: 'コミットグラフ',
+      tag: '@hozo/commit-graph',
+      body: 'コミット履歴の横に分岐とマージの線を描きます。行の内容、点、詳細は自由に差し替えられます。',
+      cta: 'ブラウザ SVG / react-native-svg →',
     },
   ],
 }

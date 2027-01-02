@@ -1,0 +1,74 @@
+---
+title: "コミットグラフ (@hozo/commit-graph)"
+description: "コミット履歴の横に、分岐とマージの線を描きます。Web と React Native に対応しています。"
+---
+
+import PreviewExample from '../../../../../components/docs/PreviewExample.astro'
+import { Releases } from '../../../../../examples/commit-graph/Releases.tsx'
+import releasesSource from '../../../../../examples/commit-graph/Releases.tsx?raw'
+import { ShopHistory } from '../../../../../examples/commit-graph/ShopHistory.tsx'
+import shopHistorySource from '../../../../../examples/commit-graph/ShopHistory.tsx?raw'
+
+`@hozo/commit-graph` はコミットを新しい順に並べ、Git クライアントのように分岐とマージの線を横に描きます。表示するコミットはアプリから渡します。リポジトリを読み取る機能はありません。
+
+**単独で利用可能:** Hozo コンパイラや Tailwind CSS を導入していない React / React Native アプリでも動作します（[パッケージを単独で使う](../../standalone/)を参照）。
+
+> 実験段階のパッケージです。実機とスクリーンリーダーでの動作は未検証です。
+
+<PreviewExample source={shopHistorySource} file="ShopHistory.tsx">
+  <ShopHistory client:visible />
+</PreviewExample>
+
+## インストール
+
+```sh
+pnpm add @hozo/commit-graph                                   # Web
+npx expo install @hozo/commit-graph react-native-svg          # Native, then rebuild the app
+```
+
+## コミットの渡し方
+
+- `commits` は `{ id, parents, subject, author?, date?, refs? }` の配列です。`git log --topo-order` の出力と同じく、子を親より先に並べます。独自のフィールドも追加でき、描画用の props にそのまま渡ります。
+- 一覧にない親は、さらに下にある古いコミットとみなし、線を末尾まで伸ばします。末尾に古いコミットを追加しても、それより上の線は動きません。
+- `refs` は `{ name, kind }` の配列で、`kind` は `head`、`branch`、`remote`、`tag` のいずれかです。`head` のあるコミットは輪で描きます。
+- `selectedId`、`defaultSelectedId`、`onSelectCommit` でコミットを選択できます。行がボタンになるのは、`onSelectCommit` か `renderDetails` を渡したときだけです。
+- 線はスクリーンリーダーには読まれません。選択できる行は、件名、「merge commit」、ref、作者、日付を読み上げます。`getCommitLabel` で置き換えられます。
+- 文言は既定で英語です。`hozo.commitGraph.*` のキーで[翻訳できます](../../reference/behaviors/#hozo-の組み込みラベルを翻訳する)。
+
+## 見た目を変える
+
+<PreviewExample source={releasesSource} file="Releases.tsx">
+  <Releases client:visible />
+</PreviewExample>
+
+- `renderCommit` は行の内容、`renderNode` は点の代わりに表示するもの、`renderDetails` は選択した行の下に表示する詳細を描きます。選択できる行はそれ自体がボタンなので、ボタンやリンクは詳細に置いてください。
+- `lineShape` は `curve`（曲線）、`elbow`（角丸の直角）、`angle`（斜めの直線）から選びます。`laneWidth`、`rowHeight`、`lineWidth`、`nodeRadius` の単位は論理ピクセルです。行が `rowHeight` より高くなっても、線は行の端まで伸びます。
+- `laneColors` はレーンに順番に使う色です。既定の 6 色はライトとダークの両方の画面で使えます。
+- `textColor` は文字、`selectedColor` は選択した行の背景の色です。React Native の暗い画面では `textColor` を指定してください。
+
+## 独自のリストに組み込む
+
+`CommitGraph` は渡されたコミットをすべて描画します。数千件を扱う場合は、仮想化したリストを使ってください。`layoutCommitGraph` が各コミットのレーンと線を計算し、`CommitGraphLanes` がその 1 行分を描きます。行の間を空けると線が途切れるので、詰めて並べてください。
+
+```tsx
+import { CommitGraphLanes, layoutCommitGraph } from '@hozo/commit-graph'
+import { FlatList, Text, View } from 'react-native'
+
+export function History({ commits }) {
+  const { rows, laneCount } = layoutCommitGraph(commits)
+  return (
+    <FlatList
+      data={rows}
+      keyExtractor={(row) => row.commit.id}
+      renderItem={({ item }) => (
+        <View style={{ flexDirection: 'row' }}>
+          <CommitGraphLanes row={item} laneCount={laneCount} />
+          <Text style={{ alignSelf: 'center' }}>{item.commit.subject}</Text>
+        </View>
+      )}
+    />
+  )
+}
+```
+
+`layoutCommitGraph` が読むのは `id` と `parents` だけで、結果の `segments` は単なるデータです。canvas などに自分で描く場合は、`lanePath` で線の形を得られます。

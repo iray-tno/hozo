@@ -643,6 +643,14 @@
     hozo.codeDiff.switchedSplit
     hozo.codeDiff.switchedUnified
     hozo.codeDiff.unified
+  hozoCommitGraphMessages
+    hozo.commitGraph.branch
+    hozo.commitGraph.empty
+    hozo.commitGraph.head
+    hozo.commitGraph.label
+    hozo.commitGraph.merge
+    hozo.commitGraph.remote
+    hozo.commitGraph.tag
   hozoDataGridMessages
     hozo.dataGrid.activeCell
     hozo.dataGrid.applyPaste
@@ -846,6 +854,13 @@
     hozo.commandPalette.label
     hozo.commandPalette.oneResult
     hozo.commandPalette.results
+    hozo.commitGraph.branch
+    hozo.commitGraph.empty
+    hozo.commitGraph.head
+    hozo.commitGraph.label
+    hozo.commitGraph.merge
+    hozo.commitGraph.remote
+    hozo.commitGraph.tag
     hozo.contextMenu.actions
     hozo.dataGrid.activeCell
     hozo.dataGrid.applyPaste
@@ -1545,6 +1560,13 @@
     hozo.commandPalette.label
     hozo.commandPalette.oneResult
     hozo.commandPalette.results
+    hozo.commitGraph.branch
+    hozo.commitGraph.empty
+    hozo.commitGraph.head
+    hozo.commitGraph.label
+    hozo.commitGraph.merge
+    hozo.commitGraph.remote
+    hozo.commitGraph.tag
     hozo.contextMenu.actions
     hozo.dataGrid.activeCell
     hozo.dataGrid.applyPaste

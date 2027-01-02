@@ -150,6 +150,11 @@ export default defineConfig({
             },
             { slug: 'docs/graphics-and-media/maps', label: 'Maps', translations: { ja: '地図' } },
             {
+              slug: 'docs/graphics-and-media/commit-graph',
+              label: 'Commit graph',
+              translations: { ja: 'コミットグラフ' },
+            },
+            {
               label: 'WebView',
               collapsed: true,
               items: [

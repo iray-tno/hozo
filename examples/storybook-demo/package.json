@@ -38,6 +38,7 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@hozo/commit-graph": "workspace:*",
     "@hozo/compiler": "workspace:*",
     "@hozo/tailwind": "workspace:*",
     "@guidepup/virtual-screen-reader": "0.32.1",

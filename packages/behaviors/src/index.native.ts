@@ -77,6 +77,7 @@ export { type HozoMessageKey, hozoMessages, toI18nextMessages } from './messages
 export { hozoAudioWaveformMessages } from './messages/audio-waveform.ts'
 export { type HozoBaseMessageKey, hozoBaseMessages } from './messages/base.ts'
 export { hozoCodeDiffMessages } from './messages/code-diff.ts'
+export { hozoCommitGraphMessages } from './messages/commit-graph.ts'
 export { hozoDataGridMessages } from './messages/data-grid.ts'
 export { hozoImageAnnotatorMessages } from './messages/image-annotator.ts'
 export { hozoResourceSchedulerMessages } from './messages/resource-scheduler.ts'

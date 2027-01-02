@@ -6,7 +6,7 @@ description: "Drop Hozo's charts, maps, WebView, SVG, 2D Canvas, or Three.js pac
 import { StandalonePackageCards } from '../../../components/docs/DocsPathCards.tsx'
 
 You do not need to adopt Hozo across an entire app to use its building blocks.
-These six cross-platform packages work directly inside an existing React,
+These seven cross-platform packages work directly inside an existing React,
 Next.js, Vite, Expo, or React Native project — **with no Hozo compiler plugin
 required** — and use a single API across Web and Native with accessibility
 built in.
@@ -35,6 +35,7 @@ forces a full migration.
 | [`@hozo/svg`](../graphics-and-media/svg/) | Renders `Svg.*`, `Icon`, and filters through runtime components on Web and Native (`react-native-svg`; Skia for extended filters). | Lowers `Svg.*` to intrinsic `<svg>` elements on Web with zero wrapper, compiles Native `fill-*`/`stroke-*` classes, and skips the Skia filter entry on Metro when unused. |
 | [`@hozo/canvas`](../graphics-and-media/canvas/) | Renders retained 2D scenes and triangle meshes on Web Canvas 2D and Native Skia using paint props (`fill`, `stroke`, etc.). | Compiles Tailwind paint classes directly on shapes (`<Canvas.Rect className="fill-red-500" />`) on both platforms. |
 | [`@hozo/three`](../graphics-and-media/three/) | Full portable projection (`@hozo/three`), WebGL, WebGPU, and React Three Fiber entry points using standard `three` scenes and props. | Integrates outer `className` and Canvas optimizations alongside the rest of your build. |
+| [`@hozo/commit-graph`](../graphics-and-media/commit-graph/) | Full functionality on Web (browser SVG) and Native (`react-native-svg`); props-driven styling. Experimental. | Nothing more. Your render props can use compiled `className`. |
 
 ## Quick start in an existing app
 
@@ -70,7 +71,7 @@ stack.
 
 ## More standalone packages and CLI tools
 
-Beyond the six graphics and embedded-content packages above, a few specialized
+Beyond the seven graphics and embedded-content packages above, a few specialized
 Hozo packages and CLI commands are also useful on their own:
 
 - **Video & Audio (`@hozo/media`)** — unified `<Video>` and `<Audio>` playback,

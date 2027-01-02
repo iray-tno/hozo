@@ -148,6 +148,41 @@ const PACKAGES = {
     native: true,
     keywords: ['react-native', 'react', 'charts', 'svg', 'accessibility', 'data-visualization'],
   },
+  'commit-graph': {
+    stability: {
+      level: 'experimental',
+      missing: 'It is new, and has not been run on a phone or with a screen reader yet.',
+    },
+    dependencyOverrides: {
+      '@hozo/behaviors': 'workspace:^',
+      '@hozo/primitives': 'workspace:^',
+      '@hozo/semantics': 'workspace:^',
+      '@hozo/svg': 'workspace:^',
+    },
+    description:
+      'A commit history with its branches and merges drawn beside it, for Web and React Native.',
+    exports: { '.': './dist/index.js' },
+    native: true,
+    keywords: ['react-native', 'react', 'git', 'commit-graph', 'svg', 'accessibility'],
+    initial: {
+      name: '@hozo/commit-graph',
+      type: 'module',
+      scripts: {
+        build: 'node ../../scripts/clean-package-dist.mjs && tsc -p .',
+        typecheck: 'tsc -p . --noEmit',
+        test: "node -e \"require('node:fs').rmSync('.test-build', { recursive: true, force: true })\" && tsc -p tsconfig.test.json && node --test .test-build/*.test.js",
+      },
+      peerDependencies: { react: '^19.0.0', 'react-native': '>=0.87' },
+      peerDependenciesMeta: { 'react-native': { optional: true } },
+      devDependencies: {
+        '@types/react': '^19.2.18',
+        '@types/react-dom': '^19.2.4',
+        react: '19.2.8',
+        'react-dom': '19.2.8',
+        'react-native': '^0.87.1',
+      },
+    },
+  },
   three: {
     stability: {
       level: 'stable',

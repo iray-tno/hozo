@@ -474,6 +474,8 @@
     from @hozo/behaviors
   hozoCodeDiffMessages
     from @hozo/behaviors
+  hozoCommitGraphMessages
+    from @hozo/behaviors
   hozoDataGridMessages
     from @hozo/behaviors
   hozoDataProps

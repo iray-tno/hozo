@@ -37,6 +37,7 @@ packages/
   canvas/                             A declarative Canvas scene for Hozo, rendered by Canvas 2D on Web and Skia on React Native.
   charts/                             Accessible Bar and Line charts for Hozo on Web and Native: one tab stop, a live region, and a table of the data.
   cli/                                The `hozo` command: one entry point for Hozo's command-line tools.
+  commit-graph/                       A commit history with its branches and merges drawn beside it, for Web and React Native.
   compiler/                           JS-facing entry point for the Hozo Rust compiler (TSX analysis, Hozo IR, Web/Native lowering, diagnostics).
   core/                               Zero-setup facade over Hozo's canonical authoring packages.
   create-hozo/           create-hozo  — Scaffold a new Hozo app in one command (npm create hozo@latest).

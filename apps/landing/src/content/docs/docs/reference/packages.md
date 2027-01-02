@@ -76,6 +76,7 @@ plugin unlocks optional optimizations. See [Use packages standalone](../../stand
 | `@hozo/media` | Video and audio with shared controls. | Yes | Stable | [Video & Audio](../../graphics-and-media/media/) |
 | `@hozo/webview` | An iframe on the Web, `react-native-webview` on Native. | Yes | Stable | [WebView](../../graphics-and-media/webview/) |
 | `@hozo/maps` | MapLibre maps, with a list a screen reader can walk. Run on an Android emulator and an iOS simulator, not yet on a phone. | Yes | Experimental | [Maps](../../graphics-and-media/maps/) |
+| `@hozo/commit-graph` | A commit history with its branches and merges. Not yet run on a phone. | Yes | Experimental | [Commit graph](../../graphics-and-media/commit-graph/) |
 
 ## Agents and other renderers
 

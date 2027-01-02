@@ -17,6 +17,7 @@ Native app without the Hozo compiler (see [Use packages standalone](../standalon
 - **[Video & Audio](./media/)** — play media and wire up accessible controls, seeking, and captions.
 - **[WebView](./webview/)** — embed a web document and, when needed, [receive messages](./webview/messaging/) from it.
 - **[Maps](./maps/)** — show an interactive MapLibre map, with a list of its places a screen reader can walk.
+- **[Commit graph](./commit-graph/)** — list commits with their branches and merges drawn beside them.
 
 Each guide names the dependencies it needs on Web and Native. See the
 [Conformance Matrix](../../conformance/) for the scope of compatibility checks.

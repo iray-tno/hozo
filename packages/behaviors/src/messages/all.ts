@@ -6,6 +6,7 @@ import { hozoA2uiMessages } from './a2ui.ts'
 import { hozoAudioWaveformMessages } from './audio-waveform.ts'
 import { hozoBaseMessages } from './base.ts'
 import { hozoCodeDiffMessages } from './code-diff.ts'
+import { hozoCommitGraphMessages } from './commit-graph.ts'
 import { hozoDataGridMessages } from './data-grid.ts'
 import { hozoImageAnnotatorMessages } from './image-annotator.ts'
 import { hozoResourceSchedulerMessages } from './resource-scheduler.ts'
@@ -22,6 +23,7 @@ export const hozoMessages = {
   ...hozoBaseMessages,
   ...hozoAudioWaveformMessages,
   ...hozoCodeDiffMessages,
+  ...hozoCommitGraphMessages,
   ...hozoDataGridMessages,
   ...hozoImageAnnotatorMessages,
   ...hozoResourceSchedulerMessages,

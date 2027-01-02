@@ -1,0 +1,95 @@
+---
+title: "Commit graph (@hozo/commit-graph)"
+description: "A commit history with its branches and merges drawn beside it, on the Web and React Native."
+---
+
+import PreviewExample from '../../../../components/docs/PreviewExample.astro'
+import { Releases } from '../../../../examples/commit-graph/Releases.tsx'
+import releasesSource from '../../../../examples/commit-graph/Releases.tsx?raw'
+import { ShopHistory } from '../../../../examples/commit-graph/ShopHistory.tsx'
+import shopHistorySource from '../../../../examples/commit-graph/ShopHistory.tsx?raw'
+
+`@hozo/commit-graph` lists commits, newest first, and draws how they branch and
+merge beside them, as Git clients do. You give it the commits; it does not read a
+repository.
+
+**Works standalone:** it runs in an existing React or React Native app without the
+Hozo compiler or Tailwind CSS (see [Use packages standalone](../../standalone/)).
+
+> The package is experimental. It has not been run on a phone or with a screen
+> reader yet.
+
+<PreviewExample source={shopHistorySource} file="ShopHistory.tsx">
+  <ShopHistory client:visible />
+</PreviewExample>
+
+## Install
+
+```sh
+pnpm add @hozo/commit-graph                                   # Web
+npx expo install @hozo/commit-graph react-native-svg          # Native, then rebuild the app
+```
+
+## The commits
+
+- `commits`: `{ id, parents, subject, author?, date?, refs? }`, children before
+  their parents, as `git log --topo-order` prints them. A commit can have fields
+  of your own, and the render props get them.
+- A parent that is not in the list is taken to be further down, so its line goes
+  on to the end. Adding older commits at the end moves no line above them.
+- `refs`: `{ name, kind }`, where `kind` is `head`, `branch`, `remote` or `tag`.
+  The commit of a `head` is a ring.
+- `selectedId`, `defaultSelectedId` and `onSelectCommit` select a commit. Rows
+  are buttons only when `onSelectCommit` or `renderDetails` is given.
+- The lines are hidden from screen readers. A row that can be selected says its
+  subject, "merge commit", refs, author and date; `getCommitLabel` replaces that.
+- Words: English unless you [translate them](../../reference/behaviors/#translating-hozos-own-labels),
+  under the keys `hozo.commitGraph.*`.
+
+## Change how it looks
+
+<PreviewExample source={releasesSource} file="Releases.tsx">
+  <Releases client:visible />
+</PreviewExample>
+
+- `renderCommit` draws the words of a row, `renderNode` the commit in place of
+  its dot, and `renderDetails` what is under the selected row. Put buttons and
+  links in the details: a row that can be selected is a button itself.
+- `lineShape` is `curve`, `elbow` or `angle`. `laneWidth`, `rowHeight`,
+  `lineWidth` and `nodeRadius` are in logical pixels. A row can be taller than
+  `rowHeight`, and its lines go on to its end.
+- `laneColors` are the colours the lanes take turns with. The six default ones
+  work on light and dark pages.
+- `textColor` and `selectedColor` colour the words and the selected row. On
+  React Native, set `textColor` on a dark screen.
+
+## In a list of your own
+
+`CommitGraph` draws every commit it is given. For thousands, use a virtualized
+list: `layoutCommitGraph` gives each commit its lane and lines, and
+`CommitGraphLanes` draws one row of them. Leave no space between the rows, or the
+lines have gaps.
+
+```tsx
+import { CommitGraphLanes, layoutCommitGraph } from '@hozo/commit-graph'
+import { FlatList, Text, View } from 'react-native'
+
+export function History({ commits }) {
+  const { rows, laneCount } = layoutCommitGraph(commits)
+  return (
+    <FlatList
+      data={rows}
+      keyExtractor={(row) => row.commit.id}
+      renderItem={({ item }) => (
+        <View style={{ flexDirection: 'row' }}>
+          <CommitGraphLanes row={item} laneCount={laneCount} />
+          <Text style={{ alignSelf: 'center' }}>{item.commit.subject}</Text>
+        </View>
+      )}
+    />
+  )
+}
+```
+
+`layoutCommitGraph` reads only `id` and `parents`, and its `segments` are plain
+data. To draw them yourself, on a canvas for example, `lanePath` has the shapes.

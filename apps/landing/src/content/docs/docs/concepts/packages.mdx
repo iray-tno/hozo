@@ -23,6 +23,7 @@ runtime. The dependency arrows point down, and the bottom depends on nothing:
 - **Domain, navigation, and migration packages** sit beside this stack as opt-in packages so applications that do not use them carry none of their dependencies:
   - [`@hozo/charts`](../../graphics-and-media/charts/), [`@hozo/svg`](../../graphics-and-media/svg/), [`@hozo/canvas`](../../graphics-and-media/canvas/), [`@hozo/three`](../../graphics-and-media/three/), [`@hozo/media`](../../graphics-and-media/media/), and [`@hozo/webview`](../../graphics-and-media/webview/) for graphics, media, and embedded frames.
   - [`@hozo/maps`](../../graphics-and-media/maps/) for interactive maps.
+  - [`@hozo/commit-graph`](../../graphics-and-media/commit-graph/) (experimental) for a commit history with its branches and merges.
   - [`@hozo/a2ui`](../../renderers/a2ui/) for rendering an agent's A2UI messages, and [`@hozo/nitro-ui`](../../renderers/nitro-ui/) (experimental) for compiling to NitroUI host views.
   - [`@hozo/navigation`](../../reference/navigation/) for router-agnostic links, deep links, and `.well-known` verification files.
   - [`@hozo/native`](../../reference/native/) for Android TalkBack focus restoration.

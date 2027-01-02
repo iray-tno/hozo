@@ -20,6 +20,7 @@ export {
   hozoAudioWaveformMessages,
   hozoBaseMessages,
   hozoCodeDiffMessages,
+  hozoCommitGraphMessages,
   hozoDataGridMessages,
   hozoImageAnnotatorMessages,
   hozoMessages,

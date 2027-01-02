@@ -78,7 +78,7 @@ Beyond the compiler and the primitives in `@hozo/core`:
 ## Use packages standalone
 
 You do not need to adopt Hozo for an entire project to use its cross-platform
-packages. These six work directly in an existing React or React Native app
+packages. These seven work directly in an existing React or React Native app
 with no Hozo compiler required:
 
 | Package | What it gives you on Web & React Native | Guide |
@@ -89,6 +89,7 @@ with no Hozo compiler required:
 | `@hozo/svg` | One `Svg` namespace, `Icon` primitive, and cross-platform SVG filters | [SVG](https://iray-tno.github.io/hozo/docs/graphics-and-media/svg/) |
 | `@hozo/canvas` | Declarative retained-mode 2D scenes on Canvas 2D and React Native Skia | [2D Canvas](https://iray-tno.github.io/hozo/docs/graphics-and-media/canvas/) |
 | `@hozo/three` | Portable 3D projection onto Canvas plus WebGL, WebGPU, and React Three Fiber entry points | [Three.js & 3D](https://iray-tno.github.io/hozo/docs/graphics-and-media/three/) |
+| `@hozo/commit-graph` | A commit history with its branches and merges drawn beside it *(experimental)* | [Commit graph](https://iray-tno.github.io/hozo/docs/graphics-and-media/commit-graph/) |
 
 Add the Hozo plugin later (`npx @hozo/cli init --write`) to unlock optional
 build-time optimizations — automatic MapLibre workers, zero-runtime SVG
