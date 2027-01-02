@@ -130,8 +130,29 @@ visible viewport at its existing resolution. Cropped content, a different
 scale or a full-scene export would require another render. It captures
 effects as drawn and gives no fidelity guarantee for other effects.
 
-SVG export is unsupported. It would require a separate scene serializer
-with explicit support for transforms, clip paths, fonts and texture mapping.
-Such a serializer must escape text and attributes, reject unsafe references,
-and report unsupported nodes before emitting a file. No markup is generated
-by this example.
+### SVG from the same scene
+
+Open **Media / Canvas SVG** in Web Storybook to compare the Canvas with
+the downloadable SVG. Both use the PNG example's scene and current
+160 × 96 logical viewport, with its origin at (10, 5). A PNG records the
+backing pixels at device scale. The SVG keeps the geometry at logical size
+and can be scaled by the viewer. It does not expand to the full scene.
+
+The example serializer accepts nested translations, rectangular clips,
+solid six-digit RGB fills, closed absolute polygons (M, L, H, V and Z
+with space-separated integer operands) and single-line sans-serif text.
+Text is XML-escaped. The viewer supplies its default sans-serif font,
+so glyphs may differ. Explicit font choices and effects fail the export.
+
+Serialization is synchronous once the host has the bundled PNG data URI.
+Only a rectangular pair of triangles mapping that whole image with nearest
+sampling becomes an embedded image. The host supplies the trusted asset
+separately. External URLs, Native resource IDs, other mappings and unknown
+drawing operations throw before any SVG is returned. Saving and sharing
+belong to the host. The Native demo still exports PNG only.
+
+The Web showcase check decodes the download preview, compares the shapes
+against a decoded PNG at 1× and checks the label area for ink.
+The Canvas triangles can leave a faint seam where their antialiased
+edges meet. The check allows 75–100% Canvas opacity on that diagonal
+while requiring an opaque SVG image and comparing all colour channels.

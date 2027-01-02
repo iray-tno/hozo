@@ -1,45 +1,26 @@
 import { Canvas } from '@hozo/canvas'
 import { Button, Text, View } from '@hozo/primitives'
 import { type ReactNode, useEffect, useState } from 'react'
-import { height, width } from './png-pixels.ts'
+import { exportScene, exportViewport } from './export-scene.ts'
 
 export { height, verifyPixels, width } from './png-pixels.ts'
 
-// The hosts resolve the same local file. Android Skia expects a drawable
-// resource or a URL it can open, and rejects the Web data URI.
 export function PngScene({ texture }: { texture: string | number }) {
+  const [outer] = exportScene(texture)
+  const [inner] = outer.children
+  const [clip, image, label] = inner.children
   return (
     <Canvas
-      width={width}
-      height={height}
-      viewBox={[10, 5, width, height]}
+      {...exportViewport}
       accessibilityLabel="Blue path and green image above the word Harbour"
     >
-      <Canvas.Group transform={{ translateX: 20, translateY: 15 }}>
-        <Canvas.Group transform={{ translateX: 4 }}>
-          <Canvas.Clip x={0} y={0} width={48} height={40}>
-            <Canvas.Path path="M0 0 H75 V40 H0 Z" fill="#2563eb" />
+      <Canvas.Group {...outer.props}>
+        <Canvas.Group {...inner.props}>
+          <Canvas.Clip {...clip.props}>
+            <Canvas.Path {...clip.children[0].props} />
           </Canvas.Clip>
-          <Canvas.TriangleMesh
-            vertices={[
-              { x: 76, y: 0 },
-              { x: 116, y: 0 },
-              { x: 116, y: 40 },
-              { x: 76, y: 40 },
-            ]}
-            indices={[0, 1, 2, 0, 2, 3]}
-            texture={{
-              source: texture,
-              filter: 'nearest',
-              coordinates: [
-                { x: 0, y: 0 },
-                { x: 1, y: 0 },
-                { x: 1, y: 1 },
-                { x: 0, y: 1 },
-              ],
-            }}
-          />
-          <Canvas.Text text="Harbour" x={0} y={70} fontSize={18} fill="#0f172a" decorative />
+          <Canvas.TriangleMesh {...image.props} />
+          <Canvas.Text {...label.props} />
         </Canvas.Group>
       </Canvas.Group>
     </Canvas>

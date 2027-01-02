@@ -9,13 +9,14 @@
     "./a2ui": "./src/a2ui.tsx",
     "./canvas": "./src/canvas.tsx",
     "./canvas-png": "./src/canvas-png.tsx",
+    "./canvas-svg": "./src/canvas-svg.ts",
     "./charts": "./src/charts.tsx",
     "./maps": "./src/maps.tsx",
     "./svg-filter-scene": "./src/svg-filter-scene.tsx",
     "./webview": "./src/webview.tsx"
   },
   "scripts": {
-    "test": "node --test scripts/canvas-viewport.test.mjs scripts/svg-filter-pixels.test.mjs scripts/png-pixels.test.mjs && node scripts/check-svg-filter-pixels.mjs && node scripts/check-semantic-layout.mjs",
+    "test": "node --test scripts/canvas-viewport.test.mjs scripts/canvas-svg.test.mjs scripts/svg-filter-pixels.test.mjs scripts/png-pixels.test.mjs && node scripts/check-svg-filter-pixels.mjs && node scripts/check-semantic-layout.mjs",
     "typecheck": "tsc -p ."
   },
   "dependencies": {

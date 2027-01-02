@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
+import { checkCanvasSvg } from './check-canvas-svg.mjs'
 import { checkSearchList } from './check-search-list.mjs'
 import { checkSettings } from './check-settings.mjs'
 import { checkSignIn } from './check-sign-in.mjs'
@@ -333,6 +334,7 @@ try {
   await page.getByRole('button', { name: 'Verify PNG' }).press('Enter')
   await page.getByText(/^Verified PNG · 160 × 96 · [1-9]\d* bytes$/).waitFor()
   console.log('[canvas] current viewport PNG dimensions and decoded pixels passed')
+  await checkCanvasSvg(page, `http://127.0.0.1:${server.address().port}`)
   await page.exposeFunction('__reportSharedProgress', (report) => {
     latest = report
   })
