@@ -1,0 +1,277 @@
+---
+title: "エージェント駆動 UI（A2UI）"
+description: "DOM に依存しないレンダラー、JSONL／SSE パーサー、Basic Catalog と Hozo の拡張を統合した 27 種類のコンポーネントで、A2UI v1.0 を Web と React Native に表示します。"
+sidebar:
+  order: 1
+---
+
+import { A2uiPlayground } from '../../../../../components/A2uiPlayground.tsx'
+
+`@hozo/a2ui` を使うと、AI エージェントが宣言的な [A2UI](https://github.com/a2ui-project/a2ui) v1.0 または v0.9.1 の JSON メッセージを一括、あるいは JSONL／SSE のストリームで送れます。**Web と React Native の両方**でコンパイル済みの `@hozo/ui` コンポーネントを使って描画します。Custom Elements や `react-dom` は不要で、エージェントは任意の CSS や生の HTML を挿入できません。
+
+## 動作を試す
+
+**Charts** を選ぶと、受注件数（棒または折れ線）と年間合計に占める割合（円またはドーナツ）が表示されます。**Messages JSON** で Q1 を 120 から 160 に変えて **Apply JSON** を押してください。両グラフが更新され、Q1 が 640 件の 25% になります。グラフにフォーカスして矢印キーで四半期ごとに確認するか、**Values** で 4 期分の件数を一覧にできます。
+
+すべてのプリセットは `<A2uiSurface />` を通して動作します。データの即時更新、フォーム検証、ストリーミング応答（JSONL または SSE）を試せます。許可されていない `className` を追加すると厳格なスキーマが拒否する様子も分かります。**Catalog Schema** は現在の表示面が使うカタログを示します。
+
+<div class="not-content">
+  <A2uiPlayground client:visible />
+</div>
+
+ひな形として[サンプルを StackBlitz で開く](https://stackblitz.com/github/iray-tno/hozo/tree/main/templates/a2ui)か、次のコマンドで作成できます。
+
+```sh
+npm create hozo@latest my-agent-ui -- --template a2ui
+```
+
+短いソースファイル 2 つで、模擬エージェントが予約フォームをストリーム送信する例です。
+
+## インストール
+
+```sh
+pnpm add @hozo/a2ui @hozo/ui @hozo/core @hozo/svg   # on Native, react-native-svg too
+```
+
+[はじめに](../../getting-started/)を参照して、Hozo のビルド連携を 1 つ導入します。コンポーネントの色は `@hozo/ui` のテーマから取得するため、Hozo が読むスタイルシートで Tailwind の後にインポートします。
+
+```css title="src/theme.css"
+@import "tailwindcss";
+@import "@hozo/ui/theme.css";
+```
+
+この行がなくても操作はできますが、背景が付かず文字は周囲のページの色を引き継ぎます。
+
+Next.js と Expo では [`@hozo/ui`](../../components/) と同様に `tsconfig.json` で `compilerOptions.allowImportingTsExtensions` を `true` に設定します。Vite のひな形では設定済みです。
+
+標準構成では 3 つのエントリを使います。
+
+- **`@hozo/a2ui`** は DOM に依存しないリアクティブストア（`createA2uiStore`）、カタログ構築関数（`defineA2uiCatalog`、`defineA2uiComponent`、`extendA2uiCatalog`）、プロトコルスキーマ、JSON Pointer のヘルパー、JSONL／SSE の解析機能（`createA2uiJsonlParser`、`createA2uiSseParser`、`consumeA2uiStream`）、`<A2uiSurface />` を提供します。
+- **`@hozo/a2ui/schemas`** は JSX と React に依存しない厳格な Zod 4 スキーマ（`hozoUiSchemaCatalog`、`HOZO_A2UI_CATALOG_ID`、`extendA2uiSchemaCatalog`、`exportCatalogJsonSchema`）を CLI、バックエンドの検証、エージェントのシステムプロンプト向けに提供します。
+- **`@hozo/a2ui/catalog`** は Basic Catalog の全 18 コンポーネントに、機能が重複しない `@hozo/ui` の拡張 9 種類を加えた統合カタログ（`hozoUiCatalog`、`createHozoUiCatalog`、計 27 コンポーネントと組み込み関数 14 個）をソースで配布します。アプリのテーマを使って Web（`@hozo/vite`、`@hozo/next`）または Native（`@hozo/metro`）でコンパイルします。
+
+任意で [`@hozo/a2ui/basic`](#basic-catalog-を使うエージェント) と [`@hozo/a2ui/charts`](#グラフの追加) も使えます。
+
+React Native では `@hozo/a2ui` が `react-native` 条件の下で内部依存の `zod@4` を CommonJS に振り分けるため、Expo でも Bare React Native でもそのまま Metro でバンドルできます。
+
+## 表示面を描画する
+
+```tsx
+import { A2uiSurface, createA2uiStore } from '@hozo/a2ui'
+import { hozoUiCatalog } from '@hozo/a2ui/catalog'
+
+const store = createA2uiStore({
+  catalogs: [hozoUiCatalog],
+  onAction: (action) => sendToAgent(action),
+  onError: (error) => reportAgentError(error),
+})
+
+// What an agent sends. One message creates the surface and its components.
+store.processMessages([
+  {
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'release-gate',
+      catalogId: hozoUiCatalog.id,
+      components: [
+        { id: 'root', component: 'Card', child: 'body' },
+        { id: 'body', component: 'Column', children: ['question', 'approve'] },
+        { id: 'question', component: 'Text', text: 'Ship **0.14.0**?' },
+        { id: 'approve_label', component: 'Text', text: 'Approve' },
+        {
+          id: 'approve',
+          component: 'Button',
+          child: 'approve_label',
+          variant: 'primary',
+          action: { event: { name: 'approve' } },
+        },
+      ],
+    },
+  },
+])
+
+export function AgentPanel() {
+  return <A2uiSurface store={store} surfaceId="release-gate" />
+}
+```
+
+`sendToAgent` と `reportAgentError` はアプリで用意する関数です。**Approve** を押すと `onAction` が呼ばれます。カタログが受け付けないメッセージは画面を変更せず、フィールドのパスとともに `onError` を呼びます。メッセージを手書きする間はこのハンドラーを残してください。
+
+`npx @hozo/cli spec a2ui Card` でコンポーネントのフィールドを確認できます。
+
+## Basic Catalog を使うエージェント
+
+`hozoUiCatalog`（`urn:hozo:a2ui:ui:v2`）は A2UI の [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic) を直接拡張しています。Basic の全 18 コンポーネントと 14 関数に加え、機能が重複しない Hozo の拡張 9 種類（`Alert`、`Badge`、`Accordion`、`Select`、`Switch`、`Progress`、`Spinner`、`NumberInput`、`Table`）を同じ表示面ですぐに使えます。
+
+外部のエージェントが `HOZO_A2UI_CATALOG_ID` の代わりに標準の Basic Catalog ID（`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json` または v0.9.1 の ID）を送る場合は、`hozoUiCatalog` と一緒に `a2uiBasicCatalogs` を登録します。使う ID は表示面ごとに指定します。
+
+```ts
+import { createA2uiStore } from '@hozo/a2ui'
+import { a2uiBasicCatalogs } from '@hozo/a2ui/basic'
+import { hozoUiCatalog } from '@hozo/a2ui/catalog'
+
+const store = createA2uiStore({ catalogs: [...a2uiBasicCatalogs, hozoUiCatalog] })
+```
+
+リストを使うのは A2UI v1.0 と v0.9.1 で Basic Catalog の ID が異なるためです。Hozo のテストでは、独自コンポーネント追加の例 1 件を除き、両バージョンで A2UI が公開しているカタログの例を両環境で描画しています。
+
+`createHozoUiCatalog` と `createA2uiBasicCatalogs` には同じオプションを指定できます。
+
+| オプション | 設定内容 |
+| --- | --- |
+| `locale` | 数値、日付、複数形の言語。既定は端末の設定 |
+| `openUrl` | リンクの開き方。既定では新しいタブか端末のブラウザー |
+| `labels` | `Modal` の `Close` などカタログが追加する文言 |
+| `icons` | 59 種類の名前に対応する独自アイコンセットの描画 |
+| `media` | `Video` と `AudioPlayer` のプレーヤー |
+
+`media` を省略すると動画と音声はリンクになります。その場で再生するには `@hozo/media` を、Native ではさらに `expo-video` と `expo-audio` をインストールします。
+
+```ts
+import { a2uiBasicMedia } from '@hozo/a2ui/basic/media'
+import { createHozoUiCatalog } from '@hozo/a2ui/catalog'
+
+const catalog = createHozoUiCatalog({ media: a2uiBasicMedia })
+```
+
+リンクや画像、動画はエージェントから届くので、先にアドレスを検証します。`javascript:` や `file:` など安全でないアドレスを開いたりリクエストしたりすることはありません。
+
+## グラフの追加
+
+表示するアプリに `@hozo/charts` をインストールします。Native では `react-native-svg` もアプリに追加し、再ビルドします。既定のカタログの代わりに拡張カタログを登録します。Basic と Hozo UI の全 27 コンポーネントにグラフ 3 種類が加わり、計 30 種類になります。
+
+```ts
+import { createA2uiStore } from '@hozo/a2ui'
+import { hozoChartsCatalog } from '@hozo/a2ui/charts'
+
+const store = createA2uiStore({ catalogs: [hozoChartsCatalog] })
+store.processMessage({
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'orders',
+    catalogId: hozoChartsCatalog.id,
+    components: [{
+      id: 'root', component: 'LineChart', title: 'Order trend',
+      rows: { '@path': '/quarters' },
+      x: { key: 'quarter', label: 'Quarter' },
+      series: [{ key: 'orders', label: 'Orders' }],
+    }],
+    dataModel: { quarters: [{ quarter: 'Q1', orders: 120 }, { quarter: 'Q2', orders: 180 }] },
+  },
+})
+```
+
+各グラフには読み上げ用の表の名前にもなるタイトルが必要です。行は直接渡すかデータモデルのパスに結び付けます。複数のグラフで同じパスを参照すると、一度の `updateDataModel` で全グラフを更新できます。個別の値を調べる操作はそのグラフ内に留まります。
+
+**Values** タブは `/quarters` の各行に `Row` を 1 つずつ表示します。行内の `{ "@path": "orders" }` はその四半期の数値を読みます。値がゼロの場合も `Text` を直接結び付けます。`text` にリテラルを指定する場合は文字列が必要です。
+
+| コンポーネント | フィールド | データ |
+| --- | --- | --- |
+| `BarChart` | `x` と `series` に 1～4 系列 | 最大 50 カテゴリ。数値を指定し、欠損には `null` を使用 |
+| `LineChart` | 棒グラフと同じ | 時間軸を使わず行の順にカテゴリを配置 |
+| `PieChart` | `category` と `value` にそれぞれキーとラベル | 非負の値を最大 6 個。リング状にするには `variant: "donut"` を指定 |
+
+構成比のゼロは表に残し、扇形を描きません。すべてゼロなら **No positive values** を表示します。負数や欠損値は全体の意味を変えるため受け付けません。エージェントのプロンプトには `@hozo/a2ui/charts/schemas` の `hozoChartsSchemaCatalog` を `exportCatalogJsonSchema` に渡します。バックエンドに React やグラフのレンダラーは不要です。
+
+## JSONL または SSE の応答をストリームで受け取る
+
+`consumeA2uiStream` を使うと、`fetch()` の `ReadableStream<Uint8Array>`（Web／Node）や任意の `AsyncIterable<string | Uint8Array>`（React Native の分割転送を含む）をストアに直接渡せます。
+
+```ts
+import { consumeA2uiStream } from '@hozo/a2ui'
+
+const controller = new AbortController()
+const response = await fetch('/api/agent/a2ui', { signal: controller.signal })
+
+const summary = await consumeA2uiStream(store, response.body!, {
+  format: 'sse', // or 'jsonl'
+  signal: controller.signal,
+  onParseError: (err) => console.warn('Malformed frame:', err.message),
+})
+```
+
+WebSocket やネイティブのイベントエミッターなどプッシュ型の通信では、`createA2uiJsonlParser` または `createA2uiSseParser` を呼び、届いた `Uint8Array` や `string` の断片を `.push(chunk)` に渡します。通信が閉じたら `.finish()` を呼びます。
+
+## アプリ固有のコンポーネントを追加する
+
+`extendA2uiCatalog`（ランタイムと UI）と `extendA2uiSchemaCatalog`（バックエンドやシステムプロンプト用の JSX を含まないスキーマ出力）で、組み込みの Basic と `@hozo/ui` の全 27 コンポーネントを残して拡張します。
+
+```tsx
+import { defineA2uiComponent, extendA2uiCatalog } from '@hozo/a2ui'
+import { hozoUiCatalog } from '@hozo/a2ui/catalog'
+import { DynamicStringSchema, extendA2uiSchemaCatalog, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas'
+import { Text, View } from '@hozo/core'
+import { z } from 'zod'
+
+const MetricCardSchema = z
+  .object({
+    label: DynamicStringSchema,
+    value: DynamicStringSchema,
+  })
+  .strict()
+
+export const appSchemaCatalog = extendA2uiSchemaCatalog(hozoUiSchemaCatalog, {
+  id: 'urn:example:a2ui:app:v1',
+  components: [
+    {
+      name: 'MetricCard',
+      description: 'Read-only KPI tile displaying a label and formatted metric value.',
+      schema: MetricCardSchema,
+    },
+  ],
+})
+
+export const appCatalog = extendA2uiCatalog(hozoUiCatalog, {
+  id: appSchemaCatalog.id,
+  components: [
+    defineA2uiComponent({
+      name: 'MetricCard',
+      description: 'Read-only KPI tile displaying a label and formatted metric value.',
+      schema: MetricCardSchema,
+      presenter: ({ props }) => (
+        <View className="flex flex-col gap-1 rounded-hozo-surface border border-hozo-border p-4">
+          <Text className="text-xs text-hozo-text-muted">{String(props.label ?? '')}</Text>
+          <Text className="text-2xl font-semibold text-hozo-text">{String(props.value ?? '')}</Text>
+        </View>
+      ),
+    }),
+  ],
+})
+```
+
+## カタログのスキーマを出力する
+
+オフライン CLI を使えば、React や Rust コンパイラのアドオンを読み込まず、システムプロンプトや構造化出力の検証用に JSON Schema 2020-12 形式のカタログを出力できます。
+
+```sh
+npx @hozo/cli spec a2ui --format json
+npx @hozo/cli spec a2ui DateTimeInput --format md
+```
+
+バックエンドで `@hozo/a2ui/schemas` を直接インポートすることもできます。
+
+```ts
+import { exportCatalogJsonSchema, hozoUiSchemaCatalog } from '@hozo/a2ui/schemas'
+
+const catalogSchema = exportCatalogJsonSchema(hozoUiSchemaCatalog)
+```
+
+Basic Catalog 用は `@hozo/a2ui/basic/schemas` の `a2uiBasicSchemaCatalog` です。
+
+## 既存のエージェントと組み合わせる
+
+`hozoUiCatalog`（`urn:hozo:a2ui:ui:v2`）は A2UI の [Basic Catalog](https://github.com/a2ui-project/a2ui/tree/main/catalogs/basic) を包含しているため、Basic のコンポーネントと関数をすべてそのまま使えます。Hozo の拡張 9 種類も使うには、エージェントに [Hozo のスキーマを渡し](#カタログのスキーマを出力する)、`catalogId` に `HOZO_A2UI_CATALOG_ID` を送るよう指定します。外部のエージェントが標準の Basic Catalog ID を送る場合は [`a2uiBasicCatalogs` も登録](#basic-catalog-を使うエージェント)します。ストアにないカタログを指定すると表示面は描画されず、`onError` に `UNKNOWN_CATALOG` が届きます。
+
+## カタログとセキュリティの境界
+
+`hozoUiCatalog` は A2UI の Basic Catalog、`@hozo/ui`、`@hozo/core` に基づく **27 種類のコンポーネント**を提供します。
+
+- **A2UI Basic Catalog（18 種類）** は `Text`（安全な Markdown）、`Row`、`Column`、`List`、`Card`、`Tabs`、`Divider`、`Icon`、`Image`、`Video`、`AudioPlayer`、`Button`、`Modal`、`TextField`、`CheckBox`、`ChoicePicker`、`Slider`、`DateTimeInput` です。
+- **Hozo の拡張（9 種類）** は `Alert`、`Badge`、`Accordion`、`Select`、`Switch`、`Progress`、`Spinner`、`NumberInput`、`Table` です。
+
+すべてのコンポーネントスキーマに `.strict()`（`additionalProperties: false`）を適用します。Hozo の拡張の列挙値（`Alert.tone`、`Alert.live`、`Badge.tone`、`Spinner.size`）は `@hozo/ui/spec.json` から直接取得します。
+
+- **任意のスタイル指定はできません。** `className`、`style`、すべての `*ClassName` スロットをスキーマから除外し、指定すると構造化された `VALIDATION_FAILED` を返します。直前の有効な表示は維持されます。
+- **コンポーネントと HTML を制限します。** 未知の名前には `UNKNOWN_COMPONENT` を返します。`Surface` は予約名です。`Text` の Markdown は安全なインラインとブロックの書式だけを描画し、生の HTMLは使えません。
+- **クライアント側の検証（`@checks`、v0.9.1 では `checks`）** は各コントロールがローカルで実行します。Basic の組み込み関数 14 個（`and`、`or`、`not`、`required`、`regex`、`length`、`numeric`、`email`、`formatString`、`formatNumber`、`formatCurrency`、`formatDate`、`pluralize`、`openUrl`）を使えます。`store.validateSurface(surfaceId, rootId?)` でツリーの範囲を指定して検証でき、エージェントとの往復は不要です。
+- **`sendDataModel` は任意です。** `createSurface.sendDataModel: true` にすると発行する操作に `dataModel` のスナップショットの複製が付きます。
