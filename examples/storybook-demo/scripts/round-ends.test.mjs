@@ -40,7 +40,7 @@ describe('@hozo/ui: a round button in the end of a pill', { skip: !executablePat
           return { name: root.dataset.pill, gaps }
         })
       }, direction)
-      assert.equal(pills.length, 3)
+      assert.equal(pills.length, 5)
       const off = pills.filter(({ gaps }) => Math.max(...gaps) - Math.min(...gaps) > 0.5)
       assert.deepEqual(off, [])
     })

@@ -38,9 +38,10 @@ const row =
 
 // 24px, the smallest target the appearance check accepts (WCAG 2.5.8). `-me-2`
 // takes the pill's `px-3` down to its `py-1` at this end, so the button shares
-// the centre of the round end.
+// the centre of the round end. `ms-auto` keeps it there when a column stretches
+// the pill.
 const remove =
-  '-me-2 inline-flex size-6 items-center justify-center rounded-full text-hozo-text-muted hover:bg-hozo-surface-hover hover:text-hozo-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle disabled:hover:bg-transparent'
+  '-me-2 ms-auto inline-flex size-6 items-center justify-center rounded-full text-hozo-text-muted hover:bg-hozo-surface-hover hover:text-hozo-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hozo-focus disabled:text-hozo-text-subtle disabled:hover:bg-transparent'
 
 // Not named `HozoChip` here: compiled output imports a runtime component
 // under that name for the `<Chip>` below (#670), so the local binding takes
