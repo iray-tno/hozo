@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict'
 
-export const ANNOTATOR_STORY = 'ui-annotator-drag--default'
+export const ANNOTATOR_STORY = 'diagnostics-annotator-drag--default'
 
 const said = (node) => node.AXLabel || node.text || node['content-desc'] || ''
 const REGION = /^Zone\. Region from (\d+)%, (\d+)% to (\d+)%, (\d+)%$/

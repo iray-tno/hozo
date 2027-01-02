@@ -60,14 +60,17 @@ async function mount(t, name) {
 test('both Storybook hosts publish the same eleven real shared scene functions', () => {
   assert.deepEqual(Object.keys(uiStateScenes), names)
   assert.doesNotMatch(source, /from ['"](?:react-native|@storybook\/)|\b(?:window|document)\./)
-  for (const host of ['src/UiStates.stories.tsx', '../storybook-demo/src/UiStates.stories.tsx']) {
+  for (const [host, title] of [
+    ['src/UiStates.stories.tsx', 'Diagnostics/Shared state checks'],
+    ['../storybook-demo/src/UiStates.stories.tsx', 'UI/Shared state checks'],
+  ]) {
     const stories = evaluate(readFileSync(path.join(root, host), 'utf8'), (name) => {
       if (name === '@hozo/example-showcase') return { uiStateScenes }
       if (name === 'react/jsx-runtime') return require(name)
       if (name === 'react-native') return { ScrollView: 'ScrollView' }
       throw new Error(`Unexpected story dependency: ${name}`)
     })
-    assert.equal(stories.default.title, 'UI/Shared state checks')
+    assert.equal(stories.default.title, title)
     assert.deepEqual(
       Object.keys(stories)
         .filter((name) => name !== 'default')

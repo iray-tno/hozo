@@ -31,7 +31,7 @@ function AnnotatorDrag() {
 }
 
 const meta = {
-  title: 'UI/Annotator drag',
+  title: 'Diagnostics/Annotator drag',
   component: AnnotatorDrag,
   decorators: [withScene],
 } satisfies Meta<typeof AnnotatorDrag>
