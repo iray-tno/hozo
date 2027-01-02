@@ -370,8 +370,8 @@ importers:
         specifier: 0.26.1
         version: 0.26.1
       petasos:
-        specifier: 0.0.9
-        version: 0.0.9(@e2e-dev/core@0.26.1)(e2e@0.26.1)
+        specifier: 0.3.0
+        version: 0.3.0(@e2e-dev/core@0.26.1)(e2e@0.26.1)
       playwright-core:
         specifier: ^1.63.0
         version: 1.63.0
@@ -499,8 +499,8 @@ importers:
         specifier: 0.26.1
         version: 0.26.1
       petasos:
-        specifier: 0.0.9
-        version: 0.0.9(@e2e-dev/core@0.26.1)(e2e@0.26.1)
+        specifier: 0.3.0
+        version: 0.3.0(@e2e-dev/core@0.26.1)(e2e@0.26.1)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -10210,8 +10210,8 @@ packages:
     resolution: {integrity: sha512-5s6y6g3akGMF98eemb+3QZAWTCUHyox40TJOwcY4M1w40RvoXrfbRUVmY02RlRiEPyE6KVaM0xxfF4+4vjSJTQ==}
     hasBin: true
 
-  petasos@0.0.9:
-    resolution: {integrity: sha512-P03kS8/+kX8Qsmw5DQ+tRGVPQxyTL4T/j0NQkd9ww8w7aNgFlSmvlrjf+pQDNZgXOMBgvCpxwFf5d09H11tI6w==}
+  petasos@0.3.0:
+    resolution: {integrity: sha512-1Un8c/CghxO2Qi6K4P4jVzql4CD00hC9KZoUayVQw7/zm6wHLZasYJpR9sdOIpfUm/cYtoR5rDm8y9NyJRZ7+A==}
     engines: {node: ^22.23.0 || >=24.8.0}
     hasBin: true
     peerDependencies:
@@ -11034,6 +11034,9 @@ packages:
 
   sqids@0.3.0:
     resolution: {integrity: sha512-lOQK1ucVg+W6n3FhRwwSeUijxe93b51Bfz5PMRMihVf1iVkl82ePQG7V5vwrhzB11v0NtsR25PSZRGiSomJaJw==}
+
+  sql.js@1.13.0:
+    resolution: {integrity: sha512-RJbVP1HRDlUUXahJ7VMTcu9Rm1Nzw+EBpoPr94vnbD4LwR715F3CcxE2G2k45PewcaZ57pjetYa+LoSJLAASgA==}
 
   srvx@0.11.22:
     resolution: {integrity: sha512-LqZxxBDMKuMAZzFzJnDCkFOrs9MZQZr0LvHiO/SuSZVdQaXD7xQ5UWTUxheJrQPve1qk9MG2B/yttUvJxw8egQ==}
@@ -22857,7 +22860,9 @@ snapshots:
     dependencies:
       protocol-buffers-schema: 3.6.1
 
-  petasos@0.0.9(@e2e-dev/core@0.26.1)(e2e@0.26.1):
+  petasos@0.3.0(@e2e-dev/core@0.26.1)(e2e@0.26.1):
+    dependencies:
+      sql.js: 1.13.0
     optionalDependencies:
       '@e2e-dev/core': 0.26.1
       e2e: 0.26.1
@@ -24365,6 +24370,8 @@ snapshots:
   split.js@1.6.5: {}
 
   sqids@0.3.0: {}
+
+  sql.js@1.13.0: {}
 
   srvx@0.11.22: {}
 

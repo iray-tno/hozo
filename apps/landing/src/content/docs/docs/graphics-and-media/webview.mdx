@@ -7,7 +7,9 @@ import DocsCodeBlock from '../../../../components/docs/DocsCodeBlock.astro'
 import { HelpFrame } from '../../../../examples/webview/HelpFrame.tsx'
 import helpFrameSource from '../../../../examples/webview/HelpFrame.tsx?raw'
 
-`@hozo/webview` embeds external or sandboxed web content inside a Hozo application: an `<iframe>` on the Web and `react-native-webview` on React Native.
+`@hozo/webview` embeds external or sandboxed web content on both platforms: an `<iframe>` on the Web and `react-native-webview` on React Native.
+
+**Works standalone:** install `@hozo/webview` in an existing React or React Native app without the Hozo compiler and style it with `style` (or ordinary CSS `className` on the Web). Adding `@hozo/metro` also compiles Tailwind `className` on Native (see [Use packages standalone](../../standalone/)).
 
 ```sh
 pnpm add @hozo/webview

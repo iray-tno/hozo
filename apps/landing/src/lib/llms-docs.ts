@@ -12,15 +12,14 @@ import path from 'node:path'
 // The sections in the order the sidebar gives them (astro.config.mjs), keyed
 // by the directory under `docs/`. A top-level page is placed by its own name.
 const SECTIONS: [string, string[]][] = [
-  ['Start here', ['index', 'getting-started', 'tutorial', 'tutorial-native']],
-  ['Guides', ['guides']],
+  ['Start here', ['index', 'standalone', 'getting-started', 'tutorial', 'tutorial-native']],
   ['Components (@hozo/ui)', ['components']],
   ['Graphics and embedded content', ['graphics-and-media']],
+  ['Guides', ['guides']],
   ['Agents and other renderers', ['renderers']],
-  ['Reference', ['reference']],
   ['Migration and case studies', ['migration']],
+  ['Reference', ['reference', 'troubleshooting', 'status']],
   ['Concepts', ['concepts']],
-  ['Troubleshooting and status', ['troubleshooting', 'status']],
 ]
 
 // Every example a page imports with `?raw`, by its path under `src/`. The

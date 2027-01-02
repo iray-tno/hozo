@@ -1,0 +1,67 @@
+---
+title: "パッケージを単独で使う"
+description: "プロジェクト全体を Hozo に移行しなくても、グラフ・地図・WebView・SVG・2D Canvas・Three.js を既存の React / React Native アプリにそのまま組み込めます。"
+---
+
+import { StandalonePackageCards } from '../../../../components/docs/DocsPathCards.tsx'
+
+Hozo はアプリ全体に採用しなくても、必要な機能だけ取り出して使えます。以下の 6 つのクロスプラットフォームパッケージは、**Hozo コンパイラのプラグインを入れなくても**、既存の React・Next.js・Vite・Expo・React Native アプリにそのまま追加できます。Web と Native を同じ API で書けて、アクセシビリティも標準で備えています。
+
+あとからビルド時の最適化（Native での `className` 解決、SVG のゼロランタイム展開、Canvas での Tailwind 描画クラス、MapLibre worker の自動配信、Metro のバンドル分割など）が欲しくなったら、既存の画面を書き換えずに `npx @hozo/cli init --write` の 1 コマンドでプラグインを追加できます。
+
+## 単独で使いやすい 6 つのパッケージ
+
+<StandalonePackageCards locale="ja" />
+
+## コンパイラなし vs プラグインを追加したときの効果
+
+これらのパッケージを単独でインストールしても、入る依存はランタイム（`@hozo/engine` と、Native で必要なピア依存）だけです。Hozo のビルドプラグインは Hozo を使っていない既存ファイルを素通りするため、後からプラグインだけ足してもアプリ全体の移行は不要です。
+
+| パッケージ | 単独利用（`pnpm add` のみ） | Hozo プラグイン追加時（`@hozo/vite` / `@hozo/next` / `@hozo/metro`） |
+| --- | --- | --- |
+| [`@hozo/charts`](../graphics-and-media/charts/) | Web（ブラウザ SVG）・Native（`react-native-svg`）ともそのまま完全動作。props でスタイル指定。 | Metro で使用するチャートだけ分割インポートし、Native のバンドルを削減。 |
+| [`@hozo/maps`](../graphics-and-media/maps/) | Web（`maplibre-gl`）・Native（`@maplibre/maplibre-react-native`）で `style` 指定により動作。Web では `maplibre-gl` の `setWorkerUrl` を手動設定。 | `@hozo/vite`・`@hozo/next` が MapLibre worker を自動配信。`@hozo/metro` で Native の `className` も利用可能。 |
+| [`@hozo/webview`](../graphics-and-media/webview/) | Web（`<iframe>`）・Native（`react-native-webview`）で `style`（Web は通常の CSS `className` も可）により動作。 | `@hozo/metro` により Native 側でも Tailwind の `className` が効く。 |
+| [`@hozo/svg`](../graphics-and-media/svg/) | Web・Native（`react-native-svg`、拡張フィルターは Skia）ともランタイム経由で `Svg.*`、`Icon`、フィルターが動作。 | Web でラッパーなしの `<svg>` 要素へ直接展開し、Native の `fill-*` / `stroke-*` クラスをコンパイル。Metro で未使用時は Skia フィルターを除外。 |
+| [`@hozo/canvas`](../graphics-and-media/canvas/) | Web Canvas 2D と Native Skia で、`fill` / `stroke` などの props による保持型 2D シーンと三角形メッシュを描画。 | 両環境で図形要素に `<Canvas.Rect className="fill-red-500" />` のような Tailwind 描画クラスを直接書ける。 |
+| [`@hozo/three`](../graphics-and-media/three/) | 共通投影（`@hozo/three`）、WebGL、WebGPU、React Three Fiber の各エントリが標準の `three` シーンと props でそのまま動作。 | 外枠の `className` や Canvas 側のビルド時最適化と統合。 |
+
+## 既存アプリでの最短手順
+
+### 1. 使いたいパッケージだけインストールする
+
+ビルド設定の変更も、Vite のバージョン制約も、`@hozo/core` の導入も不要です。
+
+```sh
+# 例: アクセシブルなクロスプラットフォームグラフ
+pnpm add @hozo/charts
+
+# React Native / Expo で使う場合のみ対応するネイティブピア依存を追加
+npx expo install react-native-svg
+```
+
+各パッケージのページに、Web / React Native で必要なピア依存（ある場合のみ）を明記しています。
+
+### 2. 任意：アプリ全体を書き換えずにコンパイラプラグインだけ足す
+
+Native での `className`、MapLibre worker の自動配信、SVG / Canvas のビルド時最適化を使いたくなったら、CLI で既存のバンドラーにプラグインを追加できます。
+
+```sh
+npx @hozo/cli init           # 変更内容を事前に確認
+npx @hozo/cli init --write   # Vite / Next.js / Metro / Astro / Storybook にプラグインを追加
+```
+
+既存の React や React Native の画面はそのまま動きます。手動で設定したい場合は[導入手順](../getting-started/)を参照してください。
+
+## そのほかに単独で使えるパッケージ・CLI ツール
+
+上の 6 つ以外にも、特定用途で単独利用しやすいパッケージとツールがあります。
+
+- **動画と音声（`@hozo/media`）** — HTML メディア要素と `expo-video` / `expo-audio` を統一 API で扱う再生・WebVTT 字幕・アクセシブルなシーク操作（[ガイド](../graphics-and-media/media/)）。
+- **ヘッドレスなアクセシビリティ基盤（`@hozo/behaviors`）** — 依存ゼロのフォーカス管理、ロービングフォーカス、ポータル、閉じる操作、位置調整、ライブリージョン、i18n 連携（[リファレンス](../reference/behaviors/)）。
+- **Android TalkBack フォーカス復帰（`@hozo/native`）** — React Native 向けの任意ネイティブモジュール（[リファレンス](../reference/native/)）。
+- **エージェント駆動 UI コア（`@hozo/a2ui`、`@hozo/a2ui/schemas`）** — DOM 非依存の A2UI v1.0 ストア、JSONL/SSE パーサー、Zod 4 スキーマ。独自コンポーネントとも組み合わせ可能（[ガイド](../renderers/a2ui/)）。
+- **OS ウィジェット生成（`npx @hozo/cli widget`）** — 宣言的な TSX から SwiftUI（WidgetKit / Live Activities）と Android Jetpack Glance のソースを JS ランタイムなしで生成（[ガイド](../renderers/widgets/)）。
+- **読み取り専用の移行診断（`npx @hozo/cli dry-fit .`）** — 対象プロジェクトに何もインストールせずに既存の React Native コードを解析（[ガイド](../migration/migration-audit/)）。
+
+公開されている全パッケージの一覧と安定性は[パッケージ一覧](../reference/packages/)を参照してください。

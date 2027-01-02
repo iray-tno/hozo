@@ -62,63 +62,37 @@ export default defineConfig({
       },
       customCss: ['./src/styles/docs.css'],
       sidebar: [
-        { label: 'Overview', translations: { ja: '概要' }, slug: 'docs' },
         {
-          label: 'Getting started',
+          label: 'Start here',
           translations: { ja: 'はじめに' },
-          items: [{ autogenerate: { directory: 'docs/getting-started' } }],
-        },
-        {
-          label: 'Tutorials',
-          translations: { ja: 'チュートリアル' },
           items: [
+            { label: 'Overview', translations: { ja: '概要' }, slug: 'docs' },
             {
-              slug: 'docs/tutorial',
-              label: 'A sales dashboard',
-              translations: { ja: '売上ダッシュボード' },
+              label: 'Use packages standalone',
+              translations: { ja: 'パッケージを単独で使う' },
+              slug: 'docs/standalone',
             },
             {
-              slug: 'docs/tutorial-native',
-              label: 'The dashboard on iOS and Android',
-              translations: { ja: 'iOS・Android 版のダッシュボード' },
+              label: 'Getting started',
+              translations: { ja: '導入手順' },
+              collapsed: true,
+              items: [{ autogenerate: { directory: 'docs/getting-started' } }],
             },
-          ],
-        },
-        {
-          label: 'Guides',
-          translations: { ja: 'ガイド' },
-          items: [
             {
-              label: 'Styling & layout',
-              translations: { ja: 'スタイルとレイアウト' },
+              label: 'Tutorials',
+              translations: { ja: 'チュートリアル' },
+              collapsed: true,
               items: [
-                { slug: 'docs/guides/styles' },
-                { slug: 'docs/guides/tailwind' },
-                { slug: 'docs/guides/theming' },
-                { slug: 'docs/guides/theme-gallery' },
-                { slug: 'docs/guides/stylex' },
-                { slug: 'docs/guides/layout' },
-                { slug: 'docs/guides/native-text' },
-              ],
-            },
-            {
-              label: 'Forms & UI patterns',
-              translations: { ja: 'フォームと UI パターン' },
-              items: [
-                { slug: 'docs/guides/forms' },
-                { slug: 'docs/guides/keyboard' },
-                { slug: 'docs/guides/reorderable-lists' },
-                { slug: 'docs/guides/error-boundaries' },
-              ],
-            },
-            {
-              label: 'Accessibility, tooling & platforms',
-              translations: { ja: 'アクセシビリティと開発ツール' },
-              items: [
-                { slug: 'docs/guides/accessibility' },
-                { slug: 'docs/guides/diagnostics' },
-                { slug: 'docs/guides/testing' },
-                { slug: 'docs/guides/platforms' },
+                {
+                  slug: 'docs/tutorial',
+                  label: 'A sales dashboard',
+                  translations: { ja: '売上ダッシュボード' },
+                },
+                {
+                  slug: 'docs/tutorial-native',
+                  label: 'The dashboard on iOS and Android',
+                  translations: { ja: 'iOS・Android 版のダッシュボード' },
+                },
               ],
             },
           ],
@@ -171,6 +145,23 @@ export default defineConfig({
                   slug: 'docs/graphics-and-media/charts/customize',
                   label: 'Theme, sync, and range',
                   translations: { ja: 'テーマ・同期・範囲' },
+                },
+              ],
+            },
+            { slug: 'docs/graphics-and-media/maps', label: 'Maps', translations: { ja: '地図' } },
+            {
+              label: 'WebView',
+              collapsed: true,
+              items: [
+                {
+                  slug: 'docs/graphics-and-media/webview',
+                  label: 'Overview',
+                  translations: { ja: '概要' },
+                },
+                {
+                  slug: 'docs/graphics-and-media/webview/messaging',
+                  label: 'Messaging',
+                  translations: { ja: 'メッセージのやり取り' },
                 },
               ],
             },
@@ -246,23 +237,46 @@ export default defineConfig({
                 },
               ],
             },
+          ],
+        },
+        {
+          label: 'Guides',
+          translations: { ja: 'ガイド' },
+          collapsed: true,
+          items: [
             {
-              label: 'WebView',
-              collapsed: true,
+              label: 'Styling & layout',
+              translations: { ja: 'スタイルとレイアウト' },
               items: [
-                {
-                  slug: 'docs/graphics-and-media/webview',
-                  label: 'Overview',
-                  translations: { ja: '概要' },
-                },
-                {
-                  slug: 'docs/graphics-and-media/webview/messaging',
-                  label: 'Messaging',
-                  translations: { ja: 'メッセージのやり取り' },
-                },
+                { slug: 'docs/guides/styles' },
+                { slug: 'docs/guides/tailwind' },
+                { slug: 'docs/guides/theming' },
+                { slug: 'docs/guides/theme-gallery' },
+                { slug: 'docs/guides/stylex' },
+                { slug: 'docs/guides/layout' },
+                { slug: 'docs/guides/native-text' },
               ],
             },
-            { slug: 'docs/graphics-and-media/maps', label: 'Maps', translations: { ja: '地図' } },
+            {
+              label: 'Forms & UI patterns',
+              translations: { ja: 'フォームと UI パターン' },
+              items: [
+                { slug: 'docs/guides/forms' },
+                { slug: 'docs/guides/keyboard' },
+                { slug: 'docs/guides/reorderable-lists' },
+                { slug: 'docs/guides/error-boundaries' },
+              ],
+            },
+            {
+              label: 'Accessibility, tooling & platforms',
+              translations: { ja: 'アクセシビリティと開発ツール' },
+              items: [
+                { slug: 'docs/guides/accessibility' },
+                { slug: 'docs/guides/diagnostics' },
+                { slug: 'docs/guides/testing' },
+                { slug: 'docs/guides/platforms' },
+              ],
+            },
           ],
         },
         {
@@ -272,29 +286,34 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'docs/renderers' } }],
         },
         {
-          label: 'Reference',
-          translations: { ja: 'リファレンス' },
-          items: [{ autogenerate: { directory: 'docs/reference' } }],
-        },
-        {
           label: 'Migration & Case Studies',
           translations: { ja: '移行と事例' },
+          collapsed: true,
           items: [{ autogenerate: { directory: 'docs/migration' } }],
+        },
+        {
+          label: 'Reference',
+          translations: { ja: 'リファレンス' },
+          collapsed: true,
+          items: [
+            { autogenerate: { directory: 'docs/reference' } },
+            {
+              label: 'Troubleshooting',
+              translations: { ja: 'トラブルシューティング' },
+              slug: 'docs/troubleshooting',
+            },
+            {
+              label: 'What Hozo does not do yet',
+              translations: { ja: '現時点での制約' },
+              slug: 'docs/status',
+            },
+          ],
         },
         {
           label: 'Concepts',
           translations: { ja: '基本概念' },
+          collapsed: true,
           items: [{ autogenerate: { directory: 'docs/concepts' } }],
-        },
-        {
-          label: 'Troubleshooting',
-          translations: { ja: 'トラブルシューティング' },
-          slug: 'docs/troubleshooting',
-        },
-        {
-          label: 'What Hozo does not do yet',
-          translations: { ja: '現時点での制約' },
-          slug: 'docs/status',
         },
         // The rest of the site, so /docs is not a dead end: the landing's
         // own header is not on these pages.
@@ -304,21 +323,12 @@ export default defineConfig({
           items: [
             { label: 'Home', translations: { ja: 'ホーム' }, link: '/' },
             { label: 'REPL', link: '/repl/' },
+            { label: 'Storybook', link: '/storybook/' },
             {
               label: 'Conformance Matrix',
               translations: { ja: '適合状況一覧' },
               link: '/conformance/',
             },
-            { label: 'Storybook', link: '/storybook/' },
-            {
-              label: 'Tailwind, compiled',
-              translations: { ja: 'Tailwind の変換' },
-              link: '/tailwind/',
-            },
-            { label: 'StyleX, compiled', translations: { ja: 'StyleX の変換' }, link: '/stylex/' },
-            { label: 'Universal SVG', translations: { ja: '共通の SVG' }, link: '/svg/' },
-            { label: '2D Canvas', translations: { ja: '2D キャンバス' }, link: '/canvas/' },
-            { label: 'Three.js', link: '/three/' },
           ],
         },
       ],

@@ -7,7 +7,9 @@ import DocsCodeBlock from '../../../../../components/docs/DocsCodeBlock.astro'
 import { HelpFrame } from '../../../../../examples/webview/HelpFrame.tsx'
 import helpFrameSource from '../../../../../examples/webview/HelpFrame.tsx?raw'
 
-`@hozo/webview` は外部の Web コンテンツやサンドボックス内の文書を Hozo アプリに埋め込みます。Web では `<iframe>`、React Native では `react-native-webview` を使います。
+`@hozo/webview` は外部の Web コンテンツやサンドボックス内の文書を両環境に埋め込みます。Web では `<iframe>`、React Native では `react-native-webview` を使います。
+
+**単独利用に対応:** Hozo コンパイラなしの既存 React / React Native アプリにもそのまま導入でき、`style`（Web では通常の CSS `className` も可）でスタイルを指定できます。`@hozo/metro` を追加すると Native 側でも Tailwind の `className` が使えます（[パッケージを単独で使う](../../standalone/)）。
 
 ```sh
 pnpm add @hozo/webview
