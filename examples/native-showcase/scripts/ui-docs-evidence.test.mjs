@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { COMPONENT_GROUPS, pagesInGroup } from '../../../apps/landing/scripts/component-pages.mjs'
 import { hozoMessages } from '../../../packages/behaviors/src/messages/all.ts'
 import {
   exerciseUiDocs,
@@ -23,12 +24,38 @@ import { UI_DOC_PAGES } from './ui-docs-pages.mjs'
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 
-test('one story per docs page, and one page per docs demo', () => {
-  const stories = readFileSync(join(root, 'src/UiDocs.stories.tsx'), 'utf8')
-  const exported = [...stories.matchAll(/^export const (\w+): Story/gm)].map((m) =>
-    m[1].replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(),
+test('one story per docs page, listed in its docs group, and one page per docs demo', () => {
+  const dir = join(root, 'src/ui-docs')
+  const groups = new Map()
+  for (const file of readdirSync(dir).filter((name) => name.endsWith('.stories.tsx'))) {
+    const stories = readFileSync(join(dir, file), 'utf8')
+    const [, group] = /title: 'Components\/(.+)'/.exec(stories)
+    groups.set(
+      group,
+      [...stories.matchAll(/^export const (\w+): Story/gm)].map((m) =>
+        m[1].replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(),
+      ),
+    )
+  }
+  assert.deepEqual([...groups.keys()].sort(), [...COMPONENT_GROUPS].sort())
+  for (const [group, pages] of groups)
+    assert.deepEqual(
+      pages,
+      pagesInGroup(group)
+        .map(({ slug }) => slug)
+        .sort(),
+      group,
+    )
+  assert.deepEqual([...groups.values()].flat().sort(), UI_DOC_PAGES)
+  // Metro cannot load the docs' list, which reads files, so the order is written out.
+  const preview = readFileSync(join(root, '.rnstorybook/preview.tsx'), 'utf8')
+  const places = COMPONENT_GROUPS.map((group) => preview.indexOf(`'${group}'`))
+  assert.ok(!places.includes(-1), 'the sort order misses a group')
+  assert.deepEqual(
+    places,
+    [...places].sort((a, b) => a - b),
   )
-  assert.deepEqual(exported, UI_DOC_PAGES)
+  assert.equal(uiDocStoryId('bottom-sheet'), 'components-overlays--bottom-sheet')
   const demos = readdirSync(join(root, '../../apps/landing/src/examples/ui'))
     .filter((file) => file.endsWith('Demo.tsx'))
     .map((file) =>
@@ -299,7 +326,11 @@ test('the state screens the walk captures are the stories UiStates exports', () 
   const stories = readFileSync(join(root, 'src/UiStates.stories.tsx'), 'utf8')
   const exported = [...stories.matchAll(/^export const (\w+): Story/gm)].map((m) => m[1])
   assert.deepEqual(exported, UI_STATE_SCENES)
-  assert.match(stories, /title: 'UI\/Shared state checks'/, 'the story ids assume this title')
+  assert.match(
+    stories,
+    /title: 'Diagnostics\/Shared state checks'/,
+    'the story ids assume this title',
+  )
 })
 
 test('state screens follow the pages, under their own key, so the docs manifest is unchanged', async () => {
@@ -333,13 +364,13 @@ test('the open overlays the walk captures are the stories UiOverlays exports, wa
     exported,
     UI_OVERLAY_SCENES.map((scene) => scene.name),
   )
-  assert.match(stories, /title: 'UI\/Open overlays'/, 'the story ids assume this title')
+  assert.match(stories, /title: 'Diagnostics\/Open overlays'/, 'the story ids assume this title')
   // A modal one that ignores its close covers Storybook's menu for good.
   assert.doesNotMatch(stories, /onClose=\{\(\) => \{\}\}/)
   // iOS has no back button, and a dialog ignores its backdrop unless told.
   assert.match(stories, /<UiDialog[^>]*closeOnBackdropPress/)
   for (const { ready } of UI_OVERLAY_SCENES) assert.ok(stories.includes(`'${ready}'`), ready)
-  assert.equal(uiOverlayStoryId('BottomSheet'), 'ui-open-overlays--bottom-sheet')
+  assert.equal(uiOverlayStoryId('BottomSheet'), 'diagnostics-open-overlays--bottom-sheet')
 })
 
 test('the caught errors the walk captures are the stories UiFailures exports, waiting for their own fallback', () => {
@@ -349,7 +380,7 @@ test('the caught errors the walk captures are the stories UiFailures exports, wa
     exported,
     UI_FAILURE_SCENES.map((scene) => scene.name),
   )
-  assert.match(stories, /title: 'UI\/Failures'/, 'the story ids assume this title')
+  assert.match(stories, /title: 'Diagnostics\/Failures'/, 'the story ids assume this title')
   const [themed, bare] = UI_FAILURE_SCENES
   // The themed fallback's text is @hozo/ui's default, not the story's; the
   // bare one's is the story's own, and neither is Storybook's failure.
@@ -360,7 +391,7 @@ test('the caught errors the walk captures are the stories UiFailures exports, wa
     'the themed story must not draw its own wait text',
   )
   for (const { ready } of UI_FAILURE_SCENES) assert.ok(!STORYBOOK_FAILURE.includes(ready), ready)
-  assert.equal(uiFailureStoryId('Themed'), 'ui-failures--themed')
+  assert.equal(uiFailureStoryId('Themed'), 'diagnostics-failures--themed')
 })
 
 test('caught errors are walked under their own key, after the overlays', async () => {
@@ -377,7 +408,7 @@ test('caught errors are walked under their own key, after the overlays', async (
     output,
     { pages: ['button'], overlays: [UI_OVERLAY_SCENES[0]], failures: UI_FAILURE_SCENES },
   )
-  assert.deepEqual(opened.slice(-2), ['ui-failures--themed', 'ui-failures--bare'])
+  assert.deepEqual(opened.slice(-2), ['diagnostics-failures--themed', 'diagnostics-failures--bare'])
   assert.deepEqual(manifest.failures, {
     Themed: { status: 'ok', image: 'failure-themed.png' },
     Bare: { status: 'failed', image: 'failure-bare.png' },

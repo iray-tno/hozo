@@ -151,7 +151,7 @@ function OpenRightDrawer() {
 }
 
 const meta = {
-  title: 'UI/Open overlays',
+  title: 'Diagnostics/Open overlays',
   component: OpenDialog,
 } satisfies Meta<typeof OpenDialog>
 export default meta

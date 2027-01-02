@@ -71,7 +71,7 @@ export async function exerciseSvgFilters(driver, evidence) {
     evidence.svgFilters ??= []
     evidence.svgFilters.push(result)
     try {
-      await story(`svg-filter-pixels--${kind}`, `SVG pixel probe: ${kind}`)
+      await story(`diagnostics-svg-filter-pixels--${kind}`, `SVG pixel probe: ${kind}`)
       await waitFor('Turn filter on')
       const node = await waitFor('SVG pixel scene')
       result.bounds = node.rect

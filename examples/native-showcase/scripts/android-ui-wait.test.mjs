@@ -13,7 +13,7 @@ const predicate = (node) => node.text === expected.text
 test('System UI ANR fails immediately rather than becoming a missing SVG timeout', async () => {
   let reads = 0
   await assert.rejects(
-    waitForAndroidControl(predicate, 'story svg-filter-pixels--color', {
+    waitForAndroidControl(predicate, 'story diagnostics-svg-filter-pixels--color', {
       readNodes: () => {
         reads++
         return blocked

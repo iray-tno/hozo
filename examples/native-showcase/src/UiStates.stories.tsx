@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-native'
 import { ScrollView } from 'react-native'
 
 const meta = {
-  title: 'UI/Shared state checks',
+  title: 'Diagnostics/Shared state checks',
   component: uiStateScenes.Tabs,
   decorators: [
     (Story) => (
